@@ -1,6 +1,7 @@
 import { populateBrowserReport, selectBrowserReportFacts } from './report-browser-summary';
 import { createReportSummaryWorker } from './report-browser-worker-client';
 import { MessageChannel as NodeMessageChannel } from 'node:worker_threads';
+import type { ReportModelContext } from './report-model-context';
 
 beforeAll(() => {
   if (typeof MessageChannel === 'undefined') Object.defineProperty(globalThis, 'MessageChannel', { configurable: true, value: NodeMessageChannel });
@@ -148,6 +149,23 @@ describe('GPU worker lifecycle', () => {
     await Promise.resolve(); await Promise.resolve();
     worker.onmessage?.({ data: { type: 'selecting', sessionId: worker.postMessage.mock.calls[0][0].sessionId } });
     jest.advanceTimersByTime(45_000);
+    expect(await result).toBeNull();
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+  });
+  it('allows a bounded analysis pass to outlast the old ranking deadline, then releases the worker', async () => {
+    const worker = mockWorker();
+    const facts = { 'B-coverage': 'Coverage is incomplete' };
+    const modelContext: ReportModelContext = { schemaVersion: 'report.model-context.v1',
+      scope: { tenantId: 'tenant-a', siteId: 'site-a', cameraIds: [], from: 0, to: 1 }, timezone: 'UTC', generatedAt: '2026-10-30T08:00:00Z',
+      facts: { 'B-coverage': { sourceId: 'business', unit: 'coverage', timeBasis: 'report_window', status: 'partial' } }, coverage: [],
+      reasoning: { schemaVersion: 'report.reasoning.v1', snapshotHash: 'a'.repeat(64), locale: 'en', syntheticTestData: false, globalFactIds: [],
+        units: [{ id: 'B-coverage', subject: 'Coverage', allowedRelations: ['coverage_limits_conclusion'], evidenceFactIds: ['B-coverage'], limitationFactIds: [] }] } };
+    const result = selectBrowserReportFacts(facts, new AbortController().signal, jest.fn(), { modelContext });
+    await Promise.resolve(); await Promise.resolve();
+    worker.onmessage?.({ data: { type: 'selecting', sessionId: worker.postMessage.mock.calls[0][0].sessionId } });
+    jest.advanceTimersByTime(45_000);
+    expect(worker.terminate).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(75_000);
     expect(await result).toBeNull();
     expect(worker.terminate).toHaveBeenCalledTimes(1);
   });

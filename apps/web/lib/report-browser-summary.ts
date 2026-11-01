@@ -1,5 +1,6 @@
 import type { ReportData } from '@veyviz/shared';
-import { isReportFactCatalogue, parseReportFactSelection } from './report-browser-quality';
+import { isReportFactCatalogue } from './report-browser-quality';
+import { parseReportModelOutput } from './report-model-analysis';
 import { startReportModelAssetBroker, type ReportModelId } from './report-model-assets';
 import { validReportModelReceipt, type ReportModelReceipt } from './report-model-receipt';
 import { validReportModelContext, type ReportModelContext } from './report-model-context';
@@ -69,11 +70,11 @@ export async function selectBrowserReportFacts(
       if (message?.sessionId !== sessionId) return;
       if (message?.type === 'selecting') {
         clearTimeout(timer);
-        timer = setTimeout(() => finish(null), 45_000);
+        timer = setTimeout(() => finish(null), options.modelContext?.reasoning ? 120_000 : 45_000);
         onStatus('selecting');
       } else if (message?.type === 'result') {
         if (!validReportModelReceipt(message.receipt, catalogue, modelId) || typeof message.text !== 'string' ||
-          !parseReportFactSelection(message.text, catalogue)) { finish(null); return; }
+          !parseReportModelOutput(message.text, catalogue, options.modelContext)) { finish(null); return; }
         options.onReceipt?.(message.receipt);
         finish(message.text);
       } else if (message?.type === 'fallback') finish(null);
@@ -127,11 +128,14 @@ export async function populateBrowserReport(input: {
       ...(validReportModelContext(summary.modelContext, summary.catalogue) ? { modelContext: summary.modelContext } : {}),
     });
     if (deviceSignal.aborted) throw new DOMException('Aborted', 'AbortError');
-    const factIds = text === null ? null : parseReportFactSelection(text, summary.catalogue);
-    if (!factIds) throw new Error('invalid selection');
+    const output = text === null ? null : parseReportModelOutput(text, summary.catalogue,
+      validReportModelContext(summary.modelContext, summary.catalogue) ? summary.modelContext : undefined);
+    if (!output) throw new Error('invalid analysis');
+    const { factIds } = output;
     if (summary.snapshotHash && (!/^[a-f0-9]{64}$/.test(summary.snapshotHash) ||
       !validReportModelReceipt(receipt, summary.catalogue, 'lfm3'))) throw new Error('incomplete model coverage');
     const committed = await post({ phase: 'commit', reportRunId: summary.reportRunId, factIds,
+      ...('interpretation' in output ? { interpretation: output.interpretation } : {}),
       ...(summary.snapshotHash ? { snapshotHash: summary.snapshotHash, modelId: 'lfm3', processedFactIds: receipt!.processedFactIds } : {}),
     });
     if (!committed.ok) throw new Error('commit failed');

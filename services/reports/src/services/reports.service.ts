@@ -45,7 +45,7 @@ import {
 } from './report-metrics';
 import { StorageService } from './storage.service';
 import { ReportSettingsService, normalizeReportRecipientEmails, type ReportRecipientSites, type ReportSettingsValue } from './report-settings.service';
-import { boundedBrowserSummaryCatalogue, selectReportSummary, ReportSummaryLlmService, type GenerateSummaryInput } from './report-summary-llm.service';
+import { boundedBrowserSummaryCatalogue, interpretReportSummary, selectReportSummary, ReportSummaryLlmService, type GenerateSummaryInput } from './report-summary-llm.service';
 import type { ReportBrowserSummaryRequest } from '@veyviz/contracts/dist/report-browser-summary';
 import { ReportSnapshotsService } from './report-snapshots.service';
 import {
@@ -991,7 +991,7 @@ export class ReportsService implements OnModuleDestroy {
     }
   }
 
-  private async timeFactStage<T>(stage: 'scope-directory' | 'window-observations' | 'analytics-observations' | 'incidents' | 'operator-facts' | 'site-facts' | 'forecast' | 'camera-history', read: () => Promise<T>): Promise<T> {
+  private async timeFactStage<T>(stage: 'scope-directory' | 'window-observations' | 'analytics-observations' | 'incidents' | 'operator-facts' | 'site-facts' | 'forecast' | 'camera-history' | 'business-analysis', read: () => Promise<T>): Promise<T> {
     const started = Date.now();
     let outcome = 'failed';
     try {
@@ -2273,7 +2273,8 @@ export class ReportsService implements OnModuleDestroy {
       events: historyRead.events, coverage: historyRead.coverage});
     cameraHistory.limitations.push(historyRead.reason);
     if (historyRead.status === 'unavailable') cameraHistory.status = 'unavailable';
-    const reportBusinessAnalysis = ReportBusinessAnalysisSchema.parse(await this.timeFactStage('business-analysis', () => readReportBusinessAnalysis({
+    // Single-site configuration/history must never be attributed to an all-sites union.
+    const reportBusinessAnalysis = site === 'all' ? undefined : ReportBusinessAnalysisSchema.parse(await this.timeFactStage('business-analysis', () => readReportBusinessAnalysis({
       scope: { ...historyScope, timezone: context.timezone, capturedAt: template.meta.generatedAt },
       cameras: [...(authoritative?.keys ?? [])].map(([cameraId, aliases]) => ({
         cameraId, registryId: cameraId, aliases: [...aliases],
@@ -2319,13 +2320,15 @@ export class ReportsService implements OnModuleDestroy {
       ? 'بعض المصادر غير مكتملة؛ راجع حدود البيانات في هذا التقرير.' : 'Some sources are incomplete; see this report’s data limits.') : '';
     const overviewIds = [...new Set([...coverage.mandatoryFactIds, ...Object.keys(catalogue).filter(id => id.startsWith('C-')).slice(0, 4)])];
     stableTemplate.summary.text = stableTemplate.reportBusinessAnalysis
-      ? stableTemplate.reportBusinessAnalysis.sections.filter(section => section.configured === 'configured')
+      ? stableTemplate.reportBusinessAnalysis.sections.filter(section => section.configured === 'configured' ||
+          (section.id === 'incident-review' && section.status !== 'unavailable'))
           .slice(0, 3).map(section => section.summary).join(' ') || stableTemplate.reportBusinessAnalysis.purpose
       : [...overviewIds.map(id => catalogue[id]), caveat].filter(Boolean).join(' ') ||
       (i18n.locale === 'ar' ? 'الحقائق الموثقة غير متاحة لهذا التقرير.' : 'Checked facts are unavailable for this report.');
     stableTemplate.reportFactCatalogue = catalogue;
     // Bind the actual frozen fallback narrative and all chart/history data before adding its receipt.
     coverage.snapshotHash = buildReportEvidencePackage(stableTemplate).coverage.snapshotHash;
+    if (modelContext.reasoning) modelContext.reasoning.snapshotHash = coverage.snapshotHash;
     stableTemplate.reportCoverage = coverage;
     stableTemplate.modelContext = modelContext;
     summaryInput.catalogue = catalogue; summaryInput.caveat = caveat; summaryInput.coverage = coverage;
@@ -2362,7 +2365,13 @@ export class ReportsService implements OnModuleDestroy {
     let ids: string[];
     try { ids = validateReportModelReceipt(input.coverage, browserSummary); }
     catch { throw new BadRequestException('Model did not account for the complete frozen report'); }
-    const selected = selectReportSummary(input, ids);
+    let selected: string | null;
+    const frozenTemplate = row.snapshot.template as TemplateDataWithOperatorFacts;
+    const frozenBusiness = frozenTemplate.reportBusinessAnalysis;
+    try { selected = frozenBusiness ? interpretReportSummary(input, frozenBusiness, browserSummary.interpretation, browserSummary.factIds,
+      frozenTemplate.cameraHistory ? { cameras: frozenTemplate.cameraHistory.cameras, labels: frozenTemplate.cameraLabels ?? {} } : undefined)
+      : selectReportSummary(input, ids); }
+    catch { throw new BadRequestException('Model analysis is not supported by the frozen evidence'); }
     if (!selected) throw new BadRequestException('Model selection is invalid');
     const fallbackData = structuredClone(row.snapshot.template) as TemplateDataWithOperatorFacts;
     const modelData = structuredClone(fallbackData);
@@ -2422,7 +2431,11 @@ export class ReportsService implements OnModuleDestroy {
         let ids: string[];
         try { ids = validateReportModelReceipt(input.coverage, browserSummary); }
         catch { throw new BadRequestException('Model did not account for the complete frozen report'); }
-        selected = selectReportSummary(input, ids);
+        try { selected = template.reportBusinessAnalysis
+          ? interpretReportSummary(input, template.reportBusinessAnalysis, browserSummary.interpretation, browserSummary.factIds,
+            template.cameraHistory ? { cameras: template.cameraHistory.cameras, labels: template.cameraLabels ?? {} } : undefined)
+          : selectReportSummary(input, ids); }
+        catch { throw new BadRequestException('Model analysis is not supported by the frozen evidence'); }
         if (!selected) throw new BadRequestException('Model selection is invalid');
       } else selected = selectReportSummary({...input, catalogue: boundedBrowserSummaryCatalogue(input.catalogue)}, browserSummary.factIds);
     }

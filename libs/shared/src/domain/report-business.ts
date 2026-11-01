@@ -39,6 +39,8 @@ export const ReportBusinessAnalysisSchema = z.object({
   })).max(100),
   incidents: z.array(z.object({
     id: z.string().min(1).max(256), when: instant, lastObservedAt: instant.optional(),
+    cameraId: z.string().min(1).max(256).optional(), typeKey: text.optional(),
+    status: z.enum(['active', 'closed', 'unknown']).optional(),
     where: text, type: text, what: text, state: text, evidenceIds,
     recordingAvailable: z.boolean().optional(),
   })).max(200),

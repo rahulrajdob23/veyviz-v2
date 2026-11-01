@@ -52,14 +52,17 @@ export function buildReportCustomerPresentation(report: ReportCustomerData, loca
   const duration = (ms: number) => ms > 0 && ms < 60_000 ? ar ? 'أقل من دقيقة' : 'Less than 1 min'
     : ar ? `${n(Math.round(ms / 60_000))} دقيقة` : `${n(Math.round(ms / 60_000))} min`;
   if (report.reportBusinessAnalysis) {
+    const context = buildReportCustomerPresentation({ ...report, reportBusinessAnalysis: undefined }, localeInput);
     return {
       title: withTestReplay(ar ? 'تقرير الأعمال والعمليات' : 'Business and operations report', isTestReplay(report.meta)),
       site: report.meta.siteName,
       window: `${date(report.meta.dateFrom ?? report.meta.generatedAt)} – ${date(report.meta.dateTo ?? report.meta.generatedAt)} (${timezone})`,
       overview: report.summary.text.trim(), business: report.reportBusinessAnalysis, timezone, locale:i18n.locale,
-      headings: { findings:'',other:'',activity:'',cameras:'',actions:'',outlook:'',limits:'' },
-      findings:[], activity:{headers:[],rows:[]}, otherFindings:{headers:[],rows:[]}, cameras:{headers:[],rows:[]},
-      actions:report.reportBusinessAnalysis.actions, outlook:null, limitations:report.reportBusinessAnalysis.limitations,
+      headings: { findings:'',other:'',activity:'',cameras:'',actions:'',outlook:context.headings.outlook,limits:'' },
+      findings:context.findings, activity:{headers:[],rows:[]}, otherFindings:{headers:[],rows:[]}, cameras:{headers:[],rows:[]},
+      actions:[...new Map([...report.reportBusinessAnalysis.actions, ...context.actions.filter(action=>action.evidenceIds.length)]
+        .map(action=>[action.text,action])).values()], outlook:context.outlook,
+      limitations:[...new Set([...report.reportBusinessAnalysis.limitations, ...context.limitations])],
       reportId:report.meta.reportId, generatedAt:date(report.meta.generatedAt),
       attachmentNotice:ar ? 'أُرفق التقرير بصيغة PDF.' : 'The report PDF is attached.',
     };
@@ -380,14 +383,16 @@ function renderBusinessReportHtml(p: ReportCustomerPresentation, options:{locale
     incident.where,`${incident.type}: ${incident.what}`,incident.state,
   ]);
   return `<!doctype html><html lang="${e(options.locale)}" dir="${e(options.direction)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${e(p.title)} — ${e(p.site)}</title><style>
-    @page{size:A4;margin:16mm 15mm 18mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#172c3c;font:10.5pt/1.48 Arial,sans-serif}.business-document{max-width:960px;margin:auto;padding:28px}header{border-bottom:3px solid #087f77;margin-bottom:24px;padding-bottom:16px}h1{font-size:25pt;line-height:1.16;margin:0 0 8px}h2{font-size:17pt;margin:3px 0 9px}h3{font-size:11pt;margin:12px 0 5px}h4{font-size:10pt;margin:8px 0 4px}p{margin:7px 0}.site-name{font-size:16pt;font-weight:bold}.period,.configuration,.coverage-note,.section-kicker,footer{font-size:9pt;color:#4a6171}.purpose{font-size:12pt}.overview{font-size:11pt}.business-section{margin:25px 0;padding-top:7px;border-top:1px solid #cfdddf}.section-kicker{font-weight:bold;color:#087568}.question{font-weight:bold}.section-story{font-size:11pt}.finding{border-inline-start:3px solid #7bb9b1;padding-inline-start:12px;margin:13px 0}.finding h3{margin-top:0}.coverage{background:#f2f6f6;padding:10px 13px;margin-top:13px;font-size:9pt}.coverage h3{margin-top:0}table{width:100%;border-collapse:collapse;table-layout:fixed;margin:12px 0;font-size:9.2pt}thead{display:table-header-group}th,td{text-align:start;padding:7px 8px;border-bottom:1px solid #dbe5e8;vertical-align:top;overflow-wrap:anywhere}th{background:#eaf2f1;font-weight:bold}tr{break-inside:avoid}caption,figcaption{text-align:start;font-size:10pt;font-weight:bold;margin:7px 0}figure{margin:16px 0;break-inside:avoid}.business-chart svg{display:block;width:100%;max-height:250px;font:11px Arial,sans-serif;fill:#4a6171}.test-banner{border:2px solid #a33b18;background:#fff3df;color:#772600;padding:12px;font-weight:bold;margin:0 0 18px}.test-stamp{display:none}ul,ol{padding-inline-start:22px}li{margin:6px 0}.actions li{padding-inline-start:3px;margin:10px 0}footer{border-top:1px solid #cfdddf;padding-top:10px;margin-top:24px;overflow-wrap:anywhere}@media print{.business-document{padding:0}h2,h3,h4,.question{break-after:avoid}section,article,aside{break-inside:auto}.finding{break-inside:avoid}.test-stamp{display:block;position:fixed;bottom:-11mm;inset-inline-end:0;font-size:8pt;color:#a33b18}}
+    @page{size:A4;margin:16mm 15mm 18mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#172c3c;font:10.5pt/1.48 Arial,sans-serif}.business-document{max-width:960px;margin:auto;padding:28px}header{border-bottom:3px solid #087f77;margin-bottom:24px;padding-bottom:16px}h1{font-size:25pt;line-height:1.16;margin:0 0 8px}h2{font-size:17pt;margin:3px 0 9px}h3{font-size:11pt;margin:12px 0 5px}h4{font-size:10pt;margin:8px 0 4px}p{margin:7px 0}.site-name{font-size:16pt;font-weight:bold}.period,.configuration,.coverage-note,.section-kicker,footer{font-size:9pt;color:#4a6171}.purpose{font-size:12pt}.overview{font-size:11pt;white-space:pre-line}.business-section{margin:25px 0;padding-top:7px;border-top:1px solid #cfdddf}.section-kicker{font-weight:bold;color:#087568}.question{font-weight:bold}.section-story{font-size:11pt}.finding{border-inline-start:3px solid #7bb9b1;padding-inline-start:12px;margin:13px 0}.finding h3{margin-top:0}.coverage{background:#f2f6f6;padding:10px 13px;margin-top:13px;font-size:9pt}.coverage h3{margin-top:0}table{width:100%;border-collapse:collapse;table-layout:fixed;margin:12px 0;font-size:9.2pt}thead{display:table-header-group}th,td{text-align:start;padding:7px 8px;border-bottom:1px solid #dbe5e8;vertical-align:top;overflow-wrap:anywhere}th{background:#eaf2f1;font-weight:bold}tr{break-inside:avoid}caption,figcaption{text-align:start;font-size:10pt;font-weight:bold;margin:7px 0}figure{margin:16px 0;break-inside:avoid}.business-chart svg{display:block;width:100%;max-height:250px;font:11px Arial,sans-serif;fill:#4a6171}.test-banner{border:2px solid #a33b18;background:#fff3df;color:#772600;padding:12px;font-weight:bold;margin:0 0 18px}.test-stamp{display:none}ul,ol{padding-inline-start:22px}li{margin:6px 0}.actions li{padding-inline-start:3px;margin:10px 0}footer{border-top:1px solid #cfdddf;padding-top:10px;margin-top:24px;overflow-wrap:anywhere}@media print{.business-document{padding:0}h2,h3,h4,.question{break-after:avoid}section,article,aside{break-inside:auto}.finding{break-inside:avoid}.test-stamp{display:block;position:fixed;bottom:-11mm;inset-inline-end:0;font-size:8pt;color:#a33b18}}
     </style></head><body><main class="business-document">${analysis.syntheticTestData?`<div class="test-banner" role="note">${e(c.test)}</div><div class="test-stamp">${e(c.testShort)}</div>`:''}<header><h1>${e(p.title)}</h1><div class="site-name" dir="auto">${e(p.site)}</div><p class="period">${e(p.window)}</p><p class="purpose"><strong>${e(c.purpose)}:</strong> ${e(analysis.purpose)}</p>${p.overview&&p.overview!==analysis.purpose?`<p class="overview">${e(p.overview)}</p>`:''}<p class="configuration">${e(c.configuration)}: ${e(date(analysis.configurationAsOf))}</p></header>
+    ${p.findings.length?`<section><h2>${e(options.locale==='ar'?'السياق المتحقق منه':'Verified context')}</h2><ul>${p.findings.map(finding=>`<li><strong>${e(finding.label)}: ${e(finding.value)}</strong>${finding.note?`<br>${e(finding.note)}`:''}</li>`).join('')}</ul></section>`:''}
     ${sections}
     ${analysis.incidents.length?`<section><h2>${e(c.incidents)}</h2>${table([c.when,c.where,c.what,c.state],incidentRows)}</section>`:''}
-    ${analysis.actions.length?`<section class="actions"><h2>${e(c.actions)}</h2><ol>${analysis.actions.map(action=>`<li>${e(action.text)}</li>`).join('')}</ol></section>`:''}
+    ${p.actions.length?`<section class="actions"><h2>${e(c.actions)}</h2><ol>${p.actions.map(action=>`<li>${e(action.text)}</li>`).join('')}</ol></section>`:''}
     <section><h2>${e(c.continuity)}</h2><p>${e(analysis.continuity.statement)}</p></section>
     ${unconfigured.length?`<section><h2>${e(c.scope)}</h2>${table([c.feature,c.scope],unconfigured.map(section=>[section.title,`${c.notConfigured}. ${section.summary} ${section.coverage.statement}`]))}</section>`:''}
-    ${analysis.limitations.length?`<section><h2>${e(c.limits)}</h2>${list(analysis.limitations)}</section>`:''}
+    ${p.outlook?`<section><h2>${e(p.headings.outlook)}</h2>${table(p.outlook.headers,p.outlook.rows)}<p class="coverage-note">${e(p.outlook.note)}</p></section>`:''}
+    ${p.limitations.length?`<section><h2>${e(c.limits)}</h2>${list(p.limitations)}</section>`:''}
     ${options.email?`<p>${e(p.attachmentNotice)}</p>`:''}<footer>${e(p.reportId)} · ${e(p.generatedAt)}</footer></main></body></html>`;
 }
 
@@ -395,6 +400,7 @@ function businessReportText(p:ReportCustomerPresentation):string {
   const analysis=p.business!,locale=p.locale??'en',c=businessCopy(locale),timezone=p.timezone??'UTC';
   const date=(value:string|number)=>businessDate(value,locale,timezone);
   return [analysis.syntheticTestData?c.test:'',p.title,p.site,p.window,analysis.purpose,p.overview,`${c.configuration}: ${date(analysis.configurationAsOf)}`,
+    ...p.findings.map(finding=>`${finding.label}: ${finding.value}${finding.note?` — ${finding.note}`:''}`),
     ...analysis.sections.flatMap(section=>section.configured==='not_configured'?[`${section.title}: ${c.notConfigured}. ${section.summary} ${section.coverage.statement}`]:[
       section.title,section.question,section.summary,...section.findings.map(finding=>`${finding.title}: ${finding.statement}`),
       ...section.metrics.map(metric=>`${metric.label}: ${metric.value}${metric.unit?` ${metric.unit}`:''} · ${metric.timeBasis}${metric.observedAt?` · ${c.observed}: ${date(metric.observedAt)}`:''}`),
@@ -404,7 +410,8 @@ function businessReportText(p:ReportCustomerPresentation):string {
       ...(section.coverage.missingPeriods??[]).map(period=>`${c.missing}: ${date(period.from)} – ${date(period.to)}`),...section.coverage.changes,
     ]),
     ...(analysis.incidents.length?[c.incidents,...analysis.incidents.map(incident=>`${date(incident.when)}${incident.lastObservedAt!==undefined?` · ${c.lastObserved}: ${date(incident.lastObservedAt)}`:''} · ${incident.where} · ${incident.type}: ${incident.what} · ${incident.state}`)]:[]),
-    ...(analysis.actions.length?[c.actions,...analysis.actions.map((action,index)=>`${index+1}. ${action.text}`)]:[]),c.continuity,analysis.continuity.statement,
-    ...(analysis.limitations.length?[c.limits,...analysis.limitations]:[]),p.attachmentNotice,p.reportId,p.generatedAt,
+    ...(p.actions.length?[c.actions,...p.actions.map((action,index)=>`${index+1}. ${action.text}`)]:[]),c.continuity,analysis.continuity.statement,
+    ...(p.outlook?[p.headings.outlook,p.outlook.headers.join(' · '),...p.outlook.rows.map(row=>row.join(' · ')),p.outlook.note]:[]),
+    ...(p.limitations.length?[c.limits,...p.limitations]:[]),p.attachmentNotice,p.reportId,p.generatedAt,
   ].filter(Boolean).join('\n\n');
 }

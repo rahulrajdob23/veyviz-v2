@@ -3793,6 +3793,67 @@ printf '%s  %s\\n' '8f1ba3a0bfc9ce9d2f68688c36d828f0e40e3aa569f766b93233cf6c6824
         self.assertEqual(control.SCOPED_COMPLETE_NOT_AFTER.hour, 3)
         self.assertEqual((control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.hour, control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER.minute), (10, 45))
 
+    def ai_intake_runtime(self):
+        runtime = self.runtime(False)
+        runtime['baselineRevision'] = 231
+        runtime['lease']['issuedAt'] = '2026-10-30T09:15:00Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T10:45:00Z'
+        runtime['images'] = {service: {
+            'fromDigest': control.AI_INTAKE_FROM_DIGESTS[service],
+            'toDigest': control.AI_INTAKE_DIGESTS.get(service, 'sha256:' + 'f' * 64),
+            'imageSourceRevision': control.AI_INTAKE_SOURCE or 'f' * 40,
+            'qualifiedBuildId': control.AI_INTAKE_BUILD_ID or '00000000-0000-4000-8000-000000000000',
+            'qualifiedBuildSha256': control.AI_INTAKE_NATIVE_SHA256 or 'f' * 64,
+            'qualifiedStepIds': control.AI_INTAKE_STEP_IDS.copy(),
+            'qualifiedImageServices': control.AI_INTAKE_SERVICES.copy(),
+        } for service in control.AI_INTAKE_SERVICES}
+        runtime['slots'] = copy.deepcopy(control.AI_INTAKE_SLOTS)
+        return runtime
+
+    def test_ai_intake_three_requires_real_frozen_native_targets_and_only_four_deployments(self):
+        runtime = self.ai_intake_runtime()
+        self.assertTrue(control.ai_intake_runtime(runtime))
+        self.assertEqual(set(runtime['images']), {'analytics-service', 'topology-service', 'api-gateway'})
+        self.assertEqual([(s['name'], s['container']) for s in runtime['slots']], [
+            ('analytics-service', 'analytics-service'), ('topology-service', 'topology-service'),
+            ('api-gateway-core', 'api-gateway-core'), ('api-gateway-alerts', 'api-gateway-alerts')])
+        if not control.is_hash(control.AI_INTAKE_NATIVE_SHA256):
+            with self.assertRaisesRegex(ValueError, 'AI_INTAKE_NATIVE_TARGETS_NOT_FROZEN'):
+                control.validate_scoped_runtime(runtime, 'current-application-five', self.repo)
+        else:
+            self.assertIs(control.validate_scoped_runtime(runtime, 'current-application-five', self.repo), runtime)
+        self.assertEqual(control.SCOPED_MINIMUM_RESERVE_SECONDS, 4290)
+
+    def test_ai_intake_three_rejects_foreign_or_partial_scope_and_changed_native_tuple(self):
+        mutations = [lambda r: r['images'].pop('topology-service'),
+                     lambda r: r['images'].update({'web': copy.deepcopy(r['images']['api-gateway'])}),
+                     lambda r: r['slots'].pop(),
+                     lambda r: r['slots'].append(copy.deepcopy(control.REPORT_MODEL_SLOTS[0]))]
+        for service in control.AI_INTAKE_SERVICES:
+            for key, value in [('imageSourceRevision', 'b' * 40), ('qualifiedBuildId', '11111111-1111-4111-8111-111111111111'),
+                               ('qualifiedBuildSha256', 'b' * 64), ('fromDigest', 'sha256:' + 'b' * 64),
+                               ('toDigest', 'sha256:' + 'b' * 64), ('qualifiedStepIds', ['unqualified']),
+                               ('qualifiedImageServices', [service])]:
+                mutations.append(lambda r, s=service, k=key, v=value: r['images'][s].update({k: v}))
+        for mutate in mutations:
+            runtime = self.ai_intake_runtime()
+            mutate(runtime)
+            with self.subTest(images=sorted(runtime['images']), slots=len(runtime['slots'])):
+                with self.assertRaises(ValueError):
+                    control.validate_scoped_runtime(runtime, 'current-application-five', self.repo)
+
+    def test_ai_intake_cap_does_not_extend_reports_or_historical_five(self):
+        runtime = self.ai_intake_runtime()
+        runtime['lease']['issuedAt'] = '2026-10-30T09:15:01Z'
+        runtime['lease']['expiresAt'] = runtime['expiresAt'] = '2026-10-30T10:45:01Z'
+        with self.assertRaisesRegex(ValueError, 'WINDOW'):
+            control.validate_scoped_runtime(runtime, 'current-application-five', self.repo)
+        for original in [self.runtime(False), self.reports_runtime()]:
+            original['lease'] = copy.deepcopy(runtime['lease'])
+            original['expiresAt'] = runtime['expiresAt']
+            with self.assertRaisesRegex(ValueError, 'WINDOW'):
+                control.validate_scoped_runtime(original, 'current-application-five', self.repo)
+
     def test_reports_closed_three_rejects_partial_extra_foreign_tuples_and_slots(self):
         mutations = [lambda r: r['images'].pop('web'),
                      lambda r: r['images'].update({'analytics-service': copy.deepcopy(r['images']['web'])}),

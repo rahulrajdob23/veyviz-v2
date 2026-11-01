@@ -99,6 +99,10 @@ def prepare_scoped_runtime(config, output):
     reports_model = type(config.get('providerPath')) is dict
     if reports_model:
         assert current5 and set(config['providerPath']) == set(control.REPORT_MODEL_SERVICES), 'Exact Reports model image owners required.'
+    ai_intake = current5 and not reports_model and {
+        image.get('name', '').split('@')[0].split(':')[0]
+        for image in read(config['providerPath']).get('results', {}).get('images', [])
+    } == {'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service for service in control.AI_INTAKE_SERVICES}
     kind = control.DASHBOARD_RUNTIME_KIND if dashboard else control.ANALYTICS_ONLY_KIND if analytics else control.CURRENT_APPLICATION_FIVE_KIND
     runtime_kind, effect, profile, flag = control.SCOPED_RUNTIME_PROFILES[kind]
     head = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip()
@@ -139,7 +143,7 @@ def prepare_scoped_runtime(config, output):
     public_key = Path(config['retentionPublicKeyPath']).read_bytes()
     assert public_key.startswith(b'-----BEGIN PUBLIC KEY-----') and b'PRIVATE KEY' not in public_key
     images, provider_raw, provider_raws = {}, None, {}
-    services = control.REPORT_MODEL_SERVICES if reports_model else control.ANALYTICS_ONLY_SERVICES if analytics else control.CURRENT_APPLICATION_FIVE_SERVICES
+    services = control.AI_INTAKE_SERVICES if ai_intake else control.REPORT_MODEL_SERVICES if reports_model else control.ANALYTICS_ONLY_SERVICES if analytics else control.CURRENT_APPLICATION_FIVE_SERVICES
     if reports_model:
         for service in services:
             provider_path = config['providerPath'][service]
@@ -157,14 +161,16 @@ def prepare_scoped_runtime(config, output):
     elif current5 or analytics:
         provider_raw = Path(config['providerPath']).read_bytes()
         provider = json.loads(provider_raw)
-        anchor = (control.ANALYTICS_ROLLBACK_SOURCE if provider['id'] == control.ANALYTICS_ROLLBACK_BUILD_ID else control.ANALYTICS_ONLY_SOURCE) if analytics else re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
+        anchor = control.AI_INTAKE_SOURCE if ai_intake else (control.ANALYTICS_ROLLBACK_SOURCE if provider['id'] == control.ANALYTICS_ROLLBACK_BUILD_ID else control.ANALYTICS_ONLY_SOURCE) if analytics else re.search(r"RELEASE_APPLICATION_SOURCE = '([a-f0-9]{40})'", (repo / 'tools/deploy/release-source-inventory.mjs').read_text()).group(1)
+        if ai_intake:
+            assert sha(provider_raw) == control.AI_INTAKE_NATIVE_SHA256, 'Exact successful AI intake native SDK bytes required.'
         image_steps = [s['id'] for s in provider['steps']]
         for service in services:
             matches = [i for i in provider['results']['images'] if i['name'].split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service]
             assert len(matches) == 1
             images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': anchor, 'qualifiedBuildId': provider['id'], 'qualifiedBuildSha256': sha(provider_raw), 'qualifiedStepIds': image_steps, 'qualifiedImageServices': services.copy()}
-        control.validate_scoped_native(provider, provider['id'], image_steps, anchor, images, analytics_only=analytics)
-    runtime = {'kind': runtime_kind, 'baselineRevision': config['baselineRevision'], 'images': images, 'slots': [] if dashboard else copy.deepcopy(control.REPORT_MODEL_SLOTS if reports_model else control.ANALYTICS_ONLY_SLOTS if analytics else control.CURRENT_APPLICATION_FIVE_SLOTS), 'controllerUids': dict(uid_rows), 'baseline': {k + 'Sha256': baseline['files'][name]['sha256'] for k, name in [('values', 'values.before.json'), ('manifest', 'manifest.before.yaml'), ('hooks', 'hooks.before.yaml')]} | {'chartSha256': baseline['chartSha256']}, 'lease': {'owner': 'Root', 'leaseId': config['leaseId'], 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False, 'qualification': {'buildId': checks['id'], 'sha256': sha(checks_raw), 'sourceRevision': head, 'stepIds': check_steps}, 'retention': {'publicKeySha256': sha(public_key)}}
+        control.validate_scoped_native(provider, provider['id'], image_steps, anchor, images, analytics_only=analytics, ai_intake=ai_intake)
+    runtime = {'kind': runtime_kind, 'baselineRevision': config['baselineRevision'], 'images': images, 'slots': [] if dashboard else copy.deepcopy(control.AI_INTAKE_SLOTS if ai_intake else control.REPORT_MODEL_SLOTS if reports_model else control.ANALYTICS_ONLY_SLOTS if analytics else control.CURRENT_APPLICATION_FIVE_SLOTS), 'controllerUids': dict(uid_rows), 'baseline': {k + 'Sha256': baseline['files'][name]['sha256'] for k, name in [('values', 'values.before.json'), ('manifest', 'manifest.before.yaml'), ('hooks', 'hooks.before.yaml')]} | {'chartSha256': baseline['chartSha256']}, 'lease': {'owner': 'Root', 'leaseId': config['leaseId'], 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False, 'qualification': {'buildId': checks['id'], 'sha256': sha(checks_raw), 'sourceRevision': head, 'stepIds': check_steps}, 'retention': {'publicKeySha256': sha(public_key)}}
     if dashboard:
         rows = []
         for name in control.SCOPED_TEMPLATE_NAMES:
@@ -183,7 +189,7 @@ def prepare_scoped_runtime(config, output):
         name = 'templates/keycloak-prod-bootstrap.yaml'
         before = base64.b64decode(templates[name]['data'], validate=True)
         text = before.decode()
-        if reports_model and all(expression not in text for expression in control.SCOPED_GATEWAY_IMAGE_EXPRESSIONS):
+        if (reports_model or ai_intake) and all(expression not in text for expression in control.SCOPED_GATEWAY_IMAGE_EXPRESSIONS):
             retained_image = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:059050ec472b2bfc4f818702277aae1a54c62a76a0105ce5b30cadac67107e97'
             assert re.findall(r'^\s*image: (\S+)\s*$', text, re.M) == [retained_image, retained_image], 'Exact already-retained Reports hook images required.'
             assert text.count('asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway') == 2
@@ -197,7 +203,7 @@ def prepare_scoped_runtime(config, output):
         assert control.reports_model_runtime(runtime), 'Exact Reports model runtime required.'
     control.validate_scoped_runtime(runtime, profile, repo)
     issued, start, complete = [stamp(config[k]) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
-    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and datetime.timedelta(seconds=control.SCOPED_MINIMUM_RESERVE_SECONDS) <= complete - issued <= datetime.timedelta(minutes=90) and complete <= (control.REPORT_MODEL_COMPLETE_NOT_AFTER if reports_model else control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics else control.SCOPED_COMPLETE_NOT_AFTER)
+    assert issued < start < complete and start - issued <= datetime.timedelta(minutes=29) and datetime.timedelta(seconds=control.SCOPED_MINIMUM_RESERVE_SECONDS) <= complete - issued <= datetime.timedelta(minutes=90) and complete <= (control.REPORT_MODEL_COMPLETE_NOT_AFTER if reports_model else control.ANALYTICS_ONLY_COMPLETE_NOT_AFTER if analytics or ai_intake else control.SCOPED_COMPLETE_NOT_AFTER)
     guard = control.scoped_runtime_guard(profile)
     files = {name: reuse(name) for name in prior_members if name.startswith(('prospective-policy-evidence/', 'prospective-source/', 'source/tools/')) or name == 'prospective-gate-policy.actual.json'}
     files['verify-source.py'] = reuse('verify-source.py').replace(b'qualified-reports-image-source-members-verified-v1', b'qualified-scoped-runtime-source-members-verified-v1')

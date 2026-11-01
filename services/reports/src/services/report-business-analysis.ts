@@ -82,9 +82,14 @@ export async function readReportBusinessAnalysis(input: ReportBusinessAnalysisIn
   const selectedCameras = cameras.slice(0, 32);
   const registryIds = selectedCameras.map(camera => camera.registryId);
   const frozenScope = input.incidentFacts.reportSnapshot?.scope;
+  const canonicalCameraId = (id: unknown) => {
+    const matches = cameras.filter(camera => typeof id === 'string' && camera.aliases.includes(id));
+    return matches.length === 1 ? matches[0].cameraId : undefined;
+  };
+  const incidentCameraIds = frozenScope?.cameraIds.map(canonicalCameraId);
   const incidentScopeMatches = input.incidentFacts.tenantId === scope.tenantId && input.incidentFacts.from === scope.from && input.incidentFacts.to === scope.to &&
     frozenScope?.tenantId === scope.tenantId && frozenScope.siteId === scope.siteId && frozenScope.from === scope.from && frozenScope.to === scope.to &&
-    frozenScope.cameraIds.length === allowed.size && frozenScope.cameraIds.every(id => allowed.has(id));
+    incidentCameraIds?.length === allowed.size && new Set(incidentCameraIds).size === allowed.size && incidentCameraIds.every(id => id !== undefined && allowed.has(id));
   const deadline = performance.now() + 10_000;
   const owner = async (service: Parameters<ReportBusinessOwnerRead>[0], command: string, payload: Record<string, unknown>) => {
     const remaining = deadline - performance.now();
@@ -172,7 +177,8 @@ export async function readReportBusinessAnalysis(input: ReportBusinessAnalysisIn
         expectedTotal = meta.total; records += response.data.length;
         for (const value of response.data) {
           const row = record(value);
-          if (!row || !text(row.incidentId) || row.tenantId !== scope.tenantId || row.siteId !== scope.siteId || !text(row.cameraId) || !allowed.has(row.cameraId) ||
+          const incidentCameraId = canonicalCameraId(row?.cameraId);
+          if (!row || !text(row.incidentId) || row.tenantId !== scope.tenantId || row.siteId !== scope.siteId || !incidentCameraId || !allowed.has(incidentCameraId) ||
               !authorizedIds.has(row.incidentId) || !time(row.firstSeenAt) || !time(row.lastSeenAt) || row.firstSeenAt > row.lastSeenAt ||
               row.firstSeenAt >= scope.to || row.lastSeenAt < scope.from || !text(row.type) ||
               !['active', 'closed'].includes(String(row.incidentStatus ?? row.status))) {
@@ -182,11 +188,13 @@ export async function readReportBusinessAnalysis(input: ReportBusinessAnalysisIn
             limitations.add(tr('Duplicate incident detail was excluded.', 'تم استبعاد تفاصيل الحوادث المكررة.')); continue; }
           seen.add(row.incidentId);
           if (result.incidents.length === 200) { limitations.add(tr('Incident detail was truncated at the export limit.', 'تم اختصار تفاصيل الحوادث عند حد التصدير.')); break; }
-          const camera = cameras.find(item => item.cameraId === row.cameraId);
+          const camera = cameras.find(item => item.cameraId === incidentCameraId);
           const replay = isTestReplay(row); result.syntheticTestData ||= replay;
           const type = resolveAlertDisplayLabel({ key: row.type, configuredLabel: typeof row.typeLabel === 'string' ? row.typeLabel : undefined, locale: input.locale });
           const summary = typeof row.summary === 'string' && row.summary.trim() ? row.summary.trim().slice(0, 1_000) : type;
           result.incidents.push({ id: row.incidentId, when: row.firstSeenAt, lastObservedAt: row.lastSeenAt,
+            cameraId: incidentCameraId, typeKey: row.type,
+            status: (row.incidentStatus ?? row.status) === 'closed' ? 'closed' : 'active',
             where: camera?.label ?? tr('Camera name unavailable', 'اسم الكاميرا غير متاح'), type,
             what: `${replay ? 'TEST REPLAY — ' : ''}${summary}`,
             state: tr((row.incidentStatus ?? row.status) === 'closed' ? 'Incident closed; physical recovery is not established.' : 'Incident active; operator review is needed.',
@@ -351,6 +359,19 @@ export async function readReportBusinessAnalysis(input: ReportBusinessAnalysisIn
     incidentSection.coverage.statement = facts.completeness === 'complete'
       ? tr('The owner marked its retained incident aggregate complete for this window; this does not prove every physical event was detected. Detail availability is reported separately.', 'صنف المصدر إجمالي الحوادث المحتفظ بها مكتملاً لهذه الفترة؛ وهذا لا يثبت رصد جميع الأحداث الفعلية. ويُوضح توفر التفاصيل بشكل منفصل.')
       : tr('The frozen owner incident aggregate is partial; the retained count is not a complete total.', 'إجمالي الحوادث المجمد من المصدر جزئي؛ والعدد المحتفظ به ليس إجمالياً كاملاً.');
+    const buckets = facts.hourly ?? facts.daily;
+    if (buckets?.length && buckets.length <= 499 && buckets.every((bucket, index) =>
+      time(bucket.from) && time(bucket.to) && bucket.from < bucket.to && bucket.from >= scope.from && bucket.to <= scope.to &&
+      count(bucket.incidentCount) && (!index || buckets[index - 1].to <= bucket.from))) {
+      const points: NonNullable<Section['series']>[number]['points'] = [];
+      let through = scope.from;
+      for (const bucket of buckets) {
+        if (bucket.from > through) points.push({ from: through, to: bucket.from, value: null });
+        points.push({ from: bucket.from, to: bucket.to, value: bucket.incidentCount }); through = bucket.to;
+      }
+      if (through < scope.to) points.push({ from: through, to: scope.to, value: null });
+      incidentSection.series = [{ label: tr('Distinct incidents per interval', 'الحوادث المختلفة لكل فترة'), unit: tr('incidents', 'حوادث'), points }];
+    }
   }
   result.sections.push(incidentSection);
   if (input.cameraHistory && input.cameraHistory.scope.tenantId === scope.tenantId && input.cameraHistory.scope.siteId === scope.siteId &&
@@ -378,8 +399,8 @@ export async function readReportBusinessAnalysis(input: ReportBusinessAnalysisIn
     'الإعدادات الحالية لا تثبت الاستحقاق المالي أو تطابق إصدارات الربط التاريخية. لم يُستنتج تفسير سببي أو تغير مقارنة بالفترة السابقة.'));
   if (result.syntheticTestData) limitations.add(tr('This report contains identified test data; the label does not mean that every incident or observation is simulated.',
     'يحتوي هذا التقرير على بيانات اختبار محددة؛ ولا تعني التسمية أن جميع الحوادث أو الملاحظات محاكاة.'));
-  if (limitations.size) result.actions.push({ text: tr('Confirm configuration changes and restore missing source coverage before using this report for whole-window comparisons.',
-    'تحقق من تغييرات الإعدادات واستعد تغطية المصادر المفقودة قبل استخدام التقرير لمقارنات الفترة بالكامل.'), evidenceIds: [] });
+  if (limitations.size) limitations.add(tr('Confirm configuration changes and restore missing source coverage before using this report for whole-window comparisons.',
+    'تحقق من تغييرات الإعدادات واستعد تغطية المصادر المفقودة قبل استخدام التقرير لمقارنات الفترة بالكامل.'));
   result.limitations = [...limitations].slice(0, 100);
   return ReportBusinessAnalysisSchema.parse(result);
 }

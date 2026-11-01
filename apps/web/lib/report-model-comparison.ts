@@ -1,5 +1,6 @@
 import type { ReportData } from '@veyviz/shared';
-import { isReportFactCatalogue, parseReportFactSelection } from './report-browser-quality';
+import { isReportFactCatalogue } from './report-browser-quality';
+import { parseReportModelOutput } from './report-model-analysis';
 import { selectBrowserReportFacts, supportsBrowserReportAi, type BrowserReportRequest, type BrowserReportStatus } from './report-browser-summary';
 import { type ReportModelId } from './report-model-assets';
 import { validReportModelReceipt, type ReportModelReceipt } from './report-model-receipt';
@@ -75,9 +76,11 @@ export async function compareReportModels(input: {
       const text = await (input.infer ?? selectBrowserReportFacts)(catalogue, input.signal, input.onStatus,
         { modelId, benchmark: true, modelContext, onReceipt: value => { receipt = value; } });
       if (input.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-      const factIds = text === null ? null : parseReportFactSelection(text, catalogue);
-      if (!factIds || !validReportModelReceipt(receipt, catalogue, modelId) || receipt.warmInferenceMs === undefined) throw new Error('Model unavailable');
-      const compared = await post({ phase: 'compare', reportRunId, modelId, snapshotHash, factIds, processedFactIds: receipt.processedFactIds });
+      const output = text === null ? null : parseReportModelOutput(text, catalogue, modelContext);
+      if (!output || !validReportModelReceipt(receipt, catalogue, modelId) || receipt.warmInferenceMs === undefined) throw new Error('Model unavailable');
+      const { factIds } = output;
+      const compared = await post({ phase: 'compare', reportRunId, modelId, snapshotHash, factIds, processedFactIds: receipt.processedFactIds,
+        ...('interpretation' in output ? { interpretation: output.interpretation } : {}) });
       if (!compared.ok) throw new Error('Comparison unavailable');
       const payload = await compared.json() as { comparison?: unknown };
       const variants = await validVariants(payload.comparison, snapshotHash, modelId, reportRunId);

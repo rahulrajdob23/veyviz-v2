@@ -3,6 +3,8 @@ import type { ReportTemplateData } from './report-contract';
 import type { SiteReportFacts, SiteReportSource } from './report-site-facts';
 import type { ReportOperatorFacts } from './report-metrics';
 import type { ReportCameraHistory } from './report-camera-history';
+import { buildReportReasoningContext, type ReportReasoningContext } from '@veyviz/shared/dist/domain/report-interpretation';
+import type { DailyDetectionForecast } from './report-forecast';
 
 export type ReportCoverageStatus = 'available' | 'partial' | 'unavailable' | 'unsupported';
 type Report = Omit<ReportTemplateData, 'operatorFacts'> & {
@@ -10,6 +12,7 @@ type Report = Omit<ReportTemplateData, 'operatorFacts'> & {
   operatorFacts?: ReportOperatorFacts;
   cameraHistory?: ReportCameraHistory;
   cameraLabels?: Record<string, string>;
+  forecast?: DailyDetectionForecast;
 };
 type Metric = { key: string; en: string; ar: string; unit: string };
 export type ReportFeatureAdapter = {
@@ -56,7 +59,7 @@ export type ReportDataCoverage = {
 function canonical(value: unknown): string {
   if (value instanceof Date) return JSON.stringify(value.toISOString());
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value && typeof value === 'object') return `{${Object.keys(value).sort()
+  if (value && typeof value === 'object') return `{${Object.keys(value).filter(key => (value as Record<string, unknown>)[key] !== undefined).sort()
     .map(key => `${JSON.stringify(key)}:${canonical((value as Record<string, unknown>)[key])}`).join(',')}}`;
   return JSON.stringify(value) ?? 'null';
 }
@@ -65,7 +68,7 @@ function buildBusinessEvidencePackage(report: Report) {
   const business = report.reportBusinessAnalysis!;
   const catalogue: Record<string, string> = {};
   const facts: ReportDataCoverage['facts'] = {};
-  const sections = business.sections.filter(section => section.configured === 'configured');
+  const sections = business.sections.filter(section => section.configured === 'configured' || section.id === 'incident-review');
   const add = (id: string, text: string, unit: string, timeBasis: string, status = 'available') => {
     catalogue[id] = text;
     facts[id] = { sourceId: 'business', unit, timeBasis, status };
@@ -75,8 +78,38 @@ function buildBusinessEvidencePackage(report: Report) {
     : 'This report is not marked as synthetic test data.', 'data_classification', 'report_window');
   const partial = sections.some(section => section.status !== 'available') || business.limitations.length > 0;
   add('B-coverage', sections.length
-    ? `${sections.length} configured business sections apply to this report scope; ${sections.filter(section => section.status !== 'available').length} have incomplete coverage. Available observations do not fill missing periods.`
+    ? `${sections.length} evidence sections apply to this report scope; ${sections.filter(section => section.status !== 'available').length} have incomplete coverage. Current configuration and historical incident evidence are distinct. Available observations do not fill missing periods.`
     : 'No configured business measurement is available for this scope.', 'coverage', 'report_window', partial || !sections.length ? 'partial' : 'available');
+  const current = report.operatorFacts;
+  if (current?.status === 'available') {
+    for (const [index, area] of current.areas.entries()) {
+      const value = area.currentPeople;
+      if (value.status === 'available' && value.value !== null) add(`B-current-area-${index}`,
+        `${area.label}: current verified people reading ${value.value}; observed ${value.observedAt}. This is a snapshot, not a period total or a unique-visitor count.`,
+        'people', 'observed_snapshot');
+    }
+    for (const [index, boundary] of current.boundaries.entries()) {
+      for (const [key, label, basis] of [['latestEntries','Latest entries','latest_movement'],['latestExits','Latest exits','latest_movement'],
+        ['dayEntries','Reporting-day entries','business_day'],['dayExits','Reporting-day exits','business_day'],
+        ['mallEstimate','Opening balance plus entries minus exits people estimate','observed_snapshot']] as const) {
+        const value = boundary[key];
+        if (value.status === 'available' && value.value !== null) add(`B-current-${index}-${key}`,
+          `${boundary.label}: ${label} ${value.value}; observed ${value.observedAt}; basis ${basis}. This is not a selected-report-period total or a sum of area counts.`,
+          key === 'mallEstimate' ? 'people' : 'crossings', basis);
+      }
+    }
+  } else add('B-current-limit', 'Verified current people-count data is unavailable; absence is not zero.', 'coverage_limit', 'observed_snapshot', 'unavailable');
+  if (report.forecast?.status === 'available' && report.forecast.quality.accepted) {
+    add('B-forecast', `Statistical daily detection forecast, not unique visitors or incident totals: ${JSON.stringify(report.forecast.forecast)}. Empirical ranges are not guaranteed. Accuracy gain over seasonal baselines: ${report.forecast.quality.demonstratedGain}.`,
+      'detection_forecast', 'future_daily_intervals');
+  }
+  report.cameraHistory?.cameras.forEach((camera, index) => camera.dimensions.forEach(dimension => {
+    const bad = dimension.dimension === 'tamper' ? ['suspected', 'confirmed'] : dimension.dimension === 'connectivity' ? ['offline'] : ['unavailable'];
+    if (!bad.some(state => (dimension.durationsMs[state as keyof typeof dimension.durationsMs] ?? 0) > 0 || dimension.detections.some(event => event.state === state))) return;
+    add(`B-camera-${index}-${dimension.dimension}`,
+      `${report.cameraLabels?.[camera.cameraId] ?? 'Camera name unavailable'} — ${dimension.dimension}: owner-covered history ${dimension.knownMs} ms; unknown history ${dimension.unknownMs} ms; covered-state durations ${JSON.stringify(dimension.durationsMs)}; retained detections ${dimension.detections.length}. Detection spans are not continuous physical fault/tamper duration.`,
+      'camera_health_history', 'report_window', dimension.unknownMs ? 'partial' : 'available');
+  }));
   const ownedEvidence = new Set(sections.flatMap(section => [
     ...(section.configurationRefs ?? []), ...section.findings.flatMap(finding => finding.evidenceIds),
   ]).concat(business.incidents.flatMap(incident => [incident.id, ...incident.evidenceIds])));
@@ -119,12 +152,17 @@ function buildBusinessEvidencePackage(report: Report) {
     mandatoryFactIds: ['B-coverage', 'B-test-data', ...(business.incidents.length ? ['B-incident-0'] : [])], sources, facts };
   const modelContext = { schemaVersion: 'report.model-context.v1', scope: report.siteFacts?.scope,
     timezone: report.meta.runContext?.timezone, generatedAt: report.meta.generatedAt, facts,
-    coverage: sources.map(({ id, status, capturedAt, dataThrough, timeBasis }) => ({ id, status, capturedAt, dataThrough, timeBasis })) };
+    coverage: sources.map(({ id, status, capturedAt, dataThrough, timeBasis }) => ({ id, status, capturedAt, dataThrough, timeBasis })),
+    reasoning: buildReportReasoningContext(business, catalogue, snapshotHash, report.meta.locale,
+      report.cameraHistory ? { cameras: report.cameraHistory.cameras, labels: report.cameraLabels ?? {} } : undefined) };
   return { catalogue, coverage, modelContext };
 }
 
 export function buildReportEvidencePackage(report: Report,
-  adapters: readonly ReportFeatureAdapter[] = REPORT_FEATURE_ADAPTERS) {
+  adapters: readonly ReportFeatureAdapter[] = REPORT_FEATURE_ADAPTERS): {
+    catalogue: Record<string, string>; coverage: ReportDataCoverage;
+    modelContext: Omit<ReturnType<typeof buildBusinessEvidencePackage>['modelContext'], 'reasoning'> & { reasoning?: ReportReasoningContext };
+  } {
   if (report.reportBusinessAnalysis) return buildBusinessEvidencePackage(report);
   const registry = new Map<string, ReportFeatureAdapter>();
   for (const adapter of adapters) {

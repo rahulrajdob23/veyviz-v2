@@ -4,6 +4,8 @@ import type { ReportRunContext } from '@veyviz/shared';
 import type { ReportLocale } from '../i18n/report-i18n';
 import type { SiteReportFacts } from './report-site-facts';
 import type { ReportDataCoverage } from './report-evidence-package';
+import type { ReportBusinessAnalysis } from '@veyviz/shared/dist/domain/report-business';
+import { buildReportReasoningContext, renderReportInterpretation, validateReportInterpretation, type ReportReasoningHealth } from '@veyviz/shared/dist/domain/report-interpretation';
 
 type ReportSummaryFacts = {
   siteFacts?: SiteReportFacts;
@@ -67,6 +69,20 @@ export function selectReportSummary(input: GenerateSummaryInput, ids: unknown): 
     new Set(ids).size !== ids.length || ids.some(id => typeof id !== 'string' ||
       !Object.prototype.hasOwnProperty.call(input.catalogue!, id))) return null;
   return [...ids.map(id => input.catalogue![id]), input.caveat ?? ''].filter(Boolean).join(' ');
+}
+
+export function interpretReportSummary(input: GenerateSummaryInput, business: ReportBusinessAnalysis, interpretation: unknown, factIds: string[], health?: ReportReasoningHealth): string {
+  if (!input.coverage || !input.catalogue) throw new Error('Frozen analysis evidence is unavailable');
+  const context = buildReportReasoningContext(business, input.catalogue, input.coverage.snapshotHash, input.locale, health);
+  const checked = validateReportInterpretation(interpretation, context);
+  const expected = [...new Set(checked.insights.flatMap(insight => insight.evidenceFactIds))].slice(0, 16);
+  if (factIds.join('\0') !== expected.join('\0')) throw new Error('Analysis evidence does not match the result');
+  const ar = input.locale === 'ar';
+  const paragraphs = renderReportInterpretation(checked, context, input.catalogue).map(insight =>
+    `${insight.title}: ${insight.observation} ${insight.meaning}\n${ar ? 'الإجراء المقترح' : 'Suggested action'}: ${insight.action}`
+      + (insight.qualifiers.length ? `\n${ar ? 'حدود الاستنتاج' : 'Limits'}: ${insight.qualifiers.join(' ')}` : ''));
+  return [ar ? 'إحاطة بمساعدة النموذج — علاقات متحقق منها بين الأدلة المقدمة.' : 'Model-assisted briefing — verified relationships within the supplied evidence.',
+    ...paragraphs].join('\n\n');
 }
 
 type ChatCompletionResponse = {

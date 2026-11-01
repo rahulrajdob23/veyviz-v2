@@ -56,6 +56,25 @@ function owners(options: { config?: unknown; areaPages?: unknown[]; site?: unkno
 }
 afterEach(() => jest.useRealTimers());
 
+it('accepts one authorized camera alias in the frozen incident scope without accepting an unknown identity', async () => {
+  const source = input();
+  source.incidentFacts.reportSnapshot.scope.cameraIds = ['camera-a'];
+  const result = await readReportBusinessAnalysis(source, owners());
+  expect(result.sections.find(section => section.id === 'incident-review')?.status).toBe('available');
+  source.incidentFacts.reportSnapshot.scope.cameraIds = ['other-camera'];
+  expect((await readReportBusinessAnalysis(source, owners())).sections.find(section => section.id === 'incident-review')?.status).toBe('unavailable');
+});
+
+it('preserves real zero incident buckets and inserts unknown intervals instead of joining across missing history', async () => {
+  const source = input();
+  source.incidentFacts.hourly = [{ from, to: from + 30 * 60_000, incidentCount: 0, detectionCount: 0 },
+    { from: from + 60 * 60_000, to, incidentCount: 2, detectionCount: 3 }];
+  const result = await readReportBusinessAnalysis(source, owners());
+  const section = result.sections.find(section => section.id === 'incident-review')!;
+  expect(section.series?.[0].points.map(point => point.value)).toEqual([0, null, 2]);
+  expect(section.series?.[0].points[1]).toEqual({ from: from + 30 * 60_000, to: from + 60 * 60_000, value: null });
+});
+
 it('reads published configuration and canonical owner history, preserving zero and sampled extrema without overlap totals', async () => {
   const read = owners({ areaPages: [areaPage([observation('one', 10, 0), observation('two', 20, 20), observation('three', 80, 10)])] });
   const result = await readReportBusinessAnalysis(input(), read);

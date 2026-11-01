@@ -2065,8 +2065,8 @@ describe('ReportsService regression coverage', () => {
     const html = await service.buildTemplateHtml(WINDOW_MS, 'site-a', 'tenant-1');
 
     expect(html).toContain('<!doctype html>');
-    expect(html).toContain('Safety and activity summary');
-    expect(html).toContain('Limits of this report');
+    expect(html).toContain('Business and operations report');
+    expect(html).toContain('Limits of the conclusion');
     expect(html).not.toContain('Evidence Appendix');
     expect(html).not.toContain('E-001');
     expect(html).toContain('Reporting-day entries');
@@ -2075,8 +2075,8 @@ describe('ReportsService regression coverage', () => {
     expect(html).toContain('Recorded incidents');
     // Only owner incident buckets are charted; legacy traffic/occupancy meanings remain excluded.
     expect(html).toContain('Distinct incidents per interval');
-    expect(html).toContain('Incident count per interval');
-    expect(html).toContain('data:image/svg+xml;base64,');
+    expect(html).toMatch(/<svg[^>]+role="img"|<caption>/);
+    expect(html).not.toContain('data:image/svg+xml;base64,');
     expect(html).not.toContain('Entries over time');
     expect(html).not.toContain('People readings over time');
     expect(html).not.toContain('quickchart');

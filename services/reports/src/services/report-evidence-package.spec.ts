@@ -87,6 +87,19 @@ describe('REPORT-P1-002 business evidence catalogue', () => {
     expect(before.catalogue['C-003']).toContain(': 0.');
     expect(before.catalogue['B-purpose']).toBeUndefined();
   });
+
+  it('normalizes absent and undefined object fields while retaining explicit null and array-null semantics', () => {
+    const input = report();
+    const before = buildReportEvidencePackage(input).coverage.snapshotHash;
+    Object.assign(input, { optionalContext: undefined });
+    expect(buildReportEvidencePackage(input).coverage.snapshotHash).toBe(before);
+    Object.assign(input, { optionalContext: null });
+    expect(buildReportEvidencePackage(input).coverage.snapshotHash).not.toBe(before);
+    Object.assign(input, { optionalContext: [undefined] });
+    const arrayHash = buildReportEvidencePackage(input).coverage.snapshotHash;
+    Object.assign(input, { optionalContext: [null] });
+    expect(buildReportEvidencePackage(input).coverage.snapshotHash).toBe(arrayHash);
+  });
 });
 
 describe('REPORT-WEBGPU-001 evidence coverage boundary', () => {

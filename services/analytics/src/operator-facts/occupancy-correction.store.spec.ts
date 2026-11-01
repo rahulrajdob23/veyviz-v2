@@ -6,16 +6,23 @@ import {
 
 function setup() {
   const rows = new Map<string, any>();
+  const matches = (row: any, query: any) => row._id >= query._id.$gte && row._id < query._id.$lt &&
+    (!query.correctionId || row.correctionId === query.correctionId) &&
+    (!query.configurationVersion || row.configurationVersion === query.configurationVersion) &&
+    (!query.effectiveAt?.$lte || row.effectiveAt <= query.effectiveAt.$lte) &&
+    (!query.effectiveAt?.$gt || row.effectiveAt > query.effectiveAt.$gt);
   const collection = {
     findOne: jest.fn(async (query: any, options: any) => {
-      const matches = [...rows.values()].filter(
-        (row) =>
-          row._id >= query._id.$gte &&
-          row._id < query._id.$lt &&
-          (!query.correctionId || row.correctionId === query.correctionId),
-      );
-      if (options.sort) matches.sort((a, b) => b._id.localeCompare(a._id));
-      return matches[0] ?? null;
+      const selected = [...rows.values()].filter((row) => matches(row, query));
+      if (options.sort) selected.sort((a, b) => b._id.localeCompare(a._id));
+      return selected[0] ?? null;
+    }),
+    find: jest.fn((query: any) => {
+      let selected = [...rows.values()].filter((row) => matches(row, query));
+      const cursor = { sort: jest.fn(() => { selected.sort((a, b) => a._id.localeCompare(b._id));return cursor; }),
+        limit: jest.fn((limit: number) => { selected = selected.slice(0, limit);return cursor; }),
+        toArray: jest.fn(async () => selected) };
+      return cursor;
     }),
     insertOne: jest.fn(async (row: any) => {
       if (rows.has(row._id)) throw { code: 11000 };
@@ -90,5 +97,23 @@ describe('immutable occupancy corrections', () => {
         7,
       ),
     ).rejects.toMatchObject({ code: 'invalid_input' });
+  });
+
+  it('reads the exact predecessor and bounded window, exposing the first hidden correction', async () => {
+    const s = setup();
+    for (let index = 0; index < 5; index++) await s.store.append({ ...s.input, correctionId: 'c'+index,
+      expectedRevision: index, effectiveAt: `2026-09-21T11:${String(index * 10).padStart(2, '0')}:00.000Z`, value: index }, null);
+    const range = { configurationVersion: s.input.configurationVersion, fromInclusive: '2026-09-21T11:15:00.000Z',
+      toInclusive: '2026-09-21T11:50:00.000Z', limit: 2 };
+    const history = await s.store.history(s.input, range);
+    expect(history.items.map((item) => item.revision)).toEqual([2, 3, 4]);
+    expect(history).toMatchObject({ truncated: true, nextEffectiveAt: '2026-09-21T11:40:00.000Z' });
+    expect(s.collection.find).toHaveBeenCalledWith(expect.objectContaining({ configurationVersion: s.input.configurationVersion }),
+      expect.objectContaining({ maxTimeMS: 3000, readConcern: { level: 'majority' }, readPreference: 'primary' }));
+    expect((await s.store.history({ ...s.input, tenantId: 'foreign' }, range)).items).toEqual([]);
+    expect((await s.store.history(s.input, { ...range, configurationVersion: 'b'.repeat(64) })).items).toEqual([]);
+    await expect(s.store.history(s.input, { ...range, limit: 33 })).rejects.toMatchObject({ code: 'invalid_input' });
+    const row = [...s.rows.values()][1];row.tenantId = 'foreign';
+    await expect(s.store.history(s.input, range)).rejects.toMatchObject({ code: 'persistence_unavailable' });
   });
 });

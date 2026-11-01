@@ -124,7 +124,7 @@ describe('ReportsDomainService', () => {
     expect(preview).toHaveProperty('html');
     expect((preview as { html?: string }).html).toContain(preview.data.meta.reportId);
     expect(fixture.operatorFactsSend.mock.calls.map(([pattern]) => pattern.cmd).sort())
-      .toEqual(['analytics.operator_facts.current']);
+      .toEqual(['analytics.dashboard.site.history', 'analytics.operator_facts.current']);
     expect(fixture.cameraStatusRead).toHaveBeenCalledTimes(1);
     expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
   });

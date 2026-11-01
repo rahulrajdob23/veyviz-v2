@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { ReportsDomainService } from '../domains/reports/reports.service';
 import { createReportsServiceFixture, FIXED_NOW } from './__fixtures__/reports-service.fixture';
-import { boundedBrowserSummaryCatalogue, selectReportSummary, type GenerateSummaryInput } from './report-summary-llm.service';
+import { boundedBrowserSummaryCatalogue, interpretReportSummary, selectReportSummary, type GenerateSummaryInput } from './report-summary-llm.service';
+import { REPORT_RELATION_ACTIONS, type ReportReasoningContext } from '@veyviz/shared/dist/domain/report-interpretation';
 import { buildReportEvidencePackage } from './report-evidence-package';
 
 describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
@@ -27,8 +28,14 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
     return summary;
   }
   function receipt(meta: ReturnType<typeof browser>, factIds = Object.keys(meta.catalogue).slice(0, 2)) {
-    return { reportRunId: meta.reportRunId, factIds, modelId: 'lfm3' as const,
-      processedFactIds: Object.keys(meta.catalogue), snapshotHash: meta.snapshotHash! };
+    const context = meta.modelContext && 'reasoning' in meta.modelContext ? meta.modelContext.reasoning as ReportReasoningContext : undefined;
+    const unit = context?.units.find(row => row.evidenceFactIds.some(id => factIds.includes(id))) ?? context?.units[0];
+    const relation = unit?.allowedRelations[0];
+    const interpretation = context && unit && relation ? { schemaVersion: 'report.interpretation.v1' as const,
+      snapshotHash: context.snapshotHash, insights: [{ unitId: unit.id, relation, action: REPORT_RELATION_ACTIONS[relation],
+        evidenceFactIds: unit.evidenceFactIds, limitationFactIds: unit.limitationFactIds }] } : undefined;
+    return { reportRunId: meta.reportRunId, factIds: unit ? unit.evidenceFactIds.slice(0, 16) : factIds, modelId: 'lfm3' as const,
+      processedFactIds: Object.keys(meta.catalogue), snapshotHash: meta.snapshotHash!, ...(interpretation ? { interpretation } : {}) };
   }
   function setup() {
     const fixture = createReportsServiceFixture({ summaryText: 'Existing server summary mechanism' });
@@ -76,7 +83,8 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
     const ids = Object.keys(meta.catalogue).slice(0, 2).reverse();
     const row = await fixture.reportSnapshots.readRun(request.tenantId, meta.reportRunId);
     const input = row!.snapshot.summaryInput as GenerateSummaryInput;
-    const expected = selectReportSummary(input, [...new Set([...input.coverage!.mandatoryFactIds, ...ids])]);
+    const payload = receipt(meta, ids);
+    const expected = interpretReportSummary(input, row!.snapshot.template.reportBusinessAnalysis, payload.interpretation, payload.factIds);
     const selected = await commit(meta, ids);
     expect(selected.data.summary.text).toBe(expected);
     expect(browser(selected).finalized).toBe(true);
@@ -87,6 +95,16 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
     expect(fixture.reportSummaryLlm.generateSummary).not.toHaveBeenCalled();
     expect(fixture.reportSnapshots.saveSummary).toHaveBeenCalledTimes(1);
     expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects ranking-only output for a new business freeze, and rejects ungrounded model prose before PDF rendering', async () => {
+    const { fixture, prepare, commit } = setup();
+    const meta = browser(await prepare());
+    await expect(commit(meta, undefined, { interpretation: undefined })).rejects.toThrow('not supported');
+    const payload = receipt(meta);
+    Object.assign(payload.interpretation!.insights[0], { text: 'Watch a recording at https://untrusted.invalid' });
+    await expect(commit(meta, undefined, { interpretation: payload.interpretation })).rejects.toThrow();
+    expect(fixture.reportSnapshots.saveSummary).not.toHaveBeenCalled();
   });
 
   it.each(['missing model', 'missing processed', 'missing hash', 'wrong hash', 'partial processed',
