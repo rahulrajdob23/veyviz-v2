@@ -4,7 +4,8 @@ import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
 import { CameraEntity } from '../models/camera.model';
-import { CameraCalibrationReadinessService } from './camera-calibration-readiness.service';
+import { CameraCalibrationReadinessService, assignmentReceiptMatches } from './camera-calibration-readiness.service';
+import type { MeasurementWorkReadinessAuthority } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 
 function query<T>(value: T) {
   return {
@@ -13,8 +14,37 @@ function query<T>(value: T) {
     limit: jest.fn().mockReturnThis(),
     lean: jest.fn().mockReturnThis(),
     exec: jest.fn().mockResolvedValue(value),
+    option: jest.fn().mockReturnThis(),
   };
 }
+
+describe('assignment readiness authority', () => {
+  const authority = (assignmentId:string,bindingId:string): MeasurementWorkReadinessAuthority => ({fence:{tenantId:'tenant',registryId:'registry',assignmentId,
+    measurementBindingIds:[bindingId],publisherId:`worker-${assignmentId}`,installationRef:'install',sessionEpoch:1,sourceInstanceId:'source',
+    expiresAt:new Date(Date.now()+60_000).toISOString(),workGeneration:1,state:'active'},authorityEventId:`ack-${assignmentId}`,projectionSeq:3,calibrationVersion:7,streamVariant:'hd_ai'});
+  const row = (a:MeasurementWorkReadinessAuthority) => ({tenantId:'tenant',registryId:'registry',siteId:'site',assignmentId:a.fence.assignmentId,
+    workGeneration:1,publisherId:a.fence.publisherId,measurementBindingIds:a.fence.measurementBindingIds,assignmentExpiresAt:new Date(a.fence.expiresAt),
+    assignmentProjectionSeq:3,writerFenceAckId:a.authorityEventId,calibrationVersion:7,streamVariant:'hd_ai',status:'ready',appliedAt:new Date(Date.now()-1000),
+    checkedAt:new Date(),receivedAt:new Date(),processorGeneration:'processor',ruleReadiness:[]} as CameraCalibrationReadinessEntity);
+  it('keeps queue and entrance independent and reports a missing expected worker', async () => {
+    const queue=authority('queue','queue-depth'),entrance=authority('entrance','crossing'),receipt=row(queue);
+    const readiness={aggregate:jest.fn(()=>query([{row:receipt}]))};
+    const service=new CameraCalibrationReadinessService(readiness as never,{findOne:()=>query({id:'registry',tenantId:'tenant'})} as never,{} as never,{} as never,{} as never);
+    const result=await service.getForAssignments('tenant','registry',[queue,entrance]);
+    expect(result.data.status).toBe('partially_ready');
+    expect(result.data.items.map(item=>[item.assignmentId,item.status])).toEqual([['queue','ready'],['entrance','missing']]);
+    expect(assignmentReceiptMatches(receipt,entrance)).toBe(false);
+    expect(assignmentReceiptMatches({...receipt,assignmentId:undefined},queue)).toBe(false);
+    for(const patch of [{workGeneration:2},{publisherId:'wrong'},{writerFenceAckId:'old'},{assignmentProjectionSeq:2},{measurementBindingIds:['other']},{streamVariant:'sd'},{status:'blocked'}])
+      expect(assignmentReceiptMatches({...receipt,...patch} as CameraCalibrationReadinessEntity,queue)).toBe(false);
+    const snapshot={data:{tenantId:'tenant',registryId:'registry',measurementBindingIds:['crossing','queue-depth'],calibrationVersion:7,projectionSeq:3,complete:true,
+      assignments:[{assignmentId:'queue',measurementBindingIds:['queue-depth'],status:'active',pendingWriterAck:false,workGeneration:1,effectiveAuthorityEventId:queue.authorityEventId,
+        authority:{fence:queue.fence,authorityEventId:queue.authorityEventId,calibrationVersion:7,projectionSeq:3}},
+      {assignmentId:null,measurementBindingIds:['crossing'],status:'missing',pendingWriterAck:false}]}};
+    expect((await service.getForAssignmentSnapshot('tenant','registry',snapshot,'hd_ai')).data.status).toBe('partially_ready');
+    await expect(service.getForAssignmentSnapshot('tenant','registry',{data:{...snapshot.data,assignments:snapshot.data.assignments.slice(0,1)}},'hd_ai')).rejects.toThrow();
+  });
+});
 
 describe('CameraCalibrationReadinessService', () => {
   const camera = {
@@ -126,6 +156,18 @@ describe('CameraCalibrationReadinessService', () => {
     return { service, readinessModel, cameraModel, calibrationModel, criteriaModel };
   }
 
+  it('uses separately trusted assignment identity and rejects body-forged assignment metadata',async()=>{
+    const {service,readinessModel}=makeService();
+    const authority={fence:{tenantId:'tenant-a',registryId:camera.id,assignmentId:'queue',measurementBindingIds:['queue-binding'],publisherId:readyPayload.workerId,
+      installationRef:'install',sessionEpoch:1,sourceInstanceId:'source',expiresAt:new Date(Date.now()+60_000).toISOString(),workGeneration:2,state:'active'},
+      authorityEventId:'ack-queue',projectionSeq:100,calibrationVersion:7,streamVariant:'hd_ai'};
+    await service.ingest('tenant-a',readyPayload,authority);
+    expect(readinessModel.findOneAndUpdate.mock.calls[0][0]).toMatchObject({assignmentId:'queue',workGeneration:2});
+    expect(readinessModel.findOneAndUpdate.mock.calls[0][1].$set).toMatchObject({writerFenceAckId:'ack-queue',publisherId:readyPayload.workerId});
+    await expect(service.ingest('tenant-a',{...readyPayload,assignmentId:'forged'},authority)).rejects.toThrow();
+    await expect(service.ingest('tenant-a',readyPayload,{...authority,fence:{...authority.fence,tenantId:'other'}})).rejects.toThrow();
+  });
+
   it('accepts a ready payload for a known camera with matching published calibrationVersion', async () => {
     const { service, readinessModel } = makeService();
 
@@ -138,6 +180,8 @@ describe('CameraCalibrationReadinessService', () => {
         registryId: 'agent-1-cam-01',
         calibrationVersion: 7,
         streamVariant: 'hd_ai',
+        assignmentId: null,
+        workGeneration: null,
         $or: [
           { checkedAt: { $lt: new Date(readyPayload.checkedAt) } },
           { checkedAt: { $exists: false } },

@@ -10,6 +10,9 @@ export const DEVICE_IDENTITY_SCHEMA_TABLES = [
   'device_identity_integration_subscriptions',
   'device_identity_tenant_cutoffs',
   'device_identity_ai_assignment_audit',
+  'device_identity_measurement_work_members',
+  'device_identity_measurement_work_commands',
+  'device_identity_measurement_work',
 ] as const;
 
 export interface DeviceIdentitySchemaExecutor {
@@ -30,7 +33,7 @@ export async function applyDeviceIdentitySchema(
   await executor.query(normalized);
   return {
     status: 'applied_and_verified' as const,
-    migration: '002_service_client_ai_assignment_audit',
+    migration: '003_measurement_work_assignments',
     tableCount: DEVICE_IDENTITY_SCHEMA_TABLES.length,
   };
 }

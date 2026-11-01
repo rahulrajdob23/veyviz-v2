@@ -19,14 +19,14 @@ const requiredString={type:String,required:true};
 const ownerSchema=(collection:string,fields:Record<string,unknown>)=>new MongoSchema({tenantId:requiredString,...fields} as any,{collection,versionKey:false,minimize:false});
 export const MeasurementInboxSchema=ownerSchema('measurement_inbox',{
   eventId:requiredString,payloadHash:requiredString,frame:{type:Object,required:true},publisherId:requiredString,
-  acceptedAt:{type:Date,required:true},outcome:{type:Object,required:true},
+  acceptedAt:{type:Date,required:true},outcome:{type:Object,required:true},bindingOutcomes:{type:[Object],default:undefined},
 });
 MeasurementInboxSchema.index({tenantId:1,eventId:1},{unique:true,name:'measurement_inbox_tenant_event'});
 export const MeasurementCurrentStateSchema=ownerSchema('measurement_current_state',{
   registryId:requiredString,geometryId:requiredString,measurementKind:requiredString,measurementBindingId:requiredString,
   bindingRevisionId:String,bindingHash:String,projectionSeq:Number,publisherId:String,sourceInstanceId:String,
   sequence:Number,occurredAt:Number,analyticsEnabled:Boolean,observation:Object,counter:Object,
-  discontinuous:Boolean,historyFence:{type:Number,default:0},
+  discontinuous:Boolean,historyFence:{type:Number,default:0},assignmentId:String,workGeneration:Number,
 });
 // Approved pack14 amendment: explicit bindings/classes cannot overwrite or falsely refresh siblings.
 MeasurementCurrentStateSchema.index({tenantId:1,registryId:1,geometryId:1,measurementKind:1,measurementBindingId:1},{unique:true,name:'measurement_current_explicit_binding'});
@@ -68,6 +68,14 @@ export const MeasurementDeadLetterSchema=ownerSchema('measurement_dead_letters',
   eventId:requiredString,payloadHash:requiredString,reason:requiredString,body:Object,recordedAt:{type:Date,required:true},
 });
 MeasurementDeadLetterSchema.index({tenantId:1,eventId:1,payloadHash:1,reason:1},{unique:true,name:'measurement_dead_letter_identity'});
+export const MeasurementWorkFenceSchema=ownerSchema('measurement_work_fences',{
+  kind:{type:String,required:true,enum:['binding','install_receipt']},registryId:String,measurementBindingId:String,
+  assignmentId:String,measurementBindingIds:{type:[String],default:undefined},workGeneration:Number,state:String,
+  publisherId:String,installationRef:String,sessionEpoch:Number,sourceInstanceId:String,expiresAt:String,
+  authorityEventId:String,payloadHash:String,usageFence:{type:Number,default:0},fence:Object,recordedAt:Date,
+});
+MeasurementWorkFenceSchema.index({tenantId:1,registryId:1,measurementBindingId:1},{unique:true,name:'measurement_work_binding_v1',partialFilterExpression:{kind:'binding'}});
+MeasurementWorkFenceSchema.index({tenantId:1,authorityEventId:1},{unique:true,name:'measurement_work_install_receipt_v1',partialFilterExpression:{kind:'install_receipt'}});
 export const MEASUREMENT_V2_DURABLE_MODELS=[
   {name:'MeasurementInbox',schema:MeasurementInboxSchema},
   {name:'MeasurementCurrentState',schema:MeasurementCurrentStateSchema},
@@ -75,5 +83,6 @@ export const MEASUREMENT_V2_DURABLE_MODELS=[
   {name:'RuleEpisode',schema:RuleEpisodeSchema},
   {name:'AnalyticsBusinessOutbox',schema:AnalyticsBusinessOutboxSchema},
   {name:'MeasurementDeadLetter',schema:MeasurementDeadLetterSchema},
+  {name:'MeasurementWorkFence',schema:MeasurementWorkFenceSchema},
 ] as const;
-export const MEASUREMENT_V2_PURGE_KEYS={MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters'} as const;
+export const MEASUREMENT_V2_PURGE_KEYS={MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;

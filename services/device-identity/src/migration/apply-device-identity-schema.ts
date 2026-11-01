@@ -9,6 +9,7 @@ async function main() {
   const sql = [
     readRequiredFile(args.schemaFile),
     readRequiredFile(join(dirname(args.schemaFile), '002_service_client_ai_assignment_audit.sql')),
+    readRequiredFile(join(dirname(args.schemaFile), '003_measurement_work_assignments.sql')),
   ].join('\n');
   const pool = new Pool({
     application_name: 'veyviz-device-identity-schema-migration',

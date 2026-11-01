@@ -21,6 +21,8 @@ import {
 import { DeviceIdentityStore, type JsonRecord } from '../persistence/device-identity.store';
 import { TopologyIdentityDependenciesClient } from './topology-identity-dependencies.client';
 import { validateTopologySyncBinding } from './topology-sync-binding';
+import { MeasurementWorkTransitionSchema, MeasurementWorkLifecycleAuthoritySchema, MeasurementWorkTopologyProofSchema,
+  MeasurementWorkResolveSchema, MeasurementWorkFenceSchema, MeasurementWorkTopologyScopeSchema, type MeasurementWorkFence } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 
 const AI_REQUEST_ASSIGNMENT_CANDIDATE_LIMIT = 64;
 
@@ -31,6 +33,94 @@ export class AiWorkerAuthorityService {
     private readonly store: DeviceIdentityStore,
     private readonly topology: TopologyIdentityDependenciesClient,
   ) {}
+
+  /** Only the authorized owner registry lifecycle calls this; never expose it to measurement credentials. */
+  async transitionMeasurementWork(input: unknown, trustedLifecycleAuthority: unknown) {
+    const parsed = MeasurementWorkTransitionSchema.safeParse(input), actor = MeasurementWorkLifecycleAuthoritySchema.safeParse(trustedLifecycleAuthority);
+    if (!parsed.success) throw new BadRequestException('Invalid measurement work transition');
+    if (!actor.success) this.deny();
+    const request = parsed.data, authority = actor.data;
+    if (!authority.allowedRegistryIds.includes(request.registryId)) this.deny();
+    let credential: Awaited<ReturnType<AiWorkerAuthorityService['currentGrant']>> | undefined;
+    if (request.holder) {
+      credential = await this.currentGrant(request.tenantId, request.holder.publisherId, undefined, 'ai_rule_measurements_ingest');
+      if (credential.assignment.state !== 'active' || credential.grant.installationRef !== request.holder.installationRef ||
+        credential.grant.sessionEpoch !== request.holder.sessionEpoch || Date.parse(request.holder.expiresAt) > Date.parse(String(credential.certificate.validTo))) this.deny();
+    }
+    // Published binding/camera proof is an owner RPC, not a caller assertion or Forensics grant.
+    const proof = MeasurementWorkTopologyProofSchema.parse(await this.topology.validateMeasurementWork(request));
+    if (proof.tenantId !== request.tenantId || proof.registryId !== request.registryId ||
+      JSON.stringify(proof.measurementBindingIds) !== JSON.stringify(request.measurementBindingIds)) this.deny();
+    if (credential && !this.hasMeasurementCameraScope(credential,proof,request.measurementBindingIds)) this.deny();
+    return { data: await this.store.transitionMeasurementWork(request, authority, credential) };
+  }
+
+  async resolveMeasurementWork(input: unknown) {
+    const parsed = MeasurementWorkResolveSchema.safeParse(input);
+    if (!parsed.success) throw new BadRequestException('Invalid measurement work identity');
+    const request = parsed.data;
+    const current = await this.currentGrant(request.tenantId, request.publisherId, undefined, 'ai_rule_measurements_ingest');
+    if (current.assignment.state !== 'active' || current.grant.installationRef !== request.installationRef || current.grant.sessionEpoch !== request.sessionEpoch) this.deny();
+    const row = await this.store.getMeasurementWork(request.tenantId, request.registryId, request.assignmentId);
+    const parsed = MeasurementWorkFenceSchema.safeParse(row?.effective);
+    if (!parsed.success) this.deny();
+    const fence: MeasurementWorkFence = parsed.data;
+    if (fence.state !== 'active' || Date.parse(fence.expiresAt) <= Date.now() ||
+      fence.publisherId !== request.publisherId || fence.installationRef !== request.installationRef ||
+      fence.sessionEpoch !== request.sessionEpoch || fence.sourceInstanceId !== request.sourceInstanceId ||
+      JSON.stringify(fence.measurementBindingIds) !== JSON.stringify(request.measurementBindingIds)) this.deny();
+    const proof = MeasurementWorkTopologyProofSchema.parse(await this.topology.validateMeasurementWork(request));
+    if (proof.tenantId !== request.tenantId || proof.registryId !== request.registryId ||
+      JSON.stringify(proof.measurementBindingIds) !== JSON.stringify(request.measurementBindingIds) ||
+      !this.hasMeasurementCameraScope(current,proof,fence.measurementBindingIds)) this.deny();
+    if (typeof row!.effectiveAuthorityEventId !== 'string') this.deny();
+    return { data: { fence, authorityEventId: row!.effectiveAuthorityEventId, projectionSeq: proof.projectionSeq, calibrationVersion: proof.calibrationVersion } };
+  }
+
+  /** Complete bounded owner read. Unavailable assigned holders stay explicit; callers must not drop them. */
+  async measurementWorkForCamera(input: unknown) {
+    const parsed = MeasurementWorkTopologyScopeSchema.safeParse(input);
+    if (!parsed.success) throw new BadRequestException('Invalid measurement camera scope');
+    const scope = parsed.data, {tenantId,registryId}=scope;
+    const proof = MeasurementWorkTopologyProofSchema.parse(await this.topology.validateMeasurementWork(scope));
+    if (proof.tenantId!==tenantId || proof.registryId!==registryId || JSON.stringify(proof.measurementBindingIds)!==JSON.stringify(scope.measurementBindingIds)) this.deny();
+    const rows = await this.store.listMeasurementWorkForCamera(tenantId, registryId, scope.measurementBindingIds);
+    if (rows.length > 256) throw new ServiceUnavailableException('Measurement assignment camera exceeds complete read limit');
+    const assignments: Array<Record<string, unknown>> = [];
+    const covered=new Set<string>();
+    for (const row of rows) {
+      const desired = MeasurementWorkFenceSchema.parse(row.desired);
+      if (desired.tenantId !== tenantId || desired.registryId !== registryId) throw new ServiceUnavailableException('Measurement owner scope mismatch');
+      const requested=desired.measurementBindingIds.filter(id=>scope.measurementBindingIds.includes(id));
+      if (!requested.length || requested.some(id=>covered.has(id))) throw new ServiceUnavailableException('Measurement membership is inconsistent');
+      requested.forEach(id=>covered.add(id));
+      const effective = MeasurementWorkFenceSchema.safeParse(row.effective);
+      const identity = {assignmentId:desired.assignmentId,measurementBindingIds:requested,
+        desiredGeneration:desired.workGeneration,pendingWriterAck:row.pending===true,
+        ...(typeof row.effectiveAuthorityEventId==='string'?{effectiveAuthorityEventId:row.effectiveAuthorityEventId}:{})};
+      if (!effective.success) { assignments.push({...identity,status:'pending_writer_ack'}); continue; }
+      const fence = effective.data;
+      if (fence.tenantId!==tenantId||fence.registryId!==registryId||fence.assignmentId!==desired.assignmentId||
+        JSON.stringify(fence.measurementBindingIds)!==JSON.stringify(desired.measurementBindingIds)) throw new ServiceUnavailableException('Effective assignment scope mismatch');
+      if (typeof row.effectiveAuthorityEventId!=='string') throw new ServiceUnavailableException('Effective assignment lacks exact writer ACK');
+      if (fence.state !== 'active' || Date.parse(fence.expiresAt) <= Date.now()) {
+        assignments.push({...identity,status:fence.state==='revoked'?'revoked':'expired',workGeneration:fence.workGeneration}); continue;
+      }
+      try {
+        const current=await this.currentGrant(tenantId,fence.publisherId,undefined,'ai_rule_measurements_ingest');
+        if (current.assignment.state!=='active' || current.grant.installationRef!==fence.installationRef || current.grant.sessionEpoch!==fence.sessionEpoch ||
+          fence.measurementBindingIds.some(id=>!scope.measurementBindingIds.includes(id)) || !this.hasMeasurementCameraScope(current,proof,fence.measurementBindingIds)) this.deny();
+        assignments.push({...identity,status:row.pending===true?'pending_writer_ack':'active',workGeneration:fence.workGeneration,
+          ...(row.pending!==true?{authority:{fence,authorityEventId:row.effectiveAuthorityEventId,projectionSeq:proof.projectionSeq,calibrationVersion:proof.calibrationVersion}}:{})});
+      } catch (error) {
+        if (!(error instanceof ForbiddenException)) throw error;
+        assignments.push({...identity,status:'unavailable',workGeneration:fence.workGeneration});
+      }
+    }
+    const missing=scope.measurementBindingIds.filter(id=>!covered.has(id));
+    for(let start=0;start<missing.length;start+=128) assignments.push({assignmentId:null,measurementBindingIds:missing.slice(start,start+128),status:'missing',pendingWriterAck:false});
+    return {data:{...scope,calibrationVersion:proof.calibrationVersion,projectionSeq:proof.projectionSeq,complete:true,assignments}};
+  }
 
   async resolve(input: unknown) {
     const parsed = AiWorkerResolveRequestSchema.safeParse(input);
@@ -227,6 +317,7 @@ export class AiWorkerAuthorityService {
     tenantId: string,
     clientId: string,
     aiScopeCheck?: Omit<AiCameraScopeCheck, 'connectorAgentId'>,
+    requiredPurpose = 'ai_jobs',
   ) {
     const client = await this.store.getServiceClient(tenantId, clientId);
     if (
@@ -235,7 +326,7 @@ export class AiWorkerAuthorityService {
       client.clientId !== clientId ||
       client.adminStatus !== 'active' ||
       !Array.isArray(client.requestedPurposes) ||
-      !client.requestedPurposes.includes('ai_jobs')
+      !client.requestedPurposes.includes(requiredPurpose)
     )
       this.deny();
     const certificate = await this.store.getActiveCertificate(tenantId, 'service_client', clientId);
@@ -298,7 +389,7 @@ export class AiWorkerAuthorityService {
       (scopeCheck !== undefined && validation.aiScopeValid !== true)
     )
       this.deny();
-    return { grant, connector, assignment };
+    return { grant, connector, assignment, client, certificate };
   }
 
   private hasScopeCameraRelation(assignment: JsonRecord, cameraRef: string, scopeRef: string) {
@@ -309,6 +400,15 @@ export class AiWorkerAuthorityService {
           record(relation) && relation.cameraRef === cameraRef && relation.scopeRef === scopeRef,
       )
     );
+  }
+
+  private hasMeasurementCameraScope(current: {grant:AiInboxGrant;assignment:JsonRecord},
+    proof:{registryId:string;cameraRef:string;connectorAgentId:string},bindingIds:readonly string[]) {
+    // These are two explicit identifiers attested on ONE exact canonical owner row, never an alias search.
+    const references=[proof.registryId,proof.cameraRef];
+    return current.grant.association.connectorAgentId===proof.connectorAgentId && bindingIds.every(binding=>
+      current.grant.scopeRefs.includes(binding) && references.some(reference=>current.grant.cameraRefs.includes(reference) &&
+        this.hasScopeCameraRelation(current.assignment,reference,binding)));
   }
 
   private matchesAssociation(

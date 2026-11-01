@@ -10,6 +10,7 @@ import {
   type CameraCalibrationReadinessIngestInput,
 } from '@veyviz/shared/dist/domain/camera-calibration';
 import type { Model } from 'mongoose';
+import { CameraMeasurementWorkSnapshotSchema, MeasurementWorkReadinessAuthoritySchema, type MeasurementWorkReadinessAuthority } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
@@ -38,8 +39,14 @@ export class CameraCalibrationReadinessService {
     private readonly criteriaModel: Model<AiRuleCriteriaEntity>,
   ) {}
 
-  async ingest(tenantId: string, input: unknown) {
+  async ingest(tenantId: string, input: unknown, assignmentAuthority?: unknown) {
     const body = this.parseInput(input);
+    const authority = assignmentAuthority === undefined ? undefined : MeasurementWorkReadinessAuthoritySchema.parse(assignmentAuthority);
+    if (authority && (authority.fence.tenantId !== tenantId || authority.fence.registryId !== body.registryId ||
+      authority.fence.state !== 'active' || Date.parse(authority.fence.expiresAt) <= Date.now() ||
+      authority.calibrationVersion !== body.calibrationVersion || authority.streamVariant !== body.streamVariant ||
+      body.workerId !== authority.fence.publisherId))
+      throw new BadRequestException('Readiness does not acknowledge the current assignment');
     const camera = await this.resolveCamera(tenantId, body.registryId);
     if (
       body.siteId !== camera.siteId ||
@@ -174,6 +181,10 @@ export class CameraCalibrationReadinessService {
       workerId: body.workerId,
       sourceSystem: body.sourceSystem,
       modelVersion: body.modelVersion,
+      ...(authority ? { assignmentId: authority.fence.assignmentId, workGeneration: authority.fence.workGeneration,
+        publisherId: authority.fence.publisherId, measurementBindingIds: authority.fence.measurementBindingIds,
+        assignmentExpiresAt: new Date(authority.fence.expiresAt), assignmentProjectionSeq: authority.projectionSeq,
+        writerFenceAckId: authority.authorityEventId } : {}),
     };
 
     const reportHash = createHash('sha256')
@@ -190,6 +201,8 @@ export class CameraCalibrationReadinessService {
           registryId: camera.id,
           calibrationVersion: body.calibrationVersion,
           streamVariant: body.streamVariant,
+          assignmentId: authority?.fence.assignmentId ?? null,
+          workGeneration: authority?.fence.workGeneration ?? null,
           $or: [
             { checkedAt: { $lt: new Date(body.checkedAt) } },
             { checkedAt: { $exists: false } },
@@ -211,6 +224,55 @@ export class CameraCalibrationReadinessService {
       });
 
     return { data: this.toReadiness(saved) };
+  }
+
+  /** Caller supplies a fresh owner-resolved complete assignment set, never report-body authority. */
+  async getForAssignments(tenantId: string, registryId: string, expected: readonly MeasurementWorkReadinessAuthority[]) {
+    if (expected.length > 256) throw new BadRequestException('Too many expected assignments');
+    await this.resolveCamera(tenantId, registryId);
+    const authorities = expected.map(value => MeasurementWorkReadinessAuthoritySchema.parse(value));
+    const seen = new Set<string>();
+    for (const authority of authorities) {
+      const key = `${authority.fence.assignmentId}:${authority.streamVariant}`;
+      if (authority.fence.tenantId !== tenantId || authority.fence.registryId !== registryId || seen.has(key))
+        throw new BadRequestException('Expected assignment scope is invalid');
+      seen.add(key);
+    }
+    const rows = authorities.length ? await this.readinessModel.aggregate<{ row: CameraCalibrationReadinessEntity }>([
+      { $match: { tenantId, registryId, $or: authorities.map(a => ({ assignmentId: a.fence.assignmentId,
+        workGeneration: a.fence.workGeneration, streamVariant: a.streamVariant, calibrationVersion: a.calibrationVersion })) } },
+      { $sort: { checkedAt: -1, receivedAt: -1, _id: -1 } },
+      { $group: { _id: { assignmentId: '$assignmentId', streamVariant: '$streamVariant' }, row: { $first: '$$ROOT' } } },
+      { $limit: 257 },
+    ]).option({ maxTimeMS: 2000 }).exec() : [];
+    const items = authorities.map(authority => {
+      const row = rows.find(({row}) => row.assignmentId === authority.fence.assignmentId && row.streamVariant === authority.streamVariant)?.row;
+      const ready = !!row && assignmentReceiptMatches(row, authority);
+      return { assignmentId: authority.fence.assignmentId, workGeneration: authority.fence.workGeneration,
+        publisherId: authority.fence.publisherId, streamVariant: authority.streamVariant,
+        status: ready ? 'ready' as const : row ? 'stale' as const : 'missing' as const,
+        receipt: row ? this.toReadiness(row) : null };
+    });
+    const count = items.filter(item => item.status === 'ready').length;
+    return { data: { status: items.length > 0 && count === items.length ? 'ready' : count ? 'partially_ready' : 'stale', items } };
+  }
+
+  async getForAssignmentSnapshot(tenantId: string, registryId: string, input: unknown, streamVariant: MeasurementWorkReadinessAuthority['streamVariant']) {
+    const {data:snapshot}=CameraMeasurementWorkSnapshotSchema.parse(input);
+    if(snapshot.tenantId!==tenantId||snapshot.registryId!==registryId) throw new BadRequestException('Assignment snapshot scope mismatch');
+    const covered=snapshot.assignments.flatMap(item=>item.measurementBindingIds).sort();
+    if(JSON.stringify(covered)!==JSON.stringify(snapshot.measurementBindingIds)) throw new BadRequestException('Assignment snapshot coverage is incomplete');
+    const expected=snapshot.assignments.filter(item=>item.status==='active').map(item=>{
+      if(!item.authority) throw new BadRequestException('Active assignment lacks current authority');
+      return {...item.authority,streamVariant};
+    });
+    const result=await this.getForAssignments(tenantId,registryId,expected);
+    const items=snapshot.assignments.map(item=>({assignmentId:item.assignmentId,measurementBindingIds:item.measurementBindingIds,
+      workGeneration:item.workGeneration,pendingWriterAck:item.pendingWriterAck,
+      status:item.status==='active'?result.data.items.find(row=>row.assignmentId===item.assignmentId)?.status??'missing':'stale',
+      authorityStatus:item.status}));
+    const ready=items.filter(item=>item.status==='ready').length;
+    return {data:{status:items.length>0&&ready===items.length?'ready':ready?'partially_ready':'stale',items}};
   }
 
   async getForCamera(tenantId: string, registryId: string) {
@@ -336,4 +398,16 @@ export class CameraCalibrationReadinessService {
       fieldLabel: 'readiness',
     });
   }
+}
+
+export function assignmentReceiptMatches(row: CameraCalibrationReadinessEntity, authority: MeasurementWorkReadinessAuthority, now = Date.now()) {
+  const fence = authority.fence;
+  return fence.state === 'active' && Date.parse(fence.expiresAt) > now && row.tenantId === fence.tenantId &&
+    row.registryId === fence.registryId && row.assignmentId === fence.assignmentId && row.workGeneration === fence.workGeneration &&
+    row.publisherId === fence.publisherId && row.calibrationVersion === authority.calibrationVersion && row.streamVariant === authority.streamVariant &&
+    row.writerFenceAckId === authority.authorityEventId && row.assignmentProjectionSeq === authority.projectionSeq &&
+    JSON.stringify(row.measurementBindingIds) === JSON.stringify(fence.measurementBindingIds) &&
+    !!row.assignmentExpiresAt && new Date(row.assignmentExpiresAt).getTime() === Date.parse(fence.expiresAt) &&
+    row.status === 'ready' && !!row.appliedAt && !!row.processorGeneration &&
+    Number.isFinite(new Date(row.appliedAt).getTime()) && new Date(row.appliedAt).getTime() <= now;
 }

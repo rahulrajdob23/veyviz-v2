@@ -47,6 +47,9 @@ const TABLE_BY_KEY: Record<string, string> = {
   bootstrapTokens: 'device_identity_bootstrap_tokens',
   revocations: 'device_identity_revocations',
   device_identity_ai_assignment_audit: 'device_identity_ai_assignment_audit',
+  device_identity_measurement_work_members: 'device_identity_measurement_work_members',
+  device_identity_measurement_work_commands: 'device_identity_measurement_work_commands',
+  device_identity_measurement_work: 'device_identity_measurement_work',
 };
 
 function seedTwoTenants() {

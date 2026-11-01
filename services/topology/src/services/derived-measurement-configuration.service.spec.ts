@@ -3,6 +3,9 @@ import type { CameraEntity } from '../models/camera.model';
 import type { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import type { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
 import { MeasurementConfigProjectionV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
+import {createConnection,type Connection} from 'mongoose';
+import {randomUUID} from 'node:crypto';
+import {CameraCalibrationReadinessSchema} from '../models/camera-calibration-readiness.model';
 
 function fixture(count: number) {
   const cameras = Array.from({ length: count }, (_, index) => ({ id: `camera-${index}`, cameraId: `source-${index}`, agentId: 'floor', siteId: 'site', tenantId: 'tenant' } as CameraEntity));
@@ -37,6 +40,12 @@ describe('applied measurement source projection', () => {
     expect(deriveMeasurementSources(f.cameras, f.records, f.receipts).areas).toEqual([]);
     f.records[0].status = 'draft';
     expect(deriveMeasurementSources(f.cameras, f.records, f.receipts).areas).toEqual([]);
+  });
+  it('does not use an old camera-wide receipt when the complete managed assignment set has no ready worker',()=>{
+    const f=fixture(1);
+    expect(deriveMeasurementSources(f.cameras,f.records,f.receipts,undefined,[],[],['camera-0'])).toEqual({areas:[],boundarySets:[]});
+    Object.assign(f.receipts[0],{assignmentId:'unresolved-worker',workGeneration:1});
+    expect(deriveMeasurementSources(f.cameras,f.records,f.receipts)).toEqual({areas:[],boundarySets:[]});
   });
   it('keeps direct counts independent of exterior boundaries and excludes queue/disabled/unsupported geometries', () => {
     const f = fixture(1);
@@ -78,7 +87,7 @@ describe('canonical count source projection', () => {
   it('reads one latest issued projection per applied calibration through its own bounded tenant-scoped owner query', async () => {
     const f = canonicalFixture();
     const query = (value: unknown) => ({ limit: jest.fn().mockReturnThis(), sort: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), option: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(value) });
-    const cameras = { find: jest.fn(() => query(f.cameras)) }, records = { find: jest.fn(() => query(f.records)) }, receipts = { find: jest.fn(() => query(f.receipts)) };
+    const cameras = { find: jest.fn(() => query(f.cameras)) }, records = { find: jest.fn(() => query(f.records)) }, receipts = { aggregate: jest.fn((_pipeline: unknown[]) => query(f.receipts.map(row => ({row})))) };
     const locations = { find: jest.fn(() => query([])) }, aggregate = query([{ row: f.issued }]);
     const projections = { aggregate: jest.fn((_pipeline: unknown[]) => aggregate) };
     const service = new DerivedMeasurementConfigurationService(cameras as never, records as never, receipts as never, locations as never, locations as never, projections as never);
@@ -92,6 +101,9 @@ describe('canonical count source projection', () => {
       { $limit: 4097 },
     ]);
     expect(aggregate.option).toHaveBeenCalledWith({ maxTimeMS: 2000 });
+    const receiptPipeline = receipts.aggregate.mock.calls[0][0] as any[];
+    expect(receiptPipeline.findIndex(stage => stage.$group)).toBeLessThan(receiptPipeline.findIndex(stage => stage.$limit));
+    expect(receiptPipeline[0]).toEqual({ $match: { tenantId: 'tenant', siteId: 'site', registryId: { $in: ['camera-0'] } } });
   });
 
   it('selects exact issued V2 occupancy identity while preserving independent legacy crossings', () => {
@@ -122,5 +134,30 @@ describe('canonical count source projection', () => {
     expect(f.read().areas).toEqual([]);
     f.receipts[0].appliedAt = new Date('2026-01-01T00:00:00Z');
     expect(deriveMeasurementSources(f.cameras, f.records, f.receipts, undefined, [f.issued, f.issued]).areas).toEqual([]);
+  });
+});
+
+const mongoUri=process.env.OPERATOR_FIRST_TEST_MONGO_URI;
+(mongoUri?describe:describe.skip)('REAL Mongo receipt reduction before source limits',()=>{
+  let connection:Connection;
+  afterAll(async()=>{await connection?.close();});
+  it('keeps the latest receipt for a quiet sibling after more than 4096 historical receipts',async()=>{
+    connection=await createConnection(mongoUri!,{dbName:`d1_readiness_${randomUUID().replaceAll('-','')}`}).asPromise();
+    const readiness=connection.model('CameraCalibrationReadiness',CameraCalibrationReadinessSchema);await readiness.createIndexes();
+    const f=fixture(2),now=Date.now();
+    const historic=Array.from({length:4100},(_,index)=>({...f.receipts[0],calibrationVersion:index+10,checkedAt:new Date(now-2000-index*1000),
+      appliedAt:new Date(now-2000-index*1000),receivedAt:new Date(now-2000-index*1000)}));
+    const rows=f.receipts.map((row,index)=>({...row,checkedAt:new Date(now-index*86_400_000),appliedAt:new Date(now-index*86_400_000),receivedAt:new Date(now-index*86_400_000)}));
+    await readiness.insertMany([...historic,...rows]);
+    const query=(value:unknown)=>({limit:jest.fn().mockReturnThis(),lean:jest.fn().mockReturnThis(),option:jest.fn().mockReturnThis(),exec:async()=>value});
+    const service=new DerivedMeasurementConfigurationService({find:()=>query(f.cameras)} as never,{find:()=>query(f.records)} as never,readiness as never,
+      {find:()=>query([])} as never,{find:()=>query([])} as never,{aggregate:()=>query([])} as never);
+    const result=await service.read('tenant','site');
+    expect(result.areas).toHaveLength(6);
+    expect(result.boundarySets[0].assignments).toHaveLength(2);
+    const plan=await readiness.find({tenantId:'tenant',siteId:'site',registryId:{$in:['camera-0','camera-1']}})
+      .sort({registryId:1,assignmentId:1,streamVariant:1,workGeneration:-1,checkedAt:-1,appliedAt:-1,calibrationVersion:-1,_id:-1})
+      .hint('camera_readiness_latest_assignment_v1').explain('executionStats');
+    expect(JSON.stringify(plan)).toContain('camera_readiness_latest_assignment_v1');
   });
 });

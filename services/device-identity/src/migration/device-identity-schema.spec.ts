@@ -17,8 +17,8 @@ describe('device identity schema migration', () => {
     );
 
     assert.equal(queries.length, 1);
-    assert.equal(result.migration, '002_service_client_ai_assignment_audit');
-    assert.equal(result.tableCount, 11);
+    assert.equal(result.migration, '003_measurement_work_assignments');
+    assert.equal(result.tableCount, 14);
     assert.doesNotMatch(JSON.stringify(result), /postgres|password|secret/i);
   });
 

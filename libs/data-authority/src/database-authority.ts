@@ -88,7 +88,7 @@ export const SERVICE_DATABASE_AUTHORITIES = [
     logicalUserName: 'veyviz_analytics_app',
     clusterRef: 'shared-managed-mongodb',
     secretRefs: ['ANALYTICS_MONGO_URI_FILE', 'ANALYTICS_MONGO_PASSWORD_FILE'],
-    ownsCollectionsOrTables: ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox', 'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox', 'measurementDeadLetters', 'analyticsLegacyReplay', 'analyticsQueueIncidentDetections', 'analyticsQueueIncidentCursors'],
+    ownsCollectionsOrTables: ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox', 'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox', 'measurementDeadLetters', 'measurementWorkFences', 'analyticsLegacyReplay', 'analyticsQueueIncidentDetections', 'analyticsQueueIncidentCursors'],
     readsForeignDataThrough: [
       'topology projection/API',
       'lpr events API after extraction',
@@ -201,6 +201,9 @@ export const SERVICE_DATABASE_AUTHORITIES = [
       'bootstrapTokens',
       'revocations',
       'device_identity_ai_assignment_audit',
+      'device_identity_measurement_work_members',
+      'device_identity_measurement_work_commands',
+      'device_identity_measurement_work',
     ],
     readsForeignDataThrough: ['topology inventory API for device bindings'],
     notes:

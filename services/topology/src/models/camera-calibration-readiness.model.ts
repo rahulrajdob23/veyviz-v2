@@ -59,6 +59,27 @@ export class CameraCalibrationReadinessEntity {
   @Prop()
   processorGeneration?: string;
 
+  @Prop()
+  assignmentId?: string;
+
+  @Prop()
+  workGeneration?: number;
+
+  @Prop()
+  publisherId?: string;
+
+  @Prop({ type: [String], default: undefined })
+  measurementBindingIds?: string[];
+
+  @Prop()
+  assignmentExpiresAt?: Date;
+
+  @Prop()
+  assignmentProjectionSeq?: number;
+
+  @Prop()
+  writerFenceAckId?: string;
+
   @Prop({ required: true, index: true })
   receivedAt!: Date;
 
@@ -86,7 +107,10 @@ export const CameraCalibrationReadinessSchema = SchemaFactory.createForClass(
 );
 
 CameraCalibrationReadinessSchema.index(
-  { tenantId: 1, registryId: 1, calibrationVersion: 1, streamVariant: 1 },
-  { unique: true },
+  { tenantId: 1, registryId: 1, calibrationVersion: 1, streamVariant: 1, assignmentId: 1, workGeneration: 1 },
+  { unique: true, name: 'camera_readiness_assignment_v1' },
 );
+// createIndexes does not remove the old restrictive index; root retires it only at the fenced cutover.
+CameraCalibrationReadinessSchema.index({ tenantId: 1, siteId: 1, registryId: 1, assignmentId: 1, streamVariant: 1,
+  workGeneration: -1, checkedAt: -1, appliedAt: -1, calibrationVersion: -1, _id: -1 }, { name: 'camera_readiness_latest_assignment_v1' });
 CameraCalibrationReadinessSchema.index({ tenantId: 1, registryId: 1, receivedAt: -1 });

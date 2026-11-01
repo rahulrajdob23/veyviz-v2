@@ -1,11 +1,96 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Test doubles deliberately accept malformed persisted and transport payloads. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { measurementWorkCanonical, type MeasurementWorkTransition } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {
   certificateExpiryTime,
   DeviceIdentityStore,
   sanitizeRuntimeProjectionFailure,
 } from './device-identity.store';
+
+function workFixture() {
+  let document: any;
+  const commands = new Map<string, any>(), members = new Map<string, string>();
+  const statements: string[] = [];
+  const db: any = { transaction: async (work: any) => {
+    const before = structuredClone(document), oldCommands = new Map(commands), oldMembers = new Map(members);
+    try { return await work({ query: async (sql: string, values: any[] = []) => {
+      statements.push(sql);
+      if (sql.startsWith('select document from device_identity_measurement_work_commands')) return { rows: commands.has(values[1]) ? [{document: commands.get(values[1])}] : [] };
+      if (sql.startsWith('select document from device_identity_measurement_work ')) return { rows: document ? [{document}] : [] };
+      if (sql.startsWith('select assignment_id')) return { rows: values[2].some((id: string) => members.has(id)) ? [{assignment_id:'existing'}] : [] };
+      if (sql.startsWith('insert into device_identity_measurement_work ')) document = JSON.parse(values[3]);
+      if (sql.startsWith('insert into device_identity_measurement_work_members')) members.set(values[2], values[3]);
+      if (sql.startsWith('insert into device_identity_measurement_work_commands')) commands.set(values[1], JSON.parse(values[2]));
+      if (sql.startsWith('update device_identity_measurement_work ')) document = JSON.parse(values[3]);
+      return { rows: [], rowCount: 1 };
+    } }); } catch (error) { document = before; commands.clear(); oldCommands.forEach((v,k)=>commands.set(k,v)); members.clear(); oldMembers.forEach((v,k)=>members.set(k,v)); throw error; }
+  } };
+  const request: MeasurementWorkTransition = { tenantId:'tenant-a',registryId:'camera-a',assignmentId:'queue',measurementBindingIds:['queue'],
+    commandId:'grant-a',action:'grant',expectedGeneration:0,holder:{publisherId:'worker-a',installationRef:'install-a',sessionEpoch:1,sourceInstanceId:'source-a',expiresAt:new Date(Date.now()+60_000).toISOString()} };
+  const authority = {actorId:'admin-a',principalType:'user' as const,permissionId:'topology.service_identity.configure' as const,reason:'approved assignment',allowedRegistryIds:['camera-a'],measurementEntitled:true as const};
+  return {store:new DeviceIdentityStore(db),request,authority,commands,members,statements,document:()=>document};
+}
+function workAck(install: any) { const {expectedGeneration: _expectedGeneration,...data} = install; return {data}; }
+
+test('camera assignment read filters current enabled membership before its bounded limit', async()=>{
+  let statement='',parameters:unknown[]=[];
+  const store=new DeviceIdentityStore({query:async(sql:string,values:unknown[])=>{statement=sql;parameters=values;return {rows:[]};}} as never);
+  await store.listMeasurementWorkForCamera('tenant-a','camera-a',['active-binding']);
+  assert.match(statement,/measurement_binding_id=any\(\$3::text\[\]\)/);
+  assert.match(statement,/limit 257/);
+  assert.ok(statement.indexOf('measurement_binding_id=any')<statement.indexOf('limit 257'));
+  assert.deepEqual(parameters,['tenant-a','camera-a',['active-binding']]);
+});
+
+test('measurement work retains intent until exact full-bundle writer ACK; replay does not issue another generation', async () => {
+  const f = workFixture();
+  const receipt: any = await f.store.transitionMeasurementWork(f.request,f.authority);
+  assert.equal(f.document().effective,null);
+  assert.equal(f.document().pending,true);
+  assert.deepEqual(await f.store.transitionMeasurementWork(f.request,f.authority),receipt);
+  assert.equal(f.commands.size,1);
+  const ack = {data:{authorityEventId:receipt.install.authorityEventId,payloadHash:receipt.install.payloadHash,fence:receipt.install.fence}};
+  await assert.rejects(f.store.acknowledgeMeasurementWork({data:{...ack.data,fence:{...ack.data.fence,measurementBindingIds:['other']}}}),/complete pending intent/);
+  assert.equal(f.document().effective,null);
+  await f.store.acknowledgeMeasurementWork(ack);
+  assert.equal(f.document().effective.workGeneration,1);
+  assert.equal(f.document().effectiveAuthorityEventId,ack.data.authorityEventId);
+  assert.equal(f.document().pending,false);
+  assert.equal(measurementWorkCanonical(await f.store.transitionMeasurementWork(f.request,f.authority)),measurementWorkCanonical(receipt));
+});
+
+test('historical grant zero, stale generation, regrouping and premature expiry fail without losing audit', async () => {
+  const f = workFixture(), receipt: any = await f.store.transitionMeasurementWork(f.request,f.authority);
+  await f.store.acknowledgeMeasurementWork(workAck(receipt.install));
+  const original = structuredClone(f.document());
+  for (const request of [
+    {...f.request,commandId:'again'},
+    {...f.request,commandId:'take-stale',action:'takeover',expectedGeneration:2},
+    {...f.request,commandId:'regroup',action:'takeover',expectedGeneration:1,measurementBindingIds:['other']},
+    {...f.request,commandId:'early-expire',action:'expire',expectedGeneration:1,holder:undefined},
+  ]) await assert.rejects(f.store.transitionMeasurementWork(request as MeasurementWorkTransition,f.authority));
+  assert.deepEqual(f.document(),original);
+  assert.equal(f.commands.size,1);
+});
+
+test('takeover/revoke advance retained generation; renew preserves generation with a new exact ACK', async () => {
+  const f = workFixture(), grant: any = await f.store.transitionMeasurementWork(f.request,f.authority);
+  await f.store.acknowledgeMeasurementWork(workAck(grant.install));
+  const renewed: any = await f.store.transitionMeasurementWork({...f.request,commandId:'renew',action:'renew',expectedGeneration:1,
+    holder:{...f.request.holder!,expiresAt:new Date(Date.now()+90_000).toISOString()}},f.authority);
+  assert.equal(renewed.install.fence.workGeneration,1);
+  assert.notEqual(renewed.install.authorityEventId,grant.install.authorityEventId);
+  assert.equal(f.document().effectiveAuthorityEventId,grant.install.authorityEventId);
+  await assert.rejects(f.store.transitionMeasurementWork({...f.request,commandId:'pending-take',action:'takeover',expectedGeneration:1},f.authority),/pending/);
+  await f.store.acknowledgeMeasurementWork(workAck(renewed.install));
+  const revoked: any = await f.store.transitionMeasurementWork({...f.request,commandId:'revoke',action:'revoke',expectedGeneration:1,holder:undefined},f.authority);
+  assert.equal(revoked.install.fence.workGeneration,2);
+  await f.store.acknowledgeMeasurementWork(workAck(revoked.install));
+  await assert.rejects(f.store.transitionMeasurementWork({...f.request,commandId:'reset'},f.authority),/Historical/);
+  const replacement: any = await f.store.transitionMeasurementWork({...f.request,commandId:'replacement',action:'takeover',expectedGeneration:2},f.authority);
+  assert.equal(replacement.install.fence.workGeneration,3);
+});
 
 test('topology binding compare/save atomically advances the HTTPS epoch and schedules projection without touching job assignment', async () => {
   const current = { tenantId: 'tenant-a', clientId: 'ai-1', topologySyncAssociationVersion: 12,
