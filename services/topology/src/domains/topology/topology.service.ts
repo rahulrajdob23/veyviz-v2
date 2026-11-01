@@ -1063,7 +1063,7 @@ export class TopologyDomainService {
               binding.calibrationVersion === projection.calibrationVersion).length !== 1))
         throw new BadRequestException('Measurement work configuration is unavailable or changed');
       return MeasurementWorkTopologyProofSchema.parse({ tenantId, registryId: camera.id,
-        measurementBindingIds: scope.measurementBindingIds, cameraRef: camera.id, connectorAgentId: camera.agentId,
+        measurementBindingIds: scope.measurementBindingIds, cameraRef: camera.cameraId, connectorAgentId: camera.agentId,
         siteId: camera.siteId, calibrationVersion: projection.calibrationVersion,
         projectionSeq: projection.projectionSeq, enabled: true });
     }

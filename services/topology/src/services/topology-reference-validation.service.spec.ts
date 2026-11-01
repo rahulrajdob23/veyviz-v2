@@ -36,6 +36,9 @@ describe('TopologyReferenceValidationService AI camera scope proof', () => {
     expect(f.cameras.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'registry-a' });
     expect(f.agents.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'agent-a', siteId: 'site-a' });
     expect(f.sites.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'site-a', status: { $ne: 'archived' } });
+    expect(f.cameras.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'alias-a' });
+    f.cameras.query.exec.mockResolvedValueOnce([camera]).mockResolvedValueOnce([camera, { ...camera, id: 'registry-b' }]);
+    await expect(f.service.resolveMeasurementWorkCamera('tenant-a', 'registry-a')).rejects.toThrow('parents');
     for (const rows of [[], [camera, camera], [{ ...camera, permitted: false }], [{ ...camera, siteArchived: true }]]) {
       f.cameras.query.exec.mockResolvedValue(rows);
       await expect(f.service.resolveMeasurementWorkCamera('tenant-a', 'registry-a')).rejects.toThrow('unavailable or ambiguous');

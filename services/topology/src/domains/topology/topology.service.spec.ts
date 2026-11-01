@@ -813,7 +813,7 @@ describe('TopologyDomainService retained responsibilities', () => {
     const service = build({ referenceValidation, drawingRevisions });
     const request = { ...envelope, body: { measurementWorkScope: scope } };
     await expect(service.deviceIdentityReferencesValidate(request)).resolves.toEqual({ ...scope,
-      cameraRef: camera.id, connectorAgentId: camera.agentId, siteId: camera.siteId,
+      cameraRef: camera.cameraId, connectorAgentId: camera.agentId, siteId: camera.siteId,
       calibrationVersion: 2, projectionSeq: 7, enabled: true });
     expect(drawingRevisions.readProjection).toHaveBeenCalledWith('tenant-a', camera.id);
     for (const invalid of [null, { ...projection, registryId: 'foreign' }, { ...projection, cameraId: 'other' },
