@@ -158,12 +158,19 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     });
   }
 
-  private async synchronize(tenantId: string, owner: ReportIncidentOwnerReader) {
+  async advanceChanges(tenantId: string, owner: ReportIncidentOwnerReader): Promise<boolean> {
+    return this.synchronize(tenantId, owner, 1, false);
+  }
+
+  private async synchronize(
+    tenantId: string, owner: ReportIncidentOwnerReader, maxPages = MAX_SYNC_PAGES, recover = true,
+  ): Promise<boolean> {
     for (let recovery = 0; recovery < 3; recovery += 1) {
       let cursor = await this.cursorModel.findOne({ tenantId }).lean().exec();
       // ponytail: refresh the owner snapshot while an old/incomplete baseline is reported; use a
       // lightweight completeness endpoint if repeated incomplete tenants make this scan costly.
       if (!cursor || !cursor.generationId || cursor.sourceContractVersion !== SOURCE_CONTRACT_VERSION || cursor.resetRequired || cursor.baselineComplete === false) {
+        if (!recover) return false;
         const reset = await this.recoverFromSnapshot(tenantId, owner);
         if (!reset) continue;
         cursor = await this.cursorModel.findOne({ tenantId }).lean().exec();
@@ -173,7 +180,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       let afterRevision = cursor.ownerRevision;
       let throughRevision: number | undefined;
       let restartFromSnapshot = false;
-      for (let pageNumber = 0; pageNumber < MAX_SYNC_PAGES; pageNumber += 1) {
+      for (let pageNumber = 0; pageNumber < maxPages; pageNumber += 1) {
         const page = ReportIncidentChangePageSchema.parse(
           await owner.readPage({
             tenantId,
@@ -183,6 +190,7 @@ export class ReportIncidentProjectionService implements OnModuleInit {
           }),
         );
         this.requireOwnerContract(page.sourceContractVersion);
+        if (page.events.length > OWNER_PAGE_SIZE) throw new Error('Alerts change page exceeds requested limit');
         if (page.resetRequired) {
           await this.markResetRequired(tenantId);
           restartFromSnapshot = true;
@@ -227,12 +235,14 @@ export class ReportIncidentProjectionService implements OnModuleInit {
           }
         }
         afterRevision = page.nextCursor;
-        if (!page.hasMore) return;
-        if (pageNumber === MAX_SYNC_PAGES - 1) {
+        if (!page.hasMore) return true;
+        if (pageNumber === maxPages - 1) {
+          if (!recover) return false;
           throw new Error('Alerts change journal exceeded the Reports sync safety bound');
         }
       }
-      if (!restartFromSnapshot) return;
+      if (!restartFromSnapshot) return true;
+      if (!recover) return false;
     }
     const cursor = await this.cursorModel.findOne({ tenantId }).lean().exec();
     if (!cursor || cursor.resetRequired) {

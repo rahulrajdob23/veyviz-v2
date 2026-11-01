@@ -481,6 +481,55 @@ it('replays corrections atomically, moves time buckets, and leaves previously ma
   expect(h.buckets.rows).toEqual(bucketRowsBeforeReplay);
 });
 
+it('advances one committed change page per background pass and resumes from its cursor', async () => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', generationId: 'generation-1', ownerRevision: 0,
+    baselineRevision: 0, baselineComplete: true, resetRequired: false,
+    sourceContractVersion: 'alerts.incidents.changes.page.v2' });
+  const changes = [before, second].map((event, index) => ({ tenantId: 'tenant-a',
+    eventId: `event-${index + 1}`, revision: index + 1, sourceEventId: event.sourceEventId,
+    operation: 'create', before: null, after: event }));
+  const owner = {
+    readSnapshot: jest.fn(),
+    readPage: jest.fn(async ({ afterRevision }: { afterRevision: number }) => ({
+      sourceContractVersion: 'alerts.incidents.changes.page.v2', events: [changes[afterRevision]],
+      afterRevision, nextCursor: afterRevision + 1, highWatermark: 2, retainedFromRevision: 1,
+      hasMore: afterRevision === 0, resetRequired: false,
+    })),
+  };
+
+  expect(await h.service.advanceChanges('tenant-a', owner)).toBe(false);
+  expect(h.cursor.rows[0].ownerRevision).toBe(1);
+  expect(owner.readPage).toHaveBeenCalledTimes(1);
+  expect(await h.service.advanceChanges('tenant-a', owner)).toBe(true);
+  expect(h.cursor.rows[0].ownerRevision).toBe(2);
+  expect(h.detections.rows).toHaveLength(2);
+  expect(owner.readSnapshot).not.toHaveBeenCalled();
+});
+
+it('rejects an owner page larger than the bounded request', async () => {
+  const h = harness();
+  h.cursor.rows.push({ tenantId: 'tenant-a', generationId: 'generation-1', ownerRevision: 0,
+    baselineRevision: 0, baselineComplete: true, resetRequired: false,
+    sourceContractVersion: 'alerts.incidents.changes.page.v2' });
+  const changes = Array.from({ length: 251 }, (_, index) => ({ tenantId: 'tenant-a', eventId: `event-${index}`,
+    revision: index + 1, sourceEventId: `source-${index}`, operation: 'create', before: null,
+    after: { ...before, sourceEventId: `source-${index}` } }));
+  await expect(h.service.advanceChanges('tenant-a', { readSnapshot: jest.fn(), readPage: async () => ({
+    sourceContractVersion: 'alerts.incidents.changes.page.v2', events: changes, afterRevision: 0,
+    nextCursor: 251, highWatermark: 251, retainedFromRevision: 1, hasMore: false, resetRequired: false,
+  }) })).rejects.toThrow('exceeds requested limit');
+  expect(h.cursor.rows[0].ownerRevision).toBe(0);
+});
+
+it('does not start an unbounded snapshot recovery from a bounded change pass', async () => {
+  const h = harness();
+  const owner = { readSnapshot: jest.fn(), readPage: jest.fn() };
+  expect(await h.service.advanceChanges('tenant-a', owner)).toBe(false);
+  expect(owner.readSnapshot).not.toHaveBeenCalled();
+  expect(owner.readPage).not.toHaveBeenCalled();
+});
+
 it('restricts named-site facts and buckets to authorized cameras', async () => {
   const h = harness();
   const hidden = { ...before, sourceEventId: 'det-hidden', incidentId: 'inc-hidden', cameraId: 'cam-hidden' };
