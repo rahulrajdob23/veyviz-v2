@@ -111,7 +111,7 @@ describe('OperationsLedgerService', () => {
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
     const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']) };
     const service = new OperationsLedgerService(objectAuth as never);
-    await service.createReport({ tenantId: 'tenant-a', user: { sub: 'user-a', tenantId: 'tenant-a', roles: ['viewer'], raw: {} }, body: {
+    await service.createReport({ tenantId: 'tenant-a', user: { sub: 'user-a', tenantId: 'tenant-a', roles: ['viewer'], permissions: [], raw: {} }, body: {
       siteId: 'site-a', from: '2026-10-01T00:00:00Z', to: '2026-10-02T00:00:00Z',
       areaIds: [], sections: ['alerts_triage'],
     } });

@@ -801,6 +801,34 @@ describe('TopologyDomainService retained responsibilities', () => {
     });
   });
 
+  it('proves each requested current enabled binding without accepting a body tenant or alias as authority', async () => {
+    const scope = { tenantId: 'tenant-a', registryId: 'registry-a', measurementBindingIds: ['binding-a'] };
+    const camera = { id: 'registry-a', cameraId: 'alias-a', agentId: 'agent-a', siteId: 'site-a' };
+    const binding = { tenantId: 'tenant-a', registryId: 'registry-a', siteId: 'site-a',
+      calibrationVersion: 2, measurementBindingId: 'binding-a', enabled: true };
+    const projection = { ...camera, tenantId: 'tenant-a', registryId: camera.id, calibrationVersion: 2,
+      projectionSeq: 7, bindings: [binding] };
+    const referenceValidation = { resolveMeasurementWorkCamera: jest.fn().mockResolvedValue(camera) };
+    const drawingRevisions = { readProjection: jest.fn().mockResolvedValue({ data: projection }) };
+    const service = build({ referenceValidation, drawingRevisions });
+    const request = { ...envelope, body: { measurementWorkScope: scope } };
+    await expect(service.deviceIdentityReferencesValidate(request)).resolves.toEqual({ ...scope,
+      cameraRef: camera.id, connectorAgentId: camera.agentId, siteId: camera.siteId,
+      calibrationVersion: 2, projectionSeq: 7, enabled: true });
+    expect(drawingRevisions.readProjection).toHaveBeenCalledWith('tenant-a', camera.id);
+    for (const invalid of [null, { ...projection, registryId: 'foreign' }, { ...projection, cameraId: 'other' },
+      { ...projection, bindings: [] }, { ...projection, bindings: [{ ...binding, enabled: false }] },
+      { ...projection, bindings: [{ ...binding, calibrationVersion: 1 }] },
+      { ...projection, bindings: [binding, binding] }]) {
+      drawingRevisions.readProjection.mockResolvedValue({ data: invalid });
+      await expect(service.deviceIdentityReferencesValidate(request)).rejects.toThrow('unavailable or changed');
+    }
+    referenceValidation.resolveMeasurementWorkCamera.mockClear();
+    for (const invalid of [{ ...scope, tenantId: 'other' }, { ...scope, assignmentId: 'unproved' }])
+      await expect(service.deviceIdentityReferencesValidate({ ...envelope, body: { measurementWorkScope: invalid } })).rejects.toThrow('invalid measurement work scope');
+    expect(referenceValidation.resolveMeasurementWorkCamera).not.toHaveBeenCalled();
+  });
+
   it('adds current typed camera scope proof to the existing identity reference check', async () => {
     const referenceValidation = {
       validateIdentityMappings: jest.fn().mockResolvedValue({ valid: true }),

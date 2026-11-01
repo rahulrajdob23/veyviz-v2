@@ -842,6 +842,7 @@ data:
   DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
 {{- end }}
   DASHBOARD_STATS_TRIAL_SCOPE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-trial-scope") | quote }}
+  DASHBOARD_STATS_SHARING_DISABLED_TENANTS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-sharing-disabled-tenants") | quote }}
   ENABLE_GATEWAY_ALERTS_WS: 'false'
   FORENSICS_SERVICE_HOST: forensics-service
   FORENSICS_SERVICE_PORT: '7001'
@@ -938,6 +939,7 @@ data:
   DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
 {{- end }}
   DASHBOARD_STATS_TRIAL_SCOPE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-trial-scope") | quote }}
+  DASHBOARD_STATS_SHARING_DISABLED_TENANTS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-sharing-disabled-tenants") | quote }}
   DEVICE_BOOTSTRAP_CERT_ENDPOINT: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/api/device/bootstrap-cert
   DEVICE_MTLS_ENFORCE: 'true'
   DEVICE_MTLS_REQUIRE_PERMISSION: 'true'

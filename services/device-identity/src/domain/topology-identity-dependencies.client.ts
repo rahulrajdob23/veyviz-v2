@@ -4,6 +4,8 @@ import {
   DEVICE_IDENTITY_TOPOLOGY_DEPENDENCY_COMMANDS,
   TOPOLOGY_IAM_REFERENCE_COMMAND,
   type AiCameraScopeCheck,
+  MeasurementWorkTopologyScopeSchema,
+  MeasurementWorkTopologyProofSchema,
 } from '@veyviz/contracts';
 import { existsSync, readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -54,6 +56,20 @@ export class TopologyIdentityDependenciesClient implements OnModuleDestroy {
 
   listCameraReferences(tenantId: string) {
     return this.send(TOPOLOGY_IAM_REFERENCE_COMMAND, { tenantId });
+  }
+
+  async validateMeasurementWork(input: { tenantId: string; registryId: string; measurementBindingIds: string[] }) {
+    const scope = MeasurementWorkTopologyScopeSchema.parse({ tenantId: input.tenantId,
+      registryId: input.registryId, measurementBindingIds: input.measurementBindingIds });
+    const proof = MeasurementWorkTopologyProofSchema.parse(await this.send(
+      DEVICE_IDENTITY_TOPOLOGY_DEPENDENCY_COMMANDS.validateMappings,
+      { tenantId: scope.tenantId, body: { measurementWorkScope: scope } },
+    ));
+    if (proof.tenantId !== scope.tenantId || proof.registryId !== scope.registryId ||
+        proof.measurementBindingIds.length !== scope.measurementBindingIds.length ||
+        proof.measurementBindingIds.some((id, index) => id !== scope.measurementBindingIds[index]))
+      throw new Error('Measurement work proof scope mismatch');
+    return proof;
   }
 
   requestRuntimeConfigAclProjection(tenantId: string, eventId: string) {

@@ -141,6 +141,12 @@ with deterministic tie-breaking; requested, applied, producer-started and first 
 different facts. Additive schemas and compatible readers deploy before activation. No live grant,
 index migration, takeover, lease extension or runtime capability is issued by this contract.
 
+The complete camera snapshot supports all 256 current published bindings, independently of the
+128-binding assignment/frame bound. It covers every requested binding exactly once, including
+missing, pending, revoked, expired and unavailable assignments. Only an active, fully matching
+writer ACK may carry readiness authority. An authoritative empty configured set remains managed;
+missing every worker never enables legacy-receipt fallback.
+
 ## C1-I2-queue-provenance-v1
 
 The existing committed Alerts feed may add optional queueProvenance version 1, status, receivedAt,
@@ -151,6 +157,16 @@ payload, custom type label, observed-but-unmatched compound predicate or absent 
 unknown. D4 retains matched-predicate emission ownership; this contract enables no unsupported
 classification. I2 consumes supported legacy facts and the additive seam without claiming its
 complete V2 fixture until that producer evidence exists.
+
+Queue lifecycle/provenance uses the explicit sibling sub-contract alerts.incidents.queue.v1:
+queueContractVersion with queueBefore/queueAfter on committed journal entries and queueDetections
+on pinned snapshots. Original v2 detection facts and their history certification remain unchanged;
+that certificate does not attest the new queue fields. Missing queue metadata requires bounded
+rebuild or unavailable quality, never inferred classification or timestamps. Original incident
+firstSeenAt remains the interval authority across source corrections and deletion. Generic new
+alerts cannot mint verified queue provenance from type labels or supplied rule payloads. Historical
+compatibility is separate; live V1 restoration needs authenticated owner purpose or committed
+receipt readback, which a shared token and a new command name alone do not establish.
 
 Analytics owns the queue projection and its durable cursor. Catch-up and rebuild use the existing
 authorized Alerts journal/pinned snapshot and watermark, never a foreign database. Preserve original

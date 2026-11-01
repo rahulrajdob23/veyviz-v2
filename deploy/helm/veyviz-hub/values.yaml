@@ -1315,6 +1315,7 @@ runtimePlaceholders:
   analytics-exact-crossing-enabled: 'false'
   dashboard-stats-stream-enabled: '0'
   dashboard-stats-trial-scope: ''
+  dashboard-stats-sharing-disabled-tenants: ''
   env: prod
   project-id: surveillance-demo-490508
   gcs-project-id: surveillance-demo-490508

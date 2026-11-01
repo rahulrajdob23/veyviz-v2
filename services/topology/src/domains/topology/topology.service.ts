@@ -7,7 +7,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { TaxonomyFenceService, type TaxonomyMutation } from '../../services/taxonomy-fence.service';
 import type { TenantPurgeResult } from '@veyviz/contracts';
-import { AiCameraScopeCheckSchema } from '@veyviz/contracts';
+import { AiCameraScopeCheckSchema, MeasurementWorkTopologyScopeSchema, MeasurementWorkTopologyProofSchema } from '@veyviz/contracts';
 import { AgentsService } from '../../services/agents.service';
 import { CamerasService } from '../../services/cameras.service';
 import { FeaturesService } from '../../services/features.service';
@@ -1049,6 +1049,24 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const body = payload?.body ?? {};
+    if (body.measurementWorkScope !== undefined) {
+      const parsed = MeasurementWorkTopologyScopeSchema.safeParse(body.measurementWorkScope);
+      if (!parsed.success || parsed.data.tenantId !== tenantId)
+        throw new BadRequestException('invalid measurement work scope');
+      const scope = parsed.data;
+      const camera = await this.referenceValidation.resolveMeasurementWorkCamera(tenantId, scope.registryId);
+      const { data: projection } = await this.drawingRevisions.readProjection(tenantId, camera.id);
+      if (!projection || projection.tenantId !== tenantId || projection.registryId !== camera.id ||
+          projection.siteId !== camera.siteId || projection.cameraId !== camera.cameraId || scope.measurementBindingIds.some(id =>
+            projection.bindings.filter(binding => binding.measurementBindingId === id && binding.enabled &&
+              binding.tenantId === tenantId && binding.registryId === camera.id && binding.siteId === camera.siteId &&
+              binding.calibrationVersion === projection.calibrationVersion).length !== 1))
+        throw new BadRequestException('Measurement work configuration is unavailable or changed');
+      return MeasurementWorkTopologyProofSchema.parse({ tenantId, registryId: camera.id,
+        measurementBindingIds: scope.measurementBindingIds, cameraRef: camera.id, connectorAgentId: camera.agentId,
+        siteId: camera.siteId, calibrationVersion: projection.calibrationVersion,
+        projectionSeq: projection.projectionSeq, enabled: true });
+    }
     const agents = Array.isArray(body.agents)
       ? body.agents.filter((value): value is string => typeof value === 'string')
       : [];

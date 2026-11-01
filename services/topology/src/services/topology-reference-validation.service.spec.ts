@@ -29,6 +29,22 @@ function fixture(cameraRows = [{ id: 'camera-a', siteId: 'site-a', zoneId: 'zone
 }
 
 describe('TopologyReferenceValidationService AI camera scope proof', () => {
+  it('resolves measurement work by canonical registry ID and an active complete parent graph', async () => {
+    const camera = { id: 'registry-a', cameraId: 'alias-a', agentId: 'agent-a', siteId: 'site-a', zoneId: 'zone-a' };
+    const f = fixture([camera]);
+    await expect(f.service.resolveMeasurementWorkCamera('tenant-a', 'registry-a')).resolves.toEqual(camera);
+    expect(f.cameras.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'registry-a' });
+    expect(f.agents.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'agent-a', siteId: 'site-a' });
+    expect(f.sites.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'site-a', status: { $ne: 'archived' } });
+    for (const rows of [[], [camera, camera], [{ ...camera, permitted: false }], [{ ...camera, siteArchived: true }]]) {
+      f.cameras.query.exec.mockResolvedValue(rows);
+      await expect(f.service.resolveMeasurementWorkCamera('tenant-a', 'registry-a')).rejects.toThrow('unavailable or ambiguous');
+    }
+    f.cameras.query.exec.mockResolvedValue([camera]);
+    f.sites.query.exec.mockResolvedValue([]);
+    await expect(f.service.resolveMeasurementWorkCamera('tenant-a', 'registry-a')).rejects.toThrow('parents');
+  });
+
   it('resolves zone creation from exactly one tenant floor and active site', async () => {
     const f = fixture();
     f.agents.query.exec.mockResolvedValue([{ id: 'floor-a', siteId: 'site-a' }]);

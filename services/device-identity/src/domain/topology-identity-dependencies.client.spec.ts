@@ -59,6 +59,35 @@ test('sends tenant-scoped reference validation through the topology inventory co
   }
 });
 
+test('requests exact current measurement bindings and refuses mismatched owner proofs', async () => {
+  process.env.NODE_ENV = 'test';
+  process.env.INTERNAL_SERVICE_TOKEN = 'internal-token';
+  delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  const scope = { tenantId: 'tenant-a', registryId: 'registry-a', measurementBindingIds: ['binding-a'] };
+  const proof = { ...scope, cameraRef: 'registry-a', connectorAgentId: 'agent-a', siteId: 'site-a',
+    calibrationVersion: 2, projectionSeq: 7, enabled: true };
+  let reply: unknown = proof;
+  const calls: unknown[][] = [];
+  const originalCreate = ClientProxyFactory.create;
+  (ClientProxyFactory as unknown as { create: (value: unknown) => unknown }).create = () => ({
+    send: (...args: unknown[]) => { calls.push(args); return of(reply); }, close: async () => undefined,
+  });
+  try {
+    const client = new TopologyIdentityDependenciesClient();
+    assert.deepEqual(await client.validateMeasurementWork({ ...scope, assignmentId: 'not-topology-authority' } as typeof scope), proof);
+    assert.deepEqual(calls, [[{ cmd: 'device-identity.references.validate' }, {
+      tenantId: scope.tenantId, internalToken: 'internal-token', body: { measurementWorkScope: scope },
+    }]]);
+    for (const invalid of [{ ...proof, tenantId: 'foreign' }, { ...proof, registryId: 'foreign' },
+      { ...proof, measurementBindingIds: ['binding-b'] }, { ...proof, enabled: false }, { data: proof }]) {
+      reply = invalid;
+      await assert.rejects(client.validateMeasurementWork(scope));
+    }
+    await assert.rejects(client.validateMeasurementWork({ ...scope, measurementBindingIds: ['z', 'a'] }));
+    await client.onModuleDestroy();
+  } finally { (ClientProxyFactory as unknown as { create: typeof originalCreate }).create = originalCreate; }
+});
+
 test('reads native tenant camera references using the same authenticated transport', async () => {
   process.env.NODE_ENV = 'test';
   process.env.INTERNAL_SERVICE_TOKEN = 'internal-token';
