@@ -1,4 +1,4 @@
-import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { GUARDS_METADATA, HTTP_CODE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { ExactCrossingObservationV1Schema, ExactCrossingObservationReceiptV1Schema } from '@veyviz/shared/dist/domain/exact-crossing-observation';
 import { InternalOrServiceClientMediaIngestGuard } from '../../auth/internal-or-service-client-media-ingest.guard';
 import { AiRuleMeasurementsController } from './ai-rule-measurements.controller';
@@ -85,5 +85,21 @@ describe('machine crossing observation wire contract', () => {
     expect(ExactCrossingObservationReceiptV1Schema.safeParse(receipt).success).toBe(true);
     expect(ExactCrossingObservationReceiptV1Schema.safeParse({ ...receipt, status: 'duplicate' }).success).toBe(false);
     expect(ExactCrossingObservationReceiptV1Schema.safeParse({ ...receipt, transportId: 'redis-42' }).success).toBe(false);
+  });
+});
+
+
+describe('measurement batch HTTP door', () => {
+  it('uses the machine guard and forwards the actual actor and forbidden shared header to the service', () => {
+    const method = AiRuleMeasurementsController.prototype.ingestFrameBatch;
+    expect(Reflect.getMetadata(PATH_METADATA, method)).toBe('measurement-frames/v2/batch');
+    expect(Reflect.getMetadata(HTTP_CODE_METADATA, method)).toBe(200);
+    expect(Reflect.getMetadata(GUARDS_METADATA, method)).toContain(InternalOrServiceClientMediaIngestGuard);
+    const service = { ingestFrameBatch: jest.fn().mockReturnValue({ data: { version: 1, results: [] } }) };
+    const controller = new AiRuleMeasurementsController(service as never);
+    const user = { sub: 'worker-a', tenantId: 'tenant-a', principalType: 'client', authnMethod: 'service-client-mtls' };
+    const body = { version: 1 as const, items: [{ frame: {}, workClaim: {} }] };
+    expect(controller.ingestFrameBatch('tenant-a', body, { user } as never, 'header')).toEqual({ data: { version: 1, results: [] } });
+    expect(service.ingestFrameBatch).toHaveBeenCalledWith('tenant-a', body, user, 'header');
   });
 });

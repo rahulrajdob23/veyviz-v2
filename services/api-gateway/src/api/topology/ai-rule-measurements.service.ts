@@ -1,8 +1,12 @@
 import {MeasurementWorkGatewayClient} from './measurement-work-gateway.client';
 import {readMeasurementWorkHeader} from '../../common/measurement-work-header';
-import { ForbiddenException, HttpException, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException, Injectable, Optional, PayloadTooLargeException, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
+import { performance } from 'node:perf_hooks';
+import { MeasurementWorkFenceSchema } from '@veyviz/contracts/dist/ai-measurement-work-v1';
+import { MEASUREMENT_V2_LIMITS } from '@veyviz/shared/dist/domain/measurement-v2';
+import { DurableMeasurementOutcomeSchema, MeasurementFrameBatchItemSchema, MeasurementFrameBatchSchema, type DurableMeasurementOutcome, type MeasurementFrameBatch } from './measurement-frame-batch';
 import { defaultIfEmpty, firstValueFrom } from 'rxjs';
 import {
   MeasurementIngestOutcomeSchema,
@@ -18,6 +22,12 @@ import { sendNestTcpInternalRpc } from '../../common/internal-rpc-client';
 import type { RequestUser } from '../../auth/types';
 import { recordQueueBreachIngestion } from '../../common/production-observability';
 import { extractRpcErrorCode, extractRpcStatusCode, throwRpcHttpException } from '../../common/rpc-http-error';
+
+const SAFE_OWNER_RETRY_CODES = new Set([
+  'configuration_unavailable', 'configuration_stale', 'calibration_unknown', 'binding_unknown',
+  'geometry_unknown', 'binding_revision_mismatch', 'rule_unknown', 'rule_revision_mismatch',
+  'capability_disabled', 'source_handover_required', 'owner_commit_unconfirmed',
+]);
 
 type InternalPayload = {
   tenantId: string;
@@ -129,6 +139,69 @@ export class AiRuleMeasurementsService {
       { timeoutMs: 5000 },
     );
     return { data: MeasurementIngestOutcomeSchema.parse(this.unwrapData(response)) };
+  }
+
+  async ingestFrameBatch(tenantId: string, input: MeasurementFrameBatch, user?: RequestUser, workHeader?: unknown) {
+    if (workHeader !== undefined) throw new BadRequestException('Batch work claims must be supplied per item');
+    if (user?.principalType !== 'client' || user.authnMethod !== 'service-client-mtls' ||
+        user.tenantId !== tenantId || !user.sub?.trim())
+      throw new ForbiddenException('Measurement frames require an authenticated service client');
+    const batch = MeasurementFrameBatchSchema.parse(input);
+    if (Buffer.byteLength(JSON.stringify(input), 'utf8') > MEASUREMENT_V2_LIMITS.maxHttpBatchBytes)
+      throw new PayloadTooLargeException('Measurement batch is too large');
+    const deadline = performance.now() + 20_000;
+    const blocked = new Set<string>();
+    const results: Array<{ index: number; eventId?: string; outcome: DurableMeasurementOutcome }> = [];
+    const retry = (code: string): DurableMeasurementOutcome => ({ version: 1, disposition: 'retry', code });
+    for (const [index, item] of batch.items.entries()) {
+      const parsed = MeasurementFrameBatchItemSchema.safeParse(item);
+      if (!parsed.success) { results.push({ index, outcome: retry('invalid_item') }); continue; }
+      const { frame, workClaim } = parsed.data;
+      const originalFrame = (item as { frame: CanonicalCameraMeasurementFrameV2 }).frame;
+      const eventId = frame.eventId;
+      if ((frame.tenantId !== undefined && frame.tenantId !== tenantId) ||
+          frame.sourceInstanceId !== workClaim.sourceInstanceId ||
+          Buffer.byteLength(JSON.stringify(frame), 'utf8') > MEASUREMENT_V2_LIMITS.maxFrameBytes) {
+        results.push({ index, eventId, outcome: retry('invalid_item') }); continue;
+      }
+      const key = JSON.stringify([tenantId, user.sub, frame.registryId, workClaim.assignmentId,
+        workClaim.workGeneration, workClaim.installationRef, workClaim.sessionEpoch, workClaim.sourceInstanceId]);
+      if (blocked.has(key)) { results.push({ index, eventId, outcome: retry('assignment_pending') }); continue; }
+      const remaining = () => Math.max(0, deadline - performance.now());
+      if (remaining() <= 0) { results.push({ index, eventId, outcome: retry('deadline_exceeded') }); continue; }
+      try {
+        if (!this.measurementWork) throw new Error('authority unavailable');
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const authority = await Promise.race([
+          this.measurementWork.authorize(tenantId, frame.registryId,
+            frame.observations.map(row => row.measurementBindingId!), user, workClaim, frame.sourceInstanceId),
+          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('deadline')), remaining()); }),
+        ]).finally(() => { if (timer) clearTimeout(timer); });
+        const fence = MeasurementWorkFenceSchema.parse(authority?.fence);
+        if (fence.tenantId !== tenantId || fence.registryId !== frame.registryId || fence.publisherId !== user.sub ||
+            fence.assignmentId !== workClaim.assignmentId || fence.workGeneration !== workClaim.workGeneration ||
+            fence.installationRef !== workClaim.installationRef || fence.sessionEpoch !== workClaim.sessionEpoch ||
+            fence.sourceInstanceId !== frame.sourceInstanceId || fence.state !== 'active' || Date.parse(fence.expiresAt) <= Date.now() ||
+            frame.observations.some(row => !row.measurementBindingId || !fence.measurementBindingIds.includes(row.measurementBindingId)))
+          throw new Error('authority mismatch');
+        if (remaining() <= 0) throw new Error('deadline');
+        const response = await sendNestTcpInternalRpc(this.analyticsClient, {
+          command: MEASUREMENT_V2_INGEST_COMMANDS.submitFrameDurable,
+          tenantId,
+          payload: this.withInternalToken({ tenantId, publisherId: user.sub, body: originalFrame, assignmentAuthority: fence }),
+        }, { timeoutMs: Math.min(5000, remaining()) });
+        if (remaining() <= 0) throw new Error('deadline');
+        const outcome = DurableMeasurementOutcomeSchema.parse(response);
+        if (outcome.disposition === 'retry') {
+          blocked.add(key); results.push({ index, eventId, outcome: retry(SAFE_OWNER_RETRY_CODES.has(outcome.code) ? outcome.code : 'owner_retry') }); continue;
+        }
+        if (outcome.receipt.eventId !== eventId) throw new Error('receipt mismatch');
+        results.push({ index, eventId, outcome });
+      } catch {
+        blocked.add(key); results.push({ index, eventId, outcome: retry('owner_commit_unconfirmed') });
+      }
+    }
+    return { data: { version: 1, results } };
   }
 
   async ingestCrossingObservation(

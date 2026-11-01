@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -21,6 +21,7 @@ import { Tenant } from '../../auth/tenant.decorator';
 import type { RequestUser } from '../../auth/types';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { AiRuleMeasurementsService } from './ai-rule-measurements.service';
+import { MeasurementFrameBatchSchema, type MeasurementFrameBatch } from './measurement-frame-batch';
 
 @ApiTags('ai-rule-measurements')
 @Controller('api/topology')
@@ -51,6 +52,19 @@ export class AiRuleMeasurementsController {
     @Headers('x-veyviz-measurement-work') workHeader?:unknown,
   ) {
     return this.measurements.ingestFrame(tenantId, body, request.user, workHeader);
+  }
+
+  @Post('measurement-frames/v2/batch')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Report durable outcomes for a bounded batch of canonical frames' })
+  @UseGuards(InternalOrServiceClientMediaIngestGuard)
+  ingestFrameBatch(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(MeasurementFrameBatchSchema)) body: MeasurementFrameBatch,
+    @Req() request: Request & { user?: RequestUser },
+    @Headers('x-veyviz-measurement-work') workHeader?: unknown,
+  ) {
+    return this.measurements.ingestFrameBatch(tenantId, body, request.user, workHeader);
   }
 
   @Post('crossing-observations/v1')
