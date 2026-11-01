@@ -461,9 +461,8 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       };
       if (scope.siteId !== 'all') {
         match.$or = [{ siteId: scope.siteId }, { cameraId: { $in: scope.cameraIds } }];
-      } else if (restrictCameraScope) {
-        match.cameraId = { $in: scope.cameraIds };
       }
+      if (restrictCameraScope) match.cameraId = { $in: scope.cameraIds };
       const detections = await this.detectionModel
         .find(match)
         .sort({ occurredAt: 1, sourceEventId: 1 })
@@ -487,9 +486,8 @@ export class ReportIncidentProjectionService implements OnModuleInit {
       };
       if (scope.siteId !== 'all') {
         bucketMatch.$or = [{ siteId: scope.siteId }, { cameraId: { $in: scope.cameraIds } }];
-      } else if (restrictCameraScope) {
-        bucketMatch.cameraId = { $in: scope.cameraIds };
       }
+      if (restrictCameraScope) bucketMatch.cameraId = { $in: scope.cameraIds };
       const bucketRows = await this.bucketModel.find(bucketMatch).session(session).lean().exec();
       return {
         ownerRevision: cursor.ownerRevision,

@@ -481,6 +481,26 @@ it('replays corrections atomically, moves time buckets, and leaves previously ma
   expect(h.buckets.rows).toEqual(bucketRowsBeforeReplay);
 });
 
+it('restricts named-site facts and buckets to authorized cameras', async () => {
+  const h = harness();
+  const hidden = { ...before, sourceEventId: 'det-hidden', incidentId: 'inc-hidden', cameraId: 'cam-hidden' };
+  const owner = {
+    readSnapshot: jest.fn(async () => snapshot(2, [before, hidden])),
+    readPage: jest.fn(async ({ afterRevision }: { afterRevision: number }) => ({
+      sourceContractVersion: 'alerts.incidents.changes.page.v2', events: [], afterRevision,
+      nextCursor: afterRevision, highWatermark: 2, retainedFromRevision: 1, hasMore: false, resetRequired: false,
+    })),
+  };
+
+  const facts = await h.service.readFacts(recoveryScope, '2026-10-01T12:00:00.000Z', owner, true);
+
+  expect(facts.total).toBe(1);
+  expect(facts.detectionTotal).toBe(1);
+  expect(facts.hourly?.reduce((sum, bucket) => sum + bucket.detectionCount, 0)).toBe(1);
+  expect(facts.daily?.reduce((sum, bucket) => sum + bucket.detectionCount, 0)).toBe(1);
+  expect(facts.reportSnapshot.identityEvidence?.sourceEventIds).toEqual(['det-1']);
+});
+
 it('recovers a cursor gap from an owner snapshot and preserves partial coverage truth', async () => {
   const h = harness();
   let snapshotReads = 0;
