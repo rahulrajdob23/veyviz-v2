@@ -26,6 +26,24 @@ export class ReportIncidentProjectionCursorEntity {
   @Prop()
   snapshotCapturedAt?: string;
 
+  @Prop({ default: false })
+  refreshRequested?: boolean;
+
+  @Prop({ default: 0 })
+  refreshVersion?: number;
+
+  @Prop()
+  refreshRequestedAt?: Date;
+
+  @Prop()
+  refreshLeaseToken?: string;
+
+  @Prop()
+  refreshLeaseUntil?: Date;
+
+  @Prop({ enum: ['pending', 'caught_up', 'snapshot_required'], default: 'pending' })
+  refreshState?: 'pending' | 'caught_up' | 'snapshot_required';
+
   // Missing on legacy rows; their revision basis must be established by an owner snapshot.
   @Prop()
   sourceContractVersion?: string;

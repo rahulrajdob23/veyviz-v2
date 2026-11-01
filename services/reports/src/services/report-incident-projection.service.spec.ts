@@ -481,6 +481,16 @@ it('replays corrections atomically, moves time buckets, and leaves previously ma
   expect(h.buckets.rows).toEqual(bucketRowsBeforeReplay);
 });
 
+it('records a refresh only for the requested tenant and increments its request fence', async () => {
+  const h = harness();
+  await h.service.requestRefresh('tenant-a');
+  await h.service.requestRefresh('tenant-a');
+  expect(h.cursor.rows).toHaveLength(1);
+  expect(h.cursor.rows[0]).toMatchObject({ tenantId: 'tenant-a', refreshRequested: true,
+    refreshState: 'pending', refreshVersion: 2 });
+  await expect(h.service.requestRefresh('  ')).rejects.toThrow('requires a tenant');
+});
+
 it('advances one committed change page per background pass and resumes from its cursor', async () => {
   const h = harness();
   h.cursor.rows.push({ tenantId: 'tenant-a', generationId: 'generation-1', ownerRevision: 0,
