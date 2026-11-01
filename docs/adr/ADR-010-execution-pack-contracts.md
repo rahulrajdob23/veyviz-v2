@@ -105,6 +105,56 @@ sample count, RPO/RTO and recovery budget are recorded; stricter signed original
 Fifty timed publications and ten first-attempt cold sessions cannot be replaced by retries or averages.
 Final full campaign waits for every required feature deployment and feature acceptance.
 
+## C1-D1-assignment-v1
+
+Device Identity retains credential, installation, grant and session-epoch authority. A measurement
+assignment has immutable sorted unique binding membership (at most 128), tenantId, registryId and
+assignmentId. One positive safe-integer workGeneration identifies the entire configured bundle.
+Changing membership requires explicit configuration reconciliation; an overlapping or partially
+matching bundle is refused. Grant uses expectedGeneration zero only for a completely unowned or
+explicitly expired bundle; renew, takeover, revoke and expire compare the complete current bundle
+and generation. No caller-selected generation or Forensics purpose grants measurement authority.
+
+The trusted execution context is separate from the original strict V2 frame and immutable hash:
+assignmentId, workGeneration, publisherId, installationRef, sessionEpoch, measurementBindingIds,
+sourceInstanceId and expiresAt. Device Identity issues it from persisted current grants. Proposed
+token-checked commands are device_identity.ai-work.resolve.v1, transition.v1 and acknowledge.v1;
+Analytics owns analytics.measurement-work.fence.install.v1. Payloads carry authorized tenant and
+canonical registry camera. Transition requires commandId and expectedGeneration; fence installation
+requires authorityEventId, immutable payloadHash and complete desired holder/state.
+
+Analytics writes each matching unexpired fence row inside the same transaction as the frame,
+serializing old writes with takeover and withdrawal. ACK follows commit and identifies authority
+event, hash, complete binding set, effective generation and active/revoked state. Device Identity
+activates a new holder only after that exact ACK; a coalesced runtime-projection ACK is insufficient.
+Lost, partial or stale ACK remains pending and idempotently redrives the same authority event.
+Revocation exposure lasts until writer fence ACK or the previous bounded lease expiry, including
+queued inputs; do not claim instantaneous revoke from an earlier authorization read.
+
+Readiness records trusted assignment, generation, binding membership, variant and applied revision
+independently. A legacy receipt with no assignment cannot confirm all current workers. Reduce to
+latest valid applied receipt per authorized camera/assignment/variant before bounding results,
+with deterministic tie-breaking; requested, applied, producer-started and first valid sample remain
+different facts. Additive schemas and compatible readers deploy before activation. No live grant,
+index migration, takeover, lease extension or runtime capability is issued by this contract.
+
+## C1-I2-queue-provenance-v1
+
+The existing committed Alerts feed may add optional queueProvenance version 1, status, receivedAt,
+cameraName and agentId. Provenance carries verified_queue or unknown, a reason, immutable rule ID
+and revision, geometry and binding ID, measurement kind/value and evidenceSource (legacy_marker or
+matched_predicate). Only validated committed owner facts establish classification. An untrusted
+payload, custom type label, observed-but-unmatched compound predicate or absent proof remains
+unknown. D4 retains matched-predicate emission ownership; this contract enables no unsupported
+classification. I2 consumes supported legacy facts and the additive seam without claiming its
+complete V2 fixture until that producer evidence exists.
+
+Analytics owns the queue projection and its durable cursor. Catch-up and rebuild use the existing
+authorized Alerts journal/pinned snapshot and watermark, never a foreign database. Preserve original
+source identities, event-time mapping, camera authorization and historical fallback. Projection
+collection activation requires authority, purge and index registration together. Root applies the
+exact shared schemas/registrations once; static preparation does not pass I1's live dependency.
+
 ## C1-I5-response-v1
 
 Ledger task lifecycle is distinct from incident severity: assigned, accepted, attended, resolved,

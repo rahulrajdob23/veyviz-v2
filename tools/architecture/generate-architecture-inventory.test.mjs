@@ -390,6 +390,31 @@ test('resolves literal and shared-constant V2 Gateway RPC senders without catalo
     ['analytics.crossing-observation.submit', 'analytics.measurement-frame.submit']);
 });
 
+test('records implemented versioned Ledger senders without promoting unused constants', async () => {
+  const repoRoot = await makeFixtureRepo();
+  await writeFileEnsured(path.join(repoRoot, 'libs/contracts/src/api-gateway-commands.ts'), `
+    export const API_GATEWAY_INTERNAL_COMMANDS = { operationsLedger: {
+      eventsReviewV2: 'operations.ledger.events.review.v2',
+      exceptionsDecisionV2: 'operations.ledger.exceptions.decision.v2',
+      tasksAction: 'operations.ledger.tasks.action.v1',
+      future: 'operations.ledger.future',
+    } } as const;
+  `);
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'), `
+    class Ledger {
+      review() { return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReviewV2, payload); }
+      decide() { return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecisionV2, payload); }
+      task() { return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction, payload); }
+      send(cmd, payload) { return this.client.send({ cmd }, payload); }
+    }
+    const future = API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.future;
+  `);
+  const inventory = await buildArchitectureInventory(repoRoot);
+  assert.deepEqual(inventory.gatewayClientSends.filter(item => item.file.endsWith('operations-ledger.service.ts')).map(item => item.command), [
+    'operations.ledger.events.review.v2', 'operations.ledger.exceptions.decision.v2', 'operations.ledger.tasks.action.v1',
+  ]);
+});
+
 async function makeFixtureRepo() {
   const repoRoot = await mkdtemp(path.join(os.tmpdir(), 'veyviz-architecture-inventory-'));
 

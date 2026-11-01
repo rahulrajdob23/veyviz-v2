@@ -561,6 +561,14 @@ function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
       ? ['sendIdentity']
       : [];
   const commands = [];
+  // These three versioned mutations use the existing validated Ledger sender.
+  if (normalized.endsWith('services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts')) {
+    const pattern = /\bthis\.send\s*\(\s*(API_GATEWAY_INTERNAL_COMMANDS\.operationsLedger\.(?:eventsReviewV2|exceptionsDecisionV2|tasksAction))\s*,/g;
+    for (const match of source.matchAll(pattern)) {
+      const resolved = resolveSharedCommandConstant(match[1], sharedCommandConstants);
+      if (resolved.command) commands.push(resolved.command);
+    }
+  }
   // Audited Forensics adapters sign the human purpose, validate the payload and
   // forward via sendPublicStatus; mutations reuse that same sender.
   if (normalized.endsWith('services/api-gateway/src/api/forensics/forensics.service.ts')) {
