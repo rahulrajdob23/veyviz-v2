@@ -15,6 +15,19 @@ function query<T>(value: T) {
 }
 
 describe('OperationalTelemetryService ownership', () => {
+  it('reads only the authorized page states and preserves missing states as unknown', async () => {
+    const { service, liveStateModel } = fixture();
+    const send = jest.fn().mockReturnValue(of({ data: [frameCamera], nextCursor: 'next' }));
+    (service as any).topologyClient = { send };
+    const authContext = { principalType: 'user' as const, principalIds: ['viewer'], permissionId: 'camera.streams.read' };
+    const result = await service.listLiveCameras({ tenantId: 'tenant-a', authContext, page: { limit: 1000 } });
+    expect(result).toEqual({ data: [expect.objectContaining({ id: frameCamera.id, status: 'unknown' })], nextCursor: 'next' });
+    expect(liveStateModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', cameraId: { $in: [frameCamera.id] } });
+    expect(send).toHaveBeenCalledWith({ cmd: 'cameras.registry' }, expect.objectContaining({ page: { limit: 1000 }, authContext }));
+    send.mockReturnValue(of({ items: [frameCamera] }));
+    await expect(service.listLiveCameras({ tenantId: 'tenant-a', authContext, page: {} })).rejects.toThrow('page unavailable');
+  });
+
   it('keeps only bounded known capability versions', () => {
     const { service } = fixture();
     expect(
@@ -166,7 +179,7 @@ describe('OperationalTelemetryService ownership', () => {
       (service as any).topologyClient = { send: jest.fn().mockReturnValue(of({ items: [frameCamera] })) };
       liveStateModel.find.mockReturnValue(query([{ cameraId: frameCamera.id, status: 'offline',
         updatedAt: Date.now(), lastFrameAt }]));
-      const rows = await service.listLiveCameras({ tenantId: 'tenant-a' });
+      const rows = await service.listLiveCameras({ tenantId: 'tenant-a' }) as any[];
       expect(rows[0]).not.toHaveProperty('lastFrameAt');
     },
   );
@@ -179,7 +192,7 @@ describe('OperationalTelemetryService ownership', () => {
     liveStateModel.find.mockReturnValue(query([{ cameraId: frameCamera.id, status: 'offline',
       updatedAt: Date.now(), lastFrameAt: Date.parse(lastFrameAt) }]));
     const authContext = { principalType: 'user' as const, principalIds: ['viewer-1'], permissionId: 'camera.read' };
-    const rows = await service.listLiveCameras({ tenantId: 'tenant-a', authContext });
+    const rows = await service.listLiveCameras({ tenantId: 'tenant-a', authContext }) as any[];
     expect(rows[0]).toMatchObject({ id: frameCamera.id, cameraId: 'cam-1', status: 'offline', lastFrameAt });
     expect(send).toHaveBeenCalledWith({ cmd: 'cameras.registry' }, expect.objectContaining({ authContext }));
     expect(liveStateModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
@@ -210,7 +223,7 @@ describe('OperationalTelemetryService ownership', () => {
       const write = (offset: number) => service.upsertLiveState({ ...framePayload,
         body: { ...framePayload.body, lastFrameAt: new Date(base + offset).toISOString() } });
       await service.upsertLiveState(framePayload);
-      expect((await service.listLiveCameras({ tenantId: 'tenant-a' }))[0]).not.toHaveProperty('lastFrameAt');
+      expect((await service.listLiveCameras({ tenantId: 'tenant-a' }) as any[])[0]).not.toHaveProperty('lastFrameAt');
       await write(100);
       await write(50);
       await write(100);
@@ -223,7 +236,7 @@ describe('OperationalTelemetryService ownership', () => {
       const restarted = fixture().service;
       (restarted as any).liveStateModel = model;
       (restarted as any).topologyClient = (service as any).topologyClient;
-      expect((await restarted.listLiveCameras({ tenantId: 'tenant-a' }))[0])
+      expect((await restarted.listLiveCameras({ tenantId: 'tenant-a' }) as any[])[0])
         .toMatchObject({ id: frameCamera.id, lastFrameAt: new Date(base + 400).toISOString(), status: 'offline' });
     });
   });
@@ -427,7 +440,7 @@ describe('OperationalTelemetryService ownership', () => {
           },
         ]),
       );
-      const result = await service.listLiveCameras({ tenantId: 'tenant-a' });
+      const result = await service.listLiveCameras({ tenantId: 'tenant-a' }) as any[];
       expect(result[0]).toEqual(
         expect.objectContaining({
           healthState,

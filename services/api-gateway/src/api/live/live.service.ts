@@ -151,40 +151,25 @@ export class LiveService {
     if (!Number.isInteger(limit) || limit < 1 || limit > 1000) {
       throw new BadRequestException('camera page limit is invalid');
     }
-    let after = '';
-    if (filters?.cursor !== undefined) {
-      try {
-        const cursor = filters.cursor;
-        if (!cursor || cursor.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(cursor)) throw new Error();
-        const decoded = Buffer.from(cursor, 'base64url');
-        if (decoded.toString('base64url') !== cursor) throw new Error();
-        const tuple: unknown = JSON.parse(decoded.toString('utf8'));
-        if (!Array.isArray(tuple) || tuple.length !== 3 || tuple[0] !== resolvedTenantId ||
-            tuple[1] !== siteId || typeof tuple[2] !== 'string' || !tuple[2] || tuple[2].length > 1024) throw new Error();
-        after = tuple[2];
-      } catch {
-        throw new BadRequestException('camera page cursor is invalid');
-      }
+    const principalIds = getPrincipalIds(user);
+    const response = await firstValueFrom(this.alertsClient.send<unknown>(
+      { cmd: API_GATEWAY_INTERNAL_COMMANDS.live.cameras },
+      parseApiGatewayCommandPayload(API_GATEWAY_INTERNAL_COMMANDS.live.cameras, withInternalToken({
+        tenantId: resolvedTenantId,
+        ...(siteId ? { siteId } : {}),
+        page: { limit, ...(filters?.cursor !== undefined ? { cursor: filters.cursor } : {}) },
+        authContext: principalIds.length > 0 ? {
+          principalType: user?.principalType ?? 'user', principalIds,
+          permissionId: 'camera.streams.read', sourceIp: sourceIp?.trim() || undefined,
+        } : undefined,
+      })),
+    )) as { data?: unknown; nextCursor?: unknown };
+    if (!Array.isArray(response?.data) || response.data.length > limit ||
+        (response.nextCursor !== undefined && (typeof response.nextCursor !== 'string' || !response.nextCursor))) {
+      throw new ServiceUnavailableException('camera page unavailable');
     }
-    const cameras = await this.listAuthorizedCameras(resolvedTenantId, user, sourceIp, filters);
-    if (!Array.isArray(cameras)) throw new ServiceUnavailableException('camera inventory unavailable');
-    const seen = new Set<string>();
-    for (const camera of cameras) {
-      if (typeof camera?.id !== 'string' || !camera.id || camera.id.length > 1024 ||
-          camera.id !== camera.id.trim() || seen.has(camera.id)) {
-        throw new ServiceUnavailableException('camera inventory identity invalid');
-      }
-      seen.add(camera.id);
-    }
-    const selected = cameras.sort((a, b) => a.id! < b.id! ? -1 : a.id! > b.id! ? 1 : 0)
-      .filter((camera) => camera.id! > after).slice(0, limit + 1);
-    const hasMore = selected.length > limit;
-    const page = selected.slice(0, limit);
-    const data = await this.projectCameras(resolvedTenantId, user, page, filters);
-    return {
-      data,
-      ...(hasMore ? { nextCursor: Buffer.from(JSON.stringify([resolvedTenantId, siteId, page[page.length - 1].id])).toString('base64url') } : {}),
-    };
+    const data = await this.projectCameras(resolvedTenantId, user, response.data as LiveCameraRow[], filters);
+    return { data, ...(response.nextCursor ? { nextCursor: response.nextCursor as string } : {}) };
   }
 
   private async projectCameras(

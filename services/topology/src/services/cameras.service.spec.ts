@@ -114,6 +114,17 @@ describe('CamerasService capability settings', () => {
       expect(registry.upsert).not.toHaveBeenCalled(); expect(outbox.appendCameraUpsert).not.toHaveBeenCalled();
     });
   });
+  it('bounds registry keyset reads by tenant and site', async () => {
+    const chain: any = { sort: jest.fn().mockReturnThis(), limit: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([]) };
+    const find = jest.fn().mockReturnValue(chain);
+    const service = new CamerasService({ find } as never, undefined as never, undefined as never,
+      undefined as never, undefined as never, undefined as never);
+    await service.registryPage('tenant-a', 'site-a', 'camera-0999', 1000);
+    expect(find).toHaveBeenCalledWith({ tenantId: 'tenant-a', siteId: 'site-a', id: { $gt: 'camera-0999' } });
+    expect(chain.sort).toHaveBeenCalledWith({ id: 1 });
+    expect(chain.limit).toHaveBeenCalledWith(1001);
+  });
   it('keeps name order with unique tie-breakers for scoped camera pagination', async () => {
     const exec = jest.fn().mockResolvedValue([]);
     const query: any = { sort: jest.fn().mockReturnThis(), skip: jest.fn().mockReturnThis(),

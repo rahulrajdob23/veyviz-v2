@@ -86,6 +86,7 @@ type OperationalMessage = {
   body?: Record<string, unknown>;
   thresholdMs?: number | string;
   siteId?: string;
+  page?: { limit?: number; cursor?: string };
   authContext?: DashboardAuthContext;
 };
 
@@ -215,12 +216,28 @@ export class OperationalTelemetryService {
 
   async listLiveCameras(payload: OperationalMessage) {
     const tenantId = this.requireTenant(payload.tenantId);
-    const cameras = await this.loadCameraReferences(tenantId, payload.authContext);
-    const states = await this.liveStateModel.find({ tenantId }).lean<LiveStateEntity[]>().exec();
+    let cameras: CameraReference[];
+    let nextCursor: string | undefined;
+    if (payload.page !== undefined) {
+      const response = await firstValueFrom(this.topologyClient.send(
+        { cmd: 'cameras.registry' },
+        withInternalToken({ tenantId, authContext: payload.authContext, siteId: payload.siteId, page: payload.page }),
+      )) as { data?: unknown; nextCursor?: unknown };
+      if (!Array.isArray(response?.data) || response.data.length > 1000 ||
+          (response.nextCursor !== undefined && (typeof response.nextCursor !== 'string' || !response.nextCursor))) {
+        throw new ServiceUnavailableException('camera page unavailable');
+      }
+      cameras = response.data as CameraReference[];
+      nextCursor = response.nextCursor as string | undefined;
+      await this.backfillCameras(cameras);
+    } else {
+      cameras = await this.loadCameraReferences(tenantId, payload.authContext);
+    }
+    const states = await this.liveStateModel.find({ tenantId, ...(payload.page !== undefined ? { cameraId: { $in: cameras.map((camera) => camera.id) } } : {}) }).lean<LiveStateEntity[]>().exec();
     const stateByCamera = new Map(states.map((state) => [state.cameraId, state]));
     const now = Date.now();
 
-    return cameras
+    const data = cameras
       .filter((camera) => !payload.siteId || (camera.site ?? camera.siteId) === payload.siteId)
       .map((camera) => {
         const state = stateByCamera.get(camera.id);
@@ -279,6 +296,7 @@ export class OperationalTelemetryService {
           zoneLabel: camera.zoneLabel,
         };
       });
+    return payload.page !== undefined ? { data, ...(nextCursor ? { nextCursor } : {}) } : data;
   }
 
   async agentsHealth(payload: OperationalMessage) {

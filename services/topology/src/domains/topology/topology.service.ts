@@ -49,6 +49,8 @@ type AgentsCommandMessage = InternalMessage & {
 };
 
 type CameraCommandMessage = InternalMessage & {
+  siteId?: string;
+  page?: { limit?: number; cursor?: string };
   query?: Record<string, unknown>;
   id?: string;
   body?: Record<string, unknown>;
@@ -279,6 +281,31 @@ export class TopologyDomainService {
   async camerasRegistry(payload: CameraCommandMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    if (payload.page !== undefined) {
+      const siteId = typeof payload.siteId === 'string' ? payload.siteId.trim() : '';
+      const limit = payload.page?.limit ?? 1000;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new BadRequestException('camera page limit is invalid');
+      let after = '';
+      if (payload.page?.cursor !== undefined) {
+        try {
+          const cursor = payload.page.cursor;
+          if (!cursor || cursor.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(cursor)) throw new Error();
+          const decoded = Buffer.from(cursor, 'base64url');
+          if (decoded.toString('base64url') !== cursor) throw new Error();
+          const tuple: unknown = JSON.parse(decoded.toString('utf8'));
+          if (!Array.isArray(tuple) || tuple.length !== 3 || tuple[0] !== tenantId || tuple[1] !== siteId ||
+              typeof tuple[2] !== 'string' || !tuple[2] || tuple[2].length > 1024) throw new Error();
+          after = tuple[2];
+        } catch { throw new BadRequestException('camera page cursor is invalid'); }
+      }
+      const auth = this.parsePermissionScopeAuthContext(payload.authContext);
+      if (!auth) throw new ForbiddenException('camera page requires authorization context');
+      const registry = await this.cameras.registryPage(tenantId, siteId, after, limit);
+      const scope = await this.resolveParsedScopedTopologyView(tenantId, auth, registry.items);
+      const data = registry.items.filter((camera) => scope.cameraIds.has(camera.id));
+      const last = registry.items[registry.items.length - 1];
+      return { data, ...(registry.hasMore && last ? { nextCursor: Buffer.from(JSON.stringify([tenantId, siteId, last.id])).toString('base64url') } : {}) };
+    }
     const registry = await this.cameras.registry(tenantId);
     const scope = await this.resolveScopedTopologyView(tenantId, payload.authContext);
     if (!scope) {
@@ -1159,14 +1186,14 @@ export class TopologyDomainService {
   private async resolveParsedScopedTopologyView(
     tenantId: string,
     auth: NonNullable<ReturnType<TopologyDomainService['parsePermissionScopeAuthContext']>>,
+    pageItems?: Awaited<ReturnType<CamerasService['registry']>>['items'],
   ): Promise<{
     cameraIds: Set<string>;
     agentIds: Set<string>;
     siteIds: Set<string>;
     zoneIds: Set<string>;
   }> {
-    const registry = await this.cameras.registry(tenantId);
-    const items = registry.items ?? [];
+    const items = pageItems ?? (await this.cameras.registry(tenantId)).items ?? [];
     if (!items.length) {
       return {
         cameraIds: new Set<string>(),

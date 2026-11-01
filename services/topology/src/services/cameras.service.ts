@@ -150,6 +150,15 @@ export class CamerasService {
     };
   }
 
+  async registryPage(tenantId: string, siteId: string, after: string, limit: number) {
+    const filter: Record<string, unknown> = { tenantId };
+    if (siteId) filter.siteId = siteId;
+    if (after) filter.id = { $gt: after };
+    const docs = await this.cameraModel.find(filter).sort({ id: 1 }).limit(limit + 1)
+      .lean<CameraEntity[]>().exec();
+    return { items: docs.slice(0, limit).map((camera) => this.toRegistry(camera)), hasMore: docs.length > limit };
+  }
+
   async upsert(
     input: Record<string, unknown>,
     tenantId: string,
@@ -351,8 +360,8 @@ export class CamerasService {
       await this.aiRegistry.upsert(doc as CameraEntity);
     } catch (error) {
       // Unconditional: the `instanceof Error` guard this replaces meant a
-      // rejection that was not an `Error` — a thrown string, a plain object, an
-      // ioredis reply object — logged nothing whatsoever, so the camera was
+      // rejection that was not an `Error` â€” a thrown string, a plain object, an
+      // ioredis reply object â€” logged nothing whatsoever, so the camera was
       // saved, the operator was told it worked, and the AI pipeline never heard
       // about it with no trace anywhere. The save itself stays successful on
       // purpose: topology owns the camera and the registry is a projection of it.

@@ -45,6 +45,27 @@ describe('TopologyDomainService retained responsibilities', () => {
     tenantId: 'tenant-a',
   };
 
+  it('continues sparse authorized registry pages and rechecks revocation and cursor scope', async () => {
+    const authContext = { principalType: 'user' as const, principalIds: ['viewer'], permissionId: 'camera.streams.read' };
+    const firstItems = Array.from({ length: 1000 }, (_, i) => ({ id: `camera-${String(i).padStart(4, '0')}`, site: 'site-a' }));
+    const registryPage = jest.fn().mockResolvedValueOnce({ items: firstItems, hasMore: true })
+      .mockResolvedValue({ items: [{ id: 'camera-1000', site: 'site-a' }], hasMore: false });
+    const resolveAllowedCameraIdsForPermission = jest.fn().mockResolvedValueOnce(new Set())
+      .mockResolvedValueOnce(new Set(['camera-1000'])).mockResolvedValueOnce(new Set());
+    const service = build({ cameras: { registryPage }, iam: { resolveAllowedCameraIdsForPermission } });
+    const payload = { ...envelope, siteId: 'site-a', authContext, page: { limit: 1000 } };
+    const first: any = await service.camerasRegistry(payload);
+    expect(first.data).toEqual([]);
+    expect(first.nextCursor).toBeDefined();
+    const next = { ...payload, page: { ...payload.page, cursor: first.nextCursor } };
+    expect((await service.camerasRegistry(next) as any).data).toEqual([{ id: 'camera-1000', site: 'site-a' }]);
+    expect((await service.camerasRegistry(next) as any).data).toEqual([]);
+    expect(registryPage).toHaveBeenLastCalledWith('tenant-a', 'site-a', 'camera-0999', 1000);
+    await expect(service.camerasRegistry({ ...next, tenantId: 'tenant-b' })).rejects.toThrow('cursor');
+    await expect(service.camerasRegistry({ ...next, siteId: 'site-b' })).rejects.toThrow('cursor');
+    await expect(service.camerasRegistry({ ...payload, authContext: undefined })).rejects.toThrow('authorization');
+  });
+
   describe('zone upsert current source and destination authority', () => {
     const authContext = { principalType: 'user' as const, principalIds: ['user-a', 'group-b'], permissionId: 'topology.zones.write', sourceIp: '203.0.113.10' };
     const body = { id: ' ZONE A ', floorId: 'floor-b', name: 'Zone A', bounds: { x: 0, y: 0, width: 0.1, height: 0.1 } };

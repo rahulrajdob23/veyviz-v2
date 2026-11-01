@@ -571,33 +571,23 @@ describe('LiveService authorizeStreamAccess', () => {
     );
   });
 
-  it('pages fresh authorized camera identities without crossing tenant or site scope', async () => {
+  it('forwards each page and preserves sparse continuation without a full-list fallback', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
     const service = createService();
-    const rows = Array.from({ length: 1001 }, (_, i) => ({ id: `camera-${String(i).padStart(4, '0')}` }));
-    const authorized = jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([...rows].reverse() as never);
-    const filters = { siteId: 'site-a', includeIncidentCounts: false };
+    const send = jest.fn().mockReturnValueOnce(of({ data: [], nextCursor: 'next' }))
+      .mockReturnValueOnce(of({ data: [{ id: 'last' }] }))
+      .mockReturnValueOnce(of([]));
+    (service as any).alertsClient = { send };
+    const filters = { siteId: 'site-a', includeIncidentCounts: false, limit: 1000 };
     const first = await service.listCameraPage('demo', baseUser(), undefined, filters);
-    expect(first.data).toHaveLength(1000);
-    expect(first.data[0].id).toBe('camera-0000');
-    expect(first.data[999].id).toBe('camera-0999');
-    expect(first.nextCursor).toBeDefined();
-    const second = await service.listCameraPage('demo', baseUser(), undefined, { ...filters, cursor: first.nextCursor });
-    expect(second.data.map((row) => row.id)).toEqual(['camera-1000']);
-    expect(second.nextCursor).toBeUndefined();
-    authorized.mockResolvedValue(rows.slice(0, 1000) as never);
-    expect((await service.listCameraPage('demo', baseUser(), undefined, { ...filters, cursor: first.nextCursor })).data).toEqual([]);
-    expect(authorized).toHaveBeenCalledTimes(3);
-    await expect(service.listCameraPage('other', baseUser(), undefined, { ...filters, cursor: first.nextCursor })).rejects.toThrow('cursor');
-    await expect(service.listCameraPage('demo', baseUser(), undefined, { ...filters, siteId: 'site-b', cursor: first.nextCursor })).rejects.toThrow('cursor');
-    await expect(service.listCameraPage('demo', baseUser(), undefined, { ...filters, cursor: '%%%'})).rejects.toThrow('cursor');
-    authorized.mockResolvedValue(rows as never);
-    await expect(service.listCameras('demo', baseUser(), undefined, filters)).rejects.toThrow('pagination');
-  });
-
-  it('fails closed on ambiguous camera identities and invalid page limits', async () => {
-    const service = createService();
-    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([{ id: 'same' }, { id: 'same' }] as never);
-    await expect(service.listCameraPage('demo', baseUser())).rejects.toThrow('identity');
+    expect(first).toEqual({ data: [], nextCursor: 'next' });
+    expect((await service.listCameraPage('demo', baseUser(), undefined, { ...filters, cursor: first.nextCursor })).data)
+      .toEqual([{ id: 'last', activeIncidentCountToday: null }]);
+    expect(send).toHaveBeenLastCalledWith({ cmd: 'live.cameras' }, expect.objectContaining({
+      tenantId: 'demo', siteId: 'site-a', page: { limit: 1000, cursor: 'next' },
+      authContext: expect.objectContaining({ permissionId: 'camera.streams.read' }),
+    }));
+    await expect(service.listCameraPage('demo', baseUser(), undefined, filters)).rejects.toThrow('page unavailable');
     await expect(service.listCameraPage('demo', baseUser(), undefined, { limit: 1001 })).rejects.toThrow('limit');
   });
 
