@@ -16,7 +16,7 @@ import { Roles } from '../../auth/roles.decorator';
 import { ServiceClientPrincipalGuard } from '../../auth/service-client-principal.guard';
 import { Tenant } from '../../auth/tenant.decorator';
 import type { RequestUser } from '../../auth/types';
-import { readBootstrapEnrolmentContext } from '../../common/request-audit';
+import { readBootstrapEnrolmentContext, resolveRequestSourceIp } from '../../common/request-audit';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import {
   ServiceClientBootstrapCertInput,
@@ -164,6 +164,8 @@ export class ServiceClientsController {
       clientId,
       body,
       req.user?.sub,
+      req.user,
+      resolveRequestSourceIp(req, 'auth'),
     );
   }
 

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { InjectModel } from '@nestjs/mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -275,18 +275,21 @@ export class CameraCalibrationReadinessService {
     return {data:{status:items.length>0&&ready===items.length?'ready':ready?'partially_ready':'stale',items}};
   }
 
-  async getForCamera(tenantId: string, registryId: string) {
+  async getForCamera(tenantId: string, registryId: string, managed=false) {
     const camera = await this.resolveCamera(tenantId, registryId);
     const [published, rows] = await Promise.all([
       this.findLatestPublished(tenantId, camera.id),
       this.readinessModel
-        .find({ tenantId, registryId: camera.id })
+        .find({ tenantId, registryId: camera.id,assignmentId:null })
         .sort({ receivedAt: -1 })
         .limit(20)
         .lean<CameraCalibrationReadinessEntity[]>()
         .exec(),
     ]);
-    const items = rows.map((row) => this.toReadiness(row));
+    const items = rows.map((row) => {
+      const receipt=this.toReadiness(row);
+      return managed?{...receipt,status:'stale' as const,warnings:[...receipt.warnings,{code:'legacy_receipt_unknown',message:'A camera-wide legacy receipt cannot confirm the current split assignments'}]}:receipt;
+    });
     const latest = items[0] ?? null;
     const publishedVersion = published?.calibrationVersion ?? null;
     const latestForPublished =
@@ -302,6 +305,17 @@ export class CameraCalibrationReadinessService {
         items,
       },
     };
+  }
+
+  async getForCurrentAssignmentSnapshot(tenantId:string,registryId:string,input:unknown){
+    const snapshot=CameraMeasurementWorkSnapshotSchema.parse(input);
+    const published=await this.findLatestPublished(tenantId,registryId);
+    if(!published||published.calibrationVersion!==snapshot.data.calibrationVersion||!published.frame?.streamVariant)
+      throw new ServiceUnavailableException('Current readiness calibration unavailable');
+    const result=await this.getForAssignmentSnapshot(tenantId,registryId,snapshot,published.frame.streamVariant);
+    const legacy=await this.readinessModel.findOne({tenantId,registryId,assignmentId:null,calibrationVersion:published.calibrationVersion,streamVariant:published.frame.streamVariant}).lean().exec();
+    return {data:{...result.data,registryId,calibrationVersion:snapshot.data.calibrationVersion,projectionSeq:snapshot.data.projectionSeq,
+      items:result.data.items.map(item=>({...item,...(item.authorityStatus==='missing'&&legacy?{readinessReason:'legacy_receipt_unknown'}:{})}))}};
   }
 
   private parseInput(input: unknown): CameraCalibrationReadinessIngestInput {

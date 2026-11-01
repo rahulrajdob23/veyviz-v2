@@ -1,4 +1,5 @@
 import { ReportGenerationAuthorityInternalController } from './api/reports/report-generation-authority.internal.controller';
+import {MeasurementWorkGatewayClient} from './api/topology/measurement-work-gateway.client';
 import { Module, Type } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { HealthController } from './api/health/health.controller';
@@ -274,6 +275,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     CameraCalibrationsService,
     CameraCalibrationFramesService,
     CameraCalibrationReadinessService,
+    MeasurementWorkGatewayClient,
     AiRuleCriteriaService,
     DrawingRevisionsService,
     // Its dependency: a drawing rule mapped to an alert type may not activate until the type has

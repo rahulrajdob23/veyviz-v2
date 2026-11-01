@@ -1,7 +1,9 @@
+import {RuntimeConfigDeviceIdentitySource} from '../../services/runtime-config-device-identity.source';
 import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -122,6 +124,8 @@ type CameraCalibrationMessage = InternalMessage & {
 type CameraCalibrationReadinessMessage = InternalMessage & {
   registryId?: string;
   body?: Record<string, unknown>;
+  assignmentAuthority?:unknown;
+  view?:string;
 };
 
 type AiRuleCriteriaMessage = InternalMessage & {
@@ -190,6 +194,7 @@ export class TopologyDomainService {
     private readonly tenantPurgeService: TenantPurgeService,
     private readonly siteOperatorFacts: SiteOperatorFactConfigurationService,
     private readonly taxonomyFences: TaxonomyFenceService = undefined!,
+    @Optional() private readonly measurementWorkIdentity?:RuntimeConfigDeviceIdentitySource,
   ) {}
 
   async agentsList(payload: AgentsListMessage) {
@@ -751,14 +756,23 @@ export class TopologyDomainService {
       throw new BadRequestException('body is required');
     }
     await this.sites.assertActiveCamera(String(payload.body.registryId ?? ''), tenantId);
-    return this.cameraCalibrationReadiness.ingest(tenantId, payload.body);
+    return payload.assignmentAuthority!==undefined?this.cameraCalibrationReadiness.ingest(tenantId,payload.body,payload.assignmentAuthority):this.cameraCalibrationReadiness.ingest(tenantId,payload.body);
   }
 
   async cameraCalibrationReadinessGet(payload: CameraCalibrationReadinessMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const registryId = this.requireRegistryId(payload.registryId);
-    return this.cameraCalibrationReadiness.getForCamera(tenantId, registryId);
+    if(payload.view!==undefined&&payload.view!=='assignments-v1')throw new BadRequestException('Invalid readiness view');
+    await this.sites.assertActiveCamera(registryId,tenantId);
+    const {data:projection}=await this.drawingRevisions.readProjection(tenantId,registryId);
+    if(!projection||!this.measurementWorkIdentity)throw new ServiceUnavailableException('Current readiness assignment configuration unavailable');
+    const ids=projection.bindings.filter(binding=>binding.enabled).map(binding=>binding.measurementBindingId).sort();
+    const snapshot=await this.measurementWorkIdentity.loadMeasurementWorkSnapshot(tenantId,registryId,ids);
+    if(snapshot.data.projectionSeq!==projection.projectionSeq||snapshot.data.calibrationVersion!==projection.calibrationVersion)
+      throw new ServiceUnavailableException('Readiness configuration changed; refresh');
+    if(payload.view==='assignments-v1')return this.cameraCalibrationReadiness.getForCurrentAssignmentSnapshot(tenantId,registryId,snapshot);
+    return this.cameraCalibrationReadiness.getForCamera(tenantId,registryId,snapshot.data.hasRetainedMembership);
   }
 
   async aiRuleCriteriaList(payload: AiRuleCriteriaMessage) {

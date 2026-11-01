@@ -155,6 +155,24 @@ export class DeviceIdentityStore {
     return rows.rows.map(row => row.document);
   }
 
+  async listMeasurementWorkForScopes(tenantId:string,scopes:{registryId:string;measurementBindingIds:string[]}[]){
+    if(scopes.length>128||scopes.reduce((sum,scope)=>sum+scope.measurementBindingIds.length,0)>4096)throw new BadRequestException('Snapshot batch exceeds owner bounds');
+    return this.db.transaction(async client=>{
+      await client.query('set transaction isolation level repeatable read read only');
+      const rows=await client.query<DocumentRow>(`with requested as (
+        select r."registryId" as registry_id,jsonb_array_elements_text(r."measurementBindingIds") as measurement_binding_id
+        from jsonb_to_recordset($2::jsonb) r("registryId" text,"measurementBindingIds" jsonb))
+        select distinct w.registry_id,w.assignment_id,w.document from device_identity_measurement_work w
+        join device_identity_measurement_work_members m on m.tenant_id=w.tenant_id and m.registry_id=w.registry_id and m.assignment_id=w.assignment_id
+        join requested r on r.registry_id=m.registry_id and r.measurement_binding_id=m.measurement_binding_id
+        where w.tenant_id=$1 order by w.registry_id,w.assignment_id limit 4097`,[tenantId,JSON.stringify(scopes)]);
+      if(rows.rows.length>4096)throw new BadRequestException('Snapshot owner membership exceeds complete bound');
+      const history=await client.query<{registry_id:string}>(`select r.registry_id from unnest($2::text[]) r(registry_id)
+        where exists(select 1 from device_identity_measurement_work w where w.tenant_id=$1 and w.registry_id=r.registry_id limit 1)`,[tenantId,scopes.map(scope=>scope.registryId)]);
+      return {rows:rows.rows.map(row=>row.document),historyRegistryIds:history.rows.map(row=>row.registry_id)};
+    });
+  }
+
   async listPendingMeasurementWork(tenantId: string, limit = 100) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException('Invalid work projection limit');
     const rows = await this.db.query<DocumentRow>(`select document from device_identity_measurement_work where tenant_id=$1 and document->>'pending'='true' order by registry_id,assignment_id limit $2`, [tenantId, limit]);

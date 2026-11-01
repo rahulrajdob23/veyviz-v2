@@ -16,6 +16,7 @@ type IdentityMessage = {
   id?: string;
   clientId?: string;
   actorId?: string;
+  measurementWorkAuthority?:unknown;
   body?: JsonRecord;
   query?: JsonRecord;
   domain?: IntegrationSyncDomain;
@@ -258,6 +259,7 @@ export class DeviceIdentityController {
         this.clientId(payload),
         this.body(payload),
         this.actor(payload),
+        payload.measurementWorkAuthority,
       ),
     );
   }

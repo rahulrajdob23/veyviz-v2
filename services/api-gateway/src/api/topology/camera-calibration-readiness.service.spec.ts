@@ -21,7 +21,9 @@ describe('CameraCalibrationReadinessService gateway client', () => {
   });
 
   it('forwards readiness ingest to topology service with tenant from the principal', async () => {
-    const send = jest.fn().mockReturnValue(of({ data: { status: 'ready' } }));
+    const projection={tenantId:'tenant-a',siteId:'site',registryId:'agent-1-cam-01',cameraId:'cam-01',calibrationVersion:1,projectionSeq:1,
+      projectedAt:new Date().toISOString(),geometries:[],bindings:[],rules:[],geometryRevisionIdByMeasurementBindingId:{},geometryRevisionIdByRuleId:{}};
+    const send=jest.fn((message:{cmd:string})=>of(message.cmd==='measurement-config-projection.read'?{data:projection}:{data:{status:'ready'}}));
     (createInternalTcpClient as jest.Mock).mockReturnValue({ send });
     const service = new CameraCalibrationReadinessService();
 
@@ -29,7 +31,7 @@ describe('CameraCalibrationReadinessService gateway client', () => {
       service.ingest('tenant-a', {
         registryId: 'agent-1-cam-01',
         status: 'ready',
-      }),
+      },{sub:'worker',tenantId:'tenant-a',principalType:'client',authnMethod:'service-client-mtls',roles:[],permissions:['topology.calibration_readiness.write'],raw:{}}),
     ).resolves.toEqual({ data: { status: 'ready' } });
 
     expect(send).toHaveBeenCalledWith(
@@ -40,6 +42,13 @@ describe('CameraCalibrationReadinessService gateway client', () => {
         internalToken: 'internal-token',
       }),
     );
+  });
+
+  it('forwards assignments-v1 explicitly while rejecting unknown readiness views',async()=>{
+    const send=jest.fn(()=>of({data:{status:'stale',items:[]}}));(createInternalTcpClient as jest.Mock).mockReturnValue({send});
+    const service=new CameraCalibrationReadinessService();await service.get('tenant-a','registry','assignments-v1');
+    expect(send).toHaveBeenCalledWith({cmd:'camera-calibration-readiness.get'},expect.objectContaining({view:'assignments-v1'}));
+    expect(()=>service.get('tenant-a','registry','invented')).toThrow();
   });
 
   it('forwards readiness reads to topology service', async () => {

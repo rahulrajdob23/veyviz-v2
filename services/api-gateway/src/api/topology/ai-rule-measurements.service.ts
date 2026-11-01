@@ -1,4 +1,6 @@
-import { ForbiddenException, HttpException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {MeasurementWorkGatewayClient} from './measurement-work-gateway.client';
+import {readMeasurementWorkHeader} from '../../common/measurement-work-header';
+import { ForbiddenException, HttpException, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
 import { defaultIfEmpty, firstValueFrom } from 'rxjs';
@@ -44,7 +46,7 @@ export class AiRuleMeasurementsService {
   private readonly topologyClient: ClientProxy;
   private readonly analyticsClient: ClientProxy;
 
-  constructor() {
+  constructor(@Optional() private readonly measurementWork?:MeasurementWorkGatewayClient) {
     this.topologyClient = createInternalTcpClient({
       hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
@@ -104,6 +106,7 @@ export class AiRuleMeasurementsService {
     tenantId: string,
     body: CanonicalCameraMeasurementFrameV2,
     user?: RequestUser,
+    workHeader?: unknown,
   ) {
     if (
       user?.principalType !== 'client' ||
@@ -113,12 +116,15 @@ export class AiRuleMeasurementsService {
     ) {
       throw new ForbiddenException('Measurement frames require an authenticated service client');
     }
+    if(!this.measurementWork)throw new ServiceUnavailableException('Current measurement assignment authority unavailable');
+    const authority=await this.measurementWork.authorize(tenantId,body.registryId,body.observations.map(row=>row.measurementBindingId!),user,
+      readMeasurementWorkHeader(workHeader),body.sourceInstanceId);
     const response = await sendNestTcpInternalRpc(
       this.analyticsClient,
       {
         command: 'analytics.measurement-frame.submit',
         tenantId,
-        payload: this.withInternalToken({ tenantId, body, publisherId: user.sub }),
+        payload: this.withInternalToken({ tenantId, body, publisherId: user.sub,...(authority?{assignmentAuthority:authority.fence}:{}) }),
       },
       { timeoutMs: 5000 },
     );

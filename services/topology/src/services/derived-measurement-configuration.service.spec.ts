@@ -42,8 +42,9 @@ describe('applied measurement source projection', () => {
     expect(deriveMeasurementSources(f.cameras, f.records, f.receipts).areas).toEqual([]);
   });
   it('does not use an old camera-wide receipt when the complete managed assignment set has no ready worker',()=>{
-    const f=fixture(1);
-    expect(deriveMeasurementSources(f.cameras,f.records,f.receipts,undefined,[],[],['camera-0'])).toEqual({areas:[],boundarySets:[]});
+    const f=canonicalFixture();
+    const result=deriveMeasurementSources(f.cameras,f.records,f.receipts,undefined,[f.issued],[],[{registryId:'camera-0',measurementBindingId:'binding-7'}]);
+    expect(result.areas).toEqual([]);expect(result.boundarySets[0].assignments).toEqual([{cameraId:'camera-0',boundaryId:'door'}]);
     Object.assign(f.receipts[0],{assignmentId:'unresolved-worker',workGeneration:1});
     expect(deriveMeasurementSources(f.cameras,f.records,f.receipts)).toEqual({areas:[],boundarySets:[]});
   });

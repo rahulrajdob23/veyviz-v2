@@ -34,6 +34,22 @@ describe('ServiceClientsService owner boundary', () => {
     process.env = originalEnv;
   });
 
+  it('requires a current human/camera proof and retains the named entitlement gate without sending a grant',async()=>{
+    const resolver={resolveAllowedCameraIds:jest.fn().mockResolvedValue(['registry'])};
+    const service=new ServiceClientsService(resolver as never);
+    const user={sub:'admin',tenantId:'tenant-a',roles:['admin'],permissions:[],raw:{},principalType:'user' as const};
+    const change={registryId:'registry',assignmentId:'queue',measurementBindingIds:['queue'],commandId:'grant',action:'grant',expectedGeneration:0,reason:'approved',
+      holder:{installationRef:'install',sessionEpoch:1,sourceInstanceId:'source',expiresAt:new Date(Date.now()+60_000).toISOString()}};
+    for(const principal of [undefined,{...user,principalType:'client' as const},{...user,principalType:'device' as const}])
+      await expect(service.updateServiceClient('tenant-a','worker',{measurementWorkAssignment:change},'admin',principal)).rejects.toMatchObject({name:'ForbiddenException'});
+    await expect(service.updateServiceClient('tenant-a','worker',{measurementWorkAssignment:{...change,tenantId:'forged'}},'admin',user)).rejects.toThrow();
+    await expect(service.updateServiceClient('tenant-a','worker',{measurementWorkAssignment:change},'admin',user)).rejects.toMatchObject({response:{code:'MEASUREMENT_ENTITLEMENT_UNAVAILABLE'}});
+    resolver.resolveAllowedCameraIds.mockResolvedValue([]);
+    await expect(service.updateServiceClient('tenant-a','worker',{measurementWorkAssignment:change},'admin',user)).rejects.toMatchObject({name:'ForbiddenException'});
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(2);
+    expect(identityClient.send).not.toHaveBeenCalled();
+  });
+
   it('owns only the device-identity RPC client', () => {
     new ServiceClientsService();
 

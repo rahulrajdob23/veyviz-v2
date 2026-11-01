@@ -1,6 +1,8 @@
 import {
   Body,
   Controller,
+  Headers,
+  Query,
   Get,
   Param,
   Post,
@@ -38,17 +40,20 @@ export class CameraCalibrationReadinessController {
     @Body(new ZodValidationPipe(CameraCalibrationReadinessIngestSchema))
     body: CameraCalibrationReadinessIngestInput,
     @Req() request: Request & { user: RequestUser },
+    @Headers('x-veyviz-measurement-work') workHeader?:unknown,
   ) {
     return this.readiness.ingest(
       tenantId,
       asRpcBody({ ...body, workerId: request.user.sub }),
+      request.user,
+      workHeader,
     );
   }
 
   @Get('cameras/:registryId/calibration-readiness')
   @Roles('admin', 'viewer')
   @RequirePermission('topology.polygons.read')
-  get(@Tenant() tenantId: string, @Param('registryId') registryId: string) {
-    return this.readiness.get(tenantId, registryId);
+  get(@Tenant() tenantId: string, @Param('registryId') registryId: string, @Query('view') view?:string) {
+    return this.readiness.get(tenantId, registryId,view);
   }
 }

@@ -80,6 +80,32 @@ export const CameraMeasurementWorkSnapshotSchema = z.object({ data: CameraMeasur
       context.addIssue({ code: 'custom', message: 'active assignment readiness authority does not match the complete snapshot' });
   }
 });
+export const MeasurementWorkClaimSchema=z.object({version:z.literal(1),assignmentId:id,workGeneration:generation,
+ installationRef:id,sessionEpoch:generation,sourceInstanceId:id}).strict();
+export const MeasurementWorkClaimResolveSchema=z.object({tenantId:id,registryId:id,publisherId:id,claim:MeasurementWorkClaimSchema}).strict();
+export const MeasurementWorkLegacyAuthorizeSchema=MeasurementWorkTopologyScopeSchema.extend({publisherId:id}).strict();
+export type MeasurementWorkClaim=z.infer<typeof MeasurementWorkClaimSchema>;
+export const MeasurementWorkAdminChangeSchema=MeasurementWorkScopeSchema.omit({tenantId:true}).extend({
+ commandId:id,action:z.enum(['grant','renew','takeover','revoke','expire']),
+ expectedGeneration:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+ holder:MeasurementWorkHolderSchema.omit({publisherId:true}).optional(),reason:z.string().trim().min(1).max(1000),
+}).strict().superRefine((value,context)=>{
+ if(['grant','renew','takeover'].includes(value.action)!==(value.holder!==undefined))context.addIssue({code:'custom',message:'active transition requires holder'});
+ if(value.action==='grant'&&value.expectedGeneration!==0)context.addIssue({code:'custom',message:'initial grant requires generation zero'});
+});
+export const CameraMeasurementWorkSnapshotBatchRequestSchema=z.object({tenantId:id,
+ scopes:z.array(CameraMeasurementWorkSnapshotRequestSchema.omit({tenantId:true})).min(1).max(128),
+}).strict().superRefine((value,context)=>{
+ if(value.scopes.some((scope,index)=>index>0&&value.scopes[index-1].registryId>=scope.registryId)||
+  value.scopes.reduce((sum,scope)=>sum+scope.measurementBindingIds.length,0)>4096)
+  context.addIssue({code:'custom',message:'snapshot batch must have canonical unique cameras and at most4096 current binding IDs'});
+});
+export const CameraMeasurementWorkSnapshotBatchSchema=z.object({data:z.object({tenantId:id,complete:z.literal(true),
+ snapshots:z.array(CameraMeasurementWorkSnapshotSchema.innerType().shape.data).max(128),
+}).strict()}).strict().superRefine(({data},context)=>{
+ if(data.snapshots.some((snapshot,index)=>snapshot.tenantId!==data.tenantId||(index>0&&data.snapshots[index-1].registryId>=snapshot.registryId)||
+  !CameraMeasurementWorkSnapshotSchema.safeParse({data:snapshot}).success))context.addIssue({code:'custom',message:'invalid complete snapshot batch'});
+});
 export type MeasurementWorkFence = z.infer<typeof MeasurementWorkFenceSchema>;
 export type MeasurementWorkTransition = z.infer<typeof MeasurementWorkTransitionSchema>;
 export type MeasurementWorkInstall = z.infer<typeof MeasurementWorkInstallSchema>;
@@ -87,6 +113,7 @@ export type MeasurementWorkReadinessAuthority = z.infer<typeof MeasurementWorkRe
 export type MeasurementWorkLifecycleAuthority = z.infer<typeof MeasurementWorkLifecycleAuthoritySchema>;
 export const MEASUREMENT_WORK_COMMANDS = {
   resolve: 'device_identity.ai-work.resolve.v1',
+  legacyAuthorize: 'device_identity.ai-work.authorize-legacy.v1',
   acknowledge: 'device_identity.ai-work.acknowledge.v1',
   install: 'analytics.measurement-work.fence.install.v1',
   cameraSnapshot: 'device_identity.ai-work.camera-snapshot.v1',

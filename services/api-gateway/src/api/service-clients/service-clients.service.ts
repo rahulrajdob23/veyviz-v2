@@ -1,3 +1,7 @@
+import type {RequestUser} from '../../auth/types';
+import {PermissionsResolverService} from '../../auth/permissions-resolver.service';
+import {getPrincipalIds} from '../../common/request-principal';
+import {MeasurementWorkAdminChangeSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {
   BadRequestException,
   ConflictException,
@@ -6,6 +10,8 @@ import {
   NotFoundException,
   OnModuleDestroy,
   UnauthorizedException,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import {
@@ -42,7 +48,7 @@ type ServiceClientPrincipalOption = {
 export class ServiceClientsService implements OnModuleDestroy {
   private readonly identityClient: ClientProxy;
 
-  constructor() {
+  constructor(@Optional() private readonly permissionsResolver?:PermissionsResolverService) {
     this.identityClient = createInternalTcpClient({
       hostEnvKeys: ['DEVICE_IDENTITY_SERVICE_HOST', 'DEVICE_IDENTITY_HOST'],
       portEnvKeys: ['DEVICE_IDENTITY_SERVICE_PORT', 'DEVICE_IDENTITY_PORT'],
@@ -115,7 +121,23 @@ export class ServiceClientsService implements OnModuleDestroy {
     clientId: string,
     body: Record<string, unknown>,
     actorId?: string,
+    user?: RequestUser,
+    sourceIp?: string,
   ) {
+    if(Object.prototype.hasOwnProperty.call(body,'measurementWorkAssignment')){
+      if(Object.keys(body).some(key=>key!=='measurementWorkAssignment'))throw new BadRequestException('Save work and credential/profile changes separately');
+      const change=MeasurementWorkAdminChangeSchema.parse(body.measurementWorkAssignment);
+      if(!user?.sub?.trim()||actorId!==user.sub||user.tenantId!==tenantId||
+        (user.principalType!==undefined&&user.principalType!=='user')||user.authnMethod==='service-client-mtls'||user.authnMethod==='device-mtls'||!user.roles.includes('admin'))
+        throw new ForbiddenException('Measurement work control requires the current authorized human');
+      if(!this.permissionsResolver)throw new ServiceUnavailableException('Current measurement work authorization unavailable');
+      const allowedRegistryIds=await this.permissionsResolver.resolveAllowedCameraIds(tenantId,'user',getPrincipalIds(user),
+        'topology.service_identity.configure',sourceIp,user.jti,{operation:'admin'});
+      if(!allowedRegistryIds.includes(change.registryId))throw new ForbiddenException('Measurement work camera access denied');
+      // Current subscription/execution entitlement proof has no approved reader yet. Runtime capability and machine IAM are NOT substitutes.
+      // Root must replace this named fail-closed gate with the frozen current-owner read, then stamp actor/tenant/client/scope AFTER the body.
+      throw new ServiceUnavailableException({code:'MEASUREMENT_ENTITLEMENT_UNAVAILABLE',message:'Current measurement entitlement is unavailable'});
+    }
     const payload: ServiceClientCommandMessage = this.withInternalToken({
       tenantId,
       clientId,

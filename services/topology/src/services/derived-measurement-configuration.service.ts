@@ -1,4 +1,5 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {RuntimeConfigDeviceIdentitySource} from './runtime-config-device-identity.source';
+import { Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { createHash } from 'node:crypto';
@@ -12,6 +13,7 @@ import { MeasurementConfigProjectionV2Schema } from '@veyviz/shared/dist/domain/
 import { MeasurementWorkReadinessAuthoritySchema, type MeasurementWorkReadinessAuthority } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import { assignmentReceiptMatches } from './camera-calibration-readiness.service';
 
+type ManagedBinding={registryId:string;measurementBindingId:string};
 const MAX_SOURCES = 4096;
 type IssuedProjection = Pick<MeasurementConfigProjectionOutboxEntity, 'tenantId' | 'registryId' | 'calibrationVersion' | 'projectionSeq' | 'projection'>;
 type Area = { cameraId: string; areaId: string; label: string; calibrationVersion: number; calibrationId: string; objectClass: 'person'; effectiveFrom: string;
@@ -28,16 +30,68 @@ export class DerivedMeasurementConfigurationService {
     @InjectModel(AgentEntity.name) private readonly agents: Model<AgentEntity>,
     @InjectModel(ZoneEntity.name) private readonly zones: Model<ZoneEntity>,
     @InjectModel(MeasurementConfigProjectionOutboxEntity.name) private readonly projections: Model<MeasurementConfigProjectionOutboxEntity>,
+    @Optional() private readonly assignmentSource?:RuntimeConfigDeviceIdentitySource,
   ) {}
 
-  async read(tenantId: string, siteId: string, expectedAssignments: readonly MeasurementWorkReadinessAuthority[] = [], managedRegistryIds: readonly string[] = []) {
+  /** Actual site-fact callers use fresh bounded owner snapshots; no per-assignment RPC or empty-on-failure fallback. */
+  async readWithCurrentAssignments(tenantId:string,siteId:string){
+    const cameras=await this.cameras.find({tenantId,siteId}).limit(MAX_SOURCES+1).lean<CameraEntity[]>().exec();
+    if(cameras.length>MAX_SOURCES)throw new ServiceUnavailableException('Counting source limit exceeded');
+    if(!cameras.length)return {areas:[] as Area[],boundarySets:[] as Boundary[]};
+    if(!this.assignmentSource)throw new ServiceUnavailableException('Current measurement assignment source unavailable');
+    const ids=cameras.map(camera=>camera.id);
+    const published=await this.calibrations.aggregate<{row:CameraCalibrationEntity}>([
+      {$match:{tenantId,siteId,registryId:{$in:ids},status:'published'}},{$sort:{registryId:1,calibrationVersion:-1}},
+      {$group:{_id:'$registryId',row:{$first:'$$ROOT'}}},{$limit:MAX_SOURCES+1},
+    ]).option({maxTimeMS:2000}).exec();
+    if(published.length>MAX_SOURCES)throw new ServiceUnavailableException('Counting calibration limit exceeded');
+    const records=published.map(item=>item.row);
+    if(!records.length)return {areas:[] as Area[],boundarySets:[] as Boundary[]};
+    const issued=await this.projections.aggregate<{row:IssuedProjection}>([
+      {$match:{tenantId,$or:records.map(record=>({registryId:record.registryId,calibrationVersion:record.calibrationVersion}))}},
+      {$sort:{registryId:1,projectionSeq:-1}},{$group:{_id:'$registryId',row:{$first:'$$ROOT'}}},{$limit:MAX_SOURCES+1},
+    ]).option({maxTimeMS:2000}).exec();
+    const configurations=records.map(record=>{
+      const raw=issued.find(item=>item.row.registryId===record.registryId)?.row.projection??record.measurementConfigProjection;
+      const parsed=MeasurementConfigProjectionV2Schema.safeParse(raw);
+      if(!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.siteId!==siteId||parsed.data.registryId!==record.registryId||parsed.data.calibrationVersion!==record.calibrationVersion)
+        throw new ServiceUnavailableException('Current counting binding configuration unavailable');
+      return {record,projection:parsed.data};
+    }).sort((a,b)=>a.record.registryId<b.record.registryId?-1:a.record.registryId>b.record.registryId?1:0);
+    const expected:MeasurementWorkReadinessAuthority[]=[],managed:ManagedBinding[]=[],zero:string[]=[];
+    let batch:{registryId:string;measurementBindingIds:string[]}[]=[],size=0;
+    const flush=async()=>{
+      if(!batch.length)return;
+      const reply=await this.assignmentSource!.loadMeasurementWorkSnapshots(tenantId,batch);
+      for(const snapshot of reply.data.snapshots){
+        const configured=configurations.find(item=>item.record.registryId===snapshot.registryId)!;
+        if(snapshot.calibrationVersion!==configured.projection.calibrationVersion||snapshot.projectionSeq!==configured.projection.projectionSeq)
+          throw new ServiceUnavailableException('Counting configuration changed; refresh');
+        if(!snapshot.measurementBindingIds.length&&snapshot.hasRetainedMembership)zero.push(snapshot.registryId);
+        for(const item of snapshot.assignments){
+          if(item.assignmentId)for(const id of item.measurementBindingIds)managed.push({registryId:snapshot.registryId,measurementBindingId:id});
+          if(item.status==='active'&&item.authority)expected.push({...item.authority,streamVariant:configured.record.frame.streamVariant});
+        }
+      }
+      batch=[];size=0;
+    };
+    for(const configured of configurations){
+      const scope={registryId:configured.record.registryId,measurementBindingIds:configured.projection.bindings.filter(binding=>binding.enabled).map(binding=>binding.measurementBindingId).sort()};
+      if(batch.length>=128||size+scope.measurementBindingIds.length>4096)await flush();
+      batch.push(scope);size+=scope.measurementBindingIds.length;
+    }
+    await flush();
+    return this.read(tenantId,siteId,expected,managed,zero);
+  }
+
+  async read(tenantId: string, siteId: string, expectedAssignments: readonly MeasurementWorkReadinessAuthority[] = [], managedBindings: readonly ManagedBinding[] = [], zeroEnabledManagedRegistryIds: readonly string[] = []) {
     const cameras = await this.cameras.find({ tenantId, siteId }).limit(MAX_SOURCES + 1).lean<CameraEntity[]>().exec();
     if (cameras.length > MAX_SOURCES) throw new ServiceUnavailableException('Counting source limit exceeded');
     if (!cameras.length) return { areas: [] as Area[], boundarySets: [] as Boundary[] };
     const ids = cameras.map(camera => camera.id);
     if (expectedAssignments.length > MAX_SOURCES) throw new ServiceUnavailableException('Assignment limit exceeded');
     const expected = expectedAssignments.map(value => MeasurementWorkReadinessAuthoritySchema.parse(value));
-    if (expected.some(a => a.fence.tenantId !== tenantId || !ids.includes(a.fence.registryId)) || managedRegistryIds.some(id=>!ids.includes(id))) throw new ServiceUnavailableException('Assignment scope mismatch');
+    if (expected.some(a => a.fence.tenantId !== tenantId || !ids.includes(a.fence.registryId)) || managedBindings.some(key=>!ids.includes(key.registryId)) || zeroEnabledManagedRegistryIds.some(id=>!ids.includes(id))) throw new ServiceUnavailableException('Assignment scope mismatch');
     // One bounded batch per owner collection; no per-camera RPC and no observation-history scan.
     const reduced = await this.readiness.aggregate<{ row: CameraCalibrationReadinessEntity }>([
       { $match: { tenantId, siteId, registryId: { $in: ids } } },
@@ -49,7 +103,7 @@ export class DerivedMeasurementConfigurationService {
     if (receipts.length > MAX_SOURCES) throw new ServiceUnavailableException('Counting receipt limit exceeded');
     const active = receipts.filter(receipt => receipt.assignmentId
       ? expected.some(authority => assignmentReceiptMatches(receipt, authority))
-      : !managedRegistryIds.includes(receipt.registryId) && !expected.some(authority => authority.fence.registryId === receipt.registryId) && !receipts.some(row => row.registryId === receipt.registryId && row.assignmentId));
+      : !zeroEnabledManagedRegistryIds.includes(receipt.registryId));
     if (!active.length) return { areas: [] as Area[], boundarySets: [] as Boundary[] };
     const records = await this.calibrations.find({ tenantId, siteId, status: 'published', $or: active.map(receipt => ({ registryId: receipt.registryId, calibrationVersion: receipt.calibrationVersion })) })
       .limit(MAX_SOURCES + 1).lean<CameraCalibrationEntity[]>().exec();
@@ -66,11 +120,11 @@ export class DerivedMeasurementConfigurationService {
       { $limit: MAX_SOURCES + 1 },
     ]).option({ maxTimeMS: 2000 }).exec();
     if (projections.length > MAX_SOURCES) throw new ServiceUnavailableException('Counting projection limit exceeded');
-    return deriveMeasurementSources(cameras, records, active, { floors, zones }, projections.map(item => item.row), expected, managedRegistryIds);
+    return deriveMeasurementSources(cameras, records, active, { floors, zones }, projections.map(item => item.row), expected, managedBindings,zeroEnabledManagedRegistryIds);
   }
 }
 
-export function deriveMeasurementSources(cameras: CameraEntity[], records: CameraCalibrationEntity[], receipts: CameraCalibrationReadinessEntity[], locations?: { floors: AgentEntity[]; zones: ZoneEntity[] }, projections: IssuedProjection[] = [], expectedAssignments: readonly MeasurementWorkReadinessAuthority[] = [], managedRegistryIds: readonly string[] = []) {
+export function deriveMeasurementSources(cameras: CameraEntity[], records: CameraCalibrationEntity[], receipts: CameraCalibrationReadinessEntity[], locations?: { floors: AgentEntity[]; zones: ZoneEntity[] }, projections: IssuedProjection[] = [], expectedAssignments: readonly MeasurementWorkReadinessAuthority[] = [], managedBindings: readonly ManagedBinding[] = [], zeroEnabledManagedRegistryIds: readonly string[] = []) {
   const areas: Area[] = [];
   const boundarySets: Boundary[] = [];
   const versions = new Map<string, string[]>();
@@ -78,11 +132,13 @@ export function deriveMeasurementSources(cameras: CameraEntity[], records: Camer
     const camera = cameras.find(item => item.id === calibration.registryId && item.tenantId === calibration.tenantId && item.siteId === calibration.siteId && item.agentId === calibration.agentId && item.cameraId === calibration.cameraId);
     const scoped = expectedAssignments.filter(a => a.fence.tenantId === calibration.tenantId && a.fence.registryId === calibration.registryId);
     const eligible = receipts.filter(item => item.registryId === calibration.registryId && item.tenantId === calibration.tenantId && item.siteId === calibration.siteId && item.calibrationVersion === calibration.calibrationVersion && item.streamVariant === calibration.frame.streamVariant &&
-      (item.assignmentId ? scoped.some(a => assignmentReceiptMatches(item, a)) : !managedRegistryIds.includes(calibration.registryId) && scoped.length === 0 && !receipts.some(row => row.registryId === calibration.registryId && row.assignmentId)));
+      (item.assignmentId ? scoped.some(a => assignmentReceiptMatches(item, a)) : !zeroEnabledManagedRegistryIds.includes(calibration.registryId)));
     if (!camera || camera.permitted === false || calibration.status !== 'published' || !calibration.calibrationVersion) continue;
     const ready = (id: string, ruleId: string | undefined, kind: 'count' | 'line_crossing', bindingId?: string) => eligible.find(receipt =>
       receipt.status === 'ready' && receipt.appliedAt && receipt.processorGeneration && Number.isFinite(new Date(receipt.appliedAt).getTime()) && new Date(receipt.appliedAt).getTime() <= Date.now() &&
-      (!receipt.assignmentId || (bindingId !== undefined && receipt.measurementBindingIds?.includes(bindingId))) &&
+      (receipt.assignmentId ? bindingId !== undefined && receipt.measurementBindingIds?.includes(bindingId) && receipt.assignmentProjectionSeq===projection?.projectionSeq :
+        !managedBindings.some(key=>key.registryId===calibration.registryId && (bindingId ? key.measurementBindingId===bindingId :
+          [...(projection?.bindings??[]),...(calibration.measurementConfigProjection?.bindings??[])].some(binding=>binding.geometryId===id&&binding.measurementBindingId===key.measurementBindingId)))) &&
       receipt.ruleReadiness.some(item => item.geometryId === id && item.ruleId === ruleId && item.status === 'ready' && item.supportedMetricKinds.includes(kind)));
     const ownedTarget = (target: { floorId: string; zoneId?: string } | undefined) => !target || !locations ||
       (locations.floors.some(floor => floor.id === target.floorId) && (!target.zoneId || locations.zones.some(zone => zone.id === target.zoneId && zone.floorId === target.floorId)));
@@ -121,7 +177,10 @@ export function deriveMeasurementSources(cameras: CameraEntity[], records: Camer
     // Unreviewed legacy flags cannot create a site aggregate. Approvals are deliberately separate.
     for (const line of calibration.entranceLines) {
       if (!line.enabled || !line.measurementTarget || !ownedTarget(line.measurementTarget) || line.enterFrom === 'unknown' || !line.rule || !('objectClass' in line.rule) || line.rule.objectClass !== 'person') continue;
-      const bindings = projection?.bindings.filter(binding => binding.enabled && binding.geometryId === line.id && binding.measurementKind === 'line_crossing');
+      const configuredLineBindings=projection?.bindings.filter(binding=>binding.geometryId===line.id&&binding.measurementKind==='line_crossing')??[];
+      const historicalLineBindings=calibration.measurementConfigProjection?.bindings.filter(binding=>binding.geometryId===line.id&&binding.measurementKind==='line_crossing')??[];
+      const bindings=configuredLineBindings.filter(binding=>binding.enabled);
+      if((configuredLineBindings.length||historicalLineBindings.length)&&bindings.length!==1)continue;
       const receipt = bindings?.length === 1 ? ready(line.id, bindings[0].measurementBindingId, 'line_crossing', bindings[0].measurementBindingId) ?? ready(line.id, line.rule.ruleId, 'line_crossing', bindings[0].measurementBindingId) : ready(line.id, line.rule.ruleId, 'line_crossing');
       if (!receipt) continue;
       const scopes: Boundary['scope'][] = [];

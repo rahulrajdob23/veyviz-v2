@@ -1,3 +1,4 @@
+import {writeMeasurementWorkHeader} from '../../common/measurement-work-header';
 jest.mock('../../common/internal-tcp-client', () => ({
   createInternalTcpClient: jest.fn(() => ({
     send: jest.fn(),
@@ -316,7 +317,7 @@ describe('AiRuleMeasurementsService gateway client', () => {
   });
 
   describe('canonical V2 frame door', () => {
-    const body = { eventId: 'frame-1', registryId: 'camera-1' } as CanonicalCameraMeasurementFrameV2;
+    const body = { eventId: 'frame-1', registryId: 'camera-1',sourceInstanceId:'source-1',observations:[{measurementBindingId:'binding-1'}] } as CanonicalCameraMeasurementFrameV2;
     const user: RequestUser = {
       sub: 'worker-1', tenantId: 'tenant-a', principalType: 'client',
       authnMethod: 'service-client-mtls', roles: [], permissions: [], raw: {},
@@ -327,7 +328,8 @@ describe('AiRuleMeasurementsService gateway client', () => {
       (createInternalTcpClient as jest.Mock)
         .mockReturnValueOnce({ send: topologySend })
         .mockReturnValueOnce({ send: analyticsSend });
-      return { service: new AiRuleMeasurementsService(), analyticsSend, topologySend };
+      const authority={authorize:jest.fn().mockResolvedValue(undefined)};
+      return { service: new AiRuleMeasurementsService(authority as never), analyticsSend, topologySend,authority };
     }
 
     it.each(['accepted', 'duplicate', 'conflict'] as const)('preserves durable owner %s instead of inventing legacy acceptance', async (result) => {
@@ -338,6 +340,18 @@ describe('AiRuleMeasurementsService gateway client', () => {
         { tenantId: 'tenant-a', body, publisherId: 'worker-1', internalToken: 'internal-token' },
       );
       expect(fixture.topologySend).not.toHaveBeenCalled();
+    });
+
+    it('forwards fresh resolved authority outside the immutable old body and receipt',async()=>{
+      const fixture=makeService(of({data:{eventId:'frame-1',result:'accepted'}}));
+      const claim={version:1 as const,assignmentId:'queue',workGeneration:2,installationRef:'install',sessionEpoch:2,sourceInstanceId:'source-1'};
+      const resolved={fence:{tenantId:'tenant-a',registryId:'camera-1',assignmentId:'queue',workGeneration:2}};
+      fixture.authority.authorize.mockResolvedValue(resolved as never);
+      const original=structuredClone(body);
+      await fixture.service.ingestFrame('tenant-a',body,user,writeMeasurementWorkHeader(claim));
+      expect(fixture.authority.authorize).toHaveBeenCalledWith('tenant-a','camera-1',['binding-1'],user,claim,'source-1');
+      expect(fixture.analyticsSend).toHaveBeenCalledWith({cmd:'analytics.measurement-frame.submit'},expect.objectContaining({body,assignmentAuthority:resolved.fence,publisherId:'worker-1'}));
+      expect(body).toEqual(original);
     });
 
     it('refuses malformed owner acknowledgments', async () => {

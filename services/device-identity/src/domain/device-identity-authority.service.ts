@@ -1,3 +1,5 @@
+import {AiWorkerAuthorityService} from './ai-worker-authority.service';
+import {MeasurementWorkAdminChangeSchema,MeasurementWorkLifecycleAuthoritySchema,MeasurementWorkTransitionSchema,MeasurementWorkFenceSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {
   BadRequestException,
   ConflictException,
@@ -59,6 +61,7 @@ export class DeviceIdentityAuthorityService {
     @Optional()
     @Inject(AI_ASSIGNMENT_VALIDATOR)
     private readonly assignmentValidator?: AiAssignmentValidator,
+    @Optional() private readonly measurementWorkAuthority?:AiWorkerAuthorityService,
   ) {}
 
   async deviceEnroll(tenantId: string, body: JsonRecord, actorId: string) {
@@ -434,7 +437,25 @@ export class DeviceIdentityAuthorityService {
     return this.serviceClientGet(tenantId, clientId);
   }
 
-  async serviceClientUpdate(tenantId: string, clientId: string, body: JsonRecord, actorId: string) {
+  async serviceClientUpdate(tenantId: string, clientId: string, body: JsonRecord, actorId: string, trustedMeasurementWorkAuthority?:unknown) {
+    if(Object.prototype.hasOwnProperty.call(body,'measurementWorkAssignment')){
+      if(Object.keys(body).some(key=>key!=='measurementWorkAssignment'))throw new BadRequestException('Save work and credential/profile changes separately');
+      const parsed=MeasurementWorkAdminChangeSchema.safeParse(body.measurementWorkAssignment),trusted=MeasurementWorkLifecycleAuthoritySchema.safeParse(trustedMeasurementWorkAuthority);
+      if(!parsed.success)throw new BadRequestException('Invalid measurement work change');
+      if(!trusted.success||trusted.data.actorId!==actorId||actorId==='system'||actorId==='unknown'||trusted.data.reason!==parsed.data.reason)
+        throw new ForbiddenException('Current human measurement work authority is required');
+      await this.store.requireServiceClient(tenantId,clientId);
+      const {reason:_reason,holder,...change}=parsed.data;
+      const request=MeasurementWorkTransitionSchema.parse({...change,tenantId,...(holder?{holder:{...holder,publisherId:clientId}}:{})});
+      if(!holder){
+        const current=await this.store.getMeasurementWork(tenantId,request.registryId,request.assignmentId);
+        const issued=MeasurementWorkFenceSchema.safeParse(current?.desired);
+        if(!issued.success||issued.data.publisherId!==clientId)throw new ForbiddenException('Measurement work belongs to another registry client');
+      }
+      if(!this.measurementWorkAuthority)throw new Error('Measurement work authority unavailable');
+      // A separate owner branch, outside any credential save transaction. Core reacquires resource locks and stores intent atomically.
+      return this.measurementWorkAuthority.transitionMeasurementWork(request,trusted.data);
+    }
     const patch = {
       ...this.copyAllowed(body, [
         'displayName',

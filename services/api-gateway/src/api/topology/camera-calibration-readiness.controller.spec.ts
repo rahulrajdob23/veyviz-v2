@@ -20,6 +20,6 @@ describe('readiness authenticated worker receipt', () => {
     expect(ingest).toHaveBeenCalledWith('tenant-a', {
       registryId: 'camera-a',
       workerId: 'authenticated-client',
-    });
+    },expect.objectContaining({sub:'authenticated-client'}),undefined);
   });
 });

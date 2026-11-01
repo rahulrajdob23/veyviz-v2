@@ -1,3 +1,4 @@
+import {RuntimeConfigBoundaryModule} from './runtime-config-boundary.module';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MongoModule } from '../config/mongo.module';
@@ -17,6 +18,7 @@ import { MeasurementConfigProjectionOutboxEntity, MeasurementConfigProjectionOut
 
 @Module({
   imports: [
+    RuntimeConfigBoundaryModule,
     MongoModule,
     MongooseModule.forFeature([
       { name: CameraEntity.name, schema: CameraSchema },

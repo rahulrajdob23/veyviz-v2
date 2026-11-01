@@ -1,3 +1,4 @@
+import {CameraCalibrationReadinessSchema} from '@veyviz/shared/dist/domain/camera-calibration';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { Model } from 'mongoose';
 import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
@@ -37,7 +38,7 @@ describe('assignment readiness authority', () => {
     expect(assignmentReceiptMatches({...receipt,assignmentId:undefined},queue)).toBe(false);
     for(const patch of [{workGeneration:2},{publisherId:'wrong'},{writerFenceAckId:'old'},{assignmentProjectionSeq:2},{measurementBindingIds:['other']},{streamVariant:'sd'},{status:'blocked'}])
       expect(assignmentReceiptMatches({...receipt,...patch} as CameraCalibrationReadinessEntity,queue)).toBe(false);
-    const snapshot={data:{tenantId:'tenant',registryId:'registry',measurementBindingIds:['crossing','queue-depth'],calibrationVersion:7,projectionSeq:3,complete:true,
+    const snapshot={data:{tenantId:'tenant',registryId:'registry',measurementBindingIds:['crossing','queue-depth'],calibrationVersion:7,projectionSeq:3,complete:true,hasRetainedMembership:true,
       assignments:[{assignmentId:'queue',measurementBindingIds:['queue-depth'],status:'active',pendingWriterAck:false,workGeneration:1,effectiveAuthorityEventId:queue.authorityEventId,
         authority:{fence:queue.fence,authorityEventId:queue.authorityEventId,calibrationVersion:7,projectionSeq:3}},
       {assignmentId:null,measurementBindingIds:['crossing'],status:'missing',pendingWriterAck:false}]}};
@@ -445,6 +446,15 @@ describe('CameraCalibrationReadinessService', () => {
     expect(readinessModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
 
+  it('preserves the strict legacy DTO while marking managed split-work receipts unknown',async()=>{
+    const {service}=makeService();
+    const result=await service.getForCamera('tenant-a','agent-1-cam-01',true);
+    expect(result.data.latest?.status).toBe('stale');
+    expect(result.data.latest?.warnings.some(warning=>warning.code==='legacy_receipt_unknown')).toBe(true);
+    expect(CameraCalibrationReadinessSchema.safeParse(result.data.latest).success).toBe(true);
+    expect(result.data.latest).not.toHaveProperty('assignmentId');
+  });
+
   it('returns latest readiness records for a camera without source URL leakage', async () => {
     const { service, readinessModel } = makeService();
 
@@ -455,6 +465,7 @@ describe('CameraCalibrationReadinessService', () => {
     expect(readinessModel.find).toHaveBeenCalledWith({
       tenantId: 'tenant-a',
       registryId: 'agent-1-cam-01',
+      assignmentId:null,
     });
     expect(JSON.stringify(result)).not.toContain('rtsp://');
   });

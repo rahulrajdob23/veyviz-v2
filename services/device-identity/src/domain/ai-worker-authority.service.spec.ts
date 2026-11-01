@@ -64,7 +64,7 @@ test('complete current camera snapshot retains inactive/missing workers and supp
   const docs=Array.from({length:5},(_,i)=>({desired:fence(i),effective:fence(i),effectiveAuthorityEventId:`ack-${i}`,pending:false}));
   docs[1].effective.expiresAt=new Date(Date.now()-1).toISOString();docs[2].effective.state='revoked';docs[3].pending=true;docs[4].effective.publisherId='foreign';
   const reads:any[]=[];
-  const service=new AiWorkerAuthorityService({...f.store,listMeasurementWorkForCamera:async(...args:any[])=>{reads.push(args);return docs;}} as never,
+  const service=new AiWorkerAuthorityService({...f.store,listMeasurementWorkForScopes:async(tenant:string,scopes:any[])=>{reads.push([tenant,scopes[0].registryId,scopes[0].measurementBindingIds]);return {rows:docs,historyRegistryIds:['registry-1']};}} as never,
     {validateMappings:async()=>({valid:true}),validateMeasurementWork:async()=>({tenantId:'tenant-a',registryId:'registry-1',measurementBindingIds:ids,
       cameraRef:'camera-1',connectorAgentId:'agent-1',siteId:'site-1',calibrationVersion:7,projectionSeq:12,enabled:true})} as never);
   const result=await service.measurementWorkForCamera({tenantId:'tenant-a',registryId:'registry-1',measurementBindingIds:ids});
