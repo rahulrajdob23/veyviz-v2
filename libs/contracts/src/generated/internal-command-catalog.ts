@@ -408,6 +408,7 @@ export const INTERNAL_COMMANDS = [
   'tenancy.catalog.get',
   'tenancy.component-status.report',
   'tenancy.entitlements.resolve',
+  'tenancy.measurement-ai-plan.read-current.v1',
   'tenancy.operation.get',
   'tenancy.operation.list',
   'tenancy.tenant.accept-verification',
@@ -2556,6 +2557,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'tenancy.entitlements.resolve',
+    handlers: ['services/tenancy/src/tenant-scoped-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'tenancy.measurement-ai-plan.read-current.v1',
     handlers: ['services/tenancy/src/tenant-scoped-command.controller.ts'],
     gatewaySenders: [],
   },

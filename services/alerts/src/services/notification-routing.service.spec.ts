@@ -51,6 +51,7 @@ describe('NotificationRoutingService', () => {
     expect(model.findOneAndUpdate).toHaveBeenCalledWith(
       { tenantId: 'tenant-a' },
       {
+        $inc: { routingRevision: 1 },
         $set: {
           recipients: [
             {

@@ -20,6 +20,13 @@ export class NotificationRoutingEntity {
 
   @Prop({ type: [Object], default: [] })
   recipients!: NotificationRoutingRecipient[];
+
+  // Unversioned legacy books remain unavailable to the migrated decision writer.
+  @Prop({ type: Number, min: 1, validate: Number.isSafeInteger })
+  routingRevision?: number;
+
+  @Prop({ type: Number })
+  routingUseFence?: number;
 }
 
 export type NotificationRoutingDocument =

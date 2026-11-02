@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, type ClientSession } from 'mongoose';
+import { ruleEpisodeHash } from '../dto/rule-episode.dto';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -19,6 +20,8 @@ type NotificationRoutingUpdate = {
   recipients?: unknown;
 };
 
+type RoutingVersion = { tenantId: string; routingAuthorityRef: string; routingRevision: number };
+
 @Injectable()
 export class NotificationRoutingService {
   private readonly logger = new Logger(NotificationRoutingService.name);
@@ -29,6 +32,33 @@ export class NotificationRoutingService {
     @InjectModel(AlertTypeEntity.name)
     private readonly alertTypeModel: Model<AlertTypeDocument>,
   ) {}
+
+  async readVersioned(tenantId: string) {
+    const tenant = this.requireTenant(tenantId);
+    try {
+      const row = await this.model.findOne({ tenantId: tenant }).maxTimeMS(3000).lean().exec();
+      if (!row || !Number.isSafeInteger(row.routingRevision) || row.routingRevision! < 1) return null;
+      return { tenantId: tenant, routingAuthorityRef: this.routingAuthorityRef(tenant, row._id.toString()),
+        routingRevision: row.routingRevision!, recipients: this.normalizeRecipients(row.recipients ?? []) };
+    } catch { return null; }
+  }
+
+  async assertVersionInSession(session: ClientSession, version: RoutingVersion): Promise<boolean> {
+    if (!session.inTransaction() || !Number.isSafeInteger(version.routingRevision) || version.routingRevision < 1) return false;
+    try {
+      // The native read rejects foreign sessions before the write fence can touch this owner.
+      const row = await this.model.findOne({ tenantId: version.tenantId, routingRevision: version.routingRevision })
+        .session(session).maxTimeMS(3000).lean().exec();
+      if (!row || this.routingAuthorityRef(version.tenantId, row._id.toString()) !== version.routingAuthorityRef) return false;
+      const result = await this.model.updateOne({ _id: row._id, tenantId: version.tenantId, routingRevision: version.routingRevision },
+        { $inc: { routingUseFence: 1 } }, { session }).maxTimeMS(3000).exec();
+      return result.matchedCount === 1;
+    } catch { return false; }
+  }
+
+  private routingAuthorityRef(tenantId: string, id: string) {
+    return `notification-routing:${ruleEpisodeHash([tenantId, id])}`;
+  }
 
   async getSettings(tenantId: string) {
     const resolvedTenantId = this.requireTenant(tenantId);
@@ -51,7 +81,7 @@ export class NotificationRoutingService {
     const updated = await this.model
       .findOneAndUpdate(
         { tenantId: resolvedTenantId },
-        { $set: { recipients } },
+        { $set: { recipients }, $inc: { routingRevision: 1 } },
         { new: true, upsert: true },
       )
       .lean();
