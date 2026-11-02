@@ -15,9 +15,13 @@ export class MongoNotificationDecisionStore implements NotificationStore{
     for(let attempt=0;attempt<3;attempt++){
       const session=await this.connection.startSession();
       try{
-        const result=await session.withTransaction(()=>this.inSession(tenantId,id,session,work),
+        const result=await session.withTransaction(async()=>{
+          const value=await this.inSession(tenantId,id,session,work);
+          if(!session.inTransaction())throw new Error('notification_transaction_ended_by_callback');
+          return {value};
+        },
           {readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
-        if(result===undefined)throw new Error('notification_transaction_unconfirmed');return result;
+        if(result===undefined)throw new Error('notification_transaction_unconfirmed');return result.value;
       }catch(error){if((error as {code?:number}).code!==11000||attempt===2)throw error;}
       finally{await session.endSession();}
     }

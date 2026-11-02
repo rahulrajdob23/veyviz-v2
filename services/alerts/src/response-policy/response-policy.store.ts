@@ -73,10 +73,12 @@ export class MongoResponsePolicyStore implements PolicyStore {
             return values;
           },
         };
-        return work(tx);
+        const value = await work(tx);
+        if (!session.inTransaction()) throw new Error('response_policy_transaction_ended_by_callback');
+        return { value };
       }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10_000 });
       if (result === undefined) throw new Error('response_policy_transaction_unconfirmed');
-      return result;
+      return result.value;
     } catch (error) {
       if ((error as { code?: number }).code !== 11000 || attempt === 2) throw error;
     } finally { await session.endSession(); }
