@@ -13,6 +13,7 @@ export class ResponsePolicyService {
 
   async savePolicy(raw: unknown, expectedRevision: number, actorRef: string, commandId: string) {
     const policy = ResponsePolicyV1Schema.parse(raw);
+    this.scope(policy.tenantId,policy.policyId);
     ref.parse(actorRef); ref.parse(commandId);
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || policy.revision !== expectedRevision + 1)
       throw new Error('response_policy_revision_conflict');
@@ -480,7 +481,10 @@ export class ResponsePolicyService {
       streamGeneration: input.streamGeneration, operationSequence: input.operationSequence, milestoneId: input.milestoneId,
       payloadHash: input.payloadHash, receivedThrough: checkpoint.received, appliedThrough: checkpoint.applied, ...(reason ? { reason } : {}) } });
   }
-  private scope(tenantId: string, policyId: string) { ref.parse(tenantId); ref.parse(policyId); }
+  private scope(tenantId: string, policyId: string) {
+    ref.parse(tenantId); ref.parse(policyId);
+    if(policyId.startsWith('d4-source:'))throw new Error('response_policy_reserved_identifier');
+  }
   private async ownerRead<T>(read: () => Promise<T>, freshnessMs: number): Promise<T | null> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {

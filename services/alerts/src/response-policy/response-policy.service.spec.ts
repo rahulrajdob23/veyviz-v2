@@ -4,6 +4,11 @@ import { evaluateResponsePolicy, visibleCase } from './response-policy-evaluator
 import { T0, coverageProof, externalFact, fixture, milestone, policy } from './response-policy.test-fixtures';
 
 describe('I3 temporal response policy — policy-layer fixtures only', () => {
+  it('reserves the owner count-intake namespace before any policy authorization or write',async()=>{
+    const f=fixture();
+    await expect(f.service.savePolicy({...policy(),policyId:'d4-source:owned-intake'},0,'admin','create')).rejects.toThrow('reserved_identifier');
+    expect(f.authority.authorizePolicy).not.toHaveBeenCalled();expect(f.store.values('revision')).toHaveLength(0);
+  });
   it('rejects cyclic/unknown selectors, excessive sources and invented continuous D4 states', () => {
     const cyclic = policy(); cyclic.stages[0].requires = ['medium'];
     expect(() => ResponsePolicyV1Schema.parse(cyclic)).toThrow();

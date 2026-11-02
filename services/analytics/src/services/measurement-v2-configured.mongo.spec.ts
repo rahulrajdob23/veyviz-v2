@@ -294,6 +294,25 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     expect(page.quality.status).toBe('complete');expect(page.items.map((item:any)=>item.decisionSequence)).toEqual([opened!.decisionSequence]);
   });
 
+  it.each(['inactive','without-configured-policy','mapped-geometry'])('configuration %s captures the real close before invalidating its checkpoint',async variant=>{
+    await submit('crowd','config-crowd',1,12);await submit('queue','config-queue',1,6,2000);
+    let next:any={...p,projectionSeq:2,projectedAt:new Date(now).toISOString()};
+    if(variant==='inactive')next.rules=p.rules.map(rule=>({...rule,active:false}));
+    if(variant==='without-configured-policy')next.rules=p.rules.map(({evaluationPolicy:_policy,...rule})=>rule);
+    if(variant==='mapped-geometry'){
+      next.geometries=p.geometries.map(geometry=>({...geometry,geometryRevisionId:'changed-geometry-revision'}));
+      next.geometryRevisionIdByRuleId={combined:'changed-geometry-revision'};
+      next.geometryRevisionIdByMeasurementBindingId=Object.fromEntries(p.bindings.map(binding=>[binding.measurementBindingId,'changed-geometry-revision']));
+    }
+    expect((await projector.project('tenant-a',next)).data.status).toBe('accepted');
+    expect(await model('RuleEpisode').countDocuments({active:true})).toBe(0);
+    const intent=await model('AnalyticsBusinessOutbox').findOne({command:'alerts.rule-episode.close'}).lean();
+    const decision=await model('MeasurementRuleDecision').findOne({'checkpoint.episodeState':'closed'}).lean();
+    expect(intent!.payload.reason).toBe('configuration_changed');
+    expect(decision!.originalEffects.effects[0]).toMatchObject({operation:'close',legacyPayload:intent!.payload});
+    expect((await model('MeasurementRuleCheckpoint').findOne({}).lean())!.active).toBe(false);
+  });
+
   it('a proof resolved before configuration withdrawal cannot commit after its owner transaction',async()=>{
     await submit('crowd','crowd-before-config-race',1,12);await submit('queue','queue-before-config-race',1,6,2000);
     let release!:()=>void,entered!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;}),observed=new Promise<void>(resolve=>{entered=resolve;});

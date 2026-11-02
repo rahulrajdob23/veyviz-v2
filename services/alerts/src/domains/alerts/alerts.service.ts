@@ -43,6 +43,7 @@ import { AlertsIncidentChangesService } from '../../services/alerts-incident-cha
 import { AlertsTriageService } from '../../services/alerts-triage.service';
 import { AlertsPreferencesService } from '../../services/alerts-preferences.service';
 import { AlertsWorkspaceStore } from '../../services/alerts-workspace.store';
+import { RESPONSE_POLICY_MODEL } from '../../response-policy/response-policy.store';
 import {
   AlertWorkspaceQueryFields, AlertTriageRequestSchema, AlertPreferencesPatchSchema,
   type AlertPreferencesPatch, type AlertTriageRequest,
@@ -1116,13 +1117,16 @@ export class AlertsDomainService {
     if (!this.triage || !this.preferences || !this.alertsOutbox || !this.workspace) {
       return { ok: false, reason: 'alerts_purge_workspace_owners_not_wired' };
     }
+    const responsePolicyRecords=this.alertModel.db?.models?.[RESPONSE_POLICY_MODEL];
+    if(!responsePolicyRecords)return {ok:false,reason:'alerts_purge_response_policy_owner_not_wired'};
     const workspace = await this.workspace.purgeTenant(tenantId);
-    const [alerts, alertTypes, taxonomyOperations, , workflowOutbox] = await Promise.all([
+    const [alerts, alertTypes, taxonomyOperations, , workflowOutbox, policyRecords] = await Promise.all([
       this.alertModel.deleteMany({ tenantId }).exec(),
       this.alertTypeModel.deleteMany({ tenantId }).exec(),
       this.alertTypes.purgeTaxonomyOperations(tenantId),
       this.incidentChanges.purgeTenant(tenantId),
       this.alertsOutbox.purgeTenant(tenantId),
+      responsePolicyRecords.deleteMany({tenantId}).exec(),
     ]);
     return {
       ok: true,
@@ -1134,6 +1138,7 @@ export class AlertsDomainService {
         alertPreferences: workspace.alertPreferences,
         alertPreferenceReceipts: workspace.alertPreferenceReceipts,
         alertsWorkflowOutbox: workspace.triageWorkflowOutboxDeleted + (workflowOutbox.deletedCount ?? 0),
+        alertsResponsePolicyRecords: policyRecords.deletedCount ?? 0,
       },
     };
   }

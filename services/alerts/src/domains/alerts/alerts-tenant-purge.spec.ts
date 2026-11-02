@@ -2,6 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { TENANT_PURGE_OWNED_COLLECTIONS } from '@veyviz/contracts';
 import { AlertsDomainService } from './alerts.service';
 import { AlertsOutboxStore } from '../../workflow/alerts-outbox.store';
+import { RESPONSE_POLICY_MODEL } from '../../response-policy/response-policy.store';
 
 const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
 beforeEach(() => { process.env.INTERNAL_SERVICE_TOKEN = 'internal-test-token'; });
@@ -27,7 +28,9 @@ function buildService(initial: Array<{ tenantId?: string; id: string }> = []) {
     alerts: fakeModel(initial), alertTypes: fakeModel([...initial, { id: 'global-taxonomy' }]),
     taxonomyOperations: fakeModel(initial), alertTriageReceipts: fakeModel(initial),
     alertPreferences: fakeModel(initial), alertPreferenceReceipts: fakeModel(initial), alertsWorkflowOutbox: fakeModel(initial),
+    alertsResponsePolicyRecords: fakeModel(initial),
   };
+  Object.assign(models.alerts,{db:{models:{[RESPONSE_POLICY_MODEL]:models.alertsResponsePolicyRecords}}});
   const outbox = new AlertsOutboxStore(models.alertsWorkflowOutbox as never);
   const workspace = { purgeTenant: jest.fn(async (tenantId: string) => {
     const receipts = await models.alertTriageReceipts.deleteMany({ tenantId }).exec();

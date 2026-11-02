@@ -67,7 +67,9 @@ export class MeasurementConfigProjectionService implements OnModuleInit {
           const active=await episodes.find({tenantId,registryId:p.registryId,active:true}).session(session).lean();
           for(const episode of active){
             const rule=p.rules.find(r=>r.ruleId===episode.ruleId);
-            if(rule?.enabled&&rule.reviewStatus==='approved'&&rule.ruleRevisionId===episode.ruleRevisionId&&rule.ruleHash===episode.ruleHash&&episode.openIntent?.calibrationVersion===p.calibrationVersion)continue;
+            const configuredCompatible=!episode.ruleSnapshot?.evaluationPolicy||(rule?.active&&rule.evaluationPolicy&&
+              episode.openIntent?.geometryRevisionId===p.geometryRevisionIdByRuleId[episode.ruleId]);
+            if(configuredCompatible&&rule?.enabled&&rule.reviewStatus==='approved'&&rule.ruleRevisionId===episode.ruleRevisionId&&rule.ruleHash===episode.ruleHash&&episode.openIntent?.calibrationVersion===p.calibrationVersion)continue;
             const closedAt=Date.parse(p.projectedAt);
             const payload=episodeCloseIntent(episode,closedAt,'configuration_changed');
             const closed=await episodes.findOneAndUpdate({_id:episode._id,active:true},{$set:{active:false,phase:'closed',closedAt,closeReason:'configuration_changed',cooldownUntil:closedAt+(episode.ruleSnapshot?.episodePolicy.cooldownSeconds??0)*1000},$inc:{outboxSequence:1},$unset:{clearSince:1}},{session,new:true}).lean();

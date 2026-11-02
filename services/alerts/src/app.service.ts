@@ -3203,6 +3203,11 @@ export class AppService {
       imageRows.map((alert) => [alert.id ?? alert._id?.toString?.(), alert]),
     );
 
+    const countAssociationIds = new Map<string,string[]>();
+    if (!summaryProjection) for (const incident of data) {
+      if (incident.sourceAssociationMode === 'canonical_detection_rows_v1')
+        countAssociationIds.set(incident.id, await this.measurementRuleCountAssociationIds(tenantId, incident.id, incident.cameraId));
+    }
     const presented = await this.enrichAlertPresentation(data.map((incident) => ({
       ...incident, payload: summaryProjection && incident.listProjection?.latestEvent
         ? incident.listProjection.latestEvent.payload : latestByIncident.get(incident.id)?.payload,
@@ -3269,7 +3274,7 @@ export class AppService {
             incident.summary ??
             readableAlertSummary(latestAlert?.payload, incident.type, incident.presentation.typeLabel),
           ...(!summaryProjection
-            ? { sourceEventIds: incident.sourceEventIds ?? [] }
+            ? { sourceEventIds: countAssociationIds.get(incident.id) ?? incident.sourceEventIds ?? [] }
             : {}),
           notificationEventId: incident.lastNotificationEventId,
           latestImage: imageUrl
@@ -3486,7 +3491,8 @@ export class AppService {
       lastSeenAt: incident.lastSeenAt,
       detectionCount: incident.detectionCount,
       summary: incident.summary,
-      sourceEventIds: incident.sourceEventIds ?? [],
+      sourceEventIds: incident.sourceAssociationMode === 'canonical_detection_rows_v1'
+        ? events.map(event => event.id ?? event._id.toString()) : incident.sourceEventIds ?? [],
       notificationEventId: incident.lastNotificationEventId,
       sourceEvents: await Promise.all(
         presentedEvents.map(async (alert) => {

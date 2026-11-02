@@ -26,6 +26,7 @@ import { AlertsDomainService } from '../domains/alerts/alerts.service';
 import { TaxonomyOperationEntity, TaxonomyOperationSchema } from '../models/taxonomy-operation.model';
 import { TaxonomyOperationService } from './taxonomy-operation.service';
 import { AlertsWorkspaceStore } from './alerts-workspace.store';
+import { RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema } from '../response-policy/response-policy.store';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 function signal() {
@@ -58,6 +59,7 @@ function signal() {
 
   beforeAll(async () => {
     connection = await createConnection(uri!, { dbName }).asPromise();
+    connection.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema);
     const hello = await connection.db!.admin().command({ hello: 1 });
     if (!hello.setName && hello.msg !== 'isdbgrid') throw new Error('AR-TRIAGE/PREFS requires a transactional fixture');
     incidents = connection.model<AlertIncidentEntity>(AlertIncidentEntity.name, AlertIncidentSchema);
@@ -275,6 +277,10 @@ function signal() {
       {} as never, {} as never, {} as never, undefined, new AlertsOutboxStore(outbox), alerts, types, changes, triage, prefs, workspace);
     const purge = { internalToken: 'synthetic-alerts-workspace-fixture', tenantId: 'tenant-a', purgeId: 'purge-fixture' };
     const incidentBefore = await incidents.findOne({ tenantId: 'tenant-a', id: 'incident-a' }).lean();
+    await connection.model(RESPONSE_POLICY_MODEL).create([
+      {tenantId:'tenant-a',policyId:'policy-a',kind:'receipt',key:'owned',data:{status:'held'}},
+      {tenantId:'tenant-b',policyId:'policy-b',kind:'receipt',key:'foreign',data:{status:'held'}},
+    ]);
     const foreignBefore = await Promise.all(Object.values(connection.models).map(model => model.find({ tenantId: 'tenant-b' }).sort({ _id: 1 }).lean().exec()));
     const purgedWorkspace = jest.spyOn(workspace, 'purgeTenant');
     const result = await domain.purgeTenant(purge);
@@ -284,7 +290,7 @@ function signal() {
     if (!result.ok) throw new Error('Actual owner purge failed');
     expect(Object.keys(result.deleted).sort()).toEqual([...TENANT_PURGE_OWNED_COLLECTIONS['alerts.tenant.purge']].sort());
     expect(result.deleted).toMatchObject({ alertTriageReceipts: 1,
-      alertPreferences: 1, alertPreferenceReceipts: 1, alertsWorkflowOutbox: 1 });
+      alertPreferences: 1, alertPreferenceReceipts: 1, alertsWorkflowOutbox: 1,alertsResponsePolicyRecords:1 });
     expect(result.deleted).not.toHaveProperty('alertTriageGenerations');
     const firstFence = await generations.findOne({ tenantId: 'tenant-a' }).lean();
     expect(firstFence).toMatchObject({ generation: 2, purgedAt: expect.any(Date) });

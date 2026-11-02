@@ -45,8 +45,10 @@ import {
 } from '../workflow/alerts-outbox.store';
 import { AlertTriageReceiptEntity, AlertTriageReceiptSchema, AlertTriageGenerationEntity, AlertTriageGenerationSchema } from '../models/alert-triage.model';
 import { AlertPreferenceEntity, AlertPreferenceSchema, AlertPreferenceReceiptEntity, AlertPreferenceReceiptSchema } from '../models/alert-preference.model';
+import { RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema } from '../response-policy/response-policy.store';
 
 const MODEL_DEFINITIONS = [
+  { name: RESPONSE_POLICY_MODEL, schema: ResponsePolicyRecordSchema },
   { name: AlertTriageReceiptEntity.name, schema: AlertTriageReceiptSchema },
   { name: AlertTriageGenerationEntity.name, schema: AlertTriageGenerationSchema },
   { name: AlertPreferenceEntity.name, schema: AlertPreferenceSchema },

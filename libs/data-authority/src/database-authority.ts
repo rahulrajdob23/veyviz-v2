@@ -74,7 +74,7 @@ export const SERVICE_DATABASE_AUTHORITIES = [
     logicalUserName: 'veyviz_alerts_app',
     clusterRef: 'shared-managed-mongodb',
     secretRefs: ['ALERTS_MONGO_URI_FILE', 'ALERTS_MONGO_PASSWORD_FILE'],
-    ownsCollectionsOrTables: ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox'],
+    ownsCollectionsOrTables: ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords'],
     readsForeignDataThrough: ['topology inventory projection or API'],
     notes:
       'Current code still imports topology-shaped models for compatibility. Workspace purge unsets only its five new triage fields on retained incident rows; modified rows are not counted as deleted documents. alert_triage_generations retains only tenantId, generation, concurrencyVersion and purgedAt to fence late writes. Future phase must remove foreign model ownership.',

@@ -21,6 +21,7 @@ export class MongoResponsePolicyStore implements PolicyStore {
   constructor(connection: Connection) { this.model = connection.model<RecordRow>(RESPONSE_POLICY_MODEL); }
 
   async transaction<T>(tenantId: string, policyId: string, work: (tx: PolicyTransaction) => Promise<T>): Promise<T> {
+    await this.model.init();
     for (let attempt = 0; attempt < 3; attempt++) {
     const session = await this.model.db.startSession();
     try {

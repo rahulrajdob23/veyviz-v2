@@ -114,6 +114,9 @@ export class AlertIncidentEntity {
   @Prop({ type: [String], default: [] })
   sourceEventIds!: string[];
 
+  @Prop({ enum: ['canonical_detection_rows_v1'] })
+  sourceAssociationMode?: 'canonical_detection_rows_v1';
+
   @Prop()
   lastNotificationEventId?: string;
 

@@ -26,7 +26,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   beforeAll(async()=>{
     connection=await createConnection(uri!,{dbName}).asPromise();
     const hello=await connection.db!.admin().command({hello:1});if(!hello.setName&&hello.msg!=='isdbgrid')throw new Error('D4 count requires transactional Mongo');
-    const incident=AlertIncidentSchema.clone();incident.add({sourceAssociationMode:String}); // Exact proposed root field, fixture installation only.
+    const incident=AlertIncidentSchema;
     for(const [name,schema] of [[AlertEntity.name,AlertSchema],[AlertIncidentEntity.name,incident],[AlertTypeEntity.name,AlertTypeSchema],
       [AlertTriageGenerationEntity.name,AlertTriageGenerationSchema],[AlertsIncidentJournalEntity.name,AlertsIncidentJournalSchema],
       [AlertsIncidentJournalCursorEntity.name,AlertsIncidentJournalCursorSchema],[AlertsIncidentChangeEntity.name,AlertsIncidentChangeSchema],
