@@ -7,6 +7,7 @@ import { ResponsePolicyService } from './response-policy.service';
 import { T0, externalFact, fixture, milestone, policy } from './response-policy.test-fixtures';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
+type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: string; data: unknown; fence?: number };
 (uri ? describe : describe.skip)('I3 policy owner transactions — real disposable Mongo', () => {
   let connection: Connection;
   let store: MongoResponsePolicyStore;
@@ -16,7 +17,26 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     store = new MongoResponsePolicyStore(connection);
   });
   afterAll(async () => { if (connection) { await connection.dropDatabase(); await connection.close(); } });
-  beforeEach(async () => { await connection.model(RESPONSE_POLICY_MODEL).deleteMany({}).exec(); });
+  beforeEach(async () => { await connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL).deleteMany({}).exec(); });
+
+  it('confirms committed void callbacks separately from an aborted transaction and retains the exact owner row after reconnect', async () => {
+    const data = { source: 'committed-void-callback', revision: 1 };
+    await expect(store.transaction('tenant', 'void-callback', async tx => {
+      await tx.append('void-callback-proof', 'original', data);
+    })).resolves.toBeUndefined();
+    const recovered = new MongoResponsePolicyStore(connection);
+    expect(await recovered.transaction('tenant', 'void-callback', tx => tx.get('void-callback-proof', 'original'))).toEqual(data);
+    await expect(store.transaction('tenant', 'void-callback', async tx => {
+      await tx.append('void-callback-proof', 'uncommitted', { source: 'aborted' });
+      throw new Error('abort-void-callback');
+    })).rejects.toThrow('abort-void-callback');
+    expect(await recovered.transaction('tenant', 'void-callback', tx => tx.get('void-callback-proof', 'uncommitted'))).toBeNull();
+    await expect(store.transaction('tenant', 'void-callback', async tx => {
+      await tx.append('void-callback-proof', 'explicitly-aborted', { source: 'explicitly-aborted' });
+      await tx.session!.abortTransaction();
+    })).rejects.toThrow('response_policy_transaction_ended_by_callback');
+    expect(await recovered.transaction('tenant', 'void-callback', tx => tx.get('void-callback-proof', 'explicitly-aborted'))).toBeNull();
+  });
 
   it('serializes two publishers at the same revision and stores one immutable revision/receipt', async () => {
     const f = fixture(), service = new ResponsePolicyService(store, f.authority, undefined, undefined, f.clock);
@@ -25,8 +45,8 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
       service.savePolicy({ ...policy(), stages: [{ ...policy().stages[0], severity: 'high' }] }, 0, 'admin-b', 'publish-b'),
     ]);
     expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
-    expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({ kind: 'revision' })).toBe(1);
-    expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({ kind: 'command' })).toBe(1);
+    expect(await connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL).countDocuments({ kind: 'revision' })).toBe(1);
+    expect(await connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL).countDocuments({ kind: 'command' })).toBe(1);
   });
 
   it('replays concurrent intake once and exposes a complete atomic case/receipt/actionable cut after reconnect', async () => {
@@ -38,7 +58,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(results.map(result => result.data.status).sort()).toEqual(['accepted', 'duplicate']);
     const fresh = new ResponsePolicyService(new MongoResponsePolicyStore(connection), f.authority, f.coverageOwner, undefined, f.clock);
     expect((await fresh.acceptMilestone('east-policy', event, T0 + 300_000)).data.status).toBe('duplicate');
-    const model = connection.model(RESPONSE_POLICY_MODEL);
+    const model = connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
     expect(await model.countDocuments({ kind: 'actionable' })).toBe(1);
     const state = (await model.findOne({ kind: 'case' }).lean().exec())!.data as CaseState;
     expect(state.stages.medium.factIds).toEqual(['milestone-2:0']);
@@ -56,7 +76,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
       await tx.append('actionable', 'uncommitted', { source: 'uncommitted' });
       throw new Error('simulated_process_death_before_commit');
     })).rejects.toThrow('simulated_process_death_before_commit');
-    const model = connection.model(RESPONSE_POLICY_MODEL);
+    const model = connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
     expect(await model.countDocuments({ kind: 'actionable' })).toBe(0);
     expect(((await model.findOne({ kind: 'case' }).lean().exec())!.data as CaseState).stages).toEqual({});
     await service.acceptMilestone('east-policy', milestone(2, T0 + 300_000), T0 + 300_000);
@@ -73,7 +93,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     await service.consumeExternalFact('tenant', p.policyId, fact.id, T0);
     await Promise.all([service.runDue('tenant', p.policyId, T0 + 180_001), service.withdraw('tenant', p.policyId, 'admin', 1)]);
     expect((await service.runDue('tenant', p.policyId, T0 + 200_000)).reason).toBe('policy_disabled');
-    const rows = await connection.model(RESPONSE_POLICY_MODEL).find({ kind: 'actionable' }).lean().exec();
+    const rows = await connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL).find({ kind: 'actionable' }).lean().exec();
     expect(rows.length).toBeLessThanOrEqual(2);
     for (const row of rows) expect(await service.currentActionable('tenant', p.policyId, (row.data as ActionableFact).id, T0 + 200_000)).toBeNull();
   });
@@ -86,7 +106,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     const old = externalFact(); f.external.set(old.id, old);
     await service.savePolicy(p, 0, 'admin', 'publish-1');
     await service.consumeExternalFact('tenant', p.policyId, old.id, T0);
-    const model = connection.model(RESPONSE_POLICY_MODEL);
+    const model = connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
     const original = (await model.findOne({ kind: 'case' }).lean().exec())!.data as CaseState;
     const action = (await model.findOne({ kind: 'actionable' }).lean().exec())!.data as ActionableFact;
     f.setClock(T0 + 100);
@@ -122,7 +142,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
       originals.push(fact); f.external.set(fact.id, fact);
       await service.consumeExternalFact('tenant', p.policyId, fact.id, fact.occurredAt);
       if (index < 2) {
-        const current = (await connection.model(RESPONSE_POLICY_MODEL).findOne({ kind: 'case', 'data.status': 'active' }).lean().exec())!.data as CaseState;
+        const current = (await connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL).findOne({ kind: 'case', 'data.status': 'active' }).lean().exec())!.data as CaseState;
         await service.humanAction('tenant', p.policyId, current.id, 'admin', 'resolve', current.version, `resolve-${index}`, fact.occurredAt + 100);
       }
     }
@@ -132,7 +152,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
       f.external.set(sample.id, sample);
       expect((await recovered.consumeExternalFact('tenant', p.policyId, sample.id, sample.occurredAt)).status).toBe('accepted');
     }
-    const model = connection.model(RESPONSE_POLICY_MODEL);
+    const model = connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
     expect(await model.countDocuments({ kind: 'case' })).toBe(3);
     expect(await model.countDocuments({ kind: 'actionable' })).toBe(3);
     expect(await model.countDocuments({ kind: 'occurrence_disposition' })).toBe(2);
@@ -150,7 +170,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     const fact = externalFact(); f.external.set(fact.id, fact);
     jest.mocked(f.authority.assertCurrent).mockResolvedValueOnce(true).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     await expect(service.consumeExternalFact('tenant', p.policyId, fact.id, T0)).rejects.toThrow('authority_changed');
-    const model = connection.model(RESPONSE_POLICY_MODEL);
+    const model = connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
     for (const kind of ['case', 'occurrence_case', 'actionable', 'external-receipt']) expect(await model.countDocuments({ kind })).toBe(0);
     jest.mocked(f.authority.assertCurrent).mockResolvedValue(true);
     await service.consumeExternalFact('tenant', p.policyId, fact.id, T0);

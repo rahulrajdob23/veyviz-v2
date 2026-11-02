@@ -9,6 +9,6 @@ it('does not invent a pending-scope reader and continues an independent scope af
   expect(reconcile).not.toHaveBeenCalled();
   const recovery=new MeasurementRuleCountsRecovery(counts,{page:async()=>({scopes:[fixtureScope,{...fixtureScope,tenantId:'tenant-b',registryId:'camera-b'}],next:'cursor-next'})});
   const result=await recovery.drain();expect(result.status).toBe('incomplete');expect(reconcile).toHaveBeenCalledTimes(2);
-  if(!('outcomes' in result))throw new Error('missing scoped recovery outcomes');
+  if(result.outcomes===undefined)throw new Error('missing scoped recovery outcomes');
   expect(result.outcomes.map(item=>item.result)).toEqual([{status:'unavailable',reason:'count_source_recovery_unconfirmed'},{status:'idle'}]);
 });
