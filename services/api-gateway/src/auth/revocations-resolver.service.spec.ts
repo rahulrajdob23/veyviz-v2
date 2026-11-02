@@ -78,7 +78,7 @@ describe('RevocationsResolverService', () => {
     undefined, null, {}, [], [false], 'false', 'true', '', 0, 1, false, true,
     { revoked: undefined }, { revoked: null }, { revoked: 'false' }, { revoked: 'true' },
     { revoked: 0 }, { revoked: 1 }, { revoked: [] }, { revoked: {} },
-  ])('refuses malformed owner response case %# without coercion, retry or raw payload disclosure', async response => {
+  ].map(response => [response]))('refuses malformed owner response case %# without coercion, retry or raw payload disclosure', async response => {
     const { RevocationsResolverService } = await import('./revocations-resolver.service');
     mockSend.mockReturnValueOnce(of(response));
     await expect(new RevocationsResolverService().isRevoked('tenant-a', 'sid-1', 'jti-1')).rejects.toMatchObject({
