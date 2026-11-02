@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import type { Camera } from '@veyviz/shared';
 import type { LiveCamera } from '@/lib/live-camera';
 import type { StreamQuality } from '@/store/live-grid';
-import WebRTCPlayer from '@/components/webrtc/WebRTCPlayer';
+import WebRTCPlayer, { type WebRTCPlaybackState } from '@/components/webrtc/WebRTCPlayer';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import { useRouter } from 'next/navigation';
 import { useAlertsStream } from '@/store/alertsStream';
@@ -84,6 +84,9 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
     const cardRef = React.useRef<HTMLDivElement | null>(null);
     const onViewportDemandChangeRef = React.useRef(onViewportDemandChange);
     const [mode, setMode] = React.useState<'HD' | 'SD'>(quality === 'hd' ? 'HD' : 'SD');
+    const [playback, setPlayback] = React.useState<{
+      scope: string | null; cameraId: string; mode: 'HD' | 'SD'; state: WebRTCPlaybackState;
+    } | null>(null);
     const router = useRouter();
     // Use the external cameraId (if present) to match alert stream keys.
     const primaryId = camera.cameraId ?? camera.id;
@@ -99,13 +102,18 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
         : camera.status === 'error'
           ? 'stream_fault'
           : 'status_unavailable');
-    const healthLabel = t(`health.${healthState}`);
     const streamOnline = camera.readinessStatus !== 'unavailable' && camera.status === 'online';
     const viewportDemandActive = useStreamViewportDemand(cardRef, {
       enabled: streamOnline,
       forceActive: Boolean(isFocused),
     });
     const streamDemandActive = streamOnline && viewportDemandActive;
+    const playing = streamDemandActive && playback?.cameraId === camera.id &&
+      playback.scope === (scope ?? null) && playback.mode === mode && playback.state === 'connected';
+    const healthLabel = t(`health.${playing ? 'streaming' : healthState}`);
+    const handlePlaybackStateChange = React.useCallback((state: WebRTCPlaybackState) => {
+      setPlayback({ scope: scope ?? null, cameraId: camera.id, mode, state });
+    }, [camera.id, mode, scope]);
 
     const setCardRefs = React.useCallback(
       (node: HTMLDivElement | null) => {
@@ -229,6 +237,7 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
                 fallbackSurface="live_grid"
                 fallbackPriority="visible"
                 demandActive={streamDemandActive}
+                onPlaybackStateChange={handlePlaybackStateChange}
               />
             ) : (
               <WebRTCPlayer
@@ -240,6 +249,7 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
                 onFallback={handleFallback}
                 className="h-full w-full"
                 demandActive={streamDemandActive}
+                onPlaybackStateChange={handlePlaybackStateChange}
               />
             )}
             <div className="absolute right-2 top-2 flex gap-2">

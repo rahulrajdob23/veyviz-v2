@@ -796,8 +796,8 @@ function SearchSetupCard({
                 data-testid="forensics-recording-context"
               >
                 <p className="font-medium">{t('setup.recording.context')}</p>
-                {timeFrom ? <p>{t('fields.from', { value: formatTimestamp(timeFrom, t('defaults.never')) })}</p> : null}
-                {timeTo ? <p>{t('fields.to', { value: formatTimestamp(timeTo, t('defaults.never')) })}</p> : null}
+                {timeFrom ? <p>{t('fields.from')} {formatTimestamp(timeFrom, t('defaults.never'))}</p> : null}
+                {timeTo ? <p>{t('fields.to')} {formatTimestamp(timeTo, t('defaults.never'))}</p> : null}
               </div>
             ) : null}
 
@@ -2123,8 +2123,8 @@ export function ForensicsWorkspace({
           ) : null}
           {searchStatus.source.recordingInterval ? (
             <span className="text-muted-foreground text-sm" data-testid="forensics-committed-window">
-              {t('fields.from', { value: formatTimestamp(searchStatus.source.recordingInterval.from, t('defaults.never')) })}{' '}
-              {t('fields.to', { value: formatTimestamp(searchStatus.source.recordingInterval.to, t('defaults.never')) })}
+              {t('fields.from')} {formatTimestamp(searchStatus.source.recordingInterval.from, t('defaults.never'))}{' '}
+              {t('fields.to')} {formatTimestamp(searchStatus.source.recordingInterval.to, t('defaults.never'))}
             </span>
           ) : null}
           {actionError ? (
