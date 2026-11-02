@@ -2,10 +2,11 @@ import { Injectable, BadRequestException, type OnModuleInit } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { createHash } from 'node:crypto';
-import { MeasurementConfigProjectionV2Schema, DRAWING_INTENT_GEOMETRY,
+import { MeasurementConfigProjectionV2Schema, DRAWING_INTENT_GEOMETRY, MEASUREMENT_V2_LIMITS,
   type MeasurementConfigProjectionV2 } from '@veyviz/shared/dist/domain/measurement-v2';
 import { MeasurementConfigProjectionEntity } from '../models/measurement-v2.model';
 import {episodeCloseIntent,episodeOutboxRow} from './measurement-v2-episode';
+import {recordRuleBoundary} from './measurement-v2-rule-boundaries';
 
 export function validateMeasurementProjection(tenantId:string,input:unknown):MeasurementConfigProjectionV2 {
   const p=MeasurementConfigProjectionV2Schema.parse(input);
@@ -71,6 +72,20 @@ export class MeasurementConfigProjectionService implements OnModuleInit {
             const closed=await episodes.findOneAndUpdate({_id:episode._id,active:true},{$set:{active:false,phase:'closed',closedAt,closeReason:'configuration_changed',cooldownUntil:closedAt+(episode.ruleSnapshot?.episodePolicy.cooldownSeconds??0)*1000},$inc:{outboxSequence:1},$unset:{clearSince:1}},{session,new:true}).lean();
             if(!closed)throw new Error('Active configuration episode changed during transaction');
             await outbox.create([episodeOutboxRow('close',payload,p.registryId,closed.outboxSequence,closed.predecessorEpisodeId)],{session});
+          }
+        }
+        const checkpoints=this.model.db.models.MeasurementRuleCheckpoint as Model<Record<string,any>>|undefined;
+        if(checkpoints){
+          const heads=await checkpoints.find({tenantId,registryId:p.registryId,active:true}).limit(MEASUREMENT_V2_LIMITS.maxProjectionSetSize+1).session(session).lean();
+          if(heads.length>MEASUREMENT_V2_LIMITS.maxProjectionSetSize)throw new Error('Configured rule checkpoint scope exceeds the projection bound');
+          for(const head of heads){
+            const rule=p.rules.find(rule=>rule.ruleId===head.ruleId);
+            if(rule?.enabled&&rule.active&&rule.evaluationPolicy&&rule.reviewStatus==='approved'&&rule.ruleRevisionId===head.ruleRevisionId&&
+              rule.ruleHash===head.ruleHash&&head.checkpoint?.geometry?.calibrationVersion===p.calibrationVersion&&
+              head.checkpoint?.geometry?.revisionId===p.geometryRevisionIdByRuleId[rule.ruleId])continue;
+            await recordRuleBoundary(this.model.db,session,head,{occurredAt:p.projectedAt,committedAt:new Date().toISOString(),
+              reason:'configuration_withdrawal',active:false,boundary:'configuration_withdrawal',
+              ...(head.checkpoint?.episodeId?{close:{closedAt:p.projectedAt,reason:'configuration_changed' as const}}:{})});
           }
         }
         accepted=true;

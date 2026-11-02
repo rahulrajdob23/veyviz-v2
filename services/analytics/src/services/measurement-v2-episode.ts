@@ -33,5 +33,5 @@ export function episodeCloseIntent(episode:any,closedAt:number,reason:string,sou
 }
 export function episodeOutboxRow(operation:'open'|'observe'|'close',payload:any,registryId:string,operationSequence:number,predecessorEpisodeId?:string){
   return {tenantId:payload.tenantId,idempotencyKey:`measurement-v2:${measurementPayloadHash([registryId,operation,payload.ruleId,payload.episodeId,operation==='observe'?payload.sourceEventId:null])}`,
-    command:`alerts.rule-episode.${operation}`,payload,payloadHash:measurementPayloadHash(payload),registryId,ruleId:payload.ruleId,episodeId:payload.episodeId,operationSequence,...(predecessorEpisodeId?{predecessorEpisodeId}:{}),status:'pending',nextAttemptAt:0};
+    command:`alerts.rule-episode.${operation}`,payload,payloadHash:measurementPayloadHash(payload),registryId,ruleId:payload.ruleId,episodeId:payload.episodeId,operationSequence,...(predecessorEpisodeId?{predecessorEpisodeId}:{}),priority:operation==='observe'?1:0,status:'pending',nextAttemptAt:0};
 }

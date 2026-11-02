@@ -1,4 +1,4 @@
-import {Injectable,Logger,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
+import {Inject,Injectable,Logger,Optional,ServiceUnavailableException,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {InjectConnection} from '@nestjs/mongoose';
 import type {Connection,ClientSession} from 'mongoose';
 import {Types} from 'mongoose';
@@ -10,10 +10,16 @@ import {resolveSecretEnvValue} from '@veyviz/shared/dist/config/secret-env';
 import {CanonicalCameraMeasurementFrameV2Schema,MEASUREMENT_V2_LIMITS,type CanonicalCameraMeasurementFrameV2,type MeasurementIngestOutcome,type MeasurementRejectReason,type MeasurementConfigProjectionV2,type DrawingRuleRevisionV2} from '@veyviz/shared/dist/domain/measurement-v2';
 import {readMeasurementV2Flags,isMeasurementV2EnabledForTenant} from '@veyviz/shared/dist/domain/measurement-v2-flags';
 import {MEASUREMENT_V2_DURABLE_MODELS,MEASUREMENT_V2_PURGE_KEYS,MeasurementConfigProjectionEntity} from '../models/measurement-v2.model';
-import {evaluateMeasurementRuleCondition} from './measurement-v2-evaluator';
+import {evaluateMeasurementRuleCondition,type MeasurementRuleEvidence} from './measurement-v2-evaluator';
 import {episodeCloseIntent,episodeOutboxRow,measurementPayloadHash,ruleScheduleActive,firstScheduleEnd} from './measurement-v2-episode';
 import {DurableMeasurementOutcomeSchema,MEASUREMENT_STREAM_RETRY_REASONS,type DurableMeasurementOutcome} from '../measurement-stream/measurement-transport';
 import type {BrokerSource} from '../measurement-stream/measurement-stream-authority';
+import {CONFIGURED_EVALUATION_AUTHORITY,CONFIGURED_EVALUATION_CONTRACT,resolveConfiguredEvaluation,
+  type ConfiguredEvaluationProof,type ConfiguredEvaluationAuthorityPort} from './measurement-v2-configured-authority';
+import {processConfiguredRules} from './measurement-v2-rule-processor';
+import {MeasurementRuleReadback} from './measurement-v2-rule-readback';
+import {recordRuleBoundary} from './measurement-v2-rule-boundaries';
+import {materialHistoryBoundary} from './measurement-v2-history-boundary';
 
 class FrameRejection extends Error {constructor(readonly reason:MeasurementRejectReason){super(reason);}}
 class FrameConflict extends Error {}
@@ -49,8 +55,14 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   private lastSweepCompletedAt:number|null=null;
   private lastSweepFailedAt:number|null=null;
   private lastSweepWarningAt=0;
-  constructor(@InjectConnection() private readonly connection:Connection){}
+  constructor(@InjectConnection() private readonly connection:Connection,
+    @Optional() @Inject(CONFIGURED_EVALUATION_AUTHORITY) private readonly configuredAuthority?:ConfiguredEvaluationAuthorityPort){}
   private model(name:string){return this.connection.model<Record<string,any>>(name);}
+  readCommittedRuleCheckpoint(request:unknown){return new MeasurementRuleReadback(this.connection).readCheckpoint(request);}
+  readRuleMilestones(request:unknown){return new MeasurementRuleReadback(this.connection).readMilestones(request);}
+  readRuleEvidence(request:unknown){return new MeasurementRuleReadback(this.connection).readEvidencePage(request);}
+  readRuleSources(request:unknown){return new MeasurementRuleReadback(this.connection).readSources(request);}
+  readRuleCountCut(request:unknown){return new MeasurementRuleReadback(this.connection).readCountCut(request);}
   /** Private token-authenticated owner projection. One transaction installs the entire immutable bundle. */
   async installMeasurementWork(input:unknown){
     const install=MeasurementWorkInstallSchema.parse(input),fence=install.fence;
@@ -73,8 +85,25 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
               (fence.workGeneration!==generation+1&&!(generation>0&&fence.workGeneration===generation&&fence.state==='active'&&current!.state==='active'&&
                 ['publisherId','installationRef','sessionEpoch','sourceInstanceId'].every(key=>current![key]===(fence as any)[key])&&Date.parse(fence.expiresAt)>Date.parse(current!.expiresAt))))throw new Error('Measurement writer generation CAS failed');
             const result=await model.updateOne({...filter,...(current?{_id:current._id,workGeneration:generation}:{})},
-              {$set:{...fence,authorityEventId:install.authorityEventId,payloadHash},$inc:{usageFence:1}},{session,upsert:!current});
+              {$set:{...fence,authorityEventId:install.authorityEventId,payloadHash},$inc:{usageFence:1},
+                $unset:{configuredEvaluationAuthorityRef:1,configuredEvaluationContract:1}},{session,upsert:!current});
             if(current&&result.matchedCount!==1)throw new Error('Measurement writer fence changed');
+          }
+          if(this.connection.models.MeasurementRuleCheckpoint){
+            const heads=await this.model('MeasurementRuleCheckpoint').find({tenantId:fence.tenantId,registryId:fence.registryId,active:true,
+              'checkpoint.sources.measurementBindingId':{$in:fence.measurementBindingIds}}).limit(MEASUREMENT_V2_LIMITS.maxProjectionSetSize+1).session(session).lean();
+            if(heads.length>MEASUREMENT_V2_LIMITS.maxProjectionSetSize)throw new Error('Configured assignment checkpoint scope exceeds its bound');
+            const at=new Date().toISOString();
+            for(const head of heads){
+              const affected=head.checkpoint?.predicates?.filter((row:any)=>row.bindingIds.some((id:string)=>fence.measurementBindingIds.includes(id)))??[];
+              if(affected.length&&affected.every((row:any)=>row.result==='unknown'&&row.run?.reason==='assignment_changed'))continue;
+              const checkpoint=await recordRuleBoundary(this.connection,session,head,{occurredAt:at,committedAt:at,reason:'assignment_changed',active:true,boundary:'run_break',
+                affectedBindingIds:new Set(fence.measurementBindingIds)});
+              if(checkpoint.episodeId)await this.model('RuleEpisode').updateOne({tenantId:fence.tenantId,registryId:fence.registryId,
+                ruleId:head.ruleId,episodeId:checkpoint.episodeId,active:true},checkpoint.condition.result==='true'?
+                {$set:{phase:'open'},$unset:{clearSince:1,evidenceLostAt:1,evidenceLossDeadline:1}}:
+                {$set:{phase:'evidence_lost',evidenceLostAt:Date.parse(at)},$unset:{clearSince:1}},{session});
+            }
           }
           await model.create([{...receiptFilter,payloadHash,fence,recordedAt:new Date()}],{session});
         });break;}catch(error){if((error as any).code===11000&&attempt<3)continue;throw error;}
@@ -84,7 +113,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   }
 
   /** The fence write shares the measurement transaction, including duplicate receipts and legacy bootstrap. */
-  private async fenceMeasurementFrame(tenantId:string,publisherId:string,frame:CanonicalCameraMeasurementFrameV2,assignment:MeasurementWorkFence|undefined,session:ClientSession){
+  private async fenceMeasurementFrame(tenantId:string,publisherId:string,frame:CanonicalCameraMeasurementFrameV2,assignment:MeasurementWorkFence|undefined,session:ClientSession,configured?:ConfiguredEvaluationProof){
     if(assignment&&(assignment.tenantId!==tenantId||assignment.registryId!==frame.registryId||assignment.publisherId!==publisherId||
       assignment.sourceInstanceId!==frame.sourceInstanceId||assignment.state!=='active'||Date.parse(assignment.expiresAt)<=Date.now()))throw new FrameRejection('source_handover_required');
     const model=this.model('MeasurementWorkFence');
@@ -92,6 +121,8 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       const filter={kind:'binding',tenantId,registryId:frame.registryId,measurementBindingId};
       const current=await model.findOne(filter).session(session).lean();
       if(assignment){
+        if(configured&&(!current||current.configuredEvaluationAuthorityRef!==configured.authorityRef||
+          current.configuredEvaluationContract!==CONFIGURED_EVALUATION_CONTRACT||Date.parse(configured.expiresAt)<=Date.now()))throw new FrameRejection('capability_disabled');
         if(!assignment.measurementBindingIds.includes(measurementBindingId)||!current||current.state!=='active'||Date.parse(current.expiresAt)<=Date.now()||
           measurementWorkCanonical(Object.fromEntries(Object.keys(assignment).map(key=>[key,current[key]])))!==measurementWorkCanonical(assignment))throw new FrameRejection('source_handover_required');
         const result=await model.updateOne({...filter,_id:current._id,workGeneration:assignment.workGeneration,state:'active',expiresAt:current.expiresAt,
@@ -163,6 +194,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     return {data:{schemaVersion:2,tenantId,evaluatorVersion:'scalar-v2-1',available:ruleEvaluationAvailable,
       acquisitionAvailable,ruleEvaluationAvailable,
       warnings:acquisitionAvailable&&!ruleEvaluationAvailable?['count_only_evaluation_disabled']:[],
+      configuredEvaluationGate:this.configuredAuthority?'requires_current_issued_camera_proof':'issued_configured_evaluation_authority_unavailable',
       supportedPredicates:['queue_depth','occupancy_count'],supportedMeasurementKinds:['queue_depth','occupancy']}};
   }
   /** Read only explicit camera scopes; alert-rule switches never suppress measurement bindings. */
@@ -270,17 +302,20 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   }
   /** Broker completion is separate from the unchanged public V2 receipt. */
   async submitDurable(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown):Promise<DurableMeasurementOutcome>{
+    return this.readDurable(tenantId,publisherId,input,trustedAssignment);
+  }
+  private async readDurable(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown,configured?:ConfiguredEvaluationProof):Promise<DurableMeasurementOutcome>{
     const parsed=CanonicalCameraMeasurementFrameV2Schema.safeParse(input),assigned=MeasurementWorkFenceSchema.safeParse(trustedAssignment);
     if(!parsed.success||!assigned.success)return {version:1,disposition:'retry',code:'transport_authority_unavailable'};
     const frame=parsed.data,assignment=assigned.data,payloadHash=measurementPayloadHash({tenantId,publisherId,body:frame});
     let receipt:MeasurementIngestOutcome|undefined;
-    try{receipt=(await this.submit(tenantId,publisherId,frame,assignment)).data;}catch{/* The committed receipt below decides an unknown outcome. */}
+    try{receipt=(await (configured?this.writeFrame(tenantId,publisherId,frame,assignment,configured):this.submit(tenantId,publisherId,frame,assignment))).data;}catch{/* The committed receipt below decides an unknown outcome. */}
     if(receipt?.result==='rejected'&&MEASUREMENT_STREAM_RETRY_REASONS.has(receipt.reason!))return {version:1,disposition:'retry',code:receipt.reason!};
     let session:ClientSession|undefined;
     try{
       session=await this.connection.startSession();
       const result=await session.withTransaction(async()=>{
-        await this.fenceMeasurementFrame(tenantId,publisherId,frame,assignment,session!);
+        await this.fenceMeasurementFrame(tenantId,publisherId,frame,assignment,session!,configured);
         const retained=await this.model('MeasurementInbox').findOne({tenantId,eventId:frame.eventId,payloadHash,publisherId}).session(session!).lean();
         if(retained){
           const duplicate=receipt?.result==='duplicate';
@@ -307,6 +342,25 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     return {data:{receipt:receipt.data,bindings:retained?.bindingOutcomes??[]}};
   }
   async submit(tenantId:string,publisherId:string,input:unknown,trustedAssignment?:unknown):Promise<{data:MeasurementIngestOutcome}>{
+    return this.writeFrame(tenantId,publisherId,input,trustedAssignment);
+  }
+  /** New owner-only seam; old HTTP/broker adapters never select this through body metadata. */
+  async submitConfigured(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown,context:unknown):Promise<{data:MeasurementIngestOutcome}>{
+    const frame=CanonicalCameraMeasurementFrameV2Schema.parse(input),assignment=MeasurementWorkFenceSchema.parse(trustedAssignment);
+    let proof:ConfiguredEvaluationProof;
+    try{proof=await resolveConfiguredEvaluation(this.configuredAuthority,tenantId,publisherId,frame,assignment,context);}
+    catch{throw new ServiceUnavailableException('configured_evaluation_issued_authority_unavailable');}
+    return this.writeFrame(tenantId,publisherId,frame,assignment,proof);
+  }
+  async submitConfiguredDurable(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown,context:unknown):Promise<DurableMeasurementOutcome>{
+    const frame=CanonicalCameraMeasurementFrameV2Schema.safeParse(input),assignment=MeasurementWorkFenceSchema.safeParse(trustedAssignment);
+    if(!frame.success||!assignment.success)return {version:1,disposition:'retry',code:'configured_evaluation_issued_authority_unavailable'};
+    try{
+      const proof=await resolveConfiguredEvaluation(this.configuredAuthority,tenantId,publisherId,frame.data,assignment.data,context);
+      return this.readDurable(tenantId,publisherId,frame.data,assignment.data,proof);
+    }catch{return {version:1,disposition:'retry',code:'configured_evaluation_issued_authority_unavailable'};}
+  }
+  private async writeFrame(tenantId:string,publisherId:string,input:unknown,trustedAssignment?:unknown,configured?:ConfiguredEvaluationProof):Promise<{data:MeasurementIngestOutcome}>{
     const assignment=trustedAssignment===undefined?undefined:MeasurementWorkFenceSchema.parse(trustedAssignment);
     const parsed=CanonicalCameraMeasurementFrameV2Schema.safeParse(input);
     const eventId=parsed.success?parsed.data.eventId:typeof (input as any)?.eventId==='string'?(input as any).eventId.slice(0,200):'invalid-frame';
@@ -328,7 +382,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       for(let attempt=0;attempt<4;attempt++){
         try{
           await session.withTransaction(async()=>{
-            await this.fenceMeasurementFrame(tenantId,publisherId,frame,assignment,session);
+            await this.fenceMeasurementFrame(tenantId,publisherId,frame,assignment,session,configured);
             const existing=await this.model('MeasurementInbox').findOne({tenantId,eventId}).session(session).lean();
             if(existing){if(existing.payloadHash!==payloadHash)throw new FrameConflict();outcome={...existing.outcome,result:'duplicate'};return;}
             if(!isMeasurementV2EnabledForTenant(flags,tenantId)||(flags.ruleEngineMode!=='active'&&!flags.countOnlyEnabled))throw new FrameRejection('capability_disabled');
@@ -339,17 +393,33 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
             const p=row.projection as MeasurementConfigProjectionV2;
             if(p.calibrationVersion!==frame.calibrationVersion)throw new FrameRejection('calibration_unknown');
             if(p.projectionSeq!==frame.projectionSeq)throw new FrameRejection('configuration_stale');
-            this.validateExecution(frame,p);
+            this.validateExecution(frame,p,!!configured);
             // Serialize execution against publication/withdrawal, preventing snapshot-isolation write skew.
             await configModel.updateOne({_id:row._id,projectionSeq:frame.projectionSeq},{$inc:{executionFence:1}},{session});
             const freshBindings=new Set<string>();
             const discontinuousBindings=new Set<string>();
             const bindingOutcomes:{measurementBindingId:string;result:'advanced'|'stale';reason?:string;workGeneration?:number}[]=[];
+            const currentStates:Record<string,any>[]=await this.model('MeasurementCurrentState').find({tenantId,registryId:p.registryId,
+              measurementBindingId:{$in:p.bindings.map(binding=>binding.measurementBindingId)}}).session(session).lean();
+            const workRows:Record<string,any>[]=configured?await this.model('MeasurementWorkFence').find({kind:'binding',tenantId,registryId:p.registryId,
+              measurementBindingId:{$in:p.bindings.map(binding=>binding.measurementBindingId)}}).session(session).lean():[];
+            const historyInputs=frame.observations.filter(observation=>p.bindings.find(binding=>binding.measurementBindingId===observation.measurementBindingId)?.historyAnalyticsEnabled);
+            // Return at most one neighbour on either side per binding, even during a material-change burst.
+            const nearbyHistory:Record<string,any>[]=historyInputs.length?await this.model('MeasurementHistory').aggregate<Record<string,any>>([
+              {$match:{tenantId,registryId:p.registryId,
+                $or:historyInputs.map(observation=>({measurementBindingId:observation.measurementBindingId,geometryId:observation.geometryId,measurementKind:observation.measurementKind})),
+                occurredAt:{$gt:at-5000,$lt:at+5000}}},
+              {$addFields:{neighbourBefore:{$lte:['$occurredAt',at]},neighbourDistance:{$abs:{$subtract:['$occurredAt',at]}}}},
+              {$sort:{neighbourDistance:1,_id:1}},
+              {$group:{_id:{binding:'$measurementBindingId',geometry:'$geometryId',kind:'$measurementKind',before:'$neighbourBefore'},row:{$first:'$$ROOT'}}},
+              {$replaceRoot:{newRoot:'$row'}},{$project:{neighbourBefore:0,neighbourDistance:0}},
+            ]).session(session).option({maxTimeMS:3000}):[];
+            const currentWrites:any[]=[],historyWrites:Record<string,unknown>[]=[],appliedBindingChanges:Record<string,unknown>[]=[];
             let reason:MeasurementRejectReason|undefined;
             for(const observation of frame.observations){
               const binding=p.bindings.find(b=>b.measurementBindingId===observation.measurementBindingId)!;
               const filter={tenantId,registryId:p.registryId,geometryId:observation.geometryId,measurementKind:observation.measurementKind,measurementBindingId:binding.measurementBindingId};
-              const current=await this.model('MeasurementCurrentState').findOne(filter).session(session).lean();
+              const current=currentStates.find(state=>state.measurementBindingId===binding.measurementBindingId&&state.geometryId===observation.geometryId&&state.measurementKind===observation.measurementKind);
               const sourceChanged=current?.publisherId!==undefined&&(current.publisherId!==publisherId||current.sourceInstanceId!==frame.sourceInstanceId);
               const generationChanged=!!assignment&&!!current?.publisherId&&(current.assignmentId!==assignment.assignmentId||current.workGeneration!==assignment.workGeneration);
               const handover=assignment?generationChanged:sourceChanged&&p.projectionSeq>(current.projectionSeq??0);
@@ -369,22 +439,51 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
                 freshBindings.add(binding.measurementBindingId);
                 update.$set={bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,projectionSeq:p.projectionSeq,publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:at,analyticsEnabled:binding.currentAnalyticsEnabled,discontinuous,...(assignment?{assignmentId:assignment.assignmentId,workGeneration:assignment.workGeneration}:{}),...(counter?{counter}:{})};
                 if(binding.currentAnalyticsEnabled)update.$set.observation=observation;else update.$unset={observation:1};
+                if(configured&&assignment){
+                  const work=workRows.find(row=>row.measurementBindingId===binding.measurementBindingId);
+                  update.$set.evaluationEvidence={observation,calibrationVersion:p.calibrationVersion,workFence:assignment,
+                    configuredEvaluationContract:CONFIGURED_EVALUATION_CONTRACT,source:{measurementBindingId:binding.measurementBindingId,
+                      bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,geometryId:binding.geometryId,
+                      geometryRevisionId:p.geometryRevisionIdByMeasurementBindingId[binding.measurementBindingId],eventId,payloadHash,
+                      publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:frame.occurredAt,
+                      assignmentId:assignment.assignmentId,workGeneration:assignment.workGeneration,
+                      configuredEvaluationAuthorityRef:configured.authorityRef,configuredEvaluationExpiresAt:configured.expiresAt,workAuthorityEventId:work?.authorityEventId}};
+                }else update.$unset={...update.$unset,evaluationEvidence:1};
               }
-              await this.model('MeasurementCurrentState').updateOne(filter,update,{session,upsert:true});
-              if(binding.historyAnalyticsEnabled){
+              currentWrites.push({updateOne:{filter,update,upsert:true}});
+              const next={...current,...filter,...update.$set};
+              for(const key of Object.keys(update.$unset??{}))delete next[key];
+              if(current){for(const key of Object.keys(update.$unset??{}))delete current[key];Object.assign(current,next);}else currentStates.push(next);
+              const nearby=nearbyHistory.filter(row=>row.measurementBindingId===binding.measurementBindingId&&row.geometryId===observation.geometryId&&row.measurementKind===observation.measurementKind)
+                .sort((a,b)=>b.occurredAt-a.occurredAt);
+              const before=nearby.find(row=>row.occurredAt<=at)??nearby[nearby.length-1];
+              const historyRecorded=binding.historyAnalyticsEnabled&&(!nearby.length||materialHistoryBoundary(before,{observation,binding,occurredAt:at,
+                calibrationVersion:p.calibrationVersion,publisherId,sourceInstanceId:frame.sourceInstanceId,discontinuous},p.rules));
+              if(historyRecorded){
                 // The control-row write serializes sampling independently of current-state visibility.
-                const nearby=await this.model('MeasurementHistory').exists({...filter,occurredAt:{$gt:at-5000,$lt:at+5000}}).session(session);
-                if(!nearby)await this.model('MeasurementHistory').create([{...filter,siteId:p.siteId,calibrationVersion:p.calibrationVersion,projectionSeq:p.projectionSeq,eventId,bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:at,retainedAt:new Date(now),observation,discontinuous}],{session});
+                historyWrites.push({...filter,siteId:p.siteId,calibrationVersion:p.calibrationVersion,projectionSeq:p.projectionSeq,eventId,bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:at,retainedAt:new Date(now),observation,discontinuous});
               }
+              appliedBindingChanges.push({version:1,tenantId,registryId:p.registryId,siteId:p.siteId,cameraId:p.cameraId,
+                geometryId:binding.geometryId,measurementBindingId:binding.measurementBindingId,measurementKind:binding.measurementKind,
+                bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,calibrationVersion:p.calibrationVersion,
+                projectionSeq:p.projectionSeq,eventId,payloadHash,occurredAt:at,result:fresh?'advanced':'stale',
+                currentAdvanced:fresh&&binding.currentAnalyticsEnabled,historyRecorded,evaluationAdvanced:fresh&&!!configured,observation});
             }
+            if(currentWrites.length)await this.model('MeasurementCurrentState').bulkWrite(currentWrites,{session,ordered:true});
+            if(historyWrites.length)await this.model('MeasurementHistory').create(historyWrites,{session});
             for(const target of flags.ruleEngineMode==='active'?frame.ruleTargets!:[]){
               const rule=p.rules.find(r=>r.ruleId===target.ruleId)!;
+              if(configured&&rule.evaluationPolicy)continue;
               const allFresh=rule.measurementBindingIds.every(id=>freshBindings.has(id));
               if(allFresh)await this.evaluateEpisode(tenantId,frame,p,rule,at,session,rule.measurementBindingIds.some(id=>discontinuousBindings.has(id)));
               // A replay never rewrites an active episode; absent/stale evidence is marked by the durable sweep.
             }
+            if(configured&&flags.ruleEngineMode==='active')await processConfiguredRules({connection:this.connection,session,
+              projection:p,frame,currentStates,workRows,freshBindings,now,
+              evaluate:(rule,joined,evidence)=>this.evaluateEpisode(tenantId,joined,p,rule,at,session,
+                rule.measurementBindingIds.some(id=>discontinuousBindings.has(id)),evidence)});
             outcome={eventId,result:'accepted',...(reason?{reason}:{})};
-            await this.model('MeasurementInbox').create([{tenantId,eventId,payloadHash,frame,publisherId,acceptedAt:new Date(now),outcome,...(assignment?{bindingOutcomes}:{})}],{session});
+            await this.model('MeasurementInbox').create([{tenantId,eventId,payloadHash,frame,publisherId,acceptedAt:new Date(now),outcome,appliedBindingChanges,...(assignment?{bindingOutcomes}:{})}],{session});
           });break;
         }catch(error){if((error as any).code===11000&&attempt<3)continue;throw error;}
       }
@@ -395,7 +494,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       throw error;
     }finally{await session.endSession();}
   }
-  private validateExecution(frame:CanonicalCameraMeasurementFrameV2,p:MeasurementConfigProjectionV2){
+  private validateExecution(frame:CanonicalCameraMeasurementFrameV2,p:MeasurementConfigProjectionV2,configured=false){
     for(const o of frame.observations){
       const b=p.bindings.find(b=>b.measurementBindingId===o.measurementBindingId);
       if(!b)throw new FrameRejection('binding_unknown');
@@ -409,7 +508,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       if(!rule)throw new FrameRejection('rule_unknown');
       if(!rule.enabled||!rule.active||rule.reviewStatus!=='approved')throw new FrameRejection('rule_disabled');
       if(rule.ruleRevisionId!==target.ruleRevisionId||rule.ruleHash!==target.ruleHash)throw new FrameRejection('rule_revision_mismatch');
-      if(evaluateMeasurementRuleCondition(rule,p.bindings,frame.observations).status==='unavailable')throw new FrameRejection('unsupported_evidence');
+      if(!(configured&&rule.evaluationPolicy)&&evaluateMeasurementRuleCondition(rule,p.bindings,frame.observations).status==='unavailable')throw new FrameRejection('unsupported_evidence');
     }
   }
   private async enqueue(operation:'open'|'observe'|'close',payload:any,registryId:string,session:ClientSession){
@@ -421,7 +520,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     await this.model('RuleEpisode').updateOne({_id:episode._id,active:true},{$set:{active:false,phase:'closed',closedAt:at,closeReason:reason,cooldownUntil:at+episode.ruleSnapshot.episodePolicy.cooldownSeconds*1000},$unset:{clearSince:1}},{session});
     await this.enqueue('close',episodeCloseIntent(episode,at,reason,eventId),episode.registryId,session);
   }
-  private async evaluateEpisode(tenantId:string,frame:CanonicalCameraMeasurementFrameV2,p:MeasurementConfigProjectionV2,rule:DrawingRuleRevisionV2,at:number,session:ClientSession,discontinuous=false){
+  private async evaluateEpisode(tenantId:string,frame:CanonicalCameraMeasurementFrameV2,p:MeasurementConfigProjectionV2,rule:DrawingRuleRevisionV2,at:number,session:ClientSession,discontinuous=false,evidence?:MeasurementRuleEvidence){
     if(!rule.alertTypeKey)return;
     const episodes=this.model('RuleEpisode');
     const scope={tenantId,registryId:p.registryId,ruleId:rule.ruleId};
@@ -429,9 +528,13 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     const scheduleEnd=active?firstScheduleEnd(rule,active.lastEvidenceAt,at):undefined;
     if(scheduleEnd!==undefined){await this.closeEpisode(active,scheduleEnd,'schedule_ended',frame.eventId,session);active=null;}
     if(!ruleScheduleActive(rule,at)){if(active)await this.closeEpisode(active,at,'schedule_ended',frame.eventId,session);return;}
-    const condition=evaluateMeasurementRuleCondition(rule,p.bindings,frame.observations);
+    const condition=evidence??evaluateMeasurementRuleCondition(rule,p.bindings,frame.observations);
     const freshness=Math.min(...rule.measurementBindingIds.map(id=>p.bindings.find(b=>b.measurementBindingId===id)!.freshnessThresholdSeconds))*1000;
     const measuredEvidence={occurredAt:frame.occurredAt,observations:frame.observations.filter(o=>rule.measurementBindingIds.includes(o.measurementBindingId!))};
+    if(condition.status==='unavailable'){
+      if(active)await episodes.updateOne({_id:active._id},{$set:{phase:'evidence_lost',evidenceLostAt:at,evidenceLossDeadline:at+rule.episodePolicy.evidenceLossGraceSeconds*1000},$unset:{clearSince:1}},{session});
+      return;
+    }
     if(condition.status==='true'){
       if(active){
         await episodes.updateOne({_id:active._id},{$set:{phase:'open',lastEvidenceAt:at,lastSourceEventId:frame.eventId},$unset:{clearSince:1,evidenceLostAt:1,evidenceLossDeadline:1}},{session});
@@ -466,11 +569,35 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         const current=await this.model('RuleEpisode').findOne({_id:episode._id,active:true}).session(session).lean();if(!current)return;
         const config=await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId:current.tenantId,registryId:current.registryId}).session(session).lean();if(!config)return;
         const p=config.projection as MeasurementConfigProjectionV2,rule=current.ruleSnapshot as DrawingRuleRevisionV2;
+        const head=rule.evaluationPolicy&&this.connection.models.MeasurementRuleCheckpoint?
+          await this.model('MeasurementRuleCheckpoint').findOne({tenantId:current.tenantId,registryId:current.registryId,ruleId:current.ruleId,
+            active:true,'checkpoint.episodeId':current.episodeId}).session(session).lean():null;
         const scheduleEnd=firstScheduleEnd(rule,current.lastEvidenceAt,now);
-        if(scheduleEnd!==undefined){await this.closeEpisode(current,scheduleEnd,'schedule_ended',undefined,session);return;}
+        if(scheduleEnd!==undefined){
+          await this.closeEpisode(current,scheduleEnd,'schedule_ended',undefined,session);
+          if(head)await recordRuleBoundary(this.connection,session,head,{occurredAt:new Date(scheduleEnd).toISOString(),
+            committedAt:new Date(now).toISOString(),reason:'schedule_ended',active:true,boundary:'schedule_end',
+            close:{closedAt:new Date(scheduleEnd).toISOString(),reason:'schedule_ended'}});
+          return;
+        }
         const thresholds=rule.measurementBindingIds.map(id=>p.bindings.find(b=>b.measurementBindingId===id)?.freshnessThresholdSeconds).filter((x):x is number=>x!==undefined);
-        const lostAt=current.lastEvidenceAt+(thresholds.length?Math.min(...thresholds):0)*1000;
-        if(now>lostAt&&current.phase!=='evidence_lost')await this.model('RuleEpisode').updateOne({_id:current._id,active:true},{$set:{phase:'evidence_lost',evidenceLostAt:lostAt,evidenceLossDeadline:lostAt+rule.episodePolicy.evidenceLossGraceSeconds*1000},$unset:{clearSince:1}},{session});
+        let lostAt=current.lastEvidenceAt+(thresholds.length?Math.min(...thresholds):0)*1000;
+        const sourceExpiry=head?(head.checkpoint?.sources??[]).map((source:any)=>({id:source.measurementBindingId,at:Math.min(Date.parse(source.occurredAt)+Math.min(rule.evaluationPolicy!.maxAgeMs,
+          (p.bindings.find(binding=>binding.measurementBindingId===source.measurementBindingId)?.freshnessThresholdSeconds??0)*1000),Date.parse(source.configuredEvaluationExpiresAt))})):[];
+        if(sourceExpiry.length)lostAt=Math.min(lostAt,...sourceExpiry.map((source:any)=>source.at));
+        if(!head&&now>lostAt&&current.phase!=='evidence_lost')await this.model('RuleEpisode').updateOne({_id:current._id,active:true},{$set:{phase:'evidence_lost',evidenceLostAt:lostAt,evidenceLossDeadline:lostAt+rule.episodePolicy.evidenceLossGraceSeconds*1000},$unset:{clearSince:1}},{session});
+        if(head){
+          const expired=sourceExpiry.filter((source:any)=>Number.isFinite(source.at)&&now>source.at&&
+            (head.checkpoint.predicates.some((predicate:any)=>predicate.result!=='unknown'&&predicate.bindingIds.includes(source.id))||
+              (head.checkpoint.condition.operator==='all'&&head.checkpoint.condition.result!=='unknown'&&!head.checkpoint.predicates.some((predicate:any)=>predicate.bindingIds.includes(source.id)))));
+          if(expired.length){
+            const boundaryAt=Math.min(...expired.map((source:any)=>source.at));
+            const checkpoint=await recordRuleBoundary(this.connection,session,head,{occurredAt:new Date(boundaryAt).toISOString(),
+              committedAt:new Date(now).toISOString(),reason:'evidence_expired',active:true,boundary:'run_break',affectedBindingIds:new Set(expired.map((source:any)=>source.id))});
+            if(checkpoint.condition.result!=='true')await this.model('RuleEpisode').updateOne({_id:current._id,active:true},{$set:{phase:'evidence_lost',
+              evidenceLostAt:boundaryAt,evidenceLossDeadline:boundaryAt+rule.episodePolicy.evidenceLossGraceSeconds*1000},$unset:{clearSince:1}},{session});
+          }
+        }
         // Grace expiry never closes. Only fresh sustained clearing, schedule/configuration end or owner resolution may close.
       });this.sweepCursor=episode._id;}finally{await session.endSession();}
     }

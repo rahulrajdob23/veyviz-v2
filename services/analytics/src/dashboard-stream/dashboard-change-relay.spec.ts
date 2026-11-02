@@ -4,9 +4,37 @@ import {
   DashboardChangeRelay,
   DASHBOARD_ANALYTICS_READY,
   DASHBOARD_ANALYTICS_STREAM,
+  committedAppliedAreas,
+  CHECKPOINT_BINDINGS,
 } from './dashboard-change-relay';
+import {measurementPayloadHash} from '../services/measurement-v2-episode';
+import {CanonicalCameraMeasurementFrameV2Schema} from '@veyviz/shared/dist/domain/measurement-v2';
 
 describe('dashboard committed change relay', () => {
+  it('uses every committed fresh current-only binding even with a stale sibling and redundant tenant omitted',()=>{
+    const p=projectionFixture(),at=new Date().toISOString();
+    const observations=p.bindings.map((binding,index)=>({geometryId:binding.geometryId,measurementBindingId:binding.measurementBindingId,
+      bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,objectClass:'person',
+      ...(index?{measurementKind:'occupancy',occupancy:0}:{measurementKind:'queue_depth',queueDepth:6})}));
+    const frame={schemaVersion:2,eventId:'mixed-current',sourceInstanceId:'source-a',sequence:1,registryId:p.registryId,
+      calibrationVersion:1,projectionSeq:1,deliveryMode:'live',occurredAt:at,emittedAt:at,ruleTargets:[],observations};
+    const payloadHash=measurementPayloadHash({tenantId:p.tenantId,publisherId:'worker-a',body:CanonicalCameraMeasurementFrameV2Schema.parse(frame)});
+    const applied=observations.map((observation,index)=>({version:1,tenantId:p.tenantId,siteId:p.siteId,registryId:p.registryId,
+      eventId:frame.eventId,payloadHash,calibrationVersion:1,projectionSeq:1,geometryId:observation.geometryId,
+      measurementBindingId:observation.measurementBindingId,bindingRevisionId:observation.bindingRevisionId,bindingHash:observation.bindingHash,
+      measurementKind:observation.measurementKind,occurredAt:Date.parse(at),result:index?'advanced':'stale',currentAdvanced:!!index,
+      historyRecorded:false,evaluationAdvanced:false,observation}));
+    const row={_id:{toString:()=> 'inbox-mixed'},tenantId:p.tenantId,publisherId:'worker-a',payloadHash,frame,
+      outcome:{result:'accepted',reason:'stale_replay'},appliedBindingChanges:applied};
+    const first=committedAppliedAreas(row as never);
+    expect(first).toEqual([expect.objectContaining({tenantId:p.tenantId,cameraId:p.registryId,
+      perimeterId:`measurement-v2:${p.registryId}:crowd`,sourceEventId:'mixed-current',observedAt:at})]);
+    applied[0].result='advanced';applied[0].currentAdvanced=true;
+    const both=committedAppliedAreas(row as never);expect(both).toHaveLength(2);expect(new Set(both.map(item=>item.changeId)).size).toBe(2);
+    expect(committedAppliedAreas(row as never)).toEqual(both);
+    expect(committedAppliedAreas({...row,tenantId:'foreign'} as never)).toEqual([]);
+    expect(CHECKPOINT_BINDINGS.lastIndexOf("redis.call('SET'")).toBeGreaterThan(CHECKPOINT_BINDINGS.indexOf("redis.call('XADD'"));
+  });
   it('uses shared Redis DB 0 even when the service URL selects DB 2', async () => {
     const url = process.env.REDIS_URL;
     const file = process.env.REDIS_URL_FILE;
@@ -145,6 +173,7 @@ describe('dashboard committed change relay', () => {
               { 'ns.coll': 'occupancy_corrections' },
               { 'ns.coll': 'measurement_history', 'fullDocument.measurementKind': 'occupancy', 'fullDocument.observation.objectClass': 'person' },
               { 'ns.coll': 'measurement_inbox', 'fullDocument.outcome.result': 'accepted', 'fullDocument.outcome.reason': {$exists:false} },
+              { 'ns.coll': 'measurement_inbox', 'fullDocument.outcome.result': 'accepted', 'fullDocument.appliedBindingChanges.currentAdvanced':true },
             ],
           },
         },

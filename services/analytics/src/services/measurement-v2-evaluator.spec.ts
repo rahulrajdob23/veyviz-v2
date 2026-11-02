@@ -1,4 +1,4 @@
-import {evaluateMeasurementRuleCondition} from './measurement-v2-evaluator';
+import {evaluateMeasurementRuleCondition,evaluateMeasurementRulePredicates} from './measurement-v2-evaluator';
 import {projectionFixture} from './__fixtures__/measurement-config.fixture';
 import {validateMeasurementProjection} from './measurement-config-projection.service';
 import type {DrawingRuleRevisionV2,MeasurementObservationV2} from '@veyviz/shared/dist/domain/measurement-v2';
@@ -25,4 +25,26 @@ it('does not activate only the available part of an unsupported any condition',(
   const rule={...p.rules[0],condition:{operator:'any',predicates:[...p.rules[0].condition.predicates,{predicate:'individual_dwell',minimumSubjects:1,minimumDwellSeconds:10}]}} as DrawingRuleRevisionV2;
   expect(evaluateMeasurementRuleCondition(rule,p.bindings,[queue]).status).toBe('unavailable');
   expect(evaluateMeasurementRuleCondition(p.rules[0],p.bindings,[queue,{...queue,queueDepth:5}]).status).toBe('unavailable');
+});
+
+it('retains exact predicate matches and false siblings when an ANY rule remains true',()=>{
+  const rule={...p.rules[0],measurementBindingIds:['queue','crowd'],condition:{operator:'any',predicates:[...p.rules[0].condition.predicates,...p.rules[1].condition.predicates]}} as DrawingRuleRevisionV2;
+  const result=evaluateMeasurementRulePredicates(rule,p.bindings,[{...queue,queueDepth:0},crowd]);
+  expect(result.status).toBe('true');
+  expect(result.predicates).toEqual([
+    {index:0,predicate:'queue_depth',result:'false',bindingIds:['queue'],value:0},
+    {index:1,predicate:'occupancy_count',result:'true',bindingIds:['crowd'],value:18},
+  ]);
+  const missing=evaluateMeasurementRulePredicates(rule,p.bindings,[crowd]);
+  expect(missing.status).toBe('unavailable');
+  expect(missing.predicates[0]).toMatchObject({result:'unknown',bindingIds:[]});
+  expect(missing.predicates[1]).toMatchObject({result:'true',bindingIds:['crowd']});
+  expect(evaluateMeasurementRulePredicates(rule,p.bindings,[crowd],{allowMissingAny:true})).toMatchObject({status:'true',
+    predicates:[{result:'unknown'},{result:'true'}]});
+  expect(evaluateMeasurementRulePredicates(rule,p.bindings,[{...crowd,occupancy:0}],{allowMissingAny:true})).toMatchObject({status:'unavailable',
+    predicates:[{result:'unknown'},{result:'false'}]});
+  expect(evaluateMeasurementRuleCondition(rule,p.bindings,[crowd]).status).toBe('unavailable');
+  const unsupported={...rule,condition:{operator:'any',predicates:[...rule.condition.predicates,{predicate:'individual_dwell',minimumSubjects:1,minimumDwellSeconds:10}]}} as DrawingRuleRevisionV2;
+  expect(evaluateMeasurementRulePredicates(unsupported,p.bindings,[crowd],{allowMissingAny:true}).status).toBe('unavailable');
+  expect(evaluateMeasurementRulePredicates({...rule,condition:{...rule.condition,operator:'all'}},p.bindings,[crowd],{allowMissingAny:true}).status).toBe('unavailable');
 });

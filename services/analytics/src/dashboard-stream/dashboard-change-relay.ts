@@ -6,6 +6,7 @@ import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import Redis from 'ioredis';
 import { mongo, type Connection } from 'mongoose';
 import { CanonicalCameraMeasurementFrameV2Schema, MeasurementObservationV2Schema, type MeasurementConfigProjectionV2 } from '@veyviz/shared/dist/domain/measurement-v2';
+import {measurementPayloadHash} from '../services/measurement-v2-episode';
 
 export const DASHBOARD_ANALYTICS_STREAM = 'dashboard:analytics:changes:v1';
 export const DASHBOARD_ANALYTICS_EPOCH = 'dashboard:analytics:epoch:v1';
@@ -20,6 +21,24 @@ redis.call('XADD', KEYS[2], 'MAXLEN', '~', 100000, '*',
   'siteId', ARGV[5], 'cameraId', ARGV[6], 'perimeterId', ARGV[7],
   'sourceEventId', ARGV[8], 'observedAt', ARGV[9], 'section', ARGV[11])
 redis.call('SET', KEYS[3], ARGV[10])
+return 1`;
+export const CHECKPOINT_BINDINGS = `
+if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end
+local st=redis.call('TYPE',KEYS[2]); local tt=redis.call('TYPE',KEYS[3])
+if (st.ok~='none' and st.ok~='stream') or (tt.ok~='none' and tt.ok~='string') then return redis.error_reply('dashboard checkpoint key type unavailable') end
+local rows=cjson.decode(ARGV[4])
+if #rows>128 then return redis.error_reply('dashboard applied binding bound exceeded') end
+for _,row in ipairs(rows) do
+  for _,field in ipairs({'changeId','tenantId','siteId','cameraId','perimeterId','sourceEventId','observedAt'}) do
+    if type(row[field])~='string' or #row[field]==0 or #row[field]>2048 then return redis.error_reply('dashboard applied binding identity unavailable') end
+  end
+end
+for _,row in ipairs(rows) do
+  redis.call('XADD',KEYS[2],'MAXLEN','~',100000,'*','epoch',ARGV[2],
+    'changeId',row.changeId,'tenantId',row.tenantId,'siteId',row.siteId,'cameraId',row.cameraId,
+    'perimeterId',row.perimeterId,'sourceEventId',row.sourceEventId,'observedAt',row.observedAt,'section','areas')
+end
+redis.call('SET',KEYS[3],ARGV[3])
 return 1`;
 const SKIP_UNSCOPED = `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
 redis.call('SET', KEYS[2], ARGV[2])
@@ -61,7 +80,38 @@ type CountHistoryRow = {
   observation?: Record<string, unknown>;
   frame?: unknown;
   outcome?: {result?:string;reason?:string};
+  publisherId?: string;
+  payloadHash?: string;
+  appliedBindingChanges?: Record<string,unknown>[];
 };
+
+/** Owner-committed binding facts, not whole-frame acceptance, determine current invalidations. */
+export function committedAppliedAreas(row:CountHistoryRow|undefined):Record<string,string>[] {
+  if(!row?.tenantId||row.outcome?.result!=='accepted'||!Array.isArray(row.appliedBindingChanges)||row.appliedBindingChanges.length>128||!row.publisherId)return [];
+  const parsed=CanonicalCameraMeasurementFrameV2Schema.safeParse(row.frame);
+  if(!parsed.success||(parsed.data.tenantId!==undefined&&parsed.data.tenantId!==row.tenantId)||
+    measurementPayloadHash({tenantId:row.tenantId,publisherId:row.publisherId,body:parsed.data})!==row.payloadHash)return [];
+  const frame=parsed.data,result:Record<string,string>[]=[],seen=new Set<string>();
+  for(const applied of row.appliedBindingChanges){
+    if(!applied||typeof applied!=='object'||Array.isArray(applied))continue;
+    const observation=MeasurementObservationV2Schema.safeParse(applied.observation);
+    if(applied.version!==1||applied.result!=='advanced'||applied.currentAdvanced!==true||applied.tenantId!==row.tenantId||
+      applied.registryId!==frame.registryId||applied.eventId!==frame.eventId||applied.payloadHash!==row.payloadHash||
+      applied.calibrationVersion!==frame.calibrationVersion||applied.projectionSeq!==frame.projectionSeq||
+      typeof applied.siteId!=='string'||!applied.siteId||applied.siteId.length>200||!observation.success||
+      !observation.data.measurementBindingId||!observation.data.bindingRevisionId||!observation.data.bindingHash||
+      (observation.data.measurementKind!=='occupancy'&&observation.data.measurementKind!=='queue_depth')||
+      observation.data.measurementBindingId!==applied.measurementBindingId||observation.data.bindingRevisionId!==applied.bindingRevisionId||
+      observation.data.bindingHash!==applied.bindingHash||observation.data.geometryId!==applied.geometryId||observation.data.measurementKind!==applied.measurementKind||
+      applied.occurredAt!==Date.parse(frame.occurredAt)||!frame.observations.some(item=>measurementPayloadHash(item)===measurementPayloadHash(observation.data)))continue;
+    const id=observation.data.measurementBindingId!;
+    if(seen.has(id))continue;seen.add(id);
+    result.push({changeId:`binding:${measurementPayloadHash([row._id.toString(),frame.registryId,id])}`,tenantId:row.tenantId,
+      siteId:applied.siteId,cameraId:frame.registryId,perimeterId:`measurement-v2:${encodeURIComponent(frame.registryId)}:${encodeURIComponent(id)}`,
+      sourceEventId:frame.eventId,observedAt:new Date(applied.occurredAt as number).toISOString()});
+  }
+  return result;
+}
 
 @Injectable()
 export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
@@ -182,6 +232,7 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
               { 'ns.coll': 'occupancy_corrections' },
               { 'ns.coll': 'measurement_history', 'fullDocument.measurementKind': 'occupancy', 'fullDocument.observation.objectClass': 'person' },
               { 'ns.coll': 'measurement_inbox', 'fullDocument.outcome.result': 'accepted', 'fullDocument.outcome.reason': {$exists:false} },
+              { 'ns.coll': 'measurement_inbox', 'fullDocument.outcome.result': 'accepted', 'fullDocument.appliedBindingChanges.currentAdvanced':true },
             ],
           },
         },
@@ -244,6 +295,14 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
         }
         if (change.operationType !== 'insert') continue;
         let row = change.fullDocument as CountHistoryRow | undefined;
+        if(change.ns?.coll==='measurement_inbox'&&row?.appliedBindingChanges!==undefined){
+          const applied=committedAppliedAreas(row);
+          const committed=await redis.eval(CHECKPOINT_BINDINGS,3,LEASE,DASHBOARD_ANALYTICS_STREAM,TOKEN,
+            owner,activeEpoch,mongo.BSON.EJSON.stringify(change._id),JSON.stringify(applied));
+          if(committed!==1)break;
+          if((await redis.eval(MARK_READY,2,LEASE,DASHBOARD_ANALYTICS_READY,owner,activeEpoch))!==1)break;
+          continue;
+        }
         if (change.ns?.coll === 'measurement_history' || change.ns?.coll === 'measurement_inbox')
           row = await this.canonicalArea(row, change.ns.coll);
         const correction = change.ns?.coll === 'occupancy_corrections';

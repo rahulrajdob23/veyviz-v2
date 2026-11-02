@@ -223,7 +223,12 @@ async function collectHistory<T>(rows:AsyncIterable<T>){const result:T[]=[];for 
     const other={...frame(`other-${scope}`,1),registryId:otherScope};await service.submit('tenant-b','publisher-b',other);
     await service.submit('tenant-b','publisher-b',{...other,eventId:`other-bad-${scope}`,projectionSeq:99});
     const counts=await service.purgeTenant('tenant-a');expect(counts.measurementInbox).toBeGreaterThan(0);expect(counts.ruleEpisodes).toBeGreaterThan(0);
-    for(const {name} of MEASUREMENT_V2_DURABLE_MODELS){expect(await model(name).countDocuments({tenantId:'tenant-a'})).toBe(0);expect(await model(name).countDocuments({tenantId:'tenant-b'})).toBeGreaterThan(0);}
+    for(const {name} of MEASUREMENT_V2_DURABLE_MODELS){
+      expect(await model(name).countDocuments({tenantId:'tenant-a'})).toBe(0);
+      // Legacy []/explicit targets cannot mint the negotiated configured-mode owner facts.
+      if(name==='MeasurementRuleCheckpoint'||name==='MeasurementRuleDecision')expect(await model(name).countDocuments({tenantId:'tenant-b'})).toBe(0);
+      else expect(await model(name).countDocuments({tenantId:'tenant-b'})).toBeGreaterThan(0);
+    }
     expect(Object.values(await service.purgeTenant('tenant-a')).every(n=>n===0)).toBe(true);
     console.log(JSON.stringify({dbName:connection.name,proof:'real Mongo transactional inbox/state/history/episode/outbox, concurrency, retry, replay, source pin, configuration withdrawal and six-collection purge',status:'PASS'}));
   });

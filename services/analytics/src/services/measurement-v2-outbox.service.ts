@@ -9,15 +9,40 @@ import {createInternalTcpClient} from '../common/internal-tcp-client';
 import {readMeasurementV2Flags,isMeasurementV2EnabledForTenant} from '@veyviz/shared/dist/domain/measurement-v2-flags';
 import {measurementPayloadHash} from './measurement-v2-episode';
 import {z} from 'zod';
+import {RULE_MILESTONE_COMMAND,RuleMilestoneV1Schema,RuleMilestoneReceiptV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
+import {CONFIGURED_EVALUATION_PROTOCOL} from './measurement-v2-rule-checkpoint';
 
 const receiptSchema=z.object({data:z.object({status:z.enum(['accepted','duplicate']),tenantId:z.string().min(1),ruleId:z.string().min(1),episodeId:z.string().min(1),operation:z.enum(['open','observe','close']),incidentId:z.string().min(1),sourceEventId:z.string().optional()}).strict()}).strict();
+type DeliveryResult='delivered'|'blocked'|'retry'|'quarantined';
 @Injectable()
 export class MeasurementV2OutboxService implements OnModuleInit,OnModuleDestroy {
-  private timer?:ReturnType<typeof setInterval>;
+  private stopped=false;
+  private worker?:Promise<void>;
+  private manual=false;
+  private readonly deliveries=new Set<Promise<DeliveryResult>>();
+  private nextTenant=0;
   private client?:ClientProxy;
   constructor(@InjectConnection() private readonly connection:Connection){}
-  onModuleInit(){this.timer=setInterval(()=>{void this.drainOnce().catch(()=>{/* durable pending state retries */});},1000);this.timer.unref();}
-  onModuleDestroy(){if(this.timer)clearInterval(this.timer);this.client?.close();}
+  onModuleInit(){this.worker??=this.run();}
+  async onModuleDestroy(){this.stopped=true;await this.worker;await Promise.allSettled([...this.deliveries]);this.client?.close();}
+  health(){return {running:!!this.worker&&!this.stopped,inFlight:this.deliveries.size};}
+  private pause(){return new Promise<void>(resolve=>setTimeout(resolve,1000));}
+  /** One tracked scheduler, four independent deliveries, bounded claim quanta; no Mongo session is shared. */
+  private async run(){
+    while(!this.stopped){
+      try{
+        let claims=0;
+        while(!this.stopped&&this.deliveries.size<4&&claims<32){
+          const row=await this.claimFair(Date.now());
+          if(!row)break;
+          claims++;
+          const delivery=this.deliver(row,undefined,Date.now()).catch(()=>'retry' as const);
+          this.deliveries.add(delivery);void delivery.finally(()=>this.deliveries.delete(delivery));
+        }
+        await Promise.race([...this.deliveries,this.pause()]);
+      }catch{await this.pause();}
+    }
+  }
   private async send(command:string,payload:Record<string,unknown>){
     const file=process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
     const internalToken=file?readFileSync(file,'utf8').trim():process.env.INTERNAL_SERVICE_TOKEN?.trim();
@@ -27,28 +52,74 @@ export class MeasurementV2OutboxService implements OnModuleInit,OnModuleDestroy 
   }
   /** Optional sender is a local integration seam; runtime always uses authenticated Alerts TCP. */
   async drainOnce(sender?:(command:string,payload:Record<string,unknown>)=>Promise<unknown>,now=Date.now()){
-    const flags=readMeasurementV2Flags(process.env);if(flags.ruleEngineMode!=='active'||!flags.ingestEnabled)return false;
-    const model=this.connection.model<Record<string,any>>('AnalyticsBusinessOutbox'),claimToken=randomUUID();
-    const row=await model.findOneAndUpdate({tenantId:{$in:flags.tenantAllowlist},$or:[{status:'pending',nextAttemptAt:{$lte:now}},{status:'sending',claimExpiresAt:{$lte:now}}]},{$set:{status:'sending',claimToken,claimExpiresAt:now+30_000},$inc:{attempts:1}},{sort:{nextAttemptAt:1,_id:1},new:true}).lean();
-    if(!row)return false;
-    const claimed={_id:row._id,claimToken,status:'sending'};
+    if(this.worker||this.manual)return false;
+    this.manual=true;
+    try{
+      for(let attempt=0;attempt<32;attempt++){
+        const row=await this.claimFair(now);if(!row)return false;
+        const result=await this.deliver(row,sender,now);
+        if(result!=='blocked')return result==='delivered';
+      }
+      return false;
+    }
+    finally{this.manual=false;}
+  }
+  private async claimFair(now:number){
+    const flags=readMeasurementV2Flags(process.env);if(flags.ruleEngineMode!=='active'||!flags.ingestEnabled||!flags.tenantAllowlist.length)return null;
+    const tenants=[...new Set(flags.tenantAllowlist)].sort(),model=this.connection.model<Record<string,any>>('AnalyticsBusinessOutbox');
+    for(let checked=0;checked<Math.min(32,tenants.length);checked++){
+      const tenantId=tenants[this.nextTenant++%tenants.length],claimToken=randomUUID();
+      const due={tenantId,$or:[{status:'pending',nextAttemptAt:{$lte:now}},{status:'sending',claimExpiresAt:{$lte:now}}]};
+      const update={$set:{status:'sending',claimToken,claimExpiresAt:now+30_000},$inc:{attempts:1}};
+      const options={sort:{nextAttemptAt:1 as const,_id:1 as const},new:true};
+      const critical=await model.findOneAndUpdate({...due,command:{$in:['alerts.rule-episode.open','alerts.rule-episode.close'] }},update,options).lean();
+      if(critical)return critical;
+      const row=await model.findOneAndUpdate(due,update,{...options,sort:{priority:1,nextAttemptAt:1,_id:1}}).lean();
+      if(row)return row;
+    }
+    return null;
+  }
+  private async deliver(row:Record<string,any>,sender:((command:string,payload:Record<string,unknown>)=>Promise<unknown>)|undefined,now:number):Promise<DeliveryResult>{
+    const flags=readMeasurementV2Flags(process.env),model=this.connection.model<Record<string,any>>('AnalyticsBusinessOutbox');
+    const claimed={_id:row._id,claimToken:row.claimToken,status:'sending'};
+    const quarantine=async(reason:string):Promise<DeliveryResult>=>{await model.updateOne(claimed,{$set:{status:'quarantined',quarantinedAt:new Date(now),quarantineReason:reason,lastError:reason},$unset:{claimToken:1,claimExpiresAt:1}});return 'quarantined';};
     try{
       if(!isMeasurementV2EnabledForTenant(flags,row.tenantId))throw new Error('Capability disabled');
+      if(!row.registryId||!row.ruleId||!row.episodeId||!Number.isSafeInteger(row.operationSequence)||row.operationSequence<1||
+        row.payload?.tenantId!==row.tenantId||row.payload?.ruleId!==row.ruleId||row.payload?.episodeId!==row.episodeId||
+        (row.payload.registryId!==undefined&&row.payload.registryId!==row.registryId))return quarantine('intent_scope_invalid');
+      if(measurementPayloadHash(row.payload)!==row.payloadHash)return quarantine('intent_digest_conflict');
+      const sibling=row.protocol===CONFIGURED_EVALUATION_PROTOCOL;
+      if((row.protocol!==undefined&&!sibling)||(!sibling&&!['alerts.rule-episode.open','alerts.rule-episode.observe','alerts.rule-episode.close'].includes(row.command)))return quarantine('intent_protocol_invalid');
+      const milestone=sibling?RuleMilestoneV1Schema.safeParse(row.payload):undefined;
+      if(sibling&&(!milestone?.success||row.command!==RULE_MILESTONE_COMMAND||milestone.data.registryId!==row.registryId||
+        milestone.data.operationSequence!==row.operationSequence))return quarantine('milestone_invalid');
       const scope={tenantId:row.tenantId,registryId:row.registryId,ruleId:row.ruleId};
-      const earlier=await model.exists({...scope,episodeId:row.episodeId,operationSequence:{$lt:row.operationSequence},status:{$ne:'delivered'}});
-      const predecessor=row.predecessorEpisodeId&&await model.exists({...scope,episodeId:row.predecessorEpisodeId,status:{$ne:'delivered'}});
-      if(earlier||predecessor){await model.updateOne(claimed,{$set:{status:'pending',nextAttemptAt:now+1000},$unset:{claimToken:1,claimExpiresAt:1}});return false;}
-      if(measurementPayloadHash(row.payload)!==row.payloadHash)throw new Error('Persisted intent digest mismatch');
+      const protocol=sibling?{protocol:CONFIGURED_EVALUATION_PROTOCOL,'payload.streamGeneration':row.payload.streamGeneration}:{protocol:{$exists:false}};
+      const earlier=await model.exists({...scope,...protocol,episodeId:row.episodeId,operationSequence:{$lt:row.operationSequence},status:{$ne:'delivered'}});
+      const predecessor=row.predecessorEpisodeId&&await model.exists({...scope,protocol:sibling?CONFIGURED_EVALUATION_PROTOCOL:{$exists:false},episodeId:row.predecessorEpisodeId,status:{$ne:'delivered'}});
+      const opening=sibling&&await model.exists({...scope,episodeId:row.episodeId,command:'alerts.rule-episode.open',status:{$ne:'delivered'}});
+      if(earlier||predecessor||opening){await model.updateOne(claimed,{$set:{status:'pending',nextAttemptAt:now+1000},$unset:{claimToken:1,claimExpiresAt:1}});return 'blocked';}
       const operation=row.command.split('.').at(-1);
-      const response=receiptSchema.parse(await (sender??this.send.bind(this))(row.command,row.payload));
-      const ack=response.data;
-      if(ack.tenantId!==row.tenantId||ack.ruleId!==row.ruleId||ack.episodeId!==row.episodeId||ack.operation!==operation||((operation==='open'||operation==='observe'||row.payload.sourceEventId!==undefined)&&ack.sourceEventId!==row.payload.sourceEventId))throw new Error('Owner receipt identity mismatch');
-      await model.updateOne(claimed,{$set:{status:'delivered',acknowledgedAt:new Date(now),ownerReceipt:ack},$unset:{claimToken:1,claimExpiresAt:1,lastError:1}});
-      return true;
+      const response=await (sender??this.send.bind(this))(row.command,row.payload);
+      const ack=sibling?RuleMilestoneReceiptV1Schema.parse(response).data:receiptSchema.parse(response).data;
+      if(sibling){
+        const received=RuleMilestoneReceiptV1Schema.parse(response).data;
+        if(received.tenantId!==row.tenantId||received.registryId!==row.registryId||received.ruleId!==row.ruleId||received.episodeId!==row.episodeId||
+          received.streamGeneration!==row.payload.streamGeneration||received.operationSequence!==row.operationSequence||
+          received.milestoneId!==row.payload.milestoneId||received.payloadHash!==row.payload.payloadHash||
+          received.receivedThrough<row.operationSequence||received.appliedThrough>received.receivedThrough)throw new Error('Milestone receipt identity unconfirmed');
+      }else{
+        const legacy=receiptSchema.parse(response).data;
+        if(legacy.tenantId!==row.tenantId||legacy.ruleId!==row.ruleId||legacy.episodeId!==row.episodeId||legacy.operation!==operation||
+          ((operation==='open'||operation==='observe'||row.payload.sourceEventId!==undefined)&&legacy.sourceEventId!==row.payload.sourceEventId))throw new Error('Owner receipt identity mismatch');
+      }
+      const saved=await model.updateOne(claimed,{$set:{status:'delivered',acknowledgedAt:new Date(now),ownerReceipt:ack},$unset:{claimToken:1,claimExpiresAt:1,lastError:1}});
+      return saved.matchedCount===1?'delivered':'retry';
     }catch{
       // Store no transport exception text: it can contain credentials or confidential payloads.
       await model.updateOne(claimed,{$set:{status:'pending',nextAttemptAt:now+Math.min(60_000,1000*2**Math.min(row.attempts,6)),lastError:'delivery_or_receipt_unconfirmed'},$unset:{claimToken:1,claimExpiresAt:1}});
-      return false;
+      return 'retry';
     }
   }
 }
