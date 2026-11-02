@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
@@ -54,23 +54,29 @@ export class RevocationsResolverService {
 
     const response = await this.sendRevocationCheck(payload);
 
-    return Boolean(response?.revoked);
+    const revoked = response && typeof response === 'object' && !Array.isArray(response)
+      ? (response as Record<string, unknown>).revoked
+      : undefined;
+    if (typeof revoked !== 'boolean') {
+      throw new ServiceUnavailableException('IAM revocation check is unavailable');
+    }
+    return revoked;
   }
 
   private async sendRevocationCheck(
     payload: RevocationCheckMessage,
-  ): Promise<{ revoked?: unknown }> {
+  ): Promise<unknown> {
     try {
-      return (await firstValueFrom(
+      return await firstValueFrom(
         this.iamClient.send<unknown>({ cmd: 'iam.revocations.check' }, payload),
-      )) as { revoked?: unknown };
+      );
     } catch (error) {
       if (!isTransientIamTransportError(error)) {
         throw error;
       }
-      return (await firstValueFrom(
+      return await firstValueFrom(
         this.iamClient.send<unknown>({ cmd: 'iam.revocations.check' }, payload),
-      )) as { revoked?: unknown };
+      );
     }
   }
 }
