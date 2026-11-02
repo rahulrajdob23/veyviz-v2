@@ -2286,6 +2286,28 @@ export class IamService implements OnModuleInit {
       : computeBindingConstraintsHash(binding.constraints);
   }
 
+  async resolveTaskRoles(input: { tenantId: string; principalId?: string; roleIds: string[]; cameraId?: string; sourceIp?: string }) {
+    const { tenantId, principalId, roleIds, cameraId, sourceIp } = input;
+    if (!tenantId?.trim() || !Array.isArray(roleIds) || !roleIds.length || roleIds.length > 16 ||
+        roleIds.some(id => typeof id !== 'string' || !id.trim() || id.length > 200) || new Set(roleIds).size !== roleIds.length ||
+        (principalId !== undefined && (!principalId.trim() || !cameraId?.trim()))) throw new BadRequestException('INVALID_TASK_ROLE_QUERY');
+    const stored = await this.roleModel.find({ tenantId, id: { $in: roleIds } }).maxTimeMS(5000).lean().exec() as IamRoleEntity[];
+    const storedById = new Map(stored.map(role => [role.id, role]));
+    const active = roleIds.filter(id => {
+      const role = storedById.get(id);
+      return role ? (role.status ?? 'active') === 'active' : BUILT_IN_ROLE_SPECS.some(spec => spec.id === id);
+    });
+    if (principalId === undefined) return { activeRoleIds: active };
+    const destroyed = await this.destroyedPrincipalModel.findOne({ tenantId, principalId }).lean().exec();
+    if (destroyed) return { activeRoleIds: active, matchedRoleIds: [] };
+    const contexts = await this.topologyReferences?.resolveContext(tenantId, 'user', { cameraId, ...(sourceIp ? { sourceIp } : {}) }) ?? [];
+    if (!contexts.length) return { activeRoleIds: active, matchedRoleIds: [] };
+    const bindings = await this.bindingModel.find({ tenantId, principalType: 'user', principalId, roleId: { $in: active } }).maxTimeMS(5000).lean().exec() as IamPrincipalBindingEntity[];
+    const matched = active.filter(id => bindings.some(binding => binding.roleId === id && contexts.some(context =>
+      bindingScopeAllows(binding, context) && constraintsAllowContext(binding.constraints, context))));
+    return { activeRoleIds: active, matchedRoleIds: matched };
+  }
+
   async resolvePrincipalPermissions(
     tenantId: string,
     principalId: string,

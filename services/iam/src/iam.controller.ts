@@ -286,6 +286,18 @@ export class IamController {
     return this.iam.deletePermission(this.id(payload), this.tenant(payload), this.actor(payload));
   }
 
+  @MessagePattern({ cmd: 'iam.task-roles.resolve.v1' })
+  taskRoles(@Payload() payload: IamCommandEnvelope) {
+    const body = this.body(payload), tenantId = this.tenant(payload);
+    const roleIds = this.stringList(body.roleIds);
+    if (!roleIds.length || roleIds.length > 16 || !Array.isArray(body.roleIds) || roleIds.length !== body.roleIds.length)
+      throw new BadRequestException('INVALID_TASK_ROLE_QUERY');
+    if (body.mode !== 'active' && body.mode !== 'membership') throw new BadRequestException('INVALID_TASK_ROLE_QUERY');
+    const principalId = body.mode === 'membership' ? this.requiredString(body.principalId, 'principalId') : undefined;
+    const cameraId = body.mode === 'membership' ? this.requiredString(body.cameraId, 'cameraId') : undefined;
+    return this.iam.resolveTaskRoles({ tenantId, roleIds, principalId, cameraId, sourceIp: this.optionalString(body.sourceIp) });
+  }
+
   @MessagePattern({ cmd: 'iam.permissions.resolve' })
   async resolvePermissions(@Payload() payload: IamCommandEnvelope) {
     const body = this.body(payload);
