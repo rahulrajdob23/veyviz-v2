@@ -285,7 +285,8 @@ export class ExactCrossingLedger {
       try {
         rows = await historyRequestProfile.phase('receipt_query', () => this.collection.find(
           { tenantId: access.tenantId, _id: { $in: batch.map((row) => row._id) } },
-          { ...MAJORITY_READ, maxTimeMS: this.limits.queryTimeoutMs },
+          { ...MAJORITY_READ, maxTimeMS: this.limits.queryTimeoutMs, hint: '_id_',
+            projection: { _id: 1, contentDigest: 1, canonicalContent: 1, acceptedAt: 1 } },
         ).limit(batch.length).toArray());
       } catch {
         throw new ExactCrossingError('persistence_unavailable', true);
