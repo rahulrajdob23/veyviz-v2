@@ -54,6 +54,8 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     }).asPromise();
     const flagNames = [
       'MEASUREMENT_V2_INGEST_ENABLED',
+      'MEASUREMENT_V2_COUNT_ONLY_ENABLED',
+      'MEASUREMENT_V2_REDIS_INGEST_ENABLED',
       'MEASUREMENT_V2_RULE_ENGINE_MODE',
       'MEASUREMENT_V2_TENANT_ALLOWLIST',
       'TOPOLOGY_SYNC_OUTBOX_NON_TRANSACTIONAL_FALLBACK',
@@ -65,6 +67,8 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     ];
     const previous = new Map(flagNames.map((key) => [key, process.env[key]]));
     process.env.MEASUREMENT_V2_INGEST_ENABLED = 'true';
+    process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED = 'false';
+    process.env.MEASUREMENT_V2_REDIS_INGEST_ENABLED = 'false';
     process.env.MEASUREMENT_V2_RULE_ENGINE_MODE = 'active';
     process.env.MEASUREMENT_V2_TENANT_ALLOWLIST = 'tenant-v2';
     process.env.TOPOLOGY_SYNC_OUTBOX_NON_TRANSACTIONAL_FALLBACK = 'false';
@@ -294,7 +298,18 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
             publishRequestId: 'unsupported-dwell-v2',
           },
         ),
-      ).rejects.toThrow('individual_dwell requires supported execution evidence');
+      ).rejects.toMatchObject({
+        status: 400,
+        response: {
+          reason: 'unsupported_evidence',
+          commissioningDiagnostics: [{
+            code: 'drawing_predicate_unsupported',
+            severity: 'error',
+            path: ['drawingRuleSet', 'rules', '0', 'condition', 'predicates', '0'],
+            message: expect.stringContaining('individual_dwell'),
+          }],
+        },
+      });
       expect(await calibrations.countDocuments({ status: 'published' })).toBe(0);
       expect(await projections.countDocuments()).toBe(0);
       expect(
@@ -391,7 +406,17 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       };
       await expect(
         owner.publishDraft('tenant-v2', 'camera-v2', {}, {}, emptyRequest),
-      ).rejects.toThrow('handoff is not enabled');
+      ).rejects.toMatchObject({
+        status: 503,
+        response: {
+          reason: 'runtime_unavailable',
+          commissioningDiagnostics: [{
+            code: 'drawing_handoff_disabled',
+            severity: 'error',
+            path: ['drawingRuleSet'],
+          }],
+        },
+      });
       expect(await projections.countDocuments()).toBe(2);
       process.env.MEASUREMENT_V2_RULE_ENGINE_MODE = 'active';
       await owner.publishDraft('tenant-v2', 'camera-v2', {}, {}, emptyRequest);
@@ -922,12 +947,20 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       expect(persistedFences.every(row => row.revision === 1 && !row.pendingOperationId)).toBe(true);
       const coldConnection = await createConnection(uri!, { dbName }).asPromise();
       try {
+        const coldCalibrations = coldConnection.model(CameraCalibrationEntity.name, CameraCalibrationSchema);
+        const coldCameras = coldConnection.model(CameraEntity.name, CameraSchema);
+        const coldCriteria = new AiRuleCriteriaService(
+          coldConnection.model(AiRuleCriteriaEntity.name, AiRuleCriteriaSchema),
+          coldCameras,
+          coldCalibrations,
+          outbox,
+        );
         const coldService = new CameraCalibrationsService(
-          coldConnection.model(CameraCalibrationEntity.name, CameraCalibrationSchema),
-          coldConnection.model(CameraEntity.name, CameraSchema),
+          coldCalibrations,
+          coldCameras,
           {} as any,
           {} as any,
-          {} as any,
+          coldCriteria,
          undefined, undefined, undefined, undefined, { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
         const cold = await coldService.getForCamera(tenantId, registryId);
         expect(cold.data.draft?.drawingRuleSet).toEqual(drawingRuleSet);
