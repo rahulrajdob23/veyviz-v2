@@ -20,6 +20,7 @@ const ownerSchema=(collection:string,fields:Record<string,unknown>)=>new MongoSc
 export const MeasurementInboxSchema=ownerSchema('measurement_inbox',{
   eventId:requiredString,payloadHash:requiredString,frame:{type:Object,required:true},publisherId:requiredString,
   acceptedAt:{type:Date,required:true},outcome:{type:Object,required:true},bindingOutcomes:{type:[Object],default:undefined},
+  appliedBindingChanges:{type:[Object],default:undefined},
 });
 MeasurementInboxSchema.index({tenantId:1,eventId:1},{unique:true,name:'measurement_inbox_tenant_event'});
 export const MeasurementCurrentStateSchema=ownerSchema('measurement_current_state',{
@@ -27,6 +28,7 @@ export const MeasurementCurrentStateSchema=ownerSchema('measurement_current_stat
   bindingRevisionId:String,bindingHash:String,projectionSeq:Number,publisherId:String,sourceInstanceId:String,
   sequence:Number,occurredAt:Number,analyticsEnabled:Boolean,observation:Object,counter:Object,
   discontinuous:Boolean,historyFence:{type:Number,default:0},assignmentId:String,workGeneration:Number,
+  evaluationEvidence:Object,
 });
 // Approved pack14 amendment: explicit bindings/classes cannot overwrite or falsely refresh siblings.
 MeasurementCurrentStateSchema.index({tenantId:1,registryId:1,geometryId:1,measurementKind:1,measurementBindingId:1},{unique:true,name:'measurement_current_explicit_binding'});
@@ -60,6 +62,7 @@ export const AnalyticsBusinessOutboxSchema=ownerSchema('analytics_business_outbo
   attempts:{type:Number,default:0},nextAttemptAt:Number,claimToken:String,claimExpiresAt:Number,
   acknowledgedAt:Date,ownerReceipt:Object,lastError:String,
   operationSequence:{type:Number,required:true},
+  protocol:String,priority:Number,quarantinedAt:Date,quarantineReason:String,
   predecessorEpisodeId:String,
 });
 AnalyticsBusinessOutboxSchema.index({tenantId:1,idempotencyKey:1},{unique:true,name:'analytics_business_outbox_identity'});
@@ -73,10 +76,34 @@ export const MeasurementWorkFenceSchema=ownerSchema('measurement_work_fences',{
   assignmentId:String,measurementBindingIds:{type:[String],default:undefined},workGeneration:Number,state:String,
   publisherId:String,installationRef:String,sessionEpoch:Number,sourceInstanceId:String,expiresAt:String,
   authorityEventId:String,payloadHash:String,usageFence:{type:Number,default:0},fence:Object,recordedAt:Date,
+  configuredEvaluationAuthorityRef:String,configuredEvaluationContract:String,
 });
 MeasurementWorkFenceSchema.index({tenantId:1,registryId:1,measurementBindingId:1},{unique:true,name:'measurement_work_binding_v1',partialFilterExpression:{kind:'binding'}});
 MeasurementWorkFenceSchema.index({tenantId:1,authorityEventId:1},{unique:true,name:'measurement_work_install_receipt_v1',partialFilterExpression:{kind:'install_receipt'}});
+export const MeasurementRuleCheckpointSchema=ownerSchema('measurement_rule_checkpoints',{
+  registryId:requiredString,ruleId:requiredString,ruleRevisionId:requiredString,ruleHash:requiredString,
+  streamGeneration:{type:Number,required:true},decisionThrough:{type:Number,required:true},
+  milestoneThrough:{type:Number,required:true},checkpoint:{type:Object,required:true},
+  active:{type:Boolean,required:true},updatedAt:{type:Date,required:true},
+});
+MeasurementRuleCheckpointSchema.index({tenantId:1,registryId:1,ruleId:1},{unique:true,name:'measurement_rule_checkpoint_scope'});
+export const MeasurementRuleDecisionSchema=ownerSchema('measurement_rule_decisions',{
+  registryId:requiredString,ruleId:requiredString,streamGeneration:{type:Number,required:true},
+  decisionSequence:{type:Number,required:true},decisionId:requiredString,payloadHash:requiredString,
+  sourceEventId:String,episodeId:String,occurredAt:{type:Number,required:true},
+  qualifying:{type:Boolean,required:true},checkpoint:{type:Object,required:true},recordedAt:{type:Date,required:true},
+});
+MeasurementRuleDecisionSchema.index({tenantId:1,registryId:1,ruleId:1,streamGeneration:1,decisionSequence:1},{unique:true,name:'measurement_rule_decision_order'});
+MeasurementRuleDecisionSchema.index({tenantId:1,decisionId:1},{unique:true,name:'measurement_rule_decision_identity'});
+MeasurementRuleDecisionSchema.index({tenantId:1,registryId:1,ruleId:1,episodeId:1,occurredAt:1,decisionSequence:1},{name:'measurement_rule_episode_evidence'});
+MeasurementRuleDecisionSchema.index({tenantId:1,registryId:1,ruleId:1,episodeId:1,streamGeneration:1,qualifying:1,decisionSequence:1},{name:'measurement_rule_exact_count_cut'});
+AnalyticsBusinessOutboxSchema.index({tenantId:1,registryId:1,ruleId:1,episodeId:1,protocol:1,operationSequence:1},{name:'analytics_outbox_scoped_protocol_order'});
+AnalyticsBusinessOutboxSchema.index({tenantId:1,status:1,command:1,nextAttemptAt:1,_id:1},{name:'analytics_outbox_tenant_due_critical'});
+AnalyticsBusinessOutboxSchema.index({tenantId:1,status:1,claimExpiresAt:1,_id:1},{name:'analytics_outbox_tenant_expired_lease'});
+
 export const MEASUREMENT_V2_DURABLE_MODELS=[
+  {name:'MeasurementRuleCheckpoint',schema:MeasurementRuleCheckpointSchema},
+  {name:'MeasurementRuleDecision',schema:MeasurementRuleDecisionSchema},
   {name:'MeasurementInbox',schema:MeasurementInboxSchema},
   {name:'MeasurementCurrentState',schema:MeasurementCurrentStateSchema},
   {name:'MeasurementHistory',schema:MeasurementHistorySchema},
@@ -85,4 +112,4 @@ export const MEASUREMENT_V2_DURABLE_MODELS=[
   {name:'MeasurementDeadLetter',schema:MeasurementDeadLetterSchema},
   {name:'MeasurementWorkFence',schema:MeasurementWorkFenceSchema},
 ] as const;
-export const MEASUREMENT_V2_PURGE_KEYS={MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;
+export const MEASUREMENT_V2_PURGE_KEYS={MeasurementRuleCheckpoint:'measurementRuleCheckpoints',MeasurementRuleDecision:'measurementRuleDecisions',MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;

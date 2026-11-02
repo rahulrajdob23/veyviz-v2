@@ -281,6 +281,12 @@ export const DrawingRuleEpisodePolicySchema = z
 /** `DrawingRuleRevisionV2`, pack-14 §2.1. `alertTypeKey` is OPTIONAL and that is the whole
  * "one rule → zero or one Alert Type" rule (appendix 3): a rule with none is a rule that measures
  * without ever creating an incident. */
+export const DrawingRuleEvaluationPolicyV1Schema = z.object({
+  version: z.literal(1), mode: z.literal('configured_affected_rules'),
+  maxAgeMs: z.number().int().positive().max(MEASUREMENT_V2_LIMITS.maxReplayAgeSeconds * 1000),
+  maxSkewMs: z.number().int().positive().max(MEASUREMENT_V2_LIMITS.maxReplayAgeSeconds * 1000),
+}).strict().refine(value => value.maxSkewMs <= value.maxAgeMs, 'maxSkewMs exceeds maxAgeMs');
+
 export const DrawingRuleRevisionV2Schema = z
   .object({
     ruleId: IdentifierSchema,
@@ -294,6 +300,7 @@ export const DrawingRuleRevisionV2Schema = z
     geometryId: IdentifierSchema,
     measurementBindingIds: z.array(IdentifierSchema).min(1).max(16),
     condition: DrawingRuleConditionGroupSchema,
+    evaluationPolicy: DrawingRuleEvaluationPolicyV1Schema.optional(),
     schedule: DrawingRuleScheduleSchema,
     severityOverride: z.enum(['low', 'medium', 'high', 'critical']).optional(),
     alertTypeKey: IdentifierSchema.optional(),
@@ -696,6 +703,7 @@ export const DrawingRuleActivationRequestSchema = z
     geometryId: IdentifierSchema,
     measurementBindingIds: z.array(IdentifierSchema).min(1).max(16),
     condition: DrawingRuleConditionGroupSchema,
+    evaluationPolicy: DrawingRuleEvaluationPolicyV1Schema.optional(),
     schedule: DrawingRuleScheduleSchema,
     severityOverride: z.enum(['low', 'medium', 'high', 'critical']).optional(),
     alertTypeKey: IdentifierSchema.optional(),
@@ -830,6 +838,7 @@ export const DrawingRuntimeCapabilitiesV2Schema = z
     acquisitionAvailable: z.boolean().optional(),
     ruleEvaluationAvailable: z.boolean().optional(),
     warnings: z.array(z.literal('count_only_evaluation_disabled')).max(1).optional(),
+    configuredEvaluationGate: z.enum(['issued_configured_evaluation_authority_unavailable', 'requires_current_issued_camera_proof']).optional(),
     supportedPredicates: z.array(z.enum(['queue_depth', 'occupancy_count'])).max(2),
     supportedMeasurementKinds: z.array(MeasurementKindSchema).max(MEASUREMENT_KINDS.length),
   })

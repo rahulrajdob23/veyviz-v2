@@ -226,6 +226,9 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       throw new ServiceUnavailableException(response);
     }
     // Admission succeeded only for current available capabilities of this tenant.
+    // Root replaces this hold only with the versioned per-camera install/ACK/current issued proof.
+    if (set.rules.some(rule => rule.enabled && rule.evaluationPolicy))
+      throw new ServiceUnavailableException('Configured rule evaluation requires current issued camera authority; the complete draft remains saved');
     return capabilities!;
   }
 
@@ -315,6 +318,8 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       published.drawingRuleSet,
       'complete drawing rule set',
     );
+    if (set.rules.some(rule => rule.enabled && rule.evaluationPolicy))
+      throw new ServiceUnavailableException('Configured rule evaluation installation authority is unavailable');
     if (
       previous &&
       !previous.drawingRuleSet &&
@@ -928,6 +933,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     this.reject(body);
     const camera = await this.resolveCamera(tenantId, registryId);
     const request = this.parse(DrawingRuleActivationRequestSchema, body, 'drawing rule');
+    if (request.evaluationPolicy) throw new ServiceUnavailableException('Configured rule evaluation installation authority is unavailable');
     const geometry = await this.requireGeometryRevision(
       tenantId,
       camera.id,
@@ -988,6 +994,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       geometryId: request.geometryId,
       measurementBindingIds: request.measurementBindingIds,
       condition: request.condition,
+      ...(request.evaluationPolicy ? { evaluationPolicy: request.evaluationPolicy } : {}),
       schedule: request.schedule,
       severityOverride: request.severityOverride,
       alertTypeKey: request.alertTypeKey,
