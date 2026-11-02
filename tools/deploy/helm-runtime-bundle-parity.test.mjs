@@ -27,9 +27,9 @@ test('Measurement V2 scoped current render changes only the two owner maps and c
     fs.writeFileSync(pkiPath, fixture);
     const enabledFlags = { ingestEnabled: true, ruleEngineMode: 'active', tenantAllowlist: ['gated-community'], countOnlyEnabled: false, redisIngestEnabled: false, redisStartId: '' };
     const checksum = value => createHash('sha256').update(JSON.stringify(Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))))).digest('hex');
-    function render(profile, enabled) {
+    function render(profile, enabled, redis = {}) {
       const override = path.join(directory, 'flags.json');
-      fs.writeFileSync(override, JSON.stringify({ runtimeBundle: { enabled: true, profile }, measurementV2: enabled ? enabledFlags : { ingestEnabled: false, ruleEngineMode: 'off', tenantAllowlist: [] } }));
+      fs.writeFileSync(override, JSON.stringify({ runtimeBundle: { enabled: true, profile }, measurementV2: enabled ? { ...enabledFlags, ...redis } : { ingestEnabled: false, ruleEngineMode: 'off', tenantAllowlist: [] } }));
       const result = spawnSync('helm', ['template', 'measurement-scope', chart, '--namespace', 'veyviz-staging', '-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml', '-f', override], { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 });
       assert.equal(result.status, 0, result.stderr);
       return yaml.loadAll(result.stdout).filter(Boolean);
@@ -56,6 +56,12 @@ test('Measurement V2 scoped current render changes only the two owner maps and c
       }
       assert.deepEqual(touched.sort(), ['ConfigMap/analytics-service-config', 'ConfigMap/topology-service-config', 'Deployment/analytics-service', 'Deployment/topology-service']);
       assert.deepEqual(actual, expected, profile + ': complete resource copies changed outside the owner flags/checksums');
+      const bridgeChecksum = docs => docs.find(d => d.kind === 'Deployment' && d.metadata.name === 'redis-publisher-bridge')
+        .spec.template.metadata.annotations['checksum.veyviz.com/redis-publisher-bridge-config'];
+      const cursor = render(profile, true, { redisStartId: '1-0', redisSourceStartId: '2-0' });
+      const redis = render(profile, true, { redisIngestEnabled: true, redisStartId: '1-0', redisSourceStartId: '2-0' });
+      assert.notEqual(bridgeChecksum(actual), bridgeChecksum(cursor), 'consumed Redis source cursor must roll bridge');
+      assert.notEqual(bridgeChecksum(cursor), bridgeChecksum(redis), 'consumed Redis admission must roll bridge');
       const topologyConfig = actual.find(body => body.kind === 'ConfigMap' && body.metadata.name === 'topology-service-config').data;
       const serviceLinks = { ANALYTICS_SERVICE_HOST: '10.0.0.1', ANALYTICS_SERVICE_PORT: 'tcp://10.0.0.1:7001' };
       assert.equal(Number.isNaN(Number(serviceLinks.ANALYTICS_SERVICE_PORT)), true, 'fixture reproduces the Kubernetes service-link port poison');

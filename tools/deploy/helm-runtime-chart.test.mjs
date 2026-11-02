@@ -48,12 +48,13 @@ function renderHelmChart({
   upgrade = false,
   cloudProcessorEnabled,
   set,
+  valuesFile,
 } = {}) {
   assert.equal(production && staging, false, 'choose one product values profile');
   const cacheKey =
     `${chart}-${production ? 'production' : staging ? 'staging' : 'default'}-${upgrade ? 'upgrade' : 'install'}-` +
     `${cloudProcessorEnabled === undefined ? 'profile' : cloudProcessorEnabled}-` +
-    `${(set ?? []).join(',')}`;
+    `${(set ?? []).join(',')}-${valuesFile ?? ''}`;
   if (helmRenderCache.has(cacheKey)) return helmRenderCache.get(cacheKey);
 
   const args = [
@@ -72,6 +73,7 @@ function renderHelmChart({
     args.push('-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml');
   }
   if (upgrade) args.push('--is-upgrade');
+  if (valuesFile) args.push('-f', valuesFile);
   if (cloudProcessorEnabled !== undefined) {
     args.push('--set', `cloudProcessor.enabled=${cloudProcessorEnabled}`);
   }
@@ -9552,11 +9554,13 @@ test('regeneration preserves disabled Reports gates and current-scope Dashboard 
     'api-gateway-core-config': ['DASHBOARD_STATS_TRIAL_SCOPE', 'DASHBOARD_STATS_SHARING_DISABLED_TENANTS'],
     'api-gateway-alerts-config': ['DASHBOARD_STATS_TRIAL_SCOPE', 'DASHBOARD_STATS_SHARING_DISABLED_TENANTS'],
   })) {
-    const document = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name }, data: { KEEP: 'unchanged' } };
+    const data = { KEEP: 'unchanged', ...(name.startsWith('api-gateway-') ? { DASHBOARD_STATS_STREAM_ENABLED: 'false' } : {}) };
+    const before = structuredClone(data);
+    const document = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name }, data };
     const output = renderBundle([document]);
     for (const key of keys) assert.match(output, new RegExp(`^  ${key}:`, 'm'));
     assert.match(output, /^  KEEP: unchanged$/m);
-    assert.deepEqual(document.data, { KEEP: 'unchanged' });
+    assert.deepEqual(document.data, before);
   }
 });
 
@@ -9642,6 +9646,13 @@ test('separately tracked owner transport settings preserve base binding checksum
 });
 
 test('regenerated owner conditionals retain mock, provider secret, MQTT and mobile scope behavior', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-owner-conditions-'));
+  try {
+  const valuesFile = path.join(directory, 'values.json');
+  fs.writeFileSync(valuesFile, JSON.stringify({ forensicsIntegration: {
+    callbackClientIdsByTenantJson: JSON.stringify({ fixture: 'fixture-client' }),
+    evidencePolicyBindingsJson: JSON.stringify({ fixture: 'fixture-policy' }),
+  } }));
   for (const profile of ['default', 'cost-cell']) for (const mode of ['disabled', 'internal', 'external', 'mock']) {
     const enabled = mode !== 'disabled', mock = mode === 'mock';
     const external = mode === 'external' ? 'fixture-forensics-bearer' : mock ? 'n100-hub-mock-forensics-auth' : '';
@@ -9652,8 +9663,6 @@ test('regenerated owner conditionals retain mock, provider secret, MQTT and mobi
       'forensicsIntegration.processorBaseUrl=https://processor.fixture.example',
       'forensicsIntegration.allowedProcessorBaseUrls[0]=https://processor.fixture.example',
       'forensicsIntegration.allowedSourceHosts[0]=source.fixture.example',
-      'forensicsIntegration.callbackClientIdsByTenantJson.fixture=fixture-client',
-      'forensicsIntegration.evidencePolicyBindingsJson.fixture=fixture-policy',
       'forensicsIntegration.allowInternalHttpProcessorUrls=false',
       'forensicsIntegration.processorBearerSecretName=' + external,
       'topologySyncMqttEnabled=' + enabled,
@@ -9671,7 +9680,7 @@ test('regenerated owner conditionals retain mock, provider secret, MQTT and mobi
       'n100ForensicsControlledMock.storageClassName=fixture-review-only',
       'n100ForensicsControlledMock.tenantId=fixture',
       'forensicsIntegration.processorBearerValue=' + 'synthetic-fixture-only-'.repeat(3));
-    const docs = renderHelmChart({ staging: true, set });
+    const docs = renderHelmChart({ staging: true, set, valuesFile });
     const named = (kind, name) => {
       const found = docs.filter(d => d.kind === kind && d.metadata?.name === name);
       assert.equal(found.length, 1, profile + '/' + mode + '/' + kind + '/' + name);
@@ -9719,5 +9728,9 @@ test('regenerated owner conditionals retain mock, provider secret, MQTT and mobi
     const topology = named('Deployment', 'topology-service').spec.template.spec.containers.find(c => c.name === 'topology-service');
     assert.equal(topology.env.filter(e => e.name === 'MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE' && e.value === '/run/secrets/veyviz/INTERNAL_SERVICE_TOKEN').length, 1);
     if (enabled && profile === 'cost-cell') assert.equal(named('Deployment', 'mobile-experience-service').spec.template.metadata.annotations['rollout.veyviz.com/nonce'], 'fixture-mobile-generation');
+  }
+  } finally {
+    assert(path.dirname(directory) === fs.realpathSync(os.tmpdir()) && path.basename(directory).startsWith('veyviz-owner-conditions-') && !fs.lstatSync(directory).isSymbolicLink());
+    fs.rmSync(directory, { recursive: true, force: true });
   }
 });
