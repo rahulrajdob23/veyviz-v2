@@ -327,6 +327,26 @@ const ledgerActor = { actorId: z.string().trim().min(1).max(200), actorRole: z.s
   requestId: z.string().trim().min(1).max(200).optional() };
 const ledgerMutationEnvelope = scopedEnvelopeSchema.extend({ allowedCameraIds: z.array(nonEmptyStringSchema).max(500),
   sourceIp: optionalStringSchema });
+const ledgerTaskActions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'] as const;
+const ledgerRoleList = z.array(z.string().trim().min(1).max(200)).max(16).refine(values => new Set(values).size === values.length);
+const ledgerEvidenceList = z.array(z.enum(['snapshotObjectId', 'clipObjectId', 'recordingId'])).max(3);
+export const OperationsLedgerTaskPolicySchema = z.object({
+  revision: z.string().trim().min(1).max(200), attendanceDueMs: z.number().int().positive().safe().max(31536000000),
+  escalationRoleId: z.string().trim().min(1).max(200),
+  transitionRoles: z.object(Object.fromEntries(ledgerTaskActions.map(action => [action, ledgerRoleList])) as Record<typeof ledgerTaskActions[number], typeof ledgerRoleList>).strict(),
+  evidenceKinds: z.object(Object.fromEntries(ledgerTaskActions.map(action => [action, ledgerEvidenceList])) as Record<typeof ledgerTaskActions[number], typeof ledgerEvidenceList>).strict(),
+}).strict().refine(value => value.evidenceKinds.resolve.length > 0 && value.evidenceKinds.verify.length > 0,
+  { message: 'Resolve and verify require at least one permitted evidence kind' })
+  .refine(value => new Set([value.escalationRoleId, ...Object.values(value.transitionRoles).flat()]).size <= 16, { message: 'At most 16 distinct task roles are supported' });
+export const OperationsLedgerTaskPolicyReadPayloadSchema = scopedEnvelopeSchema.extend({ body: z.object(ledgerActor).strict() }).strict();
+export const OperationsLedgerTaskPolicyWritePayloadSchema = scopedEnvelopeSchema.extend({ body: z.object({ ...ledgerActor,
+  commandId: z.string().trim().min(1).max(200), expectedRevision: z.string().trim().min(1).max(200).nullable(),
+  policy: OperationsLedgerTaskPolicySchema }).strict() }).strict();
+export const OperationsLedgerRoleQueueListPayloadSchema = scopedEnvelopeSchema.extend({ roleId: z.string().trim().min(1).max(200),
+  allowedCameraIds: z.array(nonEmptyStringSchema).max(500) }).strict();
+export const OperationsLedgerRoleQueueAckPayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
+  escalationId: nonEmptyStringSchema, body: z.object({ ...ledgerCommandIdentity, actorId: z.string().trim().min(1).max(200),
+    roleId: z.string().trim().min(1).max(200) }).strict() }).strict();
 export const OperationsLedgerTaskCapabilitiesPayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
   body: z.object(ledgerActor).strict() }).strict();
 export const OperationsLedgerReviewV2PayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,

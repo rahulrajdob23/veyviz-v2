@@ -48,9 +48,11 @@ describe('accountable ledger decisions', () => {
       create: jest.fn(async (rows: any[], _options: any) => { receipts.push(...rows); }),
     };
     const service = Object.create(OperationsLedgerDomainService.prototype) as any;
-    let policy: any = { revision: 'approved-1', attendanceDueMs: 60000, transitionRoles: Object.fromEntries(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].map(action => [action, ['supervisor']])), evidenceKinds: Object.fromEntries(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].map(action => [action, ['recordingId']])) };
-    const settingsModel = { db, findOne: jest.fn(() => query(() => ({ enabled: true, taskPolicy: policy }))) };
-    Object.assign(service, { eventModel, auditModel, settingsModel, getSettingsOrThrow: jest.fn() });
+    let policy: any = { revision: 'approved-1', attendanceDueMs: 60000, escalationRoleId: 'role-supervisor', transitionRoles: Object.fromEntries(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].map(action => [action, ['supervisor']])), evidenceKinds: Object.fromEntries(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].map(action => [action, ['recordingId']])) };
+    const settingsModel = { db, findOne: jest.fn(() => query(() => ({ enabled: true, taskPolicy: policy }))),
+      updateOne: jest.fn(async () => ({ matchedCount: 1 })) };
+    const outboxModel = { db, create: jest.fn(async () => undefined) };
+    Object.assign(service, { eventModel, auditModel, settingsModel, outboxModel, getSettingsOrThrow: jest.fn() });
     const input = { tenantId: 'tenant', eventId: 'event', status: 'reviewing' as const, actorId: 'supervisor', actorRole: 'supervisor', allowedCameraIds: ['camera'], commandId: 'command', expectedVersion: 1 };
     return { service, input, receipts, eventModel, auditModel, session, setPolicy: (value: any) => { policy = value; } };
   }
@@ -66,6 +68,15 @@ describe('accountable ledger decisions', () => {
     expect(await f.service.taskCapabilities(input)).toEqual({ available: false, actions: [] });
     expect(f.eventModel.findOneAndUpdate).not.toHaveBeenCalled();
     expect(f.auditModel.create).not.toHaveBeenCalled();
+  });
+
+  it('does not change an overdue cycle when IAM cannot verify the escalation role', async () => {
+    const f = dueFixture();
+    f.service.escalationRoleActive.mockResolvedValue(false);
+    await expect(f.service.runDueTasks({ tenantId: 'tenant', limit: 10 })).resolves.toEqual({ scanned: 1, emitted: 0, skipReason: 'escalation_role_unavailable' });
+    expect(f.eventModel.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(f.outboxModel.create).not.toHaveBeenCalled();
+    expect(f.escalationModel.create).not.toHaveBeenCalled();
   });
 
   it('replays the original outcome, rejects conflicting reuse and stale decisions', async () => {
@@ -98,7 +109,7 @@ describe('accountable ledger decisions', () => {
     const base = { tenantId: 'tenant', eventId: 'event', actorRole: 'supervisor', allowedCameraIds: ['camera'] };
     f.setPolicy(undefined);
     await expect(f.service.taskAction({ ...base, actorId: 's', action: 'assign', assigneeId: 's', commandId: 'a', expectedVersion: 1 })).rejects.toThrow('LEDGER_TASK_POLICY_UNAVAILABLE');
-    f.setPolicy({ revision: 'approved', attendanceDueMs: 60000, transitionRoles: Object.fromEntries(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].map(action => [action, ['supervisor']])), evidenceKinds: Object.fromEntries(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].map(action => [action, ['recordingId']])) });
+    f.setPolicy({ revision: 'approved', attendanceDueMs: 60000, escalationRoleId: 'role-supervisor', transitionRoles: Object.fromEntries(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].map(action => [action, ['supervisor']])), evidenceKinds: Object.fromEntries(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].map(action => [action, ['recordingId']])) });
     await f.service.taskAction({ ...base, actorId: 's', action: 'assign', assigneeId: 's', commandId: 'a', expectedVersion: 1 });
     const accepted = await f.service.taskAction({ ...base, actorId: 's', action: 'accept', commandId: 'b', expectedVersion: 2 });
     expect(accepted.task.state).toBe('accepted');
@@ -118,8 +129,9 @@ describe('accountable ledger decisions', () => {
     const session = { withTransaction: jest.fn(async (fn: () => Promise<unknown>) => fn()), endSession: jest.fn() };
     const db = { startSession: jest.fn(async () => session) };
     const outboxModel = { db, create: jest.fn(async (_rows: any[], _options: any) => undefined) };
+    const escalationModel = { db, create: jest.fn(async (_rows: any[], _options: any) => undefined) };
     const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
-    let settings: any = { enabled: true, taskPolicy: { revision: 'approved', attendanceDueMs: 60000,
+    let settings: any = { enabled: true, taskPolicy: { revision: 'approved', attendanceDueMs: 60000, escalationRoleId: 'role-supervisor',
       transitionRoles: Object.fromEntries(actions.map(action => [action, ['supervisor']])),
       evidenceKinds: Object.fromEntries(actions.map(action => [action, ['recordingId']])) } };
     const settingsModel = { db, findOne: jest.fn(() => ({ session() { return this; }, lean() { return this; }, exec: async () => settings })),
@@ -134,16 +146,19 @@ describe('accountable ledger decisions', () => {
       } })),
     };
     const service = Object.create(OperationsLedgerDomainService.prototype) as any;
-    Object.assign(service, { eventModel, outboxModel, settingsModel });
-    return { service, eventModel, outboxModel, settingsModel, session, setSettings: (value: any) => { settings = value; }, getSettings: () => settings };
+    Object.assign(service, { eventModel, outboxModel, settingsModel, escalationModel, escalationRoleActive: jest.fn().mockResolvedValue(true) });
+    return { service, eventModel, outboxModel, settingsModel, escalationModel, session, setSettings: (value: any) => { settings = value; }, getSettings: () => settings };
   }
 
   it('fences the policy in the transaction and emits once across catch-up runs', async () => {
     const f = dueFixture();
     expect(await f.service.runDueTasks({ tenantId: 'tenant', limit: 10 })).toEqual({ scanned: 1, emitted: 1 });
     expect(await f.service.runDueTasks({ tenantId: 'tenant', limit: 10 })).toEqual({ scanned: 0, emitted: 0 });
+    expect(f.service.escalationRoleActive).toHaveBeenCalledTimes(1);
     expect(f.settingsModel.updateOne).toHaveBeenCalledWith({ tenantId: 'tenant', enabled: true, 'taskPolicy.revision': 'approved' }, { $inc: { taskPolicyFence: 1 } }, { session: f.session });
     expect(f.outboxModel.create).toHaveBeenCalledTimes(1);
+    expect(f.escalationModel.create).toHaveBeenCalledTimes(1);
+    expect(f.escalationModel.create).toHaveBeenCalledWith([expect.objectContaining({ channel: 'role', target: 'role-supervisor', status: 'pending', reason: 'attendance_overdue' })], { session: f.session });
     expect(f.outboxModel.create.mock.calls[0][0][0]).toMatchObject({ direction: 'outbound', eventType: 'operations.ledger.action.overdue.v1', envelope: { taskCycleId: 'assign-command' } });
   });
 

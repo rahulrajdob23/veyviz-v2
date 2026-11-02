@@ -4,7 +4,7 @@ import { OperationsLedgerService } from './operations-ledger.service';
 const payload = { tenantId: 'tenant-a', internalToken: 'fixture-token', eventId: 'event-a', allowedCameraIds: ['cam-a'],
   body: { status: 'reviewing', actorId: 'supervisor-a', actorRole: 'supervisor', commandId: 'command-a', expectedVersion: 0 } };
 function fixture() {
-  const domain = { reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(), taskCapabilities: jest.fn(),
+  const domain = { reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(), taskCapabilities: jest.fn(), readTaskPolicy: jest.fn(), writeTaskPolicy: jest.fn(),
     listDueTaskTenants: jest.fn().mockResolvedValue([]), runDueTasks: jest.fn().mockResolvedValue({ scanned: 10, emitted: 10 }),
     replayOperationsLedgerOutbox: jest.fn() };
   return { domain, service: new OperationsLedgerService(domain as never) };
@@ -25,6 +25,17 @@ describe('I5 internal mutations and due scheduler', () => {
     expect(f.domain.taskCapabilities).toHaveBeenCalledWith({ tenantId: 'tenant-a', eventId: 'event-a', actorId: 'supervisor-a', actorRole: 'supervisor', allowedCameraIds: ['cam-a'] });
     expect(() => f.service.handleCommand('operations.ledger.tasks.capabilities.v1', { ...read, allowedCameraIds: undefined })).toThrow();
     expect(() => f.service.handleCommand('operations.ledger.tasks.capabilities.v1', { ...read, internalToken: 'wrong' })).toThrow();
+  });
+  it('authenticates and validates policy writes before reaching the owner', () => {
+    const f = fixture(), actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
+    const policy = { revision: 'new', attendanceDueMs: 60000, escalationRoleId: 'role-a',
+      transitionRoles: Object.fromEntries(actions.map(a => [a, ['role-a']])), evidenceKinds: Object.fromEntries(actions.map(a => [a, ['recordingId']])) };
+    const request = { tenantId: 'tenant-a', internalToken: 'fixture-token', body: { actorId: 'user-a', actorRole: 'admin', commandId: 'command', expectedRevision: null, policy } };
+    f.service.handleCommand('operations.ledger.task-policy.write.v1', request);
+    expect(f.domain.writeTaskPolicy).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', actorId: 'user-a', expectedRevision: null, policy }));
+    expect(() => f.service.handleCommand('operations.ledger.task-policy.write.v1', { ...request, internalToken: 'wrong' })).toThrow();
+    expect(() => f.service.handleCommand('operations.ledger.task-policy.write.v1', { ...request, body: { ...request.body, policy: { ...policy, escalationRoleId: '' } } })).toThrow();
+    expect(f.domain.writeTaskPolicy).toHaveBeenCalledTimes(1);
   });
   it('forwards the exact versioned identity/current camera scope to the same domain writer', async () => {
     const f = fixture(); await f.service.handleCommand('operations.ledger.events.review.v2', payload);

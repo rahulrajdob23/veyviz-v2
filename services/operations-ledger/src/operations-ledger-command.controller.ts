@@ -51,6 +51,12 @@ export class OperationsLedgerCommandController {
     return this.delegate('operations.ledger.exceptions.decision.v2', payload);
   }
 
+  @MessagePattern({ cmd: 'operations.ledger.role-queue.list.v1' })
+  listRoleQueue(@Payload() payload: unknown) { return this.delegate('operations.ledger.role-queue.list.v1', payload); }
+
+  @MessagePattern({ cmd: 'operations.ledger.role-queue.ack.v1' })
+  acknowledgeRoleQueue(@Payload() payload: unknown) { return this.delegate('operations.ledger.role-queue.ack.v1', payload); }
+
   @MessagePattern({ cmd: 'operations.ledger.tasks.action.v1' })
   taskAction(@Payload() payload: unknown) {
     return this.delegate('operations.ledger.tasks.action.v1', payload);
@@ -59,6 +65,16 @@ export class OperationsLedgerCommandController {
   @MessagePattern({ cmd: 'operations.ledger.tasks.capabilities.v1' })
   taskCapabilities(@Payload() payload: unknown) {
     return this.delegate('operations.ledger.tasks.capabilities.v1', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.task-policy.read.v1' })
+  taskPolicyRead(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.task-policy.read.v1', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.task-policy.write.v1' })
+  taskPolicyWrite(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.task-policy.write.v1', payload);
   }
 
   @MessagePattern({ cmd: 'operations.ledger.exceptions.get' })

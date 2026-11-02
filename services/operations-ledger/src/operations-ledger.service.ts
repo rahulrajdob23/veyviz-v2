@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import type { OperationsLedgerCommand } from './contracts/operations-ledger-command-contracts';
 import { OperationsLedgerDomainService } from './domain/operations-ledger-domain.service';
 import { OperationsLedgerReviewV2PayloadSchema, OperationsLedgerDecisionV2PayloadSchema,
-  OperationsLedgerTaskActionPayloadSchema, OperationsLedgerTaskCapabilitiesPayloadSchema } from '@veyviz/contracts';
+  OperationsLedgerTaskActionPayloadSchema, OperationsLedgerTaskCapabilitiesPayloadSchema,
+  OperationsLedgerRoleQueueListPayloadSchema, OperationsLedgerRoleQueueAckPayloadSchema,
+  OperationsLedgerTaskPolicyReadPayloadSchema, OperationsLedgerTaskPolicyWritePayloadSchema } from '@veyviz/contracts';
 
 type AuthorizedOperationsLedgerPayload = Record<string, unknown> & {
   tenantId: string;
@@ -73,7 +75,11 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
     const schema = command === 'operations.ledger.events.review.v2' ? OperationsLedgerReviewV2PayloadSchema :
       command === 'operations.ledger.exceptions.decision.v2' ? OperationsLedgerDecisionV2PayloadSchema :
         command === 'operations.ledger.tasks.action.v1' ? OperationsLedgerTaskActionPayloadSchema :
-          command === 'operations.ledger.tasks.capabilities.v1' ? OperationsLedgerTaskCapabilitiesPayloadSchema : undefined;
+          command === 'operations.ledger.tasks.capabilities.v1' ? OperationsLedgerTaskCapabilitiesPayloadSchema :
+            command === 'operations.ledger.role-queue.list.v1' ? OperationsLedgerRoleQueueListPayloadSchema :
+              command === 'operations.ledger.role-queue.ack.v1' ? OperationsLedgerRoleQueueAckPayloadSchema :
+            command === 'operations.ledger.task-policy.read.v1' ? OperationsLedgerTaskPolicyReadPayloadSchema :
+              command === 'operations.ledger.task-policy.write.v1' ? OperationsLedgerTaskPolicyWritePayloadSchema : undefined;
     if (schema) {
       const parsed = schema.safeParse(input);
       if (!parsed.success) this.invalidCommand('INVALID_LEDGER_COMMAND');
@@ -82,6 +88,19 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
     const allowedCameraIds = this.cameraScope(input.allowedCameraIds);
 
     switch (command) {
+      case 'operations.ledger.role-queue.list.v1': {
+        if (!allowedCameraIds) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
+        return this.domain.listRoleEscalations({ tenantId: input.tenantId, roleId: this.requireString(input, 'roleId'), allowedCameraIds });
+      }
+      case 'operations.ledger.role-queue.ack.v1': {
+        if (!allowedCameraIds) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
+        const body = this.requireBody(input, ['actorId', 'roleId']);
+        const identity = this.commandIdentity(body, true);
+        return this.domain.acknowledgeRoleEscalation({ tenantId: input.tenantId, escalationId: this.requireString(input, 'escalationId'),
+          eventId: this.requireString(input, 'eventId'), actorId: body.actorId, roleId: body.roleId,
+          commandId: identity.commandId!, expectedVersion: identity.expectedVersion!, allowedCameraIds });
+      }
+
       case 'operations.ledger.events':
         return this.domain.listEvents({
           ...this.listScope(input, allowedCameraIds),
@@ -130,6 +149,14 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
           allowedCameraIds,
           ...identity,
         });
+      }
+      case 'operations.ledger.task-policy.read.v1':
+        return this.domain.readTaskPolicy(input.tenantId);
+      case 'operations.ledger.task-policy.write.v1': {
+        const body = this.requireBody(input, ['actorId', 'actorRole', 'commandId']);
+        const parsed = OperationsLedgerTaskPolicyWritePayloadSchema.parse(input);
+        return this.domain.writeTaskPolicy({ tenantId: input.tenantId, actorId: body.actorId, actorRole: body.actorRole,
+          commandId: body.commandId, expectedRevision: parsed.body.expectedRevision, policy: parsed.body.policy });
       }
       case 'operations.ledger.tasks.capabilities.v1': {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
