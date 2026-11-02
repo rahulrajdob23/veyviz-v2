@@ -105,7 +105,7 @@ export async function processConfiguredRules(input: { connection: Connection; se
       streamGeneration: checkpoint.streamGeneration, decisionThrough: checkpoint.decisionThrough,
       milestoneThrough: checkpoint.milestoneThrough, checkpoint, active: true, updatedAt: new Date(now) } }, upsert: true } });
   }
-  if (decisions.length) await model('MeasurementRuleDecision').create(decisions, { session });
+  if (decisions.length) await model('MeasurementRuleDecision').create(decisions, { session, ordered: true });
   if (updates.length) await model('MeasurementRuleCheckpoint').bulkWrite(updates, { session, ordered: true });
-  if (milestones.length) await model('AnalyticsBusinessOutbox').create(milestones, { session });
+  if (milestones.length) await model('AnalyticsBusinessOutbox').create(milestones, { session, ordered: true });
 }

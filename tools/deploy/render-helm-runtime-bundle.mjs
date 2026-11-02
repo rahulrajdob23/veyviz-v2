@@ -2015,13 +2015,17 @@ export function wrapRuntimeFeatureBindings(dumped, document) {
     document.kind === 'ConfigMap' ? (RUNTIME_FEATURE_CONFIG_KEYS[name] ?? {}) : {},
   )) {
     for (const key of keys) {
+      if (name === 'topology-service-config' && key === 'ALERTS_SERVICE_TLS_ENABLED') continue;
       const matches = lines
         .map((line, i) => (line.startsWith(`  ${key}:`) ? i : -1))
         .filter((i) => i >= 0);
       if (matches.length !== 1)
         throw new Error(`${name} feature key ${key} must occur exactly once`);
       const i = matches[0];
-      lines.splice(i + 1, 0, '{{- end }}');
+      const width = name === 'topology-service-config' && key === 'ALERTS_SERVICE_PORT' ? 2 : 1;
+      if (width === 2 && !lines[i + 1]?.startsWith('  ALERTS_SERVICE_TLS_ENABLED:'))
+        throw new Error('Topology Alerts port/TLS owner block must remain adjacent');
+      lines.splice(i + width, 0, '{{- end }}');
       lines.splice(i, 0, `{{- if ${runtimeFeatureCondition(feature)} }}`);
     }
   }

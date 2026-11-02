@@ -471,7 +471,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
                 currentAdvanced:fresh&&binding.currentAnalyticsEnabled,historyRecorded,evaluationAdvanced:fresh&&!!configured,observation});
             }
             if(currentWrites.length)await this.model('MeasurementCurrentState').bulkWrite(currentWrites,{session,ordered:true});
-            if(historyWrites.length)await this.model('MeasurementHistory').create(historyWrites,{session});
+            if(historyWrites.length)await this.model('MeasurementHistory').create(historyWrites,{session,ordered:true});
             for(const target of flags.ruleEngineMode==='active'?frame.ruleTargets!:[]){
               const rule=p.rules.find(r=>r.ruleId===target.ruleId)!;
               if(configured&&rule.evaluationPolicy)continue;

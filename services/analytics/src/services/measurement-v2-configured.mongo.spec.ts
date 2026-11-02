@@ -297,7 +297,11 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
   it.each(['inactive','without-configured-policy','mapped-geometry'])('configuration %s captures the real close before invalidating its checkpoint',async variant=>{
     await submit('crowd','config-crowd',1,12);await submit('queue','config-queue',1,6,2000);
     let next:any={...p,projectionSeq:2,projectedAt:new Date(now).toISOString()};
-    if(variant==='inactive')next.rules=p.rules.map(rule=>({...rule,active:false}));
+    if(variant==='inactive'){
+      // Topology's owner projection omits inactive rule revisions.
+      next.rules=[];
+      next.geometryRevisionIdByRuleId={};
+    }
     if(variant==='without-configured-policy')next.rules=p.rules.map(({evaluationPolicy:_policy,...rule})=>rule);
     if(variant==='mapped-geometry'){
       next.geometries=p.geometries.map(geometry=>({...geometry,geometryRevisionId:'changed-geometry-revision'}));

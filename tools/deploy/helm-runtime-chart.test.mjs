@@ -9582,7 +9582,7 @@ test('one generator preserves reviewed non-D2 owner bindings and deterministic d
     config('forensics-service-config', forensics),
     config('operations-ledger-config', { OPERATIONS_LEDGER_AUTHORITY_ENABLED: '<operations-ledger-authority-enabled>', OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: '<operations-ledger-bootstrap-enabled>' }),
     config('watchlist-service-config', { ALERTS_SERVICE_HOST: 'alerts-service', ALERTS_SERVICE_PORT: '7001' }),
-    config('topology-service-config', { MEASUREMENT_V2_INGEST_ENABLED: 'false', MEASUREMENT_V2_TENANT_ALLOWLIST: '', TOPOLOGY_SYNC_MQTT_ENABLED: '<topology-sync-mqtt-enabled>' }),
+    config('topology-service-config', { ALERTS_SERVICE_HOST: 'alerts-service', ALERTS_SERVICE_PORT: '7001', MEASUREMENT_V2_INGEST_ENABLED: 'false', MEASUREMENT_V2_TENANT_ALLOWLIST: '', TOPOLOGY_SYNC_MQTT_ENABLED: '<topology-sync-mqtt-enabled>' }),
     config('mqtt-bridge-config', { TOPOLOGY_SYNC_MQTT_ENABLED: '<topology-sync-mqtt-enabled>' }),
   ];
   const before = structuredClone(documents);
@@ -9617,6 +9617,7 @@ test('one generator preserves reviewed non-D2 owner bindings and deterministic d
       assert.match(named(name), /AI_SERVICE_DEPLOYMENT_MODE:.*n100ForensicsControlledMock.*"cloud".*aiServiceDeploymentMode/);
     for (const name of ['topology-service-config', 'mqtt-bridge-config'])
       assert.match(named(name), /TOPOLOGY_SYNC_MQTT_ENABLED:.*topologySyncMqttEnabled.*topology-sync-mqtt-enabled/);
+    assert.match(named('topology-service-config'), /ALERTS_SERVICE_PORT: '7001'\n  ALERTS_SERVICE_TLS_ENABLED: [^\n]+\n\{\{- end \}\}/);
     for (const [name, key] of [['topology-service-config', 'ALERTS_SERVICE_TLS_ENABLED'], ['watchlist-service-config', 'ALERTS_SERVICE_TLS_ENABLED'], ['forensics-service-config', 'RECORDINGS_SERVICE_TLS_ENABLED'], ['forensics-service-config', 'WATCHLIST_SERVICE_TLS_ENABLED']])
       assert.equal((named(name).match(new RegExp('^  ' + key + ':', 'gm')) ?? []).length, 1);
   }
