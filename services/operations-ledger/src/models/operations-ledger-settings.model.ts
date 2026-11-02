@@ -20,6 +20,17 @@ export class OperationsLedgerSettingsEntity {
   @Prop({ required: true, default: true })
   reportsEnabled!: boolean;
 
+  @Prop({ type: Object })
+  taskPolicy?: {
+    revision: string;
+    attendanceDueMs: number;
+    transitionRoles: Record<string, string[]>;
+    evidenceKinds: Record<string, string[]>;
+  };
+
+  @Prop()
+  taskPolicyFence?: number;
+
   @Prop({ required: true })
   updatedBy!: string;
 }

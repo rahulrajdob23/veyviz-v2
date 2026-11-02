@@ -26,9 +26,24 @@ export class OperationsAuditLogEntity {
   @Prop()
   requestId?: string;
 
+  @Prop()
+  commandId?: string;
+
+  @Prop()
+  commandDigest?: string;
+
+  @Prop({ type: Object })
+  commandOutcome?: Record<string, unknown>;
+
+  @Prop({ type: Object })
+  evidenceRefs?: Record<string, string>;
+
   @Prop({ required: true, index: true })
   createdAt!: Date;
 }
 
 export const OperationsAuditLogSchema = SchemaFactory.createForClass(OperationsAuditLogEntity);
 OperationsAuditLogSchema.index({ tenantId: 1, entityType: 1, entityId: 1, createdAt: -1 });
+OperationsAuditLogSchema.index({ tenantId: 1, commandId: 1 }, {
+  unique: true, partialFilterExpression: { commandId: { $type: 'string' } },
+});

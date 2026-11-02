@@ -1,0 +1,88 @@
+import { RpcException } from '@nestjs/microservices';
+import { OperationsLedgerService } from './operations-ledger.service';
+
+const payload = { tenantId: 'tenant-a', internalToken: 'fixture-token', eventId: 'event-a', allowedCameraIds: ['cam-a'],
+  body: { status: 'reviewing', actorId: 'supervisor-a', actorRole: 'supervisor', commandId: 'command-a', expectedVersion: 0 } };
+function fixture() {
+  const domain = { reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(),
+    listDueTaskTenants: jest.fn().mockResolvedValue([]), runDueTasks: jest.fn().mockResolvedValue({ scanned: 10, emitted: 10 }),
+    replayOperationsLedgerOutbox: jest.fn() };
+  return { domain, service: new OperationsLedgerService(domain as never) };
+}
+describe('I5 internal mutations and due scheduler', () => {
+  const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
+  beforeEach(() => { process.env.INTERNAL_SERVICE_TOKEN = 'fixture-token'; });
+  afterEach(() => { jest.useRealTimers(); if (originalToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = originalToken; });
+
+  it('authenticates before validating or forwarding new commands', () => {
+    const f = fixture();
+    expect(() => f.service.handleCommand('operations.ledger.events.review.v2', { ...payload, internalToken: 'wrong' })).toThrow(RpcException);
+    expect(f.domain.reviewEvent).not.toHaveBeenCalled();
+  });
+  it('forwards the exact versioned identity/current camera scope to the same domain writer', async () => {
+    const f = fixture(); await f.service.handleCommand('operations.ledger.events.review.v2', payload);
+    expect(f.domain.reviewEvent).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', eventId: 'event-a',
+      allowedCameraIds: ['cam-a'], commandId: 'command-a', expectedVersion: 0, actorId: 'supervisor-a' }));
+    for (const invalid of [
+      { ...payload, allowedCameraIds: undefined }, { ...payload, allowedCameraIds: ['cam-a', 7] },
+      { ...payload, body: { ...payload.body, expectedVersion: undefined } },
+      { ...payload, body: { ...payload.body, commandId: undefined } },
+      { ...payload, body: { ...payload.body, expectedVersion: Number.MAX_SAFE_INTEGER + 1 } },
+      { ...payload, body: { ...payload.body, tenantId: 'other' } },
+    ]) expect(() => f.service.handleCommand('operations.ledger.events.review.v2', invalid)).toThrow();
+    expect(f.domain.reviewEvent).toHaveBeenCalledTimes(1);
+  });
+  it('keeps old clients atomic without manufacturing retry IDs, and rejects partial pairs', async () => {
+    const f = fixture(), { commandId: _command, expectedVersion: _version, ...body } = payload.body;
+    await f.service.handleCommand('operations.ledger.events.review', { ...payload, body });
+    expect(f.domain.reviewEvent.mock.calls[0][0]).not.toHaveProperty('commandId');
+    await f.service.handleCommand('operations.ledger.events.review', payload);
+    expect(f.domain.reviewEvent.mock.calls[1][0]).toMatchObject({ commandId: 'command-a', expectedVersion: 0 });
+    expect(() => f.service.handleCommand('operations.ledger.events.review', { ...payload, body: { ...body, commandId: 'partial' } })).toThrow();
+  });
+  it('passes all task transitions through policy/evidence enforcement in the domain', async () => {
+    const f = fixture();
+    for (const action of ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'])
+      await f.service.handleCommand('operations.ledger.tasks.action.v1', { ...payload,
+        body: { actorId: 'supervisor-a', actorRole: 'supervisor', commandId: `task-${action}`, expectedVersion: 0,
+          action, assigneeId: 'worker-a', evidenceRefs: { recordingId: 'owned-recording' } } });
+    expect(f.domain.taskAction).toHaveBeenCalledTimes(6);
+    expect(f.domain.taskAction).toHaveBeenLastCalledWith(expect.objectContaining({ allowedCameraIds: ['cam-a'],
+      actorId: 'supervisor-a', evidenceRefs: { recordingId: 'owned-recording' } }));
+    expect(() => f.service.handleCommand('operations.ledger.tasks.action.v1', { ...payload,
+      body: { ...payload.body, action: 'verify', evidenceRefs: { url: 'foreign' } } })).toThrow();
+    expect(f.domain.taskAction).toHaveBeenCalledTimes(6);
+  });
+  it('bounds total catch-up at 100 rows and advances fairly even when a tenant fails', async () => {
+    const f = fixture(), tenants = Array.from({ length: 10 }, (_, i) => `tenant-${i}`);
+    f.domain.listDueTaskTenants.mockResolvedValueOnce(tenants).mockResolvedValueOnce([]);
+    f.domain.runDueTasks.mockRejectedValueOnce(new Error('tenant owner unavailable'));
+    await (f.service as any).runDueBatch();
+    expect(f.domain.runDueTasks).toHaveBeenCalledTimes(10);
+    expect(f.domain.runDueTasks.mock.calls.every(([input]) => input.limit === 10)).toBe(true);
+    await (f.service as any).runDueBatch();
+    expect(f.domain.listDueTaskTenants).toHaveBeenLastCalledWith({ afterTenantId: 'tenant-9', limit: 10 });
+    expect(f.domain.replayOperationsLedgerOutbox).not.toHaveBeenCalled();
+    await f.service.onModuleDestroy();
+  });
+  it('does not overlap ticks and stops admitting tenants during shutdown', async () => {
+    const f = fixture(); let release!: () => void, started!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; }), entered = new Promise<void>(resolve => { started = resolve; });
+    f.domain.listDueTaskTenants.mockResolvedValue(['tenant-a', 'tenant-b']);
+    f.domain.runDueTasks.mockImplementationOnce(async () => { started(); await held; return { scanned: 1, emitted: 1 }; });
+    const first = (f.service as any).runDueBatch(); await entered;
+    const second = (f.service as any).runDueBatch();
+    expect(f.domain.listDueTaskTenants).toHaveBeenCalledTimes(1);
+    const shutdown = f.service.onModuleDestroy(); release(); await Promise.all([first, second, shutdown]);
+    expect(f.domain.runDueTasks).toHaveBeenCalledTimes(1);
+    await (f.service as any).runDueBatch(); expect(f.domain.listDueTaskTenants).toHaveBeenCalledTimes(1);
+  });
+  it('uses one unreferenced lifecycle timer and removes it on shutdown', async () => {
+    jest.useFakeTimers(); const f = fixture();
+    f.service.onModuleInit(); f.service.onModuleInit();
+    jest.advanceTimersByTime(5000); await (f.service as any).dueRun;
+    expect(f.domain.listDueTaskTenants).toHaveBeenCalledTimes(1);
+    await f.service.onModuleDestroy(); jest.advanceTimersByTime(10_000);
+    expect(f.domain.listDueTaskTenants).toHaveBeenCalledTimes(1);
+  });
+});
