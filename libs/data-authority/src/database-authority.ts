@@ -204,6 +204,8 @@ export const SERVICE_DATABASE_AUTHORITIES = [
       'device_identity_measurement_work_members',
       'device_identity_measurement_work_commands',
       'device_identity_measurement_work',
+      'device_identity_measurement_plan_commands',
+      'device_identity_measurement_plan_control',
     ],
     readsForeignDataThrough: ['topology inventory API for device bindings'],
     notes:
