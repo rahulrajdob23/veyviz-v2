@@ -87,6 +87,7 @@ import { AlertsIncidentJournalService } from './services/alerts-incident-journal
 import {
   ruleEpisodeEventId,
   ruleEpisodeHash,
+  RuleEpisodeOpenSchema,
   type RuleEpisodeOpen,
   type RuleEpisodeObserve,
   type RuleEpisodeClose,
@@ -140,6 +141,7 @@ type AlertListMedia = Pick<
 > & { _id?: Types.ObjectId };
 
 type TrustedRuleEpisode = {
+  registryId: string;
   ruleId: string;
   episodeId: string;
   operation: 'open' | 'observe';
@@ -708,9 +710,10 @@ export class AppService {
 
   async openRuleEpisode(input: RuleEpisodeOpen): Promise<RuleEpisodeAck> {
     this.requireRuleEpisodePersistence();
+    const opening = await this.ruleEpisodeOpening(input, false);
     const result = await this.create(
       {
-        id: ruleEpisodeEventId(input, 'open'),
+        id: opening?.id ?? ruleEpisodeEventId(input, 'open'),
         cameraId: input.registryId,
         siteId: input.siteId,
         ts: Date.parse(input.openedAt),
@@ -727,6 +730,7 @@ export class AppService {
       },
       input.tenantId,
       {
+        registryId: input.registryId,
         ruleId: input.ruleId,
         episodeId: input.episodeId,
         operation: 'open',
@@ -747,23 +751,61 @@ export class AppService {
     );
   }
 
+  private async ruleEpisodeOpening(
+    input: { tenantId: string; ruleId: string; episodeId: string; registryId?: string },
+    required = true,
+    session?: ClientSession,
+  ) {
+    const query = this.alertModel.find({ tenantId: input.tenantId,
+      'payload.aiRule.ruleId': input.ruleId, 'payload.aiRule.episodeId': input.episodeId,
+      ruleEpisodeOperation: 'open' }).limit(2);
+    if (session) query.session(session);
+    const openings = await query.lean().exec();
+    if (!openings.length) {
+      if (!required) return undefined;
+      throw new NotFoundException('Canonical rule episode is not known');
+    }
+    if (openings.length !== 1)
+      throw new ConflictException('Canonical rule episode opening is ambiguous');
+    const opening = openings[0];
+    const { eventId: _eventId, ruleVersion: _ruleVersion, metrics: _metrics, ...facts } =
+      objectField(toPlainPayload(opening.payload).aiRule) ?? {};
+    const parsed = RuleEpisodeOpenSchema.safeParse(facts);
+    if (!parsed.success || parsed.data.tenantId !== input.tenantId ||
+      parsed.data.ruleId !== input.ruleId || parsed.data.episodeId !== input.episodeId ||
+      parsed.data.registryId !== opening.cameraId ||
+      opening.ruleEpisodeSourceEventId !== parsed.data.sourceEventId ||
+      _eventId !== parsed.data.sourceEventId || _ruleVersion !== parsed.data.ruleRevisionId ||
+      ruleEpisodeHash(_metrics) !== ruleEpisodeHash(parsed.data.measuredEvidence) ||
+      opening.siteId !== parsed.data.siteId || opening.ts !== Date.parse(parsed.data.openedAt) ||
+      ![ruleEpisodeEventId(parsed.data, 'open'), ruleEpisodeEventId({ tenantId: input.tenantId,
+        ruleId: input.ruleId, episodeId: input.episodeId }, 'open')].includes(opening.id!) ||
+      (input.registryId !== undefined && input.registryId !== parsed.data.registryId) ||
+      ruleEpisodeHash(parsed.data) !== opening.ruleEpisodePayloadHash)
+      throw new ConflictException('Canonical rule episode opening provenance conflicts');
+    const incidentQuery = this.incidentModel!.findOne({ tenantId: input.tenantId,
+      id: opening.incidentId, ruleId: input.ruleId, episodeId: input.episodeId, lifecycle: 'rule_episode' });
+    if (session) incidentQuery.session(session);
+    const incident = await incidentQuery.lean().exec();
+    if (!incident || incident.cameraId !== parsed.data.registryId ||
+      (incident.registryId !== undefined && incident.registryId !== parsed.data.registryId) ||
+      incident.ruleEpisodeOpenHash !== opening.ruleEpisodePayloadHash)
+      throw new ConflictException('Canonical rule episode owner receipt conflicts');
+    return opening;
+  }
+
   async observeRuleEpisode(input: RuleEpisodeObserve): Promise<RuleEpisodeAck> {
     this.requireRuleEpisodePersistence();
-    const opening = await this.alertModel
-      .findOne({
-        tenantId: input.tenantId,
-        id: ruleEpisodeEventId(input, 'open'),
-        ruleEpisodeOperation: 'open',
-      })
-      .lean()
-      .exec();
-    if (!opening)
-      throw new NotFoundException('Canonical rule episode is not known');
+    const opening = (await this.ruleEpisodeOpening(input))!;
     const openingRule =
       objectField(toPlainPayload(opening.payload).aiRule) ?? {};
+    // A legacy opening retains the old logical event namespace on lost-ACK retries.
+    const eventIdentity = { tenantId: input.tenantId, ruleId: input.ruleId, episodeId: input.episodeId,
+      ...(opening.id === ruleEpisodeEventId({ tenantId: input.tenantId, ruleId: input.ruleId,
+        episodeId: input.episodeId }, 'open') ? {} : { registryId: opening.cameraId }) };
     const result = await this.create(
       {
-        id: ruleEpisodeEventId(input, 'observe', input.sourceEventId),
+        id: ruleEpisodeEventId(eventIdentity, 'observe', input.sourceEventId),
         cameraId: opening.cameraId,
         siteId: opening.siteId,
         ts: Date.parse(input.occurredAt),
@@ -781,6 +823,7 @@ export class AppService {
       },
       input.tenantId,
       {
+        registryId: opening.cameraId,
         ruleId: input.ruleId,
         episodeId: input.episodeId,
         operation: 'observe',
@@ -809,8 +852,11 @@ export class AppService {
         throw new ServiceUnavailableException(
           'Canonical rule episode transaction is unavailable',
         );
+      const opening = (await this.ruleEpisodeOpening(input, true, session))!;
       const incident = await this.incidentModel!.findOne({
         tenantId: input.tenantId,
+        id: opening.incidentId,
+        cameraId: opening.cameraId,
         ruleId: input.ruleId,
         episodeId: input.episodeId,
         lifecycle: 'rule_episode',
@@ -960,6 +1006,8 @@ export class AppService {
     }
     const resolvedCameraId =
       normalizeId(this.toOptionalString(cameraDoc.id)) ?? normalizedCameraId;
+    if (canonical && canonical.registryId !== resolvedCameraId)
+      throw new ConflictException('Canonical rule episode camera conflicts');
     const resolvedDto = {
       ...(normalizedDto as AlertCreateInput),
       cameraId: resolvedCameraId,
@@ -1470,13 +1518,15 @@ export class AppService {
   ) {
     if (
       alert.ruleEpisodeOperation !== canonical.operation ||
-      alert.ruleEpisodePayloadHash !== canonical.payloadHash
+      alert.ruleEpisodePayloadHash !== canonical.payloadHash ||
+      alert.cameraId !== canonical.registryId
     ) {
       throw new ConflictException('Canonical rule episode operation conflicts');
     }
     const incident = await this.incidentModel!.findOne({
       tenantId: alert.tenantId,
       id: alert.incidentId,
+      cameraId: canonical.registryId,
       ruleId: canonical.ruleId,
       episodeId: canonical.episodeId,
       lifecycle: 'rule_episode',
@@ -1706,7 +1756,7 @@ export class AppService {
     });
     if (options.canonical) {
       identity.ruleId = options.canonical.ruleId;
-      identity.activeMatchKey = `rule-episode:${ruleEpisodeHash([alert.tenantId, identity.ruleId, options.canonical.episodeId])}`;
+      identity.activeMatchKey = `rule-episode:${ruleEpisodeHash([alert.tenantId, options.canonical.registryId, identity.ruleId, options.canonical.episodeId])}`;
     }
     const summary = readableAlertSummary(payload, alert.type, alert.typeLabel);
     const severityRank = incidentSeverityRank(alert.severity);
@@ -1719,6 +1769,7 @@ export class AppService {
     const window = options.canonical
       ? {
           tenantId: alert.tenantId,
+          cameraId: options.canonical.registryId,
           ruleId: options.canonical.ruleId,
           episodeId: options.canonical.episodeId,
           lifecycle: 'rule_episode',
@@ -1740,6 +1791,9 @@ export class AppService {
     if (session) linkedEventQuery.session(session);
     const linkedEvent = await linkedEventQuery.lean().exec();
     if (linkedEvent) {
+      if (options.canonical && (linkedEvent.cameraId !== options.canonical.registryId ||
+        linkedEvent.ruleId !== options.canonical.ruleId || linkedEvent.episodeId !== options.canonical.episodeId))
+        throw new ConflictException('Canonical rule episode event link conflicts');
       await this.refreshIncidentListMedia(linkedEvent, listEvent, session);
       const shouldNotify =
         !options.suppressNotifications &&
@@ -2035,6 +2089,7 @@ export class AppService {
       ...(options.canonical
         ? {
             lifecycle: 'rule_episode',
+            registryId: options.canonical.registryId,
             episodeId: options.canonical.episodeId,
             ruleEpisodeOpenHash: options.canonical.payloadHash,
           }

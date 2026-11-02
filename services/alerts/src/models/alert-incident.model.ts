@@ -127,6 +127,9 @@ export class AlertIncidentEntity {
   episodeId?: string;
 
   @Prop()
+  registryId?: string;
+
+  @Prop()
   ruleEpisodeOpenHash?: string;
 
   @Prop()
@@ -172,6 +175,8 @@ AlertIncidentSchema.index(
     partialFilterExpression: { lifecycle: 'rule_episode' },
   },
 );
+AlertIncidentSchema.index({ tenantId: 1, registryId: 1, ruleId: 1, episodeId: 1 },
+  { name: 'tenant_camera_rule_episode_v2', partialFilterExpression: { lifecycle: 'rule_episode' } });
 AlertIncidentSchema.index(
   { tenantId: 1, lastSeenAt: -1, _id: -1 },
   { name: 'alerts_incident_keyset_v1' },
