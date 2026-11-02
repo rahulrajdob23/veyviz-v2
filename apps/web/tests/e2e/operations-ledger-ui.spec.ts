@@ -115,7 +115,7 @@ async function mockOperationsLedgerApis(
     },
   ];
 
-  await page.route('**/web-api/operations-ledger/exceptions/*/decision', async (route) => {
+  await page.route('**/web-api/operations-ledger/v2/exceptions/*/decision', async (route) => {
     const body = JSON.parse(route.request().postData() || '{}') as Record<string, unknown>;
     options?.onExceptionDecision?.(body, route.request());
     await route.fulfill({
@@ -260,6 +260,7 @@ test('queue breach ledger exception can be resolved from Operations Ledger', asy
     exceptions: [
       {
         id: 'event-queue-1',
+        version: 4,
         tenantId: 'kgf-studio',
         siteId: 'site-full-screen-cinemas',
         areaId: 'area-corridor',
@@ -301,10 +302,12 @@ test('queue breach ledger exception can be resolved from Operations Ledger', asy
 
   await expect.poll(() => savedDecisionCapture.value).not.toBeNull();
   expect(savedDecisionCapture.value?.url).toContain(
-    '/web-api/operations-ledger/exceptions/event-queue-1/decision',
+    '/web-api/operations-ledger/v2/exceptions/event-queue-1/decision',
   );
   expect(savedDecisionCapture.value?.body).toMatchObject({
     decision: 'resolved',
+    expectedVersion: 4,
+    commandId: expect.any(String),
     note: 'Reviewed from Operations Ledger.',
   });
 });

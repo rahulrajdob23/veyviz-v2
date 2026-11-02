@@ -15,6 +15,8 @@ type SourceEvent = {
   payload?: Record<string, unknown>;
 };
 
+type LedgerFact = { id: string; occurredAt: number; action?: string; actorId?: string; hasEvidence: boolean };
+
 export function IncidentEventHistory({
   incidentId,
   detectionCount,
@@ -26,8 +28,13 @@ export function IncidentEventHistory({
   const scope = useAuthenticatedScope();
   const currentScopeRef = useRef(scope);
   currentScopeRef.current = scope;
-  const [result, setResult] = useState<{ scope: string; incidentId: string; events: SourceEvent[] } | null>(null);
+  const [result, setResult] = useState<{ scope: string; incidentId: string; events: SourceEvent[]; ledgerFacts: LedgerFact[] } | null>(null);
   const events = scope && result?.scope === scope && result.incidentId === incidentId ? result.events : null;
+  const facts = scope && result?.scope === scope && result.incidentId === incidentId ? result.ledgerFacts : [];
+  const timeline = events && [
+    ...events.map((event, index) => ({ kind: 'source' as const, event, time: event.ts, key: event.id ?? `source-${index}` })),
+    ...facts.map(fact => ({ kind: 'task' as const, fact, time: fact.occurredAt, key: fact.id })),
+  ].sort((left, right) => left.time - right.time);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -52,12 +59,12 @@ export function IncidentEventHistory({
     })
       .then(async (response) => {
         if (!response.ok) throw new Error(`incident_${response.status}`);
-        return (await response.json()) as { sourceEvents?: SourceEvent[] };
+        return (await response.json()) as { sourceEvents?: SourceEvent[]; ledgerFacts?: LedgerFact[] };
       })
       .then((result) => {
         if (controller.signal.aborted || currentScopeRef.current !== scope) return;
         if (!Array.isArray(result.sourceEvents)) throw new Error('invalid_source_events');
-        setResult({ scope, incidentId, events: result.sourceEvents });
+        setResult({ scope, incidentId, events: result.sourceEvents, ledgerFacts: Array.isArray(result.ledgerFacts) ? result.ledgerFacts : [] });
       })
       .catch(() => {
         if (!controller.signal.aborted && currentScopeRef.current === scope) setFailed(true);
@@ -92,31 +99,27 @@ export function IncidentEventHistory({
             </button>
           </div>
         )}
-        {events?.length === 0 && <p className="text-muted-foreground">{t('historyEmpty')}</p>}
-        {events?.map((sourceEvent, index) => (
-          <article
-            className="border-border/50 space-y-2 border-t pt-3 first:border-0 first:pt-0"
-            key={sourceEvent.id ?? `${sourceEvent.ts}-${index}`}
-          >
-            <time className="text-muted-foreground block">
-              {new Date(sourceEvent.ts).toLocaleString()}
-            </time>
-            <p className="text-foreground">{sourceEvent.summary}</p>
-            {sourceEvent.snapshotUrl && (
-              <AlertSnapshotImage
-                src={sourceEvent.snapshotUrl}
-                alt={t('sourceEventImageAlt')}
-                width={640}
-                height={360}
+        {timeline?.length === 0 && <p className="text-muted-foreground">{t('historyEmpty')}</p>}
+        {timeline?.map((entry) => entry.kind === 'task' ? (
+          <article className="border-border/50 space-y-1 border-t pt-3" key={`task-${entry.key}`}>
+            <time className="text-muted-foreground block">{new Date(entry.time).toLocaleString()}</time>
+            <p className="text-foreground">Task {entry.fact.action ?? 'updated'}{entry.fact.actorId ? ` ${entry.fact.action === 'overdue' ? '- assigned by' : 'by'} ${entry.fact.actorId}` : ''}</p>
+            {entry.fact.hasEvidence && <p className="text-muted-foreground">Evidence recorded</p>}
+          </article>
+        ) : (
+          <article className="border-border/50 space-y-2 border-t pt-3 first:border-0 first:pt-0" key={`source-${entry.key}`}>
+            <time className="text-muted-foreground block">{new Date(entry.time).toLocaleString()}</time>
+            <p className="text-foreground">{entry.event.summary}</p>
+            {entry.event.snapshotUrl && (
+              <AlertSnapshotImage src={entry.event.snapshotUrl} alt={t('sourceEventImageAlt')} width={640} height={360}
                 className="border-border/60 h-auto w-full rounded-md border object-cover"
-                fallbackClassName="border-border/60 h-28 w-full rounded-md border"
-              />
+                fallbackClassName="border-border/60 h-28 w-full rounded-md border" />
             )}
-            {sourceEvent.payload && (
+            {entry.event.payload && (
               <details className="text-muted-foreground">
                 <summary className="cursor-pointer">{t('sourceEventDetails')}</summary>
                 <pre className="bg-muted/50 mt-2 max-h-48 overflow-auto rounded p-2 text-[10px] leading-relaxed">
-                  {JSON.stringify(sourceEvent.payload, null, 2)}
+                  {JSON.stringify(entry.event.payload, null, 2)}
                 </pre>
               </details>
             )}

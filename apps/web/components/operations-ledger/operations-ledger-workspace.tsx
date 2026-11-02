@@ -45,10 +45,26 @@ import {
   hasAccess,
 } from '@/lib/access-control';
 import {
+  acknowledgeOperationsRoleQueue,
+  prepareRoleQueueAck,
+  readOperationsRoleQueue,
+  type OperationsRoleQueueItem,
   createOperationsContext,
   createOperationsReport,
   createOperationsRuleInstance,
+  clearOperationsDecision,
+  clearOperationsTask,
   decideOperationsException,
+  prepareOperationsDecision,
+  prepareOperationsTask,
+  prepareOperationsTaskPolicy,
+  readOperationsTaskCapabilities,
+  readPendingOperationsTask,
+  readOperationsTaskPolicy,
+  readOperationsTenantRoles,
+  saveOperationsTaskPolicy,
+  sendOperationsTask,
+  OperationsLedgerRequestError,
   listOperationsAreaCameraMappings,
   listOperationsAreas,
   listOperationsCameraCapabilities,
@@ -64,6 +80,9 @@ import {
   type OperationsContext,
   type OperationsEvidenceHealth,
   type OperationsLedgerEvent,
+  type OperationsTaskAction,
+  type OperationsTaskCapabilities,
+  type OperationsTaskPolicy,
   type OperationsReport,
   type OperationsRule,
   type OperationsRuleTemplate,
@@ -283,6 +302,9 @@ export function OperationsLedgerWorkspace() {
   const [report, setReport] = React.useState<OperationsReport | null>(null);
   const [reportLoading, setReportLoading] = React.useState(false);
   const [decisionLoading, setDecisionLoading] = React.useState<string | null>(null);
+  const [taskCapabilities, setTaskCapabilities] = React.useState<OperationsTaskCapabilities | null>(null);
+  const [taskLoading, setTaskLoading] = React.useState(false);
+  const [pendingTask, setPendingTask] = React.useState<ReturnType<typeof readPendingOperationsTask>>(null);
   const [actionMessage, setActionMessage] = React.useState<{
     tone: 'success' | 'error';
     text: string;
@@ -386,23 +408,58 @@ export function OperationsLedgerWorkspace() {
     void load();
   }, [load]);
 
+  React.useEffect(() => {
+    let active = true;
+    setTaskCapabilities(null);
+    try { setPendingTask(selectedException ? readPendingOperationsTask(selectedException) : null); }
+    catch { setPendingTask(null); }
+    if (detailOpen && canReviewEvents && selectedExceptionId) {
+      void readOperationsTaskCapabilities(selectedExceptionId).then(value => { if (active) setTaskCapabilities(value ?? { available: false, actions: [] }); })
+        .catch(() => { if (active) setTaskCapabilities({ available: false, actions: [] }); });
+    }
+    return () => { active = false; };
+  }, [detailOpen, canReviewEvents, selectedExceptionId, selectedException]);
+
   async function applyDecision(decision: string) {
     if (!selectedException) return;
     setDecisionLoading(decision);
     setActionMessage(null);
     try {
-      await decideOperationsException(selectedException.id, {
-        decision,
-        note: 'Reviewed from Operations Ledger.',
-      });
+      const outcome = await decideOperationsException(selectedException.id, prepareOperationsDecision(selectedException, decision));
+      if (!outcome) throw new Error('Decision was not applied.');
+      clearOperationsDecision(selectedException);
       await load();
       setDetailOpen(false);
       setActionMessage({ tone: 'success', text: opsCopy.actionSaved });
-    } catch {
+    } catch (error) {
+      if (error instanceof OperationsLedgerRequestError && error.status === 409) {
+        clearOperationsDecision(selectedException);
+        await load();
+      }
       setActionMessage({ tone: 'error', text: locale.startsWith('ar') ? 'تعذر حفظ القرار. أعد المحاولة وراجع القرار المحفوظ قبل المتابعة.' : 'The decision could not be saved. Try again and check the saved decision before continuing.' });
     } finally {
       setDecisionLoading(null);
     }
+  }
+
+  async function applyTask(action: OperationsTaskAction, assigneeId: string, evidenceRefs: Record<string, string>, retry = false) {
+    if (!selectedException) return;
+    setTaskLoading(true); setActionMessage(null);
+    try {
+      const body = retry ? readPendingOperationsTask(selectedException) : prepareOperationsTask(selectedException, action, action === 'assign' ? assigneeId.trim() : undefined,
+        action === 'resolve' || action === 'verify' ? evidenceRefs : undefined);
+      if (!body) throw new Error('Pending task action is unavailable.');
+      const outcome = await sendOperationsTask(selectedException.id, body);
+      if (!outcome) throw new Error('Task action was not applied.');
+      clearOperationsTask(selectedException);
+      setPendingTask(null);
+      await load();
+      setActionMessage({ tone: 'success', text: opsCopy.actionSaved });
+    } catch (error) {
+      if (error instanceof OperationsLedgerRequestError && error.status === 409) { clearOperationsTask(selectedException); setPendingTask(null); await load(); }
+      else { try { setPendingTask(readPendingOperationsTask(selectedException)); } catch { setPendingTask(null); } }
+      setActionMessage({ tone: 'error', text: locale.startsWith('ar') ? 'تعذر حفظ الإجراء. راجع الحالة قبل إعادة المحاولة.' : 'The task action could not be saved. Check its state before retrying.' });
+    } finally { setTaskLoading(false); }
   }
 
   async function generateReport(options?: ReportOptions) {
@@ -529,6 +586,7 @@ export function OperationsLedgerWorkspace() {
           </TabsList>
 
           <TabsContent value="today" className="space-y-4">
+            <RoleQueuePanel key={`${access?.tenant?.realm ?? ''}:${access?.principalIds?.[0] ?? ''}:${canReviewEvents}`} enabled={canReviewEvents} actor={access?.principalIds?.[0]} />
             <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
               <ExceptionQueue
                 exceptions={data.exceptions}
@@ -609,6 +667,7 @@ export function OperationsLedgerWorkspace() {
 
           <TabsContent value="security" className="space-y-4">
             <SecurityPanel canAdminOperations={canAdminOperations} />
+            <TaskPolicyPanel tenant={access?.tenant?.realm} actor={access?.principalIds?.[0]} enabled={hasAccess(access, { rolesAll: ['admin'], all: ['operations.rules.write'] })} />
           </TabsContent>
         </Tabs>
       </div>
@@ -622,6 +681,10 @@ export function OperationsLedgerWorkspace() {
         onDecision={applyDecision}
         decisionLoading={decisionLoading}
         canReview={canReviewEvents}
+        taskCapabilities={taskCapabilities}
+        taskLoading={taskLoading}
+        pendingTask={pendingTask}
+        onTask={applyTask}
       />
       <ReportSheet
         open={reportOpen}
@@ -1712,6 +1775,111 @@ function ReportsPanel({
   );
 }
 
+function RoleQueuePanel({ enabled, actor }: { enabled: boolean; actor?: string }) {
+  const [items, setItems] = React.useState<OperationsRoleQueueItem[]>([]);
+  const [hasMore, setHasMore] = React.useState(false);
+  const [message, setMessage] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const refresh = React.useCallback(async () => {
+    const page = await readOperationsRoleQueue(); setItems(page.items); setHasMore(page.hasMore);
+    setMessage(page.available ? '' : 'Role escalations are unavailable until task policy is configured.');
+  }, []);
+  React.useEffect(() => { if (enabled && actor) void refresh().catch(() => setMessage('Role queue is unavailable.')); }, [enabled, actor, refresh]);
+  if (!enabled || !actor) return null;
+  async function acknowledge(item: OperationsRoleQueueItem) {
+    setBusy(true); setMessage(''); let key: string | undefined;
+    try {
+      const pending = prepareRoleQueueAck(item, actor!); key = pending.key;
+      await acknowledgeOperationsRoleQueue(item, pending.body); sessionStorage.removeItem(key); await refresh();
+      setMessage('Escalation acknowledged.');
+    } catch (error) {
+      if (error instanceof OperationsLedgerRequestError && error.status === 409 && key) {
+        sessionStorage.removeItem(key); await refresh().catch(() => undefined);
+        setMessage('The task changed. Review the current escalation.');
+      } else setMessage('Acknowledgement could not be confirmed. Retry to use the same request.');
+    } finally { setBusy(false); }
+  }
+  return <section className="border-border bg-card rounded-md border p-4" aria-label="Role escalations">
+    <h2 className="font-semibold">Role escalations</h2>
+    {message && <p role="status">{message}</p>}
+    {items.length === 0 && !message && <p>No pending escalations in your current scope.</p>}
+    <ul>{items.map(item => <li key={item.id} className="mt-2 flex items-center justify-between gap-3">
+      <span>{item.event.title} · {formatDateTime(item.createdAt)}</span>
+      <Button variant="outline" disabled={busy} onClick={() => void acknowledge(item)}>Acknowledge</Button>
+    </li>)}</ul>
+    {hasMore && <p>More escalations are pending; refresh after handling these items.</p>}
+    <Button variant="outline" disabled={busy} onClick={() => void refresh().catch(() => setMessage('Role queue is unavailable.'))}>Refresh</Button>
+  </section>;
+}
+
+function TaskPolicyPanel({ tenant, actor, enabled }: { tenant?: string; actor?: string; enabled: boolean }) {
+  const actions: OperationsTaskAction[] = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
+  const evidence = ['snapshotObjectId', 'clipObjectId', 'recordingId'];
+  const [policy, setPolicy] = React.useState<OperationsTaskPolicy | null>(null);
+  const [loaded, setLoaded] = React.useState(false);
+  const [roles, setRoles] = React.useState<Array<{ id: string; name: string; status: string }>>([]);
+  const [dueMinutes, setDueMinutes] = React.useState('');
+  const [role, setRole] = React.useState('');
+  const [transitionRoles, setTransitionRoles] = React.useState<Partial<Record<OperationsTaskAction, string[]>>>({});
+  const [evidenceKinds, setEvidenceKinds] = React.useState<Partial<Record<OperationsTaskAction, string[]>>>({});
+  const [pending, setPending] = React.useState<string | null>(null);
+  const [message, setMessage] = React.useState('');
+  const [saving, setSaving] = React.useState(false);
+  const key = tenant && actor ? `operations-ledger-policy:${JSON.stringify([tenant, actor])}` : '';
+  const refresh = React.useCallback(async () => {
+    const [value, available] = await Promise.all([readOperationsTaskPolicy(), readOperationsTenantRoles()]);
+    setPolicy(value.policy); setRoles(available.data.filter(item => item.status === 'active'));
+    setDueMinutes(value.policy ? String(value.policy.attendanceDueMs / 60000) : '');
+    setRole(value.policy?.escalationRoleId ?? ''); setTransitionRoles(value.policy?.transitionRoles ?? {});
+    setEvidenceKinds(value.policy?.evidenceKinds ?? {}); setLoaded(true);
+  }, []);
+  React.useEffect(() => {
+    if (!enabled || !key) return;
+    try { setPending(sessionStorage.getItem(key)); } catch { setMessage('Policy storage is unavailable.'); return; }
+    void refresh().catch(() => setMessage('Task policy or tenant roles are unavailable.'));
+  }, [enabled, key, refresh]);
+  async function save(retry = false) {
+    if (!key || saving) return;
+    setSaving(true); setMessage('');
+    try {
+      let raw = sessionStorage.getItem(key);
+      if (!retry) {
+        if (raw) throw new Error('Retry the pending policy change first.');
+        const minutes = Number(dueMinutes);
+        if (!Number.isSafeInteger(minutes) || minutes <= 0 || minutes > 525600 || !role || actions.some(action => !(transitionRoles[action]?.length)) ||
+          !(evidenceKinds.resolve?.length) || !(evidenceKinds.verify?.length))
+          throw new Error('Choose a due time, escalation role, roles for every action and evidence for resolve and verify.');
+        const next = { attendanceDueMs: minutes * 60000, escalationRoleId: role,
+          transitionRoles: Object.fromEntries(actions.map(action => [action, transitionRoles[action] ?? []])),
+          evidenceKinds: Object.fromEntries(actions.map(action => [action, evidenceKinds[action] ?? []])) } as Omit<OperationsTaskPolicy, 'revision'>;
+        raw = prepareOperationsTaskPolicy(key, policy?.revision ?? null, next); setPending(raw);
+      }
+      if (!raw) throw new Error('No pending policy change.');
+      await saveOperationsTaskPolicy(JSON.parse(raw));
+      sessionStorage.removeItem(key); setPending(null); await refresh(); setMessage('Task policy saved.');
+    } catch (error) {
+      if (error instanceof OperationsLedgerRequestError && error.status === 409) {
+        sessionStorage.removeItem(key); setPending(null); await refresh().catch(() => undefined);
+        setMessage('The policy changed or has unfinished tasks. Review the current policy before trying again.');
+      } else setMessage(error instanceof Error && !error.message.startsWith('Operations Ledger request failed:') ? error.message : 'Task policy could not be saved. Retry the pending change.');
+    } finally { setSaving(false); }
+  }
+  if (!enabled) return null;
+  return <section className="border-border bg-card rounded-md border p-4" aria-label="Task policy">
+    <h2 className="font-semibold">Task policy</h2>
+    {message && <p role="status">{message}</p>}
+    {!loaded ? <p>Task policy is unavailable until tenant roles can be read.</p> : <div className="mt-3 grid gap-3">
+      <label>Attendance due (minutes)<input className="ml-2 rounded border bg-transparent px-2" type="number" min="1" max="525600" value={dueMinutes} onChange={event => setDueMinutes(event.target.value)} /></label>
+      <label>Escalation role<select className="ml-2 rounded border bg-background px-2" value={role} onChange={event => setRole(event.target.value)}><option value="">Choose a role</option>{roles.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      {actions.map(action => <fieldset key={action} className="rounded border p-2"><legend>{action}</legend>
+        <label>Allowed roles<select multiple className="ml-2 rounded border bg-background" value={transitionRoles[action] ?? []} onChange={event => setTransitionRoles({ ...transitionRoles, [action]: Array.from(event.target.selectedOptions, option => option.value) })}>{roles.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <div>Permitted evidence {evidence.map(kind => <label key={kind} className="ml-2"><input type="checkbox" checked={(evidenceKinds[action] ?? []).includes(kind)} onChange={event => setEvidenceKinds({ ...evidenceKinds, [action]: event.target.checked ? [...(evidenceKinds[action] ?? []), kind] : (evidenceKinds[action] ?? []).filter(value => value !== kind) })} /> {kind === 'snapshotObjectId' ? 'Snapshot' : kind === 'clipObjectId' ? 'Clip' : 'Recording'}</label>)}</div>
+      </fieldset>)}
+      <div className="flex gap-2"><Button disabled={saving || Boolean(pending)} onClick={() => void save()}>Save policy</Button>{pending && <Button variant="outline" disabled={saving} onClick={() => void save(true)}>Retry pending policy change</Button>}</div>
+    </div>}
+  </section>;
+}
+
 function SecurityPanel({ canAdminOperations }: { canAdminOperations: boolean }) {
   const rows = [
     [
@@ -1820,6 +1988,10 @@ function ExceptionDetailSheet({
   onDecision,
   decisionLoading,
   canReview,
+  taskCapabilities,
+  taskLoading,
+  pendingTask,
+  onTask,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -1829,7 +2001,12 @@ function ExceptionDetailSheet({
   onDecision: (decision: string) => Promise<void>;
   decisionLoading: string | null;
   canReview: boolean;
+  taskCapabilities: OperationsTaskCapabilities | null;
+  taskLoading: boolean;
+  pendingTask: ReturnType<typeof readPendingOperationsTask>;
+  onTask: (action: OperationsTaskAction, assigneeId: string, evidenceRefs: Record<string, string>, retry?: boolean) => Promise<void>;
 }) {
+  const [assigneeId, setAssigneeId] = React.useState('');
   const locale = useLocale();
   const { term, areaDisplayName, cameraDisplayName } = useLedgerLabels();
   return (
@@ -1880,6 +2057,26 @@ function ExceptionDetailSheet({
                 <p className="text-muted-foreground mt-2">{opsCopy.theSystemDoesNotClaimLegal}</p>
               </DetailSection>
             </div>
+            <DetailSection title="Task" icon={UserCheck}>
+              <Fact label="State" value={event.task?.state ?? 'Unassigned'} />
+              {event.task?.assigneeId && <Fact label="Assignee" value={event.task.assigneeId} />}
+              {event.task?.dueAt && <Fact label="Attendance due" value={formatDateTime(event.task.dueAt)} />}
+              {event.task?.overdueAt && <Fact label="Attendance overdue since" value={formatDateTime(event.task.overdueAt)} />}
+              {canReview && pendingTask && <Button variant="outline" disabled={taskLoading} onClick={() => void onTask(pendingTask.action, '', {}, true)}>Retry pending {pendingTask.action}</Button>}
+              {canReview && !taskCapabilities && <p>Checking available task actions…</p>}
+              {canReview && taskCapabilities && !taskCapabilities.available && <p>Task actions are unavailable.</p>}
+              {canReview && taskCapabilities?.available && <div className="mt-2 grid gap-2">
+                {taskCapabilities.actions.some(item => item.action === 'assign') && <label>Assignee ID
+                  <input className="ml-2 rounded border bg-transparent px-2 py-1" value={assigneeId} onChange={event => setAssigneeId(event.target.value)} />
+                </label>}
+                <div className="flex flex-wrap gap-2">{taskCapabilities.actions.map(item => <Button key={item.action} variant="outline"
+                  disabled={taskLoading || (item.action === 'assign' && !assigneeId.trim()) ||
+                    (['resolve', 'verify'].includes(item.action) && !Object.keys(item.evidenceRefs).length)}
+                  onClick={() => void onTask(item.action, assigneeId, item.evidenceRefs)}>{item.action}</Button>)}</div>
+                {taskCapabilities.actions.some(item => ['resolve', 'verify'].includes(item.action) && !Object.keys(item.evidenceRefs).length) &&
+                  <p>Eligible existing evidence is required to resolve or verify.</p>}
+              </div>}
+            </DetailSection>
             <DetailSection title={opsCopy.decision} icon={ClipboardCheck}>
               {canReview ? (
                 <div className="flex flex-wrap gap-2">

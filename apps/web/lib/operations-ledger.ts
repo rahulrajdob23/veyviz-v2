@@ -57,6 +57,8 @@ export type OperationsLedgerEvent = {
   plainLanguageIssue: string;
   limitation: string;
   status: string;
+  version?: number;
+  task?: { state?: string; assigneeId?: string; dueAt?: string; overdueAt?: string };
   occurredAt: string;
   cameraId: string;
   lineId?: string;
@@ -168,6 +170,10 @@ export type OperationsAreaCameraMapping = {
   };
 };
 
+export class OperationsLedgerRequestError extends Error {
+  constructor(public readonly status: number) { super(`Operations Ledger request failed: ${status}`); }
+}
+
 async function requestJson<T>(input: string, init?: RequestInit): Promise<T> {
   const response = await fetch(input, {
     ...init,
@@ -178,7 +184,7 @@ async function requestJson<T>(input: string, init?: RequestInit): Promise<T> {
     },
   });
   if (!response.ok) {
-    throw new Error(`Operations Ledger request failed: ${response.status}`);
+    throw new OperationsLedgerRequestError(response.status);
   }
   return (await response.json()) as T;
 }
@@ -207,15 +213,111 @@ export function listOperationsExceptions(query: {
 
 export function decideOperationsException(
   exceptionId: string,
-  body: { decision: string; note?: string; assignToUserId?: string },
+  body: { decision: string; commandId: string; expectedVersion: number; note?: string; assignToUserId?: string },
 ) {
   return requestJson(
-    `/web-api/operations-ledger/exceptions/${encodeURIComponent(exceptionId)}/decision`,
+    `/web-api/operations-ledger/v2/exceptions/${encodeURIComponent(exceptionId)}/decision`,
     {
       method: 'POST',
       body: JSON.stringify(body),
     },
   );
+}
+
+function decisionKey(event: OperationsLedgerEvent) {
+  return `operations-ledger-decision:${JSON.stringify([event.tenantId, event.id])}`;
+}
+
+export function prepareOperationsDecision(event: OperationsLedgerEvent, decision: string) {
+  const key = decisionKey(event);
+  const saved = sessionStorage.getItem(key);
+  if (saved) {
+    const pending: unknown = JSON.parse(saved);
+    const schema = z.object({ decision: z.string().min(1), commandId: z.string().uuid(),
+      expectedVersion: z.number().int().nonnegative().safe(), note: z.string() }).strict();
+    const parsed = schema.parse(pending);
+    if (parsed.decision !== decision) throw new Error('Resolve the pending decision before choosing another.');
+    return parsed;
+  }
+  if (!Number.isSafeInteger(event.version) || (event.version as number) < 0) throw new Error('Current event version is unavailable.');
+  const body = { decision, commandId: crypto.randomUUID(), expectedVersion: event.version as number,
+    note: 'Reviewed from Operations Ledger.' };
+  sessionStorage.setItem(key, JSON.stringify(body));
+  return body;
+}
+
+export function clearOperationsDecision(event: OperationsLedgerEvent) {
+  sessionStorage.removeItem(decisionKey(event));
+}
+
+export type OperationsTaskAction = 'assign' | 'accept' | 'attend' | 'resolve' | 'verify' | 'reopen';
+export type OperationsTaskPolicy = { revision: string; attendanceDueMs: number; escalationRoleId: string;
+  transitionRoles: Record<OperationsTaskAction, string[]>; evidenceKinds: Record<OperationsTaskAction, string[]> };
+export function readOperationsTaskPolicy() {
+  return requestJson<{ policy: OperationsTaskPolicy | null }>('/web-api/operations-ledger/v1/task-policy');
+}
+export function readOperationsTenantRoles() {
+  return requestJson<{ data: Array<{ id: string; name: string; status: string }> }>('/web-api/iam/roles');
+}
+export function saveOperationsTaskPolicy(body: { commandId: string; expectedRevision: string | null; policy: OperationsTaskPolicy }) {
+  return requestJson('/web-api/operations-ledger/v1/task-policy', { method: 'PUT', body: JSON.stringify(body) });
+}
+export function prepareOperationsTaskPolicy(key: string, expectedRevision: string | null, policy: Omit<OperationsTaskPolicy, 'revision'>) {
+  if (sessionStorage.getItem(key)) throw new Error('Retry the pending policy change first.');
+  const raw = JSON.stringify({ commandId: crypto.randomUUID(), expectedRevision, policy: { ...policy, revision: crypto.randomUUID() } });
+  sessionStorage.setItem(key, raw);
+  return raw;
+}
+export type OperationsTaskCapabilities = { available: boolean; policyRevision?: string; actions: Array<{
+  action: OperationsTaskAction; evidenceRefs: Record<string, string>;
+}> };
+export function readOperationsTaskCapabilities(eventId: string) {
+  return requestJson<OperationsTaskCapabilities | null>(`/web-api/operations-ledger/v1/events/${encodeURIComponent(eventId)}/task-capabilities`);
+}
+const pendingTaskSchema = z.object({ action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
+  commandId: z.string().uuid(), expectedVersion: z.number().int().nonnegative().safe(), assigneeId: z.string().optional(),
+  evidenceRefs: z.record(z.string()).optional() }).strict();
+export function readPendingOperationsTask(event: OperationsLedgerEvent) {
+  const saved = sessionStorage.getItem(`${decisionKey(event)}:task`);
+  return saved ? pendingTaskSchema.parse(JSON.parse(saved)) : null;
+}
+export function prepareOperationsTask(event: OperationsLedgerEvent, action: OperationsTaskAction, assigneeId?: string, evidenceRefs?: Record<string, string>) {
+  const key = `${decisionKey(event)}:task`;
+  const requested = { action, ...(assigneeId ? { assigneeId } : {}), ...(evidenceRefs && Object.keys(evidenceRefs).length ? { evidenceRefs } : {}) };
+  const saved = sessionStorage.getItem(key);
+  if (saved) {
+    const pending = pendingTaskSchema.parse(JSON.parse(saved));
+    const { commandId: _id, expectedVersion: _version, ...previous } = pending;
+    if (JSON.stringify(previous) !== JSON.stringify(requested)) throw new Error('Resolve the pending task action before changing it.');
+    return pending;
+  }
+  if (!Number.isSafeInteger(event.version) || (event.version as number) < 0) throw new Error('Current event version is unavailable.');
+  const body = { ...requested, commandId: crypto.randomUUID(), expectedVersion: event.version as number };
+  sessionStorage.setItem(key, JSON.stringify(body));
+  return body;
+}
+export function sendOperationsTask(eventId: string, body: ReturnType<typeof prepareOperationsTask>) {
+  return requestJson(`/web-api/operations-ledger/v1/events/${encodeURIComponent(eventId)}/task-action`, { method: 'POST', body: JSON.stringify(body) });
+}
+export function clearOperationsTask(event: OperationsLedgerEvent) { sessionStorage.removeItem(`${decisionKey(event)}:task`); }
+
+export type OperationsRoleQueueItem = { id: string; event: OperationsLedgerEvent; createdAt: string };
+export function readOperationsRoleQueue() {
+  return requestJson<{ available: boolean; items: OperationsRoleQueueItem[]; hasMore: boolean }>('/web-api/operations-ledger/v1/role-queue');
+}
+export function prepareRoleQueueAck(item: OperationsRoleQueueItem, actor: string) {
+  const key = `operations-ledger-role-ack:${JSON.stringify([item.event.tenantId, actor, item.id])}`;
+  const saved = sessionStorage.getItem(key);
+  const schema = z.object({ commandId: z.string().uuid(), expectedVersion: z.number().int().nonnegative().safe() }).strict();
+  if (saved) return { key, body: schema.parse(JSON.parse(saved)) };
+  if (!Number.isSafeInteger(item.event.version) || (item.event.version as number) < 0) throw new Error('Current event version is unavailable.');
+  const body = { commandId: crypto.randomUUID(), expectedVersion: item.event.version as number };
+  sessionStorage.setItem(key, JSON.stringify(body));
+  return { key, body };
+}
+export function acknowledgeOperationsRoleQueue(item: OperationsRoleQueueItem, body: { commandId: string; expectedVersion: number }) {
+  return requestJson(`/web-api/operations-ledger/v1/events/${encodeURIComponent(item.event.id)}/escalations/${encodeURIComponent(item.id)}/ack`,
+    { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function listOperationsAreas() {
