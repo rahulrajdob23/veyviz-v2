@@ -2,6 +2,9 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
 @Schema({ collection: 'operations_ledger_events', versionKey: false, timestamps: true })
 export class OperationsLedgerEventEntity {
+  @Prop({ type: Boolean })
+  i5Managed?: boolean;
+
   @Prop({ required: true, index: true })
   id!: string;
 

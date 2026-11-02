@@ -23,7 +23,8 @@ import {
   type OperationsLedgerEventContractType,
   type OperationsRulePackId,
 } from '@veyviz/shared/dist/domain/operations-ledger';
-import type { Model } from 'mongoose';
+import type { ClientSession, Model } from 'mongoose';
+import { OperationsAlertTriageTenantFenceEntity } from '../models/operations-alert-triage-tenant-fence.model';
 import { assertOperationsLedgerEnabled } from './operations-ledger-module-gate';
 import { computeOperationsEvidenceHealth } from './operations-ledger-evidence';
 import {
@@ -419,25 +420,31 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     const now = new Date();
 
     for (const tenantConfig of tenantConfigs) {
-      await this.settingsModel.updateOne(
-        { tenantId: tenantConfig.tenantId },
-        {
-          $setOnInsert: {
-            tenantId: tenantConfig.tenantId,
-            createdAt: now,
+      await this.withActiveTenantFence(tenantConfig.tenantId, async session => {
+        if (this.settingsModel.db !== this.eventModel.db) throw new Error('operations_ledger_transaction_connection_mismatch');
+        const existing = await this.settingsModel.collection.findOne({ tenantId: tenantConfig.tenantId }, { session });
+        if (existing && Object.prototype.hasOwnProperty.call(existing, 'taskPolicy')) return true;
+        await this.settingsModel.updateOne(
+          { tenantId: tenantConfig.tenantId },
+          {
+            $setOnInsert: {
+              tenantId: tenantConfig.tenantId,
+              createdAt: now,
+            },
+            $set: {
+              enabled: tenantConfig.enabled,
+              enabledSiteIds: tenantConfig.enabledSiteIds,
+              rulePacks: tenantConfig.rulePacks,
+              identityEnabled: tenantConfig.identityEnabled,
+              reportsEnabled: tenantConfig.reportsEnabled,
+              updatedAt: now,
+              updatedBy: tenantConfig.updatedBy,
+            },
           },
-          $set: {
-            enabled: tenantConfig.enabled,
-            enabledSiteIds: tenantConfig.enabledSiteIds,
-            rulePacks: tenantConfig.rulePacks,
-            identityEnabled: tenantConfig.identityEnabled,
-            reportsEnabled: tenantConfig.reportsEnabled,
-            updatedAt: now,
-            updatedBy: tenantConfig.updatedBy,
-          },
-        },
-        { upsert: true },
-      );
+          { upsert: !existing, session },
+        );
+        return true;
+      });
     }
   }
 
@@ -616,7 +623,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     const filter: Record<string, unknown> = {
       status: { $in: statuses },
       availableAt: { $lte: now },
-      direction: { $ne: 'outbound' },
+      $or: [{ direction: { $exists: false } }, { direction: 'inbound' }],
     };
     if (input.tenantId) filter.tenantId = input.tenantId;
     if (input.eventIds?.length) filter.eventId = { $in: input.eventIds };
@@ -642,8 +649,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         continue;
       }
 
-      await this.outboxModel.updateOne(
-        { tenantId, id },
+      const claim = await this.outboxModel.updateOne(
+        { tenantId, id, status: { $in: statuses }, availableAt: { $lte: now },
+          $or: [{ direction: { $exists: false } }, { direction: 'inbound' }] },
         {
           $set: {
             status: 'processing',
@@ -652,6 +660,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           $inc: { attempts: 1 },
         },
       );
+      if (claim.modifiedCount !== 1) continue;
 
       try {
         const outcome = await this.consumeOperationsLedgerOutboxEnvelope(row.envelope);
@@ -1222,6 +1231,39 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       }, { decision: input.decision, note: input.note, assignToUserId: input.assignToUserId });
   }
 
+  private async withActiveTenantFence<T>(tenantId: string, operation: (session: ClientSession) => Promise<T>): Promise<T | null> {
+    const connection = this.eventModel.db;
+    if (this.auditModel.db !== connection) throw new Error('operations_ledger_transaction_connection_mismatch');
+    const fence = connection.model<OperationsAlertTriageTenantFenceEntity>(OperationsAlertTriageTenantFenceEntity.name);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const session = await connection.startSession();
+      try {
+        const result = await session.withTransaction(async () => {
+          const state = await fence.findOneAndUpdate({ _id: tenantId }, { $inc: { version: 1 } },
+            { upsert: true, new: true, setDefaultsOnInsert: false, session, maxTimeMS: 10000 }).lean().exec();
+          if (!state || state.purgedAt) throw new Error('operations_ledger_tenant_purged');
+          const value = await operation(session);
+          if (value === null) throw new Error('operations_ledger_no_matching_write');
+          return value;
+        }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
+        if (result === undefined) throw new Error('operations_ledger_transaction_no_result');
+        return result;
+      } catch (error) {
+        if (error instanceof Error && error.message === 'operations_ledger_no_matching_write') return null;
+        if ((error as { code?: number } | null)?.code === 11000 && attempt < 2) continue;
+        throw error;
+      } finally { await session.endSession(); }
+    }
+    throw new Error('operations_ledger_transaction_retry_exhausted');
+  }
+
+  private async touchActiveTenantFence(tenantId: string, session: ClientSession): Promise<void> {
+    const fence = this.eventModel.db.model<OperationsAlertTriageTenantFenceEntity>(OperationsAlertTriageTenantFenceEntity.name);
+    const state = await fence.findOneAndUpdate({ _id: tenantId }, { $inc: { version: 1 } },
+      { upsert: true, new: true, setDefaultsOnInsert: false, session, maxTimeMS: 10000 }).lean().exec();
+    if (!state || state.purgedAt) throw new Error('operations_ledger_tenant_purged');
+  }
+
   private async versionedDecision(
     input: { tenantId: string; actorId: string; actorRole: string; note?: string; requestId?: string; allowedCameraIds?: string[]; commandId?: string; expectedVersion?: number },
     eventId: string, action: string, update: Record<string, unknown>, payload: Record<string, unknown>,
@@ -1236,6 +1278,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       actorRole: input.actorRole, expectedVersion: input.expectedVersion, payload })).digest('hex');
     const filter: Record<string, unknown> = { tenantId: input.tenantId, id: eventId };
     this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
+    if (!versioned) { filter.i5Managed = { $exists: false }; filter.task = { $exists: false }; }
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const session = await this.eventModel.db.startSession();
       try {
@@ -1248,8 +1291,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           if (receipt.commandOutcome?.cameraId !== visible.cameraId) return null;
           return receipt.commandOutcome;
         }
+        await this.touchActiveTenantFence(input.tenantId, session);
         const event = await this.eventModel.findOneAndUpdate(
-          { ...filter, ...(versioned ? { version: input.expectedVersion } : {}) }, { $set: update, $inc: { version: 1 } },
+          { ...filter, ...(versioned ? { version: input.expectedVersion } : {}) }, { $set: { ...update, ...(versioned ? { i5Managed: true } : {}) }, $inc: { version: 1 } },
           { new: true, session },
         ).lean().exec();
         if (!event) throw new ConflictException('LEDGER_VERSION_CONFLICT');
@@ -1296,6 +1340,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         const open = await this.eventModel.exists({ tenantId: input.tenantId, 'task.state': { $in: ['assigned', 'accepted', 'attended', 'resolved'] } }).session(session).exec();
         if (open) throw new ConflictException('LEDGER_TASK_POLICY_OPEN_CYCLES');
         const revisionFilter = actualRevision === null ? { 'taskPolicy.revision': { $exists: false } } : { 'taskPolicy.revision': actualRevision };
+        await this.touchActiveTenantFence(input.tenantId, session);
         const updated = await this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, ...revisionFilter },
           { $set: { taskPolicy: input.policy, updatedBy: input.actorId }, $inc: { taskPolicyFence: 1 } }, { session });
         if (updated.matchedCount !== 1) throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT');
@@ -1380,6 +1425,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             return receipt.commandOutcome?.cameraId === event.cameraId ? receipt.commandOutcome : null;
           }
           if (event.version !== input.expectedVersion) throw new ConflictException('LEDGER_VERSION_CONFLICT');
+          await this.touchActiveTenantFence(input.tenantId, session);
           const policyFence = await this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, 'taskPolicy.revision': policy.revision },
             { $inc: { taskPolicyFence: 1 } }, { session });
           if (policyFence.matchedCount !== 1) throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT');
@@ -1406,7 +1452,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           }
           if (input.action === 'resolve') task.resolverId = input.actorId;
           const updated = await this.eventModel.findOneAndUpdate({ ...filter, version: input.expectedVersion },
-            { $set: { task, lastUpdatedAt: now, lastUpdatedBy: input.actorId }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
+            { $set: { task, i5Managed: true, lastUpdatedAt: now, lastUpdatedBy: input.actorId }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
           if (!updated) throw new ConflictException('LEDGER_VERSION_CONFLICT');
           await this.auditModel.create([{ tenantId: input.tenantId, entityType: 'operations-ledger-task', entityId: input.eventId,
             action: `task.${input.action}`, actorId: input.actorId, actorRole: input.actorRole, createdAt: now,
@@ -1470,8 +1516,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const receipt = await this.auditModel.findOne({ tenantId: input.tenantId, commandId: input.commandId }).session(session).lean().exec();
       if (receipt) { if (receipt.commandDigest !== digest) throw new ConflictException('LEDGER_COMMAND_CONFLICT'); return receipt.commandOutcome; }
       if (event.version !== input.expectedVersion) throw new ConflictException('LEDGER_VERSION_CONFLICT');
+      await this.touchActiveTenantFence(input.tenantId, session);
       const fenced = await this.eventModel.findOneAndUpdate({ ...filter, version: input.expectedVersion },
-        { $inc: { version: 1 } }, { new: true, session }).lean().exec();
+        { $set: { i5Managed: true }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
       if (!fenced) throw new ConflictException('LEDGER_VERSION_CONFLICT');
       const item = await this.escalationModel.findOneAndUpdate({ tenantId: input.tenantId, id: input.escalationId, eventId: input.eventId,
         channel: 'role', target: input.roleId, status: 'pending' }, { $set: { status: 'acknowledged' } }, { new: true, session }).lean().exec();
@@ -1535,12 +1582,13 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const current = await this.settingsModel.findOne({ tenantId: input.tenantId }).session(session).lean().exec();
           const revision = candidate.task?.policyRevision;
           if (!validPolicy(current) || typeof revision !== 'string' || current?.taskPolicy?.revision !== revision) return 'policy_changed';
+          await this.touchActiveTenantFence(input.tenantId, session);
           const fence = await this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, 'taskPolicy.revision': revision },
             { $inc: { taskPolicyFence: 1 } }, { session });
           if (fence.matchedCount !== 1) return 'policy_changed';
           const event = await this.eventModel.findOneAndUpdate({ tenantId: input.tenantId, id: candidate.id, version: candidate.version,
             'task.cycleId': cycleId, 'task.state': { $in: ['assigned', 'accepted'] }, 'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } },
-          { $set: { 'task.overdueAt': now }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
+          { $set: { 'task.overdueAt': now, i5Managed: true }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
           if (!event) return false;
           await this.escalationModel.create([{ id: idempotencyKey, tenantId: input.tenantId, siteId: event.siteId,
             eventId: event.id, channel: 'role', target: current!.taskPolicy!.escalationRoleId,
@@ -1633,24 +1681,26 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       },
     };
 
-    await this.eventModel.updateOne(
-      { tenantId: input.tenantId, idempotencyKey },
-      { $setOnInsert: event },
-      { upsert: true },
-    );
-
-    await this.auditModel.create({
-      tenantId: input.tenantId,
-      entityType: 'operations-ledger-event',
-      entityId: eventId,
-      action: 'lpr.visit_decision',
-      actorId: input.actorId,
-      actorRole: input.actorDisplayName,
-      note: input.reason,
-      createdAt: occurredAt,
+    return this.withActiveTenantFence(input.tenantId, async session => {
+      const inserted = await this.eventModel.updateOne(
+        { tenantId: input.tenantId, idempotencyKey },
+        { $setOnInsert: event },
+        { upsert: true, session },
+      );
+      if (inserted.upsertedCount) {
+        await this.auditModel.create([{
+          tenantId: input.tenantId,
+          entityType: 'operations-ledger-event',
+          entityId: eventId,
+          action: 'lpr.visit_decision',
+          actorId: input.actorId,
+          actorRole: input.actorDisplayName,
+          note: input.reason,
+          createdAt: occurredAt,
+        }], { session });
+      }
+      return event;
     });
-
-    return event;
   }
 
   async listAreas(input: { tenantId: string; siteId?: string; allowedCameraIds?: string[] }) {
@@ -2392,7 +2442,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         }
 
         if (output.length > 0) {
-          const result = await this.eventModel.bulkWrite(
+          const result = await this.withActiveTenantFence(tenantId, session => this.eventModel.bulkWrite(
             output.map((event) => ({
               updateOne: {
                 filter: {
@@ -2403,8 +2453,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
                 upsert: true,
               },
             })),
-            { ordered: false },
-          );
+            { ordered: false, session },
+          ));
+          if (!result) throw new Error('operations_ledger_transaction_no_result');
           inserted += Number(result.upsertedCount ?? 0);
         }
 

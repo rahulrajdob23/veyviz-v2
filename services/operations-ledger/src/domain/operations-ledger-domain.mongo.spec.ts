@@ -5,12 +5,13 @@ import { OperationsAuditLogEntity, OperationsAuditLogSchema } from '../models/op
 import { OperationsLedgerEventEntity, OperationsLedgerEventSchema } from '../models/operations-ledger-event.model';
 import { OperationsLedgerOutboxEventEntity, OperationsLedgerOutboxEventSchema } from '../models/operations-ledger-outbox-event.model';
 import { OperationsLedgerSettingsEntity, OperationsLedgerSettingsSchema } from '../models/operations-ledger-settings.model';
+import { OperationsAlertTriageTenantFenceEntity, OperationsAlertTriageTenantFenceSchema } from '../models/operations-alert-triage-tenant-fence.model';
 import { OperationsEscalationEntity, OperationsEscalationSchema } from '../models/operations-escalation.model';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 const databaseName = `veyviz_i5_ledger_${randomUUID().replace(/-/g, '')}`;
 const ownedDatabase = /^veyviz_i5_ledger_[a-f0-9]{32}$/;
-const collections = ['operations_audit_logs', 'operations_ledger_events', 'operations_ledger_outbox_events', 'operations_ledger_settings', 'operations_escalations'];
+const collections = ['operations_audit_logs', 'operations_ledger_events', 'operations_ledger_outbox_events', 'operations_ledger_settings', 'operations_escalations', 'operations_alert_triage_tenant_fences'];
 const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
 const policy = { revision: 'current', attendanceDueMs: 60000, escalationRoleId: 'role-supervisor',
   transitionRoles: Object.fromEntries(actions.map(action => [action, ['supervisor']])),
@@ -32,6 +33,8 @@ const policy = { revision: 'current', attendanceDueMs: 60000, escalationRoleId: 
     auditSchema.pre('save', function () {
       if (this.actorId === 'fixture-audit-failure') throw new Error('fixture_audit_failure');
     });
+    const tenantFence = connection.model(OperationsAlertTriageTenantFenceEntity.name, OperationsAlertTriageTenantFenceSchema);
+    await tenantFence.createCollection();
     events = connection.model(OperationsLedgerEventEntity.name, OperationsLedgerEventSchema);
     audits = connection.model(OperationsAuditLogEntity.name, auditSchema);
     outbox = connection.model(OperationsLedgerOutboxEventEntity.name, OperationsLedgerOutboxEventSchema);
@@ -49,6 +52,7 @@ const policy = { revision: 'current', attendanceDueMs: 60000, escalationRoleId: 
   }, 60000);
 
   beforeEach(async () => {
+    await connection.model(OperationsAlertTriageTenantFenceEntity.name).deleteMany({});
     await Promise.all([events.deleteMany({}), audits.deleteMany({}), outbox.deleteMany({}), settings.deleteMany({}), escalations.deleteMany({})]);
     await settings.create({ tenantId: 'tenant', enabled: true, enabledSiteIds: [], rulePacks: [], updatedBy: 'fixture', taskPolicy: policy });
   });
@@ -69,6 +73,45 @@ const policy = { revision: 'current', attendanceDueMs: 60000, escalationRoleId: 
       status: 'open', occurredAt: new Date(0), cameraId: 'camera', evidenceHealth: {}, evidenceRefs: { recordingId: 'recording' },
       financialBasisStatus: 'unknown', priority: 'medium', version: 1, incidentLocked: false, ...(task ? { task } : {}) } as any);
   }
+
+  it('keeps legacy reviews available only on unmanaged events and fences new ownership atomically', async () => {
+    await seed('managed'); await seed('unmanaged');
+    const common = { tenantId: 'tenant', actorId: 'supervisor', actorRole: 'supervisor', allowedCameraIds: ['camera'], status: 'reviewing' as const };
+    const result = await domain.reviewEvent({ ...common, eventId: 'managed', commandId: 'v2', expectedVersion: 1 });
+    expect(result).toMatchObject({ i5Managed: true, version: 2 });
+    expect(await domain.reviewEvent({ ...common, eventId: 'managed' })).toBeNull();
+    expect(await domain.reviewEvent({ ...common, eventId: 'unmanaged' })).toMatchObject({ version: 2 });
+    expect(await audits.countDocuments({ entityId: 'managed' })).toBe(1);
+    expect(await audits.countDocuments({ entityId: 'unmanaged' })).toBe(1);
+  });
+
+  it('serializes a legacy review against a versioned ownership claim', async () => {
+    await seed('race');
+    const base = { tenantId: 'tenant', eventId: 'race', actorId: 'supervisor', actorRole: 'supervisor', allowedCameraIds: ['camera'] };
+    const results = await Promise.allSettled([
+      domain.reviewEvent({ ...base, status: 'reviewing' }),
+      domain.reviewEvent({ ...base, status: 'resolved', commandId: 'claim', expectedVersion: 1 }),
+    ]);
+    const event = await events.findOne({ id: 'race' }).lean();
+    expect(event?.version).toBe(2);
+    expect(await audits.countDocuments({ entityId: 'race' })).toBe(1);
+    if (event?.i5Managed) {
+      expect(event.status).toBe('resolved');
+      expect(results[0]).toMatchObject({ status: 'fulfilled', value: null });
+    } else {
+      expect(event?.status).toBe('reviewing');
+      expect(results[1]).toMatchObject({ status: 'rejected' });
+    }
+  });
+
+  it('blocks all event and audit writes after the existing tenant purge fence is set', async () => {
+    await seed('purged');
+    await connection.model(OperationsAlertTriageTenantFenceEntity.name).create({ _id: 'tenant', version: 1, purgedAt: new Date() });
+    await expect(domain.reviewEvent({ tenantId: 'tenant', eventId: 'purged', actorId: 'supervisor', actorRole: 'supervisor',
+      allowedCameraIds: ['camera'], status: 'reviewing', commandId: 'after-purge', expectedVersion: 1 })).rejects.toThrow('operations_ledger_tenant_purged');
+    expect(await audits.countDocuments({})).toBe(0);
+    expect(await events.findOne({ id: 'purged' }).lean()).toMatchObject({ version: 1, status: 'open' });
+  });
 
   it('commits one of two concurrent decisions and replays only its identical command', async () => {
     await seed('decision');

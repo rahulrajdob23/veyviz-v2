@@ -31,7 +31,7 @@ describe('accountable ledger decisions', () => {
     let event: any = { id: 'event', tenantId: 'tenant', cameraId: 'camera', version: 1, evidenceRefs: { recordingId: 'recording' } };
     const receipts: any[] = [];
     const session = { withTransaction: jest.fn(async (fn: () => Promise<unknown>) => fn()), endSession: jest.fn() };
-    const db = { startSession: jest.fn(async () => session) };
+    const db = { startSession: jest.fn(async () => session), model: jest.fn(() => ({ findOneAndUpdate: jest.fn(() => ({ lean() { return this; }, exec: async () => ({ version: 1 }) })) })) };
     const query = (value: () => any) => ({ session() { return this; }, lean() { return this; }, exec: async () => value() });
     const eventModel = {
       db,
@@ -127,7 +127,7 @@ describe('accountable ledger decisions', () => {
     let event: any = { tenantId: 'tenant', id: 'event', cameraId: 'camera', version: 1,
       task: { state: 'accepted', cycleId: 'assign-command', dueAt: new Date(0), policyRevision: 'approved' } };
     const session = { withTransaction: jest.fn(async (fn: () => Promise<unknown>) => fn()), endSession: jest.fn() };
-    const db = { startSession: jest.fn(async () => session) };
+    const db = { startSession: jest.fn(async () => session), model: jest.fn(() => ({ findOneAndUpdate: jest.fn(() => ({ lean() { return this; }, exec: async () => ({ version: 1 }) })) })) };
     const outboxModel = { db, create: jest.fn(async (_rows: any[], _options: any) => undefined) };
     const escalationModel = { db, create: jest.fn(async (_rows: any[], _options: any) => undefined) };
     const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
