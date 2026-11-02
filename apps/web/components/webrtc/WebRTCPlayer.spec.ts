@@ -233,7 +233,7 @@ describe('WebRTCPlayer route lifetime', () => {
     const onCloudDemand = jest.fn(async () => {});
     global.fetch = jest.fn(async (path) => {
       if (String(path).endsWith('/credentials')) return response({ iceServers: [{ urls: 'stun:turn.example' }] });
-      if (String(path).endsWith('/cameras')) {
+      if (new URL(String(path), 'https://example.test').pathname.endsWith('/cameras')) {
         await new Promise((resolve) => setTimeout(resolve, 20000));
         return response({ data: [{ agentId: 'hd-agent', cameraId: 'hd-camera', streams: { hd: '/hd/whep' } }] });
       }

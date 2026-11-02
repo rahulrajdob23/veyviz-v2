@@ -23,7 +23,7 @@ import type {
 import { dashboardConfig } from '@/lib/config/dashboard-config';
 import { resolveReadableAlertSummary } from '@/lib/ai-rule-alert-summary';
 import { normalizeId } from '@/lib/normalize-id';
-import type { LiveCamera } from '@/lib/live-camera';
+import { fetchLiveCameraPages, type LiveCamera } from '@/lib/live-camera';
 import { useLocale } from 'next-intl';
 import { isTestReplay, unavailableLabel } from '@veyviz/shared/dist/domain/operator-presentation';
 import { humanizeCameraLabel, humanizeLocationLabel } from '@/lib/location-label';
@@ -427,6 +427,8 @@ export function useCameras(options?: {
   useGlobalSiteFilter?: boolean;
 }) {
   const enabled = options?.enabled ?? true;
+  const scope = useAuthenticatedScope();
+  const inventoryRevision = React.useRef(0);
   const { siteId: globalSiteId } = useGlobalSiteScope();
   const selectedSiteId =
     options?.useGlobalSiteFilter === false ? options.siteId ?? 'all' : globalSiteId;
@@ -438,25 +440,39 @@ export function useCameras(options?: {
     params.set('siteId', selectedSiteId);
     return `?${params.toString()}`;
   }, [selectedSiteId]);
-  const request = React.useCallback((signal: AbortSignal) => {
-    if (!enabled) {
-      return Promise.resolve({
-        items: [] as LiveCamera[],
-      });
-    }
-    return fetchJson<{ data?: LiveCamera[] }>(resolveApiUrl(`/api/live/cameras${queryString}`), {
-      cache: 'no-store',
-      signal,
-    }).then((payload) => ({
-      items: (payload.data ?? []).map(normalizeLiveCamera),
-    }));
+  const request = React.useCallback(async (signal: AbortSignal) => {
+    const revision = ++inventoryRevision.current;
+    if (!enabled) return { items: [] as LiveCamera[], revision };
+    const items = await fetchLiveCameraPages<LiveCamera>(resolveApiUrl(`/api/live/cameras${queryString}`),
+      (url) => fetchJson(url, { cache: 'no-store', signal }), false, signal);
+    return { items: items.map(normalizeLiveCamera), revision };
   }, [enabled, queryString]);
 
-  const fallback = { items: [] as LiveCamera[] };
+  const fallback = { items: [] as LiveCamera[], revision: 0 };
+  const { data, updateData, ...rest } = useDataLoader(request, fallback);
+  React.useEffect(() => {
+    if (!enabled || !scope || !data.revision || data.revision !== inventoryRevision.current) return;
+    const controller = new AbortController();
+    REQUEST_SCOPES.set(controller.signal, scope);
+    const revision = data.revision;
+    void fetchLiveCameraPages<LiveCamera>(resolveApiUrl(`/api/live/cameras${queryString}`),
+      (url) => fetchJson(url, { cache: 'no-store', signal: controller.signal }), true, controller.signal)
+      .then((cameras) => {
+        if (controller.signal.aborted || inventoryRevision.current !== revision) return;
+        const counts = new Map(cameras.map((camera) => [camera.id, camera.activeIncidentCountToday ?? null]));
+        updateData((previous) => previous.revision !== revision ? previous : {
+          ...previous, items: previous.items.map((camera) => ({ ...camera,
+            activeIncidentCountToday: counts.get(camera.id) ?? null })),
+        });
+      }).catch((error: unknown) => {
+        if (controller.signal.aborted || inventoryRevision.current !== revision) return;
+        const status = fetchErrorStatus(error);
+        if (status === 401 || status === 403) updateData((previous) => ({ ...previous, items: [] }));
+      });
+    return () => controller.abort();
+  }, [enabled, scope, queryString, data.revision, updateData]);
 
-  const { data, ...rest } = useDataLoader<{ items: LiveCamera[] }>(request, fallback);
-
-  return { cameras: data.items, ...rest };
+  return { cameras: data.items, updateData, ...rest };
 }
 
 export type AlertsFilter = {
@@ -1019,12 +1035,11 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
   }, []);
 
   const applyLiveStatus = React.useCallback(async (items: InventoryCamera[], signal: AbortSignal) => {
-    const payload = await fetchJson<{ data?: LiveCamera[] }>(resolveApiUrl('/api/live/cameras'), {
-      cache: 'no-store',
-      signal,
-    });
+    const liveCameras = await fetchLiveCameraPages<LiveCamera>(resolveApiUrl('/api/live/cameras'),
+      (url) => fetchJson(url, { cache: 'no-store', signal }), false, signal);
     const statusByCamera = new Map<string, InventoryCamera['streamStatus']>();
-    for (const liveCamera of payload.data ?? []) {
+    for (const liveCamera of liveCameras) {
+      if (liveCamera.readinessStatus === 'unavailable') continue;
       const agentId = liveCamera.agentId?.trim();
       const cameraId = liveCamera.cameraId?.trim();
       if (!agentId || !cameraId) continue;
@@ -1049,7 +1064,8 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
           if (!includeLiveStatus) return registry;
           try {
             return { ...registry, items: await applyLiveStatus(registry.items, signal) };
-          } catch {
+          } catch (error) {
+            if ([401, 403].includes(fetchErrorStatus(error) ?? 0)) throw error;
             // The registry remains useful if the caller cannot read live status.
             return registry;
           }

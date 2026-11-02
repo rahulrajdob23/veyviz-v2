@@ -93,14 +93,14 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
       scope && state.scope === scope ? (state.countsByCamera[camKey] ?? 0) : 0,
     );
     const healthState =
-      camera.healthState ??
+      camera.readinessStatus === 'unavailable' ? 'status_unavailable' : camera.healthState ??
       (camera.status === 'offline'
         ? 'offline'
         : camera.status === 'error'
           ? 'stream_fault'
           : 'status_unavailable');
     const healthLabel = t(`health.${healthState}`);
-    const streamOnline = camera.status === 'online';
+    const streamOnline = camera.readinessStatus !== 'unavailable' && camera.status === 'online';
     const viewportDemandActive = useStreamViewportDemand(cardRef, {
       enabled: streamOnline,
       forceActive: Boolean(isFocused),
@@ -181,8 +181,8 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <StatusDot
-                status={camera.status === 'error' ? 'error' : camera.status}
-                pulse={camera.status === 'online'}
+                status={camera.readinessStatus === 'unavailable' ? 'unknown' : camera.status}
+                pulse={streamOnline}
               />
               <CardTitle className="text-base font-semibold leading-tight">{displayResourceName(camera.name, 'camera', locale)}</CardTitle>
             </div>
