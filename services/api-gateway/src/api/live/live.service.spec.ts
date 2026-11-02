@@ -571,6 +571,39 @@ describe('LiveService authorizeStreamAccess', () => {
     );
   });
 
+  it('forwards each page and preserves sparse continuation without a full-list fallback', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const service = createService();
+    const send = jest.fn().mockReturnValueOnce(of({ data: [], nextCursor: 'next' }))
+      .mockReturnValueOnce(of({ data: [{ id: 'last' }] }))
+      .mockReturnValueOnce(of([]));
+    (service as any).alertsClient = { send };
+    const filters = { siteId: 'site-a', includeIncidentCounts: false, limit: 1000 };
+    const first = await service.listCameraPage('demo', baseUser(), undefined, filters);
+    expect(first).toEqual({ data: [], nextCursor: 'next' });
+    expect((await service.listCameraPage('demo', baseUser(), undefined, { ...filters, cursor: first.nextCursor })).data)
+      .toEqual([{ id: 'last', activeIncidentCountToday: null }]);
+    expect(send).toHaveBeenLastCalledWith({ cmd: 'live.cameras' }, expect.objectContaining({
+      tenantId: 'demo', siteId: 'site-a', page: { limit: 1000, cursor: 'next' },
+      authContext: expect.objectContaining({ permissionId: 'camera.streams.read' }),
+    }));
+    await expect(service.listCameraPage('demo', baseUser(), undefined, filters)).rejects.toThrow('page unavailable');
+    await expect(service.listCameraPage('demo', baseUser(), undefined, { limit: 1001 })).rejects.toThrow('limit');
+  });
+
+  it('returns useful inventory without waiting for incident badges when omitted', async () => {
+    const service = createService();
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
+      { id: 'camera-a', cameraId: 'cam-a' },
+    ] as never);
+    const topologySend = jest.fn(() => { throw new Error('badge read must not start'); });
+    (service as any).topologyClient = { send: topologySend };
+    await expect(service.listCameras('demo', baseUser(), undefined, {
+      includeIncidentCounts: false,
+    })).resolves.toEqual([{ id: 'camera-a', cameraId: 'cam-a', activeIncidentCountToday: null }]);
+    expect(topologySend).not.toHaveBeenCalled();
+  });
+
   it('adds site-day active incident counts only to authorized camera rows', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
     const service = createService();

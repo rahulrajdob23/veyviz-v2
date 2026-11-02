@@ -438,6 +438,10 @@ const recordingsRecordSchema = scopedEnvelopeSchema.extend({
 const liveCamerasSchema = internalRpcEnvelopeSchema
   .extend({
     siteId: optionalStringSchema,
+    page: z.object({
+      limit: z.number().int().min(1).max(1000).optional(),
+      cursor: z.string().min(1).max(4096).optional(),
+    }).strict().optional(),
     authContext: objectBodySchema.optional(),
   })
   .passthrough();
