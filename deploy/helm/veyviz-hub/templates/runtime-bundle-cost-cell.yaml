@@ -722,7 +722,6 @@ data:
   ALERTS_NOTIFICATION_PROVIDER_MODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-notification-provider-mode") | quote }}
   ALERTS_OBJECT_PAYLOAD_AUTHORITY: gcs
   ALERTS_PORT: '7001'
-  OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
   ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
   ALERTS_TIMEZONE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-timezone") | quote }}
   ALERTS_TWILIO_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled") | quote }}
@@ -743,6 +742,7 @@ data:
   MONGO_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-port") | quote }}
   MONGO_TLS_MODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-tls-mode") | quote }}
   NOTIFICATION_DELIVERY_RETENTION_DAYS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "notification-delivery-retention-days") | quote }}
+  OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
   REDIS_DURABLE_AUTHORITY: 'false'
   REDIS_ENDPOINT_REF: alerts-redis
