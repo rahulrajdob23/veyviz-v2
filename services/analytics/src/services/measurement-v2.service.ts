@@ -63,6 +63,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   readRuleEvidence(request:unknown){return new MeasurementRuleReadback(this.connection).readEvidencePage(request);}
   readRuleSources(request:unknown){return new MeasurementRuleReadback(this.connection).readSources(request);}
   readRuleCountCut(request:unknown){return new MeasurementRuleReadback(this.connection).readCountCut(request);}
+  readRuleEffects(request:unknown){return new MeasurementRuleReadback(this.connection).readEffectsPage(request);}
   /** Private token-authenticated owner projection. One transaction installs the entire immutable bundle. */
   async installMeasurementWork(input:unknown){
     const install=MeasurementWorkInstallSchema.parse(input),fence=install.fence;
@@ -514,45 +515,49 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   private async enqueue(operation:'open'|'observe'|'close',payload:any,registryId:string,session:ClientSession){
     const episode=await this.model('RuleEpisode').findOneAndUpdate({tenantId:payload.tenantId,registryId,ruleId:payload.ruleId,episodeId:payload.episodeId},{$inc:{outboxSequence:1}},{session,new:true}).lean();
     if(!episode)throw new Error('Outbox intent has no durable rule episode');
-    await this.model('AnalyticsBusinessOutbox').create([episodeOutboxRow(operation,payload,registryId,episode.outboxSequence,episode.predecessorEpisodeId)],{session});
+    const intent=episodeOutboxRow(operation,payload,registryId,episode.outboxSequence,episode.predecessorEpisodeId);
+    await this.model('AnalyticsBusinessOutbox').create([intent],{session});
+    return intent;
   }
   private async closeEpisode(episode:any,at:number,reason:string,eventId:string|undefined,session:ClientSession){
     await this.model('RuleEpisode').updateOne({_id:episode._id,active:true},{$set:{active:false,phase:'closed',closedAt:at,closeReason:reason,cooldownUntil:at+episode.ruleSnapshot.episodePolicy.cooldownSeconds*1000},$unset:{clearSince:1}},{session});
-    await this.enqueue('close',episodeCloseIntent(episode,at,reason,eventId),episode.registryId,session);
+    return this.enqueue('close',episodeCloseIntent(episode,at,reason,eventId),episode.registryId,session);
   }
   private async evaluateEpisode(tenantId:string,frame:CanonicalCameraMeasurementFrameV2,p:MeasurementConfigProjectionV2,rule:DrawingRuleRevisionV2,at:number,session:ClientSession,discontinuous=false,evidence?:MeasurementRuleEvidence){
-    if(!rule.alertTypeKey)return;
+    const originalIntents:ReturnType<typeof episodeOutboxRow>[]=[];
+    if(!rule.alertTypeKey)return originalIntents;
     const episodes=this.model('RuleEpisode');
     const scope={tenantId,registryId:p.registryId,ruleId:rule.ruleId};
     let active=await episodes.findOne({...scope,active:true}).session(session).lean();
     const scheduleEnd=active?firstScheduleEnd(rule,active.lastEvidenceAt,at):undefined;
-    if(scheduleEnd!==undefined){await this.closeEpisode(active,scheduleEnd,'schedule_ended',frame.eventId,session);active=null;}
-    if(!ruleScheduleActive(rule,at)){if(active)await this.closeEpisode(active,at,'schedule_ended',frame.eventId,session);return;}
+    if(scheduleEnd!==undefined){originalIntents.push(await this.closeEpisode(active,scheduleEnd,'schedule_ended',frame.eventId,session));active=null;}
+    if(!ruleScheduleActive(rule,at)){if(active)originalIntents.push(await this.closeEpisode(active,at,'schedule_ended',frame.eventId,session));return originalIntents;}
     const condition=evidence??evaluateMeasurementRuleCondition(rule,p.bindings,frame.observations);
     const freshness=Math.min(...rule.measurementBindingIds.map(id=>p.bindings.find(b=>b.measurementBindingId===id)!.freshnessThresholdSeconds))*1000;
     const measuredEvidence={occurredAt:frame.occurredAt,observations:frame.observations.filter(o=>rule.measurementBindingIds.includes(o.measurementBindingId!))};
     if(condition.status==='unavailable'){
       if(active)await episodes.updateOne({_id:active._id},{$set:{phase:'evidence_lost',evidenceLostAt:at,evidenceLossDeadline:at+rule.episodePolicy.evidenceLossGraceSeconds*1000},$unset:{clearSince:1}},{session});
-      return;
+      return originalIntents;
     }
     if(condition.status==='true'){
       if(active){
         await episodes.updateOne({_id:active._id},{$set:{phase:'open',lastEvidenceAt:at,lastSourceEventId:frame.eventId},$unset:{clearSince:1,evidenceLostAt:1,evidenceLossDeadline:1}},{session});
-        await this.enqueue('observe',{...scope,episodeId:active.episodeId,sourceEventId:frame.eventId,occurredAt:frame.occurredAt,measuredEvidence},p.registryId,session);return;
+        originalIntents.push(await this.enqueue('observe',{...scope,episodeId:active.episodeId,sourceEventId:frame.eventId,occurredAt:frame.occurredAt,measuredEvidence},p.registryId,session));return originalIntents;
       }
       const previous=await episodes.findOne({...scope,active:false}).sort({closedAt:-1}).session(session).lean();
-      if(previous?.cooldownUntil>at)return;
+      if(previous?.cooldownUntil>at)return originalIntents;
       const episodeId=`ep-camera-${measurementPayloadHash({...scope,eventId:frame.eventId}).slice(0,40)}`;
       const geometry=p.geometries.find(g=>g.geometryRevisionId===p.geometryRevisionIdByRuleId[rule.ruleId])!;
       const payload={tenantId,ruleId:rule.ruleId,episodeId,ruleRevisionId:rule.ruleRevisionId,ruleHash:rule.ruleHash,registryId:p.registryId,cameraId:p.cameraId,siteId:p.siteId,calibrationVersion:p.calibrationVersion,geometryId:rule.geometryId,geometryRevisionId:geometry.geometryRevisionId,geometryHash:geometry.geometryHash,alertTypeKey:rule.alertTypeKey,...(rule.severityOverride?{severityOverride:rule.severityOverride}:{}),openedAt:frame.occurredAt,sourceEventId:frame.eventId,measurementBindingIds:rule.measurementBindingIds,measuredEvidence};
       await episodes.create([{tenantId,ruleId:rule.ruleId,ruleRevisionId:rule.ruleRevisionId,ruleHash:rule.ruleHash,registryId:p.registryId,episodeId,active:true,phase:'open',openedAt:at,lastEvidenceAt:at,lastSourceEventId:frame.eventId,projectionSeq:p.projectionSeq,ruleSnapshot:rule,openIntent:payload,...(previous?{predecessorEpisodeId:previous.episodeId}:{})}],{session});
-      await this.enqueue('open',payload,p.registryId,session);return;
+      originalIntents.push(await this.enqueue('open',payload,p.registryId,session));return originalIntents;
     }
-    if(!active)return;
+    if(!active)return originalIntents;
     const continuous=!discontinuous&&active.phase!=='evidence_lost'&&at-active.lastEvidenceAt<=freshness;
     const clearSince=continuous&&active.clearSince!==undefined?active.clearSince:at;
-    if(at-clearSince>=rule.episodePolicy.clearDurationSeconds*1000){await this.closeEpisode(active,at,'condition_cleared',frame.eventId,session);return;}
+    if(at-clearSince>=rule.episodePolicy.clearDurationSeconds*1000){originalIntents.push(await this.closeEpisode(active,at,'condition_cleared',frame.eventId,session));return originalIntents;}
     await episodes.updateOne({_id:active._id},{$set:{phase:'clearing',clearSince,lastEvidenceAt:at,lastSourceEventId:frame.eventId},$unset:{evidenceLostAt:1,evidenceLossDeadline:1}},{session});
+    return originalIntents;
   }
   async sweepEpisodes(now=Date.now(),stillOwner:()=>Promise<boolean>=async()=>true){
     if(this.sweepInFlight)return this.sweepInFlight;
@@ -574,10 +579,10 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
             active:true,'checkpoint.episodeId':current.episodeId}).session(session).lean():null;
         const scheduleEnd=firstScheduleEnd(rule,current.lastEvidenceAt,now);
         if(scheduleEnd!==undefined){
-          await this.closeEpisode(current,scheduleEnd,'schedule_ended',undefined,session);
+          const originalIntent=await this.closeEpisode(current,scheduleEnd,'schedule_ended',undefined,session);
           if(head)await recordRuleBoundary(this.connection,session,head,{occurredAt:new Date(scheduleEnd).toISOString(),
             committedAt:new Date(now).toISOString(),reason:'schedule_ended',active:true,boundary:'schedule_end',
-            close:{closedAt:new Date(scheduleEnd).toISOString(),reason:'schedule_ended'}});
+            close:{closedAt:new Date(scheduleEnd).toISOString(),reason:'schedule_ended'},originalIntents:[originalIntent]});
           return;
         }
         const thresholds=rule.measurementBindingIds.map(id=>p.bindings.find(b=>b.measurementBindingId===id)?.freshnessThresholdSeconds).filter((x):x is number=>x!==undefined);

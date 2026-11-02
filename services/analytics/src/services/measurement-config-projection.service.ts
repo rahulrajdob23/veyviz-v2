@@ -56,6 +56,7 @@ export class MeasurementConfigProjectionService implements OnModuleInit {
     try{
       await session.withTransaction(async()=>{
         accepted=false;
+        const originalCloses=new Map<string,ReturnType<typeof episodeOutboxRow>>();
         const row=await this.model.findOneAndUpdate({tenantId,registryId:p.registryId,projectionSeq:{$lt:p.projectionSeq},calibrationVersion:{$lte:p.calibrationVersion}},
           {$set:{tenantId,registryId:p.registryId,calibrationVersion:p.calibrationVersion,projectionSeq:p.projectionSeq,payloadHash,projection:p}},
           {upsert:true,new:true,session}).lean().exec();
@@ -71,7 +72,8 @@ export class MeasurementConfigProjectionService implements OnModuleInit {
             const payload=episodeCloseIntent(episode,closedAt,'configuration_changed');
             const closed=await episodes.findOneAndUpdate({_id:episode._id,active:true},{$set:{active:false,phase:'closed',closedAt,closeReason:'configuration_changed',cooldownUntil:closedAt+(episode.ruleSnapshot?.episodePolicy.cooldownSeconds??0)*1000},$inc:{outboxSequence:1},$unset:{clearSince:1}},{session,new:true}).lean();
             if(!closed)throw new Error('Active configuration episode changed during transaction');
-            await outbox.create([episodeOutboxRow('close',payload,p.registryId,closed.outboxSequence,closed.predecessorEpisodeId)],{session});
+            const intent=episodeOutboxRow('close',payload,p.registryId,closed.outboxSequence,closed.predecessorEpisodeId);
+            await outbox.create([intent],{session});originalCloses.set(episode.episodeId,intent);
           }
         }
         const checkpoints=this.model.db.models.MeasurementRuleCheckpoint as Model<Record<string,any>>|undefined;
@@ -83,9 +85,11 @@ export class MeasurementConfigProjectionService implements OnModuleInit {
             if(rule?.enabled&&rule.active&&rule.evaluationPolicy&&rule.reviewStatus==='approved'&&rule.ruleRevisionId===head.ruleRevisionId&&
               rule.ruleHash===head.ruleHash&&head.checkpoint?.geometry?.calibrationVersion===p.calibrationVersion&&
               head.checkpoint?.geometry?.revisionId===p.geometryRevisionIdByRuleId[rule.ruleId])continue;
+            const originalClose=originalCloses.get(head.checkpoint?.episodeId);
+            if(head.checkpoint?.episodeState==='active'&&!originalClose)throw new Error('Original configuration close intent unavailable');
             await recordRuleBoundary(this.model.db,session,head,{occurredAt:p.projectedAt,committedAt:new Date().toISOString(),
               reason:'configuration_withdrawal',active:false,boundary:'configuration_withdrawal',
-              ...(head.checkpoint?.episodeId?{close:{closedAt:p.projectedAt,reason:'configuration_changed' as const}}:{})});
+              ...(originalClose?{close:{closedAt:p.projectedAt,reason:'configuration_changed' as const},originalIntents:[originalClose]}:{})});
           }
         }
         accepted=true;

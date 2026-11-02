@@ -91,7 +91,7 @@ export const MeasurementRuleDecisionSchema=ownerSchema('measurement_rule_decisio
   registryId:requiredString,ruleId:requiredString,streamGeneration:{type:Number,required:true},
   decisionSequence:{type:Number,required:true},decisionId:requiredString,payloadHash:requiredString,
   sourceEventId:String,episodeId:String,occurredAt:{type:Number,required:true},
-  qualifying:{type:Boolean,required:true},checkpoint:{type:Object,required:true},recordedAt:{type:Date,required:true},
+  qualifying:{type:Boolean,required:true},checkpoint:{type:Object,required:true},originalEffects:Object,recordedAt:{type:Date,required:true},
 });
 MeasurementRuleDecisionSchema.index({tenantId:1,registryId:1,ruleId:1,streamGeneration:1,decisionSequence:1},{unique:true,name:'measurement_rule_decision_order'});
 MeasurementRuleDecisionSchema.index({tenantId:1,decisionId:1},{unique:true,name:'measurement_rule_decision_identity'});

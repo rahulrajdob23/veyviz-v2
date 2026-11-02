@@ -139,6 +139,23 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     const sources = (await writer.readRuleSources({ ...scope, checkpointId: rest.items[0].sourceRangeRef })).data as any;
     expect(sources.sources).toHaveLength(2); expect(sources.sources.every((source: any) => source.reference.eventId)).toBe(true);
     const through = snapshot.throughDecision;
+    const firstDecision=await model('MeasurementRuleDecision').findOne({...scope}).sort({decisionSequence:1}).lean();
+    const effectRequest={...scope,streamGeneration:snapshot.checkpoint.streamGeneration,throughDecision:through,
+      episodeFirstDecision:firstDecision!.decisionSequence,afterDecision:firstDecision!.decisionSequence-1,
+      snapshotToken:snapshot.snapshotToken,anchorHash:snapshot.checkpoint.payloadHash,countCutId:snapshot.checkpoint.counts.countCutId,limit:20};
+    const effects=(await writer.readRuleEffects(effectRequest)).data as any;
+    expect(effects.quality.status).toBe('complete');expect(effects.items).toHaveLength(2);
+    expect(effects.items.map((item:any)=>item.originalEffects.effects[0].operation)).toEqual(['open','observe']);
+    for(const item of effects.items){
+      const effect=item.originalEffects.effects[0],intent=await model('AnalyticsBusinessOutbox').findOne({
+        episodeId:scope.episodeId,command:`alerts.rule-episode.${effect.operation}`,'payload.sourceEventId':item.sourceEventId}).lean();
+      expect(effect.transportPayloadHash).toBe(intent!.payloadHash);expect(effect.legacyPayload).toEqual(intent!.payload);
+    }
+    const saved=await model('MeasurementRuleDecision').findOne({decisionId:effects.items[1].decisionId}).lean();
+    await model('MeasurementRuleDecision').updateOne({_id:saved!._id},{$unset:{originalEffects:1}});
+    expect(((await writer.readRuleEffects(effectRequest)).data as any).quality.status).toBe('unknown');
+    await model('MeasurementRuleDecision').updateOne({_id:saved!._id},{$set:{originalEffects:saved!.originalEffects}});
+    expect(((await writer.readRuleEffects({...effectRequest,tenantId:'tenant-b'})).data as any).quality.status).toBe('unknown');
     await submit('queue', 'after-snapshot', 3, 7, 4000);
     const old = (await writer.readRuleEvidence({ ...scope, snapshotToken: snapshot.snapshotToken, limit: 100 })).data as any;
     expect(old.throughDecision).toBe(through); expect(old.items.every((row: any) => row.checkpoint.decisionThrough <= through)).toBe(true);
@@ -245,6 +262,36 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     expect(sibling?.payload).toMatchObject({boundary:'schedule_end',close:{closedAt:new Date(boundary).toISOString(),reason:'schedule_ended'},
       checkpoint:{episodeState:'closed',condition:{result:'unknown'},counts:{qualifyingDecisionThrough:1}}});
     expect(await model('RuleEpisode').countDocuments({active:true})).toBe(0);
+    const closeDecision=await model('MeasurementRuleDecision').findOne({'checkpoint.episodeState':'closed'}).lean();
+    expect(closeDecision?.originalEffects.effects[0]).toMatchObject({operation:'close',legacyPayload:legacy!.payload});
+  });
+
+  it('one frame closes the prior scheduled episode before opening its successor without relabeling either original effect',async()=>{
+    const captured=now-3000,start=Math.floor((captured%86_400_000)/60_000),days=['mon','tue','wed','thu','fri','sat','sun'];
+    p=MeasurementConfigProjectionV2Schema.parse({...p,projectionSeq:2,rules:p.rules.map(rule=>({...rule,condition:{...rule.condition,operator:'any'},
+      schedule:{mode:'windows',timezone:'UTC',windows:[{days,startMinuteOfDay:start,endMinuteOfDay:(start+1)%1440},
+        {days,startMinuteOfDay:(start+2)%1440,endMinuteOfDay:(start+3)%1440}]}}))});
+    await projector.project('tenant-a',p);for(const proof of issued.values())proof.projectionSeq=2;
+    await submit('crowd','old-window-crowd',1,12);await submit('queue','old-window-queue',1,6);
+    const old=await model('RuleEpisode').findOne({active:true}).lean();
+    const closedAt=Math.floor(captured/60_000)*60_000+60_000;
+    now=closedAt+60_000+3000;clock.mockReturnValue(now);
+    expect((await submit('crowd','next-window-crowd',2,12)).data.result).toBe('accepted');
+    const current=await model('RuleEpisode').findOne({active:true}).lean();expect(current!.episodeId).not.toBe(old!.episodeId);
+    const closed=await model('MeasurementRuleDecision').findOne({episodeId:old!.episodeId,'checkpoint.episodeState':'closed'}).lean();
+    const opened=await model('MeasurementRuleDecision').findOne({episodeId:current!.episodeId}).lean();
+    expect(closed!.decisionSequence+1).toBe(opened!.decisionSequence);
+    expect(closed!.checkpoint.occurredAt).toBe(new Date(closedAt).toISOString());
+    expect(closed!.originalEffects.effects).toHaveLength(1);expect(opened!.originalEffects.effects).toHaveLength(1);
+    expect(closed!.originalEffects.effects[0]).toMatchObject({operation:'close',episodeId:old!.episodeId,
+      legacyPayload:{episodeId:old!.episodeId,closedAt:new Date(closedAt).toISOString()}});
+    expect(opened!.originalEffects.effects[0]).toMatchObject({operation:'open',episodeId:current!.episodeId,
+      legacyPayload:{episodeId:current!.episodeId,sourceEventId:'next-window-crowd'}});
+    const first=(await writer.readCommittedRuleCheckpoint({tenantId:'tenant-a',registryId:p.registryId,ruleId:'combined',episodeId:current!.episodeId})).data as any;
+    const page=(await writer.readRuleEffects({tenantId:'tenant-a',registryId:p.registryId,ruleId:'combined',episodeId:current!.episodeId,
+      streamGeneration:first.checkpoint.streamGeneration,episodeFirstDecision:opened!.decisionSequence,afterDecision:opened!.decisionSequence-1,
+      throughDecision:first.throughDecision,anchorHash:first.checkpoint.payloadHash,countCutId:first.checkpoint.counts.countCutId,limit:20})).data as any;
+    expect(page.quality.status).toBe('complete');expect(page.items.map((item:any)=>item.decisionSequence)).toEqual([opened!.decisionSequence]);
   });
 
   it('a proof resolved before configuration withdrawal cannot commit after its owner transaction',async()=>{

@@ -3,6 +3,9 @@ import { projectionFixture } from './__fixtures__/measurement-config.fixture';
 import { validateMeasurementProjection } from './measurement-config-projection.service';
 import { evaluateMeasurementRulePredicates } from './measurement-v2-evaluator';
 import { buildRuleCheckpoint, breakRuleCheckpoint, checkpointMaterial, checkpointMilestone, verifiedRuleCheckpoint,type RuleEvidenceSource } from './measurement-v2-rule-checkpoint';
+import {buildRuleEffects,verifiedRuleEffects} from './measurement-v2-rule-effects';
+import {episodeOutboxRow,measurementPayloadHash} from './measurement-v2-episode';
+import {ruleEpisodeHash,ruleEpisodeEventId,RuleEpisodeOpenSchema} from '@veyviz/contracts/dist/rule-episode-v1';
 
 const p = validateMeasurementProjection('tenant-a', projectionFixture());
 const rule = { ...p.rules[0], measurementBindingIds: ['queue', 'crowd'], condition: { operator: 'any' as const,
@@ -26,6 +29,29 @@ function build(queue: number, seconds: number, previous?: ReturnType<typeof buil
     [observation('queue', queue), observation('crowd', 18)]), sources: [source('queue', seconds), source('crowd', 0)],
     occurredAt: at(seconds), committedAt: at(seconds), maxGapMs: 10_000, previous, episodeId: 'episode-a', episodeActive: true, qualifying: true });
 }
+
+it('retains original transport bytes, normalized legacy receipt and detection identity independently for a committed decision',()=>{
+  const checkpoint=checkpointMilestone(build(12,0),'opened','open').checkpoint;
+  const payload={tenantId:checkpoint.tenantId,registryId:checkpoint.registryId,ruleId:checkpoint.ruleId,episodeId:checkpoint.episodeId!,
+    ruleRevisionId:checkpoint.ruleRevisionId,ruleHash:checkpoint.ruleHash,cameraId:p.cameraId,siteId:p.siteId,
+    calibrationVersion:checkpoint.geometry.calibrationVersion,geometryId:checkpoint.geometry.id,geometryRevisionId:checkpoint.geometry.revisionId,
+    geometryHash:checkpoint.geometry.hash,alertTypeKey:rule.alertTypeKey!,openedAt:'2026-11-02T15:30:00+05:30',
+    sourceEventId:'queue-0',measurementBindingIds:rule.measurementBindingIds,measuredEvidence:{queueDepth:12}};
+  const row=episodeOutboxRow('open',payload,p.registryId,1),raw=JSON.stringify(row);
+  const bundle=buildRuleEffects(checkpoint,[row],true),effect=bundle.effects[0];
+  expect(effect.transportPayloadHash).toBe(measurementPayloadHash(payload));
+  expect(effect.legacyPayloadHash).toBe(ruleEpisodeHash(RuleEpisodeOpenSchema.parse(payload)));
+  expect(effect.legacyPayloadHash).not.toBe(effect.transportPayloadHash);
+  expect(effect.detectionId).toBe(ruleEpisodeEventId(payload,'open'));
+  expect(JSON.stringify(row)).toBe(raw);expect(verifiedRuleEffects(checkpoint,bundle,true)).toEqual(bundle);
+  for(const bad of [{...row,payloadHash:'0'.repeat(64)},{...row,episodeId:'other-episode'},
+    {...row,payload:{...payload,registryId:'other-camera'}},{...row,payload:{...payload,openedAt:at(1)}}])
+    expect(()=>buildRuleEffects(checkpoint,[bad],true)).toThrow();
+  expect(()=>verifiedRuleEffects(checkpoint,{...bundle,bundleHash:'0'.repeat(64)},true)).toThrow();
+  expect(()=>buildRuleEffects(checkpoint,[],true)).toThrow();
+  expect(buildRuleEffects(checkpoint,[],false)).toMatchObject({state:'no_effect',effects:[]});
+  expect(()=>verifiedRuleEffects(checkpoint,undefined,false)).toThrow();
+});
 
 it('ANY branch alternation preserves false/unknown boundaries and cannot borrow the other branch run or count its reused support twice', () => {
   const first = build(0, 0), second = build(12, 1, first), third = build(0, 2, second);

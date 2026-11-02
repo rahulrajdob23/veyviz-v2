@@ -4,6 +4,7 @@ import { RuleMilestoneV1Schema, RULE_EVIDENCE_GATE } from '@veyviz/contracts/dis
 import { CanonicalCameraMeasurementFrameV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
 import { measurementPayloadHash } from './measurement-v2-episode';
 import { CONFIGURED_EVALUATION_PROTOCOL,verifiedRuleCheckpoint as verifiedCheckpoint } from './measurement-v2-rule-checkpoint';
+import { verifiedRuleEffects } from './measurement-v2-rule-effects';
 
 const ref = z.string().min(1).max(200), positive = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const scopeSchema = z.object({ tenantId: ref, registryId: ref, ruleId: ref, episodeId: ref.optional(),
@@ -32,7 +33,7 @@ export class MeasurementRuleReadback {
     if (!row) return undefined;
     const checkpoint = verifiedCheckpoint(row.checkpoint);
     if (checkpoint.tenantId !== input.tenantId || checkpoint.registryId !== input.registryId || checkpoint.ruleId !== input.ruleId ||
-      checkpoint.streamGeneration !== generation || checkpoint.decisionThrough !== row.decisionSequence || checkpoint.payloadHash !== row.payloadHash ||
+      checkpoint.streamGeneration !== generation || checkpoint.decisionThrough !== row.decisionSequence || checkpoint.checkpointId !== row.decisionId || checkpoint.payloadHash !== row.payloadHash ||
       (input.episodeId !== undefined && checkpoint.episodeId !== input.episodeId)) return undefined;
     return { scope, checkpoint, generation };
   }
@@ -123,6 +124,62 @@ export class MeasurementRuleReadback {
       return { data: { checkpointId: checkpoint.checkpointId, payloadHash: checkpoint.payloadHash, sources,
         quality: { status: 'complete' as const, continuity: 'sampled_only' as const, externalCoverageGate: RULE_EVIDENCE_GATE } } };
     } catch { return unknown('source_readback_unavailable'); }
+  }
+
+  async readEffectsPage(request: unknown) {
+    const integer=z.number().int().nonnegative().safe(), hash=z.string().regex(/^[a-f0-9]{64}$/);
+    const parsed=scopeSchema.extend({episodeId:ref,streamGeneration:positive,throughDecision:positive,
+      episodeFirstDecision:positive,afterDecision:integer,limit:positive.max(20),anchorHash:hash,countCutId:ref,
+      snapshotToken:z.string().min(1).max(2048).optional()}).safeParse(request);
+    if(!parsed.success)return unknown('invalid_effect_scope');
+    try {
+      const input=parsed.data;
+      const anchor=input.snapshotToken?await this.pinned({...input,after:input.afterDecision}):await this.anchor({
+        tenantId:input.tenantId,registryId:input.registryId,ruleId:input.ruleId,episodeId:input.episodeId,
+        streamGeneration:input.streamGeneration,throughDecision:input.throughDecision});
+      if(!anchor||anchor.checkpoint.payloadHash!==input.anchorHash||anchor.checkpoint.counts.countCutId!==input.countCutId)
+        return unknown('effect_anchor_unavailable');
+      const scope={...anchor.scope,episodeId:input.episodeId,streamGeneration:anchor.generation};
+      const first=await this.model('MeasurementRuleDecision').findOne(scope).sort({decisionSequence:1}).readConcern('majority').maxTimeMS(3000).lean();
+      if(!first||first.decisionSequence!==input.episodeFirstDecision||input.afterDecision<first.decisionSequence-1||input.afterDecision>input.throughDecision)
+        return unknown('effect_opening_unavailable');
+      const opening=verifiedCheckpoint(first.checkpoint),openingEffects=verifiedRuleEffects(opening,first.originalEffects,first.qualifying);
+      if(opening.checkpointId!==first.decisionId||opening.payloadHash!==first.payloadHash||opening.decisionThrough!==first.decisionSequence||
+        opening.tenantId!==input.tenantId||opening.registryId!==input.registryId||opening.ruleId!==input.ruleId||
+        opening.episodeId!==input.episodeId||opening.streamGeneration!==input.streamGeneration||
+        opening.milestoneThrough!==1||opening.episodeState!=='active'||!first.qualifying||
+        openingEffects.effects.length!==1||openingEffects.effects[0].operation!=='open')return unknown('effect_opening_unavailable');
+      const range={...scope,decisionSequence:{$gte:first.decisionSequence,$lte:input.throughDecision}};
+      const retained=await this.model('MeasurementRuleDecision').countDocuments(range).readConcern('majority').maxTimeMS(3000);
+      const qualified=await this.model('MeasurementRuleDecision').countDocuments({...range,qualifying:true}).readConcern('majority').maxTimeMS(3000);
+      if(retained!==input.throughDecision-first.decisionSequence+1||qualified!==anchor.checkpoint.counts.qualifyingDecisionThrough)
+        return unknown('effect_membership_incomplete');
+      const token=input.snapshotToken??Buffer.from(JSON.stringify(cursorSchema.parse({...anchor.scope,episodeId:input.episodeId,
+        streamGeneration:anchor.generation,throughDecision:input.throughDecision,anchorHash:input.anchorHash}))).toString('base64url');
+      const rows=await this.model('MeasurementRuleDecision').find({...scope,decisionSequence:{$gt:input.afterDecision,$lte:input.throughDecision}})
+        .sort({decisionSequence:1}).limit(input.limit).readConcern('majority').maxTimeMS(3000).lean();
+      const items:Record<string,unknown>[]=[];let sequence=input.afterDecision,bytes=0;
+      for(const row of rows){
+        const checkpoint=verifiedCheckpoint(row.checkpoint);
+        if(row.decisionSequence!==sequence+1||checkpoint.checkpointId!==row.decisionId||checkpoint.payloadHash!==row.payloadHash||
+          checkpoint.decisionThrough!==row.decisionSequence||checkpoint.tenantId!==input.tenantId||checkpoint.registryId!==input.registryId||
+          checkpoint.ruleId!==input.ruleId||checkpoint.episodeId!==input.episodeId||checkpoint.streamGeneration!==input.streamGeneration)
+          return unknown('effect_decision_unavailable');
+        const originalEffects=verifiedRuleEffects(checkpoint,row.originalEffects,row.qualifying);
+        const item={decisionId:row.decisionId,decisionSequence:row.decisionSequence,...(row.sourceEventId?{sourceEventId:row.sourceEventId}:{}),
+          qualifying:row.qualifying,checkpoint,originalEffects};
+        const size=Buffer.byteLength(JSON.stringify(item));if(bytes+size>500*1024)break;
+        items.push(item);bytes+=size;sequence=row.decisionSequence;
+      }
+      if(!items.length&&sequence<input.throughDecision)return unknown('effect_page_unavailable');
+      const complete=sequence===input.throughDecision;
+      const data={version:1, ...scope,episodeFirstDecision:first.decisionSequence,afterDecision:input.afterDecision,
+        throughDecision:input.throughDecision,snapshotToken:token,anchorHash:input.anchorHash,countCutId:input.countCutId,
+        countCutDigest:anchor.checkpoint.counts.countCutDigest,qualifyingDecisionThrough:qualified,items,next:complete?null:sequence,
+        quality:{status:complete?'complete':'incomplete'}};
+      if(Buffer.byteLength(JSON.stringify(data))>512*1024)return unknown('effect_page_too_large');
+      return {data};
+    }catch{return unknown('original_effect_readback_unavailable');}
   }
 
   async readCountCut(request:unknown){
