@@ -305,8 +305,10 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.contexts.update',
   'operations.ledger.events',
   'operations.ledger.events.review',
+  'operations.ledger.events.review.v2',
   'operations.ledger.evidence_health',
   'operations.ledger.exceptions.decision',
+  'operations.ledger.exceptions.decision.v2',
   'operations.ledger.exceptions.get',
   'operations.ledger.lpr_visit_decision.record',
   'operations.ledger.outbox.replay',
@@ -316,6 +318,7 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.rule_instances.create',
   'operations.ledger.rule_instances.update',
   'operations.ledger.rule_templates',
+  'operations.ledger.tasks.action.v1',
   'operations.ledger.rules',
   'policy-audit.list',
   'policy-audit.list-by-action',
@@ -1999,12 +2002,22 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'operations.ledger.events.review.v2',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'operations.ledger.evidence_health',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'operations.ledger.exceptions.decision',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.exceptions.decision.v2',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
@@ -2050,6 +2063,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'operations.ledger.rule_templates',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.tasks.action.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },

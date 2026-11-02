@@ -27,6 +27,12 @@ import {
   OperationsLedgerContextBodySchema,
   OperationsLedgerDecisionBody,
   OperationsLedgerDecisionBodySchema,
+  OperationsLedgerDecisionV2Body,
+  OperationsLedgerDecisionV2BodySchema,
+  OperationsLedgerReviewV2Body,
+  OperationsLedgerReviewV2BodySchema,
+  OperationsLedgerTaskActionBody,
+  OperationsLedgerTaskActionBodySchema,
   OperationsLedgerListEventsQuery,
   OperationsLedgerListEventsQuerySchema,
   OperationsLedgerReportBody,
@@ -144,6 +150,33 @@ export class OperationsLedgerController {
       user: req.user,
       sourceIp: this.sourceIp(req),
     });
+  }
+
+  @Post('v2/events/:id/review')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.events.review')
+  reviewEventV2(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Param('id') eventId: string,
+    @Body(new ZodValidationPipe(OperationsLedgerReviewV2BodySchema)) body: OperationsLedgerReviewV2Body) {
+    return this.operationsLedger.reviewEventV2({ tenantId, eventId, body, user: req.user, sourceIp: this.sourceIp(req) });
+  }
+
+  @Post('v2/exceptions/:id/decision')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.events.review')
+  decideExceptionV2(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Param('id') exceptionId: string,
+    @Body(new ZodValidationPipe(OperationsLedgerDecisionV2BodySchema)) body: OperationsLedgerDecisionV2Body) {
+    return this.operationsLedger.decideExceptionV2({ tenantId, exceptionId, body, user: req.user, sourceIp: this.sourceIp(req) });
+  }
+
+  @Post('v1/events/:id/task-action')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.events.review')
+  taskAction(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Param('id') eventId: string,
+    @Body(new ZodValidationPipe(OperationsLedgerTaskActionBodySchema)) body: OperationsLedgerTaskActionBody) {
+    return this.operationsLedger.taskAction({ tenantId, eventId, body, user: req.user, sourceIp: this.sourceIp(req) });
   }
 
   @Get('areas')

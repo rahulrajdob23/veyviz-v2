@@ -74,7 +74,13 @@ export type OperationsLedgerAreaBody = z.infer<
   typeof OperationsLedgerAreaBodySchema
 >;
 
-export const OperationsLedgerReviewBodySchema = z.object({
+const ledgerCommand = { commandId: z.string().trim().min(1).max(200),
+  expectedVersion: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER) };
+function commandPair(value: { commandId?: string; expectedVersion?: number }, context: z.RefinementCtx) {
+  if ((value.commandId === undefined) !== (value.expectedVersion === undefined))
+    context.addIssue({ code: 'custom', message: 'commandId and expectedVersion must be supplied together' });
+}
+const ledgerReviewBody = z.object({
   status: z.enum([
     'reviewing',
     'authorized',
@@ -83,13 +89,17 @@ export const OperationsLedgerReviewBodySchema = z.object({
     'false_positive',
   ]),
   note: z.string().trim().max(1000).optional(),
-});
+  commandId: ledgerCommand.commandId.optional(), expectedVersion: ledgerCommand.expectedVersion.optional(),
+}).strict();
+export const OperationsLedgerReviewBodySchema = ledgerReviewBody.superRefine(commandPair);
+export const OperationsLedgerReviewV2BodySchema = ledgerReviewBody.extend(ledgerCommand);
+export type OperationsLedgerReviewV2Body = z.infer<typeof OperationsLedgerReviewV2BodySchema>;
 
 export type OperationsLedgerReviewBody = z.infer<
   typeof OperationsLedgerReviewBodySchema
 >;
 
-export const OperationsLedgerDecisionBodySchema = z.object({
+const ledgerDecisionBody = z.object({
   decision: z.enum([
     'assigned_action',
     'authorized',
@@ -99,7 +109,18 @@ export const OperationsLedgerDecisionBodySchema = z.object({
   ]),
   note: z.string().trim().max(1000).optional(),
   assignToUserId: z.string().trim().max(160).optional(),
-});
+  commandId: ledgerCommand.commandId.optional(), expectedVersion: ledgerCommand.expectedVersion.optional(),
+}).strict();
+export const OperationsLedgerDecisionBodySchema = ledgerDecisionBody.superRefine(commandPair);
+export const OperationsLedgerDecisionV2BodySchema = ledgerDecisionBody.extend(ledgerCommand);
+export type OperationsLedgerDecisionV2Body = z.infer<typeof OperationsLedgerDecisionV2BodySchema>;
+export const OperationsLedgerTaskActionBodySchema = z.object({
+  ...ledgerCommand, action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
+  assigneeId: z.string().trim().min(1).max(200).optional(),
+  evidenceRefs: z.object({ snapshotObjectId: z.string().trim().min(1).max(512).optional(),
+    clipObjectId: z.string().trim().min(1).max(512).optional(), recordingId: z.string().trim().min(1).max(512).optional() }).strict().optional(),
+}).strict();
+export type OperationsLedgerTaskActionBody = z.infer<typeof OperationsLedgerTaskActionBodySchema>;
 
 export type OperationsLedgerDecisionBody = z.infer<
   typeof OperationsLedgerDecisionBodySchema
