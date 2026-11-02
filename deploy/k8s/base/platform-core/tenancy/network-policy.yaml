@@ -53,6 +53,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: iam-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mobile-experience-service
       ports:
         - protocol: TCP
           port: 7015

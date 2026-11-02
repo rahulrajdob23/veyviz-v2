@@ -556,7 +556,7 @@ function rewriteProductionSecretProviderClassAdoptionNames(value) {
 const RUNTIME_FEATURE_CONFIG_KEYS = {
   'api-gateway-alerts-config': { dashboardStatsStream: ['DASHBOARD_STATS_STREAM_ENABLED'] },
   'api-gateway-core-config': { dashboardStatsStream: ['DASHBOARD_STATS_STREAM_ENABLED'] },
-  'topology-service-config': { topologyAlerts: ['ALERTS_SERVICE_HOST', 'ALERTS_SERVICE_PORT'] },
+  'topology-service-config': { topologyAlerts: ['ALERTS_SERVICE_HOST', 'ALERTS_SERVICE_PORT', 'ALERTS_SERVICE_TLS_ENABLED'] },
   'device-identity-config': {
     deviceForensicsValidation: [
       'DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE',
@@ -627,6 +627,18 @@ function annotateConfigMapDependencyChecksums(documents) {
     ) {
       const binding = structuredClone(document);
       rewriteRuntimeFeatureConfigKeys(binding);
+      if (binding.metadata.name === 'topology-service-config') {
+        for (const [key, expected] of [['RECORDINGS_SERVICE_HOST', 'recordings-service'], ['RECORDINGS_SERVICE_PORT', '7001']]) {
+          if (Object.hasOwn(binding.data, key) && binding.data[key] !== expected)
+            throw new Error('Topology reviewed recording owner endpoint changed: ' + key);
+        }
+      }
+      // Reviewed transport overrides roll through their explicit owner checksums.
+      const separatelyTracked = {
+        'alerts-service-config': ['OPERATIONS_LEDGER_SERVICE_TLS_ENABLED'],
+        'topology-service-config': ['RECORDINGS_SERVICE_HOST', 'RECORDINGS_SERVICE_PORT', 'RECORDINGS_SERVICE_TLS_ENABLED'],
+      }[binding.metadata.name] ?? [];
+      for (const key of separatelyTracked) delete binding.data[key];
       configMapHashes.set(document.metadata.name, featureBindingChecksum(binding, hashConfigMap));
     }
   }
@@ -1766,7 +1778,10 @@ function materializeProfileOwnedWorkloadPolicy(dumped, document) {
     return dumped;
   if (!/^  replicas: 0$/m.test(dumped))
     throw new Error('cloud-processor canonical replicas marker missing');
-  return dumped.replace(/^  replicas: 0$/m, '  replicas: {{ .Values.cloudProcessor.replicas }}');
+  const csi = '              secretProviderClass: live-video-secret-manager-placeholder';
+  if (dumped.split(csi).length !== 2) throw new Error('cloud-processor read-ticket CSI binding missing or duplicate');
+  return dumped.replace(/^  replicas: 0$/m, '  replicas: {{ .Values.cloudProcessor.replicas }}')
+    .replace(csi, '              secretProviderClass: cloud-processor-secrets');
 }
 
 function optionalProviderCondition(runtimeValueName) {
@@ -1976,10 +1991,21 @@ function wrapOptionalProviderBindings(dumped, document) {
   for (const [marker, gate] of bindings) {
     // A gate starting with `.` is a raw Helm value path; anything else names a
     // runtimePlaceholder whose "true" string enables the binding.
-    const condition = gate.startsWith('.') ? gate : optionalProviderCondition(gate);
+    const forensicsProcessor = '(eq (include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "key" "processorEnabled" "name" "forensics-processor-enabled")) "true")';
+    const condition = gate === 'forensics-processor-enabled'
+      ? (document.kind === 'SecretProviderClass'
+        ? 'and ' + forensicsProcessor + ' (not (index (default dict .Values.forensicsIntegration) "processorBearerSecretName"))'
+        : forensicsProcessor)
+      : gate.startsWith('.') ? gate : optionalProviderCondition(gate);
     wrapYamlListItem(lines, marker, condition, documentName);
   }
-  return lines.join('\n');
+  dumped = lines.join('\n');
+  if (bindingKey === 'Deployment/forensics-service') {
+    const marker = '                  key: FORENSICS_PROCESSOR_BEARER_TOKEN\n                  name: forensics-service-secrets-placeholder';
+    if (dumped.split(marker).length !== 2) throw new Error('Forensics processor secret binding missing or duplicate');
+    dumped = dumped.replace(marker, '                  key: FORENSICS_PROCESSOR_BEARER_TOKEN\n                  name: {{ index (default dict .Values.forensicsIntegration) "processorBearerSecretName" | default "forensics-service-secrets-placeholder" | quote }}');
+  }
+  return dumped;
 }
 
 export function wrapRuntimeFeatureBindings(dumped, document) {
@@ -2127,6 +2153,132 @@ export function materializeDashboardRuntime(dumped, document) {
     `        checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "${name}") }}'\n{{- end }}`);
 }
 
+
+function materializeOwnerConfigBindings(document) {
+  if (document.kind !== 'ConfigMap') return document;
+  const runtime = name => `<${name}>`;
+  const rules = {
+    'api-gateway-core-config': ['DASHBOARD_STATS_STREAM_ENABLED', {
+      DASHBOARD_STATS_TRIAL_SCOPE: runtime('dashboard-stats-trial-scope'),
+      DASHBOARD_STATS_SHARING_DISABLED_TENANTS: runtime('dashboard-stats-sharing-disabled-tenants'),
+    }],
+    'api-gateway-alerts-config': ['DASHBOARD_STATS_STREAM_ENABLED', {
+      DASHBOARD_STATS_TRIAL_SCOPE: runtime('dashboard-stats-trial-scope'),
+      DASHBOARD_STATS_SHARING_DISABLED_TENANTS: runtime('dashboard-stats-sharing-disabled-tenants'),
+    }],
+    'reports-service-config': ['REPORTS_GATEWAY_BASE_URL', {
+      REPORTS_INCIDENT_READ_MODE: runtime('reports-incident-read-mode'),
+      REPORTS_FIXED_WATERMARK_REPORTS_ENABLED: runtime('reports-fixed-watermark-reports-enabled'),
+    }],
+    'cloud-processor-config': ['PROCESSOR_CAMERAS_FILE', {
+      PROCESSOR_READ_TICKET_API_BASE: '<processor-read-ticket-api-base>',
+      PROCESSOR_READ_TICKET_TOKEN_FILE: '/run/secrets/veyviz/live-video/INTERNAL_SERVICE_TOKEN',
+      PROCESSOR_BACKGROUND_REFRESH_ENABLED: 'false',
+    }],
+    'operations-ledger-config': ['OPERATIONS_LEDGER_AUTHORITY_ENABLED', {
+      OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: runtime('operations-ledger-service-tls-enabled'),
+    }],
+    'topology-service-config': ['ALERTS_SERVICE_PORT', {
+      ALERTS_SERVICE_TLS_ENABLED: runtime('alerts-service-tls-enabled'),
+    }],
+    'watchlist-service-config': ['ALERTS_SERVICE_PORT', {
+      ALERTS_SERVICE_TLS_ENABLED: runtime('alerts-service-tls-enabled'),
+    }],
+  };
+  let data = { ...document.data };
+  const insert = (anchor, additions) => {
+    const held = {};
+    for (const [key, value] of Object.entries(data)) {
+      if (Object.hasOwn(additions, key)) continue;
+      held[key] = value;
+      if (key === anchor) Object.assign(held, additions);
+    }
+    if (!Object.hasOwn(data, anchor)) Object.assign(held, additions);
+    data = held;
+  };
+  const rule = rules[document.metadata.name];
+  if (rule) insert(...rule);
+  if (document.metadata.name === 'forensics-service-config') {
+    insert('FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON', {
+      FORENSICS_EVIDENCE_POLICY_BINDINGS_JSON: runtime('forensics-evidence-policy-bindings-json'),
+    });
+    insert('RECORDINGS_SERVICE_PORT', { RECORDINGS_SERVICE_TLS_ENABLED: runtime('recordings-service-tls-enabled') });
+    insert('WATCHLIST_SERVICE_PORT', { WATCHLIST_SERVICE_TLS_ENABLED: runtime('watchlist-service-tls-enabled') });
+  }
+  return { ...document, data };
+}
+
+function materializeOwnerTransportBindings(dumped, document, profile) {
+  const name = document.metadata?.name;
+  const once = (marker, replacement) => {
+    if (dumped.split(marker).length !== 2) throw new Error(name + ' owner binding missing or duplicate: ' + marker);
+    dumped = dumped.replace(marker, replacement);
+  };
+  if (document.kind === 'ConfigMap') {
+    if (['api-gateway-core-config', 'forensics-service-config'].includes(name) && Object.hasOwn(document.data ?? {}, 'AI_SERVICE_DEPLOYMENT_MODE')) {
+      once('  AI_SERVICE_DEPLOYMENT_MODE: <ai-service-deployment-mode>',
+        '  AI_SERVICE_DEPLOYMENT_MODE: {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}"cloud"{{ else }}{{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}{{ end }}');
+    }
+    if (name === 'cloud-processor-config') {
+      once('  PROCESSOR_READ_TICKET_API_BASE: <processor-read-ticket-api-base>',
+        '  PROCESSOR_READ_TICKET_API_BASE: {{ printf "https://%s" (.Values.publicAppIngress.domain | default .Values.tenant.domains.hub) | quote }}');
+    }
+    if (name === 'forensics-service-config') {
+      for (const [key, placeholder, field] of [
+        ['FORENSICS_ALLOW_INTERNAL_HTTP_PROCESSOR_URLS', 'forensics-allow-internal-http-processor-urls', 'allowInternalHttpProcessorUrls'],
+        ['FORENSICS_ALLOWED_PROCESSOR_BASE_URLS', 'forensics-approved-processor-base-urls', 'allowedProcessorBaseUrls'],
+        ['FORENSICS_ALLOWED_SOURCE_HOSTS', 'forensics-approved-source-hosts', 'allowedSourceHosts'],
+        ['FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON', 'forensics-callback-client-ids-by-tenant-json', 'callbackClientIdsByTenantJson'],
+        ['FORENSICS_EVIDENCE_POLICY_BINDINGS_JSON', 'forensics-evidence-policy-bindings-json', 'evidencePolicyBindingsJson'],
+        ['FORENSICS_PROCESSOR_BASE_URL', 'forensics-processor-base-url', 'processorBaseUrl'],
+        ['FORENSICS_PROCESSOR_ENABLED', 'forensics-processor-enabled', 'processorEnabled'],
+      ]) if (dumped.includes('  ' + key + ':')) once(`  ${key}: <${placeholder}>`,
+        `  ${key}: {{ include "veyviz-hub.forensicsIntegrationValue" (dict "root" . "name" "${placeholder}" "key" "${field}") | quote }}`);
+    }
+    if (['mqtt-bridge-config', 'topology-service-config'].includes(name) && Object.hasOwn(document.data ?? {}, 'TOPOLOGY_SYNC_MQTT_ENABLED')) {
+      once('  TOPOLOGY_SYNC_MQTT_ENABLED: <topology-sync-mqtt-enabled>',
+        '  TOPOLOGY_SYNC_MQTT_ENABLED: {{ if (.Values.topologySyncMqttEnabled | default false) }}"true"{{ else }}{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-mqtt-enabled") | quote }}{{ end }}');
+    }
+  }
+  if (document.kind === 'Deployment') {
+    const configMarker = new RegExp('^        checksum\\.veyviz\\.com/configmap-' +
+      (name === 'operations-ledger-service' ? 'operations-ledger' : name) + '-config:.*$', 'm');
+    const afterConfig = text => {
+      if (!configMarker.test(dumped)) throw new Error(name + ' owner ConfigMap checksum missing');
+      dumped = dumped.replace(configMarker, line => line + '\n' + text);
+    };
+    if (['api-gateway-core', 'forensics-service'].includes(name)) {
+      afterConfig('        {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}\n' +
+        '        testing.veyviz.com/n100-controlled-mock: "enabled"\n        {{ end }}' +
+        (name === 'forensics-service' ? '\n        checksum.veyviz.com/forensics-owner-transport: {{ include "veyviz-hub.forensicsOwnerTransportChecksum" . | quote }}' : ''));
+    }
+    if (['alerts-service', 'operations-ledger-service'].includes(name)) {
+      afterConfig('        checksum.veyviz.com/alerts-triage-ledger-transport: \'{{ printf "sha256:%s" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | sha256sum) }}\'');
+    }
+    if (['mqtt-bridge', 'topology-service'].includes(name)) {
+      const mqtt = '{{- if (.Values.topologySyncMqttEnabled | default false) }}\n' +
+        '        checksum.veyviz.com/topology-sync-mqtt-enabled: \'{{ "true" | sha256sum }}\'\n{{- end }}\n';
+      const tls = name === 'topology-service'
+        ? '        checksum.veyviz.com/alerts-service-tls-enabled: \'{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | sha256sum }}\'\n' : '';
+      if (!configMarker.test(dumped)) throw new Error(name + ' MQTT checksum marker missing');
+      dumped = dumped.replace(configMarker, line => mqtt + tls + line);
+      if (name === 'topology-service') afterConfig(
+        '        checksum.veyviz.com/recordings-owner: \'{{ printf "sha256:%s" (toJson (dict "RECORDINGS_SERVICE_HOST" "recordings-service" "RECORDINGS_SERVICE_PORT" "7001" "RECORDINGS_SERVICE_TLS_ENABLED" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled"))) | sha256sum) }}\'');
+    }
+    if (name === 'watchlist-service') afterConfig(
+      '        checksum.veyviz.com/watchlist-alerts-transport: \'{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | sha256sum }}\'');
+    if (name === 'mobile-experience-service' && profile === 'cost-cell') {
+      if (!configMarker.test(dumped)) throw new Error('mobile rollout checksum marker missing');
+      dumped = dumped.replace(configMarker, line => '        rollout.veyviz.com/nonce: \'{{ .Values.mobileApi.rolloutNonce | default "" }}\'\n' + line);
+    }
+  }
+  if (document.kind === 'NetworkPolicy' && name === 'tenancy-service-ingress-boundary') {
+    const mobile = '        - podSelector:\n            matchLabels:\n              app.kubernetes.io/name: mobile-experience-service';
+    once(mobile, '{{- if .Values.mobileApi.enabled }}\n' + mobile + '\n{{- end }}');
+  }
+  return dumped;
+}
+
 export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default' } = {}) {
   const body = documents
     .map((document) => {
@@ -2144,14 +2296,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
         if (renderedDocument.metadata.annotations && Object.keys(renderedDocument.metadata.annotations).length === 0)
           delete renderedDocument.metadata.annotations;
       }
-      if (document.kind === 'ConfigMap') {
-        const additions = document.metadata?.name === 'reports-service-config'
-          ? { REPORTS_INCIDENT_READ_MODE: '<reports-incident-read-mode>', REPORTS_FIXED_WATERMARK_REPORTS_ENABLED: '<reports-fixed-watermark-reports-enabled>' }
-          : ['api-gateway-core-config', 'api-gateway-alerts-config'].includes(document.metadata?.name)
-            ? { DASHBOARD_STATS_TRIAL_SCOPE: '<dashboard-stats-trial-scope>', DASHBOARD_STATS_SHARING_DISABLED_TENANTS: '<dashboard-stats-sharing-disabled-tenants>' }
-            : null;
-        if (additions) renderedDocument = { ...renderedDocument, data: { ...renderedDocument.data, ...additions } };
-      }
+      renderedDocument = materializeOwnerConfigBindings(renderedDocument);
       let dumped = yaml.dump(renderedDocument, {
         lineWidth: -1,
         noRefs: true,
@@ -2208,6 +2353,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
             `${original}\n{{- if .Values.operationsLedger.tenantConfigOverrides }}\n${indent}checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}\n{{- end }}`,
         );
       }
+      dumped = materializeOwnerTransportBindings(dumped, document, profile);
       const condition = helmConditionForRuntimeDocument(document);
       if (!condition) {
         return dumped;

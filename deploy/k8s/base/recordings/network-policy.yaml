@@ -58,3 +58,10 @@ spec:
       ports:
         - protocol: TCP
           port: 7001
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+      ports:
+        - protocol: TCP
+          port: 7001

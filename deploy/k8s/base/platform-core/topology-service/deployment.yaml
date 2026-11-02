@@ -63,6 +63,8 @@ spec:
               value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
             - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+            - name: MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
             - name: RUNTIME_CONFIG_INTERNAL_TOKEN_FILE
               value: /run/secrets/veyviz/RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN
             - name: SERVICE_CLIENT_CA_CERT_PATH

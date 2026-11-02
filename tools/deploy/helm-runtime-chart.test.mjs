@@ -9559,3 +9559,164 @@ test('regeneration preserves disabled Reports gates and current-scope Dashboard 
     assert.deepEqual(document.data, { KEEP: 'unchanged' });
   }
 });
+
+test('one generator preserves reviewed non-D2 owner bindings and deterministic data order', () => {
+  const config = (name, data) => ({ apiVersion: 'v1', kind: 'ConfigMap', metadata: { name }, data });
+  const forensics = {
+    FORENSICS_ALLOW_INTERNAL_HTTP_PROCESSOR_URLS: '<forensics-allow-internal-http-processor-urls>',
+    FORENSICS_ALLOWED_PROCESSOR_BASE_URLS: '<forensics-approved-processor-base-urls>',
+    FORENSICS_ALLOWED_SOURCE_HOSTS: '<forensics-approved-source-hosts>',
+    FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON: '<forensics-callback-client-ids-by-tenant-json>',
+    FORENSICS_PROCESSOR_BASE_URL: '<forensics-processor-base-url>',
+    FORENSICS_PROCESSOR_ENABLED: '<forensics-processor-enabled>',
+    DEVICE_IDENTITY_FORENSICS_VALIDATION_JWT_SECRET_FILE: '/fixture/validation',
+    FORENSICS_AI_INBOX_ENABLED: '<forensics-ai-inbox-enabled>',
+    RECORDINGS_SERVICE_PORT: '7001', WATCHLIST_SERVICE_PORT: '7001',
+  };
+  const documents = [
+    ...['api-gateway-core-config', 'api-gateway-alerts-config'].map(name => config(name, {
+      ENABLE_GATEWAY_ALERTS_WS: 'false', WORKLOAD_IDENTITY_REQUIRED: 'true',
+    })),
+    config('reports-service-config', { REPORTS_GATEWAY_BASE_URL: 'fixture', REPORTS_HOST: '0.0.0.0', WORKLOAD_IDENTITY_REQUIRED: 'true' }),
+    config('cloud-processor-config', { PROCESSOR_CAMERAS_FILE: '/run/runtime-config/processor-cameras.json', PROCESSOR_RTSP_RETRY_BACKOFF: '3' }),
+    config('forensics-service-config', forensics),
+    config('operations-ledger-config', { OPERATIONS_LEDGER_AUTHORITY_ENABLED: '<operations-ledger-authority-enabled>', OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: '<operations-ledger-bootstrap-enabled>' }),
+    config('watchlist-service-config', { ALERTS_SERVICE_HOST: 'alerts-service', ALERTS_SERVICE_PORT: '7001' }),
+    config('topology-service-config', { MEASUREMENT_V2_INGEST_ENABLED: 'false', MEASUREMENT_V2_TENANT_ALLOWLIST: '', TOPOLOGY_SYNC_MQTT_ENABLED: '<topology-sync-mqtt-enabled>' }),
+    config('mqtt-bridge-config', { TOPOLOGY_SYNC_MQTT_ENABLED: '<topology-sync-mqtt-enabled>' }),
+  ];
+  const before = structuredClone(documents);
+  for (const profile of ['default', 'cost-cell']) {
+    const output = renderBundle(filterRuntimeDocuments(documents), { profile });
+    const named = name => {
+      const found = output.split(/\n---\n/).filter(doc => new RegExp('^  name: ' + name + '$', 'm').test(doc));
+      assert.equal(found.length, 1, name);
+      return found[0];
+    };
+    const ordered = (name, keys) => {
+      const body = named(name), positions = keys.map(key => {
+        assert.equal((body.match(new RegExp('^  ' + key + ':', 'gm')) ?? []).length, 1, key + ' unique');
+        return body.indexOf('\n  ' + key + ':');
+      });
+      assert.deepEqual([...positions].sort((a, b) => a - b), positions, name + ' data order');
+    };
+    for (const name of ['api-gateway-core-config', 'api-gateway-alerts-config']) ordered(name, [
+      'DASHBOARD_STATS_STREAM_ENABLED', 'DASHBOARD_STATS_TRIAL_SCOPE', 'DASHBOARD_STATS_SHARING_DISABLED_TENANTS', 'ENABLE_GATEWAY_ALERTS_WS',
+    ]);
+    ordered('reports-service-config', ['REPORTS_GATEWAY_BASE_URL', 'REPORTS_INCIDENT_READ_MODE', 'REPORTS_FIXED_WATERMARK_REPORTS_ENABLED', 'REPORTS_HOST']);
+    ordered('cloud-processor-config', ['PROCESSOR_CAMERAS_FILE', 'PROCESSOR_READ_TICKET_API_BASE', 'PROCESSOR_READ_TICKET_TOKEN_FILE', 'PROCESSOR_BACKGROUND_REFRESH_ENABLED', 'PROCESSOR_RTSP_RETRY_BACKOFF']);
+    ordered('operations-ledger-config', ['OPERATIONS_LEDGER_AUTHORITY_ENABLED', 'OPERATIONS_LEDGER_SERVICE_TLS_ENABLED', 'OPERATIONS_LEDGER_BOOTSTRAP_ENABLED']);
+    assert.match(named('cloud-processor-config'), /PROCESSOR_READ_TICKET_API_BASE:.*publicAppIngress\.domain.*tenant\.domains\.hub/);
+    assert.match(named('cloud-processor-config'), /PROCESSOR_READ_TICKET_TOKEN_FILE: \/run\/secrets\/veyviz\/live-video\/INTERNAL_SERVICE_TOKEN/);
+    assert.match(named('cloud-processor-config'), /PROCESSOR_BACKGROUND_REFRESH_ENABLED: 'false'/);
+    for (const key of [...Object.keys(forensics).filter(key => key.startsWith('FORENSICS_') && key !== 'FORENSICS_AI_INBOX_ENABLED'), 'FORENSICS_EVIDENCE_POLICY_BINDINGS_JSON']) {
+      const line = named('forensics-service-config').split('\n').find(line => line.startsWith('  ' + key + ':'));
+      assert.match(line, /veyviz-hub\.forensicsIntegrationValue/, key);
+    }
+    for (const name of ['forensics-service-config', 'api-gateway-core-config'])
+      assert.match(named(name), /AI_SERVICE_DEPLOYMENT_MODE:.*n100ForensicsControlledMock.*"cloud".*aiServiceDeploymentMode/);
+    for (const name of ['topology-service-config', 'mqtt-bridge-config'])
+      assert.match(named(name), /TOPOLOGY_SYNC_MQTT_ENABLED:.*topologySyncMqttEnabled.*topology-sync-mqtt-enabled/);
+    for (const [name, key] of [['topology-service-config', 'ALERTS_SERVICE_TLS_ENABLED'], ['watchlist-service-config', 'ALERTS_SERVICE_TLS_ENABLED'], ['forensics-service-config', 'RECORDINGS_SERVICE_TLS_ENABLED'], ['forensics-service-config', 'WATCHLIST_SERVICE_TLS_ENABLED']])
+      assert.equal((named(name).match(new RegExp('^  ' + key + ':', 'gm')) ?? []).length, 1);
+  }
+  assert.deepEqual(documents, before, 'generator must not mutate its canonical source documents');
+});
+
+test('separately tracked owner transport settings preserve base binding checksums without constant hashes', () => {
+  const build = changed => filterRuntimeDocuments([
+    { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'alerts-service-config' }, data: { KEEP: 'same', OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: changed ? 'true' : 'false' } },
+    { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'topology-service-config' }, data: { KEEP: 'same', RECORDINGS_SERVICE_HOST: 'recordings-service', RECORDINGS_SERVICE_PORT: '7001', RECORDINGS_SERVICE_TLS_ENABLED: changed ? 'true' : 'false' } },
+    { apiVersion: 'apps/v1', kind: 'Deployment', metadata: { name: 'binding-fixture' }, spec: { template: { spec: {
+      containers: [{ name: 'fixture', envFrom: [{ configMapRef: { name: 'alerts-service-config' } }, { configMapRef: { name: 'topology-service-config' } }] }],
+    } } } },
+  ]);
+  const a = build(false), b = build(true);
+  assert.deepEqual(a.find(x => x.kind === 'Deployment').spec.template.metadata.annotations,
+    b.find(x => x.kind === 'Deployment').spec.template.metadata.annotations);
+  assert.notDeepEqual(a.filter(x => x.kind === 'ConfigMap').map(x => x.data), b.filter(x => x.kind === 'ConfigMap').map(x => x.data));
+  for (const field of ['RECORDINGS_SERVICE_HOST', 'RECORDINGS_SERVICE_PORT']) assert.throws(() => filterRuntimeDocuments([
+    { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'topology-service-config' }, data: { [field]: 'unexpected-owner-endpoint' } },
+  ]), /Topology reviewed recording owner endpoint changed/);
+});
+
+test('regenerated owner conditionals retain mock, provider secret, MQTT and mobile scope behavior', () => {
+  for (const profile of ['default', 'cost-cell']) for (const mode of ['disabled', 'internal', 'external', 'mock']) {
+    const enabled = mode !== 'disabled', mock = mode === 'mock';
+    const external = mode === 'external' ? 'fixture-forensics-bearer' : mock ? 'n100-hub-mock-forensics-auth' : '';
+    const set = [
+      'runtimeBundle.profile=' + profile, 'aiService.deploymentMode=on_premise',
+      'operationsLedger.enabled=true', 'tenancy.enabled=true', 'cloudProcessor.enabled=true',
+      'forensicsIntegration.processorEnabled=' + enabled,
+      'forensicsIntegration.processorBaseUrl=https://processor.fixture.example',
+      'forensicsIntegration.allowedProcessorBaseUrls[0]=https://processor.fixture.example',
+      'forensicsIntegration.allowedSourceHosts[0]=source.fixture.example',
+      'forensicsIntegration.callbackClientIdsByTenantJson.fixture=fixture-client',
+      'forensicsIntegration.evidencePolicyBindingsJson.fixture=fixture-policy',
+      'forensicsIntegration.allowInternalHttpProcessorUrls=false',
+      'forensicsIntegration.processorBearerSecretName=' + external,
+      'topologySyncMqttEnabled=' + enabled,
+      'runtimePlaceholders.topology-sync-mqtt-enabled=false',
+      'runtimePlaceholders.operations-ledger-service-tls-enabled=' + enabled,
+      'runtimePlaceholders.alerts-service-tls-enabled=' + enabled,
+      'runtimePlaceholders.recordings-service-tls-enabled=' + enabled,
+      'runtimePlaceholders.watchlist-service-tls-enabled=' + enabled,
+      'mobileApi.enabled=' + enabled, 'mobileApi.allowedTenants[0]=fixture',
+      'mobileApi.rolloutNonce=fixture-mobile-generation',
+    ];
+    if (mock) set.push('n100ForensicsControlledMock.enabled=true',
+      'n100ForensicsControlledMock.imageRepository=fixture.invalid/review-only',
+      'n100ForensicsControlledMock.imageDigest=sha256:' + '1'.repeat(64),
+      'n100ForensicsControlledMock.storageClassName=fixture-review-only',
+      'n100ForensicsControlledMock.tenantId=fixture',
+      'forensicsIntegration.processorBearerValue=' + 'synthetic-fixture-only-'.repeat(3));
+    const docs = renderHelmChart({ staging: true, set });
+    const named = (kind, name) => {
+      const found = docs.filter(d => d.kind === kind && d.metadata?.name === name);
+      assert.equal(found.length, 1, profile + '/' + mode + '/' + kind + '/' + name);
+      return found[0];
+    };
+    for (const name of ['api-gateway-core', 'forensics-service']) {
+      assert.equal(named('ConfigMap', name + '-config').data.AI_SERVICE_DEPLOYMENT_MODE, mock ? 'cloud' : 'on_premise');
+      assert.equal(named('Deployment', name).spec.template.metadata.annotations['testing.veyviz.com/n100-controlled-mock'], mock ? 'enabled' : undefined);
+    }
+    const cloud = named('ConfigMap', 'cloud-processor-config').data;
+    assert.match(cloud.PROCESSOR_READ_TICKET_API_BASE, /^https:\/\//);
+    assert.equal(cloud.PROCESSOR_READ_TICKET_TOKEN_FILE, '/run/secrets/veyviz/live-video/INTERNAL_SERVICE_TOKEN');
+    assert.equal(cloud.PROCESSOR_BACKGROUND_REFRESH_ENABLED, 'false');
+    const cloudVolume = named('Deployment', 'cloud-processor').spec.template.spec.volumes.filter(v => v.name === 'secret-manager-csi');
+    assert.equal(cloudVolume.length, 1);
+    assert.equal(cloudVolume[0].csi.volumeAttributes.secretProviderClass, 'cloud-processor-secrets');
+    const forensics = named('ConfigMap', 'forensics-service-config').data;
+    assert.equal(forensics.FORENSICS_PROCESSOR_ENABLED, String(enabled));
+    assert.equal(forensics.FORENSICS_PROCESSOR_BASE_URL, 'https://processor.fixture.example');
+    assert.deepEqual(JSON.parse(forensics.FORENSICS_ALLOWED_SOURCE_HOSTS), ['source.fixture.example']);
+    assert.deepEqual(JSON.parse(forensics.FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON), { fixture: 'fixture-client' });
+    assert.deepEqual(JSON.parse(forensics.FORENSICS_EVIDENCE_POLICY_BINDINGS_JSON), { fixture: 'fixture-policy' });
+    const processor = named('Deployment', 'forensics-service').spec.template.spec.containers.find(c => c.name === 'forensics-service');
+    const bearer = processor.env.filter(e => e.name === 'FORENSICS_PROCESSOR_BEARER_TOKEN');
+    assert.equal(bearer.length, enabled ? 1 : 0);
+    if (enabled) assert.equal(bearer[0].valueFrom.secretKeyRef.name, external || 'forensics-service-secrets-placeholder');
+    const csi = named('SecretProviderClass', 'forensics-service-secret-manager-placeholder');
+    assert.equal(csi.spec.parameters.secrets.includes('-forensics-processor-bearer-token/versions/'), enabled && !external);
+    assert.equal((csi.spec.secretObjects ?? []).flatMap(s => s.data ?? []).some(d => d.key === 'FORENSICS_PROCESSOR_BEARER_TOKEN'), enabled && !external);
+    for (const name of ['topology-service', 'mqtt-bridge']) {
+      assert.equal(named('ConfigMap', name + '-config').data.TOPOLOGY_SYNC_MQTT_ENABLED, String(enabled));
+      const annotations = named('Deployment', name).spec.template.metadata.annotations;
+      assert.equal(Object.hasOwn(annotations, 'checksum.veyviz.com/topology-sync-mqtt-enabled'), enabled);
+    }
+    assert.equal(named('ConfigMap', 'operations-ledger-config').data.OPERATIONS_LEDGER_SERVICE_TLS_ENABLED, String(enabled));
+    assert.equal(named('ConfigMap', 'watchlist-service-config').data.ALERTS_SERVICE_TLS_ENABLED, String(enabled));
+    assert.equal(named('ConfigMap', 'topology-service-config').data.ALERTS_SERVICE_TLS_ENABLED, String(enabled));
+    const peers = named('NetworkPolicy', 'tenancy-service-ingress-boundary').spec.ingress.flatMap(rule => rule.from ?? []);
+    assert.equal(peers.filter(p => p.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'mobile-experience-service').length, enabled ? 1 : 0);
+    for (const name of ['analytics-ingress-boundary', 'recordings-ingress-boundary']) {
+      const rules = named('NetworkPolicy', name).spec.ingress.filter(rule => (rule.from ?? []).some(p => p.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'topology-service'));
+      assert.equal(rules.length, 1);
+      assert.deepEqual(rules[0].ports, [{ port: 7001, protocol: 'TCP' }]);
+    }
+    const topology = named('Deployment', 'topology-service').spec.template.spec.containers.find(c => c.name === 'topology-service');
+    assert.equal(topology.env.filter(e => e.name === 'MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE' && e.value === '/run/secrets/veyviz/INTERNAL_SERVICE_TOKEN').length, 1);
+    if (enabled && profile === 'cost-cell') assert.equal(named('Deployment', 'mobile-experience-service').spec.template.metadata.annotations['rollout.veyviz.com/nonce'], 'fixture-mobile-generation');
+  }
+});
