@@ -56,6 +56,11 @@ export class OperationsLedgerCommandController {
     return this.delegate('operations.ledger.tasks.action.v1', payload);
   }
 
+  @MessagePattern({ cmd: 'operations.ledger.tasks.capabilities.v1' })
+  taskCapabilities(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.tasks.capabilities.v1', payload);
+  }
+
   @MessagePattern({ cmd: 'operations.ledger.exceptions.get' })
   getException(@Payload() payload: unknown) {
     return this.delegate('operations.ledger.exceptions.get', payload);

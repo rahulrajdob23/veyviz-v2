@@ -1267,6 +1267,43 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     throw new Error('ledger_command_retry_exhausted');
   }
 
+  private taskPolicyError(policy: OperationsLedgerSettingsEntity['taskPolicy'], action: string, actorRole: string) {
+    if (!policy?.revision || !Number.isSafeInteger(policy.attendanceDueMs) || policy.attendanceDueMs <= 0 ||
+        !Array.isArray(policy.transitionRoles?.[action]) || !Array.isArray(policy.evidenceKinds?.[action])) return 'LEDGER_TASK_POLICY_UNAVAILABLE';
+    return policy.transitionRoles[action].includes(actorRole) ? null : 'LEDGER_TASK_ACTION_FORBIDDEN';
+  }
+
+  private taskTransitionError(event: OperationsLedgerEventEntity, action: string, actorId: string) {
+    const previous = event.task ?? {};
+    const allowed: Record<string, Array<unknown>> = {
+      assign: [undefined, 'assigned', 'accepted'], accept: ['assigned'], attend: ['accepted'],
+      resolve: ['attended'], verify: ['resolved'], reopen: ['resolved', 'verified'],
+    };
+    if (!allowed[action]?.includes(previous.state)) return 'LEDGER_TASK_TRANSITION_CONFLICT';
+    if ((action === 'accept' || action === 'attend') && previous.assigneeId !== actorId) return 'LEDGER_TASK_ASSIGNEE_REQUIRED';
+    if (action === 'verify' && (typeof previous.resolverId !== 'string' || !previous.resolverId || previous.resolverId === actorId)) return 'LEDGER_TASK_INDEPENDENT_VERIFIER_REQUIRED';
+    if (action === 'reopen' && (typeof previous.assigneeId !== 'string' || !previous.assigneeId)) return 'LEDGER_TASK_ASSIGNEE_REQUIRED';
+    return null;
+  }
+
+  async taskCapabilities(input: { tenantId: string; eventId: string; actorId: string; actorRole: string; allowedCameraIds: string[] }) {
+    const filter: Record<string, unknown> = { tenantId: input.tenantId, id: input.eventId };
+    this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
+    const event = await this.eventModel.findOne(filter).lean().exec();
+    if (!event) return null;
+    const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).lean().exec();
+    assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});
+    const policy = settings?.taskPolicy;
+    const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'] as const;
+    if (actions.some(action => this.taskPolicyError(policy, action, input.actorRole) === 'LEDGER_TASK_POLICY_UNAVAILABLE'))
+      return { available: false, actions: [] };
+    return { available: true, policyRevision: policy!.revision, actions: actions.filter(action =>
+      !this.taskPolicyError(policy, action, input.actorRole) && !this.taskTransitionError(event, action, input.actorId)).map(action => ({
+        action, evidenceRefs: Object.fromEntries(Object.entries(event.evidenceRefs ?? {}).filter(([key, value]) =>
+          ['snapshotObjectId', 'clipObjectId', 'recordingId'].includes(key) && policy!.evidenceKinds[action].includes(key) && typeof value === 'string' && value)),
+      })) };
+  }
+
   async taskAction(input: {
     tenantId: string; eventId: string; commandId: string; expectedVersion: number;
     action: 'assign' | 'accept' | 'attend' | 'resolve' | 'verify' | 'reopen';
@@ -1293,9 +1330,8 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).session(session).lean().exec();
           assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});
           const policy = settings?.taskPolicy;
-          if (!policy?.revision || !Number.isSafeInteger(policy.attendanceDueMs) || (policy.attendanceDueMs as number) <= 0 ||
-              !Array.isArray(policy.transitionRoles?.[input.action]) || !Array.isArray(policy.evidenceKinds?.[input.action])) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
-          if (!policy.transitionRoles[input.action].includes(input.actorRole)) throw new ForbiddenException('LEDGER_TASK_ACTION_FORBIDDEN');
+          const policyError = this.taskPolicyError(policy, input.action, input.actorRole);
+          if (policyError || !policy) throw new ForbiddenException(policyError ?? 'LEDGER_TASK_POLICY_UNAVAILABLE');
           const receipt = await this.auditModel.findOne({ tenantId: input.tenantId, commandId: input.commandId }).session(session).lean().exec();
           if (receipt) {
             if (receipt.commandDigest !== digest) throw new ConflictException('LEDGER_COMMAND_CONFLICT');
@@ -1303,16 +1339,12 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           }
           if (event.version !== input.expectedVersion) throw new ConflictException('LEDGER_VERSION_CONFLICT');
           const previous = event.task ?? {};
-          const state = previous.state as string | undefined;
-          const allowed: Record<string, Array<string | undefined>> = {
-            assign: [undefined, 'assigned', 'accepted'], accept: ['assigned'], attend: ['accepted'],
-            resolve: ['attended'], verify: ['resolved'], reopen: ['resolved', 'verified'],
-          };
-          if (!allowed[input.action].includes(state)) throw new ConflictException('LEDGER_TASK_TRANSITION_CONFLICT');
-          if ((input.action === 'accept' || input.action === 'attend') && previous.assigneeId !== input.actorId) throw new ForbiddenException('LEDGER_TASK_ASSIGNEE_REQUIRED');
-          if (input.action === 'verify' && (typeof previous.resolverId !== 'string' || !previous.resolverId || previous.resolverId === input.actorId)) throw new ForbiddenException('LEDGER_TASK_INDEPENDENT_VERIFIER_REQUIRED');
+          const transitionError = this.taskTransitionError(event, input.action, input.actorId);
+          if (transitionError) {
+            if (transitionError === 'LEDGER_TASK_TRANSITION_CONFLICT' || input.action === 'reopen') throw new ConflictException(transitionError);
+            throw new ForbiddenException(transitionError);
+          }
           if (input.action === 'assign' && !input.assigneeId?.trim()) throw new BadRequestException('LEDGER_TASK_ASSIGNEE_REQUIRED');
-          if (input.action === 'reopen' && (typeof previous.assigneeId !== 'string' || !previous.assigneeId)) throw new ConflictException('LEDGER_TASK_ASSIGNEE_REQUIRED');
           const refs = input.evidenceRefs ?? {};
           const entries = Object.entries(refs);
           if ((input.action === 'resolve' || input.action === 'verify') && entries.length === 0) throw new BadRequestException('LEDGER_TASK_EVIDENCE_REQUIRED');

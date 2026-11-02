@@ -55,6 +55,19 @@ describe('accountable ledger decisions', () => {
     return { service, input, receipts, eventModel, auditModel, session, setPolicy: (value: any) => { policy = value; } };
   }
 
+  it('exposes only scoped, policy-permitted task actions and available evidence without writing', async () => {
+    const f = fixture();
+    const input = { tenantId: 'tenant', eventId: 'event', actorId: 'supervisor', actorRole: 'supervisor', allowedCameraIds: ['camera'] };
+    expect(await f.service.taskCapabilities({ ...input, allowedCameraIds: ['other'] })).toBeNull();
+    const available = await f.service.taskCapabilities(input);
+    expect(available).toEqual({ available: true, policyRevision: 'approved-1', actions: [{ action: 'assign', evidenceRefs: { recordingId: 'recording' } }] });
+    expect(await f.service.taskCapabilities({ ...input, actorRole: 'viewer' })).toEqual({ available: true, policyRevision: 'approved-1', actions: [] });
+    f.setPolicy(undefined);
+    expect(await f.service.taskCapabilities(input)).toEqual({ available: false, actions: [] });
+    expect(f.eventModel.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(f.auditModel.create).not.toHaveBeenCalled();
+  });
+
   it('replays the original outcome, rejects conflicting reuse and stale decisions', async () => {
     const f = fixture();
     const result = await f.service.reviewEvent(f.input);

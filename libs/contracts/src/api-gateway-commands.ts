@@ -327,6 +327,8 @@ const ledgerActor = { actorId: z.string().trim().min(1).max(200), actorRole: z.s
   requestId: z.string().trim().min(1).max(200).optional() };
 const ledgerMutationEnvelope = scopedEnvelopeSchema.extend({ allowedCameraIds: z.array(nonEmptyStringSchema).max(500),
   sourceIp: optionalStringSchema });
+export const OperationsLedgerTaskCapabilitiesPayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
+  body: z.object(ledgerActor).strict() }).strict();
 export const OperationsLedgerReviewV2PayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
   body: z.object({ ...ledgerCommandIdentity, ...ledgerActor,
     status: z.enum(['reviewing', 'authorized', 'escalated', 'resolved', 'false_positive']),

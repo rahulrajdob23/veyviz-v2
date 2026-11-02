@@ -4,7 +4,7 @@ import { OperationsLedgerService } from './operations-ledger.service';
 const payload = { tenantId: 'tenant-a', internalToken: 'fixture-token', eventId: 'event-a', allowedCameraIds: ['cam-a'],
   body: { status: 'reviewing', actorId: 'supervisor-a', actorRole: 'supervisor', commandId: 'command-a', expectedVersion: 0 } };
 function fixture() {
-  const domain = { reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(),
+  const domain = { reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(), taskCapabilities: jest.fn(),
     listDueTaskTenants: jest.fn().mockResolvedValue([]), runDueTasks: jest.fn().mockResolvedValue({ scanned: 10, emitted: 10 }),
     replayOperationsLedgerOutbox: jest.fn() };
   return { domain, service: new OperationsLedgerService(domain as never) };
@@ -18,6 +18,13 @@ describe('I5 internal mutations and due scheduler', () => {
     const f = fixture();
     expect(() => f.service.handleCommand('operations.ledger.events.review.v2', { ...payload, internalToken: 'wrong' })).toThrow(RpcException);
     expect(f.domain.reviewEvent).not.toHaveBeenCalled();
+  });
+  it('requires explicit camera scope and authenticated actor for task capability reads', () => {
+    const f = fixture(), read = { ...payload, body: { actorId: 'supervisor-a', actorRole: 'supervisor' } };
+    f.service.handleCommand('operations.ledger.tasks.capabilities.v1', read);
+    expect(f.domain.taskCapabilities).toHaveBeenCalledWith({ tenantId: 'tenant-a', eventId: 'event-a', actorId: 'supervisor-a', actorRole: 'supervisor', allowedCameraIds: ['cam-a'] });
+    expect(() => f.service.handleCommand('operations.ledger.tasks.capabilities.v1', { ...read, allowedCameraIds: undefined })).toThrow();
+    expect(() => f.service.handleCommand('operations.ledger.tasks.capabilities.v1', { ...read, internalToken: 'wrong' })).toThrow();
   });
   it('forwards the exact versioned identity/current camera scope to the same domain writer', async () => {
     const f = fixture(); await f.service.handleCommand('operations.ledger.events.review.v2', payload);
