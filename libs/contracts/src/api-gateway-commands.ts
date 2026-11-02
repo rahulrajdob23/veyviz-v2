@@ -321,6 +321,26 @@ const operationDecisionSchema = scopedEnvelopeSchema.extend({
   body: objectBodySchema,
   sourceIp: optionalStringSchema,
 });
+const ledgerCommandIdentity = { commandId: z.string().trim().min(1).max(200),
+  expectedVersion: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER) };
+const ledgerActor = { actorId: z.string().trim().min(1).max(200), actorRole: z.string().trim().min(1).max(200),
+  requestId: z.string().trim().min(1).max(200).optional() };
+const ledgerMutationEnvelope = scopedEnvelopeSchema.extend({ allowedCameraIds: z.array(nonEmptyStringSchema).max(500),
+  sourceIp: optionalStringSchema });
+export const OperationsLedgerReviewV2PayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
+  body: z.object({ ...ledgerCommandIdentity, ...ledgerActor,
+    status: z.enum(['reviewing', 'authorized', 'escalated', 'resolved', 'false_positive']),
+    note: z.string().trim().max(1000).optional() }).strict() }).strict();
+export const OperationsLedgerDecisionV2PayloadSchema = ledgerMutationEnvelope.extend({ exceptionId: nonEmptyStringSchema,
+  body: z.object({ ...ledgerCommandIdentity, ...ledgerActor,
+    decision: z.enum(['assigned_action', 'authorized', 'resolved', 'false_alert', 'incident_locked']),
+    note: z.string().trim().max(1000).optional(), assignToUserId: z.string().trim().max(160).optional() }).strict() }).strict();
+export const OperationsLedgerTaskActionPayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
+  body: z.object({ ...ledgerCommandIdentity, ...ledgerActor,
+    action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
+    assigneeId: z.string().trim().min(1).max(200).optional(), evidenceRefs: z.object({
+      snapshotObjectId: z.string().trim().min(1).max(512).optional(), clipObjectId: z.string().trim().min(1).max(512).optional(),
+      recordingId: z.string().trim().min(1).max(512).optional() }).strict().optional() }).strict() }).strict();
 
 const operationEventsSchema = scopedEnvelopeSchema
   .extend({
