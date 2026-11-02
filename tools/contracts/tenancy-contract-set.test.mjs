@@ -534,7 +534,7 @@ test('the platform permission block is exactly the pack 05 WI-1 key set', async 
 // anything — including the customers already in `DELETION_REQUESTED` this command exists to finish.
 //
 // No other assertion in this file was relaxed to make any of these edits pass.
-test('tenancy owner commands are the declared twenty-three and are only ever owned by their service', async () => {
+test('tenancy owner commands are the declared twenty-four and are only ever owned by their service', async () => {
   const tenancySource = await readRepoFile('libs/contracts/src/tenancy-commands.ts');
   const ownerBlock = sliceBetween(
     tenancySource,
@@ -559,6 +559,7 @@ test('tenancy owner commands are the declared twenty-three and are only ever own
     // scoped like the two blocks around it, and answered by the same guard-less-of-platform-scope
     // controller.
     'tenancy.entitlements.resolve',
+    'tenancy.measurement-ai-plan.read-current.v1',
     'tenancy.operation.get',
     'tenancy.operation.list',
     // Pack 03 step 2's operator approval. Platform-scope: the tenant it approves is named by `id`,
