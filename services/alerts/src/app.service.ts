@@ -83,6 +83,7 @@ import { WatchlistEventsService } from './services/watchlist-events.service';
 import { createAlertI18n } from './i18n/alert-i18n';
 import { createInternalTcpClient } from './common/internal-tcp-client';
 import { queueIncidentDetectionFacts } from './queue-provenance';
+import {countScope,verifyMaterializerInput,ownerHash,type CountMaterializer,type VerifiedCountEffect,type CountScope} from './measurement-rule-counts/measurement-rule-counts.contract';
 import { AlertsOutboxStore } from './workflow/alerts-outbox.store';
 import { AlertsIncidentJournalService } from './services/alerts-incident-journal.service';
 import {
@@ -900,6 +901,125 @@ export class AppService {
       await this.commitIncidentStatus(opening, 'closed', session, incident.firstSeenAt);
       return this.ruleEpisodeAck(input, 'close', incident.id, false);
     });
+  }
+
+  /** Module-only port: root proves current read compatibility AND original notification cutover; no route/handler here. */
+  measurementRuleCountMaterializer(readiness?:{assertInSession(session:ClientSession,scope:CountScope):Promise<boolean>}):CountMaterializer {
+    return {applyInSession:async(input,session)=>{
+      if(!session.inTransaction()||session.client!==this.alertModel.db.getClient())
+        throw new ServiceUnavailableException('count_same_owner_transaction_required');
+      if(!readiness||!await readiness.assertInSession(session,countScope(input.effect)))
+        throw new ServiceUnavailableException('count_association_read_compatibility_unavailable');
+      return this.applyMeasurementRuleCountInSession(input,session);
+    }};
+  }
+
+  private async applyMeasurementRuleCountInSession(raw:VerifiedCountEffect,session:ClientSession) {
+    this.requireRuleEpisodePersistence();
+    if(!session.inTransaction()||session.client!==this.alertModel.db.getClient())
+      throw new ServiceUnavailableException('count_same_owner_transaction_required');
+    const input=verifyMaterializerInput(raw),effect=input.effect,scope=countScope(effect);
+    if(effect.operation==='no_effect')return {created:false,effectHash:effect.effectHash};
+    const model=this.incidentModel!;
+    if(!model.schema.path('sourceAssociationMode'))throw new ServiceUnavailableException('count_association_model_unavailable');
+    const workflow=this.alertModel.db.models.AlertsWorkflowOutbox as Model<Record<string,any>>|undefined;
+    if(!workflow)throw new ServiceUnavailableException('count_workflow_owner_unavailable');
+    const incidentFilter={tenantId:scope.tenantId,cameraId:scope.registryId,ruleId:scope.ruleId,episodeId:scope.episodeId,lifecycle:'rule_episode'};
+    let incident=await model.findOne(incidentFilter).session(session).lean().exec();
+    if(effect.operation==='close'){
+      const close=effect.legacyPayload as RuleEpisodeClose;
+      if(!incident||(incident as any).sourceAssociationMode!=='canonical_detection_rows_v1')throw new ConflictException('count_close_owner_unavailable');
+      const opening=(await this.ruleEpisodeOpening(scope,true,session))!;
+      const openingFacts=objectField(toPlainPayload(opening.payload).aiRule);
+      if(openingFacts?.ruleRevisionId!==input.checkpoint.ruleRevisionId||openingFacts?.ruleHash!==input.checkpoint.ruleHash)
+        throw new ConflictException('count_close_opening_revision_conflict');
+      if(incident.ruleEpisodeCloseHash){
+        if(incident.ruleEpisodeCloseHash!==effect.legacyPayloadHash)throw new ConflictException('count_close_identity_conflict');
+        return {created:false,incidentId:incident.id,effectHash:effect.effectHash};
+      }
+      const closedAt=Date.parse(close.closedAt);
+      if(incident.status!=='active'||closedAt<incident.lastSeenAt)throw new ConflictException('count_close_time_conflict');
+      const closed=await model.updateOne({_id:incident._id,status:'active'},{$set:{status:'closed',closedAt,closeReason:close.reason,
+        ruleEpisodeCloseHash:effect.legacyPayloadHash,...(close.sourceEventId?{ruleEpisodeCloseSourceEventId:close.sourceEventId}:{})}},{session}).exec();
+      if(closed.matchedCount!==1)throw new ConflictException('count_close_commit_conflict');
+      await this.commitIncidentStatus(opening,'closed',session,incident.firstSeenAt);
+      return {created:true,incidentId:incident.id,effectHash:effect.effectHash};
+    }
+    const id=effect.detectionId!,existing=await this.alertModel.findOne({tenantId:scope.tenantId,id}).session(session).lean().exec();
+    if(existing){
+      if(existing.cameraId!==scope.registryId||existing.ruleEpisodeOperation!==effect.operation||existing.ruleEpisodePayloadHash!==effect.legacyPayloadHash||
+        existing.ruleEpisodeSourceEventId!==input.sourceEventId||!existing.incidentId||!incident||incident.id!==existing.incidentId)
+        throw new ConflictException('count_detection_identity_conflict');
+      // An earlier unknown row is retained verbatim. Exact proof is attached to child progress, never borrowed from a later reading.
+      return {created:false,detectionId:id,incidentId:existing.incidentId,effectHash:effect.effectHash};
+    }
+    let payload:Record<string,unknown>,opening:RuleEpisodeOpen,type:string,category:AlertEntity['category'],severity:string,typeLabel:string|undefined;
+    if(effect.operation==='open'){
+      if(incident)throw new ConflictException('count_episode_already_exists');
+      opening=RuleEpisodeOpenSchema.parse(effect.legacyPayload);
+      const configured=await this.alertTypes.resolve(scope.tenantId,opening.alertTypeKey,{cameraId:scope.registryId,siteId:opening.siteId});
+      if(!configured)throw new ServiceUnavailableException('count_opening_taxonomy_unavailable');
+      type=opening.alertTypeKey;category=configured.category;severity=opening.severityOverride??configured.defaultSeverity;typeLabel=configured.label;
+      payload={aiRule:{...opening,eventId:opening.sourceEventId,ruleVersion:opening.ruleRevisionId,metrics:opening.measuredEvidence}};
+    }else{
+      if(!incident||(incident as any).sourceAssociationMode!=='canonical_detection_rows_v1'||incident.status!=='active')
+        throw new ConflictException('count_opening_owner_unavailable');
+      const source=(await this.ruleEpisodeOpening(scope,true,session))!,facts=objectField(toPlainPayload(source.payload).aiRule)!;
+      const {eventId:_event,ruleVersion:_version,metrics:_metrics,...original}=facts;
+      opening=RuleEpisodeOpenSchema.parse(original);
+      if(opening.ruleRevisionId!==input.checkpoint.ruleRevisionId||opening.ruleHash!==input.checkpoint.ruleHash||
+        opening.geometryRevisionId!==input.checkpoint.geometry.revisionId||opening.calibrationVersion!==input.checkpoint.geometry.calibrationVersion)
+        throw new ConflictException('count_observation_opening_revision_conflict');
+      const observed=effect.legacyPayload as RuleEpisodeObserve;
+      payload={aiRule:{...facts,sourceEventId:observed.sourceEventId,occurredAt:observed.occurredAt,
+        measuredEvidence:observed.measuredEvidence,metrics:observed.measuredEvidence}};
+      type=source.type;category=source.category;severity=source.severity;typeLabel=source.typeLabel;
+    }
+    payload.measurementRuleCounts={version:1,decisionId:input.decisionId,decisionHash:input.checkpoint.payloadHash,effectHash:effect.effectHash,
+      queueDecisionState:input.queueDecisionState,streamGeneration:scope.streamGeneration};
+    const ts=Date.parse(input.checkpoint.occurredAt),dedupeKey=this.buildDedupeKey({tenantId:scope.tenantId,explicitId:id,cameraId:scope.registryId,ts,type,payload});
+    const doc=new this.alertModel({id,dedupeKey,tenantId:scope.tenantId,cameraId:scope.registryId,siteId:opening.siteId,ts,type,category,severity,typeLabel,
+      payload,alertTags:[],notifications:{},status:'active',receivedAt:Date.now(),originalEventType:type,incidentStatus:'active',
+      queueProvenance:input.queueProvenance,ruleEpisodeOperation:effect.operation,ruleEpisodePayloadHash:effect.legacyPayloadHash,ruleEpisodeSourceEventId:input.sourceEventId});
+    await this.incidentChanges!.beginNewHistoryInSession(scope.tenantId,session);
+    await doc.save({session});
+    if(!incident){
+      const summary=readableAlertSummary(payload,type,typeLabel),event=incidentListEvent(doc,id,payload);
+      const created=new model({id:randomUUID(),...incidentFilter,registryId:scope.registryId,activeMatchKey:`rule-episode:${ruleEpisodeHash([scope.tenantId,scope.registryId,scope.ruleId,scope.episodeId])}`,
+        status:'active',severity,severityRank:incidentSeverityRank(severity),type,category,siteId:opening.siteId,ruleVersion:opening.ruleRevisionId,
+        firstSeenAt:ts,lastSeenAt:ts,detectionCount:1,summary,alertTags:[],latestEventId:id,latestEventAt:ts,
+        ...(event?{listProjection:{latestEvent:event}}:{}),sourceEventIds:[id],sourceAssociationMode:'canonical_detection_rows_v1',
+        ruleEpisodeOpenHash:effect.legacyPayloadHash});
+      await created.save({session});incident=created.toObject();
+    }else{
+      const event=incidentListEvent(doc,id,payload);
+      const updated=await model.updateOne({_id:incident._id,status:'active',sourceAssociationMode:'canonical_detection_rows_v1'},{$inc:{detectionCount:1},
+        $min:{firstSeenAt:ts},$max:{lastSeenAt:ts},...(ts>=(incident.latestEventAt??0)?{$set:{latestEventId:id,latestEventAt:ts,
+          ...(event?{'listProjection.latestEvent':event}:{})}}:{})},{session}).exec();
+      if(updated.matchedCount!==1)throw new ConflictException('count_detection_commit_conflict');
+    }
+    const date=new Date(ts),day=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()));
+    await this.alertModel.db.collection('alerts_daily').updateOne({tenantId:scope.tenantId,cameraId:scope.registryId,day},
+      {$setOnInsert:{tenantId:scope.tenantId,cameraId:scope.registryId,day},$inc:{total:1,[`byType.${type}`]:1,[`byCategory.${category}`]:1}},{session,upsert:true});
+    await this.storeAlertIncidentLink(doc,id,incident.id,false,session,incident.status,Math.min(incident.firstSeenAt,ts));
+    if(ts<incident.firstSeenAt){
+      const opening=(await this.ruleEpisodeOpening(scope,true,session))!;
+      await this.commitIncidentStatus(opening,incident.status,session,ts);
+    }
+    await workflow.updateOne({tenantId:scope.tenantId,idempotencyKey:`canonical-count:${ownerHash([scope,id])}`},{$setOnInsert:{tenantId:scope.tenantId,
+      eventType:'alerts.rule-count.materialized.v1',aggregateId:id,payload:{detectionId:id,incidentId:incident.id,cameraId:scope.registryId,
+        decisionId:input.decisionId,decisionHash:input.checkpoint.payloadHash,effectHash:effect.effectHash,bundleHash:input.originalEffects.bundleHash,
+        occurredAt:new Date(ts).toISOString(),historicalProjection:true,notificationEligible:false},status:'pending',attemptCount:0,nextAttemptAt:new Date()}},{upsert:true,session}).exec();
+    return {created:true,detectionId:id,incidentId:incident.id,effectHash:effect.effectHash};
+  }
+
+  /** Root's compatibility call sites use actual rows for new headers; legacy arrays stay untouched. */
+  private async measurementRuleCountAssociationIds(tenantId:string,incidentId:string,cameraId:string){
+    // shortcut: old unpaged responses still enumerate every ID; bound responses only after negotiated pagination.
+    const result:string[]=[];
+    const rows=this.alertModel.find({tenantId,incidentId,cameraId}).select({id:1}).sort({ts:1,_id:1}).lean().cursor({batchSize:250});
+    for await(const row of rows)result.push(row.id??row._id.toString());
+    return result;
   }
 
   async create(

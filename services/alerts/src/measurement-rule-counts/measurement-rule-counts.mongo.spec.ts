@@ -1,0 +1,159 @@
+// Cloud-only real owner transactions. Fixture authority/readiness/effect ports are not live issuer proof.
+import {createConnection,type Connection,type Schema} from 'mongoose';
+import {randomUUID} from 'node:crypto';
+import {AppService} from '../app.service';
+import {AlertEntity,AlertSchema} from '../models/alert.model';
+import {AlertIncidentEntity,AlertIncidentSchema} from '../models/alert-incident.model';
+import {AlertTypeEntity,AlertTypeSchema} from '../models/alert-type.model';
+import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../models/alert-triage.model';
+import {AlertsIncidentJournalEntity,AlertsIncidentJournalSchema,AlertsIncidentJournalCursorEntity,AlertsIncidentJournalCursorSchema} from '../models/alerts-incident-journal.model';
+import {AlertsIncidentChangeEntity,AlertsIncidentChangeSchema,AlertsIncidentChangeCursorEntity,AlertsIncidentChangeCursorSchema} from '../models/alerts-incident-change.model';
+import {AlertsIncidentJournalService} from '../services/alerts-incident-journal.service';
+import {AlertsIncidentChangesService} from '../services/alerts-incident-changes.service';
+import {AlertTypesService} from '../services/alert-types.service';
+import {ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema,AlertsOutboxStore} from '../workflow/alerts-outbox.store';
+// Root integrates I3 c67e24e9 before running this selector; use its actual same-owner store, not a substitute schema.
+import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema} from '../response-policy/response-policy.store';
+import {MeasurementRuleCountsService} from './measurement-rule-counts.service';
+import {countScope,scopeKey,type CountAuthority,type CountEffectOwner,type CountStore,type CountHead,type CountMaterializer} from './measurement-rule-counts.contract';
+import {decision,milestone,page,fixtureScope,effectOf} from './measurement-rule-counts.test-fixtures';
+const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
+(uri?describe:describe.skip)('REAL Mongo D4 intake/count crash and replay (fixture trusted ports)',()=>{
+  let connection:Connection,store:MongoResponsePolicyStore,owner:AppService,materializer:CountMaterializer;
+  const dbName=`d4_count_${randomUUID().replaceAll('-','')}`,model=(name:string)=>connection.model<Record<string,any>>(name);
+  const authority:CountAuthority={verify:async leaf=>({version:1,...countScope(leaf),milestoneId:leaf.milestoneId,payloadHash:leaf.payloadHash,
+    authorityRef:'fixture-owner-authority',validUntil:Date.now()+60000}),assertInSession:async()=>true};
+  beforeAll(async()=>{
+    connection=await createConnection(uri!,{dbName}).asPromise();
+    const hello=await connection.db!.admin().command({hello:1});if(!hello.setName&&hello.msg!=='isdbgrid')throw new Error('D4 count requires transactional Mongo');
+    const incident=AlertIncidentSchema.clone();incident.add({sourceAssociationMode:String}); // Exact proposed root field, fixture installation only.
+    for(const [name,schema] of [[AlertEntity.name,AlertSchema],[AlertIncidentEntity.name,incident],[AlertTypeEntity.name,AlertTypeSchema],
+      [AlertTriageGenerationEntity.name,AlertTriageGenerationSchema],[AlertsIncidentJournalEntity.name,AlertsIncidentJournalSchema],
+      [AlertsIncidentJournalCursorEntity.name,AlertsIncidentJournalCursorSchema],[AlertsIncidentChangeEntity.name,AlertsIncidentChangeSchema],
+      [AlertsIncidentChangeCursorEntity.name,AlertsIncidentChangeCursorSchema],[ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema],
+      [RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema]] as const)await connection.model<Record<string,any>>(name,schema as Schema).init();
+    store=new MongoResponsePolicyStore(connection);
+    owner=Object.assign(Object.create(AppService.prototype),{alertModel:model(AlertEntity.name),incidentModel:model(AlertIncidentEntity.name),
+      triageGenerationModel:model(AlertTriageGenerationEntity.name),alertTypes:new AlertTypesService(model(AlertTypeEntity.name) as never),
+      incidentJournal:new AlertsIncidentJournalService(model(AlertsIncidentJournalEntity.name) as never,model(AlertsIncidentJournalCursorEntity.name) as never),
+      incidentChanges:new AlertsIncidentChangesService(model(AlertsIncidentChangeEntity.name) as never,model(AlertsIncidentChangeCursorEntity.name) as never,model(AlertEntity.name) as never),
+      notifier:{notify:jest.fn(()=>{throw new Error('No notifier may run inside count transaction');})},logger:{warn:jest.fn(),log:jest.fn()}}) as AppService;
+    materializer=owner.measurementRuleCountMaterializer({assertInSession:async()=>true});
+  },30000);
+  beforeEach(async()=>{
+    for(const registered of Object.values(connection.models))await registered.deleteMany({});
+    await connection.collection('alerts_daily').deleteMany({});
+    await model(AlertTypeEntity.name).create({tenantId:'tenant-a',key:'open-another-checkout',label:'Open another checkout',category:'operational',defaultSeverity:'high',enabled:true});
+  });
+  afterAll(async()=>{await connection?.close();});
+  const head=()=>store.transaction(fixtureScope.tenantId,scopeKey(fixtureScope),tx=>tx.get<CountHead>('count_progress','head'));
+
+  it('commits both primary obligations before held ACK; failed primary transaction leaves neither obligation nor business facts',async()=>{
+    const item=decision(1,'open','true',1),leaf=milestone(item,1,'opened');
+    const failed:CountStore={transaction:(tenant,scope,work)=>store.transaction(tenant,scope,tx=>work({...tx,append:async(kind,key,data)=>{
+      if(kind==='policy_dispatch')throw new Error('crash before second obligation');await tx.append(kind,key,data);}}))};
+    await expect(new MeasurementRuleCountsService(failed,authority).accept(leaf,{})).rejects.toMatchObject({status:503});
+    expect(await model(RESPONSE_POLICY_MODEL).countDocuments({kind:{$in:['milestone_input','count_progress','policy_dispatch']}})).toBe(0);
+    expect(await model(AlertEntity.name).countDocuments()).toBe(0);
+    let lose=true;const unknown:CountStore={transaction:async(tenant,scope,work)=>{const value=await store.transaction(tenant,scope,work);
+      if(lose){lose=false;throw new Error('lost primary reply after actual commit');}return value;}};
+    const service=new MeasurementRuleCountsService(unknown,authority);
+    expect((await service.accept(leaf,{})).data).toMatchObject({status:'held',receivedThrough:1,appliedThrough:0});
+    expect(await model(RESPONSE_POLICY_MODEL).countDocuments({kind:'policy_dispatch',key:leaf.milestoneId})).toBe(1);
+    await service.accept(leaf,{});expect(await model(RESPONSE_POLICY_MODEL).countDocuments({kind:'milestone_input',key:leaf.milestoneId})).toBe(1);
+  });
+
+  it('count crash rolls back detection/counter/journal/workflow/progress together; retry and lost ACK preserve one original detection',async()=>{
+    const item=decision(1,'open','true',1),leaf=milestone(item,1,'opened'),effects:CountEffectOwner={page:async()=>page(leaf,[item],0)};
+    const crash:CountMaterializer={applyInSession:async(input,session)=>{await materializer.applyInSession(input,session);throw new Error('crash after detection before count progress');}};
+    const failed=new MeasurementRuleCountsService(store,authority,effects,crash);await failed.accept(leaf,{});await failed.reconcile(fixtureScope);
+    for(const name of [AlertEntity.name,AlertIncidentEntity.name,AlertsIncidentJournalEntity.name,AlertsIncidentChangeEntity.name,ALERTS_OUTBOX_MODEL])
+      expect(await model(name).countDocuments()).toBe(0);
+    expect(await connection.collection('alerts_daily').countDocuments()).toBe(0);expect((await head())?.decisionThrough).toBe(0);
+    let loseCountReply=true;
+    const lost:CountStore={transaction:async(tenant,scope,work)=>{
+      let completed=false;const value=await store.transaction(tenant,scope,tx=>work({...tx,put:async(kind,key,data)=>{
+        await tx.put(kind,key,data);if(kind==='count_progress'&&key===leaf.milestoneId&&(data as {status?:string}).status==='complete')completed=true;
+      }}));
+      if(completed&&loseCountReply){loseCountReply=false;throw new Error('lost count commit reply');}return value;
+    }};
+    const service=new MeasurementRuleCountsService(lost,authority,effects,materializer);
+    await Promise.all([service.reconcile(fixtureScope),service.reconcile(fixtureScope)]);await service.reconcile(fixtureScope);
+    const retained=await model(AlertEntity.name).findOne({id:effectOf(item).detectionId}).lean();
+    expect(retained).toMatchObject({id:effectOf(item).detectionId,ts:Date.parse(item.checkpoint.occurredAt),ruleEpisodePayloadHash:effectOf(item).legacyPayloadHash,
+      queueProvenance:{classification:'verified_queue',value:6}});
+    expect(await model(AlertEntity.name).countDocuments()).toBe(1);expect(await model(AlertIncidentEntity.name).findOne({}).lean()).toMatchObject({detectionCount:1,sourceEventIds:[effectOf(item).detectionId]});
+    expect(await model(AlertsIncidentJournalEntity.name).countDocuments()).toBe(1);expect(await model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(1);
+    expect((await head())?.appliedThrough).toBe(0); // no durable policy child was supplied.
+  });
+
+  it('preserves no_effect separately from unavailable and rehydrates an original historical close with no new action/notifier',async()=>{
+    const items=[decision(1,'open','true',1),decision(2,'no_effect','unknown',1),decision(3,'close','unknown',1)];
+    const leaves=[milestone(items[0],1,'opened'),milestone(items[1],2,'evidence_lost'),milestone(items[2],3,'closed')];
+    const service=new MeasurementRuleCountsService(store,authority,{page:async request=>page(leaves[request.throughDecision-1],
+      items.filter(item=>item.decisionSequence>request.afterDecision&&item.decisionSequence<=request.throughDecision),request.afterDecision)},materializer,
+      {acceptCommitted:async request=>({version:1,...request.scope,intakeId:request.intakeId,intakeHash:request.intakeHash,owned:true,receiptId:`fixture-child-${request.intakeId}`})});
+    for(const leaf of leaves)await service.accept(leaf,{});
+    for(let attempt=0;attempt<4;attempt++)await service.reconcile(fixtureScope);
+    expect(await model(AlertEntity.name).countDocuments()).toBe(1);
+    expect(await model(AlertIncidentEntity.name).findOne({}).lean()).toMatchObject({detectionCount:1,status:'closed',closedAt:Date.parse(items[2].checkpoint.occurredAt)});
+    expect(await head()).toMatchObject({receivedThrough:3,appliedThrough:3,decisionThrough:3,qualifyingThrough:1});
+    expect(await model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(1);
+    expect(await model(ALERTS_OUTBOX_MODEL).findOne({}).lean()).toMatchObject({eventType:'alerts.rule-count.materialized.v1',
+      payload:{historicalProjection:true,notificationEligible:false}});
+    expect(await new AlertsOutboxStore(model(ALERTS_OUTBOX_MODEL) as never).claimDueAlertCreated()).toEqual([]);
+    expect((owner as any).notifier.notify).not.toHaveBeenCalled();
+    expect(await store.transaction(fixtureScope.tenantId,scopeKey(fixtureScope),tx=>tx.get('count_progress',`decision:${items[1].decisionId}`)))
+      .toMatchObject({qualifying:false,detectionId:null});
+  });
+
+  it('gaps/wrong camera/unavailable readback have no counts; per-decision unknown/nonqueue/true stays immutable as counts continue with policy held',async()=>{
+    const items=[decision(1,'open','unknown',1),decision(2,'observe','false',2),decision(3,'observe','true',3)],leaves=items.map((item,index)=>milestone(item,index+1,index?'evidence':'opened'));
+    let wrong=true;
+    const effects:CountEffectOwner={page:async request=>({...page(leaves[request.throughDecision-1],items.filter(item=>item.decisionSequence>request.afterDecision&&item.decisionSequence<=request.throughDecision),request.afterDecision),
+      ...(wrong?{registryId:'wrong-camera'}:{})})};
+    const service=new MeasurementRuleCountsService(store,authority,effects,materializer);
+    expect((await service.accept(leaves[2],{})).data.receivedThrough).toBe(0);await service.accept(leaves[0],{});
+    await service.reconcile(fixtureScope);expect(await model(AlertEntity.name).countDocuments()).toBe(0);
+    wrong=false;await service.accept(leaves[1],{});
+    for(let attempt=0;attempt<4;attempt++)await service.reconcile(fixtureScope);
+    const detections=await model(AlertEntity.name).find({}).sort({ts:1}).lean();expect(detections).toHaveLength(3);
+    expect(detections.map(row=>row.queueProvenance.classification)).toEqual(['unknown','unknown','verified_queue']);
+    expect(detections.map(row=>row.payload.measurementRuleCounts.queueDecisionState)).toEqual(['unknown','verified_nonqueue','verified_queue']);
+    expect(detections.map(row=>row.id)).toEqual(items.map(item=>effectOf(item).detectionId));
+    expect((await head())).toMatchObject({countMilestoneThrough:3,qualifyingThrough:3,appliedThrough:0,policyThrough:0});
+    const incident=await model(AlertIncidentEntity.name).findOne({}).lean();expect(incident).toMatchObject({detectionCount:3,sourceEventIds:[effectOf(items[0]).detectionId]});
+    expect(await model(AlertEntity.name).countDocuments({incidentId:incident!.id})).toBe(3); // exact association read, header seed is never total membership.
+    expect(await model(AlertsIncidentJournalEntity.name).countDocuments()).toBe(3);
+  });
+
+  it('requires the actual same owner session and default-holds missing read-compatibility even with an otherwise valid effect',async()=>{
+    const item=decision(1,'open','true',1),leaf=milestone(item,1,'opened');
+    const service=new MeasurementRuleCountsService(store,authority,{page:async()=>page(leaf,[item],0)},owner.measurementRuleCountMaterializer());
+    await service.accept(leaf,{});await service.reconcile(fixtureScope);expect(await model(AlertEntity.name).countDocuments()).toBe(0);
+    const other=await createConnection(uri!,{dbName:`d4_count_foreign_${randomUUID().replaceAll('-','')}`}).asPromise(),session=await other.startSession();
+    try{await session.withTransaction(async()=>{await expect(materializer.applyInSession(item as never,session)).rejects.toThrow('same_owner_transaction');});}
+    finally{await session.endSession();await other.close();}
+    expect(await model(AlertEntity.name).countDocuments()).toBe(0);
+  });
+
+  (process.env.D4_FULL_COUNT_CONSUMER_FIXTURE==='true'?it:it.skip)('twenty rules preserve600 original point detections each through bounded pages and close (controlled event time; no live capacity/coverage award)',async()=>{
+    for(let rule=0;rule<20;rule++){
+      const scope={...fixtureScope,ruleId:`full-rule-${rule}`,episodeId:`ep-camera-full-${rule}`};
+      const items=Array.from({length:600},(_,index)=>decision(index+1,index?'observe':'open','true',index+1,scope));
+      items.push(decision(601,'close','unknown',600,scope));
+      const opening=milestone(items[0],1,'opened'),closing=milestone(items[600],2,'closed');
+      const service=new MeasurementRuleCountsService(store,authority,{page:async request=>page(request.throughDecision===1?opening:closing,
+        items.filter(item=>item.decisionSequence>request.afterDecision&&item.decisionSequence<=request.throughDecision).slice(0,20),request.afterDecision)},materializer);
+      await service.accept(opening,{});await service.reconcile(scope);await service.accept(closing,{});
+      for(let batch=0;batch<30;batch++)await service.reconcile(scope);
+      expect(await model(AlertIncidentEntity.name).findOne({ruleId:scope.ruleId}).lean()).toMatchObject({detectionCount:600,status:'closed',sourceEventIds:[effectOf(items[0]).detectionId]});
+      const retained=await model(AlertEntity.name).find({'payload.aiRule.ruleId':scope.ruleId}).sort({ts:1}).lean();
+      expect(retained.map(row=>[row.id,row.ts])).toEqual(items.slice(0,600).map(item=>[effectOf(item).detectionId,Date.parse(item.checkpoint.occurredAt)]));
+    }
+    expect(await model(AlertEntity.name).countDocuments()).toBe(12000);
+    expect(await model(AlertsIncidentJournalEntity.name).countDocuments()).toBe(12000);
+    expect(await model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(12000);
+    expect(await model(AlertIncidentEntity.name).countDocuments({status:'closed'})).toBe(20);
+  },1_800_000);
+});
