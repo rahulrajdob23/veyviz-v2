@@ -38,7 +38,7 @@ export class MongoResponsePolicyStore implements PolicyStore {
           },
           put: async (kind, key, data) => {
             if (Buffer.byteLength(JSON.stringify(data)) > 512 * 1024) throw new Error('response_policy_record_too_large');
-            await this.model.updateOne({ ...scope, kind, key }, { $set: { data } }, { upsert: true, session }).exec();
+            await this.model.updateOne({ ...scope, kind, key }, { $set: { data } }, { upsert: true, session, ignoreUndefined: true }).exec();
           },
           append: async (kind, key, data) => {
             const existing = await tx.get<unknown>(kind, key);
@@ -74,10 +74,10 @@ export class MongoResponsePolicyStore implements PolicyStore {
           },
         };
         const value = await work(tx);
-        if (!session.inTransaction()) throw new Error('response_policy_transaction_ended_by_callback');
-        return { value };
+        return { value, completedInTransaction: session.inTransaction() };
       }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10_000 });
       if (result === undefined) throw new Error('response_policy_transaction_unconfirmed');
+      if (!result.completedInTransaction) throw new Error('response_policy_transaction_ended_by_callback');
       return result.value;
     } catch (error) {
       if ((error as { code?: number }).code !== 11000 || attempt === 2) throw error;

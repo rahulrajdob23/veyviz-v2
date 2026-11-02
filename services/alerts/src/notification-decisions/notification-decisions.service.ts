@@ -135,10 +135,10 @@ export class NotificationDecisionsService{
     if(!authorized)return this.revoke(decision,'notification_current_dispatch_authority_unavailable');
     try{
       const existing=await this.delivery.lookupIntent({tenantId:decision.tenantId,decisionKey:decision.key});
-      if(existing!==null)return this.checkpoint(decision,existing);
+      if(existing!==null)return await this.checkpoint(decision,existing);
       if(decision.status==='admitting'||decision.jobId)return this.update(decision,'unknown','notification_owner_admission_unconfirmed');
       await this.update(decision,'admitting','notification_owner_admission_pending');
-      return this.checkpoint(decision,await this.delivery.enqueueIntent({decision,authority:{version:1,occurrenceId:decision.occurrenceId,cutHash:decision.cutHash,
+      return await this.checkpoint(decision,await this.delivery.enqueueIntent({decision,authority:{version:1,occurrenceId:decision.occurrenceId,cutHash:decision.cutHash,
         ownerRef:cut.reasonCut.ownerRef,cutVersion:cut.reasonCut.version,through:cut.reasonCut.through,reasonDigest:cut.reasonCut.reasonDigest,
         authorityRef:cut.authorityRef,validUntil:cut.validUntil}}));
     }catch{return this.update(decision,'unknown','notification_owner_acceptance_unconfirmed');}
@@ -146,7 +146,7 @@ export class NotificationDecisionsService{
   private async lookup(decision:NotificationDecision){
     if(!this.delivery)return {key:decision.key,status:'unknown',reason:'notification_manual_reconciliation_required'};
     try{const receipt=await this.delivery.lookupIntent({tenantId:decision.tenantId,decisionKey:decision.key});
-      if(receipt!==null)return this.checkpoint(decision,receipt);}catch{/* Unknown remains unknown; no resend. */}
+      if(receipt!==null)return await this.checkpoint(decision,receipt);}catch{/* Unknown remains unknown; no resend. */}
     return this.update(decision,'unknown','notification_manual_reconciliation_required');
   }
   private async revoke(decision:NotificationDecision,reason:string){

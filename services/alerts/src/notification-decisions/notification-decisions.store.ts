@@ -17,11 +17,12 @@ export class MongoNotificationDecisionStore implements NotificationStore{
       try{
         const result=await session.withTransaction(async()=>{
           const value=await this.inSession(tenantId,id,session,work);
-          if(!session.inTransaction())throw new Error('notification_transaction_ended_by_callback');
-          return {value};
+          return {value,completedInTransaction:session.inTransaction()};
         },
           {readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
-        if(result===undefined)throw new Error('notification_transaction_unconfirmed');return result.value;
+        if(result===undefined)throw new Error('notification_transaction_unconfirmed');
+        if(!result.completedInTransaction)throw new Error('notification_transaction_ended_by_callback');
+        return result.value;
       }catch(error){if((error as {code?:number}).code!==11000||attempt===2)throw error;}
       finally{await session.endSession();}
     }
@@ -39,7 +40,7 @@ export class MongoNotificationDecisionStore implements NotificationStore{
       const row=await this.model.findOne({...scope,kind:kindKey(kind),key}).session(session).lean().exec();return row?row.data as T:null;
     },put:async(kind,key,data)=>{
       if(Buffer.byteLength(JSON.stringify(data))>512*1024)throw new Error('notification_record_bound_exceeded');
-      await this.model.updateOne({...scope,kind:kindKey(kind),key},{$set:{data}},{session,upsert:true}).exec();
+      await this.model.updateOne({...scope,kind:kindKey(kind),key},{$set:{data}},{session,upsert:true,ignoreUndefined:true}).exec();
     },append:async(kind,key,data)=>{
       const old=await tx.get(kind,key);if(old!==null){if(ruleEpisodeHash(old)!==ruleEpisodeHash(data))throw new Error('notification_immutable_conflict');return;}
       await tx.put(kind,key,data);
