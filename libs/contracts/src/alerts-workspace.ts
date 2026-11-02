@@ -125,6 +125,7 @@ export const AlertTriageEventSchema = z.object({
   floorId: id.optional(),
   zoneId: id.optional(),
   ruleId: id.optional(),
+  opening: z.object({ ruleId: id, episodeId: id, registryId: id, openingAlertId: id, sourceEventId: id }).strict().optional(),
   note: z.string().max(2000).optional(),
 }).strict();
 export type AlertTriageEvent = z.infer<typeof AlertTriageEventSchema>;

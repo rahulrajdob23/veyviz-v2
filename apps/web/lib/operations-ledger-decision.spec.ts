@@ -1,4 +1,4 @@
-import { clearOperationsDecision, decideOperationsException, prepareOperationsDecision, prepareOperationsTask, prepareOperationsTaskPolicy, prepareRoleQueueAck, readPendingOperationsTask, type OperationsLedgerEvent, type OperationsTaskPolicy } from './operations-ledger';
+import { clearOperationsDecision, decideOperationsException, prepareOperationsDecision, prepareOperationsTask, prepareOperationsTaskPolicy, prepareRoleQueueAck, readPendingOperationsTask, readOperationsAlertTriage, type OperationsLedgerEvent, type OperationsTaskPolicy } from './operations-ledger';
 
 describe('versioned Ledger decisions', () => {
   const event = { id: 'event/1', tenantId: 'tenant-a', version: 4 } as OperationsLedgerEvent;
@@ -48,5 +48,21 @@ describe('versioned Ledger decisions', () => {
     expect(JSON.parse(raw)).toMatchObject({ expectedRevision: 'previous', policy, commandId: '00112233-4455-4677-8899-aabbccddeeff' });
     expect(sessionStorage.getItem('tenant-and-actor')).toBe(raw);
     expect(() => prepareOperationsTaskPolicy('tenant-and-actor', 'newer', policy)).toThrow('pending');
+  });
+});
+
+
+describe('scoped Alerts triage audit', () => {
+  it('reads verified opening provenance while rejecting unrelated fields', async () => {
+    const originalFetch = global.fetch;
+    const opening = { ruleId: 'rule-a', episodeId: 'episode-a', registryId: 'registry-a', openingAlertId: 'alert-a', sourceEventId: 'event-a' };
+    const item = { tenantId: 'tenant-a', transitionId: 'transition-a', incidentId: 'incident-a', cameraId: 'camera-a', triageStatus: 'acknowledged', previousTriageStatus: 'new', triageVersion: 1, occurredAt: 1, actorId: 'actor-a', opening };
+    const response = (value: unknown) => ({ ok: true, status: 200, json: async () => ({ items: [value], latest: value, total: 1, generatedAt: 1 }) });
+    try {
+      global.fetch = jest.fn().mockResolvedValueOnce(response(item)).mockResolvedValueOnce(response({ ...item, untrustedField: true })) as jest.Mock;
+      const result = await readOperationsAlertTriage('tenant-and-actor', 'incident-a');
+      expect(result.items[0].opening).toEqual(opening);
+      await expect(readOperationsAlertTriage('tenant-and-actor', 'incident-a')).rejects.toThrow();
+    } finally { global.fetch = originalFetch; }
   });
 });
