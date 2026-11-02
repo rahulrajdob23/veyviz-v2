@@ -12,11 +12,20 @@ jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/j
 jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => (key: string) => key }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 let mockScope = 'test-scope';
+let mockPlaybackFeedback = false;
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
 jest.mock('@/store/alertsStream', () => ({ useAlertsStream: (select: (state: unknown) => unknown) =>
   select({ scope: 'test-scope', countsByCamera: {} }) }));
 jest.mock('@/hooks/use-stream-viewport-demand', () => ({ useStreamViewportDemand: () => true }));
-jest.mock('@/components/live/sd-playback-surface', () => ({ __esModule: true, default: jest.fn(() => null) }));
+jest.mock('@/components/live/sd-playback-surface', () => ({ __esModule: true, default: jest.fn(function SdStatusFeedback(props: {
+  onPlaybackStateChange?: (state: 'connected') => void;
+}) => {
+  const React = jest.requireActual<typeof import('react')>(require.resolve('react', { paths: [require.resolve('react-dom')] }));
+  React.useEffect(() => {
+    if (mockPlaybackFeedback) props.onPlaybackStateChange?.('connected');
+  });
+  return null;
+}) }));
 jest.mock('@/components/webrtc/WebRTCPlayer', () => ({ __esModule: true, default: jest.fn(() => null) }));
 
 const camera: LiveCamera = {
@@ -30,6 +39,7 @@ let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   jest.clearAllMocks();
   mockScope = 'test-scope';
+  mockPlaybackFeedback = false;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -54,6 +64,13 @@ it.each(['sd', 'hd'] as const)('shows unknown readiness without starting %s play
 it('retains normal SD playback when readiness control is available', async () => {
   await renderCamera(camera, 'sd');
   expect(SdPlaybackSurface).toHaveBeenCalled();
+});
+
+it('settles repeated connected notifications without a playback render loop', async () => {
+  mockPlaybackFeedback = true;
+  await renderCamera({ ...camera, healthState: 'offline' }, 'sd');
+  expect(container.textContent).toContain('health.streaming');
+  expect(jest.mocked(SdPlaybackSurface).mock.calls.length).toBeLessThanOrEqual(3);
 });
 
 it.each(['sd', 'hd'] as const)('shows actual %s playback over a stale offline label, and clears it on disconnect or camera change', async (quality) => {

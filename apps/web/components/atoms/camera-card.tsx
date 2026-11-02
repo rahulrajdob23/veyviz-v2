@@ -84,9 +84,7 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
     const cardRef = React.useRef<HTMLDivElement | null>(null);
     const onViewportDemandChangeRef = React.useRef(onViewportDemandChange);
     const [mode, setMode] = React.useState<'HD' | 'SD'>(quality === 'hd' ? 'HD' : 'SD');
-    const [playback, setPlayback] = React.useState<{
-      scope: string | null; cameraId: string; mode: 'HD' | 'SD'; state: WebRTCPlaybackState;
-    } | null>(null);
+    const [connectedScope, setConnectedScope] = React.useState<string | null>(null);
     const router = useRouter();
     // Use the external cameraId (if present) to match alert stream keys.
     const primaryId = camera.cameraId ?? camera.id;
@@ -108,12 +106,13 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
       forceActive: Boolean(isFocused),
     });
     const streamDemandActive = streamOnline && viewportDemandActive;
-    const playing = streamDemandActive && playback?.cameraId === camera.id &&
-      playback.scope === (scope ?? null) && playback.mode === mode && playback.state === 'connected';
+    const playbackScope = JSON.stringify([scope ?? null, camera.id, mode]);
+    const playing = streamDemandActive && connectedScope === playbackScope;
     const healthLabel = t(`health.${playing ? 'streaming' : healthState}`);
     const handlePlaybackStateChange = React.useCallback((state: WebRTCPlaybackState) => {
-      setPlayback({ scope: scope ?? null, cameraId: camera.id, mode, state });
-    }, [camera.id, mode, scope]);
+      setConnectedScope((current) => state === 'connected' ? playbackScope :
+        current === playbackScope ? null : current);
+    }, [playbackScope]);
 
     const setCardRefs = React.useCallback(
       (node: HTMLDivElement | null) => {
