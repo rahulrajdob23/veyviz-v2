@@ -39,6 +39,17 @@ describe('IamService owner routing contract', () => {
     };
   }
 
+  it('routes bounded task membership through the existing IAM credential', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'generic-token';
+    process.env.IAM_INTERNAL_SERVICE_TOKEN = 'iam-token';
+    const { service, iam } = clients();
+    iam.send.mockReturnValue(of({ activeRoleIds: ['role-a'], matchedRoleIds: ['role-a'] }));
+    const body = { mode: 'membership' as const, roleIds: ['role-a'], principalId: 'user-a', cameraId: 'camera-a' };
+    await expect(service.resolveTaskRoles('tenant-a', body)).resolves.toEqual({ activeRoleIds: ['role-a'], matchedRoleIds: ['role-a'] });
+    expect(iam.send).toHaveBeenCalledWith({ cmd: 'iam.task-roles.resolve.v1' },
+      { tenantId: 'tenant-a', body, internalToken: 'iam-token' });
+  });
+
   it('routes catalog mutations to IAM without applying gateway feature flags', async () => {
     process.env.IAM_CATALOG_MUTATION_ENABLED = 'false';
     const { service, iam } = clients();
