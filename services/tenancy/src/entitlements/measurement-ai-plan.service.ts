@@ -32,7 +32,7 @@ export class MeasurementAIPlanService {
     const unavailable = (reason: MeasurementAIPlanUnavailableReason, metadata = unknownPlan): MeasurementAIPlanCurrentProof =>
       MeasurementAIPlanCurrentProofSchema.parse({ version: 1, tenantId, ...metadata, status: 'unavailable', reason });
     let row: CurrentPlanRow | null;
-    try { row = await this.tenants.findOne({ slug: tenantId }, projection).lean<CurrentPlanRow>().exec(); }
+    try { row = await this.tenants.findOne({ slug: tenantId }, projection).maxTimeMS(3_000).lean<CurrentPlanRow>().exec(); }
     catch { return unavailable('owner_unavailable'); }
     // Do not disclose another tenant's plan even if an inconsistent adapter returns a foreign row.
     if (!row || row.slug !== tenantId) return unavailable('tenant_unavailable');

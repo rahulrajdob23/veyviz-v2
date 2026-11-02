@@ -21,13 +21,19 @@ function plan(aiIncluded: boolean | undefined, overrides: Record<string, unknown
       degradationWindowHours: 0, degradedEntitlements: { capabilities: [], cameraHours } }, ...overrides };
 }
 function fixture(plans: PlanCatalogue, initial: unknown = row()) {
-  const state = { current: initial, failed: false }, reads: { filter: unknown; projection: unknown }[] = [];
+  const state = { current: initial, failed: false, queryError: undefined as Error | undefined }, reads: { filter: unknown; projection: unknown; maxTimeMS?: number }[] = [];
   const model = { findOne: (filter: unknown, projection: unknown) => {
-    reads.push({ filter, projection });
-    return { lean: () => ({ exec: async () => {
-      if (state.failed) throw new Error('fixture private owner connection detail');
-      return structuredClone(state.current);
-    } }) };
+    const read = { filter, projection, maxTimeMS: undefined as number | undefined };
+    reads.push(read);
+    return { maxTimeMS: (milliseconds: number) => {
+      read.maxTimeMS = milliseconds;
+      return { lean: () => ({ exec: async () => {
+        assert.equal(read.maxTimeMS, 3_000, 'native deadline must be set before executing the owner query');
+        if (state.queryError) throw state.queryError;
+        if (state.failed) throw new Error('fixture private owner connection detail');
+        return structuredClone(state.current);
+      } }) };
+    } };
   } } as unknown as Model<TenantEntity>;
   return { state, reads, service: new MeasurementAIPlanService(model, plans) };
 }
@@ -41,7 +47,7 @@ test('current explicit AI plan covers the tenant without Analytics/human module 
   assert.equal(MeasurementAIPlanCurrentProofSchema.safeParse(proof).success, true);
   assert.equal(JSON.stringify(f.state.current), before);
   assert.deepEqual(f.reads, [{ filter: { slug: tenantId }, projection: {
-    _id: 0, slug: 1, planId: 1, planRevision: 1, entitlementRevision: 1, lifecycleState: 1 } }]);
+    _id: 0, slug: 1, planId: 1, planRevision: 1, entitlementRevision: 1, lifecycleState: 1 }, maxTimeMS: 3_000 }]);
 });
 
 test('explicit false stays excluded despite Analytics/IAM-style module membership', async () => {
@@ -120,4 +126,17 @@ test('strict requests reject supplied proof/entitlement fields and noncanonical 
     await assert.rejects(f.service.readCurrent(input), BadRequestException);
   }
   assert.equal(f.reads.length, 0);
+});
+
+test('native Mongo execution deadline errors stay unavailable without a cached or invented eligible decision', async () => {
+  const f = fixture(catalogue(plan(true)));
+  f.state.queryError = Object.assign(new Error('private owner operation exceeded time limit'), { code: 50 });
+  const proof = await f.service.readCurrent({ tenantId });
+  assert.deepEqual(proof, { version: 1, tenantId, planId: null, planRevision: null, entitlementRevision: null,
+    status: 'unavailable', reason: 'owner_unavailable' });
+  assert.equal(f.reads[0].maxTimeMS, 3_000);
+  f.state.queryError = undefined;
+  assert.equal((await f.service.readCurrent({ tenantId })).status, 'eligible');
+  assert.equal(f.reads.length, 2);
+  assert.ok(f.reads.every(read => read.maxTimeMS === 3_000));
 });
