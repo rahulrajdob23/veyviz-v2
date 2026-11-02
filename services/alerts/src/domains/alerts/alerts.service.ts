@@ -1,3 +1,4 @@
+import { AlertsLedgerFactsService } from '../../services/alerts-ledger-facts.service';
 import {
   BadRequestException,
   ForbiddenException,
@@ -227,6 +228,7 @@ export class AlertsDomainService {
     @Optional() private readonly triage?: AlertsTriageService,
     @Optional() private readonly preferences?: AlertsPreferencesService,
     @Optional() private readonly workspace?: AlertsWorkspaceStore,
+    @Optional() private readonly ledgerFacts?: AlertsLedgerFactsService,
   ) {}
 
   async create(payload: CreateMessage) {
@@ -249,6 +251,16 @@ export class AlertsDomainService {
     if (!parsed.success)
       throw new BadRequestException('Invalid canonical rule episode request');
     return parsed.data;
+  }
+
+  acceptLedgerFact(payload: InternalMessage & { body?: unknown }) {
+    const tenantId = this.requireTenant(payload);
+    if (!this.ledgerFacts) throw new BadRequestException('Ledger fact receiver unavailable');
+    this.ledgerFacts.authorizeLedgerFact(payload.internalToken);
+    if (!payload.body || typeof payload.body !== 'object' ||
+        (payload.body as Record<string, unknown>).tenantId !== tenantId)
+      throw new BadRequestException('Invalid Ledger fact envelope');
+    return this.ledgerFacts.accept(payload.body);
   }
 
   openRuleEpisode(payload: RuleEpisodeMessage) {

@@ -17,6 +17,11 @@ export class AlertsDomainController {
     return this.alertsService.create(payload);
   }
 
+  @MessagePattern({ cmd: 'alerts.ledger.fact.accept.v1' })
+  acceptLedgerFact(@Payload() payload: AlertsControllerPayload<'acceptLedgerFact'>) {
+    return this.alertsService.acceptLedgerFact(payload);
+  }
+
   @MessagePattern({ cmd: 'alerts.rule-episode.open' })
   openRuleEpisode(@Payload() payload: AlertsControllerPayload<'openRuleEpisode'>) {
     return this.alertsService.openRuleEpisode(payload);

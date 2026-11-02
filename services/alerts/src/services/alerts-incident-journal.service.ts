@@ -21,6 +21,10 @@ export type AppendAlertsIncidentJournalInput = {
   category?: string;
   severity: string;
   testReplay?: boolean;
+  actorId?: string;
+  action?: string;
+  ledgerFactDigest?: string;
+  evidenceRefs?: Record<string, string>;
 };
 
 export type AlertsIncidentJournalPage = {
@@ -41,6 +45,20 @@ export class AlertsIncidentJournalService {
     @InjectModel(AlertsIncidentJournalCursorEntity.name)
     private readonly cursorModel: Model<AlertsIncidentJournalCursorEntity>,
   ) {}
+
+  ownerConnection() { return this.eventModel.db; }
+
+  sharesConnection(connection: unknown) {
+    return this.eventModel.db === connection && this.cursorModel.db === connection;
+  }
+
+  async readIncidentLedgerFacts(tenantId: string, incidentId: string, cameraId: string) {
+    const rows = await this.eventModel.find({ tenantId, incidentId, cameraId, ledgerFactDigest: { $type: 'string' },
+      type: { $in: ['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1'] } })
+      .sort({ revision: -1 }).limit(50).maxTimeMS(5000).lean().exec();
+    return rows.reverse().map(row => ({ id: row.sourceEventId, occurredAt: row.occurredAt,
+      action: row.action, actorId: row.actorId, hasEvidence: Boolean(row.evidenceRefs && Object.keys(row.evidenceRefs).length) }));
+  }
 
   async append(input: AppendAlertsIncidentJournalInput) {
     const tenantId = this.requireText(input.tenantId, 'tenantId');
@@ -123,6 +141,10 @@ export class AlertsIncidentJournalService {
           ...(input.category ? { category: input.category } : {}),
           severity: this.requireText(input.severity, 'severity'),
           ...(input.testReplay === true ? { testReplay: true } : {}),
+          ...(input.actorId ? { actorId: input.actorId } : {}),
+          ...(input.action ? { action: input.action } : {}),
+          ...(input.ledgerFactDigest ? { ledgerFactDigest: input.ledgerFactDigest } : {}),
+          ...(input.evidenceRefs ? { evidenceRefs: input.evidenceRefs } : {}),
         },
       ],
       { session },

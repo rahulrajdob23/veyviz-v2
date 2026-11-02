@@ -1,5 +1,6 @@
+import { AppService } from '../app.service';
 import {
-  BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException,
+  BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'node:crypto';
@@ -31,6 +32,7 @@ export class AlertsTriageService {
     @InjectModel(AlertTriageGenerationEntity.name) private readonly generations: Model<AlertTriageGenerationEntity>,
     @InjectModel(ALERTS_OUTBOX_MODEL) private readonly outbox: Model<AlertsWorkflowOutboxEntity>,
     private readonly workspace: AlertsWorkspaceStore,
+    @Optional() private readonly appService?: AppService,
   ) {}
 
   async transition(input: AlertTriageScope & AlertTriageRequest & { incidentId: string }): Promise<AlertTriageReceipt> {
@@ -84,6 +86,14 @@ export class AlertsTriageService {
           incidentId, triageStatus: command.targetStatus, triageVersion, transitionId,
           updatedAt: occurredAt, updatedBy: actorId, generation: generation.generation, projectionStatus: 'pending',
         };
+        let opening: Awaited<ReturnType<AppService['verifiedRuleEpisodeForTriage']>> | undefined;
+        if (incident.lifecycle === 'rule_episode') {
+          if (!this.appService || !incident.ruleId || !incident.episodeId || !incident.cameraId)
+            throw new ServiceUnavailableException('Canonical incident opening is unavailable');
+          const verified = await this.appService.verifiedRuleEpisodeForTriage({ tenantId, incidentId, ruleId: incident.ruleId,
+            episodeId: incident.episodeId, registryId: incident.registryId ?? incident.cameraId }, session);
+          opening = verified;
+        }
         const event = AlertTriageEventSchema.parse({
           tenantId, transitionId, incidentId, triageStatus: command.targetStatus, previousTriageStatus,
           triageVersion, occurredAt, actorId, cameraId: incident.cameraId,
@@ -91,6 +101,8 @@ export class AlertsTriageService {
           ...(incident.floorId ? { floorId: incident.floorId } : {}),
           ...(incident.zoneId ? { zoneId: incident.zoneId } : {}),
           ...(incident.ruleId ? { ruleId: incident.ruleId } : {}),
+          ...(opening ? { opening: { ruleId: opening.ruleId, episodeId: opening.episodeId, registryId: opening.registryId,
+            openingAlertId: opening.openingAlertId, sourceEventId: opening.sourceEventId } } : {}),
           ...(command.note ? { note: command.note } : {}),
         });
         await this.receipts.create([{

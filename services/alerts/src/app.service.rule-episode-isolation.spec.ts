@@ -1,3 +1,4 @@
+import { AlertsLedgerFactsService } from './services/alerts-ledger-facts.service';
 // Cloud Build isolated transactional Mongo only; no provider effects or staging database access.
 import { randomUUID } from 'node:crypto';
 import { createConnection, type Connection } from 'mongoose';
@@ -112,6 +113,42 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(await model(AlertEntity.name).countDocuments({ incidentId: aReceipt.data.incidentId, cameraId: { $ne: 'registry-a' } })).toBe(0);
     await expect(owner.getIncidentDetail(aReceipt.data.incidentId, 'tenant-a', ['registry-b'])).rejects.toThrow();
     await expect(owner.getIncidentDetail(aReceipt.data.incidentId, 'tenant-b', ['registry-a'])).rejects.toThrow();
+  });
+
+  it('commits and replays one owner-verified Ledger journal fact, refusing cross-camera and altered replay', async () => {
+    const a = opening(); const opened = await owner.openRuleEpisode(a);
+    const reference = await owner.verifiedRuleEpisodeOpening({ tenantId: a.tenantId, ruleId: a.ruleId, episodeId: a.episodeId, registryId: a.registryId, sourceEventId: a.sourceEventId });
+    const journal = new AlertsIncidentJournalService(model(AlertsIncidentJournalEntity.name) as never, model(AlertsIncidentJournalCursorEntity.name) as never);
+    const facts = new AlertsLedgerFactsService(owner, journal);
+    const input = { tenantId: a.tenantId, factId: 'fact-i5', incidentId: opened.data.incidentId, cameraId: a.registryId,
+      opening: { ruleId: a.ruleId, episodeId: a.episodeId, registryId: a.registryId, openingAlertId: reference.openingAlertId, sourceEventId: a.sourceEventId },
+      eventId: 'ledger-event', sourceEventIds: [a.sourceEventId], taskVersion: 3, eventType: 'operations.ledger.task.transition.v1',
+      actorId: 'operator-a', occurredAt: Date.now(), action: 'resolve', evidenceRefs: { recordingId: 'recording-a' } };
+    const first = await facts.accept(input);
+    expect(await facts.accept(input)).toEqual(first);
+    await expect(facts.accept({ ...input, cameraId: 'registry-b' })).rejects.toThrow('LEDGER_FACT_CAMERA_CONFLICT');
+    await expect(facts.accept({ ...input, actorId: 'different-actor' })).rejects.toThrow('LEDGER_FACT_JOURNAL_CONFLICT');
+    const rows = await model(AlertsIncidentJournalEntity.name).find({ tenantId: a.tenantId, type: input.eventType }).lean();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ incidentId: opened.data.incidentId, cameraId: a.registryId, actorId: 'operator-a', action: 'resolve' });
+    await journal.append({ tenantId: a.tenantId, sourceEventId: 'unverified-lookalike', incidentId: opened.data.incidentId,
+      cameraId: a.registryId, occurredAt: Date.now(), type: input.eventType, severity: 'high' });
+    const visible = await journal.readIncidentLedgerFacts(a.tenantId, opened.data.incidentId, a.registryId);
+    expect(visible).toHaveLength(1);
+    expect(visible[0]).toMatchObject({ actorId: 'operator-a', action: 'resolve', hasEvidence: true });
+    expect(await journal.readIncidentLedgerFacts(a.tenantId, opened.data.incidentId, 'registry-b')).toEqual([]);
+
+  });
+
+  it('returns an opening reference only after validating the owner provenance and source', async () => {
+    const a = opening(); const receipt = await owner.openRuleEpisode(a);
+    const reference = { tenantId: a.tenantId, ruleId: a.ruleId, episodeId: a.episodeId,
+      registryId: a.registryId, sourceEventId: a.sourceEventId };
+    await expect(owner.verifiedRuleEpisodeOpening(reference)).resolves.toMatchObject({
+      incidentId: receipt.data.incidentId, cameraId: a.registryId, sourceEventId: a.sourceEventId });
+    await expect(owner.verifiedRuleEpisodeOpening({ ...reference, sourceEventId: 'unrelated' })).rejects.toThrow(/source does not match/);
+    await expect(owner.verifiedRuleEpisodeOpening({ ...reference, registryId: 'registry-b' })).rejects.toThrow(/provenance conflicts/);
+    await expect(owner.verifiedRuleEpisodeOpening({ ...reference, tenantId: 'tenant-b' })).rejects.toThrow();
   });
 
   it('denies mismatched camera, tenant and immutable content before adding evidence or closing', async () => {
