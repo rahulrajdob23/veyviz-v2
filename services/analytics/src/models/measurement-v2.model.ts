@@ -51,7 +51,9 @@ export const RuleEpisodeSchema=ownerSchema('rule_episodes',{
   predecessorEpisodeId:String,
 });
 RuleEpisodeSchema.index({tenantId:1,ruleId:1,episodeId:1},{unique:true,name:'rule_episode_identity'});
-RuleEpisodeSchema.index({tenantId:1,ruleId:1},{unique:true,partialFilterExpression:{active:true},name:'rule_episode_one_active'});
+// createIndexes retains the old rule_episode_one_active in existing databases; only the fenced release may drop it.
+RuleEpisodeSchema.index({tenantId:1,registryId:1,ruleId:1},{unique:true,partialFilterExpression:{active:true},name:'rule_episode_camera_active_v2'});
+RuleEpisodeSchema.index({tenantId:1,registryId:1,ruleId:1,closedAt:-1},{name:'rule_episode_camera_predecessor_v2'});
 export const AnalyticsBusinessOutboxSchema=ownerSchema('analytics_business_outbox',{
   idempotencyKey:requiredString,command:requiredString,payload:{type:Object,required:true},payloadHash:requiredString,
   registryId:requiredString,ruleId:requiredString,episodeId:requiredString,status:requiredString,

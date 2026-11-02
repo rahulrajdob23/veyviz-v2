@@ -1,7 +1,16 @@
-import {ruleScheduleActive,firstScheduleEnd} from './measurement-v2-episode';
+import {ruleScheduleActive,firstScheduleEnd,episodeCloseIntent,episodeOutboxRow} from './measurement-v2-episode';
 import {validateMeasurementProjection} from './measurement-config-projection.service';
 import {projectionFixture} from './__fixtures__/measurement-config.fixture';
 const rule=()=>validateMeasurementProjection('tenant-a',projectionFixture()).rules[0];
+it('carries registry scope through close intents and logical outbox event identity',()=>{
+  const episode={tenantId:'tenant-a',registryId:'registry-a',ruleId:'same-rule',episodeId:'same-episode'};
+  const payload=episodeCloseIntent(episode,Date.parse('2026-10-05T01:00:00Z'),'condition_cleared');
+  expect(payload).toMatchObject(episode);
+  const a=episodeOutboxRow('close',payload,'registry-a',2);
+  const b=episodeOutboxRow('close',{...payload,registryId:'registry-b'},'registry-b',2);
+  expect(a.idempotencyKey).not.toBe(b.idempotencyKey);
+  expect(a.idempotencyKey).toBe(episodeOutboxRow('close',payload,'registry-a',2).idempotencyKey);
+});
 it('uses inclusive start/exclusive end and no interval for equal endpoints',()=>{
   const r=rule();r.schedule={mode:'windows',timezone:'UTC',windows:[{days:['mon'],startMinuteOfDay:60,endMinuteOfDay:120}]};
   expect(ruleScheduleActive(r,Date.parse('2026-10-05T00:59:59Z'))).toBe(false);
