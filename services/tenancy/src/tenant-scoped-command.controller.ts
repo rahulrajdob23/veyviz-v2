@@ -9,6 +9,7 @@ import {
 import { EntitlementResolutionService } from './entitlements/entitlement-resolution.service';
 import { TENANCY_ERROR_CODES } from './tenancy.service';
 import { TenantScopedCommandGuard } from './tenant-scoped-command.guard';
+import { MeasurementAIPlanRpc } from './entitlements/measurement-ai-plan.rpc';
 
 type TenantScopedMessage = Partial<Record<string, unknown>>;
 
@@ -78,7 +79,13 @@ export class TenantScopedCommandController {
   constructor(
     private readonly catalog: TenantCatalogService,
     private readonly entitlements: EntitlementResolutionService,
+    private readonly measurementAIPlan: MeasurementAIPlanRpc,
   ) {}
+
+  @MessagePattern({ cmd: 'tenancy.measurement-ai-plan.read-current.v1' })
+  measurementAIPlanReadCurrent(@Payload() payload: unknown) {
+    return this.measurementAIPlan.readCurrent(payload);
+  }
 
   /**
    * The entitlement snapshot read `iam.tenant.bootstrap-roles` derives a tenant administrator's

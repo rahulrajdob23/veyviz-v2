@@ -126,6 +126,7 @@ export const TENANCY_OWNER_COMMANDS = [
   'tenancy.catalog.get',
   'tenancy.component-status.report',
   'tenancy.entitlements.resolve',
+  'tenancy.measurement-ai-plan.read-current.v1',
   'tenancy.operation.get',
   'tenancy.operation.list',
   'tenancy.tenant.approve',

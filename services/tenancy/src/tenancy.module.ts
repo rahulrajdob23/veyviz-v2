@@ -22,6 +22,8 @@ import {
 } from './models/tenant-component-status.model';
 import { TenantCatalogService } from './catalog/tenant-catalog.service';
 import { EntitlementResolutionService } from './entitlements/entitlement-resolution.service';
+import { MeasurementAIPlanService } from './entitlements/measurement-ai-plan.service';
+import { MeasurementAIPlanRpc } from './entitlements/measurement-ai-plan.rpc';
 import { PLAN_CATALOGUE, resolvePlanCatalogue } from './entitlements/plan-catalogue';
 import { TenantScopedCommandController } from './tenant-scoped-command.controller';
 import { TenantOperationEngine } from './tenant-operation.engine';
@@ -120,6 +122,8 @@ import { RpcTenantPurgePort } from './purge/rpc-purge.port';
      */
     { provide: TENANT_PURGE_PORT, useClass: RpcTenantPurgePort },
     EntitlementResolutionService,
+    MeasurementAIPlanService,
+    MeasurementAIPlanRpc,
   ],
 })
 export class TenancyModule {}

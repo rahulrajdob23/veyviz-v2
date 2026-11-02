@@ -301,7 +301,7 @@ export class ResponsePolicyService {
     }
     if (state?.status !== 'active') {
       if (!parsed.some(value => value.qualifiedAtOpen)) return undefined;
-      const caseBoundary = state && (state.cancelledAt ?? state.closedAt ?? state.updatedAt);
+      const caseBoundary = state ? (state.cancelledAt ?? state.closedAt ?? state.updatedAt) : undefined;
       const boundary = caseBoundary === undefined ? head.withdrawnAt : Math.max(caseBoundary, head.withdrawnAt ?? 0);
       if (boundary !== undefined && (fact.firstSeenAt < boundary || now < boundary + published.cooldownMs)) return 'case_closed_or_cooldown';
       if (now < published.effectiveFrom || published.effectiveUntil !== undefined && now >= published.effectiveUntil) return 'policy_not_effective';
