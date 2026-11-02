@@ -319,6 +319,7 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.rule_instances.update',
   'operations.ledger.rule_templates',
   'operations.ledger.tasks.action.v1',
+  'operations.ledger.tasks.capabilities.v1',
   'operations.ledger.rules',
   'policy-audit.list',
   'policy-audit.list-by-action',
@@ -2068,6 +2069,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'operations.ledger.tasks.action.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.tasks.capabilities.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },

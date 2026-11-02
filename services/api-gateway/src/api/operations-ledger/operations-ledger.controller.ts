@@ -179,6 +179,13 @@ export class OperationsLedgerController {
     return this.operationsLedger.taskAction({ tenantId, eventId, body, user: req.user, sourceIp: this.sourceIp(req) });
   }
 
+  @Get('v1/events/:id/task-capabilities')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.events.review')
+  taskCapabilities(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }, @Param('id') eventId: string) {
+    return this.operationsLedger.taskCapabilities({ tenantId, eventId, user: req.user, sourceIp: this.sourceIp(req) });
+  }
+
   @Get('areas')
   @Roles('admin', 'viewer')
   @RequirePermission('operations.ledger.read')

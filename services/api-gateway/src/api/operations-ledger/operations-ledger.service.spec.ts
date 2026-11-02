@@ -13,6 +13,16 @@ const mockedCreateInternalTcpClient =
   >;
 
 describe('OperationsLedgerService', () => {
+  it('reads task capabilities using fresh explicit scope and the authenticated human', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const send = jest.fn().mockReturnValue(of({ available: false, actions: [] }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-a']) };
+    const service = new OperationsLedgerService(objectAuth as never);
+    await service.taskCapabilities({ tenantId: 'tenant-a', eventId: 'event-a', user: { sub: 'person', tenantId: 'tenant-a', roles: ['supervisor'], permissions: ['operations.events.review'], raw: {} } });
+    expect(objectAuth.resolveAllowedCameraIds).toHaveBeenCalledWith(expect.objectContaining({ permissionId: 'operations.events.review', requireExplicitCameraIds: true }));
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ cmd: 'operations.ledger.tasks.capabilities.v1' }), expect.objectContaining({ allowedCameraIds: ['cam-a'], body: expect.objectContaining({ actorId: 'person', actorRole: 'supervisor' }) }));
+  });
   it('refreshes camera authorization on every versioned replay and stamps the trusted actor', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
     const send = jest.fn().mockReturnValue(of({ id: 'event-a' }));
@@ -111,7 +121,7 @@ describe('OperationsLedgerService', () => {
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
     const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']) };
     const service = new OperationsLedgerService(objectAuth as never);
-    await service.createReport({ tenantId: 'tenant-a', user: { sub: 'user-a', tenantId: 'tenant-a', roles: ['viewer'], raw: {} }, body: {
+    await service.createReport({ tenantId: 'tenant-a', user: { sub: 'user-a', tenantId: 'tenant-a', roles: ['viewer'], permissions: [], raw: {} }, body: {
       siteId: 'site-a', from: '2026-10-01T00:00:00Z', to: '2026-10-02T00:00:00Z',
       areaIds: [], sections: ['alerts_triage'],
     } });

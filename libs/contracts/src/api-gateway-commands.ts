@@ -333,6 +333,8 @@ const ledgerActor = { actorId: z.string().trim().min(1).max(200), actorRole: z.s
   requestId: z.string().trim().min(1).max(200).optional() };
 const ledgerMutationEnvelope = scopedEnvelopeSchema.extend({ allowedCameraIds: z.array(nonEmptyStringSchema).max(500),
   sourceIp: optionalStringSchema });
+export const OperationsLedgerTaskCapabilitiesPayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
+  body: z.object(ledgerActor).strict() }).strict();
 export const OperationsLedgerReviewV2PayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
   body: z.object({ ...ledgerCommandIdentity, ...ledgerActor,
     status: z.enum(['reviewing', 'authorized', 'escalated', 'resolved', 'false_positive']),
@@ -696,6 +698,7 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     eventsReviewV2: 'operations.ledger.events.review.v2',
     exceptionsDecisionV2: 'operations.ledger.exceptions.decision.v2',
     tasksAction: 'operations.ledger.tasks.action.v1',
+    tasksCapabilities: 'operations.ledger.tasks.capabilities.v1',
     calibrationPublished: 'operations.ledger.calibration_published',
   },
   forensics: {
@@ -789,6 +792,7 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReviewV2,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecisionV2,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksCapabilities,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet,
@@ -921,6 +925,7 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReviewV2]: OperationsLedgerReviewV2PayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecisionV2]: OperationsLedgerDecisionV2PayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction]: OperationsLedgerTaskActionPayloadSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksCapabilities]: OperationsLedgerTaskCapabilitiesPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished]:
     operationCalibrationPublishedSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart]: forensicsStartSchema,

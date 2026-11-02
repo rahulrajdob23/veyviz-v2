@@ -207,6 +207,13 @@ export class OperationsLedgerService {
     });
   }
 
+  async taskCapabilities(input: ScopedInput & { eventId: string }) {
+    const { tenantId, allowedCameraIds } = await this.scope(input, 'operations.events.review', true);
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksCapabilities, {
+      tenantId, eventId: input.eventId, allowedCameraIds, sourceIp: input.sourceIp, body: this.actor(input.user),
+    });
+  }
+
   async listAreas(
     input: ScopedInput & {
       query: OperationsLedgerScopeQuery;

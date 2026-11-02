@@ -3,6 +3,7 @@ export const OPERATIONS_LEDGER_COMMANDS = [
   'operations.ledger.events.review',
   'operations.ledger.events.review.v2',
   'operations.ledger.tasks.action.v1',
+  'operations.ledger.tasks.capabilities.v1',
   'operations.ledger.exceptions.get',
   'operations.ledger.exceptions.decision',
   'operations.ledger.exceptions.decision.v2',
