@@ -91,8 +91,10 @@ export type CaseState = { id: string; policyId: string; revision: number; tenant
   openedAt: number; updatedAt: number; status: 'active' | 'closed' | 'withdrawn'; version: number;
   facts: PolicyFact[]; stages: Record<string, { at: number; factIds: string[]; lastReminderAt: number }>;
   registryIds: string[];
-  acknowledged: boolean; dueAt?: number; timerGeneration: number; closedAt?: number };
-export type Head = { revision: number; publishedRevision?: number; enabled: boolean };
+  acknowledged: boolean; dueAt?: number; timerGeneration: number; closedAt?: number; cancelledAt?: number };
+export type Head = { revision: number; publishedRevision?: number; enabled: boolean;
+  withdrawnThroughRevision?: number; withdrawnAt?: number };
+export type OccurrenceCase = { identityHash: string; caseId: string };
 export type InputReceipt = { hash: string; status: 'accepted' | 'held'; reason?: string; result: unknown };
 export type Checkpoint = { received: number; applied: number; decisionThrough: number };
 

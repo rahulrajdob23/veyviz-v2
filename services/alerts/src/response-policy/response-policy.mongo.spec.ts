@@ -1,7 +1,7 @@
 // Cloud Build disposable replica fixture only. A missing URI is a skip, never owner proof.
 import { randomUUID } from 'node:crypto';
 import { createConnection, type Connection } from 'mongoose';
-import { ActionableFact, CaseState } from './response-policy.contract';
+import { ActionableFact, CaseState, Head, OccurrenceCase, PolicyFact } from './response-policy.contract';
 import { MongoResponsePolicyStore, RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema } from './response-policy.store';
 import { ResponsePolicyService } from './response-policy.service';
 import { T0, externalFact, fixture, milestone, policy } from './response-policy.test-fixtures';
@@ -76,5 +76,84 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     const rows = await connection.model(RESPONSE_POLICY_MODEL).find({ kind: 'actionable' }).lean().exec();
     expect(rows.length).toBeLessThanOrEqual(2);
     for (const row of rows) expect(await service.currentActionable('tenant', p.policyId, (row.data as ActionableFact).id, T0 + 200_000)).toBeNull();
+  });
+
+  it('persists withdrawal across republish/reconnect and serializes new intake against old due work', async () => {
+    const f = fixture(), p = policy();
+    p.selectors = [{ id: 'source', kind: 'external_alert', sourceId: 'obstruction', domainClass: 'operational', registryIds: ['camera-b'] }];
+    p.stages[0] = { ...p.stages[0], condition: { kind: 'occurrence', selectorId: 'source' }, reminderMs: 1_000 };
+    const service = new ResponsePolicyService(store, f.authority, undefined, undefined, f.clock);
+    const old = externalFact(); f.external.set(old.id, old);
+    await service.savePolicy(p, 0, 'admin', 'publish-1');
+    await service.consumeExternalFact('tenant', p.policyId, old.id, T0);
+    const model = connection.model(RESPONSE_POLICY_MODEL);
+    const original = (await model.findOne({ kind: 'case' }).lean().exec())!.data as CaseState;
+    const action = (await model.findOne({ kind: 'actionable' }).lean().exec())!.data as ActionableFact;
+    f.setClock(T0 + 100);
+    await service.withdraw('tenant', p.policyId, 'admin', 1);
+    await service.savePolicy({ ...p, revision: 2, state: 'draft' }, 1, 'admin', 'draft');
+    await service.savePolicy({ ...p, revision: 3 }, 2, 'admin', 'publish-3');
+    const recovered = new ResponsePolicyService(new MongoResponsePolicyStore(connection), f.authority, undefined, undefined, f.clock);
+    const fresh = externalFact({ id: 'fresh', episodeId: 'fresh-episode', incidentId: 'fresh-incident',
+      openingSourceId: 'fresh-opening', firstSeenAt: T0 + 1_100, occurredAt: T0 + 1_100 });
+    f.external.set(fresh.id, fresh);
+    await Promise.all([recovered.runDue('tenant', p.policyId, T0 + 1_000), recovered.consumeExternalFact('tenant', p.policyId, fresh.id, T0 + 1_100)]);
+    const states = (await model.find({ kind: 'case' }).lean().exec()).map(row => row.data as CaseState);
+    expect(states).toHaveLength(2);
+    expect(states.find(state => state.id === original.id)).toMatchObject({ status: 'withdrawn', stages: original.stages });
+    expect(states.find(state => state.id === original.id)!.dueAt).toBeUndefined();
+    expect(states.find(state => state.id !== original.id)!.revision).toBe(3);
+    expect((await model.findOne({ kind: 'head' }).lean().exec())!.data as Head).toMatchObject({ enabled: true, withdrawnThroughRevision: 1 });
+    expect(await model.countDocuments({ kind: 'actionable', 'data.policyRevision': 1 })).toBe(1);
+    expect(await model.countDocuments({ kind: 'actionable', 'data.policyRevision': 3 })).toBe(1);
+    expect(await recovered.currentActionable('tenant', p.policyId, action.id, T0 + 1_100)).toBeNull();
+  });
+
+  it('retains occurrence-to-case ownership after resolve, newer cases and receiver reconnect', async () => {
+    const f = fixture(), p = policy();
+    p.selectors = [{ id: 'source', kind: 'external_alert', sourceId: 'obstruction', domainClass: 'operational', registryIds: ['camera-b'] }];
+    p.stages[0].condition = { kind: 'occurrence', selectorId: 'source' };
+    const service = new ResponsePolicyService(store, f.authority, undefined, undefined, f.clock);
+    await service.savePolicy(p, 0, 'admin', 'publish');
+    const originals: PolicyFact[] = [];
+    for (let index = 0; index < 3; index++) {
+      const fact = externalFact({ id: `source-${index}`, episodeId: `episode-${index}`, incidentId: `incident-${index}`,
+        openingSourceId: `opening-${index}`, firstSeenAt: T0 + index * 1_000, occurredAt: T0 + index * 1_000 });
+      originals.push(fact); f.external.set(fact.id, fact);
+      await service.consumeExternalFact('tenant', p.policyId, fact.id, fact.occurredAt);
+      if (index < 2) {
+        const current = (await connection.model(RESPONSE_POLICY_MODEL).findOne({ kind: 'case', 'data.status': 'active' }).lean().exec())!.data as CaseState;
+        await service.humanAction('tenant', p.policyId, current.id, 'admin', 'resolve', current.version, `resolve-${index}`, fact.occurredAt + 100);
+      }
+    }
+    const recovered = new ResponsePolicyService(new MongoResponsePolicyStore(connection), f.authority, undefined, undefined, f.clock);
+    for (let index = 0; index < 2; index++) {
+      const sample = { ...originals[index], id: `late-new-id-${index}`, occurredAt: T0 + 4_000 + index };
+      f.external.set(sample.id, sample);
+      expect((await recovered.consumeExternalFact('tenant', p.policyId, sample.id, sample.occurredAt)).status).toBe('accepted');
+    }
+    const model = connection.model(RESPONSE_POLICY_MODEL);
+    expect(await model.countDocuments({ kind: 'case' })).toBe(3);
+    expect(await model.countDocuments({ kind: 'actionable' })).toBe(3);
+    expect(await model.countDocuments({ kind: 'occurrence_disposition' })).toBe(2);
+    const owners = (await model.find({ kind: 'occurrence_case' }).lean().exec()).map(row => row.data as OccurrenceCase);
+    expect(new Set(owners.map(owner => owner.caseId)).size).toBe(3);
+    expect(((await model.findOne({ kind: 'case', 'data.status': 'active' }).lean().exec())!.data as CaseState).facts.map(fact => fact.episodeId)).toEqual(['episode-2']);
+  });
+
+  it('rolls the new occurrence association back when current authority fails before commit', async () => {
+    const f = fixture(), p = policy();
+    p.selectors = [{ id: 'source', kind: 'external_alert', sourceId: 'obstruction', domainClass: 'operational', registryIds: ['camera-b'] }];
+    p.stages[0].condition = { kind: 'occurrence', selectorId: 'source' };
+    const service = new ResponsePolicyService(store, f.authority, undefined, undefined, f.clock);
+    await service.savePolicy(p, 0, 'admin', 'publish');
+    const fact = externalFact(); f.external.set(fact.id, fact);
+    jest.mocked(f.authority.assertCurrent).mockResolvedValueOnce(true).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await expect(service.consumeExternalFact('tenant', p.policyId, fact.id, T0)).rejects.toThrow('authority_changed');
+    const model = connection.model(RESPONSE_POLICY_MODEL);
+    for (const kind of ['case', 'occurrence_case', 'actionable', 'external-receipt']) expect(await model.countDocuments({ kind })).toBe(0);
+    jest.mocked(f.authority.assertCurrent).mockResolvedValue(true);
+    await service.consumeExternalFact('tenant', p.policyId, fact.id, T0);
+    for (const kind of ['case', 'occurrence_case', 'actionable', 'external-receipt']) expect(await model.countDocuments({ kind })).toBe(1);
   });
 });
