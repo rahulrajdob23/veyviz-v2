@@ -18,8 +18,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   const dbName=`i4a_decisions_${randomUUID().replaceAll('-','')}`,model=(name:string)=>connection.model<Record<string,any>>(name);
   let enqueueCalls=0,loseOwnerReply=false;
   const delivery:NotificationDeliveryOutbox={lookupIntent:async request=>{
-    const job=await model(DeliveryJobEntity.name).findOne({tenantId:request.tenantId,sourceDomain:'alerts',sourceId:request.decisionKey}).lean();
-    if(!job)return null;const binding=job.payload.notificationDecision;
+    const job=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name)
+      .findOne({tenantId:request.tenantId,sourceDomain:'alerts',sourceId:request.decisionKey}).lean().exec();
+    if(!job)return null;const binding=job.payload?.notificationDecision;
+    if(!binding||typeof binding!=='object'||Array.isArray(binding)||
+      !('occurrenceId' in binding)||typeof binding.occurrenceId!=='string'||
+      !('recipientKey' in binding)||typeof binding.recipientKey!=='string'||
+      !('payloadHash' in binding)||typeof binding.payloadHash!=='string')throw new Error('fixture_native_job_binding_unavailable');
     return {version:1,tenantId:job.tenantId,decisionKey:request.decisionKey,occurrenceId:binding.occurrenceId,recipientKey:binding.recipientKey,
       channel:job.channel,payloadHash:binding.payloadHash,jobId:job._id.toString(),dispatchAuthorizationVersion:1,
       state:toCustomerDeliveryState(job),providerAcceptance:job.providerAcceptanceState};
