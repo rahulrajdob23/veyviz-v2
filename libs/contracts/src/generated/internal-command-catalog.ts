@@ -88,6 +88,7 @@ export const INTERNAL_COMMANDS = [
   'analytics.measurement-capabilities.read',
   'analytics.measurement-config.project',
   'analytics.measurement-frame.submit',
+  'analytics.measurement-frame.submit-durable.v1',
   'analytics.measurement-work.fence.install.v1',
   'analytics.operator_facts.correct',
   'analytics.operator_facts.correction_context',
@@ -891,6 +892,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'analytics.measurement-frame.submit',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
+  },
+  {
+    command: 'analytics.measurement-frame.submit-durable.v1',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
   },
