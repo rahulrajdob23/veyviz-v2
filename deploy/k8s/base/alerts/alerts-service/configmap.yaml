@@ -13,6 +13,7 @@ data:
   ALERTS_HOST: '0.0.0.0'
   ALERTS_PORT: '7001'
   ALERTS_SERVICE_TLS_ENABLED: <alerts-service-tls-enabled>
+  OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: <operations-ledger-service-tls-enabled>
   ALERTS_TIMEZONE: <alerts-timezone>
   INTERNAL_SERVICE_TLS_ENABLED: <internal-service-tls-enabled>
   TOPOLOGY_SERVICE_ENDPOINT_REF: topology-service-http

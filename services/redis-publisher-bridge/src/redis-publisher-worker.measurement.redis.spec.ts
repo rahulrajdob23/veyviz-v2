@@ -90,7 +90,7 @@ const url = process.env.D2_REDIS_TEST_URL;
   }, 30000);
 
   it('bridge append-before-marker crash preserves source PEL and original identity; malformed new entries never use Redis-only terminal ACK', async () => {
-    const username = `d2_${randomUUID().replaceAll('-', '')}`, source = `tenant:tenant-a:publisher:${username}:${MEASUREMENT_V2_REDIS_STREAM}`;
+    const username = `redis_d2_${randomUUID().replaceAll('-', '')}`, source = `tenant:tenant-a:publisher:${username}:${MEASUREMENT_V2_REDIS_STREAM}`;
     let destinationOwned = false;
     const command = (...args: unknown[]) => redis.call(String(args[0]), ...args.slice(1).map(String));
     const normal = { call: command, xadd: (...args: unknown[]) => command('XADD', ...args) };
