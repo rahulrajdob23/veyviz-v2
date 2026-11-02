@@ -15,7 +15,7 @@ import {ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema,AlertsOutboxStore} from '
 // Root integrates I3 c67e24e9 before running this selector; use its actual same-owner store, not a substitute schema.
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema} from '../response-policy/response-policy.store';
 import {MeasurementRuleCountsService} from './measurement-rule-counts.service';
-import {countScope,scopeKey,type CountAuthority,type CountEffectOwner,type CountStore,type CountHead,type CountMaterializer} from './measurement-rule-counts.contract';
+import {countScope,scopeKey,verifyDecision,materializerInputs,type CountAuthority,type CountEffectOwner,type CountStore,type CountHead,type CountMaterializer} from './measurement-rule-counts.contract';
 import {decision,milestone,page,fixtureScope,effectOf} from './measurement-rule-counts.test-fixtures';
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
 (uri?describe:describe.skip)('REAL Mongo D4 intake/count crash and replay (fixture trusted ports)',()=>{
@@ -132,7 +132,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const service=new MeasurementRuleCountsService(store,authority,{page:async()=>page(leaf,[item],0)},owner.measurementRuleCountMaterializer());
     await service.accept(leaf,{});await service.reconcile(fixtureScope);expect(await model(AlertEntity.name).countDocuments()).toBe(0);
     const other=await createConnection(uri!,{dbName:`d4_count_foreign_${randomUUID().replaceAll('-','')}`}).asPromise(),session=await other.startSession();
-    try{await session.withTransaction(async()=>{await expect(materializer.applyInSession(item as never,session)).rejects.toThrow('same_owner_transaction');});}
+    try{
+      for(const input of [item,decision(2,'no_effect','unknown',1)]){
+        await session.withTransaction(async()=>{
+          const effect=materializerInputs(verifyDecision(input,fixtureScope))[0];
+          await expect(materializer.applyInSession(effect,session)).rejects.toThrow('same_owner_transaction');
+        });
+      }
+    }
     finally{await session.endSession();await other.close();}
     expect(await model(AlertEntity.name).countDocuments()).toBe(0);
   });

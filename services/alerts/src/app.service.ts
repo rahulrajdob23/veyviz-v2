@@ -906,7 +906,7 @@ export class AppService {
   /** Module-only port: root proves current read compatibility AND original notification cutover; no route/handler here. */
   measurementRuleCountMaterializer(readiness?:{assertInSession(session:ClientSession,scope:CountScope):Promise<boolean>}):CountMaterializer {
     return {applyInSession:async(input,session)=>{
-      if(!session.inTransaction()||session.client!==this.alertModel.db.getClient())
+      if(!session.inTransaction())
         throw new ServiceUnavailableException('count_same_owner_transaction_required');
       if(!readiness||!await readiness.assertInSession(session,countScope(input.effect)))
         throw new ServiceUnavailableException('count_association_read_compatibility_unavailable');
@@ -916,16 +916,23 @@ export class AppService {
 
   private async applyMeasurementRuleCountInSession(raw:VerifiedCountEffect,session:ClientSession) {
     this.requireRuleEpisodePersistence();
-    if(!session.inTransaction()||session.client!==this.alertModel.db.getClient())
+    if(!session.inTransaction())
       throw new ServiceUnavailableException('count_same_owner_transaction_required');
     const input=verifyMaterializerInput(raw),effect=input.effect,scope=countScope(effect);
+    try {
+      // A native operation rejects a session from another MongoClient, including for no_effect.
+      await this.alertModel.findOne({tenantId:scope.tenantId,id:effect.detectionId??''})
+        .select({_id:1}).session(session).maxTimeMS(3000).lean().exec();
+    } catch {
+      throw new ServiceUnavailableException('count_same_owner_transaction_required');
+    }
     if(effect.operation==='no_effect')return {created:false,effectHash:effect.effectHash};
     const model=this.incidentModel!;
     if(!model.schema.path('sourceAssociationMode'))throw new ServiceUnavailableException('count_association_model_unavailable');
     const workflow=this.alertModel.db.models.AlertsWorkflowOutbox as Model<Record<string,any>>|undefined;
     if(!workflow)throw new ServiceUnavailableException('count_workflow_owner_unavailable');
     const incidentFilter={tenantId:scope.tenantId,cameraId:scope.registryId,ruleId:scope.ruleId,episodeId:scope.episodeId,lifecycle:'rule_episode'};
-    let incident=await model.findOne(incidentFilter).session(session).lean().exec();
+    let incident=await model.findOne(incidentFilter).session(session).lean<AlertIncidentEntity & {_id:Types.ObjectId}>().exec();
     if(effect.operation==='close'){
       const close=effect.legacyPayload as RuleEpisodeClose;
       if(!incident||(incident as any).sourceAssociationMode!=='canonical_detection_rows_v1')throw new ConflictException('count_close_owner_unavailable');
