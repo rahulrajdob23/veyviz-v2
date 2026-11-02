@@ -1,0 +1,57 @@
+import { z } from 'zod';
+import { MeasurementAIPlanCurrentProofSchema } from './measurement-ai-plan-v1';
+import { MeasurementWorkFenceSchema } from './ai-measurement-work-v1';
+
+const id = z.string().min(1).max(200).refine(value => value === value.trim() && !/[\u0000-\u001f\u007f]/.test(value));
+const generation = z.number().int().nonnegative().safe();
+const hash = z.string().regex(/^[a-f0-9]{64}$/);
+
+export const MeasurementPlanControlFenceSchema = z.object({
+  tenantId: MeasurementAIPlanCurrentProofSchema.options[0].shape.tenantId,
+  planGeneration: generation.positive(),
+  state: z.enum(['enabled', 'disabled']),
+  decision: MeasurementAIPlanCurrentProofSchema,
+  sourceOperationId: id,
+  actorId: id,
+}).strict().superRefine((value, context) => {
+  if (value.decision.tenantId !== value.tenantId || value.state === 'enabled' && value.decision.status !== 'eligible')
+    context.addIssue({ code: 'custom', message: 'commercial control differs from its current owner decision' });
+});
+
+export const MeasurementPlanControlInstallSchema = z.object({
+  version: z.literal(1), authorityEventId: id, payloadHash: hash,
+  expectedGeneration: generation, fence: MeasurementPlanControlFenceSchema,
+}).strict().refine(value => value.expectedGeneration < Number.MAX_SAFE_INTEGER &&
+  value.fence.planGeneration === value.expectedGeneration + 1, 'commercial generation must advance exactly once');
+export const MeasurementPlanControlAckSchema = z.object({ data: z.object({
+  version: z.literal(1), authorityEventId: id, payloadHash: hash, fence: MeasurementPlanControlFenceSchema,
+}).strict() }).strict();
+export const MeasurementCommercialAuthoritySchema = z.object({
+  version: z.literal(1), planGeneration: generation.positive(), authorityEventId: id, payloadHash: hash,
+}).strict();
+
+// V1 work installs, claims and historic hashes stay immutable; commercial admission has its own envelope.
+export const MeasurementPlanWorkInstallV2Schema = z.object({
+  version: z.literal(2), authorityEventId: id, payloadHash: hash,
+  expectedGeneration: generation, fence: MeasurementWorkFenceSchema,
+  commercialAuthority: MeasurementCommercialAuthoritySchema,
+}).strict();
+export const MeasurementPlanWorkAckV2Schema = z.object({ data: z.object({
+  version: z.literal(2), authorityEventId: id, payloadHash: hash, fence: MeasurementWorkFenceSchema,
+  commercialAuthority: MeasurementCommercialAuthoritySchema,
+}).strict() }).strict();
+
+export type MeasurementPlanControlFence = z.infer<typeof MeasurementPlanControlFenceSchema>;
+export type MeasurementPlanControlInstall = z.infer<typeof MeasurementPlanControlInstallSchema>;
+export type MeasurementPlanControlAck = z.infer<typeof MeasurementPlanControlAckSchema>;
+export type MeasurementCommercialAuthority = z.infer<typeof MeasurementCommercialAuthoritySchema>;
+export type MeasurementPlanWorkInstallV2 = z.infer<typeof MeasurementPlanWorkInstallV2Schema>;
+export type MeasurementPlanWorkAckV2 = z.infer<typeof MeasurementPlanWorkAckV2Schema>;
+
+export const MEASUREMENT_PLAN_COMMANDS = {
+  accept: 'device_identity.ai-plan.control.accept.v1',
+  current: 'device_identity.ai-plan.control.current.v1',
+  acknowledge: 'device_identity.ai-plan.control.acknowledge.v1',
+  install: 'analytics.measurement-plan.fence.install.v1',
+  installWork: 'analytics.measurement-work.fence.install.v2',
+} as const;
