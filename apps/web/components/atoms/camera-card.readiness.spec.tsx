@@ -19,7 +19,7 @@ jest.mock('@/store/alertsStream', () => ({ useAlertsStream: (select: (state: unk
 jest.mock('@/hooks/use-stream-viewport-demand', () => ({ useStreamViewportDemand: () => true }));
 jest.mock('@/components/live/sd-playback-surface', () => ({ __esModule: true, default: jest.fn(function SdStatusFeedback(props: {
   onPlaybackStateChange?: (state: 'connected') => void;
-}) => {
+}) {
   const React = jest.requireActual<typeof import('react')>(require.resolve('react', { paths: [require.resolve('react-dom')] }));
   React.useEffect(() => {
     if (mockPlaybackFeedback) props.onPlaybackStateChange?.('connected');
