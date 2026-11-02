@@ -1,3 +1,4 @@
+import { AlertsWorkspaceStore } from './services/alerts-workspace.store';
 import { AlertsLedgerFactsService } from './services/alerts-ledger-facts.service';
 // Cloud Build isolated transactional Mongo only; no provider effects or staging database access.
 import { randomUUID } from 'node:crypto';
@@ -119,7 +120,10 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     const a = opening(); const opened = await owner.openRuleEpisode(a);
     const reference = await owner.verifiedRuleEpisodeOpening({ tenantId: a.tenantId, ruleId: a.ruleId, episodeId: a.episodeId, registryId: a.registryId, sourceEventId: a.sourceEventId });
     const journal = new AlertsIncidentJournalService(model(AlertsIncidentJournalEntity.name) as never, model(AlertsIncidentJournalCursorEntity.name) as never);
-    const facts = new AlertsLedgerFactsService(owner, journal);
+    const workspace = new AlertsWorkspaceStore(model(AlertTriageGenerationEntity.name) as never,
+      model(AlertIncidentEntity.name) as never, model(AlertIncidentEntity.name) as never,
+      model(AlertIncidentEntity.name) as never, model(AlertIncidentEntity.name) as never, model(ALERTS_OUTBOX_MODEL) as never);
+    const facts = new AlertsLedgerFactsService(owner, journal, workspace);
     const input = { tenantId: a.tenantId, factId: 'fact-i5', incidentId: opened.data.incidentId, cameraId: a.registryId,
       opening: { ruleId: a.ruleId, episodeId: a.episodeId, registryId: a.registryId, openingAlertId: reference.openingAlertId, sourceEventId: a.sourceEventId },
       eventId: 'ledger-event', sourceEventIds: [a.sourceEventId], taskVersion: 3, eventType: 'operations.ledger.task.transition.v1',

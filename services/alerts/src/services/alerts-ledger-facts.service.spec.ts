@@ -16,8 +16,9 @@ function fixture() {
       entry = { revision: 1, incidentId: input.incidentId, cameraId: input.cameraId, ledgerFactDigest: input.ledgerFactDigest };
       return { created: true, event: entry };
     }) };
-  const service = new AlertsLedgerFactsService(app as never, journal as never);
-  return { service, app, journal, session };
+  const workspace = { sharesConnection: jest.fn(() => true), transaction: jest.fn(async (_tenant: string, fn: (session: unknown) => Promise<unknown>) => fn(session)) };
+  const service = new AlertsLedgerFactsService(app as never, journal as never, workspace as never);
+  return { service, app, journal, session, workspace };
 
 }
 describe('Alerts Ledger fact owner receipt', () => {
@@ -30,6 +31,21 @@ describe('Alerts Ledger fact owner receipt', () => {
     delete process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE;
     expect(() => f.service.authorizeLedgerFact('fixture-token')).toThrow('LEDGER_FACT_AUTHORITY_UNAVAILABLE');
     if (previous !== undefined) process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE = previous;
+  });
+  it('rejects a different workspace connection before any owner lookup or journal write', async () => {
+    const f = fixture();
+    f.workspace.sharesConnection.mockReturnValue(false);
+    await expect(f.service.accept(fact)).rejects.toThrow('alerts_ledger_fact_models_require_same_mongo_connection');
+    expect(f.workspace.transaction).not.toHaveBeenCalled();
+    expect(f.app.verifiedRuleEpisodeForTriage).not.toHaveBeenCalled();
+    expect(f.journal.appendInSession).not.toHaveBeenCalled();
+  });
+  it('does not consult the owner or append after the tenant fence rejects', async () => {
+    const f = fixture();
+    f.workspace.transaction.mockRejectedValueOnce(new Error('ALERTS_WORKSPACE_PURGED'));
+    await expect(f.service.accept(fact)).rejects.toThrow('ALERTS_WORKSPACE_PURGED');
+    expect(f.app.verifiedRuleEpisodeForTriage).not.toHaveBeenCalled();
+    expect(f.journal.appendInSession).not.toHaveBeenCalled();
   });
   it('commits one scoped journal fact and replays its original receipt', async () => {
     const f = fixture();

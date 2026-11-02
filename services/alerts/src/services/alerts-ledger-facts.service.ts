@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { AppService } from '../app.service';
 import { AlertsIncidentJournalService } from './alerts-incident-journal.service';
+import { AlertsWorkspaceStore } from './alerts-workspace.store';
 
 const text = z.string().trim().min(1).max(200);
 const evidence = z.string().trim().min(1).max(512);
@@ -17,7 +18,8 @@ const factSchema = z.object({ tenantId: text, factId: text, incidentId: text, ca
 
 @Injectable()
 export class AlertsLedgerFactsService {
-  constructor(private readonly app: AppService, private readonly journal: AlertsIncidentJournalService) {}
+  constructor(private readonly app: AppService, private readonly journal: AlertsIncidentJournalService,
+    private readonly workspace: AlertsWorkspaceStore) {}
 
   authorizeLedgerFact(token: unknown) {
     const path = process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE?.trim();
@@ -36,12 +38,10 @@ export class AlertsLedgerFactsService {
     if (fact.cameraId !== fact.opening.registryId || !fact.sourceEventIds.includes(fact.opening.sourceEventId))
       throw new ConflictException('LEDGER_FACT_CAMERA_CONFLICT');
     const connection = this.journal.ownerConnection();
-    if (!this.app.ruleEpisodeSharesConnection(connection) || !this.journal.sharesConnection(connection))
+    if (!this.app.ruleEpisodeSharesConnection(connection) || !this.journal.sharesConnection(connection) || !this.workspace.sharesConnection(connection))
       throw new Error('alerts_ledger_fact_models_require_same_mongo_connection');
     const digest = createHash('sha256').update(JSON.stringify(fact)).digest('hex');
-    const session = await connection.startSession();
-    try {
-      return await session.withTransaction(async () => {
+    return this.workspace.transaction(fact.tenantId, async session => {
         const verified = await this.app.verifiedRuleEpisodeForTriage({ tenantId: fact.tenantId, incidentId: fact.incidentId,
           ruleId: fact.opening.ruleId, episodeId: fact.opening.episodeId, registryId: fact.cameraId }, session);
         if (verified.openingAlertId !== fact.opening.openingAlertId || verified.sourceEventId !== fact.opening.sourceEventId)
@@ -54,7 +54,6 @@ export class AlertsLedgerFactsService {
           throw new ConflictException('LEDGER_FACT_JOURNAL_CONFLICT');
         const revision = result.event.revision;
         return { accepted: true, tenantId: fact.tenantId, factId: fact.factId, incidentId: fact.incidentId, revision };
-      }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
-    } finally { await session.endSession(); }
+      });
   }
 }

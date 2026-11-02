@@ -25,6 +25,7 @@ import { TENANT_PURGE_OWNED_COLLECTIONS } from '@veyviz/contracts';
 import { AlertsDomainService } from '../domains/alerts/alerts.service';
 import { TaxonomyOperationEntity, TaxonomyOperationSchema } from '../models/taxonomy-operation.model';
 import { TaxonomyOperationService } from './taxonomy-operation.service';
+import { AlertsLedgerFactsService } from './alerts-ledger-facts.service';
 import { AlertsWorkspaceStore } from './alerts-workspace.store';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
@@ -164,6 +165,22 @@ function signal() {
     expect(await alerts.countDocuments({ tenantId: 'tenant-a', incidentId })).toBe(2);
     expect(topologySend).toHaveBeenCalled();
     expect(notify).toHaveBeenCalledTimes(2);
+
+    const reference = await owner.verifiedRuleEpisodeOpening({ tenantId: opening.tenantId, ruleId: opening.ruleId,
+      episodeId: opening.episodeId, registryId: opening.registryId, sourceEventId: opening.sourceEventId });
+    const facts = new AlertsLedgerFactsService(owner, journal, workspace);
+    const fact = { tenantId: opening.tenantId, factId: 'purge-race-fact', incidentId, cameraId: opening.registryId,
+      opening: { ruleId: opening.ruleId, episodeId: opening.episodeId, registryId: opening.registryId,
+        openingAlertId: reference.openingAlertId, sourceEventId: opening.sourceEventId }, eventId: 'ledger-event',
+      sourceEventIds: [opening.sourceEventId], taskVersion: 2, eventType: 'operations.ledger.task.transition.v1',
+      actorId: 'operator-a', occurredAt: Date.now(), action: 'resolve', evidenceRefs: { recordingId: 'recording-a' } };
+    await expect(facts.accept({ ...fact, tenantId: 'tenant-b' })).rejects.toThrow();
+    const outcomes = await Promise.allSettled([facts.accept(fact), workspace.purgeTenant('tenant-a')]);
+    expect(outcomes[1].status).toBe('fulfilled');
+    const rows = await connection.model(AlertsIncidentJournalEntity.name).countDocuments({ tenantId: 'tenant-a', type: fact.eventType });
+    expect(rows).toBe(outcomes[0].status === 'fulfilled' ? 1 : 0);
+    await expect(facts.accept(fact)).rejects.toThrow('Alerts workspace has been purged');
+    expect(await connection.model(AlertsIncidentJournalEntity.name).countDocuments({ tenantId: 'tenant-a', type: fact.eventType })).toBe(rows);
   }, 30000);
 
   it('returns an earlier exact receipt before stale-version validation without duplicate audit or effects', async () => {
