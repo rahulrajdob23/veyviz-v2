@@ -10,7 +10,7 @@ import { ResponsePolicyConfigAuthority } from './response-policy.config-authorit
 type PolicyRequest = InternalMessage & { actorId?: string; actorType?: string; permissionId?: string; allowedCameraIds?: string[] };
 
 export class ResponsePolicyOwner {
-  constructor(private readonly store: PolicyStore, private readonly catalog: MongoResponsePolicyCatalog,
+  constructor(private readonly store: PolicyStore, private readonly policyCatalog: MongoResponsePolicyCatalog,
     private readonly topology: ResponsePolicyTopologyScope) {}
 
   private actor(payload: PolicyRequest, permissionId: 'alerts.response_policies.read' | 'alerts.response_policies.configure') {
@@ -35,7 +35,7 @@ export class ResponsePolicyOwner {
       throw new ForbiddenException('response_policy_denied');
     const service = this.service(scope);
     const policies = [];
-    for (const id of await this.catalog.listCandidates(scope.tenantId)) {
+    for (const id of await this.policyCatalog.listCandidates(scope.tenantId)) {
       try { policies.push(await service.readPolicy(scope.tenantId, id, scope.actorRef)); }
       catch (error) { if (!(error instanceof Error) || error.message !== 'response_policy_denied') throw error; }
       if (policies.length > limit) throw new Error('response_policy_unavailable');
