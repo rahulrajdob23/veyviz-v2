@@ -28,6 +28,7 @@ export const MEASUREMENT_V2_TOPOLOGY_COMMANDS = {
  * `MeasurementIngestOutcome` vocabulary — see `@veyviz/shared` `MEASUREMENT_INGEST_RESULTS`. */
 export const MEASUREMENT_V2_INGEST_COMMANDS = {
   submitFrame: 'analytics.measurement-frame.submit',
+  submitFrameDurable: 'analytics.measurement-frame.submit-durable.v1',
   submitFrameBatch: 'analytics.measurement-frame.submit-batch',
 } as const;
 

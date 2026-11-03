@@ -311,6 +311,8 @@ export const planCatalogueEntrySchema = z
     catalogueRevision: z.number().int().positive(),
     displayName: z.string().trim().min(1),
     entitlements: entitlementSetSchema,
+    // Explicit plan AI inclusion covers all tenant-owned cameras; omission is unresolved.
+    aiIncluded: z.boolean().optional(),
     /**
      * Additive and optional on purpose — see `planUsageBillingSchema`. A plan without it is a plan
      * whose bill is not computed from usage, and `computeSubscriptionCharge` refuses it rather than

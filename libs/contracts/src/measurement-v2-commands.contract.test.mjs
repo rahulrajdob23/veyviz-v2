@@ -69,6 +69,7 @@ test('implemented V2 commands are cataloged while unimplemented doors remain abs
   const implemented = new Set([
     MEASUREMENT_V2_TOPOLOGY_COMMANDS.projectConfiguration,
     MEASUREMENT_V2_INGEST_COMMANDS.submitFrame,
+    MEASUREMENT_V2_INGEST_COMMANDS.submitFrameDurable,
     ...Object.values(MEASUREMENT_V2_EPISODE_COMMANDS),
   ]);
   for (const command of Object.values(MEASUREMENT_V2_COMMANDS)) {
