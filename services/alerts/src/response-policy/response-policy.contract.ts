@@ -74,6 +74,7 @@ export interface PolicyAuthority {
   // Must fence the current owner-authorized projection in this same Alerts transaction.
   assertCurrent(tx: PolicyTransaction, input: VerifiedInput): Promise<boolean>;
   authorizePolicy(tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1): Promise<boolean>;
+  validatePublication?(tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1): Promise<boolean>;
 }
 export interface CoverageOwner {
   current(input: { policy: ResponsePolicyV1; fact: PolicyFact; now: number }): Promise<unknown>;

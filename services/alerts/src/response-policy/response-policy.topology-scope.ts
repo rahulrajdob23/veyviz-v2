@@ -97,7 +97,7 @@ export class ResponsePolicyTopologyScope {
     return { camera: { registryId, name: camera.name, siteId: projection.siteId }, drawings };
   }
 
-  async allows(policy: ResponsePolicyV1, allowedCameraIds: ReadonlySet<string>): Promise<boolean> {
+  async allows(policy: ResponsePolicyV1, allowedCameraIds: ReadonlySet<string>, requirePurpose = false): Promise<boolean> {
     // shortcut: only a single-camera drawing can be proven until other location owners expose current revision cuts.
     if (policy.location.kind !== 'drawing' || policy.stages.some(stage => stage.routeRefs.length) ||
       policy.selectors.some(selector => selector.kind !== 'rule' || selector.registryIds.length !== 1 ||
@@ -117,6 +117,7 @@ export class ResponsePolicyTopologyScope {
       rule.ruleRevisionId === selector.ruleRevisions![0] && rule.tenantId === policy.tenantId &&
       rule.registryId === ids[0] && rule.geometryId === geometry.geometryId && rule.active && rule.enabled &&
       rule.reviewStatus === 'approved' && (selector.predicateIndex ?? 0) < rule.condition.predicates.length &&
+      (!requirePurpose || rule.condition.predicates[selector.predicateIndex ?? 0].purpose === selector.domainClass) &&
       projection.geometryRevisionIdByRuleId[rule.ruleId] === geometry.geometryRevisionId));
   }
 

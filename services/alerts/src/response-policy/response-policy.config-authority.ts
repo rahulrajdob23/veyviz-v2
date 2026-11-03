@@ -11,6 +11,11 @@ export class ResponsePolicyConfigAuthority implements PolicyAuthority {
       this.topology.allows(policy, this.scope.allowedCameraIds);
   }
 
+  async validatePublication(_tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {
+    return actorRef === this.scope.actorRef && policy.tenantId === this.scope.tenantId &&
+      this.topology.allows(policy, this.scope.allowedCameraIds, true);
+  }
+
   async verifyMilestone() { return null; }
   async verifyExternal() { return null; }
   async assertCurrent() { return false; }

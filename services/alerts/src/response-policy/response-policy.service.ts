@@ -30,6 +30,9 @@ export class ResponsePolicyService {
       const previous = await tx.get<{ hash: string; revision: number }>('command', commandId);
       if (previous) { if (previous.hash !== digest) throw new Error('response_policy_command_conflict'); return previous; }
       if ((head?.revision ?? 0) !== expectedRevision) throw new Error('response_policy_revision_conflict');
+      if (policy.state === 'published' && (!this.authority.validatePublication ||
+        !await this.authority.validatePublication(tx, actorRef, policy)))
+        throw new Error('response_policy_unavailable');
       await tx.append('revision', String(policy.revision), policy);
       await tx.put('head', 'head', { revision: policy.revision,
         publishedRevision: policy.state === 'published' ? policy.revision : head?.publishedRevision,

@@ -1,7 +1,7 @@
 import { NEVER, of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
-import { policy } from './response-policy.test-fixtures';
+import { fixture, policy } from './response-policy.test-fixtures';
 
 jest.mock('../common/internal-tcp-client', () => ({ createInternalTcpClient: jest.fn() }));
 
@@ -53,6 +53,46 @@ describe('response policy Topology scope', () => {
     await expect(scope.allows({ ...p, location: { ...p.location, kind: 'floor' } }, new Set(['camera-a']))).resolves.toBe(false);
     send.mockReturnValueOnce(of({ data: { ...projection(), rules: [{ ...rule, active: false }] } }));
     await expect(scope.allows(p, new Set(['camera-a']))).resolves.toBe(false);
+  });
+
+  it('requires owner-classified purpose only for publication and checks the current scoped revision', async () => {
+    const classified = { ...rule, condition: { ...rule.condition,
+      predicates: [{ ...rule.condition.predicates[0], purpose: 'operational' }] } };
+    let current = projection();
+    current = { ...current, rules: [classified] };
+    jest.mocked(createInternalTcpClient).mockReturnValue({ send: () => of({ data: current }), close: jest.fn() } as never);
+    const scope = new ResponsePolicyTopologyScope(), p = draft(), ids = new Set(['camera-a']);
+    await expect(scope.allows(p, ids, true)).resolves.toBe(true);
+    await expect(scope.allows({ ...p, selectors: [{ ...p.selectors[0], domainClass: 'security' }] }, ids, true)).resolves.toBe(false);
+    await expect(scope.allows(p, new Set(['camera-b']), true)).resolves.toBe(false);
+    current = { ...projection(), rules: [{ ...classified, ruleRevisionId: 'new-revision' }] };
+    await expect(scope.allows(p, ids, true)).resolves.toBe(false);
+    current = projection();
+    await expect(scope.allows(p, ids)).resolves.toBe(true);
+    await expect(scope.allows(p, ids, true)).resolves.toBe(false);
+  });
+
+  it('publishes a valid classified selector and writes no revision for missing, forged, stale or wrong-camera variants', async () => {
+    const classified = { ...rule, condition: { ...rule.condition,
+      predicates: [{ ...rule.condition.predicates[0], purpose: 'operational' }] } };
+    let current = projection();
+    current = { ...current, rules: [classified] };
+    jest.mocked(createInternalTcpClient).mockReturnValue({ send: () => of({ data: current }), close: jest.fn() } as never);
+    const scope = new ResponsePolicyTopologyScope(), selected = { ...draft(), state: 'published' as const };
+    const check = async (candidate: typeof selected, allowed: Set<string>, shouldPass: boolean) => {
+      const f = fixture();
+      jest.mocked(f.authority.validatePublication!).mockImplementation(async (_tx, _actor, item) => scope.allows(item, allowed, true));
+      const operation = f.service.savePolicy(candidate, 0, 'admin', 'publish');
+      if (shouldPass) await expect(operation).resolves.toBeDefined();
+      else await expect(operation).rejects.toThrow('response_policy_unavailable');
+      expect(f.store.values('revision')).toHaveLength(shouldPass ? 1 : 0);
+    };
+    await check(selected, new Set(['camera-a']), true);
+    await check({ ...selected, selectors: [{ ...selected.selectors[0], domainClass: 'security' }] }, new Set(['camera-a']), false);
+    await check({ ...selected, selectors: [{ ...selected.selectors[0], ruleRevisions: ['stale'] }] }, new Set(['camera-a']), false);
+    await check(selected, new Set(['camera-b']), false);
+    current = projection();
+    await check(selected, new Set(['camera-a']), false);
   });
 
   it('fails closed when Topology cannot provide a current projection', async () => {
@@ -117,6 +157,13 @@ describe('response policy Topology scope', () => {
         predicates: [{ predicateIndex: 0, predicate: { predicate: 'queue_depth', comparison: 'gte', value: 5 } }] }],
     }] });
     expect(send).toHaveBeenCalledWith({ cmd: 'cameras.list' }, expect.objectContaining({ tenantId: 'tenant', query: { cameraRef: 'camera-a', limit: 2 } }));
+    const classifiedRule = { ...rule, condition: { ...rule.condition,
+      predicates: [{ ...rule.condition.predicates[0], purpose: 'security' }] } };
+    latestProjection = { ...projection(), rules: [classifiedRule] };
+    expect(await scope.catalog('tenant', 'camera-a')).toMatchObject({ drawings: [{ rules: [{
+      ruleRevisionId: 'rule-rev', predicates: [{ predicateIndex: 0, predicate: { purpose: 'security' } }],
+    }] }] });
+    latestProjection = projection();
     cameraData = [];
     await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
     cameraData = [cameraRecord, cameraRecord];
