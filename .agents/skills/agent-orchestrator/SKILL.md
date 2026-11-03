@@ -5,7 +5,7 @@ description: "Run Codex multi-agent execution efficiently: route intent, minimiz
 
 ## Required execution location
 
-Server builds, unit/contract checks and server product acceptance run in Cloud Build and against veyviz-staging. The laptop is only cloud-command control and the connected-phone host. Do not create, run, restore or expand a Windows product-test harness or service stack, local owner/database recovery, or compiler/dependency bridge. Generic test requirements in skills do not authorize local execution. Historical local evidence proves only its original scope and is never an instruction to resume local testing.
+Follow the execution locations and controller-preparation boundary in root `AGENTS.md`. Application checks use Cloud Build, visible user journeys use the authorized staging browser, and native proof uses the connected allowed phone.
 
 
 # agent-orchestrator
@@ -37,13 +37,14 @@ Run Codex multi-agent execution efficiently: route intent, minimize context, dis
 - `skill-creator` / `skill-installer`: only for skill process tasks.
 
 ## Dispatch and return gates
-- Read the full live programme from [operational CURRENT_TASK.md](E:/vw/veyviz-mobile-app-v2/context/CURRENT_TASK.md). Samples, chat splits and partial handoffs do not narrow human-authorized scope.
-- Dispatch each worker with the exact original family ID, next actual assertion, original oracle, evidence destination, and disjoint file, runtime-effect and browser ownership. Preserve one source owner and one release/effect owner across human-authorized chats; avoid duplicate valid checks and Cloud Build jobs.
-- Root advances a named actual assertion or defect while productive independent workers run. Assigned, queued and completed workers are not running.
-- Check each return against all assigned original assertions and variants. A partial final is unfinished: continue missing assertions or reassign immediately. Acceptance requires current runtime, actor and scope evidence against the original oracle; build, smoke and preparation cannot award it.
-- Stop unchanged retries when failures add no evidence. Seek bounded, unbiased Jev evaluation through OpenRouter and Astra LOW/MEDIUM alternatives; preserve the oracle and continue unaffected families. Do not substitute a tooling, diagnostic or cleanup project for acceptance.
-- Use Sol 6.1 for suitable lighter/simple tasks, Astra LOW/MEDIUM for alternatives, Jev only as evaluator, and Codex with Ponytail full for implementation. Match reasoning and context to necessity; these instructions guarantee neither zero tool failures nor automatic model compliance.
-- Report outcome first, then evidence, remaining original assertions, active ownership and material risks. Keep changing counts and thread IDs in context, not stable instructions.
+
+- Read the operational `context/CURRENT_TASK.md` and current programme controls. For the Veyviz packs, `docs/veyviz-packs/controls/RUN.md` and `ACCEPTANCE.md` define dispatch and acceptance.
+- Assign a pack ID, bounded product flow, observable pass condition, evidence location and exclusive source/effect/browser ownership. Preserve one release owner and reuse valid work.
+- Begin isolated implementation when its interface exists. Require deployed dependencies for the specific integration or activation that needs them. A whole-pack acceptance dependency can contain independently implementable subflows.
+- The optional `next_packs.py` helper applies whole-pack dependencies. Use RUN.md's frozen-interface dispatch rule for isolated implementation when that helper has no candidate. Record the subflow's interface and file/effect ownership before dispatch.
+- Root advances an actual product assertion while independent workers run. Return source, focused-test, deployment and user-flow results separately. Continue unfinished assigned work after a partial return.
+- Use RUN.md for model routing and the bounded Astra low/medium loop breaker. Give the reviewer the failed assertion, exact error, relevant diff and attempted alternatives. Keep independent work moving.
+- Report the actual product result, evidence, remaining flow, active owner and material blocker. Keep changing counts and thread IDs in context.
 
 ## Parallelization rules
 - Run independent workers in parallel only when they do not write to the same files.

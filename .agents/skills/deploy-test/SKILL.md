@@ -7,13 +7,13 @@ description: Release or verify Veyviz on the sole approved staging target using 
 
 ## Authority and priority
 
-Latest explicit user directions override this skill, old runbooks, handoffs and archived queues. The current programme is all17 implementation packets, all133 actual staging acceptance families and full application-path performance. Every worker assignment must advance a named original family or evidenced product defect. Independent acceptance runs during necessary builds/releases; only affected checks wait for their required fix. Do not start a new planning, deployment-tooling or test-setup project.
+Latest explicit user directions govern this skill. The Veyviz programme uses the 28 named packs and current controls in `docs/veyviz-packs/controls/RUN.md` and `ACCEPTANCE.md`. Assign a pack and actual product flow with an observable pass condition. Continue independent implementation and feature checks during release waits.
 
-Use the previously successful Cloud Build → digest-pinned Helm flow and its original scripts. Do not use, improve or replace the newly expanded deployment controller, including `tools/deploy/invoke-veyviz-staging-deploy.ps1`, for this programme. Preserve the original **30-minute Helm timeout**, waited convergence, rollback behavior and sufficient Cloud job timeout. No instruction in this skill makes preparation a substitute for product acceptance.
+Use the authorized established Cloud Build and digest-pinned Helm path through `tools/deploy/invoke-veyviz-staging-deploy.ps1`, with the reviewed operation and documented flags. Preserve the **30-minute Helm timeout**, waited convergence, rollback behavior and sufficient Cloud job timeout. Finish the current bounded operation using its qualified inputs.
 
 ## Execution location
 
-Server builds and unit/contract checks run in Cloud Build. Perform visible sign-in, navigation, forms, filters, playback and report/PDF journeys directly in the real browser against veyviz-staging. Use Cloud Build only for required controlled machine, sustained/concurrent load or independent private-owner-state acceptance checks. Do not create or run Cloud browser jobs, a Windows product-test harness, local service/database stack, owner recovery or compiler/dependency bridge. The laptop hosts cloud commands, the direct staging browser and the connected phone. Historical local results prove only their original scope.
+Server builds and unit/contract checks run in Cloud Build. Perform visible sign-in, navigation, forms, filters, playback and report/PDF journeys directly in the real browser against veyviz-staging. Use Cloud Build only for required controlled machine, sustained/concurrent load or independent private-owner-state acceptance checks. Do not create or run Cloud browser jobs, a Windows product-test harness, local service/database stack, owner recovery or compiler/dependency bridge. The controller hosts cloud commands, the direct staging browser and the connected phone. Pure preparation checks follow the explicit root AGENTS boundary. Historical local results retain their original scope.
 
 ## Read first
 
@@ -33,7 +33,7 @@ Server builds and unit/contract checks run in Cloud Build. Perform visible sign-
 - Registry: `asia-south1-docker.pkg.dev/veyviz-staging/veyviz`
 - Browser: `https://staging.veyviz.com`
 
-Reject other rollout targets. Cloud Build location belongs to the build receipt: current completion jobs are `global`, while historical jobs may be `asia-south1`. The cluster/registry region does not determine a build's location. Query the provider with the recorded location and ID; a failed local watcher does not prove a failed build.
+Use the stated staging target. Cloud Build location belongs to each actual job receipt. Query the provider with that recorded location and ID to determine its status.
 
 ## Classify the change
 
@@ -45,18 +45,18 @@ Reject other rollout targets. Cloud Build location belongs to the build receipt:
 
 ## Established release workflow
 
-Before submission, inspect the exact final command/configuration and every downstream consumed input together. Preserve substitutions consumed through Cloud metadata, including `_SOURCE_REVISION`, and bind matching step environment settings; a configuration storage source uses `--no-source`. Verify the actual baseline preconditions: the original148→149 first-install validator cannot run unchanged against installed149. For this image-only update, retain the original flow and require exact full manifest/hook document multiset, settings, secrets, inventory and duplicate preservation after normalizing only the three reviewed image changes. Keep the original failed scripts as historical evidence; do not disable validation or repeat installed additions.
+Before submission, inspect the exact final command/configuration and every downstream consumed input together. Preserve substitutions consumed through Cloud metadata, including `_SOURCE_REVISION`, and matching step environment settings. A configuration storage source uses `--no-source`. Compare the actual current baseline with the selected change, preserving manifest/hook multiplicities, settings, secrets and inventory outside that reviewed delta. Apply migration-specific guards only to the operation that needs them. Use the controller preparation checks in AGENTS before Cloud submission.
 
 
 1. Check actual existing agents/jobs and reuse completed work. Bind the changed source inputs, successful corresponding Cloud checks, configuration and final image digests. Preserve failed aggregates as failed; passed subchecks prove only their stated scope.
 2. Map affected images and all runtime aliases, including Gateway core/alerts and the Reports owner/printer where applicable. Review the concrete product change with the requested bounded Jev/Astra guidance; no invented release-tooling project.
 3. Preserve the previous release revision, source, image digests, full settings, chart, manifest and hooks. Reuse a valid baseline when unchanged; do not create repetitive capture jobs for an imaginary expiry.
-4. Run appropriate focused server checks/builds in Cloud Build, plus source/configuration checks. Never build or push staging images locally. Use the established pinned source archive or repository source with exact provenance; do not impose expanded-controller source-only, trunk-freeze, RunId or resume rules.
+4. Run affected server checks/builds in Cloud Build. Keep the application source, release executor and final request identities explicit. Use a fixed executor checkout for an admitted operation while other workers continue committing. Reuse successful evidence for identical tested inputs through the existing admission rules. Requalify changed inputs and fresh runtime authority at their respective boundaries.
 5. Reuse the original Helm flow's reviewed digest overlay and required existing validation. Run the authorized waited Helm upgrade with explicit project, namespace/release and settings, preserving its30-minute timeout and rollback behavior. Do not directly mutate Kubernetes.
 6. Wait for convergence, verify actual ready Pod image IDs against the expected digests and record the release revision. A successful image build or Helm job is not acceptance.
 7. Continue independent actual acceptance during steps1–6. Once affected services converge, rerun the invalidated cases directly against staging with genuine identities, original negative cases and required independent owner readbacks.
-8. Verify runtime API/security behavior with the existing necessary Cloud checks. Verify the complete `auth-entry.spec.ts` and `prod-matrix.spec.ts` sign-in/protected-route oracles directly in the staging browser and save actual observations; do not require a Cloud browser runner. These checks complement the original133 assertions.
-9. Update existing evidence/ledger states separately: source-fixed, Cloud-test-proven, deployed, runtime-proven and actual product-acceptance-proven. Award a whole family only when every original assertion/variant is proved. Samples, smoke, fixtures and partial journeys never increase the acceptance count.
+8. After each feature, verify the affected runtime/API behavior and its authorized and denied user flows. Run the complete auth-entry, protected-route and full-product campaign under final Z1 as specified in ACCEPTANCE.md. Retain infrastructure convergence and feature-specific safety checks at each rollout.
+9. Record source, focused-test, deployment and actual product-flow results separately in the existing ledger. Award a whole pack when all its required flows and variants are proved. Keep unfinished subflows and external evidence visible under their owning packs.
 
 ## Guardrails
 
@@ -70,4 +70,4 @@ Before submission, inspect the exact final command/configuration and every downs
 
 ## Report
 
-Report actual whole-family counts and IDs, packet implementation/deployment/acceptance states, full-path performance results, target, changed services, source/build IDs, running digests, release revision and rollback references. Describe real remaining dependencies plainly. Do not claim133/133 from build, smoke, preparation or historical evidence.
+Report pack and actual flow outcomes, implementation/test/deployment states, measured full-path performance, target, changed services, source/build IDs, running digests, release revision and rollback references. State the next concrete action for each remaining dependency.

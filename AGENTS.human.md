@@ -23,12 +23,15 @@ Regenerate AGENTS.md from the rules below with its generated-file banner. Keep t
 
 ## Programme continuity and acceptance
 
-- The full human-authorized programme survives sampled checks, partial handoffs, and chat splits. Read live scope, owners, status, original family IDs and evidence links from the operational [CURRENT_TASK.md](E:/vw/veyviz-mobile-app-v2/context/CURRENT_TASK.md); this checkout's older context cannot narrow that scope.
-- Every assignment names the exact original family ID, next actual product assertion, original oracle, evidence destination, and disjoint file, runtime-effect and browser ownership. Keep one source owner and one release/effect owner across human-authorized cross-chat coordination; reuse valid evidence and avoid duplicate checks or Cloud Build jobs.
-- The root personally advances a named actual assertion or defect while productive independent workers run. Assigned, queued and completed are not running. A partial worker final does not complete its assignment or family: continue missing original assertions or immediately reassign them.
-- Award acceptance only for all original variants with current runtime, actor and scope proof against the original oracle. Builds, smoke, setup, preparation and sampled passes cannot establish family completion.
-- When repeated failure adds no evidence, stop unchanged retries; obtain bounded, unbiased Jev judgment and Astra LOW/MEDIUM alternatives, preserve the oracle, and continue unaffected families. Do not replace acceptance with another tooling, diagnostic or cleanup project.
-- Match model, reasoning and context to necessity: Sol 6.1 for suitable lighter/simple work, Astra LOW/MEDIUM for alternatives, Jev through OpenRouter for evaluation only, and Codex with Ponytail full for implementation. Instructions cannot guarantee zero tool failures or automatic model compliance.
+- The active programme policy in [Feature deployment and final acceptance](docs/veyviz-packs/controls/ACCEPTANCE.md) controls dispatch, feature/final test ordering and release-route precedence over older skill, family-register and generic test instructions. Read it with the current operational state before applying historical checklists. Preserve authorization, security, migration, recovery and feature-specific proof requirements.
+- Before a feature deployment, run only its source/contract/migration checks in Cloud Build. After deployment, prove its actual scenario, negative/authorization cases and directly changed interfaces. Run the broad product/route matrix once at the final gate after all required features are deployed. Preserve mandatory release guards and infrastructure convergence/health checks. If an indivisible wider check conflicts, use an already-approved narrow path or stop that release with the exact conflict.
+
+- Preserve the full user-authorized programme across partial handoffs and chat splits. Read current scope, owners, pack IDs and evidence from the operational `context/CURRENT_TASK.md`. For the Veyviz packs, apply `docs/veyviz-packs/controls/RUN.md` and `ACCEPTANCE.md`, which contain the current owner direction and override historical acceptance registers.
+- Each assignment names its pack, actual product flow, observable pass condition, evidence destination and exclusive file, runtime-effect and browser ownership. Keep one release owner and reuse valid checks and Cloud jobs.
+- The coordinator advances an actual product assertion while independent workers run. Dispatch isolated implementation once the required interface is frozen. Require matching deployed dependencies for the integration test and activation that consume them. Evaluate these dependencies for the assigned subflow.
+- Award a whole pack only when its required flows and variants have current runtime, actor and scope evidence. Record implementation, focused tests, deployment and user-flow verification separately. Continue the remaining work after a partial return.
+- When a failure repeats without new evidence, use the bounded Astra low/medium alternative review in RUN.md and continue unaffected work. Reuse its decision until new evidence changes the problem.
+- Match actual model, reasoning and context to the assignment using RUN.md. Keep optional evaluation bounded and within the existing coordination tree.
 
 ## Caveman Startup
 
@@ -90,23 +93,30 @@ Operator-global, outside this repo:
 
 ### Cloud and staging verification
 
-Server builds, unit/contract checks and server product acceptance run in Cloud Build and against veyviz-staging. The laptop is only cloud-command control and the connected-phone host. Do not create, run, restore or expand a Windows product-test harness or service stack, local owner/database recovery, or compiler/dependency bridge. Generic test requirements in skills do not authorize local execution. Historical local evidence proves only its original scope and is never an instruction to resume local testing.
+Server builds and application unit/contract/integration checks run in Cloud Build. Verify visible product journeys directly in the authorized browser against veyviz-staging and native delivery on the connected allowed phone. Controlled machine, load and private-owner-state checks use the established Cloud path. Historical local results retain their original scope.
+
+The controller may parse JSON/YAML and scripts, check formatting and source diffs, validate names, types, substitutions and request sizes, and run offline Helm lint/template against frozen inputs. Use existing validators on the exact final consumed arguments. These preparation checks read files and produce preparation output. Application services, databases, containers, dependency installation, compilation, application unit/contract/integration tests, owner recovery and staging mutations remain outside this controller-only preparation. Record preparation separately from Cloud qualification and deployed feature proof.
 
 ### Staging rollout
 
 1. Build affected images with Cloud Build and capture Artifact Registry digests.
-2. Validate/plan Terraform against the `veyviz-staging` backend and inputs.
+2. Reuse qualified Terraform evidence for unchanged infrastructure inputs. Validate and plan against the `veyviz-staging` backend when those inputs change or an identified infrastructure check requires it. Apply only the exact authorized infrastructure change.
 3. Deploy the digest-pinned chart with Helm to namespace `veyviz-staging`.
 4. Do not use VM file transfer, Compose restart, local Docker push, or direct Kubernetes mutation.
 
-### Staging post-deploy verification
+### Staging verification scope
 
-1. Runtime and edge smoke:
-   - `node tools/quality/runtime-slo-security-check.mjs`
-2. Auth entry check:
-   - `pnpm --filter @veyviz/web exec playwright test tests/e2e/auth-entry.spec.ts --project=chromium`
-3. Protected-route matrix:
-   - `pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium`
+Apply the feature/final ordering above. The following broad browser checks belong to the final gate. Feature releases retain necessary infrastructure convergence, health and scoped runtime/security checks.
+
+### Final staging verification
+
+After each feature rollout, verify convergence and relevant runtime health, then its actual user flow, authorization failures and directly affected interfaces. Select checks using `docs/veyviz-packs/controls/ACCEPTANCE.md` and `TEST-SELECTORS.md`.
+
+Run the full-product campaign once under Z1 after the required features are deployed. Include the existing auth-entry and protected-route oracles in that final campaign.
+
+- `node tools/quality/runtime-slo-security-check.mjs`
+- `pnpm --filter @veyviz/web exec playwright test tests/e2e/auth-entry.spec.ts --project=chromium`
+- `pnpm --filter @veyviz/web exec playwright test tests/e2e/prod-matrix.spec.ts --project=chromium`
 
 Required environment for staging verification:
 
@@ -122,7 +132,7 @@ Required environment for staging verification:
 ## Guardrails
 
 - Human authentication (Keycloak sessions) and machine authentication (mTLS certificates at the ingest host) are separate systems. Never let a machine identity act as a user, or a user credential stand in for a device or service-client certificate.
-- Run verification in Cloud Build and against deployed staging services, including requests to test, validate or smoke.
+- Apply the execution locations above. Controller preparation, Cloud application checks and deployed user-flow evidence are separate stages.
 - Do not change DNS, traffic, or Secret Manager payloads unless the user explicitly asks.
 - Do not run destructive Docker cleanup, backup restore, or data backfill commands unless the user explicitly asks.
 - Wait for deployment convergence after Helm rollouts. If auth checks fail immediately after restart, inspect for transient Keycloak/web startup races and rerun once the stack is healthy.
@@ -130,8 +140,9 @@ Required environment for staging verification:
 
 ## Done Means
 
-- The changed area passed relevant Cloud Build checks and actual staging product tests.
+- The changed feature passed its relevant Cloud Build checks and actual staging scenarios, negatives and changed interfaces.
 - The intended target environment was deployed with the repo's canonical script path.
 - Runtime smoke passed.
-- For live rollouts, `auth-entry.spec.ts` and `prod-matrix.spec.ts` passed or any failure is explained as a known blocker.
+- Feature acceptance includes its scoped flow, negative cases and affected interfaces. Final Z1 acceptance includes the full auth-entry and protected-route oracles.
+- Record final direct-browser failures and untested scope explicitly; historical broad tests do not replace current feature proof.
 - The reply includes what changed, where it was deployed, how it was verified, and how to roll it back or redeploy narrowly.
