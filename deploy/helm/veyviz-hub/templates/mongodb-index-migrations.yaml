@@ -2,6 +2,20 @@
 {{- $authPhase := $auth.phase | default "disabled" -}}
 {{- $plan := .Values.mongodbIndexMigrations | default dict -}}
 {{- $authorities := $plan.authorities | default list -}}
+{{- $retireI1 := false -}}
+{{- if hasKey $plan "i1RetireLegacyActiveIndex" -}}
+{{- if not (kindIs "bool" $plan.i1RetireLegacyActiveIndex) -}}{{- fail "mongodbIndexMigrations.i1RetireLegacyActiveIndex must be boolean" -}}{{- end -}}
+{{- $retireI1 = $plan.i1RetireLegacyActiveIndex -}}
+{{- end -}}
+{{- $analyticsAuthorities := list -}}
+{{- if $retireI1 -}}
+{{- range $authorities -}}
+{{- if eq .secretPath "ANALYTICS_URI" -}}{{- $analyticsAuthorities = append $analyticsAuthorities . -}}{{- end -}}
+{{- end -}}
+{{- if ne (len $analyticsAuthorities) 1 -}}{{- fail "I1 index retirement requires exactly one ANALYTICS_URI authority" -}}{{- end -}}
+{{- if ne (index $analyticsAuthorities 0).name "analytics" -}}{{- fail "I1 index retirement requires the analytics authority name" -}}{{- end -}}
+{{- if not (and .Values.mongodb.enabled $plan.enabled (eq $authPhase "enforced")) -}}{{- fail "I1 index retirement requires enabled Mongo index migrations and enforced authentication" -}}{{- end -}}
+{{- end -}}
 {{- if eq (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-exact-crossing-enabled")) "true" -}}
 {{- $index := dict "name" "crossing_progress_site_v1" "key" (list (list "siteId" 1)) -}}
 {{- $collection := dict "name" "operator_first_crossing_progress" "indexes" (list $index) -}}
@@ -21,6 +35,7 @@
 {{- fail (printf "mongodbIndexMigrations.authorities[%s]: declares no migrations" .name) }}
 {{- end }}
 {{- end }}
+{{- if $retireI1 -}}{{- $authorities = $analyticsAuthorities -}}{{- end }}
 # MongoDB index migrations.
 #
 # Mongoose autoIndex only ADDS indexes. It never changes and never removes one,
@@ -331,6 +346,66 @@ spec:
                 return changes;
               }
 
+{{- if $retireI1 }}
+              // Fixed I1 cutover only. This is not a generic index deletion operation.
+              function retireI1LegacyActiveIndex(database, ledger, authority) {
+                const actionId = 'i1-retire-rule-episode-one-active-v1';
+                if (authority !== 'analytics' || database.getName() !== 'veyviz_prod_analytics') {
+                  throw new Error('i1-retirement-wrong-authority');
+                }
+                for (const name of ['rule_episodes', 'analytics_business_outbox']) {
+                  if (database.getCollectionInfos({ name: name }).length !== 1) throw new Error('i1-retirement-missing-collection');
+                }
+                const episodes = database.getCollection('rule_episodes');
+                const outbox = database.getCollection('analytics_business_outbox');
+                const live = liveIndexesOf(episodes);
+                function requireIndex(name, key, options, optional) {
+                  const matches = live.filter(index => index.name === name);
+                  if (matches.length === 0 && optional) return false;
+                  if (matches.length !== 1 || !sameSpec(matches[0], key, options)) throw new Error('i1-retirement-index-mismatch');
+                  const supported = ['v', 'key', 'name', 'ns', 'unique', 'partialFilterExpression', 'background'];
+                  if (Object.keys(matches[0]).some(field => !supported.includes(field)) || (matches[0].background !== undefined && typeof matches[0].background !== 'boolean')) throw new Error('i1-retirement-index-unsupported');
+                  return true;
+                }
+                requireIndex('rule_episode_camera_active_v2', {tenantId: 1, registryId: 1, ruleId: 1}, {unique: true, partialFilterExpression: {active: true}}, false);
+                requireIndex('rule_episode_identity', {tenantId: 1, ruleId: 1, episodeId: 1}, {unique: true}, false);
+                const oldPresent = requireIndex('rule_episode_one_active', {tenantId: 1, ruleId: 1}, {unique: true, partialFilterExpression: {active: true}}, true);
+                const required = ['tenantId', 'registryId', 'ruleId', 'episodeId', 'openIntent.tenantId', 'openIntent.registryId', 'openIntent.ruleId', 'openIntent.episodeId', 'openIntent.siteId', 'openIntent.cameraId'];
+                const valid = required.map(field => ({[field]: {$type: 'string', $regex: /\S/}}));
+                valid.push({active: {$type: 'bool'}});
+                valid.push({$expr: {$and: [
+                  {$eq: ['$tenantId', '$openIntent.tenantId']}, {$eq: ['$registryId', '$openIntent.registryId']},
+                  {$eq: ['$ruleId', '$openIntent.ruleId']}, {$eq: ['$episodeId', '$openIntent.episodeId']},
+                ]}});
+                if (episodes.countDocuments({$nor: [{$and: valid}]}, {maxTimeMS: 30000}) !== 0) throw new Error('i1-retirement-incomplete-provenance');
+                const duplicates = episodes.aggregate([
+                  {$match: {active: true}},
+                  {$group: {_id: {tenantId: '$tenantId', registryId: '$registryId', ruleId: '$ruleId'}, n: {$sum: 1}}},
+                  {$match: {n: {$gt: 1}}}, {$limit: 1},
+                ], {maxTimeMS: 30000}).toArray();
+                if (duplicates.length !== 0) throw new Error('i1-retirement-active-duplicates');
+                if (outbox.countDocuments({$or: [{status: {$ne: 'delivered'}}, {claimToken: {$exists: true}}, {claimExpiresAt: {$exists: true}}]}, {maxTimeMS: 30000}) !== 0) throw new Error('i1-retirement-outbox-not-drained');
+                const previous = ledger.findOne({_id: actionId});
+                if (!oldPresent) {
+                  if (!previous || previous.status !== 'verified' || previous.authority !== authority) throw new Error('i1-retirement-missing-old-without-receipt');
+                  print('mongo-index-i1-retirement-already-verified');
+                  return;
+                }
+                episodes.dropIndex('rule_episode_one_active');
+                const after = liveIndexesOf(episodes);
+                if (after.some(index => index.name === 'rule_episode_one_active')) throw new Error('i1-retirement-old-still-present');
+                const replacement = after.filter(index => index.name === 'rule_episode_camera_active_v2');
+                const identity = after.filter(index => index.name === 'rule_episode_identity');
+                const supported = ['v', 'key', 'name', 'ns', 'unique', 'partialFilterExpression', 'background'];
+                if (replacement.length !== 1 || !sameSpec(replacement[0], {tenantId: 1, registryId: 1, ruleId: 1}, {unique: true, partialFilterExpression: {active: true}}) || Object.keys(replacement[0]).some(field => !supported.includes(field)) || (replacement[0].background !== undefined && typeof replacement[0].background !== 'boolean')) throw new Error('i1-retirement-replacement-lost');
+                if (identity.length !== 1 || !sameSpec(identity[0], {tenantId: 1, ruleId: 1, episodeId: 1}, {unique: true}) || Object.keys(identity[0]).some(field => !supported.includes(field)) || (identity[0].background !== undefined && typeof identity[0].background !== 'boolean')) throw new Error('i1-retirement-identity-lost');
+                // Never recreate the narrower old guard: multiple cameras may now coexist.
+                ledger.updateOne({_id: actionId}, {$set: {authority: authority, status: 'verified', appliedAt: new Date()}}, {upsert: true});
+                print('mongo-index-i1-retirement-verified');
+              }
+
+{{- end }}
+
               const payload = JSON.parse(fs.readFileSync(process.env.MIGRATIONS_FILE, 'utf8'));
               const ledger = db.getCollection(LEDGER);
               const owner = payload.authority + '-' + new Date().toISOString() + '-' + Math.random().toString(36).slice(2);
@@ -373,6 +448,13 @@ spec:
               }
 
               try {
+{{- if $retireI1 }}
+                if (payload.i1RetireLegacyActiveIndex === true) {
+                  if (payload.migrations.some(m => m.collections.some(c => c.name === 'rule_episodes'))) throw new Error('i1-retirement-conflicting-declaration');
+                  retireI1LegacyActiveIndex(db, ledger, payload.authority);
+                }
+                else if (payload.i1RetireLegacyActiveIndex !== false && payload.i1RetireLegacyActiveIndex !== undefined) throw new Error('i1-retirement-invalid-opt-in');
+{{- end }}
                 for (const migration of payload.migrations) {
                   const declaration = JSON.stringify(migration);
                   const recorded = ledger.findOne({ _id: migration.id });
@@ -406,7 +488,7 @@ spec:
               JS
               {{- range $authorities }}
               cat >/tmp/migrations-{{ .name }}.json <<'JSON'
-              {{ toJson (dict "authority" .name "migrations" .migrations) }}
+              {{ if and $retireI1 (eq .secretPath "ANALYTICS_URI") }}{{ toJson (dict "authority" .name "migrations" .migrations "i1RetireLegacyActiveIndex" true) }}{{ else }}{{ toJson (dict "authority" .name "migrations" .migrations) }}{{ end }}
               JSON
               AUTHORITY_URI="$(cat /run/secrets/veyviz/{{ .secretPath }})"
               until mongosh "$AUTHORITY_URI" --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)" >/dev/null 2>&1; do

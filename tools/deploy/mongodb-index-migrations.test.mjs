@@ -93,8 +93,18 @@ function renderMigrationJob(extraArgs = [], target) {
   return yaml.loadAll(result.stdout).filter(Boolean)[0] ?? null;
 }
 
-function runnerSource() {
-  const job = renderMigrationJob();
+function i1HelmArgs() {
+  const values=yaml.load(fs.readFileSync(`${CHART}/veyviz-staging-premium-shared-cost.yaml`, 'utf8'));
+  const defaults=yaml.load(fs.readFileSync(`${CHART}/values.yaml`, 'utf8'));
+  const authorities=structuredClone(values.mongodbIndexMigrations?.authorities ?? defaults.mongodbIndexMigrations.authorities);
+  assert(authorities.length>0 && authorities.every(a=>a.secretPath!=='ANALYTICS_URI'));
+  authorities.push({name:'analytics',secretPath:'ANALYTICS_URI',migrations:[{id:'i1-retirement',collections:[]}]});
+  return ['--set','mongodbIndexMigrations.i1RetireLegacyActiveIndex=true',
+    '--set-json',`mongodbIndexMigrations.authorities=${JSON.stringify(authorities)}`];
+}
+
+function runnerSource(i1 = false) {
+  const job = i1 ? renderMigrationJob(i1HelmArgs(), {namespace:'veyviz-staging',values:`${CHART}/veyviz-staging-premium-shared-cost.yaml`}) : renderMigrationJob();
   assert.ok(job, 'mongodb-index-migrations Job must render for the production values');
   const script = job.spec.template.spec.containers[0].args[0];
   const start = script.indexOf("<<'JS'\n");
@@ -145,6 +155,16 @@ class FakeCollection {
     const before = this.indexes.length;
     this.indexes = this.indexes.filter((index) => index.name !== name);
     if (this.indexes.length === before) throw new Error(`index not found: ${name}`);
+  }
+
+  countDocuments(filter) {
+    this.log.push({ op: 'countDocuments', collection: this.name, filter });
+    return this.testCount ?? 0;
+  }
+
+  aggregate(pipeline) {
+    this.log.push({ op: 'aggregate', collection: this.name, pipeline });
+    return { toArray: () => this.testDuplicates ?? [] };
   }
 
   findOne(filter) {
@@ -211,6 +231,10 @@ class FakeDb {
     }
   }
 
+  getName() { return 'veyviz_prod_analytics'; }
+
+  getCollectionInfos(filter) { return this.collections.has(filter.name) ? [{ name: filter.name }] : []; }
+
   getCollection(name) {
     if (!this.collections.has(name)) {
       this.collections.set(name, new FakeCollection(name, null, this.log));
@@ -226,8 +250,10 @@ class Quit extends Error {
   }
 }
 
-function runRunner({ payload, collections, env = {}, ledgerSeed = {} }) {
+function runRunner({ payload, collections, env = {}, ledgerSeed = {}, counts = {}, duplicates = {} }) {
   const database = new FakeDb(collections);
+  for (const [name, value] of Object.entries(counts)) database.getCollection(name).testCount = value;
+  for (const [name, value] of Object.entries(duplicates)) database.getCollection(name).testDuplicates = value;
   const ledger = database.getCollection('_veyviz_index_migrations');
   ledger.indexes = [];
   for (const [id, document] of Object.entries(ledgerSeed)) {
@@ -264,9 +290,9 @@ function runRunner({ payload, collections, env = {}, ledgerSeed = {} }) {
   };
 
   try {
-    vm.runInNewContext(runnerSource(), context, { filename: 'apply-index-migrations.js' });
+    vm.runInNewContext(runnerSource(payload.i1RetireLegacyActiveIndex === true), context, { filename: 'apply-index-migrations.js' });
   } catch (error) {
-    if (!(error instanceof Quit)) throw error;
+    if (!(error instanceof Quit)) { error.proofLog = database.log; throw error; }
     exitCode = error.code;
   } finally {
     fs.rmSync(file, { force: true });
@@ -810,7 +836,7 @@ test('the shipped native fence index creates an absent collection and leaves an 
 
 test('the Job runs before application pods roll, and is credential-scoped per authority', () => {
   const job = renderMigrationJob();
-  assert.equal(job.metadata.annotations['helm.sh/hook'], 'pre-upgrade');
+  assert.equal(job.metadata.annotations['helm.sh/hook'], process.env.I1_NATIVE_TEMPLATE_TEST === '1' ? 'pre-install' : 'pre-upgrade');
   assert.equal(job.spec.template.spec.restartPolicy, 'Never');
   assert.ok(job.spec.activeDeadlineSeconds > 0);
 
@@ -913,7 +939,7 @@ test('a failing migration fails the deploy instead of passing quietly', () => {
   // Helm creates a pre-upgrade hook Job and waits for it to reach Complete or
   // Failed. Failed fails the upgrade - but only if nothing deletes the Job out
   // from under that wait, and only if the Job is allowed to reach Failed at all.
-  assert.equal(annotations['helm.sh/hook'], 'pre-upgrade');
+  assert.equal(annotations['helm.sh/hook'], process.env.I1_NATIVE_TEMPLATE_TEST === '1' ? 'pre-install' : 'pre-upgrade');
   assert.doesNotMatch(
     annotations['helm.sh/hook-delete-policy'],
     /hook-failed/,
@@ -945,4 +971,86 @@ test('the Job disappears when switched off and refuses an unmountable credential
   ]);
   assert.notEqual(bogus.status, 0, 'an unmounted credential must fail the render');
   assert.match(bogus.stderr, /is not one of mongodb.userReconcile.users/);
+});
+
+
+const i1Old = {name:'rule_episode_one_active',key:{tenantId:1,ruleId:1},unique:true,background:true,partialFilterExpression:{active:true}};
+const i1Camera = {name:'rule_episode_camera_active_v2',key:{tenantId:1,registryId:1,ruleId:1},unique:true,background:true,partialFilterExpression:{active:true}};
+const i1Identity = {name:'rule_episode_identity',key:{tenantId:1,ruleId:1,episodeId:1},unique:true,background:true};
+const i1Collections = () => ({rule_episodes:[{name:'_id_',key:{_id:1}},i1Old,i1Camera,i1Identity],analytics_business_outbox:[{name:'_id_',key:{_id:1}}]});
+const i1Payload = () => ({authority:'analytics',migrations:[],i1RetireLegacyActiveIndex:true});
+
+test('I1 cutover drops only the exact old guard after every owner check and records proof', () => {
+  const r=runRunner({payload:i1Payload(),collections:i1Collections()});
+  assert.deepEqual(indexWrites(r.log).map(x=>x.name),['rule_episode_one_active']);
+  assert.equal(r.ledger.documents.get('i1-retire-rule-episode-one-active-v1').status,'verified');
+  assert(r.log.findIndex(x=>x.op==='dropIndex')>r.log.findIndex(x=>x.op==='aggregate'));
+  const remaining=r.database.getCollection('rule_episodes').getIndexes();
+  assert(remaining.some(x=>x.name===i1Camera.name));assert(remaining.some(x=>x.name===i1Identity.name));
+});
+
+test('I1 cutover accepts absent or false background metadata without changing uniqueness checks', () => {
+  for (const value of [false, undefined]) {
+    const collections=i1Collections();
+    collections.rule_episodes=collections.rule_episodes.map(index=>{
+      if (!['rule_episode_one_active','rule_episode_camera_active_v2','rule_episode_identity'].includes(index.name)) return index;
+      const copy={...index};if(value===undefined)delete copy.background;else copy.background=value;return copy;
+    });
+    const r=runRunner({payload:i1Payload(),collections});
+    assert.deepEqual(indexWrites(r.log).map(x=>x.name),['rule_episode_one_active']);
+  }
+});
+
+test('I1 cutover is idempotent only with a prior verified receipt and current evidence', () => {
+  const collections=i1Collections();collections.rule_episodes=collections.rule_episodes.filter(x=>x.name!==i1Old.name);
+  assert.throws(()=>runRunner({payload:i1Payload(),collections}),/missing-old-without-receipt/);
+  const r=runRunner({payload:i1Payload(),collections,ledgerSeed:{'i1-retire-rule-episode-one-active-v1':{status:'verified',authority:'analytics'}}});
+  assert.deepEqual(indexWrites(r.log),[]);assert(r.output.includes('mongo-index-i1-retirement-already-verified'));
+});
+
+test('I1 cutover fails before drop for missing or unsupported guards, provenance, duplicates and outbox', () => {
+  const cases=[
+    x=>{x.collections.rule_episodes=x.collections.rule_episodes.filter(i=>i.name!==i1Camera.name);},
+    x=>{x.collections.rule_episodes=x.collections.rule_episodes.map(i=>i.name===i1Old.name?{...i,unique:false}:i);},
+    x=>{x.collections.rule_episodes=x.collections.rule_episodes.map(i=>i.name===i1Camera.name?{...i,collation:{locale:'en'}}:i);},
+    x=>{x.collections.rule_episodes=x.collections.rule_episodes.map(i=>i.name===i1Old.name?{...i,background:'true'}:i);},
+    x=>{x.collections.rule_episodes=x.collections.rule_episodes.map(i=>i.name===i1Camera.name?{...i,background:1}:i);},
+    x=>{x.collections.rule_episodes=x.collections.rule_episodes.map(i=>i.name===i1Identity.name?{...i,background:null}:i);},
+    x=>{x.counts.rule_episodes=1;},x=>{x.counts.analytics_business_outbox=1;},
+    x=>{x.duplicates.rule_episodes=[{n:2}];},x=>{delete x.collections.analytics_business_outbox;},
+    x=>{x.payload.authority='alerts';},x=>{x.payload.migrations=[{id:'conflict',collections:[{name:'rule_episodes',indexes:[]}]}];},
+  ];
+  for(const mutate of cases){
+    const x={payload:i1Payload(),collections:i1Collections(),counts:{},duplicates:{}};mutate(x);
+    assert.throws(()=>runRunner(x),error=>{assert.match(error.message,/i1-retirement/);assert.deepEqual(indexWrites(error.proofLog),[]);return true;});
+  }
+});
+
+test('I1 action defaults off and cannot be enabled for a non-analytics authority', () => {
+  const normal=runRunner({payload:{authority:'analytics',migrations:[]},collections:i1Collections()});assert.deepEqual(indexWrites(normal.log),[]);
+  assert.throws(()=>runRunner({payload:{...i1Payload(),authority:'alerts'},collections:i1Collections()}),/wrong-authority/);
+});
+
+
+test('I1 opt-in requires one owner-scoped analytics authority', () => {
+  const target={namespace:'veyviz-staging',values:`${CHART}/veyviz-staging-premium-shared-cost.yaml`};
+  const bad=helmTemplate(['-s','templates/mongodb-index-migrations.yaml','--set','mongodbIndexMigrations.i1RetireLegacyActiveIndex=true'],target);
+  assert.notEqual(bad.status,0);assert.match(bad.stderr,/exactly one ANALYTICS_URI authority/);
+  const invalid=helmTemplate(['-s','templates/mongodb-index-migrations.yaml','--set-string','mongodbIndexMigrations.i1RetireLegacyActiveIndex=true'],target);
+  assert.notEqual(invalid.status,0);assert.match(invalid.stderr,/must be boolean/);
+  const args=i1HelmArgs();
+  const duplicated=JSON.parse(args[3].slice('mongodbIndexMigrations.authorities='.length));
+  duplicated.push({name:'analytics-duplicate',secretPath:'ANALYTICS_URI',migrations:[{id:'duplicate',collections:[]}]});
+  const duplicate=helmTemplate(['-s','templates/mongodb-index-migrations.yaml','--set','mongodbIndexMigrations.i1RetireLegacyActiveIndex=true','--set-json',`mongodbIndexMigrations.authorities=${JSON.stringify(duplicated)}`],target);
+  assert.notEqual(duplicate.status,0);assert.match(duplicate.stderr,/exactly one ANALYTICS_URI authority/);
+  const job=renderMigrationJob(args,target);assert(job);
+  assert.equal(job.metadata.annotations['helm.sh/hook'],'pre-upgrade');
+  assert.equal(migrationPayloadFor('analytics',job).i1RetireLegacyActiveIndex,true);
+  const script=job.spec.template.spec.containers[0].args[0];
+  const invoked=[...script.matchAll(/MIGRATIONS_FILE=\/tmp\/migrations-([A-Za-z0-9_-]+)\.json mongosh/g)].map(m=>m[1]);
+  assert.deepEqual(invoked,['analytics']);
+  assert.match(script,/mongo-index-migrations complete authorities=1/);
+  const ordinary=renderMigrationJob([],target);
+  const defaultInvoked=[...ordinary.spec.template.spec.containers[0].args[0].matchAll(/MIGRATIONS_FILE=\/tmp\/migrations-([A-Za-z0-9_-]+)\.json mongosh/g)].map(m=>m[1]);
+  assert(defaultInvoked.includes('alerts')&&defaultInvoked.includes('reports')&&defaultInvoked.includes('mobile-experience'));
 });
