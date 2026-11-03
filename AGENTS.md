@@ -21,6 +21,9 @@ Generated from AGENTS.human.md. Do not edit directly.
 
 ## Programme continuity and acceptance
 
+- Veyviz uses one configurable event-and-response foundation across customer alert types, drawings and supported AI capabilities. Apply the six product flows in [Configurable foundation acceptance](docs/veyviz-packs/controls/ACCEPTANCE.md#configurable-foundation-acceptance). Reuse the existing data, policy, notification and staff-action owners.
+- J4 delivers the shared configurable live response workspace. Pool supervision is an optional saved configuration with capability-specific qualification when enabled. Schedule common mobile subflows from their actual server dependencies, and require all agreed feature flows for final Z1 acceptance.
+
 - The active programme policy in [Feature deployment and final acceptance](docs/veyviz-packs/controls/ACCEPTANCE.md) controls dispatch, feature/final test ordering and release-route precedence over older skill, family-register and generic test instructions. Read it with the current operational state before applying historical checklists. Preserve authorization, security, migration, recovery and feature-specific proof requirements.
 - Before a feature deployment, run only its source/contract/migration checks in Cloud Build. After deployment, prove its actual scenario, negative/authorization cases and directly changed interfaces. Run the broad product/route matrix once at the final gate after all required features are deployed. Preserve mandatory release guards and infrastructure convergence/health checks. If an indivisible wider check conflicts, use an already-approved narrow path or stop that release with the exact conflict.
 
