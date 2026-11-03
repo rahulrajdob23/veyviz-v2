@@ -49,7 +49,8 @@ const dbName = `veyviz_i5_both_${randomUUID().replace(/-/g, '')}`;
     await events.collection.insertOne({ id: 'event', tenantId: 'tenant', idempotencyKey: 'seed', siteId: 'site', areaId: 'area', ruleId: 'rule', rulePackId: 'pack', title: 'fixture', plainLanguageIssue: 'fixture', limitation: 'fixture', status: 'open', occurredAt: new Date(0), cameraId: 'camera', version: 1 });
     const common = { tenantId: 'tenant', eventId: 'event', actorId: 'actor', actorRole: 'supervisor', allowedCameraIds: ['camera'] };
     const outcomes = await Promise.allSettled([old.reviewEvent({ ...common, status: 'reviewing' }), current.reviewEvent({ ...common, status: 'resolved', commandId: 'v2', expectedVersion: 1 })]);
-    const saved = await events.findOne({ tenantId: 'tenant', id: 'event' }).lean();
+    const saved = await events.collection.findOne({ tenantId: 'tenant', id: 'event' });
+    if (!saved) throw new Error('event missing after concurrent review');
     expect(saved.version).toBe(2); expect(await audits.countDocuments({ entityId: 'event' })).toBe(1);
     if (saved.i5Managed) { expect(saved.status).toBe('resolved'); expect(outcomes[0]).toMatchObject({ status: 'fulfilled', value: null }); }
     else { expect(saved.status).toBe('reviewing'); expect(outcomes[1]).toMatchObject({ status: 'rejected' }); }
@@ -66,7 +67,8 @@ const dbName = `veyviz_i5_both_${randomUUID().replace(/-/g, '')}`;
       current.writeTaskPolicy({ tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', commandId: 'policy', expectedRevision: null, policy }),
     ]);
     expect(outcomes.map(outcome => outcome.status)).toEqual(['fulfilled', 'fulfilled']);
-    const saved = await events.findOne({ id: 'event' }).lean();
+    const saved = await events.collection.findOne({ id: 'event' });
+    if (!saved) throw new Error('event missing after policy race');
     expect(saved).toMatchObject({ status: 'reviewing', version: 2 }); expect(saved.i5Managed).toBeUndefined();
     expect(await audits.countDocuments({})).toBe(2);
   });
