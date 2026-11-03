@@ -882,6 +882,22 @@ function fullDeletedMap(count = 0): Record<string, number> {
 
 const WORKSPACE_PURGE_CONTRACTS = [
   {
+    command: 'analytics.tenant.purge',
+    collections: ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox',
+      'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox',
+      'measurementDeadLetters', 'measurementWorkFences'],
+    added: ['measurementWorkFences'],
+  },
+  {
+    command: 'device-identity.tenant.purge',
+    collections: ['deviceCertificates', 'serviceClientCertificates', 'bootstrapTokens', 'revocations',
+      'device_identity_ai_assignment_audit', 'device_identity_measurement_work_members',
+      'device_identity_measurement_work_commands', 'device_identity_measurement_work',
+      'device_identity_measurement_plan_commands', 'device_identity_measurement_plan_control'],
+    added: ['device_identity_measurement_work_members', 'device_identity_measurement_work_commands',
+      'device_identity_measurement_work', 'device_identity_measurement_plan_commands', 'device_identity_measurement_plan_control'],
+  },
+  {
     command: 'alerts.tenant.purge',
     collections: ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts',
       'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox'],

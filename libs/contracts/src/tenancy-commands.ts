@@ -1242,13 +1242,18 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
   // 'analyticsRollups' was here until 2026-08-19 and had no model and no collection anywhere in
   // the analytics service; the handler returned a hard-coded 0 to satisfy the reply-shape check.
   // Declaration, purge list and handler now agree on something true (pack-14 ADR-009 decision 7).
-  'analytics.tenant.purge': ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox', 'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox', 'measurementDeadLetters'],
+  'analytics.tenant.purge': ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox', 'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox', 'measurementDeadLetters', 'measurementWorkFences'],
   'device-identity.tenant.purge': [
     'deviceCertificates',
     'serviceClientCertificates',
     'bootstrapTokens',
     'revocations',
     'device_identity_ai_assignment_audit',
+    'device_identity_measurement_work_members',
+    'device_identity_measurement_work_commands',
+    'device_identity_measurement_work',
+    'device_identity_measurement_plan_commands',
+    'device_identity_measurement_plan_control',
   ],
   'forensics.tenant.purge': [
     'forensicsSearches',
