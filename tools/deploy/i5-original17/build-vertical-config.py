@@ -34,7 +34,7 @@ def build_qualification_request(admission, inputs):
     printf %s "$$?" >/workspace/results/deps.status; exit 0"""
     # Qualification completes only after the actual carrier, wrapper and Mongo checks
     # pass and the strictly joined proof is retained by this same provider job.
-    result={'serviceAccount':'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com','timeout':'1800s','options':{'logging':'CLOUD_LOGGING_ONLY'},'steps':[{'id':'fetch-pinned-inputs','name':cloud,'entrypoint':'bash','args':['-c',fetch]},{'id':'dependencies','name':node,'entrypoint':'bash','args':['-c',deps]}]}
+    result={'serviceAccount':'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com','timeout':'900s','options':{'logging':'CLOUD_LOGGING_ONLY'},'steps':[{'id':'fetch-pinned-inputs','name':cloud,'entrypoint':'bash','args':['-c',fetch]},{'id':'dependencies','name':node,'entrypoint':'bash','args':['-c',deps]}]}
     
     unit = r"""set +e
     ( set -e
@@ -82,7 +82,7 @@ I5_SCOPE_FIXTURE=/workspace/results/scope.json I5_JOB_FIXTURE=/workspace/results
     ( set -e; test "$$(cat /workspace/results/unit.status)" = 0; docker run -d --network cloudbuild --name ledger-floor-owned-mongo --label "ledger.qualification.build=$$BUILD_ID" --memory=768m docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243 --bind_ip_all; for i in {1..45}; do docker exec ledger-floor-owned-mongo mongosh --quiet --eval 'if(db.adminCommand({ping:1}).ok!==1)quit(1)' >/dev/null 2>&1 && break; sleep 1; done; docker exec ledger-floor-owned-mongo mongosh --quiet --eval 'if(db.adminCommand({ping:1}).ok!==1)quit(1)' ) >/workspace/results/mongo.log 2>&1
     printf %s "$$?" >/workspace/results/mongo.status; exit 0"""
     jest = r"""set +e
-    ( set -e; test "$$(cat /workspace/results/mongo.status)" = 0; cp tools/deploy/i5-original17/ledger-floor-no-index.integration.spec.ts tools/deploy/i5-original17/ledger-floor-autoindex-race.integration.spec.ts /workspace/e176/services/operations-ledger/src/; cd /workspace/e176; export ALERTS_INTEGRATION_MONGO_URI=mongodb://ledger-floor-owned-mongo:27017; pnpm --filter @veyviz/operations-ledger exec jest --runInBand --runTestsByPath src/ledger-floor-no-index.integration.spec.ts src/ledger-floor-autoindex-race.integration.spec.ts --json --outputFile=/workspace/results/ledger-race.jest.json; node -e 'const r=require("/workspace/results/ledger-race.jest.json"),a=require("node:assert/strict");a.equal(r.success,true);a.equal(r.numTotalTests,4);a.equal(r.numPassedTests,4);a.equal(r.numPendingTests,0)' ) >/workspace/results/jest.log 2>&1
+    ( set -e; test "$$(cat /workspace/results/mongo.status)" = 0; corepack enable pnpm; command -v pnpm; pnpm --version; cp tools/deploy/i5-original17/ledger-floor-no-index.integration.spec.ts tools/deploy/i5-original17/ledger-floor-autoindex-race.integration.spec.ts /workspace/e176/services/operations-ledger/src/; cd /workspace/e176; export ALERTS_INTEGRATION_MONGO_URI=mongodb://ledger-floor-owned-mongo:27017; pnpm --filter @veyviz/operations-ledger exec jest --runInBand --runTestsByPath src/ledger-floor-no-index.integration.spec.ts src/ledger-floor-autoindex-race.integration.spec.ts --json --outputFile=/workspace/results/ledger-race.jest.json; node -e 'const r=require("/workspace/results/ledger-race.jest.json"),a=require("node:assert/strict");a.equal(r.success,true);a.equal(r.numTotalTests,4);a.equal(r.numPassedTests,4);a.equal(r.numPendingTests,0)' ) >/workspace/results/jest.log 2>&1
     printf %s "$$?" >/workspace/results/jest.status; exit 0"""
     race = r"""set +e
     ( set -e; test "$$(cat /workspace/results/mongo.status)" = 0; export MONGO_FIXTURE_NAME=ledger-floor-owned-mongo; bash tools/deploy/i5-original17/run-disposable-mongo-race.sh ) >/workspace/results/race.log 2>&1
@@ -102,6 +102,16 @@ I5_SCOPE_FIXTURE=/workspace/results/scope.json I5_JOB_FIXTURE=/workspace/results
     import importlib.util,pathlib,unittest
     p=pathlib.Path('tools/deploy/i5-original17/qualification.test.py');s=importlib.util.spec_from_file_location('qualification_test',p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);r=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(m));assert r.wasSuccessful() and r.testsRun==11 and not r.skipped
     PY
+    if node --input-type=module <<'PLANNER' > /workspace/results/instruction-classification.log 2>&1
+    import fs from 'node:fs';
+    import {isDeepStrictEqual} from 'node:util';
+    import {classifyChangedPaths,deriveImageInputsFromRepo} from './tools/deploy/compute-image-build-set.mjs';
+    const paths=['.agents/skills/agent-orchestrator/SKILL.md','.agents/skills/deploy-test/SKILL.md','AGENTS.human.md','AGENTS.md','context/RUNBOOK.md','docs/veyviz-packs/packs/D5.md','docs/veyviz-packs/packs/I3.md','docs/veyviz-packs/packs/U4.md'];
+    const manifest=JSON.parse(fs.readFileSync('tools/deploy/image-input-manifest.json')),derived=deriveImageInputsFromRepo(),c=classifyChangedPaths(paths,manifest);
+    const output={kind:'instruction-only-image-classification-v1',instructionCommit:'418b5a38c4035dd73a289960a7494077e037966e',paths,full:c.full,invalidated:[...c.invalidated],manifestMatchesDockerInputs:isDeepStrictEqual(manifest,derived),productProof:false};fs.writeFileSync('/workspace/results/instruction-classification.json',JSON.stringify(output)+'\n');
+    if(output.full||output.invalidated.length||!output.manifestMatchesDockerInputs)process.exit(1);
+    PLANNER
+    then printf %s 0 >/workspace/results/instruction-classification.status; else printf %s 1 >/workspace/results/instruction-classification.status; fi
     node --test tools/deploy/i5-original17/qualification-proof.test.cjs
     ) >/workspace/results/qualification-helper.log 2>&1
     printf %s "$$?" >/workspace/results/qualification-helper.status; exit 0"""

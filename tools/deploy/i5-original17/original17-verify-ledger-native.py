@@ -15,4 +15,4 @@ def resolved(x):
  return x
 steps=[{k:v for k,v in s.items() if k not in ['status','timing','pullTiming','exitCode']} for s in n['steps']];assert steps==resolved(c['steps']) and all(s['status']=='SUCCESS' for s in n['steps'])
 images=n['results']['images'];assert len(images)==2 and {i['digest'] for i in images}=={'sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee','sha256:fb58b785f361db07d4be309119649858a79c432bc46d677dc601bb852f3b2af6'} and all(i['name'].split(':')[0]=='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service' for i in images)
-(p/'i5-qualified-pins.json').write_text(json.dumps({'providerSha256':sha(provider),'archiveSha256':sha(archive),'configSha256':sha(config),'providerId':n['id']})+'\n')
+(p/'i5-qualified-pins.json').write_text(json.dumps({'providerSha256':sha(provider),'archiveSha256':sha(archive),'configSha256':sha(config),'providerId':n['id'],'nativeParentSourceRevision':'f86c44ffb12efeffa08bbedd48aa6d777282cc8a','floorDigest':next(i['digest'] for i in images if i['digest']=='sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee')})+'\n')

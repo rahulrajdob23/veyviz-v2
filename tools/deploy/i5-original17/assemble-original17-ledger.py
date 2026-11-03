@@ -26,6 +26,7 @@ def assemble(c, scope, base):
      v=[e.split("=",1)[1] for e in steps[i]["env"] if e.startswith(k+"=")]; assert len(v)==1; return v[0]
     def bind(i,k,name):
      x=(D/name).read_bytes();put(i,k+"_B64",b64(x));put(i,k+"_SHA256",sha(x));return x
+    for i in (2,4,7,11,13):put(i,"NODE_PATH","/workspace/node_modules")
     for i in (0,2,3,4,6,8,12):put(i,"SCRIPT_B64",b64((D/(f"original17-step{i}-ledger."+("mjs" if i in (2,4) else "sh"))).read_bytes()))
     put(9,"CHECKPOINT_PHASE_B64",b64((D/"original17-step9-ledger.py").read_bytes()))
     steps[16]["args"][1]=(D/"original17-step16-ledger.cjs").read_text().rstrip()
