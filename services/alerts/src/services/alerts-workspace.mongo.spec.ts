@@ -179,6 +179,7 @@ function signal() {
       actorId: 'operator-a', occurredAt: Date.now(), action: 'resolve', evidenceRefs: { recordingId: 'recording-a' } };
     await expect(facts.accept({ ...fact, tenantId: 'tenant-b' })).rejects.toThrow();
     const outcomes = await Promise.allSettled([facts.accept(fact), workspace.purgeTenant('tenant-a')]);
+    if (outcomes[1].status === 'rejected') throw outcomes[1].reason;
     expect(outcomes[1].status).toBe('fulfilled');
     const rows = await connection.model(AlertsIncidentJournalEntity.name).countDocuments({ tenantId: 'tenant-a', type: fact.eventType });
     expect(rows).toBe(outcomes[0].status === 'fulfilled' ? 1 : 0);
