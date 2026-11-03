@@ -42,6 +42,31 @@ describe('response policy owner boundary', () => {
     expect(catalog).toHaveBeenCalledTimes(1);
   });
 
+  it('pages policy-authorized cameras without a registry grant and binds the cursor to the current actor and scope', async () => {
+    const f = setup();
+    const choices = jest.fn(async (_tenant: string, ids: string[]) => ids.map(registryId => ({ registryId, name: `Name ${registryId}`, siteId: 'site' })));
+    f.topology.cameraChoices = choices;
+    const ids = Array.from({ length: 12 }, (_, index) => `camera-${String(index).padStart(2, '0')}`);
+    const request = { ...f.read, allowedCameraIds: ids };
+    const first = await f.owner.cameras(request);
+    expect(first).toMatchObject({ runtimeAvailable: false, data: { items: ids.slice(0, 10).map(registryId => ({ registryId })) } });
+    expect(first.data.nextCursor).toEqual(expect.any(String));
+    const second = await f.owner.cameras({ ...request, cursor: first.data.nextCursor! });
+    expect(second.data).toEqual({ items: ids.slice(10).map(registryId => ({ registryId, name: `Name ${registryId}`, siteId: 'site' })), nextCursor: null });
+    expect(choices).toHaveBeenNthCalledWith(1, 'tenant', ids.slice(0, 10));
+    expect(choices).toHaveBeenNthCalledWith(2, 'tenant', ids.slice(10));
+    await expect(f.owner.cameras({ ...request, actorId: 'other', cursor: first.data.nextCursor! })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.cameras({ ...request, tenantId: 'other', cursor: first.data.nextCursor! })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.cameras({ ...request, allowedCameraIds: ids.slice(1), cursor: first.data.nextCursor! })).rejects.toThrow('response_policy_denied');
+    const bad = first.data.nextCursor!.slice(0, -1) + (first.data.nextCursor!.endsWith('A') ? 'B' : 'A');
+    await expect(f.owner.cameras({ ...request, cursor: bad })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.cameras({ ...request, limit: 11 })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.cameras({ ...request, internalToken: 'wrong' })).rejects.toThrow();
+    expect(choices).toHaveBeenCalledTimes(2);
+    await expect(f.owner.cameras({ ...request, allowedCameraIds: [] })).resolves.toEqual({ data: { items: [], nextCursor: null }, runtimeAvailable: false });
+    expect(choices).toHaveBeenCalledTimes(2);
+  });
+
   it('reauthorizes the stored revision for read, update and preview without changing preview state', async () => {
     const f = setup(), first = { ...policy(), state: 'draft' as const };
     await f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' });

@@ -26,6 +26,30 @@ export class ResponsePolicyTopologyScope {
     } catch { throw new Error('response_policy_unavailable'); }
   }
 
+  /** The caller supplies a page already selected from the Gateway-verified camera scope. */
+  async cameraChoices(tenantId: string, registryIds: string[]) {
+    if (!registryIds.length) return [];
+    if (registryIds.length > 10 || new Set(registryIds).size !== registryIds.length) throw new Error('response_policy_unavailable');
+    // At most 11 independent owner reads run concurrently; each has the existing 5s deadline.
+    const [presentationRaw, ...cameraResults] = await Promise.all([
+      this.read(DRAWING_PRESENTATION_LIST, { tenantId, registryIds }),
+      ...registryIds.map(cameraRef => this.read('cameras.list', { tenantId, query: { cameraRef, limit: 2 } })),
+    ]);
+    const presentation = DrawingPresentationResponseSchema.safeParse(presentationRaw);
+    if (!presentation.success || presentation.data.tenantId !== tenantId || presentation.data.items.length !== registryIds.length ||
+      new Set(presentation.data.items.map(item => item.registryId)).size !== registryIds.length)
+      throw new Error('response_policy_unavailable');
+    return registryIds.map((registryId, index) => {
+      const result = cameraResults[index] as { data?: unknown };
+      if (!Array.isArray(result?.data) || result.data.length !== 1) throw new Error('response_policy_unavailable');
+      const parsed = CameraMetadata.safeParse(result.data[0]);
+      const owner = presentation.data.items.find(item => item.registryId === registryId);
+      if (!parsed.success || parsed.data.id !== registryId || parsed.data.tenantId !== tenantId ||
+        !owner || owner.siteId !== parsed.data.siteId) throw new Error('response_policy_unavailable');
+      return { registryId, name: parsed.data.name, siteId: parsed.data.siteId };
+    });
+  }
+
   async catalog(tenantId: string, registryId: string) {
     const projectionRead = async () => {
       const result = await this.read('measurement-config-projection.read', { tenantId, registryId }) as { data?: unknown };

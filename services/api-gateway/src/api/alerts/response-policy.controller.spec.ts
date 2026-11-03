@@ -5,7 +5,7 @@ import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { flattenCanonicalPermissionCatalog } from '@veyviz/shared/dist/domain/permission-catalog';
 import { CAPABILITY_PACK_CATALOG_BY_ID } from '@veyviz/shared/dist/domain/capability-pack-catalog';
-import { ResponsePolicyController, ResponsePolicyListQuerySchema, ResponsePolicyReadQuerySchema, ResponsePolicyCatalogSchema, ResponsePolicyLookupSchema, ResponsePolicySaveSchema, ResponsePolicyPreviewSchema } from './response-policy.controller';
+import { ResponsePolicyController, ResponsePolicyListQuerySchema, ResponsePolicyReadQuerySchema, ResponsePolicyCamerasSchema, ResponsePolicyCatalogSchema, ResponsePolicyLookupSchema, ResponsePolicySaveSchema, ResponsePolicyPreviewSchema } from './response-policy.controller';
 
 describe('ResponsePolicyController', () => {
   it.each([
@@ -14,6 +14,7 @@ describe('ResponsePolicyController', () => {
     ['preview', 'preview', RequestMethod.POST, 'alerts.response_policies.read'],
     ['lookup', 'read', RequestMethod.POST, 'alerts.response_policies.read'],
     ['catalog', 'catalog', RequestMethod.POST, 'alerts.response_policies.read'],
+    ['cameras', 'cameras', RequestMethod.POST, 'alerts.response_policies.read'],
     ['create', '/', RequestMethod.POST, 'alerts.response_policies.configure'],
     ['update', ':policyId', RequestMethod.PUT, 'alerts.response_policies.configure'],
     ['withdraw', ':policyId/withdraw', RequestMethod.POST, 'alerts.response_policies.configure'],
@@ -56,6 +57,25 @@ describe('ResponsePolicyController', () => {
     expect(ResponsePolicyReadQuerySchema.safeParse({ revision: '0' }).success).toBe(false);
     expect(ResponsePolicySaveSchema.safeParse({ actorId: 'spoofed' }).success).toBe(false);
     expect(ResponsePolicyPreviewSchema.safeParse({ facts: [], now: 1, allowedCameraIds: ['spoofed'] }).success).toBe(false);
+  });
+
+  it('forwards only bounded camera-choice pagination to the scoped owner', () => {
+    const body = ResponsePolicyCamerasSchema.parse({ limit: 10 });
+    const service = { responsePolicyCameras: jest.fn().mockReturnValue('camera-result') };
+    const controller = new ResponsePolicyController(service as never);
+    const request = { user: { sub: 'user-a' }, ip: '10.0.0.8' };
+    expect(controller.cameras(body, 'tenant-a', request as never)).toBe('camera-result');
+    expect(service.responsePolicyCameras).toHaveBeenCalledWith(body, 'tenant-a', request.user, '10.0.0.8');
+    const oversized = ResponsePolicyCamerasSchema.safeParse({ ...body, limit: 11 });
+    expect(oversized.success).toBe(false);
+    if (!oversized.success) expect(oversized.error.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'too_big', path: ['limit'] }),
+    ]));
+    const spoofed = ResponsePolicyCamerasSchema.safeParse({ ...body, allowedCameraIds: ['foreign-camera'] });
+    expect(spoofed.success).toBe(false);
+    if (!spoofed.success) expect(spoofed.error.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'unrecognized_keys', keys: ['allowedCameraIds'], path: [] }),
+    ]));
   });
 
   it('forwards only a validated camera selector to the owner catalog', () => {

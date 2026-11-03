@@ -295,6 +295,11 @@ export class AlertsService {
     return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.list.v1' }, withInternalToken({ ...query, ...context })));
   }
 
+  async responsePolicyCameras(query: { cursor?: string; limit?: number }, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.read', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.cameras.v1' }, withInternalToken({ ...query, ...context })));
+  }
+
   async responsePolicyCatalog(registryId: string, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.read', user, sourceIp);
     return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.catalog.v1' }, withInternalToken({ registryId, ...context })));

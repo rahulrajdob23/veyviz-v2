@@ -60,6 +60,45 @@ describe('response policy Topology scope', () => {
     await expect(new ResponsePolicyTopologyScope().allows(draft(), new Set(['camera-a']))).rejects.toThrow('response_policy_unavailable');
   });
 
+  it('reads only the bounded selected cameras and requires current matching owner metadata', async () => {
+    const rows: Record<string, unknown[]> = {
+      'camera-a': [{ id: 'camera-a', tenantId: 'tenant', siteId: 'site', cameraId: 'local-a', name: 'Entrance', secret: 'not-returned' }],
+      'camera-b': [{ id: 'camera-b', tenantId: 'tenant', siteId: 'site', cameraId: 'local-b', name: 'Gate' }],
+    };
+    let items = ['camera-a', 'camera-b'].map(registryId => ({ registryId, siteId: 'site', rules: [], geometries: [] }));
+    const send = jest.fn((message: { cmd: string }, payload: any) => of(message.cmd === 'cameras.list'
+      ? { data: rows[payload.query.cameraRef] } : { tenantId: 'tenant', items }));
+    jest.mocked(createInternalTcpClient).mockReturnValue({ send, close: jest.fn() } as never);
+    const scope = new ResponsePolicyTopologyScope();
+    await expect(scope.cameraChoices('tenant', [])).resolves.toEqual([]);
+    expect(send).not.toHaveBeenCalled();
+    await expect(scope.cameraChoices('tenant', ['camera-a', 'camera-b'])).resolves.toEqual([
+      { registryId: 'camera-a', name: 'Entrance', siteId: 'site' }, { registryId: 'camera-b', name: 'Gate', siteId: 'site' },
+    ]);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(send).toHaveBeenCalledWith({ cmd: 'cameras.list' }, expect.objectContaining({ tenantId: 'tenant', query: { cameraRef: 'camera-a', limit: 2 } }));
+    expect(send).toHaveBeenCalledWith({ cmd: 'drawing-presentation.list' }, expect.objectContaining({ tenantId: 'tenant', registryIds: ['camera-a', 'camera-b'] }));
+    items = [items[0]];
+    await expect(scope.cameraChoices('tenant', ['camera-a'])).resolves.toEqual([{ registryId: 'camera-a', name: 'Entrance', siteId: 'site' }]);
+    rows['camera-a'] = [];
+    await expect(scope.cameraChoices('tenant', ['camera-a'])).rejects.toThrow('response_policy_unavailable');
+    rows['camera-a'] = [null];
+    await expect(scope.cameraChoices('tenant', ['camera-a'])).rejects.toThrow('response_policy_unavailable');
+    rows['camera-a'] = [{ id: 'camera-a', tenantId: 'tenant', siteId: 'site', cameraId: 'local-a', name: 'Entrance' },
+      { id: 'other', tenantId: 'tenant', siteId: 'site', cameraId: 'camera-a', name: 'Other' }];
+    await expect(scope.cameraChoices('tenant', ['camera-a'])).rejects.toThrow('response_policy_unavailable');
+    rows['camera-a'] = [{ id: 'camera-a', tenantId: 'other', siteId: 'site', cameraId: 'local-a', name: 'Entrance' }];
+    await expect(scope.cameraChoices('tenant', ['camera-a'])).rejects.toThrow('response_policy_unavailable');
+    rows['camera-a'] = [{ id: 'camera-a', tenantId: 'tenant', siteId: 'site', cameraId: 'local-a', name: ' ' }];
+    await expect(scope.cameraChoices('tenant', ['camera-a'])).rejects.toThrow('response_policy_unavailable');
+    rows['camera-a'] = [{ id: 'camera-a', tenantId: 'tenant', siteId: 'site', cameraId: 'local-a', name: 'Entrance' }];
+    items = [{ ...items[0], siteId: 'other' }];
+    await expect(scope.cameraChoices('tenant', ['camera-a'])).rejects.toThrow('response_policy_unavailable');
+    items = []; // Presentation omits missing or archived cameras and sites.
+    await expect(scope.cameraChoices('tenant', ['camera-a'])).rejects.toThrow('response_policy_unavailable');
+    await expect(scope.cameraChoices('tenant', Array(11).fill('camera-a'))).rejects.toThrow('response_policy_unavailable');
+  });
+
   it('returns only owner-labelled current choices for the exact camera and checks projection drift', async () => {
     const presentation = { tenantId: 'tenant', items: [{ registryId: 'camera-a', siteId: 'site', rules: [],
       geometries: [{ geometryId: 'drawing-a', name: 'Queue drawing' }] }] };
@@ -116,6 +155,10 @@ describe('response policy Topology scope', () => {
       const assertion = expect(result).rejects.toThrow('response_policy_unavailable');
       await jest.advanceTimersByTimeAsync(5_001);
       await assertion;
+      const choices = new ResponsePolicyTopologyScope().cameraChoices('tenant', ['camera-a']);
+      const choicesAssertion = expect(choices).rejects.toThrow('response_policy_unavailable');
+      await jest.advanceTimersByTimeAsync(5_001);
+      await choicesAssertion;
     } finally { jest.useRealTimers(); }
   });
 

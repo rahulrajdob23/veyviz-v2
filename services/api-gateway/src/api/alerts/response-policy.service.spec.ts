@@ -20,6 +20,7 @@ describe('AlertsService response-policy owner boundary', () => {
   it.each([
     ['list', 'alerts.response-policy.list.v1', 'alerts.response_policies.read'],
     ['catalog', 'alerts.response-policy.catalog.v1', 'alerts.response_policies.read'],
+    ['cameras', 'alerts.response-policy.cameras.v1', 'alerts.response_policies.read'],
     ['read', 'alerts.response-policy.read.v1', 'alerts.response_policies.read'],
     ['save', 'alerts.response-policy.save.v1', 'alerts.response_policies.configure'],
     ['withdraw', 'alerts.response-policy.withdraw.v1', 'alerts.response_policies.configure'],
@@ -27,6 +28,7 @@ describe('AlertsService response-policy owner boundary', () => {
   ] as const)('binds %s to the exact owner command and scoped principal', async (action, command, permission) => {
     const { service, send, resolveAllowedCameraIds } = setup();
     const result = action === 'list' ? await service.listResponsePolicies({ limit: 5 }, 'tenant-a', user, '10.0.0.8')
+      : action === 'cameras' ? await service.responsePolicyCameras({ limit: 10 }, 'tenant-a', user, '10.0.0.8')
       : action === 'catalog' ? await service.responsePolicyCatalog('camera-a', 'tenant-a', user, '10.0.0.8')
       : action === 'read' ? await service.readResponsePolicy('policy-a', 2, 'tenant-a', user, '10.0.0.8')
       : action === 'save' ? await service.saveResponsePolicy({ policy: {}, expectedRevision: 0, commandId: 'cmd-a' }, 'tenant-a', user, '10.0.0.8')
@@ -44,11 +46,12 @@ describe('AlertsService response-policy owner boundary', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it.each(['list', 'save', 'preview'] as const)('overwrites spoofed %s envelope fields with the resolved human scope', async action => {
+  it.each(['list', 'cameras', 'save', 'preview'] as const)('overwrites spoofed %s envelope fields with the resolved human scope', async action => {
     const { service, send } = setup();
     const spoofed = { tenantId: 'other-tenant', actorId: 'other-user', actorType: 'client',
       permissionId: 'unrelated.permission', allowedCameraIds: ['other-camera'], internalToken: 'caller-token' };
     if (action === 'list') await service.listResponsePolicies({ ...spoofed, limit: 5 }, 'tenant-a', user);
+    else if (action === 'cameras') await service.responsePolicyCameras({ ...spoofed, limit: 10 }, 'tenant-a', user);
     else if (action === 'save') await service.saveResponsePolicy({ ...spoofed, policy: {}, expectedRevision: 0, commandId: 'command-a' }, 'tenant-a', user);
     else await service.previewResponsePolicy({ ...spoofed, policy: {}, facts: [], now: 0 }, 'tenant-a', user);
     expect(send).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({

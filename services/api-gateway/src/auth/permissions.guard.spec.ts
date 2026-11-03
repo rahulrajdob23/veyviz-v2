@@ -940,6 +940,7 @@ describe('PermissionsGuard', () => {
     ['POST', '/api/alerts/response-policies/preview', 'alerts.response_policies.read'],
     ['POST', '/api/alerts/response-policies/read', 'alerts.response_policies.read'],
     ['POST', '/api/alerts/response-policies/catalog', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies/cameras', 'alerts.response_policies.read'],
     ['POST', '/api/alerts/response-policies', 'alerts.response_policies.configure'],
     ['PUT', '/api/alerts/response-policies/policy-a', 'alerts.response_policies.configure'],
     ['POST', '/api/alerts/response-policies/policy-a/withdraw', 'alerts.response_policies.configure'],
@@ -971,6 +972,7 @@ describe('PermissionsGuard', () => {
     ['POST', '/api/alerts/response-policies/preview', 'alerts.response_policies.read'],
     ['POST', '/api/alerts/response-policies/read', 'alerts.response_policies.read'],
     ['POST', '/api/alerts/response-policies/catalog', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies/cameras', 'alerts.response_policies.read'],
     ['PUT', '/api/alerts/response-policies/policy-a', 'alerts.response_policies.configure'],
   ])('refuses absent scoped grant for %s %s', async (method, url, permission) => {
     const { guard, resolver } = createGuard([permission]);

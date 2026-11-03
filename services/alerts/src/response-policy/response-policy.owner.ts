@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { requireInternalServiceToken, type InternalMessage } from '../domains/internal-auth';
 import { ResponsePolicyV1Schema, ref, type PolicyStore } from './response-policy.contract';
 import { ResponsePolicyService } from './response-policy.service';
@@ -53,6 +54,44 @@ export class ResponsePolicyOwner {
     const registryId = ref.parse(payload.registryId);
     if (!scope.allowedCameraIds.has(registryId)) throw new ForbiddenException('response_policy_denied');
     return { data: await this.topology.catalog(scope.tenantId, registryId), runtimeAvailable: false as const };
+  }
+
+  async cameras(payload: PolicyRequest & { cursor?: string; limit?: number }) {
+    const scope = this.actor(payload, 'alerts.response_policies.read');
+    const ids = [...scope.allowedCameraIds].sort();
+    const limit = payload.limit ?? 10;
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10) throw new ForbiddenException('response_policy_denied');
+    const scopeHash = createHash('sha256').update(JSON.stringify([scope.tenantId, scope.actorRef, ids])).digest('hex');
+    const sign = (body: string) => createHmac('sha256', payload.internalToken!.trim())
+      .update('response-policy-cameras-cursor-v1\0').update(body).digest();
+    let offset = 0;
+    if (payload.cursor !== undefined) {
+      try {
+        if (typeof payload.cursor !== 'string' || payload.cursor.length > 1024) throw new Error();
+        const parts = payload.cursor.split('.');
+        if (parts.length !== 2 || !parts.every(part => /^[A-Za-z0-9_-]+$/.test(part))) throw new Error();
+        const supplied = Buffer.from(parts[1], 'base64url'), expected = sign(parts[0]);
+        if (supplied.toString('base64url') !== parts[1] || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) throw new Error();
+        const decoded = Buffer.from(parts[0], 'base64url');
+        if (decoded.toString('base64url') !== parts[0]) throw new Error();
+        const cursor: unknown = JSON.parse(decoded.toString('utf8'));
+        if (!cursor || typeof cursor !== 'object' || Array.isArray(cursor) ||
+          Object.keys(cursor).sort().join(',') !== 'offset,scopeHash,v') throw new Error();
+        const value = cursor as { v: unknown; offset: unknown; scopeHash: unknown };
+        if (value.v !== 1 || value.scopeHash !== scopeHash || !Number.isSafeInteger(value.offset) ||
+          (value.offset as number) < 1 || (value.offset as number) >= ids.length) throw new Error();
+        offset = value.offset as number;
+      } catch { throw new ForbiddenException('response_policy_denied'); }
+    }
+    const page = ids.slice(offset, offset + limit);
+    const items = page.length ? await this.topology.cameraChoices(scope.tenantId, page) : [];
+    const nextOffset = offset + page.length;
+    let nextCursor: string | null = null;
+    if (nextOffset < ids.length) {
+      const body = Buffer.from(JSON.stringify({ v: 1, offset: nextOffset, scopeHash })).toString('base64url');
+      nextCursor = `${body}.${sign(body).toString('base64url')}`;
+    }
+    return { data: { items, nextCursor }, runtimeAvailable: false as const };
   }
 
   async save(payload: PolicyRequest & { policy: unknown; expectedRevision: number; commandId: string }) {
