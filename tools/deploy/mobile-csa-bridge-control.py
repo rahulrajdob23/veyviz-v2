@@ -17,6 +17,62 @@ import urllib.request
 WRAPPER = 'tools/deploy/invoke-veyviz-staging-deploy.ps1'
 DISPATCHER = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1'
 CONTROL = 'tools/deploy/mobile-csa-bridge-control.py'
+I5_TWO_PHASE_KIND = 'qualified-i5-257-two-phase-capsule-v1'
+I5_TWO_PHASE_EFFECT = 'i5-compatible-floor-then-active'
+I5_TWO_PHASE_END = datetime.datetime(2026, 11, 3, 9, 0, 52, tzinfo=datetime.timezone.utc)
+I5_TWO_PHASE_STEPS = ['i1-original-capture250', 'original-root-dependencies', 'original-native-chart-fixed-I1-input', 'same-slot-server-dryrun-and-object-collision', 'fixed-I1-one-hook-full-multiset-check', 'same-slot-proper-Backup-namespace-collision', 'original-runtime-pre-capture-I1', 'original-runtime-precheck-fixed-backup', 'original-Helm-backup-only-effect-and-capture', 'retain-native-backup-object-generation-and-proof', 'fixed-native-backup-checkpoint-receipt-check', 'runtime-postcheck', 'original-conditional-recovery-and-capture', 'runtime-recovery-check', 'original-private-originals-sealer', 'retain-encrypted-preview', 'strict-backup-effect-final-gate']
+I5_TWO_PHASE_INDEXES = [
+    {'collection': 'operations_ledger_outbox_events', 'name': 'operations_ledger_fact_reservation_lookup', 'key': {'tenantId': 1, 'ledgerFactDelivery.body.cameraId': 1, 'ledgerFactDelivery.body.sourceEventIds': 1}, 'partialFilterExpression': {'ledgerFactDelivery.body.cameraId': {'$exists': True}}},
+    {'collection': 'operations_ledger_outbox_events', 'name': 'operations_ledger_fact_reservation_state', 'key': {'tenantId': 1, 'ledgerFactDelivery.state': 1}, 'partialFilterExpression': {'ledgerFactDelivery.state': {'$exists': True}}},
+]
+I5_TWO_PHASE_GUARDS = ['fullValuesManifestHooksMultiset', 'unselectedImagesAndPoliciesUnchanged', 'secretsUnchanged', 'sameJobOwnerRead', 'nonceProviderSourceHashBinding', 'consumedMetadataReplay', 'retainedI1AndCheckpointIdentity', 'twoIndexesViaOwnerHelmMigration', 'sealedOriginalsAndRecovery', 'noUnapprovedProviderSend', 'preEffectAge930Seconds', 'firstEffectReserve4470Seconds']
+I5_ACTIVE_GUARDS = ['allOld257PodsGone', 'zeroAttemptedUnreservedFactsAllTenants', 'oldRpcDrainIndependentlyProved', 'noObservableOldInflight', 'rollbackOnlyToCompatibleFloor']
+STAFF_GATEWAY_ARCHIVE_SHA256 = 'c14aee17f005f01aeaeac3eda354126a0dccfc468ef844875281429862353c5f'
+STAFF_GATEWAY_CONFIG_SHA256 = '3c6e8e804228a97a181719eb330a1b6c5a27fe9bb7907d2d045266aac1150f42'
+STAFF_GATEWAY_GIT_COMMIT = 'd2572af36b3cc7ae96636e60e19b46c696f44de4'
+STAFF_GATEWAY_OVERLAY_SHA256 = {'services/api-gateway/src/auth/permissions.guard.ts': 'efec643080288ef0bb17eff698a106ca9f6211c82a479ccbb35534369a8238a3', 'services/api-gateway/src/auth/permissions.guard.spec.ts': 'df2452390af4f6e93279c6aca444f141261154784fc1546d5a41cbbc8cf2c029'}
+
+
+def validate_staff_gateway_storage(native, custody, repo, run):
+    require(set(custody) == {'kind', 'sourceRevision', 'archive', 'config'} and custody['kind'] == 'staff-gateway-git-storage-equivalence-v1' and custody['sourceRevision'] == STAFF_GATEWAY_GIT_COMMIT, 'STAFF_GATEWAY_CLOSED_CUSTODY_REQUIRED')
+    archive, config_raw = fresh_bytes(custody['archive']), fresh_bytes(custody['config'])
+    require(digest(archive) == STAFF_GATEWAY_ARCHIVE_SHA256 and digest(config_raw) == STAFF_GATEWAY_CONFIG_SHA256, 'STAFF_GATEWAY_FROZEN_INPUT_CHANGED')
+    tree = {}
+    for row in run(['git', '-C', str(repo), 'ls-tree', '-rz', custody['sourceRevision']]).split(b'\0'):
+        if row:
+            meta, name = row.split(b'\t', 1)
+            mode, kind, object_id = meta.split()
+            require(kind == b'blob', 'STAFF_GATEWAY_GIT_BLOB_REQUIRED')
+            tree[name.decode()] = (mode, object_id.decode())
+    with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as package:
+        effective, counts = {}, {}
+        for member in package.getmembers():
+            if member.isdir():
+                continue
+            name = member.name.removeprefix('./')
+            require(member.isfile() and name in tree and tree[name][0] in [b'100644', b'100755'], 'STAFF_GATEWAY_ARCHIVE_MEMBER_REFUSED')
+            counts[name] = counts.get(name, 0) + 1
+            effective[name] = member
+        overlays = {'services/api-gateway/src/auth/permissions.guard.ts', 'services/api-gateway/src/auth/permissions.guard.spec.ts'}
+        require({n: c for n, c in counts.items() if c > 1} == dict.fromkeys(overlays, 2), 'STAFF_GATEWAY_ONLY_TWO_FINAL_OVERLAYS_REQUIRED')
+        for name, member in effective.items():
+            raw = package.extractfile(member).read()
+            if name in STAFF_GATEWAY_OVERLAY_SHA256:
+                require(digest(raw) == STAFF_GATEWAY_OVERLAY_SHA256[name], 'STAFF_GATEWAY_OVERLAY_HASH_CHANGED')
+            require(hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest() == tree[name][1], 'STAFF_GATEWAY_ARCHIVE_GIT_MISMATCH')
+        require(len(effective) == 4704 and overlays <= effective.keys(), 'STAFF_GATEWAY_GUARD_MEMBERS_REQUIRED')
+    source = native.get('source', {}).get('storageSource', {})
+    require(set(source) == {'bucket', 'object', 'generation'} and source['bucket'] == 'veyviz-staging_cloudbuild' and source['object'].startswith('source/') and re.fullmatch('[0-9]+', str(source['generation'])), 'STAFF_GATEWAY_IMMUTABLE_STORAGE_REQUIRED')
+    provenance = native.get('sourceProvenance', {})
+    require(provenance.get('resolvedStorageSource') == source, 'STAFF_GATEWAY_RESOLVED_STORAGE_CHANGED')
+    key = 'gs://' + source['bucket'] + '/' + source['object'] + '#' + str(source['generation'])
+    hashes = provenance.get('fileHashes', {}).get(key, {}).get('fileHash', [])
+    require(any(h.get('type') == 'SHA256' and base64.b64decode(h.get('value', ''), validate=True).hex() == STAFF_GATEWAY_ARCHIVE_SHA256 for h in hashes), 'STAFF_GATEWAY_OFFICIAL_ARCHIVE_HASH_REQUIRED')
+    config = fresh_json(config_raw)
+    require(native.get('substitutions', {}).get('_SOURCE_REVISION') == STAFF_GATEWAY_GIT_COMMIT, 'STAFF_GATEWAY_GIT_SUBSTITUTION_CHANGED')
+    steps = [{k: v for k, v in s.items() if k not in ['status', 'timing', 'pullTiming', 'exitCode']} for s in native.get('steps', [])]
+    require(steps == config.get('steps') and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and steps and all(s.get('status') == 'SUCCESS' and not s.get('allowFailure') and not s.get('allowExitCodes') and s.get('exitCode', 0) == 0 for s in native['steps']), 'STAFF_GATEWAY_QUALIFIED_RECIPE_REQUIRED')
+    return [s['id'] for s in steps]
 ENDPOINT = 'https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/global/builds'
 GCLOUD = 'gcloud.cmd' if os.name == 'nt' else 'gcloud'
 FRESH_CORRECTION = 'complete-ordered-drift-fresh177-v1'
@@ -1706,6 +1762,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     alerts = admission.get('kind') == ALERTS_IMAGE_KIND
     topology = admission.get('kind') == TOPOLOGY_IMAGE_KIND
     update = admission.get('imageUpdate')
+    storage_custody = update.get('gatewayStorageCustody') if gateway and type(update) is dict else None
     archive_owner = type(update) is dict and 'archiveOwnerClosure' in update
     if archive_owner:
         require(admission.get('kind') == REPORT_OWNER_SUMMARY_KIND and update['archiveOwnerClosure'] is True, 'ARCHIVE_OWNER_OPT_IN_REQUIRED')
@@ -1716,7 +1773,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     require(all(admission.get(k) is True for k in ['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry']) and all(admission.get(k) is False for k in ['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized']), 'OPERATOR_IMAGE_EFFECT_SCOPE_REFUSED')
     update = admission.get('imageUpdate')
     topology_recordings = topology and type(update) is dict and 'recordingsRepair' in update
-    require(type(update) is dict and set(update) == set('baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) | ({'checksNative'} if bundle or owner_summary else set()) | ({'workspace'} if workspace else set()) | ({'archiveOwnerClosure'} if archive_owner else set()) | ({'networkPolicy'} if held_five else set()) | ({'repair'} if jpeg else set()) | ({'recordingsRepair'} if topology_recordings else set()) and type(update.get('baselineRevision')) is int and update['baselineRevision'] > 0, 'OPERATOR_IMAGE_CLOSED_UPDATE_REQUIRED')
+    require(type(update) is dict and set(update) == set('baselineRevision images checksStepIds runtimeInput runtimeGuard sourceManifest'.split()) | ({'checksNative'} if bundle or owner_summary else set()) | ({'workspace'} if workspace else set()) | ({'archiveOwnerClosure'} if archive_owner else set()) | ({'networkPolicy'} if held_five else set()) | ({'repair'} if jpeg else set()) | ({'recordingsRepair'} if topology_recordings else set()) | ({'gatewayStorageCustody'} if storage_custody else set()) and type(update.get('baselineRevision')) is int and update['baselineRevision'] > 0, 'OPERATOR_IMAGE_CLOSED_UPDATE_REQUIRED')
     if workspace:
         workspace_verify_executor_inputs(repo, admission['executorSourceRevision'], services)
         require(update['baselineRevision'] == (212 if update['workspace']['phase'] == 'owners' else 213), 'WORKSPACE_BASELINE_REFUSED')
@@ -1752,7 +1809,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
                 fixed_image = image['imageSourceRevision'] == TOPOLOGY_IMAGE_SOURCE and image['qualifiedBuildId'] == TOPOLOGY_IMAGE_BUILD_ID
             require(image['qualifiedStepIds'] == build_steps and image['qualifiedImageServices'] == services and fixed_image, 'TOPOLOGY_RECORDINGS_FIXED_NATIVE_IMAGE_REQUIRED' if topology_recordings else 'TOPOLOGY_FIXED_NATIVE_IMAGE_REQUIRED')
         else:
-            require(image['qualifiedStepIds'] == build_steps and sorted(image['qualifiedImageServices']) == sorted(services) and all(image[k] == images[services[0]][k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256']), 'OPERATOR_IMAGE_SINGLE_NATIVE_BUILD_REQUIRED')
+            require(image['qualifiedStepIds'] == (validate_staff_gateway_storage(fresh_json(fresh_bytes(image['providerNative'])), storage_custody, repo, command) if storage_custody else build_steps) and sorted(image['qualifiedImageServices']) == sorted(services) and all(image[k] == images[services[0]][k] for k in ['imageSourceRevision', 'qualifiedBuildId', 'qualifiedBuildSha256']), 'OPERATOR_IMAGE_SINGLE_NATIVE_BUILD_REQUIRED')
     if jpeg:
         require(type(update.get('repair')) is dict and is_hash(update['repair'].get('checkSourceRevision'), 40), 'JPEG_CHECK_SOURCE_REQUIRED')
     revisions = {i['imageSourceRevision'] for i in images.values()}
@@ -1766,7 +1823,8 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         require(not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt']), 'OPERATOR_IMAGE_SYNTHETIC_NATIVE_REFUSED')
         actual_revision = expected_revision or revision
         substitutions = native.get('substitutions') or {}
-        require(native.get('id') == build_id and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and native.get('source', {}).get('connectedRepository', {}).get('repository') == repository and native['source']['connectedRepository'].get('revision') == actual_revision and (substitutions.get('_SOURCE_REVISION') == actual_revision or (focused_web and '_SOURCE_REVISION' not in substitutions)), 'OPERATOR_IMAGE_ACTUAL_NATIVE_SOURCE_REQUIRED')
+        source_valid = (actual_revision == storage_custody['sourceRevision'] and validate_staff_gateway_storage(native, storage_custody, repo, command) == step_ids) if storage_custody else (native.get('source', {}).get('connectedRepository', {}).get('repository') == repository and native['source']['connectedRepository'].get('revision') == actual_revision and (substitutions.get('_SOURCE_REVISION') == actual_revision or (focused_web and '_SOURCE_REVISION' not in substitutions)))
+        require(native.get('id') == build_id and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and source_valid, 'OPERATOR_IMAGE_ACTUAL_NATIVE_SOURCE_REQUIRED')
         steps = native.get('steps')
         require(type(steps) is list and len(steps) > 0 and [s.get('id') for s in steps] == step_ids and all(s.get('status') == 'SUCCESS' and (s.get('allowFailure', False) is False or ((priority and s.get('id') == native['steps'][0]['id'] or product_checks and s.get('id') in OPERATOR_PRODUCT_CHECKS or focused_web and s.get('id') == 'focused-web-checks' or focused_alerts and s.get('id') == 'focused-alerts-checks' or focused_topology and s.get('id') == 'focused-topology-checks' or jpeg_checks and s.get('id') in ['jpeg-node-checks','jpeg-python-checks']) and s.get('allowFailure') is True)) and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in steps), 'OPERATOR_IMAGE_NATIVE_STEPS_CHANGED')
 
@@ -1781,7 +1839,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
             else:
                 validate_report_owner_summary_checks(check, service, images[service]['imageSourceRevision'], held_five, archive_owner)
     else:
-        require(update['checksStepIds'] == ([s.get('id') for s in checks.get('steps', [])] if topology_recordings or topology_retry else [s['id'] for s in jpeg_check_recipe(revision)] if jpeg else priority_check_steps('topology') if bundle else operator_check_steps(gateway, web, alerts, topology, iam, checks)), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
+        require(update['checksStepIds'] == (validate_staff_gateway_storage(checks, storage_custody, repo, command) if storage_custody else [s.get('id') for s in checks.get('steps', [])] if topology_recordings or topology_retry else [s['id'] for s in jpeg_check_recipe(revision)] if jpeg else priority_check_steps('topology') if bundle else operator_check_steps(gateway, web, alerts, topology, iam, checks)), 'OPERATOR_CHECKS_EXACT_STEPS_REQUIRED')
         if topology_recordings or topology_retry:
             require(checks.get('id') == qualification['buildId'] and update['checksStepIds'] == [s.get('id') for s in checks.get('steps', [])], 'TOPOLOGY_RECORDINGS_CHECKS_NATIVE_JOIN_REQUIRED')
             validate_topology_recordings_checks(checks, revision)
@@ -1920,7 +1978,58 @@ def validate_me_image_only_request(request, admission):
     require(len(guards) == 1 and guards[0].get('allowFailure', False) is False and not guards[0].get('allowExitCodes'), 'ME_IMAGE_MANDATORY_CLOUD_GUARD_REQUIRED')
 
 
+def validate_i5_two_phase(inputs, admission, repo, now, run):
+    fields = set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount capsulePlan qualification'.split())
+    require(set(admission) == fields and admission['effectType'] == I5_TWO_PHASE_EFFECT, 'I5_CAPSULE_CLOSED_ADMISSION_REQUIRED')
+    require(admission['project'] == 'veyviz-staging' and admission['region'] == 'global' and admission['canonicalEntryPoint'] == WRAPPER and admission['rootReviewed'] is True and admission['runtimeEffectsAuthorized'] is True, 'I5_CAPSULE_TARGET_OR_REVIEW_REFUSED')
+    require(admission['cloudRequest'] == {k: inputs[k] for k in ['uri', 'generation', 'sha256']} and is_hash(inputs['sha256']) and re.fullmatch(r'gs://veyviz-staging-release-evidence/[A-Za-z0-9._/-]+', inputs['uri']) and re.fullmatch(r'[0-9]+', inputs['generation']), 'I5_CAPSULE_REQUEST_PIN_REFUSED')
+    require(is_hash(inputs['sourceRevision'], 40) and admission['executorSourceRevision'] == inputs['sourceRevision'] and admission['expectedOperatorAccount'] == inputs['caller'] and re.fullmatch(r'[A-Za-z0-9_.+@-]+', inputs['caller']), 'I5_CAPSULE_CALLER_REFUSED')
+    require(run(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip() == inputs['sourceRevision'], 'I5_CAPSULE_EXECUTOR_CHANGED')
+    for field, relative in [('wrapperSha256', WRAPPER), ('dispatcherSha256', DISPATCHER), ('controlSha256', CONTROL)]:
+        require(admission[field] == digest((repo / relative).read_bytes()), 'I5_CAPSULE_CONTROL_CHANGED')
+    issued, start, complete = [datetime.datetime.fromisoformat(admission[k].replace('Z', '+00:00')) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
+    require(issued <= now < start < complete <= I5_TWO_PHASE_END and complete - issued <= datetime.timedelta(seconds=5400) and start - issued <= datetime.timedelta(seconds=930) and complete - now >= datetime.timedelta(seconds=4470), 'I5_CAPSULE_FINITE_LEASE_REFUSED')
+    plan = fresh_json(fresh_bytes(admission['capsulePlan']))
+    require(set(plan) == set('kind phase baselineRevision baselineHashes images indexes guards operationBudget requestSha256 source floorClosure'.split()) and plan['kind'] == 'i5-257-two-phase-plan-v1' and plan['phase'] in ['floor', 'active'], 'I5_CAPSULE_PLAN_REFUSED')
+    require(plan['requestSha256'] == inputs['sha256'] and plan['source'] == admission['source'] and set(plan['baselineHashes']) == {'history', 'values', 'manifest', 'hooks', 'workloads', 'chart'} and all(is_hash(x) for x in plan['baselineHashes'].values()), 'I5_CAPSULE_BASELINE_BINDING_REQUIRED')
+    require(plan['operationBudget'] == {'reserveSeconds': 4470, 'maximumPreEffectAgeSeconds': 930, 'helmTimeoutSeconds': 1800, 'rollbackTimeoutSeconds': 1800, 'hardDeadlineUtc': admission['completeNotAfter']}, 'I5_CAPSULE_RECOVERY_BUDGET_CHANGED')
+    required_guards = I5_TWO_PHASE_GUARDS + (I5_ACTIVE_GUARDS if plan['phase'] == 'active' else ['zeroExistingReservationsBeforeFloor', 'floorCannotCreateReservations'])
+    require(plan['guards'] == dict.fromkeys(required_guards, True), 'I5_CAPSULE_REQUIRED_GUARDS_MISSING')
+    keys = {'operations-ledger-service', 'api-gateway'} if plan['phase'] == 'floor' else {'operations-ledger-service'}
+    require(type(plan['images']) is dict and set(plan['images']) == keys and plan['indexes'] == (I5_TWO_PHASE_INDEXES if plan['phase'] == 'floor' else []), 'I5_CAPSULE_IMAGE_OR_INDEX_SCOPE_CHANGED')
+    for service, image in plan['images'].items():
+        require(set(image) == {'fromDigest', 'toDigest', 'sourceRevision', 'providerNative', 'reservationAdmissionEnabled'} and all(re.fullmatch(r'sha256:[a-f0-9]{64}', image[k]) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image['sourceRevision'], 40), 'I5_CAPSULE_IMAGE_TUPLE_REFUSED')
+        expected_gate = plan['phase'] == 'active' if service == 'operations-ledger-service' else None
+        require(image['reservationAdmissionEnabled'] is expected_gate, 'I5_CAPSULE_BAKED_GATE_REFUSED')
+        native = fresh_json(fresh_bytes(image['providerNative']))
+        require(native.get('status') == 'SUCCESS' and native.get('projectId') == 'veyviz-staging' and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', native.get('id', '')) and native.get('source', {}).get('connectedRepository') == {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': image['sourceRevision']} and native.get('substitutions', {}).get('_SOURCE_REVISION') == image['sourceRevision'] and native.get('steps') and all(s.get('status') == 'SUCCESS' for s in native['steps']), 'I5_CAPSULE_NATIVE_SOURCE_REQUIRED')
+        results = native.get('results', {}).get('images', [])
+        require(len(results) == 1 and results[0].get('name', '').split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service and results[0].get('digest') == image['toDigest'], 'I5_CAPSULE_NATIVE_DIGEST_REQUIRED')
+    ledger = plan['images']['operations-ledger-service']
+    if plan['phase'] == 'floor':
+        require(plan['baselineRevision'] == 257 and plan['floorClosure'] is None and ledger['fromDigest'] == 'sha256:36c2abb483b283d5c0cf82d2c50139572ec48ba0eca76878229242ac2bee8794' and plan['images']['api-gateway']['fromDigest'] == 'sha256:080e18a2a61761be97d7b86a7236ddf965c3296a42761f91d9eff3e214cc226e', 'I5_CAPSULE_FLOOR_BASELINE_REFUSED')
+    else:
+        floor = fresh_json(fresh_bytes(plan['floorClosure']))
+        require(floor.get('kind') == 'i5-compatible-floor-install-closure-v1' and floor.get('passed') is True and floor.get('revision') == plan['baselineRevision'] and type(plan['baselineRevision']) is int and plan['baselineRevision'] > 257 and floor.get('ledgerDigest') == ledger['fromDigest'] and floor.get('ledgerSourceRevision') == ledger['sourceRevision'] and floor.get('reservationAdmissionEnabled') is False, 'I5_CAPSULE_COMPATIBLE_FLOOR_REQUIRED')
+    q = admission['qualification']
+    require(set(q) == {'proof', 'providerNative'}, 'I5_CAPSULE_QUALIFICATION_PINS_REQUIRED')
+    proof = fresh_json(fresh_bytes(q['proof']))
+    provider = fresh_json(fresh_bytes(q['providerNative']))
+    require(provider.get('status') == 'SUCCESS' and provider.get('projectId') == 'veyviz-staging' and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', provider.get('id', '')) and provider.get('source', {}).get('connectedRepository') == {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': inputs['sourceRevision']} and provider.get('steps') and all(s.get('status') == 'SUCCESS' for s in provider['steps']), 'I5_CAPSULE_INDEPENDENT_CLOUD_CHECK_REQUIRED')
+    require(proof == {'kind': 'i5-two-phase-capsule-qualification-v1', 'buildId': provider.get('id'), 'phase': plan['phase'], 'planSha256': admission['capsulePlan']['sha256'], 'requestSha256': inputs['sha256'], 'allOriginalGuardsQualified': True, 'invalidProviderCalls': 0, 'validProviderCalls': 1, 'bakedGateVerified': True, 'runtimeWrites': 0, 'indexScopeQualified': True, 'rollbackQualified': True}, 'I5_CAPSULE_QUALIFIED_BYTES_JOIN_REFUSED')
+    require(admission['source'] == {'connectedRepository': {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': 'eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5'}} and admission['buildServiceAccount'] == SCOPED_STAGING_ACCOUNT, 'I5_CAPSULE_ORIGINAL_CARRIER_REQUIRED')
+
+
+def validate_i5_two_phase_request(request, admission):
+    require(request.get('timeout') == '7200s' and not request.get('images') and not request.get('secrets') and not request.get('availableSecrets'), 'I5_CAPSULE_REQUEST_SCOPE_REFUSED')
+    require([s.get('id') for s in request.get('steps', [])] == I5_TWO_PHASE_STEPS and all(not s.get('secretEnv') for s in request['steps']), 'I5_CAPSULE_ORIGINAL_17_STEPS_REQUIRED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'], 'I5_CAPSULE_REQUEST_CARRIER_CHANGED')
+
+
 def validate(inputs, admission, repo, now, run=command):
+    if admission.get('kind') == I5_TWO_PHASE_KIND:
+        validate_i5_two_phase(inputs, admission, repo, now, run)
+        return
     if admission.get('kind') == FRESH_TRIAL_KIND:
         validate_fresh_trial(inputs, admission, repo, now, run)
         return
@@ -2046,7 +2155,9 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == (workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '1080s' if admission['kind'] == ANALYTICS_ONLY_KIND or admission['kind'] == WEB_IMAGE_KIND and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('7200s' if admission['kind'] == I5_TWO_PHASE_KIND else workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '1080s' if admission['kind'] == ANALYTICS_ONLY_KIND or admission['kind'] == WEB_IMAGE_KIND and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    if admission['kind'] == I5_TWO_PHASE_KIND:
+        validate_i5_two_phase_request(request, admission)
     phase = fcm_phase(admission)
     if phase:
         validate_fcm_request(request, admission, phase)
@@ -2059,6 +2170,8 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     # Exact reviewed request bytes are posted unchanged; there is no plan/step renderer.
     correction = admission['kind'] in ['mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1', 'mobile-finite-hub-correction-cloud-submission-177-five-v1']
     stem = 'canonical-runtime-controller-metadata-correction-submission' if correction else 'canonical-bridge-submission'
+    if admission['kind'] == I5_TWO_PHASE_KIND:
+        stem = 'canonical-i5-' + fresh_json(fresh_bytes(admission['capsulePlan']))['phase'] + '-submission'
     if phase:
         stem = 'canonical-fcm-' + ('first-use' if phase == 'first-use' else 'bootstrap-cleanup') + '-submission'
     metadata_repair = admission['kind'] == METADATA_REPAIR_KIND

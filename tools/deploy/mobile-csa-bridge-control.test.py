@@ -4191,5 +4191,113 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
                 control.validate(arguments, admission, self.repo, self.now + datetime.timedelta(seconds=last_dispatch + 1), run=lambda _: self.source.encode())
 
 
+class I5TwoPhaseCapsuleTests(BridgeControlTests):
+    def prepare_i5(self, phase='floor'):
+        self.now = datetime.datetime(2026, 11, 3, 7, 31, tzinfo=datetime.timezone.utc)
+        def pin(name, value):
+            raw = json.dumps(value, sort_keys=True).encode()
+            p = self.repo / name
+            p.write_bytes(raw)
+            return {'path': str(p), 'sha256': control.digest(raw)}
+        repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
+        carrier = {'connectedRepository': {'repository': repository, 'revision': 'eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5'}}
+        native = {'id': '11111111-2222-3333-4444-555555555555', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'connectedRepository': {'repository': repository, 'revision': 'b' * 40}}, 'substitutions': {'_SOURCE_REVISION': 'b' * 40}, 'steps': [{'id': 'native', 'status': 'SUCCESS'}]}
+        images = {}
+        for service, old, new in [('operations-ledger-service', 'sha256:36c2abb483b283d5c0cf82d2c50139572ec48ba0eca76878229242ac2bee8794', 'sha256:' + '1' * 64), ('api-gateway', 'sha256:080e18a2a61761be97d7b86a7236ddf965c3296a42761f91d9eff3e214cc226e', 'sha256:' + '2' * 64)]:
+            n = copy.deepcopy(native)
+            n['results'] = {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture', 'digest': new}]}
+            images[service] = {'fromDigest': old, 'toDigest': new, 'sourceRevision': 'b' * 40, 'providerNative': pin(service + '.json', n), 'reservationAdmissionEnabled': False if service == 'operations-ledger-service' else None}
+        floor = None
+        if phase == 'active':
+            images.pop('api-gateway')
+            images['operations-ledger-service']['reservationAdmissionEnabled'] = True
+            floor = pin('floor.json', {'kind': 'i5-compatible-floor-install-closure-v1', 'passed': True, 'revision': 258, 'ledgerDigest': images['operations-ledger-service']['fromDigest'], 'ledgerSourceRevision': 'b' * 40, 'reservationAdmissionEnabled': False})
+        request = {'source': carrier, 'serviceAccount': control.SCOPED_STAGING_ACCOUNT, 'timeout': '7200s', 'steps': [{'id': name, 'name': 'fixture-only', 'args': ['never execute']} for name in control.I5_TWO_PHASE_STEPS]}
+        self.request = json.dumps(request).encode()
+        self.inputs['sha256'] = control.digest(self.request)
+        end = '2026-11-03T09:00:52Z'
+        guards = control.I5_TWO_PHASE_GUARDS + (control.I5_ACTIVE_GUARDS if phase == 'active' else ['zeroExistingReservationsBeforeFloor', 'floorCannotCreateReservations'])
+        self.i5_plan = {'kind': 'i5-257-two-phase-plan-v1', 'phase': phase, 'baselineRevision': 257 if phase == 'floor' else 258, 'baselineHashes': dict.fromkeys(['history', 'values', 'manifest', 'hooks', 'workloads', 'chart'], '0' * 64), 'images': images, 'indexes': copy.deepcopy(control.I5_TWO_PHASE_INDEXES) if phase == 'floor' else [], 'guards': dict.fromkeys(guards, True), 'operationBudget': {'reserveSeconds': 4470, 'maximumPreEffectAgeSeconds': 930, 'helmTimeoutSeconds': 1800, 'rollbackTimeoutSeconds': 1800, 'hardDeadlineUtc': end}, 'requestSha256': self.inputs['sha256'], 'source': carrier, 'floorClosure': floor}
+        a = {k: self.admission[k] for k in ['project', 'region', 'canonicalEntryPoint', 'rootReviewed', 'runtimeEffectsAuthorized', 'executorSourceRevision', 'expectedOperatorAccount', 'wrapperSha256', 'dispatcherSha256', 'controlSha256']}
+        a.update(kind=control.I5_TWO_PHASE_KIND, effectType=control.I5_TWO_PHASE_EFFECT, cloudRequest={k: self.inputs[k] for k in ['uri', 'generation', 'sha256']}, issuedAt='2026-11-03T07:31:00Z', startNotAfter='2026-11-03T07:40:00Z', completeNotAfter=end, source=carrier, buildServiceAccount=control.SCOPED_STAGING_ACCOUNT)
+        a['capsulePlan'] = pin('plan.json', self.i5_plan)
+        provider = copy.deepcopy(native)
+        provider['source']['connectedRepository']['revision'] = self.inputs['sourceRevision']
+        proof = {'kind': 'i5-two-phase-capsule-qualification-v1', 'buildId': provider['id'], 'phase': phase, 'planSha256': a['capsulePlan']['sha256'], 'requestSha256': self.inputs['sha256'], 'allOriginalGuardsQualified': True, 'invalidProviderCalls': 0, 'validProviderCalls': 1, 'bakedGateVerified': True, 'runtimeWrites': 0, 'indexScopeQualified': True, 'rollbackQualified': True}
+        a['qualification'] = {'proof': pin('proof.json', proof), 'providerNative': pin('qualified.json', provider)}
+        self.admission = a
+        self.seal()
+
+    def test_i5_both_phases_submit_exact_request_once(self):
+        for phase in ['floor', 'active']:
+            with self.subTest(phase=phase):
+                self.prepare_i5(phase)
+                self.assertTrue(self.submit()['submitted'])
+                self.assertEqual(self.posts[-1], self.request)
+                with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+                    self.submit()
+
+    def test_i5_guard_index_and_unqualified_plan_changes_refuse(self):
+        self.prepare_i5('active')
+        for mutate in [lambda p: p['guards'].pop('oldRpcDrainIndependentlyProved'), lambda p: p.update(indexes=control.I5_TWO_PHASE_INDEXES), lambda p: p['operationBudget'].update(reserveSeconds=4290), lambda p: p['images']['operations-ledger-service'].update(reservationAdmissionEnabled=False), lambda p: p.update(floorClosure=None)]:
+            changed = copy.deepcopy(self.i5_plan)
+            mutate(changed)
+            raw = json.dumps(changed).encode()
+            Path(self.admission['capsulePlan']['path']).write_bytes(raw)
+            admission = copy.deepcopy(self.admission)
+            admission['capsulePlan']['sha256'] = control.digest(raw)
+            with self.assertRaises((ValueError, TypeError, KeyError)):
+                control.validate(self.inputs, admission, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
+
+    def test_i5_admission_cannot_spend_recovery_reserve(self):
+        self.prepare_i5()
+        self.now = datetime.datetime(2026, 11, 3, 7, 46, 23, tzinfo=datetime.timezone.utc)
+        with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
+            self.submit()
+
+    def test_i5_request_extra_step_or_secret_refused(self):
+        self.prepare_i5()
+        request = json.loads(self.request)
+        request['steps'].append({'id': 'extra'})
+        with self.assertRaisesRegex(ValueError, '17_STEPS'):
+            control.validate_i5_two_phase_request(request, self.admission)
+
+
+class StaffGatewayStorageTests(unittest.TestCase):
+    def test_actual_storage_source_identity_and_closed_recipe(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as directory:
+            files = {'file' + str(i): b'' for i in range(4702)}
+            files.update({'services/api-gateway/src/auth/permissions.guard.ts': b'guard', 'services/api-gateway/src/auth/permissions.guard.spec.ts': b'test'})
+            stream = io.BytesIO()
+            with tarfile.open(fileobj=stream, mode='w:gz') as package:
+                for name, raw in list(files.items()) + [(name, files[name]) for name in files if name.startswith('services/')]:
+                    member = tarfile.TarInfo(name)
+                    member.size = len(raw)
+                    package.addfile(member, io.BytesIO(raw))
+            archive = stream.getvalue()
+            steps = [{'id': 'step' + str(i), 'name': 'fixture', 'args': ['unchanged']} for i in range(5)]
+            config = json.dumps({'steps': steps}).encode()
+            def pin(name, raw):
+                path = Path(directory) / name
+                path.write_bytes(raw)
+                return {'path': str(path), 'sha256': control.digest(raw)}
+            custody = {'kind': 'staff-gateway-git-storage-equivalence-v1', 'sourceRevision': control.STAFF_GATEWAY_GIT_COMMIT, 'archive': pin('archive.tar.gz', archive), 'config': pin('config.json', config)}
+            source = {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/frozen.tar.gz', 'generation': '12'}
+            key = 'gs://veyviz-staging_cloudbuild/source/frozen.tar.gz#12'
+            native = {'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'storageSource': source}, 'substitutions': {'_SOURCE_REVISION': control.STAFF_GATEWAY_GIT_COMMIT}, 'sourceProvenance': {'resolvedStorageSource': source, 'fileHashes': {key: {'fileHash': [{'type': 'SHA256', 'value': base64.b64encode(hashlib.sha256(archive).digest()).decode()}]}}}, 'steps': [dict(s, status='SUCCESS') for s in steps]}
+            tree = b'\0'.join(b'100644 blob ' + hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest().encode() + b'\t' + name.encode() for name, raw in files.items()) + b'\0'
+            with patch.object(control, 'STAFF_GATEWAY_ARCHIVE_SHA256', control.digest(archive)), patch.object(control, 'STAFF_GATEWAY_CONFIG_SHA256', control.digest(config)), patch.object(control, 'STAFF_GATEWAY_OVERLAY_SHA256', {n: control.digest(files[n]) for n in files if n.startswith('services/')}):
+                self.assertEqual(control.validate_staff_gateway_storage(native, custody, Path(directory), lambda args: tree), [s['id'] for s in steps])
+                for mutate in [lambda n: n['sourceProvenance'].update(resolvedStorageSource={**source, 'generation': '13'}), lambda n: n['sourceProvenance']['fileHashes'].clear(), lambda n: n['steps'][0]['args'].append('extra'), lambda n: n['substitutions'].update(_SOURCE_REVISION='a' * 40), lambda n: n.update(status='FAILURE')]:
+                    bad = copy.deepcopy(native)
+                    mutate(bad)
+                    with self.assertRaises(ValueError):
+                        control.validate_staff_gateway_storage(bad, custody, Path(directory), lambda args: tree)
+                with self.assertRaisesRegex(ValueError, 'GIT_MISMATCH'):
+                    control.validate_staff_gateway_storage(native, custody, Path(directory), lambda args: tree.replace(b'100644 blob ', b'100644 blob f', 1))
+
+
 if __name__ == '__main__':
     unittest.main()

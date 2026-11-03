@@ -217,6 +217,8 @@ def prepare_scoped_runtime(config, output):
         files['reports-image-update-runtime/' + name] = reuse('reports-image-update-runtime/' + name)
     for name in ['reports-image-update.cjs', 'reports-image-update.test.cjs']:
         files['reports-image-update-runtime/' + name] = helpers['tools/deploy/' + name]
+    if storage_custody:
+        files['reports-image-update-runtime/reports-image-update.cjs'] = staff_gateway_runtime_module(helpers['tools/deploy/reports-image-update.cjs'], storage_custody, provider)
     files['reports-image-update-runtime/drawing-capability.cjs'] = helpers['tools/deploy/operator-label-image-update/drawing-capability.cjs']
     if current5 or analytics:
         for service in services:
@@ -272,6 +274,30 @@ def prepare_scoped_runtime(config, output):
     print(json.dumps(receipt))
 
 
+def staff_gateway_runtime_module(original, custody, provider):
+    expected = {'sourceRevision': custody['sourceRevision'], 'storageSource': provider['source']['storageSource'], 'archiveSha256': control_source_sha(custody), 'steps': [{k: v for k, v in step.items() if k not in ['status', 'timing', 'pullTiming', 'exitCode']} for step in provider['steps']]}
+    text = original.decode()
+    old = "assert.equal(b.source?.connectedRepository?.repository,'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2','OPERATOR_QUALIFIED_REPOSITORY_CHANGED');assert.equal(b.source.connectedRepository.revision,i.imageSourceRevision,'OPERATOR_QUALIFIED_REVISION_CHANGED');"
+    proof = "assert.equal(b.substitutions?._SOURCE_REVISION,STAFF_GATEWAY_CUSTODY.sourceRevision,'STAFF_GATEWAY_SUBSTITUTION_CHANGED');assert.equal(i.imageSourceRevision,STAFF_GATEWAY_CUSTODY.sourceRevision,'STAFF_GATEWAY_SOURCE_CHANGED');same(b.source?.storageSource,STAFF_GATEWAY_CUSTODY.storageSource,'STAFF_GATEWAY_STORAGE_CHANGED');same(b.sourceProvenance?.resolvedStorageSource,STAFF_GATEWAY_CUSTODY.storageSource,'STAFF_GATEWAY_RESOLVED_CHANGED');const p=STAFF_GATEWAY_CUSTODY.storageSource,k='gs://'+p.bucket+'/'+p.object+'#'+p.generation;assert(b.sourceProvenance?.fileHashes?.[k]?.fileHash?.some(h=>h.type==='SHA256'&&Buffer.from(h.value,'base64').toString('hex')===STAFF_GATEWAY_CUSTODY.archiveSha256),'STAFF_GATEWAY_OFFICIAL_SHA_REQUIRED');same(b.steps.map(s=>Object.fromEntries(Object.entries(s).filter(([k])=>!['status','timing','pullTiming','exitCode'].includes(k)))),STAFF_GATEWAY_CUSTODY.steps,'STAFF_GATEWAY_RECIPE_CHANGED');"
+    assert text.count(old) == 1
+    text = text.replace(old, 'if(gatewayMode(a)){' + proof + '}else{' + old + '}', 1)
+    old = "else assert.equal(b.substitutions?._SOURCE_REVISION,i.imageSourceRevision,'OPERATOR_QUALIFIED_SOURCE_CHANGED');"
+    assert text.count(old) == 1
+    text = text.replace(old, "else if(gatewayMode(a))assert.equal(i.imageSourceRevision,STAFF_GATEWAY_CUSTODY.sourceRevision,'STAFF_GATEWAY_SOURCE_CHANGED');" + old, 1)
+    old = "gatewayMode(a)?['verify-release-provenance','buildx','api-gateway']"
+    assert text.count(old) == 1
+    text = text.replace(old, 'gatewayMode(a)?STAFF_GATEWAY_CUSTODY.steps.map(s=>s.id)', 1)
+    old = "assert.equal(v.image,imageRepo(service)+'@'+operatorDigest(a,service,phase),'OPERATOR_SLOT_DIGEST_CHANGED');"
+    assert text.count(old) == 1
+    text = text.replace(old, "assert.equal(v.image,imageRepo(service)+'@'+(gatewayMode(a)&&part==='hooks'?'sha256:059050ec472b2bfc4f818702277aae1a54c62a76a0105ce5b30cadac67107e97':operatorDigest(a,service,phase)),'OPERATOR_SLOT_DIGEST_CHANGED');", 1)
+    prefix = 'const STAFF_GATEWAY_CUSTODY=' + json.dumps(expected, separators=(',', ':')) + ';\n'
+    return (text.replace("'use strict';", "'use strict';\n" + prefix, 1) if text.startswith("'use strict';") else prefix + text).encode()
+
+
+def control_source_sha(custody):
+    return sha(Path(custody['archive']['path']).read_bytes())
+
+
 def main(config, output):
     if config.get('dashboardRuntimeOnly', False) or config.get('currentApplicationFiveOnly', False) or config.get('analyticsOnly', False):
         return prepare_scoped_runtime(config, output)
@@ -295,6 +321,8 @@ def main(config, output):
     bundle = config.get('bundleOnly', False)
     iam = config.get('iamOnly', False)
     gateway = config.get('gatewayOnly', False)
+    storage_custody = config.get('gatewayStorageCustody')
+    assert storage_custody is None or gateway and type(storage_custody) is dict
     web = config.get('webOnly', False)
     alerts = config.get('alertsOnly', False)
     topology = config.get('topologyOnly', False)
@@ -345,6 +373,9 @@ def main(config, output):
         provider_raw = Path(config['providerPath']).read_bytes()
         checks_raw = Path(config['checksPath']).read_bytes()
     provider, checks = json.loads(provider_raw), json.loads(checks_raw)
+    if storage_custody:
+        steps = control.validate_staff_gateway_storage(provider, storage_custody, repo, lambda args: subprocess.check_output(args))
+        assert control.validate_staff_gateway_storage(checks, storage_custody, repo, lambda args: subprocess.check_output(args)) == steps
     baseline_directory = Path(config['baselineDirectory'])
     baseline = read(baseline_directory / 'baseline-read.actual.json')
     assert set(baseline) == {'kind', 'revision', 'files', 'chartSha256'}
@@ -371,7 +402,7 @@ def main(config, output):
             native_images = service_provider['results']['images']
             matches = [i for i in native_images if i['name'].split('@')[0].split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service]
             assert len(matches) == 1
-            runtime_images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': service_provider['source']['connectedRepository']['revision'], 'qualifiedBuildId': service_provider['id'], 'qualifiedBuildSha256': sha(service_raw), 'qualifiedStepIds': ({s: ['verify-release-provenance', 'buildx', s] for s in services} if workspace_mode else control.HELD_FIVE_BUILD_STEPS if held_five else control.ARCHIVE_OWNER_BUILD_STEPS if archive_owner else control.REPORT_OWNER_SUMMARY_BUILD_STEPS)[service].copy() if owner_summary else ['verify-release-provenance', 'buildx', service] if bundle or jpeg else steps.copy(), 'qualifiedImageServices': [service] if owner_summary or bundle or jpeg else services.copy()}
+            runtime_images[service] = {'fromDigest': values['images'][service]['digest'], 'toDigest': matches[0]['digest'], 'imageSourceRevision': storage_custody['sourceRevision'] if storage_custody else service_provider['source']['connectedRepository']['revision'], 'qualifiedBuildId': service_provider['id'], 'qualifiedBuildSha256': sha(service_raw), 'qualifiedStepIds': ({s: ['verify-release-provenance', 'buildx', s] for s in services} if workspace_mode else control.HELD_FIVE_BUILD_STEPS if held_five else control.ARCHIVE_OWNER_BUILD_STEPS if archive_owner else control.REPORT_OWNER_SUMMARY_BUILD_STEPS)[service].copy() if owner_summary else ['verify-release-provenance', 'buildx', service] if bundle or jpeg else steps.copy(), 'qualifiedImageServices': [service] if owner_summary or bundle or jpeg else services.copy()}
         baseline_hashes = {k + 'Sha256': baseline_file_hashes[name] for k, name in [('values', 'values.before.json'), ('manifest', 'manifest.before.yaml'), ('hooks', 'hooks.before.yaml')]} | {'chartSha256': baseline['chartSha256']}
         runtime = {'kind': 'alerts-workspace-image-update-v1' if workspace_mode else 'held-five-image-update-v1' if held_five else 'reports-owner-summary-image-update-v1' if owner_summary else 'jpeg-preview-repair-v1' if jpeg else 'setup-bundle-image-update-v1' if bundle else 'iam-image-update-v1' if iam else 'gateway-image-update-v1' if gateway else 'web-image-update-v1' if web else 'alerts-image-update-v1' if alerts else 'topology-image-update-v1' if topology else 'operator-label-image-update-v1', 'baselineRevision': config['baselineRevision'], 'images': runtime_images, 'slots': slots, 'controllerUids': dict(uid_rows), 'baseline': baseline_hashes, 'lease': {'owner': 'Root', 'leaseId': config.get('leaseId', 'operator-label-root-' + provider['id']), 'exclusive': True, 'issuedAt': config['issuedAt'], 'expiresAt': config['completeNotAfter']}, 'expiresAt': config['completeNotAfter'], 'providerEffectsAuthorized': False, 'sendAuthorized': False}
     if workspace_mode:
@@ -415,9 +446,12 @@ def main(config, output):
         expected_revision = expected_revision or source_revision
         assert re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', native['id'])
         assert native['projectId'] == 'veyviz-staging' and native['status'] == 'SUCCESS'
-        assert native['source']['connectedRepository']['repository'] == REPOSITORY and native['source']['connectedRepository']['revision'] == expected_revision
-        substitutions = native.get('substitutions') or {}
-        assert substitutions.get('_SOURCE_REVISION') == expected_revision or (focused_web and '_SOURCE_REVISION' not in substitutions)
+        if storage_custody:
+            assert expected_revision == storage_custody['sourceRevision'] and control.validate_staff_gateway_storage(native, storage_custody, repo, lambda args: subprocess.check_output(args)) == step_ids
+        else:
+            assert native['source']['connectedRepository']['repository'] == REPOSITORY and native['source']['connectedRepository']['revision'] == expected_revision
+            substitutions = native.get('substitutions') or {}
+            assert substitutions.get('_SOURCE_REVISION') == expected_revision or (focused_web and '_SOURCE_REVISION' not in substitutions)
         assert not any(k in native for k in ['synthetic', 'syntheticMerged', 'merged', 'mergedFrom', 'mergedFromBuilds', 'reconstructed', 'reconstructedReceipt'])
         assert [s['id'] for s in native['steps']] == step_ids
         assert all(s.get('status') == 'SUCCESS' and (s.get('allowFailure', False) is False or ((priority and s.get('id') == native['steps'][0]['id'] or product_checks and s.get('id') in control.OPERATOR_PRODUCT_CHECKS or focused_web and s.get('id') == 'focused-web-checks' or focused_alerts and s.get('id') == 'focused-alerts-checks' or focused_topology and s.get('id') == 'focused-topology-checks' or jpeg_checks and s.get('id') in ['jpeg-node-checks','jpeg-python-checks']) and s.get('allowFailure') is True)) and not s.get('allowExitCodes') and ('exitCode' not in s or s['exitCode'] == 0) for s in native['steps'])
@@ -480,7 +514,7 @@ def main(config, output):
             assert config['checksStepIds'] == [s['id'] for s in checks['steps']]
             control.validate_topology_recordings_checks(checks, source_revision)
         else:
-            assert config['checksStepIds'] == control.operator_check_steps(gateway, web, alerts, topology, iam, checks)
+            assert config['checksStepIds'] == (steps if storage_custody else control.operator_check_steps(gateway, web, alerts, topology, iam, checks))
             native(checks, config['checksStepIds'], product_checks=not (gateway or web or alerts or topology or iam), focused_web=web, focused_alerts=alerts, focused_topology=topology, priority=control.priority_checks_selected(checks), expected_revision=control.TOPOLOGY_CHECK_SOURCE if topology else None)
         if iam or gateway and control.priority_checks_selected(checks):
             control.validate_priority_checks(checks, 'gateway-iam')
@@ -674,6 +708,8 @@ def main(config, output):
 
     update['images'] = {s: {**copy.deepcopy(i), 'providerNative': binding('qualified-build.' + s + '.original.json')} for s, i in runtime['images'].items()}
     update.update(checksStepIds=config['checksStepIds'], runtimeInput=binding('operator-label-image-update.REQUIRED.json'), runtimeGuard=binding('guard-operator-label-image-only.py'), sourceManifest={'path': str(manifest_path.resolve()), 'sha256': sha(manifest_raw)})
+    if storage_custody:
+        update['gatewayStorageCustody'] = storage_custody
     if owner_summary or bundle:
         update['checksNative'] = {service: binding('operator-checks.' + service + '.original.json') for service in services}
     request_uri = 'gs://veyviz-staging-release-evidence/release-evidence/operator-label-fixes-20261020/private/image-update-requests/' + request_sha + '.json'
