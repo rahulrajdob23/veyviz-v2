@@ -33,6 +33,21 @@ STAFF_GATEWAY_GIT_COMMIT = 'd2572af36b3cc7ae96636e60e19b46c696f44de4'
 STAFF_GATEWAY_OVERLAY_SHA256 = {'services/api-gateway/src/auth/permissions.guard.ts': 'efec643080288ef0bb17eff698a106ca9f6211c82a479ccbb35534369a8238a3', 'services/api-gateway/src/auth/permissions.guard.spec.ts': 'df2452390af4f6e93279c6aca444f141261154784fc1546d5a41cbbc8cf2c029'}
 
 
+def resolved_staff_gateway_steps(steps, native):
+    # Resolve only the four provider substitutions observed in this SHA-pinned recipe.
+    require([s.get('id') for s in steps] == ['admit-source', 'qualify-scoped-alerts', 'retain-test-originals', 'require-all-tests', 'build-only-qualified-gateway'], 'STAFF_GATEWAY_FIVE_STEP_RECIPE_REQUIRED')
+    result = copy.deepcopy(steps)
+    require(result[0].get('env') == ['SOURCE_REVISION=${_SOURCE_REVISION}'], 'STAFF_GATEWAY_SOURCE_ENV_CHANGED')
+    require(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', native.get('id', '')), 'STAFF_GATEWAY_BUILD_ID_REQUIRED')
+    result[0]['env'] = ['SOURCE_REVISION=' + STAFF_GATEWAY_GIT_COMMIT]
+    for index, count in [(1, 2), (3, 1)]:
+        require(len(result[index].get('args', [])) == 2 and result[index]['args'][1].count('$$') == count, 'STAFF_GATEWAY_DOLLAR_ESCAPE_RECIPE_CHANGED')
+        result[index]['args'][1] = result[index]['args'][1].replace('$$', '$')
+    require(len(result[2].get('args', [])) == 2 and result[2]['args'][1].count('$BUILD_ID') == 1, 'STAFF_GATEWAY_RETENTION_BUILD_ID_CHANGED')
+    result[2]['args'][1] = result[2]['args'][1].replace('$BUILD_ID', native['id'])
+    return result
+
+
 def validate_staff_gateway_storage(native, custody, repo, run):
     require(set(custody) == {'kind', 'sourceRevision', 'archive', 'config'} and custody['kind'] == 'staff-gateway-git-storage-equivalence-v1' and custody['sourceRevision'] == STAFF_GATEWAY_GIT_COMMIT, 'STAFF_GATEWAY_CLOSED_CUSTODY_REQUIRED')
     archive, config_raw = fresh_bytes(custody['archive']), fresh_bytes(custody['config'])
@@ -71,7 +86,7 @@ def validate_staff_gateway_storage(native, custody, repo, run):
     config = fresh_json(config_raw)
     require(native.get('substitutions', {}).get('_SOURCE_REVISION') == STAFF_GATEWAY_GIT_COMMIT, 'STAFF_GATEWAY_GIT_SUBSTITUTION_CHANGED')
     steps = [{k: v for k, v in s.items() if k not in ['status', 'timing', 'pullTiming', 'exitCode']} for s in native.get('steps', [])]
-    require(steps == config.get('steps') and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and steps and all(s.get('status') == 'SUCCESS' and not s.get('allowFailure') and not s.get('allowExitCodes') and s.get('exitCode', 0) == 0 for s in native['steps']), 'STAFF_GATEWAY_QUALIFIED_RECIPE_REQUIRED')
+    require(steps == resolved_staff_gateway_steps(config.get('steps', []), native) and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and steps and all(s.get('status') == 'SUCCESS' and not s.get('allowFailure') and not s.get('allowExitCodes') and s.get('exitCode', 0) == 0 for s in native['steps']), 'STAFF_GATEWAY_QUALIFIED_RECIPE_REQUIRED')
     return [s['id'] for s in steps]
 ENDPOINT = 'https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/global/builds'
 GCLOUD = 'gcloud.cmd' if os.name == 'nt' else 'gcloud'

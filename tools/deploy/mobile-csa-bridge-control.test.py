@@ -4279,7 +4279,8 @@ class StaffGatewayStorageTests(unittest.TestCase):
             archive = stream.getvalue()
             while not any(c in base64.urlsafe_b64encode(hashlib.sha256(archive).digest()).decode() for c in '-_'):
                 archive += b'\0'
-            steps = [{'id': 'step' + str(i), 'name': 'fixture', 'args': ['unchanged']} for i in range(5)]
+            steps = [{'id': name, 'name': 'fixture', 'args': ['-cu', body]} for name, body in [('admit-source', 'admit'), ('qualify-scoped-alerts', 'left $$one and $$two'), ('retain-test-originals', 'retain $BUILD_ID'), ('require-all-tests', 'exit $$rc'), ('build-only-qualified-gateway', 'build')]]
+            steps[0]['env'] = ['SOURCE_REVISION=${_SOURCE_REVISION}']
             config = json.dumps({'steps': steps}).encode()
             def pin(name, raw):
                 path = Path(directory) / name
@@ -4288,14 +4289,19 @@ class StaffGatewayStorageTests(unittest.TestCase):
             custody = {'kind': 'staff-gateway-git-storage-equivalence-v1', 'sourceRevision': control.STAFF_GATEWAY_GIT_COMMIT, 'archive': pin('archive.tar.gz', archive), 'config': pin('config.json', config)}
             source = {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/frozen.tar.gz', 'generation': '12'}
             key = 'gs://veyviz-staging_cloudbuild/source/frozen.tar.gz#12'
-            native = {'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'storageSource': source}, 'substitutions': {'_SOURCE_REVISION': control.STAFF_GATEWAY_GIT_COMMIT}, 'sourceProvenance': {'resolvedStorageSource': source, 'fileHashes': {key: {'fileHash': [{'type': 'SHA256', 'value': base64.urlsafe_b64encode(hashlib.sha256(archive).digest()).decode()}]}}}, 'steps': [dict(s, status='SUCCESS') for s in steps]}
+            actual_steps = copy.deepcopy(steps)
+            actual_steps[0]['env'] = ['SOURCE_REVISION=' + control.STAFF_GATEWAY_GIT_COMMIT]
+            actual_steps[1]['args'][1] = 'left $one and $two'
+            actual_steps[2]['args'][1] = 'retain 11111111-2222-3333-4444-555555555555'
+            actual_steps[3]['args'][1] = 'exit $rc'
+            native = {'id': '11111111-2222-3333-4444-555555555555', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'storageSource': source}, 'substitutions': {'_SOURCE_REVISION': control.STAFF_GATEWAY_GIT_COMMIT}, 'sourceProvenance': {'resolvedStorageSource': source, 'fileHashes': {key: {'fileHash': [{'type': 'SHA256', 'value': base64.urlsafe_b64encode(hashlib.sha256(archive).digest()).decode()}]}}}, 'steps': [dict(s, status='SUCCESS') for s in actual_steps]}
             tree = b'\0'.join(b'100644 blob ' + hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest().encode() + b'\t' + name.encode() for name, raw in files.items()) + b'\0'
             with patch.object(control, 'STAFF_GATEWAY_ARCHIVE_SHA256', control.digest(archive)), patch.object(control, 'STAFF_GATEWAY_CONFIG_SHA256', control.digest(config)), patch.object(control, 'STAFF_GATEWAY_OVERLAY_SHA256', {n: control.digest(files[n]) for n in files if n.startswith('services/')}):
                 self.assertEqual(control.validate_staff_gateway_storage(native, custody, Path(directory), lambda args: tree), [s['id'] for s in steps])
-                for mutate in [lambda n: n['sourceProvenance'].update(resolvedStorageSource={**source, 'generation': '13'}), lambda n: n['sourceProvenance']['fileHashes'].clear(), lambda n: n['steps'][0]['args'].append('extra'), lambda n: n['substitutions'].update(_SOURCE_REVISION='a' * 40), lambda n: n.update(status='FAILURE')]:
+                for reason, mutate in [('RESOLVED_STORAGE_CHANGED', lambda n: n['sourceProvenance'].update(resolvedStorageSource={**source, 'generation': '13'})), ('OFFICIAL_ARCHIVE_HASH_REQUIRED', lambda n: n['sourceProvenance']['fileHashes'].clear()), ('QUALIFIED_RECIPE_REQUIRED', lambda n: n['steps'][0]['args'].append('extra')), ('GIT_SUBSTITUTION_CHANGED', lambda n: n['substitutions'].update(_SOURCE_REVISION='a' * 40)), ('QUALIFIED_RECIPE_REQUIRED', lambda n: n.update(status='FAILURE')), ('QUALIFIED_RECIPE_REQUIRED', lambda n: n['steps'][2]['args'].__setitem__(1, 'retain $UNKNOWN')), ('QUALIFIED_RECIPE_REQUIRED', lambda n: n.update(id='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'))]:
                     bad = copy.deepcopy(native)
                     mutate(bad)
-                    with self.assertRaises(ValueError):
+                    with self.assertRaisesRegex(ValueError, reason):
                         control.validate_staff_gateway_storage(bad, custody, Path(directory), lambda args: tree)
                 with self.assertRaisesRegex(ValueError, 'GIT_MISMATCH'):
                     control.validate_staff_gateway_storage(native, custody, Path(directory), lambda args: tree.replace(b'100644 blob ', b'100644 blob f', 1))
