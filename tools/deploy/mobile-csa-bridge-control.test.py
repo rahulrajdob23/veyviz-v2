@@ -4580,8 +4580,9 @@ class I5Original17FreshClockTests(unittest.TestCase):
         baseline_raw=json.dumps(baseline).encode();scope_raw=json.dumps(scope).encode();repin(self.admission['recipe']['baseline'],baseline_raw);repin(self.admission['recipe']['scope'],scope_raw)
         self.request=json.dumps(assembler.assemble(baseline,scope_raw,original),indent=2).encode()+b'\n';self.inputs['sha256']=control.digest(self.request);self.admission['cloudRequest']['sha256']=self.inputs['sha256'];plan['requestSha256']=self.inputs['sha256']
         raw_plan=json.dumps(plan,sort_keys=True).encode();repin(self.admission['capsulePlan'],raw_plan);repin(self.admission['recipe']['qualificationPlan'],raw_plan)
-        proof_path=Path(self.admission['qualification']['proof']['path']);proof=json.loads(proof_path.read_bytes());proof['requestSha256']=self.inputs['sha256'];proof['stableQualificationPlanSha256']=self.qualified.stable_qualification_plan_sha256(raw_plan);remote=json.dumps(proof).encode();repin(self.admission['qualification']['proof'],remote)
-        build_id='11111111-2222-4333-8444-555555555555';output={'uri':'gs://veyviz-staging-release-evidence/release-evidence/i5-original17-source-qualification/'+build_id+'/results/proof.json','generation':'123456','sha256':control.digest(remote)};self.admission['recipe']['qualificationOutput']=output
+        build_id='11111111-2222-4333-8444-555555555555'
+        proof_path=Path(self.admission['qualification']['proof']['path']);proof=json.loads(proof_path.read_bytes());proof['buildId']=build_id;proof['requestSha256']=self.inputs['sha256'];proof['stableQualificationPlanSha256']=self.qualified.stable_qualification_plan_sha256(raw_plan);remote=json.dumps(proof).encode();repin(self.admission['qualification']['proof'],remote)
+        output={'uri':'gs://veyviz-staging-release-evidence/release-evidence/i5-original17-source-qualification/'+build_id+'/results/proof.json','generation':'123456','sha256':control.digest(remote)};self.admission['recipe']['qualificationOutput']=output
         factory=load('i5_dispatch_factory',folder/'build-vertical-config.py');config=factory.build_qualification_request(self.admission,self.inputs)
         def resolved(value):
             if isinstance(value,str):
