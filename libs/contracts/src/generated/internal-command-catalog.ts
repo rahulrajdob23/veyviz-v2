@@ -87,6 +87,11 @@ export const INTERNAL_COMMANDS = [
   'analytics.measurement-capabilities.read',
   'analytics.measurement-config.project',
   'analytics.measurement-frame.submit',
+  'analytics.measurement-frame.submit-assigned.v1',
+  'analytics.measurement-frame.submit-durable.v1',
+  'analytics.measurement-plan.fence.install.v1',
+  'analytics.measurement-work.fence.install.v1',
+  'analytics.measurement-work.fence.install.v2',
   'analytics.operator_facts.correct',
   'analytics.operator_facts.correction_context',
   'analytics.operator_facts.current',
@@ -879,6 +884,31 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'analytics.measurement-frame.submit',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
+  },
+  {
+    command: 'analytics.measurement-frame.submit-assigned.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.measurement-frame.submit-durable.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.measurement-plan.fence.install.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.measurement-work.fence.install.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.measurement-work.fence.install.v2',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'analytics.operator_facts.correct',
