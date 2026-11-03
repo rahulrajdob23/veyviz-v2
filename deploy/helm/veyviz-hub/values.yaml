@@ -984,6 +984,41 @@ mongodbIndexMigrations:
                     - [cameraId, 1]
                     - [lastSeenAt, -1]
                     - [_id, -1]
+        - id: 20261103-alerts-response-policy-v1
+          addOnly: true
+          collections:
+            - name: alerts_response_policy_records
+              indexes:
+                - name: response_policy_record_identity
+                  key:
+                    - [tenantId, 1]
+                    - [policyId, 1]
+                    - [kind, 1]
+                    - [key, 1]
+                  options:
+                    unique: true
+                - name: response_policy_due
+                  key:
+                    - [tenantId, 1]
+                    - [policyId, 1]
+                    - [kind, 1]
+                    - [data.status, 1]
+                    - [data.dueAt, 1]
+                    - [key, 1]
+                - name: response_policy_case_location
+                  key:
+                    - [tenantId, 1]
+                    - [policyId, 1]
+                    - [kind, 1]
+                    - [data.locationKey, 1]
+                    - [data.openedAt, -1]
+                - name: response_policy_held
+                  key:
+                    - [tenantId, 1]
+                    - [policyId, 1]
+                    - [kind, 1]
+                    - [data.status, 1]
+                    - [key, 1]
     - name: operations-ledger-alert-triage
       secretPath: OPERATIONS_LEDGER_URI
       migrations:

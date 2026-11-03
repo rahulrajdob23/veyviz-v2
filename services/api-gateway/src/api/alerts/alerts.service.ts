@@ -284,6 +284,37 @@ export class AlertsService {
     })));
   }
 
+  private async responsePolicyContext(tenantId: string, permissionId: 'alerts.response_policies.read' | 'alerts.response_policies.configure', user?: RequestUser, sourceIp?: string) {
+    const actorId = this.workspacePrincipal(tenantId, user);
+    const allowedCameraIds = await this.resolveAllowedCameraIds(tenantId, permissionId, user, sourceIp);
+    return { tenantId: requireTenant(tenantId), actorId, actorType: 'user' as const, permissionId, allowedCameraIds: allowedCameraIds ?? [] };
+  }
+
+  async listResponsePolicies(query: { cursor?: string; limit?: number }, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.read', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.list.v1' }, withInternalToken({ ...query, ...context })));
+  }
+
+  async readResponsePolicy(policyId: string, revision: number | undefined, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.read', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.read.v1' }, withInternalToken({ policyId, revision, ...context })));
+  }
+
+  async saveResponsePolicy(body: { policy: unknown; expectedRevision: number; commandId: string }, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.configure', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.save.v1' }, withInternalToken({ ...body, ...context })));
+  }
+
+  async withdrawResponsePolicy(policyId: string, expectedRevision: number, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.configure', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.withdraw.v1' }, withInternalToken({ policyId, expectedRevision, ...context })));
+  }
+
+  async previewResponsePolicy(body: { policy: unknown; facts: unknown[]; now: number }, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.read', user, sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.preview.v1' }, withInternalToken({ ...body, ...context })));
+  }
+
   private workspacePrincipal(tenantId: string, user?: RequestUser) {
     if (!user?.sub?.trim() || (user.principalType && user.principalType !== 'user') ||
         user.tenantId !== requireTenant(tenantId)) {

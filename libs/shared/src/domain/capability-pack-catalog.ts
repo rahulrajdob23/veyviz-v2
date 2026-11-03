@@ -188,6 +188,8 @@ export const CAPABILITY_PACK_CATALOG = [
     permissions: [
       'alerts.alerts.read',
       'alerts.alerts.write',
+      'alerts.response_policies.read',
+      'alerts.response_policies.configure',
       'alerts.stats.read',
       'alerts.types.configure',
     ],

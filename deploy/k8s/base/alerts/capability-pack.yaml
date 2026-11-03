@@ -25,6 +25,8 @@ spec:
       - alerts.alerts.read
       - alerts.stats.read
       - alerts.alerts.write
+      - alerts.response_policies.read
+      - alerts.response_policies.configure
       - alerts.types.configure
     machine:
       - alerts.ingest.write

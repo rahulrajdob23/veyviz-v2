@@ -1,0 +1,78 @@
+import { BadRequestException, Body, Controller, Get, Param, Post, Put, Query, Req } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
+import type { Request } from 'express';
+import { ResponsePolicyV1Schema, ref } from '@veyviz/contracts/dist/response-policy-v1';
+import { Tenant } from '../../auth/tenant.decorator';
+import { Roles } from '../../auth/roles.decorator';
+import { RequirePermission } from '../../auth/permissions.decorator';
+import type { RequestUser } from '../../auth/types';
+import { ZodValidationPipe } from '../../common/zod.pipe';
+import { AlertsService } from './alerts.service';
+
+export const ResponsePolicyListQuerySchema = z.object({ cursor: z.string().max(2048).optional(), limit: z.coerce.number().int().min(1).max(100).optional() }).strict();
+export const ResponsePolicyReadQuerySchema = z.object({ revision: z.coerce.number().int().positive().safe().optional() }).strict();
+export const ResponsePolicyLookupSchema = z.object({ policyId: ref, revision: z.number().int().positive().safe().optional() }).strict();
+export const ResponsePolicySaveSchema = z.object({ policy: ResponsePolicyV1Schema, expectedRevision: z.number().int().nonnegative().safe(), commandId: ref }).strict();
+export const ResponsePolicyWithdrawSchema = z.object({ expectedRevision: z.number().int().positive().safe() }).strict();
+export const ResponsePolicyPreviewSchema = z.object({ policy: ResponsePolicyV1Schema, facts: z.array(z.unknown()).max(64), now: z.number().int().nonnegative().safe() }).strict();
+
+type UserRequest = Request & { user?: RequestUser };
+const sourceIp = (req: UserRequest) => req.ip ?? req.socket?.remoteAddress;
+
+@ApiTags('alerts')
+@Controller('api/alerts/response-policies')
+export class ResponsePolicyController {
+  constructor(private readonly alerts: AlertsService) {}
+
+  @Get()
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.response_policies.read')
+  list(@Query(new ZodValidationPipe(ResponsePolicyListQuerySchema)) query: z.infer<typeof ResponsePolicyListQuerySchema>, @Tenant() tenantId: string, @Req() req: UserRequest) {
+    return this.alerts.listResponsePolicies(query, tenantId, req.user, sourceIp(req));
+  }
+
+  @Post('preview')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.response_policies.read')
+  preview(@Body(new ZodValidationPipe(ResponsePolicyPreviewSchema)) body: z.infer<typeof ResponsePolicyPreviewSchema>, @Tenant() tenantId: string, @Req() req: UserRequest) {
+    return this.alerts.previewResponsePolicy(body, tenantId, req.user, sourceIp(req));
+  }
+
+  // JSON preserves valid identifiers that URL path normalization would change.
+  @Post('read')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.response_policies.read')
+  lookup(@Body(new ZodValidationPipe(ResponsePolicyLookupSchema)) body: z.infer<typeof ResponsePolicyLookupSchema>, @Tenant() tenantId: string, @Req() req: UserRequest) {
+    return this.alerts.readResponsePolicy(body.policyId, body.revision, tenantId, req.user, sourceIp(req));
+  }
+
+  @Get(':policyId')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.response_policies.read')
+  read(@Param('policyId', new ZodValidationPipe(ref)) policyId: string, @Query(new ZodValidationPipe(ResponsePolicyReadQuerySchema)) query: z.infer<typeof ResponsePolicyReadQuerySchema>, @Tenant() tenantId: string, @Req() req: UserRequest) {
+    return this.alerts.readResponsePolicy(policyId, query.revision, tenantId, req.user, sourceIp(req));
+  }
+
+  @Post()
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.response_policies.configure')
+  create(@Body(new ZodValidationPipe(ResponsePolicySaveSchema)) body: z.infer<typeof ResponsePolicySaveSchema>, @Tenant() tenantId: string, @Req() req: UserRequest) {
+    return this.alerts.saveResponsePolicy(body, tenantId, req.user, sourceIp(req));
+  }
+
+  @Put(':policyId')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.response_policies.configure')
+  update(@Param('policyId', new ZodValidationPipe(ref)) policyId: string, @Body(new ZodValidationPipe(ResponsePolicySaveSchema)) body: z.infer<typeof ResponsePolicySaveSchema>, @Tenant() tenantId: string, @Req() req: UserRequest) {
+    if (body.policy.policyId !== policyId) throw new BadRequestException('policyId does not match route');
+    return this.alerts.saveResponsePolicy(body, tenantId, req.user, sourceIp(req));
+  }
+
+  @Post(':policyId/withdraw')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.response_policies.configure')
+  withdraw(@Param('policyId', new ZodValidationPipe(ref)) policyId: string, @Body(new ZodValidationPipe(ResponsePolicyWithdrawSchema)) body: z.infer<typeof ResponsePolicyWithdrawSchema>, @Tenant() tenantId: string, @Req() req: UserRequest) {
+    return this.alerts.withdrawResponsePolicy(policyId, body.expectedRevision, tenantId, req.user, sourceIp(req));
+  }
+}

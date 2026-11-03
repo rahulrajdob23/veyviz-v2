@@ -759,7 +759,7 @@ test('staging workspace index migrations match owner schemas without extending t
   assert.equal(ledger.secretPath, 'OPERATIONS_LEDGER_URI');
   const alertsPayload = migrationPayloadFor('alerts-workspace', job);
   const ledgerPayload = migrationPayloadFor('operations-ledger-alert-triage', job);
-  assert.equal(alertsPayload.migrations.length, 1);
+  assert.equal(alertsPayload.migrations.length, 2);
   assert.equal(ledgerPayload.migrations.length, 2);
   assert.equal(alertsPayload.migrations[0].id, '20261025-alerts-workspace-v1');
   assert.equal(ledgerPayload.migrations[0].id, '20261025-operations-alert-triage-v1');
@@ -1055,6 +1055,63 @@ test('I1 opt-in requires one owner-scoped analytics authority', () => {
   assert(defaultInvoked.includes('alerts')&&defaultInvoked.includes('reports')&&defaultInvoked.includes('mobile-experience'));
 });
 
+
+test('Alerts response policy migration matches its schema and establishes indexes idempotently', () => {
+  const target = { namespace: 'veyviz-staging', values: `${CHART}/veyviz-staging-premium-shared-cost.yaml` };
+  const payload = migrationPayloadFor('alerts-workspace', renderMigrationJob([], target));
+  const values = yaml.load(fs.readFileSync(`${CHART}/values.yaml`, 'utf8'));
+  assert.equal(values.mongodbIndexMigrations.authorities.find(a => a.name === 'alerts-workspace').secretPath, 'ALERTS_URI');
+  const migration = payload.migrations.find(m => m.id === '20261103-alerts-response-policy-v1');
+  assert.equal(migration.addOnly, true);
+  assert.equal(migration.collections.length, 1);
+  const collection = migration.collections[0];
+  assert.equal(collection.name, 'alerts_response_policy_records');
+  const source = fs.readFileSync('services/alerts/src/response-policy/response-policy.store.ts', 'utf8');
+  assert.match(source, /RESPONSE_POLICY_COLLECTION = 'alerts_response_policy_records'/);
+  const schemaIndexes = new Map();
+  for (const match of source.matchAll(/ResponsePolicyRecordSchema\.index\(\s*(\{[^{}]*\})\s*,\s*(\{[^{}]*\})\s*\)/g)) {
+    const key = vm.runInNewContext(`(${match[1]})`);
+    const { name, ...options } = JSON.parse(JSON.stringify(vm.runInNewContext(`(${match[2]})`)));
+    schemaIndexes.set(name, { key: Object.entries(key), options });
+  }
+  assert.equal(collection.indexes.length, 4);
+  for (const index of collection.indexes)
+    assert.deepEqual({ key: index.key, options: index.options ?? {} }, schemaIndexes.get(index.name));
+  assert.deepEqual(collection.indexes[0].options, { unique: true });
+  const scoped = { ...payload, migrations: [migration] };
+  const absent = runRunner({ payload: scoped, collections: { alerts_response_policy_records: null } });
+  assert.equal(absent.exitCode, 0);
+  assert.equal(indexWrites(absent.log).filter(x => x.op === 'createIndex').length, 4);
+  assert.equal(indexWrites(absent.log).filter(x => x.op === 'dropIndex').length, 0);
+  const installed = JSON.parse(JSON.stringify(absent.database.getCollection('alerts_response_policy_records').getIndexes()));
+  const repeated = runRunner({ payload: scoped, collections: { alerts_response_policy_records: installed } });
+  assert.equal(repeated.exitCode, 0);
+  assert.deepEqual(indexWrites(repeated.log), []);
+});
+
+test('Alerts response policy add-only migration refuses conflicting identity guards before writes', () => {
+  const target = { namespace: 'veyviz-staging', values: `${CHART}/veyviz-staging-premium-shared-cost.yaml` };
+  const payload = migrationPayloadFor('alerts-workspace', renderMigrationJob([], target));
+  const migration = payload.migrations.find(m => m.id === '20261103-alerts-response-policy-v1');
+  const identity = migration.collections[0].indexes[0];
+  const matching = { name: identity.name, key: Object.fromEntries(identity.key), ...identity.options };
+  const baseline = runRunner({ payload: { ...payload, migrations: [migration] },
+    collections: { alerts_response_policy_records: [matching] } });
+  assert.equal(baseline.exitCode, 0);
+  for (const conflicting of [
+    { ...matching, name: 'legacy_identity' },
+    { ...matching, key: { tenantId: 1, policyId: 1, kind: 1 } },
+    { ...matching, unique: false },
+    { ...matching, partialFilterExpression: { kind: 'head' } },
+  ]) {
+    assert.throws(() => runRunner({ payload: { ...payload, migrations: [migration] },
+      collections: { alerts_response_policy_records: [conflicting] } }), error => {
+      assert.match(error.message, /mongo-index-add-only-conflict/);
+      assert.deepEqual(indexWrites(error.proofLog), []);
+      return true;
+    });
+  }
+});
 
 test('Ledger reservation migration adds exactly the two owner indexes and is idempotent', () => {
   const target = { namespace: 'veyviz-staging', values: `${CHART}/veyviz-staging-premium-shared-cost.yaml` };
