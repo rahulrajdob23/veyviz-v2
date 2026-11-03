@@ -44,6 +44,8 @@ describe('response policy Topology scope', () => {
     await expect(scope.allows(p, new Set(['camera-b']))).resolves.toBe(false);
     await expect(scope.allows({ ...p, location: { ...p.location, revision: 'stale' } }, new Set(['camera-a']))).resolves.toBe(false);
     await expect(scope.allows({ ...p, selectors: [{ ...p.selectors[0], ruleRevisions: ['stale'] }] }, new Set(['camera-a']))).resolves.toBe(false);
+    await expect(scope.allows({ ...p, selectors: [{ ...p.selectors[0], predicateIndex: 0 }] }, new Set(['camera-a']))).resolves.toBe(true);
+    await expect(scope.allows({ ...p, selectors: [{ ...p.selectors[0], predicateIndex: 1 }] }, new Set(['camera-a']))).resolves.toBe(false);
     await expect(scope.allows({ ...p, tenantId: 'other' }, new Set(['camera-a']))).resolves.toBe(false);
     await expect(scope.allows({ ...p, location: { ...p.location, siteId: 'other' } }, new Set(['camera-a']))).resolves.toBe(false);
     await expect(scope.allows({ ...p, selectors: [{ ...p.selectors[0], kind: 'external_alert' }] }, new Set(['camera-a']))).resolves.toBe(false);

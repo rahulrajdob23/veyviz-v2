@@ -37,7 +37,8 @@ export class ResponsePolicyTopologyScope {
     return policy.selectors.every(selector => projection.rules.some(rule => rule.ruleId === selector.sourceId &&
       rule.ruleRevisionId === selector.ruleRevisions![0] && rule.tenantId === policy.tenantId &&
       rule.registryId === ids[0] && rule.geometryId === geometry.geometryId && rule.active && rule.enabled &&
-      rule.reviewStatus === 'approved' && projection.geometryRevisionIdByRuleId[rule.ruleId] === geometry.geometryRevisionId));
+      rule.reviewStatus === 'approved' && (selector.predicateIndex ?? 0) < rule.condition.predicates.length &&
+      projection.geometryRevisionIdByRuleId[rule.ruleId] === geometry.geometryRevisionId));
   }
 
   async onModuleDestroy() { await this.client?.close(); }
