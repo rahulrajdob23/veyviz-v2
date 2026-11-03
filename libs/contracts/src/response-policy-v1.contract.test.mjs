@@ -50,3 +50,29 @@ test('enforces the 64 KiB limit using UTF-8 bytes', () => {
   assert.equal(JSON.stringify(value).length < 65536, true);
   assert.equal(ResponsePolicyV1Schema.safeParse(value).success, false);
 });
+
+test('accepts bounded versioned nested conditions and rejects invalid branches', () => {
+  const value = policy();
+  value.selectors = ['a', 'b', 'c', 'd'].map(id => ({ ...value.selectors[0], id, sourceId: id }));
+  const occurrence = selectorId => ({ kind: 'occurrence', selectorId });
+  const root = { kind: 'all', children: [
+    { kind: 'any', children: [occurrence('a'), occurrence('b')] },
+    { kind: 'any', children: [occurrence('c'), occurrence('d')] },
+  ] };
+  value.stages[0].condition = { kind: 'expression', version: 1, root };
+  assert.deepEqual(ResponsePolicyV1Schema.parse(value), value);
+  value.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'sequence', withinMs: 5000,
+    children: [occurrence('a'), { kind: 'any', children: [occurrence('b'), occurrence('c')] }] } };
+  assert.equal(ResponsePolicyV1Schema.safeParse(value).success, true);
+  const baseline = structuredClone(value);
+  const invalid = [
+    v => { v.stages[0].condition.version = 2; },
+    v => { v.stages[0].condition.root.children[0].selectorId = 'missing'; },
+    v => { v.stages[0].condition.root.withinMs = v.windowMs + 1; },
+    v => { v.stages[0].condition.root.children = [occurrence('a')]; },
+    v => { v.stages[0].condition.root = { kind: 'any', children: [root, root] }; },
+    v => { v.stages[0].condition.root = { kind: 'all', children: Array.from({ length: 8 }, () => ({ kind: 'all', children: Array.from({ length: 8 }, () => occurrence('a')) })) }; },
+  ];
+  for (const mutate of invalid) { const candidate = structuredClone(baseline); mutate(candidate); assert.equal(ResponsePolicyV1Schema.safeParse(candidate).success, false); }
+  assert.equal(ResponsePolicyV1Schema.safeParse(baseline).success, true);
+});

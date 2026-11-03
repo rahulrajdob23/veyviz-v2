@@ -4,7 +4,7 @@ import {
   Head, InputReceipt, OccurrenceCase, PolicyAuthority, PolicyFact, PolicyFactSchema, PolicyStore, PolicyTransaction,
   ResponsePolicyV1, ResponsePolicyV1Schema, VerifiedInput, locationKey, policyHash, ref,
 } from './response-policy.contract';
-import { evaluateResponsePolicy, visibleCase } from './response-policy-evaluator';
+import { durationSelectors, evaluateResponsePolicy, visibleCase } from './response-policy-evaluator';
 
 export class ResponsePolicyService {
   constructor(private readonly store: PolicyStore, private readonly authority: PolicyAuthority,
@@ -411,8 +411,7 @@ export class ResponsePolicyService {
     if (!this.coverageOwner) return result;
     for (const fact of facts) {
       if (!policy.stages.some(stage => {
-        const condition = stage.condition;
-        return condition.kind === 'duration' && policy.selectors.some(selector => selector.id === condition.selectorId && selector.sourceId === fact.sourceId);
+        return durationSelectors(stage.condition).some(id => policy.selectors.some(selector => selector.id === id && selector.sourceId === fact.sourceId));
       })) continue;
       try {
         const proof = CoverageProofV1Schema.parse(await this.ownerRead(() => this.coverageOwner!.current({ policy, fact, now }), policy.freshnessMs));

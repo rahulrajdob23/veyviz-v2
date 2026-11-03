@@ -9,6 +9,126 @@ function state(facts: PolicyFact[]): CaseState {
 }
 
 describe('I3 pure conditions and owner-proof fences', () => {
+  it('evaluates nested all/any and ordered sequence using distinct scoped evidence', () => {
+    const p = policy();
+    p.selectors = ['a', 'b', 'c', 'd'].map(id => ({ id, kind: 'external_alert' as const, sourceId: id,
+      domainClass: 'operational' as const, registryIds: ['camera-b'] }));
+    const leaf = (selectorId: string) => ({ kind: 'occurrence' as const, selectorId });
+    const evidence = (id: string, at: number, patch: Partial<PolicyFact> = {}) => externalFact({
+      id, sourceId: id, episodeId: `episode-${id}`, roots: [`root-${id}`], occurredAt: at, firstSeenAt: at, ...patch,
+    });
+    const a = evidence('a', T0), c = evidence('c', T0 + 10_000);
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'all', children: [
+      { kind: 'any', children: [leaf('a'), leaf('b')] }, { kind: 'any', children: [leaf('c'), leaf('d')] },
+    ] } };
+    expect(evaluateResponsePolicy(p, state([a, c]), T0 + 10_000).decisions[0].factIds).toEqual(['a', 'c']);
+    for (const altered of [
+      [a], [a, { ...c, tenantId: 'other' }], [a, { ...c, registryId: 'other' }],
+      [a, { ...c, status: 'unknown' as const }],
+      [a, { ...c, occurredAt: T0 - 200_000, firstSeenAt: T0 - 200_000 }],
+      [a, { ...c, domainClass: 'security' as const }],
+    ]) expect(evaluateResponsePolicy(p, state(altered), T0 + 10_000).decisions).toEqual([]);
+    expect(evaluateResponsePolicy(p, state([a, { ...c, roots: a.roots }]), T0 + 10_000).decisions).toHaveLength(1);
+    p.selectors[2].domainClass = 'security';
+    const security = { ...c, domainClass: 'security' as const };
+    expect(evaluateResponsePolicy(p, state([a, security]), T0 + 10_000).decisions).toEqual([]);
+    p.crossClassReasons = [{ classes: ['operational', 'security'], reason: 'approved' }];
+    expect(evaluateResponsePolicy(p, state([a, security]), T0 + 10_000).decisions).toHaveLength(1);
+    p.selectors[2].domainClass = 'operational';
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'all', children: [leaf('a'), leaf('a')] } };
+    expect(evaluateResponsePolicy(p, state([a, { ...a, id: 'a-update', occurredAt: T0 + 10_000 }]), T0 + 10_000).decisions).toEqual([]);
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'sequence', withinMs: 30_000,
+      children: [leaf('a'), { kind: 'any', children: [leaf('b'), leaf('c')] }] } };
+    expect(evaluateResponsePolicy(p, state([a, c]), T0 + 10_000).decisions[0].factIds).toEqual(['a', 'c']);
+    const older = { ...a, id: 'a-old' }, newer = { ...a, id: 'a-new', episodeId: 'episode-a-new',
+      occurredAt: T0 + 20_000, firstSeenAt: T0 + 20_000 };
+    expect(evaluateResponsePolicy(p, state([older, newer, c]), T0 + 20_000).decisions[0].factIds).toEqual(['a-old', 'c']);
+    expect(evaluateResponsePolicy(p, state([evidence('a', T0 + 10_000), evidence('c', T0)]), T0 + 10_000).decisions).toEqual([]);
+    expect(evaluateResponsePolicy(p, state([a, evidence('c', T0 + 31_000)]), T0 + 31_000).decisions).toEqual([]);
+    expect(evaluateResponsePolicy(p, state([a, evidence('c', T0)]), T0).decisions).toEqual([]);
+  });
+
+  it('reports unknown missing, stale or unknown occurrence evidence but allows a valid any branch', () => {
+    const p = policy();
+    p.selectors = ['a', 'b'].map(id => ({ id, kind: 'external_alert' as const, sourceId: id,
+      domainClass: 'operational' as const, registryIds: ['camera-b'] }));
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'all', children: [
+      { kind: 'occurrence', selectorId: 'a' }, { kind: 'occurrence', selectorId: 'b' },
+    ] } };
+    const a = externalFact({ id: 'a', sourceId: 'a', episodeId: 'episode-a', roots: ['a'] });
+    const b = externalFact({ id: 'b', sourceId: 'b', episodeId: 'episode-b', roots: ['b'] });
+    for (const facts of [[a], [a, { ...b, status: 'unknown' as const }],
+      [a, { ...b, occurredAt: T0 - 200_000, firstSeenAt: T0 - 200_000 }]]) {
+      const result = evaluateResponsePolicy(p, state(facts), T0);
+      expect(result.decisions).toEqual([]);
+      expect(result.reasons[0]).toMatchObject({ state: 'unknown', code: 'source_unknown' });
+    }
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'all', children: [
+      { kind: 'occurrence', selectorId: 'a' }, { kind: 'recurrences', selectorId: 'b', minimum: 2 },
+    ] } };
+    expect(evaluateResponsePolicy(p, state([a, b]), T0).reasons[0]).toMatchObject({ state: 'unknown', code: 'source_unknown' });
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'any', children: [
+      { kind: 'occurrence', selectorId: 'b' }, { kind: 'occurrence', selectorId: 'a' },
+    ] } };
+    const valid = evaluateResponsePolicy(p, state([a]), T0);
+    expect(valid.decisions).toHaveLength(1);
+    expect(valid.reasons[0]).toMatchObject({ state: 'qualified' });
+  });
+
+  it('requires the same certified coverage for duration inside an expression', async () => {
+    const p = policy(), fact = milestoneFacts(milestone(2, T0 + 300_000), p)[0].fact;
+    p.selectors.push({ id: 'external', kind: 'external_alert', sourceId: 'obstruction', domainClass: 'operational', registryIds: ['camera-b'] });
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'all', children: [
+      { kind: 'duration', selectorId: 'crowd', minimumMs: 300_000 }, { kind: 'occurrence', selectorId: 'external' },
+    ] } };
+    const other = externalFact({ id: 'external', occurredAt: T0 + 300_000, firstSeenAt: T0 + 300_000, roots: ['separate'] });
+    const proof = coverageProof(fact, T0 + 300_000);
+    expect(evaluateResponsePolicy(p, state([fact, other]), T0 + 300_000).decisions).toEqual([]);
+    expect(evaluateResponsePolicy(p, state([fact, other]), T0 + 300_000, new Map([[fact.id, proof]])).decisions).toHaveLength(1);
+    expect(evaluateResponsePolicy(p, state([fact, other]), T0 + 300_000, new Map([[fact.id, { ...proof, registryId: 'other' }]])).decisions).toEqual([]);
+    const f = fixture(true);
+    const preview = await f.service.preview(p, [fact, other], T0 + 300_000);
+    expect(f.coverageOwner!.current).toHaveBeenCalledWith(expect.objectContaining({ fact, now: T0 + 300_000 }));
+    expect(preview.decisions).toHaveLength(1);
+    expect(preview.externalEffects).toBe(0);
+  });
+
+  it('fails closed when a nested evidence search exceeds its bound', () => {
+    const p = policy();
+    p.selectors = ['a', 'b'].map(id => ({ id, kind: 'external_alert' as const, sourceId: id,
+      domainClass: 'operational' as const, registryIds: ['camera-b'] }));
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'all', children: [
+      { kind: 'occurrence', selectorId: 'a' }, { kind: 'occurrence', selectorId: 'b' },
+    ] } };
+    const facts = ['a', 'b'].flatMap(id => Array.from({ length: 32 }, (_, index) => externalFact({
+      id: `${id}-${index}`, sourceId: id, episodeId: `episode-${id}-${index}`, roots: [`root-${id}-${index}`],
+    })));
+    const result = evaluateResponsePolicy(p, state(facts), T0);
+    expect(result.decisions).toEqual([]);
+    expect(result.reasons[0]).toMatchObject({ state: 'unknown', code: 'bounded_evidence_search_exhausted' });
+  });
+
+  it('uses the same nested result in preview and the owner transaction', async () => {
+    const f = fixture(), p = policy();
+    p.selectors = ['a', 'c'].map(id => ({ id, kind: 'external_alert' as const, sourceId: id,
+      domainClass: 'operational' as const, registryIds: ['camera-b'] }));
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'all', children: [
+      { kind: 'occurrence', selectorId: 'a' }, { kind: 'occurrence', selectorId: 'c' },
+    ] } };
+    const a = externalFact({ id: 'a', sourceId: 'a', episodeId: 'episode-a', roots: ['same-camera-frame'] });
+    const c = externalFact({ id: 'c', sourceId: 'c', episodeId: 'episode-c', roots: ['same-camera-frame'], occurredAt: T0 + 1000, firstSeenAt: T0 + 1000 });
+    const preview = await f.service.preview(p, [a, c], T0 + 1000);
+    expect(preview.externalEffects).toBe(0);
+    expect(preview.decisions[0].factIds).toEqual(['a', 'c']);
+    expect(f.store.rows.size).toBe(0);
+    await f.service.savePolicy(p, 0, 'admin', 'publish');
+    f.external.set('a', a); f.external.set('c', c);
+    await f.service.consumeExternalFact('tenant', p.policyId, 'a', T0);
+    f.setClock(T0 + 1000);
+    await f.service.consumeExternalFact('tenant', p.policyId, 'c', T0 + 1000);
+    expect(f.store.values<{ factIds: string[] }>('actionable')).toHaveLength(1);
+    expect(f.store.values<{ factIds: string[] }>('actionable')[0].factIds).toEqual(preview.decisions[0].factIds);
+  });
   it.each(['tenant', 'camera', 'predicate', 'checkpoint', 'generation', 'clock', 'gap', 'expired', 'future-coverage', 'wrong-run'] as const)
   ('cannot qualify duration from a mismatched %s proof', field => {
     const p = policy(), fact = milestoneFacts(milestone(2, T0 + 300_000), p)[0].fact;
