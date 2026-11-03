@@ -1,3 +1,0 @@
-{"phase":"waiting_for_explicit_PTY_request","mode":"business","monitorPid":17200}
-{"phase":"monitor_failure","abortReason":"monitor_error","error":"PTY_request_timeout"}
-{"abortReason":"monitor_error","receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-hostonly-exportfix-main.monitor.json","phase":"final_business_monitor_receipt","nativeExit":null,"closed":true,"passed":false}

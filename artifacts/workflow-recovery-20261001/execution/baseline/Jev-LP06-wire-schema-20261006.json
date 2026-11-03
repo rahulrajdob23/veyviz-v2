@@ -1,8 +1,0 @@
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "{\"model\":\"typesafe/jev-1.13-20260917\",\"answers\":{\"next\":{\"type\":\"choice\",\"choice\":\"A\",\"probabilities\":{\"B\":0,\"C\":0,\"A\":0.81,\"D\":0.19},\"confidence\":0.74}},\"usage\":{\"input_tokens\":678,\"output_tokens\":45,\"cost\":0.000028476},\"id\":\"gen-dec-1791265143-hTMLsP359q4oHVWHfJcj\",\"provider\":\"TypeSafe\"}"
-    }
-  ]
-}

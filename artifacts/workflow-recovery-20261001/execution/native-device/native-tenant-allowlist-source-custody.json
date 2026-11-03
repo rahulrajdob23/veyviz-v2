@@ -1,8 +1,0 @@
-{
-  "file": "deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml",
-  "beforeSHA": "e88464b025122c2a091cd12a7bd5854dec09a9615d01eae206b1de3fdee66fd7",
-  "afterSHA": "ccb04dcf810e0f28b18b80bb9a0889f830745de77072486f7fb9440770d1e252",
-  "existingBytesPreserved": true,
-  "eolPreserved": true,
-  "scope": "one added native login allowed tenant; no runtime deployment"
-}

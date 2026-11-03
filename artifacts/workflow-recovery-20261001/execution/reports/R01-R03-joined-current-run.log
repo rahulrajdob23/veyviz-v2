@@ -1,4 +1,0 @@
-[generation-delivery-browser] actual owned Topology and empty Alerts snapshot
-(node:24644) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
-{"receipt":"R01-R03-joined-2026-10-03T08-02-53.789Z-65afb274-e03c-490d-8e23-90db5fa33e9d.json","completed":false,"stage":"actual owned Topology and empty Alerts snapshot","error":{"name":"AssertionError","code":"ERR_ASSERTION","message":"Unprepared native dependency:services/reports/dist/libs/shared/src/domain/report-run-context.js"}}

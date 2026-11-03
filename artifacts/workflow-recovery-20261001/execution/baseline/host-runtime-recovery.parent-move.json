@@ -1,9 +1,0 @@
-{
-  "capturedAt": "2026-10-02T17:01:51.0833116Z",
-  "source": "C:\\Users\\rahul\\AppData\\Local\\Docker\\run",
-  "backup": "C:\\Users\\rahul\\AppData\\Local\\Docker\\run.workflow-backup-ce383a68b04d47288645dadeb7c18f57",
-  "settingsChanged": false,
-  "inferenceEnabled": true,
-  "dataChanged": false,
-  "status": "runtime_parent_preserved_and_recreated"
-}

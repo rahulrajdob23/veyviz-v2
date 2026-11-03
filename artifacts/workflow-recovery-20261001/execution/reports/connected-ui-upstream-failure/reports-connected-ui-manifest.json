@@ -1,8 +1,0 @@
-{
-  "gatewayUrl": "http://127.0.0.1:3001",
-  "webUrl": "http://127.0.0.1:3100",
-  "tenantId": "tenant-a",
-  "siteId": "site-a",
-  "dbName": "workflow_reports_forecast_49257e38aa3145bbac8bde52c7623446",
-  "runNamespace": "1b2b2ba8-9909-4063-adea-30bee1fcc9fc"
-}

@@ -1,2 +1,0 @@
-✗ Failed to stop Docker Desktop
-stopping Docker Desktop: processes still running: C:\Program Files\Docker\Docker\frontend\Docker Desktop.exe (11828) C:\Program Files\Docker\Docker\frontend\Docker Desktop.exe (22836) C:\Program Files\Docker\Docker\frontend\Docker Desktop.exe (23348) C:\Program Files\Docker\Docker\frontend\Docker Desktop.exe (27508) C:\Program Files\Docker\Docker\resources\com.docker.backend.exe (24828) C:\Program Files\Docker\Docker\resources\com.docker.backend.exe (32124): context deadline exceeded

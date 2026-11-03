@@ -1,3 +1,0 @@
-Copying gs://veyviz-staging-release-evidence/diagnostics/signing24-threefailed-20261006/c1d7b909-2d22-432d-9f49-0a40cd47a9d9/redis-publisher-bridge/image-vulnerabilities.json#1791277949163702 to file://E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\signing24-diagnostic-authenticated-reports-actual01-20261006\redis-publisher-bridge.vulnerabilities.json
-  
-........................

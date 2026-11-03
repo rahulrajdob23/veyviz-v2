@@ -1,7 +1,0 @@
-{"type":"c04_supervision_requested","pid":20676,"parentPid":21256,"ownersStarted":0,"humanCodeFlows":0}
-{"type":"c04_native_started","pid":20676,"hostFreeMiB":3140,"businessEffects":0,"codeFlows":0}
-[Nest] 20676  - 05/10/2026, 10:40:51 pm     LOG [WatchlistStore] Watchlist Redis connected (redis://127.0.0.1:51471/15)
-[Nest] 20676  - 05/10/2026, 10:40:51 pm    WARN [StorageService] GCS_PROJECT_ID not set; falling back to default credentials
-[Nest] 20676  - 05/10/2026, 10:40:51 pm    WARN [StorageService] Google Cloud Storage credentials/ADC not configured; storage disabled.
-{"artifact":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-df47-409c-91fe-4acc330295d4-report-four-camera-cold-cold.json","status":"passed","checks":8,"resourcesClosed":true,"acceptance":true}
-{"type":"c04_native_final","completed":true,"nativeExit":0,"resourcesClosed":true,"familyAccepted":true,"codeFlows":0,"newIamGrants":0,"newSecurityIdentities":0,"signingKeys":0,"status":"passed"}

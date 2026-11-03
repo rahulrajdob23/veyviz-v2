@@ -1,1 +1,0 @@
-ERROR: (gcloud.storage.ls) One or more URLs matched no objects.

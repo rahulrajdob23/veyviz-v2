@@ -1,9 +1,0 @@
-{
-  "exitCode": 0,
-  "signal": null,
-  "closed": true,
-  "stderrBytes": 0,
-  "stdoutBytes": 490,
-  "sanitizedStdout": "{\"type\":\"a02_cold_browser_ready\",\"pid\":21968}\n{\"artifact\":\"Analytics-independent-cold-2026-10-05T20-54-31.130Z.json\",\"completed\":true,\"familyAccepted\":false,\"checkpoint\":{\"path\":\"C:/secure/veyviz-A02-ca3e0df5d-session-20261005.dpapi\",\"sha256\":\"00b03566efc1f03309e9bdfe56c150b1626535f652a7fff5339662348e8c2975\",\"bytes\":22454,\"currentUserDPAPI\":true,\"privateFileCount\":1,\"plaintextFiles\":0,\"observedCallbacks\":3,\"keysGenerated\":0,\"newCodeFlows\":0,\"samePrivateFileUpdated\":true},\"error\":null}\n",
-  "sanitizedStderr": ""
-}

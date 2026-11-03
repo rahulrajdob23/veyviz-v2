@@ -1,0 +1,41 @@
+{
+  "completedAtUtc": "2026-11-03T05:04:41.042359+00:00",
+  "status": "COMPLETED",
+  "scope": "E:/vw/veyviz-mobile-app-v2/artifacts",
+  "originalFiles": 227130,
+  "originalBytes": 36226909588,
+  "remainingFiles": 628,
+  "remainingBytes": 5615431,
+  "removedOriginalFiles": 226502,
+  "archivePath": "C:\\secure\\veyviz-consolidation-20261103\\reference-records-20261103.zip",
+  "archiveBytes": 4874917269,
+  "archiveSha256": "fe664ce7c8e2e67ec3ead083f2d39dc642ecc6c67576043f93976605ec276eeb",
+  "verifiedUniqueObjects": 60929,
+  "allStoredObjectsSha256Verified": true,
+  "GitSourceBeforeCleanup": "5a5e38e49ecb7945533a6d25af5b4df1ace7dad3",
+  "obsoleteTrackedSnapshotFilesRemoved": 23112,
+  "retiredDependencyPointersRemoved": 16,
+  "remainingDependencyPointers": 0,
+  "sourceCopyRootsDiscarded": 120,
+  "privateAuditMetadata": "C:/secure/veyviz-consolidation-20261103; five audit files compressed transparently by NTFS (673065249 logical bytes, 230117376 stored bytes).",
+  "freeE_beforeBytes": 4148957184,
+  "freeE_afterBytes": 40491618304,
+  "freeC_beforeBytes": 18377281536,
+  "freeC_afterBytes": 13934280704,
+  "appSourceChanged": false,
+  "stagingMutations": 0,
+  "CloudSubmissions": 0,
+  "restoreUtilityChecks": [
+    "exact bytes restored",
+    "existing output refused",
+    "missing reference wrote nothing"
+  ],
+  "deliberatelyNotRetained": [
+    "obsolete APK versions except the selected release/Play variants and prior debug/release baseline",
+    "retired expanded build-source working copies",
+    "reproducible dependency caches and temporary Git indexes",
+    "duplicate source/history package bytes when preserved Git history or retained package contents suffice"
+  ],
+  "freedE_bytes": 36342661120,
+  "logicalDataReductionAfterArchiveBytes": 31346376888
+}

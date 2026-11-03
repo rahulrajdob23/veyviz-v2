@@ -1,2 +1,0 @@
-[Nest] 19396  - 04/10/2026, 10:44:08 am    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
-{"receipt":"MR05-cold-readonly-continuation-2026-10-04T05-14-07.176Z-e39ec0c8-b0d6-4e08-a68c-ff6e4c08a858.json","completed":true,"checks":4,"connectionsClosed":true}

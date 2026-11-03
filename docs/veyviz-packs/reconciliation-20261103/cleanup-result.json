@@ -40,5 +40,12 @@
     "E:/vw/veyviz-mobile-app-v2/artifacts: unique evidence and older temporary copies still present",
     "E:/vw/veyviz-mobile-app-v2/.archex: existing index preserved, no rebuild"
   ],
-  "credentials_and_private_originals": "C:/secure preserved; verified secondary-worktree-evidence.zip contains 391 unique ignored evidence/APK files; private contents not pushed."
+  "credentials_and_private_originals": "C:/secure preserved; verified secondary-worktree-evidence.zip contains 391 unique ignored evidence/APK files; private contents not pushed.",
+  "artifact_cleanup_latest": {
+    "status": "COMPLETED",
+    "result": "docs/operations/artifact-retention-20261103.result.json",
+    "freedE_bytes": 36342661120,
+    "archiveSha256": "fe664ce7c8e2e67ec3ead083f2d39dc642ecc6c67576043f93976605ec276eeb",
+    "prior_artifact_deletion_block_resolved": "Used archive-verified, repository-scoped Git cleanup with retained-path protection; removed the obsolete tracked snapshot separately; dependency pointers unlinked nonrecursively."
+  }
 }

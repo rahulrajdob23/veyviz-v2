@@ -1,9 +1,0 @@
-# Approved D2 implementation amendment — 2026-10-02
-
-Root/Astra approved explicit amendment to original pack14 physical current/history unique keys: add measurementBindingId. Existing schemas allow independent bindings/classes on the same geometry/kind. Coalescing falsely overwrites or refreshes absent siblings across frames (person occupancy2 versus vehicle occupancy5 is the counterexample); no coalescing is implemented. Preserve perbinding revision/hash/class/time, independent current/history flags. Durable counter control is independent of display flags, scoped to explicit binding/source/epoch.
-
-Inbox remains tenantId+eventId with canonical payload hash, same-content duplicate and changed-content conflict/DLQ. Six used collections add to existing separately registered measurementConfigProjections: measurementInbox/currentState/history/ruleEpisodes/analyticsBusinessOutbox/measurementDeadLetters. No unused rollup declaration.
-
-Approved timing: occurredAt orders clear evidence; cooldown anchors at persistedclosedAt, sustained true on fresh observation at expiry can reopen, never timer-only reopen. False clear duration resets on any freshness gap. Missing telemetry marks evidence_lost and never closes even after grace expiry. Unseen fresh ordered replay uses same transactional path; stale replay is explicitly history-only. First authenticated publisher/source pins binding; different source cannot retake current until newer projection handover. Handover marks discontinuity/resetclear, preserves active episode. Sequences are never compared across source instances. Gateway supplies publisherId from authenticated machine identity, never frame self-assertion.
-
-Revision/withdrawal closure and exact schedule boundary protocol remain parent receiver review; do not invent it. Durable outbox open/close intents await actual Alerts owner ACK; accepted measurement/configuration is not provider delivery or externalworker readiness.

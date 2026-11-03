@@ -1,9 +1,0 @@
-{
-  "env": [],
-  "configMaps": [
-    "api-gateway-core-config"
-  ],
-  "images": [
-    "asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@sha256:7ad037fc2615bd099c87af9698324aa65b4fbe4170fd1ee6704b169facd8974c"
-  ]
-}

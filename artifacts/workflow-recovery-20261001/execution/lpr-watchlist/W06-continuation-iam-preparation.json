@@ -1,9 +1,0 @@
-{
-  "originalHelper": "W06-runtime-iam.cjs",
-  "originalSha256": "1d1c7f427cd5fd88ea9fdc3e49ecfb2b729dec29f680580a9274b54a0f6bd4d1",
-  "newHelper": "W06-continuation-iam.cjs",
-  "newSha256": "c18a17f551c74f04f212c59a83f4f23adbf4f004baffde75ea72ae986b11b071",
-  "originalEdited": false,
-  "scope": "same owned DB/principals/6 roles; no new catalog/grant/role/database writes",
-  "lifecycle": "Nest auditApp sole Pool owner"
-}

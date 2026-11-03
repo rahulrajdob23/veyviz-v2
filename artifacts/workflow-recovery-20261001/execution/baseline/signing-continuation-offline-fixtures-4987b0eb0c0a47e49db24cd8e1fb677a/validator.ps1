@@ -1,1 +1,0 @@
-param($Mode,$Continuation,$Job,$BuildPath,$Objects); if ($Continuation.mockValidatorRefuses) { return $false }; return $true

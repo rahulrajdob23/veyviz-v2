@@ -1,5 +1,0 @@
-[recipient-authority] loopback SMTP
-[recipient-authority] native Topology and empty Alerts
-[recipient-authority] wrong-site
-[recipient-authority] assigned-positive
-{"status":"reproduced_gap","receipt":"recipient-site-authority-before-2026-10-02T13-29-57.280Z-ccc993be-c0f3-4d60-9ad6-5ad8989e05dd.json","cases":[{"name":"wrong-site","status":"reproduced_gap"},{"name":"assigned-positive","status":"passed"}]}

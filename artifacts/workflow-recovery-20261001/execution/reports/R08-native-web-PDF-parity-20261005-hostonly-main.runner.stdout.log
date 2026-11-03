@@ -1,3 +1,0 @@
-{"type":"r08_supervision_requested","pid":1008,"parentPid":16260,"ownersStarted":0,"humanCodeFlows":0}
-{"type":"R08_native_tail_started","pid":1008,"parentPid":16260,"mode":"main","packetSHA256":"49dd2816487c354427e0f8a0d3bfa9126770a17e5f016e7a9d5eb51a17ff7221","ownersStarted":0,"humanCodeFlows":0}
-{"type":"r08_native_parity_final","receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\reports\\R08-native-web-PDF-parity-20261005-hostonly-main.json","completed":false,"nativeExit":1,"stage":"native_LPR_scope_history","resourcesClosed":true,"outputs":0,"fullR08Accepted":false,"humanCodeFlows":0,"nativeDbWrites":0}

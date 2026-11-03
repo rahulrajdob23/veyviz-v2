@@ -1,4 +1,0 @@
-{"phase":"waiting_for_explicit_PTY_request","monitorPid":14584,"mode":"business"}
-{"hostMinimumMiB":1800,"dependencyProfile":"C04_native_business","hostFreeMiB":1651,"actualVmFreeMiB":null,"phase":"fresh_admission_values","vmAdmission":"not_applicable_no_Docker_dependencies"}
-{"phase":"monitor_failure","error":"fresh1800_host_refusal","abortReason":"fresh1800_host_refusal"}
-{"passed":false,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-report-only-index-contract-20261005.monitor.json","nativeExit":-1,"abortReason":"fresh1800_host_refusal","phase":"final_business_monitor_receipt","closed":true}

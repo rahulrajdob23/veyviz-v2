@@ -1,6 +1,0 @@
-{
-  "services/alerts/src/notification.service.ts": "23149e9ae12f85efe9e093e8b759d92e49756863379b1d888b0a59b1b4794937",
-  "services/alerts/src/notification.service.spec.ts": "b602b5679802946ad4b36592b19b33cb5d5cdefe219e5b1808a0ada16ff1867a",
-  "services/alerts/src/services/delivery-outbox.service.ts": "abed58cc37017b8b9fe8ff29aac8da617e990235264d24692457866d2f888705",
-  "services/alerts/src/services/delivery-outbox.service.spec.ts": "596016daccbdf6ffdd722a0cf10d5b542c9c9995eea6ec79141f6175e3d6a125"
-}

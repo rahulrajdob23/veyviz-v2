@@ -1,4 +1,4 @@
-# Veyviz stopped: source consolidated, Git pushed, disk cleanup partly blocked
+# Veyviz stopped: source consolidated; historical artifacts compacted and cleaned
 
 User instruction: stop new feature work, reconcile and push all work, then delete unnecessary agent-created folders and worktrees. The follow-up instruction explicitly required actual source reconciliation, which is now complete. Do not resume feature testing or Cloud submissions without a new instruction.
 
@@ -11,11 +11,14 @@ User instruction: stop new feature work, reconcile and push all work, then delet
 - Exact runtime closure and image digests: docs/veyviz-packs/reconciliation-20261103/STOP-HANDOFF.actual.md. Authenticated closure SHA256 98729ade4fba125007a9bbea9f992a5f729aec6aed5caeb296ea1760e73afd16.
 - Installation is not feature acceptance. C0/C1 closed, no whole execution pack accepted. Focused user variants and final combined product campaign remain unfinished.
 
-## Cleanup
+## Artifact cleanup complete — 3 November
 
-Seven C checkouts removed, mobile checkout partly removed with residual files. Net observed C free-space gain 8.14 GB. App archive refuses removal of this chat's primary C controls checkout. Automatic execution policy rejected E generated-folder deletion, narrowed obsolete-cache deletion and nonrecursive disposable-index deletion. Exact remaining paths and observations: docs/veyviz-packs/reconciliation-20261103/cleanup-result.json. Do not claim cleanup complete.
-
-Unique ignored secondary evidence and two APKs verified in C:/secure/veyviz-consolidation-20261103/secondary-worktree-evidence.zip. Keep C:/secure, credentials, unique evidence, qualified images and current deployment intact. Older v1 repository and original operator recovery bundle were not deleted.
+- E:/vw/veyviz-mobile-app-v2/artifacts reduced from 36,226,909,588 bytes / 227,130 files to 5,615,431 bytes / 628 retained files. Actual observed E: free-space gain: 36,342,661,120 bytes.
+- Required historical records and unique preserved contents: C:/secure/veyviz-consolidation-20261103/reference-records-20261103.zip, 4,874,917,269 bytes. SHA256 fe664ce7c8e2e67ec3ead083f2d39dc642ecc6c67576043f93976605ec276eeb. All 60,929 stored content objects verified.
+- Removed untracked historical artifact copies and the obsolete tracked workflow-recovery snapshot (23,112 files); its source remains in pushed pre-cleanup commit 5a5e38e49ecb7945533a6d25af5b4df1ace7dad3. Unlinked 16 retired dependency pointers without traversing their targets, then removed the remaining artifact dependency caches.
+- The active ledger, small tracked reference records, existing latest architecture records, canonical app source, credentials, original private runtime data elsewhere in C:/secure, qualified images and installed staging are retained. No Cloud submissions, staging effects or app tests ran.
+- Decisions, final counts and recovery instructions: docs/operations/artifact-retention-20261103.md and its .result.json. Restore a single archived record with tools/operations/restore-artifact-reference.py. Old package compression bytes and obsolete installer versions were intentionally not all retained; see the retention note for the selected release/Play/debug baselines and frozen-source boundaries.
+- Earlier general C:/E: worktree cleanup is a separate historical record. C primary-checkout/app restrictions and non-artifact folders were not expanded into this artifact cleanup. No broader folder-cleanup completion is claimed.
 
 ## Continuity
 

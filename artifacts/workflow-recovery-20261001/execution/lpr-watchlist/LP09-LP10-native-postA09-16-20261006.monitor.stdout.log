@@ -1,3 +1,0 @@
-{"phase":"waiting_for_explicit_PTY_request","monitorPid":19164,"mode":"business"}
-{"dockerNativeExit":0,"creationDate":"2026-10-06T08:03:47.3244850Z","parentPid":12388,"pid":7488,"hostFreeMiB":1779,"actualVmFreeMiB":2970,"phase":"exact_PTY_node_ACK"}
-{"passed":false,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP09-LP10-native-postA09-16-20261006.monitor.json","nativeExit":-1,"abortReason":"host_below512_twice","phase":"final_business_monitor_receipt","closed":true}

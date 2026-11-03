@@ -1,6 +1,0 @@
-{
-  "exitCode": 1,
-  "test": "D08 undo to saved canonical content ignores the tool render color (routed API)",
-  "buildId": "PHv4HRyfDblV6aSF3A27o",
-  "qualification": "Focused routed-API actual browser regression, not native owner acceptance"
-}

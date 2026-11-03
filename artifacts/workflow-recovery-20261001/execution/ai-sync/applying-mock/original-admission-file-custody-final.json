@@ -1,8 +1,0 @@
-{
-  "status": "pass",
-  "files": {
-    "config": "00876f42052f5a687f3eaac448a816ce36aefa9ab2660bfa3ce80c0d41c4bcca",
-    "encryptedIdentity": "cec3d8207dd467d8aefc08862465b16869c538dafc904e0425f7ab1a02459799"
-  },
-  "relation": "Original admitted cursor0 config and original encrypted identity unchanged since independent AI01 cold; main continuation used copied state and changed only its loopback server trust."
-}

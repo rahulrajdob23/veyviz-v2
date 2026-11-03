@@ -1,2 +1,0 @@
-Created [https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/asia-south1/builds/c1d7b909-2d22-432d-9f49-0a40cd47a9d9].
-Logs are available at [ https://console.cloud.google.com/cloud-build/builds;region=asia-south1/c1d7b909-2d22-432d-9f49-0a40cd47a9d9?project=687844045024 ].

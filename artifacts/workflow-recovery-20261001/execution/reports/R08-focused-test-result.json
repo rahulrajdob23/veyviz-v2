@@ -1,6 +1,0 @@
-{
-  "command": "pnpm --filter @veyviz/reports exec jest --runInBand --runTestsByPath src/services/report-html.renderer.spec.ts",
-  "nativeExit": 1,
-  "hostFreeMiB": 2215.0,
-  "heapMiB": 1024
-}

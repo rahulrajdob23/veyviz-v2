@@ -1,2 +1,0 @@
-[recipient-lookup] capped loopback SMTP startup
-{"status":"failed_setup","dbName":"workflow_reports_recipient_lookup_0917a47915584e0e85856a500b1a63e5","receipt":"recipient-lookup-recovery-real-owner-2026-10-02T11-58-25.856Z-0917a479-1558-4e0e-8585-6a500b1a63e5.json","cases":[]}

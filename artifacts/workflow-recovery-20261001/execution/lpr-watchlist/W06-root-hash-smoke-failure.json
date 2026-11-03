@@ -1,9 +1,0 @@
-{
-  "phase": "root_exact_monitor_hash_API_smoke_before_import_launch",
-  "command": "rtk proxy powershell -NoProfile -Command Get-FileHash -LiteralPath E:/vw/veyviz-mobile-app-v2/artifacts/workflow-recovery-20261001/execution/lpr-watchlist/W06-consumer-admission.cjs -Algorithm SHA256",
-  "observedToolExit": 1,
-  "error": "Get-FileHash is not recognized; CommandNotFoundException",
-  "capture": "Metadata transcribed from the actual exec_command tool result; separate stdout/stderr were not captured for this smoke",
-  "nativeImportLaunched": false,
-  "correctiveScope": "Reuse the proven D07 .NET file-stream SHA implementation in Get-W06SHA only; inventory all other command availability before release"
-}

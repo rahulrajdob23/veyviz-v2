@@ -1,1 +1,0 @@
-{"name":"AssertionError","message":"LP09_registered_metadata_with_missing_object_must_not_claim_available\n+ actual - expected\n\n+ 'available'\n- 'missing'\n"}

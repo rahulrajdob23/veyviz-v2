@@ -1,4 +1,0 @@
-PASS production day-one parity validation
-region: asia-south1
-tenant: veyviz-prod-premium-cell
-dns: hub/idp-admin 34.98.80.50; ingest 35.201.126.219

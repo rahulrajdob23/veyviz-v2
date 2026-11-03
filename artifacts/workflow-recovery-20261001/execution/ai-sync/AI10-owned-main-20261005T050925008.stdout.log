@@ -1,1 +1,0 @@
-{"status":"fail","checks":0,"receipt":"AI10-native-tail-35589915-05af-4104-acf8-22c8c8e0616d.json","error":{"code":"ERR_ASSERTION","status":null,"reason":"initial_snapshot_failed_stop_before_other_routes"},"acceptance":false}

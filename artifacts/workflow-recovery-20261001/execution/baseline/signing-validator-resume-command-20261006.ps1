@@ -1,4 +1,0 @@
-# Root runs this only after releasing the active business lease.
-# Finite read-only continuation: retain nine complete proofs and all 15 native
-# IDs; read the three exact evidence objects for each of the five missing keys.
-rtk proxy powershell -NoProfile -File 'E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\signing-validator-authenticated-20261006.ps1' -Mode Check -Continuation 'E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\signing-continuation-admission-DRAFT-NOT-AUTHORIZED-20261006.json' -RetainedProofIndex 'E:\vw\veyviz-mobile-app-v2\artifacts\workflow-recovery-20261001\execution\baseline\signing-validator-resume-index02-20261006.json' -RetainedProofIndexSha256 '435128136fb4922ec45ff95ed6e2e4ac8138cce4359bb98bca838ef81d5e3ab8'

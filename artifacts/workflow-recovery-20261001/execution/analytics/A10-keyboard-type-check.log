@@ -1,5 +1,0 @@
-app/[locale]/analytics/page.tsx(2897,10): error TS2322: Type '{ children: Element[]; tabIndex: number; onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void; inert?: string | undefined; className: string; }' is not assignable to type 'DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>'.
-  Type '{ children: Element[]; tabIndex: number; onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void; inert?: string | undefined; className: string; }' is not assignable to type 'HTMLAttributes<HTMLDivElement>'.
-    Types of property 'inert' are incompatible.
-      Type 'string | undefined' is not assignable to type 'boolean | undefined'.
-        Type 'string' is not assignable to type 'boolean | undefined'.

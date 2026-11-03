@@ -1,8 +1,0 @@
-{
-  "status": "postflight_passed",
-  "runner": "artifacts\\workflow-recovery-20261001\\execution\\face-connected-ui\\pg-recovery-native-journey-20261002\\pg-recovery-native-journey-escalated.cjs",
-  "runnerSha": "fa9b666eca1003f992a824653372e7532500a02f7bab3ae023646a6b56e30e82",
-  "directLoadedModules": 35,
-  "allSourceDistHashesUnchanged": true,
-  "capturedAt": "2026-10-02T17:25:15.338Z"
-}

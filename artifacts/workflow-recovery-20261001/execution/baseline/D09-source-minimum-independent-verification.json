@@ -1,9 +1,0 @@
-{
-  "capturedAt": "2026-10-03T00:07:34.977Z",
-  "status": "passed",
-  "overlayBefore": "a8b20b6696a880db18483a9171556de7b136441a4cde5b15c9be565c90978884",
-  "overlayAfter": "d5712827bb5c2d0a0ec55bdc2aaff58116180d06f9223d716b29ff0ae9ad300b",
-  "localeBefore": "3aa875489b78ceba55cd4207bcda7cf88bbb50a9fb6027229eff195bed8b5b9a",
-  "localeAfter": "1c90592dad2384969d9f3628c6c948e2e37a0eeddf21810bfdf8f839320911fa",
-  "scope": "Only confirmation default English copy and native confirmation guard before any delete mutation, plus Arabic copy; every previous source byte preserved"
-}

@@ -1,9 +1,0 @@
-{
-  "pid": 17512,
-  "parentPID": 31920,
-  "startedAt": "2026-10-04T18:06:04.629Z",
-  "argv": [
-    "C:\\Program Files\\nodejs\\node.exe",
-    "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-inert-DI-tail-2026-10-04T17-40-28.867Z.cjs"
-  ]
-}

@@ -1,7 +1,0 @@
-[recipient-authority] capped loopback SMTP startup
-[recipient-authority] revoked-queued
-[Nest] 16956  - 02/10/2026, 4:59:35 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
-[Nest] 16956  - 02/10/2026, 4:59:35 pm    WARN [ReportsService] REPORT_RENDERER=pdfkit: emitting the reduced-fidelity PDFKit document. The enterprise HTML report design and its charts are NOT included in this PDF.
-[Nest] 16956  - 02/10/2026, 4:59:35 pm     LOG [ReportsService] Report generated (Veyviz_Report_RPT-recipienta-IDEM-3a25d85ee6c1594adb315bbd.pdf) site=all windowMs=3600000 link=http://127.0.0.1:1/fixture-only/9dcd89cbaa063bc6efae86b08e4cc3e6b0df0c1b6f558b8009ad487ac8af08a6
-[Nest] 16956  - 02/10/2026, 4:59:35 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
-{"status":"observed_gaps_or_blockers","dbName":"workflow_reports_recipient_708b8d32ad8b4f15a797bfed0f0c1039","receipt":"recipient-authority-real-owner-2026-10-02T11-29-36.320Z-708b8d32-ad8b-4f15-a797-bfed0f0c1039.json","cases":[{"name":"revoked-queued","status":"reproduced_gap"}]}

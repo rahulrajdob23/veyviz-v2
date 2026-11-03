@@ -1,9 +1,0 @@
-{
-  "closedAt": "2026-10-03T05:06:51.678Z",
-  "exitCode": 0,
-  "buildId": "pCxnj8Nk44S3W8REsh72h",
-  "webPort": 57528,
-  "sourceSha256": "37a17de6be07a23f3d8222474cb3b7f595c6c38e9d30691534e111744e5b0cb1",
-  "qualification": "Focused UI regression uses explicitly mocked metadata/media in existing adjacent spec; native product proof is separate.",
-  "webClosed": true
-}

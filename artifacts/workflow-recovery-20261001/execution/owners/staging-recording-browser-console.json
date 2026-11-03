@@ -1,1 +1,0 @@
-{"completed":true,"checks":["Actual Recordings deep-link drawer plays exact owned clip and seeks near end","Owner BFF returns exact byte range","Logged-out metadata and clip-byte requests denied"],"artifact":"execution/owners/staging-recording-browser.json"}

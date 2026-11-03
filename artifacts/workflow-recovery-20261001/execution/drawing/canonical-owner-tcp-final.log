@@ -1,8 +1,0 @@
-PASS src/services/measurement-workflow.mongo.spec.ts (9.526 s)
-PASS src/services/measurement-config-delivery.service.spec.ts
-
-Test Suites: 2 passed, 2 total
-Tests:       7 passed, 7 total
-Snapshots:   0 total
-Time:        10.142 s, estimated 19 s
-Ran all test suites matching /src\\services\\measurement-workflow.mongo.spec.ts|src\\services\\measurement-config-delivery.service.spec.ts/i.

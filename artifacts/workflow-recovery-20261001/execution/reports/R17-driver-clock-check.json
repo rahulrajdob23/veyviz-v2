@@ -1,9 +1,0 @@
-{
-  "completed": true,
-  "tenantId": "r17-seasonal-86749803-505f-447e-9374-66f431a4d909",
-  "sourceCount": 400,
-  "lastCommittedDay": 47,
-  "cause": "Installed Mongoose connection.js:124 declares readyState disconnected when Date.now jumps beyond lastHeartbeatAt + 2 heartbeat intervals",
-  "check": "Natural actual driver heartbeat; +one day Date.now => disconnected, restored wall Date.now => connected and existing source query succeeds",
-  "resume": "Keep Date.now as real wall clock for driver liveness; control BSON Date construction for owner coverage and explicit sensor event timestamps. Retain existing namespace, source rows and checkpoint."
-}

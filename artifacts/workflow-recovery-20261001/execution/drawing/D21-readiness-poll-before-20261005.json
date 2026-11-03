@@ -1,6 +1,0 @@
-{
-  "passed": false,
-  "source": "E:/vw/wf-r17/apps/web/components/drawing/VideoCanvasOverlay.tsx",
-  "error": "late application must be fetched while the editor stays open\n\n0 !== 1\n",
-  "proofLayer": "Focused regression only"
-}

@@ -1,8 +1,0 @@
-{
-  "nativeExit": 0,
-  "checks": 5,
-  "verified": "Two-file stale formatter repair, full focused suite, canonical build, native retained-row main and independent cold",
-  "acceptedFamiliesUnchanged": 93,
-  "fullR08": false,
-  "remainingGap": "Unsupported metric native path remains unreachable; no PDF/browser family proof claimed"
-}

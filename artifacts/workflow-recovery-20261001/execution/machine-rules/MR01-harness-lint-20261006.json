@@ -1,6 +1,0 @@
-{
-  "eslintVersion": "8.57.1",
-  "rule": "no-undef",
-  "helper": "artifacts/workflow-recovery-20261001/execution/machine-rules/MR01-existing-client-native.cjs",
-  "findings": []
-}

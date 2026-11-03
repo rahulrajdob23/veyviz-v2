@@ -1,9 +1,0 @@
-{
-  "error": "root_exclusive_runtime_lease_required",
-  "cause": "Root execution omitted original ROOT_A02_CANDIDATE_LEASE=ready environment variable from full launch command",
-  "phase": "before supervision/owners/auth/dataeffects",
-  "mainExit": 1,
-  "monitorPid": 13264,
-  "monitor": "Attempted exact identity stop refused because command-line matcher did not match; no process stopped. Waiting monitor natural deadline pending/inspect final before19b.",
-  "next": "New suffix19b full command incl root lease env; same reviewed main/accounting/helper/source/report/cipher"
-}

@@ -1,7 +1,0 @@
-{
-  "pid": 21440,
-  "parentPid": 15696,
-  "observedStartup": "2026-10-04T17:57:46.702Z",
-  "started": "2026-10-04T17:57:46.732Z",
-  "mode": "dummy_DPAPI_and_inert_DI_only"
-}

@@ -1,4 +1,0 @@
-{"phase":"waiting_for_explicit_PTY_request","monitorPid":18248,"mode":"business"}
-{"hostMinimumMiB":1800,"dependencyProfile":"C04_native_business","hostFreeMiB":3875,"actualVmFreeMiB":null,"phase":"fresh_admission_values","vmAdmission":"not_applicable_no_Docker_dependencies"}
-{"pid":13584,"dependencyProfile":"C04_native_business","actualVmFreeMiB":null,"parentPid":17196,"hostFreeMiB":3875,"creationDate":"2026-10-05T15:30:48.9541460Z","phase":"exact_PTY_node_ACK","vmAdmission":"not_applicable_no_Docker_dependencies"}
-{"passed":false,"receipt":"E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\C04-ed921b8f-fresh-delivery-tail-cli-20261005.monitor.json","nativeExit":1,"abortReason":null,"phase":"final_business_monitor_receipt","closed":true}

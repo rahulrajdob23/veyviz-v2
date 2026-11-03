@@ -1,7 +1,0 @@
-{
-  "apps/web/app/[locale]/alerts/page.tsx": "c228fb4731a0ed5c37762356900948ae073223bb855ab4be9b6904d28083dfde",
-  "apps/web/app/[locale]/analytics/page.tsx": "4e259f9ea505f61595ef2e7ec31767ae9333318926443374ba9d417bd874a843",
-  "apps/web/tests/e2e/alerts-url-state.spec.ts": "7eedd4eb774294911684f2bfe2c91c8234a3f431bcaa1460da8fdd285903c46f",
-  "apps/web/i18n/messages/en.json": "f0b109d3bc73c1dc27df76e26d37b4c2e262aed044d8fcca80285f31bfbc787f",
-  "apps/web/i18n/messages/ar.json": "74df61cdb635ef410c81c32a85d54529a4144665354e90055f556a2e3e311238"
-}

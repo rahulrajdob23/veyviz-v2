@@ -3,7 +3,7 @@
   "programme": "veyviz-963d39125",
   "baseline": "963d39125aa84033b247e4365d53c5e5b38c3370",
   "target": "veyviz-staging",
-  "updated_at": "2026-11-03T03:35:18.823386+00:00",
+  "updated_at": "2026-11-03T05:05:21.721143+00:00",
   "coordinator": "/root",
   "contract_revision": "C1-20261102-v1",
   "packs": {
@@ -4760,6 +4760,19 @@
       "runtimeEffects": 0,
       "integratedTestsRun": false,
       "evidence": "docs/veyviz-packs/reconciliation-20261103/coordinator-source-reconciliation.md"
+    },
+    {
+      "at": "2026-11-03T05:05:21.721143+00:00",
+      "type": "artifact_retention_cleanup_completed",
+      "originalBytes": 36226909588,
+      "remainingBytes": 5615431,
+      "archiveBytes": 4874917269,
+      "archiveSha256": "fe664ce7c8e2e67ec3ead083f2d39dc642ecc6c67576043f93976605ec276eeb",
+      "freedE_bytes": 36342661120,
+      "runtimeEffects": 0,
+      "CloudSubmissions": 0,
+      "featureAcceptanceChanged": false,
+      "evidence": "docs/operations/artifact-retention-20261103.result.json"
     }
   ],
   "external_dependencies": {
@@ -4902,6 +4915,8 @@
     "branch": "codex/consolidated-stop-20261103",
     "d1_unqualified_branch": "codex/veyviz-d1-native-unqualified-20261103",
     "d1_source_integrated_into": "codex/consolidated-stop-20261103",
-    "latest_source_reconciliation": "docs/veyviz-packs/reconciliation-20261103/coordinator-source-reconciliation.md"
+    "latest_source_reconciliation": "docs/veyviz-packs/reconciliation-20261103/coordinator-source-reconciliation.md",
+    "artifact_retention_note": "docs/operations/artifact-retention-20261103.md",
+    "artifact_cleanup_status": "COMPLETED"
   }
 }

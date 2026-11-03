@@ -1,9 +1,0 @@
-﻿{
-    "nativeWindowsPaths":  true,
-    "runtimeLaunches":  0,
-    "prefixExact":  true,
-    "arguments":  14,
-    "checkpointBindingPending":  true,
-    "kind":  "C01-C02-constructor5-Windows-static",
-    "parserErrors":  0
-}

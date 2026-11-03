@@ -1,8 +1,0 @@
-PASS services/topology/src/services/ai-rule-criteria.service.spec.ts (18.157 s)
-PASS services/topology/src/services/camera-calibrations.service.spec.ts
-
-Test Suites: 2 passed, 2 total
-Tests:       46 passed, 46 total
-Snapshots:   0 total
-Time:        22.968 s, estimated 36 s
-Ran all test suites matching /services\\camera-calibrations.service.spec.ts|services\\ai-rule-criteria.service.spec.ts/i.

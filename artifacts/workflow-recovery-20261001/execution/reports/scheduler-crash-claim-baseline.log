@@ -1,7 +1,0 @@
-[scheduler-recovery] retained source audit cold read
-[scheduler-recovery] crash-claim
-[Nest] 12484  - 02/10/2026, 3:56:25 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
-[Nest] 12484  - 02/10/2026, 3:56:26 pm    WARN [AppService] Redis URL is not configured; alert realtime fanout is disabled.
-[Nest] 12484  - 02/10/2026, 3:56:26 pm    WARN [ReportsService] REPORT_RENDERER=pdfkit: emitting the reduced-fidelity PDFKit document. The enterprise HTML report design and its charts are NOT included in this PDF.
-[Nest] 12484  - 02/10/2026, 3:56:34 pm     LOG [ReportsService] Report generated (Veyviz_Report_RPT-schedulerd-20261002T110000-000.pdf) site=all windowMs=3600000 link=http://127.0.0.1:1/fixture-only/69df84d73c10c5ef493444726b71f6cf1db8ef81ec38ed3a42c1c237867361ea
-{"status":"failed_or_reproduced_gap","dbName":"workflow_reports_scheduler_09fae908812c4d5f844e0d51a1a2405d","receipt":"scheduler-recovery-real-mongo-2026-10-02T10-26-34.660Z-09fae908-812c-4d5f-844e-0d51a1a2405d.json","cases":[{"name":"crash-claim","status":"reproduced_gap"}]}

@@ -1,1 +1,0 @@
-{"status":"failed","checks":2,"failure":{"phase":"1000-character Arabic note persists exactly and wraps on phone width","name":"AssertionError","message":"The expression evaluated to a falsy value:\n\n  assert.ok(bounds.left >= -1 && bounds.right <= bounds.width + 1)\n"}}
