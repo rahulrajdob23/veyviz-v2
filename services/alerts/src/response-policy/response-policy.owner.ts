@@ -39,31 +39,33 @@ export class ResponsePolicyOwner {
       catch (error) { if (!(error instanceof Error) || error.message !== 'response_policy_denied') throw error; }
       if (policies.length > limit) throw new Error('response_policy_unavailable');
     }
-    return { policies, nextCursor: '' };
+    return { data: { policies, nextCursor: '' }, runtimeAvailable: false as const };
   }
 
   async read(payload: PolicyRequest & { policyId: string; revision?: number }) {
     const scope = this.actor(payload, 'alerts.response_policies.read');
-    return this.service(scope).readPolicy(scope.tenantId, ref.parse(payload.policyId), scope.actorRef, payload.revision);
+    return { data: await this.service(scope).readPolicy(scope.tenantId, ref.parse(payload.policyId), scope.actorRef, payload.revision),
+      runtimeAvailable: false as const };
   }
 
   async save(payload: PolicyRequest & { policy: unknown; expectedRevision: number; commandId: string }) {
     const scope = this.actor(payload, 'alerts.response_policies.configure'), policy = ResponsePolicyV1Schema.parse(payload.policy);
     if (policy.tenantId !== scope.tenantId) throw new ForbiddenException('response_policy_denied');
-    // Current Topology reads do not fence remote changes through the Alerts commit.
-    if (policy.state === 'published') throw new Error('response_policy_publication_fence_unavailable');
-    return this.service(scope).savePolicy(policy, payload.expectedRevision, scope.actorRef, ref.parse(payload.commandId));
+    return { data: await this.service(scope).savePolicy(policy, payload.expectedRevision, scope.actorRef, ref.parse(payload.commandId)),
+      runtimeAvailable: false as const };
   }
 
   async withdraw(payload: PolicyRequest & { policyId: string; expectedRevision: number }) {
     const scope = this.actor(payload, 'alerts.response_policies.configure');
-    return this.service(scope).withdraw(scope.tenantId, ref.parse(payload.policyId), scope.actorRef, payload.expectedRevision);
+    return { data: await this.service(scope).withdraw(scope.tenantId, ref.parse(payload.policyId), scope.actorRef, payload.expectedRevision),
+      runtimeAvailable: false as const };
   }
 
   async preview(payload: PolicyRequest & { policy: unknown; facts: unknown[]; now: number }) {
     const scope = this.actor(payload, 'alerts.response_policies.read'), policy = ResponsePolicyV1Schema.parse(payload.policy);
     if (policy.tenantId !== scope.tenantId || !Array.isArray(payload.facts) || !Number.isSafeInteger(payload.now) || payload.now < 0)
       throw new ForbiddenException('response_policy_denied');
-    return this.service(scope).previewForActor(scope.actorRef, policy, payload.facts, payload.now);
+    return { data: await this.service(scope).previewForActor(scope.actorRef, policy, payload.facts, payload.now),
+      runtimeAvailable: false as const };
   }
 }

@@ -34,10 +34,10 @@ describe('response policy owner boundary', () => {
   it('reauthorizes the stored revision for read, update and preview without changing preview state', async () => {
     const f = setup(), first = { ...policy(), state: 'draft' as const };
     await f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' });
-    expect((await f.owner.read({ ...f.read, policyId: first.policyId })).revision).toBe(1);
+    expect(await f.owner.read({ ...f.read, policyId: first.policyId })).toMatchObject({ data: { revision: 1 }, runtimeAvailable: false });
     const before = structuredClone([...f.store.rows]);
     const result = await f.owner.preview({ ...f.read, policy: first, facts: [], now: T0 });
-    expect(result.externalEffects).toBe(0);
+    expect(result).toMatchObject({ data: { externalEffects: 0 }, runtimeAvailable: false });
     expect([...f.store.rows]).toEqual(before);
     jest.mocked(f.topology.allows).mockImplementation(async candidate => candidate.revision !== 1);
     await expect(f.owner.read({ ...f.read, policyId: first.policyId })).rejects.toThrow('response_policy_denied');
@@ -50,12 +50,20 @@ describe('response policy owner boundary', () => {
     const f = setup();
     const first = { ...policy(), state: 'draft' as const };
     await f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' });
-    expect((await f.owner.list(f.read)).policies).toHaveLength(1);
+    await expect(f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' }))
+      .resolves.toMatchObject({ data: { revision: 1 }, runtimeAvailable: false });
+    expect((await f.owner.list(f.read)).data.policies).toHaveLength(1);
     expect(f.catalog.listCandidates).toHaveBeenCalledWith('tenant');
     await expect(f.owner.save({ ...f.write, policy: { ...first, tenantId: 'other' }, expectedRevision: 0, commandId: 'cross' })).rejects.toThrow('response_policy_denied');
     jest.mocked(f.topology.allows).mockResolvedValue(false);
-    await expect(f.owner.list(f.read)).resolves.toEqual({ policies: [], nextCursor: '' });
-    await expect(f.owner.save({ ...f.write, policy: policy(), expectedRevision: 1, commandId: 'publish' })).rejects.toThrow('response_policy_publication_fence_unavailable');
+    await expect(f.owner.list(f.read)).resolves.toEqual({ data: { policies: [], nextCursor: '' }, runtimeAvailable: false });
+    jest.mocked(f.topology.allows).mockResolvedValue(true);
+    await expect(f.owner.save({ ...f.write, policy: { ...first, revision: 2, state: 'published' }, expectedRevision: 1, commandId: 'publish' }))
+      .resolves.toMatchObject({ data: { revision: 2 }, runtimeAvailable: false });
+    expect(f.store.values('head')[0]).toMatchObject({ revision: 2, publishedRevision: 2, enabled: true });
+    expect(f.store.values('actionable')).toEqual([]);
+    await expect(f.owner.withdraw({ ...f.write, policyId: first.policyId, expectedRevision: 2 }))
+      .resolves.toMatchObject({ data: { revision: 2, enabled: false }, runtimeAvailable: false });
   });
 
   it('rechecks current Topology scope for reads, previews and both sides of a change', async () => {
@@ -63,7 +71,7 @@ describe('response policy owner boundary', () => {
     await f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' });
     jest.mocked(f.topology.allows).mockImplementation(async candidate => candidate.revision !== 1);
     await expect(f.owner.read({ ...f.read, policyId: first.policyId })).rejects.toThrow('response_policy_denied');
-    await expect(f.owner.list(f.read)).resolves.toEqual({ policies: [], nextCursor: '' });
+    await expect(f.owner.list(f.read)).resolves.toEqual({ data: { policies: [], nextCursor: '' }, runtimeAvailable: false });
     await expect(f.owner.save({ ...f.write, policy: { ...first, revision: 2 }, expectedRevision: 1, commandId: 'replace' })).rejects.toThrow('response_policy_denied');
     await expect(f.owner.preview({ ...f.read, policy: { ...first, revision: 2 }, facts: [], now: T0 })).rejects.toThrow('response_policy_denied');
   });
