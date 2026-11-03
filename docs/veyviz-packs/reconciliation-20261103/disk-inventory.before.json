@@ -1,0 +1,750 @@
+[
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\analytics-safe-web-controls\\veyviz-mobile-app-v2",
+    "bytes": 783992874,
+    "files": 30245,
+    "errors": [],
+    "largest": [
+      [
+        "artifacts",
+        676291623
+      ],
+      [
+        "docs",
+        52981338
+      ],
+      [
+        "services",
+        17428019
+      ],
+      [
+        "apps",
+        12726673
+      ],
+      [
+        "tools",
+        12686682
+      ],
+      [
+        "deploy",
+        3420078
+      ],
+      [
+        "context",
+        2871254
+      ],
+      [
+        "logs",
+        1654110
+      ]
+    ],
+    "skippedLinkCount": 0,
+    "skippedLinkExamples": []
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\mobile-final-apk\\veyviz-mobile-app-v2",
+    "bytes": 3775963501,
+    "files": 105935,
+    "errors": [],
+    "largest": [
+      [
+        "node_modules",
+        1538723734
+      ],
+      [
+        "apps",
+        1478725326
+      ],
+      [
+        "artifacts",
+        674977223
+      ],
+      [
+        "docs",
+        44836599
+      ],
+      [
+        "services",
+        16360282
+      ],
+      [
+        "tools",
+        10809443
+      ],
+      [
+        "deploy",
+        3386247
+      ],
+      [
+        "context",
+        2616838
+      ]
+    ],
+    "skippedLinkCount": 4244,
+    "skippedLinkExamples": [
+      "C:\\Users\\rahul\\.codex\\worktrees\\mobile-final-apk\\veyviz-mobile-app-v2\\apps\\mobile\\node_modules\\babel-preset-expo",
+      "C:\\Users\\rahul\\.codex\\worktrees\\mobile-final-apk\\veyviz-mobile-app-v2\\apps\\mobile\\node_modules\\expo",
+      "C:\\Users\\rahul\\.codex\\worktrees\\mobile-final-apk\\veyviz-mobile-app-v2\\apps\\mobile\\node_modules\\expo-asset",
+      "C:\\Users\\rahul\\.codex\\worktrees\\mobile-final-apk\\veyviz-mobile-app-v2\\apps\\mobile\\node_modules\\expo-auth-session",
+      "C:\\Users\\rahul\\.codex\\worktrees\\mobile-final-apk\\veyviz-mobile-app-v2\\apps\\mobile\\node_modules\\expo-crypto"
+    ]
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\pack-i1-camera-isolation\\veyviz-mobile-app-v2",
+    "bytes": 785408952,
+    "files": 30395,
+    "errors": [],
+    "largest": [
+      [
+        "artifacts",
+        679101225
+      ],
+      [
+        "docs",
+        52921085
+      ],
+      [
+        "services",
+        17212850
+      ],
+      [
+        "apps",
+        12604291
+      ],
+      [
+        "tools",
+        11767610
+      ],
+      [
+        "deploy",
+        3415506
+      ],
+      [
+        "context",
+        2817314
+      ],
+      [
+        "logs",
+        1654110
+      ]
+    ],
+    "skippedLinkCount": 0,
+    "skippedLinkExamples": []
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\pack-i5-ledger-actions\\veyviz-mobile-app-v2",
+    "bytes": 793000799,
+    "files": 30625,
+    "errors": [],
+    "largest": [
+      [
+        "artifacts",
+        683591379
+      ],
+      [
+        "docs",
+        53244934
+      ],
+      [
+        "services",
+        18925178
+      ],
+      [
+        "apps",
+        12855695
+      ],
+      [
+        "tools",
+        12333210
+      ],
+      [
+        "deploy",
+        3422549
+      ],
+      [
+        "context",
+        2965005
+      ],
+      [
+        "logs",
+        1654110
+      ]
+    ],
+    "skippedLinkCount": 0,
+    "skippedLinkExamples": []
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\pack-u1-current-history\\veyviz-mobile-app-v2",
+    "bytes": 783476967,
+    "files": 30259,
+    "errors": [],
+    "largest": [
+      [
+        "artifacts",
+        676390338
+      ],
+      [
+        "docs",
+        52981338
+      ],
+      [
+        "services",
+        17394092
+      ],
+      [
+        "apps",
+        12779962
+      ],
+      [
+        "tools",
+        12111408
+      ],
+      [
+        "deploy",
+        3420078
+      ],
+      [
+        "context",
+        2812543
+      ],
+      [
+        "logs",
+        1654110
+      ]
+    ],
+    "skippedLinkCount": 0,
+    "skippedLinkExamples": []
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\pack-u5-live-inventory\\veyviz-mobile-app-v2",
+    "bytes": 785179783,
+    "files": 30413,
+    "errors": [],
+    "largest": [
+      [
+        "artifacts",
+        676309132
+      ],
+      [
+        "docs",
+        53244934
+      ],
+      [
+        "services",
+        18436697
+      ],
+      [
+        "apps",
+        12860242
+      ],
+      [
+        "tools",
+        12306178
+      ],
+      [
+        "deploy",
+        3421917
+      ],
+      [
+        "context",
+        2963069
+      ],
+      [
+        "logs",
+        1654110
+      ]
+    ],
+    "skippedLinkCount": 0,
+    "skippedLinkExamples": []
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-analytics\\veyviz-mobile-app-v2",
+    "bytes": 783378148,
+    "files": 30246,
+    "errors": [],
+    "largest": [
+      [
+        "artifacts",
+        676291623
+      ],
+      [
+        "docs",
+        52981338
+      ],
+      [
+        "services",
+        17393988
+      ],
+      [
+        "apps",
+        12779962
+      ],
+      [
+        "tools",
+        12111408
+      ],
+      [
+        "deploy",
+        3420078
+      ],
+      [
+        "context",
+        2812543
+      ],
+      [
+        "logs",
+        1654110
+      ]
+    ],
+    "skippedLinkCount": 0,
+    "skippedLinkExamples": []
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2",
+    "bytes": 783558487,
+    "files": 30249,
+    "errors": [],
+    "largest": [
+      [
+        "artifacts",
+        676291623
+      ],
+      [
+        "docs",
+        52981338
+      ],
+      [
+        "services",
+        17428019
+      ],
+      [
+        "apps",
+        12726673
+      ],
+      [
+        "tools",
+        12244977
+      ],
+      [
+        "deploy",
+        3427395
+      ],
+      [
+        "context",
+        2871254
+      ],
+      [
+        "logs",
+        1654110
+      ]
+    ],
+    "skippedLinkCount": 0,
+    "skippedLinkExamples": []
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-web\\veyviz-mobile-app-v2",
+    "bytes": 783366691,
+    "files": 30246,
+    "errors": [],
+    "largest": [
+      [
+        "artifacts",
+        676291623
+      ],
+      [
+        "docs",
+        52981338
+      ],
+      [
+        "services",
+        17382041
+      ],
+      [
+        "apps",
+        12780452
+      ],
+      [
+        "tools",
+        12111408
+      ],
+      [
+        "deploy",
+        3420078
+      ],
+      [
+        "context",
+        2812543
+      ],
+      [
+        "logs",
+        1654110
+      ]
+    ],
+    "skippedLinkCount": 0,
+    "skippedLinkExamples": []
+  },
+  {
+    "path": "E:\\vw\\integration",
+    "bytes": 7033822664,
+    "files": 149515,
+    "errors": [],
+    "largest": [
+      [
+        "node_modules",
+        2934828813
+      ],
+      [
+        ".worktrees",
+        1875473789
+      ],
+      [
+        "apps",
+        1035751625
+      ],
+      [
+        "artifacts",
+        490581042
+      ],
+      [
+        "deploy",
+        316577761
+      ],
+      [
+        ".tokensave",
+        163824318
+      ],
+      [
+        "docs",
+        81904550
+      ],
+      [
+        "Veyviz_Implementation_Master_2026-09-10_v4_1",
+        74955746
+      ]
+    ],
+    "skippedLinkCount": 7506,
+    "skippedLinkExamples": [
+      "E:\\vw\\integration\\.worktrees\\v41-severity-reports-release-20260914\\apps\\web\\node_modules\\@axe-core",
+      "E:\\vw\\integration\\.worktrees\\v41-severity-reports-release-20260914\\apps\\web\\node_modules\\@playwright",
+      "E:\\vw\\integration\\.worktrees\\v41-severity-reports-release-20260914\\apps\\web\\node_modules\\@radix-ui",
+      "E:\\vw\\integration\\.worktrees\\v41-severity-reports-release-20260914\\apps\\web\\node_modules\\@tanstack",
+      "E:\\vw\\integration\\.worktrees\\v41-severity-reports-release-20260914\\apps\\web\\node_modules\\@types"
+    ]
+  },
+  {
+    "path": "E:\\vw\\logs",
+    "bytes": 79332156,
+    "files": 343,
+    "errors": [],
+    "largest": [
+      [
+        "l14-fixes-codex.log",
+        6103210
+      ],
+      [
+        "l11-packB-codex.log",
+        5301029
+      ],
+      [
+        "l11-packA-codex.log",
+        3378124
+      ],
+      [
+        "l14-packG-codex.log",
+        3261309
+      ],
+      [
+        "l14-fixes-codex.utf8.log",
+        3105127
+      ],
+      [
+        "l11-fix2.log",
+        2548253
+      ],
+      [
+        "l8-enum-fix2.log",
+        2497866
+      ],
+      [
+        "forensics-readiness-codex.log",
+        2374269
+      ]
+    ],
+    "skippedLinkCount": 0,
+    "skippedLinkExamples": []
+  },
+  {
+    "path": "E:\\vw\\realtime-demo-integration",
+    "bytes": 905610119,
+    "files": 92493,
+    "errors": [],
+    "largest": [
+      [
+        "node_modules",
+        878571212
+      ],
+      [
+        "services",
+        14904358
+      ],
+      [
+        "tools",
+        8892190
+      ],
+      [
+        "logs",
+        1663467
+      ],
+      [
+        "pnpm-lock.yaml",
+        909490
+      ],
+      [
+        "libs",
+        317183
+      ],
+      [
+        "package-lock.json",
+        137779
+      ],
+      [
+        "vm-setup",
+        66389
+      ]
+    ],
+    "skippedLinkCount": 7789,
+    "skippedLinkExamples": [
+      "E:\\vw\\realtime-demo-integration\\libs\\internal-rpc\\node_modules\\typescript",
+      "E:\\vw\\realtime-demo-integration\\libs\\internal-rpc\\node_modules\\@veyviz\\contracts",
+      "E:\\vw\\realtime-demo-integration\\libs\\mobile-runtime\\node_modules\\expo-auth-session",
+      "E:\\vw\\realtime-demo-integration\\libs\\mobile-runtime\\node_modules\\expo-crypto",
+      "E:\\vw\\realtime-demo-integration\\libs\\mobile-runtime\\node_modules\\expo-secure-store"
+    ]
+  },
+  {
+    "path": "E:\\vw\\realtime-demo-p2",
+    "bytes": 908744928,
+    "files": 92838,
+    "errors": [],
+    "largest": [
+      [
+        "node_modules",
+        878441982
+      ],
+      [
+        "services",
+        18171243
+      ],
+      [
+        "tools",
+        8890208
+      ],
+      [
+        "logs",
+        1663467
+      ],
+      [
+        "pnpm-lock.yaml",
+        909490
+      ],
+      [
+        "libs",
+        316319
+      ],
+      [
+        "package-lock.json",
+        137779
+      ],
+      [
+        "vm-setup",
+        66389
+      ]
+    ],
+    "skippedLinkCount": 7789,
+    "skippedLinkExamples": [
+      "E:\\vw\\realtime-demo-p2\\libs\\internal-rpc\\node_modules\\typescript",
+      "E:\\vw\\realtime-demo-p2\\libs\\internal-rpc\\node_modules\\@veyviz\\contracts",
+      "E:\\vw\\realtime-demo-p2\\libs\\mobile-runtime\\node_modules\\expo-auth-session",
+      "E:\\vw\\realtime-demo-p2\\libs\\mobile-runtime\\node_modules\\expo-crypto",
+      "E:\\vw\\realtime-demo-p2\\libs\\mobile-runtime\\node_modules\\expo-secure-store"
+    ]
+  },
+  {
+    "path": "E:\\vw\\realtime-demo-p3-analytics",
+    "bytes": 1083828113,
+    "files": 106307,
+    "errors": [],
+    "largest": [
+      [
+        "node_modules",
+        1059410277
+      ],
+      [
+        "services",
+        14264895
+      ],
+      [
+        "tools",
+        8892190
+      ],
+      [
+        "pnpm-lock.yaml",
+        909490
+      ],
+      [
+        "package-lock.json",
+        137779
+      ],
+      [
+        "vm-setup",
+        66389
+      ],
+      [
+        "package.json",
+        58499
+      ],
+      [
+        "rendered",
+        43231
+      ]
+    ],
+    "skippedLinkCount": 5636,
+    "skippedLinkExamples": [
+      "E:\\vw\\realtime-demo-p3-analytics\\node_modules\\.pnpm\\@angular-devk_e5sxoyuqo7sg367sqj2v4kwzhi\\node_modules\\rxjs",
+      "E:\\vw\\realtime-demo-p3-analytics\\node_modules\\.pnpm\\@angular-devk_kr7wgtksktnnq7icudochvwgxm\\node_modules\\ansi-colors",
+      "E:\\vw\\realtime-demo-p3-analytics\\node_modules\\.pnpm\\@angular-devk_kr7wgtksktnnq7icudochvwgxm\\node_modules\\inquirer",
+      "E:\\vw\\realtime-demo-p3-analytics\\node_modules\\.pnpm\\@angular-devk_kr7wgtksktnnq7icudochvwgxm\\node_modules\\symbol-observable",
+      "E:\\vw\\realtime-demo-p3-analytics\\node_modules\\.pnpm\\@angular-devk_kr7wgtksktnnq7icudochvwgxm\\node_modules\\yargs-parser"
+    ]
+  },
+  {
+    "path": "E:\\vw\\reliable-streaming-release-v11",
+    "bytes": 905986704,
+    "files": 92517,
+    "errors": [],
+    "largest": [
+      [
+        "node_modules",
+        878643007
+      ],
+      [
+        "services",
+        15220998
+      ],
+      [
+        "tools",
+        8879860
+      ],
+      [
+        "logs",
+        1663467
+      ],
+      [
+        "pnpm-lock.yaml",
+        909490
+      ],
+      [
+        "libs",
+        317663
+      ],
+      [
+        "package-lock.json",
+        137779
+      ],
+      [
+        "vm-setup",
+        66389
+      ]
+    ],
+    "skippedLinkCount": 7789,
+    "skippedLinkExamples": [
+      "E:\\vw\\reliable-streaming-release-v11\\libs\\internal-rpc\\node_modules\\typescript",
+      "E:\\vw\\reliable-streaming-release-v11\\libs\\internal-rpc\\node_modules\\@veyviz\\contracts",
+      "E:\\vw\\reliable-streaming-release-v11\\libs\\mobile-runtime\\node_modules\\expo-auth-session",
+      "E:\\vw\\reliable-streaming-release-v11\\libs\\mobile-runtime\\node_modules\\expo-crypto",
+      "E:\\vw\\reliable-streaming-release-v11\\libs\\mobile-runtime\\node_modules\\expo-secure-store"
+    ]
+  },
+  {
+    "path": "E:\\vw\\veyviz-handoff-20261102",
+    "bytes": 313815,
+    "files": 72,
+    "errors": [],
+    "largest": [
+      [
+        "veyviz-packs",
+        313815
+      ]
+    ],
+    "skippedLinkCount": 0,
+    "skippedLinkExamples": []
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2",
+    "bytes": 47512250909,
+    "files": 485996,
+    "errors": [],
+    "largest": [
+      [
+        "artifacts",
+        36226033289
+      ],
+      [
+        "node_modules",
+        5527371458
+      ],
+      [
+        ".archex",
+        3205646066
+      ],
+      [
+        "apps",
+        833437550
+      ],
+      [
+        ".tmp",
+        777355320
+      ],
+      [
+        ".git",
+        483712078
+      ],
+      [
+        "deploy",
+        316686549
+      ],
+      [
+        "docs",
+        54802223
+      ]
+    ],
+    "skippedLinkCount": 5158,
+    "skippedLinkExamples": [
+      "E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\autoprefixer",
+      "E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\class-variance-authority",
+      "E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\clsx",
+      "E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\date-fns",
+      "E:\\vw\\veyviz-mobile-app-v2\\apps\\web\\node_modules\\eslint"
+    ]
+  },
+  {
+    "path": "E:\\vw\\worktree-backups",
+    "bytes": 1976944257,
+    "files": 72110,
+    "errors": [],
+    "largest": [
+      [
+        "20260910-r1a-consolidation",
+        1976944257
+      ]
+    ],
+    "skippedLinkCount": 2355,
+    "skippedLinkExamples": [
+      "E:\\vw\\worktree-backups\\20260910-r1a-consolidation\\retired-working-copies\\r1cd-removal-activation-proof\\services\\alerts\\node_modules\\eslint",
+      "E:\\vw\\worktree-backups\\20260910-r1a-consolidation\\retired-working-copies\\r1cd-removal-activation-proof\\services\\alerts\\node_modules\\eslint-config-prettier",
+      "E:\\vw\\worktree-backups\\20260910-r1a-consolidation\\retired-working-copies\\r1cd-removal-activation-proof\\services\\alerts\\node_modules\\eslint-plugin-prettier",
+      "E:\\vw\\worktree-backups\\20260910-r1a-consolidation\\retired-working-copies\\r1cd-removal-activation-proof\\services\\alerts\\node_modules\\ioredis",
+      "E:\\vw\\worktree-backups\\20260910-r1a-consolidation\\retired-working-copies\\r1cd-removal-activation-proof\\services\\alerts\\node_modules\\jest"
+    ]
+  }
+]

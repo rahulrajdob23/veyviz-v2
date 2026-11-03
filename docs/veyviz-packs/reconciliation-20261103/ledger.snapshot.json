@@ -3,7 +3,7 @@
   "programme": "veyviz-963d39125",
   "baseline": "963d39125aa84033b247e4365d53c5e5b38c3370",
   "target": "veyviz-staging",
-  "updated_at": "2026-11-03T03:11:21.417003+00:00",
+  "updated_at": "2026-11-03T03:20:56.751441+00:00",
   "coordinator": "/root",
   "contract_revision": "C1-20261102-v1",
   "packs": {
@@ -1030,7 +1030,9 @@
         "leaf_commit": "9ff46a5af",
         "proof": "Currentplan-onlyoptional aiIncluded no default; currentACTIVEtenant+safe plan/entitlementrevisions; no liveplan data. Sourcechecks/wiringowed, acquisitiongateNOTremoved; withdrawalneedsdurableowner epoch +exactwriterACK."
       },
-      "worktree": "E:/vw/veyviz-mobile-app-v2"
+      "worktree": "E:/vw/veyviz-mobile-app-v2",
+      "stopped_source_branch": "codex/veyviz-d1-native-unqualified-20261103",
+      "stopped_source_commit": "ff0d4ec2877be4a14e657f00453ef4f6aaa482b3"
     },
     "I5": {
       "id": "I5",
@@ -1045,7 +1047,7 @@
       "reasoning": "medium",
       "gate": "feature",
       "file": "packs/I5.md",
-      "status": "COMPATIBILITY_FLOOR256_INSTALLED_FULL_FEATURE_NOT_SUBMITTED",
+      "status": "DEPLOYED_257_ACCEPTANCE_NOT_RUN_STOPPED",
       "owner": "/root/i5_delivery",
       "attempts": [],
       "proof_paths": [],
@@ -1277,7 +1279,9 @@
         "runtime_effect": "NONE I5 software; actual255 unchanged",
         "source_work": "Floor16PASS/native261; child27PASS/native36c2ab; Alerts65distinct+wirePASS/native84b12d; IAM/Webnativevalid. ScopedreviewGateway54825PASS/newnativeHELD. Firstfloor5aeb failedBEFOREEFFECT due HPA3-to1 duringjob; RootcontrollerUIDevents+ASTRAMEDIUMattribute, freshfullbaseline38aaf968 and strictguard unchanged. r02bb2e nowqueued13b0334d request.",
         "no_scope_expansion": "Existingpurgecollectionlist/retentionunchanged, no newpurgesubsystem. Sourcecustodyexact374/259/0ad, sharedworktreecopiesnottrusted."
-      }
+      },
+      "status_before_user_stop": "COMPATIBILITY_FLOOR256_INSTALLED_FULL_FEATURE_NOT_SUBMITTED",
+      "stop_closure": "docs/veyviz-packs/reconciliation-20261103/STOP-HANDOFF.actual.md"
     },
     "E1": {
       "id": "E1",
@@ -1940,7 +1944,7 @@
     "integration": "/root",
     "release-stage": {
       "owner": "/root",
-      "status": "SUPERSEDED_HISTORICAL_RESERVATION_DO_NOT_REUSE; see sole-staging-effect",
+      "status": "STOPPED_BY_USER; preservation and cleanup only",
       "scope": "U1 exact approved Analytics/Web images, installed242 chart/settings, original30mwait/rollback",
       "nonce": "9aOL4lBJzmj4b2yepLTyFyoc3WgFjBMb",
       "review": "artifacts\\pack-U1-admission\\original-flow\\runtime-candidate\\root-release-review-clock-fixed.actual.json",
@@ -1952,7 +1956,8 @@
       "reservationLocalPath": "artifacts\\pack-U1-admission\\original-flow\\runtime-candidate\\root-reservation-clock-fixed.actual.json",
       "last_provider_id": "1f90ed1f-1339-488a-a133-9c0e894ff147",
       "runtimeEffects": "243installedhealthy; alljobs terminal. Keepapprovedpair; do notreuseoldreservation. RootmayadvanceoneindependentI1lane perR3.",
-      "region": "asia-south1"
+      "region": "asia-south1",
+      "status_before_user_stop": "SUPERSEDED_HISTORICAL_RESERVATION_DO_NOT_REUSE; see sole-staging-effect"
     },
     "I1": {
       "owner": "/root/i1_live_preflight",
@@ -1974,7 +1979,8 @@
       "runtime": "none; compatible sources only, root owns Cloud and release",
       "browser": "none",
       "providers": "none",
-      "status": "installed/source preserved; no active source writer; D1 exact Analytics paths now owned by e1_delivery"
+      "status": "STOPPED_BY_USER; preservation and cleanup only",
+      "status_before_user_stop": "installed/source preserved; no active source writer; D1 exact Analytics paths now owned by e1_delivery"
     },
     "U1": {
       "owner": "/root/u1",
@@ -1990,7 +1996,9 @@
       ],
       "runtime": "none",
       "browser": "none",
-      "providers": "none"
+      "providers": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U5": {
       "owner": "/root/u5_delivery",
@@ -2021,7 +2029,9 @@
       ],
       "runtime": "none; source delivery preparation only, root owns Cloud and release",
       "browser": "none",
-      "providers": "none"
+      "providers": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U5-root": {
       "owner": "/root",
@@ -2034,7 +2044,9 @@
         "apps/web/components/atoms/camera-card.readiness.spec.tsx"
       ],
       "runtime": "none until feature release",
-      "browser": "root only"
+      "browser": "root only",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U1-root-ui": {
       "owner": "root release capsule preserved; current source handed to U3",
@@ -2043,7 +2055,9 @@
         "apps/web/components/dashboard/hub-dashboard.spec.ts",
         "apps/web/i18n/messages/dashboard.ts"
       ],
-      "scope": "U1 explicit narrowed history display only; no broader U3 work"
+      "scope": "U1 explicit narrowed history display only; no broader U3 work",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "D3": {
       "owner": "root Cloud qualification; source lease released after integration",
@@ -2064,7 +2078,9 @@
         "services/analytics/src/services/analytics-exact-crossing.spec.ts"
       ],
       "runtime": "none",
-      "browser": "none"
+      "browser": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "I5": {
       "owner": "/root/i5",
@@ -2084,7 +2100,9 @@
         "services/operations-ledger/src/models/operations-ledger-settings.model.ts"
       ],
       "runtime": "none",
-      "browser": "none"
+      "browser": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U1-release-sources": {
       "owner": "/root",
@@ -2092,7 +2110,9 @@
         "C:/Users/rahul/.codex/worktrees/release-u1-analytics/veyviz-mobile-app-v2",
         "C:/Users/rahul/.codex/worktrees/release-u1-web/veyviz-mobile-app-v2"
       ],
-      "files": "only approved U1 delta on each actual deployed native source"
+      "files": "only approved U1 delta on each actual deployed native source",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "E1": {
       "owner": "/root/e1",
@@ -2124,7 +2144,9 @@
       ],
       "runtime": "none",
       "browser": "none",
-      "provider": "none"
+      "provider": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "E1-root": {
       "owner": "/root",
@@ -2135,7 +2157,9 @@
         "apps/web/tests/e2e/forensics.spec.ts"
       ],
       "scope": "owner canRetry propagation and fail-closed existing retry affordance only",
-      "runtime": "none"
+      "runtime": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "I5-shared": {
       "owner": "/root",
@@ -2155,7 +2179,9 @@
         "services/api-gateway/src/api/operations-ledger/operations-ledger.workspace.controller.spec.ts"
       ],
       "scope": "reviewed exact candidate0425ef4 applied once after owner commits, no runtime activation",
-      "runtime": "none"
+      "runtime": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "D1": {
       "owner": "superseded historical allocation; active exact leases D1-consumer-source and D1-analytics-commercial-fence",
@@ -2180,7 +2206,9 @@
       ],
       "runtime": "none - I1 deployed dependency unmet",
       "browser": "none",
-      "providers": "none"
+      "providers": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "I2": {
       "owner": "/root/i2 preparation",
@@ -2200,7 +2228,9 @@
       ],
       "runtime": "none - I1 deployed dependency unmet",
       "browser": "none",
-      "providers": "none"
+      "providers": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "D1-shared": {
       "owner": "/root",
@@ -2210,7 +2240,9 @@
         "owner migration and fence model registration",
         "runtime projection exact fence ACK worker integration"
       ],
-      "runtime": "none"
+      "runtime": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "I2-shared": {
       "owner": "/root",
@@ -2219,7 +2251,9 @@
         "Analytics queue projector registration/purge/authority",
         "services/api-gateway/src/api/analytics/analytics.service.ts getQueueBreaches caller"
       ],
-      "runtime": "none"
+      "runtime": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U2": {
       "owner": "/root/u2",
@@ -2234,7 +2268,9 @@
       ],
       "runtime": "none - U1 deployed gate unmet",
       "browser": "none",
-      "providers": "none"
+      "providers": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U3": {
       "owner": "/root/u1",
@@ -2254,7 +2290,9 @@
       "runtime": "none - U1/U2 live dependencies unmet",
       "browser": "root only - runtime unavailable",
       "providers": "none",
-      "translations": "root integration only"
+      "translations": "root integration only",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "E2": {
       "owner": "/root/e1",
@@ -2270,7 +2308,9 @@
       ],
       "runtime": "none - I2 live dependency unmet",
       "browser": "root only; unavailable",
-      "providers": "none - no sends/AI configuration"
+      "providers": "none - no sends/AI configuration",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "D4-intake": {
       "owner": "/root/i2",
@@ -2279,7 +2319,9 @@
       ],
       "runtime": "none",
       "browser": "none",
-      "next_assertion": "Freeze committed predicate continuity/milestone interface for I3 before coding; original oracle unchanged"
+      "next_assertion": "Freeze committed predicate continuity/milestone interface for I3 before coding; original oracle unchanged",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U1-admission-candidate": {
       "owner": "/root/e1 ignoredfive+externalbaselineproof configonly; /root soleeffectsowner",
@@ -2288,7 +2330,9 @@
       ],
       "runtime": "rootonly afterallguards",
       "browser": "rootonly; unavailable",
-      "original_oracle": "exactU1proposal +originalretainedfamilyvariants"
+      "original_oracle": "exactU1proposal +originalretainedfamilyvariants",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "D4-count-consumer": {
       "owner": "/root sharedintegration; originalworkerhandedback",
@@ -2300,7 +2344,9 @@
       "runtime": "none",
       "browser": "none",
       "provider": "none",
-      "oracle": "original22 family scope and I2 five/six original queue/type/count variants"
+      "oracle": "original22 family scope and I2 five/six original queue/type/count variants",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "I3-source": {
       "owner": "/root sharedintegration; workerhandedback",
@@ -2310,7 +2356,9 @@
       "runtime": "none",
       "browser": "none",
       "provider": "none",
-      "oracle": "original East Exit and MR01/MR02/MR07/C07 variants"
+      "oracle": "original East Exit and MR01/MR02/MR07/C07 variants",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "D2-generator-preservation": {
       "owner": "/root integratedsixfiles37a951237; i1ignoredCloudconfigonly",
@@ -2320,7 +2368,9 @@
       "runtime": "none",
       "browser": "none",
       "providers": "none",
-      "oracle": "Existing complete checked-in runtime bundles; only D2 intended additions may differ after global regeneration"
+      "oracle": "Existing complete checked-in runtime bundles; only D2 intended additions may differ after global regeneration",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "I4a-source": {
       "owner": "/root/i2",
@@ -2331,8 +2381,9 @@
       "browser": "none",
       "providers": "none",
       "oracle": "I4 person-down/group-start overlap counts, separate source occurrence, per-channel consent/current scope and uncertain delivery variants",
-      "status": "PAUSED_FOR_USER_STATUS_REPORT",
-      "preserved_untracked": "3source-ownerfiles inmanagedworkerbranch, no newcommit"
+      "status": "STOPPED_BY_USER; preservation and cleanup only",
+      "preserved_untracked": "3source-ownerfiles inmanagedworkerbranch, no newcommit",
+      "status_before_user_stop": "PAUSED_FOR_USER_STATUS_REPORT"
     },
     "D1-withdrawal-chain": {
       "owner": "/root/i1",
@@ -2341,8 +2392,9 @@
       ],
       "next_assertion": "Smallestactualplanwithdrawal/installACKintegrationintake; no codeyet",
       "runtime": "none",
-      "status": "PAUSED_FOR_USER_STATUS_REPORT",
-      "source_commit": "0fb7882cbe5e5c3a562c5bbb77392d37d4dc49e2"
+      "status": "STOPPED_BY_USER; preservation and cleanup only",
+      "source_commit": "0fb7882cbe5e5c3a562c5bbb77392d37d4dc49e2",
+      "status_before_user_stop": "PAUSED_FOR_USER_STATUS_REPORT"
     },
     "I3-count-retry": {
       "owner": "/root/i2",
@@ -2350,7 +2402,9 @@
         "ignored artifacts/pack-I3 Cloudconfig only"
       ],
       "next_assertion": "3failedsuitechecks+separateI4source5selectors; rootcomposedactualstorefix+3specs",
-      "runtime": "none"
+      "runtime": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U1-input-window": {
       "owner": "/root/u1_input_window",
@@ -2358,7 +2412,7 @@
       "runtime": "none; prepared controls only, root executes approved window",
       "startUtc": "2026-11-02T11:04:21.000Z",
       "deadlineUtc": "2026-11-02T11:44:21.000Z",
-      "status": "WINDOW_CLOSED_SENDER_STOPPED_BINDING_REMOVED",
+      "status": "STOPPED_BY_USER; preservation and cleanup only",
       "jobs": {
         "qualification": {
           "id": "a188d9f9-e141-4ab1-98ce-4d9f21fca48b",
@@ -2401,7 +2455,8 @@
       "lastAckValue": 0,
       "lastCompleteThrough": "2026-11-02T11:44:19.817Z",
       "sourceProcessStopVerifiedAt": "2026-11-02T11:44:31.9912776Z",
-      "controlledFirstZeroAt": "2026-11-02T11:43:29.789Z"
+      "controlledFirstZeroAt": "2026-11-02T11:43:29.789Z",
+      "status_before_user_stop": "WINDOW_CLOSED_SENDER_STOPPED_BINDING_REMOVED"
     },
     "U1-root-receipt-cost": {
       "owner": "/root",
@@ -2413,7 +2468,9 @@
       "runtime_effect": "root only; source not deployed",
       "browser": "root only",
       "oracle": "U1 exact receipt/zero/tenant validation preserved; reduce measured receipt readcost; full latency gates still open",
-      "evidence": "u1-recovery-r3/continuous-window/query-candidate-results"
+      "evidence": "u1-recovery-r3/continuous-window/query-candidate-results",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "I1-controlled-index-retirement": {
       "owner": "/root/e1_delivery",
@@ -2426,7 +2483,9 @@
       "browser": "root only",
       "original_family": "RUL-01/FIX-E02/NOV-I1-CAMERA-SCOPE",
       "oracle": "I1-registry-isolation original same-rule two-camera, no crossscope evidence or duplicateopen",
-      "evidence": "i1-compatible-sources/index-cutover-source"
+      "evidence": "i1-compatible-sources/index-cutover-source",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "E1-forensics-time-labels": {
       "owner": "/root/i5_delivery",
@@ -2438,7 +2497,9 @@
       "browser": "root only",
       "original_family": "E1 actualForensics userflow; originalmedia/evidenceoracles retained",
       "oracle": "Date range From/To labels use existing localized messages; no placeholder syntax visible; no time/window semantics change",
-      "evidence": "e1-live/forensics-range-label-fix"
+      "evidence": "e1-live/forensics-range-label-fix",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "sole-staging-effect": {
       "owner": "/root/i1_live_preflight",
@@ -2447,7 +2508,9 @@
       "current_job": "2b7a68d0-734f-480b-961d-6d2ea7f0b2ee",
       "current_job_status": "SUCCESS",
       "next_pack": "I5 compatible374floor first, then revisedLedger/Alerts+unchanged3cohort; newfloor mustbe rollbacktarget",
-      "condition": "slot free but I5 effect BLOCKED on backward compatibility floor; installer yieldedidle after exactkeysapply. NoI5HelmPOST. RootE1D1sourcejobabb8 active/nonrelease."
+      "condition": "slot free but I5 effect BLOCKED on backward compatibility floor; installer yieldedidle after exactkeysapply. NoI5HelmPOST. RootE1D1sourcejobabb8 active/nonrelease.",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "I5-product-outcome": {
       "owner": "/root/i5_delivery",
@@ -2515,7 +2578,9 @@
       "verified_origin_review": {
         "at": "2026-11-02T19:56:21.195259+00:00",
         "approved": "Boundedcandidate sourceIDjoin only; unique Alertsownedprojection tenant+camera+exactsource then ownerrevalidates openingalert/episode/incident/source before atomic receipt+timeline. Ambiguity/nonmatchstaysLedgeronly. No historicalbackfill."
-      }
+      },
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U5-root-playing-status": {
       "owner": "/root",
@@ -2527,7 +2592,9 @@
       ],
       "runtime": "none; nextWebcapsulecompose+Cloudqualify byI5owner, soleinstallercontrolsrelease",
       "evidence": "u5-delivery/root-browser/installed252/footer-fix/source-change-v3.prepared.json",
-      "oracle": "Actualplaying SD/HD mustnotdisplaystaleOffline; unknownreadiness/scopedcamera/demand remainfailclosed; disconnect/newcamera/lateoldcallbackmustnotclaimStreaming."
+      "oracle": "Actualplaying SD/HD mustnotdisplaystaleOffline; unknownreadiness/scopedcamera/demand remainfailclosed; disconnect/newcamera/lateoldcallbackmustnotclaimStreaming.",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U5-Web-fix-qualification": {
       "owner": "/root/e1_delivery",
@@ -2536,7 +2603,9 @@
       ],
       "runtime": "none; sourcecapsuleRootimmutable, checkedCloudPOSTonlyafterI1admissionfreeze",
       "browser": "Rootonly",
-      "oracle": "U5actualmouseHDunblocked+properplayingstatus andE1visibleFrom/To timestamps, originalU5scaleandI1oraclesremain"
+      "oracle": "U5actualmouseHDunblocked+properplayingstatus andE1visibleFrom/To timestamps, originalU5scaleandI1oraclesremain",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "D1-consumer-source": {
       "owner": "/root/e1_delivery",
@@ -2558,7 +2627,8 @@
       "shared_integration": "Rootcontracts/catalog/migration/controller leases retained; requestexactadditionalpaths",
       "evidence": "d1-resume-intake/D1-continuity-intake.md",
       "additional_test_scope": "Adaptexistingworkeremptyplancontrolmock +runexistingbroaderworkerregression; nooracleweakening",
-      "status": "b7c qualified59/59 preserved; Root nowowns readACK addition/store+PGspec; E1 owns Tenancy/Analytics only"
+      "status": "STOPPED_BY_USER; preservation and cleanup only",
+      "status_before_user_stop": "b7c qualified59/59 preserved; Root nowowns readACK addition/store+PGspec; E1 owns Tenancy/Analytics only"
     },
     "D1-analytics-commercial-fence": {
       "owner": "/root/e1_delivery",
@@ -2571,7 +2641,9 @@
       "runtime": "none",
       "browser": "Root only",
       "scope": "D1 original AI-plan withdrawal: both actual frame paths transact against tenant control, enumerate/classify ALL writers incl rule processor and episode sweeper; no full D1 acceptance from partial frame test",
-      "shared_integration": "Root retains contracts/catalog/controller/migrations/index registration; preserve current I1+U5 installed Analytics lineage before image integration"
+      "shared_integration": "Root retains contracts/catalog/controller/migrations/index registration; preserve current I1+U5 installed Analytics lineage before image integration",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "D1-root-analytics-rpc": {
       "owner": "/root",
@@ -2583,7 +2655,9 @@
       ],
       "runtime": "none; source only, no activation",
       "oracle": "Frozen plan-v1/work-v2 strict authenticated actual Nest TCP dispatch, missing/wrong token and malformed/extra payloads0calls, exact stripped ownerrequest, unavailableowner closed",
-      "validation": "Cloud qualification pending; diff-check only locally"
+      "validation": "Cloud qualification pending; diff-check only locally",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U1-current-native-perf": {
       "owner": "/root/i1_live_preflight",
@@ -2592,7 +2666,9 @@
       ],
       "scope": "Immutable child of installed798f with exacta270 two-line hint/projection delta; reuse scoped79 proof only with unchanged closure/input evidence; noPOST/Helm yet",
       "runtime": "none; preparation only",
-      "browser": "Root only"
+      "browser": "Root only",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "D1-tenancy-owner-intent": {
       "owner": "/root/e1_delivery",
@@ -2623,7 +2699,9 @@
         "shared catalog"
       ],
       "cloud": "no furtherPOST without exactRootGO",
-      "next": "41sourcejobabb8 native3service compile +Mongo/PG/Node scopes; hold/release-onlyowner operations existingengine waitingConfiguration avoidsretrybudget; catalogbytesunchanged"
+      "next": "41sourcejobabb8 native3service compile +Mongo/PG/Node scopes; hold/release-onlyowner operations existingengine waitingConfiguration avoidsretrybudget; catalogbytesunchanged",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "D1-root-contract": {
       "owner": "/root",
@@ -2636,7 +2714,9 @@
         "libs/contracts/src/measurement-plan-control-v1.spec.ts": "05ef27d1cca97cc9f0ccb4f1fb947e1db449d01230e0690747d7bcf600a8b5a3"
       },
       "scope": "Additive strict current owner-intent read and effective control ACK/null; Cloudcheck pending",
-      "runtime": "none"
+      "runtime": "none",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "D1-root-consumer-wire": {
       "owner": "/root",
@@ -2658,7 +2738,9 @@
       "browser": "Root only",
       "oracle": "Current Tenancy intent tenant/event bound; authenticated accept/current; exactcompletedwriterACK ornull whilepending/parked/corrupt; realPG readback and strictclient/controller negatives",
       "qualification": "final41source76c0/tree942 viaabb8Cloudsourcejob running; bf5e superseded historical/unqualified",
-      "evidence": "d1-resume-intake/root-final-wire-inputs.actual.json"
+      "evidence": "d1-resume-intake/root-final-wire-inputs.actual.json",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "I5-compatibility-source": {
       "owner": "/root/i5_delivery",
@@ -2678,7 +2760,9 @@
         "services/alerts/src/app.service.rule-episode-isolation.spec.ts constructorfixtureonly"
       ],
       "oracle": "Backwardcompatible oldreader/writers andexactrollbackfloor; nooutboundmishandling/nolegacybypass/noauditonreject/noresurrectionafterexistingpurgefence; legacytasklessactions preserved",
-      "future_images": "ONLYLedger+Alertschildren requalify; Gateway/Web/IAMunchangedqualifiedreuse"
+      "future_images": "ONLYLedger+Alertschildren requalify; Gateway/Web/IAMunchangedqualifiedreuse",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     },
     "U1-root-perf255": {
       "owner": "/root",
@@ -2691,7 +2775,9 @@
       "candidate": "399f3ce0a0bc5ffddca4aaa33ba5fcf931e26afe",
       "runtime": "none; source-only untested",
       "browser": "root only",
-      "scope": "max3 drained receipt reads/ordered errors and exact raw gap key Map; existing proof unchanged"
+      "scope": "max3 drained receipt reads/ordered errors and exact raw gap key Map; existing proof unchanged",
+      "status_before_user_stop": null,
+      "status": "STOPPED_BY_USER; preservation and cleanup only"
     }
   },
   "cloud_submissions": [
@@ -4184,10 +4270,21 @@
       "job_id": "bb2e130c-dd06-49bf-98b4-d54ada8194c4",
       "region": "asia-south1",
       "feature_acceptance": false,
-      "status": "QUEUED",
+      "status": "SUCCESS",
       "kind": "I5_FLOOR_FRESH_BASELINE255_TO256",
       "runtime_effect": true,
-      "observed_at": "2026-11-03T00:53:22.706460+00:00"
+      "observed_at": "2026-11-03T00:53:22.706460+00:00",
+      "installed_revision": 256
+    },
+    {
+      "at": "2026-11-03T03:03:51.228558Z",
+      "job_id": "a718f32e-c30e-4b2b-a355-1daabe9f870d",
+      "region": "asia-south1",
+      "status": "SUCCESS",
+      "kind": "I5_FULL_INSTALL",
+      "installed_revision": 257,
+      "runtime_effect": true,
+      "feature_acceptance": false
     }
   ],
   "original_family_awards_this_run": [],
@@ -4641,6 +4738,18 @@
       "at": "2026-11-03T03:11:21.417003+00:00",
       "type": "user_stop_and_git_consolidation",
       "detail": "All new implementation, tests and Cloud submissions stopped. Existing a718 job completed SUCCESS at 2026-11-03T03:03:51.228558Z; installed-state closure pending. Preserve source and evidence, push, then remove redundant worktrees. No execution pack acceptance added."
+    },
+    {
+      "at": "2026-11-03T03:15:32.469570+00:00",
+      "type": "existing_job_terminal_after_stop",
+      "job": "a718f32e-c30e-4b2b-a355-1daabe9f870d",
+      "status": "SUCCESS",
+      "helm_revision": 257,
+      "affected_deployments_ready": 11,
+      "old_affected_pods": 0,
+      "closure_sha256": "98729ade4fba125007a9bbea9f992a5f729aec6aed5caeb296ea1760e73afd16",
+      "acceptance": "not run; user stop",
+      "public_handoff": "docs/veyviz-packs/reconciliation-20261103/STOP-HANDOFF.actual.md"
     }
   ],
   "external_dependencies": {
@@ -4772,5 +4881,15 @@
     "exact_presubmission_checks_retained": true,
     "final_campaign": "once allrequiredfeaturesinstalled+focusedtests, exactcombinedversion",
     "promotion": "requestedafterfinalPASS; actualtarget/route/access not supplied in staging-only repository"
+  },
+  "stop_checkpoint": {
+    "instruction": "Stop, reconcile, consolidate, push, clean redundant folders/worktrees. Do not resume feature work.",
+    "installed_revision": 257,
+    "last_job": "a718f32e-c30e-4b2b-a355-1daabe9f870d",
+    "last_job_status": "SUCCESS",
+    "feature_acceptance_unchanged": true,
+    "main_checkout": "E:/vw/veyviz-mobile-app-v2",
+    "branch": "codex/consolidated-stop-20261103",
+    "d1_unqualified_branch": "codex/veyviz-d1-native-unqualified-20261103"
   }
 }

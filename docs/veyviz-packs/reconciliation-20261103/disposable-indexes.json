@@ -1,0 +1,362 @@
+[
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\analytics-combined-fix.private.index",
+    "bytes": 6477994
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\analytics-maintenance.private.index",
+    "bytes": 6477994
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\analytics-writer-marker-r2.private.index",
+    "bytes": 6477994
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\analytics-writer-marker.private.index",
+    "bytes": 6477994
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\analytics-writer-r2.private.index",
+    "bytes": 6477994
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\analytics-writer-rpc.private.index",
+    "bytes": 6477994
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\analytics-writer.private.index",
+    "bytes": 6477994
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\combined-d1.private.index",
+    "bytes": 6479114
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\consumer-capsule.private.index",
+    "bytes": 6478010
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\consumer-check.private.index",
+    "bytes": 6477850
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\root-consumer-wire-cd9bf6ec8b114311b65bc5ca93cbd316.index",
+    "bytes": 6478290
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\tenancy-fixture-fix.private.index",
+    "bytes": 6479114
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\tenancy-owner.private.index",
+    "bytes": 6478122
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\tenancy-pump-fixtures.private.index",
+    "bytes": 6479114
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\tenancy-tsfix.private.index",
+    "bytes": 6479114
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d3-delivery\\activation.index",
+    "bytes": 6450966
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d3-delivery\\boundary.index",
+    "bytes": 6450966
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d3-delivery\\capsule.index",
+    "bytes": 6450966
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\capsule.index",
+    "bytes": 6442885
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\capsule2.index",
+    "bytes": 6442885
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\gateway-task.index",
+    "bytes": 6450398
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\gateway.index",
+    "bytes": 6450398
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\ledger-task.index",
+    "bytes": 6442885
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\web-final.index",
+    "bytes": 6450902
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\web-task.index",
+    "bytes": 6450902
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\web.index",
+    "bytes": 6450902
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\u5-delivery\\root-browser\\installed252\\web-fix-capsule\\feedback-test-syntax.index",
+    "bytes": 6450790
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\u5-delivery\\root-browser\\installed252\\web-fix-capsule\\scoped-playback-feedback.index",
+    "bytes": 6450790
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\u5-delivery\\root-browser\\installed252\\web-fix-capsule\\source.index",
+    "bytes": 6450790
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\u5-delivery\\root-browser\\installed252\\web-fix-capsule\\test-environment-lf.index",
+    "bytes": 6450790
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\u5-delivery\\root-browser\\installed252\\web-fix-capsule\\test-environment.index",
+    "bytes": 6450790
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\u1-recovery-r3\\continuous-window\\receipt-concurrency255\\source.index",
+    "bytes": 6450710
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\u1-recovery-r3\\continuous-window\\receipt-cost-compatible798f\\source.index",
+    "bytes": 6450710
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\kill-recovery\\spec-final.index",
+    "bytes": 6442885
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\kill-recovery\\spec.index",
+    "bytes": 6442885
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\alerts-product-draft.index",
+    "bytes": 6443245
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\alerts-product-v2.index",
+    "bytes": 6443245
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\alerts-product-v3.index",
+    "bytes": 6443245
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\alerts-product-v4.index",
+    "bytes": 6443245
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\gateway-product-draft.index",
+    "bytes": 6450398
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\gateway-product-v2.index",
+    "bytes": 6450398
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\gateway-product-v3.index",
+    "bytes": 6450398
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\gateway-product-v4.index",
+    "bytes": 6450398
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\gateway-product-v5.index",
+    "bytes": 6450398
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\iam-product-draft.index",
+    "bytes": 6429635
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\iam-product-reader.index",
+    "bytes": 6429635
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\iam-product-v2.index",
+    "bytes": 6429635
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\iam-product-v3.index",
+    "bytes": 6429635
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\iam-product-v4.index",
+    "bytes": 6429635
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\ledger-product-draft.index",
+    "bytes": 6443341
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\ledger-product-v2.index",
+    "bytes": 6443341
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\ledger-product-v3.index",
+    "bytes": 6443341
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\ledger-product-v4.index",
+    "bytes": 6443341
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\ledger-product-v5.index",
+    "bytes": 6443341
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\proposal-review.index",
+    "bytes": 6477850
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\web-composition-v2.index",
+    "bytes": 6450902
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\web-composition-v3.index",
+    "bytes": 6450902
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\web-composition.index",
+    "bytes": 6450902
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\web-e0-composition.index",
+    "bytes": 6450902
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\web-e0-v2.index",
+    "bytes": 6450902
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\web-e40-v1.index",
+    "bytes": 6451030
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\web-product-bcd.index",
+    "bytes": 6451030
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\web-product-opening.index",
+    "bytes": 6451030
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\compat-floor\\candidate-alerts-fixture-v2.index",
+    "bytes": 6443245
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\compat-floor\\candidate-alerts-fixture.index",
+    "bytes": 6443245
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\compat-floor\\candidate-alerts.index",
+    "bytes": 6443245
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\compat-floor\\candidate-child-fixture.index",
+    "bytes": 6443493
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\compat-floor\\candidate-child.index",
+    "bytes": 6443493
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\compat-floor\\candidate-floor.index",
+    "bytes": 6442757
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\i5-delivery\\product-outcome\\gateway-scoped-review\\candidate.index",
+    "bytes": 6450398
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d3-delivery\\native-binding\\canonical-proposal.index",
+    "bytes": 6450997
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\combined-native-candidate\\candidate.private.index",
+    "bytes": 6455562
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\contracts-native399\\assigned-scope.index",
+    "bytes": 6452433
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\contracts-native399\\assigned.index",
+    "bytes": 6451750
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\contracts-native399\\catalogue.index",
+    "bytes": 6452193
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\contracts-native399\\legacy-proof.index",
+    "bytes": 6452433
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\contracts-native399\\lifecycle-decision.index",
+    "bytes": 6452433
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\contracts-native399\\lifecycle-purge.index",
+    "bytes": 6452433
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\contracts-native399\\source-v2.index",
+    "bytes": 6451502
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\contracts-native399\\source.index",
+    "bytes": 6450710
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\contracts-native399\\tenant-read-hold.index",
+    "bytes": 6452433
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\device-native255-composition\\candidate.private.index",
+    "bytes": 6453321
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\gateway-native548-composition\\candidate.private.index",
+    "bytes": 6454522
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\tenancy-native-composition\\candidate-r2.private.index",
+    "bytes": 6454522
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\tenancy-native-composition\\candidate-r3.private.index",
+    "bytes": 6454522
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\tenancy-native-composition\\candidate-r4.private.index",
+    "bytes": 6454522
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\tenancy-native-composition\\candidate.private.index",
+    "bytes": 6454522
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\analytics-native255-composition\\d1-port\\assigned-majority.private.index",
+    "bytes": 6452193
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\analytics-native255-composition\\d1-port\\assigned-port.private.index",
+    "bytes": 6452193
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\d1-resume-intake\\analytics-native255-composition\\d1-port\\native-port.private.index",
+    "bytes": 6451945
+  }
+]

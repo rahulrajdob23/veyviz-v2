@@ -1,0 +1,57 @@
+{
+  "buildId": "a718f32e-c30e-4b2b-a355-1daabe9f870d",
+  "authenticated": true,
+  "filesVerified": 93,
+  "plaintextSha256": "1791c0e061ac18ec655bcb9b19542bbd766a19547a17d9e400f868318716ecf3",
+  "statuses": [
+    {
+      "relative": "post-capture.status",
+      "value": "0"
+    },
+    {
+      "relative": "upgrade.status",
+      "value": "0"
+    }
+  ],
+  "histories": [
+    {
+      "relative": "post-history.json",
+      "revision": 257,
+      "status": "deployed",
+      "updated": "2026-11-03T03:00:45.328084632Z"
+    },
+    {
+      "relative": "pre-history.json",
+      "revision": 256,
+      "status": "deployed",
+      "updated": "2026-11-03T00:54:44.312882305Z"
+    }
+  ],
+  "selectedErrors": [
+    {
+      "relative": "checkpoint-phase.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "frames": []
+    },
+    {
+      "relative": "runtime-postcheck.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "frames": []
+    },
+    {
+      "relative": "runtime-precheck.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "frames": []
+    },
+    {
+      "relative": "upgrade.stderr",
+      "bytes": 352,
+      "sha256": "76c890538389d794c91abb41e05781e9a7db81702d7818345a887f4da615303e",
+      "frames": []
+    }
+  ],
+  "effectMarkerPresent": true
+}

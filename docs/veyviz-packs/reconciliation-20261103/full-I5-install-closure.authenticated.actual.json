@@ -1,0 +1,306 @@
+{
+  "kind": "full-I5-authenticated-install-closure-no-product-acceptance",
+  "buildId": "a718f32e-c30e-4b2b-a355-1daabe9f870d",
+  "providerStatus": "SUCCESS",
+  "finishedAt": "2026-11-03T03:03:51.228558Z",
+  "all17StepsSucceeded": true,
+  "authenticatedOriginals": 93,
+  "plaintextSha256": "1791c0e061ac18ec655bcb9b19542bbd766a19547a17d9e400f868318716ecf3",
+  "revision": 257,
+  "status": "deployed",
+  "upgradeExit": 0,
+  "recovery": "none",
+  "freshReadOnlyCaptureAt": "2026-11-03T03:06:56.853Z",
+  "freshPrivateBaselineSha256": "c1ca75dda1bdf1586450ed77e7455adb2e16cc8feeaa224a06e0acfac3ea5ca4",
+  "payloadSha256": "233f080e38e18686550a85cd420a299cfdba7d22773d3af4905eceef50a83aa3",
+  "planSha256": "031527c9dc0ce8c9105c731d546bf1ee8012f2997d65e0321481b411be2895b0",
+  "ownedDeployments": [
+    {
+      "deployment": "alerts-service",
+      "alias": "alerts-service",
+      "digest": "sha256:84b12d019f4b42ff56a6e7e586fc3845a50d5a62e6d85d7ee5f4e68ee23de9d4",
+      "sourceRevision": "5f11948b33bc090cba740ad4b9bfa11512a9a985",
+      "originBuildId": "dfceafde-d642-4c30-8b9a-54609c69b23d",
+      "readyPods": 1,
+      "oldPods": 0,
+      "oldReplicaSetsDesiredZero": true
+    },
+    {
+      "deployment": "analytics-service",
+      "alias": "analytics-service",
+      "digest": "sha256:faf192f6489bd8f793491af11913b9fe430d2da2d7cd75cd4f436f511df2f50b",
+      "sourceRevision": "84456b958ee9222c5f49a65245518509c0f2c0f7",
+      "originBuildId": "54507d7c-00e7-4a95-8f2a-7fc572b1cc67",
+      "readyPods": 1,
+      "oldPods": 0,
+      "oldReplicaSetsDesiredZero": true
+    },
+    {
+      "deployment": "api-gateway-alerts",
+      "alias": "api-gateway",
+      "digest": "sha256:080e18a2a61761be97d7b86a7236ddf965c3296a42761f91d9eff3e214cc226e",
+      "sourceRevision": "548bc7f802df0d7c4b849f2e9ae4a85376603ffc",
+      "originBuildId": "d45c5365-b4b3-4276-a703-99f4985419cd",
+      "readyPods": 1,
+      "oldPods": 0,
+      "oldReplicaSetsDesiredZero": true
+    },
+    {
+      "deployment": "api-gateway-core",
+      "alias": "api-gateway",
+      "digest": "sha256:080e18a2a61761be97d7b86a7236ddf965c3296a42761f91d9eff3e214cc226e",
+      "sourceRevision": "548bc7f802df0d7c4b849f2e9ae4a85376603ffc",
+      "originBuildId": "d45c5365-b4b3-4276-a703-99f4985419cd",
+      "readyPods": 1,
+      "oldPods": 0,
+      "oldReplicaSetsDesiredZero": true
+    },
+    {
+      "deployment": "iam-service",
+      "alias": "iam-service",
+      "digest": "sha256:58f0a7a9bca39f740df0b95529b8999e552d03219b1427586221e8be804e9424",
+      "sourceRevision": "fbf34e4e224cec575e72c1678485ea45ee84c10e",
+      "originBuildId": "d07a3aa6-afa6-4e61-982d-7553e5d3c47d",
+      "readyPods": 1,
+      "oldPods": 0,
+      "oldReplicaSetsDesiredZero": true
+    },
+    {
+      "deployment": "mobile-experience-service",
+      "alias": "mobile-experience-service",
+      "digest": "sha256:aacfd137b23caff18cc9a796b99cf641d34f1e2b7f2a16276ae7353ed2c5c6cc",
+      "sourceRevision": "b275164d7d41117ce8c6681eca31cb682ec16dee",
+      "originBuildId": "2729840d-d8e6-40f6-9de1-1eae1e064cd3",
+      "readyPods": 1,
+      "oldPods": 0,
+      "oldReplicaSetsDesiredZero": true
+    },
+    {
+      "deployment": "operations-ledger-service",
+      "alias": "operations-ledger-service",
+      "digest": "sha256:36c2abb483b283d5c0cf82d2c50139572ec48ba0eca76878229242ac2bee8794",
+      "sourceRevision": "f86c44ffb12efeffa08bbedd48aa6d777282cc8a",
+      "originBuildId": "d7df8a7f-f8b7-4fc3-8526-ff05f972b327",
+      "readyPods": 1,
+      "oldPods": 0,
+      "oldReplicaSetsDesiredZero": true
+    },
+    {
+      "deployment": "reports-service",
+      "alias": "reports-service",
+      "digest": "sha256:85413edeaa2f496c490cafec9d22fd2a05b48933ed445fd8ad7e7cd50e0b287c",
+      "sourceRevision": "a9f41a1c13364ad78d1f964fee1425b720839197",
+      "originBuildId": "9be15131-7965-46a2-b7e0-85bbeeed84e3",
+      "readyPods": 1,
+      "oldPods": 0,
+      "oldReplicaSetsDesiredZero": true
+    },
+    {
+      "deployment": "topology-service",
+      "alias": "topology-service",
+      "digest": "sha256:f1380c6c8c0a4def75b3b8769c9cd06a7993f6a1b3c63896d04e418cd1e5f7f3",
+      "sourceRevision": "465c5b74ef28ebb22efd95ff68f456d913bb4438",
+      "originBuildId": "97b3a19d-827d-4b00-9937-80ab87e224d7",
+      "readyPods": 2,
+      "oldPods": 0,
+      "oldReplicaSetsDesiredZero": true
+    },
+    {
+      "deployment": "watchlist-service",
+      "alias": "watchlist-service",
+      "digest": "sha256:b1f25ce336fdc1223384df8bbb99cdfd5b7ee1d886fe4b6b94e6faa272098c88",
+      "sourceRevision": "adc6d0dec7060036686159f2458a9802f295db23",
+      "originBuildId": "2254eb30-5243-4692-859e-d457e4fa43e2",
+      "readyPods": 1,
+      "oldPods": 0,
+      "oldReplicaSetsDesiredZero": true
+    },
+    {
+      "deployment": "web",
+      "alias": "web",
+      "digest": "sha256:3fcdfc26ec20c8df55e2f747f66b1e5cd0537bc00d4bce4177f622850c847c4b",
+      "sourceRevision": "7c7cac4d6c9630d203fe7545b5c5501ef20c2e31",
+      "originBuildId": "af4f994f-4932-428f-b132-7e941d37a407",
+      "readyPods": 1,
+      "oldPods": 0,
+      "oldReplicaSetsDesiredZero": true
+    }
+  ],
+  "changedImageAliases": 5,
+  "otherImageEntriesPreserved": 33,
+  "actualOwnerAdmissionPassed": true,
+  "ownerIndexAndData": [
+    {
+      "owner": "ledger",
+      "prePassed": true,
+      "postPassed": true,
+      "preDeclaredMissing": [
+        {
+          "collection": "operations_ledger_events",
+          "name": "tenantId_1_task.state_1_task.dueAt_1",
+          "key": {
+            "tenantId": 1,
+            "task.state": 1,
+            "task.dueAt": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "collection": "operations_ledger_events",
+          "name": "tenantId_1_task.policyRevision_1_task.state_1_task.dueAt_1",
+          "key": {
+            "tenantId": 1,
+            "task.policyRevision": 1,
+            "task.state": 1,
+            "task.dueAt": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "collection": "operations_audit_logs",
+          "name": "tenantId_1_commandId_1",
+          "key": {
+            "tenantId": 1,
+            "commandId": 1
+          },
+          "unique": true,
+          "partialFilterExpression": {
+            "commandId": {
+              "$type": "string"
+            }
+          }
+        }
+      ],
+      "postDeclaredMissing": [],
+      "duplicates": {
+        "auditCommand": {
+          "groups": 0,
+          "documents": 0
+        },
+        "outboxIdempotency": {
+          "groups": 0,
+          "documents": 0
+        },
+        "eventIdentity": {
+          "groups": 0,
+          "documents": 0
+        },
+        "eventIdempotency": {
+          "groups": 0,
+          "documents": 0
+        }
+      },
+      "counts": {
+        "auditStringCommand": 0,
+        "all": 0,
+        "missingVersion": 0,
+        "nullVersion": 0,
+        "nonNumericVersion": 0,
+        "gated": 0,
+        "gatedMissingVersion": 0,
+        "outboundAll": 0,
+        "outboundPending": 0,
+        "outboundFailed": 0,
+        "outboundProcessing": 0,
+        "outboundDeadLettered": 0,
+        "oldReplayEligible": 0,
+        "oldReplayIncludingDeadEligible": 0,
+        "task_assigned": 0,
+        "task_accepted": 0,
+        "task_attended": 0,
+        "task_resolved": 0,
+        "task_verified": 0,
+        "taskUnknown": 0
+      },
+      "requiresReview": false
+    },
+    {
+      "owner": "alerts",
+      "prePassed": true,
+      "postPassed": true,
+      "preDeclaredMissing": [],
+      "postDeclaredMissing": [],
+      "duplicates": {
+        "journalCursor": {
+          "groups": 0,
+          "documents": 0
+        },
+        "journalSource": {
+          "groups": 0,
+          "documents": 0
+        },
+        "journalRevision": {
+          "groups": 0,
+          "documents": 0
+        }
+      },
+      "counts": {
+        "journal": 126744
+      },
+      "requiresReview": false
+    }
+  ],
+  "onlyDeclaredThreeAdditiveLedgerIndexesNowPresent": true,
+  "policiesBefore": 48,
+  "policiesAfter": 49,
+  "onlyApprovedPolicyDelta": true,
+  "tenantClientHook": {
+    "passed": true,
+    "name": "tenant-client-reconcile",
+    "jobUid": "1a40da03-9100-401d-9ca8-37c261283a6a",
+    "podUids": [
+      "a5d7e4cf-4c99-428d-828d-e5def670ee62"
+    ],
+    "imageDigest": "sha256:58f0a7a9bca39f740df0b95529b8999e552d03219b1427586221e8be804e9424",
+    "events": [
+      "post-install",
+      "post-upgrade"
+    ],
+    "weight": 41,
+    "hookDeletePolicy": "before-hook-creation",
+    "complete": true,
+    "containerExitZero": true,
+    "nativeClientMapperScopeReconciliationMayWrite": true,
+    "staffRoleBindingMutationNotClaimed": true
+  },
+  "nativeClientsMappersScopesMayHaveBeenReconciled": true,
+  "zeroNativeHookWritesClaimed": false,
+  "keysMountedVersions": {
+    "fact": "1",
+    "iamReader": "1"
+  },
+  "fullValuesAllSecretBytesAndHooksMatchedApprovedScope": true,
+  "retainedIndexAndCheckpointJobPodIdentities": [
+    {
+      "kind": "Job",
+      "uid": "6741751d-ca2f-4986-bf9f-911e4cbc4d4e"
+    },
+    {
+      "kind": "Pod",
+      "uid": "8244f965-5655-4a0a-9466-34a3a52b7696"
+    },
+    {
+      "kind": "Job",
+      "uid": "31bb001f-b5f1-4e3d-9c0a-c40e608f78f7"
+    },
+    {
+      "kind": "Pod",
+      "uid": "646a0e32-ded0-4bfc-848f-e8e2800ac6da"
+    }
+  ],
+  "I1OldGuardAbsent": true,
+  "I1CameraIdentityGuardsAndFixedLedgerVerified": true,
+  "checkpointReused": true,
+  "archiveGeneration": "1793637705288975",
+  "proofGeneration": "1793642927563525",
+  "newDumpOrRestore": false,
+  "newTerraformApplyOrSecretPayloadChange": false,
+  "D1NotActivated": true,
+  "newStaffGrants": false,
+  "actualProductAcceptance": false,
+  "acceptanceStoppedAtUserRequest": true,
+  "noFurtherSubmissionRetryOrFixtureAuthorized": true,
+  "readbackNote": "One local receipt formatter used a mistyped digest label after successfully writing the complete capture; installed state is verified from authenticated job originals and the written read-only capture. No runtime failure or extra job."
+}

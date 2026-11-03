@@ -1,0 +1,432 @@
+[
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001",
+    "bytes": 12126643342,
+    "files": 98166
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\mobile-final-release-20261013",
+    "bytes": 6227175006,
+    "files": 51316
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\n100-client-release-20261014",
+    "bytes": 3722938735,
+    "files": 4968
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\operator-label-fixes-20261020",
+    "bytes": 2575203486,
+    "files": 5348
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125",
+    "bytes": 1837298869,
+    "files": 4436
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\mobile-scoped-live-20261020",
+    "bytes": 1695357478,
+    "files": 30567
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\alerts-workspace-20261025",
+    "bytes": 1307309033,
+    "files": 6589
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\acceptance-process-audit-20261013",
+    "bytes": 1243574751,
+    "files": 1950
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\reports-acceptance-20261020",
+    "bytes": 914161807,
+    "files": 1554
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\gated-community-demo-20261029",
+    "bytes": 880870261,
+    "files": 3444
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\held-five-release-20261024",
+    "bytes": 618376173,
+    "files": 5329
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\pack-U1-admission",
+    "bytes": 500427054,
+    "files": 410
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\reports-partial-warnings-20261024",
+    "bytes": 406544468,
+    "files": 795
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\reports-all-sites-20261024",
+    "bytes": 342411510,
+    "files": 2134
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\measurement-workflow-20260921",
+    "bytes": 321792673,
+    "files": 179
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\notification-report-readability-20261025",
+    "bytes": 289434441,
+    "files": 2000
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\mobile",
+    "bytes": 275011437,
+    "files": 13
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\tenant-isolation-fix-20261024",
+    "bytes": 270755420,
+    "files": 1146
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\customer-windows-handover-20261024",
+    "bytes": 223079855,
+    "files": 1125
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\operator-first",
+    "bytes": 77705262,
+    "files": 22
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\hd-restored197",
+    "bytes": 77668447,
+    "files": 394
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\performance-investigation-20261008-0930",
+    "bytes": 51825624,
+    "files": 42
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\product-audit-fixes-20261022",
+    "bytes": 43128201,
+    "files": 191
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\peer-policy-review-20261022",
+    "bytes": 38253923,
+    "files": 270
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\ux-mockups",
+    "bytes": 28671235,
+    "files": 18
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\pack-D2",
+    "bytes": 26116830,
+    "files": 274
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\deploy",
+    "bytes": 25676409,
+    "files": 2118
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\report-webgpu-20261029",
+    "bytes": 17053017,
+    "files": 416
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\pi-box-verification-20260926",
+    "bytes": 11462660,
+    "files": 34
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\ai-reader",
+    "bytes": 9237796,
+    "files": 41
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\staging-consolidation-readonly-20261024",
+    "bytes": 7688925,
+    "files": 10
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\worktree-preservation-20261012",
+    "bytes": 3254351,
+    "files": 17
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\pack-I3",
+    "bytes": 3138689,
+    "files": 149
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\playback-native-refresh-20261008",
+    "bytes": 3030451,
+    "files": 352
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\peer-policy-restore-197",
+    "bytes": 2872393,
+    "files": 24
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\pack-D4",
+    "bytes": 2867857,
+    "files": 182
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\consolidation-20261025",
+    "bytes": 2096468,
+    "files": 28
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\storage-cleanup-20261010",
+    "bytes": 1843523,
+    "files": 11
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\architecture",
+    "bytes": 1723430,
+    "files": 189
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\reliable-streaming-20260924",
+    "bytes": 1635912,
+    "files": 108
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\product-readiness",
+    "bytes": 859639,
+    "files": 144
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\history-retention-20260925",
+    "bytes": 834399,
+    "files": 29
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\pack-U2",
+    "bytes": 812056,
+    "files": 49
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\pack-D1",
+    "bytes": 744073,
+    "files": 59
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\consolidation-20261022-final",
+    "bytes": 688626,
+    "files": 41
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\web-scoped-live-20261020",
+    "bytes": 682314,
+    "files": 11
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\releases",
+    "bytes": 467627,
+    "files": 7
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\pack-D2-integration",
+    "bytes": 409984,
+    "files": 8
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\retired-peer-policy-worktree-20261023",
+    "bytes": 391415,
+    "files": 2
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\staging-native-20261010-0203",
+    "bytes": 361122,
+    "files": 82
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\last-count-20260925",
+    "bytes": 360722,
+    "files": 13
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\rameez-dashboard-seed-20261025",
+    "bytes": 278053,
+    "files": 15
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\rpi-cam05-20260923",
+    "bytes": 266878,
+    "files": 11
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\pack-E2",
+    "bytes": 237564,
+    "files": 8
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\logs",
+    "bytes": 191285,
+    "files": 3
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\mobile-live-rca",
+    "bytes": 150805,
+    "files": 3
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\ops-proof",
+    "bytes": 132692,
+    "files": 33
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\reports-source-preparation-20261008",
+    "bytes": 109114,
+    "files": 22
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\pack-I2",
+    "bytes": 105509,
+    "files": 6
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\provider-canaries",
+    "bytes": 105189,
+    "files": 21
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\media",
+    "bytes": 96196,
+    "files": 22
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\product-proof",
+    "bytes": 64514,
+    "files": 20
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\analytics-final-recovery-20261030",
+    "bytes": 63095,
+    "files": 9
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\tenant-isolation-audit-20260624-071102",
+    "bytes": 61126,
+    "files": 3
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\tenant-isolation-audit-20261024",
+    "bytes": 48516,
+    "files": 3
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\site-create-20261022",
+    "bytes": 43841,
+    "files": 15
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\product-regression-sweep-20261022",
+    "bytes": 23040,
+    "files": 1
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\staging-ingest-mtls",
+    "bytes": 20341,
+    "files": 2
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\alerts-redesign-feasibility-20261024",
+    "bytes": 18681,
+    "files": 1
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\ai-reader-0.2.0",
+    "bytes": 16076,
+    "files": 3
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\windows-recorder",
+    "bytes": 12372,
+    "files": 4
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\consolidation-20261101",
+    "bytes": 9518,
+    "files": 2
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\edge",
+    "bytes": 7063,
+    "files": 4
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\live-war-room",
+    "bytes": 6783,
+    "files": 1
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\2026-04-18-lnpr-closeout-live",
+    "bytes": 5680,
+    "files": 8
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\master-reconciliation-20261023",
+    "bytes": 5664,
+    "files": 6
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\pack-E1",
+    "bytes": 4982,
+    "files": 1
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\lpr-inspector-repair-20260930",
+    "bytes": 2768,
+    "files": 1
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\lpr-private-evidence-20260925",
+    "bytes": 2726,
+    "files": 1
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\ai-jobs-check-20260925",
+    "bytes": 2326,
+    "files": 1
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\design-untracked-reconciliation-20261024",
+    "bytes": 2286,
+    "files": 2
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\docs",
+    "bytes": 2148,
+    "files": 4
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\release",
+    "bytes": 663,
+    "files": 1
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\lpr-reload-recovery-20260930",
+    "bytes": 45,
+    "files": 1
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\uat-functional-20260927",
+    "bytes": 45,
+    "files": 1
+  },
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-delegate",
+    "bytes": 32,
+    "files": 1
+  }
+]

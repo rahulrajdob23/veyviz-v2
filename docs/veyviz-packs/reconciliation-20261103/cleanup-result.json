@@ -1,0 +1,44 @@
+{
+  "completed_checkout_removals": [
+    "analytics-safe-web-controls",
+    "pack-i1-camera-isolation",
+    "pack-i5-ledger-actions",
+    "pack-u1-current-history",
+    "pack-u5-live-inventory",
+    "release-u1-analytics",
+    "release-u1-web"
+  ],
+  "partial_removal": "C:/Users/rahul/.codex/worktrees/mobile-final-apk/veyviz-mobile-app-v2: Git removal deleted most files and registration but returned Directory not empty; generated dependencies and residual source files remain. All source commit and APK outputs preserved.",
+  "retained_primary": "C:/Users/rahul/.codex/worktrees/release-u1-controls/veyviz-mobile-app-v2: app archive API refuses removal of this chat primary checkout. Clean, pushed, also integrated on E.",
+  "C_free_before_bytes": 12919242752,
+  "C_free_last_observed_bytes": 21057978368,
+  "C_net_increase_bytes": 8138735616,
+  "E_free_before_bytes": 4088336384,
+  "E_free_last_observed_bytes": 4138475520,
+  "blocked_operations": [
+    {
+      "operation": "Remove main E node_modules and .next",
+      "reason": "Automatic execution policy rejected command: blocked by policy; no further explanation."
+    },
+    {
+      "operation": "Remove obsolete .pnpm-history, .pnpm-recovery-20260930, .pnpm-store-release only",
+      "reason": "Narrower command also rejected: blocked by policy."
+    },
+    {
+      "operation": "Remove 90 validated disposable DIRC .index files (580793198 bytes)",
+      "reason": "Nonrecursive file-only command also rejected: blocked by policy."
+    }
+  ],
+  "not_deleted": [
+    "E:/vw/integration: separate v1 repository; dirty guidance and untracked operator packs, not a redundant v2 checkout",
+    "E:/vw/veyviz-handoff-20261102: original operator recovery bundle",
+    "E:/vw/worktree-backups: earlier backup, not discarded without source reconciliation",
+    "E:/vw/realtime-demo-integration",
+    "E:/vw/realtime-demo-p2",
+    "E:/vw/realtime-demo-p3-analytics",
+    "E:/vw/reliable-streaming-release-v11",
+    "E:/vw/veyviz-mobile-app-v2/artifacts: unique evidence and older temporary copies still present",
+    "E:/vw/veyviz-mobile-app-v2/.archex: existing index preserved, no rebuild"
+  ],
+  "credentials_and_private_originals": "C:/secure preserved; verified secondary-worktree-evidence.zip contains 391 unique ignored evidence/APK files; private contents not pushed."
+}

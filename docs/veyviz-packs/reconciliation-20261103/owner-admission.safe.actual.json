@@ -1,0 +1,152 @@
+{
+  "generationBoundObjects": 15,
+  "owners": [
+    {
+      "owner": "ledger",
+      "innerExit": 0,
+      "complete": true,
+      "passed": true,
+      "collections": {
+        "events": {
+          "exists": true,
+          "indexStates": {
+            "exact": 18,
+            "missing-declared-new": 2
+          }
+        },
+        "audits": {
+          "exists": true,
+          "indexStates": {
+            "exact": 6,
+            "missing-declared-new": 1
+          }
+        },
+        "outbox": {
+          "exists": true,
+          "indexStates": {
+            "exact": 12
+          }
+        }
+      },
+      "duplicates": {
+        "auditCommand": {
+          "groups": 0,
+          "documents": 0
+        },
+        "outboxIdempotency": {
+          "groups": 0,
+          "documents": 0
+        },
+        "eventIdentity": {
+          "groups": 0,
+          "documents": 0
+        },
+        "eventIdempotency": {
+          "groups": 0,
+          "documents": 0
+        }
+      },
+      "counts": {
+        "auditStringCommand": 0,
+        "all": 0,
+        "missingVersion": 0,
+        "nullVersion": 0,
+        "nonNumericVersion": 0,
+        "gated": 0,
+        "gatedMissingVersion": 0,
+        "outboundAll": 0,
+        "outboundPending": 0,
+        "outboundFailed": 0,
+        "outboundProcessing": 0,
+        "outboundDeadLettered": 0,
+        "oldReplayEligible": 0,
+        "oldReplayIncludingDeadEligible": 0,
+        "task_assigned": 0,
+        "task_accepted": 0,
+        "task_attended": 0,
+        "task_resolved": 0,
+        "task_verified": 0,
+        "taskUnknown": 0
+      },
+      "requiresReview": false,
+      "newIndexEffects": [
+        {
+          "collection": "operations_ledger_events",
+          "name": "tenantId_1_task.state_1_task.dueAt_1",
+          "key": {
+            "tenantId": 1,
+            "task.state": 1,
+            "task.dueAt": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "collection": "operations_ledger_events",
+          "name": "tenantId_1_task.policyRevision_1_task.state_1_task.dueAt_1",
+          "key": {
+            "tenantId": 1,
+            "task.policyRevision": 1,
+            "task.state": 1,
+            "task.dueAt": 1
+          },
+          "unique": false,
+          "partialFilterExpression": null
+        },
+        {
+          "collection": "operations_audit_logs",
+          "name": "tenantId_1_commandId_1",
+          "key": {
+            "tenantId": 1,
+            "commandId": 1
+          },
+          "unique": true,
+          "partialFilterExpression": {
+            "commandId": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "owner": "alerts",
+      "innerExit": 0,
+      "complete": true,
+      "passed": true,
+      "collections": {
+        "journal": {
+          "exists": true,
+          "indexStates": {
+            "exact": 6
+          }
+        },
+        "cursor": {
+          "exists": true,
+          "indexStates": {
+            "exact": 1
+          }
+        }
+      },
+      "duplicates": {
+        "journalCursor": {
+          "groups": 0,
+          "documents": 0
+        },
+        "journalSource": {
+          "groups": 0,
+          "documents": 0
+        },
+        "journalRevision": {
+          "groups": 0,
+          "documents": 0
+        }
+      },
+      "counts": {
+        "journal": 126713
+      },
+      "requiresReview": false,
+      "newIndexEffects": []
+    }
+  ]
+}
