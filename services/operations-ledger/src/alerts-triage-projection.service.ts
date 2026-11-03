@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import type { ClientSession, Model } from 'mongoose';
 import { OperationsAlertTriageTransitionEntity } from './models/operations-alert-triage-transition.model';
 import { OperationsAlertTriageTenantFenceEntity } from './models/operations-alert-triage-tenant-fence.model';
+import { OperationsLedgerOutboxEventEntity } from './models/operations-ledger-outbox-event.model';
 import { OperationsLedgerService } from './operations-ledger.service';
 
 @Injectable()
@@ -39,6 +40,17 @@ export class AlertsTriageProjectionService {
         }, { upsert: true, new: true, setDefaultsOnInsert: false, session, maxTimeMS: 10000 }).lean().exec();
         if (!fence) throw new Error('alert_triage_fence_write_failed');
         if (fence.purgedAt) return { ...receipt, ignored: 'tenant_purged' as const };
+        if (event.opening) {
+          const opening = event.opening;
+          const reservations = this.transitions.db.model<OperationsLedgerOutboxEventEntity>(OperationsLedgerOutboxEventEntity.name);
+          const conflict = await reservations.findOne({ tenantId, 'ledgerFactDelivery.body.cameraId': event.cameraId,
+            'ledgerFactDelivery.body.sourceEventIds': opening.sourceEventId, $or: [
+              { 'ledgerFactDelivery.body.incidentId': { $ne: event.incidentId } },
+              ...(['ruleId', 'episodeId', 'registryId', 'openingAlertId', 'sourceEventId'] as const)
+                .map(field => ({ [`ledgerFactDelivery.body.opening.${field}`]: { $ne: opening[field] } })),
+            ] }).session(session).maxTimeMS(5000).lean().exec();
+          if (conflict) throw new RpcException({ statusCode: 409, code: 'ALERT_TRIAGE_OPENING_CONFLICT', message: 'Opening conflicts with a reserved Ledger fact' });
+        }
         const stored = await this.transitions.findOneAndUpdate(key, {
           $setOnInsert: {
             ...key, incidentId: event.incidentId, cameraId: event.cameraId,
@@ -61,6 +73,14 @@ export class AlertsTriageProjectionService {
     const scope = typeof tenantId === 'string' ? tenantId.trim() : '';
     if (!scope) throw new Error('alert_triage_purge_tenant_required');
     return this.withFenceTransaction(async session => {
+      const locked = await this.fences.findOneAndUpdate({ _id: scope }, [{ $set: {
+        version: { $add: [{ $ifNull: ['$version', 0] }, 1] },
+      } }],
+        { upsert: true, new: true, setDefaultsOnInsert: false, session, maxTimeMS: 10000 }).lean().exec();
+      if (!locked) throw new Error('alert_triage_fence_write_failed');
+      const reservations = this.transitions.db.model<OperationsLedgerOutboxEventEntity>(OperationsLedgerOutboxEventEntity.name);
+      if (await reservations.findOne({ tenantId: scope, 'ledgerFactDelivery.state': 'reserved' }).session(session).maxTimeMS(5000).lean().exec())
+        throw new Error('alert_triage_purge_delivery_unresolved');
       const fence = await this.fences.findOneAndUpdate({ _id: scope }, [{ $set: {
         version: { $add: [{ $ifNull: ['$version', 0] }, 1] },
         purgedAt: { $ifNull: ['$purgedAt', new Date()] },

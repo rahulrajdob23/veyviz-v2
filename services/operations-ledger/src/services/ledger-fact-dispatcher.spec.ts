@@ -2,6 +2,7 @@ jest.mock('../common/internal-tcp-client', () => ({ createInternalTcpClient: jes
 jest.mock('@veyviz/shared/dist/domain/adaptive-poller', () => ({ startAdaptivePoller: jest.fn(() => ({ stop: jest.fn() })) }));
 jest.mock('node:fs', () => ({ ...jest.requireActual('node:fs'), readFileSync: jest.fn(() => 'test-token') }));
 import { of } from 'rxjs';
+import { readFileSync } from 'node:fs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { LedgerFactDispatcher } from './ledger-fact-dispatcher';
 
@@ -10,14 +11,23 @@ function fixture(candidates: any[], current: any = candidates[0]) {
   const now = new Date(10);
   const row = { _id: 'row', tenantId: 'tenant-a', eventId: 'event-a', eventType: 'operations.ledger.task.transition.v1', idempotencyKey: 'fact-a',
     envelope: { tenantId: 'tenant-a', eventId: 'event-a', eventType: 'operations.ledger.task.transition.v1', cameraId: 'camera-a', sourceEventIds: ['source-a'], actorId: 'human-a', taskVersion: 2, action: 'resolve', occurredAt: 10, evidenceRefs: {} } };
-  const outbox = { findOneAndUpdate: jest.fn(() => ({ lean() { return this; }, exec: async () => row })), updateOne: jest.fn(async () => ({ modifiedCount: 1 })) };
-  const projections = { find: jest.fn(() => ({ limit() { return this; }, maxTimeMS() { return this; }, lean() { return this; }, exec: async () => candidates })),
-    findOne: jest.fn(() => ({ maxTimeMS() { return this; }, lean() { return this; }, exec: async () => current })) };
+  const fence = { findOneAndUpdate: jest.fn(() => ({ lean() { return this; }, exec: async () => ({}) })) };
+  const db = { model: () => fence, startSession: async () => ({ withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => undefined }) };
+  const outbox = { db, findOneAndUpdate: jest.fn(() => ({ lean() { return this; }, exec: async () => row })),
+    findOne: jest.fn(() => ({ session() { return this; }, lean() { return this; }, exec: async () => row })),
+    updateOne: jest.fn(async () => ({ modifiedCount: 1 })) };
+  const projections = { db, findOne: jest.fn((filter: any) => ({ session() { return this; }, maxTimeMS() { return this; }, lean() { return this; }, exec: async () => {
+    if (filter._id) return current;
+    if (filter.$or) return candidates.find(item => item.incidentId !== candidates[0].incidentId ||
+      ['ruleId', 'episodeId', 'registryId', 'openingAlertId', 'sourceEventId'].some(field => item.event.opening[field] !== candidates[0].event.opening[field])) ?? null;
+    return candidates[0] ?? null;
+  } })) };
   const send = jest.fn(() => of({ accepted: true, tenantId: 'tenant-a', factId: 'fact-a', incidentId: 'incident-a', revision: 1 }));
   const service = new LedgerFactDispatcher(outbox as never, projections as never) as any;
   service.client = { send };
   process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE = 'fixture';
-  return { service, projections, outbox, send, now };
+  process.env.LEDGER_FACT_RESERVATIONS_ENABLED = 'true';
+  return { service, projections, outbox, send, now, row };
 }
 const candidate = { _id: 'projection', tenantId: 'tenant-a', incidentId: 'incident-a', cameraId: 'camera-a', payloadDigest: 'digest', event: { opening } };
 describe('Ledger fact projection lookup', () => {
@@ -43,12 +53,50 @@ describe('Ledger fact projection lookup', () => {
     expect(await forged.service.dispatchOne(forged.now)).toBe(false);
     expect(forged.send).not.toHaveBeenCalled();
   });
+  it('does not reserve a delivery when the token is unavailable', async () => {
+    const f = fixture([candidate]);
+    (readFileSync as jest.Mock).mockReturnValueOnce('');
+    expect(await f.service.dispatchOne(f.now)).toBe(false);
+    expect(f.outbox.findOne).not.toHaveBeenCalled();
+    expect(f.send).not.toHaveBeenCalled();
+  });
+  it('defaults to the compatible floor and only claims existing reservations', async () => {
+    const f = fixture([candidate]); delete process.env.LEDGER_FACT_RESERVATIONS_ENABLED;
+    f.outbox.findOneAndUpdate.mockReturnValueOnce({ lean() { return this; }, exec: async () => null } as any);
+    expect(await f.service.dispatchOne(f.now)).toBe(false);
+    expect(f.outbox.findOneAndUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ 'ledgerFactDelivery.state': 'reserved' }), expect.anything(), expect.anything());
+    expect(f.send).not.toHaveBeenCalled();
+    const body = { tenantId: 'tenant-a', factId: 'fact-a', incidentId: 'incident-a', cameraId: 'camera-a', opening,
+      eventId: 'event-a', eventType: f.row.eventType, sourceEventIds: ['source-a'], taskVersion: 2, actorId: 'human-a', occurredAt: 10, action: 'resolve', evidenceRefs: {} };
+    Object.assign(f.row, { ledgerFactDelivery: { state: 'reserved', body } });
+    expect(await f.service.dispatchOne(f.now)).toBe(true);
+    expect(f.send).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ body }));
+    expect(f.projections.findOne).not.toHaveBeenCalled();
+  });
   it('uses tenant, camera and exact source as a candidate and requires an owner receipt', async () => {
     const f = fixture([candidate]); expect(await f.service.dispatchOne(f.now)).toBe(true);
-    expect(f.projections.find).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', cameraId: 'camera-a', 'event.opening.sourceEventId': { $in: ['source-a'] } }));
+    expect(f.projections.findOne).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', cameraId: 'camera-a', 'event.opening.sourceEventId': { $in: ['source-a'] } }));
     expect(f.send).toHaveBeenCalledWith({ cmd: 'alerts.ledger.fact.accept.v1' }, expect.objectContaining({ tenantId: 'tenant-a', body: expect.objectContaining({ incidentId: 'incident-a', opening }) }));
   });
-  it.each([[[], undefined], [[candidate, candidate], candidate], [[candidate], null]])('leaves missing, ambiguous or changed projections pending', async (rows, current) => {
+  it('publishes once for multiple transitions with the same canonical opening', async () => {
+    const f = fixture([candidate, { ...candidate, _id: 'projection-2', payloadDigest: 'digest-2' }]);
+    expect(await f.service.dispatchOne(f.now)).toBe(true);
+    expect(f.projections.findOne).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: 'tenant-a', cameraId: 'camera-a', 'event.opening.sourceEventId': { $in: ['source-a'] },
+      $or: [
+        { incidentId: { $ne: 'incident-a' } }, { 'event.opening.ruleId': { $ne: 'rule-a' } },
+        { 'event.opening.episodeId': { $ne: 'episode-a' } }, { 'event.opening.registryId': { $ne: 'camera-a' } },
+        { 'event.opening.openingAlertId': { $ne: 'alert-a' } }, { 'event.opening.sourceEventId': { $ne: 'source-a' } },
+      ],
+    }));
+    expect(f.send).toHaveBeenCalledTimes(1);
+    expect(f.outbox.updateOne).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ $set: expect.objectContaining({ status: 'processed' }) }), expect.objectContaining({ session: expect.anything() }));
+  });
+  it.each([
+    [[], undefined],
+    [[candidate, { ...candidate, incidentId: 'incident-b' }], candidate],
+    [[candidate, candidate, candidate, { ...candidate, event: { opening: { ...opening, episodeId: 'episode-b' } } }], candidate],
+  ])('leaves missing, ambiguous or changed projections pending', async (rows, current) => {
     const f = fixture(rows as any[], current); expect(await f.service.dispatchOne(f.now)).toBe(false);
     expect(f.send).not.toHaveBeenCalled();
     expect(f.outbox.updateOne).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ $set: expect.objectContaining({ status: 'pending' }) }));

@@ -8,6 +8,8 @@ jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/j
 
 const mockArabicLabel = 'غير معيّن';
 let mockLocale = 'ar';
+let mockAuthScope = 'tenant-a:staff-a';
+const mockPlaybackCallbacks: Array<(state: string) => void> = [];
 let mockCameras = [
   { id: 'blank', name: 'Blank site', site: '', agentId: 'agent', status: 'offline' },
   { id: 'arabic', name: 'Arabic site', site: mockArabicLabel, agentId: 'agent', status: 'offline' },
@@ -29,14 +31,15 @@ jest.mock('@/store/live-grid', () => ({ useLiveGridStore: (select: (state: unkno
 jest.mock('@/store/filters', () => ({ useFiltersStore: () => 'all' }));
 jest.mock('@/hooks/use-resize-observer', () => ({ useResizeObserver: () => ({ ref: jest.fn(), size: { width: 1000, height: 900 } }) }));
 jest.mock('@/hooks/use-viewer-hd-lease', () => ({ useViewerHdLease: () => mockLease }));
+jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockAuthScope }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: null }) }));
 jest.mock('@/lib/access-control', () => ({ LIVE_PTZ_ACCESS: [], hasAccess: () => false, isForbiddenErrorMessage: () => false }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: null }) }));
 jest.mock('next/navigation', () => ({ useSearchParams: () => null }));
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key === 'unassigned' ? mockLocale === 'ar' ? mockArabicLabel : 'Unassigned' : key }));
-jest.mock('@/components/atoms/camera-card', () => ({ CameraCard: ({ camera }: { camera: { id: string } }) => React.createElement('div', { 'data-testid': camera.id }) }));
+jest.mock('@/components/atoms/camera-card', () => ({ CameraCard: ({ camera }: { camera: { id: string; zoneLabel?: string } }) => React.createElement('div', { 'data-testid': camera.id, 'data-zone-label': camera.zoneLabel }) }));
 jest.mock('@/components/webrtc/WebRTCPlayer', () => ({ __esModule: true, default: () => null, prepareLiveNetwork: jest.fn(), invalidateLiveNetwork: jest.fn() }));
-jest.mock('@/components/live/sd-playback-surface', () => ({ __esModule: true, default: () => null }));
+jest.mock('@/components/live/sd-playback-surface', () => ({ __esModule: true, default: ({ onPlaybackStateChange }: { onPlaybackStateChange?: (state: string) => void }) => { if (onPlaybackStateChange) mockPlaybackCallbacks.push(onPlaybackStateChange); return null; } }));
 jest.mock('@/components/PTZPad', () => ({ __esModule: true, default: () => null }));
 jest.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: (options: { count: number; getItemKey: (index: number) => string }) => ({
@@ -53,6 +56,8 @@ let container: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   mockLocale = 'ar';
+  mockAuthScope = 'tenant-a:staff-a';
+  mockPlaybackCallbacks.length = 0;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -108,5 +113,54 @@ it('retains the existing grouping and real name for a source site named Unassign
     expect(visible('arabic')).toBe(true);
   } finally {
     mockCameras = original;
+  }
+});
+
+it('passes the current registry zone name to cards while leaving unknown zones unavailable', async () => {
+  const original = mockCameras;
+  mockCameras = [Object.assign({ ...original[0] }, { zoneId: 'zone-a' }),
+    Object.assign({ ...original[1] }, { zoneId: 'missing-zone' })];
+  mockZones.push({ id: 'zone-a', name: 'Entrance' });
+  try {
+    await render();
+    expect(container.querySelector('[data-testid="blank"]')?.getAttribute('data-zone-label')).toBe('Entrance');
+    expect(container.querySelector('[data-testid="arabic"]')?.hasAttribute('data-zone-label')).toBe(false);
+  } finally {
+    mockCameras = original;
+    mockZones.length = 0;
+  }
+});
+
+
+it('labels connected fullscreen playback as streaming and clears it after disconnect or actor change', async () => {
+  const original = mockCameras;
+  const originalFullscreen = mockStore.fullscreenCameraId;
+  mockCameras = [Object.assign({ ...original[0] }, { status: 'online', healthState: 'offline' })];
+  Object.assign(mockStore, { fullscreenCameraId: 'blank' });
+  try {
+    await render();
+    expect(document.body.textContent).not.toContain('streaming');
+    const first = mockPlaybackCallbacks[mockPlaybackCallbacks.length - 1];
+    expect(first).toBeDefined();
+    await act(async () => first('connected'));
+    expect(document.body.textContent).toContain('streaming');
+    await act(async () => first('disconnected'));
+    expect(document.body.textContent).not.toContain('streaming');
+    await act(async () => first('connected'));
+    expect(document.body.textContent).toContain('streaming');
+    mockAuthScope = 'tenant-b:staff-b';
+    await render();
+    expect(document.body.textContent).not.toContain('streaming');
+    await act(async () => first('connected'));
+    expect(document.body.textContent).not.toContain('streaming');
+    const current = mockPlaybackCallbacks[mockPlaybackCallbacks.length - 1];
+    await act(async () => current('connected'));
+    expect(document.body.textContent).toContain('streaming');
+    mockCameras = [Object.assign({ ...original[0] }, { status: 'online', healthState: 'offline', readinessStatus: 'unavailable' })];
+    await render();
+    expect(document.body.textContent).not.toContain('streaming');
+  } finally {
+    mockCameras = original;
+    Object.assign(mockStore, { fullscreenCameraId: originalFullscreen });
   }
 });

@@ -8,6 +8,7 @@ import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared/dist/do
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { OperationsLedgerOutboxEventEntity } from '../models/operations-ledger-outbox-event.model';
 import { OperationsAlertTriageTransitionEntity } from '../models/operations-alert-triage-transition.model';
+import { OperationsAlertTriageTenantFenceEntity } from '../models/operations-alert-triage-tenant-fence.model';
 
 const TYPES = ['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1'];
 @Injectable()
@@ -33,7 +34,9 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
     let row: any;
     try {
       const stale = new Date(now.getTime() - 60000);
+      const enabled = process.env.LEDGER_FACT_RESERVATIONS_ENABLED?.trim().toLowerCase() === 'true';
       row = await this.outbox.findOneAndUpdate({ direction: 'outbound', eventType: { $in: TYPES },
+        ...(!enabled ? { 'ledgerFactDelivery.state': 'reserved' } : {}),
         $or: [{ status: 'pending', availableAt: { $lte: now } }, { status: 'processing', processingStartedAt: { $lte: stale } }] },
         { $set: { status: 'processing', processingStartedAt: now }, $inc: { attempts: 1 } },
         { sort: { availableAt: 1, id: 1 }, new: true }).lean().exec();
@@ -43,29 +46,49 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
         throw new Error('ledger_fact_owner_row_mismatch');
       const sourceIds = Array.isArray(envelope.sourceEventIds) ? envelope.sourceEventIds : [];
       if (!sourceIds.length || sourceIds.length > 100 || sourceIds.some((id: unknown) => typeof id !== 'string' || !id || id.length > 200) || !envelope.cameraId || !envelope.actorId) throw new Error('ledger_fact_link_unavailable');
-      const match = { tenantId: row.tenantId, cameraId: envelope.cameraId, 'event.opening.sourceEventId': { $in: sourceIds } };
-      const candidates = await this.projections.find(match).limit(2).maxTimeMS(5000).lean().exec();
-      if (candidates.length !== 1) throw new Error('ledger_fact_link_unavailable');
-      const selected: any = candidates[0];
-      const current = await this.projections.findOne({ _id: selected._id, tenantId: row.tenantId, cameraId: envelope.cameraId,
-        payloadDigest: selected.payloadDigest, 'event.opening.sourceEventId': { $in: sourceIds } }).maxTimeMS(5000).lean().exec();
-      if (!current) throw new Error('ledger_fact_link_unavailable');
-      const opening = (current.event as any).opening;
       const tokenFile = process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE?.trim();
       const internalToken = tokenFile ? readFileSync(tokenFile, 'utf8').trim() : '';
       if (!internalToken) throw new Error('ledger_fact_token_unavailable');
-      const body = { tenantId: row.tenantId, factId: row.idempotencyKey, incidentId: current.incidentId,
-        cameraId: envelope.cameraId, opening, eventId: row.eventId, eventType: row.eventType,
-        sourceEventIds: sourceIds, taskVersion: envelope.taskVersion, actorId: envelope.actorId, occurredAt: new Date(envelope.occurredAt).getTime(),
-        action: row.eventType === 'operations.ledger.action.overdue.v1' ? 'overdue' : envelope.action,
-        evidenceRefs: envelope.evidenceRefs ?? {} };
+      const body = await this.withFence(row.tenantId, async session => {
+        const claimed: any = await this.outbox.findOne({ _id: row._id, status: 'processing', processingStartedAt: now }).session(session).lean().exec();
+        if (!claimed) throw new Error('ledger_fact_claim_lost');
+        if (claimed.ledgerFactDelivery) {
+          if (claimed.ledgerFactDelivery.state !== 'reserved') throw new Error('ledger_fact_reservation_invalid');
+          return claimed.ledgerFactDelivery.body;
+        }
+        const match = { tenantId: row.tenantId, cameraId: envelope.cameraId, 'event.opening.sourceEventId': { $in: sourceIds } };
+        const selected: any = await this.projections.findOne(match).session(session).maxTimeMS(5000).lean().exec();
+        const opening = selected?.event?.opening;
+        const openingFields = ['ruleId', 'episodeId', 'registryId', 'openingAlertId', 'sourceEventId'];
+        if (!selected || typeof selected.incidentId !== 'string' || !selected.incidentId ||
+            openingFields.some(field => typeof opening?.[field] !== 'string' || !opening[field]))
+          throw new Error('ledger_fact_link_unavailable');
+        const conflict = await this.projections.findOne({ ...match, $or: [
+          { incidentId: { $ne: selected.incidentId } },
+          ...openingFields.map(field => ({ [`event.opening.${field}`]: { $ne: opening[field] } })),
+        ] }).session(session).maxTimeMS(5000).lean().exec();
+        if (conflict) throw new Error('ledger_fact_link_unavailable');
+        const value = { tenantId: row.tenantId, factId: row.idempotencyKey, incidentId: selected.incidentId,
+          cameraId: envelope.cameraId, opening, eventId: row.eventId, eventType: row.eventType,
+          sourceEventIds: sourceIds, taskVersion: envelope.taskVersion, actorId: envelope.actorId, occurredAt: new Date(envelope.occurredAt).getTime(),
+          action: row.eventType === 'operations.ledger.action.overdue.v1' ? 'overdue' : envelope.action,
+          evidenceRefs: envelope.evidenceRefs ?? {} };
+        const saved = await this.outbox.updateOne({ _id: row._id, status: 'processing', processingStartedAt: now,
+          ledgerFactDelivery: { $exists: false } }, { $set: { ledgerFactDelivery: { state: 'reserved', body: value } } }, { session });
+        if (saved.modifiedCount !== 1) throw new Error('ledger_fact_claim_lost');
+        return value;
+      });
       const receipt: any = await firstValueFrom(this.client.send({ cmd: 'alerts.ledger.fact.accept.v1' },
         { tenantId: row.tenantId, internalToken, body }).pipe(timeout(5000)));
       if (!receipt || receipt.accepted !== true || receipt.tenantId !== row.tenantId || receipt.factId !== row.idempotencyKey ||
-          receipt.incidentId !== current.incidentId || !Number.isSafeInteger(receipt.revision)) throw new Error('ledger_fact_invalid_receipt');
-      const saved = await this.outbox.updateOne({ _id: row._id, status: 'processing', processingStartedAt: now },
-        { $set: { status: 'processed', processedAt: new Date() }, $unset: { processingStartedAt: 1 } });
-      if (saved.modifiedCount !== 1) throw new Error('ledger_fact_claim_lost');
+          receipt.incidentId !== body.incidentId || !Number.isSafeInteger(receipt.revision)) throw new Error('ledger_fact_invalid_receipt');
+      await this.withFence(row.tenantId, async session => {
+        const saved = await this.outbox.updateOne({ _id: row._id, status: 'processing', processingStartedAt: now,
+          'ledgerFactDelivery.state': 'reserved' },
+        { $set: { status: 'processed', processedAt: new Date(), 'ledgerFactDelivery.state': 'accepted' }, $unset: { processingStartedAt: 1 } }, { session });
+        if (saved.modifiedCount !== 1) throw new Error('ledger_fact_claim_lost');
+        return true;
+      });
       return true;
     } catch {
       if (row) await this.outbox.updateOne({ _id: row._id, status: 'processing', processingStartedAt: now },
@@ -73,4 +96,21 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
       return false;
     } finally { this.draining = false; }
   }
+  private async withFence<T>(tenantId: string, operation: (session: import('mongoose').ClientSession) => Promise<T>): Promise<T> {
+    const connection = this.outbox.db;
+    if (!connection || this.projections.db !== connection) throw new Error('ledger_fact_models_require_same_mongo_connection');
+    const fences = connection.model<OperationsAlertTriageTenantFenceEntity>(OperationsAlertTriageTenantFenceEntity.name);
+    const session = await connection.startSession();
+    try {
+      const result = await session.withTransaction(async () => {
+        const fence = await fences.findOneAndUpdate({ _id: tenantId }, { $inc: { version: 1 } },
+          { upsert: true, new: true, setDefaultsOnInsert: false, session, maxTimeMS: 10000 }).lean().exec();
+        if (!fence || fence.purgedAt) throw new Error('ledger_fact_tenant_purged');
+        return operation(session);
+      }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
+      if (result === undefined) throw new Error('ledger_fact_transaction_no_result');
+      return result;
+    } finally { await session.endSession(); }
+  }
+
 }

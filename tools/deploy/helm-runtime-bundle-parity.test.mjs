@@ -80,6 +80,13 @@ test('Measurement V2 scoped current render changes only the two owner maps and c
   }
 });
 
+test('full generator requires I5 markers while partial fixtures may omit them', () => {
+  assert.doesNotThrow(() => renderBundle([]));
+  assert.throws(() => renderBundle([], { strictI5: true }), /I5 Alerts TLS source count changed/);
+  const ledger = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'operations-ledger-config' }, data: {} };
+  assert.throws(() => renderBundle([ledger], { strictI5: true }), /I5 ConfigMap\/operations-ledger-config marker missing or ambiguous/);
+});
+
 test('Measurement V2 generator and both maintained profile preambles stay byte equal', () => {
   for (const profile of ['default', 'cost-cell']) {
     const name = profile === 'cost-cell' ? 'runtime-bundle-cost-cell.yaml' : 'runtime-bundle.yaml';

@@ -1,9 +1,10 @@
 import { AlertsWorkspaceStore } from './services/alerts-workspace.store';
 import { AlertsLedgerFactsService } from './services/alerts-ledger-facts.service';
+import { AlertsTriageService } from './services/alerts-triage.service';
 // Cloud Build isolated transactional Mongo only; no provider effects or staging database access.
 import { randomUUID } from 'node:crypto';
 import { createConnection, type Connection } from 'mongoose';
-import { of } from 'rxjs';
+import { from, of } from 'rxjs';
 import { AppService } from './app.service';
 import { AlertEntity, AlertSchema } from './models/alert.model';
 import { AlertTypeEntity, AlertTypeSchema } from './models/alert-type.model';
@@ -13,7 +14,16 @@ import { AgentEntity, AgentSchema } from './models/agent.model';
 import { AlertIncidentEntity, AlertIncidentSchema } from './models/alert-incident.model';
 import { AlertsIncidentJournalEntity, AlertsIncidentJournalSchema, AlertsIncidentJournalCursorEntity, AlertsIncidentJournalCursorSchema } from './models/alerts-incident-journal.model';
 import { AlertsIncidentChangeEntity, AlertsIncidentChangeSchema, AlertsIncidentChangeCursorEntity, AlertsIncidentChangeCursorSchema } from './models/alerts-incident-change.model';
-import { AlertTriageGenerationEntity, AlertTriageGenerationSchema } from './models/alert-triage.model';
+import { AlertTriageGenerationEntity, AlertTriageGenerationSchema, AlertTriageReceiptEntity, AlertTriageReceiptSchema } from './models/alert-triage.model';
+import { LedgerFactDispatcher } from '../../operations-ledger/src/services/ledger-fact-dispatcher';
+import { AlertsTriageProjectionService } from '../../operations-ledger/src/alerts-triage-projection.service';
+import { OperationsLedgerService } from '../../operations-ledger/src/operations-ledger.service';
+import { OperationsAlertTriageTenantFenceEntity, OperationsAlertTriageTenantFenceSchema } from '../../operations-ledger/src/models/operations-alert-triage-tenant-fence.model';
+import { OperationsLedgerOutboxEventEntity, OperationsLedgerOutboxEventSchema } from '../../operations-ledger/src/models/operations-ledger-outbox-event.model';
+import { OperationsAlertTriageTransitionEntity, OperationsAlertTriageTransitionSchema } from '../../operations-ledger/src/models/operations-alert-triage-transition.model';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ALERTS_OUTBOX_MODEL, AlertsOutboxStore, AlertsWorkflowOutboxSchema } from './workflow/alerts-outbox.store';
 import { AlertsIncidentJournalService } from './services/alerts-incident-journal.service';
 import { AlertsIncidentChangesService } from './services/alerts-incident-changes.service';
@@ -76,6 +86,10 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     connection.model(AlertsIncidentChangeEntity.name, AlertsIncidentChangeSchema);
     connection.model(AlertsIncidentChangeCursorEntity.name, AlertsIncidentChangeCursorSchema);
     connection.model(AlertTriageGenerationEntity.name, AlertTriageGenerationSchema);
+    connection.model(AlertTriageReceiptEntity.name, AlertTriageReceiptSchema);
+    connection.model(OperationsLedgerOutboxEventEntity.name, OperationsLedgerOutboxEventSchema);
+    connection.model(OperationsAlertTriageTenantFenceEntity.name, OperationsAlertTriageTenantFenceSchema);
+    connection.model(OperationsAlertTriageTransitionEntity.name, OperationsAlertTriageTransitionSchema);
     connection.model(ALERTS_OUTBOX_MODEL, AlertsWorkflowOutboxSchema);
     await Promise.all(Object.values(connection.models).map(value => value.init()));
     process.env.INTERNAL_SERVICE_TOKEN = 'synthetic-i1-fixture';
@@ -177,6 +191,78 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(await journal.readIncidentLedgerFacts(a.tenantId, opened.data.incidentId, 'registry-b')).toEqual([]);
 
   });
+
+  it('blocks a late Ledger projection and rejects an ambiguous actual owner opening', async () => {
+    const a = opening(); const opened = await owner.openRuleEpisode(a);
+    const incidents = model(AlertIncidentEntity.name), receipts = model(AlertTriageReceiptEntity.name);
+    const generations = model(AlertTriageGenerationEntity.name), workflow = model(ALERTS_OUTBOX_MODEL);
+    const workspace = new AlertsWorkspaceStore(generations as never, incidents as never, receipts as never,
+      incidents as never, incidents as never, workflow as never);
+    const triage = new AlertsTriageService(incidents as never, receipts as never, generations as never, workflow as never, workspace, owner);
+    const scope = { tenantId: a.tenantId, incidentId: opened.data.incidentId, actorId: 'operator-a', allowedCameraIds: [a.registryId] };
+    await triage.transition({ ...scope, targetStatus: 'acknowledged', expectedVersion: 0, idempotencyKey: 'ack-i5' });
+    await triage.transition({ ...scope, targetStatus: 'resolved', expectedVersion: 1, idempotencyKey: 'resolve-i5' });
+    const events = await receipts.find({ tenantId: a.tenantId }).sort({ triageVersion: 1 }).lean();
+    expect(events).toHaveLength(2);
+    expect(events[0].event.opening).toEqual(events[1].event.opening);
+    const projections = model(OperationsAlertTriageTransitionEntity.name), outbox = model(OperationsLedgerOutboxEventEntity.name);
+    for (const row of events) await projections.create({ tenantId: a.tenantId, transitionId: row.transitionId,
+      incidentId: opened.data.incidentId, cameraId: a.registryId, triageVersion: row.triageVersion,
+      occurredAt: row.event.occurredAt, payloadDigest: row.transitionId, event: row.event });
+    const factType = 'operations.ledger.task.transition.v1';
+    await outbox.create({ id: 'race-i5', tenantId: a.tenantId, eventId: 'race-i5', eventType: factType,
+      sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey: 'race-i5', status: 'pending',
+      availableAt: new Date(0), envelope: { tenantId: a.tenantId, eventId: 'race-i5', eventType: factType,
+        cameraId: a.registryId, sourceEventIds: [a.sourceEventId], actorId: 'operator-a', taskVersion: 2, action: 'resolve', occurredAt: Date.now() } });
+    const journal = new AlertsIncidentJournalService(model(AlertsIncidentJournalEntity.name) as never, model(AlertsIncidentJournalCursorEntity.name) as never);
+    const facts = new AlertsLedgerFactsService(owner, journal, workspace);
+    let sent: any; const attempts: any[] = [];
+    let release!: () => void, remoteFinished!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const remoteDone = new Promise<void>(resolve => { remoteFinished = resolve; });
+    const projection = new AlertsTriageProjectionService(projections as never, model(OperationsAlertTriageTenantFenceEntity.name) as never, new OperationsLedgerService({} as never));
+    const directory = mkdtempSync(join(tmpdir(), 'i5-owner-')); const token = join(directory, 'token');
+    const previous = process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE;
+    const previousInternal = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const previousEnabled = process.env.LEDGER_FACT_RESERVATIONS_ENABLED;
+    delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.LEDGER_FACT_RESERVATIONS_ENABLED = 'true';
+    writeFileSync(token, 'fixture-token'); process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE = token;
+    try {
+      const dispatcher = new LedgerFactDispatcher(outbox as never, projections as never) as any;
+      dispatcher.client = { send: (_pattern: unknown, request: any) => from((async () => {
+        sent = request.body; attempts.push(request.body);
+        await expect(projection.project({ tenantId: a.tenantId, internalToken: 'synthetic-i1-fixture', body: {
+          ...events[0].event, transitionId: 'late-conflict', incidentId: 'other-incident',
+          opening: { ...events[0].event.opening, episodeId: 'other-episode' },
+        } })).rejects.toBeDefined();
+        await expect(projection.purgeTenant(a.tenantId)).rejects.toThrow('alert_triage_purge_delivery_unresolved');
+        if (attempts.length === 1) await held;
+        const receipt = await facts.accept(request.body);
+        if (attempts.length === 1) remoteFinished();
+        return receipt;
+      })()) };
+      const now = new Date();
+      expect(await dispatcher.dispatchOne(now)).toBe(false);
+      expect((await outbox.findOne({ tenantId: a.tenantId }).lean())?.ledgerFactDelivery.state).toBe('reserved');
+      process.env.LEDGER_FACT_RESERVATIONS_ENABLED = 'false';
+      release(); await remoteDone;
+      expect(await dispatcher.dispatchOne(new Date(now.getTime() + 61000))).toBe(true);
+      expect(attempts).toHaveLength(2); expect(attempts[1]).toEqual(attempts[0]);
+      expect(await facts.accept(sent)).toMatchObject({ accepted: true, factId: 'race-i5' });
+      expect(await model(AlertsIncidentJournalEntity.name).countDocuments({ tenantId: a.tenantId, type: factType })).toBe(1);
+      const stored = await model(AlertEntity.name).findOne({ id: ruleEpisodeEventId(a, 'open') }).lean();
+      const { _id: _originalId, ...copy } = stored!;
+      await model(AlertEntity.name).create({ ...copy, id: 'ambiguous-opening', dedupeKey: 'ambiguous-opening' });
+      await expect(facts.accept({ ...sent, factId: 'after-owner-conflict' })).rejects.toThrow(/ambiguous/);
+      expect(await model(AlertsIncidentJournalEntity.name).countDocuments({ tenantId: a.tenantId, type: factType })).toBe(1);
+    } finally {
+      if (previous === undefined) delete process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE; else process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE = previous;
+      if (previousInternal === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE; else process.env.INTERNAL_SERVICE_TOKEN_FILE = previousInternal;
+      if (previousEnabled === undefined) delete process.env.LEDGER_FACT_RESERVATIONS_ENABLED; else process.env.LEDGER_FACT_RESERVATIONS_ENABLED = previousEnabled;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }, 60000);
 
   it('returns an opening reference only after validating the owner provenance and source', async () => {
     const a = opening(); const receipt = await owner.openRuleEpisode(a);

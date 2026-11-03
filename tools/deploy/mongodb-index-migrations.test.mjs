@@ -760,7 +760,7 @@ test('staging workspace index migrations match owner schemas without extending t
   const alertsPayload = migrationPayloadFor('alerts-workspace', job);
   const ledgerPayload = migrationPayloadFor('operations-ledger-alert-triage', job);
   assert.equal(alertsPayload.migrations.length, 1);
-  assert.equal(ledgerPayload.migrations.length, 1);
+  assert.equal(ledgerPayload.migrations.length, 2);
   assert.equal(alertsPayload.migrations[0].id, '20261025-alerts-workspace-v1');
   assert.equal(ledgerPayload.migrations[0].id, '20261025-operations-alert-triage-v1');
 
@@ -1053,4 +1053,49 @@ test('I1 opt-in requires one owner-scoped analytics authority', () => {
   const ordinary=renderMigrationJob([],target);
   const defaultInvoked=[...ordinary.spec.template.spec.containers[0].args[0].matchAll(/MIGRATIONS_FILE=\/tmp\/migrations-([A-Za-z0-9_-]+)\.json mongosh/g)].map(m=>m[1]);
   assert(defaultInvoked.includes('alerts')&&defaultInvoked.includes('reports')&&defaultInvoked.includes('mobile-experience'));
+});
+
+
+test('Ledger reservation migration adds exactly the two owner indexes and is idempotent', () => {
+  const target = { namespace: 'veyviz-staging', values: `${CHART}/veyviz-staging-premium-shared-cost.yaml` };
+  const payload = migrationPayloadFor('operations-ledger-alert-triage', renderMigrationJob([], target));
+  const migration = payload.migrations.find(m => m.id === '20261103-operations-ledger-fact-reservations-v1');
+  assert.equal(migration.addOnly, true);
+  assert.deepEqual(migration.collections, [{ name: 'operations_ledger_outbox_events', indexes: [
+    { name: 'operations_ledger_fact_reservation_lookup', key: [['tenantId', 1], ['ledgerFactDelivery.body.cameraId', 1], ['ledgerFactDelivery.body.sourceEventIds', 1]], options: { partialFilterExpression: { 'ledgerFactDelivery.body.cameraId': { $exists: true } } } },
+    { name: 'operations_ledger_fact_reservation_state', key: [['tenantId', 1], ['ledgerFactDelivery.state', 1]], options: { partialFilterExpression: { 'ledgerFactDelivery.state': { $exists: true } } } },
+  ] }]);
+  const scoped = { ...payload, migrations: [migration] };
+  const absent = runRunner({ payload: scoped, collections: { operations_ledger_outbox_events: null } });
+  assert.equal(absent.exitCode, 0);
+  assert.equal(indexWrites(absent.log).filter(x => x.op === 'createIndex').length, 2);
+  assert.equal(indexWrites(absent.log).filter(x => x.op === 'dropIndex').length, 0);
+  const installed = JSON.parse(JSON.stringify(absent.database.getCollection('operations_ledger_outbox_events').getIndexes()));
+  const repeated = runRunner({ payload: scoped, collections: { operations_ledger_outbox_events: installed } });
+  assert.equal(repeated.exitCode, 0);
+  assert.deepEqual(indexWrites(repeated.log), []);
+});
+
+test('Ledger add-only migration rejects conflicting definitions before any index write', () => {
+  const target = { namespace: 'veyviz-staging', values: `${CHART}/veyviz-staging-premium-shared-cost.yaml` };
+  const payload = migrationPayloadFor('operations-ledger-alert-triage', renderMigrationJob([], target));
+  const migration = payload.migrations.find(m => m.id === '20261103-operations-ledger-fact-reservations-v1');
+  const second = migration.collections[0].indexes[1];
+  const matching = { name: second.name, key: Object.fromEntries(second.key), ...second.options };
+  for (const conflicting of [
+    { ...matching, name: 'another_guard' },
+    { ...matching, key: { otherField: 1 } },
+    { ...matching, unique: true },
+    { ...matching, expireAfterSeconds: 1 },
+    { ...matching, partialFilterExpression: { 'ledgerFactDelivery.state': { $exists: false } } },
+  ]) {
+    assert.throws(() => runRunner({ payload: { ...payload, migrations: [migration] },
+      collections: { operations_ledger_outbox_events: [conflicting] } }), error => {
+      assert.match(error.message, /mongo-index-add-only-conflict/);
+      assert.deepEqual(indexWrites(error.proofLog), []);
+      return true;
+    });
+  }
+  assert.throws(() => runRunner({ payload: { ...payload, migrations: [{ ...migration, addOnly: 'true' }] },
+    collections: { operations_ledger_outbox_events: null } }), /mongo-index-add-only-invalid/);
 });

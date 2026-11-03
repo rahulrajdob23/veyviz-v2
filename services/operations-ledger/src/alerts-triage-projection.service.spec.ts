@@ -17,7 +17,7 @@ function fixture() {
   const rows: Array<Record<string, any>> = [];
   const fenceRows = new Map<string, { _id: string; version: number; purgedAt?: Date }>();
   const sessions: Array<Record<string, jest.Mock>> = [];
-  const connection = { startSession: jest.fn(async () => {
+  const connection = { model: jest.fn(() => ({ findOne: jest.fn(() => ({ session() { return this; }, maxTimeMS() { return this; }, lean() { return this; }, exec: async () => null })) })), startSession: jest.fn(async () => {
     let active = false;
     let savedRows: Array<Record<string, any>> = [];
     let savedFences = new Map(fenceRows);
@@ -83,7 +83,7 @@ function fixture() {
     findOneAndUpdate: jest.fn((filter, update, _options?: unknown) => chain(() => {
       const current: { _id: string; version: number; purgedAt?: Date } = fenceRows.get(filter._id) ?? { _id: filter._id, version: 0 };
       const next = { ...current, version: current.version + 1,
-        ...(Array.isArray(update) ? { purgedAt: current.purgedAt ?? update[0].$set.purgedAt.$ifNull[1] } : {}),
+        ...(Array.isArray(update) && update[0].$set.purgedAt ? { purgedAt: current.purgedAt ?? update[0].$set.purgedAt.$ifNull[1] } : {}),
       };
       fenceRows.set(filter._id, next);
       return next;

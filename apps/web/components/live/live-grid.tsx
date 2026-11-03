@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import WebRTCPlayer from '@/components/webrtc/WebRTCPlayer';
+import WebRTCPlayer, { type WebRTCPlaybackState } from '@/components/webrtc/WebRTCPlayer';
 import { prepareLiveNetwork, invalidateLiveNetwork } from '@/components/webrtc/WebRTCPlayer';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
@@ -765,7 +765,8 @@ export function LiveGrid() {
                       const floorLabel = camera.agentId
                         ? agentNameMap.get(camera.agentId)
                         : undefined;
-                      const cameraWithLabel = floorLabel ? { ...camera, floorLabel } : camera;
+                      const cameraWithLabel = { ...camera, floorLabel: floorLabel ?? camera.floorLabel,
+                        zoneLabel: zoneNameMap.get(camera.zoneId ?? '') ?? zoneNameMap.get(normalizeId(camera.zoneId)) ?? camera.zoneLabel };
 
                       return (
                         <CameraCard
@@ -872,7 +873,15 @@ function LiveFullscreenDialog({
   const canControlPtz = hasAccess(access, LIVE_PTZ_ACCESS);
   // Which panel is expanded: null = normal, 'hd' = HD expanded, 'sd' = SD expanded
   const [expandedPanel, setExpandedPanel] = useState<'hd' | 'sd' | null>(null);
+  const scope = useAuthenticatedScope();
+  const playbackScope = JSON.stringify([scope, camera?.id, quality, expandedPanel]);
+  const [connectedScope, setConnectedScope] = useState<string | null>(null);
   const isCameraOnline = camera?.readinessStatus !== 'unavailable' && camera?.status === 'online';
+  const playing = isCameraOnline && connectedScope === playbackScope;
+  const handlePlaybackStateChange = useCallback((state: WebRTCPlaybackState) => {
+    setConnectedScope((current) => state === 'connected' ? playbackScope :
+      current === playbackScope ? null : current);
+  }, [playbackScope]);
   const notifyPtz = (ok: boolean) =>
     toast({
       description: ok ? t('ptzSent') : t('ptzFailed'),
@@ -944,7 +953,7 @@ function LiveFullscreenDialog({
                 </span>
                 <span>
                   {healthT(
-                    camera.readinessStatus === 'unavailable' ? 'status_unavailable' : camera.healthState ??
+                    playing ? 'streaming' : camera.readinessStatus === 'unavailable' ? 'status_unavailable' : camera.healthState ??
                       (camera.status === 'offline'
                         ? 'offline'
                         : camera.status === 'error'
@@ -971,6 +980,7 @@ function LiveFullscreenDialog({
                     className="relative h-full w-full"
                     fallbackSurface="fullscreen"
                     fallbackPriority="focused"
+                    onPlaybackStateChange={handlePlaybackStateChange}
                   />
                 ) : isCameraOnline ? (
                   <WebRTCPlayer
@@ -981,6 +991,7 @@ function LiveFullscreenDialog({
                     autoPlay
                     skipHdControl
                     labelOverride={streamLabelOverride}
+                    onPlaybackStateChange={handlePlaybackStateChange}
                     className="relative h-full w-full"
                   />
                 ) : (
@@ -1013,6 +1024,7 @@ function LiveFullscreenDialog({
                     labelOverride="SD"
                     fallbackSurface="fullscreen"
                     fallbackPriority="focused"
+                    onPlaybackStateChange={handlePlaybackStateChange}
                   />
                 ) : (
                   <StreamUnavailableSurface label="SD" className="h-full w-full" />
@@ -1042,6 +1054,7 @@ function LiveFullscreenDialog({
                         labelOverride="SD"
                         fallbackSurface="camera_detail"
                         fallbackPriority="focused"
+                    onPlaybackStateChange={handlePlaybackStateChange}
                       />
                     ) : isCameraOnline ? (
                       <WebRTCPlayer
@@ -1052,6 +1065,7 @@ function LiveFullscreenDialog({
                         autoPlay
                         skipHdControl
                         labelOverride={streamLabelOverride}
+                    onPlaybackStateChange={handlePlaybackStateChange}
                       />
                     ) : (
                       <StreamUnavailableSurface

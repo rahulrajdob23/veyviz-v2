@@ -311,6 +311,8 @@ export class PermissionsGuard implements CanActivate {
         path === '/api/alerts' ||
         path === '/api/alerts/stats' ||
         path === '/api/alerts/taxonomy' ||
+        path === '/api/alerts/facets' ||
+        path === '/api/alerts/preferences' ||
         /^\/api\/alerts\/incidents\/[^/]+$/.test(path) ||
         /^\/api\/alerts\/[^/]+\/deliveries$/.test(path) ||
         /^\/api\/media\/alerts\/[^/]+\/(?:preview|download|clip)$/.test(path) ||
@@ -351,6 +353,8 @@ export class PermissionsGuard implements CanActivate {
     ) {
       return true;
     }
+
+    if (normalizedMethod === 'PATCH' && path === '/api/alerts/preferences') return true;
 
     // Live owners resolve the lease/path and recheck the caller's camera access.
     if (

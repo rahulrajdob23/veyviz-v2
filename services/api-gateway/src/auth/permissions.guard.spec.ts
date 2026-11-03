@@ -1048,7 +1048,12 @@ describe('PermissionsGuard', () => {
     }
   });
 
-  it('treats alert taxonomy metadata as a scope-aware read route', async () => {
+  it.each([
+    ['GET', '/api/alerts/taxonomy'],
+    ['GET', '/api/alerts/facets'],
+    ['GET', '/api/alerts/preferences'],
+    ['PATCH', '/api/alerts/preferences'],
+  ])('admits scoped alert workspace route %s %s', async (method, url) => {
     const reflector = {
       getAllAndOverride: jest.fn().mockReturnValue(['alerts.alerts.read']),
     } as unknown as Reflector;
@@ -1060,8 +1065,8 @@ describe('PermissionsGuard', () => {
     const guard = new PermissionsGuard(reflector, resolver);
     const context = createHttpContext({
       user: baseUser({ roles: ['viewer'], permissions: [] }),
-      url: '/api/alerts/taxonomy',
-      method: 'GET',
+      url,
+      method,
     });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -1072,6 +1077,48 @@ describe('PermissionsGuard', () => {
       ['alerts.alerts.read'],
       undefined,
       expect.any(String),
+    );
+  });
+
+  it.each([
+    ['GET', '/api/alerts/facets/extra'],
+    ['POST', '/api/alerts/facets'],
+    ['POST', '/api/alerts/preferences'],
+    ['PATCH', '/api/alerts/preferences/extra'],
+  ])('does not admit unrelated workspace route %s %s', async (method, url) => {
+    const { guard, resolver } = createGuard(['alerts.alerts.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url })))
+      .rejects.toThrow('insufficient permission');
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each(['/api/alerts/facets', '/api/alerts/preferences'])(
+    'denies %s without a matching scoped permission', async (url) => {
+      const { guard, resolver } = createGuard(['alerts.alerts.read']);
+      jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(false);
+      await expect(guard.canActivate(createHttpContext({ user: baseUser(), method: 'GET', url })))
+        .rejects.toThrow('insufficient permission');
+    },
+  );
+
+  it('does not use a different camera binding for a targeted facet request', async () => {
+    const { guard, resolver } = createGuard(['alerts.alerts.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({
+      user: baseUser(), method: 'GET', url: '/api/alerts/facets', query: { cameraId: 'other-camera' },
+    }))).rejects.toThrow('insufficient permission');
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it('checks scoped workspace admission against the authenticated tenant', async () => {
+    const { guard, resolver } = createGuard(['alerts.alerts.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockImplementation(async (tenant) => tenant === 'tenant-a');
+    await expect(guard.canActivate(createHttpContext({
+      user: baseUser({ tenantId: 'tenant-b' }), method: 'GET', url: '/api/alerts/preferences',
+    }))).rejects.toThrow('insufficient permission');
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'tenant-b', 'user', 'user-sub', ['alerts.alerts.read'], undefined, expect.any(String),
     );
   });
 

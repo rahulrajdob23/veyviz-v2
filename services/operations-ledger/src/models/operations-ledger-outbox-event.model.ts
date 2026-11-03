@@ -39,6 +39,9 @@ export class OperationsLedgerOutboxEventEntity {
   @Prop({ type: Object, required: true })
   envelope!: Record<string, unknown>;
 
+  @Prop({ type: Object })
+  ledgerFactDelivery?: { state: 'reserved' | 'accepted'; body: Record<string, any> };
+
   @Prop({ required: true, default: 0 })
   attempts!: number;
 
@@ -80,4 +83,12 @@ OperationsLedgerOutboxEventSchema.index(
 OperationsLedgerOutboxEventSchema.index(
   { tenantId: 1, eventType: 1, status: 1 },
   { name: 'operations_ledger_outbox_visibility' },
+);
+OperationsLedgerOutboxEventSchema.index(
+  { tenantId: 1, 'ledgerFactDelivery.body.cameraId': 1, 'ledgerFactDelivery.body.sourceEventIds': 1 },
+  { name: 'operations_ledger_fact_reservation_lookup', partialFilterExpression: { 'ledgerFactDelivery.body.cameraId': { $exists: true } } },
+);
+OperationsLedgerOutboxEventSchema.index(
+  { tenantId: 1, 'ledgerFactDelivery.state': 1 },
+  { name: 'operations_ledger_fact_reservation_state', partialFilterExpression: { 'ledgerFactDelivery.state': { $exists: true } } },
 );

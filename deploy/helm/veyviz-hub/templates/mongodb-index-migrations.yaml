@@ -261,10 +261,17 @@ spec:
               }
 
               function applyMigration(database, migration) {
+                if (migration.addOnly !== undefined && typeof migration.addOnly !== 'boolean') {
+                  throw new Error('mongo-index-add-only-invalid');
+                }
                 const changes = [];
                 for (const collection of migration.collections) {
                   const handle = database.getCollection(collection.name);
                   const steps = planCollection(liveIndexesOf(handle), collection.indexes);
+                  // Reservation indexes must never replace a pre-existing guard.
+                  if (migration.addOnly === true && steps.some(step => step.drop.length > 0)) {
+                    throw new Error('mongo-index-add-only-conflict collection=' + collection.name);
+                  }
                   for (const step of steps) {
                     if (step.action === 'skip') {
                       print('mongo-index-unchanged collection=' + collection.name + ' index=' + step.name);
