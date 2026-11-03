@@ -100,7 +100,7 @@ export class ResponsePolicyTopologyScope {
   async allows(policy: ResponsePolicyV1, allowedCameraIds: ReadonlySet<string>, requirePurpose = false): Promise<boolean> {
     // shortcut: only a single-camera drawing can be proven until other location owners expose current revision cuts.
     if (policy.location.kind !== 'drawing' || policy.stages.some(stage => stage.routeRefs.length) ||
-      policy.selectors.some(selector => selector.kind !== 'rule' || selector.registryIds.length !== 1 ||
+      policy.selectors.some(selector => selector.kind !== 'rule' || (requirePurpose && selector.predicateIndex === undefined) || selector.registryIds.length !== 1 ||
         selector.ruleRevisions?.length !== 1)) return false;
     const ids = [...new Set(policy.selectors.flatMap(selector => selector.registryIds))];
     if (ids.length !== 1 || !allowedCameraIds.has(ids[0])) return false;

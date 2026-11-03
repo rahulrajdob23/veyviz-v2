@@ -1,7 +1,11 @@
 import { NEVER, of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
-import { fixture, policy } from './response-policy.test-fixtures';
+import { ResponsePolicyConfigAuthority } from './response-policy.config-authority';
+import { ResponsePolicyService } from './response-policy.service';
+import { evaluateResponsePolicy } from './response-policy-evaluator';
+import { type CaseState, type PolicyFact, type ResponsePolicyV1 } from './response-policy.contract';
+import { MemoryPolicyStore, T0, externalFact, fixture, milestone, policy } from './response-policy.test-fixtures';
 
 jest.mock('../common/internal-tcp-client', () => ({ createInternalTcpClient: jest.fn() }));
 
@@ -93,6 +97,55 @@ describe('response policy Topology scope', () => {
     await check(selected, new Set(['camera-b']), false);
     current = projection();
     await check(selected, new Set(['camera-a']), false);
+  });
+
+  it('requires an explicit owner-classified predicate for new publication through the real configuration authority', async () => {
+    const ownerRule = { ...rule, condition: { ...rule.condition, predicates: [
+      { predicate: 'queue_depth', comparison: 'gte', value: 5, purpose: 'operational' },
+      { predicate: 'occupancy_count', comparison: 'gte', value: 2, purpose: 'security' },
+    ] } };
+    const current = { ...projection(), rules: [ownerRule] };
+    jest.mocked(createInternalTcpClient).mockReturnValue({ send: () => of({ data: current }), close: jest.fn() } as never);
+    const scope = new ResponsePolicyTopologyScope();
+    const selected = { ...draft(), state: 'published' as const,
+      selectors: [{ ...draft().selectors[0], predicateIndex: 1, domainClass: 'security' as const }],
+      stages: [{ ...draft().stages[0], condition: { kind: 'occurrence' as const, selectorId: 'crowd' } }] };
+    const check = async (candidate: ResponsePolicyV1, cameras: string[], ok: boolean) => {
+      const store = new MemoryPolicyStore(), authority = new ResponsePolicyConfigAuthority({ tenantId: 'tenant', actorRef: 'admin', allowedCameraIds: new Set(cameras) }, scope);
+      const service = new ResponsePolicyService(store, authority, undefined, undefined, () => T0);
+      const attempt = service.savePolicy(candidate, 0, 'admin', 'publish');
+      if (ok) await expect(attempt).resolves.toMatchObject({ revision: 1 });
+      else await expect(attempt).rejects.toThrow(/response_policy_(denied|unavailable)/);
+      for (const kind of ['revision', 'head', 'command']) expect(store.values(kind)).toHaveLength(ok ? 1 : 0);
+      return { store, service };
+    };
+    const good = await check(selected, ['camera-a'], true);
+    const { predicateIndex: _omitted, ...withoutIndex } = selected.selectors[0];
+    await check({ ...selected, selectors: [withoutIndex] }, ['camera-a'], false);
+    await check({ ...selected, selectors: [{ ...selected.selectors[0], domainClass: 'operational' }] }, ['camera-a'], false);
+    await check({ ...selected, selectors: [{ ...selected.selectors[0], ruleRevisions: ['stale'] }] }, ['camera-a'], false);
+    await check(selected, ['camera-b'], false);
+    expect(await scope.allows({ ...selected, selectors: [withoutIndex] }, new Set(['camera-a']))).toBe(true);
+    const held = await good.service.acceptMilestone(selected.policyId, milestone(), T0);
+    expect(held.data).toMatchObject({ status: 'held', reason: 'current_owner_authority_unavailable' });
+    expect(good.store.values('case')).toEqual([]); expect(good.store.values('actionable')).toEqual([]);
+    expect(good.store.values<{ applied: number }>('checkpoint')[0].applied).toBe(0);
+  });
+
+  it('matches occurrence facts only for the explicitly selected predicate and owner purpose', () => {
+    const selected = { ...draft(), state: 'published' as const,
+      selectors: [{ ...draft().selectors[0], predicateIndex: 1, domainClass: 'security' as const }],
+      stages: [{ ...draft().stages[0], condition: { kind: 'occurrence' as const, selectorId: 'crowd' } }] };
+    const fact = externalFact({ kind: 'rule', sourceId: 'queue-rule', registryId: 'camera-a', ruleRevisionId: 'rule-rev',
+      location: selected.location, domainClass: 'security', predicateIndex: 1, predicateTrue: true, occurredAt: T0, firstSeenAt: T0, qualifiedAtOpen: true });
+    const evaluate = (input: PolicyFact) => {
+      const state: CaseState = { id: 'case', tenantId: 'tenant', policyId: selected.policyId, revision: 1, locationKey: 'location',
+        openedAt: T0, updatedAt: T0, status: 'active', version: 0, facts: [input], registryIds: ['camera-a'], stages: {}, acknowledged: false, timerGeneration: 0 };
+      return evaluateResponsePolicy(selected, state, T0).decisions;
+    };
+    expect(evaluate(fact)).toHaveLength(1);
+    expect(evaluate({ ...fact, predicateIndex: 0 })).toEqual([]);
+    expect(evaluate({ ...fact, domainClass: 'operational' })).toEqual([]);
   });
 
   it('fails closed when Topology cannot provide a current projection', async () => {
