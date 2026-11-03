@@ -5,6 +5,7 @@ import datetime
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import tarfile
@@ -1730,6 +1731,8 @@ class OperatorImageBridgeTests(unittest.TestCase):
         BridgeControlTests.setUp(self)
         self.directory = self.repo / 'capsule'
         self.members = []
+        for name, raw in control.i5_fixture_members(Path(os.environ.get('I5_LEDGER_FIXTURES', '/workspace/i5-ledger-fixtures'))).items():
+            self.member(name, raw)
         self.admission.update(kind=control.OPERATOR_IMAGE_KIND, effectType=control.OPERATOR_IMAGE_EFFECT, qualificationMethod=None)
         self.admission.update(dict.fromkeys(['soleHelmEffectOwner', 'noParallelBootstrapOrManualWriter', 'noAutomaticRetry'], True))
         self.admission.update(dict.fromkeys(['providerEffectsAuthorized', 'phoneEffectsAuthorized', 'sendAuthorized'], False))
@@ -3675,6 +3678,7 @@ class AlertsWorkspaceProfileTests(unittest.TestCase):
                         write(repo / 'owner-proof.json', owner_raw)
                         workspace['ownerProofSha256'] = control.digest(owner_raw)
                         config.update(ownerProofPath=str(repo / 'owner-proof.json'), ownerBuildInputs={s: {'path': inputs[s]['providerPath'], 'sha256': inputs[s]['providerSha256']} for s in control.WORKSPACE_OWNERS})
+                    config['i5LedgerFixtureDir'] = os.environ.get('I5_LEDGER_FIXTURES', '/workspace/i5-ledger-fixtures')
                     def git(args):
                         if args[-2:] == ['rev-parse', 'HEAD']:
                             return executor.encode()
@@ -4135,6 +4139,7 @@ class ScopedRuntimeProfileTests(unittest.TestCase):
                 (baseline / 'stored-release.before.private.json').write_bytes(prepare.encoded(release))
             output = self.repo / ('prepared-' + profile + ('-restore' if restore else ''))
             config = {'repo': str(self.repo), 'expectedExecutorRevision': self.source, 'rootReviewed': True, 'runtimeEffectsAuthorized': True, 'previousPreparedDirectory': str(previous), 'checksPath': str(self.repo / 'checks.json'), 'checksStepIds': [step['id'] for step in checks['steps']], 'baselineDirectory': str(baseline), 'baselineRevision': analytics_revision if analytics else 225, 'retentionPublicKeyPath': str(self.repo / 'public.pem'), 'providerPath': str(self.repo / 'images.json'), 'exactConfigPath': str(self.repo / 'exact.json'), 'leaseId': 'root-fixture-exclusive', 'issuedAt': self.stamp(0), 'startNotAfter': self.stamp(20), 'completeNotAfter': self.stamp(85), 'operatorAccount': 'root@example.invalid', 'sourceGeneration': '1', 'requestGeneration': '1', 'dashboardRuntimeOnly': dashboard, 'currentApplicationFiveOnly': profile == 'current-application-five', 'analyticsOnly': analytics}
+            config['i5LedgerFixtureDir'] = os.environ.get('I5_LEDGER_FIXTURES', '/workspace/i5-ledger-fixtures')
             with patch.object(prepare, 'SCOPED_PRIOR_MANIFEST_SHA', control.digest(prior_members)), patch.object(prepare, 'SCOPED_PRIOR_REQUEST_SHA', control.digest(prior_request)), patch.object(prepare.subprocess, 'check_output', side_effect=git), patch('sys.stdout', io.StringIO()):
                 prepare.main(config, output)
             capsule = json.loads((output / 'source/capsule-manifest.json').read_bytes())
@@ -4202,22 +4207,38 @@ class I5TwoPhaseCapsuleTests(BridgeControlTests):
         repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
         carrier = {'connectedRepository': {'repository': repository, 'revision': 'eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5'}}
         native = {'id': '11111111-2222-3333-4444-555555555555', 'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'connectedRepository': {'repository': repository, 'revision': 'b' * 40}}, 'substitutions': {'_SOURCE_REVISION': 'b' * 40}, 'steps': [{'id': 'native', 'status': 'SUCCESS'}]}
-        images = {}
-        for service, old, new in [('operations-ledger-service', 'sha256:36c2abb483b283d5c0cf82d2c50139572ec48ba0eca76878229242ac2bee8794', 'sha256:' + '1' * 64), ('api-gateway', 'sha256:080e18a2a61761be97d7b86a7236ddf965c3296a42761f91d9eff3e214cc226e', 'sha256:' + '2' * 64)]:
-            n = copy.deepcopy(native)
-            n['results'] = {'images': [{'name': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service + ':fixture', 'digest': new}]}
-            images[service] = {'fromDigest': old, 'toDigest': new, 'sourceRevision': 'b' * 40, 'providerNative': pin(service + '.json', n), 'reservationAdmissionEnabled': False if service == 'operations-ledger-service' else None}
+        # The Ledger image is qualified by the retained original Cloud provider,
+        # source archive and build config, not a reconstructed provider record.
+        fixture_root = Path(os.environ.get('I5_LEDGER_FIXTURES', '/workspace/i5-ledger-fixtures'))
+        def original_pin(name, expected):
+            p = fixture_root / name
+            raw = p.read_bytes()
+            self.assertEqual(control.digest(raw), expected, name)
+            return {'path': str(p), 'sha256': expected}
+        provider_pin = original_pin('provider.json', '5dbee77f8a3c9dffa65ac61706ef6a3c7d229477635a8c20d0683ad4d427795e')
+        archive_pin = original_pin('source.tar.gz', '938f0c6e838cff5e29f76bda89265670bd6ed2d262d1b5be0702fafa3aa5e4d5')
+        config_pin = original_pin('cloudbuild.frozen.json', 'd0f4922f18db91f0b1a6111b6abd0437684d70359cdac17619ab94529bd169e5')
+        source_revision = 'f86c44ffb12efeffa08bbedd48aa6d777282cc8a'
+        floor_digest = 'sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee'
+        active_digest = 'sha256:fb58b785f361db07d4be309119649858a79c432bc46d677dc601bb852f3b2af6'
+        images = {'operations-ledger-service': {
+            'fromDigest': 'sha256:36c2abb483b283d5c0cf82d2c50139572ec48ba0eca76878229242ac2bee8794' if phase == 'floor' else floor_digest,
+            'toDigest': floor_digest if phase == 'floor' else active_digest,
+            'sourceRevision': source_revision, 'providerNative': provider_pin,
+            'sourceArchive': archive_pin, 'buildConfig': config_pin,
+            'reservationAdmissionEnabled': phase == 'active',
+        }}
         floor = None
         if phase == 'active':
-            images.pop('api-gateway')
-            images['operations-ledger-service']['reservationAdmissionEnabled'] = True
-            floor = pin('floor.json', {'kind': 'i5-compatible-floor-install-closure-v1', 'passed': True, 'revision': 258, 'ledgerDigest': images['operations-ledger-service']['fromDigest'], 'ledgerSourceRevision': 'b' * 40, 'reservationAdmissionEnabled': False})
+            # This closure represents the required future installed floor in a
+            # test fixture; it is not a retained runtime or deployment receipt.
+            floor = pin('floor.json', {'kind': 'i5-compatible-floor-install-closure-v1', 'passed': True, 'revision': 259, 'ledgerDigest': floor_digest, 'ledgerSourceRevision': source_revision, 'reservationAdmissionEnabled': False})
         request = {'source': carrier, 'serviceAccount': control.SCOPED_STAGING_ACCOUNT, 'timeout': '7200s', 'steps': [{'id': name, 'name': 'fixture-only', 'args': ['never execute']} for name in control.I5_TWO_PHASE_STEPS]}
         self.request = json.dumps(request).encode()
         self.inputs['sha256'] = control.digest(self.request)
         end = '2026-11-03T09:00:52Z'
         guards = control.I5_TWO_PHASE_GUARDS + (control.I5_ACTIVE_GUARDS if phase == 'active' else ['zeroExistingReservationsBeforeFloor', 'floorCannotCreateReservations'])
-        self.i5_plan = {'kind': 'i5-257-two-phase-plan-v1', 'phase': phase, 'baselineRevision': 257 if phase == 'floor' else 258, 'baselineHashes': dict.fromkeys(['history', 'values', 'manifest', 'hooks', 'workloads', 'chart'], '0' * 64), 'images': images, 'indexes': copy.deepcopy(control.I5_TWO_PHASE_INDEXES) if phase == 'floor' else [], 'guards': dict.fromkeys(guards, True), 'operationBudget': {'reserveSeconds': 4470, 'maximumPreEffectAgeSeconds': 930, 'helmTimeoutSeconds': 1800, 'rollbackTimeoutSeconds': 1800, 'hardDeadlineUtc': end}, 'requestSha256': self.inputs['sha256'], 'source': carrier, 'floorClosure': floor}
+        self.i5_plan = {'kind': 'i5-257-two-phase-plan-v1', 'phase': phase, 'baselineRevision': 258 if phase == 'floor' else 259, 'gatewayBaselineDigest': 'sha256:b76e919bf1e4df91327f8b86576bff808a5650b9c58ebed799afc7bdf892698f', 'baselineHashes': dict.fromkeys(['history', 'values', 'manifest', 'hooks', 'workloads', 'chart'], '0' * 64), 'images': images, 'indexes': copy.deepcopy(control.I5_TWO_PHASE_INDEXES) if phase == 'floor' else [], 'guards': dict.fromkeys(guards, True), 'operationBudget': {'reserveSeconds': 4470, 'maximumPreEffectAgeSeconds': 930, 'helmTimeoutSeconds': 1800, 'rollbackTimeoutSeconds': 1800, 'hardDeadlineUtc': end}, 'requestSha256': self.inputs['sha256'], 'source': carrier, 'floorClosure': floor}
         a = {k: self.admission[k] for k in ['project', 'region', 'canonicalEntryPoint', 'rootReviewed', 'runtimeEffectsAuthorized', 'executorSourceRevision', 'expectedOperatorAccount', 'wrapperSha256', 'dispatcherSha256', 'controlSha256']}
         a.update(kind=control.I5_TWO_PHASE_KIND, effectType=control.I5_TWO_PHASE_EFFECT, cloudRequest={k: self.inputs[k] for k in ['uri', 'generation', 'sha256']}, issuedAt='2026-11-03T07:31:00Z', startNotAfter='2026-11-03T07:40:00Z', completeNotAfter=end, source=carrier, buildServiceAccount=control.SCOPED_STAGING_ACCOUNT)
         a['capsulePlan'] = pin('plan.json', self.i5_plan)
@@ -4228,40 +4249,114 @@ class I5TwoPhaseCapsuleTests(BridgeControlTests):
         self.admission = a
         self.seal()
 
+    def assert_i5_submit_once(self, phase):
+        self.prepare_i5(phase)
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+
     def test_i5_both_phases_submit_exact_request_once(self):
-        for phase in ['floor', 'active']:
-            with self.subTest(phase=phase):
-                self.prepare_i5(phase)
-                self.assertTrue(self.submit()['submitted'])
-                self.assertEqual(self.posts[-1], self.request)
-                with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
-                    self.submit()
+        self.assert_i5_submit_once('floor')
+        # Each phase needs a fresh one-shot submission ledger.
+        self.setUp()
+        self.assert_i5_submit_once('active')
 
     def test_i5_guard_index_and_unqualified_plan_changes_refuse(self):
-        self.prepare_i5('active')
-        for mutate in [lambda p: p['guards'].pop('oldRpcDrainIndependentlyProved'), lambda p: p.update(indexes=control.I5_TWO_PHASE_INDEXES), lambda p: p['operationBudget'].update(reserveSeconds=4290), lambda p: p['images']['operations-ledger-service'].update(reservationAdmissionEnabled=False), lambda p: p.update(floorClosure=None)]:
-            changed = copy.deepcopy(self.i5_plan)
-            mutate(changed)
-            raw = json.dumps(changed).encode()
-            Path(self.admission['capsulePlan']['path']).write_bytes(raw)
-            admission = copy.deepcopy(self.admission)
-            admission['capsulePlan']['sha256'] = control.digest(raw)
-            with self.assertRaises((ValueError, TypeError, KeyError)):
-                control.validate(self.inputs, admission, self.repo, self.now, self.run_command)
-        self.assertEqual(self.posts, [])
+        cases = [
+            ('I5_CAPSULE_REQUIRED_GUARDS_MISSING', lambda p: p['guards'].pop('oldRpcDrainIndependentlyProved')),
+            ('I5_CAPSULE_IMAGE_OR_INDEX_SCOPE_CHANGED', lambda p: p.update(indexes=copy.deepcopy(control.I5_TWO_PHASE_INDEXES))),
+            ('I5_CAPSULE_RECOVERY_BUDGET_CHANGED', lambda p: p['operationBudget'].update(reserveSeconds=4290)),
+            ('I5_CAPSULE_BAKED_GATE_REFUSED', lambda p: p['images']['operations-ledger-service'].update(reservationAdmissionEnabled=False)),
+            ('I5_CAPSULE_COMPATIBLE_FLOOR_REQUIRED', lambda p: p.update(baselineRevision=260)),
+        ]
+        for expected, mutate in cases:
+            with self.subTest(expected=expected):
+                self.prepare_i5('active')
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+                changed = copy.deepcopy(self.i5_plan)
+                mutate(changed)
+                raw = json.dumps(changed).encode()
+                Path(self.admission['capsulePlan']['path']).write_bytes(raw)
+                admission = copy.deepcopy(self.admission)
+                admission['capsulePlan']['sha256'] = control.digest(raw)
+                with self.assertRaisesRegex(ValueError, expected):
+                    control.validate(self.inputs, admission, self.repo, self.now, self.run_command)
+                self.assertEqual(self.posts, [])
 
     def test_i5_admission_cannot_spend_recovery_reserve(self):
         self.prepare_i5()
+        control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
         self.now = datetime.datetime(2026, 11, 3, 7, 46, 23, tzinfo=datetime.timezone.utc)
         with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
             self.submit()
 
     def test_i5_request_extra_step_or_secret_refused(self):
-        self.prepare_i5()
-        request = json.loads(self.request)
-        request['steps'].append({'id': 'extra'})
-        with self.assertRaisesRegex(ValueError, '17_STEPS'):
-            control.validate_i5_two_phase_request(request, self.admission)
+        for mutate in [lambda request: request['steps'].append({'id': 'extra'}),
+                       lambda request: request['steps'][0].update(secretEnv=['UNAPPROVED'])]:
+            with self.subTest(mutate=mutate):
+                self.prepare_i5()
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+                request = json.loads(self.request)
+                control.validate_i5_two_phase_request(request, self.admission)
+                mutate(request)
+                with self.assertRaisesRegex(ValueError, 'I5_CAPSULE_ORIGINAL_17_STEPS_REQUIRED'):
+                    control.validate_i5_two_phase_request(request, self.admission)
+                self.assertEqual(self.posts, [])
+
+    def test_i5_actual_ledger_provider_and_input_pins(self):
+        self.prepare_i5('floor')
+        control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        image = self.i5_plan['images']['operations-ledger-service']
+        native = control.fresh_json(control.fresh_bytes(image['providerNative']))
+        self.assertEqual(control.validate_i5_ledger_native(native, image['sourceArchive'], image['buildConfig'], 'floor'), image['toDigest'])
+        self.assertEqual(control.validate_i5_ledger_native(native, image['sourceArchive'], image['buildConfig'], 'active'), 'sha256:fb58b785f361db07d4be309119649858a79c432bc46d677dc601bb852f3b2af6')
+        damaged = copy.deepcopy(native)
+        damaged['source']['storageSource']['generation'] = '1'
+        with self.assertRaisesRegex(ValueError, 'I5_LEDGER_NATIVE_SOURCE_REQUIRED'):
+            control.validate_i5_ledger_native(damaged, image['sourceArchive'], image['buildConfig'], 'floor')
+        wrong = self.repo / 'wrong-source.tar.gz'
+        wrong.write_bytes(b'not-the-official-archive')
+        with self.assertRaisesRegex(ValueError, 'I5_LEDGER_FROZEN_INPUT_CHANGED'):
+            control.validate_i5_ledger_native(native, {'path': str(wrong), 'sha256': control.digest(wrong.read_bytes())}, image['buildConfig'], 'floor')
+
+    def test_i5_gateway_baseline_and_scope_refused_from_valid_floor(self):
+        for expected, mutate in [
+            ('I5_CAPSULE_GATEWAY_BASELINE_REQUIRED', lambda p: p.update(gatewayBaselineDigest='sha256:' + '0' * 64)),
+            ('I5_CAPSULE_IMAGE_OR_INDEX_SCOPE_CHANGED', lambda p: p['images'].update({'api-gateway': copy.deepcopy(p['images']['operations-ledger-service'])})),
+            ('I5_CAPSULE_FLOOR_BASELINE_REFUSED', lambda p: p.update(baselineRevision=257)),
+        ]:
+            with self.subTest(expected=expected):
+                self.prepare_i5('floor')
+                control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+                changed = copy.deepcopy(self.i5_plan)
+                mutate(changed)
+                raw = json.dumps(changed).encode()
+                Path(self.admission['capsulePlan']['path']).write_bytes(raw)
+                admission = copy.deepcopy(self.admission)
+                admission['capsulePlan']['sha256'] = control.digest(raw)
+                with self.assertRaisesRegex(ValueError, expected):
+                    control.validate(self.inputs, admission, self.repo, self.now, self.run_command)
+                self.assertEqual(self.posts, [])
+
+    def test_i5_full_suite_fixture_closure_and_tamper_refusal(self):
+        source = Path(os.environ.get('I5_LEDGER_FIXTURES', '/workspace/i5-ledger-fixtures'))
+        original = control.i5_fixture_members(source)
+        destination = self.repo / 'i5-ledger-fixtures'
+        destination.mkdir()
+        for name, raw in original.items():
+            (self.repo / name).write_bytes(raw)
+        rows = [{'path': name, 'sha256': control.digest(raw), 'bytes': len(raw)} for name, raw in original.items()]
+        control.require_i5_fixture_members(rows, self.repo)
+        bad_rows = copy.deepcopy(rows)
+        bad_rows[0]['sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'I5_FIXTURE_MEMBER_BINDING_CHANGED'):
+            control.require_i5_fixture_members(bad_rows, self.repo)
+        (destination / 'provider.json').write_bytes(b'tampered')
+        with self.assertRaisesRegex(ValueError, 'I5_FIXTURE_INPUT_CHANGED'):
+            control.require_i5_fixture_members(rows, self.repo)
+        with self.assertRaisesRegex(ValueError, 'I5_FIXTURE_DIRECTORY_REQUIRED'):
+            control.i5_fixture_members(self.repo / 'missing')
 
 
 class StaffGatewayStorageTests(unittest.TestCase):

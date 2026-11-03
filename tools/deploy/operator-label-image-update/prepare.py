@@ -211,6 +211,7 @@ def prepare_scoped_runtime(config, output):
     files['operator-label-image-update.REQUIRED.json'] = encoded(runtime)
     files['operator-checks.original.json'] = checks_raw
     files['retention-public.pem'] = public_key
+    files.update(control.i5_fixture_members(config.get('i5LedgerFixtureDir', repo / 'artifacts/veyviz-readiness-963d39125/resume-20261103-070052/ledger/qualification/attempt02')))
     for name in [CONTROL, TEST, WRAPPER, DISPATCHER, 'tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/cloud-runtime/seal-runtime-originals.mjs', 'tools/deploy/reports-image-update.cjs', 'tools/deploy/reports-image-update.test.cjs']:
         files[name] = helpers[name]
     for name in ['read-runtime.py', 'owner-read.cjs']:
@@ -271,29 +272,6 @@ def prepare_scoped_runtime(config, output):
     immutable(output / ('preparation' + phase), encoded(receipt))
     print(json.dumps(receipt))
 
-
-def staff_gateway_runtime_module(original, custody, provider):
-    expected = {'buildId': provider['id'], 'sourceRevision': custody['sourceRevision'], 'storageSource': provider['source']['storageSource'], 'archiveSha256': control_source_sha(custody), 'steps': [{k: v for k, v in step.items() if k not in ['status', 'timing', 'pullTiming', 'exitCode']} for step in provider['steps']]}
-    text = original.decode()
-    old = "assert.equal(b.source?.connectedRepository?.repository,'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2','OPERATOR_QUALIFIED_REPOSITORY_CHANGED');assert.equal(b.source.connectedRepository.revision,i.imageSourceRevision,'OPERATOR_QUALIFIED_REVISION_CHANGED');"
-    proof = "assert.equal(b.id,STAFF_GATEWAY_CUSTODY.buildId,'STAFF_GATEWAY_BUILD_ID_CHANGED');assert.equal(b.substitutions?._SOURCE_REVISION,STAFF_GATEWAY_CUSTODY.sourceRevision,'STAFF_GATEWAY_SUBSTITUTION_CHANGED');assert.equal(i.imageSourceRevision,STAFF_GATEWAY_CUSTODY.sourceRevision,'STAFF_GATEWAY_SOURCE_CHANGED');same(b.source?.storageSource,STAFF_GATEWAY_CUSTODY.storageSource,'STAFF_GATEWAY_STORAGE_CHANGED');same(b.sourceProvenance?.resolvedStorageSource,STAFF_GATEWAY_CUSTODY.storageSource,'STAFF_GATEWAY_RESOLVED_CHANGED');const p=STAFF_GATEWAY_CUSTODY.storageSource,k='gs://'+p.bucket+'/'+p.object+'#'+p.generation;assert(b.sourceProvenance?.fileHashes?.[k]?.fileHash?.some(h=>h.type==='SHA256'&&Buffer.from(h.value,'base64').toString('hex')===STAFF_GATEWAY_CUSTODY.archiveSha256),'STAFF_GATEWAY_OFFICIAL_SHA_REQUIRED');same(b.steps.map(s=>Object.fromEntries(Object.entries(s).filter(([k])=>!['status','timing','pullTiming','exitCode'].includes(k)))),STAFF_GATEWAY_CUSTODY.steps,'STAFF_GATEWAY_RECIPE_CHANGED');"
-    assert text.count(old) == 1
-    text = text.replace(old, 'if(gatewayMode(a)&&i.imageSourceRevision===STAFF_GATEWAY_CUSTODY.sourceRevision){' + proof + '}else{' + old + '}', 1)
-    old = "else assert.equal(b.substitutions?._SOURCE_REVISION,i.imageSourceRevision,'OPERATOR_QUALIFIED_SOURCE_CHANGED');"
-    assert text.count(old) == 1
-    text = text.replace(old, "else if(gatewayMode(a)&&i.imageSourceRevision===STAFF_GATEWAY_CUSTODY.sourceRevision)assert.equal(i.imageSourceRevision,STAFF_GATEWAY_CUSTODY.sourceRevision,'STAFF_GATEWAY_SOURCE_CHANGED');" + old, 1)
-    old = "gatewayMode(a)?['verify-release-provenance','buildx','api-gateway']"
-    assert text.count(old) == 1
-    text = text.replace(old, "gatewayMode(a)?(a.images['api-gateway'].imageSourceRevision===STAFF_GATEWAY_CUSTODY.sourceRevision?STAFF_GATEWAY_CUSTODY.steps.map(s=>s.id):['verify-release-provenance','buildx','api-gateway'])", 1)
-    old = "assert.equal(v.image,imageRepo(service)+'@'+operatorDigest(a,service,phase),'OPERATOR_SLOT_DIGEST_CHANGED');"
-    assert text.count(old) == 1
-    text = text.replace(old, "assert.equal(v.image,imageRepo(service)+'@'+(gatewayMode(a)&&a.images['api-gateway'].imageSourceRevision===STAFF_GATEWAY_CUSTODY.sourceRevision&&part==='hooks'?'sha256:059050ec472b2bfc4f818702277aae1a54c62a76a0105ce5b30cadac67107e97':operatorDigest(a,service,phase)),'OPERATOR_SLOT_DIGEST_CHANGED');", 1)
-    prefix = 'const STAFF_GATEWAY_CUSTODY=' + json.dumps(expected, separators=(',', ':')) + ';\n'
-    return (text.replace("'use strict';", "'use strict';\n" + prefix, 1) if text.startswith("'use strict';") else prefix + text).encode()
-
-
-def control_source_sha(custody):
-    return sha(Path(custody['archive']['path']).read_bytes())
 
 
 def main(config, output):
@@ -611,6 +589,7 @@ def main(config, output):
             guard = guard.replace("os.environ['OPERATOR_LABEL_IMAGE_ONLY']='1'", "os.environ['REPORTS_OWNER_SUMMARY_IMAGE_ONLY']='1'").replace('operator-label-image-control-private', 'reports-owner-summary-image-control-private').replace('qualified-operator-label-image-control-outcome-v1', 'qualified-reports-owner-summary-image-control-outcome-v1').replace('FINITE_OPERATOR_LABEL_IMAGE_EFFECT', 'FINITE_REPORTS_OWNER_SUMMARY_IMAGE_EFFECT').replace('/private/operator-label-image-control/', '/private/reports-owner-summary-image-control/')
     guard = guard.encode()
     files = {**helpers, **baseline_files, 'operator-label-image-update.REQUIRED.json': encoded(runtime), 'operator-checks.original.json': checks_raw, 'guard-operator-label-image-only.py': guard, 'verify-source.py': reuse('verify-source.py'), 'source/tools/deploy/cloud-runtime/install-toolchain.sh': reuse('source/tools/deploy/cloud-runtime/install-toolchain.sh')}
+    files.update(control.i5_fixture_members(config.get('i5LedgerFixtureDir', repo / 'artifacts/veyviz-readiness-963d39125/resume-20261103-070052/ledger/qualification/attempt02')))
     if workspace_mode:
         feature_values = subprocess.check_output(['git', '-C', str(repo), 'show', control.WORKSPACE_SOURCE + ':deploy/helm/veyviz-hub/values.yaml']).decode().replace('\r\n', '\n')
         start = feature_values.index('    - name: alerts-workspace\n')
@@ -650,8 +629,7 @@ def main(config, output):
     for name in ['reports-image-update.cjs', 'reports-image-update.test.cjs']:
         files['reports-image-update-runtime/' + name] = helpers['tools/deploy/' + name]
     if storage_custody:
-        files['reports-image-update-runtime/reports-image-update.cjs'] = staff_gateway_runtime_module(helpers['tools/deploy/reports-image-update.cjs'], storage_custody, provider)
-        assert sha(files['reports-image-update-runtime/reports-image-update.cjs']) == '8398d3761e04abd4a09a0f6ce73ee4ece9144807f1ad78b485317a97ffeadd1d', 'Qualified staff Gateway runtime helper bytes changed.'
+        files['reports-image-update-runtime/reports-image-update.cjs'] = control.staff_gateway_runtime_module(helpers['tools/deploy/reports-image-update.cjs'], storage_custody, provider)
     members = [{'path': name, 'sha256': sha(raw), 'bytes': len(raw)} for name, raw in sorted(files.items())]
     capsule_raw = encoded({'kind': 'qualified-operator-label-image-only-capsule-members-v1', 'executorRevision': head, 'files': members})
     files['capsule-manifest.json'] = capsule_raw

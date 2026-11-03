@@ -26,6 +26,7 @@ I5_TWO_PHASE_INDEXES = [
 ]
 I5_TWO_PHASE_GUARDS = ['fullValuesManifestHooksMultiset', 'unselectedImagesAndPoliciesUnchanged', 'secretsUnchanged', 'sameJobOwnerRead', 'nonceProviderSourceHashBinding', 'consumedMetadataReplay', 'retainedI1AndCheckpointIdentity', 'twoIndexesViaOwnerHelmMigration', 'sealedOriginalsAndRecovery', 'noUnapprovedProviderSend', 'preEffectAge930Seconds', 'firstEffectReserve4470Seconds']
 I5_ACTIVE_GUARDS = ['allOld257PodsGone', 'zeroAttemptedUnreservedFactsAllTenants', 'oldRpcDrainIndependentlyProved', 'noObservableOldInflight', 'rollbackOnlyToCompatibleFloor']
+I5_LEDGER_FIXTURE_HASHES = {'provider.json': '5dbee77f8a3c9dffa65ac61706ef6a3c7d229477635a8c20d0683ad4d427795e', 'source.tar.gz': '938f0c6e838cff5e29f76bda89265670bd6ed2d262d1b5be0702fafa3aa5e4d5', 'cloudbuild.frozen.json': 'd0f4922f18db91f0b1a6111b6abd0437684d70359cdac17619ab94529bd169e5'}
 STAFF_GATEWAY_ARCHIVE_SHA256 = 'c14aee17f005f01aeaeac3eda354126a0dccfc468ef844875281429862353c5f'
 STAFF_GATEWAY_CONFIG_SHA256 = '3c6e8e804228a97a181719eb330a1b6c5a27fe9bb7907d2d045266aac1150f42'
 STAFF_GATEWAY_GIT_COMMIT = 'd2572af36b3cc7ae96636e60e19b46c696f44de4'
@@ -87,6 +88,31 @@ def validate_staff_gateway_storage(native, custody, repo, run):
     steps = [{k: v for k, v in s.items() if k not in ['status', 'timing', 'pullTiming', 'exitCode']} for s in native.get('steps', [])]
     require(steps == resolved_staff_gateway_steps(config.get('steps', []), native) and native.get('projectId') == 'veyviz-staging' and native.get('status') == 'SUCCESS' and steps and all(s.get('status') == 'SUCCESS' and not s.get('allowFailure') and not s.get('allowExitCodes') and s.get('exitCode', 0) == 0 for s in native['steps']), 'STAFF_GATEWAY_QUALIFIED_RECIPE_REQUIRED')
     return [s['id'] for s in steps]
+def staff_gateway_runtime_module(original, custody, provider):
+    expected = {'buildId': provider['id'], 'sourceRevision': custody['sourceRevision'], 'storageSource': provider['source']['storageSource'], 'archiveSha256': control_source_sha(custody), 'steps': [{k: v for k, v in step.items() if k not in ['status', 'timing', 'pullTiming', 'exitCode']} for step in provider['steps']]}
+    text = original.decode()
+    old = "assert.equal(b.source?.connectedRepository?.repository,'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2','OPERATOR_QUALIFIED_REPOSITORY_CHANGED');assert.equal(b.source.connectedRepository.revision,i.imageSourceRevision,'OPERATOR_QUALIFIED_REVISION_CHANGED');"
+    proof = "assert.equal(b.id,STAFF_GATEWAY_CUSTODY.buildId,'STAFF_GATEWAY_BUILD_ID_CHANGED');assert.equal(b.substitutions?._SOURCE_REVISION,STAFF_GATEWAY_CUSTODY.sourceRevision,'STAFF_GATEWAY_SUBSTITUTION_CHANGED');assert.equal(i.imageSourceRevision,STAFF_GATEWAY_CUSTODY.sourceRevision,'STAFF_GATEWAY_SOURCE_CHANGED');same(b.source?.storageSource,STAFF_GATEWAY_CUSTODY.storageSource,'STAFF_GATEWAY_STORAGE_CHANGED');same(b.sourceProvenance?.resolvedStorageSource,STAFF_GATEWAY_CUSTODY.storageSource,'STAFF_GATEWAY_RESOLVED_CHANGED');const p=STAFF_GATEWAY_CUSTODY.storageSource,k='gs://'+p.bucket+'/'+p.object+'#'+p.generation;assert(b.sourceProvenance?.fileHashes?.[k]?.fileHash?.some(h=>h.type==='SHA256'&&Buffer.from(h.value,'base64').toString('hex')===STAFF_GATEWAY_CUSTODY.archiveSha256),'STAFF_GATEWAY_OFFICIAL_SHA_REQUIRED');same(b.steps.map(s=>Object.fromEntries(Object.entries(s).filter(([k])=>!['status','timing','pullTiming','exitCode'].includes(k)))),STAFF_GATEWAY_CUSTODY.steps,'STAFF_GATEWAY_RECIPE_CHANGED');"
+    assert text.count(old) == 1
+    text = text.replace(old, 'if(gatewayMode(a)&&i.imageSourceRevision===STAFF_GATEWAY_CUSTODY.sourceRevision){' + proof + '}else{' + old + '}', 1)
+    old = "else assert.equal(b.substitutions?._SOURCE_REVISION,i.imageSourceRevision,'OPERATOR_QUALIFIED_SOURCE_CHANGED');"
+    assert text.count(old) == 1
+    text = text.replace(old, "else if(gatewayMode(a)&&i.imageSourceRevision===STAFF_GATEWAY_CUSTODY.sourceRevision)assert.equal(i.imageSourceRevision,STAFF_GATEWAY_CUSTODY.sourceRevision,'STAFF_GATEWAY_SOURCE_CHANGED');" + old, 1)
+    old = "gatewayMode(a)?['verify-release-provenance','buildx','api-gateway']"
+    assert text.count(old) == 1
+    text = text.replace(old, "gatewayMode(a)?(a.images['api-gateway'].imageSourceRevision===STAFF_GATEWAY_CUSTODY.sourceRevision?STAFF_GATEWAY_CUSTODY.steps.map(s=>s.id):['verify-release-provenance','buildx','api-gateway'])", 1)
+    old = "assert.equal(v.image,imageRepo(service)+'@'+operatorDigest(a,service,phase),'OPERATOR_SLOT_DIGEST_CHANGED');"
+    assert text.count(old) == 1
+    text = text.replace(old, "assert.equal(v.image,imageRepo(service)+'@'+(gatewayMode(a)&&a.images['api-gateway'].imageSourceRevision===STAFF_GATEWAY_CUSTODY.sourceRevision&&part==='hooks'?'sha256:059050ec472b2bfc4f818702277aae1a54c62a76a0105ce5b30cadac67107e97':operatorDigest(a,service,phase)),'OPERATOR_SLOT_DIGEST_CHANGED');", 1)
+    prefix = 'const STAFF_GATEWAY_CUSTODY=' + json.dumps(expected, separators=(',', ':')) + ';\n'
+    return (text.replace("'use strict';", "'use strict';\n" + prefix, 1) if text.startswith("'use strict';") else prefix + text).encode()
+
+
+def control_source_sha(custody):
+    return digest(fresh_bytes(custody['archive']))
+
+
+
 ENDPOINT = 'https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/global/builds'
 GCLOUD = 'gcloud.cmd' if os.name == 'nt' else 'gcloud'
 FRESH_CORRECTION = 'complete-ordered-drift-fresh177-v1'
@@ -654,6 +680,26 @@ def fresh_bytes(binding):
     raw = path.read_bytes()
     require(digest(raw) == binding['sha256'], 'FRESH_TRIAL_ARTIFACT_BYTES_CHANGED')
     return raw
+
+
+def i5_fixture_members(directory):
+    root = Path(directory)
+    require(root.is_dir() and not root.is_symlink(), 'I5_FIXTURE_DIRECTORY_REQUIRED')
+    result = {}
+    for name, expected in I5_LEDGER_FIXTURE_HASHES.items():
+        path = root / name
+        require(path.is_file() and not path.is_symlink() and path.stat().st_size <= 64 << 20, 'I5_FIXTURE_INPUT_MISSING')
+        raw = path.read_bytes()
+        require(digest(raw) == expected, 'I5_FIXTURE_INPUT_CHANGED')
+        result['i5-ledger-fixtures/' + name] = raw
+    return result
+
+
+def require_i5_fixture_members(members, directory):
+    expected = i5_fixture_members(Path(directory) / 'i5-ledger-fixtures')
+    for name, raw in expected.items():
+        matches = [row for row in members if row.get('path') == name]
+        require(len(matches) == 1 and matches[0] == {'path': name, 'sha256': digest(raw), 'bytes': len(raw)}, 'I5_FIXTURE_MEMBER_BINDING_CHANGED')
 
 
 def fresh_json(raw):
@@ -1752,6 +1798,7 @@ def validate_scoped_mobile_profile(admission, qualification, checks, repo):
         require(type(member) is dict and set(member) == {'path', 'sha256', 'bytes'} and isinstance(member['path'], str) and not member['path'].startswith(('/', '\\')) and ':' not in member['path'] and '\\' not in member['path'] and '..' not in member['path'].split('/') and Path(member['path']).name not in forbidden and is_hash(member['sha256']) and type(member['bytes']) is int and member['bytes'] >= 0, 'SCOPED_PRIVATE_BASELINE_BODY_OR_MEMBER_REFUSED')
         local = directory / member['path']
         require(local.is_file() and not local.is_symlink() and digest(local.read_bytes()) == member['sha256'] and local.stat().st_size == member['bytes'], 'SCOPED_SOURCE_MEMBER_BYTES_CHANGED')
+    require_i5_fixture_members(members, directory)
     for relative, source in [(CONTROL, CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), (WRAPPER, WRAPPER), (DISPATCHER, DISPATCHER), ('tools/deploy/operator-label-image-update/prepare.py', 'tools/deploy/operator-label-image-update/prepare.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs'), ('tools/deploy/cloud-runtime/seal-runtime-originals.mjs', 'tools/deploy/cloud-runtime/seal-runtime-originals.mjs')]:
         require(any(m['path'] == relative and m['sha256'] == digest((repo / source).read_bytes()) for m in members), 'SCOPED_MANDATORY_COMMITTED_HELPER_REQUIRED')
     key = directory / 'retention-public.pem'
@@ -1969,12 +2016,14 @@ def validate_operator_image_only(admission, qualification, checks, repo):
     for member in members:
         local = directory / member['path']
         require(local.is_file() and not local.is_symlink() and len(local.read_bytes()) == member['bytes'] and digest(local.read_bytes()) == member['sha256'], 'OPERATOR_IMAGE_LOCAL_SOURCE_MEMBER_CHANGED')
+    require_i5_fixture_members(members, directory)
     helper_controls = [(CONTROL, CONTROL), ('tools/deploy/mobile-csa-bridge-control.test.py', 'tools/deploy/mobile-csa-bridge-control.test.py'), ('reports-image-update-runtime/reports-image-update.cjs', 'tools/deploy/reports-image-update.cjs'), ('reports-image-update-runtime/reports-image-update.test.cjs', 'tools/deploy/reports-image-update.test.cjs')]
     if not (gateway or web or alerts or iam):
         helper_controls.append(('reports-image-update-runtime/drawing-capability.cjs', 'tools/deploy/operator-label-image-update/drawing-capability.cjs'))
     for relative, original in helper_controls:
         matches = [m for m in members if m['path'] == relative]
-        require(len(matches) == 1 and matches[0]['sha256'] == digest((repo / original).read_bytes()), 'OPERATOR_IMAGE_MANDATORY_CONTROL_MEMBER_REQUIRED')
+        expected_helper_sha = digest(staff_gateway_runtime_module((repo / original).read_bytes(), storage_custody, fresh_json(fresh_bytes(images['api-gateway']['providerNative'])))) if gateway and storage_custody and relative == 'reports-image-update-runtime/reports-image-update.cjs' else digest((repo / original).read_bytes())
+        require(len(matches) == 1 and matches[0]['sha256'] == expected_helper_sha, 'OPERATOR_IMAGE_MANDATORY_CONTROL_MEMBER_REQUIRED')
     required_hashes = {qualification['proofSha256'], update['runtimeInput']['sha256']} | {i['qualifiedBuildSha256'] for i in images.values()}
     if owner_summary or bundle:
         required_hashes |= {binding['sha256'] for binding in update['checksNative'].values()}
