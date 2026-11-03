@@ -1,5 +1,6 @@
-import { Controller } from '@nestjs/common';
+import { BadRequestException, ConflictException, Controller, ForbiddenException, HttpException, ServiceUnavailableException } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
+import { ZodError } from 'zod';
 import { ResponsePolicyOwner } from './response-policy.owner';
 
 @Controller()
@@ -7,17 +8,36 @@ export class ResponsePolicyOwnerController {
   constructor(private readonly owner: ResponsePolicyOwner) {}
 
   @MessagePattern({ cmd: 'alerts.response-policy.list.v1' })
-  list(@Payload() payload: Parameters<ResponsePolicyOwner['list']>[0]) { return this.owner.list(payload); }
+  list(@Payload() payload: Parameters<ResponsePolicyOwner['list']>[0]) { return this.invoke(() => this.owner.list(payload)); }
 
   @MessagePattern({ cmd: 'alerts.response-policy.read.v1' })
-  read(@Payload() payload: Parameters<ResponsePolicyOwner['read']>[0]) { return this.owner.read(payload); }
+  read(@Payload() payload: Parameters<ResponsePolicyOwner['read']>[0]) { return this.invoke(() => this.owner.read(payload)); }
 
   @MessagePattern({ cmd: 'alerts.response-policy.save.v1' })
-  save(@Payload() payload: Parameters<ResponsePolicyOwner['save']>[0]) { return this.owner.save(payload); }
+  save(@Payload() payload: Parameters<ResponsePolicyOwner['save']>[0]) { return this.invoke(() => this.owner.save(payload)); }
 
   @MessagePattern({ cmd: 'alerts.response-policy.withdraw.v1' })
-  withdraw(@Payload() payload: Parameters<ResponsePolicyOwner['withdraw']>[0]) { return this.owner.withdraw(payload); }
+  withdraw(@Payload() payload: Parameters<ResponsePolicyOwner['withdraw']>[0]) { return this.invoke(() => this.owner.withdraw(payload)); }
 
   @MessagePattern({ cmd: 'alerts.response-policy.preview.v1' })
-  preview(@Payload() payload: Parameters<ResponsePolicyOwner['preview']>[0]) { return this.owner.preview(payload); }
+  preview(@Payload() payload: Parameters<ResponsePolicyOwner['preview']>[0]) { return this.invoke(() => this.owner.preview(payload)); }
+
+  private async invoke<T>(work: () => Promise<T>): Promise<T> {
+    try { return await work(); }
+    catch (error) {
+      if (error instanceof HttpException) throw error;
+      if (error instanceof ZodError) throw new BadRequestException('Invalid response policy request');
+      if (!(error instanceof Error)) throw error;
+      if (['response_policy_denied', 'preview_scope_denied'].includes(error.message)) throw new ForbiddenException('Response policy access denied');
+      if (['response_policy_revision_conflict', 'response_policy_command_conflict', 'response_policy_case_conflict',
+        'response_policy_input_conflict', 'response_policy_immutable_conflict'].includes(error.message))
+        throw new ConflictException('Response policy conflict');
+      if (['preview_source_limit', 'response_policy_record_too_large'].includes(error.message))
+        throw new BadRequestException('Invalid response policy request');
+      if (['response_policy_unavailable', 'response_policy_transaction_unconfirmed', 'response_policy_transaction_conflict',
+        'response_policy_transaction_ended_by_callback'].includes(error.message))
+        throw new ServiceUnavailableException('Response policy unavailable');
+      throw error;
+    }
+  }
 }
