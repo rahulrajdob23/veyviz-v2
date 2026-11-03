@@ -72,7 +72,7 @@ export const ResponsePolicyV1Schema = z.object({
   for (const stage of policy.stages) {
     const leaves: FlatCondition[] = [];
     const visit = (item: ResponseConditionNode) => {
-      if (item.kind === 'all' || item.kind === 'any' || item.kind === 'sequence') {
+      if ('children' in item) {
         if (item.kind === 'sequence' && item.withinMs > policy.windowMs)
           ctx.addIssue({ code: 'custom', message: 'sequence exceeds policy window' });
         item.children.forEach(visit);
