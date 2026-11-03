@@ -1,0 +1,63 @@
+[
+  {
+    "name": "operations-ledger-reservations",
+    "secretPath": "OPERATIONS_LEDGER_URI",
+    "migrations": [
+      {
+        "id": "20261103-operations-ledger-fact-reservations-v1",
+        "addOnly": true,
+        "collections": [
+          {
+            "name": "operations_ledger_outbox_events",
+            "indexes": [
+              {
+                "name": "operations_ledger_fact_reservation_lookup",
+                "key": [
+                  [
+                    "tenantId",
+                    1
+                  ],
+                  [
+                    "ledgerFactDelivery.body.cameraId",
+                    1
+                  ],
+                  [
+                    "ledgerFactDelivery.body.sourceEventIds",
+                    1
+                  ]
+                ],
+                "options": {
+                  "partialFilterExpression": {
+                    "ledgerFactDelivery.body.cameraId": {
+                      "$exists": true
+                    }
+                  }
+                }
+              },
+              {
+                "name": "operations_ledger_fact_reservation_state",
+                "key": [
+                  [
+                    "tenantId",
+                    1
+                  ],
+                  [
+                    "ledgerFactDelivery.state",
+                    1
+                  ]
+                ],
+                "options": {
+                  "partialFilterExpression": {
+                    "ledgerFactDelivery.state": {
+                      "$exists": true
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

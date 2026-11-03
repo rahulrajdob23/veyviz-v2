@@ -18,6 +18,7 @@ WRAPPER = 'tools/deploy/invoke-veyviz-staging-deploy.ps1'
 DISPATCHER = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1'
 CONTROL = 'tools/deploy/mobile-csa-bridge-control.py'
 I5_TWO_PHASE_KIND = 'qualified-i5-257-two-phase-capsule-v1'
+I5_ORIGINAL17_KIND = 'qualified-i5-original17-ledger-floor-v2'
 I5_TWO_PHASE_EFFECT = 'i5-compatible-floor-then-active'
 I5_TWO_PHASE_STEPS = ['i1-original-capture250', 'original-root-dependencies', 'original-native-chart-fixed-I1-input', 'same-slot-server-dryrun-and-object-collision', 'fixed-I1-one-hook-full-multiset-check', 'same-slot-proper-Backup-namespace-collision', 'original-runtime-pre-capture-I1', 'original-runtime-precheck-fixed-backup', 'original-Helm-backup-only-effect-and-capture', 'retain-native-backup-object-generation-and-proof', 'fixed-native-backup-checkpoint-receipt-check', 'runtime-postcheck', 'original-conditional-recovery-and-capture', 'runtime-recovery-check', 'original-private-originals-sealer', 'retain-encrypted-preview', 'strict-backup-effect-final-gate']
 I5_TWO_PHASE_INDEXES = [
@@ -2067,10 +2068,10 @@ def validate_i5_ledger_native(native, archive_pin, config_pin, phase):
     return expected[phase]
 
 
-def validate_i5_two_phase(inputs, admission, repo, now, run):
+def validate_i5_two_phase(inputs, admission, repo, now, run, expected_region='global'):
     fields = set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount capsulePlan qualification'.split())
     require(set(admission) == fields and admission['effectType'] == I5_TWO_PHASE_EFFECT, 'I5_CAPSULE_CLOSED_ADMISSION_REQUIRED')
-    require(admission['project'] == 'veyviz-staging' and admission['region'] == 'global' and admission['canonicalEntryPoint'] == WRAPPER and admission['rootReviewed'] is True and admission['runtimeEffectsAuthorized'] is True, 'I5_CAPSULE_TARGET_OR_REVIEW_REFUSED')
+    require(admission['project'] == 'veyviz-staging' and admission['region'] == expected_region and admission['canonicalEntryPoint'] == WRAPPER and admission['rootReviewed'] is True and admission['runtimeEffectsAuthorized'] is True, 'I5_CAPSULE_TARGET_OR_REVIEW_REFUSED')
     require(admission['cloudRequest'] == {k: inputs[k] for k in ['uri', 'generation', 'sha256']} and is_hash(inputs['sha256']) and re.fullmatch(r'gs://veyviz-staging-release-evidence/[A-Za-z0-9._/-]+', inputs['uri']) and re.fullmatch(r'[0-9]+', inputs['generation']), 'I5_CAPSULE_REQUEST_PIN_REFUSED')
     require(is_hash(inputs['sourceRevision'], 40) and admission['executorSourceRevision'] == inputs['sourceRevision'] and admission['expectedOperatorAccount'] == inputs['caller'] and re.fullmatch(r'[A-Za-z0-9_.+@-]+', inputs['caller']), 'I5_CAPSULE_CALLER_REFUSED')
     require(run(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip() == inputs['sourceRevision'], 'I5_CAPSULE_EXECUTOR_CHANGED')
@@ -2108,6 +2109,48 @@ def validate_i5_two_phase(inputs, admission, repo, now, run):
     require(admission['source'] == {'connectedRepository': {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': 'eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5'}} and admission['buildServiceAccount'] == SCOPED_STAGING_ACCOUNT, 'I5_CAPSULE_ORIGINAL_CARRIER_REQUIRED')
 
 
+def validate_i5_original17(inputs, admission, repo, now, run):
+    require(set(admission) == set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount capsulePlan qualification recipe'.split()), 'I5_ORIGINAL17_CLOSED_ADMISSION_REQUIRED')
+    legacy = dict(admission)
+    legacy['kind'] = I5_TWO_PHASE_KIND
+    recipe = legacy.pop('recipe')
+    require(type(recipe) is dict and set(recipe) == {'baseline', 'scope', 'originalRequest', 'qualificationOutput', 'executorTree'}, 'I5_ORIGINAL17_RECIPE_REQUIRED')
+    validate_i5_two_phase(inputs, legacy, repo, now, run, expected_region='asia-south1')
+    require(is_hash(recipe['executorTree'], 40) and run(['git', '-C', str(repo), 'rev-parse', inputs['sourceRevision'] + '^{tree}']).decode().strip() == recipe['executorTree'], 'I5_ORIGINAL17_EXECUTOR_TREE_CHANGED')
+    # Every executable assembler member must be the qualified executor Git bytes.
+    members = ['qualification.py', 'build-vertical-config.py', 'assemble-original17-ledger.py', 'original17-step0-ledger.sh', 'original17-step2-ledger.mjs', 'original17-step3-ledger.sh', 'original17-step4-ledger.mjs', 'original17-step6-ledger.sh', 'original17-step8-ledger.sh', 'original17-step9-ledger.py', 'original17-step12-ledger.sh', 'original17-step16-ledger.cjs', 'original17-runtime-ledger.mjs', 'original17-verify-ledger-native.py', 'ledger-migration.cjs', 'ledger-compare.cjs', 'ledger-original17-adapter.cjs', 'original17-ledger-comparator.cjs', 'ledger-index-authority.json', 'i5-owner-read-floor.cjs']
+    for member in members:
+        relative = 'tools/deploy/i5-original17/' + member
+        path = repo / relative
+        require(path.is_file() and not path.is_symlink() and path.read_bytes() == run(['git', '-C', str(repo), 'show', inputs['sourceRevision'] + ':' + relative]), 'I5_ORIGINAL17_MEMBER_CHANGED')
+    issued, start, complete = [datetime.datetime.fromisoformat(admission[k].replace('Z', '+00:00')) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
+    require(start - issued <= datetime.timedelta(seconds=885) and complete - now >= datetime.timedelta(seconds=4515), 'I5_ORIGINAL17_RECOVERY_RESERVE_REQUIRED')
+    plan = fresh_json(fresh_bytes(admission['capsulePlan']))
+    require(plan['phase'] == 'floor', 'I5_ORIGINAL17_FLOOR_ONLY')
+    baseline = fresh_json(fresh_bytes(recipe['baseline']))
+    scope = fresh_json(fresh_bytes(recipe['scope']))
+    require(baseline.get('baselineRevision') == plan['baselineRevision'] == scope.get('baselineRevision'), 'I5_ORIGINAL17_BASELINE_CHANGED')
+    require(all(baseline.get(a) == plan['baselineHashes'][b] for a, b in [('valuesSha256','values'),('manifestSha256','manifest'),('hooksSha256','hooks'),('chartSha256','chart')]), 'I5_ORIGINAL17_BASELINE_HASH_CHANGED')
+    require(digest(fresh_bytes(recipe['originalRequest'])) == '233f080e38e18686550a85cd420a299cfdba7d22773d3af4905eceef50a83aa3', 'I5_ORIGINAL17_SOURCE_CHANGED')
+
+def validate_i5_original17_request(request, admission, repo):
+    import importlib.util
+    recipe = admission['recipe']
+    baseline = fresh_json(fresh_bytes(recipe['baseline']))
+    scope = fresh_bytes(recipe['scope'])
+    original = fresh_bytes(recipe['originalRequest'])
+    module_path = repo / 'tools/deploy/i5-original17/assemble-original17-ledger.py'
+    require(module_path.is_file() and not module_path.is_symlink(), 'I5_ORIGINAL17_ASSEMBLER_REQUIRED')
+    spec = importlib.util.spec_from_file_location('i5_original17_assembler', module_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    try:
+        expected = module.assemble(baseline, scope, original)
+    except (AssertionError, KeyError, TypeError, ValueError) as exc:
+        raise ValueError('I5_ORIGINAL17_DERIVATION_REFUSED') from exc
+    require(request == expected, 'I5_ORIGINAL17_REQUEST_BODY_CHANGED')
+    validate_i5_two_phase_request(request, admission)
+
 def validate_i5_two_phase_request(request, admission):
     require(request.get('timeout') == '7200s' and not request.get('images') and not request.get('secrets') and not request.get('availableSecrets'), 'I5_CAPSULE_REQUEST_SCOPE_REFUSED')
     require([s.get('id') for s in request.get('steps', [])] == I5_TWO_PHASE_STEPS and all(not s.get('secretEnv') for s in request['steps']), 'I5_CAPSULE_ORIGINAL_17_STEPS_REQUIRED')
@@ -2115,6 +2158,9 @@ def validate_i5_two_phase_request(request, admission):
 
 
 def validate(inputs, admission, repo, now, run=command):
+    if admission.get('kind') == I5_ORIGINAL17_KIND:
+        validate_i5_original17(inputs, admission, repo, now, run)
+        return
     if admission.get('kind') == I5_TWO_PHASE_KIND:
         validate_i5_two_phase(inputs, admission, repo, now, run)
         return
@@ -2223,8 +2269,10 @@ def validate(inputs, admission, repo, now, run=command):
     require(isinstance(admission.get('buildServiceAccount'), str) and re.fullmatch(r'projects/[^/]+/serviceAccounts/[^/]+@veyviz-staging\.iam\.gserviceaccount\.com', admission['buildServiceAccount']), 'BRIDGE_BUILD_CALLER_REQUIRED')
 
 
-def post(request_bytes, token):
-    request = urllib.request.Request(ENDPOINT, data=request_bytes, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}, method='POST')
+def post(request_bytes, token, region='global'):
+    require(region in ['global', 'asia-south1'], 'BRIDGE_POST_REGION_REFUSED')
+    endpoint = ENDPOINT if region == 'global' else 'https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/asia-south1/builds'
+    request = urllib.request.Request(endpoint, data=request_bytes, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}, method='POST')
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.load(response)
 
@@ -2243,7 +2291,9 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('7200s' if admission['kind'] == I5_TWO_PHASE_KIND else workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '1080s' if admission['kind'] == ANALYTICS_ONLY_KIND or admission['kind'] == WEB_IMAGE_KIND and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('7200s' if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND] else workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '1080s' if admission['kind'] == ANALYTICS_ONLY_KIND or admission['kind'] == WEB_IMAGE_KIND and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    if admission['kind'] == I5_ORIGINAL17_KIND:
+        validate_i5_original17_request(request, admission, repo)
     if admission['kind'] == I5_TWO_PHASE_KIND:
         validate_i5_two_phase_request(request, admission)
     phase = fcm_phase(admission)
@@ -2258,7 +2308,7 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     # Exact reviewed request bytes are posted unchanged; there is no plan/step renderer.
     correction = admission['kind'] in ['mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1', 'mobile-finite-hub-correction-cloud-submission-177-five-v1']
     stem = 'canonical-runtime-controller-metadata-correction-submission' if correction else 'canonical-bridge-submission'
-    if admission['kind'] == I5_TWO_PHASE_KIND:
+    if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND]:
         stem = 'canonical-i5-' + fresh_json(fresh_bytes(admission['capsulePlan']))['phase'] + '-submission'
     if phase:
         stem = 'canonical-fcm-' + ('first-use' if phase == 'first-use' else 'bootstrap-cleanup') + '-submission'
@@ -2299,9 +2349,16 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     token = os.environ.get('CLOUDSDK_AUTH_ACCESS_TOKEN') or run([GCLOUD, 'auth', 'print-access-token', '--account=' + inputs['caller'], '--project=veyviz-staging']).decode().strip()
     require(bool(token), 'BRIDGE_CLOUD_CREDENTIAL_UNAVAILABLE')
     validate(inputs, admission, repo, now(), run)
+    if admission['kind'] == I5_ORIGINAL17_KIND:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('i5_original17_qualification', repo / 'tools/deploy/i5-original17/qualification.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.validate_i5_original17_qualification(admission, inputs, repo, run, report_owner_summary_check_steps_sha256)
+        validate(inputs, admission, repo, now(), run)
     with intent.open('x', encoding='utf-8') as stream:
         json.dump({'kind': stem + '-intent' if phase or metadata_repair or fresh_trial else ('canonical-runtime-controller-metadata-correction-submission-intent' if correction else 'canonical-mobile-csa-bridge-submission-intent'), 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
-    result = send(request_bytes, token)
+    result = send(request_bytes, token, region='asia-south1') if admission['kind'] == I5_ORIGINAL17_KIND else send(request_bytes, token)
     with receipt.open('x', encoding='utf-8') as stream:
         json.dump(result, stream, indent=2)
     build = result.get('metadata', {}).get('build', {})

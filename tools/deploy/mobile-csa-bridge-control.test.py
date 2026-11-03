@@ -4291,6 +4291,16 @@ class I5TwoPhaseCapsuleTests(BridgeControlTests):
         with self.assertRaisesRegex(ValueError, 'FINITE_LEASE'):
             self.submit()
 
+    def test_regional_i5_common_admission_rejects_wrong_location(self):
+        self.prepare_i5('floor')
+        regional = copy.deepcopy(self.admission)
+        regional['region'] = 'asia-south1'
+        control.validate_i5_two_phase(self.inputs, regional, self.repo, self.now, self.run_command, expected_region='asia-south1')
+        wrong = copy.deepcopy(regional)
+        wrong['region'] = 'global'
+        with self.assertRaisesRegex(ValueError, 'I5_CAPSULE_TARGET_OR_REVIEW_REFUSED'):
+            control.validate_i5_two_phase(self.inputs, wrong, self.repo, self.now, self.run_command, expected_region='asia-south1')
+
     def test_i5_request_extra_step_or_secret_refused(self):
         for mutate in [lambda request: request['steps'].append({'id': 'extra'}),
                        lambda request: request['steps'][0].update(secretEnv=['UNAPPROVED'])]:
@@ -4404,3 +4414,84 @@ class StaffGatewayStorageTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class I5Original17ClosedRecipeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.repo = Path(__file__).resolve().parents[2]
+        original = Path(os.environ['I5_ORIGINAL17_REQUEST']).read_bytes()
+        self.assertEqual(control.digest(original), '233f080e38e18686550a85cd420a299cfdba7d22773d3af4905eceef50a83aa3')
+        self.original = original
+        helper = self.repo / 'tools/deploy/i5-original17/assemble-original17-ledger.py'
+        spec = importlib.util.spec_from_file_location('i5_original17_fixture', helper)
+        self.module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.module)
+        self.baseline = dict(baselineRevision=259, valuesSha256='0'*64, manifestSha256='1'*64, hooksSha256='2'*64, chartSha256='3'*64, chartShapeSha256='4'*64, analyticsDigest='sha256:'+'a'*64, alertsDigest='sha256:'+'b'*64, webDigest='sha256:'+'c'*64, analyticsSource='d'*40, ledgerJobLeaseId='fixture-only-fixed-lease-123456', reservationNonce='fixture-only-fixed-lease-123456', reservationUri='gs://veyviz-staging-release-evidence/readiness/I1-backup-reservations/fixture-only-fixed-lease-123456.json')
+        overlay = json.dumps({'images': {'operations-ledger-service': {'digest': 'sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee'}}}, separators=(',', ':')).encode()
+        req = json.loads(original)
+        env = dict(x.split('=', 1) for x in req['steps'][2]['env'])
+        directory = self.repo / 'tools/deploy/i5-original17'
+        self.scope = dict(baselineRevision=259, regularJobNoHooks=True, pairOverlaySha256=control.digest(overlay), ledgerAuthoritySha256=control.digest((directory/'ledger-index-authority.json').read_bytes()), i5OwnerReadSha256=control.digest((directory/'i5-owner-read-floor.cjs').read_bytes()), disableProofOverlaySha256=control.digest(base64.b64decode(env['DISABLE_PROOF_OVERLAY_B64'])))
+        def pin(name, raw):
+            path = self.root/name
+            path.write_bytes(raw)
+            return {'path': str(path), 'sha256': control.digest(raw)}
+        self.recipe = {'baseline': pin('baseline.json', json.dumps(self.baseline).encode()), 'scope': pin('scope.json', json.dumps(self.scope).encode()), 'originalRequest': pin('original.json', original)}
+        self.request = self.module.assemble(self.baseline, json.dumps(self.scope).encode(), original)
+        self.admission = {'recipe': self.recipe, 'source': self.request['source'], 'buildServiceAccount': self.request['serviceAccount']}
+
+    def test_regional_post_endpoint_and_invalid_location(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *_): return False
+            def read(self, *_): return b'{}'
+        seen = []
+        def fake_open(request, timeout):
+            seen.append(request.full_url)
+            return Response()
+        with patch.object(control.urllib.request, 'urlopen', fake_open):
+            control.post(b'{}', 'fixture-token', region='asia-south1')
+            self.assertEqual(seen, ['https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/asia-south1/builds'])
+            with self.assertRaisesRegex(ValueError, 'BRIDGE_POST_REGION_REFUSED'):
+                control.post(b'{}', 'fixture-token', region='wrong-region')
+            self.assertEqual(len(seen), 1)
+
+    def test_actual_original_request_derives_and_validates(self):
+        control.validate_i5_original17_request(self.request, self.admission, self.repo)
+
+    def test_original_stale_nonce_is_refused(self):
+        control.validate_i5_original17_request(self.request, self.admission, self.repo)
+        old = json.loads(self.original)['substitutions']
+        baseline = copy.deepcopy(self.baseline)
+        baseline['reservationNonce'] = old['_I1_RESERVATION_NONCE']
+        baseline['ledgerJobLeaseId'] = old['_I1_RESERVATION_NONCE']
+        baseline['reservationUri'] = old['_I1_RESERVATION_URI']
+        path = self.root / 'stale-baseline.json'
+        raw = json.dumps(baseline).encode()
+        path.write_bytes(raw)
+        admission = copy.deepcopy(self.admission)
+        admission['recipe']['baseline'] = {'path': str(path), 'sha256': control.digest(raw)}
+        with self.assertRaisesRegex(ValueError, 'I5_ORIGINAL17_DERIVATION_REFUSED'):
+            control.validate_i5_original17_request(self.request, admission, self.repo)
+
+    def test_body_and_input_tamper_refused_from_valid_base(self):
+        for kind in ('body', 'scope'):
+            with self.subTest(kind=kind):
+                control.validate_i5_original17_request(self.request, self.admission, self.repo)
+                if kind == 'body':
+                    bad = copy.deepcopy(self.request)
+                    bad['steps'][8]['args'][1] += '\ntrue'
+                    with self.assertRaisesRegex(ValueError, 'I5_ORIGINAL17_REQUEST_BODY_CHANGED'):
+                        control.validate_i5_original17_request(bad, self.admission, self.repo)
+                else:
+                    path = Path(self.recipe['scope']['path'])
+                    raw = path.read_bytes()
+                    path.write_bytes(raw + b' ')
+                    try:
+                        with self.assertRaisesRegex(ValueError, 'FRESH_TRIAL_ARTIFACT_BYTES_CHANGED'):
+                            control.validate_i5_original17_request(self.request, self.admission, self.repo)
+                    finally:
+                        path.write_bytes(raw)

@@ -1,0 +1,13 @@
+'use strict';
+// Exercise the actual embedded reservation guard. This is not full carrier qualification.
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
+const scope=JSON.parse(fs.readFileSync(process.env.I5_SCOPE_FIXTURE,'utf8')),job=JSON.parse(fs.readFileSync(process.env.I5_JOB_FIXTURE,'utf8'));
+const source=fs.readFileSync(__dirname+'/original17-runtime-ledger.mjs','utf8');
+const line=source.split('\n').find(x=>x.startsWith('function validateReservation('));assert(line&&line.endsWith('}'),'ACTUAL_RESERVATION_GUARD_REQUIRED');
+const env={BASELINE_REVISION:String(scope.baselineRevision),CHECKPOINT_JOB_UID:scope.checkpointJobUid,RETAINED_INDEX_JOB_UID:scope.retainedIndexJobUid,CHECKPOINT_PROOF_GENERATION:scope.checkpointProofGeneration,CHECKPOINT_PROOF_SHA256:scope.checkpointProofSha256,CHECKPOINT_JOB_SPEC_SHA256:scope.checkpointJobSpecSha256,CHECKPOINT_POD_UIDS_B64:scope.checkpointPodUidsB64,CHECKPOINT_POD_SPEC_HASHES_B64:scope.checkpointPodSpecHashesB64,RETAINED_INDEX_JOB_SPEC_SHA256:scope.retainedIndexJobSpecSha256,RETAINED_INDEX_POD_UIDS_B64:scope.retainedIndexPodUidsB64,RETAINED_INDEX_POD_SPEC_HASHES_B64:scope.retainedIndexPodSpecHashesB64,LEDGER_OVERLAY_SHA256:scope.pairOverlaySha256,DISABLE_PROOF_OVERLAY_SHA256:scope.disableProofOverlaySha256,I5_OWNER_READ_SHA256:scope.i5OwnerReadSha256,LEDGER_AUTHORITY_SHA256:scope.ledgerAuthoritySha256};
+const canon=x=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):Array.isArray(x)?x.map(canon):x;
+const ctx={assert,ledgerScope:scope,ledgerJob:job,process:{env},createHash:crypto.createHash,canon,eq:(a,b)=>assert.equal(JSON.stringify(canon(a)),JSON.stringify(canon(b)))};
+vm.createContext(ctx);vm.runInContext(line+'\nthis.guard=validateReservation;',ctx);
+const expected={kind:'i1-backup-coordinated-release-reservation-v1',jobId:'fixture-job',nonce:'A'.repeat(32),sourceRevision:'b'.repeat(40),scope,allowedNonReleaseJobs:[]};
+test('actual reservation guard accepts bound scope and refuses nonce and source drift',()=>{ctx.guard(expected,'fixture-job','A'.repeat(32),'b'.repeat(40));assert.throws(()=>ctx.guard(expected,'fixture-job','B'.repeat(32),'b'.repeat(40)));assert.throws(()=>ctx.guard(expected,'fixture-job','A'.repeat(32),'c'.repeat(40)));});
+test('actual reservation guard refuses changes to scope or retained Job identity',()=>{for(const change of [r=>r.scope.baselineRevision++,r=>r.scope.retainedIndexJobUid='replacement']){const r=structuredClone(expected);change(r);assert.throws(()=>ctx.guard(r,'fixture-job','A'.repeat(32),'b'.repeat(40)));}});
