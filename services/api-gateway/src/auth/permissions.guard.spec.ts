@@ -936,9 +936,17 @@ describe('PermissionsGuard', () => {
 
   it.each([
     ['GET', '/api/alerts/alert-a/deliveries', true],
+    ['GET', '/api/alerts/incidents/incident-a/deliveries', true],
     ['GET', '/api/alerts/alert-a/deliveries/extra', false],
+    ['GET', '/api/alerts/incidents/incident-a/deliveries/extra', false],
+    ['GET', '/api/alerts/incidents/incident-a/deliveries/retry', false],
+    ['GET', '/api/alerts/incidents//deliveries', false],
+    ['GET', '/api/alerts/incidents/incident-a/other/deliveries', false],
     ['POST', '/api/alerts/alert-a/deliveries', false],
     ['POST', '/api/alerts/alert-a/deliveries/retry', false],
+    ['POST', '/api/alerts/incidents/incident-a/deliveries', false],
+    ['PATCH', '/api/alerts/incidents/incident-a/deliveries', false],
+    ['DELETE', '/api/alerts/incidents/incident-a/deliveries', false],
   ])('limits scoped delivery-history admission to the owner-checked GET: %s %s', async (method, url, allowed) => {
     const { guard, resolver } = createGuard(['alerts.alerts.read']);
     jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
@@ -950,6 +958,19 @@ describe('PermissionsGuard', () => {
       await expect(admission).rejects.toThrow('insufficient permission');
       expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
     }
+  });
+
+  it.each([
+    '/api/alerts/alert-a/deliveries',
+    '/api/alerts/incidents/incident-a/deliveries',
+  ])('denies delivery history without a current scoped read grant: %s', async (url) => {
+    const { guard, resolver } = createGuard(['alerts.alerts.read']);
+    await expect(guard.canActivate(createHttpContext({
+      user: baseUser({ tenantId: 'tenant-a' }), method: 'GET', url,
+    }))).rejects.toThrow('insufficient permission');
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'tenant-a', 'user', 'user-sub', ['alerts.alerts.read'], undefined, expect.any(String),
+    );
   });
 
   it.each([
