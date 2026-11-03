@@ -30,6 +30,17 @@ import {
   MeasurementObservationV2Schema,
 } from '../dist/domain/measurement-v2.js';
 
+test('predicate purpose is explicit, optional for legacy revisions, and preserved', () => {
+  const legacy = { operator: 'all', predicates: [{ predicate: 'queue_depth', comparison: 'gte', value: 5 }] };
+  assert.deepEqual(DrawingRuleConditionGroupSchema.parse(legacy), legacy);
+  for (const purpose of ['operational', 'security', 'health']) {
+    const classified = { ...legacy, predicates: [{ ...legacy.predicates[0], purpose }] };
+    assert.deepEqual(DrawingRuleConditionGroupSchema.parse(classified), classified);
+  }
+  assert.equal(DrawingRuleConditionGroupSchema.safeParse({ ...legacy,
+    predicates: [{ ...legacy.predicates[0], purpose: 'unclassified' }] }).success, false);
+});
+
 test('canonical schedule timezone is executable before a draft can be published', () => {
   for (const timezone of ['UTC', 'Asia/Kolkata', 'America/New_York']) {
     const schedule = { mode: 'windows', timezone, windows: [{ days: ['fri'], startMinuteOfDay: 1320, endMinuteOfDay: 120 }] };
