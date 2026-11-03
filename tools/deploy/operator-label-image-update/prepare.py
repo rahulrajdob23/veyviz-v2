@@ -628,8 +628,7 @@ def main(config, output):
     files['reports-image-update-runtime/drawing-capability.cjs'] = helpers['tools/deploy/operator-label-image-update/drawing-capability.cjs']
     for name in ['reports-image-update.cjs', 'reports-image-update.test.cjs']:
         files['reports-image-update-runtime/' + name] = helpers['tools/deploy/' + name]
-    if storage_custody:
-        files['reports-image-update-runtime/reports-image-update.cjs'] = control.staff_gateway_runtime_module(helpers['tools/deploy/reports-image-update.cjs'], storage_custody, provider)
+    files['reports-image-update-runtime/reports-image-update.cjs'] = control.operator_runtime_module(helpers['tools/deploy/reports-image-update.cjs'], gateway, runtime['images'].get('api-gateway', {}).get('imageSourceRevision'), storage_custody, provider if storage_custody else None)
     members = [{'path': name, 'sha256': sha(raw), 'bytes': len(raw)} for name, raw in sorted(files.items())]
     capsule_raw = encoded({'kind': 'qualified-operator-label-image-only-capsule-members-v1', 'executorRevision': head, 'files': members})
     files['capsule-manifest.json'] = capsule_raw

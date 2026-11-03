@@ -109,6 +109,32 @@ def staff_gateway_runtime_module(original, custody, provider):
     return (text.replace("'use strict';", "'use strict';\n" + prefix, 1) if text.startswith("'use strict';") else prefix + text).encode()
 
 
+GATEWAY_NATIVE_SOURCE = 'bad6295399254811a12ca16dd05593d8c3a9faea'
+GATEWAY_NATIVE_FROM = 'sha256:b76e919bf1e4df91327f8b86576bff808a5650b9c58ebed799afc7bdf892698f'
+GATEWAY_NATIVE_TO = 'sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a'
+GATEWAY_RETAINED_HOOK = 'sha256:059050ec472b2bfc4f818702277aae1a54c62a76a0105ce5b30cadac67107e97'
+
+
+def gateway_native_runtime_module(original):
+    # Keep the exact six-slot inventory; only the two serving images normalize.
+    text = original.decode()
+    old = "assert.equal(v.image,imageRepo(service)+'@'+operatorDigest(a,service,phase),'OPERATOR_SLOT_DIGEST_CHANGED');found.push(slot);v.image=imageRepo(service)+'@IMAGE_ONLY';"
+    require(text.count(old) == 1, 'GATEWAY_NATIVE_DERIVATION_SOURCE_CHANGED')
+    profile = {'source': GATEWAY_NATIVE_SOURCE, 'fromDigest': GATEWAY_NATIVE_FROM, 'toDigest': GATEWAY_NATIVE_TO, 'hookDigest': GATEWAY_RETAINED_HOOK}
+    replacement = "if(gatewayMode(a)&&a.images['api-gateway'].imageSourceRevision===GATEWAY_NATIVE_DEPLOYMENTS.source){assert.equal(a.images['api-gateway'].fromDigest,GATEWAY_NATIVE_DEPLOYMENTS.fromDigest,'GATEWAY_NATIVE_FROM_CHANGED');assert.equal(a.images['api-gateway'].toDigest,GATEWAY_NATIVE_DEPLOYMENTS.toDigest,'GATEWAY_NATIVE_TO_CHANGED');assert(['fromDigest','toDigest'].includes(phase),'GATEWAY_NATIVE_PHASE_REFUSED');if(part==='hooks'){assert.equal(v.image,imageRepo(service)+'@'+GATEWAY_NATIVE_DEPLOYMENTS.hookDigest,'GATEWAY_NATIVE_RETAINED_HOOK_IMAGE_CHANGED');found.push(slot);}else{assert.equal(v.image,imageRepo(service)+'@'+operatorDigest(a,service,phase),'GATEWAY_NATIVE_SELECTED_IMAGE_CHANGED');found.push(slot);v.image=imageRepo(service)+'@IMAGE_ONLY';}}else{" + old + "}"
+    text = text.replace(old, replacement, 1)
+    prefix = 'const GATEWAY_NATIVE_DEPLOYMENTS=Object.freeze(' + json.dumps(profile, separators=(',', ':')) + ');\n'
+    require(text.startswith("'use strict';"), 'GATEWAY_NATIVE_MODULE_HEADER_CHANGED')
+    return text.replace("'use strict';", "'use strict';\n" + prefix, 1).encode()
+
+
+def operator_runtime_module(original, gateway, image_source, storage_custody=None, provider=None):
+    if storage_custody is not None:
+        require(gateway and image_source == STAFF_GATEWAY_GIT_COMMIT, 'STAFF_GATEWAY_RUNTIME_SOURCE_CHANGED')
+        return staff_gateway_runtime_module(original, storage_custody, provider)
+    return gateway_native_runtime_module(original) if gateway and image_source == GATEWAY_NATIVE_SOURCE else original
+
+
 def control_source_sha(custody):
     return digest(fresh_bytes(custody['archive']))
 
@@ -2023,7 +2049,7 @@ def validate_operator_image_only(admission, qualification, checks, repo):
         helper_controls.append(('reports-image-update-runtime/drawing-capability.cjs', 'tools/deploy/operator-label-image-update/drawing-capability.cjs'))
     for relative, original in helper_controls:
         matches = [m for m in members if m['path'] == relative]
-        expected_helper_sha = digest(staff_gateway_runtime_module((repo / original).read_bytes(), storage_custody, fresh_json(fresh_bytes(images['api-gateway']['providerNative'])))) if gateway and storage_custody and relative == 'reports-image-update-runtime/reports-image-update.cjs' else digest((repo / original).read_bytes())
+        expected_helper_sha = digest(operator_runtime_module((repo / original).read_bytes(), gateway, images.get('api-gateway', {}).get('imageSourceRevision'), storage_custody, fresh_json(fresh_bytes(images['api-gateway']['providerNative'])) if storage_custody else None)) if relative == 'reports-image-update-runtime/reports-image-update.cjs' else digest((repo / original).read_bytes())
         require(len(matches) == 1 and matches[0]['sha256'] == expected_helper_sha, 'OPERATOR_IMAGE_MANDATORY_CONTROL_MEMBER_REQUIRED')
     required_hashes = {qualification['proofSha256'], update['runtimeInput']['sha256']} | {i['qualifiedBuildSha256'] for i in images.values()}
     if owner_summary or bundle:

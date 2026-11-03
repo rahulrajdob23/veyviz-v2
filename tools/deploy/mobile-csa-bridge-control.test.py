@@ -4624,3 +4624,99 @@ class I5Original17FreshClockTests(unittest.TestCase):
         self.assertEqual(len(calls),1)
         receipt={'kind':'i5-original17-v2-dispatch-fixture','sourceFixture':True,'runtimeWrites':0,'validProviderCalls':len(calls),'invalidProviderCalls':invalid_calls,'invalidCases':invalid,'replayRejected':True,'region':'asia-south1'}
         output_path=Path('/workspace/results/v2-dispatch.json');output_path.parent.mkdir(parents=True,exist_ok=True);output_path.write_text(json.dumps(receipt)+'\n')
+
+
+if os.environ.get('GATEWAY_NATIVE_FOCUSED_TESTS') == '1':
+    class GatewayNativeDeploymentFocusedTests(unittest.TestCase):
+        def test_actual_native_chart_render_and_generated_helper_tamper_matrix(self):
+            import subprocess
+            fixture = Path(os.environ['GATEWAY_NATIVE_FIXTURE_DIR'])
+            source = Path(__file__).with_name('reports-image-update.cjs').read_bytes()
+            generated = control.operator_runtime_module(source, True, control.GATEWAY_NATIVE_SOURCE)
+            self.assertEqual(generated, control.gateway_native_runtime_module(source))
+            with tempfile.TemporaryDirectory() as directory:
+                helper = Path(directory) / 'runtime.cjs'
+                helper.write_bytes(generated)
+                script = r"""
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),cp=require('node:child_process'),crypto=require('node:crypto');
+const [helper,fixture,output,helm]=process.argv.slice(1),g=require(helper),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const load=(name,hash)=>{const raw=fs.readFileSync(path.join(fixture,name));assert.equal(sha(raw),hash,'GATEWAY_NATIVE_FIXTURE_SHA_CHANGED');return {raw,value:JSON.parse(raw)};};
+const release=load('stored-release.projected.json','4f91b18750692edba2efcdd0ea2362bd262af21c98601e2fa5dd8c4a2a1b6067').value;
+const native=load('image-build.provider.json','d5ef89f9ff0f4822e7ddace3135fd5764e8e6d8a6e4e729d4036fc2f4041a749');
+const values=load('values.before.json','6a9d42b1f9f633586846f34fec458eb9427b89bff306019c46f5fe69916fa72b').value;
+assert.equal(release.version,259);assert.equal(release.info.status,'deployed');
+const from='sha256:b76e919bf1e4df91327f8b86576bff808a5650b9c58ebed799afc7bdf892698f',to='sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a',retained='sha256:059050ec472b2bfc4f818702277aae1a54c62a76a0105ce5b30cadac67107e97',repo='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/api-gateway@';
+assert.equal(values.images['api-gateway'].digest,from);
+const names=['keycloak-prod-bootstrap','keycloak-prod-bootstrap-bhive-workspace','keycloak-prod-bootstrap-pukalakkatt-builders','keycloak-prod-bootstrap-sparemate'];
+const slots=['api-gateway-alerts','api-gateway-core'].map(name=>({part:'manifest',kind:'Deployment',name,container:name,service:'api-gateway'})).concat(names.map(name=>({part:'hooks',kind:'Job',name,container:'keycloak-prod-bootstrap',service:'api-gateway'})));
+const now=Date.parse('2026-11-03T12:00:00Z'),a={kind:'gateway-image-update-v1',baselineRevision:259,images:{'api-gateway':{fromDigest:from,toDigest:to,imageSourceRevision:'bad6295399254811a12ca16dd05593d8c3a9faea',qualifiedBuildId:native.value.id,qualifiedBuildSha256:sha(native.raw),qualifiedStepIds:['verify-release-provenance','buildx','api-gateway'],qualifiedImageServices:['api-gateway']}},slots,controllerUids:{'Deployment/api-gateway-core':'source-fixture-only'},baseline:Object.fromEntries(['valuesSha256','manifestSha256','hooksSha256','chartSha256'].map(k=>[k,'1'.repeat(64)])),lease:{owner:'Root',leaseId:'native-gateway-source-fixture',exclusive:true,issuedAt:'2026-11-03T12:00:00Z',expiresAt:'2026-11-03T13:20:00Z'},expiresAt:'2026-11-03T13:20:00Z',providerEffectsAuthorized:false,sendAuthorized:false};
+g.operatorAdmission(a,now);g.operatorQualifiedBuild(native.raw,a,'api-gateway');
+const chart=path.join(output,'native-chart');g.writeChart(release.chart,chart);
+const render=(v,name)=>{const file=path.join(output,name+'.json');fs.writeFileSync(file,JSON.stringify(v));const docs=g.documents(cp.execFileSync(helm,['template','veyviz-staging',chart,'--namespace','veyviz-staging','--is-upgrade','--include-crds','--values',file],{encoding:'utf8',maxBuffer:64*1024*1024}));return {manifest:docs.filter(d=>!d.metadata?.annotations?.['helm.sh/hook']),hooks:docs.filter(d=>d.metadata?.annotations?.['helm.sh/hook'])};};
+const before=render(values,'before'),after=render(g.operatorCandidate(values,a),'after'),copy=x=>JSON.parse(JSON.stringify(x));
+g.operatorCompareParts(before,after,a);
+for(const name of names){const old=before.hooks.find(x=>x.kind==='Job'&&x.metadata.name===name),next=after.hooks.find(x=>x.kind==='Job'&&x.metadata.name===name);assert(old&&next,'GATEWAY_NATIVE_RENDERED_HOOK_MISSING');assert.equal(old.spec.template.spec.containers[0].image,repo+retained);assert.deepEqual(old,next,'GATEWAY_NATIVE_RENDERED_HOOK_CHANGED');}
+const cases=[];function refuses(name,edit,reason){const b=copy(before),n=copy(after),ad=copy(a);g.operatorCompareParts(b,n,ad);edit(b,n,ad);let error;try{g.operatorCompareParts(b,n,ad);}catch(e){error=e;}assert(error,'negative accepted:'+name);assert.equal(error.message.split('\n')[0],reason,name);cases.push({name,reason,passed:true});}
+for(const name of names){const hook=x=>x.hooks.find(d=>d.kind==='Job'&&d.metadata.name===name);refuses(name+' after image',(b,n)=>hook(n).spec.template.spec.containers[0].image=repo+to,'GATEWAY_NATIVE_RETAINED_HOOK_IMAGE_CHANGED');refuses(name+' before image',(b,n)=>hook(b).spec.template.spec.containers[0].image=repo+to,'GATEWAY_NATIVE_RETAINED_HOOK_IMAGE_CHANGED');refuses(name+' symmetric image',(b,n)=>{hook(b).spec.template.spec.containers[0].image=repo+to;hook(n).spec.template.spec.containers[0].image=repo+to;},'GATEWAY_NATIVE_RETAINED_HOOK_IMAGE_CHANGED');refuses(name+' hook args',(b,n)=>hook(n).spec.template.spec.containers[0].args.push('unapproved'),'OPERATOR_FULL_HOOKS_CHANGED');}
+for(const name of ['api-gateway-core','api-gateway-alerts']){refuses(name+' wrong selected image',(b,n)=>n.manifest.find(d=>d.kind==='Deployment'&&d.metadata.name===name).spec.template.spec.containers[0].image=repo+from,'GATEWAY_NATIVE_SELECTED_IMAGE_CHANGED');}
+refuses('missing retained hook',(b,n)=>n.hooks=n.hooks.filter(d=>d.metadata.name!==names[0]),'OPERATOR_EXACT_SLOT_INVENTORY_CHANGED');
+refuses('duplicate retained hook',(b,n)=>n.hooks.push(copy(n.hooks.find(d=>d.metadata.name===names[0]))),'OPERATOR_EXACT_SLOT_INVENTORY_CHANGED');
+refuses('new same-repo slot',(b,n)=>{const d=copy(n.manifest.find(d=>d.kind==='Deployment'&&d.metadata.name==='api-gateway-core'));d.metadata.name='unapproved';n.manifest.push(d);},'OPERATOR_UNAPPROVED_IMAGE_SLOT');
+refuses('wrong selected baseline descriptor',(b,n,ad)=>ad.images['api-gateway'].fromDigest=to,'GATEWAY_NATIVE_FROM_CHANGED');
+refuses('wrong selected target descriptor',(b,n,ad)=>ad.images['api-gateway'].toDigest=from,'GATEWAY_NATIVE_TO_CHANGED');
+refuses('unselected manifest change',(b,n)=>{const d=n.manifest.find(d=>d.kind==='Deployment'&&d.metadata.name==='web');d.metadata.labels.unapproved='yes';},'OPERATOR_FULL_MANIFEST_CHANGED');
+const changed=JSON.parse(native.raw);changed.source.connectedRepository.revision='0'.repeat(40);const raw=Buffer.from(JSON.stringify(changed));const bad=copy(a);bad.images['api-gateway'].qualifiedBuildSha256=sha(raw);assert.throws(()=>g.operatorQualifiedBuild(raw,bad,'api-gateway'),/OPERATOR_QUALIFIED_REVISION_CHANGED/);
+console.log(JSON.stringify({passed:true,sourceFixtureOnly:true,runtimeAcceptance:false,renderedFromActualRetainedNativeChart:true,selectedDeploymentImages:2,retainedHookImages:4,negativeCases:cases.length,cases}));
+"""
+                result = subprocess.run(['node', '-e', script, str(helper), str(fixture), directory, os.environ['GATEWAY_NATIVE_HELM']], capture_output=True, text=True, env={**os.environ, 'NODE_PATH':'/workspace/node_modules'})
+                self.assertEqual(result.returncode, 0, 'GATEWAY_NATIVE_RENDER_MATRIX_FAILED: '+result.stderr[-2000:])
+                proof = json.loads(result.stdout.strip().splitlines()[-1])
+                self.assertTrue(proof['passed'])
+                self.assertEqual(proof['negativeCases'], 24)
+                self.assertFalse(proof['runtimeAcceptance'])
+                destination = Path(os.environ['GATEWAY_NATIVE_RESULTS'])
+                destination.mkdir(parents=True, exist_ok=True)
+                (destination / 'native-render-matrix.json').write_text(json.dumps(proof)+'\n')
+
+        def test_normal_prepare_then_validate_binds_identical_generated_helper(self):
+            config = json.loads(Path(os.environ['GATEWAY_NATIVE_PREPARE_CONFIG']).read_bytes())
+            self.assertIs(config.pop('sourceFixtureOnly'), True)
+            self.assertTrue(config['gatewayOnly'])
+            self.assertNotIn('gatewayStorageCustody', config)
+            self.assertNotIn('sourceGeneration', config)
+            self.assertNotIn('requestGeneration', config)
+            spec = importlib.util.spec_from_file_location('native_gateway_prepare', Path(__file__).parent/'operator-label-image-update/prepare.py')
+            prepare = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(prepare)
+            with tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                prepare.main(config, output)
+                admission = json.loads((output/'admission.source-generation-ROOT_REQUIRED.json').read_bytes())
+                checks = json.loads(Path(admission['qualification']['proofPath']).read_bytes())
+                control.validate_operator_image_only(admission, admission['qualification'], checks, Path(config['repo']))
+                helper = output/'source/reports-image-update-runtime/reports-image-update.cjs'
+                expected = control.operator_runtime_module((Path(config['repo'])/'tools/deploy/reports-image-update.cjs').read_bytes(), True, control.GATEWAY_NATIVE_SOURCE)
+                self.assertEqual(helper.read_bytes(), expected)
+                manifest_path = Path(admission['imageUpdate']['sourceManifest']['path'])
+                manifest = json.loads(manifest_path.read_bytes())
+                helper.write_bytes(expected+b'\n')
+                row = next(x for x in manifest['controlFiles'] if x['path']=='reports-image-update-runtime/reports-image-update.cjs')
+                row.update(sha256=control.digest(helper.read_bytes()),bytes=helper.stat().st_size)
+                manifest_path.write_text(json.dumps(manifest))
+                admission['imageUpdate']['sourceManifest']['sha256']=control.digest(manifest_path.read_bytes())
+                with self.assertRaisesRegex(ValueError,'OPERATOR_IMAGE_MANDATORY_CONTROL_MEMBER_REQUIRED'):
+                    control.validate_operator_image_only(admission, admission['qualification'], checks, Path(config['repo']))
+                self.assertEqual(admission['source']['storageSource']['generation'],'ROOT_REQUIRED')
+                self.assertEqual(admission['cloudRequest']['generation'],'ROOT_REQUIRED')
+                destination = Path(os.environ['GATEWAY_NATIVE_RESULTS'])
+                destination.mkdir(parents=True, exist_ok=True)
+                (destination/'normal-prepare-proof.json').write_text(json.dumps({'passed':True,'sourceFixtureOnly':True,'runtimeAcceptance':False,'executorRevision':admission['executorSourceRevision'],'nativeSourceRevision':control.GATEWAY_NATIVE_SOURCE,'generatedHelperSha256':control.digest(expected),'actualNativeProviderSha256':admission['imageUpdate']['images']['api-gateway']['qualifiedBuildSha256'],'sourceGeneration':'ROOT_REQUIRED','requestGeneration':'ROOT_REQUIRED','helperTamperReason':'OPERATOR_IMAGE_MANDATORY_CONTROL_MEMBER_REQUIRED'})+'\n')
+
+
+        def test_native_derivation_refuses_changed_source_fragment(self):
+            raw = Path(__file__).with_name('reports-image-update.cjs').read_bytes()
+            fragment = b"assert.equal(v.image,imageRepo(service)+'@'+operatorDigest(a,service,phase),'OPERATOR_SLOT_DIGEST_CHANGED');found.push(slot);v.image=imageRepo(service)+'@IMAGE_ONLY';"
+            self.assertEqual(raw.count(fragment),1)
+            with self.assertRaisesRegex(ValueError,'^GATEWAY_NATIVE_DERIVATION_SOURCE_CHANGED$'):
+                control.gateway_native_runtime_module(raw.replace(fragment,b'changed fragment'))
+            self.assertEqual(control.operator_runtime_module(raw,False,control.GATEWAY_NATIVE_SOURCE),raw)
