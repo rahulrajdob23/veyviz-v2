@@ -85,3 +85,52 @@ for(const [name,mutate,reason]of drainNegatives)test('DRAIN refuses '+name+' at 
  const f=drainFixture();assert.equal(checkDrain(f).passed,true);mutate(f);
  assert.throws(()=>checkDrain(f),error=>error.code==='ERR_ASSERTION'&&error.message===reason);
 });
+
+// Full native values and hook envelopes come from the pinned Secret-SHA release;
+// image provenance is the existing verifier's output, not a synthetic provider.
+function nativeDrainFixture(){
+ const f=drainFixture(),releaseBytes=fs.readFileSync('/workspace/ledger-fixture/stored-release.projected.json');
+ assert.equal(require('node:crypto').createHash('sha256').update(releaseBytes).digest('hex'),'4f91b18750692edba2efcdd0ea2362bd262af21c98601e2fa5dd8c4a2a1b6067','I5_NATIVE_RELEASE_FIXTURE_CHANGED');
+ const release=JSON.parse(releaseBytes);assert.equal(release.version,259);assert.equal(release.info.status,'deployed');
+ const qualifiedPins=JSON.parse(fs.readFileSync('/run/veyviz-private/capture-proof-'+process.env.BUILD_ID+'/i5-qualified-pins.json','utf8'));
+ const hooks=copy(release.hooks);
+ return {yaml,baselineManifest:f.baseline.manifest.map(x=>yaml.dump(x)).join('---\n'),baselineHooks:hooks,baselineValues:copy(f.drain.baselineValues),dry:{name:'veyviz-staging',namespace:'veyviz-staging',version:261,config:copy(f.drain.candidateValues),manifest:f.after.manifest.map(x=>yaml.dump(x)).join('---\n'),hooks:copy(hooks)},approvedOverlay:copy(f.drain.approvedOverlay),qualifiedPins,scope:{baselineRevision:260,phase:'drain',drainNonce:f.drain.nonce},indexJob:f.job,drain:copy(f.drain)};
+}
+function editNativeManifest(a,edit){const docs=yaml.loadAll(a.dry.manifest).filter(Boolean);edit(docs);a.dry.manifest=docs.map(x=>yaml.dump(x)).join('---\n');}
+test('native DRAIN binds full retained values/hooks and verified native pins without claiming runtime drain',()=>{
+ const a=nativeDrainFixture(),input=JSON.stringify(a),r=comparator.checkI5Native(a);assert.equal(r.passed,true);
+ assert.equal(r.facts.ledgerImageOnly,false);assert.equal(r.facts.regularJobAdded,false);assert.equal(r.facts.alertsAnnotationOnly,true);assert.equal(r.facts.runtimeAcceptance,false);assert.equal(JSON.stringify(a),input);
+});
+test('native FLOOR still accepts the full retained values/hooks with verified native pins',()=>{
+ const a=nativeDrainFixture(),f=fixture();a.scope={baselineRevision:259,phase:'floor'};delete a.drain;
+ a.baselineManifest=fs.readFileSync('/workspace/ledger-fixture/manifest.before.yaml','utf8');a.baselineValues.images['operations-ledger-service'].digest=old;
+ a.dry.version=260;a.dry.config=copy(a.baselineValues);a.dry.config.images['operations-ledger-service'].digest=floor;a.dry.manifest=f.after.manifest.map(x=>yaml.dump(x)).join('---\n');a.indexJob=f.job;a.approvedOverlay={images:{'operations-ledger-service':{digest:floor}}};
+ const r=comparator.checkI5Native(a);assert.equal(r.passed,true);assert.equal(r.facts.ledgerImageOnly,true);assert.equal(r.facts.regularJobAdded,true);
+});
+const nativeDrainNegatives=[
+ ['changed native providerSha256',a=>a.qualifiedPins.providerSha256='changed','I5_NATIVE_PROVIDER_SHA_CHANGED'],
+ ['changed native archiveSha256',a=>a.qualifiedPins.archiveSha256='changed','I5_NATIVE_ARCHIVE_SHA_CHANGED'],
+ ['changed native configSha256',a=>a.qualifiedPins.configSha256='changed','I5_NATIVE_CONFIG_SHA_CHANGED'],
+ ['changed native providerId',a=>a.qualifiedPins.providerId='changed','I5_NATIVE_PROVIDER_ID_CHANGED'],
+ ['unqualified ACTIVE phase',a=>a.scope.phase='active','I5_NATIVE_PHASE_REFUSED'],
+ ['missing drain context',a=>delete a.drain,'I5_NATIVE_DRAIN_CONTEXT_REQUIRED'],
+ ['wrong request nonce',a=>a.scope.drainNonce+='x','I5_NATIVE_DRAIN_SCOPE_NONCE_CHANGED'],
+ ['full baseline values changed',a=>a.baselineValues.images.web.digest=active,'I5_NATIVE_DRAIN_BASELINE_VALUES_CHANGED'],
+ ['full candidate values changed',a=>a.dry.config.images.web.digest=active,'I5_NATIVE_DRAIN_CANDIDATE_VALUES_CHANGED'],
+ ['external overlay changed',a=>a.approvedOverlay.i5LedgerDrain.alertsNonce+='x','I5_NATIVE_DRAIN_OVERLAY_CHANGED'],
+ ['matching but unapproved overlay drift',a=>{a.approvedOverlay.extra=true;a.drain.approvedOverlay.extra=true;},'I5_DRAIN_OVERLAY_CHANGED'],
+ ['matching but unapproved full values drift',a=>{a.dry.config.images.web.digest=active;a.drain.candidateValues.images.web.digest=active;},'I5_DRAIN_VALUES_CHANGED'],
+ ['unexpected drain context field',a=>a.drain.extra=true,'I5_DRAIN_INPUT_FIELDS_CHANGED'],
+ ['replaced completed Job UID',a=>a.drain.retainedJob.metadata.uid+='x','I5_DRAIN_RETAINED_JOB_PROOF_REFUSED'],
+ ['replaced completed Pod UID',a=>a.drain.retainedPods[0].metadata.uid+='x','I5_DRAIN_RETAINED_JOB_PROOF_REFUSED'],
+ ['missing completed Job proof',a=>a.drain.retainedReceipt=null,'I5_DRAIN_RETAINED_JOB_PROOF_REQUIRED'],
+ ['missing Alerts annotation',a=>editNativeManifest(a,docs=>delete docs.find(x=>x.kind==='Deployment'&&x.metadata.name==='alerts-service').spec.template.metadata.annotations['rollout.veyviz.com/i5-drain']),'I5_DRAIN_ANNOTATION_REQUIRED'],
+ ['changed Alerts image',a=>editNativeManifest(a,docs=>docs.find(x=>x.kind==='Deployment'&&x.metadata.name==='alerts-service').spec.template.spec.containers[0].image='repo@'+active),'I5_DRAIN_CANDIDATE_IMAGE_CHANGED'],
+ ['changed OFF Ledger image',a=>editNativeManifest(a,docs=>docs.find(x=>x.kind==='Deployment'&&x.metadata.name==='operations-ledger-service').spec.template.spec.containers[0].image='repo@'+active),'I5_DRAIN_CANDIDATE_IMAGE_CHANGED'],
+ ['changed retained Job body',a=>editNativeManifest(a,docs=>docs.find(x=>x.kind==='Job'&&x.metadata.name===a.indexJob.name).spec.backoffLimit=99),'I5_DRAIN_CANDIDATE_JOB_CHANGED'],
+ ['changed unselected manifest',a=>editNativeManifest(a,docs=>{const d=docs.find(x=>x.kind==='Deployment'&&x.metadata.name==='web');d.metadata.annotations??={};d.metadata.annotations.unreviewed='yes';}),'I5_DRAIN_MANIFEST_MULTISET_CHANGED'],
+ ['changed native hook envelope',a=>a.dry.hooks[0].weight++,'ORIGINAL_HOOK_ENVELOPES_CHANGED']
+];
+for(const [name,mutate,reason]of nativeDrainNegatives)test('native DRAIN refuses '+name+' at its intended boundary',()=>{
+ const a=nativeDrainFixture();assert.equal(comparator.checkI5Native(a).passed,true);mutate(a);const r=comparator.checkI5Native(a);assert.equal(r.passed,false);assert.equal(r.failures.length,1);assert.equal(r.failures[0].message.split('\n')[0],reason);
+});
