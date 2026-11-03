@@ -108,8 +108,8 @@ I5_SCOPE_FIXTURE=/workspace/results/scope.json I5_JOB_FIXTURE=/workspace/results
     import {classifyChangedPaths,deriveImageInputsFromRepo} from './tools/deploy/compute-image-build-set.mjs';
     const paths=['.agents/skills/agent-orchestrator/SKILL.md','.agents/skills/deploy-test/SKILL.md','AGENTS.human.md','AGENTS.md','context/RUNBOOK.md','docs/veyviz-packs/packs/D5.md','docs/veyviz-packs/packs/I3.md','docs/veyviz-packs/packs/U4.md'];
     const manifest=JSON.parse(fs.readFileSync('tools/deploy/image-input-manifest.json')),derived=deriveImageInputsFromRepo(),c=classifyChangedPaths(paths,manifest);
-    const output={kind:'instruction-only-image-classification-v1',instructionCommit:'418b5a38c4035dd73a289960a7494077e037966e',paths,full:c.full,invalidated:[...c.invalidated],manifestMatchesDockerInputs:isDeepStrictEqual(manifest,derived),productProof:false};fs.writeFileSync('/workspace/results/instruction-classification.json',JSON.stringify(output)+'\n');
-    if(output.full||output.invalidated.length||!output.manifestMatchesDockerInputs)process.exit(1);
+    const output={kind:'instruction-only-image-classification-v1',instructionCommit:'418b5a38c4035dd73a289960a7494077e037966e',paths,full:c.full,invalidated:[...c.invalidated],manifestMatchesDockerInputs:isDeepStrictEqual(manifest,derived.manifest),derivationIssues:derived.issues,productProof:false};fs.writeFileSync('/workspace/results/instruction-classification.json',JSON.stringify(output)+'\n');
+    if(output.full||output.invalidated.length||!output.manifestMatchesDockerInputs||output.derivationIssues.length)process.exit(1);
     PLANNER
     then printf %s 0 >/workspace/results/instruction-classification.status; else printf %s 1 >/workspace/results/instruction-classification.status; fi
     node --test tools/deploy/i5-original17/qualification-proof.test.cjs
