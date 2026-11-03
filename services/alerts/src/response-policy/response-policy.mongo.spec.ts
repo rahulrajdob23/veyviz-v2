@@ -35,6 +35,18 @@ type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: 
     await expect(catalog.listCandidates('tenant-a')).rejects.toThrow('response_policy_unavailable');
   });
 
+  it('previews without actionable outputs while retaining the owner transaction fence', async () => {
+    const f = fixture(), service = new ResponsePolicyService(store, f.authority, undefined, undefined, f.clock);
+    await service.savePolicy(policy(), 0, 'admin', 'publish');
+    const model = connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
+    const before = await model.findOne({ tenantId: 'tenant', policyId: 'east-policy', kind: 'fence' }).lean().exec();
+    const result = await service.previewForActor('admin', policy(), [], T0);
+    const after = await model.findOne({ tenantId: 'tenant', policyId: 'east-policy', kind: 'fence' }).lean().exec();
+    expect(result.externalEffects).toBe(0);
+    expect(await model.countDocuments({ tenantId: 'tenant', policyId: 'east-policy', kind: { $in: ['case', 'actionable', 'receipt'] } })).toBe(0);
+    expect(after!.fence).toBe((before!.fence ?? 0) + 1);
+  });
+
   it('confirms committed void callbacks separately from an aborted transaction and retains the exact owner row after reconnect', async () => {
     const data = { source: 'committed-void-callback', revision: 1 };
     await expect(store.transaction('tenant', 'void-callback', async tx => {
