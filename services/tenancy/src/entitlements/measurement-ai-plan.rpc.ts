@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import {
   MeasurementAIPlanCurrentProofSchema,
   MeasurementAIPlanCurrentRequestSchema,
@@ -7,11 +7,28 @@ import {
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
 import { refusePlatformScope } from '../platform-command.guard';
 import { MeasurementAIPlanService } from './measurement-ai-plan.service';
+import { MeasurementPlanIntentService } from './measurement-plan-intent.service';
+import { MeasurementPlanIntentReadSchema, MeasurementPlanIntentReadResponseSchema } from '@veyviz/contracts/dist/measurement-plan-control-v1';
 
 /** Authenticated owner read only; this proof cannot activate or fence measurement work. */
 @Injectable()
 export class MeasurementAIPlanRpc {
-  constructor(private readonly plans: MeasurementAIPlanService) {}
+  constructor(private readonly plans: MeasurementAIPlanService, @Optional() private readonly intents?: MeasurementPlanIntentService) {}
+
+  async readIntent(input: unknown) {
+    const message = input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
+    requireInternalServiceToken(message as InternalMessage);
+    refusePlatformScope({ tenantId: message.tenantId });
+    if (!this.intents) throw new ServiceUnavailableException('Current measurement plan intent is unavailable');
+    const { internalToken: _internalToken, ...request } = message;
+    const parsed = MeasurementPlanIntentReadSchema.safeParse(request);
+    if (!parsed.success) throw new BadRequestException('A strict current measurement intent request is required');
+    try {
+      const response = MeasurementPlanIntentReadResponseSchema.parse(await this.intents.readIntent(parsed.data));
+      if (response.data.fence.tenantId === parsed.data.tenantId && response.data.authorityEventId === parsed.data.authorityEventId) return response;
+    } catch { /* Owner errors must not disclose private persistence details. */ }
+    throw new ServiceUnavailableException('Current measurement plan intent is unavailable');
+  }
 
   async readCurrent(input: unknown): Promise<MeasurementAIPlanCurrentProof> {
     const message = input && typeof input === 'object' && !Array.isArray(input)

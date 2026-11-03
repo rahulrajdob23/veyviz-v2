@@ -3,7 +3,7 @@ import type { TenantPurgeResult } from '@veyviz/contracts';
 import { DeviceIdentityPostgresService } from '../persistence/device-identity-postgres.service';
 
 /**
- * `device-identity.tenant.purge` — deletes every row this service owns for one tenant across four
+ * `device-identity.tenant.purge` — deletes every declared owned row for one tenant across its
  * PostgreSQL tables, all keyed on `tenant_id` with no FK cascades between them (each table must be
  * cleared explicitly; see `services/device-identity/migrations/001_device_identity_authority.sql`).
  *
@@ -39,7 +39,7 @@ export class DeviceIdentityTenantPurgeService {
   constructor(private readonly db: DeviceIdentityPostgresService) {}
 
   /**
-   * Runs all four deletes inside one transaction so a purge is never left half-applied across the
+   * Runs all owned deletes inside one transaction so a purge is never left half-applied across the
    * tables — either every owned row for this tenant is gone, or (on failure) none of them are.
    *
    * ALL-ZERO COUNTS ARE A SUCCESS, not a failure: a re-driven purge that finds nothing left is the

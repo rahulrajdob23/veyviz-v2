@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Test doubles deliberately accept malformed persisted and transport payloads. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import { measurementWorkCanonical, type MeasurementWorkTransition } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {
   certificateExpiryTime,
@@ -11,25 +12,41 @@ import {
 function workFixture() {
   let document: any;
   const commands = new Map<string, any>(), members = new Map<string, string>();
-  const statements: string[] = [];
-  const db: any = { transaction: async (work: any) => {
-    const before = structuredClone(document), oldCommands = new Map(commands), oldMembers = new Map(members);
-    try { return await work({ query: async (sql: string, values: any[] = []) => {
-      statements.push(sql);
-      if (sql.startsWith('select document from device_identity_measurement_work_commands')) return { rows: commands.has(values[1]) ? [{document: commands.get(values[1])}] : [] };
-      if (sql.startsWith('select document from device_identity_measurement_work ')) return { rows: document ? [{document}] : [] };
-      if (sql.startsWith('select assignment_id')) return { rows: values[2].some((id: string) => members.has(id)) ? [{assignment_id:'existing'}] : [] };
-      if (sql.startsWith('insert into device_identity_measurement_work ')) document = JSON.parse(values[3]);
-      if (sql.startsWith('insert into device_identity_measurement_work_members')) members.set(values[2], values[3]);
-      if (sql.startsWith('insert into device_identity_measurement_work_commands')) commands.set(values[1], JSON.parse(values[2]));
-      if (sql.startsWith('update device_identity_measurement_work ')) document = JSON.parse(values[3]);
-      return { rows: [], rowCount: 1 };
-    } }); } catch (error) { document = before; commands.clear(); oldCommands.forEach((v,k)=>commands.set(k,v)); members.clear(); oldMembers.forEach((v,k)=>members.set(k,v)); throw error; }
+  const statements: string[] = [], parameters: any[][] = [];
+  const plans = new Map<string, any>(), planCommands = new Map<string, any>(), failure = { outbox: false };
+  const query = async (sql: string, values: any[] = []) => {
+    statements.push(sql); parameters.push(values);
+    if (sql.startsWith('select document from device_identity_measurement_plan_commands')) return { rows: planCommands.has(values[0]+'/'+values[1]) ? [{document: planCommands.get(values[0]+'/'+values[1])}] : [] };
+    if (sql.startsWith('select document from device_identity_measurement_plan_control')) return { rows: plans.has(values[0]) ? [{document: plans.get(values[0])}] : [] };
+    if (sql.startsWith('insert into device_identity_measurement_plan_control')) plans.set(values[0], JSON.parse(values[1]));
+    if (sql.startsWith('update device_identity_measurement_plan_control')) plans.set(values[0], JSON.parse(values[1]));
+    if (sql.startsWith('insert into device_identity_measurement_plan_commands')) planCommands.set(values[0]+'/'+values[1], JSON.parse(values[3]));
+    if (sql.startsWith('select document from device_identity_measurement_work_commands')) return { rows: commands.has(values[1]) ? [{document: commands.get(values[1])}] : [] };
+    if (sql.startsWith('select document from device_identity_measurement_work ')) return { rows: document ? [{document}] : [] };
+    if (sql.startsWith('select assignment_id')) return { rows: values[2].some((id: string) => members.has(id)) ? [{assignment_id:'existing'}] : [] };
+    if (sql.startsWith('insert into device_identity_measurement_work ')) document = JSON.parse(values[3]);
+    if (sql.startsWith('insert into device_identity_measurement_work_members')) members.set(values[2], values[3]);
+    if (sql.startsWith('insert into device_identity_measurement_work_commands')) commands.set(values[1], JSON.parse(values[2]));
+    if (sql.startsWith('update device_identity_measurement_work ')) document = JSON.parse(values[3]);
+    if (failure.outbox && sql.includes('insert into device_identity_runtime_projection_outbox')) throw new Error('injected plan outbox failure');
+    return { rows: [], rowCount: 1 };
+  };
+  const db: any = { query, transaction: async (work: any) => {
+    const before = structuredClone(document), oldCommands = new Map(commands), oldMembers = new Map(members),
+      oldPlans = structuredClone(plans), oldPlanCommands = structuredClone(planCommands);
+    try { return await work({ query }); }
+    catch (error) {
+      document = before;
+      for (const [target, snapshot] of [[commands,oldCommands],[members,oldMembers],[plans,oldPlans],[planCommands,oldPlanCommands]] as Array<[Map<any,any>,Map<any,any>]>) {
+        target.clear(); snapshot.forEach((v,k)=>target.set(k,v));
+      }
+      throw error;
+    }
   } };
   const request: MeasurementWorkTransition = { tenantId:'tenant-a',registryId:'camera-a',assignmentId:'queue',measurementBindingIds:['queue'],
     commandId:'grant-a',action:'grant',expectedGeneration:0,holder:{publisherId:'worker-a',installationRef:'install-a',sessionEpoch:1,sourceInstanceId:'source-a',expiresAt:new Date(Date.now()+60_000).toISOString()} };
   const authority = {actorId:'admin-a',principalType:'user' as const,permissionId:'topology.service_identity.configure' as const,reason:'approved assignment',allowedRegistryIds:['camera-a'],measurementEntitled:true as const};
-  return {store:new DeviceIdentityStore(db),request,authority,commands,members,statements,document:()=>document};
+  return {store:new DeviceIdentityStore(db),request,authority,commands,members,statements,parameters,plans,planCommands,failure,document:()=>document};
 }
 function workAck(install: any) { const {expectedGeneration: _expectedGeneration,...data} = install; return {data}; }
 
@@ -787,4 +804,133 @@ test('periodic expiry with no enabled assignments writes no tenant projection', 
   });
   assert.equal(calls.length, 1);
   assert.doesNotMatch(calls[0], /device_identity_devices/);
+});
+
+function planInstall(generation=1,state:'enabled'|'disabled'='enabled',tenantId='tenant-a') {
+  const payload={version:1,authorityEventId:'plan-'+tenantId+'-'+generation,expectedGeneration:generation-1,
+    fence:{tenantId,planGeneration:generation,state,sourceOperationId:'operation-'+generation,actorId:'admin',
+      decision:{version:1,tenantId,planId:'synthetic-ai-plan',planRevision:1,entitlementRevision:1,
+        status:state==='enabled'?'eligible':'ineligible',reason:state==='enabled'?'plan_includes_ai':'plan_excludes_ai'}}};
+  return {...payload,payloadHash:createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex')};
+}
+function planStamp(install:any) { return {version:1,planGeneration:install.fence.planGeneration,authorityEventId:install.authorityEventId,payloadHash:install.payloadHash}; }
+async function enablePlan(f:ReturnType<typeof workFixture>,generation=1) {
+  const install=planInstall(generation);await f.store.acceptMeasurementPlanControl(install,async()=>install);
+  await f.store.acknowledgeMeasurementPlanControl(workAck(install));return install;
+}
+
+test('commercial intent requires exact trusted current Tenancy callback outside all PG locks',async()=>{
+  const f=workFixture(),install=planInstall();
+  await assert.rejects(f.store.acceptMeasurementPlanControl(install,undefined as never),/Tenancy/);
+  await assert.rejects(f.store.acceptMeasurementPlanControl({...install,payloadHash:'0'.repeat(64)},async()=>install),/hash/);
+  await assert.rejects(f.store.acceptMeasurementPlanControl(install,async()=>planInstall(2)),/current Tenancy/);
+  await assert.rejects(f.store.acceptMeasurementPlanControl(install,async()=>{throw new Error('private owner connection');}),error=>{
+    assert.match(String(error),/Tenancy/);assert.doesNotMatch(String(error),/private owner/);return true;
+  });
+  assert.equal(f.statements.length,0);
+  const receipt=await f.store.acceptMeasurementPlanControl(install,async(tenantId,eventId)=>{
+    assert.equal(f.statements.length,0);assert.equal(tenantId,'tenant-a');assert.equal(eventId,install.authorityEventId);return install;
+  });
+  assert.equal(receipt.result,'pending_writer_ack');
+  assert.equal(f.plans.get('tenant-a').effective,null);
+  assert.equal(f.plans.get('tenant-a').admissionBlocked,true);
+  assert.deepEqual(await f.store.acceptMeasurementPlanControl(install,async()=>install),receipt);
+  assert.equal(f.planCommands.size,1);
+});
+
+test('commercial intent, immutable command and existing outbox roll back together',async()=>{
+  const f=workFixture(),install=planInstall();f.failure.outbox=true;
+  await assert.rejects(f.store.acceptMeasurementPlanControl(install,async()=>install),/injected plan outbox failure/);
+  assert.equal(f.plans.size,0);assert.equal(f.planCommands.size,0);
+  f.failure.outbox=false;
+  await f.store.acceptMeasurementPlanControl(install,async()=>install);
+  assert.equal(f.plans.size,1);assert.equal(f.planCommands.size,1);
+});
+
+test('exact enabled tenant ACK still requires the full V2 bundle stamp/hash/ACK',async()=>{
+  const f=workFixture(),install=planInstall();
+  await f.store.acceptMeasurementPlanControl(install,async()=>install);
+  await assert.rejects(f.store.acknowledgeMeasurementPlanControl({data:{...workAck(install).data,payloadHash:'0'.repeat(64)}}),/complete pending commercial/);
+  await assert.rejects(f.store.currentMeasurementCommercialAuthority('tenant-a'),/held/);
+  await f.store.acknowledgeMeasurementPlanControl(workAck(install));
+  assert.deepEqual(await f.store.currentMeasurementCommercialAuthority('tenant-a'),planStamp(install));
+  assert.equal(f.document(),undefined);
+  await assert.rejects(f.store.transitionMeasurementWork(f.request,f.authority));
+  const receipt:any=await f.store.transitionMeasurementWork(f.request,f.authority,undefined,planStamp(install));
+  assert.equal(receipt.install.version,2);assert.equal(f.document().effective,null);
+  const {payloadHash,...payload}=receipt.install;
+  assert.equal(payloadHash,createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex'));
+  await assert.rejects(f.store.acknowledgeMeasurementWork({data:{...workAck(receipt.install).data,commercialAuthority:{...planStamp(install),payloadHash:'0'.repeat(64)}}}),/complete pending intent/);
+  await f.store.acknowledgeMeasurementWork(workAck(receipt.install));
+  assert.equal(f.document().effective.workGeneration,1);
+});
+
+test('disable parks original pending bundle debt and refuses late active ACK without guessing writer state',async()=>{
+  const f=workFixture(),enabled=await enablePlan(f);
+  const work:any=await f.store.transitionMeasurementWork(f.request,f.authority,undefined,planStamp(enabled));
+  const before=structuredClone(f.document()),off=planInstall(2,'disabled');
+  await f.store.acceptMeasurementPlanControl(off,async()=>off);
+  await assert.rejects(f.store.assertMeasurementWorkInstallAdmissible(work.install),/held/);
+  await assert.rejects(f.store.acknowledgeMeasurementWork(workAck(work.install)),/held/);
+  assert.deepEqual(f.document(),before);
+  await f.store.acknowledgeMeasurementPlanControl(workAck(off));
+  await assert.rejects(f.store.transitionMeasurementWork({...f.request,commandId:'later'},f.authority,undefined,planStamp(enabled)),/held/);
+  assert.deepEqual(f.document(),before);
+  assert.equal(f.commands.size,1);
+});
+
+test('withdrawal during pending enable preserves the in-flight envelope and permanently holds admission until exact closure ACK',async()=>{
+  const f=workFixture(),enabled=planInstall(),off=planInstall(2,'disabled');
+  await f.store.acceptMeasurementPlanControl(enabled,async()=>enabled);
+  const parked=await f.store.acceptMeasurementPlanControl(off,async()=>off);
+  assert.equal(parked.result,'parked_pending_control_ack');
+  assert.deepEqual(f.plans.get('tenant-a').install,enabled);
+  assert.deepEqual(f.plans.get('tenant-a').parkedWithdrawal,off);
+  await assert.rejects(f.store.currentMeasurementCommercialAuthority('tenant-a'),/held/);
+  await f.store.acknowledgeMeasurementPlanControl(workAck(enabled));
+  assert.deepEqual(f.plans.get('tenant-a').install,off);
+  assert.equal(f.plans.get('tenant-a').pending,true);
+  assert.equal(f.plans.get('tenant-a').admissionBlocked,true);
+  await assert.rejects(f.store.transitionMeasurementWork(f.request,f.authority,undefined,planStamp(enabled)),/held/);
+  await assert.rejects(f.store.acknowledgeMeasurementPlanControl(workAck(enabled)),/complete pending commercial/);
+  await f.store.acknowledgeMeasurementPlanControl(workAck(off));
+  assert.equal(f.plans.get('tenant-a').effective.state,'disabled');
+  assert.equal(f.planCommands.size,2);
+});
+
+test('re-enable retains commercial generations and requires takeover rather than renewal of a former bundle stamp',async()=>{
+  const f=workFixture(),enabled=await enablePlan(f);
+  const work:any=await f.store.transitionMeasurementWork(f.request,f.authority,undefined,planStamp(enabled));
+  await f.store.acknowledgeMeasurementWork(workAck(work.install));
+  const off=planInstall(2,'disabled');await f.store.acceptMeasurementPlanControl(off,async()=>off);await f.store.acknowledgeMeasurementPlanControl(workAck(off));
+  const again=await enablePlan(f,3);
+  await assert.rejects(f.store.acknowledgeMeasurementWork(workAck(work.install)),/current commercial authority/);
+  await assert.rejects(f.store.transitionMeasurementWork({...f.request,commandId:'renew-after-reenable',action:'renew',expectedGeneration:1,
+    holder:{...f.request.holder!,expiresAt:new Date(Date.now()+120_000).toISOString()}},f.authority,undefined,planStamp(again)),/new bundle work generation/);
+  const taken:any=await f.store.transitionMeasurementWork({...f.request,commandId:'take-after-reenable',action:'takeover',expectedGeneration:1},f.authority,undefined,planStamp(again));
+  assert.equal(taken.install.fence.workGeneration,2);
+  await f.store.acknowledgeMeasurementWork(workAck(taken.install));
+  assert.equal(f.document().effective.workGeneration,2);
+});
+
+test('tenant plan locks always precede camera locks and commercial authority never crosses tenants',async()=>{
+  const f=workFixture(),enabled=await enablePlan(f);
+  f.statements.length=0;f.parameters.length=0;
+  await f.store.transitionMeasurementWork(f.request,f.authority,undefined,planStamp(enabled));
+  const locks=f.statements.map((sql,i)=>({sql,values:f.parameters[i]})).filter(row=>row.sql.includes('pg_advisory_xact_lock'));
+  assert.deepEqual(locks.map(x=>x.values[0]),[measurementWorkCanonical(['measurement-plan','tenant-a']),measurementWorkCanonical(['tenant-a','camera-a'])]);
+  const other=planInstall(1,'enabled','tenant-b');
+  await f.store.acceptMeasurementPlanControl(other,async()=>other);await f.store.acknowledgeMeasurementPlanControl(workAck(other));
+  assert.notDeepEqual(await f.store.currentMeasurementCommercialAuthority('tenant-a'),await f.store.currentMeasurementCommercialAuthority('tenant-b'));
+  await assert.rejects(f.store.acceptMeasurementPlanControl(planInstall(2,'disabled','tenant-a'),async()=>planInstall(2,'disabled','tenant-b')),/current Tenancy/);
+});
+
+test('incomplete or foreign persisted commercial state cannot become an active stamp',async()=>{
+  const f=workFixture();await enablePlan(f);const before=structuredClone(f.plans.get('tenant-a'));
+  for(const patch of [{pending:undefined},{admissionBlocked:undefined},{effectiveAuthorityEventId:'foreign-event'},
+    {effectivePayloadHash:'0'.repeat(64)},{effective:{...before.effective,tenantId:'tenant-b'}},
+    {desired:{...before.desired,planGeneration:2}}]){
+    f.plans.set('tenant-a',{...before,...patch});
+    await assert.rejects(f.store.currentMeasurementCommercialAuthority('tenant-a'),/held/);
+  }
 });

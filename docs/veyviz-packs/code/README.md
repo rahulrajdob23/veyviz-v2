@@ -1,5 +1,7 @@
 # Code supplied with the work orders
 
+**2 November recovery.** Original baseline seed diffs are preserved for traceability and new worktrees only. Check isolated candidate and later main source before editing. Do not reapply current-notice or history changes to U1 just because this bundle includes a seed. Optional structural Cloud job checker is documented in controls/RECOVERY-TOOLS.md.
+
 The three unified diffs contain source and narrow regression-test edits against the exact reviewed GitHub blobs. They were checked with git apply --check in an isolated source snapshot. They have not been built in the repository's Cloud Build environment or accepted on staging. The shipping decision belongs to the owning pack after its scoped checks. They are starting changes, not the complete implementation of their packs.
 
 | File | Owner | Scope and outstanding work |

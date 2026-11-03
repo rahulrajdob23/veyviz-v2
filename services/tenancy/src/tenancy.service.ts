@@ -25,6 +25,8 @@ import {
 } from '@veyviz/contracts';
 import type { Model } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
+import { measurementWorkCanonical } from '@veyviz/contracts/dist/ai-measurement-work-v1';
+import { MeasurementPlanControlAcceptedReceiptSchema, MeasurementPlanControlAckSchema, MeasurementPlanControlInstallSchema } from '@veyviz/contracts/dist/measurement-plan-control-v1';
 import { EMPTY_PLAN_CATALOGUE, PLAN_CATALOGUE, findPlan } from './entitlements/plan-catalogue';
 import { resolveForTenantRow } from './entitlements/resolve-for-tenant';
 import {
@@ -2166,6 +2168,26 @@ export class TenancyService implements OnModuleInit {
     }
   }
 
+  /** Owner-only AI hold operations keep the tenant lifecycle unchanged. */
+  async openMeasurementPlanOperation(id:string,input:{idempotencyKey:string;actorId:string;expectedHold?:{withdrawOperationId:string;disabledGeneration:number}}):Promise<TenancyOperationAccepted>{
+    const tenant=await this.requireTenant(id);
+    const operationType=input.expectedHold?TENANCY_OPERATION_TYPES.tenantMeasurementPlanReleaseHold:TENANCY_OPERATION_TYPES.tenantMeasurementPlanWithdraw;
+    const fingerprint=createHash('sha256').update(JSON.stringify({actorId:input.actorId,expectedHold:input.expectedHold??null})).digest('hex');
+    const existing=await this.findLifecycleOperation(id,operationType,input.idempotencyKey);
+    if(existing){if(existing.requestFingerprint!==fingerprint)throw lifecycleIdempotencyKeyConflict(input.idempotencyKey,operationType,'a different operator or hold');return acceptedFrom(existing);}
+    try{
+      const created=await this.operationModel.create({operationId:randomUUID(),tenantId:tenant.id,idempotencyKey:input.idempotencyKey,requestFingerprint:fingerprint,operationType,
+        state:TENANCY_OPERATION_STATES.pending,nextAttemptAt:new Date(),actorId:input.actorId,...(input.expectedHold?{measurementExpectedHold:input.expectedHold}:{})});
+      return acceptedFrom(created as unknown as TenantOperationEntity);
+    }catch(error){
+      if(!isDuplicateKey(error))throw error;
+      const raced=await this.findLifecycleOperation(id,operationType,input.idempotencyKey);
+      if(!raced)throw error;
+      if(raced.requestFingerprint!==fingerprint)throw lifecycleIdempotencyKeyConflict(input.idempotencyKey,operationType,'a different operator or hold');
+      return acceptedFrom(raced);
+    }
+  }
+
   /** The idempotency scope for a lifecycle command: this tenant, this command, this key. */
   private async findLifecycleOperation(
     tenantId: string,
@@ -2999,8 +3021,31 @@ export function toTenantDetailRecord(
   document: Partial<TenantEntity>,
   currentOperationId?: string,
 ): TenancyTenantRecord {
+  const raw=document.measurementAIHold;
+  let measurementPlanHold:{withdrawOperationId:string;disabledGeneration:number|null;status:'held'|'release_pending'}|undefined;
+  if(raw&&typeof raw==='object'&&!Array.isArray(raw)){
+    const hold=raw as Record<string,unknown>,keys=Object.keys(hold);
+    const validId=(value:unknown):value is string=>typeof value==='string'&&value.length>0&&value.length<=200&&value===value.trim()&&!/[\u0000-\u001f\u007f]/.test(value);
+    if(validId(hold.withdrawOperationId)&&
+      (hold.state==='held'&&keys.length===2||hold.state==='release_pending'&&keys.length===3&&validId(hold.releaseOperationId))){
+      let disabledGeneration:number|null=null;
+      const current=document.measurementPlanControl as Record<string,unknown>|undefined;
+      if(current&&typeof current==='object'&&!Array.isArray(current)&&Object.keys(current).every(key=>['desired','completedAck','acceptedReceipt'].includes(key))){
+        const desired=MeasurementPlanControlInstallSchema.safeParse(current.desired),ack=MeasurementPlanControlAckSchema.safeParse(current.completedAck);
+        const receipt=current.acceptedReceipt===undefined?undefined:MeasurementPlanControlAcceptedReceiptSchema.safeParse(current.acceptedReceipt);
+        if(desired.success&&ack.success&&desired.data.fence.state==='disabled'&&desired.data.fence.tenantId===document.slug&&desired.data.fence.sourceOperationId===hold.withdrawOperationId&&(!receipt||receipt.success&&measurementWorkCanonical(receipt.data.install)===measurementWorkCanonical(desired.data))){
+          const {expectedGeneration:_generation,payloadHash,...payload}=desired.data;
+          const hash=createHash('sha256').update(measurementWorkCanonical({...payload,expectedGeneration:_generation})).digest('hex');
+          const {expectedGeneration:_expected,...expectedAck}=desired.data;
+          if(hash===payloadHash&&measurementWorkCanonical(ack.data.data)===measurementWorkCanonical(expectedAck))disabledGeneration=desired.data.fence.planGeneration;
+        }
+      }
+      measurementPlanHold={withdrawOperationId:hold.withdrawOperationId,disabledGeneration,status:hold.state as 'held'|'release_pending'};
+    }
+  }
   return {
     ...toTenantRecord(document, currentOperationId),
+    ...(measurementPlanHold?{measurementPlanHold}:{}),
     // Absent, never present-and-empty. A customer created before these fields existed has no phone
     // and no address, and "nobody recorded one" is a different sentence from "it is blank".
     ...(document.adminEmail === undefined ? {} : { adminEmail: document.adminEmail }),

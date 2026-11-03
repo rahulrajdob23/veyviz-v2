@@ -1,6 +1,9 @@
-# What was verified before delivery
+# Recovery edition verification
 
-- 28 pack IDs and files agree with the dependency manifest. Every pack is an ancestor of the final gate; no dependency cycle was found.
-- A dry simulation of the read-only scheduler admitted C0, then C1, then I1/U1/U5 together, with disjoint exclusive classes. Active, blocked and stale-predecessor states were also exercised.
-- The eight source/spec blobs used to prepare patch context or check neighboring tests match their GitHub blob identities at the pinned commit. Three patches pass git apply --check, apply cleanly and recognize reverse application on an isolated source snapshot. JSON metadata and six optional model role TOMLs parse. Test selector filenames were checked against the pinned repository tree.
-- These are artifact, scheduling and patch-context checks. Application compilation, Cloud unit tests, staging deployments, database migration, real AI, browser, hardware, phone and load tests belong to the future Codex run. No release or source-code change to the GitHub repository was performed in preparing this package.
+Edition U1-RECOVERY-20261102-R3 with programme amendment R3.2. All 28 pack IDs from the attached status report match the manifest and the per-pack recovery map. Every pack leads to the final gate; the original fresh-programme graph has no stranded nodes or cycles. The current recovery entry point preserves the two passed control gates.
+
+Thirteen offline scheduler tests passed, including disjoint pack progress during an active or blocked U1 release and progression of all 28 packs to the final gate, including 16 parked partial packs, zero active workers, prior cancelled attempt, unknown install, existing active job, already installed candidate, stale/conflicting inventory, bounded post-U1 continuation and a later verified successor deployment. Thirteen focused Cloud handoff checker tests passed. Against the actual generic YAML from the pinned isolated control source, the checker accepted both private file handoffs, then rejected a scratch variant after removal of the consumer mount. These checks do not establish which six steps failed in the actual private generated request.
+
+The original three seed patches still apply and reverse-check on their exact design-baseline source snapshot. They were not applied to newer branches or current release images. Role TOMLs and JSON assets parse. Archive CRC, full member hashes, entry points, source references and packet coverage were verified. The release-source note supplies two exact image digests and their corresponding qualified build IDs from the pair-specific verifier.
+
+The independent Astra medium review was advisory. No provider job, Helm, GKE, IAM, staging app, real publisher, browser/phone, load or customer deployment was run during this package update. Inspect the operator's current private ledger and actual deployed state for release decisions.

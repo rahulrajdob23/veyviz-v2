@@ -1,0 +1,29 @@
+[
+  {
+    "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2",
+    "commit": "9a707a73b71995e51c7c1236f096a664c65be7ef",
+    "branch": "codex/release-u1-controls",
+    "paths": [
+      "deploy/helm/veyviz-hub/templates/mongodb-index-migrations.yaml",
+      "tools/deploy/mongodb-index-migrations.test.mjs"
+    ]
+  },
+  {
+    "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\pack-u5-live-inventory\\veyviz-mobile-app-v2",
+    "commit": "10cb9a69155dd38b4d4f8e4bf16abdfa54f18716",
+    "branch": "codex/pack-d2-source-two-fixes",
+    "paths": [
+      "apps/web/components/atoms/camera-card.readiness.spec.tsx",
+      "apps/web/components/atoms/camera-card.tsx",
+      "apps/web/components/webrtc/ConnectionModeBadge.tsx"
+    ]
+  },
+  {
+    "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\pack-i5-ledger-actions\\veyviz-mobile-app-v2",
+    "commit": "8df1801a48139219c4fb22bc9b981df6c11dbff6",
+    "branch": "codex/pack-i4a-source-owner",
+    "paths": [
+      "services/alerts/src/notification-decisions/source-owner"
+    ]
+  }
+]

@@ -1,0 +1,583 @@
+[
+  {
+    "worktree": "E:/vw/veyviz-mobile-app-v2",
+    "HEAD": "80fc34d2a3fb2e80443f7cf2b15522a740d37d94",
+    "branch": "refs/heads/codex/consolidated-work-20261101",
+    "changes": [
+      {
+        "status": " M",
+        "path": "context/CURRENT_TASK.md",
+        "sha256": "e8f32b1c9718ebb5142c77b17b5299d17f1d2035d0b01df1f8502811076be985"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/README.md",
+        "sha256": "d93b26a48c5d9c58989c633e6f618e641b8e923b48c2938790b3604df4e30cc3"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/SHA256SUMS",
+        "sha256": "231a42440deca6da2ff2e5dd8d683637eccc3eadfcb14fa9e0ceb7794d4f78c0"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/code/README.md",
+        "sha256": "cf2f5ec30f31510eda3bb65d73f2b052dea2796475ba23f1fc2bb1b99af046c2"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/controls/ACCEPTANCE.md",
+        "sha256": "456e43a7f83f13f51d279a2ab55bfdab007e5840792b17aa3090902120bc0d77"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/controls/BUNDLE-CHECKS.md",
+        "sha256": "10becc741b02fb927fd9aec7a45de5cead2edf865104df192f1ee50235bc31c3"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/controls/CROSSWALK.md",
+        "sha256": "f0e41d6bc7c97ad0465c13b17d2c6d610a205f1ecc305a3704914f63b080f58e"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/controls/RUN.md",
+        "sha256": "23d8c08509a241ed4d92b173721c92ba664e7e001038ad8901ad2b83c7738e34"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/controls/SCHEDULE.md",
+        "sha256": "94d118cea9fb1f256d1740bc3aa5107c5c14cbdc64d86ec0890e232a6598c545"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/controls/manifest.json",
+        "sha256": "523a5c711c30201d29501bb3ae957d78cbb51c1cf9ca16ec5098d1610667619d"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/controls/next_packs.py",
+        "sha256": "74f5dd683f8cd1c190d0bd5a9560b900b587f988e915095ce928cbbddefa44f9"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/evidence/receipt.template.json",
+        "sha256": "67a0b009856ed762a9b30f410bc334e96f40060802e510733c28de4f846789ef"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/evidence/scenario-vectors.json",
+        "sha256": "92fae2b447376d11e274b4df1d8fd78e334a7a2fb9f2de9b11f6f20603fbcc8a"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/C0.md",
+        "sha256": "0f7c91a060da3374fb8124d2950230446d2ea1afd96b73a62c092c7040cbbe8a"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/C1.md",
+        "sha256": "9e6f45c9c53c612616e363d6c3e38ab780938dc8a817db9eff219e8f9543a810"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/D1.md",
+        "sha256": "d4ba71abb99ab6d0fe725148d20bf58b94875fa10dd302a0a7a2ba544bdef2ee"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/D2.md",
+        "sha256": "676ec48a6c47e8fe8867f7a64c07babee299ff19a286692d37a9ff59b7e9e8c2"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/D4.md",
+        "sha256": "4db7951886e253811eee7a54a16ed8b0d3de184b6c81b90dc19b366434fbe94a"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/E2.md",
+        "sha256": "ef9423c271c2822f7b2fa3c68c9bdef280290614d5e0ae9822ba5d8343897ba5"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/E3.md",
+        "sha256": "5ffa7f794546b3487707f411e98bcb69cf1245e802bd31f7a46a47000c009dbe"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/I3.md",
+        "sha256": "3e0e28f9ef228cd947c0c71822fe62227763a6ca05e86598b0dfdd4f7ea97ee7"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/I4.md",
+        "sha256": "4adfd66b961ab6f2e51d78f41d8b995bbe11f4f669fcbfc1cdbb47dbe49131cd"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/U1.md",
+        "sha256": "7d9ff4a639792a9017f1307a0a9a9040595956547d29a39ce317f9b41b627282"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/U4.md",
+        "sha256": "0be36264ba5fd73b0f8f38c40e988ade3f49470da5e762b275610cd72913f3c8"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/packs/Z1.md",
+        "sha256": "7a512fc06fee27f5ce16cca676dd111bec499d51918f22b174862d68c0f1bb4f"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/profiles/veyviz_luna.toml",
+        "sha256": "21549d0fc12941cfe378db73885e85d09191a9f7d09bc92c9e7ef4e93d7ef506"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/prompts/FINAL.txt",
+        "sha256": "0b0c7b6830164c81fbb702ae4d32771414b43e5fd0c98d5d99560a352dd911f0"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/prompts/RESUME.txt",
+        "sha256": "7dbdd160fd2a745472b2dceda40a34fc74949ddb2f446b3e4a5b0bf3c62d5520"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/prompts/START.txt",
+        "sha256": "cea93a322b470cb2c410ec5ee3635356acb5112b0a3fa404f6cb5a7dab4a0f6a"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/prompts/STATUS.txt",
+        "sha256": "8e1d757c9585bfd0193c7e74acd95e501528c814a9d29f1059a0827de350afa6"
+      },
+      {
+        "status": " M",
+        "path": "docs/veyviz-packs/prompts/WORKER.txt",
+        "sha256": "220d73672793f331992ddeca6466ed326fa7fc60d71e8e3e695abd8e0e4ce3c8"
+      },
+      {
+        "status": " M",
+        "path": "libs/contracts/src/generated/internal-command-catalog.ts",
+        "sha256": "a0d3ed5fa0305bf587d13d0c31fb69f05520a3b0df007fe437930db6db5a0e7f"
+      },
+      {
+        "status": " M",
+        "path": "libs/contracts/src/measurement-plan-control-v1.spec.ts",
+        "sha256": "9f59826e2c59d888a3ed259aed3d624e41fa14d8666063d2933482c36d4fd7a6"
+      },
+      {
+        "status": " M",
+        "path": "libs/contracts/src/measurement-plan-control-v1.ts",
+        "sha256": "95d80346c47ba0d2112591617d4fdd5562f0571ba367bf4ba05fdd1244a10c73"
+      },
+      {
+        "status": " M",
+        "path": "libs/contracts/src/tenancy-commands.ts",
+        "sha256": "c1686e38bf132b4dbf3a00de3acec8c363ef3a33eb78200d5f8e9614226ab605"
+      },
+      {
+        "status": " M",
+        "path": "services/alerts/src/app.service.rule-episode-isolation.spec.ts",
+        "sha256": "07447c2b6f9f8602c9834d25b7e7f8af61020e71cd107c39f7c7d103a11c0b7f"
+      },
+      {
+        "status": " M",
+        "path": "services/alerts/src/app.service.ts",
+        "sha256": "7a4969eaf4f7d9eda96f7f8e5e5fa2bcd22865d9561eda71802e1d591e4b4659"
+      },
+      {
+        "status": " M",
+        "path": "services/alerts/src/response-policy/response-policy.service.spec.ts",
+        "sha256": "015aebdfe1b5d743dec3474bad7e4cffc7d6d0403655c79a1d8b9f99d26ac71b"
+      },
+      {
+        "status": " M",
+        "path": "services/alerts/src/response-policy/response-policy.service.ts",
+        "sha256": "ff1c52579eed6920d9420cec56f3d957965c9208a5bdb126eb072e907acea194"
+      },
+      {
+        "status": " M",
+        "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+        "sha256": "1b1e6b296ab2cf6f27492a6771c46db538cf35f2b7042c3429ffe4b6ad217cc1"
+      },
+      {
+        "status": " M",
+        "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+        "sha256": "16c742fd82e1a6cd4c045c413e275771e27560cca1e8aad450417b1a67bf6055"
+      },
+      {
+        "status": " M",
+        "path": "services/analytics/src/domains/analytics-core/analytics-measurement-rpc.spec.ts",
+        "sha256": "3d25c7b07b4a791af124568207e19efeb865bed5d9857a6351c10af52f820424"
+      },
+      {
+        "status": " M",
+        "path": "services/analytics/src/models/measurement-v2.model.ts",
+        "sha256": "5f87916c48561f85b12d9e665c8cde7221cf79fd29c3114e7dba12a883ae21c4"
+      },
+      {
+        "status": " M",
+        "path": "services/analytics/src/services/measurement-v2.service.ts",
+        "sha256": "50ef36d266ab20dcc9273ba0751964d1ea4722932d58c666210c348925fbeed6"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/auth/internal-auth.spec.ts",
+        "sha256": "6aaf3504d0149bba066b8de320c4738cdb54553a53736e3d0ef26cc64213b0a4"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/auth/internal-auth.ts",
+        "sha256": "ff941be6802608b2af45c888140e441060afbee3dd1f3a12379fcd91d4d4991b"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/device-identity.module.ts",
+        "sha256": "d70668c7ce9053dd010ec21b7637ffe2878a87eb6725aa9d9c20824874490f19"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/domain/ai-worker.controller.ts",
+        "sha256": "63fb92f61814e00d604eb5077560b8439d3a8caf4579a5d004586dae63e013d0"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/domain/ai-worker.measurement-work.controller.spec.ts",
+        "sha256": "6d3c30229df62cff536d1501d687bdee0fa33fb8383381d93a8c33382d1a690e"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/domain/device-identity-tenant-purge.service.ts",
+        "sha256": "4ae13f554404c8fc1c4155e1d5b3a3f41ba394f123e4a330f173d16512fd14db"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/domain/runtime-projection-outbox.measurement-work.spec.ts",
+        "sha256": "d7b0a4cb584a4f7a0180e3937900593b68b9b8bf40f64b21c5dfd56b8325e693"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/domain/runtime-projection-outbox.worker.spec.ts",
+        "sha256": "0f473511a2cb718d8c51bee9f24b59263254f3381b30f3f7553e5eea87e5dd21"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+        "sha256": "bd3172b4f28f01df4430f3ddf5a3a5c9bb3648e3336ad1c882c084c32aa05fc1"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/persistence/device-identity-measurement-work.pg.spec.ts",
+        "sha256": "17e4f74a8429993a7d5791d29a5bdbf2ab7a54ded14ebce64b18d54a4e36dbe1"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/persistence/device-identity.store.spec.ts",
+        "sha256": "189dd3433b1a09c8e2299e954ee4f48faa7b2555521583926e82bda69a81cc1d"
+      },
+      {
+        "status": " M",
+        "path": "services/device-identity/src/persistence/device-identity.store.ts",
+        "sha256": "4dce4271224d00d0d0b7405786536598e969dfdc564b0a65151f6e3fecd4129a"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/entitlements/measurement-ai-plan.rpc.spec.ts",
+        "sha256": "418144a7f8e02bd05f6f2c1361ff526e9d70a24614cac50a381e590e61b8ad0d"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/entitlements/measurement-ai-plan.rpc.ts",
+        "sha256": "cc975254cd4d6455b0ab2bfd283f6deab583bfec0d3ac669ca38b6de6c6ebaa1"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/models/tenant-operation.model.ts",
+        "sha256": "280b72aead4fe38d223bf90fba8ec320b43718b5ed468c978e0f76eb641040ea"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/models/tenant.model.spec.ts",
+        "sha256": "482a484060e9b007bab7204eaa007a7944ed977d86aa5cb49efa8585b011bf37"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/models/tenant.model.ts",
+        "sha256": "cb026c06091d582af09ca1f0d34a2f25d93eb72ad5302a62ba7795d2b0043ca4"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/tenancy-command.controller.spec.ts",
+        "sha256": "1de25a7efeb4121d87ab7d561a1ec8f2c2513080098f6af46e267f7b817cbd5d"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/tenancy-command.controller.ts",
+        "sha256": "e57d2c40c19505d9187eba1bbac79dcb3f1991e905fc82f782af279d6b660047"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/tenancy.module.ts",
+        "sha256": "5e3c53c761c39a46d1c31b818fd85a9cd20e7eedfdbfb8c9d5411147f489b53a"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/tenancy.service.spec.ts",
+        "sha256": "5504decf3a2939e374b00e9eb544d38febf8b61b95a20a8416ed907a4bcd170c"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/tenancy.service.ts",
+        "sha256": "b3047613aae0663ae3cb631a1e0eff0510115a2c1a1bed89249ca72a713eb982"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/tenant-operation.engine.spec.ts",
+        "sha256": "c6851a85a3a6ffc8b16bcd6c24ada985865ad246b4a75ac8e7f3e09ae363d3ed"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/tenant-operation.engine.ts",
+        "sha256": "860ad2863588d98a474fabd1f3a73aa6c98968e81d12690b5a35ac1d08a9e0cd"
+      },
+      {
+        "status": " M",
+        "path": "services/tenancy/src/tenant-scoped-command.controller.ts",
+        "sha256": "575ade5b54bee428662f3a0191da794fd5fba4dcc5bf910cba8012a2c7608298"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/BUNDLE-ID.txt",
+        "sha256": "9c0d63695caebc437c70280f1a2e2f4500e03a2e3e85c16c204b36863389a309"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/code/check_u1_handoff.py",
+        "sha256": "367fb7f0b71850fb8a3671a38f66855c58bcd798c3d0da85d9926107fd719307"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/controls/BREACH-OUTAGE.md",
+        "sha256": "47fccf3d7865974572929e4628b6397686aedf709f89c2479593ae622130b108"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/controls/RECOVERY-TOOLS.md",
+        "sha256": "09cbc22d26a6eb9d8e5d6f107bc6c49dae4b04e129a79d6c46dab69079056c9d"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/prompts/CONTINUE-NOW.txt",
+        "sha256": "31cda06733f03cec0747ffea508f21af01119a1def048d66eba6bfec0e3fb069"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/prompts/RECOVER-NOW.txt",
+        "sha256": "1b0beb8e3fc92dcf6768477fe41ba3e6f3e25fcc5aea9dd6b794c68e095df9aa"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/prompts/STOP-PAID-RETRIES.txt",
+        "sha256": "50d472f09fa0db69ec2ff2d69e752fffbe3ec3bbf37cecc4db0743cb9021b3b3"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/recovery/NEXT.md",
+        "sha256": "0ff141fe0ee583b98ba8b1092c71c11712165ce43a1b1eafd4de885865409d92"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/recovery/PACK-RESUME.md",
+        "sha256": "12fe3daa7e692fc754d4f6f54a13e5bc5613cc3e98d850e99e5b664eb2f10267"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/recovery/PRE-SUBMIT.md",
+        "sha256": "1dc3001484502dbe5b39ce1bdfdd4e948d6aa622f1e8722e01131f90219fe554"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/recovery/PREFLIGHT.md",
+        "sha256": "df5592e0b3ae0a1d2fd2201109a15ae9ee7a98abe61407d117acfb32ebe4e823"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/recovery/PRODUCT-DIAGNOSIS.md",
+        "sha256": "44972ed9d0b01fad074a4d3e24672e994cc02f2b00eaa04498760da5dfc17801"
+      },
+      {
+        "status": "??",
+        "path": "docs/veyviz-packs/recovery/RELEASE-SOURCE.md",
+        "sha256": "ca547e81f3b3c1a9502fcc5cd0de2312fc15ab2e38d492b7d1e7cac2a641bd2b"
+      },
+      {
+        "status": "??",
+        "path": "examples/measurement-work-client.mjs",
+        "sha256": "daee1b8fbb3b196d5022bc3344cf4aeee478cd86ee76993f1aecb0605ec4fb97"
+      },
+      {
+        "status": "??",
+        "path": "examples/measurement-work-client.test.mjs",
+        "sha256": "5140da6ee25b008f27e9fc9fc0227dc4d30641cc8970a2ecfa6d74c07b625413"
+      },
+      {
+        "status": "??",
+        "path": "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+        "sha256": "ae580da71a0a199c6e88184a026e852011e9904c3bcadafff213b91a94abc367"
+      },
+      {
+        "status": "??",
+        "path": "services/device-identity/src/domain/measurement-plan-intent.client.spec.ts",
+        "sha256": "d5793734160ed17d91a3e83ab2fd13c3fbdc019c3b0dc3ff0a5520781531a932"
+      },
+      {
+        "status": "??",
+        "path": "services/device-identity/src/domain/measurement-plan-intent.client.ts",
+        "sha256": "002396cfe87c5c7197349a82db3938286e056ee995b4e55ccf36e31471fbb540"
+      },
+      {
+        "status": "??",
+        "path": "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+        "sha256": "14dfe38a2c9f3209dade6334ca5193e8e3a57af8845e0f504c43a3977641a2d1"
+      },
+      {
+        "status": "??",
+        "path": "services/tenancy/src/entitlements/measurement-plan-control.port.spec.ts",
+        "sha256": "606a04bfc4e3ac472b8dd9e260d5d31d57ca09458f019a0a933af2dcbf8ed026"
+      },
+      {
+        "status": "??",
+        "path": "services/tenancy/src/entitlements/measurement-plan-control.port.ts",
+        "sha256": "4f4f554ef28d375c3a6efa785bb440149788c8f6ab43c374b26581fc36f13db3"
+      },
+      {
+        "status": "??",
+        "path": "services/tenancy/src/entitlements/measurement-plan-intent.mongo.spec.ts",
+        "sha256": "2710a1d2ee69292e51aed4b645ebb5029c122630d6860bba05a76b9b02afe265"
+      },
+      {
+        "status": "??",
+        "path": "services/tenancy/src/entitlements/measurement-plan-intent.service.spec.ts",
+        "sha256": "7db45ecccb8eeb07c0aba1bff5e0df5535a4a5d035c5d6e68e4316e9d63ee6c1"
+      },
+      {
+        "status": "??",
+        "path": "services/tenancy/src/entitlements/measurement-plan-intent.service.ts",
+        "sha256": "68a643ecec107f111ffab8100ebde6a8571bd404e589cf48c1783832da124502"
+      }
+    ]
+  },
+  {
+    "worktree": "C:/Users/rahul/.codex/worktrees/analytics-safe-web-controls/veyviz-mobile-app-v2",
+    "HEAD": "f1eff593aaffef1d5961ab8613e6897aa8d16b33",
+    "branch": "refs/heads/codex/analytics-owner-qualified-20261031",
+    "changes": []
+  },
+  {
+    "worktree": "C:/Users/rahul/.codex/worktrees/mobile-final-apk/veyviz-mobile-app-v2",
+    "HEAD": "4881d69e8d0d34df572186e9a646686e38b43965",
+    "branch": "refs/heads/codex/mobile-final-apk-20261013",
+    "changes": []
+  },
+  {
+    "worktree": "C:/Users/rahul/.codex/worktrees/pack-i1-camera-isolation/veyviz-mobile-app-v2",
+    "HEAD": "786ec000808b5f3af200cc49306e81321197d24b",
+    "branch": "refs/heads/codex/release-i1-alerts",
+    "changes": []
+  },
+  {
+    "worktree": "C:/Users/rahul/.codex/worktrees/pack-i5-ledger-actions/veyviz-mobile-app-v2",
+    "HEAD": "80fc34d2a3fb2e80443f7cf2b15522a740d37d94",
+    "branch": "refs/heads/codex/pack-i4a-source-owner",
+    "changes": [
+      {
+        "status": "??",
+        "path": "services/alerts/src/notification-decisions/source-owner/notification-source-owner.contract.ts",
+        "sha256": "fd285451dbf4c68a0e5db380b576e450dfd9e3ae5a19ec9b0f2049530518fa96"
+      },
+      {
+        "status": "??",
+        "path": "services/alerts/src/notification-decisions/source-owner/notification-source-owner.mongo.spec.ts",
+        "sha256": "99c0ace68c4460d607252fa5c96ccfe7901c4ebe136514b62fdd34389dbe73e8"
+      },
+      {
+        "status": "??",
+        "path": "services/alerts/src/notification-decisions/source-owner/notification-source-owner.ts",
+        "sha256": "eb2152c24c164d1b8244adba8d103dca4d5d333cf9c568e853a31abf5cd992de"
+      }
+    ]
+  },
+  {
+    "worktree": "C:/Users/rahul/.codex/worktrees/pack-u1-current-history/veyviz-mobile-app-v2",
+    "HEAD": "a2708ebbf165d372488a3562df7bad4c72b81eb1",
+    "branch": "refs/heads/codex/u1-receipt-read-cost-20261102",
+    "changes": []
+  },
+  {
+    "worktree": "C:/Users/rahul/.codex/worktrees/pack-u5-live-inventory/veyviz-mobile-app-v2",
+    "HEAD": "a12a8bb0b97e74d2bd8dcc61cf873162ff27a97a",
+    "branch": "refs/heads/codex/pack-d2-source-two-fixes",
+    "changes": [
+      {
+        "status": " M",
+        "path": "apps/web/components/atoms/camera-card.readiness.spec.tsx",
+        "sha256": "375fd9a02a77c34c48ece31d715a779790989a2833b07cc3108042002a4c3caa"
+      },
+      {
+        "status": " M",
+        "path": "apps/web/components/atoms/camera-card.tsx",
+        "sha256": "b0e4a904b5e2401833b0591512e32e2f2a2127c26065c68cc93e44d6c9283ae6"
+      },
+      {
+        "status": " M",
+        "path": "apps/web/components/webrtc/ConnectionModeBadge.tsx",
+        "sha256": "4139154001a60ddd3395101461c412c383910370503638e6282104d3b36f7fdc"
+      }
+    ]
+  },
+  {
+    "worktree": "C:/Users/rahul/.codex/worktrees/release-u1-analytics/veyviz-mobile-app-v2",
+    "HEAD": "fb613020222c4052e40f3fae179412717cb2c476",
+    "branch": "refs/heads/codex/release-u1-analytics",
+    "changes": []
+  },
+  {
+    "worktree": "C:/Users/rahul/.codex/worktrees/release-u1-controls/veyviz-mobile-app-v2",
+    "HEAD": "eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5",
+    "branch": "refs/heads/codex/release-u1-controls",
+    "changes": [
+      {
+        "status": " M",
+        "path": "deploy/helm/veyviz-hub/templates/mongodb-index-migrations.yaml",
+        "sha256": "fe1a6ab3a5eb626aa965dea1311593c8268c33e41e56cb81f71da7c7ecb3dfa7"
+      },
+      {
+        "status": " M",
+        "path": "tools/deploy/mongodb-index-migrations.test.mjs",
+        "sha256": "04541d171e0595f374b314a798fab67cff50c4aa42a4929c437e63c29031db68"
+      }
+    ]
+  },
+  {
+    "worktree": "C:/Users/rahul/.codex/worktrees/release-u1-web/veyviz-mobile-app-v2",
+    "HEAD": "7e4873ceb3b606f9825956a28a69906191ad3c58",
+    "branch": "refs/heads/codex/e1-forensics-time-labels-20261103",
+    "changes": []
+  },
+  {
+    "worktree": "E:/vw/veyviz-dashboard-progress-recovery-20261030",
+    "HEAD": "d4453708dd9eac60724f739e3ce06522753f2219",
+    "branch": "refs/heads/codex/analytics-finish-20261030",
+    "prunable": "gitdir file points to non-existent location"
+  },
+  {
+    "worktree": "E:/vw/veyviz-dashboard-release-fb3befb92",
+    "HEAD": "b6d1de8411ddff4923bcbf3013289a4bfbbdeb40",
+    "branch": "refs/heads/codex/dashboard-timeout-proposal-20261030",
+    "prunable": "gitdir file points to non-existent location"
+  }
+]

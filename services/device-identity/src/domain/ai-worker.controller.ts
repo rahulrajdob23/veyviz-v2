@@ -1,12 +1,43 @@
-import { Controller, HttpException } from '@nestjs/common';
+import { Controller, HttpException, Optional } from '@nestjs/common';
 import { MessagePattern, Payload, RpcException } from '@nestjs/microservices';
-import { requireDeviceIdentityInternalToken } from '../auth/internal-auth';
+import { requireDeviceIdentityInternalToken, requireMeasurementPlanControlToken } from '../auth/internal-auth';
 import { AiWorkerAuthorityService } from './ai-worker-authority.service';
 import { DeviceIdentityStore } from '../persistence/device-identity.store';
+import { MeasurementPlanIntentClient } from './measurement-plan-intent.client';
+import { MeasurementPlanControlCurrentRequestSchema,
+  MeasurementPlanControlCurrentResponseSchema, MeasurementPlanControlAcceptedReceiptSchema,
+  MeasurementPlanControlReceiptReadResponseSchema } from '@veyviz/contracts/dist/measurement-plan-control-v1';
 
 @Controller()
 export class AiWorkerController {
-  constructor(private readonly authority: AiWorkerAuthorityService, private readonly store?: DeviceIdentityStore) {}
+  constructor(private readonly authority: AiWorkerAuthorityService, private readonly store?: DeviceIdentityStore,
+    @Optional() private readonly plans?: MeasurementPlanIntentClient) {}
+
+  @MessagePattern({cmd:'device_identity.ai-plan.control.accept.v1'})
+  acceptMeasurementPlanControl(@Payload() input:Record<string,unknown>){
+    return this.checked(input,async request=>{
+      if(!this.store||!this.plans)throw new Error('Measurement plan owner is unavailable');
+      return MeasurementPlanControlAcceptedReceiptSchema.parse(await this.store.acceptMeasurementPlanControl(request,
+        (tenantId,eventId)=>this.plans!.readIntent(tenantId,eventId)));
+    },requireMeasurementPlanControlToken);
+  }
+
+  @MessagePattern({cmd:'device_identity.ai-plan.control.read-acceptance.v1'})
+  readMeasurementPlanControlReceipt(@Payload() input:Record<string,unknown>){
+    return this.checked(input,async request=>{
+      if(!this.store)throw new Error('Measurement plan store is unavailable');
+      return MeasurementPlanControlReceiptReadResponseSchema.parse(await this.store.readMeasurementPlanControlReceipt(request));
+    },requireMeasurementPlanControlToken);
+  }
+
+  @MessagePattern({cmd:'device_identity.ai-plan.control.current.v1'})
+  currentMeasurementPlanControl(@Payload() input:Record<string,unknown>){
+    return this.checked(input,async request=>{
+      const {tenantId}=MeasurementPlanControlCurrentRequestSchema.parse(request);
+      if(!this.store)throw new Error('Measurement plan store is unavailable');
+      return MeasurementPlanControlCurrentResponseSchema.parse(await this.store.readMeasurementPlanControlAck(tenantId));
+    },requireMeasurementPlanControlToken);
+  }
 
   @MessagePattern({ cmd: 'device_identity.ai-worker.resolve' })
   resolve(@Payload() input: Record<string, unknown>) {
@@ -48,9 +79,10 @@ export class AiWorkerController {
   private async checked(
     input: Record<string, unknown>,
     action: (input: Record<string, unknown>) => Promise<unknown>,
+    authenticate = requireDeviceIdentityInternalToken,
   ) {
     try {
-      requireDeviceIdentityInternalToken(input as { internalToken?: string });
+      authenticate(input as { internalToken?: string });
       const { internalToken: _token, ...request } = input;
       return await action(request);
     } catch (error) {

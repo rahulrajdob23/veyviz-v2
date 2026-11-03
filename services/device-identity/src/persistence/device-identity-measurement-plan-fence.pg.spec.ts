@@ -1,0 +1,132 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Real PG transaction race/failure injection uses native query ports. */
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {randomUUID,createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {Pool} from 'pg';
+import {measurementWorkCanonical,type MeasurementWorkTransition} from '@veyviz/contracts/dist/ai-measurement-work-v1';
+import {DeviceIdentityStore} from './device-identity.store';
+
+const uri=process.env.DEVICE_IDENTITY_D1_PG_TEST_URI;
+function install(tenantId:string,generation:number,state:'enabled'|'disabled',suffix=''){
+ const payload={version:1,authorityEventId:'owner-'+tenantId+'-'+generation+suffix,expectedGeneration:generation-1,
+  fence:{tenantId,planGeneration:generation,state,actorId:'fixture-admin',sourceOperationId:'owner-operation-'+generation,
+   decision:{version:1,tenantId,planId:'synthetic-unit-plan',planRevision:1,entitlementRevision:1,
+    status:state==='enabled'?'eligible':'ineligible',reason:state==='enabled'?'plan_includes_ai':'plan_excludes_ai'}}};
+ return {...payload,payloadHash:createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex')};
+}
+const ack=(value:any)=>{const {expectedGeneration:_expected,...data}=value;return {data};};
+const stamp=(value:any)=>({version:1,planGeneration:value.fence.planGeneration,authorityEventId:value.authorityEventId,payloadHash:value.payloadHash});
+
+test('REAL PG D1 commercial CAS, queued withdrawal, immutable intent, active ACK race and replay',{skip:!uri,timeout:60_000},async()=>{
+ const location=new URL(uri!);
+ assert.ok(['postgres:','postgresql:'].includes(location.protocol));
+ assert.ok(['127.0.0.1','localhost','[::1]'].includes(location.hostname),'job-owned loopback PG only');
+ assert.match(location.pathname,/^\/veyviz_d1_test_[a-f0-9]{32}$/);
+ const schema='d1_plan_'+randomUUID().replaceAll('-','');assert.match(schema,/^d1_plan_[a-f0-9]{32}$/);
+ const admin=new Pool({connectionString:uri,max:1});let pool:Pool|undefined;
+ try{
+  await admin.query('create schema '+schema);
+  pool=new Pool({connectionString:uri,options:'-c search_path='+schema,max:6});
+  for(const file of ['001_device_identity_authority.sql','002_service_client_ai_assignment_audit.sql','003_measurement_work_assignments.sql','004_measurement_plan_control.sql'])
+   await pool.query(readFileSync(resolve(process.cwd(),'migrations',file),'utf8'));
+  let failOutbox=false,activeTransactions=0;
+  const db={query:(sql:string,values:any[]=[])=>pool!.query(sql,values),transaction:async(work:any)=>{
+   const client=await pool!.connect();try{await client.query('begin');activeTransactions++;
+    const result=await work({query:async(sql:string,values:any[]=[])=>{
+     if(failOutbox&&sql.includes('insert into device_identity_runtime_projection_outbox'))throw new Error('isolated commercial outbox failure');
+     return client.query(sql,values);
+    }});await client.query('commit');return result;
+   }catch(error){await client.query('rollback');throw error;}finally{activeTransactions--;client.release();}
+  }};
+  const one=new DeviceIdentityStore(db as never),two=new DeviceIdentityStore(db as never);
+  const enabled=install('tenant-a',1,'enabled');
+  assert.deepEqual(await one.readMeasurementPlanControlAck('tenant-a'),{data:null});
+  assert.deepEqual(await one.readMeasurementPlanControlReceipt(enabled),{data:null});
+  await one.acceptMeasurementPlanControl(enabled,async(tenant,event)=>{
+   assert.equal(activeTransactions,0,'owner network proof must precede PG critical section');assert.equal(tenant,'tenant-a');assert.equal(event,enabled.authorityEventId);return enabled;
+  });
+  assert.deepEqual(await one.readMeasurementPlanControlAck('tenant-a'),{data:null});
+  const restart=new DeviceIdentityStore(db as never);
+  const originalCommands=(await pool.query('select document from device_identity_measurement_plan_commands')).rows;
+  const recovered=await restart.readMeasurementPlanControlReceipt(enabled);
+  assert.deepEqual(recovered.data?.install,enabled);
+  assert.equal(recovered.data?.result,'pending_writer_ack');
+  assert.deepEqual(await restart.readMeasurementPlanControlReceipt({...enabled,payloadHash:'0'.repeat(64)}),{data:null});
+  assert.deepEqual(await restart.readMeasurementPlanControlReceipt(install('tenant-b',1,'enabled')),{data:null});
+  await restart.acceptMeasurementPlanControl(enabled,async()=>enabled);
+  assert.deepEqual((await pool.query('select document from device_identity_measurement_plan_commands')).rows,originalCommands);
+  await assert.rejects(one.acknowledgeMeasurementPlanControl({data:{...ack(enabled).data,payloadHash:'0'.repeat(64)}}),/complete pending commercial/);
+  await one.acknowledgeMeasurementPlanControl(ack(enabled));
+  assert.deepEqual(await restart.readMeasurementPlanControlAck('tenant-a'),ack(enabled));
+  const authority={actorId:'fixture-admin',principalType:'user' as const,permissionId:'topology.service_identity.configure' as const,reason:'approved test work',allowedRegistryIds:['camera'],measurementEntitled:true as const};
+  const request:MeasurementWorkTransition={tenantId:'tenant-a',registryId:'camera',assignmentId:'queue',measurementBindingIds:['queue'],commandId:'grant-a',action:'grant',expectedGeneration:0,
+   holder:{publisherId:'worker-a',installationRef:'install-a',sessionEpoch:1,sourceInstanceId:'source-a',expiresAt:new Date(Date.now()+120_000).toISOString()}};
+  await assert.rejects(one.transitionMeasurementWork(request,authority));
+  const raced=await Promise.allSettled([
+   one.transitionMeasurementWork(request,authority,undefined,stamp(enabled)),
+   two.transitionMeasurementWork({...request,commandId:'competing-grant'},authority,undefined,stamp(enabled)),
+  ]);
+  assert.equal(raced.filter(x=>x.status==='fulfilled').length,1);
+  const queue=(raced.find(x=>x.status==='fulfilled') as PromiseFulfilledResult<any>).value;
+  assert.equal(queue.install.version,2);await one.acknowledgeMeasurementWork(ack(queue.install));
+  const entrance:any=await one.transitionMeasurementWork({...request,commandId:'entrance',assignmentId:'entrance',measurementBindingIds:['entrance']},authority,undefined,stamp(enabled));
+  const pendingOriginal=measurementWorkCanonical((await one.getMeasurementWork('tenant-a','camera','entrance'))!.install);
+  await one.transitionMeasurementWork({...request,commandId:'parked-debt',assignmentId:'debt',measurementBindingIds:['debt']},authority,undefined,stamp(enabled));
+  const off=install('tenant-a',2,'disabled'),competingOff=install('tenant-a',2,'disabled','-other');
+  const withdrawn=await Promise.allSettled([
+   one.acceptMeasurementPlanControl(off,async()=>off),
+   two.acceptMeasurementPlanControl(competingOff,async()=>competingOff),
+   two.acknowledgeMeasurementWork(ack(entrance.install)),
+  ]);
+  assert.equal(withdrawn.slice(0,2).filter(x=>x.status==='fulfilled').length,1);
+  const disabled=(withdrawn.slice(0,2).find(x=>x.status==='fulfilled') as PromiseFulfilledResult<any>).value.install;
+  await assert.rejects(one.acknowledgeMeasurementWork(ack(entrance.install)),/held/);
+  assert.equal(measurementWorkCanonical((await one.getMeasurementWork('tenant-a','camera','entrance'))!.install),pendingOriginal);
+  await one.acknowledgeMeasurementPlanControl(ack(disabled));
+  assert.deepEqual(await restart.readMeasurementPlanControlAck('tenant-a'),ack(disabled));
+  assert.deepEqual(await restart.readMeasurementPlanControlReceipt(enabled),recovered,'old receipt remains readable without reopening admission');
+  await assert.rejects(one.assertMeasurementWorkInstallAdmissible(entrance.install),/held/);
+  await assert.rejects(one.transitionMeasurementWork({...request,commandId:'closed-grant'},authority,undefined,stamp(enabled)),/held/);
+  const again=install('tenant-a',3,'enabled');await one.acceptMeasurementPlanControl(again,async()=>again);await one.acknowledgeMeasurementPlanControl(ack(again));
+  await assert.rejects(one.transitionMeasurementWork({...request,commandId:'bad-renew',action:'renew',expectedGeneration:1,
+   holder:{...request.holder!,expiresAt:new Date(Date.now()+180_000).toISOString()}},authority,undefined,stamp(again)),/new bundle work generation/);
+  const taken:any=await one.transitionMeasurementWork({...request,commandId:'new-work-generation',action:'takeover',expectedGeneration:1},authority,undefined,stamp(again));
+  assert.equal(taken.install.fence.workGeneration,2);await one.acknowledgeMeasurementWork(ack(taken.install));
+  // Debt remains explicit; no assumption that the old writer applied or did not apply the entrance install.
+  await assert.rejects(one.transitionMeasurementWork({...request,commandId:'debt-replacement',assignmentId:'debt',measurementBindingIds:['debt'],action:'takeover',expectedGeneration:1},authority,undefined,stamp(again)),/pending/);
+
+  const pendingEnable=install('parked',1,'enabled'),pendingOff=install('parked',2,'disabled');
+  await one.acceptMeasurementPlanControl(pendingEnable,async()=>pendingEnable);
+  await one.acceptMeasurementPlanControl(pendingOff,async()=>pendingOff);
+  assert.deepEqual(await one.readMeasurementPlanControlAck('parked'),{data:null});
+  assert.deepEqual((await one.getMeasurementPlanControl('parked'))!.install,pendingEnable);
+  await one.acknowledgeMeasurementPlanControl(ack(pendingEnable));
+  assert.deepEqual(await one.readMeasurementPlanControlAck('parked'),{data:null});
+  assert.deepEqual((await one.getMeasurementPlanControl('parked'))!.install,pendingOff);
+  await assert.rejects(one.currentMeasurementCommercialAuthority('parked'),/held/);
+  await one.acknowledgeMeasurementPlanControl(ack(pendingOff));
+  assert.deepEqual(await restart.readMeasurementPlanControlAck('parked'),ack(pendingOff));
+  await assert.rejects(one.acknowledgeMeasurementPlanControl(ack(pendingEnable)),/complete pending commercial/);
+  await assert.rejects(one.acceptMeasurementPlanControl(pendingEnable,async()=>pendingOff),/current Tenancy/);
+
+  failOutbox=true;const failed=install('failed-plan',1,'enabled');
+  await assert.rejects(one.acceptMeasurementPlanControl(failed,async()=>failed),/isolated commercial outbox failure/);failOutbox=false;
+  for(const table of ['device_identity_measurement_plan_control','device_identity_measurement_plan_commands'])
+   assert.equal((await pool.query('select count(*)::int as n from '+table+' where tenant_id=$1',['failed-plan'])).rows[0].n,0);
+  await assert.rejects(pool.query('update device_identity_measurement_plan_commands set document=document'),(error:any)=>error.code==='55000');
+  const other=install('tenant-b',1,'enabled');await one.acceptMeasurementPlanControl(other,async()=>other);await one.acknowledgeMeasurementPlanControl(ack(other));
+  assert.deepEqual(await one.readMeasurementPlanControlAck('tenant-b'),ack(other));
+  await pool.query("update device_identity_measurement_plan_control set document=jsonb_set(document,'{effectivePayloadHash}',to_jsonb($2::text)) where tenant_id=$1",['tenant-b','0'.repeat(64)]);
+  assert.deepEqual(await restart.readMeasurementPlanControlAck('tenant-b'),{data:null});
+  await assert.rejects(one.acceptMeasurementPlanControl(install('tenant-a',4,'disabled'),async()=>install('tenant-b',4,'disabled')),/current Tenancy/);
+  assert.equal(((await one.getMeasurementPlanControl('tenant-b'))!.effective as any).planGeneration,1);
+  await pool.query("insert into device_identity_tenant_cutoffs(tenant_id,purge_id) values ('removed','fixture-cutoff')");
+  const removed=install('removed',1,'disabled');
+  await assert.rejects(one.acceptMeasurementPlanControl(removed,async()=>removed),(error:any)=>error.code==='55000');
+ }finally{
+  await pool?.end();assert.match(schema,/^d1_plan_[a-f0-9]{32}$/);
+  await admin.query('drop schema if exists '+schema+' cascade');await admin.end();
+ }
+});

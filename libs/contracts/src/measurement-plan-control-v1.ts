@@ -26,6 +26,27 @@ export const MeasurementPlanControlInstallSchema = z.object({
 export const MeasurementPlanControlAckSchema = z.object({ data: z.object({
   version: z.literal(1), authorityEventId: id, payloadHash: hash, fence: MeasurementPlanControlFenceSchema,
 }).strict() }).strict();
+export const MeasurementPlanControlAcceptedReceiptSchema = z.object({
+  install: MeasurementPlanControlInstallSchema,
+  result: z.enum(['pending_writer_ack', 'parked_pending_control_ack']), recordedAt: z.string().datetime(),
+}).strict();
+export const MeasurementPlanControlReceiptReadResponseSchema = z.object({
+  data: MeasurementPlanControlAcceptedReceiptSchema.nullable(),
+}).strict();
+export const MeasurementPlanWithdrawRequestSchema = z.object({ targetTenantId: id, idempotencyKey: id }).strict();
+export const MeasurementPlanReleaseHoldRequestSchema = MeasurementPlanWithdrawRequestSchema.extend({
+  expectedWithdrawOperationId: id, expectedDisabledGeneration: generation.positive(),
+}).strict();
+export const MeasurementPlanIntentReadSchema = z.object({
+  tenantId: MeasurementAIPlanCurrentProofSchema.options[0].shape.tenantId, authorityEventId: id,
+}).strict();
+export const MeasurementPlanIntentReadResponseSchema = z.object({ data: MeasurementPlanControlInstallSchema }).strict();
+export const MeasurementPlanControlCurrentRequestSchema = z.object({
+  tenantId: MeasurementAIPlanCurrentProofSchema.options[0].shape.tenantId,
+}).strict();
+export const MeasurementPlanControlCurrentResponseSchema = z.object({
+  data: MeasurementPlanControlAckSchema.shape.data.nullable(),
+}).strict();
 export const MeasurementCommercialAuthoritySchema = z.object({
   version: z.literal(1), planGeneration: generation.positive(), authorityEventId: id, payloadHash: hash,
 }).strict();
@@ -49,6 +70,10 @@ export type MeasurementPlanWorkInstallV2 = z.infer<typeof MeasurementPlanWorkIns
 export type MeasurementPlanWorkAckV2 = z.infer<typeof MeasurementPlanWorkAckV2Schema>;
 
 export const MEASUREMENT_PLAN_COMMANDS = {
+  readIntent: 'tenancy.measurement-ai-plan.read-intent.v1',
+  withdraw: 'tenancy.measurement-ai-plan.withdraw.v1',
+  releaseHold: 'tenancy.measurement-ai-plan.release-hold.v1',
+  readAcceptance: 'device_identity.ai-plan.control.read-acceptance.v1',
   accept: 'device_identity.ai-plan.control.accept.v1',
   current: 'device_identity.ai-plan.control.current.v1',
   acknowledge: 'device_identity.ai-plan.control.acknowledge.v1',

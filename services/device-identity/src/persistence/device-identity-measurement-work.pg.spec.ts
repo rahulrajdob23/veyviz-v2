@@ -18,7 +18,7 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
  try{
   await admin.query(`create schema ${schema}`);
   pool=new Pool({connectionString:uri,options:`-c search_path=${schema}`,max:4});
-  for(const file of ['001_device_identity_authority.sql','002_service_client_ai_assignment_audit.sql','003_measurement_work_assignments.sql'])
+  for(const file of ['001_device_identity_authority.sql','002_service_client_ai_assignment_audit.sql','003_measurement_work_assignments.sql','004_measurement_plan_control.sql'])
    await pool.query(readFileSync(resolve(process.cwd(),'migrations',file),'utf8'));
   let failOutbox=false;
   const db={query:(sql:string,values:any[]=[])=>pool!.query(sql,values),transaction:async(work:any)=>{

@@ -89,7 +89,9 @@ export const INTERNAL_COMMANDS = [
   'analytics.measurement-config.project',
   'analytics.measurement-frame.submit',
   'analytics.measurement-frame.submit-durable.v1',
+  'analytics.measurement-plan.fence.install.v1',
   'analytics.measurement-work.fence.install.v1',
+  'analytics.measurement-work.fence.install.v2',
   'analytics.operator_facts.correct',
   'analytics.operator_facts.correction_context',
   'analytics.operator_facts.current',
@@ -123,6 +125,9 @@ export const INTERNAL_COMMANDS = [
   'dashboard.snapshot',
   'device_identity.ai-associations.runtime_snapshot',
   'device_identity.ai-notice.authorize',
+  'device_identity.ai-plan.control.accept.v1',
+  'device_identity.ai-plan.control.current.v1',
+  'device_identity.ai-plan.control.read-acceptance.v1',
   'device_identity.ai-request.authorize',
   'device_identity.ai-request.resolve',
   'device_identity.ai-work.acknowledge.v1',
@@ -409,6 +414,9 @@ export const INTERNAL_COMMANDS = [
   'tenancy.component-status.report',
   'tenancy.entitlements.resolve',
   'tenancy.measurement-ai-plan.read-current.v1',
+  'tenancy.measurement-ai-plan.read-intent.v1',
+  'tenancy.measurement-ai-plan.release-hold.v1',
+  'tenancy.measurement-ai-plan.withdraw.v1',
   'tenancy.operation.get',
   'tenancy.operation.list',
   'tenancy.tenant.accept-verification',
@@ -902,7 +910,17 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
   },
   {
+    command: 'analytics.measurement-plan.fence.install.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'analytics.measurement-work.fence.install.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.measurement-work.fence.install.v2',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
   },
@@ -1075,6 +1093,21 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'device_identity.ai-notice.authorize',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-plan.control.accept.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-plan.control.current.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-plan.control.read-acceptance.v1',
     handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
     gatewaySenders: [],
   },
@@ -2563,6 +2596,21 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'tenancy.measurement-ai-plan.read-current.v1',
     handlers: ['services/tenancy/src/tenant-scoped-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'tenancy.measurement-ai-plan.read-intent.v1',
+    handlers: ['services/tenancy/src/tenant-scoped-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'tenancy.measurement-ai-plan.release-hold.v1',
+    handlers: ['services/tenancy/src/tenancy-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'tenancy.measurement-ai-plan.withdraw.v1',
+    handlers: ['services/tenancy/src/tenancy-command.controller.ts'],
     gatewaySenders: [],
   },
   {

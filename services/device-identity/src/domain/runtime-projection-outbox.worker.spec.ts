@@ -26,6 +26,7 @@ test('certificate invalidations must be acknowledged before the existing outbox 
   });
   const worker = new RuntimeProjectionOutboxWorker({
     listPendingMeasurementWork: async () => [],
+    listPendingMeasurementPlanControl: async () => [],
     claimRuntimeProjectionEvents: async () => claimed ? [] : (claimed = true, [event()]),
     aiCertificateInvalidations: async () => [{ clientId: 'ai', revokedAt: 1000 }],
     markRuntimeProjectionDelivered: async () => { delivered = true; },
@@ -55,6 +56,7 @@ test('startup reconciliation queues every existing tenant and records successful
     enqueueRuntimeProjectionForAllTenants: async () => void calls.push('reconcile'),
     listDevices: async () => [],
     listPendingMeasurementWork: async () => [],
+    listPendingMeasurementPlanControl: async () => [],
     claimRuntimeProjectionEvents: async () =>
       calls.includes('claimed') ? [] : (calls.push('claimed'), [pending]),
     markRuntimeProjectionDelivered: async (value: unknown) => {
@@ -92,6 +94,7 @@ test('startup does not block service readiness while topology is unavailable', a
     enqueueRuntimeProjectionForAllTenants: async () => undefined,
     listDevices: async () => [],
     listPendingMeasurementWork: async () => [],
+    listPendingMeasurementPlanControl: async () => [],
     claimRuntimeProjectionEvents: async () => (++claims === 1 ? [pending] : []),
     markRuntimeProjectionDelivered: async () => undefined,
     markRuntimeProjectionFailed: async () => undefined,
@@ -127,6 +130,7 @@ test('failed delivery records a bounded retry and succeeds on the next drain', a
     enqueueRuntimeProjectionForAllTenants: async () => undefined,
     listDevices: async () => [],
     listPendingMeasurementWork: async () => [],
+    listPendingMeasurementPlanControl: async () => [],
     claimRuntimeProjectionEvents: async () => {
       drain += 1;
       return drain === 1 || drain === 2 ? [failedEvent] : [];
@@ -168,6 +172,7 @@ test('does not mark delivery when topology acknowledges another tenant or event'
     enqueueRuntimeProjectionForAllTenants: async () => undefined,
     listDevices: async () => [],
     listPendingMeasurementWork: async () => [],
+    listPendingMeasurementPlanControl: async () => [],
     claimRuntimeProjectionEvents: async () => (++claims === 1 ? [pending] : []),
     markRuntimeProjectionDelivered: async () => assert.fail('must not mark delivered'),
     markRuntimeProjectionFailed: async (...args: unknown[]) => void failures.push(args),
@@ -200,6 +205,7 @@ test('rejects malformed acknowledgements before marking delivery', async () => {
     enqueueRuntimeProjectionForAllTenants: async () => undefined,
     listDevices: async () => [],
     listPendingMeasurementWork: async () => [],
+    listPendingMeasurementPlanControl: async () => [],
     claimRuntimeProjectionEvents: async () => (++claims === 1 ? [pending] : []),
     markRuntimeProjectionDelivered: async () => assert.fail('must not mark delivered'),
     markRuntimeProjectionFailed: async (...args: unknown[]) => void failures.push(args),
@@ -234,6 +240,7 @@ test('reconciles every tenant device in IAM before publishing the runtime snapsh
       { deviceId: 'device-disabled', status: 'disabled' },
     ],
     listPendingMeasurementWork: async () => [],
+    listPendingMeasurementPlanControl: async () => [],
     claimRuntimeProjectionEvents: async () => (++claims === 1 ? [pending] : []),
     markRuntimeProjectionDelivered: async () => void calls.push('delivered'),
     markRuntimeProjectionFailed: async () => assert.fail('must not mark failed'),
@@ -271,6 +278,7 @@ test('enabled periodic reconciliation schedules unchanged assignments so expired
         return { hasMore: false, lastTenantId: 'tenant-a' };
       },
       listPendingMeasurementWork: async () => [],
+      listPendingMeasurementPlanControl: async () => [],
       claimRuntimeProjectionEvents: async () => [],
     } as never,
     {} as never,
@@ -310,6 +318,7 @@ test('expiry scheduling is single-flight and a failed enqueue retries after boun
         return { hasMore: false, lastTenantId: 'tenant-a' };
       },
       listPendingMeasurementWork: async () => [],
+      listPendingMeasurementPlanControl: async () => [],
       claimRuntimeProjectionEvents: async () => [],
     } as never,
     {} as never,
@@ -337,6 +346,7 @@ test('periodic scan advances one bounded monotonic page per poll and starts fres
           : { hasMore: false, lastTenantId: 'tenant-250' };
       },
       listPendingMeasurementWork: async () => [],
+      listPendingMeasurementPlanControl: async () => [],
       claimRuntimeProjectionEvents: async () => [],
     } as never,
     {} as never,

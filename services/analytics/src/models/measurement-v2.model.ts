@@ -72,14 +72,16 @@ export const MeasurementDeadLetterSchema=ownerSchema('measurement_dead_letters',
 });
 MeasurementDeadLetterSchema.index({tenantId:1,eventId:1,payloadHash:1,reason:1},{unique:true,name:'measurement_dead_letter_identity'});
 export const MeasurementWorkFenceSchema=ownerSchema('measurement_work_fences',{
-  kind:{type:String,required:true,enum:['binding','install_receipt']},registryId:String,measurementBindingId:String,
+  kind:{type:String,required:true,enum:['binding','install_receipt','tenant_control','tenant_control_receipt']},registryId:String,measurementBindingId:String,
   assignmentId:String,measurementBindingIds:{type:[String],default:undefined},workGeneration:Number,state:String,
   publisherId:String,installationRef:String,sessionEpoch:Number,sourceInstanceId:String,expiresAt:String,
-  authorityEventId:String,payloadHash:String,usageFence:{type:Number,default:0},fence:Object,recordedAt:Date,
+  authorityEventId:String,payloadHash:String,planGeneration:Number,commercialAuthority:Object,usageFence:{type:Number,default:0},fence:Object,recordedAt:Date,
   configuredEvaluationAuthorityRef:String,configuredEvaluationContract:String,
 });
 MeasurementWorkFenceSchema.index({tenantId:1,registryId:1,measurementBindingId:1},{unique:true,name:'measurement_work_binding_v1',partialFilterExpression:{kind:'binding'}});
 MeasurementWorkFenceSchema.index({tenantId:1,authorityEventId:1},{unique:true,name:'measurement_work_install_receipt_v1',partialFilterExpression:{kind:'install_receipt'}});
+MeasurementWorkFenceSchema.index({tenantId:1},{unique:true,name:'measurement_plan_control_tenant_v1',partialFilterExpression:{kind:'tenant_control'}});
+MeasurementWorkFenceSchema.index({tenantId:1,authorityEventId:1},{unique:true,name:'measurement_plan_control_receipt_v1',partialFilterExpression:{kind:'tenant_control_receipt'}});
 export const MeasurementRuleCheckpointSchema=ownerSchema('measurement_rule_checkpoints',{
   registryId:requiredString,ruleId:requiredString,ruleRevisionId:requiredString,ruleHash:requiredString,
   streamGeneration:{type:Number,required:true},decisionThrough:{type:Number,required:true},

@@ -87,6 +87,11 @@ export class TenantScopedCommandController {
     return this.measurementAIPlan.readCurrent(payload);
   }
 
+  @MessagePattern({ cmd: 'tenancy.measurement-ai-plan.read-intent.v1' })
+  measurementAIPlanReadIntent(@Payload() payload: unknown) {
+    return this.measurementAIPlan.readIntent(payload);
+  }
+
   /**
    * The entitlement snapshot read `iam.tenant.bootstrap-roles` derives a tenant administrator's
    * permission set from (`delivery/contract-requests/l2-2.md`).

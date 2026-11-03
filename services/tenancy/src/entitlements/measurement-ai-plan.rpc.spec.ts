@@ -3,6 +3,7 @@ import test from 'node:test';
 import { BadRequestException, ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
 import { MeasurementAIPlanRpc } from './measurement-ai-plan.rpc';
 import type { MeasurementAIPlanService } from './measurement-ai-plan.service';
+import type { MeasurementPlanIntentService } from './measurement-plan-intent.service';
 
 const tenantId = 'ai-plan-rpc-fixture';
 const token = 'synthetic-cloud-unit-token';
@@ -30,6 +31,29 @@ async function authenticated(run: () => Promise<void>) {
     else process.env.INTERNAL_SERVICE_TOKEN_FILE = previousFile;
   }
 }
+
+test('current intent read authenticates, rejects extra authority, and sanitizes owner failures', async () => {
+  await authenticated(async () => {
+    const calls: unknown[] = [];
+    const install = { version: 1, authorityEventId: 'intent-a', expectedGeneration: 0, payloadHash: 'a'.repeat(64),
+      fence: { tenantId, planGeneration: 1, state: 'enabled', sourceOperationId: 'operation-a', actorId: 'operator-a', decision: eligible } };
+    let reply: unknown = { data: install };
+    const owner = { readIntent: async (request: unknown) => {
+      calls.push(request); if (reply instanceof Error) throw reply; return reply;
+    } } as unknown as MeasurementPlanIntentService;
+    const rpc = new MeasurementAIPlanRpc({} as MeasurementAIPlanService, owner);
+    await assert.rejects(rpc.readIntent({ tenantId, authorityEventId: 'intent-a' }), ForbiddenException);
+    await assert.rejects(rpc.readIntent({ tenantId, authorityEventId: 'intent-a', eligible: true, internalToken: token }), BadRequestException);
+    assert.equal(calls.length, 0);
+    assert.deepEqual(await rpc.readIntent({ tenantId, authorityEventId: 'intent-a', internalToken: token }), { data: install });
+    assert.deepEqual(calls.pop(), { tenantId, authorityEventId: 'intent-a' });
+    reply = new Error('private persistence detail');
+    await assert.rejects(rpc.readIntent({ tenantId, authorityEventId: 'intent-a', internalToken: token }),
+      (error: unknown) => error instanceof ServiceUnavailableException && !error.message.includes('private persistence'));
+    reply = { data: { ...install, authorityEventId: 'different' } };
+    await assert.rejects(rpc.readIntent({ tenantId, authorityEventId: 'intent-a', internalToken: token }), ServiceUnavailableException);
+  });
+});
 
 test('private current-plan read authenticates then forwards only the strict owner pointer', async () => {
   await authenticated(async () => {

@@ -484,5 +484,13 @@
       "gate": "final",
       "file": "packs/Z1.md"
     }
-  ]
+  ],
+  "bundle_id": "U1-RECOVERY-20261102-R3",
+  "head_reviewed": "0968220c70b6afb47b87e715d70d9e2306c116c3",
+  "active_handoff": "prompts/RECOVER-NOW.txt",
+  "dispatch_scope": "all required packs, by true dependency and exclusive resource",
+  "parallel_limits": {
+    "in_flight_staging_releases": 1,
+    "independent_product_lanes": 2
+  }
 }

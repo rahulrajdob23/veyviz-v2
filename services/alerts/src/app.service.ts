@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Inject,
   Logger,
   NotFoundException,
   Optional,
@@ -599,6 +600,13 @@ export class AppService {
     @Optional()
     @InjectModel(AlertTriageGenerationEntity.name)
     private readonly triageGenerationModel?: Model<AlertTriageGenerationEntity>,
+    @Optional()
+    @Inject('NOTIFICATION_SOURCE_CAPTURE')
+    private readonly notificationSourceCapture?: {
+      captureInSession(session: ClientSession, input: {
+        tenantId: string; eventId: string; incidentId: string; groupOpened: boolean;
+      }): Promise<unknown>;
+    },
   ) {
     this.topologyClient = createInternalTcpClient({
       hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
@@ -1503,9 +1511,12 @@ export class AppService {
     // Keep every downstream contract on the public/vendor alert id. The Mongo
     // id is only the fallback for Product-created alerts without an explicit id.
     const alertId = dto.id ?? doc._id?.toString?.() ?? `alert-${randomUUID()}`;
+    doc.id = alertId;
     let incident: Awaited<ReturnType<AppService['linkAlertToIncident']>>;
     const persistAlertFacts = () =>
       this.withMongoTransaction(async (session) => {
+        if (this.notificationSourceCapture && !session)
+          throw new ServiceUnavailableException('notification_original_source_transaction_required');
         if (session && this.incidentChanges)
           await this.incidentChanges.beginNewHistoryInSession(
             tenantId,
@@ -1528,7 +1539,7 @@ export class AppService {
           },
           { upsert: true, ...(session ? { session } : {}) },
         );
-        return this.linkAlertToIncident(
+        const linked = await this.linkAlertToIncident(
           doc as unknown as AlertEntity,
           alertId,
           payload,
@@ -1538,6 +1549,12 @@ export class AppService {
           },
           session,
         );
+        if (this.notificationSourceCapture && linked) {
+          await this.notificationSourceCapture.captureInSession(session!, {
+            tenantId, eventId: alertId, incidentId: linked.id, groupOpened: linked.groupOpened === true,
+          });
+        }
+        return linked;
       });
     try {
       incident = await persistAlertFacts();
@@ -1839,6 +1856,7 @@ export class AppService {
         detectionCount: number;
         notificationEventId?: string;
         shouldNotify: boolean;
+        groupOpened?: boolean;
       }
     | undefined
   > {
@@ -2288,6 +2306,7 @@ export class AppService {
         detectionCount: incident.detectionCount,
         notificationEventId: incident.lastNotificationEventId,
         shouldNotify: active && !options.suppressNotifications,
+        groupOpened: true,
       };
     } catch (error) {
       const mongoError = error as { code?: number };

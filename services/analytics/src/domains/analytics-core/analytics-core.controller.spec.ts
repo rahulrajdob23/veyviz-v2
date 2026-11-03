@@ -69,6 +69,28 @@ describe('AnalyticsCoreController dashboard read-model ownership', () => {
 
 
 describe('durable measurement command authority', () => {
+  it('keeps commercial installs closed when the writer owner is unavailable', () => {
+    const prior = process.env.INTERNAL_SERVICE_TOKEN, priorFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN = 'commercial-owner-test'; delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const controller = new AnalyticsCoreController({} as never);
+    const plan = { version: 1, authorityEventId: 'plan-event', payloadHash: 'a'.repeat(64), expectedGeneration: 0,
+      fence: { tenantId: 'tenant-a', planGeneration: 1, state: 'enabled', sourceOperationId: 'plan-operation', actorId: 'admin',
+        decision: { version: 1, tenantId: 'tenant-a', status: 'eligible', reason: 'plan_includes_ai', planId: 'premium',
+          planRevision: 1, entitlementRevision: 1 } } };
+    const { fence } = transportFixture('camera-a');
+    const work = { version: 2, authorityEventId: 'work-event', payloadHash: 'b'.repeat(64), expectedGeneration: 0, fence,
+      commercialAuthority: { version: 1, planGeneration: 1, authorityEventId: plan.authorityEventId, payloadHash: plan.payloadHash } };
+    try {
+      expect(() => controller.installMeasurementPlanControl({ ...plan, internalToken: 'commercial-owner-test' }))
+        .toThrow('Measurement writer is unavailable');
+      expect(() => controller.installCommercialMeasurementWork({ ...work, internalToken: 'commercial-owner-test' }))
+        .toThrow('Measurement writer is unavailable');
+    } finally {
+      if (prior === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = prior;
+      if (priorFile === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE; else process.env.INTERNAL_SERVICE_TOKEN_FILE = priorFile;
+    }
+  });
+
   it('requires the exact current owner fence and internal authentication without a legacy fallback', async () => {
     const prior = process.env.INTERNAL_SERVICE_TOKEN, priorFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
     process.env.INTERNAL_SERVICE_TOKEN = 'durable-test-token'; delete process.env.INTERNAL_SERVICE_TOKEN_FILE;

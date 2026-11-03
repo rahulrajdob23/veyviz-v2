@@ -3,6 +3,7 @@ import test from 'node:test';
 import type { Model } from 'mongoose';
 import type { TenantOperationEntity } from './models/tenant-operation.model';
 import type { TenantEntity } from './models/tenant.model';
+import type { MeasurementPlanIntentService } from './entitlements/measurement-plan-intent.service';
 import { TENANT_LIFECYCLE_ERROR_CODE } from './tenant-lifecycle';
 import type { TenancyIdentityProvisioner } from './identity-provisioner';
 import { TENANT_LIFECYCLE_STATES } from '@veyviz/contracts';
@@ -173,6 +174,7 @@ class SteppedEngine extends TenantOperationEngine {
      * to reach `activate` has to supply one.
      */
     verifier?: TenantVerificationPort,
+    plans?: MeasurementPlanIntentService,
   ): SteppedEngine {
     const engine = new SteppedEngine(
       (operationModel ?? fakeModel(operations)) as unknown as Model<TenantOperationEntity>,
@@ -180,6 +182,8 @@ class SteppedEngine extends TenantOperationEngine {
       provisioner,
       catalog,
       verifier,
+      undefined,
+      plans,
     );
     engine.table = table;
     return engine;
@@ -4027,4 +4031,56 @@ test('a plan the migration table does not name is bootstrapped, not parked forev
 
   assert.deepEqual(calls, ['bootstrapTenantRoles:negotiated-thing']);
   assert.equal(result.status, 'completed');
+});
+
+
+test('deployed pump keeps ACTIVE withdrawal pending until exact writer ACK and retries after lease expiry',async(t)=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:T0.getTime()});
+  const old=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;process.env.MEASUREMENT_PLAN_FENCE_REQUIRED='true';
+  try{
+    const operations=operationCollection(),tenants=tenantCollection();
+    seedTenant(tenants,{lifecycleState:'ACTIVE'});seedOperation(operations,{operationType:TENANCY_OPERATION_TYPES.tenantSuspend});
+    operations.insert({operationId:'completed-role-repair',tenantId:TENANT_ID,idempotencyKey:roleRepairIdempotencyKey(),operationType:TENANCY_OPERATION_TYPES.tenantRepairRoles,state:TENANCY_OPERATION_STATES.succeeded,actorId:ROLE_REPAIR_ACTOR_ID});
+    const desired={authorityEventId:'event-disabled',payloadHash:'a'.repeat(64)},ack={data:{payloadHash:'a'.repeat(64)}};
+    let ready=false,calls=0;
+    const plans={ensure:async()=>{calls++;if(!ready)throw new Error('ACK pending');return {state:'acknowledged',install:{...desired,fence:{state:'disabled'}},ack};}} as unknown as MeasurementPlanIntentService;
+    const raw=fakeModel(tenants),wrapped={...raw,updateOne:(filter:FakeDocument,update:FakeDocument)=>{
+      if(filter['measurementPlanControl.desired']){
+        assert.deepEqual(filter['measurementPlanControl.desired'],{...desired,fence:{state:'disabled'}});assert.deepEqual(filter['measurementPlanControl.completedAck'],ack);
+        const safe={...filter};delete safe['measurementPlanControl.desired'];delete safe['measurementPlanControl.completedAck'];return raw.updateOne(safe,update);
+      }
+      return raw.updateOne(filter,update);
+    }};
+    const engine=SteppedEngine.build(operations,tenants,[recordingStep('suspend-access',{enterState:'SUSPENDING'})],undefined,undefined,wrapped,undefined,undefined,plans);
+    await engine.pumpOnce();assert.equal((tenants.documents[0] as any).lifecycleState,'ACTIVE');assert.equal(storedOperation(operations).state,TENANCY_OPERATION_STATES.waitingConfiguration);assert.equal(storedOperation(operations).attemptCount,0);assert.equal(calls,1);
+    ready=true;t.mock.timers.tick(61_000);
+    const restarted=SteppedEngine.build(operations,tenants,[recordingStep('suspend-access',{enterState:'SUSPENDING'})],undefined,undefined,wrapped,undefined,undefined,plans);
+    await restarted.pumpOnce();assert.equal((tenants.documents[0] as any).lifecycleState,'SUSPENDING');assert.equal(storedOperation(operations).state,TENANCY_OPERATION_STATES.succeeded);assert.equal(calls,2);
+  }finally{if(old===undefined)delete process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;else process.env.MEASUREMENT_PLAN_FENCE_REQUIRED=old;}
+});
+
+test('lifecycle CAS refuses a changed plan even after an exact disabled ACK',async(t)=>{
+ t.mock.timers.enable({apis:['setTimeout','Date'],now:T0.getTime()});
+ const old=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;process.env.MEASUREMENT_PLAN_FENCE_REQUIRED='true';
+ try{
+  const operations=operationCollection(),tenants=tenantCollection();seedTenant(tenants,{lifecycleState:'ACTIVE'});seedOperation(operations,{operationType:TENANCY_OPERATION_TYPES.tenantSuspend});
+  const desired={authorityEventId:'event-disabled',payloadHash:'b'.repeat(64),fence:{state:'disabled'}},ack={data:{payloadHash:'b'.repeat(64)}};
+  const plans={ensure:async()=>({state:'acknowledged',install:desired,ack})} as unknown as MeasurementPlanIntentService;
+  const raw=fakeModel(tenants),wrapped={...raw,updateOne:(filter:FakeDocument,update:FakeDocument)=>{
+   if(filter['measurementPlanControl.desired']){assert.deepEqual(filter['measurementPlanControl.desired'],desired);assert.deepEqual(filter['measurementPlanControl.completedAck'],ack);(tenants.documents[0] as any).entitlementRevision++;return {exec:async()=>({matchedCount:0,modifiedCount:0})};}
+   return raw.updateOne(filter,update);
+  }};
+  const engine=SteppedEngine.build(operations,tenants,[recordingStep('suspend-access',{enterState:'SUSPENDING'})],undefined,undefined,wrapped,undefined,undefined,plans);
+  const result=await engine.runOnce(T0);assert.equal(result.status,'waiting');assert.equal((tenants.documents[0] as any).lifecycleState,'ACTIVE');assert.equal(storedOperation(operations).state,TENANCY_OPERATION_STATES.waitingConfiguration);
+ }finally{if(old===undefined)delete process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;else process.env.MEASUREMENT_PLAN_FENCE_REQUIRED=old;}
+});
+
+test('AI withdrawal operation commits hold before disabled ACK and keeps lifecycle ACTIVE',async()=>{
+ const old=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;process.env.MEASUREMENT_PLAN_FENCE_REQUIRED='true';
+ try{
+  const operations=operationCollection(),tenants=tenantCollection();seedTenant(tenants,{lifecycleState:'ACTIVE'});seedOperation(operations,{operationType:TENANCY_OPERATION_TYPES.tenantMeasurementPlanWithdraw});
+  const events:string[]=[];const plans={setHold:async()=>{events.push('hold');},ensure:async()=>{events.push('disabled-ack');return {state:'acknowledged',install:{fence:{state:'disabled'}},ack:{}};}} as unknown as MeasurementPlanIntentService;
+  const engine=SteppedEngine.build(operations,tenants,[recordingStep('withdraw-measurement-plan')],undefined,undefined,undefined,undefined,undefined,plans);
+  const result=await engine.runOnce(T0);assert.equal(result.status,'completed');assert.deepEqual(events,['hold','disabled-ack']);assert.equal((tenants.documents[0] as any).lifecycleState,'ACTIVE');
+ }finally{if(old===undefined)delete process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;else process.env.MEASUREMENT_PLAN_FENCE_REQUIRED=old;}
 });

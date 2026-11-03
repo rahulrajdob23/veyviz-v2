@@ -19,6 +19,7 @@ import { AiWorkerController } from './domain/ai-worker.controller';
 import { AI_ASSIGNMENT_VALIDATOR } from './domain/service-client-ai-assignment';
 import { ForensicsAssignmentValidationClient } from './domain/forensics-assignment-validation.client';
 import { MeasurementWorkWriterClient } from './domain/measurement-work-writer.client';
+import { MeasurementPlanIntentClient } from './domain/measurement-plan-intent.client';
 
 @Module({
   controllers: [
@@ -40,6 +41,7 @@ import { MeasurementWorkWriterClient } from './domain/measurement-work-writer.cl
     DeviceIdentityPolicyService,
     RuntimeProjectionOutboxWorker,
     MeasurementWorkWriterClient,
+    MeasurementPlanIntentClient,
     IamDeviceRuntimeClient,
     AiWorkerAuthorityService,
     ForensicsAssignmentValidationClient,

@@ -1,6 +1,6 @@
 # Reuse the existing product programme
 
-Baseline [consolidated source](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/963d39125aa84033b247e4365d53c5e5b38c3370). Read `docs/operations/thread-consolidation-20261101.md`, operational `context/CURRENT_TASK.md`, `context/ACCEPTANCE_LANES.json` and the actual current family ledgers. Use the September programme as source of requirements and oracles, not as a new checkout or coordinator. Its older v1 repo/branch names, scheduling prompts and PLAN statuses do not direct this run. All 45 historical entries are mapped below. These are ownership associations; they do not assert equivalent implementation or evidence.
+Optional historical lookup for an engineer who already needs a particular source or fixture. The following table is reference material only. Skip it during dispatch, status reporting, feature acceptance and the final campaign unless a specific row saves work.
 
 | Existing pack | Historical requirement | November work order |
 |---|---|---|
@@ -50,7 +50,7 @@ Baseline [consolidated source](https://github.com/accumenbridge/veyviz-mobile-ap
 | FIX-D08 | Preserve exact results through restarts, multiple workers and heavy traffic | D3 D4 K1 |
 | FIX-D09 | Answer business questions from verified facts instead of model guesses | E2 J5 |
 
-Preserve the older 21 repair packs’ 169 jobs and 149 cases when relevant to original scope. Assess the current 17 operational packets / 133 family ledger separately. For each actual family and variant, record exact current ID, original oracle, applicable new pack, deployed service, actor/permissions, historical status, current evidence, next uncovered assertion and dependency. Import original IDs from the authoritative running checkout, never infer identity from similar names such as C1 or R04. Historical Counts in Reports are superseded as documented. Hold an original item only with explicit reason and owner; only an explicitly approved held/out-of-scope feature may be excluded from a scoped readiness recommendation. Billing self-service remains held. Keep old P0 closed unless a specifically identified November failing assertion changes a relevant path.
+Use pack ID and product flow as the only tracking keys for this programme. Do not import any prior ledger into the workload.
 
 ## Coverage of service owners
 
@@ -67,5 +67,5 @@ Preserve the older 21 repair packs’ 169 jobs and 149 cases when relevant to or
 
 ## Feature commissioning
 
-The pinned older feature matrix has 65 named entries. Reconcile each contracted feature in `docs/Veyviz_Operator_First_Programme/controls/FEATURE_LIFECYCLE_MATRIX.json` with actual provider, detector version, capability, camera grants, geometry/calibration, allowed job mix/cadence, sample schema, test fixture, required UI/action and real-source proof. Dependent end-to-end functionality cannot be marked complete merely by matching names. Where provider readiness is outstanding, keep the feature disabled and return its single named blocker. Earlier U01–U33 ownership requirements, screens, read model and coverage fixtures remain in that same programme folder; reuse them for the affected UI only.
+For an individual commissioned feature, verify its provider, camera grants, relevant configuration, actual source and customer outcome. Earlier feature lists may help locate previous work; they are not a separate inventory to complete.
 

@@ -9,12 +9,14 @@ import { z } from 'zod';
 import { MEASUREMENT_V2_INGEST_COMMANDS, MEASUREMENT_V2_TOPOLOGY_COMMANDS } from '@veyviz/contracts';
 import {MeasurementV2Service} from '../../services/measurement-v2.service';
 import {MeasurementWorkInstallSchema,MeasurementWorkFenceSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
+import {MeasurementPlanControlInstallSchema,MeasurementPlanWorkInstallV2Schema} from '@veyviz/contracts/dist/measurement-plan-control-v1';
 import { ExactCrossingMachineIntakeService } from '../../operator-first/exact-crossing-machine-intake.service';
 
 const projectionRequest=z.object({tenantId:z.string().min(1),projection:z.unknown(),internalToken:z.string().optional()}).strict();
 const frameRequest=z.object({tenantId:z.string().min(1).max(200),publisherId:z.string().min(1).max(200),body:z.unknown(),internalToken:z.string().optional()}).strict();
 const assignedFrameRequest=frameRequest.extend({assignmentAuthority:MeasurementWorkFenceSchema.optional()}).strict();
 const capabilityRequest=z.object({tenantId:z.string().min(1).max(200),internalToken:z.string().optional()}).strict();
+const internalInstallRequest=z.object({internalToken:z.string().optional()}).passthrough();
 
 type AnalyticsControllerPayload<TMethod extends keyof AnalyticsDomainService> =
   AnalyticsDomainService[TMethod] extends (payload: infer TPayload) => unknown ? TPayload : never;
@@ -59,6 +61,28 @@ export class AnalyticsCoreController {
     if(!this.measurementV2)throw new ServiceUnavailableException('Measurement writer is unavailable');
     const {internalToken:_token,...request}=parsed.data;
     return this.measurementV2.installMeasurementWork(request);
+  }
+
+  @MessagePattern({cmd:'analytics.measurement-plan.fence.install.v1'})
+  @UseFilters(HttpRpcExceptionFilter)
+  installMeasurementPlanControl(@Payload() input:unknown){
+    const {internalToken,...request}=internalInstallRequest.parse(input);
+    requireInternalServiceToken({internalToken},'analytics measurement plan control');
+    const parsed=MeasurementPlanControlInstallSchema.safeParse(request);
+    if(!parsed.success)throw new BadRequestException('Invalid measurement plan control install');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement writer is unavailable');
+    return this.measurementV2.installMeasurementPlanControl(parsed.data);
+  }
+
+  @MessagePattern({cmd:'analytics.measurement-work.fence.install.v2'})
+  @UseFilters(HttpRpcExceptionFilter)
+  installCommercialMeasurementWork(@Payload() input:unknown){
+    const {internalToken,...request}=internalInstallRequest.parse(input);
+    requireInternalServiceToken({internalToken},'analytics commercial measurement work');
+    const parsed=MeasurementPlanWorkInstallV2Schema.safeParse(request);
+    if(!parsed.success)throw new BadRequestException('Invalid commercial measurement authority install');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement writer is unavailable');
+    return this.measurementV2.installMeasurementWork(parsed.data);
   }
 
   @MessagePattern({cmd:'analytics.measurement-capabilities.read'})

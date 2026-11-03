@@ -114,6 +114,40 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     await expect(owner.getIncidentDetail(aReceipt.data.incidentId, 'tenant-b', ['registry-a'])).rejects.toThrow();
   });
 
+  it('captures the actual source and opening edge in the original transaction; failed routing capture rolls every fact back', async () => {
+    let fail = true;
+    const captured: Array<{ eventId: string; incidentId: string; groupOpened: boolean }> = [];
+    Object.assign(owner, { notificationSourceCapture: {
+      captureInSession: async (session: import('mongoose').ClientSession, input: {
+        tenantId: string; eventId: string; incidentId: string; groupOpened: boolean;
+      }) => {
+        expect(session.inTransaction()).toBe(true);
+        const row = await model(AlertEntity.name).findOne({ tenantId: input.tenantId, id: input.eventId }).session(session).lean();
+        expect(row).toMatchObject({ incidentId: input.incidentId, cameraId: 'registry-a' });
+        expect(Number.isSafeInteger(row!.incidentJournalRevision) && row!.incidentJournalRevision > 0).toBe(true);
+        await model(ALERTS_OUTBOX_MODEL).create([{ tenantId: input.tenantId, eventType: 'i4.source-capture.fixture',
+          aggregateId: input.eventId, payload: input }], { session });
+        if (fail) throw new Error('fixture failure after source routing intent');
+        captured.push(input);
+      },
+    } });
+    const source = opening();
+    await expect(owner.openRuleEpisode(source)).rejects.toThrow('fixture failure after source routing intent');
+    for (const name of [AlertEntity.name, AlertIncidentEntity.name, AlertsIncidentJournalEntity.name, ALERTS_OUTBOX_MODEL])
+      expect(await model(name).countDocuments()).toBe(0);
+    expect(await connection.collection('alerts_daily').countDocuments()).toBe(0);
+    expect(notify).not.toHaveBeenCalled();
+    fail = false;
+    await owner.openRuleEpisode(source);
+    await owner.openRuleEpisode(source);
+    await owner.observeRuleEpisode(observation(source));
+    expect(captured).toHaveLength(2);
+    expect(captured.map(value => value.groupOpened)).toEqual([true, false]);
+    expect(captured[0].incidentId).toBe(captured[1].incidentId);
+    expect(captured[0].eventId).not.toBe(captured[1].eventId);
+    expect(await model(ALERTS_OUTBOX_MODEL).countDocuments({ eventType: 'i4.source-capture.fixture' })).toBe(2);
+  });
+
   it('denies mismatched camera, tenant and immutable content before adding evidence or closing', async () => {
     const a = opening(); await owner.openRuleEpisode(a);
     await expect(owner.observeRuleEpisode(observation(a, 'registry-b'))).rejects.toThrow(/provenance conflicts/);

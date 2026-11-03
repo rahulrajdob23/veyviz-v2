@@ -120,11 +120,24 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
 
   private async processEvent(event: RuntimeProjectionEvent,workBudget=100) {
     try {
-      // Bounded exact installs; ACL delivery never stands in for a measurement writer ACK.
-      const pending=await this.store.listPendingMeasurementWork(event.tenantId,workBudget);
+      // Tenant controls and bundles share one total budget; coalesced ACL event actions are not authority.
+      let remaining=workBudget;
+      while(remaining>0){
+        const controls=await this.store.listPendingMeasurementPlanControl(event.tenantId);
+        if(!controls.length)break;
+        if(this.shuttingDown)throw new Error('Measurement projection shutdown');
+        if(!this.measurementWriter)throw new Error('Measurement writer projection client unavailable');
+        const ack=await this.measurementWriter.installPlanControl(controls[0]);
+        await this.store.acknowledgeMeasurementPlanControl(ack);
+        remaining--;
+      }
+      if((await this.store.listPendingMeasurementPlanControl(event.tenantId)).length)
+        throw new Error('Commercial measurement projections remain pending');
+      const pending=remaining>0?await this.store.listPendingMeasurementWork(event.tenantId,remaining):[];
       for(const install of pending){
         if(this.shuttingDown)throw new Error('Measurement projection shutdown');
         if(!this.measurementWriter)throw new Error('Measurement writer projection client unavailable');
+        await this.store.assertMeasurementWorkInstallAdmissible(install);
         const ack=await this.measurementWriter.install(install);
         await this.store.acknowledgeMeasurementWork(ack);
       }

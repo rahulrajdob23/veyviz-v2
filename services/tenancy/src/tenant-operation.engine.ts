@@ -7,6 +7,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import {MeasurementPlanIntentService} from './entitlements/measurement-plan-intent.service';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules. Same reason and same import line as
 // `services/iam/src/domain/live-reader-security-outbox.dispatcher.ts:6-9`.
@@ -178,6 +179,8 @@ export const TENANCY_OPERATION_TYPES = {
    * apply, and it names no operator. `sweepRoleRepairs` is the only thing that opens it.
    */
   tenantRepairRoles: 'tenant.repair-roles',
+  tenantMeasurementPlanWithdraw: 'tenant.measurement-plan-withdraw',
+  tenantMeasurementPlanReleaseHold: 'tenant.measurement-plan-release-hold',
 } as const;
 
 export const TENANCY_OPERATION_ERROR_CODES = {
@@ -2540,6 +2543,8 @@ const STEP_TABLES: Readonly<Record<string, readonly TenancyOperationStep[]>> = {
   [TENANCY_OPERATION_TYPES.tenantReactivate]: TENANT_REACTIVATE_STEPS,
   [TENANCY_OPERATION_TYPES.tenantDelete]: TENANT_DELETE_STEPS,
   [TENANCY_OPERATION_TYPES.tenantPurge]: TENANT_PURGE_STEPS,
+  [TENANCY_OPERATION_TYPES.tenantMeasurementPlanWithdraw]: [{name:'withdraw-measurement-plan',run:async()=>({})}],
+  [TENANCY_OPERATION_TYPES.tenantMeasurementPlanReleaseHold]: [{name:'release-measurement-plan-hold',run:async()=>({})}],
 };
 
 /**
@@ -2699,6 +2704,9 @@ function isClaimLost(error: unknown): boolean {
  * The `$or` above already reclaims an expired lease on the very next tick, so a sweep would be a
  * second mechanism for the same job — and a second mechanism is a second thing that can be wrong.
  */
+class MeasurementPlanPending extends Error {}
+type MeasurementLifecycleGuard={legacy:true}|{legacy:false;install:unknown;ack:unknown};
+
 @Injectable()
 export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
   readonly workerId = `tenancy-${randomUUID()}`;
@@ -2758,6 +2766,8 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
     @Optional()
     @Inject(TENANT_PURGE_PORT)
     private readonly purgePort?: TenantPurgePort,
+    @Optional() @Inject(MeasurementPlanIntentService)
+    private readonly measurementPlans?: MeasurementPlanIntentService,
   ) {}
 
   onModuleInit() {
@@ -3158,7 +3168,10 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
         if (step.enterState) {
           if (tenant.lifecycleState !== step.enterState) {
             assertLegalLifecycleTransition(tenant.lifecycleState, step.enterState);
-            tenant = await this.enterLifecycleState(tenant, step.enterState);
+            const planGuard=tenant.lifecycleState==='ACTIVE'&&step.enterState!=='ACTIVE'
+              ?await this.guardMeasurementPlan(tenant,operation,'disabled'):undefined;
+            if(planGuard)await this.renewOrAbandon(operation.operationId);
+            tenant = await this.enterLifecycleState(tenant, step.enterState,planGuard);
           }
           // THE CATALOG IS REPUBLISHED ON EVERY LIFECYCLE MOVE, NOT ONLY BY `project-catalog`.
           //
@@ -3183,6 +3196,23 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
         // Bound once, so the step body sees the tenant as it was when the step started rather
         // than whatever the loop variable holds by the time the closure runs.
         const stepTenant = tenant;
+        if(operation.operationType===TENANCY_OPERATION_TYPES.tenantMeasurementPlanWithdraw||operation.operationType===TENANCY_OPERATION_TYPES.tenantMeasurementPlanReleaseHold){
+          const plans=this.measurementPlans;
+          if(!plans)throw new MeasurementPlanPending();
+          try{await this.withRenewedLease(operation.operationId,async()=>{
+            if(operation.operationType===TENANCY_OPERATION_TYPES.tenantMeasurementPlanWithdraw){
+              await plans.setHold(stepTenant.slug,operation.operationId,operation.actorId);
+              const result=await plans.ensure(stepTenant.slug,operation.operationId,operation.actorId,'disabled');
+              if(result.state!=='acknowledged'||result.install.fence.state!=='disabled')throw new MeasurementPlanPending();
+            }else{
+              await plans.beginRelease(stepTenant.slug,operation.operationId,operation.actorId);
+              const result=await plans.ensure(stepTenant.slug,operation.operationId,operation.actorId,'enabled');
+              if(result.state!=='acknowledged'||result.install.fence.state!=='enabled')throw new MeasurementPlanPending();
+              await plans.finishRelease(stepTenant.slug,operation.operationId,operation.actorId);
+            }
+          });await this.renewOrAbandon(operation.operationId);
+          }catch(error){if(isClaimLost(error))throw error;throw new MeasurementPlanPending();}
+        }
         outcome = await this.withRenewedLease(operation.operationId, () =>
           step.run({
             tenant: stepTenant,
@@ -3198,6 +3228,13 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
               this.stampConfigurationRevision(stepTenant.id, field, revision),
           }),
         );
+        // The activation body must succeed before an eligible plan can be installed. Core catalog
+        // publication may already be visible; the operation remains pending until the exact ACK.
+        if(step.enterState==='ACTIVE'){
+          await this.renewOrAbandon(operation.operationId);
+          await this.guardMeasurementPlan(tenant,operation,'enabled');
+          await this.renewOrAbandon(operation.operationId);
+        }
         // The step's one write seam onto the aggregate. INSIDE the try on purpose: a divergence
         // here is this step's failure and is recorded as one, exactly like the lifecycle CAS above.
         // The reassignment matters as much as the write — a later step reading a `tenant` whose
@@ -3216,6 +3253,8 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
           tenant = await this.reserveCell(tenant, outcome.reserveCellId);
         }
       } catch (error) {
+        // Reuse the durable recheck without consuming the finite attempt budget while an ACK is pending.
+        if(error instanceof MeasurementPlanPending)return this.park(operation,step,results,now,TENANCY_OPERATION_STATES.waitingConfiguration);
         // A lost claim is not this step's failure to record — the row belongs to a successor, and
         // writing anything onto it is the double-drive this whole mechanism exists to prevent.
         // Abandon: no result, no failure disposition, no release. The successor converges it.
@@ -3268,7 +3307,8 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
           // mutation and no new lifecycle state.
           // `terminal: false` — a park re-drives itself when the deploy lands, and the re-drive's
           // own `enterState` republish is what carries the catalog. See `abandonAttempt`.
-          await this.abandonAttempt(operation.operationId, tenant, step, false);
+          try{await this.abandonAttempt(operation.operationId, tenant, step, false);}
+          catch(pending){if(pending instanceof MeasurementPlanPending)return this.park(operation,step,results,now,TENANCY_OPERATION_STATES.waitingConfiguration);throw pending;}
           return this.park(
             operation,
             step,
@@ -3382,13 +3422,36 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
         );
   }
 
+  private async guardMeasurementPlan(tenant:TenantEntity,operation:TenantOperationEntity,target:'enabled'|'disabled'):Promise<MeasurementLifecycleGuard|undefined>{
+    const marker=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
+    if(marker!==undefined&&marker!=='false'&&marker!=='true')throw new MeasurementPlanPending();
+    if(!this.measurementPlans){
+      if(marker==='true'||tenant.measurementPlanControl!==undefined)throw new MeasurementPlanPending();
+      return target==='disabled'?{legacy:true}:undefined;
+    }
+    try{
+      const result=await this.measurementPlans.ensure(tenant.slug,operation.operationId,operation.actorId,target);
+      if(result.state==='legacy'){if(marker==='true'||tenant.measurementPlanControl!==undefined)throw new MeasurementPlanPending();return target==='disabled'?{legacy:true}:undefined;}
+      if(result.state==='not_eligible'){if(target==='disabled')throw new MeasurementPlanPending();return undefined;}
+      if(target==='disabled'&&result.install.fence.state!=='disabled')throw new MeasurementPlanPending();
+      return {legacy:false,install:result.install,ack:result.ack};
+    }catch{throw new MeasurementPlanPending();}
+  }
+
   private async enterLifecycleState(
     tenant: TenantEntity,
     next: TenantLifecycleState,
+    guard?:MeasurementLifecycleGuard,
   ): Promise<TenantEntity> {
+    const filter:Record<string,unknown>={id:tenant.id,lifecycleState:tenant.lifecycleState};
+    if(guard){
+      if(guard.legacy)filter.measurementPlanControl={$exists:false};
+      else Object.assign(filter,{planId:tenant.planId,planRevision:tenant.planRevision,entitlementRevision:tenant.entitlementRevision,
+        'measurementPlanControl.desired':guard.install,'measurementPlanControl.completedAck':guard.ack});
+    }
     const result = await this.tenantModel
       .updateOne(
-        { id: tenant.id, lifecycleState: tenant.lifecycleState },
+        filter,
         { $set: { lifecycleState: next } },
       )
       .exec();
@@ -3398,7 +3461,8 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
       .findOne({ id: tenant.id })
       .lean()
       .exec()) as TenantEntity | null;
-    if (current && current.lifecycleState === next) return current;
+    if (current && current.lifecycleState === next && !guard) return current;
+    if(guard)throw new MeasurementPlanPending();
 
     throw new TenancyStepError(
       TENANCY_OPERATION_ERROR_CODES.tenantStateDiverged,
@@ -3857,12 +3921,26 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
     if (!step?.failState) return;
     if (tenant.lifecycleState === step.failState) return;
     if (!isLegalLifecycleTransition(tenant.lifecycleState, step.failState)) return;
-    await this.tenantModel
+    let guard:MeasurementLifecycleGuard|undefined;
+    if(tenant.lifecycleState==='ACTIVE'&&step.failState!=='ACTIVE'){
+      const operation=await this.operationModel.findOne({operationId}).lean<TenantOperationEntity>().exec();
+      if(!operation)throw new MeasurementPlanPending();
+      guard=await this.guardMeasurementPlan(tenant,operation,'disabled');
+      await this.renewOrAbandon(operationId);
+    }
+    const filter:Record<string,unknown>={id:tenant.id,lifecycleState:tenant.lifecycleState};
+    if(guard){if(guard.legacy)filter.measurementPlanControl={$exists:false};
+      else Object.assign(filter,{planId:tenant.planId,planRevision:tenant.planRevision,entitlementRevision:tenant.entitlementRevision,
+        'measurementPlanControl.desired':guard.install,'measurementPlanControl.completedAck':guard.ack});}
+    const failureTransition = await this.tenantModel
       .updateOne(
-        { id: tenant.id, lifecycleState: tenant.lifecycleState },
+        filter,
         { $set: { lifecycleState: step.failState } },
       )
       .exec();
+    if (guard && (failureTransition?.matchedCount ?? 0) !== 1) {
+      throw new MeasurementPlanPending();
+    }
 
     // THE FAILURE TRANSITION IS A LIFECYCLE MOVE TOO, AND ON A TERMINAL FAILURE NOTHING ELSE WILL
     // EVER PUBLISH IT.
@@ -3918,7 +3996,11 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
     const retryable = failure.retryable && !budgetSpent;
     // Computed BEFORE the abandon rather than after it, because the abandon now needs the answer:
     // only a failure nothing will re-drive republishes the state it just wrote.
-    await this.abandonAttempt(operation.operationId, tenant, step, !retryable);
+    try{await this.abandonAttempt(operation.operationId, tenant, step, !retryable);}
+    catch(error){
+      if(error instanceof MeasurementPlanPending&&step)return this.park(operation,step,results,now,TENANCY_OPERATION_STATES.waitingConfiguration);
+      throw error;
+    }
     const patch: Record<string, unknown> = {
       stepResults: results,
       // A retryable failure that ran out of attempts is recorded as exhausted, not as its last
