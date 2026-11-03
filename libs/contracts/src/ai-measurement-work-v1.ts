@@ -55,12 +55,15 @@ export const MeasurementWorkTopologyProofSchema = z.object({ tenantId: id, regis
 export const CameraMeasurementWorkSnapshotSchema = z.object({ data: CameraMeasurementWorkSnapshotRequestSchema.extend({
   calibrationVersion: generation, projectionSeq: generation, complete: z.literal(true),
   hasRetainedMembership: z.boolean(),
+  legacyEligible: z.boolean(),
   assignments: z.array(z.object({ assignmentId: id.nullable(), measurementBindingIds: MeasurementWorkBindingIdsSchema,
     status: z.enum(['active', 'pending_writer_ack', 'revoked', 'expired', 'unavailable', 'missing']),
     pendingWriterAck: z.boolean(), desiredGeneration: generation.optional(), workGeneration: generation.optional(),
     effectiveAuthorityEventId: id.optional(), authority: MeasurementWorkReadinessAuthoritySchema.omit({ streamVariant: true }).optional(),
   }).strict()).max(256),
 }).strict() }).strict().superRefine(({ data }, context) => {
+  if (data.legacyEligible && (data.hasRetainedMembership || data.assignments.some(row => row.status !== 'missing')))
+    context.addIssue({ code: 'custom', message: 'legacy readiness cannot override retained assignment authority' });
   const covered = data.assignments.flatMap(row => row.measurementBindingIds).sort();
   if (covered.length !== data.measurementBindingIds.length || covered.some((value, i) => value !== data.measurementBindingIds[i]))
     context.addIssue({ code: 'custom', message: 'snapshot must cover each requested binding exactly once' });

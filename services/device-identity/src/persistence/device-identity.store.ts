@@ -1,6 +1,7 @@
+import { MeasurementWorkLifecycleAuthorityV2Schema, type MeasurementWorkLifecycleAuthorityV2 } from '@veyviz/contracts/dist/measurement-work-lifecycle-v2';
 import { BadRequestException, ConflictException, ServiceUnavailableException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
-import { MeasurementWorkAckSchema, MeasurementWorkTransitionSchema, measurementWorkCanonical,
+import { MeasurementWorkAckSchema, MeasurementWorkTransitionSchema, MeasurementWorkFenceSchema, MeasurementWorkLifecycleAuthoritySchema, measurementWorkCanonical,
   type MeasurementWorkFence, type MeasurementWorkInstall, type MeasurementWorkLifecycleAuthority,
   type MeasurementWorkTransition } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {
@@ -102,15 +103,20 @@ export class DeviceIdentityStore {
     return result.rows[0]?.document;
   }
 
-  private commercialAuthority(row: JsonRecord | undefined): MeasurementCommercialAuthority | undefined {
-    if (!row) return undefined;
+  private commercialAuthority(row: JsonRecord | undefined, tenantId: string): MeasurementCommercialAuthority | undefined {
+    const marker=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
+    if(marker!==undefined&&marker!=='false'&&marker!=='true')throw new ConflictException('Current commercial measurement admission is held');
+    if (!row){if(marker==='true')throw new ConflictException('Current commercial measurement admission is held');return undefined;}
     const fence = MeasurementPlanControlFenceSchema.safeParse(row.effective);
     const install = MeasurementPlanControlInstallSchema.safeParse(row.install);
     if (row.pending !== false || row.admissionBlocked !== false || row.parkedWithdrawal || !fence.success ||
-      fence.data.state !== 'enabled' || !install.success ||
+      fence.data.state !== 'enabled' || fence.data.tenantId !== tenantId || !install.success ||
       measurementWorkCanonical(fence.data) !== measurementWorkCanonical(install.data.fence) ||
       measurementWorkCanonical(row.desired) !== measurementWorkCanonical(fence.data) ||
       row.effectiveAuthorityEventId !== install.data.authorityEventId || row.effectivePayloadHash !== install.data.payloadHash)
+      throw new ConflictException('Current commercial measurement admission is held');
+    const { payloadHash, ...payload } = install.data;
+    if (createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex') !== payloadHash)
       throw new ConflictException('Current commercial measurement admission is held');
     return MeasurementCommercialAuthoritySchema.parse({ version: 1, planGeneration: fence.data.planGeneration,
       authorityEventId: row.effectiveAuthorityEventId, payloadHash: row.effectivePayloadHash });
@@ -149,7 +155,7 @@ export class DeviceIdentityStore {
   }
 
   async currentMeasurementCommercialAuthority(tenantId: string) {
-    return this.commercialAuthority(await this.measurementPlanRow(this.db, tenantId));
+    return this.commercialAuthority(await this.measurementPlanRow(this.db, tenantId), tenantId);
   }
 
   /** The callback is a trusted owner port, never a request-body eligibility proof. No RPC under PG locks. */
@@ -228,7 +234,7 @@ export class DeviceIdentityStore {
 
   private assertCommercialInstall(install: MeasurementWorkDelivery, row: JsonRecord | undefined) {
     if (install.fence.state !== 'active') return;
-    const current = this.commercialAuthority(row);
+    const current = this.commercialAuthority(row, install.fence.tenantId);
     if (!current) {
       if ('version' in install) throw new ConflictException('Commercial measurement authority has not been installed');
       return;
@@ -242,21 +248,28 @@ export class DeviceIdentityStore {
   }
 
   /** Immutable membership and retained tombstones prevent generation reset or arbitrary regrouping. */
-  async transitionMeasurementWork(input: MeasurementWorkTransition, authority: MeasurementWorkLifecycleAuthority,
+  async transitionMeasurementWork(input: MeasurementWorkTransition, authority: MeasurementWorkLifecycleAuthority | MeasurementWorkLifecycleAuthorityV2,
     credential?: { client: JsonRecord; connector: JsonRecord; certificate: JsonRecord }, commercialInput?: unknown) {
     const request = MeasurementWorkTransitionSchema.parse(input);
+    const v2Authority = MeasurementWorkLifecycleAuthorityV2Schema.safeParse(authority);
+    const v1Authority = MeasurementWorkLifecycleAuthoritySchema.safeParse(authority);
+    if (v2Authority.success ? v2Authority.data.action !== request.action : !v1Authority.success || !['grant','renew','takeover'].includes(request.action))
+      throw new ConflictException('Measurement work authority does not match the requested action');
     return this.db.transaction(async client => {
       await this.lockMeasurementTenant(client, request.tenantId);
       const plan = await this.measurementPlanRow(client, request.tenantId, true);
-      const currentCommercial = request.holder ? this.commercialAuthority(plan) : undefined;
+      const currentCommercial = request.holder ? this.commercialAuthority(plan, request.tenantId) : undefined;
       let commercial: MeasurementCommercialAuthority | undefined;
-      if (plan) {
-        const safeFence = MeasurementPlanControlInstallSchema.parse(plan.install);
-        commercial = request.holder ? MeasurementCommercialAuthoritySchema.parse(commercialInput) :
-          { version: 1, planGeneration: safeFence.fence.planGeneration, authorityEventId: safeFence.authorityEventId, payloadHash: safeFence.payloadHash };
-        if (request.holder && measurementWorkCanonical(commercial) !== measurementWorkCanonical(currentCommercial))
+      if (request.holder && plan) {
+        if (!v2Authority.success || !('planDecision' in v2Authority.data))
+          throw new ConflictException('Current measurement plan decision is required');
+        const completedInstall = MeasurementPlanControlInstallSchema.parse(plan.install);
+        if (measurementWorkCanonical(v2Authority.data.planDecision) !== measurementWorkCanonical(completedInstall.fence.decision))
+          throw new ConflictException('Current measurement plan decision changed');
+        commercial = MeasurementCommercialAuthoritySchema.parse(commercialInput);
+        if (measurementWorkCanonical(commercial) !== measurementWorkCanonical(currentCommercial))
           throw new ConflictException('Measurement assignment requires current commercial authority');
-      } else if (commercialInput !== undefined) throw new ConflictException('Commercial measurement authority has not been installed');
+      } else if (request.holder && (v2Authority.success || commercialInput !== undefined)) throw new ConflictException('Commercial measurement authority has not been installed');
       const requestHash = createHash('sha256').update(measurementWorkCanonical(commercial
         ? { version: 2, request, actorId: authority.actorId, reason: authority.reason, commercialAuthority: commercial }
         : { request, actorId: authority.actorId, reason: authority.reason })).digest('hex');
@@ -309,13 +322,44 @@ export class DeviceIdentityStore {
       const install: MeasurementWorkDelivery = commercial
         ? MeasurementPlanWorkInstallV2Schema.parse({ ...payload, payloadHash }) : { ...payload, payloadHash };
       const receipt = { requestHash, request, authority, install, result: 'pending_writer_ack', recordedAt: new Date().toISOString() };
-      const document = { desired: fence, effective: effective ?? null, effectiveAuthorityEventId: current?.effectiveAuthorityEventId ?? null, pending: true, install };
+      const document = { desired: fence, effective: effective ?? null, effectiveAuthorityEventId: current?.effectiveAuthorityEventId ?? null, effectiveCommercialAuthority: current?.effectiveCommercialAuthority ?? null, pending: true, install };
       await client.query(`insert into device_identity_measurement_work (tenant_id,registry_id,assignment_id,document) values ($1,$2,$3,$4::jsonb)
         on conflict (tenant_id,registry_id,assignment_id) do update set document=excluded.document,updated_at=now()`, [request.tenantId, request.registryId, request.assignmentId, JSON.stringify(document)]);
       if (!current) for (const binding of request.measurementBindingIds) await client.query('insert into device_identity_measurement_work_members (tenant_id,registry_id,measurement_binding_id,assignment_id) values ($1,$2,$3,$4)', [request.tenantId, request.registryId, binding, request.assignmentId]);
       await client.query('insert into device_identity_measurement_work_commands (tenant_id,command_id,document) values ($1,$2,$3::jsonb)', [request.tenantId, request.commandId, JSON.stringify(receipt)]);
       await this.scheduleRuntimeProjection(client, request.tenantId, 'device_identity.measurement_work_changed.v1');
       return receipt;
+    });
+  }
+
+  private assertEffectiveCommercial(row: JsonRecord, commercial: MeasurementCommercialAuthority | undefined) {
+    const effective=MeasurementWorkFenceSchema.safeParse(row.effective);
+    if(!effective.success || effective.data.state!=='active') return;
+    const actual=MeasurementCommercialAuthoritySchema.safeParse(row.effectiveCommercialAuthority);
+    if(commercial ? !actual.success || measurementWorkCanonical(actual.data)!==measurementWorkCanonical(commercial) : row.effectiveCommercialAuthority!=null)
+      throw new ConflictException('Effective measurement authority is not current');
+  }
+
+  async getAuthorizedMeasurementWork(tenantId: string, registryId: string, assignmentId: string) {
+    return this.db.transaction(async client=>{
+      await this.lockMeasurementTenant(client,tenantId);
+      const commercial=this.commercialAuthority(await this.measurementPlanRow(client,tenantId,true),tenantId);
+      const rows=await client.query<DocumentRow>('select document from device_identity_measurement_work where tenant_id=$1 and registry_id=$2 and assignment_id=$3 for share',[tenantId,registryId,assignmentId]);
+      const row=rows.rows[0]?.document;
+      if(row)this.assertEffectiveCommercial(row,commercial);
+      return row??null;
+    });
+  }
+
+  async assertLegacyMeasurementScope(tenantId: string, registryId: string, measurementBindingIds: string[]) {
+    return this.db.transaction(async client => {
+      await this.lockMeasurementTenant(client,tenantId);
+      if (this.commercialAuthority(await this.measurementPlanRow(client,tenantId,true),tenantId))
+        throw new ConflictException('Legacy measurement authority is held');
+      const result = measurementBindingIds.length === 0
+        ? await client.query('select 1 from device_identity_measurement_work where tenant_id=$1 and registry_id=$2 limit 1',[tenantId,registryId])
+        : await client.query('select 1 from device_identity_measurement_work_members where tenant_id=$1 and registry_id=$2 and measurement_binding_id=any($3::text[]) limit 1',[tenantId,registryId,measurementBindingIds]);
+      if (result.rows.length) throw new ConflictException('Legacy measurement authority is held');
     });
   }
 
@@ -336,7 +380,9 @@ export class DeviceIdentityStore {
   async listMeasurementWorkForScopes(tenantId:string,scopes:{registryId:string;measurementBindingIds:string[]}[]){
     if(scopes.length>128||scopes.reduce((sum,scope)=>sum+scope.measurementBindingIds.length,0)>4096)throw new BadRequestException('Snapshot batch exceeds owner bounds');
     return this.db.transaction(async client=>{
-      await client.query('set transaction isolation level repeatable read read only');
+      await client.query('set transaction isolation level repeatable read');
+      await this.lockMeasurementTenant(client,tenantId);
+      const commercial=this.commercialAuthority(await this.measurementPlanRow(client,tenantId,true),tenantId);
       const rows=await client.query<DocumentRow>(`with requested as (
         select r."registryId" as registry_id,jsonb_array_elements_text(r."measurementBindingIds") as measurement_binding_id
         from jsonb_to_recordset($2::jsonb) r("registryId" text,"measurementBindingIds" jsonb))
@@ -345,9 +391,11 @@ export class DeviceIdentityStore {
         join requested r on r.registry_id=m.registry_id and r.measurement_binding_id=m.measurement_binding_id
         where w.tenant_id=$1 order by w.registry_id,w.assignment_id limit 4097`,[tenantId,JSON.stringify(scopes)]);
       if(rows.rows.length>4096)throw new BadRequestException('Snapshot owner membership exceeds complete bound');
+      for(const row of rows.rows)this.assertEffectiveCommercial(row.document,commercial);
       const history=await client.query<{registry_id:string}>(`select r.registry_id from unnest($2::text[]) r(registry_id)
         where exists(select 1 from device_identity_measurement_work w where w.tenant_id=$1 and w.registry_id=r.registry_id limit 1)`,[tenantId,scopes.map(scope=>scope.registryId)]);
-      return {rows:rows.rows.map(row=>row.document),historyRegistryIds:history.rows.map(row=>row.registry_id)};
+      const historyRegistryIds=history.rows.map(row=>row.registry_id);
+      return {rows:rows.rows.map(row=>row.document),historyRegistryIds,legacyEligibleRegistryIds:commercial===undefined?scopes.map(scope=>scope.registryId).filter(id=>!historyRegistryIds.includes(id)):[]};
     });
   }
 
@@ -372,7 +420,7 @@ export class DeviceIdentityStore {
         throw new ConflictException('Writer ACK does not match the complete pending intent');
       this.assertCommercialInstall(install, plan);
       if (current!.pending === true) await client.query('update device_identity_measurement_work set document=$4::jsonb,updated_at=now() where tenant_id=$1 and registry_id=$2 and assignment_id=$3',
-        [fence.tenantId, fence.registryId, fence.assignmentId, JSON.stringify({ ...current, effective: fence, effectiveAuthorityEventId: ack.authorityEventId, pending: false })]);
+        [fence.tenantId, fence.registryId, fence.assignmentId, JSON.stringify({ ...current, effective: fence, effectiveAuthorityEventId: ack.authorityEventId, effectiveCommercialAuthority: v2.success ? v2.data.data.commercialAuthority : null, pending: false })]);
       return { data: { authorityEventId: ack.authorityEventId, payloadHash: ack.payloadHash, fence } };
     });
   }

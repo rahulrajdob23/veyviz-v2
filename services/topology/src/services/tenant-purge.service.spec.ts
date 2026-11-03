@@ -29,6 +29,7 @@ const TENANT_FILTERED_COLLECTIONS = [
   'drawingRuleRevisions',
   'measurementConfigProjectionOutbox',
   'taxonomyFences',
+  'cameraCalibrationAssignmentReadiness',
 ];
 
 /**
@@ -99,6 +100,7 @@ function buildService({
     syncCounters as never,
     runtimeConfig as never,
     models[13] as never,
+    models[14] as never,
   );
   return { service, models, syncCounters, runtimeConfig };
 }

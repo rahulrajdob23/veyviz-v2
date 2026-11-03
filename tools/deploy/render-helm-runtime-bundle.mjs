@@ -2283,6 +2283,48 @@ function materializeOwnerTransportBindings(dumped, document, profile) {
   return dumped;
 }
 
+function materializeI5Runtime(dumped, document) {
+  const name = document?.metadata?.name, kind = document?.kind;
+  const gate = '{{- if $i5FactVersion }}';
+  const done = '{{- end }}';
+  const insert = (needle, addition) => {
+    if (dumped.split(needle).length !== 2) throw new Error(`I5 ${kind}/${name} marker missing or ambiguous`);
+    dumped = dumped.replace(needle, needle + '\n' + addition);
+  };
+  const token = (secret, version, path) =>
+    `      - resourceName: "projects/<project-id>/secrets/<secret-prefix>-${secret}/versions/${version}"\n        path: "${path}"`;
+  if (kind === 'ConfigMap' && name === 'operations-ledger-config') {
+    insert('  CONFIG_PROFILE: platform-core', `${gate}\n  IAM_SERVICE_HOST: iam-service\n  IAM_SERVICE_PORT: '7013'\n  IAM_SERVICE_TLS_ENABLED: 'true'\n  ALERTS_SERVICE_HOST: alerts-service\n  ALERTS_SERVICE_PORT: '7001'\n  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}\n${done}`);
+  }
+  if (kind === 'Deployment' && ['alerts-service', 'operations-ledger-service'].includes(name)) {
+    const marker = '            - name: INTERNAL_SERVICE_TOKEN_FILE\n              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN';
+    const reader = name === 'operations-ledger-service' ? '            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE\n              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN\n' : '';
+    insert(marker, `${gate}\n${reader}            - name: LEDGER_FACT_INTERNAL_TOKEN_FILE\n              value: /run/secrets/veyviz/LEDGER_FACT_INTERNAL_TOKEN\n${done}`);
+  }
+  if (kind === 'SecretProviderClass' && ['alerts-service-secret-manager-placeholder', 'operations-ledger-service-secret-manager-placeholder'].includes(name)) {
+    const marker = '        path: "INTERNAL_SERVICE_TOKEN"';
+    const reader = name.startsWith('operations-ledger') ? token('ledger-iam-task-role-reader-token', '{{ index .Values "i5IamTaskRoleReaderSecretVersion" }}', 'IAM_INTERNAL_SERVICE_TOKEN') + '\n' : '';
+    insert(marker, `${gate}\n${reader}${token('ledger-alerts-fact-token', '{{ $i5FactVersion }}', 'LEDGER_FACT_INTERNAL_TOKEN')}\n${done}`);
+  }
+  if (kind === 'NetworkPolicy' && name === 'alerts-ingress-boundary') {
+    dumped += `${gate}\n---\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: ledger-to-alerts-facts\nspec:\n  podSelector:\n    matchLabels:\n      app.kubernetes.io/name: alerts-service\n  policyTypes: [Ingress]\n  ingress:\n    - from:\n        - podSelector:\n            matchLabels:\n              app.kubernetes.io/name: operations-ledger-service\n      ports:\n        - port: 7001\n          protocol: TCP\n${done}\n`;
+  }
+  if (kind === 'Deployment' && ['alerts-service', 'analytics-service', 'api-gateway-alerts', 'api-gateway-core', 'mobile-experience-service', 'reports-service', 'operations-ledger-service'].includes(name)) {
+    const marker = /^        checksum\.veyviz\.com\/runtime-placeholders:.*$/gm;
+    const matches = [...dumped.matchAll(marker)];
+    if (matches.length !== 1) throw new Error(`I5 ${name} runtime checksum missing or ambiguous`);
+    let annotations = '';
+    if (name !== 'operations-ledger-service') annotations += `{{- if include "veyviz-hub.i5Admission" . }}\n        checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'\n{{- end }}\n`;
+    if (name === 'alerts-service' || name === 'operations-ledger-service') {
+      const expr = name === 'alerts-service' ? 'printf "%v" (index .Values "i5LedgerFactSecretVersion")' : 'printf "%v/%v" (index .Values "i5LedgerFactSecretVersion") (index .Values "i5IamTaskRoleReaderSecretVersion")';
+      annotations += `{{- if include "veyviz-hub.i5Admission" . }}\n        checksum.veyviz.com/i5-owner-credentials: '{{ ${expr} | sha256sum }}'\n{{- end }}\n`;
+    }
+    dumped = dumped.replace(marker, line => annotations + line);
+  }
+  return dumped;
+}
+
+
 export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default' } = {}) {
   const body = documents
     .map((document) => {
@@ -2358,6 +2400,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
         );
       }
       dumped = materializeOwnerTransportBindings(dumped, document, profile);
+      dumped = materializeI5Runtime(dumped, document);
       const condition = helmConditionForRuntimeDocument(document);
       if (!condition) {
         return dumped;
@@ -2366,8 +2409,13 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
     })
     .join('---\n');
 
+  const alertsTlsSource = 'include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled")';
+  const materialized = materializeRuntimePlaceholders(body);
+  if (materialized.split(alertsTlsSource).length !== 12) throw new Error('I5 Alerts TLS source count changed');
+  const i5Materialized = materialized.replaceAll(alertsTlsSource, 'include "veyviz-hub.i5EffectiveAlertsTls" .');
   return [
     runtimeBundleGate(profile),
+    '{{- $i5FactVersion := "" -}}{{- if include "veyviz-hub.i5Admission" . -}}{{- $i5FactVersion = toString (index .Values "i5LedgerFactSecretVersion") -}}{{- end -}}',
     ...(profile === 'cost-cell'
       ? ['{{- $reviewedKC := .Values.reviewedKeycloakRuntime | default dict }}']
       : []),
@@ -2375,7 +2423,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
     ...(profile === 'cost-cell' ? [MOBILE_PUSH_KEY_HELM_PREAMBLE] : []),
     '# Generated by tools/deploy/render-helm-runtime-bundle.mjs.',
     `# Source: ${source}. Regenerate instead of editing by hand.`,
-    materializeRuntimePlaceholders(body).trimEnd(),
+    i5Materialized.trimEnd(),
     '{{- end }}',
     '',
   ].join('\n');

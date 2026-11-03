@@ -1,3 +1,5 @@
+import {MeasurementAssignedOutcomeBaseSchema} from '@veyviz/contracts/dist/measurement-assigned-outcome-v1';
+import {MeasurementIngestOutcomeSchema} from '@veyviz/shared/dist/domain/measurement-v2';
 import { BadRequestException, Controller, Optional, ServiceUnavailableException, UseFilters } from '@nestjs/common';
 import { HttpRpcExceptionFilter } from '../../http-rpc-exception.filter';
 import { MessagePattern, Payload } from '@nestjs/microservices';
@@ -51,6 +53,15 @@ export class AnalyticsCoreController {
     requireInternalServiceToken(payload,'analytics durable measurement frame');
     if(!this.measurementV2)throw new ServiceUnavailableException('Measurement ingress owner is unavailable');
     return this.measurementV2.submitDurable(payload.tenantId,payload.publisherId,payload.body,payload.assignmentAuthority);
+  }
+  @MessagePattern({cmd:'analytics.measurement-frame.submit-assigned.v1'})
+  @UseFilters(HttpRpcExceptionFilter)
+  async submitAssignedMeasurementFrame(@Payload() input:unknown){
+    const payload=frameRequest.extend({assignmentAuthority:MeasurementWorkFenceSchema}).strict().parse(input);
+    requireInternalServiceToken(payload,'analytics assigned measurement frame');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement ingress owner is unavailable');
+    const response=MeasurementAssignedOutcomeBaseSchema.parse(await this.measurementV2.submitAssigned(payload.tenantId,payload.publisherId,payload.body,payload.assignmentAuthority));
+    return {data:{...response.data,receipt:MeasurementIngestOutcomeSchema.parse(response.data.receipt)}};
   }
   @MessagePattern({cmd:'analytics.measurement-work.fence.install.v1'})
   @UseFilters(HttpRpcExceptionFilter)

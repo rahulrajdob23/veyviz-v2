@@ -1,3 +1,4 @@
+import { AlertsLedgerFactsService } from '../services/alerts-ledger-facts.service';
 import { Module } from '@nestjs/common';
 import { TaxonomyOperationService } from '../services/taxonomy-operation.service';
 import { MetaDeliveryCallbackController } from '../domains/meta-delivery-callback.controller';
@@ -37,6 +38,7 @@ import { AlertsWorkspaceStore } from '../services/alerts-workspace.store';
     AlertsMediaOwnerController,
   ],
   providers: [
+    AlertsLedgerFactsService,
     AlertsWorkspaceStore,
     AlertsTriageService,
     AlertsPreferencesService,

@@ -1,0 +1,17 @@
+{
+  "originalPatchSha256": "d686b4e033ca60fbd0ad4863c36d8f42a5457d889486b078b91b3776ed25e997",
+  "normalizedHeaderPatchSha256": "d7aef4a1b1fdb3d76a7fb5fd100f89a4be4eb06d78761a575fc49d75389eb0c7",
+  "files": [
+    "deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json",
+    "deploy/terraform/modules/tenant-cell/main.tf",
+    "deploy/helm/veyviz-hub/templates/_helpers.tpl",
+    "deploy/helm/veyviz-hub/templates/extracted-owner-services.yaml",
+    "deploy/helm/veyviz-hub/templates/runtime-bundle.yaml",
+    "deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml",
+    "tools/deploy/render-helm-runtime-bundle.mjs",
+    "deploy/helm/veyviz-hub/templates/i5-admission-validation.yaml"
+  ],
+  "change": "Applied exact approved d686 content hunks to matching canonical preimages. Normalized absolute patch headers only, preserving original hunk bytes/line endings. No whole native chart replacement; preserves unrelated U1/measurement generator drift.",
+  "runtime_effects": 0,
+  "private_material_committed": false
+}

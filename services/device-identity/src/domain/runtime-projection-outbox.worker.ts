@@ -120,6 +120,10 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
 
   private async processEvent(event: RuntimeProjectionEvent,workBudget=100) {
     try {
+      // A blocked measurement projection must not starve existing certificate or ACL invalidations.
+      // Retain the coalesced event until every owner has acknowledged its work.
+      let measurementFailed=false, measurementFailure:unknown;
+      try {
       // Tenant controls and bundles share one total budget; coalesced ACL event actions are not authority.
       let remaining=workBudget;
       while(remaining>0){
@@ -142,6 +146,8 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
         await this.store.acknowledgeMeasurementWork(ack);
       }
       if((await this.store.listPendingMeasurementWork(event.tenantId,1)).length)throw new Error('Measurement projections remain pending');
+      } catch(error) { measurementFailed=true; measurementFailure=error; }
+      if(this.shuttingDown)throw new Error('Measurement projection shutdown');
       const sessions = await this.liveControl.listAiSessions(event.tenantId);
       const clients = [...new Set(sessions.map(row => row.clientId))];
       const invalidations = clients.length ? await this.store.aiCertificateInvalidations(event.tenantId, clients) : [];
@@ -153,6 +159,7 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
         event.eventId,
       );
       this.assertAcknowledgement(result, event);
+      if(measurementFailed)throw measurementFailure;
       await this.store.markRuntimeProjectionDelivered(event);
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'runtime projection failed';

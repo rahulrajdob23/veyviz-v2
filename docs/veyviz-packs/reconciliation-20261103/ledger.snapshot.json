@@ -3,7 +3,7 @@
   "programme": "veyviz-963d39125",
   "baseline": "963d39125aa84033b247e4365d53c5e5b38c3370",
   "target": "veyviz-staging",
-  "updated_at": "2026-11-03T03:20:56.751441+00:00",
+  "updated_at": "2026-11-03T03:35:18.823386+00:00",
   "coordinator": "/root",
   "contract_revision": "C1-20261102-v1",
   "packs": {
@@ -1012,7 +1012,7 @@
       "reasoning": "high",
       "gate": "feature",
       "file": "packs/D1.md",
-      "status": "PARTIAL_SOURCE_CHECKED",
+      "status": "SOURCE_RECONCILED_COMBINED_UNTESTED",
       "owner": "/root/e1_delivery",
       "attempts": [],
       "proof_paths": [],
@@ -4750,6 +4750,16 @@
       "closure_sha256": "98729ade4fba125007a9bbea9f992a5f729aec6aed5caeb296ea1760e73afd16",
       "acceptance": "not run; user stop",
       "public_handoff": "docs/veyviz-packs/reconciliation-20261103/STOP-HANDOFF.actual.md"
+    },
+    {
+      "at": "2026-11-03T03:35:18.823386+00:00",
+      "type": "actual_combined_source_reconciliation",
+      "branch": "codex/consolidated-stop-20261103",
+      "D1_candidate": "ff0d4ec2877be4a14e657f00453ef4f6aaa482b3",
+      "I5_infrastructure_patch": "d686b4e033ca60fbd0ad4863c36d8f42a5457d889486b078b91b3776ed25e997",
+      "runtimeEffects": 0,
+      "integratedTestsRun": false,
+      "evidence": "docs/veyviz-packs/reconciliation-20261103/coordinator-source-reconciliation.md"
     }
   ],
   "external_dependencies": {
@@ -4890,6 +4900,8 @@
     "feature_acceptance_unchanged": true,
     "main_checkout": "E:/vw/veyviz-mobile-app-v2",
     "branch": "codex/consolidated-stop-20261103",
-    "d1_unqualified_branch": "codex/veyviz-d1-native-unqualified-20261103"
+    "d1_unqualified_branch": "codex/veyviz-d1-native-unqualified-20261103",
+    "d1_source_integrated_into": "codex/consolidated-stop-20261103",
+    "latest_source_reconciliation": "docs/veyviz-packs/reconciliation-20261103/coordinator-source-reconciliation.md"
   }
 }

@@ -952,3 +952,23 @@ describe('TopologyDomainService retained responsibilities', () => {
     expect(tenantPurgeService.purgeTenant).not.toHaveBeenCalled();
   });
 });
+
+
+describe('owner-proven legacy readiness',()=>{
+  it('uses legacy only for explicit true; absent proof and retained work never promote a camera-wide receipt',async()=>{
+    const old=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;process.env.INTERNAL_SERVICE_TOKEN='snapshot-test';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    try{
+      const service=Object.create(TopologyDomainService.prototype) as TopologyDomainService;
+      const legacy=jest.fn().mockResolvedValue('legacy'),managed=jest.fn().mockResolvedValue('managed');
+      let proof:any={data:{legacyEligible:true,hasRetainedMembership:false,projectionSeq:1,calibrationVersion:1}};
+      Object.assign(service,{sites:{assertActiveCamera:jest.fn()},drawingRevisions:{readProjection:jest.fn().mockResolvedValue({data:{bindings:[],projectionSeq:1,calibrationVersion:1}})},
+        measurementWorkIdentity:{loadMeasurementWorkSnapshot:jest.fn(async()=>proof)},cameraCalibrationReadiness:{getForCamera:legacy,getForManagedCamera:managed}});
+      const request={tenantId:'tenant',registryId:'camera',internalToken:'snapshot-test'};
+      expect(await service.cameraCalibrationReadinessGet(request)).toBe('legacy');expect(legacy).toHaveBeenLastCalledWith('tenant','camera');
+      proof={data:{hasRetainedMembership:false,projectionSeq:1,calibrationVersion:1}};
+      expect(await service.cameraCalibrationReadinessGet(request)).toBe('legacy');expect(legacy).toHaveBeenLastCalledWith('tenant','camera',true);
+      proof={data:{legacyEligible:false,hasRetainedMembership:true,projectionSeq:1,calibrationVersion:1}};
+      expect(await service.cameraCalibrationReadinessGet(request)).toBe('managed');expect(managed).toHaveBeenCalledWith('tenant','camera',proof);
+    }finally{if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
+  });
+});

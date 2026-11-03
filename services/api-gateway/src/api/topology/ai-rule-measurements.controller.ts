@@ -77,4 +77,16 @@ export class AiRuleMeasurementsController {
   ) {
     return this.measurements.ingestCrossingObservation(tenantId, body, request.user);
   }
+
+  @Post('measurement-frames/v2/assigned')
+  @ApiOperation({ summary: 'Ingest one assigned frame and return per-binding outcomes' })
+  @UseGuards(InternalOrServiceClientMediaIngestGuard)
+  ingestAssignedFrame(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(CanonicalCameraMeasurementFrameV2Schema)) body: CanonicalCameraMeasurementFrameV2,
+    @Req() request: Request & { user?: RequestUser },
+    @Headers('x-veyviz-measurement-work') workHeader?: unknown,
+  ) {
+    return this.measurements.ingestAssignedFrame(tenantId, body, request.user, workHeader);
+  }
 }

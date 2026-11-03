@@ -772,7 +772,8 @@ export class TopologyDomainService {
     if(snapshot.data.projectionSeq!==projection.projectionSeq||snapshot.data.calibrationVersion!==projection.calibrationVersion)
       throw new ServiceUnavailableException('Readiness configuration changed; refresh');
     if(payload.view==='assignments-v1')return this.cameraCalibrationReadiness.getForCurrentAssignmentSnapshot(tenantId,registryId,snapshot);
-    return this.cameraCalibrationReadiness.getForCamera(tenantId,registryId,snapshot.data.hasRetainedMembership);
+    if(snapshot.data.legacyEligible === true)return this.cameraCalibrationReadiness.getForCamera(tenantId,registryId);
+    return snapshot.data.hasRetainedMembership ? this.cameraCalibrationReadiness.getForManagedCamera(tenantId,registryId,snapshot) : this.cameraCalibrationReadiness.getForCamera(tenantId,registryId,true);
   }
 
   async aiRuleCriteriaList(payload: AiRuleCriteriaMessage) {

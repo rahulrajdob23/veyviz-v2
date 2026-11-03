@@ -24,6 +24,7 @@ export class OperationsLedgerSettingsEntity {
   taskPolicy?: {
     revision: string;
     attendanceDueMs: number;
+    escalationRoleId: string;
     transitionRoles: Record<string, string[]>;
     evidenceKinds: Record<string, string[]>;
   };

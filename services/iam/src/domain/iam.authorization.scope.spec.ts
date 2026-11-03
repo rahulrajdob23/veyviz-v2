@@ -1,5 +1,26 @@
 import { IamService } from './iam.service';
 
+describe('task role resolution', () => {
+  it('requires an active tenant role and a current user binding for the explicit camera', async () => {
+    const query = (value: unknown) => ({ maxTimeMS() { return this; }, lean() { return this; }, exec: async () => value });
+    const roleModel = { find: jest.fn(() => query([{ id: 'role-a', status: 'active' }, { id: 'disabled', status: 'inactive' }])) };
+    const bindingModel = { find: jest.fn(() => query([{ roleId: 'role-a', scope: 'camera', scopeId: 'camera-a', constraints: { network: { sourceCidrs: ['203.0.113.0/24'] } } }])) };
+    const topologyReferences = { resolveContext: jest.fn(async (_tenant: string, _type: string, context: { cameraId?: string; sourceIp?: string }) => [context]) };
+    const service = Object.create(IamService.prototype) as IamService;
+    const destroyedPrincipalModel = { findOne: jest.fn(() => ({ lean() { return this; }, exec: async () => null })) };
+    Object.assign(service, { roleModel, bindingModel, topologyReferences, destroyedPrincipalModel });
+    const input = { tenantId: 'tenant-a', principalId: 'person-a', roleIds: ['role-a', 'disabled'], cameraId: 'camera-a', sourceIp: '203.0.113.3' };
+    await expect(service.resolveTaskRoles(input)).resolves.toEqual({ activeRoleIds: ['role-a'], matchedRoleIds: ['role-a'] });
+    expect(roleModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: { $in: ['role-a', 'disabled'] } });
+    expect(bindingModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', principalType: 'user', principalId: 'person-a', roleId: { $in: ['role-a'] } });
+    await expect(service.resolveTaskRoles({ ...input, cameraId: 'camera-b' })).resolves.toEqual({ activeRoleIds: ['role-a'], matchedRoleIds: [] });
+    await expect(service.resolveTaskRoles({ ...input, sourceIp: '192.0.2.1' })).resolves.toEqual({ activeRoleIds: ['role-a'], matchedRoleIds: [] });
+    destroyedPrincipalModel.findOne.mockReturnValueOnce({ lean() { return this; }, exec: async () => ({ id: 'destroyed' }) } as never);
+    await expect(service.resolveTaskRoles(input)).resolves.toEqual({ activeRoleIds: ['role-a'], matchedRoleIds: [] });
+    await expect(service.resolveTaskRoles({ ...input, roleIds: Array.from({ length: 17 }, (_, i) => `r${i}`) })).rejects.toThrow('INVALID_TASK_ROLE_QUERY');
+  });
+});
+
 function createLeanQuery(result: unknown) {
   const exec = jest.fn().mockResolvedValue(result);
   const lean = jest.fn().mockReturnValue({ exec });

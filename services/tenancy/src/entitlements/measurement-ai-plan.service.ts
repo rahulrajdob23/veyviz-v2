@@ -11,9 +11,9 @@ import {
 import { TenantEntity } from '../models/tenant.model';
 import { EMPTY_PLAN_CATALOGUE, PLAN_CATALOGUE, findPlan } from './plan-catalogue';
 
-type CurrentPlanRow = Pick<TenantEntity, 'slug' | 'planId' | 'planRevision' | 'entitlementRevision' | 'lifecycleState'>;
+type CurrentPlanRow = Pick<TenantEntity, 'slug' | 'planId' | 'planRevision' | 'entitlementRevision' | 'lifecycleState' | 'measurementAIHold' | 'measurementPlanControl'>;
 type PlanMetadata = Pick<MeasurementAIPlanCurrentProof, 'planId' | 'planRevision' | 'entitlementRevision'>;
-const projection = { _id: 0, slug: 1, planId: 1, planRevision: 1, entitlementRevision: 1, lifecycleState: 1 };
+const projection = { _id: 0, slug: 1, planId: 1, planRevision: 1, entitlementRevision: 1, lifecycleState: 1, measurementAIHold: 1, measurementPlanControl: 1 };
 const unknownPlan: PlanMetadata = { planId: null, planRevision: null, entitlementRevision: null };
 const validRevision = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
@@ -26,6 +26,15 @@ export class MeasurementAIPlanService {
   ) {}
 
   async readCurrent(input: unknown): Promise<MeasurementAIPlanCurrentProof> {
+    return this.read(input);
+  }
+
+  /** Internal only: release has already pinned the held withdrawal and operation in its CAS. */
+  async readCurrentForRelease(input: unknown, binding: { releaseOperationId: string; withdrawOperationId: string; disabledGeneration: number }): Promise<MeasurementAIPlanCurrentProof> {
+    return this.read(input, binding);
+  }
+
+  private async read(input: unknown, binding?: { releaseOperationId: string; withdrawOperationId: string; disabledGeneration: number }): Promise<MeasurementAIPlanCurrentProof> {
     const request = MeasurementAIPlanCurrentRequestSchema.safeParse(input);
     if (!request.success) throw new BadRequestException('A canonical tenant slug is required for the current AI plan read');
     const { tenantId } = request.data;
@@ -41,6 +50,23 @@ export class MeasurementAIPlanService {
       return unavailable('tenant_metadata_invalid');
     const metadata = { planId: planId.data, planRevision: row.planRevision, entitlementRevision: row.entitlementRevision };
     if (row.lifecycleState !== 'ACTIVE') return unavailable('tenant_not_active', metadata);
+    if (binding !== undefined && row.measurementAIHold === undefined) return unavailable('plan_unavailable', metadata);
+    if (row.measurementAIHold !== undefined) {
+      const hold = row.measurementAIHold;
+      if (!binding || !hold || typeof hold !== 'object' || Array.isArray(hold)) return unavailable('plan_unavailable', metadata);
+      const value = hold as Record<string, unknown>;
+      const matchingHold = value.withdrawOperationId === binding.withdrawOperationId &&
+        ((value.state === 'held' && Object.keys(value).length === 2) ||
+         (value.state === 'release_pending' && Object.keys(value).length === 3 && value.releaseOperationId === binding.releaseOperationId));
+      if (!matchingHold || !binding.withdrawOperationId || !binding.releaseOperationId ||
+          !Number.isSafeInteger(binding.disabledGeneration) || binding.disabledGeneration < 1)
+        return unavailable('plan_unavailable', metadata);
+      const control = row.measurementPlanControl as { desired?: { expectedGeneration?: unknown; fence?: {state?: unknown;sourceOperationId?: unknown;planGeneration?: unknown} } } | undefined;
+      const desired = control?.desired, fence = desired?.fence;
+      if (!(fence?.state === 'disabled' && fence.sourceOperationId === binding.withdrawOperationId && fence.planGeneration === binding.disabledGeneration) &&
+          !(fence?.state === 'enabled' && fence.sourceOperationId === binding.releaseOperationId && desired?.expectedGeneration === binding.disabledGeneration))
+        return unavailable('plan_unavailable', metadata);
+    }
     if (row.planRevision === 0 || row.entitlementRevision === 0) return unavailable('tenant_metadata_invalid', metadata);
     const plan = findPlan(this.catalogue, row.planId);
     if (!plan) return unavailable('plan_unavailable', metadata);

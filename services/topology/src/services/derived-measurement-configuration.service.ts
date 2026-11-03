@@ -5,7 +5,7 @@ import type { Model } from 'mongoose';
 import { createHash } from 'node:crypto';
 import { CameraEntity } from '../models/camera.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
-import { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
+import { CameraCalibrationReadinessEntity, CameraCalibrationAssignmentReadinessEntity } from '../models/camera-calibration-readiness.model';
 import { AgentEntity } from '../models/agent.model';
 import { ZoneEntity } from '../models/zone.model';
 import { MeasurementConfigProjectionOutboxEntity } from '../models/drawing-revisions.model';
@@ -31,6 +31,7 @@ export class DerivedMeasurementConfigurationService {
     @InjectModel(ZoneEntity.name) private readonly zones: Model<ZoneEntity>,
     @InjectModel(MeasurementConfigProjectionOutboxEntity.name) private readonly projections: Model<MeasurementConfigProjectionOutboxEntity>,
     @Optional() private readonly assignmentSource?:RuntimeConfigDeviceIdentitySource,
+    @Optional() @InjectModel(CameraCalibrationAssignmentReadinessEntity.name) private readonly assignmentReadiness?:Model<CameraCalibrationReadinessEntity>,
   ) {}
 
   /** Actual site-fact callers use fresh bounded owner snapshots; no per-assignment RPC or empty-on-failure fallback. */
@@ -67,7 +68,7 @@ export class DerivedMeasurementConfigurationService {
         const configured=configurations.find(item=>item.record.registryId===snapshot.registryId)!;
         if(snapshot.calibrationVersion!==configured.projection.calibrationVersion||snapshot.projectionSeq!==configured.projection.projectionSeq)
           throw new ServiceUnavailableException('Counting configuration changed; refresh');
-        if(!snapshot.measurementBindingIds.length&&snapshot.hasRetainedMembership)zero.push(snapshot.registryId);
+        if(snapshot.legacyEligible!==true)zero.push(snapshot.registryId);
         for(const item of snapshot.assignments){
           if(item.assignmentId)for(const id of item.measurementBindingIds)managed.push({registryId:snapshot.registryId,measurementBindingId:id});
           if(item.status==='active'&&item.authority)expected.push({...item.authority,streamVariant:configured.record.frame.streamVariant});
@@ -93,17 +94,23 @@ export class DerivedMeasurementConfigurationService {
     const expected = expectedAssignments.map(value => MeasurementWorkReadinessAuthoritySchema.parse(value));
     if (expected.some(a => a.fence.tenantId !== tenantId || !ids.includes(a.fence.registryId)) || managedBindings.some(key=>!ids.includes(key.registryId)) || zeroEnabledManagedRegistryIds.some(id=>!ids.includes(id))) throw new ServiceUnavailableException('Assignment scope mismatch');
     // One bounded batch per owner collection; no per-camera RPC and no observation-history scan.
-    const reduced = await this.readiness.aggregate<{ row: CameraCalibrationReadinessEntity }>([
-      { $match: { tenantId, siteId, registryId: { $in: ids } } },
-      { $sort: { registryId: 1, assignmentId: 1, streamVariant: 1, workGeneration: -1, checkedAt: -1, appliedAt: -1, calibrationVersion: -1, _id: -1 } },
-      { $group: { _id: { registryId: '$registryId', assignmentId: { $ifNull: ['$assignmentId', null] }, streamVariant: '$streamVariant' }, row: { $first: '$$ROOT' } } },
-      { $limit: MAX_SOURCES + 1 },
-    ]).option({ maxTimeMS: 2000 }).exec();
-    const receipts = reduced.map(({ row }) => row);
-    if (receipts.length > MAX_SOURCES) throw new ServiceUnavailableException('Counting receipt limit exceeded');
-    const active = receipts.filter(receipt => receipt.assignmentId
-      ? expected.some(authority => assignmentReceiptMatches(receipt, authority))
-      : !zeroEnabledManagedRegistryIds.includes(receipt.registryId));
+    const managedCameras=new Set([...managedBindings.map(item=>item.registryId),...zeroEnabledManagedRegistryIds]);
+    const legacyIds=ids.filter(id=>!managedCameras.has(id));
+    const legacy = legacyIds.length ? await this.readiness.aggregate<{row:CameraCalibrationReadinessEntity}>([
+      {$match:{tenantId,siteId,registryId:{$in:legacyIds}}},{$sort:{registryId:1,streamVariant:1,checkedAt:-1,receivedAt:-1,_id:-1}},
+      {$group:{_id:{registryId:'$registryId',streamVariant:'$streamVariant'},row:{$first:'$$ROOT'}}},{$limit:MAX_SOURCES+1},
+    ]).option({maxTimeMS:2000}).exec() : [];
+    if(expected.length&&!this.assignmentReadiness)throw new ServiceUnavailableException('Assignment readiness owner unavailable');
+    const managed = expected.length ? await this.assignmentReadiness!.aggregate<{row:CameraCalibrationReadinessEntity}>([
+      {$match:{tenantId,siteId,$or:expected.map(a=>({registryId:a.fence.registryId,assignmentId:a.fence.assignmentId,
+        workGeneration:a.fence.workGeneration,streamVariant:a.streamVariant,calibrationVersion:a.calibrationVersion}))}},
+      {$sort:{registryId:1,assignmentId:1,workGeneration:1,streamVariant:1,checkedAt:-1,receivedAt:-1,_id:-1}},
+      {$group:{_id:{registryId:'$registryId',assignmentId:'$assignmentId',workGeneration:'$workGeneration',streamVariant:'$streamVariant'},row:{$first:'$$ROOT'}}},
+      {$limit:MAX_SOURCES+1},
+    ]).option({maxTimeMS:2000}).exec() : [];
+    const receipts=[...legacy.map(item=>item.row),...managed.map(item=>item.row)];
+    if(receipts.length>MAX_SOURCES)throw new ServiceUnavailableException('Counting receipt limit exceeded');
+    const active=receipts.filter(receipt=>receipt.assignmentId?expected.some(authority=>assignmentReceiptMatches(receipt,authority)):!managedCameras.has(receipt.registryId));
     if (!active.length) return { areas: [] as Area[], boundarySets: [] as Boundary[] };
     const records = await this.calibrations.find({ tenantId, siteId, status: 'published', $or: active.map(receipt => ({ registryId: receipt.registryId, calibrationVersion: receipt.calibrationVersion })) })
       .limit(MAX_SOURCES + 1).lean<CameraCalibrationEntity[]>().exec();

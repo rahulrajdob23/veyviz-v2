@@ -1,6 +1,6 @@
 import { GoneException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import type { ClientSession, Model } from 'mongoose';
+import type { ClientSession, Connection, Model } from 'mongoose';
 import { ALERT_TRIAGE_EVENT } from '@veyviz/contracts/dist/alerts-workspace';
 import { AlertIncidentEntity } from '../models/alert-incident.model';
 import { AlertTriageGenerationEntity, AlertTriageReceiptEntity } from '../models/alert-triage.model';
@@ -23,6 +23,10 @@ export class AlertsWorkspaceStore {
     @InjectModel(AlertPreferenceReceiptEntity.name) private readonly preferenceReceipts: Model<AlertPreferenceReceiptEntity>,
     @InjectModel(ALERTS_OUTBOX_MODEL) private readonly outbox: Model<AlertsWorkflowOutboxEntity>,
   ) {}
+
+  sharesConnection(connection: Connection) {
+    return this.generations.db === connection;
+  }
 
   async generation(tenantId: string) {
     const row = await this.generations.findOne({ tenantId }).lean().exec();

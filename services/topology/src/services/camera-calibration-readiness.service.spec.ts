@@ -31,7 +31,7 @@ describe('assignment readiness authority', () => {
   it('keeps queue and entrance independent and reports a missing expected worker', async () => {
     const queue=authority('queue','queue-depth'),entrance=authority('entrance','crossing'),receipt=row(queue);
     const readiness={aggregate:jest.fn(()=>query([{row:receipt}]))};
-    const service=new CameraCalibrationReadinessService(readiness as never,{findOne:()=>query({id:'registry',tenantId:'tenant'})} as never,{} as never,{} as never,{} as never);
+    const service=new CameraCalibrationReadinessService(readiness as never,{findOne:()=>query({id:'registry',tenantId:'tenant'})} as never,{} as never,{} as never,{} as never,readiness as never);
     const result=await service.getForAssignments('tenant','registry',[queue,entrance]);
     expect(result.data.status).toBe('partially_ready');
     expect(result.data.items.map(item=>[item.assignmentId,item.status])).toEqual([['queue','ready'],['entrance','missing']]);
@@ -39,12 +39,22 @@ describe('assignment readiness authority', () => {
     expect(assignmentReceiptMatches({...receipt,assignmentId:undefined},queue)).toBe(false);
     for(const patch of [{workGeneration:2},{publisherId:'wrong'},{writerFenceAckId:'old'},{assignmentProjectionSeq:2},{measurementBindingIds:['other']},{streamVariant:'sd'},{status:'blocked'}])
       expect(assignmentReceiptMatches({...receipt,...patch} as CameraCalibrationReadinessEntity,queue)).toBe(false);
-    const snapshot={data:{tenantId:'tenant',registryId:'registry',measurementBindingIds:['crossing','queue-depth'],calibrationVersion:7,projectionSeq:3,complete:true,hasRetainedMembership:true,
+    const snapshot={data:{tenantId:'tenant',registryId:'registry',measurementBindingIds:['crossing','queue-depth'],calibrationVersion:7,projectionSeq:3,complete:true,hasRetainedMembership:true,legacyEligible:false,
       assignments:[{assignmentId:'queue',measurementBindingIds:['queue-depth'],status:'active',pendingWriterAck:false,workGeneration:1,effectiveAuthorityEventId:queue.authorityEventId,
         authority:{fence:queue.fence,authorityEventId:queue.authorityEventId,calibrationVersion:7,projectionSeq:3}},
       {assignmentId:null,measurementBindingIds:['crossing'],status:'missing',pendingWriterAck:false}]}};
     expect((await service.getForAssignmentSnapshot('tenant','registry',snapshot,'hd_ai')).data.status).toBe('partially_ready');
     await expect(service.getForAssignmentSnapshot('tenant','registry',{data:{...snapshot.data,assignments:snapshot.data.assignments.slice(0,1)}},'hd_ai')).rejects.toThrow();
+    (service as any).findLatestPublished=jest.fn().mockResolvedValue({calibrationVersion:7,frame:{streamVariant:'hd_ai'}});
+    (readiness as any).findOne=jest.fn().mockReturnValue(query(null));
+    const partial=await service.getForManagedCamera('tenant','registry',snapshot);
+    expect(partial.data.latest?.status).toBe('stale');
+    const complete={data:{...snapshot.data,assignments:[snapshot.data.assignments[0],{assignmentId:'entrance',measurementBindingIds:['crossing'],status:'active',pendingWriterAck:false,workGeneration:1,effectiveAuthorityEventId:entrance.authorityEventId,
+      authority:{fence:entrance.fence,authorityEventId:entrance.authorityEventId,calibrationVersion:7,projectionSeq:3}}]}};
+    readiness.aggregate.mockReturnValue(query([{row:receipt},{row:row(entrance)}]));
+    const ready=await service.getForManagedCamera('tenant','registry',complete);
+    expect(ready.data.latest?.status).toBe('ready');expect(ready.data.latest).not.toHaveProperty('workerId');
+    expect(CameraCalibrationReadinessSchema.safeParse(ready.data.latest).success).toBe(true);
   });
 });
 
@@ -154,6 +164,7 @@ describe('CameraCalibrationReadinessService', () => {
       calibrationModel as unknown as Model<CameraCalibrationEntity>,
       { findOne: jest.fn().mockReturnValue(query(input?.publication ?? { seq: 123 })) } as never,
       criteriaModel as unknown as Model<AiRuleCriteriaEntity>,
+      readinessModel as never,
     );
     return { service, readinessModel, cameraModel, calibrationModel, criteriaModel };
   }

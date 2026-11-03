@@ -51,6 +51,11 @@ export class AlertsIncidentJournalEntity {
 
   @Prop()
   testReplay?: boolean;
+
+  @Prop() actorId?: string;
+  @Prop() action?: string;
+  @Prop() ledgerFactDigest?: string;
+  @Prop({ type: Object }) evidenceRefs?: Record<string, string>;
 }
 
 export type AlertsIncidentJournalDocument =

@@ -1,3 +1,4 @@
+import type { MeasurementWorkReadinessAuthority } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import { DerivedMeasurementConfigurationService, deriveMeasurementSources } from './derived-measurement-configuration.service';
 import type { CameraEntity } from '../models/camera.model';
 import type { CameraCalibrationEntity } from '../models/camera-calibration.model';
@@ -105,6 +106,18 @@ describe('canonical count source projection', () => {
     const receiptPipeline = receipts.aggregate.mock.calls[0][0] as any[];
     expect(receiptPipeline.findIndex(stage => stage.$group)).toBeLessThan(receiptPipeline.findIndex(stage => stage.$limit));
     expect(receiptPipeline[0]).toEqual({ $match: { tenantId: 'tenant', siteId: 'site', registryId: { $in: ['camera-0'] } } });
+  });
+
+  it('matches the current owner assignment before reducing historic managed receipts',async()=>{
+    const f=canonicalFixture(),query=(value:unknown)=>({limit:jest.fn().mockReturnThis(),lean:jest.fn().mockReturnThis(),option:jest.fn().mockReturnThis(),exec:jest.fn().mockResolvedValue(value)});
+    const legacy={aggregate:jest.fn(()=>query([]))},managed={aggregate:jest.fn((_pipeline:unknown[])=>query([]))};
+    const service=new DerivedMeasurementConfigurationService({find:()=>query(f.cameras)} as never,{} as never,legacy as never,{} as never,{} as never,{} as never,undefined,managed as never);
+    const authority:MeasurementWorkReadinessAuthority={fence:{tenantId:'tenant',registryId:'camera-0',assignmentId:'queue',measurementBindingIds:['binding-7'],publisherId:'worker',installationRef:'install',sessionEpoch:1,sourceInstanceId:'source',expiresAt:new Date(Date.now()+60000).toISOString(),workGeneration:9,state:'active'},authorityEventId:'ack',projectionSeq:7,calibrationVersion:3,streamVariant:'hd_ai'};
+    expect((await service.read('tenant','site',[authority],[{registryId:'camera-0',measurementBindingId:'binding-7'}])).areas).toEqual([]);
+    expect(legacy.aggregate).not.toHaveBeenCalled();
+    const pipeline=managed.aggregate.mock.calls[0][0] as any[];
+    expect(pipeline[0].$match.$or).toEqual([{registryId:'camera-0',assignmentId:'queue',workGeneration:9,streamVariant:'hd_ai',calibrationVersion:3}]);
+    expect(pipeline.findIndex(stage=>stage.$group)).toBeLessThan(pipeline.findIndex(stage=>stage.$limit));
   });
 
   it('selects exact issued V2 occupancy identity while preserving independent legacy crossings', () => {

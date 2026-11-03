@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { IAM_INTERNAL_COMMANDS } from '@veyviz/contracts';
 import { IamController } from './iam.controller';
 import { AuthorizationSnapshotSigner } from './domain/authorization-snapshot-signer';
@@ -10,6 +13,7 @@ describe('IamController owner boundary', () => {
     resolvePrincipalPermissions: jest.fn(),
     resolveAllowedCameraIdsForPermission: jest.fn(),
     listRoles: jest.fn(),
+    resolveTaskRoles: jest.fn(),
     bootstrapDemoAccess: jest.fn(),
     reconcileDeviceRuntimeAccess: jest.fn(),
   };
@@ -69,6 +73,42 @@ describe('IamController owner boundary', () => {
     await controller.listRoles({ tenantId: 'tenant-a', internalToken: 'internal-token' });
 
     expect(iam.listRoles).toHaveBeenCalledWith('tenant-a');
+  });
+
+  it('requires internal authentication and bounded explicit camera membership for task roles', () => {
+    const controller = new IamController(iam as never, revocations as never, cameraReferences as never, keycloak as never, keycloakProvisioner as never);
+    const body = { mode: 'membership', roleIds: ['role-a'], principalId: 'human-a', cameraId: 'camera-a', sourceIp: '203.0.113.2' };
+    controller.taskRoles({ tenantId: 'tenant-a', internalToken: 'internal-token', body });
+    expect(iam.resolveTaskRoles).toHaveBeenCalledWith({ tenantId: 'tenant-a', roleIds: ['role-a'], principalId: 'human-a', cameraId: 'camera-a', sourceIp: '203.0.113.2' });
+    expect(() => controller.taskRoles({ tenantId: 'tenant-a', internalToken: 'wrong', body })).toThrow();
+    expect(() => controller.taskRoles({ tenantId: 'tenant-a', internalToken: 'internal-token', body: { ...body, cameraId: '' } })).toThrow();
+    expect(iam.resolveTaskRoles).toHaveBeenCalledTimes(1);
+  });
+
+  it('limits the dedicated reader token to task role queries and retains owner access', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'iam-task-reader-'));
+    const oldPath = process.env.IAM_TASK_ROLE_READER_TOKEN_FILE;
+    const controller = new IamController(iam as never, revocations as never, cameraReferences as never, keycloak as never, keycloakProvisioner as never);
+    const body = { mode: 'membership', roleIds: ['role-a'], principalId: 'human-a', cameraId: 'camera-a' };
+    try {
+      const file = join(directory, 'reader');
+      writeFileSync(file, 'synthetic-reader-only');
+      process.env.IAM_TASK_ROLE_READER_TOKEN_FILE = file;
+      controller.taskRoles({ tenantId: 'tenant-a', internalToken: 'synthetic-reader-only', body });
+      controller.taskRoles({ tenantId: 'tenant-a', internalToken: 'internal-token', body });
+      expect(() => controller.taskRoles({ tenantId: 'tenant-a', internalToken: 'wrong', body })).toThrow();
+      expect(() => controller.taskRoles({ tenantId: 'tenant-a', body })).toThrow();
+      expect(() => controller.upsertRole({ tenantId: 'tenant-a', internalToken: 'synthetic-reader-only', body: {} })).toThrow();
+      expect(() => controller.upsertBinding({ tenantId: 'tenant-a', internalToken: 'synthetic-reader-only', body: {} })).toThrow();
+      expect(iam.resolveTaskRoles).toHaveBeenCalledTimes(2);
+      process.env.IAM_TASK_ROLE_READER_TOKEN_FILE = join(directory, 'missing');
+      expect(() => controller.taskRoles({ tenantId: 'tenant-a', internalToken: 'synthetic-reader-only', body })).toThrow();
+      controller.taskRoles({ tenantId: 'tenant-a', internalToken: 'internal-token', body });
+    } finally {
+      if (oldPath === undefined) delete process.env.IAM_TASK_ROLE_READER_TOKEN_FILE;
+      else process.env.IAM_TASK_ROLE_READER_TOKEN_FILE = oldPath;
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it('routes system-managed device runtime reconciliation through the IAM owner', async () => {

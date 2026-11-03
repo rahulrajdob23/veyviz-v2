@@ -25,6 +25,7 @@ import { TENANT_PURGE_OWNED_COLLECTIONS } from '@veyviz/contracts';
 import { AlertsDomainService } from '../domains/alerts/alerts.service';
 import { TaxonomyOperationEntity, TaxonomyOperationSchema } from '../models/taxonomy-operation.model';
 import { TaxonomyOperationService } from './taxonomy-operation.service';
+import { AlertsLedgerFactsService } from './alerts-ledger-facts.service';
 import { AlertsWorkspaceStore } from './alerts-workspace.store';
 import { RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema } from '../response-policy/response-policy.store';
 
@@ -135,6 +136,7 @@ function signal() {
       notifier: { notify }, storage: { isEnabled: () => false }, watchlistEvents: {}, redis: null,
       signedUrlCache: new Map(), logger: { log: jest.fn(), warn: jest.fn(), verbose: jest.fn() },
     }) as AppService;
+    const episodeTriage = new AlertsTriageService(incidents, receipts, generations, outbox, workspace, owner);
     const openedAt = Date.now() - 5000;
     const opening = RuleEpisodeOpenSchema.parse({ tenantId: 'tenant-a', ruleId: 'rule-owner-a', episodeId: 'episode-a',
       ruleRevisionId: 'revision-a', ruleHash: 'hash-a', registryId: 'cam-a', cameraId: 'source-camera-a', siteId: 'site-a',
@@ -144,7 +146,7 @@ function signal() {
     const opened = await owner.openRuleEpisode(opening);
     expect(opened.data.status).toBe('accepted');
     const incidentId = opened.data.incidentId;
-    const receipt = await triage.transition({ ...command, incidentId });
+    const receipt = await episodeTriage.transition({ ...command, incidentId });
     const observed = await owner.observeRuleEpisode({ tenantId: 'tenant-a', ruleId: opening.ruleId,
       episodeId: opening.episodeId, sourceEventId: 'episode-observe-a', occurredAt: new Date(openedAt + 1000).toISOString(),
       measuredEvidence: { objectCount: 2 } });
@@ -152,7 +154,7 @@ function signal() {
     expect(await owner.getIncidentDetail(incidentId, 'tenant-a', ['cam-a'])).toMatchObject({
       triageStatus: 'resolved', status: 'active', triageVersion: 1, detectionCount: 2, lastSeenAt: openedAt + 1000,
     });
-    expect((await triage.history({ ...command, incidentId }))[0]).toMatchObject({ transitionId: receipt.transitionId, triageStatus: 'resolved' });
+    expect((await episodeTriage.history({ ...command, incidentId }))[0]).toMatchObject({ transitionId: receipt.transitionId, triageStatus: 'resolved' });
     await owner.closeRuleEpisode({ tenantId: 'tenant-a', ruleId: opening.ruleId, episodeId: opening.episodeId,
       closedAt: new Date(openedAt + 2000).toISOString(), reason: 'condition_cleared', sourceEventId: 'episode-close-a' });
     expect(await owner.getIncidentDetail(incidentId, 'tenant-a', ['cam-a'])).toMatchObject({ triageStatus: 'resolved', status: 'closed' });
@@ -166,6 +168,22 @@ function signal() {
     expect(await alerts.countDocuments({ tenantId: 'tenant-a', incidentId })).toBe(2);
     expect(topologySend).toHaveBeenCalled();
     expect(notify).toHaveBeenCalledTimes(2);
+
+    const reference = await owner.verifiedRuleEpisodeOpening({ tenantId: opening.tenantId, ruleId: opening.ruleId,
+      episodeId: opening.episodeId, registryId: opening.registryId, sourceEventId: opening.sourceEventId });
+    const facts = new AlertsLedgerFactsService(owner, journal, workspace);
+    const fact = { tenantId: opening.tenantId, factId: 'purge-race-fact', incidentId, cameraId: opening.registryId,
+      opening: { ruleId: opening.ruleId, episodeId: opening.episodeId, registryId: opening.registryId,
+        openingAlertId: reference.openingAlertId, sourceEventId: opening.sourceEventId }, eventId: 'ledger-event',
+      sourceEventIds: [opening.sourceEventId], taskVersion: 2, eventType: 'operations.ledger.task.transition.v1',
+      actorId: 'operator-a', occurredAt: Date.now(), action: 'resolve', evidenceRefs: { recordingId: 'recording-a' } };
+    await expect(facts.accept({ ...fact, tenantId: 'tenant-b' })).rejects.toThrow();
+    const outcomes = await Promise.allSettled([facts.accept(fact), workspace.purgeTenant('tenant-a')]);
+    expect(outcomes[1].status).toBe('fulfilled');
+    const rows = await connection.model(AlertsIncidentJournalEntity.name).countDocuments({ tenantId: 'tenant-a', type: fact.eventType });
+    expect(rows).toBe(outcomes[0].status === 'fulfilled' ? 1 : 0);
+    await expect(facts.accept(fact)).rejects.toThrow('Alerts workspace has been purged');
+    expect(await connection.model(AlertsIncidentJournalEntity.name).countDocuments({ tenantId: 'tenant-a', type: fact.eventType })).toBe(rows);
   }, 30000);
 
   it('returns an earlier exact receipt before stale-version validation without duplicate audit or effects', async () => {

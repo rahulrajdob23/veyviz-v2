@@ -213,3 +213,15 @@ test('forwards the device deletion actor to the authority', async () => {
 
   assert.deepEqual(calls, [['tenant-a', 'device-a', 'admin-a']]);
 });
+
+
+test('passes work authority only across the authenticated service-client owner call', async () => {
+  const calls: unknown[][] = [];
+  const controller = new DeviceIdentityController({ serviceClientUpdate: async (...args: unknown[]) => { calls.push(args); return { data: 'ok' }; } } as never, {} as never);
+  const authority = { actorId: 'human-a', principalType: 'user', allowedRegistryIds: ['camera-a'] };
+  const payload = { tenantId: 'tenant-a', clientId: 'client-a', actorId: 'human-a', body: { measurementWorkAssignment: {} }, measurementWorkAuthority: authority };
+  await assert.rejects(controller.serviceClientUpdate(payload));
+  assert.equal(calls.length, 0);
+  await controller.serviceClientUpdate({ ...payload, internalToken: 'test-internal-token' });
+  assert.deepEqual(calls[0], ['tenant-a', 'client-a', payload.body, 'human-a', authority]);
+});

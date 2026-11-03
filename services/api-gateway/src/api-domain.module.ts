@@ -94,6 +94,7 @@ import { DrawingRevisionsController } from './api/topology/drawing-revisions.con
 import { DrawingRevisionsService } from './api/topology/drawing-revisions.service';
 import { AiRuleMeasurementsController } from './api/topology/ai-rule-measurements.controller';
 import { AiRuleMeasurementsService } from './api/topology/ai-rule-measurements.service';
+import { MeasurementWorkGatewayClient } from './api/topology/measurement-work-gateway.client';
 import { AiSyncController } from './api/topology/ai-sync.controller';
 import { AiSyncService } from './api/topology/ai-sync.service';
 import { InternalAuditController } from './api/internal/audit.controller';
@@ -282,6 +283,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     // been resolved from its owner (pack-14 §2.1).
     AlertTypesService,
     AiRuleMeasurementsService,
+    MeasurementWorkGatewayClient,
     AiSyncService,
     RtspAuthService,
   ],

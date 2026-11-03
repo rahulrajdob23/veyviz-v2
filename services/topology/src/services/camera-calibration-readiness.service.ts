@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { InjectModel } from '@nestjs/mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -13,7 +13,7 @@ import type { Model } from 'mongoose';
 import { CameraMeasurementWorkSnapshotSchema, MeasurementWorkReadinessAuthoritySchema, type MeasurementWorkReadinessAuthority } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
-import { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
+import { CameraCalibrationReadinessEntity, CameraCalibrationAssignmentReadinessEntity } from '../models/camera-calibration-readiness.model';
 import { CameraEntity } from '../models/camera.model';
 import { TopologySyncEventEntity } from '../models/topology-sync-event.model';
 import { resolveCameraByRegistryId } from './camera-registry-lookup';
@@ -37,6 +37,8 @@ export class CameraCalibrationReadinessService {
     private readonly syncEventModel: Model<TopologySyncEventEntity>,
     @InjectModel(AiRuleCriteriaEntity.name)
     private readonly criteriaModel: Model<AiRuleCriteriaEntity>,
+    @Optional() @InjectModel(CameraCalibrationAssignmentReadinessEntity.name)
+    private readonly assignmentReadinessModel?: Model<CameraCalibrationReadinessEntity>,
   ) {}
 
   async ingest(tenantId: string, input: unknown, assignmentAuthority?: unknown) {
@@ -194,7 +196,9 @@ export class CameraCalibrationReadinessService {
         ),
       )
       .digest('hex');
-    const saved = await this.readinessModel
+    if(authority && !this.assignmentReadinessModel)throw new ServiceUnavailableException('Assignment readiness owner unavailable');
+    const target = authority ? this.assignmentReadinessModel! : this.readinessModel;
+    const saved = await target
       .findOneAndUpdate(
         {
           tenantId,
@@ -238,7 +242,8 @@ export class CameraCalibrationReadinessService {
         throw new BadRequestException('Expected assignment scope is invalid');
       seen.add(key);
     }
-    const rows = authorities.length ? await this.readinessModel.aggregate<{ row: CameraCalibrationReadinessEntity }>([
+    if(authorities.length && !this.assignmentReadinessModel)throw new ServiceUnavailableException('Assignment readiness owner unavailable');
+    const rows = authorities.length ? await this.assignmentReadinessModel!.aggregate<{ row: CameraCalibrationReadinessEntity }>([
       { $match: { tenantId, registryId, $or: authorities.map(a => ({ assignmentId: a.fence.assignmentId,
         workGeneration: a.fence.workGeneration, streamVariant: a.streamVariant, calibrationVersion: a.calibrationVersion })) } },
       { $sort: { checkedAt: -1, receivedAt: -1, _id: -1 } },
@@ -305,6 +310,28 @@ export class CameraCalibrationReadinessService {
         items,
       },
     };
+  }
+
+  /** Legacy camera summary is ready only when the complete owner-resolved assignment set is ready. */
+  async getForManagedCamera(tenantId:string,registryId:string,input:unknown){
+    const snapshot=CameraMeasurementWorkSnapshotSchema.parse(input);
+    const current=await this.getForCurrentAssignmentSnapshot(tenantId,registryId,snapshot);
+    const published=await this.findLatestPublished(tenantId,registryId);
+    if(!published?.frame?.streamVariant)throw new ServiceUnavailableException('Current readiness calibration unavailable');
+    const expected=snapshot.data.assignments.filter(item=>item.status==='active'&&item.authority)
+      .map(item=>({...item.authority!,streamVariant:published.frame.streamVariant}));
+    const resolved=await this.getForAssignments(tenantId,registryId,expected);
+    const receipts=resolved.data.items.map(item=>item.receipt).filter((item):item is NonNullable<typeof item>=>item!==null);
+    if(!receipts.length)return {data:{latest:null,latestForPublished:null,publishedCalibrationVersion:published.calibrationVersion,items:[]}};
+    const rules=receipts.flatMap(item=>item.ruleReadiness);
+    if(rules.length>500)throw new ServiceUnavailableException('Combined readiness evidence exceeds complete bound');
+    const {workerId:_workerId,processorGeneration:_processorGeneration,sourceSystem:_sourceSystem,modelVersion:_modelVersion,...first}=receipts[0];
+    const allReady=current.data.status==='ready'&&receipts.length===snapshot.data.assignments.length;
+    const latest={...first,status:allReady?'ready' as const:'stale' as const,ruleReadiness:rules,errors:receipts.flatMap(item=>item.errors),
+      checkedAt:receipts.map(item=>item.checkedAt).sort()[0],
+      ...(allReady&&receipts.every(item=>item.appliedAt)?{appliedAt:receipts.map(item=>item.appliedAt!).sort()[0]}:{appliedAt:undefined}),
+      warnings:allReady?receipts.flatMap(item=>item.warnings):[...receipts.flatMap(item=>item.warnings),{code:'assignment_readiness_incomplete',message:'Not every current assignment has an applied readiness receipt'}]};
+    return {data:{latest,latestForPublished:latest,publishedCalibrationVersion:published.calibrationVersion,items:[latest]}};
   }
 
   async getForCurrentAssignmentSnapshot(tenantId:string,registryId:string,input:unknown){

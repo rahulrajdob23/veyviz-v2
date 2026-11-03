@@ -19,4 +19,10 @@ describe('Alerts triage Ledger route', () => {
     expect(Reflect.getMetadata(PERMISSIONS_KEY, OperationsLedgerController.prototype.alertTriage)).toEqual(['operations.ledger.read']);
     expect(Reflect.getMetadata(PERMISSIONS_KEY, OperationsLedgerController.prototype.reportData)).toEqual(['operations.reports.run']);
   });
+  it('requires rule-write permission for tenant task policy endpoints', () => {
+    for (const method of ['taskPolicyRead', 'taskPolicyWrite'] as const) {
+      expect(Reflect.getMetadata(PATH_METADATA, OperationsLedgerController.prototype[method])).toBe('v1/task-policy');
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, OperationsLedgerController.prototype[method])).toEqual(['operations.rules.write']);
+    }
+  });
 });

@@ -1,3 +1,4 @@
+import { LedgerFactDispatcher } from './services/ledger-fact-dispatcher';
 import { Module } from '@nestjs/common';
 import { OperationsLedgerMongoModule } from './config/operations-ledger-mongo.module';
 import { OperationsLedgerObservabilityController } from './observability/operations-ledger-observability.controller';
@@ -19,6 +20,7 @@ import { AlertsTriageReportService } from './alerts-triage-report.service';
     OperationsLedgerObservabilityController,
   ],
   providers: [
+    LedgerFactDispatcher,
     AlertsTriageProjectionService,
     AlertsTriageReportService,
     OperationsLedgerService,

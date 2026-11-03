@@ -1,12 +1,12 @@
 # Veyviz stopped: source consolidated, Git pushed, disk cleanup partly blocked
 
-User instruction: stop new feature work, reconcile and push all work, then delete unnecessary agent-created folders and worktrees. Do not resume implementation, testing or Cloud submissions without a new instruction.
+User instruction: stop new feature work, reconcile and push all work, then delete unnecessary agent-created folders and worktrees. The follow-up instruction explicitly required actual source reconciliation, which is now complete. Do not resume feature testing or Cloud submissions without a new instruction.
 
 ## Current state
 
 - Main retained checkout: E:/vw/veyviz-mobile-app-v2; branch codex/consolidated-stop-20261103.
 - Main unsaved source/recovery changes and all three secondary dirty snapshots are committed together. Initial push verified 238 exact remote source refs. Exact preservation details: docs/veyviz-packs/reconciliation-20261103/README.md.
-- Latest native D1 source: codex/veyviz-d1-native-unqualified-20261103, ff0d4ec2877be4a14e657f00453ef4f6aaa482b3. Untested and not installed; preserve separately from all-pack integration.
+- Latest D1 ff0d4ec source is now actually reconciled INTO this consolidated branch, together with latest qualified I5 application source, eight approved I5 infrastructure files and E1 timestamp fix. The old D1 branch is historical only. See docs/veyviz-packs/reconciliation-20261103/coordinator-source-reconciliation.md. The combined sources remain untested and uninstalled; installed257 is unchanged.
 - Existing authorized I5 job a718f32e-c30e-4b2b-a355-1daabe9f870d SUCCESS, all 17 steps, 03:03:51.228558 UTC. Helm revision 257 deployed; 11 affected Deployments ready, old affected Pods absent. Approved I5 keys and scoped connections installed. No staff grant or D1 activation.
 - Exact runtime closure and image digests: docs/veyviz-packs/reconciliation-20261103/STOP-HANDOFF.actual.md. Authenticated closure SHA256 98729ade4fba125007a9bbea9f992a5f729aec6aed5caeb296ea1760e73afd16.
 - Installation is not feature acceptance. C0/C1 closed, no whole execution pack accepted. Focused user variants and final combined product campaign remain unfinished.

@@ -120,6 +120,10 @@ spec:
         path: "INTERNAL_SERVICE_TOKEN"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "IAM_INTERNAL_SERVICE_TOKEN"
+      {{- if include "veyviz-hub.i5Admission" . }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-ledger-iam-task-role-reader-token/versions/{{ index .Values "i5IamTaskRoleReaderSecretVersion" }}"
+        path: "IAM_TASK_ROLE_READER_TOKEN"
+      {{- end }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-redis-url/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "REDIS_URL"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-signaling-live-control-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
@@ -182,6 +186,9 @@ spec:
         # platformOperatorRealm() keeps returning null and NOBODY may hold a platform.* permission
         # — the deploy goes green while the feature stays dead.
         checksum.veyviz.com/platform-operator-realm: '{{ .Values.platformOperator.realm | default "" | sha256sum }}'
+{{- if include "veyviz-hub.i5Admission" . }}
+        checksum.veyviz.com/i5-owner-credential: '{{ printf "%v" (index .Values "i5IamTaskRoleReaderSecretVersion") | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         db.veyviz.com/authority-rollout: {{ (.Values.mongodb.auth.rolloutNonce | default "") | quote }}
         secrets.veyviz.com/delivery: csi-file-mount
@@ -210,6 +217,10 @@ spec:
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
             - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
+            {{- if include "veyviz-hub.i5Admission" . }}
+            - name: IAM_TASK_ROLE_READER_TOKEN_FILE
+              value: /run/secrets/veyviz/IAM_TASK_ROLE_READER_TOKEN
+            {{- end }}
             - name: REDIS_URL_FILE
               value: /run/secrets/veyviz/REDIS_URL
             - name: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE
@@ -387,6 +398,11 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: forensics-dependency-facade
+{{- end }}
+{{- if include "veyviz-hub.i5Admission" . }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: operations-ledger-service
 {{- end }}
       ports:
         - port: 7013

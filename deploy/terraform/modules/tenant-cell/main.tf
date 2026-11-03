@@ -238,7 +238,9 @@ locals {
     "${local.secret_prefix}-watchlist-internal-service-token",
     "${local.secret_prefix}-web-nextauth-secret",
     "${local.secret_prefix}-web-oidc-client-secret",
-  ]), local.keycloak_realm_bootstrap_secret_names)
+  ]), local.keycloak_realm_bootstrap_secret_names,
+    contains(var.secret_names, "${local.secret_prefix}-ledger-alerts-fact-token") ? toset(["${local.secret_prefix}-ledger-alerts-fact-token"]) : toset([]),
+    contains(var.secret_names, "${local.secret_prefix}-ledger-iam-task-role-reader-token") ? toset(["${local.secret_prefix}-ledger-iam-task-role-reader-token"]) : toset([]))
 
   mongo_runtime_service_secret_values = local.mongo_authority_enabled && var.mongodb_authority_publish_service_uris ? {
     for name, authority in local.mongo_service_authorities :

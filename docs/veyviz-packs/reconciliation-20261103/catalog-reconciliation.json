@@ -1,0 +1,44 @@
+{
+  "base": "967fc5ca9e1842dd6cddb990a4c83bc33781498f",
+  "parserVersion": "5.9.3",
+  "existingRenderer": "tools/contracts/generate-internal-command-catalog.mjs",
+  "oldCount": 456,
+  "newCount": 464,
+  "addedHandlers": [
+    {
+      "command": "alerts.ledger.fact.accept.v1",
+      "handler": "services/alerts/src/domains/alerts/alerts.controller.ts"
+    },
+    {
+      "command": "analytics.measurement-frame.submit-assigned.v1",
+      "handler": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts"
+    },
+    {
+      "command": "iam.task-roles.resolve.v1",
+      "handler": "services/iam/src/iam.controller.ts"
+    },
+    {
+      "command": "operations.ledger.role-queue.list.v1",
+      "handler": "services/operations-ledger/src/operations-ledger-command.controller.ts"
+    },
+    {
+      "command": "operations.ledger.role-queue.ack.v1",
+      "handler": "services/operations-ledger/src/operations-ledger-command.controller.ts"
+    },
+    {
+      "command": "operations.ledger.tasks.capabilities.v1",
+      "handler": "services/operations-ledger/src/operations-ledger-command.controller.ts"
+    },
+    {
+      "command": "operations.ledger.task-policy.read.v1",
+      "handler": "services/operations-ledger/src/operations-ledger-command.controller.ts"
+    },
+    {
+      "command": "operations.ledger.task-policy.write.v1",
+      "handler": "services/operations-ledger/src/operations-ledger-command.controller.ts"
+    }
+  ],
+  "removedCommands": [],
+  "scannedChangedProductionFiles": 49,
+  "boundary": "Static literal handler metadata only; preserves prior constant/dynamic command sources; no index rebuild, build, product test or Cloud call."
+}

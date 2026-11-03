@@ -47,7 +47,7 @@ test('current explicit AI plan covers the tenant without Analytics/human module 
   assert.equal(MeasurementAIPlanCurrentProofSchema.safeParse(proof).success, true);
   assert.equal(JSON.stringify(f.state.current), before);
   assert.deepEqual(f.reads, [{ filter: { slug: tenantId }, projection: {
-    _id: 0, slug: 1, planId: 1, planRevision: 1, entitlementRevision: 1, lifecycleState: 1 }, maxTimeMS: 3_000 }]);
+    _id: 0, slug: 1, planId: 1, planRevision: 1, entitlementRevision: 1, lifecycleState: 1, measurementAIHold: 1, measurementPlanControl: 1 }, maxTimeMS: 3_000 }]);
 });
 
 test('explicit false stays excluded despite Analytics/IAM-style module membership', async () => {
@@ -139,4 +139,35 @@ test('native Mongo execution deadline errors stay unavailable without a cached o
   assert.equal((await f.service.readCurrent({ tenantId })).status, 'eligible');
   assert.equal(f.reads.length, 2);
   assert.ok(f.reads.every(read => read.maxTimeMS === 3_000));
+});
+
+
+test('a held, release-pending or malformed hold never produces eligible plan proof', async () => {
+  const f=fixture(catalogue(plan(true)));
+  assert.equal((await f.service.readCurrent({tenantId})).status,'eligible');
+  for (const hold of [{state:'held',withdrawOperationId:'withdraw-1'},
+    {state:'release_pending',withdrawOperationId:'withdraw-1',releaseOperationId:'release-1'}, {}, null]) {
+    f.state.current=row({measurementAIHold:hold});
+    const proof=await f.service.readCurrent({tenantId});
+    assert.equal(proof.status,'unavailable'); assert.equal(proof.reason,'plan_unavailable');
+  }
+  f.state.current=row(); assert.equal((await f.service.readCurrent({tenantId})).status,'eligible');
+});
+
+
+test('release-only read binds the current release operation while public proof stays held',async()=>{
+ const hold={state:'release_pending',withdrawOperationId:'withdraw-1',releaseOperationId:'release-1'};
+ const control={desired:{fence:{state:'disabled',sourceOperationId:'withdraw-1',planGeneration:2}}};
+ const binding={releaseOperationId:'release-1',withdrawOperationId:'withdraw-1',disabledGeneration:2};
+ const f=fixture(catalogue(plan(true)),row({measurementAIHold:hold,measurementPlanControl:control}));
+ assert.equal((await f.service.readCurrent({tenantId})).reason,'plan_unavailable');
+ assert.equal((await f.service.readCurrentForRelease({tenantId},binding)).status,'eligible');
+ for(const bad of [{...binding,releaseOperationId:'stale-release'},{...binding,withdrawOperationId:'withdraw-2'},{...binding,disabledGeneration:1}])
+   assert.equal((await f.service.readCurrentForRelease({tenantId},bad)).reason,'plan_unavailable');
+ f.state.current=row({measurementAIHold:{state:'held',withdrawOperationId:'withdraw-1'},measurementPlanControl:control});
+ assert.equal((await f.service.readCurrent({tenantId})).reason,'plan_unavailable');
+ assert.equal((await f.service.readCurrentForRelease({tenantId},binding)).status,'eligible');
+ f.state.current=row({measurementAIHold:{state:'held',withdrawOperationId:'withdraw-2'},measurementPlanControl:control});
+ assert.equal((await f.service.readCurrentForRelease({tenantId},binding)).reason,'plan_unavailable');
+ f.state.current=row(); assert.equal((await f.service.readCurrentForRelease({tenantId},binding)).reason,'plan_unavailable');
 });

@@ -18,6 +18,10 @@ test('existing registry update binds human actor and route tenant/client outside
  assert.equal(calls.length,0);
  await owner.serviceClientUpdate('tenant','worker',{measurementWorkAssignment:change},'admin',authority);
  assert.equal(calls[0][0].tenantId,'tenant');assert.equal(calls[0][0].holder.publisherId,'worker');assert.equal(calls[0][1].actorId,'admin');
- await assert.rejects(owner.serviceClientUpdate('tenant','worker',{measurementWorkAssignment:{...change,action:'revoke',expectedGeneration:1,holder:undefined}},'admin',authority),/another registry client/);
+ const {measurementEntitled:_entitled,...scoped}=authority;
+ const revokeAuthority={...scoped,version:2,action:'revoke'};
+ await assert.rejects(owner.serviceClientUpdate('tenant','worker',{measurementWorkAssignment:change},'admin',revokeAuthority),/authority/);
+ await assert.rejects(owner.serviceClientUpdate('tenant','worker',{measurementWorkAssignment:{...change,action:'revoke',expectedGeneration:1,holder:undefined}},'admin',authority),/authority/);
+ await assert.rejects(owner.serviceClientUpdate('tenant','worker',{measurementWorkAssignment:{...change,action:'revoke',expectedGeneration:1,holder:undefined}},'admin',revokeAuthority),/another registry client/);
  assert.equal(calls.length,1);
 });

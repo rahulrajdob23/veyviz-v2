@@ -1,3 +1,4 @@
+import { MeasurementAssignedOutcomeBaseSchema } from '@veyviz/contracts/dist/measurement-assigned-outcome-v1';
 import {MeasurementWorkGatewayClient} from './measurement-work-gateway.client';
 import {readMeasurementWorkHeader} from '../../common/measurement-work-header';
 import { BadRequestException, ForbiddenException, HttpException, Injectable, Optional, PayloadTooLargeException, ServiceUnavailableException } from '@nestjs/common';
@@ -239,6 +240,31 @@ export class AiRuleMeasurementsService {
       throw new ServiceUnavailableException({ code: 'CROSSING_ACCEPTANCE_UNCONFIRMED',
         message: 'Crossing acceptance could not be confirmed. Retry the same observation.' });
     }
+  }
+
+  async ingestAssignedFrame(tenantId: string, body: CanonicalCameraMeasurementFrameV2, user?: RequestUser, workHeader?: unknown) {
+    if (user?.principalType !== 'client' || user.authnMethod !== 'service-client-mtls' || user.tenantId !== tenantId || !user.sub?.trim())
+      throw new ForbiddenException('Measurement frames require an authenticated service client');
+    const claim = readMeasurementWorkHeader(workHeader);
+    if (!claim) throw new BadRequestException('An assigned measurement work claim is required');
+    if (!this.measurementWork) throw new ServiceUnavailableException('Current measurement assignment authority unavailable');
+    const authority = await this.measurementWork.authorize(tenantId, body.registryId,
+      body.observations.map(row => row.measurementBindingId!), user, claim, body.sourceInstanceId);
+    if (!authority) throw new ServiceUnavailableException('Current measurement assignment authority unavailable');
+    const response = MeasurementAssignedOutcomeBaseSchema.parse(await sendNestTcpInternalRpc(this.analyticsClient, {
+      command: 'analytics.measurement-frame.submit-assigned.v1', tenantId,
+      payload: this.withInternalToken({tenantId, body, publisherId: user.sub, assignmentAuthority: authority.fence}),
+    }, {timeoutMs: 5000}));
+    const fence=authority.fence,scope=response.data.scope;
+    if(scope.tenantId!==fence.tenantId||scope.registryId!==fence.registryId||scope.assignmentId!==fence.assignmentId||
+       scope.workGeneration!==fence.workGeneration||scope.publisherId!==fence.publisherId)
+      throw new ServiceUnavailableException('Assigned frame owner scope mismatch');
+    const receipt=MeasurementIngestOutcomeSchema.parse(response.data.receipt);
+    const ids=[...new Set(body.observations.map(row=>row.measurementBindingId).filter((id):id is string=>typeof id==='string'))].sort();
+    const actual=response.data.bindings.map(row=>row.measurementBindingId).sort();
+    if(receipt.eventId!==body.eventId || (['accepted','duplicate'].includes(receipt.result) ? JSON.stringify(actual)!==JSON.stringify(ids) : actual.length!==0))
+      throw new ServiceUnavailableException('Assigned frame owner receipt mismatch');
+    return {data:{...response.data,receipt}};
   }
 
   private withInternalToken<T extends InternalPayload>(

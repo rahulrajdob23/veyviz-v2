@@ -30,7 +30,7 @@ function fixture(){
   const selected=operationRows.find(o=>matches(o,f));if(!selected)return {matchedCount:0};for(const [key,value] of Object.entries(u.$push))selected[key].push(clone(value));return {matchedCount:1};
  }})};
  let decision:any={version:1,tenantId:'tenant-a',planId:'fixture-plan',planRevision:1,entitlementRevision:1,status:'eligible',reason:'plan_includes_ai'};
- const plans={readCurrent:async()=>clone(decision)};
+ const plans={readCurrent:async()=>clone(decision),readCurrentForRelease:async()=>clone(decision)};
  const port={accept:async(v:any)=>{if(!accepted.some(x=>x.authorityEventId===v.authorityEventId))accepted.push(clone(v));if(loseResponse)throw Error('lost response');},receipt:async(v:any)=>({data:!hideReceipt&&accepted.some(x=>JSON.stringify(x)===JSON.stringify(v))?{install:clone(v),result:'pending_writer_ack',recordedAt:'2026-11-03T00:00:00.000Z'}:null}),current:async()=>({data:pending?null:lateAck??(()=>{const {expectedGeneration,...ack}=accepted.at(-1);return ack;})()})};
  const service=new MeasurementPlanIntentService(tenants as never,operations as never,plans as never,port);
  return {tenant,operation,operationRows,service,accepted,setPending:(v:boolean)=>{pending=v;},setLateAck:(v:any)=>{lateAck=v;},loseResponse:(v:boolean)=>{loseResponse=v;},hideReceipt:(v:boolean)=>{hideReceipt=v;},race:()=>{changeBeforeCas=true;},raceHold:()=>{changeBeforeHold=true;},setDecision:(v:any)=>{decision=v;}};

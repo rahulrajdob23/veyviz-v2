@@ -10,7 +10,7 @@ test('measurement lifecycle requires current human scope, purpose, published bun
   f.client.aiWorkerAssignment.grant.scopeRefs = ['binding-1'];
   f.client.aiWorkerAssignment.scopeCameraRelations = [{cameraRef:'camera-1',scopeRef:'binding-1'}];
   const calls: any[] = [];
-  const owner = new AiWorkerAuthorityService({...f.store, transitionMeasurementWork: async (...args: any[]) => {calls.push(args);return {result:'pending_writer_ack'};}} as never,
+  const owner = new AiWorkerAuthorityService({...f.store, currentMeasurementCommercialAuthority: async () => undefined, transitionMeasurementWork: async (...args: any[]) => {calls.push(args);return {result:'pending_writer_ack'};}} as never,
     {validateMappings:async()=>({valid:true}), validateMeasurementWork:async()=>({tenantId:'tenant-a',registryId:'registry-1',measurementBindingIds:['binding-1'],cameraRef:'camera-1',connectorAgentId:'agent-1',siteId:'site-1',calibrationVersion:1,projectionSeq:1,enabled:true})} as never);
   const input = {tenantId:'tenant-a',registryId:'registry-1',assignmentId:'queue',measurementBindingIds:['binding-1'],commandId:'grant-1',action:'grant',expectedGeneration:0,
     holder:{publisherId:'ai-1',installationRef:'install-1',sessionEpoch:3,sourceInstanceId:'worker-process-1',expiresAt:new Date(Date.now()+30_000).toISOString()}};
@@ -44,7 +44,7 @@ test('measurement resolve is read-only and rejects pending, revoked, expired and
   f.client.aiWorkerAssignment.scopeCameraRelations = [{cameraRef:'camera-1',scopeRef:'binding-1'}];
   const request = {tenantId:'tenant-a',registryId:'registry-1',assignmentId:'queue',measurementBindingIds:['binding-1'],publisherId:'ai-1',installationRef:'install-1',sessionEpoch:3,sourceInstanceId:'source-1'};
   let effective: any = null;
-  const store = {...f.store,getMeasurementWork:async()=>({effective,effectiveAuthorityEventId:'ack-1'})};
+  const store = {...f.store,getMeasurementWork:async()=>({effective,effectiveAuthorityEventId:'ack-1'}),getAuthorizedMeasurementWork:async()=>({effective,effectiveAuthorityEventId:'ack-1'})};
   const owner = new AiWorkerAuthorityService(store as never,{validateMappings:async()=>({valid:true}),validateMeasurementWork:async()=>({tenantId:'tenant-a',registryId:'registry-1',measurementBindingIds:['binding-1'],cameraRef:'camera-1',connectorAgentId:'agent-1',siteId:'site-1',calibrationVersion:1,projectionSeq:1,enabled:true})} as never);
   await assert.rejects(owner.resolveMeasurementWork(request),/unauthorized/);
   effective = {...request,workGeneration:1,state:'active',expiresAt:new Date(Date.now()+30_000).toISOString()};
@@ -64,12 +64,13 @@ test('complete current camera snapshot retains inactive/missing workers and supp
   const docs=Array.from({length:5},(_,i)=>({desired:fence(i),effective:fence(i),effectiveAuthorityEventId:`ack-${i}`,pending:false}));
   docs[1].effective.expiresAt=new Date(Date.now()-1).toISOString();docs[2].effective.state='revoked';docs[3].pending=true;docs[4].effective.publisherId='foreign';
   const reads:any[]=[];
-  const service=new AiWorkerAuthorityService({...f.store,listMeasurementWorkForScopes:async(tenant:string,scopes:any[])=>{reads.push([tenant,scopes[0].registryId,scopes[0].measurementBindingIds]);return {rows:docs,historyRegistryIds:['registry-1']};}} as never,
+  const service=new AiWorkerAuthorityService({...f.store,listMeasurementWorkForScopes:async(tenant:string,scopes:any[])=>{reads.push([tenant,scopes[0].registryId,scopes[0].measurementBindingIds]);return {rows:docs,historyRegistryIds:['registry-1'],legacyEligibleRegistryIds:[]};}} as never,
     {validateMappings:async()=>({valid:true}),validateMeasurementWork:async()=>({tenantId:'tenant-a',registryId:'registry-1',measurementBindingIds:ids,
       cameraRef:'camera-1',connectorAgentId:'agent-1',siteId:'site-1',calibrationVersion:7,projectionSeq:12,enabled:true})} as never);
   const result=await service.measurementWorkForCamera({tenantId:'tenant-a',registryId:'registry-1',measurementBindingIds:ids});
   assert.deepEqual(reads,[['tenant-a','registry-1',ids]]);
   assert.equal(result.data.complete,true);
+  assert.equal(result.data.legacyEligible,false);
   assert.deepEqual(result.data.assignments.slice(0,5).map(item=>item.status),['active','expired','revoked','pending_writer_ack','unavailable']);
   assert.equal(result.data.assignments.filter(item=>item.status==='missing').flatMap(item=>item.measurementBindingIds as string[]).length,251);
   assert.equal((result.data.assignments[0].authority as any).projectionSeq,12);

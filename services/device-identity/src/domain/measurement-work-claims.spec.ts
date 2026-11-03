@@ -13,8 +13,8 @@ function fixture(){
  const history:any[]=[];
  const store={getServiceClient:async()=>client,getActiveCertificate:async()=>({tenantId:'tenant',clientId:'worker',validFrom:new Date(Date.now()-1000).toISOString(),validTo:new Date(Date.now()+180_000).toISOString()}),
   getDevice:async()=>({tenantId:'tenant',deviceId:'device',status:'active',agents:['agent'],cameras:[{cameraId:'camera-ref',agentId:'agent',siteId:'site'}]}),
-  getMeasurementWork:async()=>row,listMeasurementWorkForCamera:async(_tenant:string,_camera:string,ids:string[])=>history.filter(doc=>doc.desired.measurementBindingIds.some((id:string)=>ids.includes(id))),
-  listMeasurementWorkForScopes:async(_tenant:string,scopes:any[])=>{reads++;return {rows:history.filter(doc=>scopes.some(scope=>scope.registryId===doc.desired.registryId&&doc.desired.measurementBindingIds.some((id:string)=>scope.measurementBindingIds.includes(id)))),historyRegistryIds:history.length?['registry']:[]};}};
+  getMeasurementWork:async()=>row,getAuthorizedMeasurementWork:async()=>row,currentMeasurementCommercialAuthority:async()=>undefined,assertLegacyMeasurementScope:async(_tenant:string,_camera:string,ids:string[])=>{if(history.some(doc=>ids.length===0||doc.desired.measurementBindingIds.some((id:string)=>ids.includes(id))))throw new Error('unauthorized');},listMeasurementWorkForCamera:async(_tenant:string,_camera:string,ids:string[])=>history.filter(doc=>doc.desired.measurementBindingIds.some((id:string)=>ids.includes(id))),
+  listMeasurementWorkForScopes:async(_tenant:string,scopes:any[])=>{reads++;return {rows:history.filter(doc=>scopes.some(scope=>scope.registryId===doc.desired.registryId&&doc.desired.measurementBindingIds.some((id:string)=>scope.measurementBindingIds.includes(id)))),historyRegistryIds:history.length?['registry']:[],legacyEligibleRegistryIds:history.length?[]:['registry']};}};
  const proofCalls:any[]=[];
  const topology={validateMappings:async()=>({valid:true}),validateMeasurementWork:async(scope:any,complete=false)=>{proofCalls.push([scope,complete]);return {tenantId:scope.tenantId,registryId:scope.registryId,measurementBindingIds:scope.measurementBindingIds,
   cameraRef:'camera-ref',connectorAgentId:'agent',siteId:'site',calibrationVersion:1,projectionSeq:2,enabled:true};}};
@@ -45,6 +45,16 @@ test('batch rejects duplicate/oversize scopes before I/O and zero-enabled snapsh
  assert.equal(f.reads(),0);assert.equal(f.proofCalls.length,0);
  f.history.push(f.row);
  const result=await f.service.measurementWorkForCameras({tenantId:'tenant',scopes:[{registryId:'registry',measurementBindingIds:[]}]});
- assert.equal(result.data.snapshots[0].hasRetainedMembership,true);assert.deepEqual(result.data.snapshots[0].assignments,[]);
+ assert.equal(result.data.snapshots[0].hasRetainedMembership,true);assert.equal(result.data.snapshots[0].legacyEligible,false);assert.deepEqual(result.data.snapshots[0].assignments,[]);
  assert.equal(f.proofCalls[0][1],true);
+});
+
+
+test('empty legacy scope requires exact camera grant and no retained work',async()=>{
+ const f=fixture(),request={tenantId:'tenant',registryId:'registry',publisherId:'worker',measurementBindingIds:[]};
+ const single=await f.service.measurementWorkForCamera({tenantId:'tenant',registryId:'registry',measurementBindingIds:[]});assert.equal(single.data.legacyEligible,true);
+ const batch=await f.service.measurementWorkForCameras({tenantId:'tenant',scopes:[{registryId:'registry',measurementBindingIds:[]}]});assert.equal(batch.data.snapshots[0].legacyEligible,true);
+ assert.deepEqual(await f.service.authorizeLegacyMeasurementWork(request),{data:{authorized:true}});
+ f.history.push(f.row);await assert.rejects(f.service.authorizeLegacyMeasurementWork(request),/unauthorized/);
+ f.history.length=0;f.grant.cameraRefs.length=0;await assert.rejects(f.service.authorizeLegacyMeasurementWork(request),/unauthorized/);
 });

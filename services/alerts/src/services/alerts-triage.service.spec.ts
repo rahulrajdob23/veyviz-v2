@@ -25,13 +25,34 @@ function fixture(incident: unknown = { id: 'incident-a', tenantId: 'tenant-a', c
   const outbox = { db, create: jest.fn().mockResolvedValue([]) };
   const workspace = new AlertsWorkspaceStore(generations as never, incidents as never, receipts as never,
     { db } as never, { db } as never, outbox as never);
+  const appService = { verifiedRuleEpisodeForTriage: jest.fn() };
   const service = new AlertsTriageService(incidents as unknown as Model<AlertIncidentEntity>,
     receipts as unknown as Model<AlertTriageReceiptEntity>, generations as unknown as Model<AlertTriageGenerationEntity>,
-    outbox as unknown as Model<AlertsWorkflowOutboxEntity>, workspace);
-  return { service, incidents, receipts, generations, outbox, session, db, workspace };
+    outbox as unknown as Model<AlertsWorkflowOutboxEntity>, workspace, appService as never);
+  return { service, incidents, receipts, generations, outbox, session, db, workspace, appService };
 }
 
 describe('AlertsTriageService trust and transaction boundaries', () => {
+  it('emits only an owner-verified opening from the same triage transaction', async () => {
+    const f = fixture({ id: 'incident-a', tenantId: 'tenant-a', cameraId: 'cam-a', status: 'active',
+      lifecycle: 'rule_episode', ruleId: 'rule-a', episodeId: 'episode-a' });
+    const opening = { ruleId: 'rule-a', episodeId: 'episode-a', registryId: 'cam-a', openingAlertId: 'alert-a', sourceEventId: 'source-a' };
+    f.appService.verifiedRuleEpisodeForTriage.mockResolvedValue(opening as never);
+    await f.service.transition(command);
+    expect(f.appService.verifiedRuleEpisodeForTriage).toHaveBeenCalledWith({ tenantId: 'tenant-a', incidentId: 'incident-a',
+      ruleId: 'rule-a', episodeId: 'episode-a', registryId: 'cam-a' }, f.session);
+    expect(f.outbox.create).toHaveBeenCalledWith([expect.objectContaining({ payload: expect.objectContaining({ opening }) })], { session: f.session });
+  });
+
+  it('does not emit a rule episode fact if its owner provenance conflicts', async () => {
+    const f = fixture({ id: 'incident-a', tenantId: 'tenant-a', cameraId: 'cam-a', status: 'active',
+      lifecycle: 'rule_episode', ruleId: 'rule-a', episodeId: 'episode-a', registryId: 'cam-a' });
+    f.appService.verifiedRuleEpisodeForTriage.mockRejectedValue(new Error('owner conflict') as never);
+    await expect(f.service.transition(command)).rejects.toThrow('owner conflict');
+    expect(f.outbox.create).not.toHaveBeenCalled();
+    expect(f.session.abortTransaction).toHaveBeenCalled();
+  });
+
   it('rejects an unscoped caller before reading retry receipts', async () => {
     const f = fixture();
     await expect(f.service.transition({ ...command, allowedCameraIds: [] })).rejects.toThrow('Incident not found');

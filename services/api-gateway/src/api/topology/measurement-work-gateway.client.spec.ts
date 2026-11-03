@@ -26,6 +26,8 @@ describe('fresh claimed work owner boundary',()=>{
  it('legacy absence requests explicit read-only owner authorization and cannot invent accepted authority',async()=>{
   const f=fixture({data:{authorized:true}});await expect(f.service.authorize('tenant','registry',['entrance'],user)).resolves.toBeUndefined();
   expect(f.send).toHaveBeenCalledWith({cmd:'device_identity.ai-work.authorize-legacy.v1'},expect.objectContaining({measurementBindingIds:['entrance']}));
+  const empty=fixture({data:{authorized:true}});await expect(empty.service.authorize('tenant','registry',[],user)).resolves.toBeUndefined();
+  expect(empty.send).toHaveBeenCalledWith({cmd:'device_identity.ai-work.authorize-legacy.v1'},expect.objectContaining({measurementBindingIds:[]}));
   const bad=fixture({data:{authorized:false}});await expect(bad.service.authorize('tenant','registry',['entrance'],user)).rejects.toThrow();
  });
 });

@@ -33,6 +33,7 @@ export const INTERNAL_COMMANDS = [
   'alerts.incidents.journal.page.v1',
   'alerts.incidents.lifecycle.v1',
   'alerts.ingest',
+  'alerts.ledger.fact.accept.v1',
   'alerts.list',
   'alerts.media_metadata',
   'alerts.media_upload_url',
@@ -88,6 +89,7 @@ export const INTERNAL_COMMANDS = [
   'analytics.measurement-capabilities.read',
   'analytics.measurement-config.project',
   'analytics.measurement-frame.submit',
+  'analytics.measurement-frame.submit-assigned.v1',
   'analytics.measurement-frame.submit-durable.v1',
   'analytics.measurement-plan.fence.install.v1',
   'analytics.measurement-work.fence.install.v1',
@@ -215,6 +217,7 @@ export const INTERNAL_COMMANDS = [
   'iam.roles.migrate-legacy-permissions',
   'iam.roles.seed-built-in',
   'iam.roles.upsert',
+  'iam.task-roles.resolve.v1',
   'iam.tenant.bootstrap-roles',
   'iam.tenant.purge',
   'iam.user-sessions.list',
@@ -327,11 +330,16 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.report_data',
   'operations.ledger.reports.create',
   'operations.ledger.reports.get',
+  'operations.ledger.role-queue.ack.v1',
+  'operations.ledger.role-queue.list.v1',
   'operations.ledger.rule_instances.create',
   'operations.ledger.rule_instances.update',
   'operations.ledger.rule_templates',
   'operations.ledger.rules',
+  'operations.ledger.task-policy.read.v1',
+  'operations.ledger.task-policy.write.v1',
   'operations.ledger.tasks.action.v1',
+  'operations.ledger.tasks.capabilities.v1',
   'policy-audit.list',
   'policy-audit.list-by-action',
   'policy-audit.list-by-actions',
@@ -627,6 +635,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'alerts.ledger.fact.accept.v1',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'alerts.list',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
@@ -903,6 +916,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'analytics.measurement-frame.submit',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
+  },
+  {
+    command: 'analytics.measurement-frame.submit-assigned.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'analytics.measurement-frame.submit-durable.v1',
@@ -1556,6 +1574,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'iam.task-roles.resolve.v1',
+    handlers: ['services/iam/src/iam.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'iam.tenant.bootstrap-roles',
     handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: [],
@@ -2131,6 +2154,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'operations.ledger.role-queue.ack.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.role-queue.list.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'operations.ledger.rule_instances.create',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
@@ -2151,9 +2184,24 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'operations.ledger.task-policy.read.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.task-policy.write.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'operations.ledger.tasks.action.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
+  },
+  {
+    command: 'operations.ledger.tasks.capabilities.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'policy-audit.list',

@@ -463,3 +463,19 @@ false
 {{- include "veyviz-hub.runtimeValue" (dict "root" .root "name" .name) -}}
 {{- end -}}
 {{- end -}}
+{{- define "veyviz-hub.i5Admission" -}}
+{{- $fact := hasKey .Values "i5LedgerFactSecretVersion" -}}
+{{- $reader := hasKey .Values "i5IamTaskRoleReaderSecretVersion" -}}
+{{- if or $fact $reader -}}
+  {{- if not (and $fact $reader) -}}{{ fail "I5 requires both immutable credential versions" }}{{- end -}}
+  {{- $fv := toString (index .Values "i5LedgerFactSecretVersion") -}}
+  {{- $rv := toString (index .Values "i5IamTaskRoleReaderSecretVersion") -}}
+  {{- if or (not (regexMatch "^[1-9][0-9]*$" $fv)) (not (regexMatch "^[1-9][0-9]*$" $rv)) -}}{{ fail "I5 credential versions must be positive immutable integers" }}{{- end -}}
+  {{- if or (not .Values.runtimeBundle.enabled) (not (has (.Values.runtimeBundle.profile | default "default") (list "default" "cost-cell"))) (not .Values.iamService.enabled) (not .Values.operationsLedger.enabled) (ne (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "alerts")) "true") (ne (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "platform-core")) "true") -}}{{ fail "I5 requires supported runtime, IAM, Alerts and Ledger packs" }}{{- end -}}
+  {{- print "true" -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.i5EffectiveAlertsTls" -}}
+{{- if include "veyviz-hub.i5Admission" . -}}true{{- else -}}{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") }}{{- end -}}
+{{- end -}}

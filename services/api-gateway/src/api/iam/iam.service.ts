@@ -76,6 +76,10 @@ export class IamService {
     return this.sendIam('iam.roles.list', { tenantId });
   }
 
+  resolveTaskRoles(tenantId: string, body: { mode: 'active' | 'membership'; roleIds: string[]; principalId?: string; cameraId?: string; sourceIp?: string }) {
+    return this.sendIam<{ activeRoleIds: string[]; matchedRoleIds?: string[] }>('iam.task-roles.resolve.v1', { tenantId, body });
+  }
+
   upsertRole(
     tenantId: string,
     body: Record<string, unknown>,

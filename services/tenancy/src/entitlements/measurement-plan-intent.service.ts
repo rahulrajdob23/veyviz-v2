@@ -71,7 +71,13 @@ export class MeasurementPlanIntentService {
   const hold=this.hold(row.measurementAIHold);
   if(hold&&(hold.state!=='release_pending'||hold.releaseOperationId!==desired.fence.sourceOperationId))throw unavailable();
   if(row.lifecycleState!=='ACTIVE')throw unavailable();
-  const proof=await this.plans.readCurrent({tenantId:row.slug});
+  let proof;
+  if(hold?.state==='release_pending'){
+   const operation=await this.operations.findOne({operationId:desired.fence.sourceOperationId,tenantId:row.id,actorId:desired.fence.actorId,operationType:'tenant.measurement-plan-release-hold'}).lean<OperationRow>().exec();
+   const expected=operation?.measurementExpectedHold;
+   if(!expected||expected.withdrawOperationId!==hold.withdrawOperationId||expected.disabledGeneration!==desired.expectedGeneration)throw unavailable();
+   proof=await this.plans.readCurrentForRelease({tenantId:row.slug},{releaseOperationId:hold.releaseOperationId,...expected});
+  }else proof=await this.plans.readCurrent({tenantId:row.slug});
   if(proof.status!=='eligible'||canonical(proof)!==canonical(desired.fence.decision)||proof.planId!==row.planId||proof.planRevision!==row.planRevision||proof.entitlementRevision!==row.entitlementRevision)throw unavailable();
  }
  private async tenant(tenantId:string):Promise<TenantRow> {
@@ -106,7 +112,7 @@ export class MeasurementPlanIntentService {
    return;
   }
   if(current.desired.fence.state!=='disabled'||current.desired.fence.sourceOperationId!==hold.withdrawOperationId||current.desired.fence.planGeneration!==expected.disabledGeneration||!current.completedAck)throw unavailable();
-  const proof=await this.plans.readCurrent({tenantId});
+  const proof=await this.plans.readCurrentForRelease({tenantId},{releaseOperationId:operationId,...expected});
   if(row.lifecycleState!=='ACTIVE'||proof.status!=='eligible'||proof.planId!==row.planId||proof.planRevision!==row.planRevision||proof.entitlementRevision!==row.entitlementRevision)throw unavailable();
   const next:Hold={state:'release_pending',withdrawOperationId:hold.withdrawOperationId,releaseOperationId:operationId};
   const result=await this.tenants.updateOne({id:row.id,slug:tenantId,lifecycleState:'ACTIVE',planId:row.planId,planRevision:row.planRevision,entitlementRevision:row.entitlementRevision,measurementAIHold:hold,
@@ -186,7 +192,7 @@ export class MeasurementPlanIntentService {
     }
    }
    if(prior?.acceptedReceipt)await this.retainReceipt(row,prior.desired,prior.acceptedReceipt);
-   const decision=await this.plans.readCurrent({tenantId});
+   const decision=target==='enabled'&&held?.state==='release_pending'?await this.plans.readCurrentForRelease({tenantId},{releaseOperationId:operationId,...operation.measurementExpectedHold!}):await this.plans.readCurrent({tenantId});
    if(decision.tenantId!==tenantId)throw unavailable();
    if(target==='enabled'&&decision.status!=='eligible'){
     const disabled=await this.ensure(tenantId,operationId,actorId,'disabled');

@@ -60,20 +60,26 @@ test('REAL PG D1 commercial CAS, queued withdrawal, immutable intent, active ACK
   await assert.rejects(one.acknowledgeMeasurementPlanControl({data:{...ack(enabled).data,payloadHash:'0'.repeat(64)}}),/complete pending commercial/);
   await one.acknowledgeMeasurementPlanControl(ack(enabled));
   assert.deepEqual(await restart.readMeasurementPlanControlAck('tenant-a'),ack(enabled));
+  assert.deepEqual((await one.listMeasurementWorkForScopes('tenant-a',[{registryId:'camera',measurementBindingIds:[]}])).legacyEligibleRegistryIds,[]);
   const authority={actorId:'fixture-admin',principalType:'user' as const,permissionId:'topology.service_identity.configure' as const,reason:'approved test work',allowedRegistryIds:['camera'],measurementEntitled:true as const};
+  const activeAuthority=<T extends 'grant'|'renew'|'takeover'>(plan:any,action:T)=>({...authority,version:2 as const,action,planDecision:plan.fence.decision});
   const request:MeasurementWorkTransition={tenantId:'tenant-a',registryId:'camera',assignmentId:'queue',measurementBindingIds:['queue'],commandId:'grant-a',action:'grant',expectedGeneration:0,
    holder:{publisherId:'worker-a',installationRef:'install-a',sessionEpoch:1,sourceInstanceId:'source-a',expiresAt:new Date(Date.now()+120_000).toISOString()}};
   await assert.rejects(one.transitionMeasurementWork(request,authority));
+  await assert.rejects(one.transitionMeasurementWork({...request,tenantId:'missing-plan'},activeAuthority(enabled,'grant')),/has not been installed|authority/);
+  await assert.rejects(one.transitionMeasurementWork(request,{...activeAuthority(enabled,'grant'),planDecision:{...enabled.fence.decision,entitlementRevision:2}},undefined,stamp(enabled)),/decision|authority/);
   const raced=await Promise.allSettled([
-   one.transitionMeasurementWork(request,authority,undefined,stamp(enabled)),
-   two.transitionMeasurementWork({...request,commandId:'competing-grant'},authority,undefined,stamp(enabled)),
+   one.transitionMeasurementWork(request,activeAuthority(enabled,'grant'),undefined,stamp(enabled)),
+   two.transitionMeasurementWork({...request,commandId:'competing-grant'},activeAuthority(enabled,'grant'),undefined,stamp(enabled)),
   ]);
   assert.equal(raced.filter(x=>x.status==='fulfilled').length,1);
   const queue=(raced.find(x=>x.status==='fulfilled') as PromiseFulfilledResult<any>).value;
   assert.equal(queue.install.version,2);await one.acknowledgeMeasurementWork(ack(queue.install));
-  const entrance:any=await one.transitionMeasurementWork({...request,commandId:'entrance',assignmentId:'entrance',measurementBindingIds:['entrance']},authority,undefined,stamp(enabled));
+  assert.deepEqual((await one.getAuthorizedMeasurementWork('tenant-a','camera','queue'))!.effectiveCommercialAuthority,stamp(enabled));
+  assert.equal((await one.listMeasurementWorkForScopes('tenant-a',[{registryId:'camera',measurementBindingIds:['queue']}])).rows.length,1);
+  const entrance:any=await one.transitionMeasurementWork({...request,commandId:'entrance',assignmentId:'entrance',measurementBindingIds:['entrance']},activeAuthority(enabled,'grant'),undefined,stamp(enabled));
   const pendingOriginal=measurementWorkCanonical((await one.getMeasurementWork('tenant-a','camera','entrance'))!.install);
-  await one.transitionMeasurementWork({...request,commandId:'parked-debt',assignmentId:'debt',measurementBindingIds:['debt']},authority,undefined,stamp(enabled));
+  await one.transitionMeasurementWork({...request,commandId:'parked-debt',assignmentId:'debt',measurementBindingIds:['debt']},activeAuthority(enabled,'grant'),undefined,stamp(enabled));
   const off=install('tenant-a',2,'disabled'),competingOff=install('tenant-a',2,'disabled','-other');
   const withdrawn=await Promise.allSettled([
    one.acceptMeasurementPlanControl(off,async()=>off),
@@ -82,20 +88,29 @@ test('REAL PG D1 commercial CAS, queued withdrawal, immutable intent, active ACK
   ]);
   assert.equal(withdrawn.slice(0,2).filter(x=>x.status==='fulfilled').length,1);
   const disabled=(withdrawn.slice(0,2).find(x=>x.status==='fulfilled') as PromiseFulfilledResult<any>).value.install;
+  assert.deepEqual(await one.readMeasurementPlanControlAck('tenant-a'),{data:null});
+  await assert.rejects(one.getAuthorizedMeasurementWork('tenant-a','camera','queue'),/held/);
+  await assert.rejects(one.transitionMeasurementWork({...request,commandId:'pre-writer-ack-grant'},activeAuthority(enabled,'grant'),undefined,stamp(enabled)),/held/);
   await assert.rejects(one.acknowledgeMeasurementWork(ack(entrance.install)),/held/);
   assert.equal(measurementWorkCanonical((await one.getMeasurementWork('tenant-a','camera','entrance'))!.install),pendingOriginal);
   await one.acknowledgeMeasurementPlanControl(ack(disabled));
+  await assert.rejects(one.getAuthorizedMeasurementWork('tenant-a','camera','queue'),/held/);
+  await assert.rejects(one.listMeasurementWorkForScopes('tenant-a',[{registryId:'camera',measurementBindingIds:['queue']}]),/held/);
   assert.deepEqual(await restart.readMeasurementPlanControlAck('tenant-a'),ack(disabled));
   assert.deepEqual(await restart.readMeasurementPlanControlReceipt(enabled),recovered,'old receipt remains readable without reopening admission');
   await assert.rejects(one.assertMeasurementWorkInstallAdmissible(entrance.install),/held/);
-  await assert.rejects(one.transitionMeasurementWork({...request,commandId:'closed-grant'},authority,undefined,stamp(enabled)),/held/);
+  await assert.rejects(one.transitionMeasurementWork({...request,commandId:'closed-grant'},activeAuthority(enabled,'grant'),undefined,stamp(enabled)),/held/);
   const again=install('tenant-a',3,'enabled');await one.acceptMeasurementPlanControl(again,async()=>again);await one.acknowledgeMeasurementPlanControl(ack(again));
   await assert.rejects(one.transitionMeasurementWork({...request,commandId:'bad-renew',action:'renew',expectedGeneration:1,
-   holder:{...request.holder!,expiresAt:new Date(Date.now()+180_000).toISOString()}},authority,undefined,stamp(again)),/new bundle work generation/);
-  const taken:any=await one.transitionMeasurementWork({...request,commandId:'new-work-generation',action:'takeover',expectedGeneration:1},authority,undefined,stamp(again));
+   holder:{...request.holder!,expiresAt:new Date(Date.now()+180_000).toISOString()}},activeAuthority(again,'renew'),undefined,stamp(again)),/new bundle work generation/);
+  await assert.rejects(one.getAuthorizedMeasurementWork('tenant-a','camera','queue'),/not current/);
+  const taken:any=await one.transitionMeasurementWork({...request,commandId:'new-work-generation',action:'takeover',expectedGeneration:1},activeAuthority(again,'takeover'),undefined,stamp(again));
+  assert.deepEqual((await one.getMeasurementWork('tenant-a','camera','queue'))!.effectiveCommercialAuthority,stamp(enabled));
+  await assert.rejects(one.getAuthorizedMeasurementWork('tenant-a','camera','queue'),/not current/);
   assert.equal(taken.install.fence.workGeneration,2);await one.acknowledgeMeasurementWork(ack(taken.install));
+  assert.deepEqual((await one.getAuthorizedMeasurementWork('tenant-a','camera','queue'))!.effectiveCommercialAuthority,stamp(again));
   // Debt remains explicit; no assumption that the old writer applied or did not apply the entrance install.
-  await assert.rejects(one.transitionMeasurementWork({...request,commandId:'debt-replacement',assignmentId:'debt',measurementBindingIds:['debt'],action:'takeover',expectedGeneration:1},authority,undefined,stamp(again)),/pending/);
+  await assert.rejects(one.transitionMeasurementWork({...request,commandId:'debt-replacement',assignmentId:'debt',measurementBindingIds:['debt'],action:'takeover',expectedGeneration:1},activeAuthority(again,'takeover'),undefined,stamp(again)),/pending/);
 
   const pendingEnable=install('parked',1,'enabled'),pendingOff=install('parked',2,'disabled');
   await one.acceptMeasurementPlanControl(pendingEnable,async()=>pendingEnable);
@@ -120,6 +135,20 @@ test('REAL PG D1 commercial CAS, queued withdrawal, immutable intent, active ACK
   assert.deepEqual(await one.readMeasurementPlanControlAck('tenant-b'),ack(other));
   await pool.query("update device_identity_measurement_plan_control set document=jsonb_set(document,'{effectivePayloadHash}',to_jsonb($2::text)) where tenant_id=$1",['tenant-b','0'.repeat(64)]);
   assert.deepEqual(await restart.readMeasurementPlanControlAck('tenant-b'),{data:null});
+  const disabledAgain=install('tenant-a',4,'disabled');
+  await one.acceptMeasurementPlanControl(disabledAgain,async()=>disabledAgain);
+  await one.acknowledgeMeasurementPlanControl(ack(disabledAgain));
+  const {measurementEntitled:_entitled,...scope}=authority;
+  const revokeAuthority={...scope,version:2 as const,action:'revoke' as const};
+  await assert.rejects(one.transitionMeasurementWork({...request,commandId:'forged-action'},revokeAuthority),/authority/);
+  const revoked:any=await one.transitionMeasurementWork({...request,commandId:'revoke-while-disabled',action:'revoke',expectedGeneration:2,holder:undefined},revokeAuthority);
+  assert.equal(revoked.install.fence.state,'revoked');
+  await one.acknowledgeMeasurementWork(ack(revoked.install));
+  assert.equal(((await one.getMeasurementWork('tenant-a','camera','queue'))!.effective as any).state,'revoked');
+  const savedMarker=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
+  try { process.env.MEASUREMENT_PLAN_FENCE_REQUIRED='true'; await assert.rejects(one.currentMeasurementCommercialAuthority('missing-plan'),/held/);
+    process.env.MEASUREMENT_PLAN_FENCE_REQUIRED='invalid'; await assert.rejects(one.currentMeasurementCommercialAuthority('tenant-b'),/held/);
+  } finally { if(savedMarker===undefined) delete process.env.MEASUREMENT_PLAN_FENCE_REQUIRED; else process.env.MEASUREMENT_PLAN_FENCE_REQUIRED=savedMarker; }
   await assert.rejects(one.acceptMeasurementPlanControl(install('tenant-a',4,'disabled'),async()=>install('tenant-b',4,'disabled')),/current Tenancy/);
   assert.equal(((await one.getMeasurementPlanControl('tenant-b'))!.effective as any).planGeneration,1);
   await pool.query("insert into device_identity_tenant_cutoffs(tenant_id,purge_id) values ('removed','fixture-cutoff')");

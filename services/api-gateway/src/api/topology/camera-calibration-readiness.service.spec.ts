@@ -25,7 +25,8 @@ describe('CameraCalibrationReadinessService gateway client', () => {
       projectedAt:new Date().toISOString(),geometries:[],bindings:[],rules:[],geometryRevisionIdByMeasurementBindingId:{},geometryRevisionIdByRuleId:{}};
     const send=jest.fn((message:{cmd:string})=>of(message.cmd==='measurement-config-projection.read'?{data:projection}:{data:{status:'ready'}}));
     (createInternalTcpClient as jest.Mock).mockReturnValue({ send });
-    const service = new CameraCalibrationReadinessService();
+    const work={authorize:jest.fn().mockResolvedValue(undefined)};
+    const service = new CameraCalibrationReadinessService(work as never);
 
     await expect(
       service.ingest('tenant-a', {
@@ -34,6 +35,7 @@ describe('CameraCalibrationReadinessService gateway client', () => {
       },{sub:'worker',tenantId:'tenant-a',principalType:'client',authnMethod:'service-client-mtls',roles:[],permissions:['topology.calibration_readiness.write'],raw:{}}),
     ).resolves.toEqual({ data: { status: 'ready' } });
 
+    expect(work.authorize).toHaveBeenCalledWith('tenant-a','agent-1-cam-01',[],expect.objectContaining({sub:'worker'}),undefined);
     expect(send).toHaveBeenCalledWith(
       { cmd: 'camera-calibration-readiness.ingest' },
       expect.objectContaining({
@@ -42,6 +44,17 @@ describe('CameraCalibrationReadinessService gateway client', () => {
         internalToken: 'internal-token',
       }),
     );
+  });
+
+  it('refuses empty-scope readiness when the current owner cannot prove legacy authority',async()=>{
+    const projection={tenantId:'tenant-a',siteId:'site',registryId:'agent-1-cam-01',cameraId:'cam-01',calibrationVersion:1,projectionSeq:1,
+      projectedAt:new Date().toISOString(),geometries:[],bindings:[],rules:[],geometryRevisionIdByMeasurementBindingId:{},geometryRevisionIdByRuleId:{}};
+    const send=jest.fn(()=>of({data:projection})); (createInternalTcpClient as jest.Mock).mockReturnValue({send});
+    const work={authorize:jest.fn().mockRejectedValue(new Error('owner unavailable'))};
+    const service=new CameraCalibrationReadinessService(work as never);
+    await expect(service.ingest('tenant-a',{registryId:'agent-1-cam-01',status:'ready'},
+      {sub:'worker',tenantId:'tenant-a',principalType:'client',authnMethod:'service-client-mtls',roles:[],permissions:[],raw:{}})).rejects.toThrow();
+    expect(send).not.toHaveBeenCalledWith({cmd:'camera-calibration-readiness.ingest'},expect.anything());
   });
 
   it('forwards assignments-v1 explicitly while rejecting unknown readiness views',async()=>{

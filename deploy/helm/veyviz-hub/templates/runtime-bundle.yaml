@@ -1,4 +1,6 @@
 {{- if and .Values.runtimeBundle.enabled (or (not .Values.runtimeBundle.profile) (eq .Values.runtimeBundle.profile "default")) }}
+{{- $i5FactVersion := "" -}}
+{{- if include "veyviz-hub.i5Admission" . -}}{{- $i5FactVersion = toString (index .Values "i5LedgerFactSecretVersion") -}}{{- end -}}
 {{- $measurementV2 := .Values.measurementV2 | default dict -}}
 {{- $measurementV2Enabled := $measurementV2.ingestEnabled | default false -}}
 {{- $measurementV2Mode := $measurementV2.ruleEngineMode | default "off" -}}
@@ -653,7 +655,7 @@ data:
   ALERTS_NOTIFICATION_PROVIDER_MODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-notification-provider-mode") | quote }}
   ALERTS_OBJECT_PAYLOAD_AUTHORITY: gcs
   ALERTS_PORT: '7001'
-  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
   ALERTS_TIMEZONE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-timezone") | quote }}
   ALERTS_TWILIO_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled") | quote }}
   ALERTS_WHATSAPP_PROVIDER: {{ default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-whatsapp-provider")) .Values.alertsRuntime.whatsappProvider | quote }}
@@ -726,7 +728,7 @@ data:
   ALERTS_SERVICE_ENDPOINT_REF: alerts-service-tcp
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
-  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
   ANALYTICS_HOST: 0.0.0.0
   ANALYTICS_METADATA_AUTHORITY: managed-mongodb
   ANALYTICS_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-mongodb-database") | quote }}
@@ -828,7 +830,7 @@ data:
   ALERTS_SERVICE_ENDPOINT_REF: alerts-service-tcp
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
-  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
   ANALYTICS_SERVICE_HOST: analytics-service
   ANALYTICS_SERVICE_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
@@ -919,7 +921,7 @@ data:
   ALERTS_EVENT_CHANNEL: alerts:realtime
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
-  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
   ALERTS_WS_PATH: /ws/alerts
   ANALYTICS_SERVICE_HOST: analytics-service
   ANALYTICS_SERVICE_PORT: '7001'
@@ -1532,7 +1534,7 @@ apiVersion: v1
 data:
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
-  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
   ANALYTICS_SERVICE_HOST: analytics-service
   ANALYTICS_SERVICE_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
@@ -1643,6 +1645,14 @@ data:
   ANALYTICS_SERVICE_HOST: analytics-service
   ANALYTICS_SERVICE_PORT: '7001'
   CONFIG_PROFILE: platform-core
+{{- if $i5FactVersion }}
+  IAM_SERVICE_HOST: iam-service
+  IAM_SERVICE_PORT: '7013'
+  IAM_SERVICE_TLS_ENABLED: 'true'
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
+{{- end }}
   HOST: 0.0.0.0
   OPERATIONS_LEDGER_AUTHORITY_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-authority-enabled") | quote }}
   OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
@@ -1740,7 +1750,7 @@ apiVersion: v1
 data:
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
-  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
   ANALYTICS_SERVICE_HOST: analytics-service
   ANALYTICS_SERVICE_PORT: '7001'
   ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
@@ -1958,7 +1968,7 @@ data:
 {{- end }}
 {{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "topologyAlerts")) "true" }}
   ALERTS_SERVICE_PORT: '7001'
-  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
 {{- end }}
   CAMERA_COUNT_STREAM_RUNTIME_AS_ONLINE: 'false'
   CAMERA_HEALTH_TTL_MS: '60000'
@@ -2135,7 +2145,7 @@ apiVersion: v1
 data:
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
-  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
   CLAMAV_HOST: clamav
   CLAMAV_PORT: '3310'
   CLAMAV_REQUIRED: 'true'
@@ -7253,6 +7263,12 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+{{- if include "veyviz-hub.i5Admission" . }}
+        checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
+{{- end }}
+{{- if include "veyviz-hub.i5Admission" . }}
+        checksum.veyviz.com/i5-owner-credentials: '{{ printf "%v" (index .Values "i5LedgerFactSecretVersion") | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/alerts-runtime: '{{ toJson .Values.alertsRuntime | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
@@ -7284,6 +7300,10 @@ spec:
                   name: alerts-service-config
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            {{- if $i5FactVersion }}
+            - name: LEDGER_FACT_INTERNAL_TOKEN_FILE
+              value: /run/secrets/veyviz/LEDGER_FACT_INTERNAL_TOKEN
+            {{- end }}
             {{- if .Values.mobileApi.alertFactConsumerEnabled }}
             - name: MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN_FILE
               value: /run/secrets/veyviz/MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN
@@ -7427,6 +7447,9 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+{{- if include "veyviz-hub.i5Admission" . }}
+        checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
 {{- if .Values.dashboardRuntime }}
         checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "analytics-service") }}'
@@ -7586,6 +7609,9 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+{{- if include "veyviz-hub.i5Admission" . }}
+        checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
 {{- if .Values.dashboardRuntime }}
         checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "api-gateway-alerts") }}'
@@ -7743,6 +7769,9 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+{{- if include "veyviz-hub.i5Admission" . }}
+        checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
 {{- if .Values.dashboardRuntime }}
         checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "api-gateway-core") }}'
@@ -9205,6 +9234,9 @@ spec:
         veyviz.io/gitops-entrypoint: env-prod
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+{{- if include "veyviz-hub.i5Admission" . }}
+        checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-mobile-experience-service-config: sha256:88e797cf38a6e61807a36662355135fb8035668917cdb31dfd6289a53e771a0e
@@ -9481,6 +9513,9 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+{{- if include "veyviz-hub.i5Admission" . }}
+        checksum.veyviz.com/i5-owner-credentials: '{{ printf "%v/%v" (index .Values "i5LedgerFactSecretVersion") (index .Values "i5IamTaskRoleReaderSecretVersion") | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-operations-ledger-config: sha256:31b230967b028d55b5a072bb034bf29b0e2dd82ac11f5d30741c96c37f1a06d7
@@ -9507,6 +9542,14 @@ spec:
               value: /run/secrets/veyviz/MONGO_URI
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            {{- if $i5FactVersion }}
+            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
+            {{- end }}
+            {{- if $i5FactVersion }}
+            - name: LEDGER_FACT_INTERNAL_TOKEN_FILE
+              value: /run/secrets/veyviz/LEDGER_FACT_INTERNAL_TOKEN
+            {{- end }}
             - name: NODE_EXTRA_CA_CERTS
               value: /run/internal-http-pki/node-extra-ca-bundle.crt
           envFrom:
@@ -9765,6 +9808,9 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+{{- if include "veyviz-hub.i5Admission" . }}
+        checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-reports-service-config: sha256:4c4b70f4e0596c12544652c672fbd686f02a166fce652c0b429d5bed90b81bb2
@@ -10359,7 +10405,7 @@ spec:
 {{- if (.Values.topologySyncMqttEnabled | default false) }}
         checksum.veyviz.com/topology-sync-mqtt-enabled: '{{ "true" | sha256sum }}'
 {{- end }}
-        checksum.veyviz.com/alerts-service-tls-enabled: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | sha256sum }}'
+        checksum.veyviz.com/alerts-service-tls-enabled: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
         checksum.veyviz.com/configmap-topology-service-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "topologyAlerts")) "true" }}sha256:2619ccded3e575b7baae9eff624f592559a33aee85c49508309f11af6f42cf05{{ else }}sha256:17f349eb91741d3763e76ae58e92d309fe15053b7bfc875f2e02c61394282807{{ end }}'
         checksum.veyviz.com/recordings-owner: '{{ printf "sha256:%s" (toJson (dict "RECORDINGS_SERVICE_HOST" "recordings-service" "RECORDINGS_SERVICE_PORT" "7001" "RECORDINGS_SERVICE_TLS_ENABLED" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled"))) | sha256sum) }}'
 {{- if $measurementV2Enabled }}
@@ -10692,7 +10738,7 @@ spec:
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/configmap-watchlist-service-config: sha256:1e49188a6fdf45a46a97c7ddf15c303174cc5bd637fcc6bc776a9bb191389d0e
-        checksum.veyviz.com/watchlist-alerts-transport: '{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | sha256sum }}'
+        checksum.veyviz.com/watchlist-alerts-transport: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
         checksum.veyviz.com/secretproviderclass-watchlist-service-secret-manag-c9f844a53cab: sha256:efd53a91e8aa1682b4ace7d0fa2f82bffa4a78430a020e58ff179eb069e1d5fa
       labels:
         app.kubernetes.io/component: watchlist
@@ -11304,6 +11350,27 @@ spec:
       veyviz.io/service-pack: alerts
   policyTypes:
     - Ingress
+{{- if $i5FactVersion }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ledger-to-alerts-facts
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: alerts-service
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: operations-ledger-service
+      ports:
+        - port: 7001
+          protocol: TCP
+{{- end }}
+
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "analytics")) "true" }}
 apiVersion: networking.k8s.io/v1
@@ -13132,6 +13199,10 @@ spec:
     secrets: |
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "INTERNAL_SERVICE_TOKEN"
+      {{- if $i5FactVersion }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-ledger-alerts-fact-token/versions/{{ $i5FactVersion }}"
+        path: "LEDGER_FACT_INTERNAL_TOKEN"
+      {{- end }}
       {{- if .Values.mobileApi.alertFactConsumerEnabled }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mobile-notification-subscriber-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN"
@@ -13598,6 +13669,14 @@ spec:
         path: "MONGO_URI"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "INTERNAL_SERVICE_TOKEN"
+      {{- if $i5FactVersion }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-ledger-iam-task-role-reader-token/versions/{{ index .Values "i5IamTaskRoleReaderSecretVersion" }}"
+        path: "IAM_INTERNAL_SERVICE_TOKEN"
+      {{- end }}
+      {{- if $i5FactVersion }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-ledger-alerts-fact-token/versions/{{ $i5FactVersion }}"
+        path: "LEDGER_FACT_INTERNAL_TOKEN"
+      {{- end }}
   provider: gke
 {{- end }}
 ---

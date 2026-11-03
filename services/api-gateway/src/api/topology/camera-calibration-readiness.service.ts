@@ -21,7 +21,7 @@ export class CameraCalibrationReadinessService {
   if(!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.registryId!==registryId)throw new ServiceUnavailableException('Current readiness binding configuration unavailable');
   const projection=parsed.data,enabled=projection.bindings.filter(binding=>binding.enabled);
   let assignmentAuthority:unknown;
-  if(claim||enabled.length){
+  {
    if(!this.measurementWork)throw new ServiceUnavailableException('Current readiness assignment authority unavailable');
    let legacyIds=enabled.map(binding=>binding.measurementBindingId);
    if(!claim&&Array.isArray(body.ruleReadiness)&&body.ruleReadiness.length){

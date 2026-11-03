@@ -3,7 +3,7 @@ import {ClientProxy} from '@nestjs/microservices';
 import {firstValueFrom,timeout} from 'rxjs';
 import {z} from 'zod';
 import {MeasurementWorkReadinessAuthoritySchema,MeasurementWorkClaimSchema,
- MeasurementWorkTopologyScopeSchema,type MeasurementWorkClaim} from '@veyviz/contracts/dist/ai-measurement-work-v1';
+ MeasurementWorkTopologyScopeSchema,CameraMeasurementWorkSnapshotRequestSchema,type MeasurementWorkClaim} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import type {RequestUser} from '../../auth/types';
 import {createInternalTcpClient} from '../../common/internal-tcp-client';
 import {requireOwnerInternalToken} from '../../common/owner-internal-token';
@@ -17,7 +17,8 @@ export class MeasurementWorkGatewayClient implements OnModuleDestroy {
  async authorize(tenantId:string,registryId:string,measurementBindingIds:string[]|undefined,user:RequestUser|undefined,claim?:MeasurementWorkClaim,frameSourceInstanceId?:string){
   if(user?.principalType!=='client'||user.authnMethod!=='service-client-mtls'||user.tenantId!==tenantId||!user.sub?.trim())
    throw new ForbiddenException('Measurement work requires its authenticated service client');
-  const scope=measurementBindingIds===undefined?undefined:MeasurementWorkTopologyScopeSchema.parse({tenantId,registryId,measurementBindingIds:[...new Set(measurementBindingIds)].sort()});
+  const ids=measurementBindingIds===undefined?undefined:[...new Set(measurementBindingIds)].sort();
+  const scope=ids===undefined?undefined:(ids.length?MeasurementWorkTopologyScopeSchema:CameraMeasurementWorkSnapshotRequestSchema).parse({tenantId,registryId,measurementBindingIds:ids});
   if(!claim){
    if(!scope)throw new ForbiddenException('Explicit legacy measurement bindings are required');
    const response=await this.send('device_identity.ai-work.authorize-legacy.v1',{...scope,publisherId:user.sub});

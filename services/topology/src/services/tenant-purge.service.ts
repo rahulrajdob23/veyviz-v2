@@ -1,3 +1,4 @@
+import { CameraCalibrationAssignmentReadinessEntity } from '../models/camera-calibration-readiness.model';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { TaxonomyFenceEntity } from '../models/taxonomy-fence.model';
@@ -73,6 +74,7 @@ const PURGED_COLLECTIONS = [
   'drawingRuleRevisions',
   'measurementConfigProjectionOutbox',
   'taxonomyFences',
+  'cameraCalibrationAssignmentReadiness',
 ] as const;
 
 /** Filtered on `_id`, not on `tenantId` — see the header. */
@@ -119,6 +121,7 @@ export class TenantPurgeService {
     private readonly syncCounters: Model<SyncCounterEntity>,
     private readonly runtimeConfig: RuntimeConfigRefreshService,
     @InjectModel(TaxonomyFenceEntity.name) private readonly taxonomyFences: Model<TaxonomyFenceEntity> = undefined!,
+    @InjectModel(CameraCalibrationAssignmentReadinessEntity.name) private readonly assignmentReadiness: Model<CameraCalibrationAssignmentReadinessEntity> = undefined!,
   ) {}
 
   /**
@@ -208,6 +211,7 @@ export class TenantPurgeService {
       this.drawingRuleRevisions,
       this.measurementConfigProjectionOutbox,
       this.taxonomyFences,
+      this.assignmentReadiness,
     ] as unknown as Model<unknown>[];
     if (models.length !== PURGED_COLLECTIONS.length) {
       throw new Error('topology purge collection list and model list disagree');

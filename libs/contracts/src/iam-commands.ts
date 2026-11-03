@@ -40,6 +40,7 @@ export const IAM_OWNER_COMMANDS = [
   'iam.revocations.list',
   'iam.roles.delete',
   'iam.roles.list',
+  'iam.task-roles.resolve.v1',
   'iam.roles.migrate-legacy-permissions',
   'iam.roles.seed-built-in',
   'iam.roles.upsert',

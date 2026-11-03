@@ -1,3 +1,4 @@
+import { MeasurementWorkLifecycleAuthorityV2Schema } from '@veyviz/contracts/dist/measurement-work-lifecycle-v2';
 import {
   BadRequestException,
   ForbiddenException,
@@ -36,10 +37,12 @@ export class AiWorkerAuthorityService {
 
   /** Only the authorized owner registry lifecycle calls this; never expose it to measurement credentials. */
   async transitionMeasurementWork(input: unknown, trustedLifecycleAuthority: unknown) {
-    const parsed = MeasurementWorkTransitionSchema.safeParse(input), actor = MeasurementWorkLifecycleAuthoritySchema.safeParse(trustedLifecycleAuthority);
+    const parsed = MeasurementWorkTransitionSchema.safeParse(input);
+    const v2 = MeasurementWorkLifecycleAuthorityV2Schema.safeParse(trustedLifecycleAuthority);
+    const v1 = MeasurementWorkLifecycleAuthoritySchema.safeParse(trustedLifecycleAuthority);
     if (!parsed.success) throw new BadRequestException('Invalid measurement work transition');
-    if (!actor.success) this.deny();
-    const request = parsed.data, authority = actor.data;
+    if (v2.success ? v2.data.action !== parsed.data.action : !v1.success || !['grant','renew','takeover'].includes(parsed.data.action)) this.deny();
+    const request = parsed.data, authority = v2.success ? v2.data : v1.success ? v1.data : this.deny();
     if (!authority.allowedRegistryIds.includes(request.registryId)) this.deny();
     let credential: Awaited<ReturnType<AiWorkerAuthorityService['currentGrant']>> | undefined;
     if (request.holder) {
@@ -52,7 +55,7 @@ export class AiWorkerAuthorityService {
     if (proof.tenantId !== request.tenantId || proof.registryId !== request.registryId ||
       JSON.stringify(proof.measurementBindingIds) !== JSON.stringify(request.measurementBindingIds)) this.deny();
     if (credential && !this.hasMeasurementCameraScope(credential,proof,request.measurementBindingIds)) this.deny();
-    return { data: await this.store.transitionMeasurementWork(request, authority, credential) };
+    return { data: await this.store.transitionMeasurementWork(request, authority, credential, request.holder ? await this.store.currentMeasurementCommercialAuthority(request.tenantId) : undefined) };
   }
 
   async resolveMeasurementWork(input: unknown):Promise<{data:{fence:MeasurementWorkFence;authorityEventId:string;projectionSeq:number;calibrationVersion:number}}> {
@@ -75,7 +78,7 @@ export class AiWorkerAuthorityService {
     const request = parsed.data;
     const current = await this.currentGrant(request.tenantId, request.publisherId, undefined, 'ai_rule_measurements_ingest');
     if (current.assignment.state !== 'active' || current.grant.installationRef !== request.installationRef || current.grant.sessionEpoch !== request.sessionEpoch) this.deny();
-    const row = await this.store.getMeasurementWork(request.tenantId, request.registryId, request.assignmentId);
+    const row = await this.store.getAuthorizedMeasurementWork(request.tenantId, request.registryId, request.assignmentId);
     const parsedFence = MeasurementWorkFenceSchema.safeParse(row?.effective);
     if (!parsedFence.success) this.deny();
     const fence: MeasurementWorkFence = parsedFence.data;
@@ -93,13 +96,15 @@ export class AiWorkerAuthorityService {
 
   async authorizeLegacyMeasurementWork(input:unknown){
     const parsed=MeasurementWorkLegacyAuthorizeSchema.safeParse(input);
-    if(!parsed.success)throw new BadRequestException('Invalid legacy measurement binding scope');
-    const request=parsed.data;
+    const empty=CameraMeasurementWorkSnapshotRequestSchema.extend({publisherId:MeasurementWorkLegacyAuthorizeSchema.shape.publisherId}).strict().safeParse(input);
+    if(!parsed.success&&(!empty.success||empty.data.measurementBindingIds.length!==0))throw new BadRequestException('Invalid legacy measurement binding scope');
+    const request=parsed.success?parsed.data:empty.success?empty.data:this.deny();
+    if (await this.store.currentMeasurementCommercialAuthority(request.tenantId)) this.deny();
     const current=await this.currentGrant(request.tenantId,request.publisherId,undefined,'ai_rule_measurements_ingest');
-    const proof=MeasurementWorkTopologyProofSchema.parse(await this.topology.validateMeasurementWork(request));
+    const proof=MeasurementWorkTopologyProofSchema.parse(await this.topology.validateMeasurementWork(request,request.measurementBindingIds.length===0));
     if(current.assignment.state!=='active'||proof.tenantId!==request.tenantId||proof.registryId!==request.registryId||
       JSON.stringify(proof.measurementBindingIds)!==JSON.stringify(request.measurementBindingIds)||!this.hasMeasurementCameraScope(current,proof,request.measurementBindingIds))this.deny();
-    if((await this.store.listMeasurementWorkForCamera(request.tenantId,request.registryId,request.measurementBindingIds)).length)this.deny();
+    await this.store.assertLegacyMeasurementScope(request.tenantId,request.registryId,request.measurementBindingIds);
     return {data:{authorized:true as const}};
   }
 
@@ -114,7 +119,7 @@ export class AiWorkerAuthorityService {
       await Promise.all(Array.from({length:Math.min(4,request.scopes.length)},async()=>{
         while(next<request.scopes.length){const index=next++,scope=request.scopes[index];
           snapshots[index]=(await this.cameraMeasurementWorkSnapshot({tenantId:request.tenantId,...scope},{
-            rows:prefetched.rows.filter(row=>(row.desired as any)?.registryId===scope.registryId),hasRetainedMembership:prefetched.historyRegistryIds.includes(scope.registryId)})).data;
+            rows:prefetched.rows.filter(row=>(row.desired as any)?.registryId===scope.registryId),hasRetainedMembership:prefetched.historyRegistryIds.includes(scope.registryId),legacyEligible:prefetched.legacyEligibleRegistryIds.includes(scope.registryId)})).data;
         }
       }));
       return {data:{tenantId:request.tenantId,complete:true as const,snapshots}};
@@ -122,7 +127,7 @@ export class AiWorkerAuthorityService {
 
   async measurementWorkForCamera(input:unknown){return this.cameraMeasurementWorkSnapshot(input);}
 
-  private async cameraMeasurementWorkSnapshot(input:unknown,prefetched?:{rows:JsonRecord[];hasRetainedMembership:boolean}) {
+  private async cameraMeasurementWorkSnapshot(input:unknown,prefetched?:{rows:JsonRecord[];hasRetainedMembership:boolean;legacyEligible:boolean}) {
     const parsed = CameraMeasurementWorkSnapshotRequestSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('Invalid measurement camera scope');
     const scope = parsed.data, {tenantId,registryId}=scope;
@@ -131,6 +136,7 @@ export class AiWorkerAuthorityService {
     const loaded = prefetched ? undefined : await this.store.listMeasurementWorkForScopes(tenantId,[scope]);
     const rows = prefetched?.rows ?? loaded!.rows;
     const hasRetainedMembership = prefetched?.hasRetainedMembership ?? loaded!.historyRegistryIds.includes(registryId);
+    const legacyEligible = prefetched?.legacyEligible ?? loaded!.legacyEligibleRegistryIds.includes(registryId);
     if (rows.length > 256) throw new ServiceUnavailableException('Measurement assignment camera exceeds complete read limit');
     const assignments: Array<Record<string, unknown>> = [];
     const covered=new Set<string>();
@@ -165,7 +171,7 @@ export class AiWorkerAuthorityService {
     }
     const missing=scope.measurementBindingIds.filter(id=>!covered.has(id));
     for(let start=0;start<missing.length;start+=128) assignments.push({assignmentId:null,measurementBindingIds:missing.slice(start,start+128),status:'missing',pendingWriterAck:false});
-    return {data:{...scope,calibrationVersion:proof.calibrationVersion,projectionSeq:proof.projectionSeq,complete:true as const,hasRetainedMembership,assignments}};
+    return {data:{...scope,calibrationVersion:proof.calibrationVersion,projectionSeq:proof.projectionSeq,complete:true as const,hasRetainedMembership,legacyEligible,assignments}};
   }
 
   async resolve(input: unknown) {
@@ -452,7 +458,7 @@ export class AiWorkerAuthorityService {
     proof:{registryId:string;cameraRef:string;connectorAgentId:string},bindingIds:readonly string[]) {
     // These are two explicit identifiers attested on ONE exact canonical owner row, never an alias search.
     const references=[proof.registryId,proof.cameraRef];
-    return current.grant.association.connectorAgentId===proof.connectorAgentId && bindingIds.every(binding=>
+    return current.grant.association.connectorAgentId===proof.connectorAgentId && references.some(reference=>current.grant.cameraRefs.includes(reference)) && bindingIds.every(binding=>
       current.grant.scopeRefs.includes(binding) && references.some(reference=>current.grant.cameraRefs.includes(reference) &&
         this.hasScopeCameraRelation(current.assignment,reference,binding)));
   }

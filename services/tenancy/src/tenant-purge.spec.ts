@@ -884,13 +884,40 @@ const WORKSPACE_PURGE_CONTRACTS = [
   {
     command: 'alerts.tenant.purge',
     collections: ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts',
-      'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox'],
-    added: ['alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox'],
+      'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords'],
+    added: ['alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords'],
   },
   {
     command: 'operations-ledger.tenant.purge',
     collections: ['ledgerEvents', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'alertTriageTransitions'],
     added: ['alertTriageTransitions'],
+  },
+
+  {
+    command: 'analytics.tenant.purge',
+    collections: ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox',
+      'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox',
+      'measurementDeadLetters', 'measurementWorkFences', 'measurementRuleCheckpoints', 'measurementRuleDecisions',
+      'analyticsLegacyReplay', 'analyticsQueueIncidentDetections', 'analyticsQueueIncidentCursors'],
+    added: ['measurementWorkFences', 'measurementRuleCheckpoints', 'measurementRuleDecisions',
+      'analyticsLegacyReplay', 'analyticsQueueIncidentDetections', 'analyticsQueueIncidentCursors'],
+  },
+  {
+    command: 'device-identity.tenant.purge',
+    collections: ['deviceCertificates', 'serviceClientCertificates', 'bootstrapTokens', 'revocations',
+      'device_identity_ai_assignment_audit', 'device_identity_measurement_work_members',
+      'device_identity_measurement_work_commands', 'device_identity_measurement_work',
+      'device_identity_measurement_plan_commands', 'device_identity_measurement_plan_control'],
+    added: ['device_identity_measurement_work_members', 'device_identity_measurement_work_commands',
+      'device_identity_measurement_work', 'device_identity_measurement_plan_commands', 'device_identity_measurement_plan_control'],
+  },
+  {
+    command: 'topology.tenant.purge',
+    collections: ['agents','cameras','sites','site_operator_fact_configurations','zones','cameraCalibrations','cameraCalibrationAssignmentReadiness','aiRuleCriteria',
+      'aiSyncReports','topologySyncEvents','syncCounters','drawingGeometryRevisions','measurementBindingRevisions',
+      'drawingRuleRevisions','measurementConfigProjectionOutbox','taxonomyFences','runtimeConfigTopologySnapshots',
+      'runtimeConfigCameraStreamPolicies','runtimeConfigStreamPolicyOutbox'],
+    added: ['cameraCalibrationAssignmentReadiness'],
   },
 ] as const;
 

@@ -804,6 +804,28 @@ export class AppService {
     return opening;
   }
 
+  ruleEpisodeSharesConnection(connection: unknown) {
+    return this.alertModel.db === connection && this.incidentModel?.db === connection;
+  }
+
+  async verifiedRuleEpisodeForTriage(input: { tenantId: string; ruleId: string; episodeId: string; registryId: string; incidentId: string }, session: ClientSession) {
+    this.requireRuleEpisodePersistence();
+    const opening = (await this.ruleEpisodeOpening(input, true, session))!;
+    if (opening.incidentId !== input.incidentId)
+      throw new ConflictException('Canonical rule episode incident does not match');
+    return { ruleId: input.ruleId, episodeId: input.episodeId, registryId: opening.cameraId,
+      openingAlertId: opening.id, sourceEventId: opening.ruleEpisodeSourceEventId, severity: opening.severity, siteId: opening.siteId };
+  }
+
+  async verifiedRuleEpisodeOpening(input: { tenantId: string; ruleId: string; episodeId: string; registryId: string; sourceEventId: string }) {
+    this.requireRuleEpisodePersistence();
+    const opening = (await this.ruleEpisodeOpening(input))!;
+    if (opening.ruleEpisodeSourceEventId !== input.sourceEventId)
+      throw new ConflictException('Canonical rule episode source does not match');
+    return { incidentId: opening.incidentId, openingAlertId: opening.id,
+      sourceEventId: opening.ruleEpisodeSourceEventId, cameraId: opening.cameraId };
+  }
+
   async observeRuleEpisode(input: RuleEpisodeObserve): Promise<RuleEpisodeAck> {
     this.requireRuleEpisodePersistence();
     const opening = (await this.ruleEpisodeOpening(input))!;
@@ -3519,6 +3541,7 @@ export class AppService {
       summary: incident.summary,
       sourceEventIds: incident.sourceAssociationMode === 'canonical_detection_rows_v1'
         ? events.map(event => event.id ?? event._id.toString()) : incident.sourceEventIds ?? [],
+      ledgerFacts: typeof this.incidentJournal?.readIncidentLedgerFacts === 'function' ? await this.incidentJournal.readIncidentLedgerFacts(tenantId, incident.id, incident.cameraId) : [],
       notificationEventId: incident.lastNotificationEventId,
       sourceEvents: await Promise.all(
         presentedEvents.map(async (alert) => {

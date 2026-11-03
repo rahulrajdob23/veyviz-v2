@@ -116,3 +116,12 @@ test('shutdown during a commercial install permits only its exact in-flight ACK 
  const stopped=f.worker.onModuleDestroy();release();await draining;await stopped;
  assert.equal(f.controlAcks.length,1);assert.equal(f.acks.length,0);assert.equal(await f.worker.drainOnce(),0);
 });
+
+
+test('parked measurement debt does not starve certificate and ACL invalidation, and wake stays pending',async()=>{
+ const f=fixture(1,[control(1,'disabled')]); const calls:string[]=[];
+ (f.worker as any).liveControl={listAiSessions:async()=>[],reconcileAiCertificates:async()=>{calls.push('certificates');}};
+ (f.worker as any).topology={requestRuntimeConfigAclProjection:async()=>{calls.push('acl');return {data:{tenantId:'tenant',eventId:'wake',generation:1}};}};
+ await f.worker.drainOnce();
+ assert.deepEqual(calls,['certificates','acl']);assert.equal(f.pending.length,1);assert.equal(f.failed(),1);assert.equal(f.delivered(),0);
+});

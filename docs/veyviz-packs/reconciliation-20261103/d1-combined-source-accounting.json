@@ -1,0 +1,624 @@
+{
+  "candidate": "ff0d4ec2877be4a14e657f00453ef4f6aaa482b3",
+  "base": "967fc5ca9e1842dd6cddb990a4c83bc33781498f",
+  "files": [
+    {
+      "path": "services/device-identity/migrations/003_measurement_work_assignments.sql",
+      "candidateSha256": "2696c050380ed2e50e7392066a5b0b759db033bbc5b46b1e0695d4533f85ba41",
+      "reconciledSha256": "010540ee39f15be0d8b86126fec2632c12f60249344111534a09a049a0067c52",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/migrations/004_measurement_plan_control.sql",
+      "candidateSha256": "2d867537e102d7d0157804a7c3cd80f72ad463bc6392fe13069a307b9114c742",
+      "reconciledSha256": "2bc425d300cfac077366b3df04d7c241863396972cf63fb1103daaa99f79ec9d",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/ai-worker-authority.service.ts",
+      "candidateSha256": "add9be11b51c631ab3d1de16fcf33807edccabe9dcdd19e9190d1cee1ee7b8bf",
+      "reconciledSha256": "992cc80d928ec2751914e60202d295f5dbf66e3ac53c791185703aa0fafdb7f4",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/ai-worker.controller.ts",
+      "candidateSha256": "63fb92f61814e00d604eb5077560b8439d3a8caf4579a5d004586dae63e013d0",
+      "reconciledSha256": "63fb92f61814e00d604eb5077560b8439d3a8caf4579a5d004586dae63e013d0",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/ai-worker.measurement-work.controller.spec.ts",
+      "candidateSha256": "6d3c30229df62cff536d1501d687bdee0fa33fb8383381d93a8c33382d1a690e",
+      "reconciledSha256": "6d3c30229df62cff536d1501d687bdee0fa33fb8383381d93a8c33382d1a690e",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/migration/apply-device-identity-schema.ts",
+      "candidateSha256": "d009542048bbe868e02d8a2664679145175df2c715f8e1fce5688c64b9571546",
+      "reconciledSha256": "86cdfdbc4c06f48155452cd76828c887b7ac8854412e882266fb43e8f51759af",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/device-identity-authority.service.ts",
+      "candidateSha256": "697d718fc8df53f96e8577b64e3237bf8694892b77c2013d5341405b8794bab9",
+      "reconciledSha256": "ffc45fa46412d1f42ca07e808d4153b2a55e17a79edb53e6071565a019e960f5",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+      "candidateSha256": "b523f454ea970039190954021e3ecd22b25d1f6eda60e78ddc0da799436640db",
+      "reconciledSha256": "b523f454ea970039190954021e3ecd22b25d1f6eda60e78ddc0da799436640db",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/persistence/device-identity-measurement-work.pg.spec.ts",
+      "candidateSha256": "264a24dd48df200ff4bcffa81aaf9a7db67dd442bce337dbad0b10f024f662e0",
+      "reconciledSha256": "264a24dd48df200ff4bcffa81aaf9a7db67dd442bce337dbad0b10f024f662e0",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/migration/device-identity-schema.spec.ts",
+      "candidateSha256": "b00e2aed2757655de692972e7b28e975e82ebbea49cfefee87aa5fc7b5a29419",
+      "reconciledSha256": "b00e2aed2757655de692972e7b28e975e82ebbea49cfefee87aa5fc7b5a29419",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/migration/device-identity-schema.ts",
+      "candidateSha256": "7ca41f8b1e3e697911dbabc1c7b1522b76e283e36f3dd2ca447b5681048fb799",
+      "reconciledSha256": "677fdc88f022eecce34296602668bcd8d0d23a6427f3eae81a30b50f9f69618d",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/device-identity-tenant-purge.service.spec.ts",
+      "candidateSha256": "af939815ea856155bb31776bad1679b40a0498913d222aec4519a0d357a6ac79",
+      "reconciledSha256": "af939815ea856155bb31776bad1679b40a0498913d222aec4519a0d357a6ac79",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/device-identity-tenant-purge.service.ts",
+      "candidateSha256": "818eaa73ce5a98b725504961121d38a9833390957d4232a2f280510ea2f9f3fe",
+      "reconciledSha256": "4ae13f554404c8fc1c4155e1d5b3a3f41ba394f123e4a330f173d16512fd14db",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/device-identity.controller.spec.ts",
+      "candidateSha256": "dd7afd6538d45a06e4a82492db22e2ca3e6482cf267ac2af477404bd65f39a7f",
+      "reconciledSha256": "dd7afd6538d45a06e4a82492db22e2ca3e6482cf267ac2af477404bd65f39a7f",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/device-identity.controller.ts",
+      "candidateSha256": "6fe12e6d64a15fd6cb9809577feba5b1f6dfb72f559dd5ca78189ff800aa039c",
+      "reconciledSha256": "eceb431e62f68ab44c0601f6b932ab14138f63846beccbf0bd56da12b892914a",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/device-identity.module.ts",
+      "candidateSha256": "73f45a94e889b9f673af162348b84c68894cbd86580228c006ba2bece65761ed",
+      "reconciledSha256": "d70668c7ce9053dd010ec21b7637ffe2878a87eb6725aa9d9c20824874490f19",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/persistence/device-identity.store.ts",
+      "candidateSha256": "df137c2a19de4a887abc150acd70a129b594586b76f79bc126420f8891bab35c",
+      "reconciledSha256": "0ce25067fd38b9f7d71a36c4d8dcd4aea75438cd1639b0dc6401ca550a6e883c",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/auth/internal-auth.spec.ts",
+      "candidateSha256": "6aaf3504d0149bba066b8de320c4738cdb54553a53736e3d0ef26cc64213b0a4",
+      "reconciledSha256": "6aaf3504d0149bba066b8de320c4738cdb54553a53736e3d0ef26cc64213b0a4",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/auth/internal-auth.ts",
+      "candidateSha256": "ff941be6802608b2af45c888140e441060afbee3dd1f3a12379fcd91d4d4991b",
+      "reconciledSha256": "ff941be6802608b2af45c888140e441060afbee3dd1f3a12379fcd91d4d4991b",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/measurement-plan-intent.client.spec.ts",
+      "candidateSha256": "d5793734160ed17d91a3e83ab2fd13c3fbdc019c3b0dc3ff0a5520781531a932",
+      "reconciledSha256": "d5793734160ed17d91a3e83ab2fd13c3fbdc019c3b0dc3ff0a5520781531a932",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/measurement-plan-intent.client.ts",
+      "candidateSha256": "002396cfe87c5c7197349a82db3938286e056ee995b4e55ccf36e31471fbb540",
+      "reconciledSha256": "002396cfe87c5c7197349a82db3938286e056ee995b4e55ccf36e31471fbb540",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/measurement-work-claims.spec.ts",
+      "candidateSha256": "194ec10dc0c641179be76ca8a9327c9464e5d88f78723841158e3ca2962d59f2",
+      "reconciledSha256": "194ec10dc0c641179be76ca8a9327c9464e5d88f78723841158e3ca2962d59f2",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/measurement-work-lifecycle-boundary.spec.ts",
+      "candidateSha256": "ef56e134ec3e19cec7408fa3d443b8c662fbb10265401d7efbde178947156b98",
+      "reconciledSha256": "ef56e134ec3e19cec7408fa3d443b8c662fbb10265401d7efbde178947156b98",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/measurement-work-writer.client.ts",
+      "candidateSha256": "e51628fb3cc64c1b56641f725042126ae8c702326c42c3c58299bcf40316caf1",
+      "reconciledSha256": "e51628fb3cc64c1b56641f725042126ae8c702326c42c3c58299bcf40316caf1",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/runtime-projection-outbox.measurement-work.spec.ts",
+      "candidateSha256": "9556c63ed24655637d244ea7907ceff4e7dce8003bc1e1e500fbb4d0d06a2cca",
+      "reconciledSha256": "9556c63ed24655637d244ea7907ceff4e7dce8003bc1e1e500fbb4d0d06a2cca",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/runtime-projection-outbox.worker.spec.ts",
+      "candidateSha256": "0f473511a2cb718d8c51bee9f24b59263254f3381b30f3f7553e5eea87e5dd21",
+      "reconciledSha256": "0f473511a2cb718d8c51bee9f24b59263254f3381b30f3f7553e5eea87e5dd21",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+      "candidateSha256": "df5b287c38d184f06d437b0d6a3ba6fd9ef104e29a6ff1824710aa97782f4459",
+      "reconciledSha256": "df5b287c38d184f06d437b0d6a3ba6fd9ef104e29a6ff1824710aa97782f4459",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/device-identity/src/domain/topology-identity-dependencies.client.ts",
+      "candidateSha256": "b94287790429fe00385349db7be60d92fac2062a0a8ddb8775f36717f8f90bf4",
+      "reconciledSha256": "da34c09d94edaa42296fad3303b60d5c947bbc180d1cd4245776063e38b706b5",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/entitlements/measurement-ai-plan.service.spec.ts",
+      "candidateSha256": "8f39817b9a72c33125d08452bc5e558054c3db060ba473346534c44f7f77982d",
+      "reconciledSha256": "8f39817b9a72c33125d08452bc5e558054c3db060ba473346534c44f7f77982d",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/entitlements/measurement-ai-plan.service.ts",
+      "candidateSha256": "295e900cab3bde1ed1911cbfb2e9b38ed71879144645603a6cd5a25a95b5c0ad",
+      "reconciledSha256": "295e900cab3bde1ed1911cbfb2e9b38ed71879144645603a6cd5a25a95b5c0ad",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/tenancy-command.controller.spec.ts",
+      "candidateSha256": "1de25a7efeb4121d87ab7d561a1ec8f2c2513080098f6af46e267f7b817cbd5d",
+      "reconciledSha256": "1de25a7efeb4121d87ab7d561a1ec8f2c2513080098f6af46e267f7b817cbd5d",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/tenancy-command.controller.ts",
+      "candidateSha256": "e57d2c40c19505d9187eba1bbac79dcb3f1991e905fc82f782af279d6b660047",
+      "reconciledSha256": "e57d2c40c19505d9187eba1bbac79dcb3f1991e905fc82f782af279d6b660047",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/tenancy.module.ts",
+      "candidateSha256": "5e3c53c761c39a46d1c31b818fd85a9cd20e7eedfdbfb8c9d5411147f489b53a",
+      "reconciledSha256": "5e3c53c761c39a46d1c31b818fd85a9cd20e7eedfdbfb8c9d5411147f489b53a",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/tenancy.service.spec.ts",
+      "candidateSha256": "5504decf3a2939e374b00e9eb544d38febf8b61b95a20a8416ed907a4bcd170c",
+      "reconciledSha256": "5504decf3a2939e374b00e9eb544d38febf8b61b95a20a8416ed907a4bcd170c",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/tenancy.service.ts",
+      "candidateSha256": "b3047613aae0663ae3cb631a1e0eff0510115a2c1a1bed89249ca72a713eb982",
+      "reconciledSha256": "b3047613aae0663ae3cb631a1e0eff0510115a2c1a1bed89249ca72a713eb982",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/tenant-operation.engine.spec.ts",
+      "candidateSha256": "c6851a85a3a6ffc8b16bcd6c24ada985865ad246b4a75ac8e7f3e09ae363d3ed",
+      "reconciledSha256": "c6851a85a3a6ffc8b16bcd6c24ada985865ad246b4a75ac8e7f3e09ae363d3ed",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/tenant-operation.engine.ts",
+      "candidateSha256": "860ad2863588d98a474fabd1f3a73aa6c98968e81d12690b5a35ac1d08a9e0cd",
+      "reconciledSha256": "860ad2863588d98a474fabd1f3a73aa6c98968e81d12690b5a35ac1d08a9e0cd",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/tenant-purge.spec.ts",
+      "candidateSha256": "d02a9e80746562d9f42451b6b5b1b244a94f71bc2e9f21b23b3191244f18fb0f",
+      "reconciledSha256": "d98a71592ca3c4a79c47e44092ffce529e584c7f7a186c86a06406c8c0ff6e45",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/tenant-scoped-command.controller.ts",
+      "candidateSha256": "575ade5b54bee428662f3a0191da794fd5fba4dcc5bf910cba8012a2c7608298",
+      "reconciledSha256": "575ade5b54bee428662f3a0191da794fd5fba4dcc5bf910cba8012a2c7608298",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/entitlements/measurement-ai-plan.rpc.spec.ts",
+      "candidateSha256": "418144a7f8e02bd05f6f2c1361ff526e9d70a24614cac50a381e590e61b8ad0d",
+      "reconciledSha256": "418144a7f8e02bd05f6f2c1361ff526e9d70a24614cac50a381e590e61b8ad0d",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/entitlements/measurement-ai-plan.rpc.ts",
+      "candidateSha256": "cc975254cd4d6455b0ab2bfd283f6deab583bfec0d3ac669ca38b6de6c6ebaa1",
+      "reconciledSha256": "cc975254cd4d6455b0ab2bfd283f6deab583bfec0d3ac669ca38b6de6c6ebaa1",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/entitlements/measurement-plan-control.port.spec.ts",
+      "candidateSha256": "606a04bfc4e3ac472b8dd9e260d5d31d57ca09458f019a0a933af2dcbf8ed026",
+      "reconciledSha256": "606a04bfc4e3ac472b8dd9e260d5d31d57ca09458f019a0a933af2dcbf8ed026",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/entitlements/measurement-plan-control.port.ts",
+      "candidateSha256": "4f4f554ef28d375c3a6efa785bb440149788c8f6ab43c374b26581fc36f13db3",
+      "reconciledSha256": "4f4f554ef28d375c3a6efa785bb440149788c8f6ab43c374b26581fc36f13db3",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/entitlements/measurement-plan-intent.mongo.spec.ts",
+      "candidateSha256": "76b8ef2b6c1e9682e7a6c1abf290dfb21c8c9af51beb1eaa66a6030695535bd7",
+      "reconciledSha256": "76b8ef2b6c1e9682e7a6c1abf290dfb21c8c9af51beb1eaa66a6030695535bd7",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/entitlements/measurement-plan-intent.service.spec.ts",
+      "candidateSha256": "48a0a7912bec4353713262b81baaed24f95ac687406712582b5736ae1e7f0fbf",
+      "reconciledSha256": "48a0a7912bec4353713262b81baaed24f95ac687406712582b5736ae1e7f0fbf",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/entitlements/measurement-plan-intent.service.ts",
+      "candidateSha256": "50be5ee1659ca3f1231a851a1626c401aa73292ae2c8594ecff1027228c5548b",
+      "reconciledSha256": "50be5ee1659ca3f1231a851a1626c401aa73292ae2c8594ecff1027228c5548b",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/models/tenant-operation.model.ts",
+      "candidateSha256": "280b72aead4fe38d223bf90fba8ec320b43718b5ed468c978e0f76eb641040ea",
+      "reconciledSha256": "280b72aead4fe38d223bf90fba8ec320b43718b5ed468c978e0f76eb641040ea",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/models/tenant.model.spec.ts",
+      "candidateSha256": "482a484060e9b007bab7204eaa007a7944ed977d86aa5cb49efa8585b011bf37",
+      "reconciledSha256": "482a484060e9b007bab7204eaa007a7944ed977d86aa5cb49efa8585b011bf37",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/tenancy/src/models/tenant.model.ts",
+      "candidateSha256": "cb026c06091d582af09ca1f0d34a2f25d93eb72ad5302a62ba7795d2b0043ca4",
+      "reconciledSha256": "cb026c06091d582af09ca1f0d34a2f25d93eb72ad5302a62ba7795d2b0043ca4",
+      "result": "identical",
+      "owner": "identity-tenancy"
+    },
+    {
+      "path": "services/api-gateway/src/api-domain.module.ts",
+      "candidateSha256": "492faf8017b78a353ebd6a8dd9c1459914f0bb9068b6ccf574578fc2ae6a5ae9",
+      "reconciledSha256": "9c73c1fefdc783de720f1958173eaccbe5c451fd9b2b922cad0d85b77b5d4905",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/dto/service-client.dto.ts",
+      "candidateSha256": "0bc4264bc4d2e65b65d740387e4891c11b1b0e7fb5bb4536501f6af74017611b",
+      "reconciledSha256": "0bc4264bc4d2e65b65d740387e4891c11b1b0e7fb5bb4536501f6af74017611b",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/service-clients/service-clients.controller.ts",
+      "candidateSha256": "623267b003345e57006c92c70b0fbefea42f0e81b5411b56aad6bf145e2ff19d",
+      "reconciledSha256": "623267b003345e57006c92c70b0fbefea42f0e81b5411b56aad6bf145e2ff19d",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/service-clients/service-clients.service.spec.ts",
+      "candidateSha256": "a5367c5df190bfb4401781536bb51334244887c13a8be303aa744e4669f024ad",
+      "reconciledSha256": "a5367c5df190bfb4401781536bb51334244887c13a8be303aa744e4669f024ad",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "candidateSha256": "97930d34bb45002616abf59907540bd09c9b99d61b1c7bfdb0c3927995922fdb",
+      "reconciledSha256": "97930d34bb45002616abf59907540bd09c9b99d61b1c7bfdb0c3927995922fdb",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/common/measurement-work-header.spec.ts",
+      "candidateSha256": "65b7cb1988b43681db44b229d86672cfae01110eaf4856c49cff6d1e6e27c591",
+      "reconciledSha256": "65b7cb1988b43681db44b229d86672cfae01110eaf4856c49cff6d1e6e27c591",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/common/measurement-work-header.ts",
+      "candidateSha256": "768cba75820c51e8b40c508366905e841b2c39cf4344da88c1cf9d7df8577cf0",
+      "reconciledSha256": "768cba75820c51e8b40c508366905e841b2c39cf4344da88c1cf9d7df8577cf0",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/ai-rule-measurements.controller.spec.ts",
+      "candidateSha256": "6fa8d0fb398ed4c19721a0f9e764b0fabf542eba9782307bdb14326467d5e886",
+      "reconciledSha256": "25ae1fc120fc14648e541b72054bfec29e677f33d4f033c5160da179699a92d5",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/ai-rule-measurements.controller.ts",
+      "candidateSha256": "40d222d350ade2ec91edfe67c5382465640a909e302a4578d3063da62fcad426",
+      "reconciledSha256": "cc0b15f3b1068677e47d645868b64cadd4ed0e19ca85edee002ea4743de108f2",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/ai-rule-measurements.service.spec.ts",
+      "candidateSha256": "3b257774cc17ed2213edbdd20ada35beddb14820e03902dc464fc1da38e15440",
+      "reconciledSha256": "8ca7e51fcb638b267b0f457a93acf056af78a273bb1743608a5620d665b7fed6",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/ai-rule-measurements.service.ts",
+      "candidateSha256": "72c41655c458ff40cde3d3146cc191fec7e64ed170b6c35cae8b33a20409e83c",
+      "reconciledSha256": "31bd0898d69a6d4200ed977b6c2b80d8f37a671cf564621c61cafaa070101be8",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/camera-calibration-readiness.controller.spec.ts",
+      "candidateSha256": "1ed9eb6888613fedfc58fab2e8940f5a6d82ef98934239696554b029ae480dbb",
+      "reconciledSha256": "1ed9eb6888613fedfc58fab2e8940f5a6d82ef98934239696554b029ae480dbb",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/camera-calibration-readiness.controller.ts",
+      "candidateSha256": "e005515b45c5631a10ee4f5b263ee4f0ed3b3610675895227a9ee9d7293396bc",
+      "reconciledSha256": "e005515b45c5631a10ee4f5b263ee4f0ed3b3610675895227a9ee9d7293396bc",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/camera-calibration-readiness.service.spec.ts",
+      "candidateSha256": "1ed7c06d5eb5ae6d8347ffa03aaca483ead3dd70f9f592b3978237aa3ae9ebe3",
+      "reconciledSha256": "1ed7c06d5eb5ae6d8347ffa03aaca483ead3dd70f9f592b3978237aa3ae9ebe3",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts",
+      "candidateSha256": "6e6b34ca4852781faf5de0d811a585c4be2b57c4bd076107813f245d6de9d8ad",
+      "reconciledSha256": "6e6b34ca4852781faf5de0d811a585c4be2b57c4bd076107813f245d6de9d8ad",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/measurement-work-gateway.client.spec.ts",
+      "candidateSha256": "645753ec0e3740c5128fc44a987c8fb25ee103a9e5180f51512dc052b9480343",
+      "reconciledSha256": "f419e3f3d40e87be15b8494dd2367b844df7fc23f1b13ac747e0789adc9f951a",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/api-gateway/src/api/topology/measurement-work-gateway.client.ts",
+      "candidateSha256": "ea7b5bb0ac416797fb9905359f78b908289b6bad8db982899c9d96c37e210216",
+      "reconciledSha256": "ea7b5bb0ac416797fb9905359f78b908289b6bad8db982899c9d96c37e210216",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/models/camera-calibration-readiness.model.ts",
+      "candidateSha256": "801b5e366bb9959502ddd30ea23a2d377df9e043011d6392856b02f3b36ca30e",
+      "reconciledSha256": "54e3dac30873ef222d8b12e1a2509f54c28da2c2b209ec5af1065bbc93471a17",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/modules/shared-domain-imports.ts",
+      "candidateSha256": "edfd9fc68bec4108dc6596731c5683ee15c580fff7bbc4c695c5c987112c9781",
+      "reconciledSha256": "edfd9fc68bec4108dc6596731c5683ee15c580fff7bbc4c695c5c987112c9781",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/modules/site-operator-fact-configuration.module.ts",
+      "candidateSha256": "754385dae6086a63890e084d4c8115145cbf355ef01dc48be751c2776476c169",
+      "reconciledSha256": "754385dae6086a63890e084d4c8115145cbf355ef01dc48be751c2776476c169",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/camera-calibration-assignment-readiness.mongo.spec.ts",
+      "candidateSha256": "1196d9c52404561053045a296b8fca692fb7062ce09d8c80fed53b5cfa94c475",
+      "reconciledSha256": "1196d9c52404561053045a296b8fca692fb7062ce09d8c80fed53b5cfa94c475",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/camera-calibration-readiness.service.spec.ts",
+      "candidateSha256": "1620c7c50eba5ef4df51ec3c9230198222f468926d757ff4763a49955f8e7a3b",
+      "reconciledSha256": "1620c7c50eba5ef4df51ec3c9230198222f468926d757ff4763a49955f8e7a3b",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/camera-calibration-readiness.service.ts",
+      "candidateSha256": "807afa0b50c815231e9b814bd30ab309e7437e828f6634c777bfc6db32e7adde",
+      "reconciledSha256": "807afa0b50c815231e9b814bd30ab309e7437e828f6634c777bfc6db32e7adde",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/derived-measurement-configuration.service.spec.ts",
+      "candidateSha256": "8402d58f455780f44799934e762415e3773118a63ac431d59fef37e376722071",
+      "reconciledSha256": "8402d58f455780f44799934e762415e3773118a63ac431d59fef37e376722071",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/derived-measurement-configuration.service.ts",
+      "candidateSha256": "1509c4a10600d07e38fa4e801de6569fbf139a2995f2633857aeaccdbceaef02",
+      "reconciledSha256": "1509c4a10600d07e38fa4e801de6569fbf139a2995f2633857aeaccdbceaef02",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/runtime-config-device-identity.source.ts",
+      "candidateSha256": "190d849aafac7976d1160e645ac2abdefc4a29822b7cfaa739b157c9871f42bc",
+      "reconciledSha256": "190d849aafac7976d1160e645ac2abdefc4a29822b7cfaa739b157c9871f42bc",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/site-operator-fact-configuration.service.spec.ts",
+      "candidateSha256": "bfd79245f72fc29a6953ddcec9445062915cb8ca38ab90f8533b0805e0003530",
+      "reconciledSha256": "bfd79245f72fc29a6953ddcec9445062915cb8ca38ab90f8533b0805e0003530",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/site-operator-fact-configuration.service.ts",
+      "candidateSha256": "0c07852afcf45f5e77bb630b09ee5b56c073dd8aa257bfa14c470b6423c02ac5",
+      "reconciledSha256": "0c07852afcf45f5e77bb630b09ee5b56c073dd8aa257bfa14c470b6423c02ac5",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/tenant-purge.service.spec.ts",
+      "candidateSha256": "94288a89f700c9203893224cd94ae2abdb1ed11cb53d2128b546fa855cfbd3be",
+      "reconciledSha256": "94288a89f700c9203893224cd94ae2abdb1ed11cb53d2128b546fa855cfbd3be",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/tenant-purge.service.ts",
+      "candidateSha256": "dd833077b82e6aefec5583a56661d9d25c2189b268390159f9d6fd794d977370",
+      "reconciledSha256": "dd833077b82e6aefec5583a56661d9d25c2189b268390159f9d6fd794d977370",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/topology-reference-validation.service.spec.ts",
+      "candidateSha256": "36eaa3df32468e6857d67b86ab7363a71c773d05e864bda600772507af808f25",
+      "reconciledSha256": "36eaa3df32468e6857d67b86ab7363a71c773d05e864bda600772507af808f25",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/services/topology-reference-validation.service.ts",
+      "candidateSha256": "492fe7909803971d2da69520207ef7259f2402c358cecd53ea34ef946969d7ca",
+      "reconciledSha256": "492fe7909803971d2da69520207ef7259f2402c358cecd53ea34ef946969d7ca",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/domains/topology/topology.service.spec.ts",
+      "candidateSha256": "ad29f096b85fe28b3c2c021d3542aec431ae073ccd5ed646f28504463fe52198",
+      "reconciledSha256": "ad29f096b85fe28b3c2c021d3542aec431ae073ccd5ed646f28504463fe52198",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/topology/src/domains/topology/topology.service.ts",
+      "candidateSha256": "d790303e238f4f93199d51dce821ef7c20b213b14febc07968909ea5fb3af329",
+      "reconciledSha256": "d790303e238f4f93199d51dce821ef7c20b213b14febc07968909ea5fb3af329",
+      "result": "identical",
+      "owner": "gateway-topology"
+    },
+    {
+      "path": "services/analytics/src/services/measurement-v2.service.ts",
+      "candidateSha256": "23aa5d62b169edaf7a89b7d4ad63c1341e4a4eed5666bb391fd27e1d2a9b2bc9",
+      "reconciledSha256": "d1e4b572883cc1d87dd4fc92174f36df24631a2e02d729036830df277b7fe489",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "coordinator"
+    },
+    {
+      "path": "services/analytics/src/services/measurement-v2-native-d1.mongo.spec.ts",
+      "candidateSha256": "f5b06ae27fc5ac90fb9a56839de5540bfbe26614cd79839e907ae0150549f828",
+      "reconciledSha256": "f5b06ae27fc5ac90fb9a56839de5540bfbe26614cd79839e907ae0150549f828",
+      "result": "identical",
+      "owner": "coordinator"
+    },
+    {
+      "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+      "candidateSha256": "b650c88f0722905814d044664bb289762d49a219756b231830a3a55d2953e831",
+      "reconciledSha256": "0ef12ab2e4665daa99e8be44ee3297c0275abef531a1082e3b691ee419496476",
+      "result": "reconciled with current integration; see owner report",
+      "owner": "coordinator"
+    },
+    {
+      "path": "examples/measurement-work-client.mjs",
+      "candidateSha256": "daee1b8fbb3b196d5022bc3344cf4aeee478cd86ee76993f1aecb0605ec4fb97",
+      "reconciledSha256": "daee1b8fbb3b196d5022bc3344cf4aeee478cd86ee76993f1aecb0605ec4fb97",
+      "result": "identical",
+      "owner": "coordinator"
+    },
+    {
+      "path": "examples/measurement-work-client.test.mjs",
+      "candidateSha256": "5140da6ee25b008f27e9fc9fc0227dc4d30641cc8970a2ecfa6d74c07b625413",
+      "reconciledSha256": "5140da6ee25b008f27e9fc9fc0227dc4d30641cc8970a2ecfa6d74c07b625413",
+      "result": "identical",
+      "owner": "coordinator"
+    }
+  ],
+  "missingFiles": [],
+  "meaning": "Every final overlay is in the combined checkout or manually reconciled with other-pack behavior. This is source accounting, not a passing integrated build or product acceptance."
+}

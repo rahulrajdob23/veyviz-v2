@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { OperationsLedgerTaskPolicySchema } from '@veyviz/contracts';
+
+export const OperationsLedgerTaskPolicyBodySchema = z.object({ commandId: z.string().trim().min(1).max(200),
+  expectedRevision: z.string().trim().min(1).max(200).nullable(), policy: OperationsLedgerTaskPolicySchema }).strict();
+export type OperationsLedgerTaskPolicyBody = z.infer<typeof OperationsLedgerTaskPolicyBodySchema>;
 
 const optionalText = z.string().trim().min(1).optional();
 
@@ -114,6 +119,8 @@ const ledgerDecisionBody = z.object({
 export const OperationsLedgerDecisionBodySchema = ledgerDecisionBody.superRefine(commandPair);
 export const OperationsLedgerDecisionV2BodySchema = ledgerDecisionBody.extend(ledgerCommand);
 export type OperationsLedgerDecisionV2Body = z.infer<typeof OperationsLedgerDecisionV2BodySchema>;
+export const OperationsLedgerRoleAckBodySchema = z.object(ledgerCommand).strict();
+export type OperationsLedgerRoleAckBody = z.infer<typeof OperationsLedgerRoleAckBodySchema>;
 export const OperationsLedgerTaskActionBodySchema = z.object({
   ...ledgerCommand, action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
   assigneeId: z.string().trim().min(1).max(200).optional(),

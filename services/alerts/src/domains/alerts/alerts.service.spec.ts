@@ -11,6 +11,18 @@ describe('AlertsDomainService media ingest', () => {
     process.env.INTERNAL_SERVICE_TOKEN = originalToken;
   });
 
+  it('uses only the dedicated Ledger credential at the fact command boundary', async () => {
+    const ledgerFacts = { authorizeLedgerFact: jest.fn((token) => { if (token !== 'dedicated') throw new Error('denied'); }), accept: jest.fn().mockResolvedValue({ accepted: true }) };
+    const service = Object.create(AlertsDomainService.prototype) as AlertsDomainService;
+    Object.assign(service, { ledgerFacts });
+    const body = { tenantId: 'tenant-a' };
+    expect(() => service.acceptLedgerFact({ tenantId: 'tenant-a', internalToken: 'internal-test-token', body })).toThrow('denied');
+    expect(ledgerFacts.accept).not.toHaveBeenCalled();
+    expect(() => service.acceptLedgerFact({ tenantId: 'tenant-a', internalToken: 'dedicated', body: { tenantId: 'tenant-b' } })).toThrow();
+    await expect(service.acceptLedgerFact({ tenantId: 'tenant-a', internalToken: 'dedicated', body })).resolves.toEqual({ accepted: true });
+    expect(ledgerFacts.accept).toHaveBeenCalledTimes(1);
+  });
+
   it('advertises the existing v1 journal route without changing its native events or revision basis', async () => {
     const page = { events: [{ eventId: 'legacy-native', revision: 7 }], afterRevision: 6, nextCursor: 7, highWatermark: 7, retainedFromRevision: 1, hasMore: false, resetRequired: false };
     const appService = { readIncidentJournalPage: jest.fn(async () => page) };

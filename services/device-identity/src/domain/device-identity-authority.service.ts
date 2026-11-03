@@ -1,3 +1,4 @@
+import { MeasurementWorkLifecycleAuthorityV2Schema } from '@veyviz/contracts/dist/measurement-work-lifecycle-v2';
 import {AiWorkerAuthorityService} from './ai-worker-authority.service';
 import {MeasurementWorkAdminChangeSchema,MeasurementWorkLifecycleAuthoritySchema,MeasurementWorkTransitionSchema,MeasurementWorkFenceSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {
@@ -440,9 +441,11 @@ export class DeviceIdentityAuthorityService {
   async serviceClientUpdate(tenantId: string, clientId: string, body: JsonRecord, actorId: string, trustedMeasurementWorkAuthority?:unknown) {
     if(Object.prototype.hasOwnProperty.call(body,'measurementWorkAssignment')){
       if(Object.keys(body).some(key=>key!=='measurementWorkAssignment'))throw new BadRequestException('Save work and credential/profile changes separately');
-      const parsed=MeasurementWorkAdminChangeSchema.safeParse(body.measurementWorkAssignment),trusted=MeasurementWorkLifecycleAuthoritySchema.safeParse(trustedMeasurementWorkAuthority);
+      const parsed=MeasurementWorkAdminChangeSchema.safeParse(body.measurementWorkAssignment);
+      const v2=MeasurementWorkLifecycleAuthorityV2Schema.safeParse(trustedMeasurementWorkAuthority),v1=MeasurementWorkLifecycleAuthoritySchema.safeParse(trustedMeasurementWorkAuthority);
       if(!parsed.success)throw new BadRequestException('Invalid measurement work change');
-      if(!trusted.success||trusted.data.actorId!==actorId||actorId==='system'||actorId==='unknown'||trusted.data.reason!==parsed.data.reason)
+      const trusted=v2.success?v2.data:v1.success&&['grant','renew','takeover'].includes(parsed.data.action)?v1.data:undefined;
+      if(!trusted||(v2.success&&v2.data.action!==parsed.data.action)||trusted.actorId!==actorId||actorId==='system'||actorId==='unknown'||trusted.reason!==parsed.data.reason)
         throw new ForbiddenException('Current human measurement work authority is required');
       await this.store.requireServiceClient(tenantId,clientId);
       const {reason:_reason,holder,...change}=parsed.data;
@@ -454,7 +457,7 @@ export class DeviceIdentityAuthorityService {
       }
       if(!this.measurementWorkAuthority)throw new Error('Measurement work authority unavailable');
       // A separate owner branch, outside any credential save transaction. Core reacquires resource locks and stores intent atomically.
-      return this.measurementWorkAuthority.transitionMeasurementWork(request,trusted.data);
+      return this.measurementWorkAuthority.transitionMeasurementWork(request,trusted);
     }
     const patch = {
       ...this.copyAllowed(body, [

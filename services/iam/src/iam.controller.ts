@@ -1,4 +1,6 @@
 import { BadRequestException, Controller } from '@nestjs/common';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   IAM_DEMO_ACCESS_BOOTSTRAP_COMMAND,
@@ -284,6 +286,20 @@ export class IamController {
   deletePermission(@Payload() payload: IamCommandEnvelope) {
     this.authorize(payload);
     return this.iam.deletePermission(this.id(payload), this.tenant(payload), this.actor(payload));
+  }
+
+  @MessagePattern({ cmd: 'iam.task-roles.resolve.v1' })
+  taskRoles(@Payload() payload: IamCommandEnvelope) {
+    this.authorizeTaskRoleRead(payload);
+    if (!payload.body || typeof payload.body !== 'object') throw new BadRequestException('body is required');
+    const body = payload.body, tenantId = this.requiredString(payload.tenantId, 'tenantId');
+    const roleIds = this.stringList(body.roleIds);
+    if (!roleIds.length || roleIds.length > 16 || !Array.isArray(body.roleIds) || roleIds.length !== body.roleIds.length)
+      throw new BadRequestException('INVALID_TASK_ROLE_QUERY');
+    if (body.mode !== 'active' && body.mode !== 'membership') throw new BadRequestException('INVALID_TASK_ROLE_QUERY');
+    const principalId = body.mode === 'membership' ? this.requiredString(body.principalId, 'principalId') : undefined;
+    const cameraId = body.mode === 'membership' ? this.requiredString(body.cameraId, 'cameraId') : undefined;
+    return this.iam.resolveTaskRoles({ tenantId, roleIds, principalId, cameraId, sourceIp: this.optionalString(body.sourceIp) });
   }
 
   @MessagePattern({ cmd: 'iam.permissions.resolve' })
@@ -708,6 +724,18 @@ export class IamController {
       reason: 'admin_user_deleted',
     });
     return this.keycloak.deleteUser(tenantId, userId);
+  }
+
+  private authorizeTaskRoleRead(payload: IamCommandEnvelope) {
+    const path = process.env.IAM_TASK_ROLE_READER_TOKEN_FILE?.trim();
+    let reader = '';
+    if (path) {
+      try { reader = readFileSync(path, 'utf8').trim(); } catch { /* fail closed; owner token remains valid */ }
+    }
+    const supplied = payload?.internalToken?.trim() ?? '';
+    const digest = (value: string) => createHash('sha256').update(value).digest();
+    if (reader && supplied && timingSafeEqual(digest(reader), digest(supplied))) return;
+    requireInternalServiceToken(payload);
   }
 
   private authorize(payload: IamCommandEnvelope) {

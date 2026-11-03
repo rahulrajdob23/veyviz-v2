@@ -27,6 +27,7 @@ import {
 import {
   CameraCalibrationReadinessEntity,
   CameraCalibrationReadinessSchema,
+  CameraCalibrationAssignmentReadinessEntity, CameraCalibrationAssignmentReadinessSchema,
 } from '../models/camera-calibration-readiness.model';
 import { SiteEntity, SiteSchema } from '../models/site.model';
 import { SyncCounterEntity, SyncCounterSchema } from '../models/sync-counter.model';
@@ -45,6 +46,7 @@ const MODEL_DEFINITIONS = [
   { name: CameraCalibrationEntity.name, schema: CameraCalibrationSchema },
   { name: CameraCalibrationFrameEntity.name, schema: CameraCalibrationFrameSchema },
   { name: CameraCalibrationReadinessEntity.name, schema: CameraCalibrationReadinessSchema },
+  { name: CameraCalibrationAssignmentReadinessEntity.name, schema: CameraCalibrationAssignmentReadinessSchema },
   { name: DrawingGeometryRevisionEntity.name, schema: DrawingGeometryRevisionSchema },
   { name: MeasurementBindingRevisionEntity.name, schema: MeasurementBindingRevisionSchema },
   { name: DrawingRuleRevisionEntity.name, schema: DrawingRuleRevisionSchema },

@@ -12,6 +12,9 @@ import type {MeasurementWorkTransition} from '@veyviz/contracts/dist/ai-measurem
 // Cloud disposable PostgreSQL only. Root must require this test to EXECUTE, not count a skip as proof.
 const uri=process.env.DEVICE_IDENTITY_D1_PG_TEST_URI;
 test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff and scoped purge',{skip:!uri,timeout:60_000},async()=>{
+ const location=new URL(uri!); assert.ok(['postgres:','postgresql:'].includes(location.protocol));
+ assert.ok(['127.0.0.1','localhost','[::1]'].includes(location.hostname),'job-owned loopback PG only');
+ assert.match(location.pathname,/^\/veyviz_d1_test_[a-f0-9]{32}$/);
  const schema=`d1_assignment_${randomUUID().replaceAll('-','')}`;
  assert.match(schema,/^d1_assignment_[a-f0-9]{32}$/);
  const admin=new Pool({connectionString:uri,max:1});let pool:Pool|undefined;
@@ -33,7 +36,14 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
   const authority={actorId:'admin',principalType:'user' as const,permissionId:'topology.service_identity.configure' as const,reason:'approved',allowedRegistryIds:['registry','registry-b','failure','expiry-registry'],measurementEntitled:true as const};
   const request:MeasurementWorkTransition={tenantId:'tenant-a',registryId:'registry',assignmentId:'queue',measurementBindingIds:['queue'],commandId:'grant-a',action:'grant',expectedGeneration:0,
    holder:{publisherId:'worker-a',installationRef:'install-a',sessionEpoch:1,sourceInstanceId:'source-a',expiresAt:new Date(Date.now()+120_000).toISOString()}};
+  await one.assertLegacyMeasurementScope('tenant-a','registry',[]);
+  assert.deepEqual((await one.listMeasurementWorkForScopes('tenant-a',[{registryId:'registry',measurementBindingIds:[]}])).legacyEligibleRegistryIds,['registry']);
+  const priorMarker=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
+  try {process.env.MEASUREMENT_PLAN_FENCE_REQUIRED='true';await assert.rejects(one.assertLegacyMeasurementScope('tenant-a','registry',[]),/held/);await assert.rejects(one.listMeasurementWorkForScopes('tenant-a',[{registryId:'registry',measurementBindingIds:[]}]),/held/);}
+  finally {if(priorMarker===undefined)delete process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;else process.env.MEASUREMENT_PLAN_FENCE_REQUIRED=priorMarker;}
   const raced=await Promise.allSettled([one.transitionMeasurementWork(request,authority),two.transitionMeasurementWork({...request,commandId:'grant-b'},authority)]);
+  await assert.rejects(one.assertLegacyMeasurementScope('tenant-a','registry',[]),/held/);
+  assert.deepEqual((await one.listMeasurementWorkForScopes('tenant-a',[{registryId:'registry',measurementBindingIds:[]}])).legacyEligibleRegistryIds,[]);
   assert.equal(raced.filter(row=>row.status==='fulfilled').length,1);
   const granted=(raced.find(row=>row.status==='fulfilled') as PromiseFulfilledResult<any>).value;
   assert.equal((await one.getMeasurementWork('tenant-a','registry','queue'))?.effective,null);
@@ -59,7 +69,9 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
   assert.equal((await pool.query("select count(*)::int as n from device_identity_measurement_work_commands where command_id='failure'")).rows[0].n,0);
   await assert.rejects(pool.query('update device_identity_measurement_work_commands set document=document'),(error:any)=>error.code==='55000');
   await assert.rejects(pool.query('update device_identity_measurement_work_members set assignment_id=assignment_id'),(error:any)=>error.code==='55000');
-  const revoked:any=await one.transitionMeasurementWork({...request,commandId:'revoke',action:'revoke',expectedGeneration:2,holder:undefined},authority);
+  const {measurementEntitled:_entitled,...scope}=authority;
+  const withdrawal=<T extends 'revoke'|'expire'>(action:T)=>({...scope,version:2 as const,action});
+  const revoked:any=await one.transitionMeasurementWork({...request,commandId:'revoke',action:'revoke',expectedGeneration:2,holder:undefined},withdrawal('revoke'));
   await one.acknowledgeMeasurementWork(ack(revoked.install));
   await assert.rejects(one.transitionMeasurementWork({...request,commandId:'illegal-reset'},authority),/Historical/);
   const snapshot=await one.listMeasurementWorkForScopes('tenant-a',[{registryId:'registry',measurementBindingIds:[]}]);
@@ -68,10 +80,10 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
   const expiring:MeasurementWorkTransition={...request,registryId:'expiry-registry',assignmentId:'expiring',commandId:'expiring-grant',
    holder:{...request.holder!,expiresAt:new Date(dueAt).toISOString()}};
   const lease:any=await one.transitionMeasurementWork(expiring,authority);await one.acknowledgeMeasurementWork(ack(lease.install));
-  if(Date.now()<dueAt)await assert.rejects(one.transitionMeasurementWork({...expiring,commandId:'premature-expire',action:'expire',expectedGeneration:1,holder:undefined},authority),/not due/);
+  if(Date.now()<dueAt)await assert.rejects(one.transitionMeasurementWork({...expiring,commandId:'premature-expire',action:'expire',expectedGeneration:1,holder:undefined},withdrawal('expire')),/not due/);
   await new Promise(resolve=>setTimeout(resolve,Math.max(0,dueAt-Date.now()+20)));
   const expiryRace=await Promise.allSettled([
-   one.transitionMeasurementWork({...expiring,commandId:'due-expire',action:'expire',expectedGeneration:1,holder:undefined},authority),
+   one.transitionMeasurementWork({...expiring,commandId:'due-expire',action:'expire',expectedGeneration:1,holder:undefined},withdrawal('expire')),
    two.transitionMeasurementWork({...expiring,commandId:'due-takeover',action:'takeover',expectedGeneration:1,holder:{...request.holder!,publisherId:'replacement',expiresAt:new Date(Date.now()+120_000).toISOString()}},authority),
   ]);
   assert.equal(expiryRace.filter(row=>row.status==='fulfilled').length,1);

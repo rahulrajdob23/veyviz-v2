@@ -6,7 +6,7 @@ import {TenantEntity,TenantSchema} from '../models/tenant.model';
 import {TenantOperationEntity,TenantOperationSchema} from '../models/tenant-operation.model';
 import {TenantOperationEngine} from '../tenant-operation.engine';
 import {MeasurementPlanIntentService} from './measurement-plan-intent.service';
-import type {MeasurementAIPlanService} from './measurement-ai-plan.service';
+import {MeasurementAIPlanService} from './measurement-ai-plan.service';
 
 const uri=process.env.TENANCY_D1_MONGO_URI;
 test('REAL Mongo D1 held withdrawal, claim restart and exact release CAS',{skip:!uri},async()=>{
@@ -20,8 +20,7 @@ test('REAL Mongo D1 held withdrawal, claim restart and exact release CAS',{skip:
   await tenants.create({id,slug,displayName:'Fixture',lifecycleState:'ACTIVE',planId:'fixture-plan',planRevision:1,entitlementRevision:1,dataRegion:'asia-south1',isolationTier:'shared-cell',supportAccessPolicy:'approval-required',retentionPolicy:'standard-30d',createdBy:'fixture'});
   const operation=async(operationId:string,operationType:string,state='PENDING',extra:Record<string,unknown>={})=>operations.create({operationId,tenantId:id,idempotencyKey:operationId,operationType,state,nextAttemptAt:now,actorId:'fixture-actor',...extra});
   await operation('initial','fixture.initial','SUCCEEDED');
-  const proof={version:1,tenantId:slug,planId:'fixture-plan',planRevision:1,entitlementRevision:1,status:'eligible',reason:'plan_includes_ai'};
-  const plans={readCurrent:async()=>proof} as unknown as MeasurementAIPlanService;
+  const plans=new MeasurementAIPlanService(tenants,[{planId:'fixture-plan',catalogueRevision:1,aiIncluded:true}] as never);
   let pending=false;const accepted=new Map<string,any>();
   const port={accept:async(value:any)=>{accepted.set(value.authorityEventId,value);},receipt:async(value:any)=>({data:accepted.has(value.authorityEventId)?{install:accepted.get(value.authorityEventId),result:'pending_writer_ack',recordedAt:'2026-11-03T00:00:00.000Z'}:null}),current:async()=>({data:pending?null:(()=>{const latest=[...accepted.values()].at(-1);if(!latest)return null;const {expectedGeneration,...ack}=latest;return ack;})()})};
   const owner=new MeasurementPlanIntentService(tenants,operations,plans,port);const initial=await owner.ensure(slug,'initial','fixture-actor','enabled');assert.equal(initial.state,'acknowledged');if(initial.state!=='acknowledged')throw Error('missing enabled ACK');

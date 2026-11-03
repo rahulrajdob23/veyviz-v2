@@ -1,3 +1,5 @@
+import { MeasurementAIPlanCurrentProofSchema, type MeasurementAIPlanCurrentProof } from '@veyviz/contracts/dist/measurement-ai-plan-v1';
+import { withInternalToken as withSharedInternalToken } from '../../common/internal-payload';
 import type {RequestUser} from '../../auth/types';
 import {PermissionsResolverService} from '../../auth/permissions-resolver.service';
 import {getPrincipalIds} from '../../common/request-principal';
@@ -47,6 +49,7 @@ type ServiceClientPrincipalOption = {
 @Injectable()
 export class ServiceClientsService implements OnModuleDestroy {
   private readonly identityClient: ClientProxy;
+  private tenancyClient?: ClientProxy;
 
   constructor(@Optional() private readonly permissionsResolver?:PermissionsResolverService) {
     this.identityClient = createInternalTcpClient({
@@ -59,6 +62,7 @@ export class ServiceClientsService implements OnModuleDestroy {
 
   async onModuleDestroy() {
     await this.identityClient.close();
+    if (this.tenancyClient) await this.tenancyClient.close();
   }
 
   async issueBootstrapToken(
@@ -127,16 +131,37 @@ export class ServiceClientsService implements OnModuleDestroy {
     if(Object.prototype.hasOwnProperty.call(body,'measurementWorkAssignment')){
       if(Object.keys(body).some(key=>key!=='measurementWorkAssignment'))throw new BadRequestException('Save work and credential/profile changes separately');
       const change=MeasurementWorkAdminChangeSchema.parse(body.measurementWorkAssignment);
-      if(!user?.sub?.trim()||actorId!==user.sub||user.tenantId!==tenantId||
-        (user.principalType!==undefined&&user.principalType!=='user')||user.authnMethod==='service-client-mtls'||user.authnMethod==='device-mtls'||!user.roles.includes('admin'))
+      if(!user?.sub?.trim()||user.sub==='unknown'||actorId!==user.sub||user.tenantId!==tenantId||
+        user.principalType!=='user'||user.authnMethod!=='bearer'||!user.roles.includes('admin'))
         throw new ForbiddenException('Measurement work control requires the current authorized human');
       if(!this.permissionsResolver)throw new ServiceUnavailableException('Current measurement work authorization unavailable');
       const allowedRegistryIds=await this.permissionsResolver.resolveAllowedCameraIds(tenantId,'user',getPrincipalIds(user),
         'topology.service_identity.configure',sourceIp,user.jti,{operation:'admin'});
       if(!allowedRegistryIds.includes(change.registryId))throw new ForbiddenException('Measurement work camera access denied');
-      // Current subscription/execution entitlement proof has no approved reader yet. Runtime capability and machine IAM are NOT substitutes.
-      // Root must replace this named fail-closed gate with the frozen current-owner read, then stamp actor/tenant/client/scope AFTER the body.
-      throw new ServiceUnavailableException({code:'MEASUREMENT_ENTITLEMENT_UNAVAILABLE',message:'Current measurement entitlement is unavailable'});
+      // The owner proof establishes current plan eligibility only. Device Identity independently
+      // compares the exact completed plan ACK under its PG lock before accepting any holder.
+      let planDecision: Extract<MeasurementAIPlanCurrentProof, {status: 'eligible'}> | undefined;
+      if (change.action !== 'revoke' && change.action !== 'expire') {
+      let proof: unknown;
+      try {
+        if (!this.tenancyClient) this.tenancyClient = createInternalTcpClient({
+          hostEnvKeys: ['TENANCY_SERVICE_HOST', 'TENANCY_HOST'], portEnvKeys: ['TENANCY_SERVICE_PORT', 'TENANCY_PORT'],
+          defaultHost: 'tenancy-service', defaultPort: 7015,
+        });
+        proof = await sendNestTcpInternalRpc(this.tenancyClient, { tenantId,
+          command: 'tenancy.measurement-ai-plan.read-current.v1', payload: withSharedInternalToken({ tenantId }) }, SINGLE_TRANSIENT_TCP_RETRY);
+      } catch { throw new ServiceUnavailableException({code:'MEASUREMENT_ENTITLEMENT_UNAVAILABLE',message:'Current measurement entitlement is unavailable'}); }
+      const parsed = MeasurementAIPlanCurrentProofSchema.safeParse(proof);
+      if (!parsed.success || parsed.data.tenantId !== tenantId || parsed.data.status !== 'eligible')
+        throw new ServiceUnavailableException({code:'MEASUREMENT_ENTITLEMENT_UNAVAILABLE',message:'Current measurement entitlement is unavailable'});
+      planDecision = parsed.data;
+      }
+      const payload = this.withInternalToken({ tenantId, clientId, actorId: user.sub, body,
+        measurementWorkAuthority: { actorId: user.sub, principalType: 'user' as const,
+          permissionId: 'topology.service_identity.configure' as const, reason: change.reason,
+          allowedRegistryIds, version: 2 as const, action: change.action,
+          ...(change.action !== 'revoke' && change.action !== 'expire' ? { measurementEntitled: true as const, planDecision } : {}) } });
+      return this.sendIdentity('service-client.registry.update', payload);
     }
     const payload: ServiceClientCommandMessage = this.withInternalToken({
       tenantId,

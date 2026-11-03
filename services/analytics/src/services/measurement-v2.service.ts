@@ -414,10 +414,23 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   }
   /** Negotiated internal response; the legacy V2 receipt and frame hash remain byte-shape compatible. */
   async submitAssigned(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown){
-    const receipt=await this.submit(tenantId,publisherId,input,trustedAssignment);
-    const retained=receipt.data.result==='accepted'||receipt.data.result==='duplicate'
-      ?await this.model('MeasurementInbox').findOne({tenantId,eventId:receipt.data.eventId}).lean():null;
-    return {data:{receipt:receipt.data,bindings:retained?.bindingOutcomes??[]}};
+    const checked=MeasurementWorkFenceSchema.safeParse(trustedAssignment);
+    if(!checked.success || checked.data.tenantId!==tenantId || checked.data.publisherId!==publisherId ||
+      checked.data.state!=='active' || Date.parse(checked.data.expiresAt)<=Date.now() ||
+      (input && typeof input==='object' && 'registryId' in input && input.registryId!==checked.data.registryId))
+      throw new ServiceUnavailableException('Current assignment authority unavailable');
+    const assignment=checked.data;
+    const scope={tenantId:assignment.tenantId,registryId:assignment.registryId,assignmentId:assignment.assignmentId,
+      workGeneration:assignment.workGeneration,publisherId:assignment.publisherId};
+    const receipt=await this.submit(tenantId,publisherId,input,assignment);
+    let bindings:unknown[]=[];
+    if(receipt.data.result==='accepted'||receipt.data.result==='duplicate'){
+      const parsed=CanonicalCameraMeasurementFrameV2Schema.parse(input),payloadHash=measurementPayloadHash({tenantId,publisherId,body:parsed});
+      const retained=await this.model('MeasurementInbox').findOne({tenantId,eventId:receipt.data.eventId,publisherId,payloadHash}).lean();
+      if(!retained||!Array.isArray(retained.bindingOutcomes))throw new Error('Committed binding outcomes are unavailable');
+      bindings=retained.bindingOutcomes;
+    }
+    return {data:{scope,receipt:receipt.data,bindings}};
   }
   async submit(tenantId:string,publisherId:string,input:unknown,trustedAssignment?:unknown):Promise<{data:MeasurementIngestOutcome}>{
     return this.writeFrame(tenantId,publisherId,input,trustedAssignment);
@@ -476,7 +489,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
             await configModel.updateOne({_id:row._id,projectionSeq:frame.projectionSeq},{$inc:{executionFence:1}},{session});
             const freshBindings=new Set<string>();
             const discontinuousBindings=new Set<string>();
-            const bindingOutcomes:{measurementBindingId:string;result:'advanced'|'stale';reason?:string;workGeneration?:number}[]=[];
+            const bindingOutcomes:{measurementBindingId:string;status:'current_applied'|'history_only'|'not_applied';reason?:string;workGeneration?:number}[]=[];
             const currentStates:Record<string,any>[]=await this.model('MeasurementCurrentState').find({tenantId,registryId:p.registryId,
               measurementBindingId:{$in:p.bindings.map(binding=>binding.measurementBindingId)}}).session(session).lean();
             const workRows:Record<string,any>[]=configured?await this.model('MeasurementWorkFence').find({kind:'binding',tenantId,registryId:p.registryId,
@@ -499,14 +512,15 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
               const filter={tenantId,registryId:p.registryId,geometryId:observation.geometryId,measurementKind:observation.measurementKind,measurementBindingId:binding.measurementBindingId};
               const current=currentStates.find(state=>state.measurementBindingId===binding.measurementBindingId&&state.geometryId===observation.geometryId&&state.measurementKind===observation.measurementKind);
               const sourceChanged=current?.publisherId!==undefined&&(current.publisherId!==publisherId||current.sourceInstanceId!==frame.sourceInstanceId);
-              const generationChanged=!!assignment&&!!current?.publisherId&&(current.assignmentId!==assignment.assignmentId||current.workGeneration!==assignment.workGeneration);
+              const previousGeneration=current?.workGeneration??0;
+              const generationChanged=!!assignment&&!!current?.publisherId&&assignment.workGeneration>previousGeneration;
+              const generationConflict=!!assignment&&!!current?.publisherId&&(assignment.workGeneration<previousGeneration||assignment.workGeneration===previousGeneration&&current.assignmentId!==assignment.assignmentId);
+              if(generationConflict)throw new FrameRejection('source_handover_required');
               const handover=assignment?generationChanged:sourceChanged&&p.projectionSeq>(current.projectionSeq??0);
-              const ordered=!current?.publisherId||handover||(!sourceChanged&&frame.sequence>current.sequence&&at>=current.occurredAt);
+              const ordered=!generationConflict&&(!current?.publisherId||handover||(!sourceChanged&&frame.sequence>current.sequence&&at>=current.occurredAt));
               const fresh=now-at<=binding.freshnessThresholdSeconds*1000&&ordered;
-              const blockedSource=sourceChanged&&!handover;
+              const blockedSource=generationConflict||sourceChanged&&!handover;
               if(blockedSource)reason='source_handover_required';else if(!fresh)reason=reason??'stale_replay';
-              bindingOutcomes.push({measurementBindingId:binding.measurementBindingId,result:fresh?'advanced':'stale',
-                ...(!fresh?{reason:blockedSource?'source_handover_required':'stale_replay'}:{}),...(assignment?{workGeneration:assignment.workGeneration}:{})});
               const counter=observation.measurementKind==='line_crossing'?observation.counter:undefined;
               if(fresh&&counter&&!handover&&current?.counter?.counterEpoch===counter.counterEpoch&&(counter.totalIn<current.counter.totalIn||counter.totalOut<current.counter.totalOut))throw new FrameRejection('counter_epoch_regressed');
               const discontinuous=handover||Boolean(counter&&current?.counter&&current.counter.counterEpoch!==counter.counterEpoch);
@@ -541,6 +555,9 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
                 // The control-row write serializes sampling independently of current-state visibility.
                 historyWrites.push({...filter,siteId:p.siteId,calibrationVersion:p.calibrationVersion,projectionSeq:p.projectionSeq,eventId,bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:at,retainedAt:new Date(now),observation,discontinuous});
               }
+              const status=fresh&&binding.currentAnalyticsEnabled?'current_applied':historyRecorded?'history_only':'not_applied';
+              bindingOutcomes.push({measurementBindingId:binding.measurementBindingId,status,
+                ...(!fresh?{reason:blockedSource?'source_handover_required':'stale_replay'}:{}),...(assignment?{workGeneration:assignment.workGeneration}:{})});
               appliedBindingChanges.push({version:1,tenantId,registryId:p.registryId,siteId:p.siteId,cameraId:p.cameraId,
                 geometryId:binding.geometryId,measurementBindingId:binding.measurementBindingId,measurementKind:binding.measurementKind,
                 bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,calibrationVersion:p.calibrationVersion,
@@ -562,7 +579,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
                 rule.measurementBindingIds.some(id=>discontinuousBindings.has(id)),evidence)});
             outcome={eventId,result:'accepted',...(reason?{reason}:{})};
             await this.model('MeasurementInbox').create([{tenantId,eventId,payloadHash,frame,publisherId,acceptedAt:new Date(now),outcome,appliedBindingChanges,...(assignment?{bindingOutcomes}:{})}],{session});
-          });break;
+           },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});break;
         }catch(error){if((error as any).code===11000&&attempt<3)continue;throw error;}
       }
       return {data:outcome};

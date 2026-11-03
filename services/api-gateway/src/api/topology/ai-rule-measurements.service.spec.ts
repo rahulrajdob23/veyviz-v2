@@ -354,6 +354,22 @@ describe('AiRuleMeasurementsService gateway client', () => {
       expect(body).toEqual(original);
     });
 
+    it('returns stored per-binding outcomes only after an exact owner-resolved claim',async()=>{
+      const topologySend=jest.fn(),analyticsSend=jest.fn().mockReturnValue(of({data:{scope:{tenantId:'tenant-a',registryId:'camera-1',assignmentId:'queue',workGeneration:1,publisherId:'worker-1'},receipt:{eventId:'frame-1',result:'duplicate'},bindings:[{measurementBindingId:'queue',status:'current_applied'}]}}));
+      (createInternalTcpClient as jest.Mock).mockReturnValueOnce({send:topologySend}).mockReturnValueOnce({send:analyticsSend});
+      const claim={version:1 as const,assignmentId:'queue',workGeneration:1,installationRef:'install',sessionEpoch:1,sourceInstanceId:'source'};
+      const fence={tenantId:'tenant-a',registryId:'camera-1',assignmentId:'queue',measurementBindingIds:['queue'],publisherId:'worker-1',installationRef:'install',sessionEpoch:1,sourceInstanceId:'source',workGeneration:1,state:'active',expiresAt:new Date(Date.now()+120000).toISOString()};
+      const work={authorize:jest.fn().mockResolvedValue({fence,authorityEventId:'ack',projectionSeq:1,calibrationVersion:1})};
+      const service=new AiRuleMeasurementsService(work as never),header=writeMeasurementWorkHeader(claim);
+      const frame={...body,observations:[{measurementBindingId:'queue'}]} as unknown as CanonicalCameraMeasurementFrameV2;
+      await expect(service.ingestAssignedFrame('tenant-a',frame,user,header)).resolves.toEqual({data:{scope:{tenantId:'tenant-a',registryId:'camera-1',assignmentId:'queue',workGeneration:1,publisherId:'worker-1'},receipt:{eventId:'frame-1',result:'duplicate'},bindings:[{measurementBindingId:'queue',status:'current_applied'}]}});
+      expect(analyticsSend).toHaveBeenCalledWith({cmd:'analytics.measurement-frame.submit-assigned.v1'},expect.objectContaining({publisherId:'worker-1',assignmentAuthority:fence}));
+      await expect(service.ingestAssignedFrame('tenant-a',frame,user)).rejects.toThrow();
+      expect(analyticsSend).toHaveBeenCalledTimes(1);
+      analyticsSend.mockReturnValueOnce(of({data:{scope:{tenantId:'tenant-a',registryId:'other',assignmentId:'queue',workGeneration:1,publisherId:'worker-1'},receipt:{eventId:'frame-1',result:'accepted'},bindings:[{measurementBindingId:'queue',status:'current_applied'}]}}));
+      await expect(service.ingestAssignedFrame('tenant-a',frame,user,header)).rejects.toThrow('scope mismatch');
+    });
+
     it('refuses malformed owner acknowledgments', async () => {
       const fixture = makeService(of({ data: { accepted: true } }));
       await expect(fixture.service.ingestFrame('tenant-a', body, user)).rejects.toThrow();

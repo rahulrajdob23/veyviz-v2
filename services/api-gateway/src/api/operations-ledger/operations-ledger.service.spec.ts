@@ -13,6 +13,83 @@ const mockedCreateInternalTcpClient =
   >;
 
 describe('OperationsLedgerService', () => {
+  it('requires fresh tenant-wide permission and active tenant roles for policy changes', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const send = jest.fn().mockReturnValue(of({ policy: null }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue([]) };
+    const iam = { resolveTaskRoles: jest.fn().mockResolvedValue({ activeRoleIds: ['role-a'] }) };
+    const resolver = { resolvePermissions: jest.fn().mockResolvedValue(['operations.rules.write']) };
+    const service = new OperationsLedgerService(objectAuth as never, iam as never, resolver as never);
+    const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
+    const policy = { revision: 'new', attendanceDueMs: 60000, escalationRoleId: 'role-a',
+      transitionRoles: Object.fromEntries(actions.map(a => [a, ['role-a']])), evidenceKinds: Object.fromEntries(actions.map(a => [a, ['recordingId']])) };
+    const input = { tenantId: 'tenant-a', user: { sub: 'human-a', tenantId: 'tenant-a', roles: ['admin'], permissions: ['operations.rules.write'], raw: {} },
+      body: { commandId: 'command', expectedRevision: null, policy } };
+    await service.taskPolicyWrite(input as never);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ cmd: 'operations.ledger.task-policy.write.v1' }), expect.objectContaining({ tenantId: 'tenant-a' }));
+    resolver.resolvePermissions.mockResolvedValueOnce([]);
+    await expect(service.taskPolicyWrite(input as never)).rejects.toThrow('Tenant-wide policy permission');
+    iam.resolveTaskRoles.mockResolvedValueOnce({ activeRoleIds: [] });
+    await expect(service.taskPolicyWrite(input as never)).rejects.toThrow('active tenant roles');
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it('filters the role queue by fresh camera membership and denies revoked acknowledgements', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const send = jest.fn().mockImplementation(({ cmd }) => of(cmd === 'operations.ledger.task-policy.read.v1'
+      ? { policy: { revision: 'r', escalationRoleId: 'role-a', transitionRoles: { accept: ['role-a'] } } }
+      : cmd === 'operations.ledger.role-queue.list.v1' ? { items: [{ id: 'queue-a', event: { id: 'event-a', cameraId: 'cam-a', version: 2 } }], hasMore: false }
+      : cmd === 'operations.ledger.exceptions.get' ? { cameraId: 'cam-a' } : { status: 'acknowledged' }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-a', 'cam-b']) };
+    const iam = { resolveTaskRoles: jest.fn().mockImplementation((_tenant, body) => Promise.resolve({ matchedRoleIds: body.cameraId === 'cam-a' ? ['role-a'] : [] })) };
+    const service = new OperationsLedgerService(objectAuth as never, iam as never);
+    const user = { sub: 'worker', tenantId: 'tenant-a', roles: ['viewer'], permissions: ['operations.events.review'], raw: {} };
+    await expect(service.roleQueue({ tenantId: 'tenant-a', user })).resolves.toEqual({ available: true, items: [expect.objectContaining({ id: 'queue-a' })], hasMore: false });
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ cmd: 'operations.ledger.role-queue.list.v1' }), expect.objectContaining({ allowedCameraIds: ['cam-a'] }));
+    iam.resolveTaskRoles.mockResolvedValueOnce({ matchedRoleIds: [] });
+    await expect(service.acknowledgeRoleQueue({ tenantId: 'tenant-a', user, eventId: 'event-a', escalationId: 'queue-a', body: { commandId: 'ack', expectedVersion: 2 } })).rejects.toThrow('Current escalation role');
+    expect(send.mock.calls.filter(([command]) => command.cmd === 'operations.ledger.role-queue.ack.v1')).toHaveLength(0);
+  });
+
+  it('never exposes task capabilities outside the original Ledger read scope', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const send = jest.fn().mockReturnValue(of(null));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockImplementation(({ permissionId }) => Promise.resolve(permissionId === 'operations.events.review' ? ['camera-a'] : ['camera-b'])) };
+    const iam = { resolveTaskRoles: jest.fn() };
+    const service = new OperationsLedgerService(objectAuth as never, iam as never);
+    const user = { sub: 'person', tenantId: 'tenant-a', roles: ['viewer'], permissions: ['operations.events.review'], raw: {} };
+    await expect(service.taskCapabilities({ tenantId: 'tenant-a', eventId: 'event-a', user })).resolves.toBeNull();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ cmd: 'operations.ledger.exceptions.get' }), expect.objectContaining({ allowedCameraIds: [] }));
+    expect(iam.resolveTaskRoles).not.toHaveBeenCalled();
+  });
+
+  it('reports unavailable capabilities when the tenant has no task policy', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const send = jest.fn().mockImplementation(({ cmd }) => of(cmd === 'operations.ledger.exceptions.get' ? { cameraId: 'cam-a' } : { policy: null }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const iam = { resolveTaskRoles: jest.fn() };
+    const service = new OperationsLedgerService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-a']) } as never, iam as never);
+    const user = { sub: 'person', tenantId: 'tenant-a', roles: ['viewer'], permissions: ['operations.events.review'], raw: {} };
+    await expect(service.taskCapabilities({ tenantId: 'tenant-a', eventId: 'event-a', user })).resolves.toEqual({ available: false, actions: [] });
+    expect(iam.resolveTaskRoles).not.toHaveBeenCalled();
+  });
+
+  it('reads task capabilities using fresh explicit scope and the authenticated human', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const send = jest.fn().mockImplementation(({ cmd }) => of(cmd === 'operations.ledger.exceptions.get' ? { cameraId: 'cam-a' } :
+      cmd === 'operations.ledger.task-policy.read.v1' ? { policy: { revision: 'r', escalationRoleId: 'role-a', transitionRoles: { accept: ['role-a'] } } } :
+        { available: true, policyRevision: 'r', actions: [{ action: 'accept', evidenceRefs: {} }] }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-a']) };
+    const iam = { resolveTaskRoles: jest.fn().mockResolvedValue({ activeRoleIds: ['role-a'], matchedRoleIds: ['role-a'] }) };
+    const service = new OperationsLedgerService(objectAuth as never, iam as never);
+    await service.taskCapabilities({ tenantId: 'tenant-a', eventId: 'event-a', user: { sub: 'person', tenantId: 'tenant-a', roles: ['supervisor'], permissions: ['operations.events.review'], raw: {} } });
+    expect(objectAuth.resolveAllowedCameraIds).toHaveBeenCalledWith(expect.objectContaining({ permissionId: 'operations.events.review', requireExplicitCameraIds: true }));
+    expect(iam.resolveTaskRoles).toHaveBeenCalledWith('tenant-a', expect.objectContaining({ mode: 'membership', principalId: 'person', cameraId: 'cam-a' }));
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ cmd: 'operations.ledger.tasks.capabilities.v1' }), expect.objectContaining({ allowedCameraIds: ['cam-a'], body: expect.objectContaining({ actorId: 'person', actorRole: 'role-a' }) }));
+  });
   it('refreshes camera authorization on every versioned replay and stamps the trusted actor', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
     const send = jest.fn().mockReturnValue(of({ id: 'event-a' }));
@@ -33,15 +110,20 @@ describe('OperationsLedgerService', () => {
   });
   it('uses the same scope permission and trusted actor for the task-action command', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
-    const send = jest.fn().mockReturnValue(of({ id: 'event-a' }));
+    const send = jest.fn().mockImplementation(({ cmd }) => of(cmd === 'operations.ledger.exceptions.get' ? { cameraId: 'cam-a' } :
+      cmd === 'operations.ledger.task-policy.read.v1' ? { policy: { revision: 'r', escalationRoleId: 'role-a', transitionRoles: { accept: ['role-a'] } } } : { id: 'event-a' }));
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
     const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-a']) };
-    const service = new OperationsLedgerService(objectAuth as never);
+    const iam = { resolveTaskRoles: jest.fn().mockResolvedValueOnce({ matchedRoleIds: ['role-a'] }).mockResolvedValueOnce({ matchedRoleIds: [] }) };
+    const service = new OperationsLedgerService(objectAuth as never, iam as never);
     await service.taskAction({ tenantId: 'tenant-a', eventId: 'event-a', body: { action: 'accept', commandId: 'task-a', expectedVersion: 1 },
       user: { sub: 'worker-a', tenantId: 'tenant-a', roles: ['viewer'], permissions: ['operations.events.review'], raw: {} } });
     expect(send).toHaveBeenCalledWith({ cmd: 'operations.ledger.tasks.action.v1' }, expect.objectContaining({
-      allowedCameraIds: ['cam-a'], body: expect.objectContaining({ actorId: 'worker-a', action: 'accept' }),
+      allowedCameraIds: ['cam-a'], body: expect.objectContaining({ actorId: 'worker-a', actorRole: 'role-a', action: 'accept' }),
     }));
+    await expect(service.taskAction({ tenantId: 'tenant-a', eventId: 'event-a', body: { action: 'accept', commandId: 'task-a', expectedVersion: 1 },
+      user: { sub: 'worker-a', tenantId: 'tenant-a', roles: ['viewer'], permissions: ['operations.events.review'], raw: {} } })).rejects.toThrow('Current task role');
+    expect(send.mock.calls.filter(([command]) => command.cmd === 'operations.ledger.tasks.action.v1')).toHaveLength(1);
   });
   it.each([undefined, { sub: '' }, { sub: 'machine-a', principalType: 'client' }, { sub: 'device-a', principalType: 'device' }])(
     'rejects missing or machine mutation actors before any owner command', async user => {
