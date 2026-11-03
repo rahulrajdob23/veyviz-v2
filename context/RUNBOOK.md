@@ -64,7 +64,7 @@ Use a real browser on staging for sign-in, navigation, forms, filters, playback 
 - External AI uses MQTT notice-and-fetch with authenticated service-client HTTPS intake/fetch. Keep callbacks/webhooks as a configuration-selected cloud fallback. Preserve machine/user identity separation and certificates.
 - Generate reports from realistic controlled application inputs. Validate company/site/product identity, facts, headings, meaning, styling, fonts, legibility, repetition and every PDF page. The owner fetches information before printing; the printer receives prepared content and has only its required access. Required security checks complement the product PDF journey.
 - Establish the generation-rate limit's actual source and purpose; measure the complete required ingestion-to-user path and choose standard query/index improvements from observed evidence. Do not bypass persistence, truncate required history or claim a partial query improvement as full performance completion.
-- Use model, reasoning and loop-breaker routing from `docs/veyviz-packs/controls/RUN.md`. Reuse completed work and keep native implementation and handset acceptance after the required non-mobile checkpoint.
+- Use model, reasoning and loop-breaker routing from `docs/veyviz-packs/controls/RUN.md`. Reuse completed work and apply the configurable-foundation correction in `docs/veyviz-packs/controls/ACCEPTANCE.md`. Common mobile work follows its actual server checkpoint, specialist native flows follow their feature, and final Z1 covers all required packs.
 
 ## Shared Rules Maintenance
 

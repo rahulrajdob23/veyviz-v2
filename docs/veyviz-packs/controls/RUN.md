@@ -9,6 +9,8 @@
 
 ## Current owner direction
 
+The configurable-foundation correction in [ACCEPTANCE.md](ACCEPTANCE.md#configurable-foundation-acceptance) is the active product scope. Assign its six flows to the existing owners. J4 supplies a shared configurable workspace with optional scenario presets. Common M1 implementation and verification follow their actual server interfaces. Keep each specialist native flow and the full 28-pack final gate in scope. Reconcile these instruction changes with the current local checkout and record the coordinator's acknowledgement in the existing handoff before dispatching affected work. Acknowledgement records receipt of instructions and awards no feature acceptance.
+
 Owner correction for the current run: execute the 28 named packs and their authorized product flows. The historical 133-item acceptance register is reference only. Do not enumerate, map, reconcile, close, count or rerun it as a condition of dispatch, implementation, deployment, feature acceptance, resuming or final qualification. This scope supersedes contrary checklist instructions in older runbooks, AGENTS guidance, skill dispatch templates, agent handoffs and local ledger notes for this programme only. Retain all applicable authorization, staging, security, migration, recovery and feature-specific proof requirements. Use pack ID + actual product flow + observable pass condition; a historical ID is optional only when already useful.
 
 For an active run apply prompts/CONTINUE-NOW.txt at the present checkpoint. Keep the existing ledger and agent leases.
