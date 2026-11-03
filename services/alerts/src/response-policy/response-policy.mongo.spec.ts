@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { createConnection, type Connection } from 'mongoose';
 import { ActionableFact, CaseState, Head, OccurrenceCase, PolicyFact } from './response-policy.contract';
-import { MongoResponsePolicyStore, RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema } from './response-policy.store';
+import { MongoResponsePolicyCatalog, MongoResponsePolicyStore, RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema } from './response-policy.store';
 import { ResponsePolicyService } from './response-policy.service';
 import { T0, externalFact, fixture, milestone, policy } from './response-policy.test-fixtures';
 
@@ -18,6 +18,22 @@ type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: 
   });
   afterAll(async () => { if (connection) { await connection.dropDatabase(); await connection.close(); } });
   beforeEach(async () => { await connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL).deleteMany({}).exec(); });
+
+  it('enumerates only bounded tenant policy heads for subsequent authorization', async () => {
+    const model = connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
+    await model.create([
+      { tenantId: 'tenant-a', policyId: 'b', kind: 'head', key: 'head', data: {} },
+      { tenantId: 'tenant-a', policyId: 'a', kind: 'head', key: 'head', data: {} },
+      { tenantId: 'tenant-a', policyId: 'a', kind: 'revision', key: '1', data: {} },
+      { tenantId: 'tenant-b', policyId: 'secret', kind: 'head', key: 'head', data: {} },
+    ]);
+    const catalog = new MongoResponsePolicyCatalog(connection);
+    await expect(catalog.listCandidates('tenant-a')).resolves.toEqual(['a', 'b']);
+    await expect(catalog.listCandidates('tenant-b')).resolves.toEqual(['secret']);
+    await model.insertMany(Array.from({ length: 999 }, (_, index) => ({ tenantId: 'tenant-a',
+      policyId: `extra-${index}`, kind: 'head', key: 'head', data: {} })));
+    await expect(catalog.listCandidates('tenant-a')).rejects.toThrow('response_policy_unavailable');
+  });
 
   it('confirms committed void callbacks separately from an aborted transaction and retains the exact owner row after reconnect', async () => {
     const data = { source: 'committed-void-callback', revision: 1 };

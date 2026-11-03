@@ -22,7 +22,8 @@ export class ResponsePolicyService {
       const head = await tx.get<Head>('head', 'head');
       if (head) {
         const existing = await tx.get<unknown>('revision', String(head.revision));
-        if (!existing || !await this.authority.authorizePolicy(tx, actorRef, ResponsePolicyV1Schema.parse(existing)))
+        const current = existing && ResponsePolicyV1Schema.parse(existing);
+        if (!current || !await this.authority.authorizePolicy(tx, actorRef, current))
           throw new Error('response_policy_denied');
       }
       const digest = policyHash([policy, expectedRevision, actorRef]);
@@ -255,7 +256,8 @@ export class ResponsePolicyService {
       if (!await this.authority.authorizePolicy(tx, actorRef, policy)) throw new Error('response_policy_denied');
       if (head && revision !== undefined && revision !== head.revision) {
         const latest = await tx.get<unknown>('revision', String(head.revision));
-        if (!latest || !await this.authority.authorizePolicy(tx, actorRef, ResponsePolicyV1Schema.parse(latest)))
+        const current = latest && ResponsePolicyV1Schema.parse(latest);
+        if (!current || !await this.authority.authorizePolicy(tx, actorRef, current))
           throw new Error('response_policy_denied');
       }
       return policy;
@@ -271,7 +273,8 @@ export class ResponsePolicyService {
       const head = await tx.get<Head>('head', 'head');
       if (head) {
         const existing = await tx.get<unknown>('revision', String(head.revision));
-        if (!existing || !await this.authority.authorizePolicy(tx, actorRef, ResponsePolicyV1Schema.parse(existing)))
+        const current = existing && ResponsePolicyV1Schema.parse(existing);
+        if (!current || !await this.authority.authorizePolicy(tx, actorRef, current))
           throw new Error('response_policy_denied');
       }
       return this.preview(policy, facts, now);

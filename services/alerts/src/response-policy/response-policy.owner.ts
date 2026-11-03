@@ -1,65 +1,69 @@
 import { ForbiddenException } from '@nestjs/common';
 import { requireInternalServiceToken, type InternalMessage } from '../domains/internal-auth';
-import { ResponsePolicyV1Schema, ref } from './response-policy.contract';
+import { ResponsePolicyV1Schema, ref, type PolicyStore } from './response-policy.contract';
 import { ResponsePolicyService } from './response-policy.service';
+import { MongoResponsePolicyCatalog } from './response-policy.store';
+import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
+import { ResponsePolicyConfigAuthority } from './response-policy.config-authority';
 
-// Implementations must verify a delegated human assertion and resolve scope from current owner state.
-export interface PolicyRequestAuthority {
-  resolveActor(input: { tenantId: string; assertion: string }): Promise<string | null>;
-}
-export interface PolicyCatalog {
-  listAuthorized(input: { tenantId: string; actorRef: string; cursor: string; limit: number }):
-    Promise<{ policyIds: string[]; nextCursor: string }>;
-}
-type PolicyRequest = InternalMessage & { assertion?: string };
+type PolicyRequest = InternalMessage & { actorId?: string; actorType?: string; permissionId?: string; allowedCameraIds?: string[] };
 
 export class ResponsePolicyOwner {
-  constructor(private readonly policies: ResponsePolicyService, private readonly requestAuthority: PolicyRequestAuthority,
-    private readonly catalog: PolicyCatalog) {}
+  constructor(private readonly store: PolicyStore, private readonly catalog: MongoResponsePolicyCatalog,
+    private readonly topology: ResponsePolicyTopologyScope) {}
 
-  private async actor(payload: PolicyRequest) {
+  private actor(payload: PolicyRequest, permissionId: 'alerts.response_policies.read' | 'alerts.response_policies.configure') {
     requireInternalServiceToken(payload);
     const tenantId = ref.parse(payload.tenantId);
-    if (typeof payload.assertion !== 'string' || !payload.assertion || payload.assertion.length > 8192)
+    if (payload.actorType !== 'user' || payload.permissionId !== permissionId || !Array.isArray(payload.allowedCameraIds) ||
+      payload.allowedCameraIds.length > 1000)
       throw new ForbiddenException('response_policy_denied');
-    const actorRef = await this.requestAuthority.resolveActor({ tenantId, assertion: payload.assertion });
-    if (!actorRef) throw new ForbiddenException('response_policy_denied');
-    return { tenantId, actorRef: ref.parse(actorRef) };
+    const actorRef = ref.parse(payload.actorId);
+    const allowedCameraIds = new Set(payload.allowedCameraIds.map(id => ref.parse(id)));
+    return { tenantId, actorRef, allowedCameraIds };
+  }
+
+  private service(scope: { tenantId: string; actorRef: string; allowedCameraIds: ReadonlySet<string> }) {
+    return new ResponsePolicyService(this.store, new ResponsePolicyConfigAuthority(scope, this.topology));
   }
 
   async list(payload: PolicyRequest & { cursor?: string; limit?: number }) {
-    const scope = await this.actor(payload);
+    const scope = this.actor(payload, 'alerts.response_policies.read');
     const cursor = payload.cursor ?? '', limit = payload.limit ?? 50;
-    if (typeof cursor !== 'string' || cursor.length > 200 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100)
+    if (cursor !== '' || !Number.isSafeInteger(limit) || limit < 1 || limit > 100)
       throw new ForbiddenException('response_policy_denied');
-    const page = await this.catalog.listAuthorized({ ...scope, cursor, limit });
-    if (!Array.isArray(page.policyIds) || page.policyIds.length > limit || typeof page.nextCursor !== 'string' || page.nextCursor.length > 200 ||
-      new Set(page.policyIds).size !== page.policyIds.length) throw new ForbiddenException('response_policy_denied');
+    const service = this.service(scope);
     const policies = [];
-    for (const id of page.policyIds) policies.push(await this.policies.readPolicy(scope.tenantId, ref.parse(id), scope.actorRef));
-    return { policies, nextCursor: page.nextCursor };
+    for (const id of await this.catalog.listCandidates(scope.tenantId)) {
+      try { policies.push(await service.readPolicy(scope.tenantId, id, scope.actorRef)); }
+      catch (error) { if (!(error instanceof Error) || error.message !== 'response_policy_denied') throw error; }
+      if (policies.length > limit) throw new Error('response_policy_unavailable');
+    }
+    return { policies, nextCursor: '' };
   }
 
   async read(payload: PolicyRequest & { policyId: string; revision?: number }) {
-    const scope = await this.actor(payload);
-    return this.policies.readPolicy(scope.tenantId, ref.parse(payload.policyId), scope.actorRef, payload.revision);
+    const scope = this.actor(payload, 'alerts.response_policies.read');
+    return this.service(scope).readPolicy(scope.tenantId, ref.parse(payload.policyId), scope.actorRef, payload.revision);
   }
 
   async save(payload: PolicyRequest & { policy: unknown; expectedRevision: number; commandId: string }) {
-    const scope = await this.actor(payload), policy = ResponsePolicyV1Schema.parse(payload.policy);
+    const scope = this.actor(payload, 'alerts.response_policies.configure'), policy = ResponsePolicyV1Schema.parse(payload.policy);
     if (policy.tenantId !== scope.tenantId) throw new ForbiddenException('response_policy_denied');
-    return this.policies.savePolicy(policy, payload.expectedRevision, scope.actorRef, ref.parse(payload.commandId));
+    // Current Topology reads do not fence remote changes through the Alerts commit.
+    if (policy.state === 'published') throw new Error('response_policy_publication_fence_unavailable');
+    return this.service(scope).savePolicy(policy, payload.expectedRevision, scope.actorRef, ref.parse(payload.commandId));
   }
 
   async withdraw(payload: PolicyRequest & { policyId: string; expectedRevision: number }) {
-    const scope = await this.actor(payload);
-    return this.policies.withdraw(scope.tenantId, ref.parse(payload.policyId), scope.actorRef, payload.expectedRevision);
+    const scope = this.actor(payload, 'alerts.response_policies.configure');
+    return this.service(scope).withdraw(scope.tenantId, ref.parse(payload.policyId), scope.actorRef, payload.expectedRevision);
   }
 
   async preview(payload: PolicyRequest & { policy: unknown; facts: unknown[]; now: number }) {
-    const scope = await this.actor(payload), policy = ResponsePolicyV1Schema.parse(payload.policy);
+    const scope = this.actor(payload, 'alerts.response_policies.read'), policy = ResponsePolicyV1Schema.parse(payload.policy);
     if (policy.tenantId !== scope.tenantId || !Array.isArray(payload.facts) || !Number.isSafeInteger(payload.now) || payload.now < 0)
       throw new ForbiddenException('response_policy_denied');
-    return this.policies.previewForActor(scope.actorRef, policy, payload.facts, payload.now);
+    return this.service(scope).previewForActor(scope.actorRef, policy, payload.facts, payload.now);
   }
 }
