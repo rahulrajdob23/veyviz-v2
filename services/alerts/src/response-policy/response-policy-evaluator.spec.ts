@@ -45,7 +45,34 @@ describe('I3 pure conditions and owner-proof fences', () => {
     expect(evaluateResponsePolicy(p, state([older, newer, c]), T0 + 20_000).decisions[0].factIds).toEqual(['a-old', 'c']);
     expect(evaluateResponsePolicy(p, state([evidence('a', T0 + 10_000), evidence('c', T0)]), T0 + 10_000).decisions).toEqual([]);
     expect(evaluateResponsePolicy(p, state([a, evidence('c', T0 + 31_000)]), T0 + 31_000).decisions).toEqual([]);
-    expect(evaluateResponsePolicy(p, state([a, evidence('c', T0)]), T0).decisions).toEqual([]);
+    const equal = evaluateResponsePolicy(p, state([a, evidence('c', T0)]), T0);
+    expect(equal.decisions).toEqual([]);
+    expect(equal.reasons[0]).toMatchObject({ state: 'unknown', code: 'sequence_order_unproven' });
+  });
+
+  it('orders sequence by stable occurrence openings and rejects ambiguous clocks', () => {
+    const p = policy();
+    p.selectors = ['a', 'b'].map(id => ({ id, kind: 'external_alert' as const, sourceId: id,
+      domainClass: 'operational' as const, registryIds: ['camera-b'] }));
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'sequence', withinMs: 60_000,
+      children: [{ kind: 'occurrence', selectorId: 'a' }, { kind: 'occurrence', selectorId: 'b' }] } };
+    const a = externalFact({ id: 'a', sourceId: 'a', episodeId: 'a-episode', roots: ['shared'],
+      firstSeenAt: T0 + 20_000, occurredAt: T0 + 30_000 });
+    const b = externalFact({ id: 'b', sourceId: 'b', episodeId: 'b-episode', roots: ['shared'],
+      firstSeenAt: T0 + 5_000, occurredAt: T0 + 40_000 });
+    expect(evaluateResponsePolicy(p, state([a, b]), T0 + 40_000).decisions).toEqual([]);
+    const uncertainA = { ...a, firstSeenAt: T0, occurredAt: T0, clockErrorMs: 1000 };
+    const uncertainB = { ...b, firstSeenAt: T0 + 1000, occurredAt: T0 + 1000, clockErrorMs: 1000 };
+    const uncertain = evaluateResponsePolicy(p, state([uncertainA, uncertainB]), T0 + 1000);
+    expect(uncertain.decisions).toEqual([]);
+    expect(uncertain.reasons[0]).toMatchObject({ state: 'unknown', code: 'sequence_order_unproven' });
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'sequence', withinMs: 60_000,
+      children: [{ kind: 'occurrence', selectorId: 'a' }, { kind: 'occurrence', selectorId: 'a' }] } };
+    const closed = externalFact({ id: 'a-first', sourceId: 'a', episodeId: 'episode-first', roots: ['shared'],
+      status: 'closed', closedAt: T0 + 5000, firstSeenAt: T0, occurredAt: T0 + 5000 });
+    const reopened = externalFact({ id: 'a-second', sourceId: 'a', episodeId: 'episode-second', roots: ['shared'],
+      predecessorEpisodeId: 'episode-first', predecessorClosedAt: T0 + 5000, firstSeenAt: T0 + 10_000, occurredAt: T0 + 10_000 });
+    expect(evaluateResponsePolicy(p, state([closed, reopened]), T0 + 10_000).decisions[0].factIds).toEqual(['a-first', 'a-second']);
   });
 
   it('reports unknown missing, stale or unknown occurrence evidence but allows a valid any branch', () => {
@@ -91,6 +118,13 @@ describe('I3 pure conditions and owner-proof fences', () => {
     expect(f.coverageOwner!.current).toHaveBeenCalledWith(expect.objectContaining({ fact, now: T0 + 300_000 }));
     expect(preview.decisions).toHaveLength(1);
     expect(preview.externalEffects).toBe(0);
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'sequence', withinMs: 10_000, children: [
+      { kind: 'duration', selectorId: 'crowd', minimumMs: 300_000 }, { kind: 'occurrence', selectorId: 'external' },
+    ] } };
+    const updatedEarlier = { ...other, firstSeenAt: T0 + 299_000, occurredAt: T0 + 301_000 };
+    expect(evaluateResponsePolicy(p, state([fact, updatedEarlier]), T0 + 301_000, new Map([[fact.id, proof]])).decisions).toEqual([]);
+    const openedLater = { ...other, firstSeenAt: T0 + 301_000, occurredAt: T0 + 301_000 };
+    expect(evaluateResponsePolicy(p, state([fact, openedLater]), T0 + 301_000, new Map([[fact.id, proof]])).decisions).toHaveLength(1);
   });
 
   it('fails closed when a nested evidence search exceeds its bound', () => {

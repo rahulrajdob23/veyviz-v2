@@ -101,42 +101,62 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
       let attempts = 0, exhausted = false;
       const spend = () => { if (++attempts > 256) { exhausted = true; unknown = true; code = 'bounded_evidence_search_exhausted'; return false; } return true; };
       const occurrence = (fact: PolicyFact) => policyHash([fact.registryId, fact.kind, fact.sourceId, fact.episodeId]);
+      const boundedOpening = (fact: PolicyFact) => Number.isSafeInteger(fact.firstSeenAt - fact.clockErrorMs) &&
+        Number.isSafeInteger(fact.firstSeenAt + fact.clockErrorMs);
       const compatible = (left: PolicyFact[], right: PolicyFact[]) => left.every(a => right.every(b =>
         a.id !== b.id && occurrence(a) !== occurrence(b) &&
         (a.domainClass === b.domainClass || policy.crossClassReasons.some(rule => rule.classes.includes(a.domainClass) && rule.classes.includes(b.domainClass)))));
       type Node = typeof condition.root;
-      const options = (node: Node): PolicyFact[][] => {
+      type Option = { facts: PolicyFact[]; startLower: number; startUpper: number; endLower: number; endUpper: number };
+      const point = (facts: PolicyFact[], at: number, error: number): Option => ({ facts,
+        startLower: at - error, startUpper: at + error, endLower: at - error, endUpper: at + error });
+      // A recurrence/corroboration qualifies at the latest distinct opening, not at a later update.
+      const latestOpening = (facts: PolicyFact[]): Option => ({ facts,
+        startLower: Math.max(...facts.map(fact => fact.firstSeenAt - fact.clockErrorMs)),
+        startUpper: Math.max(...facts.map(fact => fact.firstSeenAt + fact.clockErrorMs)),
+        endLower: Math.max(...facts.map(fact => fact.firstSeenAt - fact.clockErrorMs)),
+        endUpper: Math.max(...facts.map(fact => fact.firstSeenAt + fact.clockErrorMs)) });
+      const merge = (left: Option, right: Option): Option => ({ facts: [...left.facts, ...right.facts],
+        startLower: Math.min(left.startLower, right.startLower), startUpper: Math.min(left.startUpper, right.startUpper),
+        endLower: Math.max(left.endLower, right.endLower), endUpper: Math.max(left.endUpper, right.endUpper) });
+      const options = (node: Node): Option[] => {
         if (!spend()) return [];
         if (node.kind === 'occurrence') {
           const result = candidates(node.selectorId).filter(fact => fresh(fact) &&
-            now - fact.firstSeenAt <= policy.allowedLatenessMs && fact.qualifiedAtOpen && fact.status !== 'unknown' &&
-            (fact.kind !== 'ledger_overdue' || !!fact.taskPolicyRevision && !!fact.taskCycleId)).map(fact => [fact]);
+            now - fact.firstSeenAt <= policy.allowedLatenessMs && fact.qualifiedAtOpen && fact.status !== 'unknown' && boundedOpening(fact) &&
+            (fact.kind !== 'ledger_overdue' || !!fact.taskPolicyRevision && !!fact.taskCycleId))
+            .map(fact => point([fact], fact.firstSeenAt, fact.clockErrorMs));
           if (!result.length) { unknown = true; code = 'source_unknown'; }
           return result;
         }
         if (node.kind === 'duration') {
-          const facts = candidates(node.selectorId), result: PolicyFact[][] = [];
+          const facts = candidates(node.selectorId), result: Option[] = [];
           if (!facts.length) { unknown = true; code = 'source_unknown'; }
           for (const fact of facts) {
             const proof = coverage.get(fact.id);
             if (!proof || !verifiedCoverage(policy, fact, proof, now)) { unknown = true; code = 'certified_coverage_unavailable'; continue; }
-            if (proof.confirmedThrough - proof.positiveSince >= node.minimumMs && fresh(fact)) result.push([fact]);
+            const qualifiedAt = proof.positiveSince + node.minimumMs, error = proof.clockErrorMs + fact.clockErrorMs;
+            if (!Number.isSafeInteger(qualifiedAt - error) || !Number.isSafeInteger(qualifiedAt + error)) {
+              unknown = true; code = 'certified_coverage_unavailable'; continue;
+            }
+            if (proof.confirmedThrough - proof.positiveSince >= node.minimumMs && fresh(fact))
+              result.push(point([fact], qualifiedAt, error));
             else due.push(Math.max(now + 1, proof.positiveSince + node.minimumMs));
           }
           return result;
         }
         if (node.kind === 'recurrences') {
-          const unique = new Map(candidates(node.selectorId).filter(fact => fact.qualifiedAtOpen && fact.status !== 'unknown')
+          const unique = new Map(candidates(node.selectorId).filter(fact => fact.qualifiedAtOpen && fact.status !== 'unknown' && boundedOpening(fact))
             .map(fact => [policyHash([fact.registryId, fact.sourceId, fact.episodeId]), fact]));
           const occurrences = [...unique.values()].filter(fact => !fact.predecessorEpisodeId ||
             fact.predecessorClosedAt !== undefined && fact.predecessorClosedAt <= fact.firstSeenAt || state.facts.some(previous =>
               previous.registryId === fact.registryId && previous.sourceId === fact.sourceId && previous.episodeId === fact.predecessorEpisodeId &&
               previous.status === 'closed' && previous.closedAt !== undefined && previous.closedAt <= fact.firstSeenAt));
           const facts = [...new Map(occurrences.map(fact => [policyHash([fact.registryId, fact.sourceId, fact.openingSourceId]), fact])).values()];
-          const result: PolicyFact[][] = [];
+          const result: Option[] = [];
           const choose = (start: number, chosen: PolicyFact[]) => {
             if (!spend()) return;
-            if (chosen.length === node.minimum) { if (chosen.some(fresh)) result.push(chosen); return; }
+            if (chosen.length === node.minimum) { if (chosen.some(fresh)) result.push(latestOpening(chosen)); return; }
             for (let index = start; index < facts.length && !exhausted; index++)
               choose(index + 1, [...chosen, facts[index]]);
           };
@@ -145,11 +165,11 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
           return result;
         }
         if (node.kind === 'corroboration') {
-          const result: PolicyFact[][] = [];
+          const result: Option[] = [];
           const choose = (index: number, chosen: PolicyFact[]) => {
             if (!spend()) return;
-            if (index === node.selectorIds.length) { result.push(chosen); return; }
-            for (const fact of candidates(node.selectorIds[index]).filter(fact => fresh(fact) && fact.qualifiedAtOpen && fact.status !== 'unknown')) {
+            if (index === node.selectorIds.length) { result.push(latestOpening(chosen)); return; }
+            for (const fact of candidates(node.selectorIds[index]).filter(fact => fresh(fact) && fact.qualifiedAtOpen && fact.status !== 'unknown' && boundedOpening(fact))) {
               if (chosen.some(prior => prior.id === fact.id || occurrence(prior) === occurrence(fact) || Math.abs(prior.occurredAt - fact.occurredAt) > node.withinMs ||
                 node.ordered && prior.occurredAt > fact.occurredAt ||
                 node.independent && (prior.registryId === fact.registryId || prior.roots.some(root => fact.roots.includes(root))) ||
@@ -158,25 +178,42 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
               choose(index + 1, [...chosen, fact]); if (exhausted) break;
             }
           };
-          choose(0, []); return result;
+          choose(0, []);
+          if (!result.length && !exhausted && node.selectorIds.some(id => !candidates(id).some(fact =>
+            fresh(fact) && fact.qualifiedAtOpen && fact.status !== 'unknown' && boundedOpening(fact)))) {
+            unknown = true; code = 'source_unknown';
+          }
+          return result;
         }
         if (node.kind === 'any') return node.children.flatMap(child => exhausted ? [] : options(child));
-        let combined: PolicyFact[][] = [[]];
+        let combined: Array<Option | null> = [null];
         for (const child of node.children) {
-          const alternatives = options(child), next: PolicyFact[][] = [];
+          const alternatives = options(child), next: Option[] = [];
           for (const prior of combined) for (const option of alternatives) {
             if (!spend()) break;
-            if (!compatible(prior, option)) continue;
-            if (node.kind === 'sequence' && prior.length && (Math.min(...option.map(f => f.occurredAt)) <= Math.max(...prior.map(f => f.occurredAt)) ||
-              Math.max(...option.map(f => f.occurredAt)) - Math.min(...prior.map(f => f.occurredAt)) > node.withinMs)) continue;
-            next.push([...prior, ...option]);
+            if (prior && !compatible(prior.facts, option.facts)) continue;
+            if (node.kind === 'sequence' && prior) {
+              if (option.startLower <= prior.endUpper) {
+                if (option.startUpper >= prior.endLower) { unknown = true; code = 'sequence_order_unproven'; }
+                continue;
+              }
+              if (option.endUpper - prior.startLower > node.withinMs) {
+                if (option.endLower - prior.startUpper <= node.withinMs) { unknown = true; code = 'sequence_window_unproven'; }
+                continue;
+              }
+            }
+            next.push(prior ? merge(prior, option) : option);
           }
           combined = next; if (!combined.length || exhausted) break;
         }
-        return combined;
+        return combined.filter((option): option is Option => option !== null);
       };
-      const alternatives = options(condition.root).filter(facts => !stage.requires.some(id => facts.some(fact => state.stages[id].at > fact.occurredAt)));
-      if (!exhausted && alternatives.length) { selected = alternatives[0]; code = 'nested_condition'; }
+      const alternatives = options(condition.root).filter(option => !stage.requires.some(id => {
+        const at = state.stages[id].at;
+        if (at > option.startLower && at <= option.startUpper) { unknown = true; code = 'sequence_order_unproven'; }
+        return at > option.startLower;
+      }));
+      if (!exhausted && alternatives.length) { selected = alternatives[0].facts; code = 'nested_condition'; }
     }
     reasons.push({ stageId: stage.id, state: selected.length ? 'qualified' : unknown ? 'unknown' : 'not_matched', code, factIds: selected.map(fact => fact.id) });
     const existing = state.stages[stage.id];
