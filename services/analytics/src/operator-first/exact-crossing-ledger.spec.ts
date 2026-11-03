@@ -156,6 +156,57 @@ function setup(limits = LIMITS) {
 }
 
 describe('bounded observation receipt verification', () => {
+  it.each(['success', 'missing', 'conflict', 'query failure'])(
+    'bounds receipt reads to three, drains them and preserves ordered %s outcomes', async outcome => {
+      const { ledger, fake } = setup({ ...LIMITS, maxAggregateEvents: 5000 });
+      const inputs = Array.from({ length: 4001 }, (_, index) =>
+        event({ sourceEventId: `parallel-${index}`, entryDelta: 0 }));
+      if (outcome === 'missing') inputs[0].entryDelta = 1;
+      if (outcome === 'conflict') await ledger.accept(ACCESS, { ...inputs[0], entryDelta: 1 });
+      const original = fake.find.getMockImplementation()!;
+      const pending: { resolve: () => void; reject: (error: Error) => void }[] = [];
+      let active = 0, maximum = 0, settled = false;
+      fake.find.mockImplementation((filter, options) => {
+        const cursor = original(filter, options), read = cursor.toArray;
+        cursor.toArray = async () => {
+          active++; maximum = Math.max(maximum, active);
+          try {
+            await new Promise<void>((resolve, reject) => pending.push({ resolve, reject }));
+            return await read();
+          } finally { active--; }
+        };
+        return cursor;
+      });
+      const result = ledger.verifyObservationReceipts(ACCESS, inputs).then(
+        value => { settled = true; return { value }; },
+        error => { settled = true; return { error }; },
+      );
+      expect(pending).toHaveLength(3); expect(active).toBe(3);
+      if (outcome === 'query failure') pending[0].reject(new Error('first query failed'));
+      else pending[0].resolve();
+      // A later query error cannot replace an earlier missing receipt or content conflict.
+      if (outcome !== 'success') pending[1].reject(new Error('later query failed'));
+      else pending[1].resolve();
+      await Promise.resolve();
+      expect(settled).toBe(false); expect(pending).toHaveLength(3);
+      pending[2].resolve();
+      if (outcome === 'success') {
+        // Wait for the next bounded group to start, without using a timing-dependent sleep.
+        for (let turn = 0; turn < 20 && pending.length < 5 && !settled; turn++) await Promise.resolve();
+        expect(pending).toHaveLength(5);
+        pending[3].resolve(); pending[4].resolve();
+      }
+      const actual = await result;
+      expect(active).toBe(0); expect(maximum).toBe(3);
+      expect(fake.find).toHaveBeenCalledTimes(outcome === 'success' ? 5 : 3);
+      if (outcome === 'success') expect(actual).toEqual({ value: true });
+      else if (outcome === 'missing') expect(actual).toEqual({ value: false });
+      else expect(actual).toMatchObject({ error: {
+        code: outcome === 'conflict' ? 'content_conflict' : 'persistence_unavailable',
+      } });
+    },
+  );
+
   it.each([
     [500, [500]],
     [501, [501]],

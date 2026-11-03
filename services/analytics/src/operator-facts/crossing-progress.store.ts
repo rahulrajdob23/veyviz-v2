@@ -117,22 +117,23 @@ export class MongoCrossingProgressStore {
   private gaps(snapshot: ProgressRead): { from: number; to: number }[] | null {
     if (snapshot.gaps !== undefined) return snapshot.gaps;
     return snapshot.gaps = historyRequestProfile.sync('progress_gap_union', () => {
-      const gaps = new Map<string, { from: number; to: number }>(), seen = new Set<string>();
-      let pairs = 0;
+      const gaps = new Map<string, { from: number; to: number }>(), seen = new Map<string, Set<string>>();
+      let pairs = 0, uniquePairs = 0;
       for (const row of snapshot.rows) {
         for (const gap of row.progress.unknownIntervals) {
           pairs++;
           if (typeof gap?.fromInclusive !== 'string' || typeof gap?.toExclusive !== 'string') return null;
-          const key = JSON.stringify([gap.fromInclusive, gap.toExclusive]);
-          if (seen.has(key)) continue;
+          let ends = seen.get(gap.fromInclusive);
+          if (ends?.has(gap.toExclusive)) continue;
           const from = instant(gap.fromInclusive), to = instant(gap.toExclusive);
           if (from === null || to === null || from >= to) return null;
-          seen.add(key);
+          if (!ends) seen.set(gap.fromInclusive, ends = new Set());
+          ends.add(gap.toExclusive); uniquePairs++;
           gaps.set(`${from}:${to}`, { from, to });
         }
       }
       historyRequestProfile.count('progress_gap_pairs', pairs);
-      historyRequestProfile.count('progress_unique_gap_pairs', seen.size);
+      historyRequestProfile.count('progress_unique_gap_pairs', uniquePairs);
       return [...gaps.values()];
     });
   }

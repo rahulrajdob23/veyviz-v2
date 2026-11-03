@@ -278,36 +278,40 @@ export class ExactCrossingLedger {
     if (!Array.isArray(inputs) || inputs.length > this.limits.maxAggregateEvents) fail('query_limit');
     const expected = historyRequestProfile.sync('receipt_prepare', () => inputs.map((input) => this.prepareDocument(access, input, true)));
     historyRequestProfile.count('receipt_inputs', inputs.length);
-    for (let offset = 0; offset < expected.length; offset += 1000) {
-      const batch = expected.slice(offset, offset + 1000);
-      historyRequestProfile.count('receipt_batches');
-      let rows: CrossingLedgerDocument[];
-      try {
-        rows = await historyRequestProfile.phase('receipt_query', () => this.collection.find(
+    for (let offset = 0; offset < expected.length; offset += 3000) {
+      const batches = [0, 1000, 2000].filter(start => offset + start < expected.length)
+        .map(start => expected.slice(offset + start, offset + start + 1000));
+      // Drain the bounded group, then preserve the original batch order of failures and missing proof.
+      const results = await Promise.allSettled(batches.map(batch => {
+        historyRequestProfile.count('receipt_batches');
+        return historyRequestProfile.phase('receipt_query', () => this.collection.find(
           { tenantId: access.tenantId, _id: { $in: batch.map((row) => row._id) } },
           { ...MAJORITY_READ, maxTimeMS: this.limits.queryTimeoutMs, hint: '_id_',
             projection: { _id: 1, contentDigest: 1, canonicalContent: 1, acceptedAt: 1 } },
         ).limit(batch.length).toArray());
-      } catch {
-        throw new ExactCrossingError('persistence_unavailable', true);
-      }
-      historyRequestProfile.count('receipt_rows_returned', rows.length);
-      const matches = historyRequestProfile.sync('receipt_compare', () => {
-        const found = new Map(rows.map((row) => [row._id, row]));
-        for (const document of batch) {
-          const existing = found.get(document._id);
-          if (document.entryDelta.toString() === '0' && document.exitDelta.toString() === '0') {
-            if (existing) fail('content_conflict');
-          } else {
-            if (!existing) return false;
-            if (existing.contentDigest !== document.contentDigest ||
-                existing.canonicalContent !== document.canonicalContent) fail('content_conflict');
-            this.receipt(existing);
+      }));
+      for (let index = 0; index < batches.length; index++) {
+        const batch = batches[index], result = results[index];
+        if (result.status === 'rejected') throw new ExactCrossingError('persistence_unavailable', true);
+        const rows = result.value;
+        historyRequestProfile.count('receipt_rows_returned', rows.length);
+        const matches = historyRequestProfile.sync('receipt_compare', () => {
+          const found = new Map(rows.map((row) => [row._id, row]));
+          for (const document of batch) {
+            const existing = found.get(document._id);
+            if (document.entryDelta.toString() === '0' && document.exitDelta.toString() === '0') {
+              if (existing) fail('content_conflict');
+            } else {
+              if (!existing) return false;
+              if (existing.contentDigest !== document.contentDigest ||
+                  existing.canonicalContent !== document.canonicalContent) fail('content_conflict');
+              this.receipt(existing);
+            }
           }
-        }
-        return true;
-      });
-      if (!matches) return false;
+          return true;
+        });
+        if (!matches) return false;
+      }
     }
     return true;
   }
