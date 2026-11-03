@@ -19,7 +19,6 @@ DISPATCHER = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1'
 CONTROL = 'tools/deploy/mobile-csa-bridge-control.py'
 I5_TWO_PHASE_KIND = 'qualified-i5-257-two-phase-capsule-v1'
 I5_TWO_PHASE_EFFECT = 'i5-compatible-floor-then-active'
-I5_TWO_PHASE_END = datetime.datetime(2026, 11, 3, 9, 0, 52, tzinfo=datetime.timezone.utc)
 I5_TWO_PHASE_STEPS = ['i1-original-capture250', 'original-root-dependencies', 'original-native-chart-fixed-I1-input', 'same-slot-server-dryrun-and-object-collision', 'fixed-I1-one-hook-full-multiset-check', 'same-slot-proper-Backup-namespace-collision', 'original-runtime-pre-capture-I1', 'original-runtime-precheck-fixed-backup', 'original-Helm-backup-only-effect-and-capture', 'retain-native-backup-object-generation-and-proof', 'fixed-native-backup-checkpoint-receipt-check', 'runtime-postcheck', 'original-conditional-recovery-and-capture', 'runtime-recovery-check', 'original-private-originals-sealer', 'retain-encrypted-preview', 'strict-backup-effect-final-gate']
 I5_TWO_PHASE_INDEXES = [
     {'collection': 'operations_ledger_outbox_events', 'name': 'operations_ledger_fact_reservation_lookup', 'key': {'tenantId': 1, 'ledgerFactDelivery.body.cameraId': 1, 'ledgerFactDelivery.body.sourceEventIds': 1}, 'partialFilterExpression': {'ledgerFactDelivery.body.cameraId': {'$exists': True}}},
@@ -1993,6 +1992,32 @@ def validate_me_image_only_request(request, admission):
     require(len(guards) == 1 and guards[0].get('allowFailure', False) is False and not guards[0].get('allowExitCodes'), 'ME_IMAGE_MANDATORY_CLOUD_GUARD_REQUIRED')
 
 
+def validate_i5_ledger_native(native, archive_pin, config_pin, phase):
+    archive_sha = '938f0c6e838cff5e29f76bda89265670bd6ed2d262d1b5be0702fafa3aa5e4d5'
+    config_sha = 'd0f4922f18db91f0b1a6111b6abd0437684d70359cdac17619ab94529bd169e5'
+    require(digest(fresh_bytes(archive_pin)) == archive_sha and digest(fresh_bytes(config_pin)) == config_sha, 'I5_LEDGER_FROZEN_INPUT_CHANGED')
+    source = {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/1793690800.434464-e2a6cac564704e56b19fe37c8a706f63.gz', 'generation': '1793690807760378'}
+    require(native.get('id') == 'e1762bcd-3ca3-4b12-bcc6-9a8f9a930d05' and native.get('status') == 'SUCCESS' and native.get('projectId') == 'veyviz-staging' and native.get('source', {}).get('storageSource') == source and native.get('sourceProvenance', {}).get('resolvedStorageSource') == source, 'I5_LEDGER_NATIVE_SOURCE_REQUIRED')
+    key = 'gs://' + source['bucket'] + '/' + source['object'] + '#' + source['generation']
+    hashes = native['sourceProvenance'].get('fileHashes', {}).get(key, {}).get('fileHash', [])
+    require(any(h.get('type') == 'SHA256' and base64.b64decode(h.get('value', ''), altchars=b'-_', validate=True).hex() == archive_sha for h in hashes), 'I5_LEDGER_OFFICIAL_ARCHIVE_HASH_REQUIRED')
+    config = fresh_json(fresh_bytes(config_pin))
+    def resolved(value):
+        if isinstance(value, str):
+            return value.replace('$$', '$').replace('${BUILD_ID}', native['id']).replace('$BUILD_ID', native['id'])
+        if isinstance(value, list):
+            return [resolved(item) for item in value]
+        if isinstance(value, dict):
+            return {key: resolved(item) for key, item in value.items()}
+        return value
+    steps = [{k: v for k, v in step.items() if k not in ['status', 'timing', 'pullTiming', 'exitCode']} for step in native.get('steps', [])]
+    require(steps == resolved(config.get('steps', [])) and steps and all(step.get('status') == 'SUCCESS' for step in native['steps']), 'I5_LEDGER_NATIVE_RECIPE_CHANGED')
+    expected = {'floor': 'sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee', 'active': 'sha256:fb58b785f361db07d4be309119649858a79c432bc46d677dc601bb852f3b2af6'}
+    images = native.get('results', {}).get('images', [])
+    require(len(images) == 2 and {image.get('digest') for image in images} == set(expected.values()) and all(image.get('name', '').split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service' for image in images), 'I5_LEDGER_NATIVE_IMAGES_CHANGED')
+    return expected[phase]
+
+
 def validate_i5_two_phase(inputs, admission, repo, now, run):
     fields = set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount capsulePlan qualification'.split())
     require(set(admission) == fields and admission['effectType'] == I5_TWO_PHASE_EFFECT, 'I5_CAPSULE_CLOSED_ADMISSION_REQUIRED')
@@ -2003,26 +2028,25 @@ def validate_i5_two_phase(inputs, admission, repo, now, run):
     for field, relative in [('wrapperSha256', WRAPPER), ('dispatcherSha256', DISPATCHER), ('controlSha256', CONTROL)]:
         require(admission[field] == digest((repo / relative).read_bytes()), 'I5_CAPSULE_CONTROL_CHANGED')
     issued, start, complete = [datetime.datetime.fromisoformat(admission[k].replace('Z', '+00:00')) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
-    require(issued <= now < start < complete <= I5_TWO_PHASE_END and complete - issued <= datetime.timedelta(seconds=5400) and start - issued <= datetime.timedelta(seconds=930) and complete - now >= datetime.timedelta(seconds=4470), 'I5_CAPSULE_FINITE_LEASE_REFUSED')
+    require(issued <= now < start < complete and complete - issued <= datetime.timedelta(seconds=5400) and start - issued <= datetime.timedelta(seconds=930) and complete - now >= datetime.timedelta(seconds=4470), 'I5_CAPSULE_FINITE_LEASE_REFUSED')
     plan = fresh_json(fresh_bytes(admission['capsulePlan']))
-    require(set(plan) == set('kind phase baselineRevision baselineHashes images indexes guards operationBudget requestSha256 source floorClosure'.split()) and plan['kind'] == 'i5-257-two-phase-plan-v1' and plan['phase'] in ['floor', 'active'], 'I5_CAPSULE_PLAN_REFUSED')
+    require(set(plan) == set('kind phase baselineRevision baselineHashes gatewayBaselineDigest images indexes guards operationBudget requestSha256 source floorClosure'.split()) and plan['kind'] == 'i5-257-two-phase-plan-v1' and plan['phase'] in ['floor', 'active'], 'I5_CAPSULE_PLAN_REFUSED')
+    require(plan['gatewayBaselineDigest'] == 'sha256:b76e919bf1e4df91327f8b86576bff808a5650b9c58ebed799afc7bdf892698f', 'I5_CAPSULE_GATEWAY_BASELINE_REQUIRED')
     require(plan['requestSha256'] == inputs['sha256'] and plan['source'] == admission['source'] and set(plan['baselineHashes']) == {'history', 'values', 'manifest', 'hooks', 'workloads', 'chart'} and all(is_hash(x) for x in plan['baselineHashes'].values()), 'I5_CAPSULE_BASELINE_BINDING_REQUIRED')
     require(plan['operationBudget'] == {'reserveSeconds': 4470, 'maximumPreEffectAgeSeconds': 930, 'helmTimeoutSeconds': 1800, 'rollbackTimeoutSeconds': 1800, 'hardDeadlineUtc': admission['completeNotAfter']}, 'I5_CAPSULE_RECOVERY_BUDGET_CHANGED')
     required_guards = I5_TWO_PHASE_GUARDS + (I5_ACTIVE_GUARDS if plan['phase'] == 'active' else ['zeroExistingReservationsBeforeFloor', 'floorCannotCreateReservations'])
     require(plan['guards'] == dict.fromkeys(required_guards, True), 'I5_CAPSULE_REQUIRED_GUARDS_MISSING')
-    keys = {'operations-ledger-service', 'api-gateway'} if plan['phase'] == 'floor' else {'operations-ledger-service'}
+    keys = {'operations-ledger-service'}
     require(type(plan['images']) is dict and set(plan['images']) == keys and plan['indexes'] == (I5_TWO_PHASE_INDEXES if plan['phase'] == 'floor' else []), 'I5_CAPSULE_IMAGE_OR_INDEX_SCOPE_CHANGED')
     for service, image in plan['images'].items():
-        require(set(image) == {'fromDigest', 'toDigest', 'sourceRevision', 'providerNative', 'reservationAdmissionEnabled'} and all(re.fullmatch(r'sha256:[a-f0-9]{64}', image[k]) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and is_hash(image['sourceRevision'], 40), 'I5_CAPSULE_IMAGE_TUPLE_REFUSED')
+        require(set(image) == {'fromDigest', 'toDigest', 'sourceRevision', 'providerNative', 'sourceArchive', 'buildConfig', 'reservationAdmissionEnabled'} and all(re.fullmatch(r'sha256:[a-f0-9]{64}', image[k]) for k in ['fromDigest', 'toDigest']) and image['fromDigest'] != image['toDigest'] and image['sourceRevision'] == 'f86c44ffb12efeffa08bbedd48aa6d777282cc8a', 'I5_CAPSULE_IMAGE_TUPLE_REFUSED')
         expected_gate = plan['phase'] == 'active' if service == 'operations-ledger-service' else None
         require(image['reservationAdmissionEnabled'] is expected_gate, 'I5_CAPSULE_BAKED_GATE_REFUSED')
         native = fresh_json(fresh_bytes(image['providerNative']))
-        require(native.get('status') == 'SUCCESS' and native.get('projectId') == 'veyviz-staging' and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', native.get('id', '')) and native.get('source', {}).get('connectedRepository') == {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': image['sourceRevision']} and native.get('substitutions', {}).get('_SOURCE_REVISION') == image['sourceRevision'] and native.get('steps') and all(s.get('status') == 'SUCCESS' for s in native['steps']), 'I5_CAPSULE_NATIVE_SOURCE_REQUIRED')
-        results = native.get('results', {}).get('images', [])
-        require(len(results) == 1 and results[0].get('name', '').split(':')[0] == 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/' + service and results[0].get('digest') == image['toDigest'], 'I5_CAPSULE_NATIVE_DIGEST_REQUIRED')
+        require(validate_i5_ledger_native(native, image['sourceArchive'], image['buildConfig'], plan['phase']) == image['toDigest'], 'I5_CAPSULE_NATIVE_DIGEST_REQUIRED')
     ledger = plan['images']['operations-ledger-service']
     if plan['phase'] == 'floor':
-        require(plan['baselineRevision'] == 257 and plan['floorClosure'] is None and ledger['fromDigest'] == 'sha256:36c2abb483b283d5c0cf82d2c50139572ec48ba0eca76878229242ac2bee8794' and plan['images']['api-gateway']['fromDigest'] == 'sha256:080e18a2a61761be97d7b86a7236ddf965c3296a42761f91d9eff3e214cc226e', 'I5_CAPSULE_FLOOR_BASELINE_REFUSED')
+        require(type(plan['baselineRevision']) is int and plan['baselineRevision'] > 257 and plan['floorClosure'] is None and ledger['fromDigest'] == 'sha256:36c2abb483b283d5c0cf82d2c50139572ec48ba0eca76878229242ac2bee8794', 'I5_CAPSULE_FLOOR_BASELINE_REFUSED')
     else:
         floor = fresh_json(fresh_bytes(plan['floorClosure']))
         require(floor.get('kind') == 'i5-compatible-floor-install-closure-v1' and floor.get('passed') is True and floor.get('revision') == plan['baselineRevision'] and type(plan['baselineRevision']) is int and plan['baselineRevision'] > 257 and floor.get('ledgerDigest') == ledger['fromDigest'] and floor.get('ledgerSourceRevision') == ledger['sourceRevision'] and floor.get('reservationAdmissionEnabled') is False, 'I5_CAPSULE_COMPATIBLE_FLOOR_REQUIRED')

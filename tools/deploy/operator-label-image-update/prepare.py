@@ -217,8 +217,6 @@ def prepare_scoped_runtime(config, output):
         files['reports-image-update-runtime/' + name] = reuse('reports-image-update-runtime/' + name)
     for name in ['reports-image-update.cjs', 'reports-image-update.test.cjs']:
         files['reports-image-update-runtime/' + name] = helpers['tools/deploy/' + name]
-    if storage_custody:
-        files['reports-image-update-runtime/reports-image-update.cjs'] = staff_gateway_runtime_module(helpers['tools/deploy/reports-image-update.cjs'], storage_custody, provider)
     files['reports-image-update-runtime/drawing-capability.cjs'] = helpers['tools/deploy/operator-label-image-update/drawing-capability.cjs']
     if current5 or analytics:
         for service in services:
@@ -651,6 +649,9 @@ def main(config, output):
     files['reports-image-update-runtime/drawing-capability.cjs'] = helpers['tools/deploy/operator-label-image-update/drawing-capability.cjs']
     for name in ['reports-image-update.cjs', 'reports-image-update.test.cjs']:
         files['reports-image-update-runtime/' + name] = helpers['tools/deploy/' + name]
+    if storage_custody:
+        files['reports-image-update-runtime/reports-image-update.cjs'] = staff_gateway_runtime_module(helpers['tools/deploy/reports-image-update.cjs'], storage_custody, provider)
+        assert sha(files['reports-image-update-runtime/reports-image-update.cjs']) == '8398d3761e04abd4a09a0f6ce73ee4ece9144807f1ad78b485317a97ffeadd1d', 'Qualified staff Gateway runtime helper bytes changed.'
     members = [{'path': name, 'sha256': sha(raw), 'bytes': len(raw)} for name, raw in sorted(files.items())]
     capsule_raw = encoded({'kind': 'qualified-operator-label-image-only-capsule-members-v1', 'executorRevision': head, 'files': members})
     files['capsule-manifest.json'] = capsule_raw
