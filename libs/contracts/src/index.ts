@@ -30,6 +30,7 @@ export * from './ai-wakeup-v1';
 export * from './ai-service-deployment-mode';
 export * from './ai-assignment-resolution-v1';
 export * from './ai-measurement-work-v1';
+export * from './measurement-assigned-outcome-v1';
 export * from './ai-scope-v1';
 export * from './report-owner-summary';
 export * from './report-artifact-access';
