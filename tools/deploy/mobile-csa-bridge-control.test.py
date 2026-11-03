@@ -4495,3 +4495,131 @@ class I5Original17ClosedRecipeTests(unittest.TestCase):
                             control.validate_i5_original17_request(self.request, self.admission, self.repo)
                     finally:
                         path.write_bytes(raw)
+
+
+class I5Original17FreshClockTests(unittest.TestCase):
+    """Source-only clock refresh tests; retained e176 inputs are read unchanged."""
+    seal = BridgeControlTests.seal
+    seal_proof = BridgeControlTests.seal_proof
+    prepare_i5 = I5TwoPhaseCapsuleTests.prepare_i5
+
+    def setUp(self):
+        import shutil
+        BridgeControlTests.setUp(self)
+        self.prepare_i5('floor')
+        source = Path(__file__).resolve().parent / 'i5-original17'
+        shutil.copytree(source, self.repo / 'tools/deploy/i5-original17')
+        self.tree = 'c' * 40
+        self.admission['kind'] = control.I5_ORIGINAL17_KIND
+        self.admission['region'] = 'asia-south1'
+        def pin(name, raw):
+            path = self.repo / name
+            path.write_bytes(raw)
+            return {'path': str(path), 'sha256': control.digest(raw)}
+        raw_plan = Path(self.admission['capsulePlan']['path']).read_bytes()
+        self.qualification_plan = pin('qualification-plan.fixture.json', raw_plan)
+        plan = json.loads(raw_plan)
+        baseline = {'baselineRevision': plan['baselineRevision'], 'valuesSha256': plan['baselineHashes']['values'], 'manifestSha256': plan['baselineHashes']['manifest'], 'hooksSha256': plan['baselineHashes']['hooks'], 'chartSha256': plan['baselineHashes']['chart']}
+        original = Path(os.environ['I5_ORIGINAL17_REQUEST']).read_bytes()
+        self.assertEqual(control.digest(original), '233f080e38e18686550a85cd420a299cfdba7d22773d3af4905eceef50a83aa3')
+        self.admission['recipe'] = {'baseline':pin('baseline.fixture.json',json.dumps(baseline).encode()),'scope':pin('scope.fixture.json',json.dumps({'baselineRevision':plan['baselineRevision']}).encode()),'originalRequest':pin('original.fixture.json',original),'qualificationOutput':{'uri':'gs://veyviz-staging-release-evidence/fixture','generation':'1','sha256':'0'*64},'executorTree':self.tree,'qualificationPlan':self.qualification_plan}
+        spec=importlib.util.spec_from_file_location('i5_clock_qualification',self.repo/'tools/deploy/i5-original17/qualification.py');self.qualified=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.qualified)
+        proof_path=Path(self.admission['qualification']['proof']['path']);proof=json.loads(proof_path.read_bytes());proof.pop('planSha256');proof['kind']='i5-original17-source-qualification-v2';proof['stableQualificationPlanSha256']=self.qualified.stable_qualification_plan_sha256(raw_plan);raw=json.dumps(proof).encode();proof_path.write_bytes(raw);self.admission['qualification']['proof']['sha256']=control.digest(raw)
+
+    def run_command(self,args):
+        if args[0]=='git' and args[-2:]==['rev-parse','HEAD']:return (self.inputs['sourceRevision']+'\n').encode()
+        if args[0]=='git' and args[-2:]==['rev-parse',self.inputs['sourceRevision']+'^{tree}']:return (self.tree+'\n').encode()
+        if args[0]=='git' and args[-2]=='show':return (self.repo/args[-1].split(':',1)[1]).read_bytes()
+        raise AssertionError('unexpected fixture command')
+
+    def validate_current(self,admission=None,now=None):
+        control.validate_i5_original17(self.inputs,admission or self.admission,self.repo,now or self.now,self.run_command)
+
+    def replace_plan(self,admission,plan):
+        raw=json.dumps(plan,sort_keys=True).encode();path=Path(admission['capsulePlan']['path']);path.write_bytes(raw);admission['capsulePlan']['sha256']=control.digest(raw)
+
+    def test_deadline_only_refresh_keeps_qualification_and_request(self):
+        self.validate_current();original=json.loads(Path(self.admission['capsulePlan']['path']).read_bytes());old_raw=Path(self.admission['capsulePlan']['path']).read_bytes();old_stable=self.qualified.stable_qualification_plan_sha256(old_raw);request_sha=self.inputs['sha256']
+        changed=copy.deepcopy(self.admission);changed['completeNotAfter']='2026-11-03T09:00:22Z';refreshed=copy.deepcopy(original);refreshed['operationBudget']['hardDeadlineUtc']=changed['completeNotAfter'];self.replace_plan(changed,refreshed)
+        self.assertNotEqual(control.digest(old_raw),changed['capsulePlan']['sha256']);self.assertEqual(old_stable,self.qualified.stable_qualification_plan_sha256(Path(changed['capsulePlan']['path']).read_bytes()));self.assertEqual(request_sha,self.inputs['sha256']);self.validate_current(changed)
+
+    def test_stale_raw_pin_and_unmatched_deadline_refuse(self):
+        self.validate_current();path=Path(self.admission['capsulePlan']['path']);original=path.read_bytes();path.write_bytes(original+b' ')
+        with self.assertRaisesRegex(ValueError,'FRESH_TRIAL_ARTIFACT_BYTES_CHANGED'):self.validate_current()
+        path.write_bytes(original);self.validate_current();changed=copy.deepcopy(self.admission);plan=json.loads(original);plan['operationBudget']['hardDeadlineUtc']='2026-11-03T09:00:22Z';self.replace_plan(changed,plan)
+        with self.assertRaisesRegex(ValueError,'I5_CAPSULE_RECOVERY_BUDGET_CHANGED'):self.validate_current(changed)
+
+    def test_nonclock_index_source_and_budget_changes_refuse(self):
+        for mutate,reason in [(lambda p:p['indexes'][0].update(name='changed'),'I5_ORIGINAL17_NONCLOCK_PLAN_CHANGED'),(lambda p:p['source']['connectedRepository'].update(revision='d'*40),'I5_ORIGINAL17_NONCLOCK_PLAN_CHANGED'),(lambda p:p['operationBudget'].update(reserveSeconds=4469),'I5_QUALIFICATION_PLAN_BUDGET_CHANGED')]:
+            with self.subTest(reason=reason):
+                self.setUp();self.validate_current();changed=copy.deepcopy(self.admission);plan=json.loads(Path(changed['capsulePlan']['path']).read_bytes());mutate(plan);self.replace_plan(changed,plan)
+                with self.assertRaisesRegex(ValueError,reason):self.validate_current(changed)
+
+    def test_strict_start_remaining_and_expired_or_future_issued_refuse(self):
+        self.validate_current()
+        for updates,now,reason in [({'startNotAfter':'2026-11-03T07:45:46Z'},self.now,'I5_ORIGINAL17_RECOVERY_RESERVE_REQUIRED'),({'startNotAfter':'2026-11-03T07:45:45Z'},datetime.datetime(2026,11,3,7,45,38,tzinfo=datetime.timezone.utc),'I5_ORIGINAL17_RECOVERY_RESERVE_REQUIRED'),({},datetime.datetime(2026,11,3,7,40,tzinfo=datetime.timezone.utc),'I5_CAPSULE_FINITE_LEASE_REFUSED'),({'issuedAt':'2026-11-03T07:32:00Z'},self.now,'I5_CAPSULE_FINITE_LEASE_REFUSED')]:
+            with self.subTest(reason=reason,updates=updates):
+                changed=copy.deepcopy(self.admission);changed.update(updates)
+                with self.assertRaisesRegex(ValueError,reason):self.validate_current(changed,now)
+
+    def test_v2_submit_once_replay_and_invalid_cases_emit_measured_dispatch(self):
+        # All Cloud SDK records and the sole provider POST are explicit source fixtures.
+        import hashlib
+        self.validate_current()
+        folder=self.repo/'tools/deploy/i5-original17'
+        def load(name,path):
+            spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+        assembler=load('i5_dispatch_assembler',folder/'assemble-original17-ledger.py')
+        original=Path(self.admission['recipe']['originalRequest']['path']).read_bytes();raw_request=json.loads(original);old_env=dict(x.split('=',1) for x in raw_request['steps'][2]['env'])
+        plan=json.loads(Path(self.admission['capsulePlan']['path']).read_bytes());plan['baselineRevision']=259
+        nonce='v2-dispatch-fixture-nonce-123456';overlay=json.dumps({'images':{'operations-ledger-service':{'digest':'sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee'}}},separators=(',',':')).encode()
+        baseline={'baselineRevision':259,'valuesSha256':plan['baselineHashes']['values'],'manifestSha256':plan['baselineHashes']['manifest'],'hooksSha256':plan['baselineHashes']['hooks'],'chartSha256':plan['baselineHashes']['chart'],'chartShapeSha256':'0'*64,'analyticsDigest':'sha256:'+'a'*64,'alertsDigest':'sha256:'+'b'*64,'webDigest':'sha256:'+'c'*64,'analyticsSource':'d'*40,'ledgerJobLeaseId':nonce,'reservationNonce':nonce,'reservationUri':'gs://veyviz-staging-release-evidence/readiness/I1-backup-reservations/'+nonce+'.json'}
+        scope={'baselineRevision':259,'regularJobNoHooks':True,'pairOverlaySha256':control.digest(overlay),'ledgerAuthoritySha256':control.digest((folder/'ledger-index-authority.json').read_bytes()),'i5OwnerReadSha256':control.digest((folder/'i5-owner-read-floor.cjs').read_bytes()),'disableProofOverlaySha256':control.digest(base64.b64decode(old_env['DISABLE_PROOF_OVERLAY_B64']))}
+        def repin(binding,raw):
+            Path(binding['path']).write_bytes(raw);binding['sha256']=control.digest(raw)
+        baseline_raw=json.dumps(baseline).encode();scope_raw=json.dumps(scope).encode();repin(self.admission['recipe']['baseline'],baseline_raw);repin(self.admission['recipe']['scope'],scope_raw)
+        self.request=json.dumps(assembler.assemble(baseline,scope_raw,original),indent=2).encode()+b'\n';self.inputs['sha256']=control.digest(self.request);self.admission['cloudRequest']['sha256']=self.inputs['sha256'];plan['requestSha256']=self.inputs['sha256']
+        raw_plan=json.dumps(plan,sort_keys=True).encode();repin(self.admission['capsulePlan'],raw_plan);repin(self.admission['recipe']['qualificationPlan'],raw_plan)
+        proof_path=Path(self.admission['qualification']['proof']['path']);proof=json.loads(proof_path.read_bytes());proof['requestSha256']=self.inputs['sha256'];proof['stableQualificationPlanSha256']=self.qualified.stable_qualification_plan_sha256(raw_plan);remote=json.dumps(proof).encode();repin(self.admission['qualification']['proof'],remote)
+        build_id='11111111-2222-4333-8444-555555555555';output={'uri':'gs://veyviz-staging-release-evidence/release-evidence/i5-original17-source-qualification/'+build_id+'/results/proof.json','generation':'123456','sha256':control.digest(remote)};self.admission['recipe']['qualificationOutput']=output
+        factory=load('i5_dispatch_factory',folder/'build-vertical-config.py');config=factory.build_qualification_request(self.admission,self.inputs)
+        def resolved(value):
+            if isinstance(value,str):
+                value=value.replace('$$','\x00').replace('${BUILD_ID}',build_id).replace('$BUILD_ID',build_id).replace('${PROJECT_ID}','veyviz-staging').replace('$PROJECT_ID','veyviz-staging').replace('${_SOURCE_REVISION}',self.inputs['sourceRevision']).replace('$_SOURCE_REVISION',self.inputs['sourceRevision']);return value.replace('\x00','$')
+            if isinstance(value,list):return [resolved(v) for v in value]
+            if isinstance(value,dict):return {k:resolved(v) for k,v in value.items()}
+            return value
+        provider=resolved(copy.deepcopy(config));provider.update(id=build_id,projectId='veyviz-staging',status='SUCCESS',sourceProvenance={},startTime='2026-11-03T07:00:00.123Z',finishTime='2026-11-03T07:05:00.456Z',queueTtl='3600s');provider['options'].update(pool={},workerRelease='legacy',requestedVerifyOption='NOT_VERIFIED')
+        for step in provider['steps']:step['status']='SUCCESS'
+        provider_raw=json.dumps(provider).encode();repin(self.admission['qualification']['providerNative'],provider_raw)
+        metadata={'storage_url':output['uri']+'#'+output['generation'],'generation':output['generation'],'creation_time':'2026-11-03T07:04:00+0000','size':len(remote)}
+        self.validate_current();self.seal()
+        def run(args):
+            if args[0]=='git':return self.run_command(args)
+            if args[1:3]==['auth','list']:return (self.inputs['caller']+'\n').encode()
+            if args[1:3]==['builds','describe']:return provider_raw
+            if args[1:4]==['storage','objects','describe']:return json.dumps(metadata).encode()
+            if args[1:3]==['storage','cat']:
+                if args[3]==self.inputs['uri']+'#'+self.inputs['generation']:return self.request
+                if args[3]==output['uri']+'#'+output['generation']:return remote
+            raise AssertionError('unexpected source-fixture command')
+        calls=[]
+        def send(raw,token,region='global'):
+            calls.append({'body':raw,'region':region});return {'name':'operations/fixture','metadata':{'build':{'id':build_id,'status':'QUEUED'}}}
+        def submit():
+            with patch.dict(control.os.environ,{'CLOUDSDK_AUTH_ACCESS_TOKEN':'fixture-only'}):return control.submit(self.inputs,self.repo,run=run,send=send,now=lambda:self.now)
+        invalid=0;invalid_calls=0
+        valid_admission=copy.deepcopy(self.admission);self.admission['region']='global';self.seal()
+        with self.assertRaisesRegex(ValueError,'I5_CAPSULE_TARGET_OR_REVIEW_REFUSED'):submit()
+        invalid+=1;invalid_calls+=len(calls);self.assertEqual(calls,[]);self.admission=copy.deepcopy(valid_admission);self.seal()
+        metadata['generation']='654321'
+        with self.assertRaisesRegex(ValueError,'I5_QUALIFICATION_OUTPUT_GENERATION_CHANGED'):submit()
+        invalid+=1;invalid_calls+=len(calls);self.assertEqual(calls,[]);metadata['generation']=output['generation']
+        actual=self.request;self.request=b'changed'
+        with self.assertRaisesRegex(ValueError,'BRIDGE_REQUEST_BYTES_CHANGED'):submit()
+        invalid+=1;invalid_calls+=len(calls);self.assertEqual(calls,[]);self.request=actual
+        result=submit();self.assertTrue(result['submitted']);self.assertEqual(len(calls),1);self.assertEqual(calls[0],{'body':actual,'region':'asia-south1'})
+        with self.assertRaisesRegex(ValueError,'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION'):submit()
+        self.assertEqual(len(calls),1)
+        receipt={'kind':'i5-original17-v2-dispatch-fixture','sourceFixture':True,'runtimeWrites':0,'validProviderCalls':len(calls),'invalidProviderCalls':invalid_calls,'invalidCases':invalid,'replayRejected':True,'region':'asia-south1'}
+        output_path=Path('/workspace/results/v2-dispatch.json');output_path.parent.mkdir(parents=True,exist_ok=True);output_path.write_text(json.dumps(receipt)+'\n')

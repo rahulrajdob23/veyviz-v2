@@ -2068,7 +2068,7 @@ def validate_i5_ledger_native(native, archive_pin, config_pin, phase):
     return expected[phase]
 
 
-def validate_i5_two_phase(inputs, admission, repo, now, run, expected_region='global'):
+def validate_i5_two_phase(inputs, admission, repo, now, run, expected_region='global', qualification_join=None):
     fields = set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount capsulePlan qualification'.split())
     require(set(admission) == fields and admission['effectType'] == I5_TWO_PHASE_EFFECT, 'I5_CAPSULE_CLOSED_ADMISSION_REQUIRED')
     require(admission['project'] == 'veyviz-staging' and admission['region'] == expected_region and admission['canonicalEntryPoint'] == WRAPPER and admission['rootReviewed'] is True and admission['runtimeEffectsAuthorized'] is True, 'I5_CAPSULE_TARGET_OR_REVIEW_REFUSED')
@@ -2105,7 +2105,12 @@ def validate_i5_two_phase(inputs, admission, repo, now, run, expected_region='gl
     proof = fresh_json(fresh_bytes(q['proof']))
     provider = fresh_json(fresh_bytes(q['providerNative']))
     require(provider.get('status') == 'SUCCESS' and provider.get('projectId') == 'veyviz-staging' and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', provider.get('id', '')) and provider.get('source', {}).get('connectedRepository') == {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': inputs['sourceRevision']} and provider.get('steps') and all(s.get('status') == 'SUCCESS' for s in provider['steps']), 'I5_CAPSULE_INDEPENDENT_CLOUD_CHECK_REQUIRED')
-    require(proof == {'kind': 'i5-two-phase-capsule-qualification-v1', 'buildId': provider.get('id'), 'phase': plan['phase'], 'planSha256': admission['capsulePlan']['sha256'], 'requestSha256': inputs['sha256'], 'allOriginalGuardsQualified': True, 'invalidProviderCalls': 0, 'validProviderCalls': 1, 'bakedGateVerified': True, 'runtimeWrites': 0, 'indexScopeQualified': True, 'rollbackQualified': True}, 'I5_CAPSULE_QUALIFIED_BYTES_JOIN_REFUSED')
+    expected_proof = {'kind': 'i5-two-phase-capsule-qualification-v1', 'buildId': provider.get('id'), 'phase': plan['phase'], 'planSha256': admission['capsulePlan']['sha256'], 'requestSha256': inputs['sha256'], 'allOriginalGuardsQualified': True, 'invalidProviderCalls': 0, 'validProviderCalls': 1, 'bakedGateVerified': True, 'runtimeWrites': 0, 'indexScopeQualified': True, 'rollbackQualified': True}
+    if qualification_join is not None:
+        require(set(qualification_join) == {'kind', 'stableQualificationPlanSha256'} and qualification_join['kind'] == 'i5-original17-source-qualification-v2' and is_hash(qualification_join['stableQualificationPlanSha256']), 'I5_ORIGINAL17_V2_JOIN_REQUIRED')
+        del expected_proof['planSha256']
+        expected_proof.update(qualification_join)
+    require(proof == expected_proof, 'I5_CAPSULE_QUALIFIED_BYTES_JOIN_REFUSED')
     require(admission['source'] == {'connectedRepository': {'repository': 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2', 'revision': 'eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5'}} and admission['buildServiceAccount'] == SCOPED_STAGING_ACCOUNT, 'I5_CAPSULE_ORIGINAL_CARRIER_REQUIRED')
 
 
@@ -2114,8 +2119,14 @@ def validate_i5_original17(inputs, admission, repo, now, run):
     legacy = dict(admission)
     legacy['kind'] = I5_TWO_PHASE_KIND
     recipe = legacy.pop('recipe')
-    require(type(recipe) is dict and set(recipe) == {'baseline', 'scope', 'originalRequest', 'qualificationOutput', 'executorTree'}, 'I5_ORIGINAL17_RECIPE_REQUIRED')
-    validate_i5_two_phase(inputs, legacy, repo, now, run, expected_region='asia-south1')
+    require(type(recipe) is dict and set(recipe) == {'baseline', 'scope', 'originalRequest', 'qualificationOutput', 'executorTree', 'qualificationPlan'}, 'I5_ORIGINAL17_RECIPE_REQUIRED')
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('i5_stable_plan', repo / 'tools/deploy/i5-original17/qualification.py')
+    qualified = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(qualified)
+    stable = qualified.stable_qualification_plan_sha256(fresh_bytes(recipe['qualificationPlan']))
+    require(qualified.stable_qualification_plan_sha256(fresh_bytes(admission['capsulePlan'])) == stable, 'I5_ORIGINAL17_NONCLOCK_PLAN_CHANGED')
+    validate_i5_two_phase(inputs, legacy, repo, now, run, expected_region='asia-south1', qualification_join={'kind':'i5-original17-source-qualification-v2', 'stableQualificationPlanSha256':stable})
     require(is_hash(recipe['executorTree'], 40) and run(['git', '-C', str(repo), 'rev-parse', inputs['sourceRevision'] + '^{tree}']).decode().strip() == recipe['executorTree'], 'I5_ORIGINAL17_EXECUTOR_TREE_CHANGED')
     # Every executable assembler member must be the qualified executor Git bytes.
     members = ['qualification.py', 'build-vertical-config.py', 'assemble-original17-ledger.py', 'original17-step0-ledger.sh', 'original17-step2-ledger.mjs', 'original17-step3-ledger.sh', 'original17-step4-ledger.mjs', 'original17-step6-ledger.sh', 'original17-step8-ledger.sh', 'original17-step9-ledger.py', 'original17-step12-ledger.sh', 'original17-step16-ledger.cjs', 'original17-runtime-ledger.mjs', 'original17-verify-ledger-native.py', 'ledger-migration.cjs', 'ledger-compare.cjs', 'ledger-original17-adapter.cjs', 'original17-ledger-comparator.cjs', 'ledger-index-authority.json', 'i5-owner-read-floor.cjs']

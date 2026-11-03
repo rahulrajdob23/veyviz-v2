@@ -1,4 +1,5 @@
 """Join the reviewed qualification recipe, official provider and retained output."""
+import copy
 import datetime
 import hashlib
 import importlib.util
@@ -37,6 +38,19 @@ def stamp(value):
     value = datetime.datetime.fromisoformat(value.replace('Z', '+00:00'))
     require(value.tzinfo is not None, 'I5_QUALIFICATION_PROVIDER_TIME_REQUIRED')
     return value
+
+
+def stable_qualification_plan_sha256(raw):
+    """V2 source-plan representation; actual runtime authority remains separately pinned."""
+    plan = decoded(raw)
+    fields = set('kind phase baselineRevision baselineHashes gatewayBaselineDigest images indexes guards operationBudget requestSha256 source floorClosure'.split())
+    require(type(plan) is dict and set(plan) == fields and plan['kind'] == 'i5-257-two-phase-plan-v1' and plan['phase'] in ['floor', 'active'], 'I5_QUALIFICATION_CLOSED_PLAN_REQUIRED')
+    budget = plan['operationBudget']
+    require(type(budget) is dict and set(budget) == {'reserveSeconds', 'maximumPreEffectAgeSeconds', 'helmTimeoutSeconds', 'rollbackTimeoutSeconds', 'hardDeadlineUtc'} and {k:v for k,v in budget.items() if k != 'hardDeadlineUtc'} == {'reserveSeconds':4470, 'maximumPreEffectAgeSeconds':930, 'helmTimeoutSeconds':1800, 'rollbackTimeoutSeconds':1800}, 'I5_QUALIFICATION_PLAN_BUDGET_CHANGED')
+    stamp(budget['hardDeadlineUtc'])
+    stable = copy.deepcopy(plan)
+    del stable['operationBudget']['hardDeadlineUtc']
+    return hashlib.sha256(json.dumps(stable, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('utf-8')).hexdigest()
 
 
 def validate_i5_original17_qualification(admission, inputs, repo, run, steps_sha256):
@@ -93,5 +107,9 @@ def validate_i5_original17_qualification(admission, inputs, repo, run, steps_sha
     local = pinned(q['proof'])
     require(remote == local and hashlib.sha256(remote).hexdigest() == output['sha256'] == q['proof']['sha256'] and int(metadata.get('size', -1)) == len(remote), 'I5_QUALIFICATION_RETAINED_OUTPUT_CHANGED')
     proof = decoded(remote)
-    require(proof.get('buildId') == build_id and proof.get('requestSha256') == inputs['sha256'] and proof.get('planSha256') == admission['capsulePlan']['sha256'], 'I5_QUALIFICATION_OUTPUT_JOIN_CHANGED')
+    source_plan = pinned(admission['recipe']['qualificationPlan'])
+    actual_plan = pinned(admission['capsulePlan'])
+    stable = stable_qualification_plan_sha256(source_plan)
+    require(stable_qualification_plan_sha256(actual_plan) == stable, 'I5_QUALIFICATION_NONCLOCK_PLAN_CHANGED')
+    require(proof.get('kind') == 'i5-original17-source-qualification-v2' and proof.get('buildId') == build_id and proof.get('requestSha256') == inputs['sha256'] and proof.get('stableQualificationPlanSha256') == stable, 'I5_QUALIFICATION_OUTPUT_JOIN_CHANGED')
     return {'buildId': build_id, 'proofSha256': output['sha256'], 'proofGeneration': output['generation'], 'executedRecipeMatched': True}

@@ -3,6 +3,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -43,11 +44,19 @@ class QualificationJoinTests(unittest.TestCase):
             else:
                 step['env'] = ['BUILD_ID=' + self.build_id]
                 step['args'][1] = self.build_id
-        self.proof = {'buildId': self.build_id, 'requestSha256': '2' * 64, 'planSha256': '3' * 64}
+        self.plan = dict(kind='i5-257-two-phase-plan-v1', phase='floor', baselineRevision=259, baselineHashes={}, gatewayBaselineDigest='fixture', images={}, indexes=[], guards={}, operationBudget={'reserveSeconds':4470, 'maximumPreEffectAgeSeconds':930, 'helmTimeoutSeconds':1800, 'rollbackTimeoutSeconds':1800, 'hardDeadlineUtc':'2026-11-03T12:00:00Z'}, requestSha256='2'*64, source={}, floorClosure=None)
+        plan_raw = json.dumps(self.plan).encode()
+        self.source_plan = self.repo / 'qualification-plan.json'
+        self.actual_plan = self.repo / 'runtime-plan.json'
+        self.source_plan.write_bytes(plan_raw)
+        self.actual_plan.write_bytes(plan_raw)
+        source_pin = {'path':str(self.source_plan), 'sha256':hashlib.sha256(plan_raw).hexdigest()}
+        actual_pin = {'path':str(self.actual_plan), 'sha256':hashlib.sha256(plan_raw).hexdigest()}
+        self.proof = {'kind':'i5-original17-source-qualification-v2', 'buildId': self.build_id, 'requestSha256': '2' * 64, 'stableQualificationPlanSha256':CHECK.stable_qualification_plan_sha256(plan_raw)}
         self.remote = json.dumps(self.proof).encode()
         self.output = {'uri': 'gs://veyviz-staging-release-evidence/release-evidence/i5-original17-source-qualification/' + self.build_id + '/results/proof.json', 'generation': '123456', 'sha256': hashlib.sha256(self.remote).hexdigest()}
         self.metadata = {'storage_url': self.output['uri'] + '#' + self.output['generation'], 'generation': '123456', 'creation_time': '2026-11-03T10:04:00+0000', 'size': len(self.remote)}
-        self.admission = {'buildServiceAccount': CONTROL.SCOPED_STAGING_ACCOUNT, 'capsulePlan': {'sha256': '3' * 64}, 'recipe': {'qualificationOutput': self.output, 'executorTree': '5' * 40}, 'qualification': {}}
+        self.admission = {'buildServiceAccount': CONTROL.SCOPED_STAGING_ACCOUNT, 'capsulePlan': actual_pin, 'recipe': {'qualificationOutput': self.output, 'executorTree': '5' * 40, 'qualificationPlan':source_pin}, 'qualification': {}}
         self.inputs = {'sourceRevision': self.revision, 'sha256': '2' * 64}
         self.seal()
 
@@ -73,6 +82,30 @@ class QualificationJoinTests(unittest.TestCase):
 
     def test_valid_actual_sdk_shape_joins_exact_recipe_and_output(self):
         self.assertTrue(self.valid()['executedRecipeMatched'])
+
+    def test_only_deadline_can_refresh_without_requalification(self):
+        self.valid()
+        plan = copy.deepcopy(self.plan)
+        plan['operationBudget']['hardDeadlineUtc'] = '2026-11-03T15:00:00Z'
+        raw = json.dumps(plan).encode()
+        self.actual_plan.write_bytes(raw)
+        self.admission['capsulePlan']['sha256'] = hashlib.sha256(raw).hexdigest()
+        self.assertTrue(self.valid()['executedRecipeMatched'])
+        plan['source']['nonce'] = 'changed'
+        raw = json.dumps(plan).encode()
+        self.actual_plan.write_bytes(raw)
+        self.admission['capsulePlan']['sha256'] = hashlib.sha256(raw).hexdigest()
+        with self.assertRaisesRegex(ValueError, '^I5_QUALIFICATION_NONCLOCK_PLAN_CHANGED$'):
+            self.valid()
+
+    def test_node_and_python_share_exact_stable_plan_representation(self):
+        plan = copy.deepcopy(self.plan)
+        plan['source'] = {'unicode': '\u007f\u00e9\U0001f642'}
+        raw = json.dumps(plan).encode()
+        self.source_plan.write_bytes(raw)
+        script = 'const fs=require("node:fs"),m=require(process.argv[1]);console.log(m.stableQualificationPlanSha256(JSON.parse(fs.readFileSync(process.argv[2]))))'
+        actual = subprocess.check_output(['node','-e',script,str(ROOT/'tools/deploy/i5-original17/qualification-proof.cjs'),str(self.source_plan)], text=True).strip()
+        self.assertEqual(actual, CHECK.stable_qualification_plan_sha256(raw))
 
     def test_changed_executed_command_is_specifically_rejected(self):
         self.valid()
@@ -103,6 +136,12 @@ class QualificationJoinTests(unittest.TestCase):
     def test_changed_generation_is_specifically_rejected(self):
         self.valid()
         self.metadata['generation'] = '654321'
+        with self.assertRaisesRegex(ValueError, '^I5_QUALIFICATION_OUTPUT_GENERATION_CHANGED$'):
+            self.valid()
+
+    def test_generation_suffix_cannot_name_another_object_version(self):
+        self.valid()
+        self.metadata['storage_url'] = self.output['uri'] + '#654321'
         with self.assertRaisesRegex(ValueError, '^I5_QUALIFICATION_OUTPUT_GENERATION_CHANGED$'):
             self.valid()
 
