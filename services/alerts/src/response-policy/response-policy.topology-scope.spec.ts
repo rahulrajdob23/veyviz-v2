@@ -69,7 +69,8 @@ describe('response policy Topology scope', () => {
     let current = projection();
     current = { ...current, rules: [classified] };
     jest.mocked(createInternalTcpClient).mockReturnValue({ send: () => of({ data: current }), close: jest.fn() } as never);
-    const scope = new ResponsePolicyTopologyScope(), p = draft(), ids = new Set(['camera-a']);
+    const scope = new ResponsePolicyTopologyScope(), base = draft(), p = { ...base,
+      selectors: [{ ...base.selectors[0], predicateIndex: 0 }] }, ids = new Set(['camera-a']);
     await expect(scope.allows(p, ids, true)).resolves.toBe(true);
     await expect(scope.allows({ ...p, selectors: [{ ...p.selectors[0], domainClass: 'security' }] }, ids, true)).resolves.toBe(false);
     await expect(scope.allows(p, new Set(['camera-b']), true)).resolves.toBe(false);
@@ -86,7 +87,8 @@ describe('response policy Topology scope', () => {
     let current = projection();
     current = { ...current, rules: [classified] };
     jest.mocked(createInternalTcpClient).mockReturnValue({ send: () => of({ data: current }), close: jest.fn() } as never);
-    const scope = new ResponsePolicyTopologyScope(), selected = { ...draft(), state: 'published' as const };
+    const base = draft(), scope = new ResponsePolicyTopologyScope(), selected = { ...base, state: 'published' as const,
+      selectors: [{ ...base.selectors[0], predicateIndex: 0 }] };
     const check = async (candidate: typeof selected, allowed: Set<string>, shouldPass: boolean) => {
       const f = fixture();
       jest.mocked(f.authority.validatePublication!).mockImplementation(async (_tx, _actor, item) => scope.allows(item, allowed, true));
@@ -129,6 +131,10 @@ describe('response policy Topology scope', () => {
     await check({ ...selected, selectors: [{ ...selected.selectors[0], ruleRevisions: ['stale'] }] }, ['camera-a'], 'response_policy_denied');
     await check(selected, ['camera-b'], 'response_policy_denied');
     expect(await scope.allows({ ...selected, selectors: [withoutIndex] }, new Set(['camera-a']))).toBe(true);
+    const legacyStore = new MemoryPolicyStore(), legacyAuthority = new ResponsePolicyConfigAuthority(
+      { tenantId: 'tenant', actorRef: 'admin', allowedCameraIds: new Set(['camera-a']) }, scope);
+    const legacyService = new ResponsePolicyService(legacyStore, legacyAuthority, undefined, undefined, () => T0);
+    await expect(legacyService.savePolicy({ ...selected, state: 'draft', selectors: [withoutIndex] }, 0, 'admin', 'draft')).resolves.toMatchObject({ revision: 1 });
     const held = await good.service.acceptMilestone(selected.policyId, milestone(), T0);
     expect(held.data).toMatchObject({ status: 'held', reason: 'current_owner_authority_unavailable' });
     expect(good.store.values('case')).toEqual([]); expect(good.store.values('actionable')).toEqual([]);
