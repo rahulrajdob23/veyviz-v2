@@ -76,6 +76,7 @@ const UI_SCOPED_PERMISSION_KEYS = [
   'forensics.searches.read',
   'forensics.searches.execute',
   'operations.ledger.read',
+  'operations.events.review',
   'operations.rules.read',
   'operations.context.read',
   'operations.camera_capability.read',
