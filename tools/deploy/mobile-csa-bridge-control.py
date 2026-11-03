@@ -67,7 +67,7 @@ def validate_staff_gateway_storage(native, custody, repo, run):
     require(provenance.get('resolvedStorageSource') == source, 'STAFF_GATEWAY_RESOLVED_STORAGE_CHANGED')
     key = 'gs://' + source['bucket'] + '/' + source['object'] + '#' + str(source['generation'])
     hashes = provenance.get('fileHashes', {}).get(key, {}).get('fileHash', [])
-    require(any(h.get('type') == 'SHA256' and base64.b64decode(h.get('value', ''), validate=True).hex() == STAFF_GATEWAY_ARCHIVE_SHA256 for h in hashes), 'STAFF_GATEWAY_OFFICIAL_ARCHIVE_HASH_REQUIRED')
+    require(any(h.get('type') == 'SHA256' and base64.b64decode(h.get('value', ''), altchars=b'-_', validate=True).hex() == STAFF_GATEWAY_ARCHIVE_SHA256 for h in hashes), 'STAFF_GATEWAY_OFFICIAL_ARCHIVE_HASH_REQUIRED')
     config = fresh_json(config_raw)
     require(native.get('substitutions', {}).get('_SOURCE_REVISION') == STAFF_GATEWAY_GIT_COMMIT, 'STAFF_GATEWAY_GIT_SUBSTITUTION_CHANGED')
     steps = [{k: v for k, v in s.items() if k not in ['status', 'timing', 'pullTiming', 'exitCode']} for s in native.get('steps', [])]

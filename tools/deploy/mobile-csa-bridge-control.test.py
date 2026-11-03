@@ -4277,6 +4277,8 @@ class StaffGatewayStorageTests(unittest.TestCase):
                     member.size = len(raw)
                     package.addfile(member, io.BytesIO(raw))
             archive = stream.getvalue()
+            while not any(c in base64.urlsafe_b64encode(hashlib.sha256(archive).digest()).decode() for c in '-_'):
+                archive += b'\0'
             steps = [{'id': 'step' + str(i), 'name': 'fixture', 'args': ['unchanged']} for i in range(5)]
             config = json.dumps({'steps': steps}).encode()
             def pin(name, raw):
@@ -4286,7 +4288,7 @@ class StaffGatewayStorageTests(unittest.TestCase):
             custody = {'kind': 'staff-gateway-git-storage-equivalence-v1', 'sourceRevision': control.STAFF_GATEWAY_GIT_COMMIT, 'archive': pin('archive.tar.gz', archive), 'config': pin('config.json', config)}
             source = {'bucket': 'veyviz-staging_cloudbuild', 'object': 'source/frozen.tar.gz', 'generation': '12'}
             key = 'gs://veyviz-staging_cloudbuild/source/frozen.tar.gz#12'
-            native = {'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'storageSource': source}, 'substitutions': {'_SOURCE_REVISION': control.STAFF_GATEWAY_GIT_COMMIT}, 'sourceProvenance': {'resolvedStorageSource': source, 'fileHashes': {key: {'fileHash': [{'type': 'SHA256', 'value': base64.b64encode(hashlib.sha256(archive).digest()).decode()}]}}}, 'steps': [dict(s, status='SUCCESS') for s in steps]}
+            native = {'projectId': 'veyviz-staging', 'status': 'SUCCESS', 'source': {'storageSource': source}, 'substitutions': {'_SOURCE_REVISION': control.STAFF_GATEWAY_GIT_COMMIT}, 'sourceProvenance': {'resolvedStorageSource': source, 'fileHashes': {key: {'fileHash': [{'type': 'SHA256', 'value': base64.urlsafe_b64encode(hashlib.sha256(archive).digest()).decode()}]}}}, 'steps': [dict(s, status='SUCCESS') for s in steps]}
             tree = b'\0'.join(b'100644 blob ' + hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest().encode() + b'\t' + name.encode() for name, raw in files.items()) + b'\0'
             with patch.object(control, 'STAFF_GATEWAY_ARCHIVE_SHA256', control.digest(archive)), patch.object(control, 'STAFF_GATEWAY_CONFIG_SHA256', control.digest(config)), patch.object(control, 'STAFF_GATEWAY_OVERLAY_SHA256', {n: control.digest(files[n]) for n in files if n.startswith('services/')}):
                 self.assertEqual(control.validate_staff_gateway_storage(native, custody, Path(directory), lambda args: tree), [s['id'] for s in steps])
