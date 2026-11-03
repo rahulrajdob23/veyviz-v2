@@ -46,7 +46,7 @@ class QualificationJoinTests(unittest.TestCase):
         self.proof = {'buildId': self.build_id, 'requestSha256': '2' * 64, 'planSha256': '3' * 64}
         self.remote = json.dumps(self.proof).encode()
         self.output = {'uri': 'gs://veyviz-staging-release-evidence/release-evidence/i5-original17-source-qualification/' + self.build_id + '/results/proof.json', 'generation': '123456', 'sha256': hashlib.sha256(self.remote).hexdigest()}
-        self.metadata = {'storage_url': self.output['uri'], 'generation': '123456', 'creation_time': '2026-11-03T10:04:00+0000', 'size': len(self.remote)}
+        self.metadata = {'storage_url': self.output['uri'] + '#' + self.output['generation'], 'generation': '123456', 'creation_time': '2026-11-03T10:04:00+0000', 'size': len(self.remote)}
         self.admission = {'buildServiceAccount': CONTROL.SCOPED_STAGING_ACCOUNT, 'capsulePlan': {'sha256': '3' * 64}, 'recipe': {'qualificationOutput': self.output, 'executorTree': '5' * 40}, 'qualification': {}}
         self.inputs = {'sourceRevision': self.revision, 'sha256': '2' * 64}
         self.seal()

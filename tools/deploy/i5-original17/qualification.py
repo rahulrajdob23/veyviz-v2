@@ -84,7 +84,7 @@ def validate_i5_original17_qualification(admission, inputs, repo, run, steps_sha
     require(type(output) is dict and set(output) == {'uri', 'generation', 'sha256'} and output['uri'] == prefix and re.fullmatch('[0-9]+', output['generation']), 'I5_QUALIFICATION_OUTPUT_PIN_REQUIRED')
     remote_uri = output['uri'] + '#' + output['generation']
     metadata = decoded(run([gcloud, 'storage', 'objects', 'describe', remote_uri, '--project=veyviz-staging', '--format=json']))
-    require(str(metadata.get('generation')) == output['generation'] and metadata.get('storage_url') == output['uri'], 'I5_QUALIFICATION_OUTPUT_GENERATION_CHANGED')
+    require(str(metadata.get('generation')) == output['generation'] and metadata.get('storage_url') in [output['uri'], remote_uri], 'I5_QUALIFICATION_OUTPUT_GENERATION_CHANGED')
     created = stamp(metadata.get('creation_time'))
     started, finished = stamp(provider.get('startTime')), stamp(provider.get('finishTime'))
     # gcloud's object creation_time has second resolution; provider times retain fractions.
