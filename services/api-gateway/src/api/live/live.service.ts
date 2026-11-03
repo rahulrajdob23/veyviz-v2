@@ -43,6 +43,9 @@ type LiveCamerasMessage = InternalMessage & {
 
 type LiveCameraFilters = {
   siteId?: string;
+  includeIncidentCounts?: boolean;
+  cursor?: string;
+  limit?: number;
 };
 
 type PtzCommand = {
@@ -130,15 +133,60 @@ export class LiveService {
       return cameras;
     }
 
-    const counted = await this.addActiveIncidentCounts(
-      resolvedTenantId,
-      cameras,
-    );
+    if (cameras.length > 1000) {
+      throw new BadRequestException('camera inventory requires pagination');
+    }
+    return this.projectCameras(resolvedTenantId, user, cameras, filters);
+  }
+
+  async listCameraPage(
+    tenantId: string,
+    user?: RequestUser,
+    sourceIp?: string,
+    filters?: LiveCameraFilters,
+  ): Promise<{ data: LiveCameraRow[]; nextCursor?: string }> {
+    const resolvedTenantId = requireTenant(tenantId);
+    const siteId = this.normalizeValue(filters?.siteId);
+    const limit = filters?.limit ?? 1000;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 1000) {
+      throw new BadRequestException('camera page limit is invalid');
+    }
+    const principalIds = getPrincipalIds(user);
+    const response = await firstValueFrom(this.alertsClient.send<unknown>(
+      { cmd: API_GATEWAY_INTERNAL_COMMANDS.live.cameras },
+      parseApiGatewayCommandPayload(API_GATEWAY_INTERNAL_COMMANDS.live.cameras, withInternalToken({
+        tenantId: resolvedTenantId,
+        ...(siteId ? { siteId } : {}),
+        page: { limit, ...(filters?.cursor !== undefined ? { cursor: filters.cursor } : {}) },
+        authContext: principalIds.length > 0 ? {
+          principalType: user?.principalType ?? 'user', principalIds,
+          permissionId: 'camera.streams.read', sourceIp: sourceIp?.trim() || undefined,
+        } : undefined,
+      })),
+    )) as { data?: unknown; nextCursor?: unknown };
+    if (!Array.isArray(response?.data) || response.data.length > limit ||
+        (response.nextCursor !== undefined && (typeof response.nextCursor !== 'string' || !response.nextCursor))) {
+      throw new ServiceUnavailableException('camera page unavailable');
+    }
+    const data = await this.projectCameras(resolvedTenantId, user, response.data as LiveCameraRow[], filters);
+    return { data, ...(response.nextCursor ? { nextCursor: response.nextCursor as string } : {}) };
+  }
+
+  private async projectCameras(
+    resolvedTenantId: string,
+    user: RequestUser | undefined,
+    cameras: LiveCameraRow[],
+    filters?: LiveCameraFilters,
+  ): Promise<LiveCameraRow[]> {
+    if (!cameras.length) return [];
+    const counted = filters?.includeIncidentCounts === false
+      ? cameras.map((camera) => ({ ...camera, activeIncidentCountToday: null }))
+      : await this.addActiveIncidentCounts(resolvedTenantId, cameras);
     if (!this.liveControl) return counted;
-    const projected = await this.liveControl.project(
+    const projected = (await this.liveControl.project(
       this.liveControl.identity(resolvedTenantId, user),
       cameras,
-    );
+    )) as LiveCameraRow[];
     const countByCameraId = new Map(
       counted.map((camera) => [
         camera.cameraId ?? camera.id,

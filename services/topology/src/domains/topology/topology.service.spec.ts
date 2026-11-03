@@ -45,6 +45,51 @@ describe('TopologyDomainService retained responsibilities', () => {
     tenantId: 'tenant-a',
   };
 
+  it.each([null, [], 'page', { limit: 1001 }, { limit: '1' }, { extra: true }])(
+    'rejects malformed page input before reading registry: %j', async (page) => {
+      const registryPage = jest.fn();
+      const service = build({ cameras: { registryPage } });
+      await expect(service.camerasRegistry({ ...envelope, page: page as any }))
+        .rejects.toThrow('camera page');
+      expect(registryPage).not.toHaveBeenCalled();
+    },
+  );
+
+  it('continues sparse authorized registry pages and rechecks revocation and cursor scope', async () => {
+    const authContext = { principalType: 'user' as const, principalIds: ['viewer'], permissionId: 'camera.streams.read' };
+    const firstItems = Array.from({ length: 1000 }, (_, i) => ({ id: `camera-${String(i).padStart(4, '0')}`, site: 'site-a' }));
+    const registryPage = jest.fn().mockResolvedValueOnce({ items: firstItems, hasMore: true })
+      .mockResolvedValue({ items: [{ id: 'camera-1000', site: 'site-a' }], hasMore: false });
+    const resolveAllowedCameraIdsForPermission = jest.fn().mockResolvedValueOnce(new Set())
+      .mockResolvedValueOnce(new Set(['camera-1000'])).mockResolvedValueOnce(new Set());
+    const service = build({ cameras: { registryPage }, iam: { resolveAllowedCameraIdsForPermission } });
+    const payload = { ...envelope, siteId: 'site-a', authContext, page: { limit: 1000 } };
+    const first: any = await service.camerasRegistry(payload);
+    expect(first.data).toEqual([]);
+    expect(first.nextCursor).toBeDefined();
+    const next = { ...payload, page: { ...payload.page, cursor: first.nextCursor } };
+    expect((await service.camerasRegistry(next) as any).data).toEqual([{ id: 'camera-1000', site: 'site-a' }]);
+    expect((await service.camerasRegistry(next) as any).data).toEqual([]);
+    expect(registryPage).toHaveBeenLastCalledWith('tenant-a', 'site-a', 'camera-0999', 1000);
+    await expect(service.camerasRegistry({ ...next, tenantId: 'tenant-b' })).rejects.toThrow('cursor');
+    await expect(service.camerasRegistry({ ...next, siteId: 'site-b' })).rejects.toThrow('cursor');
+    await expect(service.camerasRegistry({ ...payload, authContext: undefined })).rejects.toThrow('authorization');
+  });
+
+  it('returns all 1001 authorized cameras across the source boundary', async () => {
+    const items = Array.from({ length: 1001 }, (_, i) => ({ id: `camera-${String(i).padStart(4, '0')}`, site: 'site-a' }));
+    const registryPage = jest.fn().mockResolvedValueOnce({ items: items.slice(0, 1000), hasMore: true })
+      .mockResolvedValueOnce({ items: items.slice(1000), hasMore: false });
+    const resolveAllowedCameraIdsForPermission = jest.fn(async ({ cameras }: any) => new Set(cameras.map((camera: any) => camera.cameraId)));
+    const service = build({ cameras: { registryPage }, iam: { resolveAllowedCameraIdsForPermission } });
+    const payload = { ...envelope, siteId: 'site-a', authContext: { principalType: 'user' as const,
+      principalIds: ['viewer'], permissionId: 'camera.streams.read' }, page: { limit: 1000 } };
+    const first: any = await service.camerasRegistry(payload);
+    const second: any = await service.camerasRegistry({ ...payload, page: { ...payload.page, cursor: first.nextCursor } });
+    expect([...first.data, ...second.data]).toEqual(items);
+    expect(second.nextCursor).toBeUndefined();
+  });
+
   describe('zone upsert current source and destination authority', () => {
     const authContext = { principalType: 'user' as const, principalIds: ['user-a', 'group-b'], permissionId: 'topology.zones.write', sourceIp: '203.0.113.10' };
     const body = { id: ' ZONE A ', floorId: 'floor-b', name: 'Zone A', bounds: { x: 0, y: 0, width: 0.1, height: 0.1 } };
@@ -756,6 +801,52 @@ describe('TopologyDomainService retained responsibilities', () => {
     });
   });
 
+  it('proves each requested current enabled binding without accepting a body tenant or alias as authority', async () => {
+    const scope = { tenantId: 'tenant-a', registryId: 'registry-a', measurementBindingIds: ['binding-a'] };
+    const camera = { id: 'registry-a', cameraId: 'alias-a', agentId: 'agent-a', siteId: 'site-a' };
+    const binding = { tenantId: 'tenant-a', registryId: 'registry-a', siteId: 'site-a',
+      calibrationVersion: 2, measurementBindingId: 'binding-a', enabled: true };
+    const projection = { ...camera, tenantId: 'tenant-a', registryId: camera.id, calibrationVersion: 2,
+      projectionSeq: 7, bindings: [binding] };
+    const referenceValidation = { resolveMeasurementWorkCamera: jest.fn().mockResolvedValue(camera) };
+    const drawingRevisions = { readProjection: jest.fn().mockResolvedValue({ data: projection }) };
+    const service = build({ referenceValidation, drawingRevisions });
+    const request = { ...envelope, body: { measurementWorkScope: scope } };
+    await expect(service.deviceIdentityReferencesValidate(request)).resolves.toEqual({ ...scope,
+      cameraRef: camera.cameraId, connectorAgentId: camera.agentId, siteId: camera.siteId,
+      calibrationVersion: 2, projectionSeq: 7, enabled: true });
+    expect(drawingRevisions.readProjection).toHaveBeenCalledWith('tenant-a', camera.id);
+    for (const invalid of [null, { ...projection, registryId: 'foreign' }, { ...projection, cameraId: 'other' },
+      { ...projection, bindings: [] }, { ...projection, bindings: [{ ...binding, enabled: false }] },
+      { ...projection, bindings: [{ ...binding, calibrationVersion: 1 }] },
+      { ...projection, bindings: [binding, binding] }]) {
+      drawingRevisions.readProjection.mockResolvedValue({ data: invalid });
+      await expect(service.deviceIdentityReferencesValidate(request)).rejects.toThrow('unavailable or changed');
+    }
+    referenceValidation.resolveMeasurementWorkCamera.mockClear();
+    for (const invalid of [{ ...scope, tenantId: 'other' }, { ...scope, assignmentId: 'unproved' }])
+      await expect(service.deviceIdentityReferencesValidate({ ...envelope, body: { measurementWorkScope: invalid } })).rejects.toThrow('invalid measurement work scope');
+    expect(referenceValidation.resolveMeasurementWorkCamera).not.toHaveBeenCalled();
+    drawingRevisions.readProjection.mockResolvedValue({ data: { ...projection,
+      bindings: [binding, { ...binding, measurementBindingId: 'binding-b' }] } });
+    await expect(service.deviceIdentityReferencesValidate({ ...request,
+      body: { ...request.body, measurementWorkCompleteCurrentSet: true } })).rejects.toThrow('omits current enabled bindings');
+    await expect(service.deviceIdentityReferencesValidate({ ...request, body: {
+      measurementWorkScope: { ...scope, measurementBindingIds: ['binding-a', 'binding-b'] },
+      measurementWorkCompleteCurrentSet: true,
+    } })).resolves.toMatchObject({ measurementBindingIds: ['binding-a', 'binding-b'] });
+    drawingRevisions.readProjection.mockResolvedValue({ data: { ...projection, bindings: [] } });
+    await expect(service.deviceIdentityReferencesValidate({ ...request, body: {
+      measurementWorkScope: { ...scope, measurementBindingIds: [] }, measurementWorkCompleteCurrentSet: true,
+    } })).resolves.toMatchObject({ measurementBindingIds: [] });
+    await expect(service.deviceIdentityReferencesValidate({ ...request, body: {
+      measurementWorkScope: { ...scope, measurementBindingIds: [] },
+    } })).rejects.toThrow('invalid measurement work scope');
+    await expect(service.deviceIdentityReferencesValidate({ ...request, body: {
+      ...request.body, measurementWorkCompleteCurrentSet: 'true',
+    } } as any)).rejects.toThrow('invalid measurement work completeness selector');
+  });
+
   it('adds current typed camera scope proof to the existing identity reference check', async () => {
     const referenceValidation = {
       validateIdentityMappings: jest.fn().mockResolvedValue({ valid: true }),
@@ -859,5 +950,25 @@ describe('TopologyDomainService retained responsibilities', () => {
       'invalid internal token',
     );
     expect(tenantPurgeService.purgeTenant).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('owner-proven legacy readiness',()=>{
+  it('uses legacy only for explicit true; absent proof and retained work never promote a camera-wide receipt',async()=>{
+    const old=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;process.env.INTERNAL_SERVICE_TOKEN='snapshot-test';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    try{
+      const service=Object.create(TopologyDomainService.prototype) as TopologyDomainService;
+      const legacy=jest.fn().mockResolvedValue('legacy'),managed=jest.fn().mockResolvedValue('managed');
+      let proof:any={data:{legacyEligible:true,hasRetainedMembership:false,projectionSeq:1,calibrationVersion:1}};
+      Object.assign(service,{sites:{assertActiveCamera:jest.fn()},drawingRevisions:{readProjection:jest.fn().mockResolvedValue({data:{bindings:[],projectionSeq:1,calibrationVersion:1}})},
+        measurementWorkIdentity:{loadMeasurementWorkSnapshot:jest.fn(async()=>proof)},cameraCalibrationReadiness:{getForCamera:legacy,getForManagedCamera:managed}});
+      const request={tenantId:'tenant',registryId:'camera',internalToken:'snapshot-test'};
+      expect(await service.cameraCalibrationReadinessGet(request)).toBe('legacy');expect(legacy).toHaveBeenLastCalledWith('tenant','camera');
+      proof={data:{hasRetainedMembership:false,projectionSeq:1,calibrationVersion:1}};
+      expect(await service.cameraCalibrationReadinessGet(request)).toBe('legacy');expect(legacy).toHaveBeenLastCalledWith('tenant','camera',true);
+      proof={data:{legacyEligible:false,hasRetainedMembership:true,projectionSeq:1,calibrationVersion:1}};
+      expect(await service.cameraCalibrationReadinessGet(request)).toBe('managed');expect(managed).toHaveBeenCalledWith('tenant','camera',proof);
+    }finally{if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
   });
 });

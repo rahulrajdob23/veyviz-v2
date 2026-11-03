@@ -147,6 +147,17 @@ export class TenantOperationEntity {
   @Prop({ required: true })
   actorId!: string;
 
+  /** Immutable issued commercial intents; current authority remains on the tenant aggregate. */
+  @Prop({ type: [Object], default: undefined })
+  measurementPlanIntents?: unknown[];
+
+  /** Exact committed Device Identity acceptances, retained after the current pointer advances. */
+  @Prop({ type: [Object], default: undefined })
+  measurementPlanReceipts?: unknown[];
+
+  @Prop({ type: Object, default: undefined })
+  measurementExpectedHold?: { withdrawOperationId: string; disabledGeneration: number };
+
   /**
    * WHO RE-DROVE THIS OPERATION, beside `actorId` and never on top of it.
    *

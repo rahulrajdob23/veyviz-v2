@@ -317,6 +317,27 @@ describe('IamController current access', () => {
     expect(result.scopedPermissions).toEqual(['operations.ledger.read']);
   });
 
+  it('exposes camera-scoped Ledger review only in the bound tenant without globalizing it', async () => {
+    const resolver: ResolverMock = {
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+      resolveScopedPermissionsInAnyScope: jest.fn(async (tenantId: string, _type: string, principalId: string, requested: string[]) =>
+        tenantId === 'tenant-a' && principalId === 'user-a' && requested.includes('operations.events.review')
+          ? ['operations.events.review'] : []),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(false),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    };
+    const controller = new IamController({} as never, resolver as never);
+    const req = { id: 'req-scoped-review', headers: {}, user: requestUser({
+      sub: 'user-a', principalType: 'user', principalIds: ['user-a'],
+    }) } as never;
+    const allowed = await controller.currentAccess('tenant-a', req);
+    expect(allowed.permissions).not.toContain('operations.events.review');
+    expect(allowed.scopedPermissions).toContain('operations.events.review');
+    const foreign = await controller.currentAccess('tenant-b', req);
+    expect(foreign.permissions).not.toContain('operations.events.review');
+    expect(foreign.scopedPermissions).not.toContain('operations.events.review');
+  });
+
   it('rejects an unauthenticated request instead of returning an empty access document', async () => {
     const resolver: ResolverMock = {
       resolvePermissions: jest.fn(),

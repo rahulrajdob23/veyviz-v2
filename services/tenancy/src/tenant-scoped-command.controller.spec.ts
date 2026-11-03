@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { ExecutionContext } from '@nestjs/common';
+import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import { PLATFORM_TENANT_ID } from '@veyviz/contracts';
 import type { Model } from 'mongoose';
 import { COMPONENT_STATUS_STATES, TenantCatalogService } from './catalog/tenant-catalog.service';
@@ -20,6 +20,8 @@ import {
 } from './testing/fake-mongo';
 import { TenantScopedCommandController } from './tenant-scoped-command.controller';
 import { TenantScopedCommandGuard } from './tenant-scoped-command.guard';
+import { MeasurementAIPlanRpc } from './entitlements/measurement-ai-plan.rpc';
+import type { MeasurementAIPlanService } from './entitlements/measurement-ai-plan.service';
 
 const INTERNAL_TOKEN = 'internal-token-for-tests';
 const T0 = new Date('2026-08-11T10:00:00.000Z');
@@ -79,7 +81,7 @@ async function harness(required: readonly string[] = ['reports']) {
     EMPTY_PLAN_CATALOGUE,
   );
   return {
-    controller: new TenantScopedCommandController(catalog, entitlements),
+    controller: new TenantScopedCommandController(catalog, entitlements, undefined as unknown as MeasurementAIPlanRpc),
     status,
     catalog,
   };
@@ -373,4 +375,34 @@ test('the token is checked before the scope, so an unauthenticated caller learns
     () => new TenantScopedCommandGuard().canActivate(rpcContext({ tenantId: PLATFORM_TENANT_ID })),
     /internal token/,
   );
+});
+
+
+test('current AI plan private command delegates the complete authenticated message to the owner adapter', async () => {
+  const previous = process.env.INTERNAL_SERVICE_TOKEN;
+  const previousFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  process.env.INTERNAL_SERVICE_TOKEN = INTERNAL_TOKEN;
+  delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  try {
+    const requests: unknown[] = [];
+    const proof = { version: 1, tenantId: 'acme-corp', planId: 'ai-test-plan', planRevision: 7,
+      entitlementRevision: 9, status: 'eligible', reason: 'plan_includes_ai' };
+    const owner = { readCurrent: async (request: unknown) => { requests.push(request); return proof; } } as unknown as MeasurementAIPlanService;
+    const controller = new TenantScopedCommandController(
+      undefined as unknown as TenantCatalogService,
+      undefined as unknown as EntitlementResolutionService,
+      new MeasurementAIPlanRpc(owner),
+    );
+    await assert.rejects(controller.measurementAIPlanReadCurrent({ tenantId: 'acme-corp' }), ForbiddenException);
+    assert.equal(requests.length, 0);
+    assert.deepEqual(await controller.measurementAIPlanReadCurrent({
+      tenantId: 'acme-corp', internalToken: INTERNAL_TOKEN,
+    }), proof);
+    assert.deepEqual(requests, [{ tenantId: 'acme-corp' }]);
+  } finally {
+    if (previous === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+    else process.env.INTERNAL_SERVICE_TOKEN = previous;
+    if (previousFile === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    else process.env.INTERNAL_SERVICE_TOKEN_FILE = previousFile;
+  }
 });

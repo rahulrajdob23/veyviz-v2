@@ -898,15 +898,12 @@ const WORKSPACE_PURGE_CONTRACTS = [
       'device_identity_measurement_work', 'device_identity_measurement_plan_commands', 'device_identity_measurement_plan_control'],
   },
   {
-    command: 'alerts.tenant.purge',
-    collections: ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts',
-      'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox'],
-    added: ['alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox'],
-  },
-  {
-    command: 'operations-ledger.tenant.purge',
-    collections: ['ledgerEvents', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'alertTriageTransitions'],
-    added: ['alertTriageTransitions'],
+    command: 'topology.tenant.purge',
+    collections: ['agents','cameras','sites','site_operator_fact_configurations','zones','cameraCalibrations','cameraCalibrationAssignmentReadiness','aiRuleCriteria',
+      'aiSyncReports','topologySyncEvents','syncCounters','drawingGeometryRevisions','measurementBindingRevisions',
+      'drawingRuleRevisions','measurementConfigProjectionOutbox','taxonomyFences','runtimeConfigTopologySnapshots',
+      'runtimeConfigCameraStreamPolicies','runtimeConfigStreamPolicyOutbox'],
+    added: ['cameraCalibrationAssignmentReadiness'],
   },
 ] as const;
 

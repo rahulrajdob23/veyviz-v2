@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Headers, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -44,7 +44,20 @@ export class AiRuleMeasurementsController {
     @Body(new ZodValidationPipe(CanonicalCameraMeasurementFrameV2Schema))
     body: CanonicalCameraMeasurementFrameV2,
     @Req() request: Request & { user?: RequestUser },
+    @Headers('x-veyviz-measurement-work') workHeader?: unknown,
   ) {
-    return this.measurements.ingestFrame(tenantId, body, request.user);
+    return this.measurements.ingestFrame(tenantId, body, request.user, workHeader);
+  }
+
+  @Post('measurement-frames/v2/assigned')
+  @ApiOperation({ summary: 'Ingest one assigned frame and return per-binding outcomes' })
+  @UseGuards(InternalOrServiceClientMediaIngestGuard)
+  ingestAssignedFrame(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(CanonicalCameraMeasurementFrameV2Schema)) body: CanonicalCameraMeasurementFrameV2,
+    @Req() request: Request & { user?: RequestUser },
+    @Headers('x-veyviz-measurement-work') workHeader?: unknown,
+  ) {
+    return this.measurements.ingestAssignedFrame(tenantId, body, request.user, workHeader);
   }
 }

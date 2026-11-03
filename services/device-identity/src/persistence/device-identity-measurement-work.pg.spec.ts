@@ -1,0 +1,110 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Transaction failure injection wraps the real PG client. */
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {randomUUID} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {Pool} from 'pg';
+import {DeviceIdentityStore} from './device-identity.store';
+import {DeviceIdentityTenantPurgeService} from '../domain/device-identity-tenant-purge.service';
+import type {MeasurementWorkTransition} from '@veyviz/contracts/dist/ai-measurement-work-v1';
+
+// Cloud disposable PostgreSQL only. Root must require this test to EXECUTE, not count a skip as proof.
+const uri=process.env.DEVICE_IDENTITY_D1_PG_TEST_URI;
+test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff and scoped purge',{skip:!uri,timeout:60_000},async()=>{
+ const location=new URL(uri!); assert.ok(['postgres:','postgresql:'].includes(location.protocol));
+ assert.ok(['127.0.0.1','localhost','[::1]'].includes(location.hostname),'job-owned loopback PG only');
+ assert.match(location.pathname,/^\/veyviz_d1_test_[a-f0-9]{32}$/);
+ const schema=`d1_assignment_${randomUUID().replaceAll('-','')}`;
+ assert.match(schema,/^d1_assignment_[a-f0-9]{32}$/);
+ const admin=new Pool({connectionString:uri,max:1});let pool:Pool|undefined;
+ try{
+  await admin.query(`create schema ${schema}`);
+  pool=new Pool({connectionString:uri,options:`-c search_path=${schema}`,max:4});
+  for(const file of ['001_device_identity_authority.sql','002_service_client_ai_assignment_audit.sql','003_measurement_work_assignments.sql','004_measurement_plan_control.sql'])
+   await pool.query(readFileSync(resolve(process.cwd(),'migrations',file),'utf8'));
+  let failOutbox=false;
+  const db={query:(sql:string,values:any[]=[])=>pool!.query(sql,values),transaction:async(work:any)=>{
+   const client=await pool!.connect();try{await client.query('begin');
+    const result=await work({query:async(sql:string,values:any[]=[])=>{
+     if(failOutbox&&sql.includes('insert into device_identity_runtime_projection_outbox'))throw new Error('injected-outbox-failure');
+     return client.query(sql,values);
+    }});await client.query('commit');return result;
+   }catch(error){await client.query('rollback');throw error;}finally{client.release();}
+  }};
+  const one=new DeviceIdentityStore(db as never),two=new DeviceIdentityStore(db as never);
+  const authority={actorId:'admin',principalType:'user' as const,permissionId:'topology.service_identity.configure' as const,reason:'approved',allowedRegistryIds:['registry','registry-b','failure','expiry-registry'],measurementEntitled:true as const};
+  const request:MeasurementWorkTransition={tenantId:'tenant-a',registryId:'registry',assignmentId:'queue',measurementBindingIds:['queue'],commandId:'grant-a',action:'grant',expectedGeneration:0,
+   holder:{publisherId:'worker-a',installationRef:'install-a',sessionEpoch:1,sourceInstanceId:'source-a',expiresAt:new Date(Date.now()+120_000).toISOString()}};
+  await one.assertLegacyMeasurementScope('tenant-a','registry',[]);
+  assert.deepEqual((await one.listMeasurementWorkForScopes('tenant-a',[{registryId:'registry',measurementBindingIds:[]}])).legacyEligibleRegistryIds,['registry']);
+  const priorMarker=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
+  try {process.env.MEASUREMENT_PLAN_FENCE_REQUIRED='true';await assert.rejects(one.assertLegacyMeasurementScope('tenant-a','registry',[]),/held/);await assert.rejects(one.listMeasurementWorkForScopes('tenant-a',[{registryId:'registry',measurementBindingIds:[]}]),/held/);}
+  finally {if(priorMarker===undefined)delete process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;else process.env.MEASUREMENT_PLAN_FENCE_REQUIRED=priorMarker;}
+  const raced=await Promise.allSettled([one.transitionMeasurementWork(request,authority),two.transitionMeasurementWork({...request,commandId:'grant-b'},authority)]);
+  await assert.rejects(one.assertLegacyMeasurementScope('tenant-a','registry',[]),/held/);
+  assert.deepEqual((await one.listMeasurementWorkForScopes('tenant-a',[{registryId:'registry',measurementBindingIds:[]}])).legacyEligibleRegistryIds,[]);
+  assert.equal(raced.filter(row=>row.status==='fulfilled').length,1);
+  const granted=(raced.find(row=>row.status==='fulfilled') as PromiseFulfilledResult<any>).value;
+  assert.equal((await one.getMeasurementWork('tenant-a','registry','queue'))?.effective,null);
+  const ack=(install:any)=>({data:{authorityEventId:install.authorityEventId,payloadHash:install.payloadHash,fence:install.fence}});
+  await assert.rejects(one.acknowledgeMeasurementWork({data:{...ack(granted.install).data,payloadHash:'0'.repeat(64)}}));
+  await one.acknowledgeMeasurementWork(ack(granted.install));
+  const commandBefore=(await pool.query('select document from device_identity_measurement_work_commands order by command_id')).rows;
+  const take={...request,action:'takeover' as const,expectedGeneration:1};
+  const taken=await Promise.allSettled([one.transitionMeasurementWork({...take,commandId:'take-a'},authority),two.transitionMeasurementWork({...take,commandId:'take-b',holder:{...request.holder!,publisherId:'worker-b',sourceInstanceId:'source-b'}},authority)]);
+  assert.equal(taken.filter(row=>row.status==='fulfilled').length,1);
+  const intent=(taken.find(row=>row.status==='fulfilled') as PromiseFulfilledResult<any>).value;
+  assert.equal(intent.install.fence.workGeneration,2);
+  assert.equal((await one.getMeasurementWork('tenant-a','registry','queue'))?.pending,true);
+  assert.equal(((await one.getMeasurementWork('tenant-a','registry','queue'))?.effective as any).workGeneration,1);
+  await one.acknowledgeMeasurementWork(ack(intent.install));
+  assert.deepEqual((await pool.query('select document from device_identity_measurement_work_commands where command_id=$1',[granted.request.commandId])).rows,commandBefore);
+
+  failOutbox=true;
+  await assert.rejects(one.transitionMeasurementWork({...request,registryId:'failure',assignmentId:'failure',commandId:'failure'},authority),/injected-outbox-failure/);
+  failOutbox=false;
+  for(const table of ['device_identity_measurement_work','device_identity_measurement_work_members'])
+   assert.equal((await pool.query(`select count(*)::int as n from ${table} where registry_id='failure'`)).rows[0].n,0);
+  assert.equal((await pool.query("select count(*)::int as n from device_identity_measurement_work_commands where command_id='failure'")).rows[0].n,0);
+  await assert.rejects(pool.query('update device_identity_measurement_work_commands set document=document'),(error:any)=>error.code==='55000');
+  await assert.rejects(pool.query('update device_identity_measurement_work_members set assignment_id=assignment_id'),(error:any)=>error.code==='55000');
+  const {measurementEntitled:_entitled,...scope}=authority;
+  const withdrawal=<T extends 'revoke'|'expire'>(action:T)=>({...scope,version:2 as const,action});
+  const revoked:any=await one.transitionMeasurementWork({...request,commandId:'revoke',action:'revoke',expectedGeneration:2,holder:undefined},withdrawal('revoke'));
+  await one.acknowledgeMeasurementWork(ack(revoked.install));
+  await assert.rejects(one.transitionMeasurementWork({...request,commandId:'illegal-reset'},authority),/Historical/);
+  const snapshot=await one.listMeasurementWorkForScopes('tenant-a',[{registryId:'registry',measurementBindingIds:[]}]);
+  assert.deepEqual(snapshot.rows,[]);assert.deepEqual(snapshot.historyRegistryIds,['registry']);
+  const dueAt=Date.now()+5000;
+  const expiring:MeasurementWorkTransition={...request,registryId:'expiry-registry',assignmentId:'expiring',commandId:'expiring-grant',
+   holder:{...request.holder!,expiresAt:new Date(dueAt).toISOString()}};
+  const lease:any=await one.transitionMeasurementWork(expiring,authority);await one.acknowledgeMeasurementWork(ack(lease.install));
+  if(Date.now()<dueAt)await assert.rejects(one.transitionMeasurementWork({...expiring,commandId:'premature-expire',action:'expire',expectedGeneration:1,holder:undefined},withdrawal('expire')),/not due/);
+  await new Promise(resolve=>setTimeout(resolve,Math.max(0,dueAt-Date.now()+20)));
+  const expiryRace=await Promise.allSettled([
+   one.transitionMeasurementWork({...expiring,commandId:'due-expire',action:'expire',expectedGeneration:1,holder:undefined},withdrawal('expire')),
+   two.transitionMeasurementWork({...expiring,commandId:'due-takeover',action:'takeover',expectedGeneration:1,holder:{...request.holder!,publisherId:'replacement',expiresAt:new Date(Date.now()+120_000).toISOString()}},authority),
+  ]);
+  assert.equal(expiryRace.filter(row=>row.status==='fulfilled').length,1);
+  const expiryIntent=(expiryRace.find(row=>row.status==='fulfilled') as PromiseFulfilledResult<any>).value;
+  assert.equal(expiryIntent.install.fence.workGeneration,2);
+  assert.equal(((await one.getMeasurementWork('tenant-a','expiry-registry','expiring'))?.effective as any).workGeneration,1);
+  await one.acknowledgeMeasurementWork(ack(expiryIntent.install));
+  await assert.rejects(one.transitionMeasurementWork({...expiring,commandId:'expiry-reset'},authority),/Historical/);
+  await pool.query("insert into device_identity_tenant_cutoffs(tenant_id,purge_id) values ('removed','purge-proof')");
+  await assert.rejects(one.transitionMeasurementWork({...request,tenantId:'removed',commandId:'removed'},authority),(error:any)=>error.code==='55000');
+  await one.transitionMeasurementWork({...request,tenantId:'tenant-b',registryId:'registry-b',commandId:'other-tenant'},authority);
+  const purge=new DeviceIdentityTenantPurgeService(db as never);
+  assert.equal((await purge.purgeTenant('tenant-a')).ok,true);
+  for(const table of ['device_identity_measurement_work','device_identity_measurement_work_members','device_identity_measurement_work_commands']){
+   assert.equal((await pool.query(`select count(*)::int as n from ${table} where tenant_id='tenant-a'`)).rows[0].n,0);
+   assert.ok((await pool.query(`select count(*)::int as n from ${table} where tenant_id='tenant-b'`)).rows[0].n>0);
+  }
+ }finally{
+  await pool?.end();
+  // Only this verified, generated Cloud test schema is removed. No owner tenant database is selected here.
+  assert.match(schema,/^d1_assignment_[a-f0-9]{32}$/);
+  await admin.query(`drop schema if exists ${schema} cascade`);await admin.end();
+ }
+});

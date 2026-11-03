@@ -107,13 +107,25 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
  it('reports actual current, history-only and not-applied writes and replays stored binding outcomes',async()=>{
   const enabled=plan('tenant-a',1,'enabled');await writer.installMeasurementPlanControl(enabled);const a=work();await writer.installMeasurementWork(bundle(a,stamp(enabled)));
   const first=frame('outcome-current',1),applied=await writer.submitAssigned('tenant-a',a.publisherId,first,a);expect(applied.data.bindings).toMatchObject([{measurementBindingId:'queue',status:'current_applied'}]);
-  const duplicate=await writer.submitAssigned('tenant-a',a.publisherId,first,a);expect(duplicate.data.receipt.result).toBe('duplicate');expect(duplicate.data.bindings).toEqual(applied.data.bindings);
+  expect(applied.data.scope).toEqual({tenantId:'tenant-a',registryId:'resource-a',assignmentId:'queue',workGeneration:1,publisherId:'worker-a'});
+  await expect(writer.submitAssigned('tenant-b',a.publisherId,first,a)).rejects.toThrow('authority unavailable');
+  await expect(writer.submitAssigned('tenant-a','other-worker',first,a)).rejects.toThrow('authority unavailable');
+  await expect(writer.submitAssigned('tenant-a',a.publisherId,{...first,registryId:'other-camera'},a)).rejects.toThrow('authority unavailable');
+  const duplicate=await writer.submitAssigned('tenant-a',a.publisherId,first,a);expect(duplicate.data.receipt.result).toBe('duplicate');expect(duplicate.data.scope).toEqual(applied.data.scope);expect(duplicate.data.bindings).toEqual(applied.data.bindings);
   const stale=await writer.submitAssigned('tenant-a',a.publisherId,frame('outcome-stale',1),a);expect(stale.data.bindings).toMatchObject([{measurementBindingId:'queue',status:'not_applied'}]);
   const c:MeasurementWorkFence={...a,assignmentId:'crowd',measurementBindingIds:['crowd'],publisherId:'worker-c',sourceInstanceId:'fixture-c'};
   const payload={version:2 as const,authorityEventId:'outcome-crowd',expectedGeneration:0,fence:c,commercialAuthority:stamp(enabled)};await writer.installMeasurementWork({...payload,payloadHash:hash(payload)});
   const b=projectionFixture().bindings[1],at=new Date().toISOString(),input={...frame('outcome-history',1),sourceInstanceId:c.sourceInstanceId,occurredAt:at,emittedAt:at,observations:[{geometryId:b.geometryId,measurementBindingId:b.measurementBindingId,bindingRevisionId:b.bindingRevisionId,bindingHash:b.bindingHash,measurementKind:'occupancy',objectClass:'person',occupancy:6}]};
   const history=await writer.submitAssigned('tenant-a',c.publisherId,input,c);expect(history.data.bindings).toMatchObject([{measurementBindingId:'crowd',status:'history_only'}]);
   expect(await model('MeasurementHistory').countDocuments({tenantId:'tenant-a',eventId:'outcome-history'})).toBe(1);
+ });
+ it('returns owner-derived scope even for a rejected receipt and refuses an invalid fence',async()=>{
+  const a=work(),previous=process.env.MEASUREMENT_V2_INGEST_ENABLED;process.env.MEASUREMENT_V2_INGEST_ENABLED='false';
+  try{const result=await writer.submitAssigned('tenant-a',a.publisherId,frame('scope-rejected',1),a);
+   expect(result.data.scope).toEqual({tenantId:'tenant-a',registryId:'resource-a',assignmentId:'queue',workGeneration:1,publisherId:'worker-a'});
+   expect(result.data.receipt.result).toBe('rejected');expect(result.data.bindings).toEqual([]);
+   await expect(writer.submitAssigned('tenant-a',a.publisherId,frame('scope-invalid',1),{...a,workGeneration:0})).rejects.toThrow('authority unavailable');
+  }finally{if(previous===undefined)delete process.env.MEASUREMENT_V2_INGEST_ENABLED;else process.env.MEASUREMENT_V2_INGEST_ENABLED=previous;}
  });
  it('does not manufacture assigned outcomes for a legacy receipt without binding evidence',async()=>{
   const enabled=plan('tenant-a',1,'enabled');await writer.installMeasurementPlanControl(enabled);const a=work();await writer.installMeasurementWork(bundle(a,stamp(enabled)));const input=frame('legacy-outcomes-missing',1);

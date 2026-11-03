@@ -2,6 +2,7 @@ import {
   ForbiddenException,
   ConflictException,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
@@ -10,6 +11,10 @@ import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import type { RequestUser } from '../../auth/types';
 import { resolveTenantOperationsLedgerConfig } from '../../config/tenant-menu-config';
 import { OperationsLedgerObjectAuth } from './operations-ledger.object-auth';
+import { IamService } from '../iam/iam.service';
+import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
+import { getPrincipalIds } from '../../common/request-principal';
+import { expandPermissionAliases } from '../../auth/permission-aliases';
 import {
   API_GATEWAY_INTERNAL_COMMANDS,
   type InternalCommandName,
@@ -21,6 +26,10 @@ import type {
   OperationsLedgerCameraCapabilityBody,
   OperationsLedgerContextBody,
   OperationsLedgerDecisionBody,
+  OperationsLedgerDecisionV2Body,
+  OperationsLedgerReviewV2Body,
+  OperationsLedgerTaskActionBody,
+  OperationsLedgerTaskPolicyBody,
   OperationsLedgerListEventsQuery,
   OperationsLedgerReportBody,
   OperationsLedgerReportDataQuery,
@@ -54,7 +63,8 @@ type ScopedInput = {
 export class OperationsLedgerService {
   private readonly analyticsClient: ClientProxy;
 
-  constructor(private readonly objectAuth: OperationsLedgerObjectAuth) {
+  constructor(private readonly objectAuth: OperationsLedgerObjectAuth, @Optional() private readonly iam?: IamService,
+    @Optional() private readonly permissionsResolver?: PermissionsResolverService) {
     this.analyticsClient = createInternalTcpClient({
       hostEnvKeys: [
         'OPERATIONS_LEDGER_SERVICE_HOST',
@@ -137,6 +147,7 @@ export class OperationsLedgerService {
     const { tenantId, allowedCameraIds } = await this.scope(
       input,
       'operations.events.review',
+      true,
     );
     return this.send(
       API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview,
@@ -162,6 +173,7 @@ export class OperationsLedgerService {
     const { tenantId, allowedCameraIds } = await this.scope(
       input,
       'operations.events.review',
+      true,
     );
     return this.send(
       API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecision,
@@ -176,6 +188,135 @@ export class OperationsLedgerService {
         sourceIp: input.sourceIp,
       },
     );
+  }
+
+  async reviewEventV2(input: ScopedInput & { eventId: string; body: OperationsLedgerReviewV2Body }) {
+    const { tenantId, allowedCameraIds } = await this.scope(input, 'operations.events.review', true);
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReviewV2, {
+      tenantId, eventId: input.eventId, allowedCameraIds, sourceIp: input.sourceIp,
+      body: { ...input.body, ...this.actor(input.user) },
+    });
+  }
+
+  async decideExceptionV2(input: ScopedInput & { exceptionId: string; body: OperationsLedgerDecisionV2Body }) {
+    const { tenantId, allowedCameraIds } = await this.scope(input, 'operations.events.review', true);
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecisionV2, {
+      tenantId, exceptionId: input.exceptionId, allowedCameraIds, sourceIp: input.sourceIp,
+      body: { ...input.body, ...this.actor(input.user) },
+    });
+  }
+
+  async roleQueue(input: ScopedInput) {
+    const reviewScope = await this.scope(input, 'operations.events.review', true);
+    const readScope = await this.scope(input, 'operations.ledger.read', true);
+    const tenantId = reviewScope.tenantId;
+    if (!Array.isArray(reviewScope.allowedCameraIds) || !Array.isArray(readScope.allowedCameraIds))
+      throw new ForbiddenException('Task authorization is unavailable.');
+    const readable = new Set(readScope.allowedCameraIds);
+    const allowedCameraIds = reviewScope.allowedCameraIds.filter(cameraId => readable.has(cameraId));
+    this.actor(input.user);
+    if (!this.iam || !Array.isArray(allowedCameraIds)) throw new ForbiddenException('Task authorization is unavailable.');
+    const result = await this.send('operations.ledger.task-policy.read.v1', { tenantId, body: this.actor(input.user) }) as { policy?: OperationsLedgerTaskPolicyBody['policy'] | null };
+    const roleId = result?.policy?.escalationRoleId;
+    if (!roleId) return { available: false, items: [], hasMore: false };
+    const roleCameras: string[] = [];
+    for (let offset = 0; offset < allowedCameraIds.length; offset += 20) {
+      const checks = await Promise.all(allowedCameraIds.slice(offset, offset + 20).map(async cameraId => {
+        const matches = await Promise.all(getPrincipalIds(input.user).map(principalId => this.iam!.resolveTaskRoles(tenantId,
+          { mode: 'membership', roleIds: [roleId], principalId, cameraId, sourceIp: input.sourceIp })));
+        return matches.some(match => match.matchedRoleIds?.includes(roleId)) ? cameraId : null;
+      }));
+      roleCameras.push(...checks.filter((cameraId): cameraId is string => cameraId !== null));
+    }
+    if (!roleCameras.length) return { available: true, items: [], hasMore: false };
+    const page = await this.send('operations.ledger.role-queue.list.v1', { tenantId, roleId, allowedCameraIds: roleCameras }) as { items: unknown[]; hasMore: boolean };
+    return { available: true, ...page };
+  }
+
+  async acknowledgeRoleQueue(input: ScopedInput & { eventId: string; escalationId: string; body: { commandId: string; expectedVersion: number } }) {
+    const scope = await this.taskRoles(input, input.eventId);
+    if (!scope || scope.unavailable || !scope.roles.includes(scope.policy.escalationRoleId)) throw new ForbiddenException('Current escalation role is required.');
+    return this.send('operations.ledger.role-queue.ack.v1', { tenantId: scope.tenantId, eventId: input.eventId,
+      escalationId: input.escalationId, allowedCameraIds: scope.allowedCameraIds,
+      body: { ...input.body, actorId: scope.actor.actorId, roleId: scope.policy.escalationRoleId } });
+  }
+
+  async taskAction(input: ScopedInput & { eventId: string; body: OperationsLedgerTaskActionBody }) {
+    const scope = await this.taskRoles(input, input.eventId);
+    if (!scope) return null;
+    if (scope.unavailable) throw new ForbiddenException('Task policy is unavailable.');
+    const role = scope.roles.find(value => scope.policy.transitionRoles[input.body.action]?.includes(value));
+    if (!role) throw new ForbiddenException('Current task role is required.');
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction, {
+      tenantId: scope.tenantId, eventId: input.eventId, allowedCameraIds: scope.allowedCameraIds,
+      body: { ...input.body, ...scope.actor, actorRole: role },
+    });
+  }
+
+  async taskCapabilities(input: ScopedInput & { eventId: string }) {
+    const scope = await this.taskRoles(input, input.eventId);
+    if (!scope) return null;
+    if (scope.unavailable) return { available: false, actions: [] };
+    if (!scope.roles.length) return { available: true, policyRevision: scope.policy.revision, actions: [] };
+    const responses = await Promise.all(scope.roles.map(role => this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksCapabilities, {
+      tenantId: scope.tenantId, eventId: input.eventId, allowedCameraIds: scope.allowedCameraIds, sourceIp: input.sourceIp,
+      body: { ...scope.actor, actorRole: role },
+    }) as Promise<{ available: boolean; policyRevision?: string; actions: Array<{ action: string; evidenceRefs: Record<string, string> }> } | null>));
+    if (responses.some(value => !value?.available || value.policyRevision !== scope.policy.revision)) return { available: false, actions: [] };
+    const actions = new Map<string, { action: string; evidenceRefs: Record<string, string> }>();
+    for (const response of responses) for (const item of response!.actions) actions.set(item.action, item);
+    return { available: true, policyRevision: scope.policy.revision, actions: [...actions.values()] };
+  }
+
+  private async taskRoles(input: ScopedInput, eventId: string) {
+    const reviewScope = await this.scope(input, 'operations.events.review', true);
+    const readScope = await this.scope(input, 'operations.ledger.read', true);
+    const tenantId = reviewScope.tenantId;
+    if (!Array.isArray(reviewScope.allowedCameraIds) || !Array.isArray(readScope.allowedCameraIds))
+      throw new ForbiddenException('Task authorization is unavailable.');
+    const readable = new Set(readScope.allowedCameraIds);
+    const allowedCameraIds = reviewScope.allowedCameraIds.filter(cameraId => readable.has(cameraId));
+    const actor = this.actor(input.user);
+    if (!this.iam || !Array.isArray(allowedCameraIds)) throw new ForbiddenException('Task authorization is unavailable.');
+    const event = await this.send('operations.ledger.exceptions.get',
+      { tenantId, exceptionId: eventId, allowedCameraIds }) as { cameraId?: unknown } | null;
+    if (!event || typeof event.cameraId !== 'string' || !allowedCameraIds.includes(event.cameraId)) return null;
+    const result = await this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead, { tenantId, body: actor }) as { policy?: OperationsLedgerTaskPolicyBody['policy'] | null };
+    const policy = result?.policy;
+    if (!policy) return { unavailable: true as const };
+    const roleIds = [...new Set([policy.escalationRoleId, ...Object.values(policy.transitionRoles).flat()])];
+    if (!roleIds.length || roleIds.length > 16) throw new ForbiddenException('Task policy authorization is unavailable.');
+    const matches = await Promise.all(getPrincipalIds(input.user).map(principalId => this.iam!.resolveTaskRoles(tenantId,
+      { mode: 'membership', roleIds, principalId, cameraId: event.cameraId as string, sourceIp: input.sourceIp })));
+    const roles = [...new Set(matches.flatMap(value => value.matchedRoleIds ?? []))].filter(id => roleIds.includes(id));
+    return { unavailable: false as const, tenantId, allowedCameraIds, actor, policy, roles };
+  }
+
+  private async taskPolicyActor(input: ScopedInput) {
+    const tenantId = this.requireTenant(input.tenantId), actor = this.actor(input.user);
+    if (!this.permissionsResolver) throw new ForbiddenException('Tenant policy authorization is unavailable.');
+    const principalIds = getPrincipalIds(input.user);
+    const permissions = await Promise.all(principalIds.map(id => this.permissionsResolver!.resolvePermissions(
+      tenantId, input.user?.principalType ?? 'user', id, input.sourceIp ? { sourceIp: input.sourceIp } : undefined, input.user?.jti)));
+    if (!permissions.some(value => expandPermissionAliases(value).has('operations.rules.write')))
+      throw new ForbiddenException('Tenant-wide policy permission is required.');
+    return { tenantId, actor };
+  }
+
+  async taskPolicyRead(input: ScopedInput) {
+    const { tenantId, actor } = await this.taskPolicyActor(input);
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead, { tenantId, body: actor });
+  }
+
+  async taskPolicyWrite(input: ScopedInput & { body: OperationsLedgerTaskPolicyBody }) {
+    const { tenantId, actor } = await this.taskPolicyActor(input);
+    if (!this.iam) throw new ForbiddenException('Tenant role verification is unavailable.');
+    const required = [...new Set([input.body.policy.escalationRoleId, ...Object.values(input.body.policy.transitionRoles).flat()])];
+    if (!required.length || required.length > 16) throw new ForbiddenException('Task policy requires active tenant roles.');
+    const response = await this.iam.resolveTaskRoles(tenantId, { mode: 'active', roleIds: required });
+    const roles = new Set(response.activeRoleIds);
+    if (required.some(role => !roles.has(role))) throw new ForbiddenException('Task policy requires active tenant roles.');
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWrite, { tenantId, body: { ...input.body, ...actor } });
   }
 
   async listAreas(
@@ -496,8 +637,12 @@ export class OperationsLedgerService {
 
   /** Actor provenance stamped onto every mutating owner command. */
   private actor(user?: RequestUser) {
+    const subject = user?.sub?.trim();
+    if (!subject) throw new UnauthorizedException('A human subject is required for this action.');
+    if (user?.principalType === 'client' || user?.principalType === 'device')
+      throw new ForbiddenException('A human user is required for this action.');
     return {
-      actorId: user?.sub ?? 'unknown',
+      actorId: subject,
       actorRole: user?.roles?.[0] ?? 'unknown',
       requestId: user?.jti,
     };

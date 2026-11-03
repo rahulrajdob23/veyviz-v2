@@ -1,13 +1,16 @@
+import {RuntimeConfigDeviceIdentitySource} from '../../services/runtime-config-device-identity.source';
 import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { TaxonomyFenceService, type TaxonomyMutation } from '../../services/taxonomy-fence.service';
 import type { TenantPurgeResult } from '@veyviz/contracts';
-import { AiCameraScopeCheckSchema } from '@veyviz/contracts';
+import { AiCameraScopeCheckSchema, MeasurementWorkTopologyScopeSchema, MeasurementWorkTopologyProofSchema,
+  CameraMeasurementWorkSnapshotRequestSchema } from '@veyviz/contracts';
 import { AgentsService } from '../../services/agents.service';
 import { CamerasService } from '../../services/cameras.service';
 import { FeaturesService } from '../../services/features.service';
@@ -49,6 +52,8 @@ type AgentsCommandMessage = InternalMessage & {
 };
 
 type CameraCommandMessage = InternalMessage & {
+  siteId?: string;
+  page?: { limit?: number; cursor?: string };
   query?: Record<string, unknown>;
   id?: string;
   body?: Record<string, unknown>;
@@ -119,6 +124,8 @@ type CameraCalibrationMessage = InternalMessage & {
 type CameraCalibrationReadinessMessage = InternalMessage & {
   registryId?: string;
   body?: Record<string, unknown>;
+  assignmentAuthority?:unknown;
+  view?:string;
 };
 
 type AiRuleCriteriaMessage = InternalMessage & {
@@ -187,6 +194,7 @@ export class TopologyDomainService {
     private readonly tenantPurgeService: TenantPurgeService,
     private readonly siteOperatorFacts: SiteOperatorFactConfigurationService,
     private readonly taxonomyFences: TaxonomyFenceService = undefined!,
+    @Optional() private readonly measurementWorkIdentity?:RuntimeConfigDeviceIdentitySource,
   ) {}
 
   async agentsList(payload: AgentsListMessage) {
@@ -279,6 +287,35 @@ export class TopologyDomainService {
   async camerasRegistry(payload: CameraCommandMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    if (payload.page !== undefined) {
+      if (!payload.page || typeof payload.page !== 'object' || Array.isArray(payload.page) ||
+          Object.keys(payload.page).some((key) => key !== 'limit' && key !== 'cursor')) {
+        throw new BadRequestException('camera page is invalid');
+      }
+      const siteId = typeof payload.siteId === 'string' ? payload.siteId.trim() : '';
+      const limit = payload.page?.limit ?? 1000;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new BadRequestException('camera page limit is invalid');
+      let after = '';
+      if (payload.page?.cursor !== undefined) {
+        try {
+          const cursor = payload.page.cursor;
+          if (!cursor || cursor.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(cursor)) throw new Error();
+          const decoded = Buffer.from(cursor, 'base64url');
+          if (decoded.toString('base64url') !== cursor) throw new Error();
+          const tuple: unknown = JSON.parse(decoded.toString('utf8'));
+          if (!Array.isArray(tuple) || tuple.length !== 3 || tuple[0] !== tenantId || tuple[1] !== siteId ||
+              typeof tuple[2] !== 'string' || !tuple[2] || tuple[2].length > 1024) throw new Error();
+          after = tuple[2];
+        } catch { throw new BadRequestException('camera page cursor is invalid'); }
+      }
+      const auth = this.parsePermissionScopeAuthContext(payload.authContext);
+      if (!auth) throw new ForbiddenException('camera page requires authorization context');
+      const registry = await this.cameras.registryPage(tenantId, siteId, after, limit);
+      const scope = await this.resolveParsedScopedTopologyView(tenantId, auth, registry.items);
+      const data = registry.items.filter((camera) => scope.cameraIds.has(camera.id));
+      const last = registry.items[registry.items.length - 1];
+      return { data, ...(registry.hasMore && last ? { nextCursor: Buffer.from(JSON.stringify([tenantId, siteId, last.id])).toString('base64url') } : {}) };
+    }
     const registry = await this.cameras.registry(tenantId);
     const scope = await this.resolveScopedTopologyView(tenantId, payload.authContext);
     if (!scope) {
@@ -719,14 +756,24 @@ export class TopologyDomainService {
       throw new BadRequestException('body is required');
     }
     await this.sites.assertActiveCamera(String(payload.body.registryId ?? ''), tenantId);
-    return this.cameraCalibrationReadiness.ingest(tenantId, payload.body);
+    return payload.assignmentAuthority!==undefined?this.cameraCalibrationReadiness.ingest(tenantId,payload.body,payload.assignmentAuthority):this.cameraCalibrationReadiness.ingest(tenantId,payload.body);
   }
 
   async cameraCalibrationReadinessGet(payload: CameraCalibrationReadinessMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const registryId = this.requireRegistryId(payload.registryId);
-    return this.cameraCalibrationReadiness.getForCamera(tenantId, registryId);
+    if(payload.view!==undefined&&payload.view!=='assignments-v1')throw new BadRequestException('Invalid readiness view');
+    await this.sites.assertActiveCamera(registryId,tenantId);
+    const {data:projection}=await this.drawingRevisions.readProjection(tenantId,registryId);
+    if(!projection||!this.measurementWorkIdentity)throw new ServiceUnavailableException('Current readiness assignment configuration unavailable');
+    const ids=projection.bindings.filter(binding=>binding.enabled).map(binding=>binding.measurementBindingId).sort();
+    const snapshot=await this.measurementWorkIdentity.loadMeasurementWorkSnapshot(tenantId,registryId,ids);
+    if(snapshot.data.projectionSeq!==projection.projectionSeq||snapshot.data.calibrationVersion!==projection.calibrationVersion)
+      throw new ServiceUnavailableException('Readiness configuration changed; refresh');
+    if(payload.view==='assignments-v1')return this.cameraCalibrationReadiness.getForCurrentAssignmentSnapshot(tenantId,registryId,snapshot);
+    if(snapshot.data.legacyEligible === true)return this.cameraCalibrationReadiness.getForCamera(tenantId,registryId);
+    return snapshot.data.hasRetainedMembership ? this.cameraCalibrationReadiness.getForManagedCamera(tenantId,registryId,snapshot) : this.cameraCalibrationReadiness.getForCamera(tenantId,registryId,true);
   }
 
   async aiRuleCriteriaList(payload: AiRuleCriteriaMessage) {
@@ -1018,6 +1065,33 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const body = payload?.body ?? {};
+    if (body.measurementWorkScope !== undefined) {
+      if (body.measurementWorkCompleteCurrentSet !== undefined && typeof body.measurementWorkCompleteCurrentSet !== 'boolean')
+        throw new BadRequestException('invalid measurement work completeness selector');
+      const complete = body.measurementWorkCompleteCurrentSet === true;
+      const schema = complete ? CameraMeasurementWorkSnapshotRequestSchema : MeasurementWorkTopologyScopeSchema;
+      const parsed = schema.safeParse(body.measurementWorkScope);
+      if (!parsed.success || parsed.data.tenantId !== tenantId)
+        throw new BadRequestException('invalid measurement work scope');
+      const scope = parsed.data;
+      const camera = await this.referenceValidation.resolveMeasurementWorkCamera(tenantId, scope.registryId);
+      const { data: projection } = await this.drawingRevisions.readProjection(tenantId, camera.id);
+      if (!projection || projection.tenantId !== tenantId || projection.registryId !== camera.id ||
+          projection.siteId !== camera.siteId || projection.cameraId !== camera.cameraId || scope.measurementBindingIds.some(id =>
+            projection.bindings.filter(binding => binding.measurementBindingId === id && binding.enabled &&
+              binding.tenantId === tenantId && binding.registryId === camera.id && binding.siteId === camera.siteId &&
+              binding.calibrationVersion === projection.calibrationVersion).length !== 1))
+        throw new BadRequestException('Measurement work configuration is unavailable or changed');
+      if (complete) {
+        const enabledIds = projection.bindings.filter(binding => binding.enabled).map(binding => binding.measurementBindingId).sort();
+        if (enabledIds.length !== scope.measurementBindingIds.length || enabledIds.some((id, i) => id !== scope.measurementBindingIds[i]))
+          throw new BadRequestException('Measurement work snapshot omits current enabled bindings');
+      }
+      return MeasurementWorkTopologyProofSchema.parse({ tenantId, registryId: camera.id,
+        measurementBindingIds: scope.measurementBindingIds, cameraRef: camera.cameraId, connectorAgentId: camera.agentId,
+        siteId: camera.siteId, calibrationVersion: projection.calibrationVersion,
+        projectionSeq: projection.projectionSeq, enabled: true });
+    }
     const agents = Array.isArray(body.agents)
       ? body.agents.filter((value): value is string => typeof value === 'string')
       : [];
@@ -1159,14 +1233,14 @@ export class TopologyDomainService {
   private async resolveParsedScopedTopologyView(
     tenantId: string,
     auth: NonNullable<ReturnType<TopologyDomainService['parsePermissionScopeAuthContext']>>,
+    pageItems?: Awaited<ReturnType<CamerasService['registry']>>['items'],
   ): Promise<{
     cameraIds: Set<string>;
     agentIds: Set<string>;
     siteIds: Set<string>;
     zoneIds: Set<string>;
   }> {
-    const registry = await this.cameras.registry(tenantId);
-    const items = registry.items ?? [];
+    const items = pageItems ?? (await this.cameras.registry(tenantId)).items ?? [];
     if (!items.length) {
       return {
         cameraIds: new Set<string>(),

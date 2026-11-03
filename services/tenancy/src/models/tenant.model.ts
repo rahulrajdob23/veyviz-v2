@@ -221,6 +221,14 @@ export class TenantEntity {
   @Prop({ required: true, default: 0 })
   entitlementRevision!: number;
 
+  /** Owner-private current commercial intent; validated against the frozen wire contract before use. */
+  @Prop({ type: Object, default: undefined })
+  measurementPlanControl?: unknown;
+
+  /** Owner-only commercial hold; it survives lifecycle changes and process restarts. */
+  @Prop({ type: Object, default: undefined })
+  measurementAIHold?: unknown;
+
   /**
    * THE CUSTOMER'S MODULE COMPOSITION (owner decision D15, 2026-08-19) — the capability packs this
    * customer bought, à-la-carte, on whatever tier they are on.

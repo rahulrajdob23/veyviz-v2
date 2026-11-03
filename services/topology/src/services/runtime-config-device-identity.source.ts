@@ -1,3 +1,4 @@
+import {CameraMeasurementWorkSnapshotBatchRequestSchema,CameraMeasurementWorkSnapshotBatchSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import {
@@ -117,6 +118,24 @@ export class RuntimeConfigDeviceIdentitySource implements OnModuleDestroy {
     if (associations.some((row) => row.family !== family))
       throw new Error('runtime_config_ai_snapshot_family_mismatch');
     return associations;
+  }
+
+  async loadMeasurementWorkSnapshots(tenantId:string,scopes:{registryId:string;measurementBindingIds:string[]}[]){
+    const request=CameraMeasurementWorkSnapshotBatchRequestSchema.parse({tenantId,scopes});
+    const tokenFile=process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE?.trim();
+    const internalToken=(tokenFile&&existsSync(tokenFile)?readFileSync(tokenFile,'utf8').trim():'')||process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN?.trim();
+    if(!internalToken)throw new Error('Measurement assignment owner credential unavailable');
+    const result=CameraMeasurementWorkSnapshotBatchSchema.parse(await firstValueFrom(this.client.send({cmd:'device_identity.ai-work.camera-snapshot.v1'},
+      {...request,internalToken}).pipe(timeout(10000))));
+    if(result.data.tenantId!==tenantId||result.data.snapshots.length!==scopes.length||result.data.snapshots.some((snapshot,index)=>
+      snapshot.registryId!==scopes[index].registryId||JSON.stringify(snapshot.measurementBindingIds)!==JSON.stringify(scopes[index].measurementBindingIds)))
+      throw new Error('Current measurement assignment snapshot coverage mismatch');
+    return result;
+  }
+
+  async loadMeasurementWorkSnapshot(tenantId:string,registryId:string,measurementBindingIds:string[]){
+    const result=await this.loadMeasurementWorkSnapshots(tenantId,[{registryId,measurementBindingIds}]);
+    return {data:result.data.snapshots[0]};
   }
 
   async onModuleDestroy() {

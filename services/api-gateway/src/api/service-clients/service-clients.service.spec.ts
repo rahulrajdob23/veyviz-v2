@@ -1,3 +1,4 @@
+import { ServiceClientRegistryUpdateSchema } from '../../dto/service-client.dto';
 jest.mock('../../common/internal-tcp-client', () => ({
   createInternalTcpClient: jest.fn(),
 }));
@@ -32,6 +33,48 @@ describe('ServiceClientsService owner boundary', () => {
 
   afterAll(() => {
     process.env = originalEnv;
+  });
+
+  it('requires verified human and camera scope and current eligible owner proof before a pending grant',async()=>{
+    const resolver={resolveAllowedCameraIds:jest.fn().mockResolvedValue(['registry'])};
+    const tenancyClient={send:jest.fn().mockReturnValue(of({version:1,tenantId:'tenant-a',planId:null,planRevision:null,entitlementRevision:null,status:'unavailable',reason:'plan_revision_mismatch'})),close:jest.fn().mockResolvedValue(undefined)};
+    mockedCreateInternalTcpClient.mockReturnValueOnce(identityClient as never).mockReturnValue(tenancyClient as never);
+    const service=new ServiceClientsService(resolver as never);
+    const user={sub:'admin',tenantId:'tenant-a',roles:['admin'],permissions:[],raw:{},principalType:'user' as const,authnMethod:'bearer' as const};
+    const change={registryId:'registry',assignmentId:'queue',measurementBindingIds:['queue'],commandId:'grant',action:'grant',expectedGeneration:0,reason:'approved',
+      holder:{installationRef:'install',sessionEpoch:1,sourceInstanceId:'source',expiresAt:new Date(Date.now()+60_000).toISOString()}};
+    expect(ServiceClientRegistryUpdateSchema.safeParse({measurementWorkAssignment:change,actorId:'forged'}).success).toBe(false);
+    expect(ServiceClientRegistryUpdateSchema.safeParse({measurementWorkAssignment:change,displayName:'unsafe combined update'}).success).toBe(false);
+    expect(ServiceClientRegistryUpdateSchema.safeParse({measurementWorkAssignment:change}).success).toBe(true);
+    for(const principal of [undefined,{...user,principalType:'client' as const},{...user,principalType:'device' as const},{...user,authnMethod:undefined},{...user,authnMethod:'dashboard-ticket' as const},{...user,sub:'unknown'}])
+      await expect(service.updateServiceClient('tenant-a','worker',{measurementWorkAssignment:change},'admin',principal)).rejects.toMatchObject({name:'ForbiddenException'});
+    await expect(service.updateServiceClient('tenant-a','worker',{measurementWorkAssignment:{...change,tenantId:'forged'}},'admin',user)).rejects.toThrow();
+    await expect(service.updateServiceClient('tenant-a','worker',{measurementWorkAssignment:change},'admin',user)).rejects.toMatchObject({response:{code:'MEASUREMENT_ENTITLEMENT_UNAVAILABLE'}});
+    resolver.resolveAllowedCameraIds.mockResolvedValue([]);
+    await expect(service.updateServiceClient('tenant-a','worker',{measurementWorkAssignment:change},'admin',user)).rejects.toMatchObject({name:'ForbiddenException'});
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(2);
+    expect(identityClient.send).not.toHaveBeenCalled();
+    resolver.resolveAllowedCameraIds.mockResolvedValue(['registry']);
+    for(const response of [null, {}, {version:1,tenantId:'tenant-a',planId:'synthetic-unit-plan',planRevision:1,entitlementRevision:1,status:'ineligible',reason:'plan_excludes_ai'},
+      {version:1,tenantId:'other',planId:'synthetic-unit-plan',planRevision:1,entitlementRevision:1,status:'eligible',reason:'plan_includes_ai'}]) {
+      tenancyClient.send.mockReturnValueOnce(of(response));
+      await expect(service.updateServiceClient('tenant-a','worker',{measurementWorkAssignment:change},'admin',user)).rejects.toMatchObject({response:{code:'MEASUREMENT_ENTITLEMENT_UNAVAILABLE'}});
+      expect(identityClient.send).not.toHaveBeenCalled();
+    }
+    tenancyClient.send.mockReturnValueOnce(of({version:1,tenantId:'tenant-a',planId:'synthetic-unit-plan',planRevision:1,entitlementRevision:1,status:'eligible',reason:'plan_includes_ai'}));
+    identityClient.send.mockReturnValueOnce(of({data:{result:'pending_writer_ack'}}));
+    await expect(service.updateServiceClient('tenant-a','worker',{measurementWorkAssignment:change},'admin',user)).resolves.toEqual({data:{result:'pending_writer_ack'}});
+    expect(identityClient.send).toHaveBeenCalledTimes(1);
+    const sent=identityClient.send.mock.calls[0][1];
+    expect(sent.measurementWorkAuthority).toEqual({actorId:'admin',principalType:'user',permissionId:'topology.service_identity.configure',reason:'approved',allowedRegistryIds:['registry'],version:2,action:'grant',measurementEntitled:true,planDecision:{version:1,tenantId:'tenant-a',planId:'synthetic-unit-plan',planRevision:1,entitlementRevision:1,status:'eligible',reason:'plan_includes_ai'}});
+    expect(sent.actorId).toBe('admin');
+    const {holder:_holder,...rest}=change;
+    const revoke={...rest,commandId:'revoke',action:'revoke',expectedGeneration:1};
+    const readCount=tenancyClient.send.mock.calls.length;
+    identityClient.send.mockReturnValueOnce(of({data:{result:'pending_writer_ack'}}));
+    await expect(service.updateServiceClient('tenant-a','worker',{measurementWorkAssignment:revoke},'admin',user)).resolves.toEqual({data:{result:'pending_writer_ack'}});
+    expect(tenancyClient.send).toHaveBeenCalledTimes(readCount);
+    expect(identityClient.send.mock.calls[1][1].measurementWorkAuthority).toEqual({actorId:'admin',principalType:'user',permissionId:'topology.service_identity.configure',reason:'approved',allowedRegistryIds:['registry'],version:2,action:'revoke'});
   });
 
   it('owns only the device-identity RPC client', () => {

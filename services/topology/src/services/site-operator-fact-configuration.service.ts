@@ -83,7 +83,7 @@ export class SiteOperatorFactConfigurationService {
     )) {
       throw new ForbiddenException('Site access denied');
     }
-    const sources = await this.derived.read(tenantId, siteId);
+    const sources = await this.derived.readWithCurrentAssignments(tenantId, siteId);
     const policy = this.policy(site, target);
     const parsed = configuration ? this.parseStored(configuration) : null;
     const approved = parsed && policy && this.approvalIsCurrent(parsed, policy, sources);
@@ -123,7 +123,7 @@ export class SiteOperatorFactConfigurationService {
           : 0;
       return this.unavailable(target, siteLabel, policy, 'invalid', recoverableRevision);
     }
-    const sources = await this.derived.read(target.tenantId, target.siteId);
+    const sources = await this.derived.readWithCurrentAssignments(target.tenantId, target.siteId);
     if (!this.approvalIsCurrent(parsed, policy, sources)) {
       return this.unavailable(target, siteLabel, policy, 'invalid', parsed.configurationRevision);
     }
@@ -165,7 +165,7 @@ export class SiteOperatorFactConfigurationService {
     if (!Number.isSafeInteger(currentRevision) || currentRevision < 0 || currentRevision >= Number.MAX_SAFE_INTEGER || input.data.expectedConfigurationRevision !== currentRevision) {
       throw new ConflictException('People-count setup changed; reload the site');
     }
-    const sources = await this.derived.read(target.tenantId, target.siteId);
+    const sources = await this.derived.readWithCurrentAssignments(target.tenantId, target.siteId);
     const currentSet = this.siteBoundary(sources, target.siteId);
     if (!currentSet || !this.sameBoundary(set, currentSet)) {
       throw new ConflictException('Exterior boundary configuration changed; reload the site setup');

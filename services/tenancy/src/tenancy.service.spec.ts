@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createHash } from 'node:crypto';
+import { measurementWorkCanonical } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import type { Model } from 'mongoose';
 import {
   TENANCY_ERROR_CODES,
@@ -695,4 +697,32 @@ test('forTenantId narrows the timeline to one customer tenant', async () => {
     result.map((operation) => operation.operationId),
     ['op-1'],
   );
+});
+
+test('AI hold operations are durable idempotent and bind release to the exact expected hold',async()=>{
+ const tenants=tenantCollection(),operations=operationCollection();tenants.insert(tenantDocument());
+ const service=new TenancyService(fakeModel(tenants) as never,fakeModel(operations) as never,forbidden('requests') as never);
+ const id='11111111-1111-4111-8111-111111111111',input={idempotencyKey:'hold-1',actorId:'operator-a'};
+ const first=await service.openMeasurementPlanOperation(id,input),retry=await service.openMeasurementPlanOperation(id,input);assert.equal(retry.operationId,first.operationId);assert.equal(operations.documents.length,1);
+ await assert.rejects(service.openMeasurementPlanOperation(id,{...input,actorId:'operator-b'}));
+ const release={idempotencyKey:'release-1',actorId:'operator-a',expectedHold:{withdrawOperationId:first.operationId,disabledGeneration:7}};
+ await service.openMeasurementPlanOperation(id,release);assert.deepEqual(operations.documents[1].measurementExpectedHold,release.expectedHold);
+ await assert.rejects(service.openMeasurementPlanOperation(id,{...release,expectedHold:{...release.expectedHold,disabledGeneration:8}}));
+ assert.equal(tenants.documents[0].lifecycleState,'ACTIVE');
+});
+
+test('tenant detail exposes only exact completed disabled hold metadata; inventory omits it',()=>{
+ const decision={version:1,tenantId:'kgf-studio',planId:'premium-shared',planRevision:3,entitlementRevision:4,status:'eligible',reason:'plan_includes_ai'};
+ const payload={version:1,authorityEventId:'event-hold',expectedGeneration:2,fence:{tenantId:'kgf-studio',planGeneration:3,state:'disabled',decision,sourceOperationId:'withdraw-1',actorId:'operator-a'}};
+ const desired={...payload,payloadHash:createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex')};const {expectedGeneration,...ack}=desired;
+ const row=tenantDocument({measurementAIHold:{state:'held',withdrawOperationId:'withdraw-1'},measurementPlanControl:{desired,completedAck:{data:ack}}} as never);
+ assert.deepEqual((toTenantDetailRecord(row as never) as any).measurementPlanHold,{withdrawOperationId:'withdraw-1',disabledGeneration:3,status:'held'});
+ assert.equal((toTenantRecord(row as never) as any).measurementPlanHold,undefined);
+ (row as any).measurementAIHold.withdrawOperationId='newer-hold';
+ assert.equal((toTenantDetailRecord(row as never) as any).measurementPlanHold.disabledGeneration,null);
+ (row as any).measurementAIHold.withdrawOperationId='withdraw-1';
+ (row as any).measurementPlanControl.completedAck.data.payloadHash='0'.repeat(64);
+ assert.equal((toTenantDetailRecord(row as never) as any).measurementPlanHold.disabledGeneration,null);
+ (row as any).measurementAIHold={state:'release_pending',withdrawOperationId:'withdraw-1',releaseOperationId:'release-1'};
+ assert.equal((toTenantDetailRecord(row as never) as any).measurementPlanHold.status,'release_pending');
 });

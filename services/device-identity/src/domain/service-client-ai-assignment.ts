@@ -24,7 +24,7 @@ export type AssignmentChange =
 export type AssignmentValidationRequest = Omit<
   AssignmentSelection,
   'expectedAssociationVersion' | 'action'
-> & { tenantId: string; serviceClientId: string };
+> & { tenantId: string };
 export type AssignmentValidation = {
   validationRevision: string;
   capabilityVersions: Record<string, string>;
@@ -198,7 +198,7 @@ export async function prepareAssignment(
     throw new ForbiddenException('An active AI service certificate is required');
   if (!dependencies.validator)
     throw new ServiceUnavailableException('AI capability and scope validation is unavailable');
-  const verified = await dependencies.validator.validate({ tenantId, serviceClientId: clientId, ...selection });
+  const verified = await dependencies.validator.validate({ tenantId, ...selection });
   validateOwnerReply(verified, change);
   const grant = AiInboxGrantSchema.parse({
     association: {

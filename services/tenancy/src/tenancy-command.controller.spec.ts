@@ -79,6 +79,7 @@ function createController(
     getOperation: (operationId: string) => Promise<unknown>;
     listOperations: (forTenantId?: string) => Promise<unknown>;
     current: () => Promise<unknown>;
+    openMeasurementPlanOperation: (id:string,input:any) => Promise<unknown>;
   }> = {},
 ) {
   process.env.INTERNAL_SERVICE_TOKEN = INTERNAL_TOKEN;
@@ -1872,4 +1873,15 @@ test('both new commands are refused outright by the platform guard without the i
   assert.throws(
     guardWith({ tenantId: 'kgf-studio', id: COMPOSABLE_ID, internalToken: INTERNAL_TOKEN }),
   );
+});
+
+test('measurement plan commands require purpose-bound platform assertion and never trust actor input',async()=>{
+ const calls:any[]=[];const {controller}=createController({openMeasurementPlanOperation:async(id,input)=>{calls.push({id,input});return {operationId:'op'};}});
+ const id=APPROVABLE_ID,command='tenancy.measurement-ai-plan.release-hold.v1';
+ const payload={tenantId:PLATFORM_TENANT_ID,internalToken:INTERNAL_TOKEN,targetTenantId:id,idempotencyKey:'fixture-key',expectedWithdrawOperationId:'withdraw-1',expectedDisabledGeneration:4,operatorAssertion:assertionFor({purpose:command,permission:'platform.entitlements.manage',targetTenantId:id})};
+ assert.doesNotThrow(guardWith(payload));assert.throws(guardWith({...payload,internalToken:'wrong'}));
+ await controller.measurementPlanReleaseHold(payload);assert.equal(calls.length,1);assert.equal(calls[0].input.actorId,'operator-b');assert.deepEqual(calls[0].input.expectedHold,{withdrawOperationId:'withdraw-1',disabledGeneration:4});
+ await assert.rejects(controller.measurementPlanReleaseHold({...payload,actorId:'spoof'}));
+ await assert.rejects(controller.measurementPlanReleaseHold({...payload,operatorAssertion:assertionFor({purpose:'tenancy.measurement-ai-plan.withdraw.v1',permission:'platform.entitlements.manage',targetTenantId:id})}));
+ await assert.rejects(controller.measurementPlanReleaseHold({...payload,expectedDisabledGeneration:0}));assert.equal(calls.length,1);
 });

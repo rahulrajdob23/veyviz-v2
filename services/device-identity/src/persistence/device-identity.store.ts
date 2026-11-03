@@ -1,5 +1,16 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { MeasurementWorkLifecycleAuthorityV2Schema, type MeasurementWorkLifecycleAuthorityV2 } from '@veyviz/contracts/dist/measurement-work-lifecycle-v2';
+import { BadRequestException, ConflictException, ServiceUnavailableException, Injectable, NotFoundException } from '@nestjs/common';
+import { createHash, randomUUID } from 'node:crypto';
+import { MeasurementWorkAckSchema, MeasurementWorkTransitionSchema, MeasurementWorkFenceSchema, MeasurementWorkLifecycleAuthoritySchema, measurementWorkCanonical,
+  type MeasurementWorkFence, type MeasurementWorkInstall, type MeasurementWorkLifecycleAuthority,
+  type MeasurementWorkTransition } from '@veyviz/contracts/dist/ai-measurement-work-v1';
+import {
+  MeasurementPlanControlInstallSchema, MeasurementPlanControlAckSchema, MeasurementPlanControlFenceSchema,
+  MeasurementPlanControlAcceptedReceiptSchema,
+  MeasurementCommercialAuthoritySchema, MeasurementPlanWorkInstallV2Schema, MeasurementPlanWorkAckV2Schema,
+  type MeasurementCommercialAuthority, type MeasurementPlanWorkInstallV2,
+} from '@veyviz/contracts/dist/measurement-plan-control-v1';
+
 import { assignmentVersion, auditAssignment } from '../domain/service-client-ai-assignment';
 import type { AiRequestAssignmentResolve } from '@veyviz/contracts';
 import type { PoolClient, QueryResultRow } from 'pg';
@@ -34,6 +45,9 @@ function nextTopologySyncAssociationVersion(current: JsonRecord, next: JsonRecor
 }
 
 type DocumentRow = QueryResultRow & { document: JsonRecord };
+export type MeasurementWorkDelivery = MeasurementWorkInstall | MeasurementPlanWorkInstallV2;
+export type CurrentMeasurementPlanIntent = (tenantId: string, authorityEventId: string) => Promise<unknown>;
+
 type CertificateRow = DocumentRow & { revoked_at?: Date | null };
 type AuthorityRow = QueryResultRow & {
   cert_pem: string;
@@ -78,6 +92,338 @@ export type RuntimeProjectionEvent = {
 @Injectable()
 export class DeviceIdentityStore {
   constructor(private readonly db: DeviceIdentityPostgresService) {}
+
+  private async lockMeasurementTenant(client: Pick<DeviceIdentityPostgresService, 'query'>, tenantId: string) {
+    await client.query('select pg_advisory_xact_lock(hashtextextended($1, 0))',
+      [measurementWorkCanonical(['measurement-plan', tenantId])]);
+  }
+
+  private async measurementPlanRow(client: Pick<DeviceIdentityPostgresService, 'query'>, tenantId: string, lock = false) {
+    const result = await client.query<DocumentRow>('select document from device_identity_measurement_plan_control where tenant_id=$1' + (lock ? ' for update' : ''), [tenantId]);
+    return result.rows[0]?.document;
+  }
+
+  private commercialAuthority(row: JsonRecord | undefined, tenantId: string): MeasurementCommercialAuthority | undefined {
+    const marker=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
+    if(marker!==undefined&&marker!=='false'&&marker!=='true')throw new ConflictException('Current commercial measurement admission is held');
+    if (!row){if(marker==='true')throw new ConflictException('Current commercial measurement admission is held');return undefined;}
+    const fence = MeasurementPlanControlFenceSchema.safeParse(row.effective);
+    const install = MeasurementPlanControlInstallSchema.safeParse(row.install);
+    if (row.pending !== false || row.admissionBlocked !== false || row.parkedWithdrawal || !fence.success ||
+      fence.data.state !== 'enabled' || fence.data.tenantId !== tenantId || !install.success ||
+      measurementWorkCanonical(fence.data) !== measurementWorkCanonical(install.data.fence) ||
+      measurementWorkCanonical(row.desired) !== measurementWorkCanonical(fence.data) ||
+      row.effectiveAuthorityEventId !== install.data.authorityEventId || row.effectivePayloadHash !== install.data.payloadHash)
+      throw new ConflictException('Current commercial measurement admission is held');
+    const { payloadHash, ...payload } = install.data;
+    if (createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex') !== payloadHash)
+      throw new ConflictException('Current commercial measurement admission is held');
+    return MeasurementCommercialAuthoritySchema.parse({ version: 1, planGeneration: fence.data.planGeneration,
+      authorityEventId: row.effectiveAuthorityEventId, payloadHash: row.effectivePayloadHash });
+  }
+
+  async getMeasurementPlanControl(tenantId: string) {
+    return await this.measurementPlanRow(this.db, tenantId) ?? null;
+  }
+
+  /** Read an already committed command after a lost reply; this never authorizes or accepts work. */
+  async readMeasurementPlanControlReceipt(input: unknown) {
+    const install = MeasurementPlanControlInstallSchema.parse(input), { payloadHash, ...payload } = install;
+    if (createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex') !== payloadHash) return { data: null };
+    const result = await this.db.query<DocumentRow>(
+      'select document from device_identity_measurement_plan_commands where tenant_id=$1 and authority_event_id=$2 and payload_hash=$3',
+      [install.fence.tenantId, install.authorityEventId, payloadHash]);
+    const receipt = MeasurementPlanControlAcceptedReceiptSchema.safeParse(result.rows[0]?.document);
+    if (!receipt.success || measurementWorkCanonical(receipt.data.install) !== measurementWorkCanonical(install)) return { data: null };
+    return { data: receipt.data };
+  }
+
+  async readMeasurementPlanControlAck(tenantId: string) {
+    const row = await this.measurementPlanRow(this.db, tenantId);
+    const install = MeasurementPlanControlInstallSchema.safeParse(row?.install);
+    if (!row || row.pending !== false || row.parkedWithdrawal || !install.success ||
+      install.data.fence.tenantId !== tenantId ||
+      row.admissionBlocked !== (install.data.fence.state !== 'enabled') ||
+      measurementWorkCanonical(row.desired) !== measurementWorkCanonical(install.data.fence)) return { data: null };
+    const ack = MeasurementPlanControlAckSchema.safeParse({ data: { version: 1,
+      authorityEventId: row.effectiveAuthorityEventId, payloadHash: row.effectivePayloadHash, fence: row.effective } });
+    const { expectedGeneration: _expectedGeneration, ...expected } = install.data;
+    const { payloadHash, ...payload } = install.data;
+    if (!ack.success || measurementWorkCanonical(ack.data.data) !== measurementWorkCanonical(expected) ||
+      createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex') !== payloadHash) return { data: null };
+    return ack.data;
+  }
+
+  async currentMeasurementCommercialAuthority(tenantId: string) {
+    return this.commercialAuthority(await this.measurementPlanRow(this.db, tenantId), tenantId);
+  }
+
+  /** The callback is a trusted owner port, never a request-body eligibility proof. No RPC under PG locks. */
+  async acceptMeasurementPlanControl(input: unknown, resolveCurrentIntent: CurrentMeasurementPlanIntent) {
+    const install = MeasurementPlanControlInstallSchema.parse(input), { payloadHash, ...payload } = install;
+    if (createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex') !== payloadHash)
+      throw new BadRequestException('Measurement plan payload hash mismatch');
+    if (typeof resolveCurrentIntent !== 'function') throw new ServiceUnavailableException('Current Tenancy measurement plan intent unavailable');
+    let issued: unknown;
+    try { issued = await resolveCurrentIntent(install.fence.tenantId, install.authorityEventId); }
+    catch { throw new ServiceUnavailableException('Current Tenancy measurement plan intent unavailable'); }
+    const verified = MeasurementPlanControlInstallSchema.safeParse(issued);
+    if (!verified.success || measurementWorkCanonical(verified.data) !== measurementWorkCanonical(install))
+      throw new ConflictException('Measurement plan differs from the current Tenancy-issued intent');
+    return this.db.transaction(async client => {
+      const tenantId = install.fence.tenantId;
+      await this.lockMeasurementTenant(client, tenantId);
+      const prior = await client.query<DocumentRow>('select document from device_identity_measurement_plan_commands where tenant_id=$1 and authority_event_id=$2', [tenantId, install.authorityEventId]);
+      if (prior.rows[0]) {
+        if (measurementWorkCanonical(prior.rows[0].document.install) !== measurementWorkCanonical(install))
+          throw new ConflictException('Measurement plan authority event reused');
+        return prior.rows[0].document;
+      }
+      const current = await this.measurementPlanRow(client, tenantId, true);
+      const desired = current ? MeasurementPlanControlFenceSchema.parse(current.desired) : undefined;
+      if (current && typeof current.pending !== 'boolean') throw new ConflictException('Stored commercial intent requires reconciliation');
+      if ((desired?.planGeneration ?? 0) !== install.expectedGeneration)
+        throw new ConflictException('Measurement plan generation changed');
+      let document: JsonRecord, result = 'pending_writer_ack';
+      if (current?.pending === true) {
+        if (desired!.state !== 'enabled' || install.fence.state !== 'disabled' || current.parkedWithdrawal)
+          throw new ConflictException('Exact measurement plan writer ACK is still pending');
+        // Retain the issued in-flight envelope; a verified withdrawal closes admission immediately.
+        document = { ...current, parkedWithdrawal: install, admissionBlocked: true };
+        result = 'parked_pending_control_ack';
+      } else {
+        document = { desired: install.fence, install, effective: current?.effective ?? null,
+          effectiveAuthorityEventId: current?.effectiveAuthorityEventId ?? null,
+          effectivePayloadHash: current?.effectivePayloadHash ?? null, pending: true, admissionBlocked: true };
+      }
+      const receipt = { install, result, recordedAt: new Date().toISOString() };
+      await client.query(`insert into device_identity_measurement_plan_control (tenant_id,document) values ($1,$2::jsonb)
+        on conflict (tenant_id) do update set document=excluded.document,updated_at=now()`, [tenantId, JSON.stringify(document)]);
+      await client.query('insert into device_identity_measurement_plan_commands (tenant_id,authority_event_id,payload_hash,document) values ($1,$2,$3,$4::jsonb)',
+        [tenantId, install.authorityEventId, payloadHash, JSON.stringify(receipt)]);
+      await this.scheduleRuntimeProjection(client, tenantId, 'device_identity.measurement_plan_control_changed.v1');
+      return receipt;
+    });
+  }
+
+  async listPendingMeasurementPlanControl(tenantId: string) {
+    const row = await this.measurementPlanRow(this.db, tenantId);
+    return row?.pending === true ? [MeasurementPlanControlInstallSchema.parse(row.install)] : [];
+  }
+
+  async acknowledgeMeasurementPlanControl(input: unknown) {
+    const { data: ack } = MeasurementPlanControlAckSchema.parse(input);
+    return this.db.transaction(async client => {
+      await this.lockMeasurementTenant(client, ack.fence.tenantId);
+      const current = await this.measurementPlanRow(client, ack.fence.tenantId, true);
+      const install = MeasurementPlanControlInstallSchema.safeParse(current?.install);
+      if (!install.success || measurementWorkCanonical({ ...ack, expectedGeneration: install.data.expectedGeneration }) !== measurementWorkCanonical(install.data))
+        throw new ConflictException('Writer ACK does not match the complete pending commercial intent');
+      if (current!.pending === true) {
+        const parked = current!.parkedWithdrawal ? MeasurementPlanControlInstallSchema.parse(current!.parkedWithdrawal) : undefined;
+        const document: JsonRecord = { ...current, effective: ack.fence, effectiveAuthorityEventId: ack.authorityEventId,
+          effectivePayloadHash: ack.payloadHash, ...(parked ? { desired: parked.fence, install: parked } : {}),
+          pending: !!parked, admissionBlocked: !!parked || ack.fence.state !== 'enabled' };
+        delete document.parkedWithdrawal;
+        await client.query('update device_identity_measurement_plan_control set document=$2::jsonb,updated_at=now() where tenant_id=$1',
+          [ack.fence.tenantId, JSON.stringify(document)]);
+      }
+      return { data: ack };
+    });
+  }
+
+  private assertCommercialInstall(install: MeasurementWorkDelivery, row: JsonRecord | undefined) {
+    if (install.fence.state !== 'active') return;
+    const current = this.commercialAuthority(row, install.fence.tenantId);
+    if (!current) {
+      if ('version' in install) throw new ConflictException('Commercial measurement authority has not been installed');
+      return;
+    }
+    if (!('version' in install) || measurementWorkCanonical(install.commercialAuthority) !== measurementWorkCanonical(current))
+      throw new ConflictException('Pending measurement work requires current commercial authority; reconciliation is held');
+  }
+
+  async assertMeasurementWorkInstallAdmissible(install: MeasurementWorkDelivery) {
+    this.assertCommercialInstall(install, await this.measurementPlanRow(this.db, install.fence.tenantId));
+  }
+
+  /** Immutable membership and retained tombstones prevent generation reset or arbitrary regrouping. */
+  async transitionMeasurementWork(input: MeasurementWorkTransition, authority: MeasurementWorkLifecycleAuthority | MeasurementWorkLifecycleAuthorityV2,
+    credential?: { client: JsonRecord; connector: JsonRecord; certificate: JsonRecord }, commercialInput?: unknown) {
+    const request = MeasurementWorkTransitionSchema.parse(input);
+    const v2Authority = MeasurementWorkLifecycleAuthorityV2Schema.safeParse(authority);
+    const v1Authority = MeasurementWorkLifecycleAuthoritySchema.safeParse(authority);
+    if (v2Authority.success ? v2Authority.data.action !== request.action : !v1Authority.success || !['grant','renew','takeover'].includes(request.action))
+      throw new ConflictException('Measurement work authority does not match the requested action');
+    return this.db.transaction(async client => {
+      await this.lockMeasurementTenant(client, request.tenantId);
+      const plan = await this.measurementPlanRow(client, request.tenantId, true);
+      const currentCommercial = request.holder ? this.commercialAuthority(plan, request.tenantId) : undefined;
+      let commercial: MeasurementCommercialAuthority | undefined;
+      if (request.holder && plan) {
+        if (!v2Authority.success || !('planDecision' in v2Authority.data))
+          throw new ConflictException('Current measurement plan decision is required');
+        const completedInstall = MeasurementPlanControlInstallSchema.parse(plan.install);
+        if (measurementWorkCanonical(v2Authority.data.planDecision) !== measurementWorkCanonical(completedInstall.fence.decision))
+          throw new ConflictException('Current measurement plan decision changed');
+        commercial = MeasurementCommercialAuthoritySchema.parse(commercialInput);
+        if (measurementWorkCanonical(commercial) !== measurementWorkCanonical(currentCommercial))
+          throw new ConflictException('Measurement assignment requires current commercial authority');
+      } else if (request.holder && (v2Authority.success || commercialInput !== undefined)) throw new ConflictException('Commercial measurement authority has not been installed');
+      const requestHash = createHash('sha256').update(measurementWorkCanonical(commercial
+        ? { version: 2, request, actorId: authority.actorId, reason: authority.reason, commercialAuthority: commercial }
+        : { request, actorId: authority.actorId, reason: authority.reason })).digest('hex');
+      // A camera-scoped owner lock also serializes first assignment of previously absent membership rows.
+      await client.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [measurementWorkCanonical([request.tenantId, request.registryId])]);
+      if (credential) {
+        const connector = await client.query<DocumentRow>('select document from device_identity_devices where tenant_id=$1 and device_id=$2 for share', [request.tenantId, credential.connector.deviceId]);
+        const certificates = await client.query<DocumentRow>('select document from device_identity_service_client_certificates where tenant_id=$1 and client_id=$2 and revoked_at is null for share', [request.tenantId, request.holder!.publisherId]);
+        const current = await client.query<DocumentRow>('select document from device_identity_service_clients where tenant_id=$1 and client_id=$2 for share', [request.tenantId, request.holder!.publisherId]);
+        if (measurementWorkCanonical(current.rows[0]?.document) !== measurementWorkCanonical(credential.client) ||
+          measurementWorkCanonical(connector.rows[0]?.document) !== measurementWorkCanonical(credential.connector) ||
+          !certificates.rows.some(row => measurementWorkCanonical(row.document) === measurementWorkCanonical(credential.certificate)) ||
+          Date.parse(String(credential.certificate.validTo)) <= Date.now()) throw new ConflictException('Measurement credential changed; reauthorize assignment');
+      }
+      const prior = await client.query<DocumentRow>('select document from device_identity_measurement_work_commands where tenant_id=$1 and command_id=$2', [request.tenantId, request.commandId]);
+      if (prior.rows[0]) {
+        if (prior.rows[0].document.requestHash !== requestHash) throw new ConflictException('Measurement command ID reused');
+        return prior.rows[0].document;
+      }
+      const result = await client.query<DocumentRow>('select document from device_identity_measurement_work where tenant_id=$1 and registry_id=$2 and assignment_id=$3 for update', [request.tenantId, request.registryId, request.assignmentId]);
+      const current = result.rows[0]?.document;
+      const desired = current?.desired as MeasurementWorkFence | undefined;
+      const effective = current?.effective as MeasurementWorkFence | undefined;
+      if (current?.pending === true) throw new ConflictException('Exact writer ACK is still pending');
+      if (request.action === 'renew' && commercial &&
+        measurementWorkCanonical((current?.install as MeasurementPlanWorkInstallV2 | undefined)?.commercialAuthority) !== measurementWorkCanonical(commercial))
+        throw new ConflictException('Commercial generation changed; a new bundle work generation is required');
+      if (desired && measurementWorkCanonical(desired.measurementBindingIds) !== measurementWorkCanonical(request.measurementBindingIds)) throw new ConflictException('Assignment bundle is immutable');
+      if (request.action === 'grant') {
+        if (current) throw new ConflictException('Historical assignment requires takeover with its retained generation');
+        const overlap = await client.query('select assignment_id from device_identity_measurement_work_members where tenant_id=$1 and registry_id=$2 and measurement_binding_id=any($3::text[]) limit 1', [request.tenantId, request.registryId, request.measurementBindingIds]);
+        if (overlap.rows.length) throw new ConflictException('Historical binding membership requires reconciliation');
+      } else if (!effective || effective.workGeneration !== request.expectedGeneration) throw new ConflictException('Measurement assignment generation changed');
+      if (request.action === 'expire' && Date.parse(effective!.expiresAt) > Date.now()) throw new ConflictException('Measurement assignment is not due');
+      if (request.action === 'renew' && (effective!.state !== 'active' || Date.parse(effective!.expiresAt) <= Date.now() ||
+        ['publisherId', 'installationRef', 'sessionEpoch', 'sourceInstanceId'].some(key => (effective as any)[key] !== (request.holder as any)[key]) ||
+        Date.parse(request.holder!.expiresAt) <= Date.parse(effective!.expiresAt))) throw new ConflictException('Renew requires the same unexpired holder and an expiry extension');
+      const workGeneration = request.action === 'renew' ? effective!.workGeneration : (effective?.workGeneration ?? 0) + 1;
+      if (!Number.isSafeInteger(workGeneration)) throw new ConflictException('Measurement generation exhausted');
+      const holder = request.holder ?? effective!;
+      if (request.holder && Date.parse(request.holder.expiresAt) <= Date.now()) throw new ConflictException('Measurement lease must expire in the future');
+      const fence: MeasurementWorkFence = { tenantId: request.tenantId, registryId: request.registryId, assignmentId: request.assignmentId,
+        measurementBindingIds: request.measurementBindingIds, publisherId: holder.publisherId, installationRef: holder.installationRef,
+        sessionEpoch: holder.sessionEpoch, sourceInstanceId: holder.sourceInstanceId, expiresAt: holder.expiresAt, workGeneration,
+        state: request.action === 'revoke' || request.action === 'expire' ? 'revoked' : 'active' };
+      const authorityEventId = this.newId();
+      const payload = commercial ? { version: 2 as const, authorityEventId, expectedGeneration: request.expectedGeneration, fence, commercialAuthority: commercial }
+        : { authorityEventId, expectedGeneration: request.expectedGeneration, fence };
+      const payloadHash = createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex');
+      const install: MeasurementWorkDelivery = commercial
+        ? MeasurementPlanWorkInstallV2Schema.parse({ ...payload, payloadHash }) : { ...payload, payloadHash };
+      const receipt = { requestHash, request, authority, install, result: 'pending_writer_ack', recordedAt: new Date().toISOString() };
+      const document = { desired: fence, effective: effective ?? null, effectiveAuthorityEventId: current?.effectiveAuthorityEventId ?? null, effectiveCommercialAuthority: current?.effectiveCommercialAuthority ?? null, pending: true, install };
+      await client.query(`insert into device_identity_measurement_work (tenant_id,registry_id,assignment_id,document) values ($1,$2,$3,$4::jsonb)
+        on conflict (tenant_id,registry_id,assignment_id) do update set document=excluded.document,updated_at=now()`, [request.tenantId, request.registryId, request.assignmentId, JSON.stringify(document)]);
+      if (!current) for (const binding of request.measurementBindingIds) await client.query('insert into device_identity_measurement_work_members (tenant_id,registry_id,measurement_binding_id,assignment_id) values ($1,$2,$3,$4)', [request.tenantId, request.registryId, binding, request.assignmentId]);
+      await client.query('insert into device_identity_measurement_work_commands (tenant_id,command_id,document) values ($1,$2,$3::jsonb)', [request.tenantId, request.commandId, JSON.stringify(receipt)]);
+      await this.scheduleRuntimeProjection(client, request.tenantId, 'device_identity.measurement_work_changed.v1');
+      return receipt;
+    });
+  }
+
+  private assertEffectiveCommercial(row: JsonRecord, commercial: MeasurementCommercialAuthority | undefined) {
+    const effective=MeasurementWorkFenceSchema.safeParse(row.effective);
+    if(!effective.success || effective.data.state!=='active') return;
+    const actual=MeasurementCommercialAuthoritySchema.safeParse(row.effectiveCommercialAuthority);
+    if(commercial ? !actual.success || measurementWorkCanonical(actual.data)!==measurementWorkCanonical(commercial) : row.effectiveCommercialAuthority!=null)
+      throw new ConflictException('Effective measurement authority is not current');
+  }
+
+  async getAuthorizedMeasurementWork(tenantId: string, registryId: string, assignmentId: string) {
+    return this.db.transaction(async client=>{
+      await this.lockMeasurementTenant(client,tenantId);
+      const commercial=this.commercialAuthority(await this.measurementPlanRow(client,tenantId,true),tenantId);
+      const rows=await client.query<DocumentRow>('select document from device_identity_measurement_work where tenant_id=$1 and registry_id=$2 and assignment_id=$3 for share',[tenantId,registryId,assignmentId]);
+      const row=rows.rows[0]?.document;
+      if(row)this.assertEffectiveCommercial(row,commercial);
+      return row??null;
+    });
+  }
+
+  async assertLegacyMeasurementScope(tenantId: string, registryId: string, measurementBindingIds: string[]) {
+    return this.db.transaction(async client => {
+      await this.lockMeasurementTenant(client,tenantId);
+      if (this.commercialAuthority(await this.measurementPlanRow(client,tenantId,true),tenantId))
+        throw new ConflictException('Legacy measurement authority is held');
+      const result = measurementBindingIds.length === 0
+        ? await client.query('select 1 from device_identity_measurement_work where tenant_id=$1 and registry_id=$2 limit 1',[tenantId,registryId])
+        : await client.query('select 1 from device_identity_measurement_work_members where tenant_id=$1 and registry_id=$2 and measurement_binding_id=any($3::text[]) limit 1',[tenantId,registryId,measurementBindingIds]);
+      if (result.rows.length) throw new ConflictException('Legacy measurement authority is held');
+    });
+  }
+
+  async getMeasurementWork(tenantId: string, registryId: string, assignmentId: string) {
+    const rows = await this.db.query<DocumentRow>('select document from device_identity_measurement_work where tenant_id=$1 and registry_id=$2 and assignment_id=$3', [tenantId, registryId, assignmentId]);
+    return rows.rows[0]?.document ?? null;
+  }
+
+  async listMeasurementWorkForCamera(tenantId: string, registryId: string, measurementBindingIds: string[]) {
+    if (measurementBindingIds.length > 256) throw new BadRequestException('Current camera binding limit exceeded');
+    const rows = await this.db.query<DocumentRow>(`select w.document from device_identity_measurement_work w
+      join (select distinct assignment_id from device_identity_measurement_work_members
+        where tenant_id=$1 and registry_id=$2 and measurement_binding_id=any($3::text[])) m on m.assignment_id=w.assignment_id
+      where w.tenant_id=$1 and w.registry_id=$2 order by w.assignment_id limit 257`, [tenantId, registryId, measurementBindingIds]);
+    return rows.rows.map(row => row.document);
+  }
+
+  async listMeasurementWorkForScopes(tenantId:string,scopes:{registryId:string;measurementBindingIds:string[]}[]){
+    if(scopes.length>128||scopes.reduce((sum,scope)=>sum+scope.measurementBindingIds.length,0)>4096)throw new BadRequestException('Snapshot batch exceeds owner bounds');
+    return this.db.transaction(async client=>{
+      await client.query('set transaction isolation level repeatable read');
+      await this.lockMeasurementTenant(client,tenantId);
+      const commercial=this.commercialAuthority(await this.measurementPlanRow(client,tenantId,true),tenantId);
+      const rows=await client.query<DocumentRow>(`with requested as (
+        select r."registryId" as registry_id,jsonb_array_elements_text(r."measurementBindingIds") as measurement_binding_id
+        from jsonb_to_recordset($2::jsonb) r("registryId" text,"measurementBindingIds" jsonb))
+        select distinct w.registry_id,w.assignment_id,w.document from device_identity_measurement_work w
+        join device_identity_measurement_work_members m on m.tenant_id=w.tenant_id and m.registry_id=w.registry_id and m.assignment_id=w.assignment_id
+        join requested r on r.registry_id=m.registry_id and r.measurement_binding_id=m.measurement_binding_id
+        where w.tenant_id=$1 order by w.registry_id,w.assignment_id limit 4097`,[tenantId,JSON.stringify(scopes)]);
+      if(rows.rows.length>4096)throw new BadRequestException('Snapshot owner membership exceeds complete bound');
+      for(const row of rows.rows)this.assertEffectiveCommercial(row.document,commercial);
+      const history=await client.query<{registry_id:string}>(`select r.registry_id from unnest($2::text[]) r(registry_id)
+        where exists(select 1 from device_identity_measurement_work w where w.tenant_id=$1 and w.registry_id=r.registry_id limit 1)`,[tenantId,scopes.map(scope=>scope.registryId)]);
+      const historyRegistryIds=history.rows.map(row=>row.registry_id);
+      return {rows:rows.rows.map(row=>row.document),historyRegistryIds,legacyEligibleRegistryIds:commercial===undefined?scopes.map(scope=>scope.registryId).filter(id=>!historyRegistryIds.includes(id)):[]};
+    });
+  }
+
+  async listPendingMeasurementWork(tenantId: string, limit = 100) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException('Invalid work projection limit');
+    const rows = await this.db.query<DocumentRow>(`select document from device_identity_measurement_work where tenant_id=$1 and document->>'pending'='true' order by registry_id,assignment_id limit $2`, [tenantId, limit]);
+    return rows.rows.map(row => row.document.install as MeasurementWorkDelivery);
+  }
+
+  async acknowledgeMeasurementWork(input: unknown) {
+    const v2 = MeasurementPlanWorkAckV2Schema.safeParse(input);
+    const ack = v2.success ? v2.data.data : MeasurementWorkAckSchema.parse(input).data;
+    return this.db.transaction(async client => {
+      const fence = ack.fence;
+      await this.lockMeasurementTenant(client, fence.tenantId);
+      const plan = await this.measurementPlanRow(client, fence.tenantId, true);
+      await client.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [measurementWorkCanonical([fence.tenantId, fence.registryId])]);
+      const result = await client.query<DocumentRow>('select document from device_identity_measurement_work where tenant_id=$1 and registry_id=$2 and assignment_id=$3 for update', [fence.tenantId, fence.registryId, fence.assignmentId]);
+      const current = result.rows[0]?.document;
+      const install = current?.install as MeasurementWorkDelivery | undefined;
+      if (!install || measurementWorkCanonical({ ...ack, expectedGeneration: install.expectedGeneration }) !== measurementWorkCanonical(install))
+        throw new ConflictException('Writer ACK does not match the complete pending intent');
+      this.assertCommercialInstall(install, plan);
+      if (current!.pending === true) await client.query('update device_identity_measurement_work set document=$4::jsonb,updated_at=now() where tenant_id=$1 and registry_id=$2 and assignment_id=$3',
+        [fence.tenantId, fence.registryId, fence.assignmentId, JSON.stringify({ ...current, effective: fence, effectiveAuthorityEventId: ack.authorityEventId, effectiveCommercialAuthority: v2.success ? v2.data.data.commercialAuthority : null, pending: false })]);
+      return { data: { authorityEventId: ack.authorityEventId, payloadHash: ack.payloadHash, fence } };
+    });
+  }
 
   async listDevices(tenantId: string, limit: number, offset = 0) {
     const rows = await this.db.query<DocumentRow>(
@@ -151,9 +497,6 @@ export class DeviceIdentityStore {
          set document = excluded.document, updated_at = now()`,
         [tenantId, deviceId, JSON.stringify(document)],
       );
-      if (['status', 'mqttIdentityEnabled', 'agents', 'cameras'].some(
-        (key) => JSON.stringify(current?.[key]) !== JSON.stringify(document[key as keyof typeof document]),
-      )) await this.advanceTopologyBindings(client, tenantId, 'device', deviceId);
       await this.scheduleRuntimeProjection(client, tenantId, action);
       return document;
     });
@@ -179,7 +522,6 @@ export class DeviceIdentityStore {
          where tenant_id = $1 and subject_kind = 'device' and subject_id = $2`,
         [tenantId, deviceId],
       );
-      await this.advanceTopologyBindings(client, tenantId, 'device', deviceId);
       await this.scheduleRuntimeProjection(client, tenantId, 'device_identity.device_deleted.v1');
       return {
         deletedDevice: deletedDevice.rowCount === 1,
@@ -209,8 +551,7 @@ export class DeviceIdentityStore {
       : 200;
     const result = await this.db.query<{ tenant_id: string }>(
       `select distinct tenant_id from device_identity_service_clients
-       where (document->'aiWorkerAssignment'->'grant'->'association'->>'enabled' = 'true'
-              or document->'topologySyncBinding'->>'connectorDeviceId' is not null)
+       where document->'aiWorkerAssignment'->'grant'->'association'->>'enabled' = 'true'
          and ($1::text is null or tenant_id > $1)
        order by tenant_id asc limit $2`,
       [afterTenantId, boundedLimit + 1],
@@ -336,86 +677,6 @@ export class DeviceIdentityStore {
       [tenantId],
     );
     return rows.rows.map((row) => row.document);
-  }
-
-  async listTopologySyncCandidates(tenantId: string) {
-    const rows = await this.db.query<DocumentRow>(
-      `select document from device_identity_service_clients
-       where tenant_id = $1 and document->'topologySyncBinding'->>'connectorDeviceId' is not null
-       order by client_id limit 10001`, [tenantId],
-    );
-    return rows.rows.map((row) => row.document);
-  }
-
-  async saveTopologySyncBinding(tenantId: string, clientId: string, patch: JsonRecord,
-    expectedVersion: number, binding: JsonRecord | null) {
-    return this.db.transaction(async (client) => {
-      const found = await client.query<DocumentRow>(
-        'select document from device_identity_service_clients where tenant_id = $1 and client_id = $2 for update',
-        [tenantId, clientId],
-      );
-      const current = found.rows[0]?.document;
-      if (!current) throw new NotFoundException('service client not found');
-      const version = nextTopologySyncAssociationVersion(current, current);
-      if (version !== expectedVersion || version >= Number.MAX_SAFE_INTEGER)
-        throw new ConflictException('topology sync binding changed; reload before saving');
-      const lease = current.topologyWebhookDeliveryLease as JsonRecord | undefined;
-      if (lease && Date.parse(String(lease.expiresAt)) > Date.now())
-        throw new ConflictException('topology webhook delivery is in progress; retry after it finishes');
-      const document: JsonRecord = { ...current, ...patch, tenantId, clientId, topologySyncBinding: binding,
-        topologySyncAssociationVersion: version + 1, updatedAt: new Date().toISOString() };
-      const subscription = await client.query<DocumentRow>(
-        `select document from device_identity_integration_subscriptions
-         where tenant_id = $1 and client_id = $2 and domain = 'topology' for update`, [tenantId, clientId]);
-      const webhook = subscription.rows[0]?.document;
-      const webhookActive = patch.topologySyncTransport === 'webhook';
-      if (webhookActive && (document.adminStatus !== 'active' ||
-          !Array.isArray(document.requestedPurposes) || !document.requestedPurposes.includes('topology_sync')))
-        throw new BadRequestException('an active topology sync client is required for Webhook/HTTPS');
-      if (webhookActive && (!webhook?.webhookUrl || !webhook.signingSecretRef))
-        throw new BadRequestException('save the Webhook/HTTPS configuration before selecting it');
-      if (webhook) await client.query(
-        `update device_identity_integration_subscriptions
-         set enabled = $3, document = document || jsonb_build_object('enabled', $3::boolean, 'updatedAt', $4::text), updated_at = now()
-         where tenant_id = $1 and client_id = $2 and domain = 'topology'`,
-        [tenantId, clientId, webhookActive, document.updatedAt]);
-      await client.query(
-        'update device_identity_service_clients set document = $3::jsonb, updated_at = now() where tenant_id = $1 and client_id = $2',
-        [tenantId, clientId, JSON.stringify(document)],
-      );
-      await this.scheduleRuntimeProjection(client, tenantId, 'device_identity.topology_sync_binding_changed.v1');
-      return document;
-    });
-  }
-
-  async acquireTopologyWebhookDelivery(tenantId: string, clientId: string, expectedUpdatedAt: string) {
-    return this.db.transaction(async (client) => {
-      const found = await client.query<DocumentRow>(
-        'select document from device_identity_service_clients where tenant_id = $1 and client_id = $2 for update', [tenantId, clientId]);
-      const row = found.rows[0]?.document;
-      if (!row || row.adminStatus !== 'active' ||
-          !Array.isArray(row.requestedPurposes) || !row.requestedPurposes.includes('topology_sync') ||
-          row.topologySyncTransport === 'mqtt' || (!row.topologySyncTransport && row.topologySyncBinding)) return null;
-      const activeLease = row.topologyWebhookDeliveryLease as JsonRecord | undefined;
-      if (activeLease && Date.parse(String(activeLease.expiresAt)) > Date.now()) return null;
-      const subscriptions = await client.query<DocumentRow>(
-        `select document from device_identity_integration_subscriptions where tenant_id = $1 and client_id = $2
-         and domain = 'topology' and enabled = true for update`, [tenantId, clientId]);
-      if (subscriptions.rows[0]?.document.updatedAt !== expectedUpdatedAt) return null;
-      const lease = { id: randomUUID(), expiresAt: new Date(Date.now() + 120000).toISOString() };
-      await client.query(
-        `update device_identity_service_clients set document = document || jsonb_build_object('topologyWebhookDeliveryLease', $3::jsonb)
-         where tenant_id = $1 and client_id = $2`, [tenantId, clientId, JSON.stringify(lease)]);
-      return lease;
-    });
-  }
-
-  async releaseTopologyWebhookDelivery(tenantId: string, clientId: string, leaseId: string) {
-    await this.db.query(
-      `update device_identity_service_clients set document = document - 'topologyWebhookDeliveryLease'
-       where tenant_id = $1 and client_id = $2 and document->'topologyWebhookDeliveryLease'->>'id' = $3`,
-      [tenantId, clientId, leaseId]);
-    return { released: true };
   }
 
   async listAiAssignmentCandidateIdsForRequest(request: AiRequestAssignmentResolve) {
@@ -665,7 +926,6 @@ export class DeviceIdentityStore {
   async insertCertificate(input: CertificateInsert) {
     await this.db.transaction(async (client) => {
       await this.insertCertificateWith(client, input);
-      await this.advanceTopologyBindings(client, input.tenantId, input.kind, input.subjectId);
       await this.scheduleRuntimeProjection(
         client,
         input.tenantId,
@@ -679,7 +939,7 @@ export class DeviceIdentityStore {
    * new one are the same event: half of it leaves a device with no usable
    * identity and no way back, so they commit together or not at all. Revoke runs
    * first inside the transaction because "the active certificate" is the newest
-   * unrevoked row — insert first and it would revoke the replacement.
+   * unrevoked row â€” insert first and it would revoke the replacement.
    */
   async revokeActiveAndInsertCertificate(
     input: CertificateInsert & { actorId: string; reason: string },
@@ -687,7 +947,6 @@ export class DeviceIdentityStore {
     await this.db.transaction(async (client) => {
       await this.revokeActiveWithin(client, input);
       await this.insertCertificateWith(client, input);
-      await this.advanceTopologyBindings(client, input.tenantId, input.kind, input.subjectId);
       await this.scheduleRuntimeProjection(
         client,
         input.tenantId,
@@ -732,7 +991,6 @@ export class DeviceIdentityStore {
     return this.db.transaction(async (client) => {
       const revoked = await this.revokeActiveWithin(client, input);
       if (!revoked) throw new NotFoundException('active certificate not found');
-      await this.advanceTopologyBindings(client, input.tenantId, input.kind, input.subjectId);
       await this.scheduleRuntimeProjection(
         client,
         input.tenantId,
@@ -753,26 +1011,6 @@ export class DeviceIdentityStore {
        values ($1, $2, $3, $4::jsonb)`,
       [input.tenantId, input.subjectId, input.serial, JSON.stringify(input.document)],
     );
-  }
-
-  private async advanceTopologyBindings(client: PoolClient, tenantId: string,
-    kind: IdentitySubjectKind, subjectId: string) {
-    const found = await client.query<DocumentRow>(
-      `select document from device_identity_service_clients where tenant_id = $1
-       and (($2 = 'service_client' and client_id = $3)
-         or ($2 = 'device' and document->'topologySyncBinding'->>'connectorDeviceId' = $3))
-       order by client_id for update`, [tenantId, kind, subjectId],
-    );
-    for (const { document } of found.rows) {
-      const version = nextTopologySyncAssociationVersion(document, document);
-      if (version >= Number.MAX_SAFE_INTEGER)
-        throw new ConflictException('topology sync association version exhausted');
-      await client.query(
-        `update device_identity_service_clients set document = document || $3::jsonb, updated_at = now()
-         where tenant_id = $1 and client_id = $2`,
-        [tenantId, document.clientId, JSON.stringify({ topologySyncAssociationVersion: version + 1 })],
-      );
-    }
   }
 
   private async revokeActiveWithin(

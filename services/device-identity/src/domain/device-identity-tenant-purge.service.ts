@@ -24,6 +24,11 @@ const PURGED_TABLES = [
   ['serviceClientCertificates', 'device_identity_service_client_certificates'],
   ['bootstrapTokens', 'device_identity_bootstrap_tokens'],
   ['revocations', 'device_identity_revocations'],
+  ['device_identity_measurement_work_members', 'device_identity_measurement_work_members'],
+  ['device_identity_measurement_work_commands', 'device_identity_measurement_work_commands'],
+  ['device_identity_measurement_work', 'device_identity_measurement_work'],
+  ['device_identity_measurement_plan_commands', 'device_identity_measurement_plan_commands'],
+  ['device_identity_measurement_plan_control', 'device_identity_measurement_plan_control'],
   ['device_identity_ai_assignment_audit', 'device_identity_ai_assignment_audit'],
 ] as const;
 
@@ -46,7 +51,7 @@ export class DeviceIdentityTenantPurgeService {
       return { ok: false, reason: 'device_identity_purge_tenant_id_required' };
     }
 
-    if (PURGED_TABLES.length !== 5) {
+    if (PURGED_TABLES.length !== 10) {
       // Guards the pairing with TENANT_PURGE_OWNED_COLLECTIONS: if this list ever grows or shrinks
       // without the contract being reviewed in the same change, fail loudly instead of silently
       // reporting a partial owned set as complete.

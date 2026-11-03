@@ -100,7 +100,7 @@ function setup(configuration: SiteOperatorFactConfigurationEntity | null = null)
   };
   const cameraExists = { exec: jest.fn().mockResolvedValue({ _id: 'camera-a' }) };
   const cameraModel = { find: jest.fn().mockReturnValue(cameraRead), exists: jest.fn().mockReturnValue(cameraExists) };
-  const derived = { read: jest.fn().mockResolvedValue({ areas: [], boundarySets: [derivedSet] }) };
+  const derived = { readWithCurrentAssignments: jest.fn().mockResolvedValue({ areas: [], boundarySets: [derivedSet] }) };
   return {
     service: new SiteOperatorFactConfigurationService(
       configurationModel as unknown as Model<SiteOperatorFactConfigurationEntity>,
@@ -155,12 +155,12 @@ describe('SiteOperatorFactConfigurationService', () => {
     const f = setup();
     await f.service.ownerSnapshot('tenant-a', 'site-a');
     expect(f.cameraModel.exists).not.toHaveBeenCalled();
-    expect(f.derived.read).toHaveBeenCalledWith('tenant-a', 'site-a');
+    expect(f.derived.readWithCurrentAssignments).toHaveBeenCalledWith('tenant-a', 'site-a');
   });
 
   it.each([['canonical-camera-a'], ['door-camera'], ['door-camera', 'canonical-camera-a']])('admits saved IAM registry/canonical scope without Drawing: %j', async (...scope: string[]) => {
     const f = setup();
-    f.derived.read.mockResolvedValue({ areas: [], boundarySets: [] });
+    f.derived.readWithCurrentAssignments.mockResolvedValue({ areas: [], boundarySets: [] });
     await expect(f.service.ownerSnapshot('tenant-a', 'site-a', scope)).resolves.toMatchObject({
       authority: { tenantId: 'tenant-a', siteId: 'site-a', areas: [], boundarySets: [] },
       approvals: [],
@@ -175,7 +175,7 @@ describe('SiteOperatorFactConfigurationService', () => {
       const f = setup();
       f.cameraExists.exec.mockResolvedValue(null);
       await expect(f.service.ownerSnapshot('tenant-a', 'site-a', scope)).rejects.toBeInstanceOf(ForbiddenException);
-      expect(f.derived.read).not.toHaveBeenCalled();
+      expect(f.derived.readWithCurrentAssignments).not.toHaveBeenCalled();
       expect(f.configurationModel.create).not.toHaveBeenCalled();
       if (!scope.length) expect(f.cameraModel.exists).not.toHaveBeenCalled();
       else expect(f.cameraModel.exists).toHaveBeenCalledWith({
@@ -190,7 +190,7 @@ describe('SiteOperatorFactConfigurationService', () => {
       await expect(f.service.ownerSnapshot('tenant-a', 'site-a', scope as unknown as string[])).rejects.toBeInstanceOf(BadRequestException);
       expect(f.siteModel.findOne).not.toHaveBeenCalled();
       expect(f.cameraModel.exists).not.toHaveBeenCalled();
-      expect(f.derived.read).not.toHaveBeenCalled();
+      expect(f.derived.readWithCurrentAssignments).not.toHaveBeenCalled();
     },
   );
 
@@ -201,7 +201,7 @@ describe('SiteOperatorFactConfigurationService', () => {
     expect(f.cameraModel.exists).not.toHaveBeenCalled();
     f.cameraExists.exec.mockRejectedValueOnce(new Error('camera owner unavailable'));
     await expect(f.service.ownerSnapshot('tenant-a', 'site-a', ['canonical-camera-a'])).rejects.toThrow('camera owner unavailable');
-    expect(f.derived.read).not.toHaveBeenCalled();
+    expect(f.derived.readWithCurrentAssignments).not.toHaveBeenCalled();
   });
 
   it('saves an immutable approval pinned to the derived site boundary version', async () => {
@@ -220,7 +220,7 @@ describe('SiteOperatorFactConfigurationService', () => {
       boundarySetId: 'site:site-a', completeExteriorCoverage: true, nonOverlapping: true,
       openingBaseline: { value: 0, asOf: opening },
     }]);
-    f.derived.read.mockResolvedValue({ areas: [], boundarySets: [{ ...derivedSet, configurationVersion: 'b'.repeat(64) }] });
+    f.derived.readWithCurrentAssignments.mockResolvedValue({ areas: [], boundarySets: [{ ...derivedSet, configurationVersion: 'b'.repeat(64) }] });
     expect((await f.service.ownerSnapshot('tenant-a', 'site-a')).approvals).toEqual([]);
   });
 
@@ -248,7 +248,7 @@ describe('SiteOperatorFactConfigurationService', () => {
 
   it('makes a saved setup unavailable if a referenced camera later leaves the site', async () => {
     const f = setup(stored());
-    f.derived.read.mockResolvedValue({ areas: [], boundarySets: [] });
+    f.derived.readWithCurrentAssignments.mockResolvedValue({ areas: [], boundarySets: [] });
     await expect(f.service.readAdmin('tenant-a', 'site-a')).resolves.toMatchObject({
       data: {
         status: 'unavailable',

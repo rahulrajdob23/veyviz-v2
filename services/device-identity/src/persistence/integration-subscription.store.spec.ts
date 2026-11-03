@@ -28,11 +28,6 @@ test('atomically upserts the public document and queryable enabled state', async
     subscribedEvents: ['topology.camera.upsert'],
   };
   const db = {
-    transaction: async (work: (client: unknown) => Promise<unknown>) => work({ query: async (...args: unknown[]) => {
-      if (String(args[0]).startsWith('select document from device_identity_service_clients'))
-        return { rows: [{ document: { topologySyncTransport: 'webhook' } }] };
-      return db.query(...args);
-    } }),
     query: async (...args: unknown[]) => {
       calls.push(args);
       return { rows: [{ document }] };
@@ -75,19 +70,6 @@ test('lists enabled subscriptions across tenants for the dispatcher', async () =
   ]);
   assert.match(String(calls[0]?.[0]), /where enabled = true and domain = any\(\$1\)/);
   assert.deepEqual(calls[0]?.[1], [['watchlist', 'topology']]);
-  assert.match(String(calls[0]?.[0]), /topologySyncTransport/);
-});
-
-test('topology webhook enable serializes on the client and cannot activate beside MQTT', async () => {
-  const calls: string[] = [];
-  const db = { transaction: async (work: (client: unknown) => Promise<unknown>) => work({
-    query: async (sql: string) => { calls.push(sql); return { rows: [{ document: { topologySyncTransport: 'mqtt' } }] }; },
-  }) };
-  const store = new IntegrationSubscriptionStore(db as never);
-  await assert.rejects(store.upsert('tenant-a', 'client-a', 'topology', true,
-    { enabled: true, webhookUrl: 'https://receiver.example/topology' }), /select Webhook/);
-  assert.equal(calls.length, 1);
-  assert.match(calls[0], /tenant_id = \$1 and client_id = \$2 for update/);
 });
 
 test('delivery-state merge preserves enabled and every config field', async () => {

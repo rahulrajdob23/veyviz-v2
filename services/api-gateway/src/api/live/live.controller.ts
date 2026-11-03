@@ -169,8 +169,11 @@ const AiSessionCreateSchema = z.object({
 }).strict();
 const AiSessionIdSchema = z.object({ sessionId: z.string().uuid() });
 
-const LiveCamerasQuerySchema = z.object({
+export const LiveCamerasQuerySchema = z.object({
   siteId: z.string().trim().min(1).max(160).optional(),
+  cursor: z.string().min(1).max(4096).optional(),
+  limit: z.coerce.number().int().min(1).max(1000).optional(),
+  includeIncidentCounts: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
 });
 
 type LiveCamerasQuery = z.infer<typeof LiveCamerasQuerySchema>;
@@ -203,11 +206,20 @@ export class LiveController {
     @Req() req: Request & { user?: RequestUser },
   ) {
     const sourceIp = this.resolveSourceIp(req);
+    if (query.cursor !== undefined || query.limit !== undefined) {
+      return this.liveService.listCameraPage(tenantId, req.user, sourceIp, {
+        siteId: query.siteId,
+        cursor: query.cursor,
+        limit: query.limit,
+        includeIncidentCounts: query.includeIncidentCounts,
+      });
+    }
     const data = await this.liveService.listCameras(
       tenantId,
       req.user,
       sourceIp,
-      { siteId: query.siteId },
+      { siteId: query.siteId, ...(query.includeIncidentCounts !== undefined
+        ? { includeIncidentCounts: query.includeIncidentCounts } : {}) },
     );
     return { data };
   }

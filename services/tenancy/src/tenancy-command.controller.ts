@@ -1,6 +1,7 @@
 import { BadRequestException, Controller, UseGuards } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import type { TenancyTenantCreateInput } from '@veyviz/contracts';
+import { MeasurementPlanWithdrawRequestSchema, MeasurementPlanReleaseHoldRequestSchema } from '@veyviz/contracts/dist/measurement-plan-control-v1';
 import { TENANT_ID_PATTERN } from './models/tenant.model';
 import { requireOperatorAssertion } from './operator-assertion';
 import { PlatformCommandGuard } from './platform-command.guard';
@@ -231,6 +232,32 @@ export class TenancyCommandController {
       (id, input) => this.tenancyService.suspendTenant(id, input),
       PLATFORM_TENANT_SUSPEND_PERMISSION,
     );
+  }
+
+  @MessagePattern({ cmd: 'tenancy.measurement-ai-plan.withdraw.v1' })
+  async measurementPlanWithdraw(@Payload() payload:TenancyCommandMessage){
+    return this.measurementPlanCommand('tenancy.measurement-ai-plan.withdraw.v1',payload,false);
+  }
+
+  @MessagePattern({ cmd: 'tenancy.measurement-ai-plan.release-hold.v1' })
+  async measurementPlanReleaseHold(@Payload() payload:TenancyCommandMessage){
+    return this.measurementPlanCommand('tenancy.measurement-ai-plan.release-hold.v1',payload,true);
+  }
+
+  private async measurementPlanCommand(command:string,payload:TenancyCommandMessage,release:boolean){
+    if(!payload||typeof payload!=='object'||Array.isArray(payload))
+      throw new BadRequestException({code:TENANCY_ERROR_CODES.invalidRequest,message:'invalid measurement plan operation'});
+    const {tenantId:_tenantId,internalToken:_internalToken,operatorAssertion:_operatorAssertion,...body}=payload;
+    const parsed=(release?MeasurementPlanReleaseHoldRequestSchema:MeasurementPlanWithdrawRequestSchema).safeParse(body);
+    if(!parsed.success||!TENANT_ID_PATTERN.test(parsed.data.targetTenantId))throw new BadRequestException({code:TENANCY_ERROR_CODES.invalidRequest,message:'invalid measurement plan operation'});
+    const {targetTenantId:id,idempotencyKey}=parsed.data;
+    let expectedHold:{withdrawOperationId:string;disabledGeneration:number}|undefined;
+    if(release){
+      const detail=MeasurementPlanReleaseHoldRequestSchema.parse(body);
+      expectedHold={withdrawOperationId:detail.expectedWithdrawOperationId,disabledGeneration:detail.expectedDisabledGeneration};
+    }
+    const {actorId}=requireOperatorAssertion(payload,{command,permission:PLATFORM_ENTITLEMENTS_MANAGE_PERMISSION,targetTenantId:id});
+    return this.tenancyService.openMeasurementPlanOperation(id,{idempotencyKey,actorId,...(expectedHold?{expectedHold}:{})});
   }
 
   @MessagePattern({ cmd: 'tenancy.tenant.reactivate' })

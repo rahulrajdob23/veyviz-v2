@@ -1,3 +1,6 @@
+import { MeasurementWorkLifecycleAuthorityV2Schema } from '@veyviz/contracts/dist/measurement-work-lifecycle-v2';
+import {AiWorkerAuthorityService} from './ai-worker-authority.service';
+import {MeasurementWorkAdminChangeSchema,MeasurementWorkLifecycleAuthoritySchema,MeasurementWorkTransitionSchema,MeasurementWorkFenceSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {
   BadRequestException,
   ConflictException,
@@ -8,8 +11,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { TopologySyncBindingChangeSchema } from '@veyviz/contracts';
-import { topologySyncVersion, topologySyncTransport, validateTopologySyncBinding } from './topology-sync-binding';
 import { CertificateAuthorityService } from './certificate-authority.service';
 import {
   DeviceIdentityStore,
@@ -59,6 +60,7 @@ export class DeviceIdentityAuthorityService {
     @Optional()
     @Inject(AI_ASSIGNMENT_VALIDATOR)
     private readonly assignmentValidator?: AiAssignmentValidator,
+    @Optional() private readonly measurementWorkAuthority?:AiWorkerAuthorityService,
   ) {}
 
   async deviceEnroll(tenantId: string, body: JsonRecord, actorId: string) {
@@ -391,17 +393,7 @@ export class DeviceIdentityAuthorityService {
     return { data: await this.serviceClientResponse(tenantId, row) };
   }
 
-  acquireTopologyWebhookDelivery(tenantId: string, clientId: string, body: JsonRecord) {
-    return this.store.acquireTopologyWebhookDelivery(tenantId, clientId, this.required(body.updatedAt, 'updatedAt'));
-  }
-
-  releaseTopologyWebhookDelivery(tenantId: string, clientId: string, body: JsonRecord) {
-    return this.store.releaseTopologyWebhookDelivery(tenantId, clientId, this.required(body.leaseId, 'leaseId'));
-  }
-
   async serviceClientCreate(tenantId: string, body: JsonRecord, actorId: string) {
-    if (Object.prototype.hasOwnProperty.call(body, 'topologySyncBinding'))
-      throw new BadRequestException('register and onboard the client before enabling topology sync binding');
     const clientId = this.required(body.clientId, 'clientId');
     const now = new Date().toISOString();
     const document = {
@@ -434,7 +426,27 @@ export class DeviceIdentityAuthorityService {
     return this.serviceClientGet(tenantId, clientId);
   }
 
-  async serviceClientUpdate(tenantId: string, clientId: string, body: JsonRecord, actorId: string) {
+  async serviceClientUpdate(tenantId: string, clientId: string, body: JsonRecord, actorId: string, trustedMeasurementWorkAuthority?:unknown) {
+    if(Object.prototype.hasOwnProperty.call(body,'measurementWorkAssignment')){
+      if(Object.keys(body).some(key=>key!=='measurementWorkAssignment'))throw new BadRequestException('Save work and credential/profile changes separately');
+      const parsed=MeasurementWorkAdminChangeSchema.safeParse(body.measurementWorkAssignment);
+      const v2=MeasurementWorkLifecycleAuthorityV2Schema.safeParse(trustedMeasurementWorkAuthority),v1=MeasurementWorkLifecycleAuthoritySchema.safeParse(trustedMeasurementWorkAuthority);
+      if(!parsed.success)throw new BadRequestException('Invalid measurement work change');
+      const trusted=v2.success?v2.data:v1.success&&['grant','renew','takeover'].includes(parsed.data.action)?v1.data:undefined;
+      if(!trusted||(v2.success&&v2.data.action!==parsed.data.action)||trusted.actorId!==actorId||actorId==='system'||actorId==='unknown'||trusted.reason!==parsed.data.reason)
+        throw new ForbiddenException('Current human measurement work authority is required');
+      await this.store.requireServiceClient(tenantId,clientId);
+      const {reason:_reason,holder,...change}=parsed.data;
+      const request=MeasurementWorkTransitionSchema.parse({...change,tenantId,...(holder?{holder:{...holder,publisherId:clientId}}:{})});
+      if(!holder){
+        const current=await this.store.getMeasurementWork(tenantId,request.registryId,request.assignmentId);
+        const issued=MeasurementWorkFenceSchema.safeParse(current?.desired);
+        if(!issued.success||issued.data.publisherId!==clientId)throw new ForbiddenException('Measurement work belongs to another registry client');
+      }
+      if(!this.measurementWorkAuthority)throw new Error('Measurement work authority unavailable');
+      // A separate owner branch, outside any credential save transaction. Core reacquires resource locks and stores intent atomically.
+      return this.measurementWorkAuthority.transitionMeasurementWork(request,trusted);
+    }
     const patch = {
       ...this.copyAllowed(body, [
         'displayName',
@@ -451,29 +463,7 @@ export class DeviceIdentityAuthorityService {
         : {}),
       updatedBy: actorId,
     };
-    if (Object.prototype.hasOwnProperty.call(body, 'topologySyncBinding')) {
-      if (Object.prototype.hasOwnProperty.call(body, 'aiWorkerAssignment'))
-        throw new BadRequestException('save topology sync binding and AI assignment separately');
-      const change = TopologySyncBindingChangeSchema.safeParse(body.topologySyncBinding);
-      if (!change.success) throw new BadRequestException('invalid topology sync binding change');
-      const current = await this.store.requireServiceClient(tenantId, clientId);
-      if (topologySyncVersion(current) !== change.data.expectedAssociationVersion)
-        throw new ConflictException('topology sync binding changed; reload before saving');
-      let binding: JsonRecord | null = null;
-      const transport = change.data.action === 'enable' ? 'mqtt'
-        : change.data.action === 'select-transport' ? change.data.transport : topologySyncTransport(current);
-      if (change.data.action === 'enable') {
-        const { action: _action, expectedAssociationVersion: _expected, ...selected } = change.data;
-        await validateTopologySyncBinding(tenantId, clientId, { ...current, ...patch }, selected, this.store, this.topology, false);
-        binding = selected;
-      } else if (change.data.action === 'select-transport') {
-        binding = current.topologySyncBinding as JsonRecord | null ?? null;
-        if (transport === 'mqtt')
-          await validateTopologySyncBinding(tenantId, clientId, { ...current, ...patch }, binding, this.store, this.topology, false);
-      }
-      await this.store.saveTopologySyncBinding(tenantId, clientId, { ...patch, topologySyncTransport: transport },
-        change.data.expectedAssociationVersion, binding);
-    } else if (Object.prototype.hasOwnProperty.call(body, 'aiWorkerAssignment')) {
+    if (Object.prototype.hasOwnProperty.call(body, 'aiWorkerAssignment')) {
       await this.saveAiAssignment(
         tenantId,
         clientId,
@@ -831,26 +821,14 @@ export class DeviceIdentityAuthorityService {
         : row.lastBootstrapIssuedAt
           ? 'bootstrap_issued'
           : 'not_onboarded';
-    const { topologySyncAssociationVersion, topologyWebhookDeliveryLease: _lease, ...publicRow } = row;
+    const { topologySyncAssociationVersion, ...publicRow } = row;
     const version =
       Number.isSafeInteger(topologySyncAssociationVersion) &&
       Number(topologySyncAssociationVersion) > 0
         ? Number(topologySyncAssociationVersion)
         : 1;
-    let boundAssociation: { connectorAgentId: string; enabled: boolean } | undefined;
-    if (row.topologySyncBinding) {
-      try {
-        const current = await validateTopologySyncBinding(tenantId, clientId, row,
-          row.topologySyncBinding, this.store, this.topology);
-        boundAssociation = { connectorAgentId: current.association.connectorAgentId, enabled: true };
-      } catch (error) {
-        if (!(error instanceof ForbiddenException)) throw error;
-        boundAssociation = { connectorAgentId: String((row.topologySyncBinding as JsonRecord).connectorAgentId ?? ''), enabled: false };
-      }
-    }
     return {
       ...publicRow,
-      topologySyncTransport: topologySyncTransport(row),
       requestedPurposes,
       requestedCapabilities,
       topologySyncAssociation: {
@@ -861,7 +839,6 @@ export class DeviceIdentityAuthorityService {
           row.adminStatus === 'active' &&
           (requestedPurposes.includes('topology_sync') ||
             requestedPurposes.includes('calibration_readiness')),
-        ...boundAssociation,
       },
       permissionModel: 'scoped_runtime_bundle_v2',
       permissionModelLabel: 'Scoped runtime bundle (v2)',

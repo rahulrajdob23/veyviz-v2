@@ -1,3 +1,4 @@
+import { writeMeasurementWorkHeader } from '../../common/measurement-work-header';
 jest.mock('../../common/internal-tcp-client', () => ({
   createInternalTcpClient: jest.fn(() => ({
     send: jest.fn(),
@@ -315,7 +316,7 @@ describe('AiRuleMeasurementsService gateway client', () => {
   });
 
   describe('canonical V2 frame door', () => {
-    const body = { eventId: 'frame-1', registryId: 'camera-1' } as CanonicalCameraMeasurementFrameV2;
+    const body = { eventId: 'frame-1', registryId: 'camera-1',sourceInstanceId:'source',observations:[] } as unknown as CanonicalCameraMeasurementFrameV2;
     const user: RequestUser = {
       sub: 'worker-1', tenantId: 'tenant-a', principalType: 'client',
       authnMethod: 'service-client-mtls', roles: [], permissions: [], raw: {},
@@ -326,7 +327,7 @@ describe('AiRuleMeasurementsService gateway client', () => {
       (createInternalTcpClient as jest.Mock)
         .mockReturnValueOnce({ send: topologySend })
         .mockReturnValueOnce({ send: analyticsSend });
-      return { service: new AiRuleMeasurementsService(), analyticsSend, topologySend };
+      return { service: new AiRuleMeasurementsService({authorize:jest.fn().mockResolvedValue(undefined)} as never), analyticsSend, topologySend };
     }
 
     it.each(['accepted', 'duplicate', 'conflict'] as const)('preserves durable owner %s instead of inventing legacy acceptance', async (result) => {
@@ -337,6 +338,22 @@ describe('AiRuleMeasurementsService gateway client', () => {
         { tenantId: 'tenant-a', body, publisherId: 'worker-1', internalToken: 'internal-token' },
       );
       expect(fixture.topologySend).not.toHaveBeenCalled();
+    });
+
+    it('returns stored per-binding outcomes only after an exact owner-resolved claim',async()=>{
+      const topologySend=jest.fn(),analyticsSend=jest.fn().mockReturnValue(of({data:{scope:{tenantId:'tenant-a',registryId:'camera-1',assignmentId:'queue',workGeneration:1,publisherId:'worker-1'},receipt:{eventId:'frame-1',result:'duplicate'},bindings:[{measurementBindingId:'queue',status:'current_applied'}]}}));
+      (createInternalTcpClient as jest.Mock).mockReturnValueOnce({send:topologySend}).mockReturnValueOnce({send:analyticsSend});
+      const claim={version:1 as const,assignmentId:'queue',workGeneration:1,installationRef:'install',sessionEpoch:1,sourceInstanceId:'source'};
+      const fence={tenantId:'tenant-a',registryId:'camera-1',assignmentId:'queue',measurementBindingIds:['queue'],publisherId:'worker-1',installationRef:'install',sessionEpoch:1,sourceInstanceId:'source',workGeneration:1,state:'active',expiresAt:new Date(Date.now()+120000).toISOString()};
+      const work={authorize:jest.fn().mockResolvedValue({fence,authorityEventId:'ack',projectionSeq:1,calibrationVersion:1})};
+      const service=new AiRuleMeasurementsService(work as never),header=writeMeasurementWorkHeader(claim);
+      const frame={...body,observations:[{measurementBindingId:'queue'}]} as unknown as CanonicalCameraMeasurementFrameV2;
+      await expect(service.ingestAssignedFrame('tenant-a',frame,user,header)).resolves.toEqual({data:{scope:{tenantId:'tenant-a',registryId:'camera-1',assignmentId:'queue',workGeneration:1,publisherId:'worker-1'},receipt:{eventId:'frame-1',result:'duplicate'},bindings:[{measurementBindingId:'queue',status:'current_applied'}]}});
+      expect(analyticsSend).toHaveBeenCalledWith({cmd:'analytics.measurement-frame.submit-assigned.v1'},expect.objectContaining({publisherId:'worker-1',assignmentAuthority:fence}));
+      await expect(service.ingestAssignedFrame('tenant-a',frame,user)).rejects.toThrow();
+      expect(analyticsSend).toHaveBeenCalledTimes(1);
+      analyticsSend.mockReturnValueOnce(of({data:{scope:{tenantId:'tenant-a',registryId:'other',assignmentId:'queue',workGeneration:1,publisherId:'worker-1'},receipt:{eventId:'frame-1',result:'accepted'},bindings:[{measurementBindingId:'queue',status:'current_applied'}]}}));
+      await expect(service.ingestAssignedFrame('tenant-a',frame,user,header)).rejects.toThrow('scope mismatch');
     });
 
     it('refuses malformed owner acknowledgments', async () => {

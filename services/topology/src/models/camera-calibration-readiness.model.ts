@@ -90,3 +90,31 @@ CameraCalibrationReadinessSchema.index(
   { unique: true },
 );
 CameraCalibrationReadinessSchema.index({ tenantId: 1, registryId: 1, receivedAt: -1 });
+
+
+// Type-only fields let the shared reducer inspect managed records without altering the legacy schema.
+export interface CameraCalibrationReadinessEntity {
+  assignmentId?: string; workGeneration?: number; publisherId?: string; measurementBindingIds?: string[];
+  assignmentExpiresAt?: Date; assignmentProjectionSeq?: number; writerFenceAckId?: string;
+}
+
+/** Separate collection preserves the installed camera-wide unique index and legacy summaries. */
+export class CameraCalibrationAssignmentReadinessEntity extends CameraCalibrationReadinessEntity {
+  assignmentId!: string;
+  workGeneration!: number;
+  publisherId!: string;
+  measurementBindingIds!: string[];
+  assignmentExpiresAt!: Date;
+  assignmentProjectionSeq!: number;
+  writerFenceAckId!: string;
+}
+export const CameraCalibrationAssignmentReadinessSchema = CameraCalibrationReadinessSchema.clone();
+CameraCalibrationAssignmentReadinessSchema.set('collection', 'camera_calibration_assignment_readiness');
+CameraCalibrationAssignmentReadinessSchema.clearIndexes();
+CameraCalibrationAssignmentReadinessSchema.add({assignmentId:{type:String,required:true},workGeneration:{type:Number,required:true},
+  publisherId:{type:String,required:true},measurementBindingIds:{type:[String],required:true},assignmentExpiresAt:{type:Date,required:true},
+  assignmentProjectionSeq:{type:Number,required:true},writerFenceAckId:{type:String,required:true}});
+CameraCalibrationAssignmentReadinessSchema.index({tenantId:1,registryId:1,calibrationVersion:1,streamVariant:1,assignmentId:1,workGeneration:1},
+  {unique:true,name:'camera_assignment_readiness_identity_v1'});
+CameraCalibrationAssignmentReadinessSchema.index({tenantId:1,siteId:1,registryId:1,assignmentId:1,workGeneration:1,streamVariant:1,calibrationVersion:1,checkedAt:-1,receivedAt:-1,_id:-1},
+  {name:'camera_assignment_readiness_current_v1'});

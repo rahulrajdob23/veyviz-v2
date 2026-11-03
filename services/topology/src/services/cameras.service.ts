@@ -150,6 +150,15 @@ export class CamerasService {
     };
   }
 
+  async registryPage(tenantId: string, siteId: string, after: string, limit: number) {
+    const filter: Record<string, unknown> = { tenantId };
+    if (siteId) filter.siteId = siteId;
+    if (after) filter.id = { $gt: after };
+    const docs = await this.cameraModel.find(filter).sort({ id: 1 }).limit(limit + 1)
+      .lean<CameraEntity[]>().exec();
+    return { items: docs.slice(0, limit).map((camera) => this.toRegistry(camera)), hasMore: docs.length > limit };
+  }
+
   async upsert(
     input: Record<string, unknown>,
     tenantId: string,

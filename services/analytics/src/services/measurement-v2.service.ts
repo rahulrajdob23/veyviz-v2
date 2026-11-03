@@ -1,4 +1,4 @@
-import {Injectable,Logger,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
+import {Injectable,Logger,ServiceUnavailableException,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {InjectConnection} from '@nestjs/mongoose';
 import type {Connection,ClientSession} from 'mongoose';
 import {Types} from 'mongoose';
@@ -363,7 +363,15 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   }
   /** Negotiated internal response; the legacy V2 receipt and frame hash remain byte-shape compatible. */
   async submitAssigned(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown){
-    const receipt=await this.submit(tenantId,publisherId,input,trustedAssignment);
+    const checked=MeasurementWorkFenceSchema.safeParse(trustedAssignment);
+    if(!checked.success || checked.data.tenantId!==tenantId || checked.data.publisherId!==publisherId ||
+      checked.data.state!=='active' || Date.parse(checked.data.expiresAt)<=Date.now() ||
+      (input && typeof input==='object' && 'registryId' in input && input.registryId!==checked.data.registryId))
+      throw new ServiceUnavailableException('Current assignment authority unavailable');
+    const assignment=checked.data;
+    const scope={tenantId:assignment.tenantId,registryId:assignment.registryId,assignmentId:assignment.assignmentId,
+      workGeneration:assignment.workGeneration,publisherId:assignment.publisherId};
+    const receipt=await this.submit(tenantId,publisherId,input,assignment);
     let bindings:unknown[]=[];
     if(receipt.data.result==='accepted'||receipt.data.result==='duplicate'){
       const parsed=CanonicalCameraMeasurementFrameV2Schema.parse(input),payloadHash=measurementPayloadHash({tenantId,publisherId,body:parsed});
@@ -371,7 +379,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       if(!retained||!Array.isArray(retained.bindingOutcomes))throw new Error('Committed binding outcomes are unavailable');
       bindings=retained.bindingOutcomes;
     }
-    return {data:{receipt:receipt.data,bindings}};
+    return {data:{scope,receipt:receipt.data,bindings}};
   }
   async submit(tenantId:string,publisherId:string,input:unknown,trustedAssignment?:unknown):Promise<{data:MeasurementIngestOutcome}>{
     const assignment=trustedAssignment===undefined?undefined:MeasurementWorkFenceSchema.parse(trustedAssignment);

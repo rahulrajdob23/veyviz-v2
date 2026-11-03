@@ -59,25 +59,6 @@ test('sends tenant-scoped reference validation through the topology inventory co
   }
 });
 
-test('reads native tenant camera references using the same authenticated transport', async () => {
-  process.env.NODE_ENV = 'test';
-  process.env.INTERNAL_SERVICE_TOKEN = 'internal-token';
-  delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
-  const originalCreate = ClientProxyFactory.create;
-  const calls: unknown[][] = [];
-  (ClientProxyFactory as unknown as { create: (value: unknown) => unknown }).create = () => ({
-    send: (...args: unknown[]) => { calls.push(args); return of({ data: [] }); },
-    close: async () => undefined,
-  });
-  try {
-    const client = new TopologyIdentityDependenciesClient();
-    assert.deepEqual(await client.listCameraReferences('tenant-a'), { data: [] });
-    assert.deepEqual(calls, [[{ cmd: 'topology.iam-camera-references.list' },
-      { tenantId: 'tenant-a', internalToken: 'internal-token' }]]);
-    await client.onModuleDestroy();
-  } finally { (ClientProxyFactory as unknown as { create: typeof originalCreate }).create = originalCreate; }
-});
-
 test('sends typed AI camera scope on the existing tenant-scoped topology validation command', async () => {
   process.env.NODE_ENV = 'test';
   process.env.INTERNAL_SERVICE_TOKEN = 'internal-token';

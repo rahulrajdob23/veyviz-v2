@@ -173,6 +173,21 @@ export class TopologyReferenceValidationService {
     return { valid: true };
   }
 
+  async resolveMeasurementWorkCamera(tenantId: string, registryId: string) {
+    const rows = await this.cameraModel.find({ tenantId, id: registryId }).limit(2).lean<CameraEntity[]>().exec();
+    const camera = rows[0];
+    if (rows.length !== 1 || !camera.cameraId || !camera.agentId || !camera.siteId || camera.siteArchived || camera.permitted === false)
+      throw new BadRequestException('Measurement camera is unavailable or ambiguous');
+    const [agents, sites, references] = await Promise.all([
+      this.agentModel.find({ tenantId, id: camera.agentId, siteId: camera.siteId }).limit(2).lean().exec(),
+      this.siteModel.find({ tenantId, id: camera.siteId, status: { $ne: 'archived' } }).limit(2).lean().exec(),
+      this.cameraModel.find({ tenantId, agentId: camera.agentId, cameraId: camera.cameraId }).limit(2).lean().exec(),
+    ]);
+    if (agents.length !== 1 || sites.length !== 1 || references.length !== 1 || references[0].id !== camera.id)
+      throw new BadRequestException('Measurement camera parents are unavailable or ambiguous');
+    return camera;
+  }
+
   async resolveCamera(payload: Record<string, unknown>) {
     const tenantId = this.requiredString(payload.tenantId, 'tenantId');
     const cameraId = this.requiredString(payload.cameraId, 'cameraId');

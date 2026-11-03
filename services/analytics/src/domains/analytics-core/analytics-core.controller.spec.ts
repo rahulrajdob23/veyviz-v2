@@ -97,12 +97,12 @@ describe('assigned measurement response',()=>{
   it('dispatches only an authenticated fenced assignment and preserves the exact outcome',async()=>{
     const prior=process.env.INTERNAL_SERVICE_TOKEN,priorFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
     process.env.INTERNAL_SERVICE_TOKEN='assigned-fixture';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
-    const {frame,fence}=transportFixture('camera-a'),result={data:{receipt:{eventId:frame.eventId,result:'accepted'},bindings:[{measurementBindingId:'queue',status:'current_applied'}]}};
+    const {frame,fence}=transportFixture('camera-a'),scope={tenantId:fence.tenantId,registryId:fence.registryId,assignmentId:fence.assignmentId,workGeneration:fence.workGeneration,publisherId:fence.publisherId},result={data:{scope,receipt:{eventId:frame.eventId,result:'accepted'},bindings:[{measurementBindingId:'queue',status:'current_applied'}]}};
     const owner={submitAssigned:jest.fn().mockResolvedValue(result)},controller=new AnalyticsCoreController({} as never,undefined,owner as never);
     const request={tenantId:fence.tenantId,publisherId:fence.publisherId,body:frame,assignmentAuthority:fence,internalToken:'assigned-fixture'};
     try{await expect(controller.submitAssignedMeasurementFrame(request)).resolves.toEqual(result);expect(owner.submitAssigned).toHaveBeenCalledWith(fence.tenantId,fence.publisherId,frame,fence);
       for(const invalid of [{...request,internalToken:'wrong'},{...request,assignmentAuthority:undefined},{...request,extra:true}])await expect(controller.submitAssignedMeasurementFrame(invalid)).rejects.toBeDefined();expect(owner.submitAssigned).toHaveBeenCalledTimes(1);
-      owner.submitAssigned.mockResolvedValueOnce({data:{receipt:{eventId:frame.eventId,result:'unrecognized'},bindings:[]}});await expect(controller.submitAssignedMeasurementFrame(request)).rejects.toBeDefined();
+      owner.submitAssigned.mockResolvedValueOnce({data:{scope,receipt:{eventId:frame.eventId,result:'unrecognized'},bindings:[]}});await expect(controller.submitAssignedMeasurementFrame(request)).rejects.toBeDefined();
     }finally{if(prior===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=prior;if(priorFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=priorFile;}
   });
 });

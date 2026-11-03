@@ -234,6 +234,9 @@ test('the operation store persists exactly the reviewed WI-3 fields, and nothing
     'failureCode',
     'failureDetailSafe',
     'idempotencyKey',
+    'measurementExpectedHold',
+    'measurementPlanIntents',
+    'measurementPlanReceipts',
     'nextAttemptAt',
     'operationId',
     'operationType',
@@ -429,4 +432,13 @@ test('an operation carries its tenant, actor and claim lease', () => {
   for (const path of ['claimOwner', 'claimExpiresAt', 'nextAttemptAt', 'compensationState']) {
     assert.ok(TenantOperationSchema.path(path), `${path} must exist on the operation record`);
   }
+});
+
+
+test('owner-private current control and operation intent evidence are retained by owner models',()=>{
+ const intent={version:1,authorityEventId:'fixture-event',payloadHash:'a'.repeat(64)};
+ const tenant=new TenantModel(validTenant({measurementPlanControl:{desired:intent}}));assert.equal(tenant.validateSync(),undefined);
+ assert.deepEqual((tenant.toObject() as any).measurementPlanControl,{desired:intent});
+ const operation=new TenantOperationModel({operationId:'op-control',tenantId:'11111111-1111-4111-8111-111111111111',idempotencyKey:'control',operationType:'tenant.create',state:'PENDING',actorId:'operator-a',measurementPlanIntents:[intent]});
+ assert.equal(operation.validateSync(),undefined);assert.deepEqual((operation.toObject() as any).measurementPlanIntents,[intent]);
 });

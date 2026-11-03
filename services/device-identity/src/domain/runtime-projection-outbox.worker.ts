@@ -7,6 +7,7 @@ import {
 } from '../persistence/device-identity.store';
 import { IamDeviceRuntimeClient } from './iam-device-runtime.client';
 import { SignalingPublisherControlClient } from './signaling-publisher-control.client';
+import { MeasurementWorkWriterClient } from './measurement-work-writer.client';
 
 @Injectable()
 export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, OnModuleDestroy {
@@ -34,6 +35,8 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
   );
   private interval: NodeJS.Timeout | null = null;
   private draining = false;
+  private shuttingDown = false;
+  private drainCompletion?: Promise<number>;
   private reconciling = false;
   private nextAiReconcileAt = 0;
   private aiTenantCursor: string | null = null;
@@ -49,6 +52,7 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
     private readonly store: DeviceIdentityStore,
     private readonly topology: TopologyIdentityDependenciesClient,
     private readonly iam: IamDeviceRuntimeClient,
+    private readonly measurementWriter?: MeasurementWorkWriterClient,
   ) {}
 
   async onApplicationBootstrap() {
@@ -64,11 +68,13 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
     this.requestDrain();
   }
 
-  onModuleDestroy() {
+  async onModuleDestroy() {
+    this.shuttingDown = true;
     if (this.interval) {
       clearInterval(this.interval);
       this.interval = null;
     }
+    await this.drainCompletion;
   }
 
   /** Periodic expiry invalidation reuses the existing outbox; it grants no authority. */
@@ -94,22 +100,16 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
   }
 
   async drainOnce(): Promise<number> {
-    if (this.draining) return 0;
+    if (this.draining || this.shuttingDown) return 0;
     this.draining = true;
-    try {
-      let processed = 0;
-      while (true) {
-        const events = await this.store.claimRuntimeProjectionEvents(this.batchSize, this.leaseMs);
-        if (!events.length) break;
-        processed += events.length;
-        for (const event of events) {
-          await this.processEvent(event);
-        }
-      }
+    this.drainCompletion = (async () => {
+      const events = await this.store.claimRuntimeProjectionEvents(Math.min(this.batchSize,20), this.leaseMs);
+      const workBudgetPerEvent=Math.max(1,Math.floor(100/Math.max(1,events.length)));
+      let processed=0;
+      for(const event of events){if(this.shuttingDown)break;await this.processEvent(event,workBudgetPerEvent);processed++;}
       return processed;
-    } finally {
-      this.draining = false;
-    }
+    })();
+    try{return await this.drainCompletion;}finally{this.draining=false;this.drainCompletion=undefined;}
   }
 
   private requestDrain() {
@@ -118,8 +118,36 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
     });
   }
 
-  private async processEvent(event: RuntimeProjectionEvent) {
+  private async processEvent(event: RuntimeProjectionEvent,workBudget=100) {
     try {
+      // A blocked measurement projection must not starve existing certificate or ACL invalidations.
+      // Retain the coalesced event until every owner has acknowledged its work.
+      let measurementFailed=false, measurementFailure:unknown;
+      try {
+      // Tenant controls and bundles share one total budget; coalesced ACL event actions are not authority.
+      let remaining=workBudget;
+      while(remaining>0){
+        const controls=await this.store.listPendingMeasurementPlanControl(event.tenantId);
+        if(!controls.length)break;
+        if(this.shuttingDown)throw new Error('Measurement projection shutdown');
+        if(!this.measurementWriter)throw new Error('Measurement writer projection client unavailable');
+        const ack=await this.measurementWriter.installPlanControl(controls[0]);
+        await this.store.acknowledgeMeasurementPlanControl(ack);
+        remaining--;
+      }
+      if((await this.store.listPendingMeasurementPlanControl(event.tenantId)).length)
+        throw new Error('Commercial measurement projections remain pending');
+      const pending=remaining>0?await this.store.listPendingMeasurementWork(event.tenantId,remaining):[];
+      for(const install of pending){
+        if(this.shuttingDown)throw new Error('Measurement projection shutdown');
+        if(!this.measurementWriter)throw new Error('Measurement writer projection client unavailable');
+        await this.store.assertMeasurementWorkInstallAdmissible(install);
+        const ack=await this.measurementWriter.install(install);
+        await this.store.acknowledgeMeasurementWork(ack);
+      }
+      if((await this.store.listPendingMeasurementWork(event.tenantId,1)).length)throw new Error('Measurement projections remain pending');
+      } catch(error) { measurementFailed=true; measurementFailure=error; }
+      if(this.shuttingDown)throw new Error('Measurement projection shutdown');
       const sessions = await this.liveControl.listAiSessions(event.tenantId);
       const clients = [...new Set(sessions.map(row => row.clientId))];
       const invalidations = clients.length ? await this.store.aiCertificateInvalidations(event.tenantId, clients) : [];
@@ -131,6 +159,7 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
         event.eventId,
       );
       this.assertAcknowledgement(result, event);
+      if(measurementFailed)throw measurementFailure;
       await this.store.markRuntimeProjectionDelivered(event);
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'runtime projection failed';

@@ -14,6 +14,7 @@ import {
 } from '../testing/fake-mongo';
 import { TenantCatalogService } from '../catalog/tenant-catalog.service';
 import { TenantScopedCommandController } from '../tenant-scoped-command.controller';
+import type { MeasurementAIPlanRpc } from './measurement-ai-plan.rpc';
 import { TENANCY_ERROR_CODES, TenancyService } from '../tenancy.service';
 import {
   BOOTSTRAP_IAM_ROLES_STEP,
@@ -808,6 +809,7 @@ function controllerWith(plans: PlanCatalogue, overrides: Record<string, unknown>
   return new TenantScopedCommandController(
     undefined as unknown as TenantCatalogService,
     entitlements,
+    undefined as unknown as MeasurementAIPlanRpc,
   );
 }
 
