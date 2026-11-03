@@ -1,4 +1,5 @@
 import { AnalyticsCoreController } from './analytics-core.controller';
+import { transportFixture } from '../../measurement-stream/d1-transport.fixture';
 
 describe('AnalyticsCoreController dashboard read-model ownership', () => {
   it('exposes dashboard read-model commands from analytics-core', () => {
@@ -42,5 +43,66 @@ describe('AnalyticsCoreController dashboard read-model ownership', () => {
     expect(typeof queueBreaches).toBe('function');
     expect(queueBreaches?.call(controller, payload)).toEqual({ total: 1, openTotal: 1 });
     expect(analyticsService.analyticsQueueBreaches).toHaveBeenCalledWith(payload);
+  });
+});
+
+describe('durable measurement command authority', () => {
+  it('keeps commercial installs closed when the writer owner is unavailable', () => {
+    const prior = process.env.INTERNAL_SERVICE_TOKEN, priorFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN = 'commercial-owner-test'; delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const controller = new AnalyticsCoreController({} as never);
+    const plan = { version: 1, authorityEventId: 'plan-event', payloadHash: 'a'.repeat(64), expectedGeneration: 0,
+      fence: { tenantId: 'tenant-a', planGeneration: 1, state: 'enabled', sourceOperationId: 'plan-operation', actorId: 'admin',
+        decision: { version: 1, tenantId: 'tenant-a', status: 'eligible', reason: 'plan_includes_ai', planId: 'premium',
+          planRevision: 1, entitlementRevision: 1 } } };
+    const { fence } = transportFixture('camera-a');
+    const work = { version: 2, authorityEventId: 'work-event', payloadHash: 'b'.repeat(64), expectedGeneration: 0, fence,
+      commercialAuthority: { version: 1, planGeneration: 1, authorityEventId: plan.authorityEventId, payloadHash: plan.payloadHash } };
+    try {
+      expect(() => controller.installMeasurementPlanControl({ ...plan, internalToken: 'commercial-owner-test' }))
+        .toThrow('Measurement writer is unavailable');
+      expect(() => controller.installCommercialMeasurementWork({ ...work, internalToken: 'commercial-owner-test' }))
+        .toThrow('Measurement writer is unavailable');
+    } finally {
+      if (prior === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = prior;
+      if (priorFile === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE; else process.env.INTERNAL_SERVICE_TOKEN_FILE = priorFile;
+    }
+  });
+
+  it('requires the exact current owner fence and internal authentication without a legacy fallback', async () => {
+    const prior = process.env.INTERNAL_SERVICE_TOKEN, priorFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN = 'durable-test-token'; delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const { frame, fence } = transportFixture('camera-a');
+    const outcome = { version: 1, disposition: 'retry', code: 'commit_unconfirmed' };
+    const owner = { submitDurable: jest.fn().mockResolvedValue(outcome), submit: jest.fn() };
+    const controller = new AnalyticsCoreController({} as never, undefined, owner as never);
+    const request = { tenantId: fence.tenantId, publisherId: fence.publisherId, body: frame,
+      assignmentAuthority: fence, internalToken: 'durable-test-token' };
+    try {
+      await expect(controller.submitDurableMeasurementFrame(request)).resolves.toEqual(outcome);
+      expect(owner.submitDurable).toHaveBeenCalledWith(fence.tenantId, fence.publisherId, frame, fence);
+      for (const invalid of [{ ...request, assignmentAuthority: undefined }, { ...request, internalToken: 'wrong' },
+        { ...request, claimedAuthority: fence }]) expect(() => controller.submitDurableMeasurementFrame(invalid)).toThrow();
+      expect(owner.submitDurable).toHaveBeenCalledTimes(1);
+      expect(owner.submit).not.toHaveBeenCalled();
+    } finally {
+      if (prior === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = prior;
+      if (priorFile === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE; else process.env.INTERNAL_SERVICE_TOKEN_FILE = priorFile;
+    }
+  });
+});
+
+
+describe('assigned measurement response',()=>{
+  it('dispatches only an authenticated fenced assignment and preserves the exact outcome',async()=>{
+    const prior=process.env.INTERNAL_SERVICE_TOKEN,priorFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN='assigned-fixture';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const {frame,fence}=transportFixture('camera-a'),result={data:{receipt:{eventId:frame.eventId,result:'accepted'},bindings:[{measurementBindingId:'queue',status:'current_applied'}]}};
+    const owner={submitAssigned:jest.fn().mockResolvedValue(result)},controller=new AnalyticsCoreController({} as never,undefined,owner as never);
+    const request={tenantId:fence.tenantId,publisherId:fence.publisherId,body:frame,assignmentAuthority:fence,internalToken:'assigned-fixture'};
+    try{await expect(controller.submitAssignedMeasurementFrame(request)).resolves.toEqual(result);expect(owner.submitAssigned).toHaveBeenCalledWith(fence.tenantId,fence.publisherId,frame,fence);
+      for(const invalid of [{...request,internalToken:'wrong'},{...request,assignmentAuthority:undefined},{...request,extra:true}])await expect(controller.submitAssignedMeasurementFrame(invalid)).rejects.toBeDefined();expect(owner.submitAssigned).toHaveBeenCalledTimes(1);
+      owner.submitAssigned.mockResolvedValueOnce({data:{receipt:{eventId:frame.eventId,result:'unrecognized'},bindings:[]}});await expect(controller.submitAssignedMeasurementFrame(request)).rejects.toBeDefined();
+    }finally{if(prior===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=prior;if(priorFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=priorFile;}
   });
 });

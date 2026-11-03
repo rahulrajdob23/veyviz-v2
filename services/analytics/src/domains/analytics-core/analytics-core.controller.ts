@@ -1,4 +1,4 @@
-import { Controller, Optional, UseFilters } from '@nestjs/common';
+import { BadRequestException, Controller, Optional, ServiceUnavailableException, UseFilters } from '@nestjs/common';
 import { HttpRpcExceptionFilter } from '../../http-rpc-exception.filter';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { AnalyticsDomainService } from '../analytics/analytics.service';
@@ -7,10 +7,16 @@ import { MeasurementConfigProjectionService } from '../../services/measurement-c
 import { requireInternalServiceToken } from '../internal-auth';
 import { z } from 'zod';
 import { MEASUREMENT_V2_TOPOLOGY_COMMANDS } from '@veyviz/contracts';
+import {MeasurementWorkInstallSchema,MeasurementWorkFenceSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
+import {MeasurementPlanControlInstallSchema,MeasurementPlanWorkInstallV2Schema} from '@veyviz/contracts/dist/measurement-plan-control-v1';
+import {MeasurementAssignedOutcomeBaseSchema} from '@veyviz/contracts/dist/measurement-assigned-outcome-v1';
+import {MeasurementIngestOutcomeSchema} from '@veyviz/shared/dist/domain/measurement-v2';
 import {MeasurementV2Service} from '../../services/measurement-v2.service';
 
 const projectionRequest=z.object({tenantId:z.string().min(1),projection:z.unknown(),internalToken:z.string().optional()}).strict();
 const frameRequest=z.object({tenantId:z.string().min(1).max(200),publisherId:z.string().min(1).max(200),body:z.unknown(),internalToken:z.string().optional()}).strict();
+const assignedFrameRequest=frameRequest.extend({assignmentAuthority:MeasurementWorkFenceSchema.optional()}).strict();
+const internalInstallRequest=z.object({internalToken:z.string().optional()}).passthrough();
 const capabilityRequest=z.object({tenantId:z.string().min(1).max(200),internalToken:z.string().optional()}).strict();
 
 type AnalyticsControllerPayload<TMethod extends keyof AnalyticsDomainService> =
@@ -24,10 +30,60 @@ export class AnalyticsCoreController {
 
   @MessagePattern({cmd:'analytics.measurement-frame.submit'})
   submitMeasurementFrame(@Payload() input:unknown){
-    const payload=frameRequest.parse(input);requireInternalServiceToken(payload,'analytics measurement frame');
+    const payload=assignedFrameRequest.parse(input);requireInternalServiceToken(payload,'analytics measurement frame');
     if(!this.measurementV2)throw new Error('Measurement ingress owner is unavailable');
-    return this.measurementV2.submit(payload.tenantId,payload.publisherId,payload.body);
+    return payload.assignmentAuthority?this.measurementV2.submit(payload.tenantId,payload.publisherId,payload.body,payload.assignmentAuthority):this.measurementV2.submit(payload.tenantId,payload.publisherId,payload.body);
   }
+  @MessagePattern({cmd:'analytics.measurement-frame.submit-durable.v1'})
+  @UseFilters(HttpRpcExceptionFilter)
+  submitDurableMeasurementFrame(@Payload() input:unknown){
+    const payload=frameRequest.extend({assignmentAuthority:MeasurementWorkFenceSchema}).strict().parse(input);
+    requireInternalServiceToken(payload,'analytics durable measurement frame');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement ingress owner is unavailable');
+    return this.measurementV2.submitDurable(payload.tenantId,payload.publisherId,payload.body,payload.assignmentAuthority);
+  }
+  @MessagePattern({cmd:'analytics.measurement-frame.submit-assigned.v1'})
+  @UseFilters(HttpRpcExceptionFilter)
+  async submitAssignedMeasurementFrame(@Payload() input:unknown){
+    const payload=frameRequest.extend({assignmentAuthority:MeasurementWorkFenceSchema}).strict().parse(input);
+    requireInternalServiceToken(payload,'analytics assigned measurement frame');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement ingress owner is unavailable');
+    const response=MeasurementAssignedOutcomeBaseSchema.parse(await this.measurementV2.submitAssigned(payload.tenantId,payload.publisherId,payload.body,payload.assignmentAuthority));
+    return {data:{...response.data,receipt:MeasurementIngestOutcomeSchema.parse(response.data.receipt)}};
+  }
+  @MessagePattern({cmd:'analytics.measurement-work.fence.install.v1'})
+  @UseFilters(HttpRpcExceptionFilter)
+  installMeasurementWork(@Payload() input:unknown){
+    const parsed=MeasurementWorkInstallSchema.extend({internalToken:z.string().optional()}).safeParse(input);
+    if(!parsed.success)throw new BadRequestException('Invalid measurement authority install');
+    requireInternalServiceToken(parsed.data,'analytics measurement work fence');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement writer is unavailable');
+    const {internalToken:_token,...request}=parsed.data;
+    return this.measurementV2.installMeasurementWork(request);
+  }
+
+  @MessagePattern({cmd:'analytics.measurement-plan.fence.install.v1'})
+  @UseFilters(HttpRpcExceptionFilter)
+  installMeasurementPlanControl(@Payload() input:unknown){
+    const {internalToken,...request}=internalInstallRequest.parse(input);
+    requireInternalServiceToken({internalToken},'analytics measurement plan control');
+    const parsed=MeasurementPlanControlInstallSchema.safeParse(request);
+    if(!parsed.success)throw new BadRequestException('Invalid measurement plan control install');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement writer is unavailable');
+    return this.measurementV2.installMeasurementPlanControl(parsed.data);
+  }
+
+  @MessagePattern({cmd:'analytics.measurement-work.fence.install.v2'})
+  @UseFilters(HttpRpcExceptionFilter)
+  installCommercialMeasurementWork(@Payload() input:unknown){
+    const {internalToken,...request}=internalInstallRequest.parse(input);
+    requireInternalServiceToken({internalToken},'analytics commercial measurement work');
+    const parsed=MeasurementPlanWorkInstallV2Schema.safeParse(request);
+    if(!parsed.success)throw new BadRequestException('Invalid commercial measurement authority install');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement writer is unavailable');
+    return this.measurementV2.installMeasurementWork(parsed.data);
+  }
+
   @MessagePattern({cmd:'analytics.measurement-capabilities.read'})
   readMeasurementCapabilities(@Payload() input:unknown){
     const payload=capabilityRequest.parse(input);requireInternalServiceToken(payload,'analytics measurement capabilities');
