@@ -373,6 +373,30 @@ test('declared non-input trees are ignored, and a real input under one of them i
   assert.equal(realm.build.length, 0);
 });
 
+test('patch changes rebuild their actual Docker consumers and missing patch inputs refuse reuse', () => {
+  const { manifest: derived, issues } = deriveImageInputsFromRepo();
+  assert.deepEqual(issues, []);
+  const consumers = EXPECTED_IMAGES.filter((key) => derived.images[key].includes('patches')).sort();
+  assert.equal(consumers.length, 23);
+
+  const valid = plan([], { derivedManifest: derived });
+  assert.equal(valid.fullRebuild, false);
+  assert.equal(valid.reuse.length, EXPECTED_IMAGES.length);
+  const changed = plan(['patches/changed.patch'], { derivedManifest: derived });
+  assert.equal(changed.fullRebuild, false);
+  assert.deepEqual([...changed.build].sort(), consumers);
+  assert.equal(changed.reuse.length, EXPECTED_IMAGES.length - consumers.length);
+
+  for (const key of consumers) {
+    const missing = structuredClone(COMMITTED_MANIFEST);
+    missing.images[key] = missing.images[key].filter((input) => input !== 'patches');
+    const refused = plan([], { manifest: missing, derivedManifest: derived });
+    assert.equal(refused.fullRebuild, true, key);
+    assert.equal(refused.reuse.length, 0, key);
+    assert.match(refused.reason, /does not match the Dockerfiles in this tree/u);
+  }
+});
+
 test('a manifest that no longer matches the tree refuses to reuse anything', () => {
   const drifted = structuredClone(COMMITTED_MANIFEST);
   drifted.images.web = [...drifted.images.web, 'libs/contracts'];
