@@ -143,7 +143,8 @@ I5_SCOPE_FIXTURE=/workspace/results/scope.json I5_JOB_FIXTURE=/workspace/results
     for step in result['steps']:
         if 'args' in step:
             step['args']=['\n'.join(line[4:] if line.startswith('    ') else line for line in arg.split('\n')) for arg in step['args']]
-        step.setdefault('env',[]).extend(['BUILD_ID=${BUILD_ID}'] if not any(x.startswith('BUILD_ID=') for x in step.get('env',[])) else [])
+        if step['id'] != 'verify-connected-git-source':
+            step.setdefault('env',[]).extend(['BUILD_ID=${BUILD_ID}'] if not any(x.startswith('BUILD_ID=') for x in step.get('env',[])) else [])
         step['volumes']=[{'name':'veyviz-private','path':'/run/veyviz-private'}]
         if step['id']=='write-strict-source-proof': step['env'].extend(['I5_PLAN_INPUT_SHA256='+plan_input_sha,'I5_REQUEST_SHA='+request_sha])
     return result
