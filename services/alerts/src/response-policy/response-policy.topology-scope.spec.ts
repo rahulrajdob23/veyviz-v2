@@ -120,6 +120,8 @@ describe('response policy Topology scope', () => {
       return { store, service };
     };
     const good = await check(selected, ['camera-a'], true);
+    await expect(good.service.savePolicy(selected, 0, 'admin', 'publish')).resolves.toMatchObject({ revision: 1 });
+    for (const kind of ['revision', 'head', 'command']) expect(good.store.values(kind)).toHaveLength(1);
     const { predicateIndex: _omitted, ...withoutIndex } = selected.selectors[0];
     await check({ ...selected, selectors: [withoutIndex] }, ['camera-a'], false);
     await check({ ...selected, selectors: [{ ...selected.selectors[0], domainClass: 'operational' }] }, ['camera-a'], false);
