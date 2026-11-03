@@ -134,6 +134,7 @@ function signal() {
       notifier: { notify }, storage: { isEnabled: () => false }, watchlistEvents: {}, redis: null,
       signedUrlCache: new Map(), logger: { log: jest.fn(), warn: jest.fn(), verbose: jest.fn() },
     }) as AppService;
+    const episodeTriage = new AlertsTriageService(incidents, receipts, generations, outbox, workspace, owner);
     const openedAt = Date.now() - 5000;
     const opening = RuleEpisodeOpenSchema.parse({ tenantId: 'tenant-a', ruleId: 'rule-owner-a', episodeId: 'episode-a',
       ruleRevisionId: 'revision-a', ruleHash: 'hash-a', registryId: 'cam-a', cameraId: 'source-camera-a', siteId: 'site-a',
@@ -143,7 +144,7 @@ function signal() {
     const opened = await owner.openRuleEpisode(opening);
     expect(opened.data.status).toBe('accepted');
     const incidentId = opened.data.incidentId;
-    const receipt = await triage.transition({ ...command, incidentId });
+    const receipt = await episodeTriage.transition({ ...command, incidentId });
     const observed = await owner.observeRuleEpisode({ tenantId: 'tenant-a', ruleId: opening.ruleId,
       episodeId: opening.episodeId, sourceEventId: 'episode-observe-a', occurredAt: new Date(openedAt + 1000).toISOString(),
       measuredEvidence: { objectCount: 2 } });
@@ -151,7 +152,7 @@ function signal() {
     expect(await owner.getIncidentDetail(incidentId, 'tenant-a', ['cam-a'])).toMatchObject({
       triageStatus: 'resolved', status: 'active', triageVersion: 1, detectionCount: 2, lastSeenAt: openedAt + 1000,
     });
-    expect((await triage.history({ ...command, incidentId }))[0]).toMatchObject({ transitionId: receipt.transitionId, triageStatus: 'resolved' });
+    expect((await episodeTriage.history({ ...command, incidentId }))[0]).toMatchObject({ transitionId: receipt.transitionId, triageStatus: 'resolved' });
     await owner.closeRuleEpisode({ tenantId: 'tenant-a', ruleId: opening.ruleId, episodeId: opening.episodeId,
       closedAt: new Date(openedAt + 2000).toISOString(), reason: 'condition_cleared', sourceEventId: 'episode-close-a' });
     expect(await owner.getIncidentDetail(incidentId, 'tenant-a', ['cam-a'])).toMatchObject({ triageStatus: 'resolved', status: 'closed' });
