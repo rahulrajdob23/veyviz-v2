@@ -31,6 +31,17 @@ describe('response policy owner boundary', () => {
     expect(f.topology.allows).not.toHaveBeenCalled();
   });
 
+  it('limits catalog reads to the current verified camera scope', async () => {
+    const f = setup();
+    const catalog = jest.fn().mockResolvedValue({ camera: { registryId: 'camera-a', name: 'Entrance', siteId: 'site' }, drawings: [] });
+    f.topology.catalog = catalog;
+    await expect(f.owner.catalog({ ...f.read, registryId: 'camera-a' })).resolves.toMatchObject({ runtimeAvailable: false });
+    expect(catalog).toHaveBeenCalledWith('tenant', 'camera-a');
+    await expect(f.owner.catalog({ ...f.read, allowedCameraIds: [], registryId: 'camera-a' })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.catalog({ ...f.read, internalToken: 'wrong', registryId: 'camera-a' })).rejects.toThrow();
+    expect(catalog).toHaveBeenCalledTimes(1);
+  });
+
   it('reauthorizes the stored revision for read, update and preview without changing preview state', async () => {
     const f = setup(), first = { ...policy(), state: 'draft' as const };
     await f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' });

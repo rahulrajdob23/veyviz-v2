@@ -19,6 +19,7 @@ describe('AlertsService response-policy owner boundary', () => {
 
   it.each([
     ['list', 'alerts.response-policy.list.v1', 'alerts.response_policies.read'],
+    ['catalog', 'alerts.response-policy.catalog.v1', 'alerts.response_policies.read'],
     ['read', 'alerts.response-policy.read.v1', 'alerts.response_policies.read'],
     ['save', 'alerts.response-policy.save.v1', 'alerts.response_policies.configure'],
     ['withdraw', 'alerts.response-policy.withdraw.v1', 'alerts.response_policies.configure'],
@@ -26,6 +27,7 @@ describe('AlertsService response-policy owner boundary', () => {
   ] as const)('binds %s to the exact owner command and scoped principal', async (action, command, permission) => {
     const { service, send, resolveAllowedCameraIds } = setup();
     const result = action === 'list' ? await service.listResponsePolicies({ limit: 5 }, 'tenant-a', user, '10.0.0.8')
+      : action === 'catalog' ? await service.responsePolicyCatalog('camera-a', 'tenant-a', user, '10.0.0.8')
       : action === 'read' ? await service.readResponsePolicy('policy-a', 2, 'tenant-a', user, '10.0.0.8')
       : action === 'save' ? await service.saveResponsePolicy({ policy: {}, expectedRevision: 0, commandId: 'cmd-a' }, 'tenant-a', user, '10.0.0.8')
       : action === 'withdraw' ? await service.withdrawResponsePolicy('policy-a', 2, 'tenant-a', user, '10.0.0.8')

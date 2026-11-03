@@ -12,6 +12,7 @@ import { AlertsService } from './alerts.service';
 
 export const ResponsePolicyListQuerySchema = z.object({ cursor: z.string().max(2048).optional(), limit: z.coerce.number().int().min(1).max(100).optional() }).strict();
 export const ResponsePolicyReadQuerySchema = z.object({ revision: z.coerce.number().int().positive().safe().optional() }).strict();
+export const ResponsePolicyCatalogSchema = z.object({ registryId: ref }).strict();
 export const ResponsePolicyLookupSchema = z.object({ policyId: ref, revision: z.number().int().positive().safe().optional() }).strict();
 export const ResponsePolicySaveSchema = z.object({ policy: ResponsePolicyV1Schema, expectedRevision: z.number().int().nonnegative().safe(), commandId: ref }).strict();
 export const ResponsePolicyWithdrawSchema = z.object({ expectedRevision: z.number().int().positive().safe() }).strict();
@@ -37,6 +38,13 @@ export class ResponsePolicyController {
   @RequirePermission('alerts.response_policies.read')
   preview(@Body(new ZodValidationPipe(ResponsePolicyPreviewSchema)) body: z.infer<typeof ResponsePolicyPreviewSchema>, @Tenant() tenantId: string, @Req() req: UserRequest) {
     return this.alerts.previewResponsePolicy(body, tenantId, req.user, sourceIp(req));
+  }
+
+  @Post('catalog')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.response_policies.read')
+  catalog(@Body(new ZodValidationPipe(ResponsePolicyCatalogSchema)) body: z.infer<typeof ResponsePolicyCatalogSchema>, @Tenant() tenantId: string, @Req() req: UserRequest) {
+    return this.alerts.responsePolicyCatalog(body.registryId, tenantId, req.user, sourceIp(req));
   }
 
   // JSON preserves valid identifiers that URL path normalization would change.

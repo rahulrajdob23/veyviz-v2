@@ -48,6 +48,13 @@ export class ResponsePolicyOwner {
       runtimeAvailable: false as const };
   }
 
+  async catalog(payload: PolicyRequest & { registryId: string }) {
+    const scope = this.actor(payload, 'alerts.response_policies.read');
+    const registryId = ref.parse(payload.registryId);
+    if (!scope.allowedCameraIds.has(registryId)) throw new ForbiddenException('response_policy_denied');
+    return { data: await this.topology.catalog(scope.tenantId, registryId), runtimeAvailable: false as const };
+  }
+
   async save(payload: PolicyRequest & { policy: unknown; expectedRevision: number; commandId: string }) {
     const scope = this.actor(payload, 'alerts.response_policies.configure'), policy = ResponsePolicyV1Schema.parse(payload.policy);
     if (policy.tenantId !== scope.tenantId) throw new ForbiddenException('response_policy_denied');

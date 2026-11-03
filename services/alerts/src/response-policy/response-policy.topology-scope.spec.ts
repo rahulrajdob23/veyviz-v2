@@ -1,4 +1,4 @@
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
 import { policy } from './response-policy.test-fixtures';
@@ -57,6 +57,71 @@ describe('response policy Topology scope', () => {
 
   it('fails closed when Topology cannot provide a current projection', async () => {
     jest.mocked(createInternalTcpClient).mockReturnValue({ send: () => throwError(() => new Error('offline')), close: jest.fn() } as never);
+    await expect(new ResponsePolicyTopologyScope().allows(draft(), new Set(['camera-a']))).rejects.toThrow('response_policy_unavailable');
+  });
+
+  it('returns only owner-labelled current choices for the exact camera and checks projection drift', async () => {
+    const presentation = { tenantId: 'tenant', items: [{ registryId: 'camera-a', siteId: 'site', rules: [],
+      geometries: [{ geometryId: 'drawing-a', name: 'Queue drawing' }] }] };
+    const cameraRecord = { tenantId: 'tenant', id: 'camera-a', cameraId: 'local-a', siteId: 'site', name: 'Entrance' };
+    let latestProjection = projection();
+    let cameraData: unknown[] = [cameraRecord];
+    let names = presentation;
+    const send = jest.fn(({ cmd }: { cmd: string }) => of(cmd === 'measurement-config-projection.read' ? { data: latestProjection } :
+      cmd === 'cameras.list' ? { data: cameraData } : names));
+    jest.mocked(createInternalTcpClient).mockReturnValue({ send, close: jest.fn() } as never);
+    const scope = new ResponsePolicyTopologyScope();
+    const result = await scope.catalog('tenant', 'camera-a');
+    expect(result).toMatchObject({ camera: { registryId: 'camera-a', name: 'Entrance', siteId: 'site' }, drawings: [{
+      geometryId: 'drawing-a', geometryRevisionId: 'geometry-rev', name: 'Queue drawing',
+      rules: [{ ruleId: 'queue-rule', ruleRevisionId: 'rule-rev', name: 'queue', alertTypeKey: 'type',
+        predicates: [{ predicateIndex: 0, predicate: { predicate: 'queue_depth', comparison: 'gte', value: 5 } }] }],
+    }] });
+    expect(send).toHaveBeenCalledWith({ cmd: 'cameras.list' }, expect.objectContaining({ tenantId: 'tenant', query: { cameraRef: 'camera-a', limit: 2 } }));
+    cameraData = [];
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+    cameraData = [cameraRecord, cameraRecord];
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+    cameraData = [null];
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+    cameraData = [{ ...cameraRecord, name: ' ' }];
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+    cameraData = [{ ...cameraRecord, tenantId: 'other' }];
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+    cameraData = [{ ...cameraRecord, siteId: 'other' }];
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+    cameraData = [cameraRecord]; names = { ...presentation, items: [{ ...presentation.items[0], geometries: [] }] };
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+    names = presentation;
+    latestProjection = { ...projection(), rules: [{ ...rule, name: ' ' }] };
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+    latestProjection = { ...projection(), rules: [rule, rule] };
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+    latestProjection = projection();
+    let reads = 0;
+    send.mockImplementation(({ cmd }: { cmd: string }) => {
+      if (cmd === 'measurement-config-projection.read') return of({ data: ++reads === 1 ? projection() : { ...projection(), projectionSeq: 2 } });
+      return of(cmd === 'cameras.list' ? { data: cameraData } : names);
+    });
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+    send.mockImplementation(() => throwError(() => new Error('timeout')));
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+  });
+
+  it('fails closed when an owner read exceeds its timeout', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.mocked(createInternalTcpClient).mockReturnValue({ send: () => NEVER, close: jest.fn() } as never);
+      const result = new ResponsePolicyTopologyScope().catalog('tenant', 'camera-a');
+      const assertion = expect(result).rejects.toThrow('response_policy_unavailable');
+      await jest.advanceTimersByTimeAsync(5_001);
+      await assertion;
+    } finally { jest.useRealTimers(); }
+  });
+
+  it('maps an unreadable internal token file to owner unavailability', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN_FILE = 'nonexistent-response-policy-test-token';
+    await expect(new ResponsePolicyTopologyScope().catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
     await expect(new ResponsePolicyTopologyScope().allows(draft(), new Set(['camera-a']))).rejects.toThrow('response_policy_unavailable');
   });
 });

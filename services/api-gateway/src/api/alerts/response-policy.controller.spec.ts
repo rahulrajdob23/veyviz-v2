@@ -5,7 +5,7 @@ import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { flattenCanonicalPermissionCatalog } from '@veyviz/shared/dist/domain/permission-catalog';
 import { CAPABILITY_PACK_CATALOG_BY_ID } from '@veyviz/shared/dist/domain/capability-pack-catalog';
-import { ResponsePolicyController, ResponsePolicyListQuerySchema, ResponsePolicyReadQuerySchema, ResponsePolicyLookupSchema, ResponsePolicySaveSchema, ResponsePolicyPreviewSchema } from './response-policy.controller';
+import { ResponsePolicyController, ResponsePolicyListQuerySchema, ResponsePolicyReadQuerySchema, ResponsePolicyCatalogSchema, ResponsePolicyLookupSchema, ResponsePolicySaveSchema, ResponsePolicyPreviewSchema } from './response-policy.controller';
 
 describe('ResponsePolicyController', () => {
   it.each([
@@ -13,6 +13,7 @@ describe('ResponsePolicyController', () => {
     ['read', ':policyId', RequestMethod.GET, 'alerts.response_policies.read'],
     ['preview', 'preview', RequestMethod.POST, 'alerts.response_policies.read'],
     ['lookup', 'read', RequestMethod.POST, 'alerts.response_policies.read'],
+    ['catalog', 'catalog', RequestMethod.POST, 'alerts.response_policies.read'],
     ['create', '/', RequestMethod.POST, 'alerts.response_policies.configure'],
     ['update', ':policyId', RequestMethod.PUT, 'alerts.response_policies.configure'],
     ['withdraw', ':policyId/withdraw', RequestMethod.POST, 'alerts.response_policies.configure'],
@@ -55,6 +56,20 @@ describe('ResponsePolicyController', () => {
     expect(ResponsePolicyReadQuerySchema.safeParse({ revision: '0' }).success).toBe(false);
     expect(ResponsePolicySaveSchema.safeParse({ actorId: 'spoofed' }).success).toBe(false);
     expect(ResponsePolicyPreviewSchema.safeParse({ facts: [], now: 1, allowedCameraIds: ['spoofed'] }).success).toBe(false);
+  });
+
+  it('forwards only a validated camera selector to the owner catalog', () => {
+    const body = ResponsePolicyCatalogSchema.parse({ registryId: 'camera-a' });
+    const service = { responsePolicyCatalog: jest.fn().mockReturnValue('catalog-result') };
+    const controller = new ResponsePolicyController(service as never);
+    const request = { user: { sub: 'user-a' }, ip: '10.0.0.8' };
+    expect(controller.catalog(body, 'tenant-a', request as never)).toBe('catalog-result');
+    expect(service.responsePolicyCatalog).toHaveBeenCalledWith('camera-a', 'tenant-a', request.user, '10.0.0.8');
+    const spoofed = ResponsePolicyCatalogSchema.safeParse({ ...body, allowedCameraIds: ['camera-b'] });
+    expect(spoofed.success).toBe(false);
+    if (!spoofed.success) expect(spoofed.error.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'unrecognized_keys', keys: ['allowedCameraIds'], path: [] }),
+    ]));
   });
 
   it.each(['.', '..', 'drawing/policy', 'policy?x=1', 'policy#part'])(

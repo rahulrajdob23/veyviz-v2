@@ -13,6 +13,9 @@ export class ResponsePolicyOwnerController {
   @MessagePattern({ cmd: 'alerts.response-policy.read.v1' })
   read(@Payload() payload: Parameters<ResponsePolicyOwner['read']>[0]) { return this.invoke(() => this.owner.read(payload)); }
 
+  @MessagePattern({ cmd: 'alerts.response-policy.catalog.v1' })
+  catalog(@Payload() payload: Parameters<ResponsePolicyOwner['catalog']>[0]) { return this.invoke(() => this.owner.catalog(payload)); }
+
   @MessagePattern({ cmd: 'alerts.response-policy.save.v1' })
   save(@Payload() payload: Parameters<ResponsePolicyOwner['save']>[0]) { return this.invoke(() => this.owner.save(payload)); }
 
