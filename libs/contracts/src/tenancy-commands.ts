@@ -126,6 +126,10 @@ export const TENANCY_OWNER_COMMANDS = [
   'tenancy.catalog.get',
   'tenancy.component-status.report',
   'tenancy.entitlements.resolve',
+  'tenancy.measurement-ai-plan.read-current.v1',
+  'tenancy.measurement-ai-plan.read-intent.v1',
+  'tenancy.measurement-ai-plan.release-hold.v1',
+  'tenancy.measurement-ai-plan.withdraw.v1',
   'tenancy.operation.get',
   'tenancy.operation.list',
   'tenancy.tenant.approve',
@@ -240,6 +244,12 @@ export type TenancyTenantRecord = {
    * which is what makes a terminally FAILED operation visible at all.
    */
   currentOperationId?: string;
+  /** Detail read only; release still requires owner authorization and the exact completed generation. */
+  measurementPlanHold?: {
+    withdrawOperationId: string;
+    disabledGeneration: number | null;
+    status: 'held' | 'release_pending';
+  };
   /**
    * THE THREE CONTACT FIELDS, AND THEY ARE ON THE DETAIL READ ONLY.
    *
