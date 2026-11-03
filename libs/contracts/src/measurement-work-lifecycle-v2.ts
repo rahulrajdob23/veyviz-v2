@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import { MeasurementWorkLifecycleAuthoritySchema } from './ai-measurement-work-v1';
+import { MeasurementAIPlanCurrentProofSchema } from './measurement-ai-plan-v1';
 
 const scopedActor = MeasurementWorkLifecycleAuthoritySchema.omit({ measurementEntitled: true })
   .extend({ version: z.literal(2) });
 const active = (action: 'grant' | 'renew' | 'takeover') => scopedActor.extend({
   action: z.literal(action), measurementEntitled: z.literal(true),
+  planDecision: MeasurementAIPlanCurrentProofSchema.options[0],
 }).strict();
 const withdraw = (action: 'revoke' | 'expire') => scopedActor.extend({ action: z.literal(action) }).strict();
 
