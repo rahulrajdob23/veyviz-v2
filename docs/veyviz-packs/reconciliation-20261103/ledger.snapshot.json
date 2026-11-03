@@ -3,7 +3,7 @@
   "programme": "veyviz-963d39125",
   "baseline": "963d39125aa84033b247e4365d53c5e5b38c3370",
   "target": "veyviz-staging",
-  "updated_at": "2026-11-03T05:05:21.721143+00:00",
+  "updated_at": "2026-11-03T05:57:42.072884+00:00",
   "coordinator": "/root",
   "contract_revision": "C1-20261102-v1",
   "packs": {
@@ -4773,6 +4773,17 @@
       "CloudSubmissions": 0,
       "featureAcceptanceChanged": false,
       "evidence": "docs/operations/artifact-retention-20261103.result.json"
+    },
+    {
+      "at": "2026-11-03T05:57:42.072884+00:00",
+      "type": "remaining_filesystem_cleanup_completed_except_protected_cache",
+      "evidence": "docs/operations/remaining-cleanup-20261103.result.json",
+      "netBytesRecoveredThisPass": 26567221248,
+      "netBytesRecoveredSinceFirstCleanup": 63878443008,
+      "remainingProtectedCache": "E:/vw/integration/.gstack",
+      "runtimeEffects": 0,
+      "CloudSubmissions": 0,
+      "featureAcceptanceChanged": false
     }
   ],
   "external_dependencies": {

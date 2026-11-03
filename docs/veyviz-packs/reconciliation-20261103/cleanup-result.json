@@ -47,5 +47,11 @@
     "freedE_bytes": 36342661120,
     "archiveSha256": "fe664ce7c8e2e67ec3ead083f2d39dc642ecc6c67576043f93976605ec276eeb",
     "prior_artifact_deletion_block_resolved": "Used archive-verified, repository-scoped Git cleanup with retained-path protection; removed the obsolete tracked snapshot separately; dependency pointers unlinked nonrecursively."
+  },
+  "remaining_cleanup_latest": {
+    "status": "COMPLETED_EXCEPT_PROTECTED_CACHE",
+    "result": "docs/operations/remaining-cleanup-20261103.result.json",
+    "prior_fields": "Historical; superseded for remaining-folder state by this result.",
+    "remainingProtectedCache": "E:/vw/integration/.gstack"
   }
 }

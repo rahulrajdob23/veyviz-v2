@@ -6,7 +6,7 @@ The operator authorized the coordinator to decide what to preserve, consolidate 
 
 - Combined app source is on `codex/consolidated-stop-20261103`; source checkpoint before cleanup is `5a5e38e49ecb7945533a6d25af5b4df1ace7dad3`. Qualified source refs and images remain preserved. No Git object cleanup or cloud image deletion is performed.
 - Small tracked reference records, the active `artifacts/veyviz-readiness-963d39125/ledger.json`, and `artifacts/architecture/latest/` remain in place. The obsolete tracked workflow-recovery source snapshot is removed from the working tree and remains recoverable from the pushed pre-cleanup commit. Git-tracked reports, original oracles and the revision257 closure under `docs/veyviz-packs/reconciliation-20261103/` remain usable.
-- Private historical records and unique source are consolidated in `C:/secure/veyviz-consolidation-20261103/reference-records-20261103.zip`. Its `reference-paths.jsonl` maps original artifact paths and container members to SHA256-verified content, or to recoverable Git blobs. Byte-identical records are stored once.
+- Private historical records and unique source are consolidated in `E:/vw-reference-archive/20261103/reference-records-20261103.zip`. Its `reference-paths.jsonl` maps original artifact paths and container members to SHA256-verified content, or to recoverable Git blobs. Byte-identical records are stored once.
 - The latest labelled Android release v32 and latest Play internal installer v28 are retained in that archive. The previously verified debug/release APK baseline remains in `secondary-worktree-evidence.zip` beside it. Older APKs retain their checksums, release metadata and test records instead of every installable binary.
 - Original credentials, signing material and private runtime originals elsewhere under `C:/secure` remain untouched. The reference archive can contain private records and must never be committed to Git or uploaded publicly.
 
@@ -21,7 +21,7 @@ Older source/evidence ZIP and tar containers are unpacked into the reference ind
 Inspect `reference-paths.jsonl` inside the ZIP for the original relative path. Container members use `original-archive-path::member-path`. Restore a retained file into a new destination using the standard-library utility:
 
 ```powershell
-rtk proxy python tools/operations/restore-artifact-reference.py --archive C:/secure/veyviz-consolidation-20261103/reference-records-20261103.zip --path "ORIGINAL_RELATIVE_PATH" --output C:/secure/restored-reference.json
+rtk proxy python tools/operations/restore-artifact-reference.py --archive E:/vw-reference-archive/20261103/reference-records-20261103.zip --path "ORIGINAL_RELATIVE_PATH" --output C:/secure/restored-reference.json
 ```
 
 The utility refuses existing output files and verifies the restored bytes. Git-backed entries require the preserved repository objects. An original source-package container entry refers to its preserved members; select the relevant member rather than expecting byte-identical reconstruction of the whole old archive.

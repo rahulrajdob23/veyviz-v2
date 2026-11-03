@@ -7,7 +7,7 @@
   "remainingFiles": 628,
   "remainingBytes": 5615431,
   "removedOriginalFiles": 226502,
-  "archivePath": "C:\\secure\\veyviz-consolidation-20261103\\reference-records-20261103.zip",
+  "archivePath": "E:/vw-reference-archive/20261103/reference-records-20261103.zip",
   "archiveBytes": 4874917269,
   "archiveSha256": "fe664ce7c8e2e67ec3ead083f2d39dc642ecc6c67576043f93976605ec276eeb",
   "verifiedUniqueObjects": 60929,
@@ -37,5 +37,6 @@
     "duplicate source/history package bytes when preserved Git history or retained package contents suffice"
   ],
   "freedE_bytes": 36342661120,
-  "logicalDataReductionAfterArchiveBytes": 31346376888
+  "logicalDataReductionAfterArchiveBytes": 31346376888,
+  "archiveRelocation": "Verified SHA256 at E: before unlinking C: original; original cleanup measurements below are historical and unchanged."
 }

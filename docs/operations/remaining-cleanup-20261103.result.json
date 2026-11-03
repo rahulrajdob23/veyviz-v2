@@ -1,0 +1,85 @@
+{
+  "completedAtUtc": "2026-11-03T05:57:42.072884+00:00",
+  "status": "COMPLETED_EXCEPT_PROTECTED_CACHE",
+  "sourceCheckpoint": "e619cffa3d34a99da8b1dc535eb3612d865e91c0",
+  "freeBytesNow": {
+    "C": 30494679040,
+    "E": 50391343104
+  },
+  "freeBytesAtThisPassStart": {
+    "C": 13931511808,
+    "E": 40387289088
+  },
+  "netBytesRecoveredThisPass": {
+    "C": 16563167232,
+    "E": 10004054016
+  },
+  "netBytesRecoveredSinceFirstCleanup": {
+    "C": 17575436288,
+    "E": 46303006720
+  },
+  "spaceMeasurement": "Observed filesystem free space, including retained archives and concurrent OS activity; decimal GB. Moving archives between drives does not increase combined free space.",
+  "privateArchives": [
+    {
+      "original": "C:\\secure\\veyviz-consolidation-20261103\\reference-records-20261103.zip",
+      "retained": "E:\\vw-reference-archive\\20261103\\reference-records-20261103.zip",
+      "bytes": 4874917269,
+      "sha256": "fe664ce7c8e2e67ec3ead083f2d39dc642ecc6c67576043f93976605ec276eeb",
+      "verified": true
+    },
+    {
+      "original": "C:\\secure\\veyviz-consolidation-20261103\\retired-workspaces-20261103.zip",
+      "retained": "E:\\vw-reference-archive\\20261103\\retired-workspaces-20261103.zip",
+      "bytes": 1022573790,
+      "sha256": "cb192bdc0624c77110253f8515d7f5ca36f8bcf78667bfa682cb567e75a7342e",
+      "verified": true
+    },
+    {
+      "original": "C:\\secure\\veyviz-consolidation-20261103\\secondary-worktree-evidence.zip",
+      "retained": "E:\\vw-reference-archive\\20261103\\secondary-worktree-evidence.zip",
+      "bytes": 124479428,
+      "sha256": "3148cf93b6a1cdf8a265257654b2600fdd28525f42422b3a5a09d0414ad9119e",
+      "verified": true
+    }
+  ],
+  "archivesMovedFromCBytes": 6021970487,
+  "obsoleteCInstallersRemoved": 30,
+  "obsoleteCInstallerBytesRemoved": 3349746869,
+  "gradleCleanup": {
+    "disposableGradleCacheBytesRemoved": 6034908906,
+    "filesRemoved": 62501,
+    "blocked": [],
+    "C_free": 28500979712
+  },
+  "retiredWorkspaceRootsRemoved": 8,
+  "obsoleteCWrapperFoldersRemoved": 8,
+  "remainingProtectedCache": [
+    {
+      "path": "E:\\vw\\integration\\.gstack",
+      "winerror": 5,
+      "reason": "previously confirmed access denied; no permission override"
+    }
+  ],
+  "retained": [
+    "E:/vw/veyviz-mobile-app-v2 \u2014 full consolidated app, Git history, ledger, small reference records and compressed existing Archex index",
+    "C:/Users/rahul/.codex/worktrees/release-u1-controls/veyviz-mobile-app-v2 \u2014 sparse instructions/skills/context only, about 2.7 MB; open chat primary cannot be removed",
+    "E:/vw/veyviz-handoff-20261102 \u2014 original operator bundle",
+    "E:/vw-reference-archive/20261103 \u2014 verified private ZIP archives, including original-path index and loose legacy log archive",
+    "C:/secure \u2014 credentials, signing material, selected installers, compact original runtime/test records and preservation audit indexes",
+    "E:/Quadbridge/Veyviz/Veyviz_mobile_app/veyviz-mobile-app-v1 \u2014 original user-owned legacy source; detached heads and staged trees preserved before retiring its E:/vw worktrees",
+    "Existing Codex chat history, installed tools and shared model caches \u2014 outside redundant app checkout removal"
+  ],
+  "verification": [
+    "All source/evidence archive entries verified before deletion; relocated ZIPs individually SHA256-verified before unlinking C: copies",
+    "No old C: worktree wrappers remain; only the sparse chat primary",
+    "E:/vw contains only canonical app, original handoff and integration/.gstack",
+    "V2 Git worktrees: E: canonical plus sparse C: primary; legacy V1 list: original primary only",
+    "Tracked apps/services/libs/deploy have no diff; pre-existing operator recovery-document edits preserved separately"
+  ],
+  "appTestsRun": false,
+  "CloudSubmissions": 0,
+  "stagingMutations": 0,
+  "featureAcceptanceChanged": false,
+  "netBytesRecoveredThisPassTotal": 26567221248,
+  "netBytesRecoveredSinceFirstCleanupTotal": 63878443008
+}

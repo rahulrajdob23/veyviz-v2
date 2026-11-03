@@ -1,4 +1,4 @@
-# Veyviz stopped: source consolidated; historical artifacts compacted and cleaned
+# Veyviz stopped: source consolidated; filesystem cleanup
 
 User instruction: stop new feature work, reconcile and push all work, then delete unnecessary agent-created folders and worktrees. The follow-up instruction explicitly required actual source reconciliation, which is now complete. Do not resume feature testing or Cloud submissions without a new instruction.
 
@@ -14,7 +14,7 @@ User instruction: stop new feature work, reconcile and push all work, then delet
 ## Artifact cleanup complete — 3 November
 
 - E:/vw/veyviz-mobile-app-v2/artifacts reduced from 36,226,909,588 bytes / 227,130 files to 5,615,431 bytes / 628 retained files. Actual observed E: free-space gain: 36,342,661,120 bytes.
-- Required historical records and unique preserved contents: C:/secure/veyviz-consolidation-20261103/reference-records-20261103.zip, 4,874,917,269 bytes. SHA256 fe664ce7c8e2e67ec3ead083f2d39dc642ecc6c67576043f93976605ec276eeb. All 60,929 stored content objects verified.
+- Required historical records and unique preserved contents: E:/vw-reference-archive/20261103/reference-records-20261103.zip, 4,874,917,269 bytes. SHA256 fe664ce7c8e2e67ec3ead083f2d39dc642ecc6c67576043f93976605ec276eeb. All 60,929 stored content objects verified.
 - Removed untracked historical artifact copies and the obsolete tracked workflow-recovery snapshot (23,112 files); its source remains in pushed pre-cleanup commit 5a5e38e49ecb7945533a6d25af5b4df1ace7dad3. Unlinked 16 retired dependency pointers without traversing their targets, then removed the remaining artifact dependency caches.
 - The active ledger, small tracked reference records, existing latest architecture records, canonical app source, credentials, original private runtime data elsewhere in C:/secure, qualified images and installed staging are retained. No Cloud submissions, staging effects or app tests ran.
 - Decisions, final counts and recovery instructions: docs/operations/artifact-retention-20261103.md and its .result.json. Restore a single archived record with tools/operations/restore-artifact-reference.py. Old package compression bytes and obsolete installer versions were intentionally not all retained; see the retention note for the selected release/Play/debug baselines and frozen-source boundaries.
@@ -25,3 +25,12 @@ User instruction: stop new feature work, reconcile and push all work, then delet
 Single operational ledger: artifacts/veyviz-readiness-963d39125/ledger.json. Git preservation copy: docs/veyviz-packs/reconciliation-20261103/ledger.snapshot.json. All source/effect owners stopped; no new job remains under this coordinator.
 
 Older detailed context is preserved in Git commit 7e73b051d9f76e7940ad8097fe367e0de11d919c and earlier artifact handoffs. Its queued/running statements are historical. Original family IDs, oracles and valid partial evidence remain in the preserved ledger; do not restart completed preparation or infer acceptance from builds.
+
+## Remaining filesystem cleanup — 3 November
+
+- Canonical full app remains on E:. The C: primary checkout is now a 2.7 MB sparse instructions/skills/context checkout, detached at the consolidated source, because this chat cannot remove its own primary. It contains no second expanded app.
+- All three verified private reference ZIPs moved from C:/secure to E:/vw-reference-archive/20261103 with protected directory permissions copied from the original private directory. Each destination SHA256 matched before removing its C: copy; archive formats and restore command are unchanged.
+- Disposable main-checkout dependencies/build downloads, old Android Gradle caches and superseded C: installers removed. Credentials, signing material and selected latest installers retained. Legacy unique source/evidence and staged Git snapshots preserved before old workspace removal.
+- Final measurements and remaining protected paths: docs/operations/remaining-cleanup-20261103.result.json. No feature work, app checks, Cloud submissions or staging mutations are authorized by this cleanup.
+
+- Remaining-folder cleanup finished except protected E:/vw/integration/.gstack. C: 30.49 GB free; E: 50.39 GB free; combined observed recovery since first snapshot 63.88 GB. All eight retired workspace roots other than that protected wrapper, and all obsolete C: wrappers, are gone. See docs/operations/remaining-cleanup-20261103.md.
