@@ -1,7 +1,7 @@
 import { MeasurementWorkLifecycleAuthorityV2Schema, type MeasurementWorkLifecycleAuthorityV2 } from '@veyviz/contracts/dist/measurement-work-lifecycle-v2';
 import { BadRequestException, ConflictException, ServiceUnavailableException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
-import { MeasurementWorkAckSchema, MeasurementWorkTransitionSchema, MeasurementWorkFenceSchema, MeasurementWorkLifecycleAuthoritySchema, measurementWorkCanonical,
+import { MeasurementWorkInstallSchema, MeasurementWorkTransitionSchema, MeasurementWorkFenceSchema, MeasurementWorkLifecycleAuthoritySchema, measurementWorkCanonical,
   type MeasurementWorkFence, type MeasurementWorkInstall, type MeasurementWorkLifecycleAuthority,
   type MeasurementWorkTransition } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {
@@ -11,6 +11,8 @@ import {
   type MeasurementCommercialAuthority, type MeasurementPlanWorkInstallV2,
 } from '@veyviz/contracts/dist/measurement-plan-control-v1';
 import { assignmentVersion, auditAssignment } from '../domain/service-client-ai-assignment';
+import { RuntimeProjectionIntentReadSchema, RuntimeProjectionIntentReadResponseSchema,
+  MeasurementWorkDestinationAcksSchema, MeasurementPlanDestinationAcksSchema } from '@veyviz/contracts/dist/runtime-projection-intent-v1';
 import type { AiRequestAssignmentResolve } from '@veyviz/contracts';
 import type { PoolClient, QueryResultRow } from 'pg';
 import { DeviceIdentityPostgresService } from './device-identity-postgres.service';
@@ -212,7 +214,10 @@ export class DeviceIdentityStore {
   }
 
   async acknowledgeMeasurementPlanControl(input: unknown) {
-    const { data: ack } = MeasurementPlanControlAckSchema.parse(input);
+    const receipts = MeasurementPlanDestinationAcksSchema.parse(input);
+    const ack = receipts.analytics.data;
+    if (measurementWorkCanonical(receipts.alerts.data) !== measurementWorkCanonical(ack))
+      throw new ConflictException('Alerts ACK does not match Analytics commercial ACK');
     return this.db.transaction(async client => {
       await this.lockMeasurementTenant(client, ack.fence.tenantId);
       const current = await this.measurementPlanRow(client, ack.fence.tenantId, true);
@@ -222,7 +227,7 @@ export class DeviceIdentityStore {
       if (current!.pending === true) {
         const parked = current!.parkedWithdrawal ? MeasurementPlanControlInstallSchema.parse(current!.parkedWithdrawal) : undefined;
         const document: JsonRecord = { ...current, effective: ack.fence, effectiveAuthorityEventId: ack.authorityEventId,
-          effectivePayloadHash: ack.payloadHash, ...(parked ? { desired: parked.fence, install: parked } : {}),
+          effectivePayloadHash: ack.payloadHash, destinationAcks: receipts, ...(parked ? { desired: parked.fence, install: parked } : {}),
           pending: !!parked, admissionBlocked: !!parked || ack.fence.state !== 'enabled' };
         delete document.parkedWithdrawal;
         await client.query('update device_identity_measurement_plan_control set document=$2::jsonb,updated_at=now() where tenant_id=$1',
@@ -368,6 +373,31 @@ export class DeviceIdentityStore {
     return rows.rows[0]?.document ?? null;
   }
 
+  async readRuntimeProjectionIntent(input: unknown) {
+    const request = RuntimeProjectionIntentReadSchema.parse(input);
+    const result = request.kind === 'work'
+      ? await this.db.query<DocumentRow>(`select document from device_identity_measurement_work
+          where tenant_id=$1 and registry_id=$2 and assignment_id=$3
+          and not exists(select 1 from device_identity_tenant_cutoffs where tenant_id=$1)`,
+          [request.tenantId, request.registryId, request.assignmentId])
+      : await this.db.query<DocumentRow>(`select document from device_identity_measurement_plan_control
+          where tenant_id=$1 and not exists(select 1 from device_identity_tenant_cutoffs where tenant_id=$1)`, [request.tenantId]);
+    const current = result.rows[0]?.document;
+    if (!current || (current.pending !== true && current.pending !== false)) return { data: null };
+    const rawInstall = current?.install as Record<string, unknown> | undefined;
+    const schema = request.kind === 'plan' ? MeasurementPlanControlInstallSchema
+      : rawInstall?.version === 2 ? MeasurementPlanWorkInstallV2Schema : MeasurementWorkInstallSchema;
+    const parsed = schema.safeParse(current?.install);
+    if (!parsed.success || parsed.data.fence.tenantId !== request.tenantId ||
+        parsed.data.authorityEventId !== request.authorityEventId || parsed.data.payloadHash !== request.payloadHash)
+      return { data: null };
+    if (request.kind === 'work' && (!('registryId' in parsed.data.fence) ||
+        parsed.data.fence.registryId !== request.registryId || parsed.data.fence.assignmentId !== request.assignmentId))
+      return { data: null };
+    return RuntimeProjectionIntentReadResponseSchema.parse({ data: { kind: request.kind, install: parsed.data,
+      disposition: current!.pending === true ? 'current_pending' : 'current_acknowledged' } });
+  }
+
   async listMeasurementWorkForCamera(tenantId: string, registryId: string, measurementBindingIds: string[]) {
     if (measurementBindingIds.length > 256) throw new BadRequestException('Current camera binding limit exceeded');
     const rows = await this.db.query<DocumentRow>(`select w.document from device_identity_measurement_work w
@@ -406,8 +436,11 @@ export class DeviceIdentityStore {
   }
 
   async acknowledgeMeasurementWork(input: unknown) {
-    const v2 = MeasurementPlanWorkAckV2Schema.safeParse(input);
-    const ack = v2.success ? v2.data.data : MeasurementWorkAckSchema.parse(input).data;
+    const receipts = MeasurementWorkDestinationAcksSchema.parse(input);
+    const ack = receipts.analytics.data;
+    if (measurementWorkCanonical(receipts.alerts.data) !== measurementWorkCanonical(ack))
+      throw new ConflictException('Alerts ACK does not match Analytics work ACK');
+    const v2 = MeasurementPlanWorkAckV2Schema.safeParse(receipts.analytics);
     return this.db.transaction(async client => {
       const fence = ack.fence;
       await this.lockMeasurementTenant(client, fence.tenantId);
@@ -420,7 +453,7 @@ export class DeviceIdentityStore {
         throw new ConflictException('Writer ACK does not match the complete pending intent');
       this.assertCommercialInstall(install, plan);
       if (current!.pending === true) await client.query('update device_identity_measurement_work set document=$4::jsonb,updated_at=now() where tenant_id=$1 and registry_id=$2 and assignment_id=$3',
-        [fence.tenantId, fence.registryId, fence.assignmentId, JSON.stringify({ ...current, effective: fence, effectiveAuthorityEventId: ack.authorityEventId, effectiveCommercialAuthority: v2.success ? v2.data.data.commercialAuthority : null, pending: false })]);
+        [fence.tenantId, fence.registryId, fence.assignmentId, JSON.stringify({ ...current, effective: fence, effectiveAuthorityEventId: ack.authorityEventId, effectiveCommercialAuthority: v2.success ? v2.data.data.commercialAuthority : null, destinationAcks: receipts, pending: false })]);
       return { data: { authorityEventId: ack.authorityEventId, payloadHash: ack.payloadHash, fence } };
     });
   }

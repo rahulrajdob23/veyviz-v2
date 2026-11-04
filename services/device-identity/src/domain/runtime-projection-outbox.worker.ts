@@ -131,8 +131,9 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
         if(!controls.length)break;
         if(this.shuttingDown)throw new Error('Measurement projection shutdown');
         if(!this.measurementWriter)throw new Error('Measurement writer projection client unavailable');
-        const ack=await this.measurementWriter.installPlanControl(controls[0]);
-        await this.store.acknowledgeMeasurementPlanControl(ack);
+        const alerts=await this.measurementWriter.installAlertsPlanControl(controls[0]);
+        const analytics=await this.measurementWriter.installPlanControl(controls[0]);
+        await this.store.acknowledgeMeasurementPlanControl({analytics,alerts});
         remaining--;
       }
       if((await this.store.listPendingMeasurementPlanControl(event.tenantId)).length)
@@ -142,8 +143,9 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
         if(this.shuttingDown)throw new Error('Measurement projection shutdown');
         if(!this.measurementWriter)throw new Error('Measurement writer projection client unavailable');
         await this.store.assertMeasurementWorkInstallAdmissible(install);
-        const ack=await this.measurementWriter.install(install);
-        await this.store.acknowledgeMeasurementWork(ack);
+        const alerts=await this.measurementWriter.installAlertsWork(install);
+        const analytics=await this.measurementWriter.install(install);
+        await this.store.acknowledgeMeasurementWork({analytics,alerts});
       }
       if((await this.store.listPendingMeasurementWork(event.tenantId,1)).length)throw new Error('Measurement projections remain pending');
       } catch(error) { measurementFailed=true; measurementFailure=error; }

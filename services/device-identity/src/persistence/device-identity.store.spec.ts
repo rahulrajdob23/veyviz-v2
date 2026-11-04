@@ -68,9 +68,9 @@ test('measurement work retains intent until exact full-bundle writer ACK; replay
   assert.deepEqual(await f.store.transitionMeasurementWork(f.request,f.authority),receipt);
   assert.equal(f.commands.size,1);
   const ack = {data:{authorityEventId:receipt.install.authorityEventId,payloadHash:receipt.install.payloadHash,fence:receipt.install.fence}};
-  await assert.rejects(f.store.acknowledgeMeasurementWork({data:{...ack.data,fence:{...ack.data.fence,measurementBindingIds:['other']}}}),/complete pending intent/);
+  await assert.rejects(f.store.acknowledgeMeasurementWork(destinationAcks({data:{...ack.data,fence:{...ack.data.fence,measurementBindingIds:['other']}}})),/complete pending intent/);
   assert.equal(f.document().effective,null);
-  await f.store.acknowledgeMeasurementWork(ack);
+  await f.store.acknowledgeMeasurementWork(destinationAcks(ack));
   assert.equal(f.document().effective.workGeneration,1);
   assert.equal(f.document().effectiveAuthorityEventId,ack.data.authorityEventId);
   assert.equal(f.document().pending,false);
@@ -79,7 +79,7 @@ test('measurement work retains intent until exact full-bundle writer ACK; replay
 
 test('historical grant zero, stale generation, regrouping and premature expiry fail without losing audit', async () => {
   const f = workFixture(), receipt: any = await f.store.transitionMeasurementWork(f.request,f.authority);
-  await f.store.acknowledgeMeasurementWork(workAck(receipt.install));
+  await f.store.acknowledgeMeasurementWork(destinationAcks(workAck(receipt.install)));
   const original = structuredClone(f.document());
   for (const request of [
     {...f.request,commandId:'again'},
@@ -93,17 +93,17 @@ test('historical grant zero, stale generation, regrouping and premature expiry f
 
 test('takeover/revoke advance retained generation; renew preserves generation with a new exact ACK', async () => {
   const f = workFixture(), grant: any = await f.store.transitionMeasurementWork(f.request,f.authority);
-  await f.store.acknowledgeMeasurementWork(workAck(grant.install));
+  await f.store.acknowledgeMeasurementWork(destinationAcks(workAck(grant.install)));
   const renewed: any = await f.store.transitionMeasurementWork({...f.request,commandId:'renew',action:'renew',expectedGeneration:1,
     holder:{...f.request.holder!,expiresAt:new Date(Date.now()+90_000).toISOString()}},f.authority);
   assert.equal(renewed.install.fence.workGeneration,1);
   assert.notEqual(renewed.install.authorityEventId,grant.install.authorityEventId);
   assert.equal(f.document().effectiveAuthorityEventId,grant.install.authorityEventId);
   await assert.rejects(f.store.transitionMeasurementWork({...f.request,commandId:'pending-take',action:'takeover',expectedGeneration:1},f.authority),/pending/);
-  await f.store.acknowledgeMeasurementWork(workAck(renewed.install));
+  await f.store.acknowledgeMeasurementWork(destinationAcks(workAck(renewed.install)));
   const revoked: any = await f.store.transitionMeasurementWork({...f.request,commandId:'revoke',action:'revoke',expectedGeneration:1,holder:undefined},f.authority);
   assert.equal(revoked.install.fence.workGeneration,2);
-  await f.store.acknowledgeMeasurementWork(workAck(revoked.install));
+  await f.store.acknowledgeMeasurementWork(destinationAcks(workAck(revoked.install)));
   await assert.rejects(f.store.transitionMeasurementWork({...f.request,commandId:'reset'},f.authority),/Historical/);
   const replacement: any = await f.store.transitionMeasurementWork({...f.request,commandId:'replacement',action:'takeover',expectedGeneration:2},f.authority);
   assert.equal(replacement.install.fence.workGeneration,3);
@@ -816,7 +816,7 @@ function planInstall(generation=1,state:'enabled'|'disabled'='enabled',tenantId=
 function planStamp(install:any) { return {version:1,planGeneration:install.fence.planGeneration,authorityEventId:install.authorityEventId,payloadHash:install.payloadHash}; }
 async function enablePlan(f:ReturnType<typeof workFixture>,generation=1) {
   const install=planInstall(generation);await f.store.acceptMeasurementPlanControl(install,async()=>install);
-  await f.store.acknowledgeMeasurementPlanControl(workAck(install));return install;
+  await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(install)));return install;
 }
 
 test('commercial intent requires exact trusted current Tenancy callback outside all PG locks',async()=>{
@@ -850,9 +850,9 @@ test('commercial intent, immutable command and existing outbox roll back togethe
 test('exact enabled tenant ACK still requires the full V2 bundle stamp/hash/ACK',async()=>{
   const f=workFixture(),install=planInstall();
   await f.store.acceptMeasurementPlanControl(install,async()=>install);
-  await assert.rejects(f.store.acknowledgeMeasurementPlanControl({data:{...workAck(install).data,payloadHash:'0'.repeat(64)}}),/complete pending commercial/);
+  await assert.rejects(f.store.acknowledgeMeasurementPlanControl(destinationAcks({data:{...workAck(install).data,payloadHash:'0'.repeat(64)}})),/complete pending commercial/);
   await assert.rejects(f.store.currentMeasurementCommercialAuthority('tenant-a'),/held/);
-  await f.store.acknowledgeMeasurementPlanControl(workAck(install));
+  await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(install)));
   assert.deepEqual(await f.store.currentMeasurementCommercialAuthority('tenant-a'),planStamp(install));
   assert.equal(f.document(),undefined);
   await assert.rejects(f.store.transitionMeasurementWork(f.request,f.authority));
@@ -860,8 +860,8 @@ test('exact enabled tenant ACK still requires the full V2 bundle stamp/hash/ACK'
   assert.equal(receipt.install.version,2);assert.equal(f.document().effective,null);
   const {payloadHash,...payload}=receipt.install;
   assert.equal(payloadHash,createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex'));
-  await assert.rejects(f.store.acknowledgeMeasurementWork({data:{...workAck(receipt.install).data,commercialAuthority:{...planStamp(install),payloadHash:'0'.repeat(64)}}}),/complete pending intent/);
-  await f.store.acknowledgeMeasurementWork(workAck(receipt.install));
+  await assert.rejects(f.store.acknowledgeMeasurementWork(destinationAcks({data:{...workAck(receipt.install).data,commercialAuthority:{...planStamp(install),payloadHash:'0'.repeat(64)}}})),/complete pending intent/);
+  await f.store.acknowledgeMeasurementWork(destinationAcks(workAck(receipt.install)));
   assert.equal(f.document().effective.workGeneration,1);
 });
 
@@ -871,9 +871,9 @@ test('disable parks original pending bundle debt and refuses late active ACK wit
   const before=structuredClone(f.document()),off=planInstall(2,'disabled');
   await f.store.acceptMeasurementPlanControl(off,async()=>off);
   await assert.rejects(f.store.assertMeasurementWorkInstallAdmissible(work.install),/held/);
-  await assert.rejects(f.store.acknowledgeMeasurementWork(workAck(work.install)),/held/);
+  await assert.rejects(f.store.acknowledgeMeasurementWork(destinationAcks(workAck(work.install))),/held/);
   assert.deepEqual(f.document(),before);
-  await f.store.acknowledgeMeasurementPlanControl(workAck(off));
+  await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(off)));
   await assert.rejects(f.store.transitionMeasurementWork({...f.request,commandId:'later'},f.authority,undefined,planStamp(enabled)),/held/);
   assert.deepEqual(f.document(),before);
   assert.equal(f.commands.size,1);
@@ -887,13 +887,13 @@ test('withdrawal during pending enable preserves the in-flight envelope and perm
   assert.deepEqual(f.plans.get('tenant-a').install,enabled);
   assert.deepEqual(f.plans.get('tenant-a').parkedWithdrawal,off);
   await assert.rejects(f.store.currentMeasurementCommercialAuthority('tenant-a'),/held/);
-  await f.store.acknowledgeMeasurementPlanControl(workAck(enabled));
+  await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(enabled)));
   assert.deepEqual(f.plans.get('tenant-a').install,off);
   assert.equal(f.plans.get('tenant-a').pending,true);
   assert.equal(f.plans.get('tenant-a').admissionBlocked,true);
   await assert.rejects(f.store.transitionMeasurementWork(f.request,f.authority,undefined,planStamp(enabled)),/held/);
-  await assert.rejects(f.store.acknowledgeMeasurementPlanControl(workAck(enabled)),/complete pending commercial/);
-  await f.store.acknowledgeMeasurementPlanControl(workAck(off));
+  await assert.rejects(f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(enabled))),/complete pending commercial/);
+  await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(off)));
   assert.equal(f.plans.get('tenant-a').effective.state,'disabled');
   assert.equal(f.planCommands.size,2);
 });
@@ -901,15 +901,15 @@ test('withdrawal during pending enable preserves the in-flight envelope and perm
 test('re-enable retains commercial generations and requires takeover rather than renewal of a former bundle stamp',async()=>{
   const f=workFixture(),enabled=await enablePlan(f);
   const work:any=await f.store.transitionMeasurementWork(f.request,f.authority,undefined,planStamp(enabled));
-  await f.store.acknowledgeMeasurementWork(workAck(work.install));
-  const off=planInstall(2,'disabled');await f.store.acceptMeasurementPlanControl(off,async()=>off);await f.store.acknowledgeMeasurementPlanControl(workAck(off));
+  await f.store.acknowledgeMeasurementWork(destinationAcks(workAck(work.install)));
+  const off=planInstall(2,'disabled');await f.store.acceptMeasurementPlanControl(off,async()=>off);await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(off)));
   const again=await enablePlan(f,3);
-  await assert.rejects(f.store.acknowledgeMeasurementWork(workAck(work.install)),/current commercial authority/);
+  await assert.rejects(f.store.acknowledgeMeasurementWork(destinationAcks(workAck(work.install))),/current commercial authority/);
   await assert.rejects(f.store.transitionMeasurementWork({...f.request,commandId:'renew-after-reenable',action:'renew',expectedGeneration:1,
     holder:{...f.request.holder!,expiresAt:new Date(Date.now()+120_000).toISOString()}},f.authority,undefined,planStamp(again)),/new bundle work generation/);
   const taken:any=await f.store.transitionMeasurementWork({...f.request,commandId:'take-after-reenable',action:'takeover',expectedGeneration:1},f.authority,undefined,planStamp(again));
   assert.equal(taken.install.fence.workGeneration,2);
-  await f.store.acknowledgeMeasurementWork(workAck(taken.install));
+  await f.store.acknowledgeMeasurementWork(destinationAcks(workAck(taken.install)));
   assert.equal(f.document().effective.workGeneration,2);
 });
 
@@ -920,7 +920,7 @@ test('tenant plan locks always precede camera locks and commercial authority nev
   const locks=f.statements.map((sql,i)=>({sql,values:f.parameters[i]})).filter(row=>row.sql.includes('pg_advisory_xact_lock'));
   assert.deepEqual(locks.map(x=>x.values[0]),[measurementWorkCanonical(['measurement-plan','tenant-a']),measurementWorkCanonical(['tenant-a','camera-a'])]);
   const other=planInstall(1,'enabled','tenant-b');
-  await f.store.acceptMeasurementPlanControl(other,async()=>other);await f.store.acknowledgeMeasurementPlanControl(workAck(other));
+  await f.store.acceptMeasurementPlanControl(other,async()=>other);await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(other)));
   assert.notDeepEqual(await f.store.currentMeasurementCommercialAuthority('tenant-a'),await f.store.currentMeasurementCommercialAuthority('tenant-b'));
   await assert.rejects(f.store.acceptMeasurementPlanControl(planInstall(2,'disabled','tenant-a'),async()=>planInstall(2,'disabled','tenant-b')),/current Tenancy/);
 });
@@ -934,3 +934,5 @@ test('incomplete or foreign persisted commercial state cannot become an active s
     await assert.rejects(f.store.currentMeasurementCommercialAuthority('tenant-a'),/held/);
   }
 });
+
+function destinationAcks<T>(ack:T){return {analytics:ack,alerts:structuredClone(ack)};}

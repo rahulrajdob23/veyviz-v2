@@ -1,9 +1,10 @@
-import { Controller, HttpException, Optional } from '@nestjs/common';
+import { Controller, ConflictException, HttpException, Optional } from '@nestjs/common';
 import { MessagePattern, Payload, RpcException } from '@nestjs/microservices';
 import { requireDeviceIdentityInternalToken, requireMeasurementPlanControlToken } from '../auth/internal-auth';
 import { AiWorkerAuthorityService } from './ai-worker-authority.service';
 import { DeviceIdentityStore } from '../persistence/device-identity.store';
 import { MeasurementPlanIntentClient } from './measurement-plan-intent.client';
+import { RuntimeProjectionIntentReadResponseSchema } from '@veyviz/contracts/dist/runtime-projection-intent-v1';
 import { MeasurementPlanControlCurrentRequestSchema,
   MeasurementPlanControlCurrentResponseSchema, MeasurementPlanControlAcceptedReceiptSchema,
   MeasurementPlanControlReceiptReadResponseSchema } from '@veyviz/contracts/dist/measurement-plan-control-v1';
@@ -74,7 +75,17 @@ export class AiWorkerController {
   measurementWorkForCamera(@Payload() input:Record<string,unknown>){return this.checked(input,request=>Object.prototype.hasOwnProperty.call(request,'scopes')?this.authority.measurementWorkForCameras(request):this.authority.measurementWorkForCamera(request));}
 
   @MessagePattern({cmd:'device_identity.ai-work.acknowledge.v1'})
-  acknowledgeMeasurementWork(@Payload() input:Record<string,unknown>){return this.checked(input,request=>{if(!this.store)throw new Error('Measurement store unavailable');return this.store.acknowledgeMeasurementWork(request);});}
+  acknowledgeMeasurementWork(@Payload() input:Record<string,unknown>){
+    return this.checked(input,async()=>{throw new ConflictException('Runtime projection finalization requires both owner deliveries');});
+  }
+
+  @MessagePattern({cmd:'device_identity.runtime-projection.intent.read.v1'})
+  readRuntimeProjectionIntent(@Payload() input:Record<string,unknown>){
+    return this.checked(input,async request=>{
+      if(!this.store)throw new Error('Measurement store unavailable');
+      return RuntimeProjectionIntentReadResponseSchema.parse(await this.store.readRuntimeProjectionIntent(request));
+    });
+  }
 
   private async checked(
     input: Record<string, unknown>,

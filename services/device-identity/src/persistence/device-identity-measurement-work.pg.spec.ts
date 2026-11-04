@@ -48,17 +48,32 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
   const granted=(raced.find(row=>row.status==='fulfilled') as PromiseFulfilledResult<any>).value;
   assert.equal((await one.getMeasurementWork('tenant-a','registry','queue'))?.effective,null);
   const ack=(install:any)=>({data:{authorityEventId:install.authorityEventId,payloadHash:install.payloadHash,fence:install.fence}});
-  await assert.rejects(one.acknowledgeMeasurementWork({data:{...ack(granted.install).data,payloadHash:'0'.repeat(64)}}));
-  await one.acknowledgeMeasurementWork(ack(granted.install));
+  const intentRead={kind:'work',tenantId:'tenant-a',registryId:'registry',assignmentId:'queue',
+    authorityEventId:granted.install.authorityEventId,payloadHash:granted.install.payloadHash};
+  assert.deepEqual(await one.readRuntimeProjectionIntent(intentRead),{data:{kind:'work',install:granted.install,disposition:'current_pending'}});
+  for(const mutation of [{tenantId:'tenant-b'},{registryId:'other-camera'},{assignmentId:'other-work'},
+    {authorityEventId:'invented-event'},{payloadHash:'0'.repeat(64)}])
+    assert.deepEqual(await one.readRuntimeProjectionIntent({...intentRead,...mutation}),{data:null});
+  await assert.rejects(one.readRuntimeProjectionIntent({...intentRead,callerInstall:granted.install}));
+  await assert.rejects(one.acknowledgeMeasurementWork(ack(granted.install)));
+  await assert.rejects(one.acknowledgeMeasurementWork({analytics:ack(granted.install)}));
+  await assert.rejects(one.acknowledgeMeasurementWork({analytics:ack(granted.install),
+    alerts:{data:{...ack(granted.install).data,authorityEventId:'wrong-alerts-event'}}}),/Alerts ACK/);
+  assert.equal((await one.getMeasurementWork('tenant-a','registry','queue'))?.pending,true);
+  await assert.rejects(one.acknowledgeMeasurementWork(destinationAcks({data:{...ack(granted.install).data,payloadHash:'0'.repeat(64)}})));
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(granted.install)));
+  assert.deepEqual((await one.getMeasurementWork('tenant-a','registry','queue'))?.destinationAcks,destinationAcks(ack(granted.install)));
+  assert.deepEqual(await one.readRuntimeProjectionIntent(intentRead),{data:{kind:'work',install:granted.install,disposition:'current_acknowledged'}});
   const commandBefore=(await pool.query('select document from device_identity_measurement_work_commands order by command_id')).rows;
   const take={...request,action:'takeover' as const,expectedGeneration:1};
   const taken=await Promise.allSettled([one.transitionMeasurementWork({...take,commandId:'take-a'},authority),two.transitionMeasurementWork({...take,commandId:'take-b',holder:{...request.holder!,publisherId:'worker-b',sourceInstanceId:'source-b'}},authority)]);
   assert.equal(taken.filter(row=>row.status==='fulfilled').length,1);
   const intent=(taken.find(row=>row.status==='fulfilled') as PromiseFulfilledResult<any>).value;
   assert.equal(intent.install.fence.workGeneration,2);
+  assert.deepEqual(await one.readRuntimeProjectionIntent(intentRead),{data:null},'historical receipt cannot restore an older head');
   assert.equal((await one.getMeasurementWork('tenant-a','registry','queue'))?.pending,true);
   assert.equal(((await one.getMeasurementWork('tenant-a','registry','queue'))?.effective as any).workGeneration,1);
-  await one.acknowledgeMeasurementWork(ack(intent.install));
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(intent.install)));
   assert.deepEqual((await pool.query('select document from device_identity_measurement_work_commands where command_id=$1',[granted.request.commandId])).rows,commandBefore);
 
   failOutbox=true;
@@ -72,14 +87,14 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
   const {measurementEntitled:_entitled,...scope}=authority;
   const withdrawal=<T extends 'revoke'|'expire'>(action:T)=>({...scope,version:2 as const,action});
   const revoked:any=await one.transitionMeasurementWork({...request,commandId:'revoke',action:'revoke',expectedGeneration:2,holder:undefined},withdrawal('revoke'));
-  await one.acknowledgeMeasurementWork(ack(revoked.install));
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(revoked.install)));
   await assert.rejects(one.transitionMeasurementWork({...request,commandId:'illegal-reset'},authority),/Historical/);
   const snapshot=await one.listMeasurementWorkForScopes('tenant-a',[{registryId:'registry',measurementBindingIds:[]}]);
   assert.deepEqual(snapshot.rows,[]);assert.deepEqual(snapshot.historyRegistryIds,['registry']);
   const dueAt=Date.now()+5000;
   const expiring:MeasurementWorkTransition={...request,registryId:'expiry-registry',assignmentId:'expiring',commandId:'expiring-grant',
    holder:{...request.holder!,expiresAt:new Date(dueAt).toISOString()}};
-  const lease:any=await one.transitionMeasurementWork(expiring,authority);await one.acknowledgeMeasurementWork(ack(lease.install));
+  const lease:any=await one.transitionMeasurementWork(expiring,authority);await one.acknowledgeMeasurementWork(destinationAcks(ack(lease.install)));
   if(Date.now()<dueAt)await assert.rejects(one.transitionMeasurementWork({...expiring,commandId:'premature-expire',action:'expire',expectedGeneration:1,holder:undefined},withdrawal('expire')),/not due/);
   await new Promise(resolve=>setTimeout(resolve,Math.max(0,dueAt-Date.now()+20)));
   const expiryRace=await Promise.allSettled([
@@ -90,13 +105,14 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
   const expiryIntent=(expiryRace.find(row=>row.status==='fulfilled') as PromiseFulfilledResult<any>).value;
   assert.equal(expiryIntent.install.fence.workGeneration,2);
   assert.equal(((await one.getMeasurementWork('tenant-a','expiry-registry','expiring'))?.effective as any).workGeneration,1);
-  await one.acknowledgeMeasurementWork(ack(expiryIntent.install));
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(expiryIntent.install)));
   await assert.rejects(one.transitionMeasurementWork({...expiring,commandId:'expiry-reset'},authority),/Historical/);
   await pool.query("insert into device_identity_tenant_cutoffs(tenant_id,purge_id) values ('removed','purge-proof')");
   await assert.rejects(one.transitionMeasurementWork({...request,tenantId:'removed',commandId:'removed'},authority),(error:any)=>error.code==='55000');
   await one.transitionMeasurementWork({...request,tenantId:'tenant-b',registryId:'registry-b',commandId:'other-tenant'},authority);
   const purge=new DeviceIdentityTenantPurgeService(db as never);
   assert.equal((await purge.purgeTenant('tenant-a')).ok,true);
+  assert.deepEqual(await one.readRuntimeProjectionIntent(intentRead),{data:null});
   for(const table of ['device_identity_measurement_work','device_identity_measurement_work_members','device_identity_measurement_work_commands']){
    assert.equal((await pool.query(`select count(*)::int as n from ${table} where tenant_id='tenant-a'`)).rows[0].n,0);
    assert.ok((await pool.query(`select count(*)::int as n from ${table} where tenant_id='tenant-b'`)).rows[0].n>0);
@@ -108,3 +124,5 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
   await admin.query(`drop schema if exists ${schema} cascade`);await admin.end();
  }
 });
+
+function destinationAcks<T>(ack:T){return {analytics:ack,alerts:structuredClone(ack)};}

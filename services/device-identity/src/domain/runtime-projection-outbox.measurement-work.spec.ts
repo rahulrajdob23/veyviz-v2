@@ -18,14 +18,16 @@ function fixture(count=2,controls:any[]=[]){
     listPendingMeasurementPlanControl:async()=>controls.slice(0,1),
     acknowledgeMeasurementPlanControl:async(ack:any)=>{
       const first=controls[0];const {expectedGeneration:_expected,...data}=first;
-      assert.deepEqual(ack.data,data);controlAcks.push(first.authorityEventId);order.push('control-ack');
+      assert.deepEqual(ack.analytics.data,data);assert.deepEqual(ack.alerts,ack.analytics);controlAcks.push(first.authorityEventId);order.push('control-ack');
       commercialEnabled=first.fence.state==='enabled';controls.shift();
     },
     assertMeasurementWorkInstallAdmissible:async()=>{if(!commercialEnabled)throw new Error('commercial debt parked');},
     listPendingMeasurementWork:async(_tenant:string,limit:number)=>pending.slice(0,limit),
-    acknowledgeMeasurementWork:async(ack:any)=>{const first=pending[0];assert.equal(ack.data.authorityEventId,first.authorityEventId);assert.equal(ack.data.payloadHash,first.payloadHash);assert.deepEqual(ack.data.fence,first.fence);acks.push(first.authorityEventId);pending.shift();},
+    acknowledgeMeasurementWork:async(ack:any)=>{const first=pending[0];assert.deepEqual(ack.alerts,ack.analytics);assert.equal(ack.analytics.data.authorityEventId,first.authorityEventId);assert.equal(ack.analytics.data.payloadHash,first.payloadHash);assert.deepEqual(ack.analytics.data.fence,first.fence);acks.push(first.authorityEventId);pending.shift();},
     markRuntimeProjectionDelivered:async()=>{delivered++;},markRuntimeProjectionFailed:async()=>{failed++;}};
-  const writer={installPlanControl:async(install:any)=>{
+  const writer={installAlertsPlanControl:async(install:any)=>{order.push('alerts-control-install');const {expectedGeneration:_,...data}=install;return {data:structuredClone(data)};},
+    installAlertsWork:async(install:any)=>{order.push('alerts-bundle-install');const {expectedGeneration:_,...data}=install;return {data:structuredClone(data)};},
+    installPlanControl:async(install:any)=>{
     order.push('control-install');const {expectedGeneration:_expected,...data}=install;
     if(!controlReceipts.has(install.authorityEventId))controlReceipts.set(install.authorityEventId,{data:structuredClone(data)});
     return controlReceipts.get(install.authorityEventId);
@@ -38,6 +40,21 @@ test('full exact writer ACKs precede coalesced ACL delivery; lost/partial ACK st
   const original=f.writer.install;
   f.writer.install=async input=>{if(++calls===2)throw new Error('ACK lost');return original(input);};
   await f.worker.drainOnce();assert.equal(f.delivered(),0);assert.equal(f.failed(),1);assert.equal(f.pending.length,1);assert.deepEqual(f.acks,['event-0']);
+});
+test('Alerts failure prevents Analytics install; Analytics failure leaves exact event pending for both-owner replay',async()=>{
+ const f=fixture(1),first=structuredClone(f.pending[0]);let firstAlerts=true;
+ const alerts=f.writer.installAlertsWork,analytics=f.writer.install;
+ f.writer.installAlertsWork=async input=>{assert.deepEqual(input,first);if(firstAlerts){firstAlerts=false;throw new Error('Alerts unavailable');}return alerts(input);};
+ await f.worker.drainOnce();assert.deepEqual(f.order,[]);assert.equal(f.pending.length,1);assert.equal(f.acks.length,0);
+ f.reclaim();let analyticsLost=true;
+ f.writer.install=async input=>{assert.deepEqual(input,first);const ack=await analytics(input);if(analyticsLost){analyticsLost=false;throw new Error('Analytics ACK lost');}return ack;};
+ await f.worker.drainOnce();assert.equal(f.pending.length,1);assert.equal(f.acks.length,0);assert.equal(f.delivered(),0);
+ f.reclaim();await f.worker.drainOnce();assert.deepEqual(f.acks,[first.authorityEventId]);assert.equal(f.pending.length,0);assert.equal(f.delivered(),1);
+ assert.deepEqual(f.order,['alerts-bundle-install','bundle-install','alerts-bundle-install','bundle-install']);
+});
+test('Alerts commercial failure cannot reach Analytics or finalize a control',async()=>{
+ const f=fixture(0,[control()]);f.writer.installAlertsPlanControl=async()=>{throw new Error('Alerts control unavailable');};
+ await f.worker.drainOnce();assert.deepEqual(f.order,[]);assert.equal(f.controls.length,1);assert.equal(f.controlAcks.length,0);assert.equal(f.failed(),1);assert.equal(f.delivered(),0);
 });
 test('forged ACK and remaining bounded work never mark tenant wake delivered',async()=>{
   const forged=fixture(1);forged.writer.install=async input=>({data:{...input,authorityEventId:'wrong'}} as any);
@@ -58,8 +75,8 @@ test('total new assignment install work is bounded across all claimed tenants in
   const store={claimRuntimeProjectionEvents:async()=>Array.from(pending.keys()).map(tenantId=>({...event,tenantId,eventId:tenantId})),
     listPendingMeasurementPlanControl:async()=>[],assertMeasurementWorkInstallAdmissible:async()=>undefined,
     listPendingMeasurementWork:async(tenantId:string,limit:number)=>pending.get(tenantId)!.slice(0,limit),listDevices:async()=>[],
-    acknowledgeMeasurementWork:async(ack:any)=>{pending.get(ack.data.fence.tenantId)!.shift();},markRuntimeProjectionFailed:async()=>{},markRuntimeProjectionDelivered:async()=>{delivered++;}};
-  const worker=new RuntimeProjectionOutboxWorker(store as never,{} as never,{} as never,{install:async(input:any)=>{installs++;return {data:input};}} as never);
+    acknowledgeMeasurementWork:async(ack:any)=>{assert.deepEqual(ack.alerts,ack.analytics);pending.get(ack.analytics.data.fence.tenantId)!.shift();},markRuntimeProjectionFailed:async()=>{},markRuntimeProjectionDelivered:async()=>{delivered++;}};
+  const worker=new RuntimeProjectionOutboxWorker(store as never,{} as never,{} as never,{installAlertsWork:async(input:any)=>({data:input}),install:async(input:any)=>{installs++;return {data:input};}} as never);
   await worker.drainOnce();assert.equal(installs,100);assert.equal(delivered,0);
   assert.equal([...pending.values()].reduce((sum,rows)=>sum+rows.length,0),100);
 });
@@ -74,7 +91,7 @@ test('commercial exact ACK is drained independently of coalesced action and befo
  const install=control(),before=structuredClone(install),f=fixture(1,[install]);
  f.store.claimRuntimeProjectionEvents=async()=>[{...event,action:'coalesced-acl-only'}];
  await f.worker.drainOnce();
- assert.deepEqual(f.order,['control-install','control-ack','bundle-install']);
+ assert.deepEqual(f.order,['alerts-control-install','control-install','control-ack','alerts-bundle-install','bundle-install']);
  assert.deepEqual(f.controlAcks,[install.authorityEventId]);assert.equal(f.acks.length,1);assert.equal(f.delivered(),1);
  assert.deepEqual(install,before);
 });
@@ -89,7 +106,7 @@ test('disabled and queued withdrawal control ACKs never activate parked old bund
  const f=fixture(1,[control(),control(2,'disabled')]);
  await f.worker.drainOnce();
  assert.equal(f.controlAcks.length,2);assert.equal(f.acks.length,0);assert.equal(f.pending.length,1);assert.equal(f.delivered(),0);
- assert.deepEqual(f.order,['control-install','control-ack','control-install','control-ack']);
+ assert.deepEqual(f.order,['alerts-control-install','control-install','control-ack','alerts-control-install','control-install','control-ack']);
 });
 test('commercial and bundle installs share the existing 100-work total across twenty tenants',async()=>{
  const rows=new Map<string,any[]>(Array.from({length:20},(_,i)=>['tenant-'+i,Array.from({length:10},(_,j)=>({authorityEventId:'work-'+j,fence:{tenantId:'tenant-'+i}}))] as [string,any[]]));
@@ -97,12 +114,13 @@ test('commercial and bundle installs share the existing 100-work total across tw
  let controlWrites=0,workWrites=0;
  const store={claimRuntimeProjectionEvents:async()=>Array.from(rows.keys()).map(tenantId=>({...event,tenantId,eventId:tenantId})),
   listDevices:async()=>[],listPendingMeasurementPlanControl:async(tenantId:string)=>controls.get(tenantId)!,
-  acknowledgeMeasurementPlanControl:async(ack:any)=>{controls.get(ack.data.fence.tenantId)!.shift();},
+  acknowledgeMeasurementPlanControl:async(ack:any)=>{assert.deepEqual(ack.alerts,ack.analytics);controls.get(ack.analytics.data.fence.tenantId)!.shift();},
   listPendingMeasurementWork:async(tenantId:string,limit:number)=>rows.get(tenantId)!.slice(0,limit),
   assertMeasurementWorkInstallAdmissible:async()=>undefined,
-  acknowledgeMeasurementWork:async(ack:any)=>{rows.get(ack.data.fence.tenantId)!.shift();},
+  acknowledgeMeasurementWork:async(ack:any)=>{assert.deepEqual(ack.alerts,ack.analytics);rows.get(ack.analytics.data.fence.tenantId)!.shift();},
   markRuntimeProjectionFailed:async()=>{},markRuntimeProjectionDelivered:async()=>{throw new Error('work remains');}};
- const writer={installPlanControl:async(install:any)=>{controlWrites++;return {data:install};},
+ const writer={installAlertsPlanControl:async(install:any)=>({data:install}),installAlertsWork:async(install:any)=>({data:install}),
+  installPlanControl:async(install:any)=>{controlWrites++;return {data:install};},
   install:async(install:any)=>{workWrites++;return {data:install};}};
  await new RuntimeProjectionOutboxWorker(store as never,{} as never,{} as never,writer as never).drainOnce();
  assert.equal(controlWrites,20);assert.equal(workWrites,80);assert.equal(controlWrites+workWrites,100);
