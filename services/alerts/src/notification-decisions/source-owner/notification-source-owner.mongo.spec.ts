@@ -26,7 +26,8 @@ import {AlertsIncidentJournalEntity,AlertsIncidentJournalSchema,AlertsIncidentJo
 import {AlertsIncidentJournalService} from '../../services/alerts-incident-journal.service';
 import {NotificationRoutingService} from '../../services/notification-routing.service';
 import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,MongoResponsePolicyStore} from '../../response-policy/response-policy.store';
-import {policy as policyFixture} from '../../response-policy/response-policy.test-fixtures';
+import {fixture as policyAuthorityFixture, policy as policyFixture} from '../../response-policy/response-policy.test-fixtures';
+import {ResponsePolicyService} from '../../response-policy/response-policy.service';
 import {policyHash} from '../../response-policy/response-policy.contract';
 import {MongoNotificationDecisionStore} from '../notification-decisions.store';
 import {NotificationDecisionsService} from '../notification-decisions.service';
@@ -94,7 +95,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     owner=new MongoNotificationSourceOwner(connection,routing,domain);
   },30000);
   beforeEach(async()=>{for(const model of Object.values(connection.models))await model.deleteMany({});});
-  afterAll(async()=>{await connection?.close();});
+  afterAll(async()=>{if(connection){try{if(connection.name!==dbName||!/^i4_source_[a-f0-9]{32}$/.test(dbName))throw new Error('Foreign fixture cleanup refused');await connection.dropDatabase();}finally{await connection.close();}}});
 
   it.each(['missing','inactive','wrong-ack'])('keeps %s cutover at zero new metadata without seeding control or changing legacy alert persistence',async variant=>{
     if(variant!=='missing')await install(variant==='inactive'?{status:'inactive'}:{newAcknowledgedGeneration:6});
@@ -253,9 +254,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const ownerStore=new MongoResponsePolicyStore(connection), original=policyFixture();
     const current={...original,tenantId,policyId:'policy-current',selectors:original.selectors.map(value=>({...value,registryIds:[cameraId]}))};
     const other={...original,tenantId,policyId:'policy-other-camera'};
-    for(const policy of [current,other])await ownerStore.transaction(tenantId,policy.policyId,async tx=>{
-      await tx.append('revision','1',policy);await tx.put('head','head',{revision:1,publishedRevision:1,enabled:true});
-    });
+    const policyService=new ResponsePolicyService(ownerStore,policyAuthorityFixture().authority);
+    for(const policy of [current,other])await policyService.savePolicy(policy,0,'fixture-admin',`publish-${policy.policyId}`);
     await ownerStore.transaction(tenantId,current.policyId,tx=>tx.put('case','case-pinned',{
       id:'case-pinned',tenantId,policyId:current.policyId,revision:1,locationKey:'fixture-location',openedAt:base,updatedAt:base,
       status:'active',version:1,facts:[],registryIds:[cameraId],stages:{},acknowledged:false,timerGeneration:0}));
@@ -267,6 +267,30 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const sourceOnly=new MongoSourceOnlyCut(connection,new MongoNotificationDecisionStore(connection),owner);
     expect(await sourceOnly.current(result.result.trigger,result.result.facts.map(actionableReference),Date.now())).toBeNull();
     expect((await domain.resolve(result.result.trigger)).status).toBe('held');
+    await expect(policyService.withdraw(tenantId,current.policyId,'fixture-admin',1)).resolves.toEqual({revision:1,enabled:false});
+    expect(await records().countDocuments({tenantId,policyId:current.policyId,kind:'case',key:'case-pinned'})).toBe(1);
+    const afterWithdrawal=await transact(session=>seed(session,'event-after-withdraw',false));
+    if(afterWithdrawal.result?.status!=='captured')throw new Error('post-withdraw source fixture not captured');
+    const withdrawnRow=await records().findOne({tenantId,kind:'i4.policy-candidates',key:afterWithdrawal.result.trigger.causalActionId}).lean().exec();
+    expect(withdrawnRow?.data).toMatchObject({evaluatorEnrollment:'pending',candidates:[],pinnedCases:[]});
+    const withdrawnCut=await sourceOnly.current(afterWithdrawal.result.trigger,afterWithdrawal.result.facts.map(actionableReference),Date.now());
+    expect(withdrawnCut).not.toBeNull();
+    if(!withdrawnCut)throw new Error('withdrawn source cut unavailable');
+    expect(await new MongoNotificationDecisionStore(connection).transaction(tenantId,occurrenceId(afterWithdrawal.result.trigger),tx=>sourceOnly.assertCutInSession(tx,withdrawnCut))).toBe(true);
+    const republished={...current,revision:2};
+    await policyService.savePolicy(republished,1,'fixture-admin','publish-current-revision-2');
+    const afterRepublish=await transact(session=>seed(session,'event-after-republish',false));
+    if(afterRepublish.result?.status!=='captured')throw new Error('republished source fixture not captured');
+    const republishedRow=await records().findOne({tenantId,kind:'i4.policy-candidates',key:afterRepublish.result.trigger.causalActionId}).lean().exec();
+    expect(republishedRow?.data).toMatchObject({candidates:[{policyId:current.policyId,revision:2,policyHash:policyHash(republished)}],pinnedCases:[]});
+    const headKey={tenantId,policyId:current.policyId,kind:'head',key:'head'};
+    const head=await records().findOne(headKey).lean().exec();if(!head)throw new Error('published fixture head missing');
+    await records().deleteOne(headKey);
+    await expect(transact(session=>seed(session,'event-missing-head',false))).rejects.toThrow('notification_policy_head_unavailable');
+    await records().create({...head,_id:head._id});
+    await records().updateOne(headKey,{$set:{'data.withdrawnThroughRevision':'invalid'}});
+    await expect(transact(session=>seed(session,'event-malformed-head',false))).rejects.toThrow('notification_policy_head_unavailable');
+    expect(await alerts().countDocuments({tenantId,id:{$in:['event-missing-head','event-malformed-head']}})).toBe(0);
     expect(await records().countDocuments({tenantId,kind:{$in:['i4.decision','i4.route']}})).toBe(0);
   });
 

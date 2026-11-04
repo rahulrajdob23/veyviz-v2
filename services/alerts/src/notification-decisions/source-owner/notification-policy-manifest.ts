@@ -1,10 +1,14 @@
 import {z} from 'zod';
 import {ServiceUnavailableException} from '@nestjs/common';
 import type {ClientSession,Model} from 'mongoose';
-import {ResponsePolicyV1Schema,policyHash} from '../../response-policy/response-policy.contract';
+import {ResponsePolicyV1Schema,policyHash,policyWithdrawalCutoff,type Head} from '../../response-policy/response-policy.contract';
 import {policyCatalogFenceScope, type ResponsePolicyRecord} from '../../response-policy/response-policy.store';
 
 const ref=z.string().min(1).max(200),hash=z.string().regex(/^[a-f0-9]{64}$/),positive=z.number().int().positive().safe();
+const policyHead=z.object({revision:positive,publishedRevision:positive.optional(),enabled:z.boolean(),
+  withdrawnThroughRevision:z.number().int().nonnegative().safe().optional(),withdrawnAt:z.number().int().nonnegative().safe().optional()})
+  .refine(head=>(head.publishedRevision??0)<=head.revision&&(head.withdrawnThroughRevision??0)<=head.revision&&
+    (!head.enabled||head.publishedRevision===undefined||head.publishedRevision>policyWithdrawalCutoff(head)));
 export const PolicyCandidateSnapshotSchema=z.object({version:z.literal(1),tenantId:ref,registryId:ref,causalActionId:ref,
   candidates:z.array(z.object({policyId:ref,revision:positive,policyHash:hash,ruleIds:z.array(ref).max(64)}).strict()).max(1000),
   pinnedCases:z.array(z.object({policyId:ref,caseId:ref,revision:positive,policyHash:hash}).strict()).max(1000),
@@ -17,9 +21,11 @@ export async function snapshotPolicyCandidatesInSession(records:Model<ResponsePo
   const heads=await records.find({tenantId,kind:'head'}).sort({policyId:1}).limit(1001).session(session).lean().exec();
   if(heads.length>1000)throw new ServiceUnavailableException('notification_policy_catalog_bound_exceeded');
   const candidates:Array<{policyId:string;revision:number;policyHash:string;ruleIds:string[]}>=[];
+  const validHeads=new Map<string,Head>();
   for(const row of heads){
-    const head=row.data as {enabled?:unknown;publishedRevision?:unknown}|null;
-    if(row.key!=='head'||!head || typeof head.enabled!=='boolean')throw new ServiceUnavailableException('notification_policy_head_unavailable');
+    const parsedHead=policyHead.safeParse(row.data);
+    if(row.key!=='head'||!parsedHead.success)throw new ServiceUnavailableException('notification_policy_head_unavailable');
+    const head=parsedHead.data;validHeads.set(row.policyId,head);
     if(!head.enabled)continue;
     if(!Number.isSafeInteger(head.publishedRevision)||Number(head.publishedRevision)<1)throw new ServiceUnavailableException('notification_policy_revision_unavailable');
     const revision=Number(head.publishedRevision);
@@ -46,6 +52,10 @@ export async function snapshotPolicyCandidatesInSession(records:Model<ResponsePo
       value.registryIds.some(id=>typeof id!=='string'))throw new ServiceUnavailableException('notification_policy_case_unavailable');
     if(!value.registryIds.includes(registryId))continue;
     const revision=Number(value.revision);
+    const head=validHeads.get(row.policyId);
+    if(!head||head.publishedRevision===undefined)throw new ServiceUnavailableException('notification_policy_head_unavailable');
+    if(revision>head.revision)throw new ServiceUnavailableException('notification_policy_case_unavailable');
+    if(revision<=policyWithdrawalCutoff(head))continue;
     const stored=await records.findOne({tenantId,policyId:row.policyId,kind:'revision',key:String(revision)}).session(session).lean().exec();
     const parsed=ResponsePolicyV1Schema.safeParse(stored?.data);
     if(!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.policyId!==row.policyId||parsed.data.revision!==revision||parsed.data.state!=='published')

@@ -2,7 +2,7 @@ import { RuleCheckpointV1Schema, RuleMilestoneV1Schema, RuleMilestoneReceiptV1Sc
 import {
   ActionableFact, CaseState, Checkpoint, CheckpointOwner, CoverageOwner, CoverageProofV1, CoverageProofV1Schema,
   Head, InputReceipt, OccurrenceCase, PolicyAuthority, PolicyFact, PolicyFactSchema, PolicyStore, PolicyTransaction,
-  ResponsePolicyV1, ResponsePolicyV1Schema, VerifiedInput, locationKey, policyHash, ref,
+  ResponsePolicyV1, ResponsePolicyV1Schema, VerifiedInput, locationKey, policyHash, ref, policyWithdrawalCutoff,
 } from './response-policy.contract';
 import { durationSelectors, evaluateResponsePolicy, visibleCase } from './response-policy-evaluator';
 
@@ -37,7 +37,7 @@ export class ResponsePolicyService {
       await tx.put('head', 'head', { revision: policy.revision,
         publishedRevision: policy.state === 'published' ? policy.revision : head?.publishedRevision,
         enabled: policy.state === 'published' || head?.enabled === true,
-        withdrawnThroughRevision: this.withdrawnThrough(head), withdrawnAt: head?.withdrawnAt });
+        withdrawnThroughRevision: policyWithdrawalCutoff(head), withdrawnAt: head?.withdrawnAt });
       const result = { hash: digest, revision: policy.revision };
       await tx.append('command', commandId, result);
       return result;
@@ -52,7 +52,7 @@ export class ResponsePolicyService {
       const head = await tx.get<Head>('head', 'head');
       if (head?.revision !== expectedRevision) throw new Error('response_policy_revision_conflict');
       await tx.put('head', 'head', { ...head, enabled: false,
-        withdrawnThroughRevision: Math.max(this.withdrawnThrough(head), head.revision),
+        withdrawnThroughRevision: Math.max(policyWithdrawalCutoff(head), head.revision),
         withdrawnAt: Math.max(this.clock(), head.withdrawnAt ?? 0) });
       // Logical timer cancellation is immediate at the fenced head; no unbounded case sweep.
       await tx.append('withdrawal', String(expectedRevision), { revision: expectedRevision });
@@ -153,7 +153,7 @@ export class ResponsePolicyService {
       for (const state of due) {
         const current = await tx.get<CaseState>('case', state.id);
         if (!current || current.status !== 'active' || current.timerGeneration !== state.timerGeneration || current.dueAt! > now) continue;
-        if (current.revision <= this.withdrawnThrough(head)) {
+        if (current.revision <= policyWithdrawalCutoff(head)) {
           await this.cancelCase(tx, current, head); cancelled++; continue;
         }
         const policy = await this.policy(tx, current.revision);
@@ -201,7 +201,7 @@ export class ResponsePolicyService {
     return this.store.transaction(tenantId, policyId, async tx => {
       const state = await tx.get<CaseState>('case', caseId);
       const head = await tx.get<Head>('head', 'head');
-      if (state?.status === 'active' && state.revision <= this.withdrawnThrough(head)) {
+      if (state?.status === 'active' && state.revision <= policyWithdrawalCutoff(head)) {
         const cancelled = { ...state, status: 'withdrawn' as const, dueAt: undefined };
         return visibleCase(cancelled, allowedRegistryIds);
       }
@@ -288,7 +288,7 @@ export class ResponsePolicyService {
     const head = await tx.get<Head>('head', 'head');
     if (!head?.enabled) return null;
     const selected = revision ?? head.publishedRevision;
-    if (selected === undefined || selected <= this.withdrawnThrough(head)) return null;
+    if (selected === undefined || selected <= policyWithdrawalCutoff(head)) return null;
     const value = await tx.get<unknown>('revision', String(selected));
     if (!value) return null;
     const policy = ResponsePolicyV1Schema.parse(value);
@@ -330,7 +330,7 @@ export class ResponsePolicyService {
         const conflict = await this.associateOccurrence(tx, previous, state.id);
         if (conflict) return conflict;
       }
-      if (state.status === 'active' && state.revision <= this.withdrawnThrough(head)) await this.cancelCase(tx, state, head);
+      if (state.status === 'active' && state.revision <= policyWithdrawalCutoff(head)) await this.cancelCase(tx, state, head);
     }
     for (const value of parsed) {
       const association = await tx.get<OccurrenceCase>('occurrence_case', this.occurrenceKey(value));
@@ -338,7 +338,7 @@ export class ResponsePolicyService {
       if (association.identityHash !== this.occurrenceIdentity(value)) return 'occurrence_identity_conflict';
       const owner = await tx.get<CaseState>('case', association.caseId);
       if (!owner) return 'occurrence_case_unavailable';
-      if (owner.revision <= this.withdrawnThrough(head) || owner.status === 'withdrawn')
+      if (owner.revision <= policyWithdrawalCutoff(head) || owner.status === 'withdrawn')
         return this.ignoreOccurrence(tx, value, 'occurrence_withdrawn');
       if (owner.status !== 'active') return this.ignoreOccurrence(tx, value, 'occurrence_already_closed');
       if (state && state.status === 'active' && state.id !== owner.id) return 'occurrence_case_conflict';
@@ -498,10 +498,6 @@ export class ResponsePolicyService {
     await tx.append('occurrence_case', key, value);
     return undefined;
   }
-  private withdrawnThrough(head: Head | null | undefined) {
-    // A pre-fence disabled published head is an existing withdrawal, never permission to revive it.
-    return head?.withdrawnThroughRevision ?? (head && !head.enabled && head.publishedRevision !== undefined ? head.revision : 0);
-  }
   private async ignoreOccurrence(tx: PolicyTransaction, fact: PolicyFact, reason: string): Promise<undefined> {
     await tx.append('occurrence_disposition', fact.id, { occurrenceKey: this.occurrenceKey(fact), reason });
     return undefined;
@@ -511,8 +507,8 @@ export class ResponsePolicyService {
     state.cancelledAt = Math.max(head.withdrawnAt ?? 0, state.updatedAt);
     state.updatedAt = Math.max(this.clock(), state.updatedAt);
     await tx.put('case', state.id, state);
-    await tx.append('case_withdrawal', `${state.id}:${this.withdrawnThrough(head)}`,
-      { caseId: state.id, revision: state.revision, withdrawnThroughRevision: this.withdrawnThrough(head), at: state.cancelledAt });
+    await tx.append('case_withdrawal', `${state.id}:${policyWithdrawalCutoff(head)}`,
+      { caseId: state.id, revision: state.revision, withdrawnThroughRevision: policyWithdrawalCutoff(head), at: state.cancelledAt });
   }
   private mergeFact(state: CaseState, fact: PolicyFact) {
     if (!state.registryIds.includes(fact.registryId)) state.registryIds.push(fact.registryId);

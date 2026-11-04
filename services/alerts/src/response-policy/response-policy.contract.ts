@@ -48,6 +48,10 @@ export type CaseState = { id: string; policyId: string; revision: number; tenant
   acknowledged: boolean; dueAt?: number; timerGeneration: number; closedAt?: number; cancelledAt?: number };
 export type Head = { revision: number; publishedRevision?: number; enabled: boolean;
   withdrawnThroughRevision?: number; withdrawnAt?: number };
+export function policyWithdrawalCutoff(head:Head|null|undefined){
+  // Pre-fence disabled published heads are existing withdrawals, never revived cases.
+  return head?.withdrawnThroughRevision??(head&&!head.enabled&&head.publishedRevision!==undefined?head.revision:0);
+}
 export type OccurrenceCase = { identityHash: string; caseId: string };
 export type InputReceipt = { hash: string; status: 'accepted' | 'held'; reason?: string; result: unknown };
 export type Checkpoint = { received: number; applied: number; decisionThrough: number };
