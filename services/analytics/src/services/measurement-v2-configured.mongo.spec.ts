@@ -4,6 +4,7 @@ import { measurementWorkCanonical, type MeasurementWorkFence } from '@veyviz/con
 import { MeasurementConfigProjectionV2Schema, type MeasurementConfigProjectionV2 } from '@veyviz/shared/dist/domain/measurement-v2';
 import { MEASUREMENT_V2_DURABLE_MODELS, MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema } from '../models/measurement-v2.model';
 import { MeasurementV2Service } from './measurement-v2.service';
+import { AnalyticsCoreController } from '../domains/analytics-core/analytics-core.controller';
 import { MeasurementConfigProjectionService } from './measurement-config-projection.service';
 import { CONFIGURED_EVALUATION_CONTRACT, type ConfiguredEvaluationAuthorityPort } from './measurement-v2-configured-authority';
 import { projectionFixture } from './__fixtures__/measurement-config.fixture';
@@ -67,6 +68,81 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
   });
   afterEach(() => { clock.mockRestore(); });
   afterAll(async () => { process.env = oldEnv; await connection?.close(); });
+
+  it('preserves flag-off and count-only assigned ingestion without asking for configured authority', async () => {
+    const resolve=jest.spyOn(port,'resolveCurrent');
+    process.env.MEASUREMENT_V2_INGEST_ENABLED='false';
+    const disabled=await writer.submitDurable('tenant-a',fence('crowd').publisherId,frame('crowd','disabled',1,12),fence('crowd'));
+    expect(disabled.disposition).toBe('retry');
+    expect(disabled).not.toMatchObject({code:'configured_authority_unavailable'});
+    process.env.MEASUREMENT_V2_INGEST_ENABLED='true';process.env.MEASUREMENT_V2_RULE_ENGINE_MODE='off';
+    const countOnly=await writer.submitAssigned('tenant-a',fence('crowd').publisherId,frame('crowd','count-only',2,12),fence('crowd'));
+    expect(countOnly.data.receipt.result).toBe('accepted');expect(resolve).not.toHaveBeenCalled();
+    expect(await model('MeasurementRuleDecision').countDocuments()).toBe(0);resolve.mockRestore();
+  });
+
+  it('preserves the legacy rejected receipt for a malformed assigned frame', async () => {
+    const invalid={...frame('crowd','malformed-assigned',1,12),observations:'invalid'};
+    const result=await writer.submitAssigned('tenant-a',fence('crowd').publisherId,invalid,fence('crowd'));
+    expect(result.data.receipt).toMatchObject({result:'rejected',reason:'schema_invalid'});
+    expect(await model('MeasurementRuleDecision').countDocuments()).toBe(0);
+  });
+
+  it('requires an issued current owner proof for a configured rule and uses it on the trusted assigned path', async () => {
+    const attempted=frame('crowd','configured-no-issuer',1,12);
+    await expect(writer.submitAssigned('tenant-a',fence('crowd').publisherId,attempted,fence('crowd'))).rejects.toThrow('configured_evaluation_issued_authority_unavailable');
+    const token=process.env.INTERNAL_SERVICE_TOKEN,tokenFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    try {
+      process.env.INTERNAL_SERVICE_TOKEN='configured-owner-fixture';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+      const controller=new AnalyticsCoreController({} as never,undefined,writer);
+      await expect(controller.submitMeasurementFrame({tenantId:'tenant-a',publisherId:fence('crowd').publisherId,body:attempted,
+        assignmentAuthority:fence('crowd'),internalToken:'configured-owner-fixture'})).rejects.toThrow('configured_evaluation_issued_authority_unavailable');
+    } finally {
+      if(token===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=token;
+      if(tokenFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=tokenFile;
+    }
+    expect(await model('MeasurementInbox').countDocuments()).toBe(0);
+    const issuer=jest.fn(async()=>({contractVersion:CONFIGURED_EVALUATION_CONTRACT,capabilityVersion:1 as const,
+      authorityRef:context('crowd').authorityRef,...issued.get(context('crowd').authorityRef)!,expiresAt:fence('crowd').expiresAt}));
+    const selected=new MeasurementV2Service(connection,{...port,issueForAssignment:issuer});
+    const response=await selected.submitAssigned('tenant-a',fence('crowd').publisherId,frame('crowd','configured-issued',2,12),fence('crowd'));
+    expect(response.data.receipt.result).toBe('accepted');expect(issuer).toHaveBeenCalledTimes(1);
+    expect(await model('MeasurementRuleDecision').countDocuments()).toBe(1);
+  });
+
+  it('keeps an assigned legacy rule without evaluation policy on the legacy path', async () => {
+    const {evaluationPolicy: _ignored,...legacyRule}=p.rules[0];
+    p=MeasurementConfigProjectionV2Schema.parse({...p,projectionSeq:p.projectionSeq+1,rules:[legacyRule]});
+    await projector.project('tenant-a',p);
+    const resolve=jest.spyOn(port,'resolveCurrent');
+    const response=await writer.submitAssigned('tenant-a',fence('crowd').publisherId,frame('crowd','legacy-rule',1,12),fence('crowd'));
+    expect(response.data.receipt.result).toBe('accepted');expect(resolve).not.toHaveBeenCalled();
+    expect(await model('MeasurementRuleDecision').countDocuments()).toBe(0);resolve.mockRestore();
+  });
+
+  it('does not issue configured authority for a frame from another tenant or source instance', async () => {
+    const issueForAssignment=jest.fn();
+    const selected=new MeasurementV2Service(connection,{...port,issueForAssignment});
+    const controller=new AnalyticsCoreController({} as never,undefined,selected);
+    const prior=process.env.INTERNAL_SERVICE_TOKEN,priorFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN='owner-test';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const before=await model('MeasurementWorkFence').find({}).sort({_id:1}).lean();
+    try{
+      for(const body of [{...frame('crowd','foreign-tenant',1,12),tenantId:'tenant-b'},
+        {...frame('crowd','foreign-source',2,12),sourceInstanceId:'other-source'}]){
+        const result=await controller.submitMeasurementFrame({tenantId:'tenant-a',publisherId:fence('crowd').publisherId,
+          body,assignmentAuthority:fence('crowd'),internalToken:'owner-test'});
+        expect(result.data.result).toBe('rejected');
+      }
+      expect(issueForAssignment).not.toHaveBeenCalled();
+      expect(await model('MeasurementWorkFence').find({}).sort({_id:1}).lean()).toEqual(before);
+      expect(await model('MeasurementInbox').countDocuments()).toBe(0);
+      expect(await model('MeasurementRuleDecision').countDocuments()).toBe(0);
+    }finally{
+      if(prior===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=prior;
+      if(priorFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=priorFile;
+    }
+  });
 
   it('commits separated compatible inputs with display/history disabled and preserves old [] semantics and exact replay', async () => {
     const old = frame('crowd', 'legacy-analysis-only', 1, 12);

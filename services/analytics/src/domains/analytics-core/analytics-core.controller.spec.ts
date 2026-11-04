@@ -68,6 +68,35 @@ describe('AnalyticsCoreController dashboard read-model ownership', () => {
 });
 
 
+describe('normal measurement frame owner selection', () => {
+  it('uses the trusted assigned path and preserves the legacy receipt; body metadata cannot select it', async () => {
+    const previous=process.env.INTERNAL_SERVICE_TOKEN, previousFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN='owner-test';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const {fence}=transportFixture('camera-a');
+    const receipt={eventId:'event-a',result:'accepted'};
+    const writer={submit:jest.fn().mockResolvedValue({data:receipt}),submitAssigned:jest.fn().mockResolvedValue({data:{
+      scope:{tenantId:fence.tenantId,registryId:fence.registryId,assignmentId:fence.assignmentId,
+        workGeneration:fence.workGeneration,publisherId:fence.publisherId},receipt,bindings:[]}})};
+    const controller=new AnalyticsCoreController({} as never,undefined,writer as never);
+    const body={configuredEvaluation:{authorityRef:'caller-forged'}};
+    try {
+      await expect(controller.submitMeasurementFrame({tenantId:fence.tenantId,publisherId:fence.publisherId,body,
+        assignmentAuthority:fence,internalToken:'owner-test'})).resolves.toEqual({data:receipt});
+      expect(writer.submitAssigned).toHaveBeenCalledWith(fence.tenantId,fence.publisherId,body,fence);
+      await expect(controller.submitMeasurementFrame({tenantId:fence.tenantId,publisherId:fence.publisherId,body,
+        internalToken:'owner-test'})).resolves.toEqual({data:receipt});
+      expect(writer.submit).toHaveBeenCalledWith(fence.tenantId,fence.publisherId,body);
+      writer.submitAssigned.mockRejectedValueOnce(new Error('configured_evaluation_issued_authority_unavailable'));
+      await expect(controller.submitMeasurementFrame({tenantId:fence.tenantId,publisherId:fence.publisherId,body,
+        assignmentAuthority:fence,internalToken:'owner-test'})).rejects.toThrow('configured_evaluation_issued_authority_unavailable');
+      expect(writer.submit).toHaveBeenCalledTimes(1);
+    } finally {
+      if(previous===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=previous;
+      if(previousFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=previousFile;
+    }
+  });
+});
+
 describe('durable measurement command authority', () => {
   it('keeps commercial installs closed when the writer owner is unavailable', () => {
     const prior = process.env.INTERNAL_SERVICE_TOKEN, priorFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;

@@ -11,16 +11,17 @@ const proofSchema = z.object({ contractVersion: z.literal(CONFIGURED_EVALUATION_
   expiresAt: z.string().max(64).datetime({ offset: true }),
 }).strict();
 export type ConfiguredEvaluationProof = z.infer<typeof proofSchema>;
+export type ConfiguredEvaluationRequest = { tenantId: string; registryId: string; publisherId: string;
+  fence: MeasurementWorkFence; calibrationVersion: number; projectionSeq: number };
 export type ConfiguredEvaluationAuthorityPort = {
-  resolveCurrent(request: { tenantId: string; registryId: string; publisherId: string;
-    context: z.infer<typeof contextSchema>; fence: MeasurementWorkFence;
-    calibrationVersion: number; projectionSeq: number }): Promise<unknown>;
+  resolveCurrent(request: ConfiguredEvaluationRequest & { context: z.infer<typeof contextSchema> }): Promise<unknown>;
+  issueForAssignment?(request: ConfiguredEvaluationRequest): Promise<ConfiguredEvaluationProof>;
 };
 export class ConfiguredEvaluationUnavailable extends Error {
   constructor() { super('configured_evaluation_issued_authority_unavailable'); }
 }
 
-/** No current genuine issuer exists. The absent injected port always holds the new seam. */
+/** The runtime issuer derives current owner authority; an absent port still holds this seam. */
 export async function resolveConfiguredEvaluation(port: ConfiguredEvaluationAuthorityPort | undefined, tenantId: string, publisherId: string,
   frame: CanonicalCameraMeasurementFrameV2, fence: MeasurementWorkFence, context: unknown): Promise<ConfiguredEvaluationProof> {
   if (!port) throw new ConfiguredEvaluationUnavailable();

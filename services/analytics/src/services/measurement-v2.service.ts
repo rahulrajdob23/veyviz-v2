@@ -21,6 +21,7 @@ import {processConfiguredRules} from './measurement-v2-rule-processor';
 import {MeasurementRuleReadback} from './measurement-v2-rule-readback';
 import {recordRuleBoundary} from './measurement-v2-rule-boundaries';
 import {materialHistoryBoundary} from './measurement-v2-history-boundary';
+import {validateMeasurementProjection,canonical as canonicalProjection} from './measurement-config-projection.service';
 
 class FrameRejection extends Error {constructor(readonly reason:MeasurementRejectReason){super(reason);}}
 class FrameConflict extends Error {}
@@ -161,7 +162,8 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
                 ['publisherId','installationRef','sessionEpoch','sourceInstanceId'].every(key=>current![key]===(fence as any)[key])&&Date.parse(fence.expiresAt)>Date.parse(current!.expiresAt))))throw new Error('Measurement writer generation CAS failed');
             const result=await model.updateOne({...filter,...(current?{_id:current._id,workGeneration:generation}:{})},
               {$set:{...fence,authorityEventId:install.authorityEventId,payloadHash,...(v2.success?{commercialAuthority:v2.data.commercialAuthority}:{})},$inc:{usageFence:1},
-                $unset:{configuredEvaluationAuthorityRef:1,configuredEvaluationContract:1,...(!v2.success?{commercialAuthority:1}:{})}},{session,upsert:!current});
+                $unset:{configuredEvaluationAuthorityRef:1,configuredEvaluationContract:1,configuredEvaluationProjectionHash:1,
+                  configuredEvaluationProjectionSeq:1,configuredEvaluationExpiresAt:1,...(!v2.success?{commercialAuthority:1}:{})}},{session,upsert:!current});
             if(current&&result.matchedCount!==1)throw new Error('Measurement writer fence changed');
           }
           if(this.connection.models.MeasurementRuleCheckpoint){
@@ -380,7 +382,12 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   }
   /** Broker completion is separate from the unchanged public V2 receipt. */
   async submitDurable(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown):Promise<DurableMeasurementOutcome>{
-    return this.readDurable(tenantId,publisherId,input,trustedAssignment);
+    const frame=CanonicalCameraMeasurementFrameV2Schema.safeParse(input),assignment=MeasurementWorkFenceSchema.safeParse(trustedAssignment);
+    if(!frame.success||!assignment.success)return this.readDurable(tenantId,publisherId,input,trustedAssignment);
+    try{
+      const configured=await this.selectConfiguredAssignment(tenantId,publisherId,frame.data,assignment.data);
+      return this.readDurable(tenantId,publisherId,frame.data,assignment.data,configured);
+    }catch{return {version:1,disposition:'retry',code:'configured_authority_unavailable'};}
   }
   private async readDurable(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown,configured?:ConfiguredEvaluationProof):Promise<DurableMeasurementOutcome>{
     const parsed=CanonicalCameraMeasurementFrameV2Schema.safeParse(input),assigned=MeasurementWorkFenceSchema.safeParse(trustedAssignment);
@@ -422,7 +429,9 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     const assignment=checked.data;
     const scope={tenantId:assignment.tenantId,registryId:assignment.registryId,assignmentId:assignment.assignmentId,
       workGeneration:assignment.workGeneration,publisherId:assignment.publisherId};
-    const receipt=await this.submit(tenantId,publisherId,input,assignment);
+    const frame=CanonicalCameraMeasurementFrameV2Schema.safeParse(input);
+    const configured=frame.success?await this.selectConfiguredAssignment(tenantId,publisherId,frame.data,assignment):undefined;
+    const receipt=configured&&frame.success?await this.writeFrame(tenantId,publisherId,frame.data,assignment,configured):await this.submit(tenantId,publisherId,input,assignment);
     let bindings:unknown[]=[];
     if(receipt.data.result==='accepted'||receipt.data.result==='duplicate'){
       const parsed=CanonicalCameraMeasurementFrameV2Schema.parse(input),payloadHash=measurementPayloadHash({tenantId,publisherId,body:parsed});
@@ -435,6 +444,33 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   async submit(tenantId:string,publisherId:string,input:unknown,trustedAssignment?:unknown):Promise<{data:MeasurementIngestOutcome}>{
     return this.writeFrame(tenantId,publisherId,input,trustedAssignment);
   }
+  /** Selection uses current owner projection and assignment, never caller frame metadata. */
+  private async selectConfiguredAssignment(tenantId:string,publisherId:string,frame:CanonicalCameraMeasurementFrameV2,assignment:MeasurementWorkFence):Promise<ConfiguredEvaluationProof|undefined>{
+    // Preserve the original rejection path without issuing authority for a mismatched frame.
+    if((frame.tenantId!==undefined&&frame.tenantId!==tenantId)||frame.sourceInstanceId!==assignment.sourceInstanceId)return undefined;
+    if(assignment.tenantId!==tenantId||assignment.publisherId!==publisherId||assignment.registryId!==frame.registryId||
+      assignment.state!=='active'||Date.parse(assignment.expiresAt)<=Date.now())throw new ServiceUnavailableException('Current assignment authority unavailable');
+    const flags=readMeasurementV2Flags(process.env);
+    if(!isMeasurementV2EnabledForTenant(flags,tenantId)||flags.ruleEngineMode!=='active')return undefined;
+    const row=await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId,registryId:assignment.registryId}).readConcern('majority').lean();
+    // The existing write path owns missing/stale configuration rejection; do not fabricate a configured grant.
+    if(!row)return undefined;
+    const projection=validateMeasurementProjection(tenantId,row.projection);
+    if(row.payloadHash!==createHash('sha256').update(canonicalProjection(projection)).digest('hex')||
+      row.projectionSeq!==projection.projectionSeq||projection.registryId!==assignment.registryId)
+      throw new ServiceUnavailableException('Current measurement projection unavailable');
+    if(projection.projectionSeq!==frame.projectionSeq||projection.calibrationVersion!==frame.calibrationVersion)return undefined;
+    const enabled=projection.rules.some(rule=>rule.active&&rule.enabled&&rule.reviewStatus==='approved'&&!!rule.evaluationPolicy&&
+      rule.measurementBindingIds.some(id=>assignment.measurementBindingIds.includes(id)));
+    if(!enabled)return undefined;
+    const issuer=this.configuredAuthority;
+    if(!issuer?.issueForAssignment)throw new ServiceUnavailableException('configured_evaluation_issued_authority_unavailable');
+    const issued=await issuer.issueForAssignment({tenantId,registryId:assignment.registryId,publisherId,fence:assignment,
+      calibrationVersion:projection.calibrationVersion,projectionSeq:projection.projectionSeq});
+    return resolveConfiguredEvaluation(issuer,tenantId,publisherId,frame,assignment,
+      {contractVersion:CONFIGURED_EVALUATION_CONTRACT,authorityRef:issued.authorityRef});
+  }
+
   /** New owner-only seam; old HTTP/broker adapters never select this through body metadata. */
   async submitConfigured(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown,context:unknown):Promise<{data:MeasurementIngestOutcome}>{
     const frame=CanonicalCameraMeasurementFrameV2Schema.parse(input),assignment=MeasurementWorkFenceSchema.parse(trustedAssignment);

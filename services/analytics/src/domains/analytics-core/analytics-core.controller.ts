@@ -41,10 +41,12 @@ export class AnalyticsCoreController {
   }
 
   @MessagePattern({cmd:'analytics.measurement-frame.submit'})
-  submitMeasurementFrame(@Payload() input:unknown){
+  async submitMeasurementFrame(@Payload() input:unknown){
     const payload=assignedFrameRequest.parse(input);requireInternalServiceToken(payload,'analytics measurement frame');
     if(!this.measurementV2)throw new Error('Measurement ingress owner is unavailable');
-    return payload.assignmentAuthority?this.measurementV2.submit(payload.tenantId,payload.publisherId,payload.body,payload.assignmentAuthority):this.measurementV2.submit(payload.tenantId,payload.publisherId,payload.body);
+    if(!payload.assignmentAuthority)return this.measurementV2.submit(payload.tenantId,payload.publisherId,payload.body);
+    const response=MeasurementAssignedOutcomeBaseSchema.parse(await this.measurementV2.submitAssigned(payload.tenantId,payload.publisherId,payload.body,payload.assignmentAuthority));
+    return {data:MeasurementIngestOutcomeSchema.parse(response.data.receipt)};
   }
   @MessagePattern({cmd:MEASUREMENT_V2_INGEST_COMMANDS.submitFrameDurable})
   @UseFilters(HttpRpcExceptionFilter)

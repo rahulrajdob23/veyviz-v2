@@ -36,6 +36,8 @@ import { buildSiteEstimateHistoryReader } from '../operator-facts/topology-opera
 import { MeasurementConfigProjectionService } from '../services/measurement-config-projection.service';
 import { MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema, MEASUREMENT_V2_DURABLE_MODELS } from '../models/measurement-v2.model';
 import { MeasurementV2Service } from '../services/measurement-v2.service';
+import { CONFIGURED_EVALUATION_AUTHORITY } from '../services/measurement-v2-configured-authority';
+import { MeasurementConfiguredEvaluationOwner } from '../services/measurement-v2-configured-owner';
 import {MeasurementV2OutboxService} from '../services/measurement-v2-outbox.service';
 import { ExactCrossingMachineIntakeService } from '../operator-first/exact-crossing-machine-intake.service';
 
@@ -62,6 +64,7 @@ const ANALYTICS_RUNTIME_PROVIDERS = [
   DashboardHistoryReader,
   MeasurementConfigProjectionService,
   MeasurementV2Service,
+  MeasurementConfiguredEvaluationOwner,
   MeasurementV2OutboxService,
   ExactCrossingMachineIntakeService,
 ];
@@ -112,6 +115,7 @@ const SITE_ESTIMATE_HISTORY_READER_PROVIDER = {
   ],
   providers: [
     ...ANALYTICS_RUNTIME_PROVIDERS,
+    { provide: CONFIGURED_EVALUATION_AUTHORITY, useExisting: MeasurementConfiguredEvaluationOwner },
     TopologyOperatorFactConfigurationOwner,
     OPERATOR_FACT_READER_PROVIDER,
     SITE_ESTIMATE_HISTORY_READER_PROVIDER,

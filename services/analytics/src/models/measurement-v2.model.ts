@@ -77,6 +77,7 @@ export const MeasurementWorkFenceSchema=ownerSchema('measurement_work_fences',{
   publisherId:String,installationRef:String,sessionEpoch:Number,sourceInstanceId:String,expiresAt:String,
   authorityEventId:String,payloadHash:String,planGeneration:Number,commercialAuthority:Object,usageFence:{type:Number,default:0},fence:Object,recordedAt:Date,
   configuredEvaluationAuthorityRef:String,configuredEvaluationContract:String,
+  configuredEvaluationProjectionHash:String,configuredEvaluationProjectionSeq:Number,configuredEvaluationExpiresAt:String,
 });
 MeasurementWorkFenceSchema.index({tenantId:1,registryId:1,measurementBindingId:1},{unique:true,name:'measurement_work_binding_v1',partialFilterExpression:{kind:'binding'}});
 MeasurementWorkFenceSchema.index({tenantId:1,authorityEventId:1},{unique:true,name:'measurement_work_install_receipt_v1',partialFilterExpression:{kind:'install_receipt'}});
