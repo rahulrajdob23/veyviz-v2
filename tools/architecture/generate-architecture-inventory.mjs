@@ -563,9 +563,9 @@ function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
         ? ['send']
         : [];
   const commands = [];
-  // These three versioned mutations use the existing validated Ledger sender.
+  // These audited Ledger calls use the existing validated sender.
   if (normalized.endsWith('services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts')) {
-    const pattern = /\bthis\.send\s*\(\s*(API_GATEWAY_INTERNAL_COMMANDS\.operationsLedger\.(?:eventsReviewV2|exceptionsDecisionV2|tasksAction))\s*,/g;
+    const pattern = /\bthis\.send\s*\(\s*(API_GATEWAY_INTERNAL_COMMANDS\.operationsLedger\.(?:eventsReviewV2|exceptionsDecisionV2|tasksAction|taskPolicyList|taskPolicyRead|taskPolicyWrite|tasksCapabilities))\s*,/g;
     for (const match of source.matchAll(pattern)) {
       const resolved = resolveSharedCommandConstant(match[1], sharedCommandConstants);
       if (resolved.command) commands.push(resolved.command);

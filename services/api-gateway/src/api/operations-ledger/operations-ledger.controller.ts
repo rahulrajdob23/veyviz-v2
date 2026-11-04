@@ -35,6 +35,7 @@ import {
   OperationsLedgerRoleAckBodySchema,
   OperationsLedgerTaskActionBody,
   OperationsLedgerTaskActionBodySchema,
+  OperationsLedgerTaskPolicyListBody, OperationsLedgerTaskPolicyListBodySchema,
   OperationsLedgerTaskPolicyBody,
   OperationsLedgerTaskPolicyBodySchema,
   OperationsLedgerListEventsQuery,
@@ -177,8 +178,8 @@ export class OperationsLedgerController {
   @Get('v1/role-queue')
   @Roles('admin', 'viewer')
   @RequirePermission('operations.events.review')
-  roleQueue(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
-    return this.operationsLedger.roleQueue({ tenantId, user: req.user, sourceIp: this.sourceIp(req) });
+  roleQueue(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }, @Query('workflowId') workflowId?: string) {
+    return this.operationsLedger.roleQueue({ tenantId, workflowId, user: req.user, sourceIp: this.sourceIp(req) });
   }
 
   @Post('v1/events/:id/escalations/:escalationId/ack')
@@ -202,15 +203,23 @@ export class OperationsLedgerController {
   @Get('v1/events/:id/task-capabilities')
   @Roles('admin', 'viewer')
   @RequirePermission('operations.events.review')
-  taskCapabilities(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }, @Param('id') eventId: string) {
-    return this.operationsLedger.taskCapabilities({ tenantId, eventId, user: req.user, sourceIp: this.sourceIp(req) });
+  taskCapabilities(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }, @Param('id') eventId: string, @Query('workflowId') workflowId?: string) {
+    return this.operationsLedger.taskCapabilities({ tenantId, eventId, workflowId, user: req.user, sourceIp: this.sourceIp(req) });
+  }
+
+  @Post('v1/task-policies/list')
+  @Roles('admin')
+  @RequirePermission('operations.rules.write')
+  taskPolicyList(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(OperationsLedgerTaskPolicyListBodySchema)) body: OperationsLedgerTaskPolicyListBody) {
+    return this.operationsLedger.taskPolicyList({ tenantId, body, user: req.user, sourceIp: this.sourceIp(req) });
   }
 
   @Get('v1/task-policy')
   @Roles('admin')
   @RequirePermission('operations.rules.write')
-  taskPolicyRead(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
-    return this.operationsLedger.taskPolicyRead({ tenantId, user: req.user, sourceIp: this.sourceIp(req) });
+  taskPolicyRead(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }, @Query('workflowId') workflowId?: string) {
+    return this.operationsLedger.taskPolicyRead({ tenantId, workflowId, user: req.user, sourceIp: this.sourceIp(req) });
   }
 
   @Put('v1/task-policy')

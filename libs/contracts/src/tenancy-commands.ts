@@ -1286,6 +1286,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
   'mobile-experience.tenant.purge': ['mobileNotifications', 'mobileNotificationReceipts'],
   'operations-ledger.tenant.purge': [
     'ledgerEvents',
+    'taskWorkflows',
     'rules',
     'contexts',
     'evidenceHealth',

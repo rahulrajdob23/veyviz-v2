@@ -1,5 +1,7 @@
+import { z } from 'zod';
 import {
   ForbiddenException,
+  ServiceUnavailableException,
   ConflictException,
   Injectable,
   Optional,
@@ -206,7 +208,7 @@ export class OperationsLedgerService {
     });
   }
 
-  async roleQueue(input: ScopedInput) {
+  async roleQueue(input: ScopedInput & { workflowId?: string }) {
     const reviewScope = await this.scope(input, 'operations.events.review', true);
     const readScope = await this.scope(input, 'operations.ledger.read', true);
     const tenantId = reviewScope.tenantId;
@@ -216,7 +218,7 @@ export class OperationsLedgerService {
     const allowedCameraIds = reviewScope.allowedCameraIds.filter(cameraId => readable.has(cameraId));
     this.actor(input.user);
     if (!this.iam || !Array.isArray(allowedCameraIds)) throw new ForbiddenException('Task authorization is unavailable.');
-    const result = await this.send('operations.ledger.task-policy.read.v1', { tenantId, body: this.actor(input.user) }) as { policy?: OperationsLedgerTaskPolicyBody['policy'] | null };
+    const result = await this.send('operations.ledger.task-policy.read.v1', { tenantId, ...(input.workflowId ? { allowedCameraIds } : {}), body: { ...this.actor(input.user), ...(input.workflowId ? { workflowId: input.workflowId, scopedQueue: true } : {}) } }) as { policy?: OperationsLedgerTaskPolicyBody['policy'] | null };
     const roleId = result?.policy?.escalationRoleId;
     if (!roleId) return { available: false, items: [], hasMore: false };
     const roleCameras: string[] = [];
@@ -229,7 +231,18 @@ export class OperationsLedgerService {
       roleCameras.push(...checks.filter((cameraId): cameraId is string => cameraId !== null));
     }
     if (!roleCameras.length) return { available: true, items: [], hasMore: false };
-    const page = await this.send('operations.ledger.role-queue.list.v1', { tenantId, roleId, allowedCameraIds: roleCameras }) as { items: unknown[]; hasMore: boolean };
+    const page = await this.send('operations.ledger.role-queue.list.v1', { tenantId, roleId, ...(input.workflowId ? { workflowId: input.workflowId } : {}), allowedCameraIds: roleCameras }) as { items: unknown[]; hasMore: boolean };
+    if (input.workflowId) {
+      const freshReview = await this.scope(input, 'operations.events.review', true);
+      const freshRead = await this.scope(input, 'operations.ledger.read', true);
+      if (!Array.isArray(freshReview.allowedCameraIds) || !Array.isArray(freshRead.allowedCameraIds)) throw new ForbiddenException('Task authorization is unavailable.');
+      const freshReadable = new Set(freshRead.allowedCameraIds);
+      const freshCameras = freshReview.allowedCameraIds.filter(id => freshReadable.has(id));
+      if (JSON.stringify([...freshCameras].sort()) !== JSON.stringify([...allowedCameraIds].sort())) throw new ForbiddenException('Task authorization is unavailable.');
+      const fresh = await this.send('operations.ledger.task-policy.read.v1', { tenantId, allowedCameraIds: freshCameras,
+        body: { ...this.actor(input.user), workflowId: input.workflowId, scopedQueue: true } }) as { policy?: OperationsLedgerTaskPolicyBody['policy'] | null };
+      if (fresh?.policy?.revision !== result?.policy?.revision || fresh?.policy?.escalationRoleId !== roleId) throw new ForbiddenException('Task authorization is unavailable.');
+    }
     return { available: true, ...page };
   }
 
@@ -242,7 +255,7 @@ export class OperationsLedgerService {
   }
 
   async taskAction(input: ScopedInput & { eventId: string; body: OperationsLedgerTaskActionBody }) {
-    const scope = await this.taskRoles(input, input.eventId);
+    const scope = await this.taskRoles(input, input.eventId, input.body.action === 'assign' ? input.body.workflowId : undefined);
     if (!scope) return null;
     if (scope.unavailable) throw new ForbiddenException('Task policy is unavailable.');
     const role = scope.roles.find(value => scope.policy.transitionRoles[input.body.action]?.includes(value));
@@ -253,22 +266,22 @@ export class OperationsLedgerService {
     });
   }
 
-  async taskCapabilities(input: ScopedInput & { eventId: string }) {
-    const scope = await this.taskRoles(input, input.eventId);
+  async taskCapabilities(input: ScopedInput & { eventId: string; workflowId?: string }) {
+    const scope = await this.taskRoles(input, input.eventId, input.workflowId);
     if (!scope) return null;
     if (scope.unavailable) return { available: false, actions: [] };
-    if (!scope.roles.length) return { available: true, policyRevision: scope.policy.revision, actions: [] };
+    if (!scope.roles.length) return { available: true, policyRevision: scope.policy.revision, ...(scope.workflowId ? { workflowId: scope.workflowId } : {}), actions: [] };
     const responses = await Promise.all(scope.roles.map(role => this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksCapabilities, {
       tenantId: scope.tenantId, eventId: input.eventId, allowedCameraIds: scope.allowedCameraIds, sourceIp: input.sourceIp,
-      body: { ...scope.actor, actorRole: role },
-    }) as Promise<{ available: boolean; policyRevision?: string; actions: Array<{ action: string; evidenceRefs: Record<string, string> }> } | null>));
-    if (responses.some(value => !value?.available || value.policyRevision !== scope.policy.revision)) return { available: false, actions: [] };
+      body: { ...scope.actor, actorRole: role, ...(input.workflowId ? { workflowId: input.workflowId } : {}) },
+    }) as Promise<{ available: boolean; policyRevision?: string; workflowId?: string; actions: Array<{ action: string; evidenceRefs: Record<string, string> }> } | null>));
+    if (responses.some(value => !value?.available || value.policyRevision !== scope.policy.revision || value.workflowId !== scope.workflowId)) return { available: false, actions: [] };
     const actions = new Map<string, { action: string; evidenceRefs: Record<string, string> }>();
     for (const response of responses) for (const item of response!.actions) actions.set(item.action, item);
-    return { available: true, policyRevision: scope.policy.revision, actions: [...actions.values()] };
+    return { available: true, policyRevision: scope.policy.revision, ...(scope.workflowId ? { workflowId: scope.workflowId } : {}), actions: [...actions.values()] };
   }
 
-  private async taskRoles(input: ScopedInput, eventId: string) {
+  private async taskRoles(input: ScopedInput, eventId: string, proposedWorkflowId?: string) {
     const reviewScope = await this.scope(input, 'operations.events.review', true);
     const readScope = await this.scope(input, 'operations.ledger.read', true);
     const tenantId = reviewScope.tenantId;
@@ -279,9 +292,12 @@ export class OperationsLedgerService {
     const actor = this.actor(input.user);
     if (!this.iam || !Array.isArray(allowedCameraIds)) throw new ForbiddenException('Task authorization is unavailable.');
     const event = await this.send('operations.ledger.exceptions.get',
-      { tenantId, exceptionId: eventId, allowedCameraIds }) as { cameraId?: unknown } | null;
+      { tenantId, exceptionId: eventId, allowedCameraIds }) as { cameraId?: unknown; task?: { workflowId?: unknown; state?: unknown } } | null;
     if (!event || typeof event.cameraId !== 'string' || !allowedCameraIds.includes(event.cameraId)) return null;
-    const result = await this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead, { tenantId, body: actor }) as { policy?: OperationsLedgerTaskPolicyBody['policy'] | null };
+    const frozen = typeof event.task?.workflowId === 'string' ? event.task.workflowId : undefined;
+    if (event.task?.state && proposedWorkflowId !== undefined && proposedWorkflowId !== frozen) throw new ForbiddenException('Task authorization is unavailable.');
+    const workflowId = event.task?.state ? frozen : proposedWorkflowId;
+    const result = await this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead, { tenantId, allowedCameraIds, body: { ...actor, eventId, ...(workflowId ? { workflowId } : {}) } }) as { policy?: OperationsLedgerTaskPolicyBody['policy'] | null };
     const policy = result?.policy;
     if (!policy) return { unavailable: true as const };
     const roleIds = [...new Set([policy.escalationRoleId, ...Object.values(policy.transitionRoles).flat()])];
@@ -289,7 +305,7 @@ export class OperationsLedgerService {
     const matches = await Promise.all(getPrincipalIds(input.user).map(principalId => this.iam!.resolveTaskRoles(tenantId,
       { mode: 'membership', roleIds, principalId, cameraId: event.cameraId as string, sourceIp: input.sourceIp })));
     const roles = [...new Set(matches.flatMap(value => value.matchedRoleIds ?? []))].filter(id => roleIds.includes(id));
-    return { unavailable: false as const, tenantId, allowedCameraIds, actor, policy, roles };
+    return { unavailable: false as const, tenantId, allowedCameraIds, actor, policy, roles, workflowId };
   }
 
   private async taskPolicyActor(input: ScopedInput) {
@@ -303,9 +319,24 @@ export class OperationsLedgerService {
     return { tenantId, actor };
   }
 
-  async taskPolicyRead(input: ScopedInput) {
+  async taskPolicyList(input: ScopedInput & { body: { cursor?: string; limit?: number } }) {
     const { tenantId, actor } = await this.taskPolicyActor(input);
-    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead, { tenantId, body: actor });
+    const scope = await this.scope(input, 'operations.rules.write', true);
+    const cameraIds = scope.allowedCameraIds; if (!Array.isArray(cameraIds)) throw new ForbiddenException('Task policy is unavailable.');
+    const response = await this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyList, { tenantId, allowedCameraIds: cameraIds, body: { ...actor, ...input.body } });
+    const parsed = z.object({ defaultAvailable: z.boolean(), items: z.array(z.object({ workflowId: z.string().trim().min(1).max(200), name: z.string().trim().min(1).max(100), revision: z.string().trim().min(1).max(200), cameraIds: z.array(z.string().trim().min(1).max(200)).min(1).max(64) }).strict()).max(10), nextCursor: z.string().min(1).max(1024).nullable() }).strict().safeParse(response);
+    if (!parsed.success || parsed.data.items.some(item => item.cameraIds.some(id => !cameraIds.includes(id))) || new Set(parsed.data.items.map(item => item.workflowId)).size !== parsed.data.items.length) throw new ServiceUnavailableException('Task policy is unavailable.');
+    const fresh = await this.scope(input, 'operations.rules.write', true);
+    if (!Array.isArray(fresh.allowedCameraIds) || JSON.stringify([...fresh.allowedCameraIds].sort()) !== JSON.stringify([...cameraIds].sort())) throw new ForbiddenException('Task policy is unavailable.');
+    return parsed.data;
+  }
+
+  async taskPolicyRead(input: ScopedInput & { workflowId?: string }) {
+    const { tenantId, actor } = await this.taskPolicyActor(input);
+    if (input.workflowId !== undefined && (!input.workflowId.trim() || input.workflowId.length > 200)) throw new ForbiddenException('Task policy is unavailable.');
+    const cameraScope = input.workflowId ? await this.scope(input, 'operations.rules.write', true) : undefined;
+    if (input.workflowId && !Array.isArray(cameraScope?.allowedCameraIds)) throw new ForbiddenException('Task policy is unavailable.');
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead, { tenantId, ...(cameraScope ? { allowedCameraIds: cameraScope.allowedCameraIds } : {}), body: { ...actor, ...(input.workflowId ? { workflowId: input.workflowId } : {}) } });
   }
 
   async taskPolicyWrite(input: ScopedInput & { body: OperationsLedgerTaskPolicyBody }) {
@@ -316,7 +347,10 @@ export class OperationsLedgerService {
     const response = await this.iam.resolveTaskRoles(tenantId, { mode: 'active', roleIds: required });
     const roles = new Set(response.activeRoleIds);
     if (required.some(role => !roles.has(role))) throw new ForbiddenException('Task policy requires active tenant roles.');
-    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWrite, { tenantId, body: { ...input.body, ...actor } });
+    const cameraScope = input.body.workflowId ? await this.scope(input, 'operations.rules.write', true) : undefined;
+    const cameraIds = cameraScope?.allowedCameraIds;
+    if (input.body.workflowId && (!Array.isArray(cameraIds) || input.body.cameraIds?.some(id => !cameraIds.includes(id)))) throw new ForbiddenException('Task policy is unavailable.');
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWrite, { tenantId, ...(cameraScope ? { allowedCameraIds: cameraScope.allowedCameraIds } : {}), body: { ...input.body, ...actor } });
   }
 
   async listAreas(

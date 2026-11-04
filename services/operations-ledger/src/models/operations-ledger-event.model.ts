@@ -121,7 +121,9 @@ OperationsLedgerEventSchema.index({ tenantId: 1, siteId: 1, areaId: 1, occurredA
 OperationsLedgerEventSchema.index({ tenantId: 1, ruleId: 1, status: 1, occurredAt: -1 });
 OperationsLedgerEventSchema.index({ tenantId: 1, sourceEventIds: 1, ruleId: 1 });
 OperationsLedgerEventSchema.index({ tenantId: 1, 'task.state': 1, 'task.dueAt': 1 });
+OperationsLedgerEventSchema.index({ tenantId: 1, 'task.dueAt': 1, id: 1 });
 OperationsLedgerEventSchema.index({ tenantId: 1, 'task.policyRevision': 1, 'task.state': 1, 'task.dueAt': 1 });
+OperationsLedgerEventSchema.index({ tenantId: 1, 'task.workflowId': 1, 'task.policyRevision': 1, 'task.state': 1, 'task.dueAt': 1 });
 OperationsLedgerEventSchema.index(
   { tenantId: 1, idempotencyKey: 1 },
   { unique: true, sparse: true },

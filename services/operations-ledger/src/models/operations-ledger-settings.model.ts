@@ -32,6 +32,13 @@ export class OperationsLedgerSettingsEntity {
   @Prop()
   taskPolicyFence?: number;
 
+  // Internal scheduler continuation; independent of the customer task policy.
+  @Prop({ type: Object })
+  taskDueCursor?: { dueAt: Date; eventId: string; sweepAsOf: Date };
+
+  @Prop()
+  taskDueCursorVersion?: number;
+
   @Prop({ required: true })
   updatedBy!: string;
 }

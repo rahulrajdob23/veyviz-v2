@@ -7,17 +7,18 @@ import { OperationsLedgerOutboxEventEntity, OperationsLedgerOutboxEventSchema } 
 import { OperationsLedgerSettingsEntity, OperationsLedgerSettingsSchema } from '../models/operations-ledger-settings.model';
 import { OperationsAlertTriageTenantFenceEntity, OperationsAlertTriageTenantFenceSchema } from '../models/operations-alert-triage-tenant-fence.model';
 import { OperationsEscalationEntity, OperationsEscalationSchema } from '../models/operations-escalation.model';
+import { OperationsTaskWorkflowEntity, OperationsTaskWorkflowSchema } from '../models/operations-task-workflow.model';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 const databaseName = `veyviz_i5_ledger_${randomUUID().replace(/-/g, '')}`;
 const ownedDatabase = /^veyviz_i5_ledger_[a-f0-9]{32}$/;
-const collections = ['operations_audit_logs', 'operations_ledger_events', 'operations_ledger_outbox_events', 'operations_ledger_settings', 'operations_escalations', 'operations_alert_triage_tenant_fences'];
+const collections = ['operations_audit_logs', 'operations_ledger_events', 'operations_ledger_outbox_events', 'operations_ledger_settings', 'operations_escalations', 'operations_alert_triage_tenant_fences', 'operations_task_workflows'];
 const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
 const policy = { revision: 'current', attendanceDueMs: 60000, escalationRoleId: 'role-supervisor',
   transitionRoles: Object.fromEntries(actions.map(action => [action, ['supervisor']])),
   evidenceKinds: Object.fromEntries(actions.map(action => [action, ['recordingId']])) };
 
-(uri ? describe : describe.skip)('Ledger decisions and overdue facts — real Mongo', () => {
+describe('Ledger decisions and overdue facts — real Mongo', () => {
   let connection: Connection;
   let events: Model<OperationsLedgerEventEntity>;
   let audits: Model<OperationsAuditLogEntity>;
@@ -25,8 +26,10 @@ const policy = { revision: 'current', attendanceDueMs: 60000, escalationRoleId: 
   let settings: Model<OperationsLedgerSettingsEntity>;
   let escalations: Model<OperationsEscalationEntity>;
   let domain: OperationsLedgerDomainService;
+  let workflows: Model<OperationsTaskWorkflowEntity>;
 
   beforeAll(async () => {
+    if (!uri) throw new Error('ALERTS_INTEGRATION_MONGO_URI required');
     if (!ownedDatabase.test(databaseName)) throw new Error('Refusing non-fixture Ledger database');
     connection = await createConnection(uri!, { dbName: databaseName, autoIndex: false, autoCreate: false }).asPromise();
     const auditSchema = OperationsAuditLogSchema.clone();
@@ -42,18 +45,20 @@ const policy = { revision: 'current', attendanceDueMs: 60000, escalationRoleId: 
     const escalationSchema = OperationsEscalationSchema.clone();
     escalationSchema.pre('save', function () { if (this.target === 'fixture-failed-role') throw new Error('fixture_escalation_failure'); });
     escalations = connection.model(OperationsEscalationEntity.name, escalationSchema);
-    for (const model of [events, audits, outbox, settings, escalations] as Model<any>[]) {
+    workflows = connection.model(OperationsTaskWorkflowEntity.name, OperationsTaskWorkflowSchema);
+    for (const model of [events, audits, outbox, settings, escalations, workflows] as Model<any>[]) {
       if (!collections.includes(model.collection.name)) throw new Error('Unowned fixture collection');
       await model.createCollection();
       await model.createIndexes();
     }
     domain = Object.create(OperationsLedgerDomainService.prototype) as OperationsLedgerDomainService;
-    Object.assign(domain, { eventModel: events, auditModel: audits, outboxModel: outbox, settingsModel: settings, escalationModel: escalations, escalationRoleActive: jest.fn().mockResolvedValue(true) });
+    Object.assign(domain, { eventModel: events, auditModel: audits, outboxModel: outbox, settingsModel: settings, escalationModel: escalations, workflows, escalationRoleActive: jest.fn().mockResolvedValue(true) });
   }, 60000);
 
   beforeEach(async () => {
+    Object.assign(domain, { escalationRoleActive: jest.fn().mockResolvedValue(true) });
     await connection.model(OperationsAlertTriageTenantFenceEntity.name).deleteMany({});
-    await Promise.all([events.deleteMany({}), audits.deleteMany({}), outbox.deleteMany({}), settings.deleteMany({}), escalations.deleteMany({})]);
+    await Promise.all([events.deleteMany({}), audits.deleteMany({}), outbox.deleteMany({}), settings.deleteMany({}), escalations.deleteMany({}), workflows.deleteMany({})]);
     await settings.create({ tenantId: 'tenant', enabled: true, enabledSiteIds: [], rulePacks: [], updatedBy: 'fixture', taskPolicy: policy });
   });
 
@@ -74,6 +79,129 @@ const policy = { revision: 'current', attendanceDueMs: 60000, escalationRoleId: 
       financialBasisStatus: 'unknown', priority: 'medium', version: 1, incidentLocked: false, ...(task ? { task } : {}) } as any);
   }
 
+  it('freezes a named workflow per new task and preserves the legacy default', async () => {
+    const north = { ...policy, revision: 'north-v1', attendanceDueMs: 2000, escalationRoleId: 'north-role', transitionRoles: Object.fromEntries(actions.map(action => [action, ['north-role']])) };
+    const south = { ...policy, revision: 'south-v1', attendanceDueMs: 8000, escalationRoleId: 'south-role', transitionRoles: Object.fromEntries(actions.map(action => [action, ['south-role']])) };
+    const write = { tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', expectedRevision: null, allowedCameraIds: ['camera', 'camera-two'], cameraIds: ['camera'] };
+    const a = { ...write, workflowId: 'north', name: 'North', cameraIds: ['camera', 'camera-two'], commandId: 'north-command', policy: north };
+    await domain.writeTaskPolicy(a); expect(await domain.writeTaskPolicy(a)).toMatchObject({ policy: north });
+    await domain.writeTaskPolicy({ ...write, workflowId: 'south', name: 'South', commandId: 'south-command', policy: south });
+    expect((await domain.readTaskPolicy('tenant')).policy?.revision).toBe('current');
+    const choices = await domain.listTaskPolicies({ tenantId: 'tenant', actorId: 'admin', allowedCameraIds: ['camera', 'camera-two'], internalToken: 'fixture-token', limit: 10 });
+    expect(choices).toMatchObject({ defaultAvailable: true, nextCursor: null, items: [{ workflowId: 'north', name: 'North' }, { workflowId: 'south', name: 'South' }] });
+    const narrowed = await domain.listTaskPolicies({ tenantId: 'tenant', actorId: 'admin', allowedCameraIds: ['camera'], internalToken: 'fixture-token', limit: 10 });
+    expect(narrowed.items.map(item => item.workflowId)).toEqual(['south']);
+    expect(JSON.stringify(narrowed)).not.toContain('North');
+    await expect(domain.readTaskPolicy('tenant', 'north', ['other-camera'])).rejects.toThrow('LEDGER_TASK_POLICY_UNAVAILABLE');
+    expect(await domain.readTaskPolicy('tenant', 'north', ['camera'], undefined, true)).toEqual({ policy: north });
+    await expect(domain.readTaskPolicy('tenant', 'north', ['other-camera'], undefined, true)).rejects.toThrow('LEDGER_TASK_POLICY_UNAVAILABLE');
+    await settings.create({ tenantId: 'foreign', enabled: true, enabledSiteIds: [], rulePacks: [], updatedBy: 'fixture', taskPolicy: policy });
+    await expect(domain.readTaskPolicy('foreign', 'north', ['camera'])).rejects.toThrow('LEDGER_TASK_POLICY_UNAVAILABLE');
+    await seed('north-event'); await seed('south-event'); await seed('default-event');
+    expect(await domain.taskAction({ tenantId: 'tenant', eventId: 'north-event', actorId: 'worker', actorRole: 'north-role', allowedCameraIds: ['other-camera'], action: 'assign', workflowId: 'north', assigneeId: 'worker', expectedVersion: 1, commandId: 'wrong-camera' })).toBeNull();
+    expect(await domain.taskAction({ tenantId: 'foreign', eventId: 'north-event', actorId: 'worker', actorRole: 'north-role', allowedCameraIds: ['camera'], action: 'assign', workflowId: 'north', assigneeId: 'worker', expectedVersion: 1, commandId: 'wrong-tenant' })).toBeNull();
+    const base = { tenantId: 'tenant', actorId: 'worker', allowedCameraIds: ['camera'], action: 'assign' as const, assigneeId: 'worker', expectedVersion: 1 };
+    const n = await domain.taskAction({ ...base, eventId: 'north-event', commandId: 'assign-north', actorRole: 'north-role', workflowId: 'north' });
+    const q = await domain.taskAction({ ...base, eventId: 'south-event', commandId: 'assign-south', actorRole: 'south-role', workflowId: 'south' });
+    const d = await domain.taskAction({ ...base, eventId: 'default-event', commandId: 'assign-default', actorRole: 'supervisor' });
+    expect(n?.task).toMatchObject({ workflowId: 'north', policyRevision: 'north-v1' }); expect(q?.task).toMatchObject({ workflowId: 'south', policyRevision: 'south-v1' }); expect(d?.task).not.toHaveProperty('workflowId');
+    expect(new Date(n!.task!.dueAt as Date).getTime() - new Date(n!.lastUpdatedAt!).getTime()).toBe(2000);
+    expect(new Date(q!.task!.dueAt as Date).getTime() - new Date(q!.lastUpdatedAt!).getTime()).toBe(8000);
+    expect(await domain.taskCapabilities({ tenantId: 'tenant', eventId: 'north-event', actorId: 'worker', actorRole: 'north-role', allowedCameraIds: ['camera'] })).toMatchObject({ available: true, policyRevision: 'north-v1' });
+    expect(await domain.readTaskPolicy('tenant', 'north', ['camera'], 'north-event')).toEqual({ policy: north });
+    await expect(domain.readTaskPolicy('tenant', 'north', ['other-camera'], 'north-event')).rejects.toThrow('LEDGER_TASK_POLICY_UNAVAILABLE');
+    await expect(domain.taskAction({ ...base, eventId: 'north-event', commandId: 'switch', actorRole: 'north-role', expectedVersion: 2, workflowId: 'south' })).rejects.toThrow('LEDGER_TASK_WORKFLOW_CONFLICT');
+    await expect(domain.writeTaskPolicy({ ...a, commandId: 'north-change', expectedRevision: 'north-v1', policy: { ...north, revision: 'north-v2' } })).rejects.toThrow('LEDGER_TASK_POLICY_OPEN_CYCLES');
+    await events.updateMany({ tenantId: 'tenant', id: { $in: ['north-event', 'south-event'] } }, { $set: { 'task.dueAt': new Date(0) } });
+    expect(await domain.runDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ scanned: 2, emitted: 2 });
+    expect((await escalations.find({ tenantId: 'tenant' }).sort({ target: 1 }).lean().exec()).map(item => item.target)).toEqual(['north-role', 'south-role']);
+    expect(await domain.listRoleEscalations({ tenantId: 'tenant', roleId: 'north-role', workflowId: 'north', allowedCameraIds: ['camera'] })).toMatchObject({ items: [{ event: { id: 'north-event' } }], hasMore: false });
+    expect(await domain.listRoleEscalations({ tenantId: 'tenant', roleId: 'north-role', workflowId: 'south', allowedCameraIds: ['camera'] })).toMatchObject({ items: [] });
+    expect(await domain.listRoleEscalations({ tenantId: 'tenant', roleId: 'north-role', workflowId: 'north', allowedCameraIds: ['other-camera'] })).toMatchObject({ items: [] });
+    await seed('stale-named', { state: 'assigned', workflowId: 'north', policyRevision: 'superseded', cycleId: 'stale-cycle', dueAt: new Date(0) });
+    expect(await domain.runDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ scanned: 1, emitted: 0, reconciliationPending: true });
+    expect(await escalations.countDocuments({ eventId: 'stale-named' })).toBe(0);
+  });
+
+  it('continues past ten unavailable tasks across restart and revisits rows behind the cursor', async () => {
+    const common = { tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', expectedRevision: null, allowedCameraIds: ['camera'], cameraIds: ['camera'] };
+    for (const name of ['blocked', 'ready']) await domain.writeTaskPolicy({ ...common, workflowId: name, name, commandId: `create-${name}`, policy: { ...policy, revision: `${name}-v1`, escalationRoleId: `${name}-role` } });
+    for (let i = 0; i < 10; i += 1) await seed(`blocked-${i}`, { state: 'assigned', workflowId: 'blocked', policyRevision: 'blocked-v1', cycleId: `cycle-${i}`, dueAt: new Date(1000) });
+    await seed('ready-z', { state: 'assigned', workflowId: 'ready', policyRevision: 'ready-v1', cycleId: 'ready-cycle', dueAt: new Date(1000) });
+    const roles = jest.fn().mockImplementation(async (_tenant, role) => role !== 'blocked-role');
+    Object.assign(domain, { escalationRoleActive: roles });
+    expect(await domain.runDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ scanned: 10, emitted: 0, skipReason: 'escalation_role_unavailable' });
+    await seed('behind-cursor', { state: 'assigned', workflowId: 'ready', policyRevision: 'ready-v1', cycleId: 'late-cycle', dueAt: new Date(1000) });
+    const restarted = Object.create(OperationsLedgerDomainService.prototype) as OperationsLedgerDomainService;
+    Object.assign(restarted, { eventModel: events, auditModel: audits, outboxModel: outbox, settingsModel: settings, escalationModel: escalations, workflows, escalationRoleActive: roles });
+    expect(await restarted.runDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ scanned: 1, emitted: 1 });
+    expect(await escalations.countDocuments({ eventId: 'ready-z' })).toBe(1);
+    roles.mockResolvedValue(true);
+    expect(await restarted.runDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ scanned: 10, emitted: 10 });
+    expect(await escalations.countDocuments({ eventId: 'behind-cursor' })).toBe(1);
+    expect(await restarted.runDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ scanned: 1, emitted: 1 });
+    expect(await outbox.countDocuments({ eventType: 'operations.ledger.action.overdue.v1' })).toBe(12);
+  });
+  it('fences concurrent scheduler replicas and does not advance retained settings after tenant purge', async () => {
+    await domain.writeTaskPolicy({ tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', commandId: 'make-named', expectedRevision: null, workflowId: 'named', name: 'Named', cameraIds: ['camera'], allowedCameraIds: ['camera'], policy: { ...policy, revision: 'named-v1' } });
+    await seed('due-once', { state: 'assigned', workflowId: 'named', policyRevision: 'named-v1', cycleId: 'cycle-once', dueAt: new Date(0) });
+    const replica = Object.create(OperationsLedgerDomainService.prototype) as OperationsLedgerDomainService;
+    Object.assign(replica, { eventModel: events, auditModel: audits, outboxModel: outbox, settingsModel: settings, escalationModel: escalations, workflows, escalationRoleActive: jest.fn().mockResolvedValue(true) });
+    const settled = await Promise.allSettled([domain.runDueTasks({ tenantId: 'tenant', limit: 1 }), replica.runDueTasks({ tenantId: 'tenant', limit: 1 })]);
+    expect(settled.some(result => result.status === 'fulfilled')).toBe(true);
+    expect(await escalations.countDocuments({ eventId: 'due-once' })).toBe(1);
+    expect(await outbox.countDocuments({ eventId: 'due-once', eventType: 'operations.ledger.action.overdue.v1' })).toBe(1);
+    const before = await settings.findOne({ tenantId: 'tenant' }).lean();
+    await connection.model(OperationsAlertTriageTenantFenceEntity.name).updateOne({ _id: 'tenant' }, { $set: { purgedAt: new Date() } });
+    await expect(replica.runDueTasks({ tenantId: 'tenant', limit: 1 })).rejects.toThrow();
+    const after = await settings.findOne({ tenantId: 'tenant' }).lean();
+    expect(after?.taskDueCursorVersion).toEqual(before?.taskDueCursorVersion);
+    expect(after?.taskDueCursor).toEqual(before?.taskDueCursor);
+  });
+  it('does not advance the cursor when purge occurs after an overdue effect commits', async () => {
+    await domain.writeTaskPolicy({ tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', commandId: 'make-named', expectedRevision: null, workflowId: 'named', name: 'Named', cameraIds: ['camera'], allowedCameraIds: ['camera'], policy: { ...policy, revision: 'named-v1' } });
+    await seed('purge-race', { state: 'assigned', workflowId: 'named', policyRevision: 'named-v1', cycleId: 'purge-cycle', dueAt: new Date(0) });
+    const originalStart = connection.startSession.bind(connection);
+    let started = 0;
+    const spy = jest.spyOn(connection, 'startSession').mockImplementation(async () => {
+      started += 1;
+      if (started === 2) await connection.model(OperationsAlertTriageTenantFenceEntity.name).updateOne({ _id: 'tenant' }, { $set: { purgedAt: new Date() } });
+      return originalStart();
+    });
+    try {
+      await expect(domain.runDueTasks({ tenantId: 'tenant', limit: 1 })).rejects.toThrow('operations_ledger_tenant_purged');
+      expect(await escalations.countDocuments({ eventId: 'purge-race' })).toBe(1);
+      expect(await outbox.countDocuments({ eventId: 'purge-race', eventType: 'operations.ledger.action.overdue.v1' })).toBe(1);
+      const retained = await settings.findOne({ tenantId: 'tenant' }).lean();
+      expect(retained?.taskDueCursorVersion).toBeUndefined();
+      expect(retained?.taskDueCursor).toBeUndefined();
+    } finally { spy.mockRestore(); }
+  });
+  it('never escalates a named task through the legacy scheduler after a concurrent workflow appears', async () => {
+    await domain.writeTaskPolicy({ tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', commandId: 'same-revision', expectedRevision: null, workflowId: 'named', name: 'Named', cameraIds: ['camera'], allowedCameraIds: ['camera'], policy: { ...policy, escalationRoleId: 'named-role' } });
+    await seed('named-due', { state: 'assigned', workflowId: 'named', policyRevision: 'current', cycleId: 'named-cycle', dueAt: new Date(0) });
+    const exists = jest.spyOn(workflows, 'exists').mockReturnValueOnce({ maxTimeMS: () => ({ exec: async () => null }) } as never);
+    try {
+      expect(await domain.runDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ scanned: 0, emitted: 0 });
+      expect(await escalations.countDocuments({ eventId: 'named-due' })).toBe(0);
+    } finally { exists.mockRestore(); }
+    expect(await domain.runDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ scanned: 1, emitted: 1 });
+    expect(await escalations.findOne({ eventId: 'named-due' }).lean()).toMatchObject({ target: 'named-role', workflowId: 'named' });
+  });
+  it('reopens a verified named cycle with its current policy while retaining workflow identity', async () => {
+    const first = { ...policy, revision: 'named-v1', transitionRoles: Object.fromEntries(actions.map(action => [action, ['old-role']])) };
+    const next = { ...policy, revision: 'named-v2', attendanceDueMs: 9000, transitionRoles: Object.fromEntries(actions.map(action => [action, ['new-role']])) };
+    const base = { tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', workflowId: 'named', name: 'Named', cameraIds: ['camera'], allowedCameraIds: ['camera'] };
+    await domain.writeTaskPolicy({ ...base, commandId: 'create-named', expectedRevision: null, policy: first });
+    await seed('closed-named', { state: 'verified', workflowId: 'named', policyRevision: 'named-v1', assigneeId: 'worker', cycleId: 'old-cycle' });
+    await domain.writeTaskPolicy({ ...base, commandId: 'update-named', expectedRevision: 'named-v1', policy: next });
+    await expect(domain.writeTaskPolicy({ ...base, commandId: 'reuse-old-revision', expectedRevision: 'named-v2', policy: first })).rejects.toThrow('LEDGER_TASK_POLICY_VERSION_CONFLICT');
+    expect(await domain.taskCapabilities({ tenantId: 'tenant', eventId: 'closed-named', actorId: 'worker', actorRole: 'new-role', allowedCameraIds: ['camera'] })).toMatchObject({ available: true, policyRevision: 'named-v2', workflowId: 'named', actions: [{ action: 'reopen' }] });
+    await expect(domain.taskAction({ tenantId: 'tenant', eventId: 'closed-named', commandId: 'old-role-reopen', expectedVersion: 1, action: 'reopen', actorId: 'worker', actorRole: 'old-role', allowedCameraIds: ['camera'] })).rejects.toThrow('LEDGER_TASK_ACTION_FORBIDDEN');
+    const reopened = await domain.taskAction({ tenantId: 'tenant', eventId: 'closed-named', commandId: 'new-role-reopen', expectedVersion: 1, action: 'reopen', actorId: 'worker', actorRole: 'new-role', allowedCameraIds: ['camera'] });
+    expect(reopened?.task).toMatchObject({ state: 'assigned', workflowId: 'named', policyRevision: 'named-v2', cycleId: 'new-role-reopen' });
+    expect(new Date(reopened!.task!.dueAt as Date).getTime() - new Date(reopened!.lastUpdatedAt!).getTime()).toBe(9000);
+  });
   it('keeps legacy reviews available only on unmanaged events and fences new ownership atomically', async () => {
     await seed('managed'); await seed('unmanaged');
     const common = { tenantId: 'tenant', actorId: 'supervisor', actorRole: 'supervisor', allowedCameraIds: ['camera'], status: 'reviewing' as const };

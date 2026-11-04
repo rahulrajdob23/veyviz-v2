@@ -1,3 +1,4 @@
+import { OperationsLedgerTaskPolicyReadPayloadSchema } from '@veyviz/contracts';
 import {
   OPERATIONS_LEDGER_COMMANDS,
   OPERATIONS_LEDGER_EXTRACTION_CONTRACT,
@@ -6,6 +7,7 @@ import {
 describe('operations ledger extraction contract', () => {
   it('declares the complete owner command surface', () => {
     expect(OPERATIONS_LEDGER_COMMANDS).toEqual(expect.arrayContaining([
+      'operations.ledger.task-policy.list.v1',
       'operations.ledger.events.review.v2', 'operations.ledger.exceptions.decision.v2', 'operations.ledger.tasks.action.v1', 'operations.ledger.tasks.capabilities.v1', 'operations.ledger.task-policy.read.v1', 'operations.ledger.task-policy.write.v1',
     ]));
     expect(OPERATIONS_LEDGER_COMMANDS).toContain('operations.ledger.events');
@@ -17,6 +19,13 @@ describe('operations ledger extraction contract', () => {
     expect(OPERATIONS_LEDGER_COMMANDS).toContain('operations.ledger.outbox.replay');
   });
 
+  it('requires an explicit workflow for camera-scoped queue reads and rejects forged actor fields', () => {
+    const envelope = { tenantId: 'tenant', internalToken: 'token', allowedCameraIds: ['camera'], body: { actorId: 'actor', actorRole: 'role' } };
+    expect(OperationsLedgerTaskPolicyReadPayloadSchema.safeParse({ ...envelope, body: { ...envelope.body, workflowId: 'named', scopedQueue: true } }).success).toBe(true);
+    expect(OperationsLedgerTaskPolicyReadPayloadSchema.safeParse({ ...envelope, body: { ...envelope.body, scopedQueue: true } }).success).toBe(false);
+    expect(OperationsLedgerTaskPolicyReadPayloadSchema.safeParse({ ...envelope, body: { ...envelope.body, workflowId: 'named', scopedQueue: true, eventId: 'event' } }).success).toBe(false);
+    expect(OperationsLedgerTaskPolicyReadPayloadSchema.safeParse({ ...envelope, body: { ...envelope.body, actorIdOverride: 'forged' } }).success).toBe(false);
+  });
   it('declares the owner service authoritative after migration', () => {
     expect(OPERATIONS_LEDGER_EXTRACTION_CONTRACT).toMatchObject({
       ownerService: 'operations-ledger-service',

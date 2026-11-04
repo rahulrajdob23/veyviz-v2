@@ -349,17 +349,18 @@ export const OperationsLedgerTaskPolicySchema = z.object({
 }).strict().refine(value => value.evidenceKinds.resolve.length > 0 && value.evidenceKinds.verify.length > 0,
   { message: 'Resolve and verify require at least one permitted evidence kind' })
   .refine(value => new Set([value.escalationRoleId, ...Object.values(value.transitionRoles).flat()]).size <= 16, { message: 'At most 16 distinct task roles are supported' });
-export const OperationsLedgerTaskPolicyReadPayloadSchema = scopedEnvelopeSchema.extend({ body: z.object(ledgerActor).strict() }).strict();
+export const OperationsLedgerTaskPolicyListPayloadSchema = scopedEnvelopeSchema.extend({ allowedCameraIds: z.array(nonEmptyStringSchema).max(500), body: z.object({ ...ledgerActor, cursor: z.string().min(1).max(1024).optional(), limit: z.number().int().min(1).max(10).optional() }).strict() }).strict();
+export const OperationsLedgerTaskPolicyReadPayloadSchema = scopedEnvelopeSchema.extend({ body: z.object({ ...ledgerActor, workflowId: z.string().trim().min(1).max(200).optional(), eventId: z.string().trim().min(1).max(200).optional(), scopedQueue: z.literal(true).optional() }).strict().refine(body => !body.scopedQueue || Boolean(body.workflowId && !body.eventId)) }).strict();
 export const OperationsLedgerTaskPolicyWritePayloadSchema = scopedEnvelopeSchema.extend({ body: z.object({ ...ledgerActor,
   commandId: z.string().trim().min(1).max(200), expectedRevision: z.string().trim().min(1).max(200).nullable(),
-  policy: OperationsLedgerTaskPolicySchema }).strict() }).strict();
-export const OperationsLedgerRoleQueueListPayloadSchema = scopedEnvelopeSchema.extend({ roleId: z.string().trim().min(1).max(200),
+  policy: OperationsLedgerTaskPolicySchema, workflowId: z.string().trim().min(1).max(200).optional(), name: z.string().trim().min(1).max(100).optional(), cameraIds: z.array(z.string().trim().min(1).max(200)).min(1).max(64).optional() }).strict().refine(body => body.workflowId ? Boolean(body.name && body.cameraIds?.length && new Set(body.cameraIds).size === body.cameraIds.length) : body.name === undefined && body.cameraIds === undefined) }).strict();
+export const OperationsLedgerRoleQueueListPayloadSchema = scopedEnvelopeSchema.extend({ roleId: z.string().trim().min(1).max(200), workflowId: z.string().trim().min(1).max(200).optional(),
   allowedCameraIds: z.array(nonEmptyStringSchema).max(500) }).strict();
 export const OperationsLedgerRoleQueueAckPayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
   escalationId: nonEmptyStringSchema, body: z.object({ ...ledgerCommandIdentity, actorId: z.string().trim().min(1).max(200),
     roleId: z.string().trim().min(1).max(200) }).strict() }).strict();
 export const OperationsLedgerTaskCapabilitiesPayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
-  body: z.object(ledgerActor).strict() }).strict();
+  body: z.object({ ...ledgerActor, workflowId: z.string().trim().min(1).max(200).optional() }).strict() }).strict();
 export const OperationsLedgerReviewV2PayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
   body: z.object({ ...ledgerCommandIdentity, ...ledgerActor,
     status: z.enum(['reviewing', 'authorized', 'escalated', 'resolved', 'false_positive']),
@@ -371,7 +372,7 @@ export const OperationsLedgerDecisionV2PayloadSchema = ledgerMutationEnvelope.ex
 export const OperationsLedgerTaskActionPayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
   body: z.object({ ...ledgerCommandIdentity, ...ledgerActor,
     action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
-    assigneeId: z.string().trim().min(1).max(200).optional(), evidenceRefs: z.object({
+    workflowId: z.string().trim().min(1).max(200).optional(), assigneeId: z.string().trim().min(1).max(200).optional(), evidenceRefs: z.object({
       snapshotObjectId: z.string().trim().min(1).max(512).optional(), clipObjectId: z.string().trim().min(1).max(512).optional(),
       recordingId: z.string().trim().min(1).max(512).optional() }).strict().optional() }).strict() }).strict();
 
@@ -726,6 +727,7 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     roleQueueAck: 'operations.ledger.role-queue.ack.v1',
     tasksAction: 'operations.ledger.tasks.action.v1',
     tasksCapabilities: 'operations.ledger.tasks.capabilities.v1',
+    taskPolicyList: 'operations.ledger.task-policy.list.v1',
     taskPolicyRead: 'operations.ledger.task-policy.read.v1',
     taskPolicyWrite: 'operations.ledger.task-policy.write.v1',
     calibrationPublished: 'operations.ledger.calibration_published',
@@ -824,6 +826,7 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.roleQueueAck,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksCapabilities,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyList,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWrite,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished,
@@ -961,6 +964,7 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.roleQueueAck]: OperationsLedgerRoleQueueAckPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction]: OperationsLedgerTaskActionPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksCapabilities]: OperationsLedgerTaskCapabilitiesPayloadSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyList]: OperationsLedgerTaskPolicyListPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead]: OperationsLedgerTaskPolicyReadPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWrite]: OperationsLedgerTaskPolicyWritePayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished]:

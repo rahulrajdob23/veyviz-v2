@@ -128,6 +128,7 @@ export const SERVICE_DATABASE_AUTHORITIES = [
     secretRefs: ['OPERATIONS_LEDGER_MONGO_URI_FILE', 'OPERATIONS_LEDGER_MONGO_PASSWORD_FILE'],
     ownsCollectionsOrTables: [
       'ledgerEvents',
+      'taskWorkflows',
       'rules',
       'contexts',
       'evidenceHealth',

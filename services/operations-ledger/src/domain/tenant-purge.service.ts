@@ -1,3 +1,4 @@
+import { OperationsTaskWorkflowEntity } from '../models/operations-task-workflow.model';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { TenantPurgeResult } from '@veyviz/contracts';
@@ -25,6 +26,7 @@ const OWNED_COLLECTIONS = [
   'contexts',
   'evidenceHealth',
   'ledgerReports',
+  'taskWorkflows',
 ] as const;
 
 @Injectable()
@@ -43,6 +45,7 @@ export class OperationsLedgerTenantPurgeService {
     @InjectModel(OperationsReportEntity.name)
     private readonly ledgerReports: Model<OperationsReportEntity>,
     private readonly alertTriageProjection: AlertsTriageProjectionService,
+    @InjectModel(OperationsTaskWorkflowEntity.name) private readonly taskWorkflows: Model<OperationsTaskWorkflowEntity> = undefined!,
   ) {}
 
   /**
@@ -97,6 +100,7 @@ export class OperationsLedgerTenantPurgeService {
       this.contexts,
       this.evidenceHealth,
       this.ledgerReports,
+      this.taskWorkflows,
     ] as unknown as Model<unknown>[];
     if (models.length !== OWNED_COLLECTIONS.length) {
       throw new Error('operations-ledger purge collection list and model list disagree');

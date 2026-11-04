@@ -44,6 +44,7 @@ export class OperationsAuditLogEntity {
 
 export const OperationsAuditLogSchema = SchemaFactory.createForClass(OperationsAuditLogEntity);
 OperationsAuditLogSchema.index({ tenantId: 1, entityType: 1, entityId: 1, createdAt: -1 });
+OperationsAuditLogSchema.index({ tenantId: 1, entityType: 1, entityId: 1, action: 1, 'commandOutcome.policy.revision': 1 });
 OperationsAuditLogSchema.index({ tenantId: 1, commandId: 1 }, {
   unique: true, partialFilterExpression: { commandId: { $type: 'string' } },
 });

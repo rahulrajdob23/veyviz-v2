@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { OperationsLedgerTaskPolicySchema } from '@veyviz/contracts';
 
+export const OperationsLedgerTaskPolicyListBodySchema = z.object({ cursor: z.string().min(1).max(1024).optional(), limit: z.number().int().min(1).max(10).optional() }).strict();
+export type OperationsLedgerTaskPolicyListBody = z.infer<typeof OperationsLedgerTaskPolicyListBodySchema>;
 export const OperationsLedgerTaskPolicyBodySchema = z.object({ commandId: z.string().trim().min(1).max(200),
-  expectedRevision: z.string().trim().min(1).max(200).nullable(), policy: OperationsLedgerTaskPolicySchema }).strict();
+  expectedRevision: z.string().trim().min(1).max(200).nullable(), policy: OperationsLedgerTaskPolicySchema, workflowId: z.string().trim().min(1).max(200).optional(), name: z.string().trim().min(1).max(100).optional(), cameraIds: z.array(z.string().trim().min(1).max(200)).min(1).max(64).optional() }).strict().refine(body => body.workflowId ? Boolean(body.name && body.cameraIds?.length && new Set(body.cameraIds).size === body.cameraIds.length) : body.name === undefined && body.cameraIds === undefined);
 export type OperationsLedgerTaskPolicyBody = z.infer<typeof OperationsLedgerTaskPolicyBodySchema>;
 
 const optionalText = z.string().trim().min(1).optional();
@@ -123,7 +125,7 @@ export const OperationsLedgerRoleAckBodySchema = z.object(ledgerCommand).strict(
 export type OperationsLedgerRoleAckBody = z.infer<typeof OperationsLedgerRoleAckBodySchema>;
 export const OperationsLedgerTaskActionBodySchema = z.object({
   ...ledgerCommand, action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
-  assigneeId: z.string().trim().min(1).max(200).optional(),
+  assigneeId: z.string().trim().min(1).max(200).optional(), workflowId: z.string().trim().min(1).max(200).optional(),
   evidenceRefs: z.object({ snapshotObjectId: z.string().trim().min(1).max(512).optional(),
     clipObjectId: z.string().trim().min(1).max(512).optional(), recordingId: z.string().trim().min(1).max(512).optional() }).strict().optional(),
 }).strict();

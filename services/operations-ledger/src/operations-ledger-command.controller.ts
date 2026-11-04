@@ -67,6 +67,9 @@ export class OperationsLedgerCommandController {
     return this.delegate('operations.ledger.tasks.capabilities.v1', payload);
   }
 
+  @MessagePattern({ cmd: 'operations.ledger.task-policy.list.v1' })
+  taskPolicyList(@Payload() payload: unknown) { return this.delegate('operations.ledger.task-policy.list.v1', payload); }
+
   @MessagePattern({ cmd: 'operations.ledger.task-policy.read.v1' })
   taskPolicyRead(@Payload() payload: unknown) {
     return this.delegate('operations.ledger.task-policy.read.v1', payload);

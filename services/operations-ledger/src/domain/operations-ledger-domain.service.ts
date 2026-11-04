@@ -6,7 +6,7 @@ import {
   Logger,
   type OnModuleInit,
 } from '@nestjs/common';
-import { createHash, randomUUID } from 'crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'crypto';
 import { readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
@@ -50,6 +50,7 @@ import {
   type OperationsLedgerOutboxStatus,
 } from '../models/operations-ledger-outbox-event.model';
 import { OperationsLedgerSettingsEntity } from '../models/operations-ledger-settings.model';
+import { OperationsTaskWorkflowEntity } from '../models/operations-task-workflow.model';
 import { OperationsObservationEntity } from '../models/operations-observation.model';
 import { OperationsRetentionPolicyEntity } from '../models/operations-retention-policy.model';
 import { OperationsReportEntity } from '../models/operations-report.model';
@@ -398,10 +399,11 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     @InjectModel(OperationsAuditLogEntity.name)
     private readonly auditModel: Model<OperationsAuditLogEntity>,
     private readonly alertsTriageReports: AlertsTriageReportService,
+    @InjectModel(OperationsTaskWorkflowEntity.name) private readonly workflows: Model<OperationsTaskWorkflowEntity> = undefined!,
   ) {}
 
   async onModuleInit() {
-    await Promise.all([this.auditModel.createIndexes(), this.eventModel.createIndexes()]);
+    await Promise.all([this.auditModel.createIndexes(), this.eventModel.createIndexes(), ...(this.workflows ? [this.workflows.createIndexes()] : [])]);
     await this.bootstrapSettingsFromEnv(process.env);
   }
 
@@ -1314,14 +1316,55 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     throw new Error('ledger_command_retry_exhausted');
   }
 
-  async readTaskPolicy(tenantId: string) {
+  async listTaskPolicies(input: { tenantId: string; actorId: string; allowedCameraIds: string[]; internalToken: string; cursor?: string; limit?: number }) {
+    const limit = input.limit ?? 10;
+    if (!input.actorId?.trim() || !input.internalToken?.trim() || !Array.isArray(input.allowedCameraIds) || !Number.isInteger(limit) || limit < 1 || limit > 10) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+    const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).lean().exec(); assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});
+    const scopeHash = createHash('sha256').update(JSON.stringify([input.tenantId, input.actorId, [...input.allowedCameraIds].sort()])).digest('hex');
+    const sign = (encoded: string) => createHmac('sha256', input.internalToken.trim()).update('ledger-workflow-list-v1\0').update(encoded).digest();
+    let offset = 0;
+    if (input.cursor) try {
+      const parts = input.cursor.split('.'); if (parts.length !== 2 || !parts.every(part => /^[A-Za-z0-9_-]+$/.test(part))) throw new Error();
+      const signature = Buffer.from(parts[1], 'base64url'), expected = sign(parts[0]); if (signature.toString('base64url') !== parts[1] || signature.length !== expected.length || !timingSafeEqual(signature, expected)) throw new Error();
+      const raw = Buffer.from(parts[0], 'base64url'); if (raw.toString('base64url') !== parts[0]) throw new Error();
+      const value = JSON.parse(raw.toString('utf8')); if (!value || Object.keys(value).sort().join(',') !== 'offset,scopeHash,v' || value.v !== 1 || value.scopeHash !== scopeHash || !Number.isSafeInteger(value.offset) || value.offset < 1) throw new Error();
+      offset = value.offset;
+    } catch { throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE'); }
+    const rows = await this.workflows.find({ tenantId: input.tenantId }).sort({ workflowId: 1 }).skip(offset).limit(limit + 1).maxTimeMS(10000).lean().exec();
+    const allowed = new Set(input.allowedCameraIds);
+    const items = rows.slice(0, limit).filter(row => row.cameraIds.length > 0 && row.cameraIds.every(id => allowed.has(id))).map(row => ({ workflowId: row.workflowId, name: row.name, revision: row.policy.revision, cameraIds: row.cameraIds }));
+    let nextCursor: string | null = null;
+    if (rows.length > limit) { const next = offset + limit; if (!Number.isSafeInteger(next)) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE'); const encoded = Buffer.from(JSON.stringify({ v: 1, offset: next, scopeHash })).toString('base64url'); nextCursor = `${encoded}.${sign(encoded).toString('base64url')}`; }
+    return { defaultAvailable: Boolean(settings?.taskPolicy), items, nextCursor };
+  }
+
+  async readTaskPolicy(tenantId: string, workflowId?: string, allowedCameraIds?: string[], eventId?: string, scopedQueue?: true) {
     const settings = await this.settingsModel.findOne({ tenantId }).lean().exec();
     assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});
-    return { policy: settings?.taskPolicy ?? null };
+    if (eventId) {
+      if (!Array.isArray(allowedCameraIds) || !allowedCameraIds.length) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+      const event = await this.eventModel.findOne({ tenantId, id: eventId, cameraId: { $in: allowedCameraIds } }).lean().exec();
+      if (!event) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+      const frozen = typeof event.task?.workflowId === 'string' ? event.task.workflowId : undefined;
+      if (event.task?.state && workflowId !== frozen) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+      const selected = await this.selectedTaskPolicy(tenantId, settings, event, event.task?.state ? frozen : workflowId);
+      return { policy: selected.policy ?? null };
+    }
+    if (!workflowId) return { policy: settings?.taskPolicy ?? null };
+    if (!Array.isArray(allowedCameraIds) || !allowedCameraIds.length) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+    const workflow = await this.workflows.findOne({ tenantId, workflowId }).lean().exec();
+    if (!workflow || !workflow.cameraIds.length) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+    if (scopedQueue) {
+      if (!workflow.cameraIds.some(id => allowedCameraIds.includes(id))) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+      return { policy: workflow.policy };
+    }
+    if (workflow.cameraIds.some(id => !allowedCameraIds.includes(id))) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+    return { policy: workflow.policy, workflow: { id: workflow.workflowId, name: workflow.name, cameraIds: workflow.cameraIds } };
   }
 
   async writeTaskPolicy(input: { tenantId: string; actorId: string; actorRole: string; commandId: string;
-    expectedRevision: string | null; policy: NonNullable<OperationsLedgerSettingsEntity['taskPolicy']> }) {
+    expectedRevision: string | null; policy: NonNullable<OperationsLedgerSettingsEntity['taskPolicy']>; workflowId?: string; name?: string; cameraIds?: string[]; allowedCameraIds?: string[] }) {
+    if (input.workflowId) return this.writeNamedTaskPolicy(input);
     if (this.eventModel.db !== this.auditModel.db || this.eventModel.db !== this.settingsModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const digest = createHash('sha256').update(JSON.stringify({ action: 'task-policy.write', actorId: input.actorId,
       actorRole: input.actorRole, expectedRevision: input.expectedRevision, policy: input.policy })).digest('hex');
@@ -1337,7 +1380,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         }
         const actualRevision = settings?.taskPolicy?.revision ?? null;
         if (actualRevision !== input.expectedRevision || input.policy.revision === actualRevision) throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT');
-        const open = await this.eventModel.exists({ tenantId: input.tenantId, 'task.state': { $in: ['assigned', 'accepted', 'attended', 'resolved'] } }).session(session).exec();
+        const open = await this.eventModel.exists({ tenantId: input.tenantId, 'task.workflowId': { $exists: false }, 'task.state': { $in: ['assigned', 'accepted', 'attended', 'resolved'] } }).session(session).exec();
         if (open) throw new ConflictException('LEDGER_TASK_POLICY_OPEN_CYCLES');
         const revisionFilter = actualRevision === null ? { 'taskPolicy.revision': { $exists: false } } : { 'taskPolicy.revision': actualRevision };
         await this.touchActiveTenantFence(input.tenantId, session);
@@ -1351,6 +1394,33 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         return outcome;
       }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
     } finally { await session.endSession(); }
+  }
+
+  private async writeNamedTaskPolicy(input: { tenantId: string; actorId: string; actorRole: string; commandId: string; expectedRevision: string | null; policy: NonNullable<OperationsLedgerSettingsEntity['taskPolicy']>; workflowId?: string; name?: string; cameraIds?: string[]; allowedCameraIds?: string[] }) {
+    const workflowId = input.workflowId; const cameraIds = input.cameraIds;
+    if (!workflowId || !input.name?.trim() || !cameraIds?.length || cameraIds.length > 64 || new Set(cameraIds).size !== cameraIds.length || !input.allowedCameraIds || cameraIds.some(id => !input.allowedCameraIds!.includes(id))) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+    if (this.workflows.db !== this.eventModel.db || this.auditModel.db !== this.eventModel.db || this.settingsModel.db !== this.eventModel.db) throw new Error('ledger_models_require_same_mongo_connection');
+    const digest = createHash('sha256').update(JSON.stringify({ action: 'named-task-policy.write', actorId: input.actorId, actorRole: input.actorRole, workflowId, name: input.name, cameraIds, expectedRevision: input.expectedRevision, policy: input.policy })).digest('hex');
+    const session = await this.eventModel.db.startSession();
+    try { return await session.withTransaction(async () => {
+      const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).session(session).lean().exec(); assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});
+      const previous = await this.workflows.findOne({ tenantId: input.tenantId, workflowId }).session(session).lean().exec();
+      if (previous && previous.cameraIds.some(id => !input.allowedCameraIds!.includes(id))) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+      const receipt = await this.auditModel.findOne({ tenantId: input.tenantId, commandId: input.commandId }).session(session).lean().exec();
+      if (receipt) { if (receipt.commandDigest !== digest) throw new ConflictException('LEDGER_COMMAND_CONFLICT'); return receipt.commandOutcome; }
+      if ((previous?.policy.revision ?? null) !== input.expectedRevision || input.policy.revision === input.expectedRevision) throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT');
+      // A revision names one historical policy for the life of this tenant/workflow.
+      if (await this.auditModel.exists({ tenantId: input.tenantId, entityType: 'operations-task-workflow', entityId: workflowId,
+        action: 'task-policy.write', 'commandOutcome.policy.revision': input.policy.revision }).session(session).maxTimeMS(10000).exec())
+        throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT');
+      if (await this.eventModel.exists({ tenantId: input.tenantId, 'task.workflowId': workflowId, 'task.state': { $in: ['assigned', 'accepted', 'attended', 'resolved'] } }).session(session).exec()) throw new ConflictException('LEDGER_TASK_POLICY_OPEN_CYCLES');
+      await this.touchActiveTenantFence(input.tenantId, session);
+      if (previous) { const changed = await this.workflows.updateOne({ tenantId: input.tenantId, workflowId, 'policy.revision': input.expectedRevision }, { $set: { name: input.name, cameraIds, policy: input.policy, updatedBy: input.actorId }, $inc: { policyFence: 1 } }, { session }); if (changed.matchedCount !== 1) throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT'); }
+      else await this.workflows.create([{ tenantId: input.tenantId, workflowId, name: input.name, cameraIds, policy: input.policy, updatedBy: input.actorId }], { session });
+      const outcome = { policy: input.policy, workflow: { id: workflowId, name: input.name, cameraIds } };
+      await this.auditModel.create([{ tenantId: input.tenantId, entityType: 'operations-task-workflow', entityId: workflowId, action: 'task-policy.write', actorId: input.actorId, actorRole: input.actorRole, createdAt: new Date(), commandId: input.commandId, commandDigest: digest, commandOutcome: outcome }], { session });
+      return outcome;
+    }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 }); } finally { await session.endSession(); }
   }
 
   private taskPolicyError(policy: OperationsLedgerSettingsEntity['taskPolicy'], action: string, actorRole: string) {
@@ -1373,18 +1443,32 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     return null;
   }
 
-  async taskCapabilities(input: { tenantId: string; eventId: string; actorId: string; actorRole: string; allowedCameraIds: string[] }) {
+  private async selectedTaskPolicy(tenantId: string, settings: OperationsLedgerSettingsEntity | null, event: OperationsLedgerEventEntity, workflowId: string | undefined, session?: ClientSession) {
+    if (event.task?.workflowId !== undefined && (typeof event.task.workflowId !== 'string' || !event.task.workflowId.trim()))
+      return { policy: undefined, workflow: null };
+    if (!workflowId) return { policy: settings?.taskPolicy, workflow: null };
+    if (!this.workflows) return { policy: undefined, workflow: null };
+    const query = this.workflows.findOne({ tenantId, workflowId });
+    const workflow = await (session ? query.session(session) : query).lean().exec();
+    if (!workflow || !workflow.cameraIds.includes(event.cameraId) || (event.task?.state && event.task.state !== 'verified' && event.task.policyRevision !== workflow.policy.revision)) return { policy: undefined, workflow: null };
+    return { policy: workflow.policy, workflow };
+  }
+
+  async taskCapabilities(input: { tenantId: string; eventId: string; actorId: string; actorRole: string; allowedCameraIds: string[]; workflowId?: string }) {
     const filter: Record<string, unknown> = { tenantId: input.tenantId, id: input.eventId };
     this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
     const event = await this.eventModel.findOne(filter).lean().exec();
     if (!event) return null;
     const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).lean().exec();
     assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});
-    const policy = settings?.taskPolicy;
+    const frozen = typeof event.task?.workflowId === 'string' ? event.task.workflowId : undefined;
+    if (event.task?.state && input.workflowId !== undefined && input.workflowId !== frozen) return { available: false, actions: [] };
+    const workflowId = event.task?.state ? frozen : input.workflowId;
+    const { policy } = await this.selectedTaskPolicy(input.tenantId, settings, event, workflowId);
     const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'] as const;
     if (actions.some(action => this.taskPolicyError(policy, action, input.actorRole) === 'LEDGER_TASK_POLICY_UNAVAILABLE'))
       return { available: false, actions: [] };
-    return { available: true, policyRevision: policy!.revision, actions: actions.filter(action =>
+    return { available: true, policyRevision: policy!.revision, ...(workflowId ? { workflowId } : {}), actions: actions.filter(action =>
       !this.taskPolicyError(policy, action, input.actorRole) && !this.taskTransitionError(event, action, input.actorId)).map(action => ({
         action, evidenceRefs: Object.fromEntries(Object.entries(event.evidenceRefs ?? {}).filter(([key, value]) =>
           ['snapshotObjectId', 'clipObjectId', 'recordingId'].includes(key) && policy!.evidenceKinds[action].includes(key) && typeof value === 'string' && value)),
@@ -1395,17 +1479,18 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     tenantId: string; eventId: string; commandId: string; expectedVersion: number;
     action: 'assign' | 'accept' | 'attend' | 'resolve' | 'verify' | 'reopen';
     actorId: string; actorRole: string; allowedCameraIds?: string[];
-    assigneeId?: string; evidenceRefs?: Record<string, string>;
+    assigneeId?: string; evidenceRefs?: Record<string, string>; workflowId?: string;
   }) {
     if (!input.commandId?.trim() || input.commandId.length > 200 || !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0 ||
         !['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].includes(input.action) || !input.actorId?.trim() || !input.actorRole?.trim()) {
       throw new BadRequestException('INVALID_LEDGER_TASK_COMMAND');
     }
+    if (input.workflowId !== undefined && (input.action !== 'assign' || !input.workflowId.trim() || input.workflowId.length > 200)) throw new BadRequestException('INVALID_LEDGER_TASK_COMMAND');
     await this.getSettingsOrThrow(input.tenantId);
     if (this.eventModel.db !== this.auditModel.db || this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.outboxModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const digest = createHash('sha256').update(JSON.stringify({ action: input.action, eventId: input.eventId,
       actorId: input.actorId, actorRole: input.actorRole, expectedVersion: input.expectedVersion,
-      assigneeId: input.assigneeId, evidenceRefs: input.evidenceRefs })).digest('hex');
+      assigneeId: input.assigneeId, evidenceRefs: input.evidenceRefs, ...(input.workflowId ? { workflowId: input.workflowId } : {}) })).digest('hex');
     const filter: Record<string, unknown> = { tenantId: input.tenantId, id: input.eventId };
     this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -1416,7 +1501,10 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           if (!event) return null;
           const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).session(session).lean().exec();
           assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});
-          const policy = settings?.taskPolicy;
+          const frozenWorkflow = typeof event.task?.workflowId === 'string' ? event.task.workflowId : undefined;
+          if (event.task?.state && input.workflowId !== undefined && input.workflowId !== frozenWorkflow) throw new ConflictException('LEDGER_TASK_WORKFLOW_CONFLICT');
+          const workflowId = event.task?.state ? frozenWorkflow : input.workflowId;
+          const { policy, workflow } = await this.selectedTaskPolicy(input.tenantId, settings, event, workflowId, session);
           const policyError = this.taskPolicyError(policy, input.action, input.actorRole);
           if (policyError || !policy) throw new ForbiddenException(policyError ?? 'LEDGER_TASK_POLICY_UNAVAILABLE');
           const receipt = await this.auditModel.findOne({ tenantId: input.tenantId, commandId: input.commandId }).session(session).lean().exec();
@@ -1426,8 +1514,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           }
           if (event.version !== input.expectedVersion) throw new ConflictException('LEDGER_VERSION_CONFLICT');
           await this.touchActiveTenantFence(input.tenantId, session);
-          const policyFence = await this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, 'taskPolicy.revision': policy.revision },
-            { $inc: { taskPolicyFence: 1 } }, { session });
+          const policyFence = workflowId && workflow
+            ? await this.workflows.updateOne({ tenantId: input.tenantId, workflowId, 'policy.revision': policy.revision, cameraIds: event.cameraId }, { $inc: { policyFence: 1 } }, { session })
+            : await this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, 'taskPolicy.revision': policy.revision }, { $inc: { taskPolicyFence: 1 } }, { session });
           if (policyFence.matchedCount !== 1) throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT');
           const previous = event.task ?? {};
           const transitionError = this.taskTransitionError(event, input.action, input.actorId);
@@ -1448,7 +1537,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           if (input.action === 'assign' || input.action === 'reopen') {
             const dueAt = new Date(now.getTime() + (policy.attendanceDueMs as number));
             if (!Number.isFinite(dueAt.getTime())) throw new BadRequestException('LEDGER_TASK_POLICY_INVALID');
-            Object.assign(task, { assigneeId: input.action === 'assign' ? input.assigneeId : previous.assigneeId, assignedBy: input.actorId, policyRevision: policy.revision, dueAt, cycleId: input.commandId, resolverId: undefined, overdueAt: undefined });
+            Object.assign(task, { assigneeId: input.action === 'assign' ? input.assigneeId : previous.assigneeId, assignedBy: input.actorId, policyRevision: policy.revision, ...(workflowId ? { workflowId } : {}), dueAt, cycleId: input.commandId, resolverId: undefined, overdueAt: undefined });
           }
           if (input.action === 'resolve') task.resolverId = input.actorId;
           const updated = await this.eventModel.findOneAndUpdate({ ...filter, version: input.expectedVersion },
@@ -1478,18 +1567,25 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         (input.afterTenantId !== undefined && (typeof input.afterTenantId !== 'string' || !input.afterTenantId.trim()))) {
       throw new BadRequestException('INVALID_LEDGER_DUE_BATCH');
     }
-    const filter: Record<string, unknown> = { enabled: true, 'taskPolicy.revision': { $type: 'string', $regex: /^(?=.{1,200}$).*\S.*$/ } };
+    const filter: Record<string, unknown> = { enabled: true };
     if (input.afterTenantId) filter.tenantId = { $gt: input.afterTenantId };
-    const rows = await this.settingsModel.find(filter).select({ tenantId: 1 }).sort({ tenantId: 1 }).limit(input.limit).lean().exec();
-    return rows.map(row => row.tenantId);
+    const rows = await this.settingsModel.aggregate([
+      { $match: filter },
+      { $lookup: { from: 'operations_task_workflows', let: { owner: '$tenantId' }, pipeline: [
+        { $match: { $expr: { $eq: ['$tenantId', '$$owner'] } } }, { $limit: 1 }, { $project: { _id: 1 } },
+      ], as: 'namedWorkflow' } },
+      { $match: { $or: [{ 'taskPolicy.revision': { $type: 'string', $regex: /^(?=.{1,200}$).*\S.*$/ } }, { 'namedWorkflow.0': { $exists: true } }] } },
+      { $sort: { tenantId: 1 } }, { $limit: input.limit }, { $project: { tenantId: 1 } },
+    ]).option({ maxTimeMS: 10000 }).exec();
+    return rows.map(row => row.tenantId as string);
   }
 
-  async listRoleEscalations(input: { tenantId: string; roleId: string; allowedCameraIds: string[] }) {
+  async listRoleEscalations(input: { tenantId: string; roleId: string; allowedCameraIds: string[]; workflowId?: string }) {
     await this.getSettingsOrThrow(input.tenantId);
     if (!input.roleId?.trim() || !Array.isArray(input.allowedCameraIds)) throw new BadRequestException('INVALID_LEDGER_ROLE_QUEUE');
     if (!input.allowedCameraIds.length) return { items: [], hasMore: false };
     const rows = await this.escalationModel.aggregate([
-      { $match: { tenantId: input.tenantId, channel: 'role', target: input.roleId, status: 'pending' } },
+      { $match: { tenantId: input.tenantId, channel: 'role', target: input.roleId, status: 'pending', ...(input.workflowId ? { workflowId: input.workflowId } : { workflowId: { $exists: false } }) } },
       { $lookup: { from: 'operations_ledger_events', let: { ledgerEventId: '$eventId' }, pipeline: [
         { $match: { tenantId: input.tenantId, cameraId: { $in: input.allowedCameraIds }, $expr: { $eq: ['$id', '$$ledgerEventId'] } } },
         { $limit: 1 },
@@ -1551,6 +1647,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
 
   async runDueTasks(input: { tenantId: string; limit: number }) {
     if (!input.tenantId?.trim() || !Number.isInteger(input.limit) || input.limit < 1 || input.limit > 100) throw new BadRequestException('INVALID_LEDGER_DUE_BATCH');
+    if (this.workflows && await this.workflows.exists({ tenantId: input.tenantId }).maxTimeMS(10000).exec()) return this.runMixedDueTasks(input);
     const validPolicy = (settings: OperationsLedgerSettingsEntity | null) => {
       const policy = settings?.taskPolicy;
       return settings?.enabled === true && typeof policy?.revision === 'string' && policy.revision.trim().length > 0 && policy.revision.length <= 200 &&
@@ -1563,7 +1660,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     if (!validPolicy(settings)) return { scanned: 0, emitted: 0, skipReason: 'task_policy_unavailable' };
     if (this.eventModel.db !== this.outboxModel.db || this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.escalationModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const now = new Date();
-    const dueFilter = { tenantId: input.tenantId, 'task.state': { $in: ['assigned', 'accepted'] },
+    const dueFilter = { tenantId: input.tenantId, 'task.workflowId': { $exists: false }, 'task.state': { $in: ['assigned', 'accepted'] },
       'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } };
     const revision = settings!.taskPolicy!.revision;
     const due = await this.eventModel.find({ ...dueFilter, 'task.policyRevision': revision }).sort({ 'task.dueAt': 1, id: 1 }).limit(input.limit).lean().exec();
@@ -1587,7 +1684,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             { $inc: { taskPolicyFence: 1 } }, { session });
           if (fence.matchedCount !== 1) return 'policy_changed';
           const event = await this.eventModel.findOneAndUpdate({ tenantId: input.tenantId, id: candidate.id, version: candidate.version,
-            'task.cycleId': cycleId, 'task.state': { $in: ['assigned', 'accepted'] }, 'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } },
+            'task.workflowId': { $exists: false }, 'task.cycleId': cycleId, 'task.state': { $in: ['assigned', 'accepted'] }, 'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } },
           { $set: { 'task.overdueAt': now, i5Managed: true }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
           if (!event) return false;
           await this.escalationModel.create([{ id: idempotencyKey, tenantId: input.tenantId, siteId: event.siteId,
@@ -1606,6 +1703,96 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       } finally { await session.endSession(); }
     }
     return { scanned: due.length, emitted, ...(policyChanged ? { skipReason: 'policy_changed' } : {}),
+      ...(reconciliationPending ? { reconciliationPending: true } : {}) };
+  }
+
+  private async runMixedDueTasks(input: { tenantId: string; limit: number }) {
+    if (!input.tenantId?.trim() || !Number.isInteger(input.limit) || input.limit < 1 || input.limit > 100) throw new BadRequestException('INVALID_LEDGER_DUE_BATCH');
+    const validPolicy = (settings: OperationsLedgerSettingsEntity | null) => {
+      const policy = settings?.taskPolicy;
+      return settings?.enabled === true && typeof policy?.revision === 'string' && policy.revision.trim().length > 0 && policy.revision.length <= 200 &&
+        Number.isSafeInteger(policy.attendanceDueMs) && policy.attendanceDueMs > 0 &&
+        typeof policy.escalationRoleId === 'string' && policy.escalationRoleId.trim().length > 0 && policy.escalationRoleId.length <= 200 &&
+        ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].every(action =>
+          Array.isArray(policy.transitionRoles?.[action]) && Array.isArray(policy.evidenceKinds?.[action]));
+    };
+    const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).lean().exec();
+    if (!settings?.enabled) return { scanned: 0, emitted: 0, skipReason: 'task_policy_unavailable' };
+    if (this.eventModel.db !== this.outboxModel.db || this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.escalationModel.db || this.workflows?.db !== this.eventModel.db) throw new Error('ledger_models_require_same_mongo_connection');
+    const now = new Date();
+    const dueFilter = { tenantId: input.tenantId, 'task.state': { $in: ['assigned', 'accepted'] },
+      'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } };
+    const cursor = settings.taskDueCursor;
+    if (cursor && (!(cursor.dueAt instanceof Date) || !Number.isFinite(cursor.dueAt.getTime()) || !(cursor.sweepAsOf instanceof Date) || !Number.isFinite(cursor.sweepAsOf.getTime()) || cursor.dueAt > cursor.sweepAsOf || typeof cursor.eventId !== 'string' || !cursor.eventId))
+      throw new Error('LEDGER_DUE_CURSOR_INVALID');
+    const version = settings.taskDueCursorVersion ?? 0;
+    if (!Number.isSafeInteger(version) || version < 0) throw new Error('LEDGER_DUE_CURSOR_INVALID');
+    const sweepAsOf = cursor?.sweepAsOf ?? now;
+    const pageFilter: Record<string, unknown> = { ...dueFilter, 'task.dueAt': { $lte: sweepAsOf } };
+    if (cursor) pageFilter.$or = [ { 'task.dueAt': { $gt: cursor.dueAt } }, { 'task.dueAt': cursor.dueAt, id: { $gt: cursor.eventId } } ];
+    // Examine every due row, including unresolved policies, so one bad workflow cannot pin the scan.
+    const due = await this.eventModel.find(pageFilter).sort({ 'task.dueAt': 1, id: 1 }).limit(input.limit).maxTimeMS(10000).lean().exec();
+    let reconciliationPending = false;
+    let roleUnavailable = false;
+    let emitted = 0;
+    let policyChanged = false;
+    for (const candidate of due) {
+      const cycleId = candidate.task?.cycleId;
+      if (typeof cycleId !== 'string' || !cycleId) { reconciliationPending = true; continue; }
+      const workflowId = typeof candidate.task?.workflowId === 'string' ? candidate.task.workflowId : undefined;
+      const candidatePolicy = await this.selectedTaskPolicy(input.tenantId, settings, candidate, workflowId);
+      if (!candidatePolicy.policy || candidatePolicy.policy.revision !== candidate.task?.policyRevision || !validPolicy({ enabled: true, taskPolicy: candidatePolicy.policy } as OperationsLedgerSettingsEntity)) { reconciliationPending = true; continue; }
+      if (!await this.escalationRoleActive(input.tenantId, candidatePolicy.policy.escalationRoleId)) { roleUnavailable = true; continue; }
+      const idempotencyKey = `task-overdue:${createHash('sha256').update(JSON.stringify([candidate.id, cycleId])).digest('hex')}`;
+      const session = await this.eventModel.db.startSession();
+      try {
+        const changed = await session.withTransaction(async () => {
+          const current = await this.settingsModel.findOne({ tenantId: input.tenantId }).session(session).lean().exec();
+          const revision = candidate.task?.policyRevision;
+          if (!current?.enabled || typeof revision !== 'string') return 'policy_changed';
+          const { policy: chosen, workflow } = await this.selectedTaskPolicy(input.tenantId, current, candidate, workflowId, session);
+          if (!chosen || chosen.revision !== revision || !validPolicy({ enabled: true, taskPolicy: chosen } as OperationsLedgerSettingsEntity)) return 'policy_changed';
+          await this.touchActiveTenantFence(input.tenantId, session);
+          const fence = workflowId && workflow
+            ? await this.workflows.updateOne({ tenantId: input.tenantId, workflowId, 'policy.revision': revision, cameraIds: candidate.cameraId }, { $inc: { policyFence: 1 } }, { session })
+            : await this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, 'taskPolicy.revision': revision }, { $inc: { taskPolicyFence: 1 } }, { session });
+          if (fence.matchedCount !== 1) return 'policy_changed';
+          const event = await this.eventModel.findOneAndUpdate({ tenantId: input.tenantId, id: candidate.id, cameraId: candidate.cameraId, version: candidate.version,
+            ...(workflowId ? { 'task.workflowId': workflowId } : { 'task.workflowId': { $exists: false } }), 'task.cycleId': cycleId, 'task.state': { $in: ['assigned', 'accepted'] }, 'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } },
+          { $set: { 'task.overdueAt': now, i5Managed: true }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
+          if (!event) return false;
+          await this.escalationModel.create([{ id: idempotencyKey, tenantId: input.tenantId, siteId: event.siteId,
+            eventId: event.id, channel: 'role', target: chosen.escalationRoleId, ...(workflowId ? { workflowId } : {}),
+            status: 'pending', reason: 'attendance_overdue', createdAt: now }], { session });
+          const eventType = 'operations.ledger.action.overdue.v1';
+          await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: event.id, eventType,
+            sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: now,
+            envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, sourceEventIds: event.sourceEventIds ?? [],
+              taskCycleId: cycleId, taskVersion: event.version, dueAt: event.task?.dueAt, occurredAt: now,
+              ...(typeof event.task?.assignedBy === 'string' ? { actorId: event.task.assignedBy } : {}) } }], { session });
+          return true;
+        }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
+        if (changed === true) emitted += 1;
+        if (changed === 'policy_changed') policyChanged = true;
+      } finally { await session.endSession(); }
+    }
+    const last = due[due.length - 1];
+    const next = due.length === input.limit && last && last.task?.dueAt instanceof Date && typeof last.id === 'string'
+      ? { dueAt: last.task.dueAt, eventId: last.id, sweepAsOf } : undefined;
+    const versionFilter = settings.taskDueCursorVersion === undefined
+      ? { taskDueCursorVersion: { $exists: false } } : { taskDueCursorVersion: version };
+    const cursorSession = await this.eventModel.db.startSession();
+    let moved: { matchedCount: number };
+    try {
+      moved = await cursorSession.withTransaction(async () => {
+        await this.touchActiveTenantFence(input.tenantId, cursorSession);
+        return this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, ...versionFilter },
+          { ...(next ? { $set: { taskDueCursor: next } } : { $unset: { taskDueCursor: 1 } }), $inc: { taskDueCursorVersion: 1 } },
+          { session: cursorSession, timestamps: false, maxTimeMS: 10000 }).exec();
+      }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
+    } finally { await cursorSession.endSession(); }
+    if (moved.matchedCount !== 1) return { scanned: due.length, emitted, skipReason: 'cursor_changed', ...(reconciliationPending ? { reconciliationPending: true } : {}) };
+    return { scanned: due.length, emitted, ...(policyChanged ? { skipReason: 'policy_changed' } : roleUnavailable ? { skipReason: 'escalation_role_unavailable' } : {}),
       ...(reconciliationPending ? { reconciliationPending: true } : {}) };
   }
 

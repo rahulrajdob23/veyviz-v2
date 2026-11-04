@@ -1,3 +1,4 @@
+import { OperationsTaskWorkflowEntity, OperationsTaskWorkflowSchema } from './operations-task-workflow.model';
 import {
   OperationsAreaCameraMappingEntity,
   OperationsAreaCameraMappingSchema,
@@ -63,6 +64,7 @@ import { OperationsAlertTriageTransitionEntity, OperationsAlertTriageTransitionS
 import { OperationsAlertTriageTenantFenceEntity, OperationsAlertTriageTenantFenceSchema } from './operations-alert-triage-tenant-fence.model';
 
 export const OPERATIONS_LEDGER_MODEL_DEFINITIONS = [
+  { name: OperationsTaskWorkflowEntity.name, schema: OperationsTaskWorkflowSchema },
   { name: OperationsAlertTriageTransitionEntity.name, schema: OperationsAlertTriageTransitionSchema },
   { name: OperationsAlertTriageTenantFenceEntity.name, schema: OperationsAlertTriageTenantFenceSchema },
   { name: OperationsLedgerSettingsEntity.name, schema: OperationsLedgerSettingsSchema },

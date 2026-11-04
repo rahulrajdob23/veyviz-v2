@@ -24,6 +24,9 @@ export class OperationsEscalationEntity {
   status!: string;
 
   @Prop()
+  workflowId?: string;
+
+  @Prop()
   reason?: string;
 
   @Prop({ required: true })

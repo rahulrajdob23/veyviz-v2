@@ -6,7 +6,7 @@ import { OperationsLedgerDomainService } from './domain/operations-ledger-domain
 import { OperationsLedgerReviewV2PayloadSchema, OperationsLedgerDecisionV2PayloadSchema,
   OperationsLedgerTaskActionPayloadSchema, OperationsLedgerTaskCapabilitiesPayloadSchema,
   OperationsLedgerRoleQueueListPayloadSchema, OperationsLedgerRoleQueueAckPayloadSchema,
-  OperationsLedgerTaskPolicyReadPayloadSchema, OperationsLedgerTaskPolicyWritePayloadSchema } from '@veyviz/contracts';
+  OperationsLedgerTaskPolicyReadPayloadSchema, OperationsLedgerTaskPolicyWritePayloadSchema, OperationsLedgerTaskPolicyListPayloadSchema } from '@veyviz/contracts';
 
 type AuthorizedOperationsLedgerPayload = Record<string, unknown> & {
   tenantId: string;
@@ -78,6 +78,7 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
           command === 'operations.ledger.tasks.capabilities.v1' ? OperationsLedgerTaskCapabilitiesPayloadSchema :
             command === 'operations.ledger.role-queue.list.v1' ? OperationsLedgerRoleQueueListPayloadSchema :
               command === 'operations.ledger.role-queue.ack.v1' ? OperationsLedgerRoleQueueAckPayloadSchema :
+            command === 'operations.ledger.task-policy.list.v1' ? OperationsLedgerTaskPolicyListPayloadSchema :
             command === 'operations.ledger.task-policy.read.v1' ? OperationsLedgerTaskPolicyReadPayloadSchema :
               command === 'operations.ledger.task-policy.write.v1' ? OperationsLedgerTaskPolicyWritePayloadSchema : undefined;
     if (schema) {
@@ -90,7 +91,7 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
     switch (command) {
       case 'operations.ledger.role-queue.list.v1': {
         if (!allowedCameraIds) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
-        return this.domain.listRoleEscalations({ tenantId: input.tenantId, roleId: this.requireString(input, 'roleId'), allowedCameraIds });
+        return this.domain.listRoleEscalations({ tenantId: input.tenantId, roleId: this.requireString(input, 'roleId'), workflowId: typeof input.workflowId === 'string' ? input.workflowId : undefined, allowedCameraIds });
       }
       case 'operations.ledger.role-queue.ack.v1': {
         if (!allowedCameraIds) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
@@ -150,19 +151,25 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
           ...identity,
         });
       }
-      case 'operations.ledger.task-policy.read.v1':
-        return this.domain.readTaskPolicy(input.tenantId);
+      case 'operations.ledger.task-policy.list.v1': {
+        const parsed = OperationsLedgerTaskPolicyListPayloadSchema.parse(input);
+        return this.domain.listTaskPolicies({ tenantId: input.tenantId, actorId: parsed.body.actorId, allowedCameraIds: parsed.allowedCameraIds, internalToken: String(input.internalToken), cursor: parsed.body.cursor, limit: parsed.body.limit });
+      }
+      case 'operations.ledger.task-policy.read.v1': {
+        const parsed = OperationsLedgerTaskPolicyReadPayloadSchema.parse(input);
+        return this.domain.readTaskPolicy(input.tenantId, parsed.body.workflowId, allowedCameraIds, parsed.body.eventId, parsed.body.scopedQueue);
+      }
       case 'operations.ledger.task-policy.write.v1': {
         const body = this.requireBody(input, ['actorId', 'actorRole', 'commandId']);
         const parsed = OperationsLedgerTaskPolicyWritePayloadSchema.parse(input);
         return this.domain.writeTaskPolicy({ tenantId: input.tenantId, actorId: body.actorId, actorRole: body.actorRole,
-          commandId: body.commandId, expectedRevision: parsed.body.expectedRevision, policy: parsed.body.policy });
+          commandId: body.commandId, expectedRevision: parsed.body.expectedRevision, policy: parsed.body.policy, workflowId: parsed.body.workflowId, name: parsed.body.name, cameraIds: parsed.body.cameraIds, allowedCameraIds });
       }
       case 'operations.ledger.tasks.capabilities.v1': {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
         if (!allowedCameraIds) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
         return this.domain.taskCapabilities({ tenantId: input.tenantId, eventId: this.requireString(input, 'eventId'),
-          actorId: body.actorId, actorRole: body.actorRole, allowedCameraIds });
+          actorId: body.actorId, actorRole: body.actorRole, allowedCameraIds, workflowId: body.workflowId as string | undefined });
       }
       case 'operations.ledger.tasks.action.v1': {
         const body = this.requireBody(input, ['action', 'actorId', 'actorRole']);
@@ -178,7 +185,7 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
           commandId: identity.commandId!, expectedVersion: identity.expectedVersion!,
           action: this.requireEnum(body, 'action', ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
           actorId: body.actorId, actorRole: body.actorRole, allowedCameraIds,
-          assigneeId: body.assigneeId as string | undefined, evidenceRefs: evidence as Record<string, string> | undefined });
+          assigneeId: body.assigneeId as string | undefined, workflowId: body.workflowId as string | undefined, evidenceRefs: evidence as Record<string, string> | undefined });
       }
       case 'operations.ledger.areas':
         return this.domain.listAreas(this.listScope(input, allowedCameraIds));
