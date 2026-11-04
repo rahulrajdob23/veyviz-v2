@@ -1265,10 +1265,13 @@ describe('the derivation from the entitlement snapshot', () => {
   it('excludes only management reads and grants only the entitled Live ticket exception', () => {
     const [, viewer] = deriveRoleSpecs(['alerts', 'admin-iam', 'live-video', 'external-ingest']);
     expect(viewer.permissionIds).toEqual([
-      'alerts.alerts.read', 'alerts.stats.read', 'camera.streams.read', 'ws.tickets.execute',
+      'alerts.alerts.read', 'alerts.response_policies.read', 'alerts.stats.read', 'camera.streams.read', 'ws.tickets.execute',
     ]);
     const [, withoutLive] = deriveRoleSpecs(['alerts', 'admin-iam', 'external-ingest']);
-    expect(withoutLive.permissionIds).toEqual(['alerts.alerts.read', 'alerts.stats.read']);
+    expect(withoutLive.permissionIds).toEqual(['alerts.alerts.read', 'alerts.response_policies.read', 'alerts.stats.read']);
+    expect(viewer.permissionIds).not.toContain('alerts.response_policies.configure');
+    const [, withoutAlerts] = deriveRoleSpecs(['live-video']);
+    expect(withoutAlerts.permissionIds).not.toContain('alerts.response_policies.read');
     expect(viewer.permissionIds).not.toContain('camera.ptz.control');
   });
 
