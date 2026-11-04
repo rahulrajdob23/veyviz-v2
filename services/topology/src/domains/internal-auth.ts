@@ -46,7 +46,7 @@ function hashToken(value: string): Buffer {
   return createHash('sha256').update(value, 'utf8').digest();
 }
 
-function getInternalServiceToken(serviceLabel: string): string {
+export function getInternalServiceToken(serviceLabel: string): string {
   const filePath = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
   if (filePath) {
     const fileToken = readFileSync(filePath, 'utf8').trim();

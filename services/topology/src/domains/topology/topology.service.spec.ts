@@ -3,14 +3,18 @@ import { TopologyDomainService } from './topology.service';
 
 describe('TopologyDomainService retained responsibilities', () => {
   const originalInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
+  const originalInternalTokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
   const originalDeviceIdentityToken = process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN;
 
   beforeEach(() => {
+    delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
     process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'test-device-identity-token';
   });
 
   afterEach(() => {
+    if (originalInternalTokenFile === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    else process.env.INTERNAL_SERVICE_TOKEN_FILE = originalInternalTokenFile;
     process.env.INTERNAL_SERVICE_TOKEN = originalInternalToken;
     process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = originalDeviceIdentityToken;
     jest.restoreAllMocks();
@@ -67,12 +71,18 @@ describe('TopologyDomainService retained responsibilities', () => {
     const first: any = await service.camerasRegistry(payload);
     expect(first.data).toEqual([]);
     expect(first.nextCursor).toBeDefined();
+    const encrypted = Buffer.from(first.nextCursor, 'base64url');
+    expect(encrypted.includes(Buffer.from('camera-0999'))).toBe(false);
+    expect(() => JSON.parse(encrypted.toString('utf8'))).toThrow();
     const next = { ...payload, page: { ...payload.page, cursor: first.nextCursor } };
     expect((await service.camerasRegistry(next) as any).data).toEqual([{ id: 'camera-1000', site: 'site-a' }]);
     expect((await service.camerasRegistry(next) as any).data).toEqual([]);
     expect(registryPage).toHaveBeenLastCalledWith('tenant-a', 'site-a', 'camera-0999', 1000);
     await expect(service.camerasRegistry({ ...next, tenantId: 'tenant-b' })).rejects.toThrow('cursor');
     await expect(service.camerasRegistry({ ...next, siteId: 'site-b' })).rejects.toThrow('cursor');
+    await expect(service.camerasRegistry({ ...next, authContext: { ...authContext, principalIds: ['different-viewer'] } })).rejects.toThrow('cursor');
+    const legacy = Buffer.from(JSON.stringify(['tenant-a', 'site-a', 'camera-0999'])).toString('base64url');
+    await expect(service.camerasRegistry({ ...next, page: { limit: 1000, cursor: legacy } })).rejects.toThrow('cursor');
     await expect(service.camerasRegistry({ ...payload, authContext: undefined })).rejects.toThrow('authorization');
   });
 
