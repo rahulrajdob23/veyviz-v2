@@ -83,8 +83,8 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
         if(joined?.data?.status!=='joined'||joined.data.join?.actionId!==receipt.actionId||joined.data.join?.receiptHash!==receipt.receiptHash||
           joined.data.join?.sourceCausalActionId!==source.causalActionId||joined.data.candidate?.decisionId!==decisionId)
           throw new ServiceUnavailableException('prepared_policy_source_unavailable');
-        const completion=await this.records.findOne({...scope,kind:SOURCE_COMPLETION_KIND,key:source.causalActionId}).session(tx.session).lean().exec();
-        const verified=SourceProducerCompletionSchema.safeParse(completion?.data);
+        const sourceCompletionRecord=await this.records.findOne({...scope,kind:SOURCE_COMPLETION_KIND,key:source.causalActionId}).session(tx.session).lean().exec();
+        const verified=SourceProducerCompletionSchema.safeParse(sourceCompletionRecord?.data);
         if(!verified.success||ruleEpisodeHash(verified.data)!==joined.data.join.sourceCompletionHash)throw new ServiceUnavailableException('prepared_policy_source_unavailable');
         const ref=verified.data.references.find(item=>item.kind==='source_actionable'&&item.registryId===receipt.registryId);
         if(!ref||ref.kind!=='source_actionable')throw new ServiceUnavailableException('prepared_policy_source_unavailable');
