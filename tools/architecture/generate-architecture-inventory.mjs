@@ -570,6 +570,12 @@ function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
       const resolved = resolveSharedCommandConstant(match[1], sharedCommandConstants);
       if (resolved.command) commands.push(resolved.command);
     }
+    const literal = /\bthis\.send\s*\(\s*(['"])(operations\.ledger\.(?:role-queue\.(?:ack|list)|task-policy\.read)\.v1)\1\s*,/g;
+    for (const match of source.matchAll(literal)) commands.push(match[2]);
+  }
+  if (normalized.endsWith('services/api-gateway/src/api/iam/iam.service.ts')) {
+    const pattern = /\bthis\.sendIam(?:<[^>]+>)?\s*\(\s*(['"])(iam\.task-roles\.resolve\.v1)\1\s*,/g;
+    for (const match of source.matchAll(pattern)) commands.push(match[2]);
   }
   // Audited Forensics adapters sign the human purpose, validate the payload and
   // forward via sendPublicStatus; mutations reuse that same sender.
@@ -590,9 +596,10 @@ function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
     }
   }
   // This shared RPC helper builds client.send({cmd: request.command}, request.payload).
-  // Only static commands in the audited V2 Gateway service are resolved here.
-  if (normalized.endsWith('services/api-gateway/src/api/topology/ai-rule-measurements.service.ts')) {
-    const pattern = /\bsendNestTcpInternalRpc\s*\(\s*[^,]+,\s*\{\s*command:\s*(?:['"`]([^'"`]+)['"`]|([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*))/g;
+  // Resolve the invoked static command in these audited adapters, including tenantId-first options.
+  if (normalized.endsWith('services/api-gateway/src/api/topology/ai-rule-measurements.service.ts') ||
+      normalized.endsWith('services/api-gateway/src/api/service-clients/service-clients.service.ts')) {
+    const pattern = /\bsendNestTcpInternalRpc\s*\(\s*[^,]+,\s*\{\s*(?:tenantId\s*,\s*)?command:\s*(?:['"`]([^'"`]+)['"`]|([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*))/g;
     for (const match of source.matchAll(pattern)) {
       const resolved = commandFromMatch(match, sharedCommandConstants);
       if (resolved.command) commands.push(resolved.command);

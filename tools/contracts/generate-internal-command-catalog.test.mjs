@@ -170,6 +170,15 @@ test('the committed exemption lists are sorted, unique, and describe the real tr
   }
 
   const reviewedNoGatewayReasons = {
+    'alerts.ledger.fact.accept.v1': 'services/operations-ledger/src/services/ledger-fact-dispatcher.ts',
+    'analytics.measurement-plan.fence.install.v1': 'services/device-identity/src/domain/measurement-work-writer.client.ts',
+    'analytics.measurement-work.fence.install.v2': 'services/device-identity/src/domain/measurement-work-writer.client.ts',
+    'device_identity.ai-plan.control.accept.v1': 'services/tenancy/src/entitlements/measurement-plan-control.port.ts',
+    'device_identity.ai-plan.control.current.v1': 'services/tenancy/src/entitlements/measurement-plan-control.port.ts',
+    'device_identity.ai-plan.control.read-acceptance.v1': 'services/tenancy/src/entitlements/measurement-plan-control.port.ts',
+    'tenancy.measurement-ai-plan.read-intent.v1': 'services/device-identity/src/domain/measurement-plan-intent.client.ts',
+    'tenancy.measurement-ai-plan.release-hold.v1': 'services/tenancy/src/tenancy-command.controller.ts',
+    'tenancy.measurement-ai-plan.withdraw.v1': 'services/tenancy/src/tenancy-command.controller.ts',
     'alerts.incidents.changes.page.v2': 'services/reports/src/services/report-incident-facts.ts',
     'alerts.incidents.changes.snapshot.v2': 'services/reports/src/services/reports.service.ts',
     'alerts.incidents.history.daily.v1': 'services/reports/src/services/reports.service.ts',
@@ -193,6 +202,14 @@ test('the committed exemption lists are sorted, unique, and describe the real tr
   }
 
   const staleGatewaySenderExemptions = [
+    'iam.task-roles.resolve.v1',
+    'operations.ledger.role-queue.ack.v1',
+    'operations.ledger.role-queue.list.v1',
+    'operations.ledger.task-policy.list.v1',
+    'operations.ledger.task-policy.read.v1',
+    'operations.ledger.task-policy.write.v1',
+    'operations.ledger.tasks.capabilities.v1',
+    'tenancy.measurement-ai-plan.read-current.v1',
     'alerts.create',
     'analytics.lnpr_events',
     'analytics.lnpr_stats',
@@ -228,5 +245,9 @@ test('the committed exemption lists are sorted, unique, and describe the real tr
       false,
       `${command} has a real Gateway sender and must not remain exempted`,
     );
+  }
+  for (const command of ['tenancy.measurement-ai-plan.withdraw.v1', 'tenancy.measurement-ai-plan.release-hold.v1']) {
+    assert.match(exemptions.commandsWithNoGatewaySender[command], /no wired caller/);
+    assert.match(exemptions.commandsWithNoGatewaySender[command], /No API Gateway sender or completed/);
   }
 });
