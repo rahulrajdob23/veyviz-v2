@@ -6,7 +6,6 @@ import {
   Injectable,
   Optional,
   UnauthorizedException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
@@ -41,7 +40,6 @@ import type {
   OperationsLedgerScopeQuery,
 } from './operations-ledger.schemas';
 import { withInternalToken } from '../../common/internal-payload';
-import { z } from 'zod';
 import { ManualGuestChoicesResultSchema, ManualGuestCreateBodySchema, ManualGuestListBodySchema, ManualGuestTransitionBodySchema, ManualGuestVisitSchema, ManualGuestMutationResultSchema } from '@veyviz/contracts/dist/manual-guest-v1';
 import { ManualGuestChoicesQuerySchema } from './operations-ledger.schemas';
 import type { ManualGuestChoicesQuery, ManualGuestListQuery, ManualGuestCreateBody, ManualGuestTransitionBody } from './operations-ledger.schemas';
