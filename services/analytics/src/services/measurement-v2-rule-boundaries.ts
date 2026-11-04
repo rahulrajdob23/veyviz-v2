@@ -2,11 +2,13 @@ import type { Connection, ClientSession } from 'mongoose';
 import { type RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 import { breakRuleCheckpoint, checkpointMilestone, milestoneOutboxRow,verifiedRuleCheckpoint } from './measurement-v2-rule-checkpoint';
 import { buildRuleEffects, type OriginalRuleIntent } from './measurement-v2-rule-effects';
+import {fenceWritableRuleCheckpoint} from './measurement-rule-actionable-pins';
 
 export async function recordRuleBoundary(connection: Connection, session: ClientSession, head: Record<string, any>,
   input: { occurredAt: string; committedAt: string; reason: string; active: boolean;
     boundary: RuleMilestoneV1['boundary']; close?: RuleMilestoneV1['close'];affectedBindingIds?:ReadonlySet<string>;
     originalIntents?: OriginalRuleIntent[] }) {
+  await fenceWritableRuleCheckpoint(connection,session,head);
   const previous = verifiedRuleCheckpoint(head.checkpoint);
   if (previous.tenantId !== head.tenantId || previous.registryId !== head.registryId || previous.ruleId !== head.ruleId ||
     previous.streamGeneration !== head.streamGeneration || previous.decisionThrough !== head.decisionThrough)

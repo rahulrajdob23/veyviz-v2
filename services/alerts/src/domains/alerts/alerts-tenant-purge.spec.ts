@@ -32,7 +32,8 @@ function buildService(initial: Array<{ tenantId?: string; id: string }> = []) {
   };
   Object.assign(models.alerts,{db:{models:{[RESPONSE_POLICY_MODEL]:models.alertsResponsePolicyRecords}}});
   const outbox = new AlertsOutboxStore(models.alertsWorkflowOutbox as never);
-  const workspace = { purgeTenant: jest.fn(async (tenantId: string) => {
+  const workspace = { purgeTenant: jest.fn(async (tenantId: string, beforePurge?: (session: never)=>Promise<void>) => {
+    if(beforePurge)await beforePurge({} as never);
     const receipts = await models.alertTriageReceipts.deleteMany({ tenantId }).exec();
     const preferences = await models.alertPreferences.deleteMany({ tenantId }).exec();
     const preferenceReceipts = await models.alertPreferenceReceipts.deleteMany({ tenantId }).exec();
@@ -46,12 +47,23 @@ function buildService(initial: Array<{ tenantId?: string; id: string }> = []) {
     purgeTaxonomyOperations: (tenantId: string) => models.taxonomyOperations.deleteMany({ tenantId }).exec(),
   } as never, {} as never, {} as never, {} as never, undefined, outbox,
   models.alerts as never, models.alertTypes as never, incidentChanges as never, {} as never, {} as never, workspace as never);
+  Object.assign(service,{preparedPolicyOperation:{requireDrained:jest.fn().mockResolvedValue(undefined)}});
   return { service, models, incidentChanges, workspace };
 }
 
 const request = { internalToken: 'internal-test-token', tenantId: 'tenant-a', purgeId: 'purge-1' };
 
 describe('alerts.tenant.purge', () => {
+  it('refuses purge before deletions when the operation owner is unavailable',async()=>{
+    const {service,models}=buildService();Object.assign(service,{preparedPolicyOperation:undefined});
+    await expect(service.purgeTenant(request)).resolves.toEqual({ok:false,reason:'alerts_purge_actionable_operation_owner_not_wired'});
+    for(const model of Object.values(models))expect(model.deleteMany).not.toHaveBeenCalled();
+  });
+  it('does not delete tenant data when the operation drain is pending',async()=>{
+    const {service,models}=buildService();Object.assign(service,{preparedPolicyOperation:{requireDrained:jest.fn().mockRejectedValue(new Error('prepared_policy_operation_drain_required'))}});
+    await expect(service.purgeTenant(request)).rejects.toThrow('prepared_policy_operation_drain_required');
+    for(const model of Object.values(models))expect(model.deleteMany).not.toHaveBeenCalled();
+  });
   it('refuses a call without internal authorization before deleting anything', async () => {
     const { service, models } = buildService();
     await expect(service.purgeTenant({ tenantId: 'tenant-a', purgeId: 'purge-1' } as never)).rejects.toBeInstanceOf(ForbiddenException);

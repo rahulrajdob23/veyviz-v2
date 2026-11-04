@@ -95,8 +95,9 @@ export class AlertsWorkspaceStore {
     throw new ServiceUnavailableException('Alerts workspace transaction did not complete');
   }
 
-  async purgeTenant(tenantId: string) {
+  async purgeTenant(tenantId: string, beforePurge?: (session: ClientSession) => Promise<void>) {
     return this.transaction(tenantId, async session => {
+      if (beforePurge) await beforePurge(session);
       const cleared = await this.incidents.updateMany({ tenantId, $or: TRIAGE_FIELDS.map(field => ({ [field]: { $exists: true } })) },
         { $unset: Object.fromEntries(TRIAGE_FIELDS.map(field => [field, ''])) }, { session, maxTimeMS: 10000 }).exec();
       const receipts = await this.receipts.deleteMany({ tenantId }).session(session).maxTimeMS(10000).exec();

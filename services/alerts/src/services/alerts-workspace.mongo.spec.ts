@@ -28,6 +28,10 @@ import { TaxonomyOperationService } from './taxonomy-operation.service';
 import { AlertsLedgerFactsService } from './alerts-ledger-facts.service';
 import { AlertsWorkspaceStore } from './alerts-workspace.store';
 import { RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema } from '../response-policy/response-policy.store';
+import {PreparedPolicyOperation} from '../notification-decisions/prepared-policy-operation';
+import {RuleActionableOperationV1Schema,ruleActionableOperationHash} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {decisionKey,occurrenceId,occurrencePolicyId,TriggerSchema} from '../notification-decisions/notification-decisions.contract';
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 function signal() {
@@ -92,6 +96,47 @@ function signal() {
     await connection.collection('alerts_daily').deleteMany({});
     await incidents.create({ id: 'incident-a', tenantId: 'tenant-a', activeMatchKey: 'match-a', cameraId: 'cam-a',
       status: 'active', severity: 'critical', type: 'intrusion', ruleId: 'rule-a', firstSeenAt: Date.now(), lastSeenAt: Date.now() });
+  });
+
+  async function seedPinAttempt(tenantId:string){
+    const trigger=TriggerSchema.parse({version:1,tenantId,causalActionId:'source-action',kind:'source_event',triggerEventId:'alert-a',registryIds:['cam-a']});
+    const occurrence=occurrenceId(trigger),key=decisionKey(tenantId,occurrence,'recipient-a','email');
+    const rows=connection.model(RESPONSE_POLICY_MODEL),base={tenantId,policyId:occurrencePolicyId(occurrence)};
+    await rows.create([{...base,kind:'i4.intent',key:'head',data:{trigger,decisionKeys:[key]}},
+      {...base,kind:'i4.decision',key,data:{tenantId,occurrenceId:occurrence,key,recipientKey:'recipient-a',channel:'email',payloadHash:'b'.repeat(64),status:'pending'}}]);
+    const raw={version:1 as const,tenantId,operationId:'pin-operation',inputHash:'0'.repeat(64),sourceCausalActionId:trigger.causalActionId,
+      policyId:'policy-a',caseId:'case-a',notificationAttemptHash:ruleEpisodeHash(['i4-current-actionable',tenantId,trigger.causalActionId,key]),
+      heads:[{tenantId,registryId:'cam-a',ruleId:'rule-a',episodeId:'episode-a',streamGeneration:1,decisionThrough:1,checkpointId:'checkpoint-a',checkpointHash:'a'.repeat(64)}]};
+    return {key,operation:RuleActionableOperationV1Schema.parse({...raw,inputHash:ruleActionableOperationHash(raw)})};
+  }
+
+  it('blocks tenant purge until the real operation is aborted and the owner acknowledges release',async()=>{
+    const {key,operation}=await seedPinAttempt('tenant-a'),owner=new PreparedPolicyOperation(connection);
+    await owner.enroll(operation,key);
+    await expect(workspace.purgeTenant('tenant-a',session=>owner.requireDrained(session,'tenant-a'))).rejects.toThrow('prepared_policy_operation_drain_required');
+    expect((await generations.findOne({tenantId:'tenant-a'}).lean())?.purgedAt).toBeUndefined();
+    await owner.abort(operation);
+    await expect(workspace.purgeTenant('tenant-a',session=>owner.requireDrained(session,'tenant-a'))).rejects.toThrow('prepared_policy_operation_drain_required');
+    Reflect.set(owner,'client',{send:()=>of({data:{version:1,tenantId:'tenant-a',operationId:operation.operationId,inputHash:operation.inputHash,terminal:'aborted'}}),close:()=>undefined});
+    const oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    try{await owner.release(operation);}finally{if(oldFile!==undefined)process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
+    const rows=connection.model(RESPONSE_POLICY_MODEL),operationKey={tenantId:'tenant-a',kind:'i4.actionable-operation',key:operation.operationId};
+    await rows.updateOne(operationKey,{$set:{'data.releaseAck.inputHash':'f'.repeat(64)}});
+    await expect(workspace.purgeTenant('tenant-a',session=>owner.requireDrained(session,'tenant-a'))).rejects.toThrow('prepared_policy_operation_drain_required');
+    await rows.updateOne(operationKey,{$set:{'data.releaseAck.inputHash':operation.inputHash}});
+    await workspace.purgeTenant('tenant-a',session=>owner.requireDrained(session,'tenant-a'));
+    expect((await generations.findOne({tenantId:'tenant-a'}).lean())?.purgedAt).toBeInstanceOf(Date);
+    await expect(owner.enroll(operation,key)).rejects.toThrow('Alerts workspace has been purged');
+  });
+
+  it('serializes an actual pin enrollment racing the tenant purge fence',async()=>{
+    const {key,operation}=await seedPinAttempt('tenant-a'),owner=new PreparedPolicyOperation(connection);
+    const [enrolled,purged]=await Promise.allSettled([owner.enroll(operation,key),workspace.purgeTenant('tenant-a',session=>owner.requireDrained(session,'tenant-a'))]);
+    expect(enrolled.status==='fulfilled'&&purged.status==='fulfilled').toBe(false);
+    const fence=await generations.findOne({tenantId:'tenant-a'}).lean();
+    if(enrolled.status==='fulfilled'){expect(purged.status).toBe('rejected');expect(fence?.purgedAt).toBeUndefined();}
+    if(purged.status==='fulfilled'){expect(enrolled.status).toBe('rejected');expect(fence?.purgedAt).toBeInstanceOf(Date);}
+    expect(enrolled.status==='fulfilled'||purged.status==='fulfilled').toBe(true);
   });
 
   afterAll(async () => {
@@ -331,6 +376,7 @@ function signal() {
       connection.model<AlertsIncidentChangeCursorEntity>(AlertsIncidentChangeCursorEntity.name), alerts);
     const domain = new AlertsDomainService({} as never, new AlertTypesService(typeDocuments, taxonomyOperations),
       {} as never, {} as never, {} as never, undefined, new AlertsOutboxStore(outbox), alerts, types, changes, triage, prefs, workspace);
+    Object.assign(domain,{preparedPolicyOperation:new PreparedPolicyOperation(connection)});
     const purge = { internalToken: 'synthetic-alerts-workspace-fixture', tenantId: 'tenant-a', purgeId: 'purge-fixture' };
     const incidentBefore = await incidents.findOne({ tenantId: 'tenant-a', id: 'incident-a' }).lean();
     await connection.model(RESPONSE_POLICY_MODEL).create([

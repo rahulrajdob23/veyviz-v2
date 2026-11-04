@@ -30,6 +30,12 @@ import {validateMeasurementProjection,canonical as canonicalProjection} from './
 import {CaptureClockChallengeRequestSchema,CaptureClockChallengeSchema,FreshAssignedFrameSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
 import {MeasurementCaptureClock} from './measurement-capture-clock';
 import {readKernelClockSample,type KernelClockSample} from './capture-clock-sample';
+import {MeasurementRuleActionablePins} from './measurement-rule-actionable-pins';
+import {RULE_ACTIONABLE_PIN_COMMANDS,RuleActionableStatusV1Schema,type RuleActionableOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import type {RuleCheckpointV1} from '@veyviz/contracts/dist/rule-milestone-v1';
+import type {ClientProxy} from '@nestjs/microservices';
+import {firstValueFrom,timeout} from 'rxjs';
+import {createInternalTcpClient} from '../common/internal-tcp-client';
 
 class FrameRejection extends Error {constructor(readonly reason:MeasurementRejectReason){super(reason);}}
 class FrameConflict extends Error {}
@@ -67,9 +73,79 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   private lastSweepCompletedAt:number|null=null;
   private lastSweepFailedAt:number|null=null;
   private lastSweepWarningAt=0;
+  private rulePinOwner?:MeasurementRuleActionablePins;
+  private rulePinAlerts?:ClientProxy;
   constructor(@InjectConnection() private readonly connection:Connection,
     @Optional() @Inject(CONFIGURED_EVALUATION_AUTHORITY) private readonly configuredAuthority?:ConfiguredEvaluationAuthorityPort){}
   private model(name:string){return this.connection.model<Record<string,any>>(name);}
+  private actionablePins(){
+    return this.rulePinOwner??=new MeasurementRuleActionablePins(this.connection,async scope=>{
+      const file=process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim(),token=(file?readFileSync(file,'utf8'):process.env.INTERNAL_SERVICE_TOKEN)?.trim();
+      if(!token)throw new ServiceUnavailableException('measurement_rule_actionable_status_unavailable');
+      this.rulePinAlerts??=createInternalTcpClient({hostEnvKeys:['ALERTS_SERVICE_HOST','ALERTS_HOST'],portEnvKeys:['ALERTS_SERVICE_PORT','ALERTS_PORT'],defaultHost:'alerts-service',defaultPort:7001});
+      return firstValueFrom(this.rulePinAlerts.send({cmd:RULE_ACTIONABLE_PIN_COMMANDS.status},
+        RuleActionableStatusV1Schema.parse({...scope,internalToken:token})).pipe(timeout(5000)));
+    });
+  }
+  acquireRuleActionablePin(operation:RuleActionableOperationV1){
+    return this.actionablePins().acquire(operation,(session,owned,heads)=>this.authorizeRuleActionablePin(session,owned,heads));
+  }
+  releaseRuleActionablePin(input:{tenantId:string;operationId:string;inputHash:string;terminal:'committed'|'aborted'}){
+    return this.actionablePins().release(input);
+  }
+  private async authorizeRuleActionablePin(session:ClientSession,operation:RuleActionableOperationV1,heads:RuleCheckpointV1[]){
+      const authorizationTime=Date.now();
+      let horizon=authorizationTime+5000;
+    for(const checkpoint of heads){
+      const row=await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId:operation.tenantId,registryId:checkpoint.registryId}).session(session).lean();
+      if(!row)throw new ServiceUnavailableException('measurement_rule_actionable_configuration_unavailable');
+      const projection=validateMeasurementProjection(operation.tenantId,row.projection);
+      const rules=projection.rules.filter(rule=>rule.ruleId===checkpoint.ruleId&&rule.ruleRevisionId===checkpoint.ruleRevisionId&&
+        rule.ruleHash===checkpoint.ruleHash&&rule.active&&rule.enabled&&rule.reviewStatus==='approved');
+      const rule=rules[0];
+        if(rules.length!==1||!rule.evaluationPolicy||!ruleScheduleActive(rule,authorizationTime)||!checkpoint.sources.length||
+        projection.siteId!==checkpoint.siteId||projection.projectionSeq!==checkpoint.geometry.projectionSeq||
+        projection.calibrationVersion!==checkpoint.geometry.calibrationVersion)
+        throw new ServiceUnavailableException('measurement_rule_actionable_configuration_unavailable');
+        horizon=Math.min(horizon,firstScheduleEnd(rule,authorizationTime,horizon)??horizon);
+      const geometry=projection.geometries.find(value=>value.geometryId===rule.geometryId);
+      if(!geometry||geometry.geometryId!==checkpoint.geometry.id||geometry.geometryRevisionId!==checkpoint.geometry.revisionId||
+        geometry.geometryHash!==checkpoint.geometry.hash||projection.geometryRevisionIdByRuleId[rule.ruleId]!==geometry.geometryRevisionId)
+        throw new ServiceUnavailableException('measurement_rule_actionable_configuration_unavailable');
+      for(const source of checkpoint.sources){
+        const inbox=await this.model('MeasurementInbox').findOne({tenantId:operation.tenantId,eventId:source.eventId,
+          publisherId:source.publisherId,payloadHash:source.payloadHash}).session(session).lean();
+        const clock=await this.model('MeasurementCaptureClock').findOne({tenantId:operation.tenantId,eventId:source.eventId}).session(session).lean();
+        if(!inbox?.captureClockReceipt||inbox.outcome?.result!=='accepted'||!clock||!Array.isArray(inbox.bindingOutcomes)||
+            !inbox.bindingOutcomes.some((value:{measurementBindingId?:string;status?:string})=>value.measurementBindingId===source.measurementBindingId&&value.status==='current_applied'))
+          throw new ServiceUnavailableException('measurement_rule_actionable_source_unavailable');
+        const frame=CanonicalCameraMeasurementFrameV2Schema.parse(inbox.frame),challenge=CaptureClockChallengeSchema.parse(clock.challenge);
+        if(frame.registryId!==checkpoint.registryId||challenge.registryId!==checkpoint.registryId||
+          frame.sourceInstanceId!==source.sourceInstanceId||frame.sequence!==source.sequence||frame.occurredAt!==source.occurredAt||
+          !frame.observations.some(value=>value.measurementBindingId===source.measurementBindingId&&value.bindingRevisionId===source.bindingRevisionId&&
+            value.bindingHash===source.bindingHash&&value.geometryId===source.geometryId))
+          throw new ServiceUnavailableException('measurement_rule_actionable_source_unavailable');
+        const current=await this.model('MeasurementWorkFence').findOne({kind:'binding',tenantId:operation.tenantId,
+          registryId:checkpoint.registryId,measurementBindingId:frame.observations[0].measurementBindingId}).session(session).lean();
+        const assignment=MeasurementWorkFenceSchema.parse(Object.fromEntries(Object.keys(challenge.fence).map(key=>[key,current?.[key]])));
+        await this.fenceMeasurementFrame(operation.tenantId,source.publisherId,frame,assignment,session);
+        const currentProjection=await this.currentCaptureProjection(operation.tenantId,checkpoint.registryId,session,frame);
+        const receipt=await new MeasurementCaptureClock(this.connection).consume(session,{tenantId:operation.tenantId,
+          publisherId:source.publisherId,frame,fence:assignment,projection:currentProjection,nonce:challenge.nonce,receiveSample:null,existingInbox:inbox});
+        if(receipt.capturedAt!==Date.parse(source.occurredAt)||receipt.framePayloadHash!==source.payloadHash||
+          source.assignmentId!==assignment.assignmentId||source.workGeneration!==assignment.workGeneration||
+          source.configuredEvaluationAuthorityRef!==current?.configuredEvaluationAuthorityRef||source.workAuthorityEventId!==current?.authorityEventId)
+          throw new ServiceUnavailableException('measurement_rule_actionable_source_unavailable');
+        const binding=projection.bindings.find(value=>value.measurementBindingId===source.measurementBindingId&&value.enabled);
+        if(!binding||!rule.measurementBindingIds.includes(source.measurementBindingId)||binding.bindingHash!==source.bindingHash||
+          binding.bindingRevisionId!==source.bindingRevisionId||projection.geometryRevisionIdByMeasurementBindingId[source.measurementBindingId]!==source.geometryRevisionId)
+          throw new ServiceUnavailableException('measurement_rule_actionable_source_unavailable');
+        horizon=Math.min(horizon,Date.parse(assignment.expiresAt),Date.parse(source.configuredEvaluationExpiresAt),
+          receipt.capturedAt+Math.min(rule.evaluationPolicy.maxAgeMs,binding.freshnessThresholdSeconds*1000));
+      }
+    }
+    return horizon;
+  }
   readCommittedRuleCheckpoint(request:unknown){return new MeasurementRuleReadback(this.connection).readCheckpoint(request);}
   readRuleMilestones(request:unknown){return new MeasurementRuleReadback(this.connection).readMilestones(request);}
   readRuleEvidence(request:unknown){return new MeasurementRuleReadback(this.connection).readEvidencePage(request);}
@@ -281,7 +357,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     },1000);
     this.timer.unref();
   }
-  async onModuleDestroy(){if(this.timer)clearInterval(this.timer);await this.scheduledSweep;await this.sweepInFlight;this.sweepRedis?.disconnect();}
+  async onModuleDestroy(){if(this.timer)clearInterval(this.timer);await this.scheduledSweep;await this.sweepInFlight;this.sweepRedis?.disconnect();this.rulePinAlerts?.close();}
   /** Internal diagnostics only; customer facts never include transport failure details. */
   episodeSweepHealth(){return {configured:!!this.sweepRedis,lastCompletedAt:this.lastSweepCompletedAt,lastFailedAt:this.lastSweepFailedAt};}
   private sweepFailed(){

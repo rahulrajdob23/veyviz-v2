@@ -8,6 +8,7 @@ import { evaluateMeasurementRulePredicates, type MeasurementRuleEvidence } from 
 import { buildRuleCheckpoint, checkpointMaterial, checkpointMilestone, milestoneOutboxRow, verifiedRuleCheckpoint, type RuleEvidenceSource } from './measurement-v2-rule-checkpoint';
 import { buildRuleEffects, verifiedRuleEffects, type OriginalRuleIntent } from './measurement-v2-rule-effects';
 import { recordRuleBoundary } from './measurement-v2-rule-boundaries';
+import {fenceWritableRuleCheckpoint} from './measurement-rule-actionable-pins';
 
 type Row = Record<string, any>;
 export async function processConfiguredRules(input: { connection: Connection; session: ClientSession;
@@ -25,6 +26,8 @@ export async function processConfiguredRules(input: { connection: Connection; se
   const decisions: Row[] = [], boundaryDecisions: Row[] = [], updates: any[] = [], milestones: Row[] = [];
   const fenced = new Set<string>(input.freshBindings);
   for (const rule of rules) {
+    const writableHead=heads.find(row=>row.ruleId===rule.ruleId);
+    if(writableHead)await fenceWritableRuleCheckpoint(connection,session,writableHead);
     const policy = rule.evaluationPolicy!;
     const joined: { observation: MeasurementObservationV2; source: RuleEvidenceSource }[] = [];
     for (const id of rule.measurementBindingIds) {
@@ -112,7 +115,10 @@ export async function processConfiguredRules(input: { connection: Connection; se
       milestoneThrough: checkpoint.milestoneThrough, checkpoint, active: true, updatedAt: new Date(now) } }, upsert: true } });
   }
   if (decisions.length) await model('MeasurementRuleDecision').create(decisions, { session, ordered: true });
-  if (updates.length) await model('MeasurementRuleCheckpoint').bulkWrite(updates, { session, ordered: true });
+  if (updates.length) {
+    const written=await model('MeasurementRuleCheckpoint').bulkWrite(updates, { session, ordered: true });
+    if(written.matchedCount+written.upsertedCount!==updates.length)throw new Error('Rule checkpoint write was not confirmed');
+  }
   if (milestones.length) await model('AnalyticsBusinessOutbox').create(milestones, { session, ordered: true });
   return {decisions,boundaryDecisions};
 }

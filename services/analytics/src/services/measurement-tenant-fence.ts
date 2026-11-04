@@ -19,6 +19,8 @@ export async function markMeasurementTenantPurged(connection:Connection,tenantId
         {$set:{tenantId:{$literal:tenantId},kind:'tenant_control',state:'purged',purgedAt:{$ifNull:['$purgedAt','$$NOW']},usageFence:{$add:[{$ifNull:['$usageFence',0]},1]}}},
         {$unset:['planGeneration','authorityEventId','payloadHash','fence','commercialAuthority']}],
         {upsert:true,new:true,session,setDefaultsOnInsert:false,maxTimeMS:10000}).lean().exec();
+      if(connection.models.MeasurementRuleActionableOperation&&await connection.model('MeasurementRuleActionableOperation')
+        .exists({tenantId,state:'active'}).session(session))throw new ServiceUnavailableException('measurement_rule_actionable_pin_drain_required');
       return {completed:session.inTransaction()};
     },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
     if(!result?.completed)throw new ServiceUnavailableException('measurement_purge_commit_unconfirmed');

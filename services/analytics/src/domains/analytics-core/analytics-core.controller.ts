@@ -17,6 +17,7 @@ import {RuntimeConfigReadRequestSchema,RUNTIME_CONFIG_COMMANDS} from '@veyviz/co
 import {MeasurementWorkInstallSchema,MeasurementWorkFenceSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {MeasurementPlanControlInstallSchema,MeasurementPlanWorkInstallV2Schema} from '@veyviz/contracts/dist/measurement-plan-control-v1';
 import { ExactCrossingMachineIntakeService } from '../../operator-first/exact-crossing-machine-intake.service';
+import {RULE_ACTIONABLE_PIN_COMMANDS,RuleActionableAcquireV1Schema,RuleActionableReleaseV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 
 const projectionRequest=z.object({tenantId:z.string().min(1),projection:z.unknown(),internalToken:z.string().optional()}).strict();
 const frameRequest=z.object({tenantId:z.string().min(1).max(200),publisherId:z.string().min(1).max(200),body:z.unknown(),internalToken:z.string().optional()}).strict();
@@ -33,6 +34,21 @@ export class AnalyticsCoreController {
     @Optional() private readonly measurementConfiguration?:MeasurementConfigProjectionService,
     @Optional() private readonly measurementV2?:MeasurementV2Service,
     @Optional() private readonly exactCrossingIntake?:ExactCrossingMachineIntakeService) {}
+
+  @MessagePattern({cmd:RULE_ACTIONABLE_PIN_COMMANDS.acquire})
+  @UseFilters(HttpRpcExceptionFilter)
+  acquireRuleActionablePin(@Payload() input:unknown){
+    const payload=RuleActionableAcquireV1Schema.parse(input);requireInternalServiceToken(payload,'analytics rule actionable pin');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement owner unavailable');
+    return this.measurementV2.acquireRuleActionablePin(payload.operation);
+  }
+  @MessagePattern({cmd:RULE_ACTIONABLE_PIN_COMMANDS.release})
+  @UseFilters(HttpRpcExceptionFilter)
+  releaseRuleActionablePin(@Payload() input:unknown){
+    const payload=RuleActionableReleaseV1Schema.parse(input);requireInternalServiceToken(payload,'analytics rule actionable release');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement owner unavailable');
+    const {internalToken:_token,...scope}=payload;return this.measurementV2.releaseRuleActionablePin(scope);
+  }
 
   @MessagePattern({cmd:CAPTURE_CLOCK_COMMANDS.issue})
   @UseFilters(HttpRpcExceptionFilter)

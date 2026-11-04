@@ -1,6 +1,8 @@
 import { ManualIncidentService } from '../../manual-incident/manual-incident.service';
 import {ConfiguredActionCommandSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {ConfiguredActionIntake} from '../../notification-decisions/configured-action-intake';
+import {PreparedPolicyOperation} from '../../notification-decisions/prepared-policy-operation';
+import {RuleActionableStatusV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import { AlertsLedgerFactsService } from '../../services/alerts-ledger-facts.service';
 import {AlertsWorkCurrentProjection} from '../../notification-decisions/alerts-work-current-projection';
 import {RuntimeConfigInstallSchema} from '@veyviz/contracts/dist/runtime-config-projection-intent-v1';
@@ -240,6 +242,7 @@ export class AlertsDomainService {
     @Optional() private readonly measurementCounts?: MeasurementRuleCountsService,
     @Optional() private readonly workProjection?: AlertsWorkCurrentProjection,
     @Optional() private readonly configuredActionIntake?:ConfiguredActionIntake,
+    @Optional() private readonly preparedPolicyOperation?:PreparedPolicyOperation,
   ) {}
 
   createManualIncident(payload: unknown) {
@@ -277,6 +280,14 @@ export class AlertsDomainService {
     return this.ledgerFacts.accept(payload.body);
   }
 
+  async ruleActionableOperationStatus(payload:unknown){
+    const parsed=RuleActionableStatusV1Schema.safeParse(payload);
+    if(!parsed.success)throw new BadRequestException('Invalid actionable operation status request');
+    requireInternalServiceToken(parsed.data);
+    if(!this.preparedPolicyOperation)throw new ServiceUnavailableException('Actionable operation owner unavailable');
+    const {internalToken:_token,...request}=parsed.data;
+    return this.preparedPolicyOperation.status(request);
+  }
   async acceptConfiguredAction(payload:unknown){
     const parsed=ConfiguredActionCommandSchema.safeParse(payload);
     if(!parsed.success)throw new BadRequestException('Invalid configured action envelope');
@@ -1177,7 +1188,8 @@ export class AlertsDomainService {
     }
     const responsePolicyRecords=this.alertModel.db?.models?.[RESPONSE_POLICY_MODEL];
     if(!responsePolicyRecords)return {ok:false,reason:'alerts_purge_response_policy_owner_not_wired'};
-    const workspace = await this.workspace.purgeTenant(tenantId);
+    if(!this.preparedPolicyOperation)return {ok:false,reason:'alerts_purge_actionable_operation_owner_not_wired'};
+    const workspace = await this.workspace.purgeTenant(tenantId,session=>this.preparedPolicyOperation!.requireDrained(session,tenantId));
     const [alerts, alertTypes, taxonomyOperations, , workflowOutbox, policyRecords] = await Promise.all([
       this.alertModel.deleteMany({ tenantId }).exec(),
       this.alertTypeModel.deleteMany({ tenantId }).exec(),

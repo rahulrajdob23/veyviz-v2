@@ -103,6 +103,7 @@ export const MeasurementRuleCheckpointSchema=ownerSchema('measurement_rule_check
   streamGeneration:{type:Number,required:true},decisionThrough:{type:Number,required:true},
   milestoneThrough:{type:Number,required:true},checkpoint:{type:Object,required:true},
   active:{type:Boolean,required:true},updatedAt:{type:Date,required:true},
+  writerUseFence:{type:Number,default:0},currentActionablePin:Object,
 });
 MeasurementRuleCheckpointSchema.index({tenantId:1,registryId:1,ruleId:1},{unique:true,name:'measurement_rule_checkpoint_scope'});
 export const MeasurementRuleDecisionSchema=ownerSchema('measurement_rule_decisions',{
@@ -131,7 +132,15 @@ export const MeasurementCaptureClockSchema=ownerSchema('measurement_capture_cloc
 MeasurementCaptureClockSchema.index({tenantId:1,eventId:1},{unique:true,name:'measurement_capture_clock_event_v1'});
 MeasurementCaptureClockSchema.index({tenantId:1,nonceHash:1},{unique:true,name:'measurement_capture_clock_nonce_v1'});
 
+export const MeasurementRuleActionableOperationSchema=ownerSchema('measurement_rule_actionable_operations',{
+  operationId:requiredString,inputHash:requiredString,operation:{type:Object,required:true},
+  state:{type:String,required:true,enum:['active','committed','aborted']},pin:Object,terminal:Object,
+});
+MeasurementRuleActionableOperationSchema.index({tenantId:1,operationId:1},{unique:true,name:'measurement_rule_actionable_operation_v1'});
+MeasurementRuleActionableOperationSchema.set('autoIndex',false);
+
 export const MEASUREMENT_V2_DURABLE_MODELS=[
+  {name:'MeasurementRuleActionableOperation',schema:MeasurementRuleActionableOperationSchema},
   {name:'MeasurementCaptureClock',schema:MeasurementCaptureClockSchema},
   {name:'MeasurementConfiguredAction',schema:MeasurementConfiguredActionSchema},
   {name:'MeasurementRuleCheckpoint',schema:MeasurementRuleCheckpointSchema},
@@ -144,4 +153,4 @@ export const MEASUREMENT_V2_DURABLE_MODELS=[
   {name:'MeasurementDeadLetter',schema:MeasurementDeadLetterSchema},
   {name:'MeasurementWorkFence',schema:MeasurementWorkFenceSchema},
 ] as const;
-export const MEASUREMENT_V2_PURGE_KEYS={MeasurementCaptureClock:'measurementCaptureClocks',MeasurementConfiguredAction:'measurementConfiguredActions',MeasurementRuleCheckpoint:'measurementRuleCheckpoints',MeasurementRuleDecision:'measurementRuleDecisions',MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;
+export const MEASUREMENT_V2_PURGE_KEYS={MeasurementRuleActionableOperation:'measurementRuleActionableOperations',MeasurementCaptureClock:'measurementCaptureClocks',MeasurementConfiguredAction:'measurementConfiguredActions',MeasurementRuleCheckpoint:'measurementRuleCheckpoints',MeasurementRuleDecision:'measurementRuleDecisions',MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;

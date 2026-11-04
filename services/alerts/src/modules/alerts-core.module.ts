@@ -1,4 +1,5 @@
 import {ConfiguredActionIntake} from '../notification-decisions/configured-action-intake';
+import {PreparedPolicyOperation} from '../notification-decisions/prepared-policy-operation';
 import {NotificationRuntime} from '../notification-decisions/notification-runtime';
 import { AlertsLedgerFactsService } from '../services/alerts-ledger-facts.service';
 import { Module } from '@nestjs/common';
@@ -71,6 +72,7 @@ import { ResponsePolicyTopologyScope } from '../response-policy/response-policy.
     NotificationRuntime,
     {provide:'NOTIFICATION_SOURCE_CAPTURE',useExisting:NotificationRuntime},
     ConfiguredActionIntake,
+    PreparedPolicyOperation,
     AlertsMediaOwnerService,
     AlertsWatchlistProjectionDispatcher,
     WatchlistMatchReconciliationService,

@@ -14,6 +14,9 @@ type AlertsControllerPayload<TMethod extends keyof AlertsDomainService> =
 export class AlertsDomainController {
   constructor(private readonly alertsService: AlertsDomainService) {}
 
+  @MessagePattern({cmd:'alerts.rule-actionable.operation.status.v1'})
+  ruleActionableOperationStatus(@Payload() payload:unknown){return this.alertsService.ruleActionableOperationStatus(payload);}
+
   @MessagePattern({ cmd: 'alerts.incidents.manual.create.v1' })
   createManualIncident(@Payload() payload: unknown) {
     return this.alertsService.createManualIncident(payload);
