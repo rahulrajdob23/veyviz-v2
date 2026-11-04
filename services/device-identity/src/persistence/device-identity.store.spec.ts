@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { measurementWorkCanonical, type MeasurementWorkTransition } from '@veyviz/contracts/dist/ai-measurement-work-v1';
+import { MeasurementWorkLifecycleAuthorityV2Schema } from '@veyviz/contracts/dist/measurement-work-lifecycle-v2';
 import {
   certificateExpiryTime,
   DeviceIdentityStore,
@@ -101,7 +102,9 @@ test('takeover/revoke advance retained generation; renew preserves generation wi
   assert.equal(f.document().effectiveAuthorityEventId,grant.install.authorityEventId);
   await assert.rejects(f.store.transitionMeasurementWork({...f.request,commandId:'pending-take',action:'takeover',expectedGeneration:1},f.authority),/pending/);
   await f.store.acknowledgeMeasurementWork(destinationAcks(workAck(renewed.install)));
-  const revoked: any = await f.store.transitionMeasurementWork({...f.request,commandId:'revoke',action:'revoke',expectedGeneration:1,holder:undefined},f.authority);
+  const {measurementEntitled: _entitled,...actor} = f.authority;
+  const revoked: any = await f.store.transitionMeasurementWork({...f.request,commandId:'revoke',action:'revoke',expectedGeneration:1,holder:undefined},
+    MeasurementWorkLifecycleAuthorityV2Schema.parse({...actor,version:2,action:'revoke'}));
   assert.equal(revoked.install.fence.workGeneration,2);
   await f.store.acknowledgeMeasurementWork(destinationAcks(workAck(revoked.install)));
   await assert.rejects(f.store.transitionMeasurementWork({...f.request,commandId:'reset'},f.authority),/Historical/);
@@ -814,6 +817,9 @@ function planInstall(generation=1,state:'enabled'|'disabled'='enabled',tenantId=
   return {...payload,payloadHash:createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex')};
 }
 function planStamp(install:any) { return {version:1,planGeneration:install.fence.planGeneration,authorityEventId:install.authorityEventId,payloadHash:install.payloadHash}; }
+function activePlanAuthority(f:ReturnType<typeof workFixture>,install:ReturnType<typeof planInstall>,action:'grant'|'renew'|'takeover'='grant') {
+  return MeasurementWorkLifecycleAuthorityV2Schema.parse({...f.authority,version:2,action,planDecision:install.fence.decision});
+}
 async function enablePlan(f:ReturnType<typeof workFixture>,generation=1) {
   const install=planInstall(generation);await f.store.acceptMeasurementPlanControl(install,async()=>install);
   await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(install)));return install;
@@ -856,7 +862,7 @@ test('exact enabled tenant ACK still requires the full V2 bundle stamp/hash/ACK'
   assert.deepEqual(await f.store.currentMeasurementCommercialAuthority('tenant-a'),planStamp(install));
   assert.equal(f.document(),undefined);
   await assert.rejects(f.store.transitionMeasurementWork(f.request,f.authority));
-  const receipt:any=await f.store.transitionMeasurementWork(f.request,f.authority,undefined,planStamp(install));
+  const receipt:any=await f.store.transitionMeasurementWork(f.request,activePlanAuthority(f,install),undefined,planStamp(install));
   assert.equal(receipt.install.version,2);assert.equal(f.document().effective,null);
   const {payloadHash,...payload}=receipt.install;
   assert.equal(payloadHash,createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex'));
@@ -867,7 +873,7 @@ test('exact enabled tenant ACK still requires the full V2 bundle stamp/hash/ACK'
 
 test('disable parks original pending bundle debt and refuses late active ACK without guessing writer state',async()=>{
   const f=workFixture(),enabled=await enablePlan(f);
-  const work:any=await f.store.transitionMeasurementWork(f.request,f.authority,undefined,planStamp(enabled));
+  const work:any=await f.store.transitionMeasurementWork(f.request,activePlanAuthority(f,enabled),undefined,planStamp(enabled));
   const before=structuredClone(f.document()),off=planInstall(2,'disabled');
   await f.store.acceptMeasurementPlanControl(off,async()=>off);
   await assert.rejects(f.store.assertMeasurementWorkInstallAdmissible(work.install),/held/);
@@ -900,14 +906,14 @@ test('withdrawal during pending enable preserves the in-flight envelope and perm
 
 test('re-enable retains commercial generations and requires takeover rather than renewal of a former bundle stamp',async()=>{
   const f=workFixture(),enabled=await enablePlan(f);
-  const work:any=await f.store.transitionMeasurementWork(f.request,f.authority,undefined,planStamp(enabled));
+  const work:any=await f.store.transitionMeasurementWork(f.request,activePlanAuthority(f,enabled),undefined,planStamp(enabled));
   await f.store.acknowledgeMeasurementWork(destinationAcks(workAck(work.install)));
   const off=planInstall(2,'disabled');await f.store.acceptMeasurementPlanControl(off,async()=>off);await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(off)));
   const again=await enablePlan(f,3);
   await assert.rejects(f.store.acknowledgeMeasurementWork(destinationAcks(workAck(work.install))),/current commercial authority/);
   await assert.rejects(f.store.transitionMeasurementWork({...f.request,commandId:'renew-after-reenable',action:'renew',expectedGeneration:1,
-    holder:{...f.request.holder!,expiresAt:new Date(Date.now()+120_000).toISOString()}},f.authority,undefined,planStamp(again)),/new bundle work generation/);
-  const taken:any=await f.store.transitionMeasurementWork({...f.request,commandId:'take-after-reenable',action:'takeover',expectedGeneration:1},f.authority,undefined,planStamp(again));
+    holder:{...f.request.holder!,expiresAt:new Date(Date.now()+120_000).toISOString()}},activePlanAuthority(f,again,'renew'),undefined,planStamp(again)),/new bundle work generation/);
+  const taken:any=await f.store.transitionMeasurementWork({...f.request,commandId:'take-after-reenable',action:'takeover',expectedGeneration:1},activePlanAuthority(f,again,'takeover'),undefined,planStamp(again));
   assert.equal(taken.install.fence.workGeneration,2);
   await f.store.acknowledgeMeasurementWork(destinationAcks(workAck(taken.install)));
   assert.equal(f.document().effective.workGeneration,2);
@@ -916,7 +922,7 @@ test('re-enable retains commercial generations and requires takeover rather than
 test('tenant plan locks always precede camera locks and commercial authority never crosses tenants',async()=>{
   const f=workFixture(),enabled=await enablePlan(f);
   f.statements.length=0;f.parameters.length=0;
-  await f.store.transitionMeasurementWork(f.request,f.authority,undefined,planStamp(enabled));
+  await f.store.transitionMeasurementWork(f.request,activePlanAuthority(f,enabled),undefined,planStamp(enabled));
   const locks=f.statements.map((sql,i)=>({sql,values:f.parameters[i]})).filter(row=>row.sql.includes('pg_advisory_xact_lock'));
   assert.deepEqual(locks.map(x=>x.values[0]),[measurementWorkCanonical(['measurement-plan','tenant-a']),measurementWorkCanonical(['tenant-a','camera-a'])]);
   const other=planInstall(1,'enabled','tenant-b');

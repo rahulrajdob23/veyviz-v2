@@ -14,3 +14,10 @@ export function inventoryCameraName(
   const camera = registryCamera ?? (matches.length === 1 ? matches[0] : undefined);
   return displayResourceName(camera?.name, 'camera', locale);
 }
+
+// Input cameras are already restricted by the inventory owner. Missing parent metadata
+// must not discard those rows or create additional camera identities.
+export function camerasWithoutVisibleAgent<T extends { agentId: string }>(cameras: readonly T[], agents: readonly { id: string }[]): T[] {
+  const visible = new Set(agents.map(agent => agent.id));
+  return cameras.filter(camera => !visible.has(camera.agentId));
+}

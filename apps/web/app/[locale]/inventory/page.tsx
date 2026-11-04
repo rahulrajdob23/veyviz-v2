@@ -8,7 +8,7 @@ import type { Route } from 'next';
 import { useSession } from 'next-auth/react';
 import { z } from 'zod';
 import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
-import { inventoryCameraName } from './inventory-presentation';
+import { camerasWithoutVisibleAgent, inventoryCameraName } from './inventory-presentation';
 import type {
   AnalyticsCalibrationCorrelation,
   CameraAiRuleIntent,
@@ -433,6 +433,8 @@ function AuthorizedInventoryPage({
 
   const agentModalOpen = editingAgent !== null;
   const cameraModalOpen = editingCamera !== null;
+
+  const camerasWithUnavailableFloor = useMemo(() => camerasWithoutVisibleAgent(cameras, agents), [cameras, agents]);
 
   // Group cameras by Floor -> Zone
   const groupedCameras = useMemo(() => {
@@ -1022,6 +1024,22 @@ function AuthorizedInventoryPage({
                     </div>
                   );
                 })}
+              {(cameraPresentationState === 'loaded' || cameraPresentationState === 'stale') && camerasWithUnavailableFloor.length > 0 && (
+                <section className="border-border/60 bg-card rounded-lg border p-4" aria-label={locale.startsWith('ar') ? 'كاميرات بلا طابق متاح' : 'Cameras with unavailable floor'}>
+                  <h3 className="text-foreground mb-3 text-sm font-bold">{locale.startsWith('ar') ? 'الطابق غير متاح' : 'Floor unavailable'}</h3>
+                  <div className="grid gap-3">
+                    {camerasWithUnavailableFloor.map((camera) => (
+                      <CameraRow key={camera.id} camera={camera} agentNameMap={agentNameMap} zoneNameMap={zoneNameMap} siteNameMap={siteNameMap}
+                        onEdit={canWriteCameraPolicy ? () => setEditingCamera(camera) : undefined}
+                        onDelete={canDeleteCameras ? () => handleDeleteCamera(camera.id) : undefined}
+                        onToggleAiHd={canWriteCameraPolicy ? (enabled) => handleToggleAiHd(camera, enabled) : undefined}
+                        onSaveSdMode={canWriteCameraPolicy ? (mode) => handleToggleAiHd(camera, camera.streamPolicy?.aiHdEnabled === true, undefined, mode) : undefined}
+                        onSaveAiHdDelivery={canWriteCameraPolicy ? (authorization) => handleToggleAiHd(camera, true, authorization) : undefined}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           </TabsContent>
 

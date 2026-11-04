@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { INVENTORY_MESSAGES } from '@/i18n/messages/inventory';
 import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
-import { inventoryCameraName } from './inventory-presentation';
+import { camerasWithoutVisibleAgent, inventoryCameraName } from './inventory-presentation';
 
 describe('inventory current resource names (English)', () => {
   it.each(['  West-wing Camera  ', 'hil-cam-01', 'ai_rule_CUSTOM', 'full-screen-cinemas-ground-corridoor'])(
@@ -66,5 +66,17 @@ describe('inventory camera counts (English)', () => {
       JSON.stringify(INVENTORY_MESSAGES.en),
     ], { encoding: 'utf8' }));
     expect(rendered).toEqual(['0 cameras', '1 camera', '2 cameras', '50 cameras']);
+  });
+});
+
+
+describe('camera rows with inaccessible floor metadata', () => {
+  it('retains only the owner-returned camera whose parent is not visible', () => {
+    const authorized = [{ id: 'scoped-camera', agentId: 'masked-floor', name: 'Gate camera' }, { id: 'visible-camera', agentId: 'floor-a', name: 'Lobby camera' }];
+    const unavailable = camerasWithoutVisibleAgent(authorized, [{ id: 'floor-a' }]);
+    expect(unavailable).toEqual([authorized[0]]);
+    expect(unavailable.some(camera => camera.id === 'foreign-camera')).toBe(false);
+    expect(camerasWithoutVisibleAgent([], [])).toEqual([]);
+    expect(camerasWithoutVisibleAgent(authorized, [{ id: 'floor-a' }, { id: 'masked-floor' }])).toEqual([]);
   });
 });
