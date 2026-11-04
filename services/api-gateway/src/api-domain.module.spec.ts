@@ -177,4 +177,15 @@ describe('ApiDomainModule route wiring', () => {
     expect(bundle.providers.map(provider=>provider.name)).toContain('ReportsService');
   });
 
+  it('routes supervision drafts through the actual topology bundle and excludes alerts-only', async () => {
+    process.env.API_GATEWAY_ROUTE_GROUPS = 'topology';
+    process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
+    jest.resetModules();
+    const { buildRouteBundle } = await import('./api-domain.module');
+    const topology = buildRouteBundle(['topology']);
+    expect(topology.controllers.map(item => item.name)).toContain('SupervisionConfigurationController');
+    expect(topology.providers.map(item => item.name)).toContain('SupervisionConfigurationService');
+    expect(buildRouteBundle(['alerts']).controllers.map(item => item.name)).not.toContain('SupervisionConfigurationController');
+  });
+
 });

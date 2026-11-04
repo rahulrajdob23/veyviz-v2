@@ -161,6 +161,8 @@ export const SERVICE_DATABASE_AUTHORITIES = [
       'agents',
       'cameras',
       'sites',
+      'supervisionConfigurationHeads',
+      'supervisionConfigurationRevisions',
       'site_operator_fact_configurations',
       'zones',
       'cameraCalibrations',

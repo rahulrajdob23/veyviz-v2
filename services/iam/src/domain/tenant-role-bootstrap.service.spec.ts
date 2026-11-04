@@ -1253,6 +1253,14 @@ describe('the derivation from the entitlement snapshot', () => {
     expect(viewer.permissionIds).toEqual(VIEWER_PERMISSIONS);
   });
 
+  it('does not grant supervision permissions merely by recognizing their catalog names', () => {
+    const [admin, viewer] = deriveRoleSpecs(['site-topology']);
+    for (const role of [admin, viewer]) {
+      expect(role.permissionIds).not.toContain('topology.supervision.read');
+      expect(role.permissionIds).not.toContain('topology.supervision.configure');
+    }
+  });
+
   it('leaves machine-only capability packs out of a human role', () => {
     // `external-ingest` is `authSurface: machine`: its keys belong to device and service-client
     // identities, and a person holding them would be a machine identity acting as a user.

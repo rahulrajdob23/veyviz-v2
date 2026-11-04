@@ -1454,6 +1454,16 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
    * v13 — and, because the geometry map was keyed on `geometryId`, resolving the v12 rule to the
    * v13 points.
    */
+  /** Read the owner active set inside the caller's existing transaction; never use the handover outbox as authority. */
+  async activeGeometriesForSupervision(camera: CameraEntity, calibrationVersion: number, session: ClientSession) {
+    if (!session.inTransaction() || !Number.isSafeInteger(calibrationVersion) || calibrationVersion < 1)
+      throw new BadRequestException('Current drawing scope unavailable');
+    const active = await this.collectActiveSet(session, camera, calibrationVersion);
+    return active.geometries.filter(item => item.tenantId === camera.tenantId && item.siteId === camera.siteId &&
+      item.registryId === camera.id && item.cameraId === camera.cameraId && item.calibrationVersion === calibrationVersion)
+      .map(item => item.geometryRevisionId);
+  }
+
   private async collectActiveSet(
     session: ClientSession | null,
     camera: CameraEntity,

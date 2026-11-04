@@ -82,6 +82,8 @@ import { RedisPublishersService } from './api/redis-publishers/redis-publishers.
 import { IntegrationsController } from './api/integrations/integrations.controller';
 import { TopologySyncController } from './api/topology/topology-sync.controller';
 import { TopologySyncService } from './api/topology/topology-sync.service';
+import { SupervisionConfigurationController } from './api/topology/supervision-configuration.controller';
+import { SupervisionConfigurationService } from './api/topology/supervision-configuration.service';
 import { CameraCalibrationsController } from './api/topology/camera-calibrations.controller';
 import { CameraCalibrationsService } from './api/topology/camera-calibrations.service';
 import { CameraCalibrationFramesController } from './api/topology/camera-calibration-frames.controller';
@@ -244,6 +246,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     RedisPublishersController,
     IntegrationsController,
     TopologySyncController,
+    SupervisionConfigurationController,
     CameraCalibrationsController,
     CameraCalibrationFramesController,
     CameraCalibrationReadinessController,
@@ -274,6 +277,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     ServiceClientsService,
     RedisPublishersService,
     TopologySyncService,
+    SupervisionConfigurationService,
     CameraCalibrationsService,
     CameraCalibrationFramesService,
     CameraCalibrationReadinessService,

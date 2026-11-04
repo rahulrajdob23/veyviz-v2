@@ -1,3 +1,7 @@
+import { MongooseModule } from '@nestjs/mongoose';
+import { SupervisionConfigurationHead, SupervisionConfigurationHeadSchema, SupervisionConfigurationRevision, SupervisionConfigurationRevisionSchema } from '../models/supervision-configuration.model';
+import { SupervisionConfigurationService } from '../services/supervision-configuration.service';
+import { SupervisionConfigurationController } from '../domains/topology/supervision-configuration.controller';
 import { Module } from '@nestjs/common';
 import { TaxonomyFenceService } from '../services/taxonomy-fence.service';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
@@ -33,18 +37,21 @@ import { SiteOperatorFactConfigurationController } from '../domains/topology/sit
 @Module({
   imports: [
     ...DOMAIN_BASE_IMPORTS,
+    MongooseModule.forFeature([{ name: SupervisionConfigurationHead.name, schema: SupervisionConfigurationHeadSchema }, { name: SupervisionConfigurationRevision.name, schema: SupervisionConfigurationRevisionSchema }]),
     PolicyAuditBoundaryModule,
     RuntimeConfigBoundaryModule,
     SiteOperatorFactConfigurationModule,
   ],
   controllers: [
     TopologyDomainController,
+    SupervisionConfigurationController,
     AiSyncReportController,
     SiteOperatorFactConfigurationController,
     TopologyHealthController,
   ],
   providers: [
     TaxonomyFenceService,
+    SupervisionConfigurationService,
     AgentsService,
     CamerasService,
     SitesService,

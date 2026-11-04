@@ -38,3 +38,5 @@ export * from './report-artifact-access';
 export * from './forensics-evidence-upload';
 export * from './recording-site-archive';
 export * from './alerts-workspace';
+
+export * from './supervision-configuration-v1';

@@ -185,6 +185,7 @@ export const CANONICAL_PERMISSION_CATALOG = {
     buckets: ['read', 'write', 'delete', 'sign', 'configure'],
   },
   topology: {
+    supervision: ['read', 'configure'],
     sites: ['read', 'write', 'delete'],
     zones: ['read', 'write', 'delete'],
     agents: ['read', 'write', 'delete'],

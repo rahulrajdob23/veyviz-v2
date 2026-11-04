@@ -487,6 +487,19 @@ async function seedGeometryAndBinding(harness: Harness, bindingId: string) {
   return binding.data;
 }
 
+describe('supervision active drawing read', () => {
+  it('requires a transaction and follows only active geometry references', async () => {
+    const harness = build(); await seedGeometryAndBinding(harness, 'mb-supervision');
+    const camera = harness.store.cameras.find(item => item.tenantId === TENANT)!;
+    await expect(harness.service.activeGeometriesForSupervision(camera as never, 12, { inTransaction: () => false } as never)).rejects.toThrow('Current drawing scope unavailable');
+    const session = { inTransaction: () => true } as never;
+    const current = await harness.service.activeGeometriesForSupervision(camera as never, 12, session);
+    expect(current).toHaveLength(1);
+    harness.store.bindings.forEach(item => { item.withdrawn = true; });
+    expect(await harness.service.activeGeometriesForSupervision(camera as never, 12, session)).toEqual([]);
+  });
+});
+
 describe('DrawingRevisionsService', () => {
   const originalEnv = { ...process.env };
 
