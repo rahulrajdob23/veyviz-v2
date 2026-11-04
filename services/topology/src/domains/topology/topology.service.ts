@@ -119,6 +119,7 @@ type CameraCalibrationMessage = InternalMessage & {
   frameId?: string;
   resolvedAlertTypes?: Record<string, ResolvedAlertType | null>;
   publishRequestId?: string;
+  calibrationVersion?: number;
 };
 
 type CameraCalibrationReadinessMessage = InternalMessage & {
@@ -683,6 +684,10 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const registryId = this.requireRegistryId(payload.registryId);
+    if (payload.calibrationVersion !== undefined) {
+      if (payload.publishRequestId !== undefined) throw new BadRequestException('Conflicting calibration selectors');
+      return this.cameraCalibrations.getHistoricalRevision(tenantId, registryId, payload.calibrationVersion);
+    }
     return this.cameraCalibrations.getForCamera(tenantId, registryId, payload.publishRequestId);
   }
 

@@ -1539,6 +1539,11 @@ describe('PermissionsGuard', () => {
       'topology.polygons.read',
     ],
     [
+      'GET',
+      '/api/topology/cameras/agent-1-cam-01/calibration?version=1',
+      'topology.polygons.read',
+    ],
+    [
       'PUT',
       '/api/topology/cameras/agent-1-cam-01/calibration',
       'topology.polygons.write',
@@ -1591,6 +1596,28 @@ describe('PermissionsGuard', () => {
       });
     },
   );
+
+  it('denies a historical calibration after camera revocation or for another scoped camera', async () => {
+    let allowed = true;
+    const permission = 'topology.polygons.read';
+    const reflector = { getAllAndOverride: jest.fn().mockReturnValue([permission]) } as unknown as Reflector;
+    const resolver = {
+      resolvePermissions: jest.fn(async (_tenant: string, _type: string, _id: string, scope?: { cameraId?: string }) =>
+        allowed && scope?.cameraId === 'agent-1-cam-01' ? [permission] : []),
+      hasAnyScopedPermission: jest.fn().mockResolvedValue(true),
+      recordPolicyDecision: jest.fn().mockResolvedValue(undefined),
+    } as unknown as PermissionsResolverService;
+    const guard = new PermissionsGuard(reflector, resolver);
+    const request = (registryId: string) => createHttpContext({
+      user: baseUser({ roles: ['viewer'], permissions: [] }), method: 'GET',
+      url: `/api/topology/cameras/${registryId}/calibration?version=1`, params: { registryId },
+    });
+    await expect(guard.canActivate(request('agent-1-cam-01'))).resolves.toBe(true);
+    await expect(guard.canActivate(request('agent-2-cam-99'))).rejects.toBeInstanceOf(ForbiddenException);
+    allowed = false;
+    await expect(guard.canActivate(request('agent-1-cam-01'))).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
 
   it('treats service-client calibration readiness callbacks as camera scoped when registryId is in the body', async () => {
     const reflector = {

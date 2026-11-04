@@ -621,6 +621,15 @@ describe('TopologyDomainService retained responsibilities', () => {
     expect(features.list).toHaveBeenCalledWith('tenant-a');
   });
 
+  it('routes an exact calibration revision through the authenticated owner without latest fallback', async () => {
+    const cameraCalibrations = { getForCamera: jest.fn(), getHistoricalRevision: jest.fn().mockResolvedValue({ data: { published: { calibrationVersion: 1 } } }) };
+    const service = build({ cameraCalibrations });
+    await expect(service.cameraCalibrationGet({ ...envelope, registryId: 'camera-a', calibrationVersion: 1 })).resolves.toMatchObject({ data: { published: { calibrationVersion: 1 } } });
+    expect(cameraCalibrations.getHistoricalRevision).toHaveBeenCalledWith('tenant-a', 'camera-a', 1);
+    expect(cameraCalibrations.getForCamera).not.toHaveBeenCalled();
+    await expect(service.cameraCalibrationGet({ ...envelope, registryId: 'camera-a', calibrationVersion: 1, publishRequestId: 'other' })).rejects.toMatchObject({ status: 400 });
+  });
+
   it('serves operator facts only from the requested site owner after internal authentication', async () => {
     const siteOperatorFacts = {
       ownerSnapshot: jest.fn().mockResolvedValue({

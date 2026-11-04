@@ -21,7 +21,11 @@ export async function GET(req: NextRequest, ctx: RouteContext) {
   const accessToken = await requireAccessToken(req);
   if (typeof accessToken === 'object') return accessToken;
 
-  const upstream = await fetch(await target(ctx), {
+  const versions = req.nextUrl.searchParams.getAll('version');
+  if (versions.length > 1 || (versions.length === 1 && (!/^[1-9][0-9]*$/.test(versions[0]) || !Number.isSafeInteger(Number(versions[0])))))
+    return Response.json({ message: 'A positive calibration revision is required' }, { status: 400 });
+  const url = await target(ctx);
+  const upstream = await fetch(versions.length ? `${url}?version=${encodeURIComponent(versions[0])}` : url, {
     method: 'GET',
     headers: withLocaleHeaders(req, {
       Authorization: `Bearer ${accessToken}`,
