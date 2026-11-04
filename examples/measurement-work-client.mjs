@@ -45,19 +45,46 @@ export class MeasurementWorkClient {
   }
   // reserve and promote must be atomic against every pending frame, including legacy buffer().
   // A failed capture/promotion keeps its reservation: never silently recapture an uncertain frame.
-  async captureFresh({registryId,measurementBindingIds,claim,capture}) {
-    if(typeof capture!=='function'||typeof registryId!=='string'||!registryId.trim()||registryId!==registryId.trim()||registryId.length>200||!Array.isArray(measurementBindingIds)||!measurementBindingIds.length||measurementBindingIds.length>128||
+  freshScope({registryId,measurementBindingIds,claim}) {
+    if(typeof registryId!=='string'||!registryId.trim()||registryId!==registryId.trim()||registryId.length>200||!Array.isArray(measurementBindingIds)||!measurementBindingIds.length||measurementBindingIds.length>128||
       measurementBindingIds.some(id=>typeof id!=='string'||!id.trim()||id!==id.trim()||id.length>200)||new Set(measurementBindingIds).size!==measurementBindingIds.length)throw new Error('exact capture scope required');
     if(typeof this.storage.reserve!=='function'||typeof this.storage.promote!=='function')throw new Error('atomic fresh reservation storage required');
     const keys=['version','assignmentId','workGeneration','installationRef','sessionEpoch','sourceInstanceId'];
     if(!claim||Object.keys(claim).sort().join(',')!==[...keys].sort().join(',')||claim.version!==1||
       !['assignmentId','installationRef','sourceInstanceId'].every(key=>typeof claim[key]==='string'&&claim[key].length>0&&claim[key].length<=200&&claim[key]===claim[key].trim())||
       !['workGeneration','sessionEpoch'].every(key=>Number.isSafeInteger(claim[key])&&claim[key]>0))throw new Error('exact work claim required');
-    claim=structuredClone(claim); measurementBindingIds=[...measurementBindingIds];
-    const eventId=randomUUID(),reservation={kind:'fresh-reservation',eventId};
+    return structuredClone({registryId,measurementBindingIds,claim});
+  }
+  async captureFresh({registryId,measurementBindingIds,claim,capture}) {
+    if(typeof capture!=='function')throw new Error('trusted capture callback required');
+    ({registryId,measurementBindingIds,claim}=this.freshScope({registryId,measurementBindingIds,claim}));
+    const eventId=randomUUID(),reservation={kind:'fresh-reservation',version:1,phase:'awaiting-challenge',eventId,
+      tenantId:this.tenantId,publisherId:this.publisherId,claim,request:{version:1,eventId,registryId,measurementBindingIds},abandonAfter:Date.now()+10000};
     if(await this.storage.reserve(structuredClone(reservation))!==true)throw new Error('a frame is already buffered');
+    return this.captureReservation(reservation,capture);
+  }
+  async resumeFresh({capture}) {
+    if(typeof capture!=='function')throw new Error('trusted capture callback required');
+    const reservation=await this.storage.load();if(!reservation)return null;
+    if(reservation.kind==='fresh')return this.retry();
+    return this.captureReservation(reservation,capture);
+  }
+  async captureReservation(reservation,capture) {
+    if(reservation?.kind!=='fresh-reservation'||reservation.version!==1||reservation.phase!=='awaiting-challenge'||
+      reservation.tenantId!==this.tenantId||reservation.publisherId!==this.publisherId||reservation.request?.version!==1||
+      typeof reservation.eventId!=='string'||!reservation.eventId.trim()||reservation.eventId.length>200||reservation.request.eventId!==reservation.eventId||
+      !Number.isSafeInteger(reservation.abandonAfter)||reservation.abandonAfter<1)throw new Error('fresh capture reservation requires recovery');
+    const {registryId,measurementBindingIds,claim}=this.freshScope({...reservation.request,claim:reservation.claim});
+    const eventId=reservation.eventId;
+    const retire=async()=>{
+      const result={state:'uncaptured',eventId,reason:'capture_challenge_expired'};
+      // commit must retain this local disposition and clear only this exact awaiting reservation.
+      await this.storage.commit(reservation,result);return result;
+    };
+    if(Date.now()>=reservation.abandonAfter)return retire();
     const header=Buffer.from(JSON.stringify(Object.fromEntries(Object.keys(claim).sort().map(key=>[key,claim[key]]))),'utf8').toString('base64url');
-    const reply=await this.transport('/api/topology/measurement-frames/v2/capture-challenge',{version:1,eventId,registryId,measurementBindingIds},{'x-veyviz-measurement-work':header});
+    const reply=await this.transport('/api/topology/measurement-frames/v2/capture-challenge',structuredClone(reservation.request),{'x-veyviz-measurement-work':header});
+    if(Date.now()>=reservation.abandonAfter)return retire();
     const parsed=CaptureClockChallengeSchema.safeParse(reply?.body?.data);
     if(![200,201].includes(reply?.status)||!parsed.success)throw new Error('capture challenge unavailable; reservation retained');
     const challenge=parsed.data,fence=challenge.fence;
@@ -66,6 +93,9 @@ export class MeasurementWorkClient {
       Date.parse(challenge.expiresAt)<=Date.now()||Date.parse(fence.expiresAt)<=Date.now()||fence.state!=='active'||fence.tenantId!==this.tenantId||fence.registryId!==registryId||fence.publisherId!==this.publisherId||
       ['assignmentId','workGeneration','installationRef','sessionEpoch','sourceInstanceId'].some(key=>fence[key]!==claim[key])||
       measurementBindingIds.some(id=>!fence.measurementBindingIds.includes(id)))throw new Error('capture challenge scope mismatch; reservation retained');
+    const started={...reservation,phase:'capture-started',challenge:structuredClone(challenge)};
+    if(await this.storage.promote(reservation,started)!==true)throw new Error('fresh capture reservation changed; capture not started');
+    if(Date.parse(challenge.expiresAt)<=Date.now()||Date.parse(fence.expiresAt)<=Date.now())throw new Error('capture challenge expired before capture; reservation retained');
     const captured=await capture(structuredClone(challenge));
     const frame=CanonicalCameraMeasurementFrameV2Schema.parse(captured);
     if(!isDeepStrictEqual(frame,captured))throw new Error('capture frame normalization refused; reservation retained');
@@ -73,7 +103,7 @@ export class MeasurementWorkClient {
     if(frame.eventId!==eventId||frame.registryId!==registryId||frame.sourceInstanceId!==claim.sourceInstanceId||frame.projectionSeq!==challenge.projectionSeq||frame.calibrationVersion!==challenge.calibrationVersion||
       (frame.tenantId!==undefined&&frame.tenantId!==this.tenantId)||JSON.stringify(observed)!==JSON.stringify([...measurementBindingIds].sort()))throw new Error('captured frame scope mismatch; reservation retained');
     const pending=structuredClone({kind:'fresh',frame,claim,nonce:challenge.nonce});
-    if(await this.storage.promote(reservation,pending)!==true)throw new Error('fresh capture persistence unconfirmed; reservation retained');
+    if(await this.storage.promote(started,pending)!==true)throw new Error('fresh capture persistence unconfirmed; reservation retained');
     return this.retry();
   }
   async retry() {
