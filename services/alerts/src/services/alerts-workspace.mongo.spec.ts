@@ -105,6 +105,43 @@ function signal() {
     }
   });
 
+  it('retries a real conflicted tenant fence after releasing the losing session and preserves purge', async () => {
+    await generations.create({ tenantId: 'tenant-a', generation: 0, concurrencyVersion: 0 });
+    const holder = await connection.startSession();
+    let releaseConflict!: (error: unknown) => void;
+    const conflict = new Promise<unknown>(resolve => { releaseConflict = resolve; });
+    const findAndUpdate = generations.findOneAndUpdate.bind(generations);
+    const finder = jest.spyOn(generations, 'findOneAndUpdate').mockImplementation(((...args: unknown[]) => {
+      const query = Reflect.apply(findAndUpdate, generations, args) as any;
+      const exec = query.exec.bind(query);
+      query.exec = async (...execArgs: unknown[]) => {
+        try { return await exec(...execArgs); }
+        catch (error) { releaseConflict(error); throw error; }
+      };
+      return query;
+    }) as never);
+    const timer = jest.spyOn(global, 'setTimeout');
+    let purge: Promise<{ ok: true; value: unknown } | { ok: false; error: unknown }> | undefined;
+    try {
+      holder.startTransaction({ readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+      await generations.updateOne({ tenantId: 'tenant-a' }, { $inc: { concurrencyVersion: 1 } }, { session: holder });
+      purge = workspace.purgeTenant('tenant-a').then(value => ({ ok: true as const, value }), error => ({ ok: false as const, error }));
+      const error = await conflict as { code?: number; hasErrorLabel?: (label: string) => boolean };
+      expect(error.code === 112 || error.hasErrorLabel?.('TransientTransactionError')).toBe(true);
+      await holder.commitTransaction();
+      expect((await purge).ok).toBe(true);
+      expect(timer.mock.calls.some(([, ms]) => ms === 25)).toBe(true);
+      expect(await generations.findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ generation: 1, purgedAt: expect.any(Date) });
+      await expect(workspace.transaction('tenant-a', async () => true)).rejects.toThrow('Alerts workspace has been purged');
+    } finally {
+      try {
+        if (holder.inTransaction()) await holder.abortTransaction();
+        await holder.endSession();
+        await purge;
+      } finally { finder.mockRestore(); timer.mockRestore(); }
+    }
+  }, 30000);
+
   it('keeps operator resolve through actual episode open/observe/close and starts the next episode unreviewed', async () => {
     const alerts = connection.model<AlertEntity>(AlertEntity.name);
     const agents = connection.model<AgentEntity>(AgentEntity.name);
