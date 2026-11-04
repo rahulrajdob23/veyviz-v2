@@ -144,6 +144,7 @@ export const INTERNAL_COMMANDS = [
   'device_identity.ai-work.camera-snapshot.v1',
   'device_identity.ai-work.resolve.v1',
   'device_identity.ai-worker.resolve',
+  'device_identity.runtime-projection.intent.read.v1',
   'device-identity.references.validate',
   'device-identity.tenant.purge',
   'device.bootstrap-cert',
@@ -343,6 +344,7 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.rule_instances.update',
   'operations.ledger.rule_templates',
   'operations.ledger.rules',
+  'operations.ledger.task-policy.list.v1',
   'operations.ledger.task-policy.read.v1',
   'operations.ledger.task-policy.write.v1',
   'operations.ledger.tasks.action.v1',
@@ -1210,6 +1212,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'device_identity.runtime-projection.intent.read.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'device-identity.references.validate',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [],
@@ -1621,7 +1628,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'iam.task-roles.resolve.v1',
     handlers: ['services/iam/src/iam.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/iam/iam.service.ts'],
   },
   {
     command: 'iam.tenant.bootstrap-roles',
@@ -2201,12 +2208,12 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'operations.ledger.role-queue.ack.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
   },
   {
     command: 'operations.ledger.role-queue.list.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
   },
   {
     command: 'operations.ledger.rule_instances.create',
@@ -2229,14 +2236,19 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'operations.ledger.task-policy.list.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
+  },
+  {
     command: 'operations.ledger.task-policy.read.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
   },
   {
     command: 'operations.ledger.task-policy.write.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
   },
   {
     command: 'operations.ledger.tasks.action.v1',
@@ -2246,7 +2258,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'operations.ledger.tasks.capabilities.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
   },
   {
     command: 'policy-audit.list',
@@ -2689,7 +2701,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'tenancy.measurement-ai-plan.read-current.v1',
     handlers: ['services/tenancy/src/tenant-scoped-command.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
   },
   {
     command: 'tenancy.measurement-ai-plan.read-intent.v1',
