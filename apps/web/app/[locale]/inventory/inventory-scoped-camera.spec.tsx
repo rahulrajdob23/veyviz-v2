@@ -7,7 +7,7 @@ import { INVENTORY_MESSAGES } from '@/i18n/messages/inventory';
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
 
-const mockAccess = { principalType: 'user', principalIds: ['staff-a'], roles: ['viewer'], permissions: ['camera.registry.read'] };
+const mockAccess = { principalType: 'user', principalIds: ['staff-a'], roles: ['viewer'], permissions: [], scopedPermissions: ['camera.registry.read'] };
 const mockMenu = { inventoryTabs: { sites: true, agents: true, zones: true, cameras: true, analyticsData: false } };
 const mockRefetch = jest.fn();
 const mockPlayback = jest.fn();
