@@ -38,6 +38,7 @@
     "analytics.leaderboards": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "analytics.lpr_summary_facts.ingest": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "analytics.lpr_summary_facts.status": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
+    "analytics.measurement-capture.receipt.read.v1": "Alerts prepared-policy-milestone.ts reads an exact capture-clock receipt directly from the Analytics owner; no Gateway sender exists.",
     "analytics.measurement-capabilities.read": "Topology MeasurementConfigDeliveryService reads the authenticated Analytics capability owner directly before publication.",
     "analytics.measurement-config.project": "Topology MeasurementConfigDeliveryService drains reviewed configuration publications directly to Analytics.",
     "analytics.measurement-plan.fence.install.v1": "Device Identity services/device-identity/src/domain/measurement-work-writer.client.ts installPlanControl calls the authenticated Analytics owner directly; no API Gateway sender exists.",
