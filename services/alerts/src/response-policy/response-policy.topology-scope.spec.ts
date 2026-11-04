@@ -214,11 +214,16 @@ describe('response policy Topology scope', () => {
     const scope = new ResponsePolicyTopologyScope();
     const result = await scope.catalog('tenant', 'camera-a');
     expect(result).toMatchObject({ camera: { registryId: 'camera-a', name: 'Entrance', siteId: 'site' }, drawings: [{
-      geometryId: 'drawing-a', geometryRevisionId: 'geometry-rev', name: 'Queue drawing',
+      geometryId: 'drawing-a', geometryRevisionId: 'geometry-rev', calibrationVersion: 1, name: 'Queue drawing',
       rules: [{ ruleId: 'queue-rule', ruleRevisionId: 'rule-rev', name: 'queue', alertTypeKey: 'type',
         predicates: [{ predicateIndex: 0, predicate: { predicate: 'queue_depth', comparison: 'gte', value: 5 } }] }],
     }] });
     expect(send).toHaveBeenCalledWith({ cmd: 'cameras.list' }, expect.objectContaining({ tenantId: 'tenant', query: { cameraRef: 'camera-a', limit: 2 } }));
+    latestProjection = { ...projection(), calibrationVersion: 2 };
+    expect(await scope.catalog('tenant', 'camera-a')).toMatchObject({ drawings: [{ calibrationVersion: 2 }] });
+    latestProjection = { ...projection(), calibrationVersion: 0 };
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
+    latestProjection = projection();
     const classifiedRule = { ...rule, condition: { ...rule.condition,
       predicates: [{ ...rule.condition.predicates[0], purpose: 'security' }] } };
     latestProjection = { ...projection(), rules: [classifiedRule] };

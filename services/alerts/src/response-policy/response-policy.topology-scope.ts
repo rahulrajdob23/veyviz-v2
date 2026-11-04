@@ -89,7 +89,8 @@ export class ResponsePolicyTopologyScope {
           predicates: rule.condition.predicates.map((predicate, predicateIndex) => ({ predicateIndex, predicate })) };
         });
       if (new Set(rules.map(rule => rule.ruleId)).size !== rules.length) throw new Error('response_policy_unavailable');
-      return { geometryId: geometry.geometryId, geometryRevisionId: geometry.geometryRevisionId, name: matches[0].name!, rules };
+      return { geometryId: geometry.geometryId, geometryRevisionId: geometry.geometryRevisionId,
+        calibrationVersion: projection.calibrationVersion, name: matches[0].name!, rules };
     });
     if (new Set(drawings.map(drawing => JSON.stringify([drawing.geometryId, drawing.geometryRevisionId]))).size !== drawings.length)
       throw new Error('response_policy_unavailable');
