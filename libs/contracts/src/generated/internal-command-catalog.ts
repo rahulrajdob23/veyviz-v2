@@ -49,6 +49,13 @@ export const INTERNAL_COMMANDS = [
   'alerts.outbox.health',
   'alerts.preferences.get.v1',
   'alerts.preferences.patch.v1',
+  'alerts.response-policy.cameras.v1',
+  'alerts.response-policy.catalog.v1',
+  'alerts.response-policy.list.v1',
+  'alerts.response-policy.preview.v1',
+  'alerts.response-policy.read.v1',
+  'alerts.response-policy.save.v1',
+  'alerts.response-policy.withdraw.v1',
   'alerts.rule-episode.close',
   'alerts.rule-episode.observe',
   'alerts.rule-episode.open',
@@ -444,6 +451,9 @@ export const INTERNAL_COMMANDS = [
   'topology.operator_facts.configuration',
   'topology.operator_facts.configuration.admin.get',
   'topology.operator_facts.configuration.admin.save',
+  'topology.supervision.list.v1',
+  'topology.supervision.read.v1',
+  'topology.supervision.save.v1',
   'topology.sync.changes',
   'topology.sync.snapshot',
   'topology.tenant.purge',
@@ -715,6 +725,41 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
+    command: 'alerts.response-policy.cameras.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.catalog.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.list.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.preview.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.read.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.save.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.withdraw.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
     command: 'alerts.rule-episode.close',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
@@ -920,7 +965,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'analytics.measurement-frame.submit-assigned.v1',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
   },
   {
     command: 'analytics.measurement-frame.submit-durable.v1',
@@ -2761,6 +2806,21 @@ export const INTERNAL_COMMAND_SOURCES = [
       'services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts',
     ],
     gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
+  },
+  {
+    command: 'topology.supervision.list.v1',
+    handlers: ['services/topology/src/domains/topology/supervision-configuration.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/supervision-configuration.service.ts'],
+  },
+  {
+    command: 'topology.supervision.read.v1',
+    handlers: ['services/topology/src/domains/topology/supervision-configuration.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/supervision-configuration.service.ts'],
+  },
+  {
+    command: 'topology.supervision.save.v1',
+    handlers: ['services/topology/src/domains/topology/supervision-configuration.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/supervision-configuration.service.ts'],
   },
   {
     command: 'topology.sync.changes',
