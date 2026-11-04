@@ -23,7 +23,7 @@ export class RuntimeSourceRecipients implements RecipientOwner {
       if(!item.i4Binding||item.i4Binding.consent!=='opted_in')continue;
       const selected=cut.reasons.filter((reason,index)=>{
         const selection=selections[index]!;const severity=reasonFact(reason).severity;
-        if(selection.notifyOnSeverities&&!selection.notifyOnSeverities.includes(severity))return false;
+        if(selection.notifyOnSeverities&&!selection.notifyOnSeverities.some(value=>value===severity))return false;
         const fact=reasonFact(reason);
         if (!('contractVersion' in fact)) return false;
         if (fact.edge==='group_open') return item.i4Binding!.subscriptions?.groupOpen===true;

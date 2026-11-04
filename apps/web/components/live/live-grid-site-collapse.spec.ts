@@ -167,50 +167,50 @@ it('labels connected fullscreen playback as streaming and clears it after discon
 });
 
 it('restricts mounted tiles to exact configured canonical cameras and treats an empty set as none', async () => {
-  await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: ['blank'] })));
+  await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: ['blank'] })));
   expect(visible('blank')).toBe(true); expect(visible('arabic')).toBe(false); expect(visible('ordinary')).toBe(false);
-  await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: ['ordinary'] })));
+  await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: ['ordinary'] })));
   expect(visible('blank')).toBe(false); expect(visible('ordinary')).toBe(true);
-  await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: [] })));
+  await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: [] })));
   expect(visible('blank')).toBe(false); expect(visible('arabic')).toBe(false); expect(visible('ordinary')).toBe(false);
   await render(); expect(visible('blank')).toBe(true); expect(visible('ordinary')).toBe(true);
 });
 it('does not start HD from a late callback after a camera leaves the configured scope', async () => {
-  await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: ['blank'] })));
+  await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: ['blank'] })));
   const stale = mockQualityCallbacks.get('blank')!;
-  await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: [] })));
+  await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: [] })));
   await act(async () => { await stale('hd'); });
   expect(mockLease.start).not.toHaveBeenCalled(); expect(visible('blank')).toBe(false);
 });
 it('stops an active HD lease when its configured camera is removed', async () => {
-  await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: ['blank'] })));
+  await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: ['blank'] })));
   await act(async () => { await mockQualityCallbacks.get('blank')!('hd'); });
   expect(mockLease.start).toHaveBeenCalled();
-  await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: [] })));
+  await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: [] })));
   expect(mockLease.stop).toHaveBeenCalledWith('camera_changed', expect.objectContaining({ agentId: 'agent' }));
   expect(visible('blank')).toBe(false);
 });
 it('releases a late HD start after the configured scope changes', async () => {
   let finish!: (started: boolean) => void;
   mockLease.start.mockReturnValueOnce(new Promise<boolean>(resolve => { finish = resolve; }));
-  await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: ['blank'] })));
+  await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: ['blank'] })));
   let pending!: Promise<unknown>;
   await act(async () => { pending = Promise.resolve(mockQualityCallbacks.get('blank')!('hd')); });
-  await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: [] })));
+  await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: [] })));
   await act(async () => { finish(true); await pending; });
   expect(mockLease.stop).toHaveBeenCalledWith('camera_changed', expect.objectContaining({ agentId: 'agent' }));
   expect(mockStore.setCameraQuality).not.toHaveBeenCalledWith('blank', 'hd');
 });
 it('conceals a configured camera when its current site no longer matches', async () => {
-  await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: ['ordinary'], requiredSiteId: 'Lobby' })));
+  await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: ['ordinary'], requiredSiteId: 'Lobby' })));
   expect(visible('ordinary')).toBe(true);
-  await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: ['ordinary'], requiredSiteId: 'different-site' })));
+  await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: ['ordinary'], requiredSiteId: 'different-site' })));
   expect(visible('ordinary')).toBe(false);
 });
 it('clears an out-of-configuration fullscreen selection before rendering its camera', async () => {
   Object.assign(mockStore, { fullscreenCameraId: 'ordinary' }); mockStore.setFullscreenCamera.mockClear();
   try {
-    await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: ['blank'] })));
+    await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: ['blank'] })));
     expect(mockStore.setFullscreenCamera).toHaveBeenCalledWith(null);
     expect(visible('ordinary')).toBe(false); expect(container.textContent).not.toContain('Ordinary site');
   } finally { Object.assign(mockStore, { fullscreenCameraId: null }); }
@@ -220,7 +220,7 @@ it('uses unavailable labels instead of identifiers for unnamed configured zones'
   mockCameras = [Object.assign({ ...original[0] }, { zoneId: 'private-zone-id' })];
   mockZones.push({ id: 'private-zone-id', name: '' });
   try {
-    await act(async () => root.render(React.createElement(LiveGrid, { allowedCameraIds: ['blank'] })));
+    await act(async () => root.render(React.createElement<React.ComponentProps<typeof LiveGrid>>(LiveGrid, { allowedCameraIds: ['blank'] })));
     expect(container.querySelector('[data-testid="blank"]')?.getAttribute('data-zone-label')).toBe('Zone unavailable');
     expect(container.textContent).not.toContain('private-zone-id');
   } finally { mockCameras = original; mockZones.length = 0; }

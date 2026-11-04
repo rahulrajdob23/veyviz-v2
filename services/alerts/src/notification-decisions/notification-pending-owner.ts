@@ -1,3 +1,4 @@
+import type {ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ServiceUnavailableException} from '@nestjs/common';
 import {Types,type Connection,type Model} from 'mongoose';
 import {touchActiveAlertsTenant} from './alerts-tenant-fence';
@@ -11,9 +12,9 @@ export const I4_PENDING_INDEX_KEYS={kind:1,'data.status':1,'data.nextAttemptAt':
 export const I4_PENDING_INDEX_PARTIAL={'data.nextAttemptAt':{$exists:true}} as const;
 /** Native Alerts owner page only. The separately admitted index is checked, never created here. */
 export class MongoPendingNotificationOccurrences implements PendingNotificationOccurrences {
-  private readonly rows:Model<any>;private nextStatus=0;
+  private readonly rows:Model<ResponsePolicyRecord>;private nextStatus=0;
   private readonly statuses=['collecting','held','resolved'] as const;
-  constructor(connection:Connection){this.rows=connection.model(RESPONSE_POLICY_MODEL);}
+  constructor(connection:Connection){this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
   async page(after:string|null,limit:32):Promise<{triggers:Trigger[];next:string|null}>{
     if(limit!==32)throw new Error('notification_pending_bound_invalid');
     const indexes=await this.rows.collection.indexes();
@@ -42,7 +43,7 @@ export class MongoPendingNotificationOccurrences implements PendingNotificationO
       triggers.push(parsed.data);
     }
     const last=rows.at(-1);
-    return {triggers,next:rows.length===32?Buffer.from(JSON.stringify({status,time:last.data.nextAttemptAt,id:String(last._id)})).toString('base64url'):null};
+    return {triggers,next:rows.length===32&&last?Buffer.from(JSON.stringify({status,time:last.data.nextAttemptAt,id:String(last._id)})).toString('base64url'):null};
   }
 }
 
@@ -51,8 +52,8 @@ export class MongoPendingNotificationOccurrences implements PendingNotificationO
 
 /** Same admitted index, independently bounded configured-effect candidate page. */
 export class MongoPendingConfiguredActionJoins {
-  private readonly rows:Model<any>;
-  constructor(private readonly connection:Connection){this.rows=connection.model(RESPONSE_POLICY_MODEL);}
+  private readonly rows:Model<ResponsePolicyRecord>;
+  constructor(private readonly connection:Connection){this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
   async page(after:string|null,limit:32){
     if(limit!==32)throw new Error('notification_pending_bound_invalid');
     const indexes=await this.rows.collection.indexes();
@@ -72,7 +73,7 @@ export class MongoPendingConfiguredActionJoins {
       row.policyId.startsWith('i4-configured-detection:')&&typeof row.key==='string'&&Number.isSafeInteger(row.data?.nextAttemptAt))
       .map(row=>({tenantId:row.tenantId,policyId:row.policyId,key:row.key}));
     const last=rows.at(-1);
-    return {items,next:rows.length===32?Buffer.from(JSON.stringify({time:last.data.nextAttemptAt,id:String(last._id)})).toString('base64url'):null};
+    return {items,next:rows.length===32&&last?Buffer.from(JSON.stringify({time:last.data.nextAttemptAt,id:String(last._id)})).toString('base64url'):null};
   }
   async defer(item:{tenantId:string;policyId:string;key:string}){
     const session=await this.connection.startSession();try{
@@ -88,8 +89,8 @@ export class MongoPendingConfiguredActionJoins {
 
 /** Same admitted index; exact bounded policy continuation page. */
 export class MongoPendingConfiguredPolicyDecisions {
-  private readonly rows:Model<any>;
-  constructor(private readonly connection:Connection){this.rows=connection.model(RESPONSE_POLICY_MODEL);}
+  private readonly rows:Model<ResponsePolicyRecord>;
+  constructor(private readonly connection:Connection){this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
   async page(after:string|null,limit:32){
     if(limit!==32)throw new Error('notification_pending_bound_invalid');
     const indexes=await this.rows.collection.indexes();
@@ -109,7 +110,7 @@ export class MongoPendingConfiguredPolicyDecisions {
       row.policyId.startsWith('i4-configured-detection:')&&typeof row.key==='string'&&Number.isSafeInteger(row.data?.nextAttemptAt))
       .map(row=>({tenantId:row.tenantId,policyId:row.policyId,key:row.key}));
     const last=rows.at(-1);
-    return {items,next:rows.length===32?Buffer.from(JSON.stringify({time:last.data.nextAttemptAt,id:String(last._id)})).toString('base64url'):null};
+    return {items,next:rows.length===32&&last?Buffer.from(JSON.stringify({time:last.data.nextAttemptAt,id:String(last._id)})).toString('base64url'):null};
   }
   async defer(item:{tenantId:string;policyId:string;key:string}){
     const session=await this.connection.startSession();try{

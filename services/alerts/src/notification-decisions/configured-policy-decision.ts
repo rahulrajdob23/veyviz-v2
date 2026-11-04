@@ -1,3 +1,4 @@
+import type {ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {ServiceUnavailableException,type OnModuleDestroy} from '@nestjs/common';
@@ -24,8 +25,8 @@ const digest=(value:unknown)=>createHash('sha256').update(canonical(value)).dige
 /** Records an exact owner-verified rule decision; it does not claim a policy outcome or close an occurrence. */
 export class ConfiguredPolicyDecision implements OnModuleDestroy {
   private client?:ClientProxy;
-  private readonly records:Model<any>;private readonly alerts:Model<AlertEntity>;
-  constructor(private readonly connection:Connection,private readonly work:AlertsWorkCurrentProjection,private readonly source:MongoNotificationSourceOwner){this.records=connection.model(RESPONSE_POLICY_MODEL);this.alerts=connection.model(AlertEntity.name);}
+  private readonly records:Model<ResponsePolicyRecord>;private readonly alerts:Model<AlertEntity>;
+  constructor(private readonly connection:Connection,private readonly work:AlertsWorkCurrentProjection,private readonly source:MongoNotificationSourceOwner){this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.alerts=connection.model<AlertEntity>(AlertEntity.name);}
   async retain(raw:unknown,decisionId:string,source:{policyId:string;key:string;causalActionId:string}){
     if(!source||[source.policyId,source.key,source.causalActionId].some(value=>typeof value!=='string'||!value||value.length>200))
       throw new ServiceUnavailableException('configured_policy_source_unavailable');

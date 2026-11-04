@@ -2,7 +2,13 @@ import { Schema, type Connection, type Model } from 'mongoose';
 import { CaseState, PolicyStore, PolicyTransaction, policyHash, ref } from './response-policy.contract';
 import type { RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 
-type RecordRow = { tenantId: string; policyId: string; kind: string; key: string; data: unknown; fence?: number };
+export type ResponsePolicyRecord<T=Record<string,any>> = { tenantId: string; policyId: string; kind: string; key: string; data: T; fence?: number };
+type RecordRow=ResponsePolicyRecord<unknown>;
+/** Publication and candidate selection contend on the same tenant-owned catalog record. */
+export function policyCatalogFenceScope(tenantId:string){
+  ref.parse(tenantId);
+  return {tenantId,policyId:`i4-policy-catalog:${policyHash(tenantId)}`,kind:'catalog-fence',key:'head'};
+}
 export const RESPONSE_POLICY_MODEL = 'AlertsResponsePolicyRecord';
 export const RESPONSE_POLICY_COLLECTION = 'alerts_response_policy_records';
 export const ResponsePolicyRecordSchema = new Schema<RecordRow>({
@@ -41,6 +47,8 @@ export class MongoResponsePolicyStore implements PolicyStore {
     try {
       const result = await session.withTransaction(async () => {
         const scope = { tenantId, policyId };
+        await this.model.updateOne(policyCatalogFenceScope(tenantId),
+          {$inc:{fence:1},$setOnInsert:{data:{}}},{upsert:true,session}).exec();
         // A write fence serializes publication, withdrawal, source updates and timer claims.
         await this.model.updateOne({ ...scope, kind: 'fence', key: 'fence' },
           { $inc: { fence: 1 }, $setOnInsert: { data: {} } }, { upsert: true, session }).exec();

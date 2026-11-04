@@ -1,3 +1,4 @@
+import type {ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ServiceUnavailableException,type OnModuleDestroy} from '@nestjs/common';
 import type {Connection,Model} from 'mongoose';
 import type {ClientProxy} from '@nestjs/microservices';
@@ -24,9 +25,9 @@ const canonical=(value:unknown):string=>Array.isArray(value)?`[${value.map(canon
 
 /** Joins only a re-read native effect to a separately materialized current Alerts SOURCE record. */
 export class ConfiguredActionJoin implements OnModuleDestroy{
-  private client?:ClientProxy;private readonly records:Model<any>;private readonly alerts:Model<AlertEntity>;private readonly incidents:Model<AlertIncidentEntity>;
+  private client?:ClientProxy;private readonly records:Model<ResponsePolicyRecord>;private readonly alerts:Model<AlertEntity>;private readonly incidents:Model<AlertIncidentEntity>;
   constructor(private readonly connection:Connection,private readonly source:MongoNotificationSourceOwner){
-    this.records=connection.model(RESPONSE_POLICY_MODEL);this.alerts=connection.model(AlertEntity.name);this.incidents=connection.model(AlertIncidentEntity.name);
+    this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.alerts=connection.model<AlertEntity>(AlertEntity.name);this.incidents=connection.model<AlertIncidentEntity>(AlertIncidentEntity.name);
   }
   async reconcile(tenantId:string,policyId:string,key:string){
     const row=await this.records.findOne({tenantId,policyId,kind:'i4.configured-effect-pending',key}).lean().exec();

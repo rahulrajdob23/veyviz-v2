@@ -1,3 +1,4 @@
+import type {ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {Injectable,ServiceUnavailableException,ConflictException,type OnModuleDestroy} from '@nestjs/common';
 import {InjectConnection} from '@nestjs/mongoose';
 import type {ClientProxy} from '@nestjs/microservices';
@@ -23,8 +24,8 @@ export const configuredDetectionPolicyId=(tenantId:string,registryId:string,dete
 /** Immutable Analytics owner receipt intake only; never claims policy completion or a SOURCE association. */
 @Injectable()
 export class ConfiguredActionIntake implements OnModuleDestroy{
-  private client?:ClientProxy;private readonly records:Model<any>;
-  constructor(@InjectConnection() private readonly connection:Connection){this.records=connection.model(RESPONSE_POLICY_MODEL);}
+  private client?:ClientProxy;private readonly records:Model<ResponsePolicyRecord>;
+  constructor(@InjectConnection() private readonly connection:Connection){this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
   async accept(raw:unknown){
     const receipt=ConfiguredActionReceiptSchema.parse(raw),{receiptHash,...body}=receipt;
     if(createHash('sha256').update(canonical(body)).digest('hex')!==receiptHash||Buffer.byteLength(JSON.stringify(receipt))>512*1024)

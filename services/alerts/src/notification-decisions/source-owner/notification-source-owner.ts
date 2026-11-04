@@ -1,3 +1,4 @@
+import type {ResponsePolicyRecord} from '../../response-policy/response-policy.store';
 import {AlertTriageGenerationEntity} from '../../models/alert-triage.model';
 import {selectAlertTypeForScope} from '@veyviz/shared/dist/domain/alert-type-scope';
 import {AlertTypeEntity} from '../../models/alert-type.model';
@@ -21,7 +22,7 @@ import {SourceCaptureInputSchema,SourceControlSchema,PendingSourceControlSchema,
   sourceCausalActionId,sourceFactId,SOURCE_CONTROL_KIND,SOURCE_CAPTURE_KIND,SOURCE_FACT_KIND, SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema, SOURCE_DRAIN_KIND,SourceDrainReceiptSchema, LEGACY_ADMISSION_KIND,
   type SourceCaptureInput,type SourceControl,type SourceFactRecord,type SourceCaptureRecord,type SourceProducerCompletion} from './notification-source-owner.contract';
 
-type OwnerRow={tenantId:string;policyId:string;kind:string;key:string;data:unknown;fence?:number};
+type OwnerRow=ResponsePolicyRecord;
 type ControlRead={recordId:string;rawData:unknown;control:SourceControl;hash:string};
 type Routing=Pick<NotificationRoutingService,'readVersioned'|'assertVersionInSession'>;
 const unavailable=()=>new ServiceUnavailableException('notification_source_owner_proof_unavailable');
@@ -139,7 +140,7 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
           const admission=await this.records.findOne({...this.partition(tenantId),kind:LEGACY_ADMISSION_KIND,key:eventId}).session(session).lean().exec();
           const immutable=admission?.data?.immutable,prePause=immutable?.unlinked===true||Number.isSafeInteger(alert.incidentJournalRevision)&&
             alert.incidentJournalRevision!<=pending.data.throughJournalRevision&&immutable?.revision===alert.incidentJournalRevision;
-          if(prePause&&immutable?.eventId===eventId&&immutable.registryId===registryId&&immutable.selectionHash===ruleEpisodeHash(alert.notifications??{})&&
+          if(admission&&prePause&&immutable?.eventId===eventId&&immutable.registryId===registryId&&immutable.selectionHash===ruleEpisodeHash(alert.notifications??{})&&
             ['pending','awaiting_jobs','complete'].includes(admission.data.status))return {status:'legacy' as const};
           return {status:'unavailable' as const};
         }

@@ -37,6 +37,12 @@ export class AlertEntity {
   @Prop()
   incidentJournalRevision?: number;
 
+  @Prop({ type: Number })
+  notificationSelectionUseFence?: number;
+
+  @Prop({ type: Object })
+  i4SourceCapture?: { causalActionId: string; writerGeneration: number; receiptHash: string };
+
   @Prop({ type: Object })
   queueProvenance?: QueueProvenance;
 

@@ -8,6 +8,7 @@ export type NotificationRoutingRecipient = {
   channel: 'email' | 'whatsapp';
   locale?: 'en' | 'ar';
   i4Binding?: { principalId: string; consent: 'opted_in' | 'opted_out'; subscriptions?: { groupOpen: boolean; eventTypes: string[] } };
+};
 
 @Schema({
   collection: 'notification_routing',

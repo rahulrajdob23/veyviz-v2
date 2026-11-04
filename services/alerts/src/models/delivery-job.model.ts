@@ -1,3 +1,4 @@
+import type { I4DeliveryReference } from '../notification-decisions/notification-recipient-authority';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -22,6 +23,8 @@ import {
   timestamps: true,
 })
 export class DeliveryJobEntity {
+  @Prop({ type: Object })
+  i4Reference?: I4DeliveryReference;
   @Prop({ required: true, index: true })
   tenantId!: string;
 

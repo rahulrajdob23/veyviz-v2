@@ -1,3 +1,4 @@
+import type {ResponsePolicyRecord} from '../../response-policy/response-policy.store';
 import {ConflictException,ServiceUnavailableException} from '@nestjs/common';
 import {Types,type ClientSession,type Connection,type Model} from 'mongoose';
 import {z} from 'zod';
@@ -19,8 +20,8 @@ export const LEGACY_INVENTORY_INDEX='i4_legacy_alert_inventory_v1';
 export const LEGACY_INVENTORY_KEYS={tenantId:1,_id:1} as const;
 /** Private owner coordinator. Mount/authorization and release convergence are separate review gates. */
 export class SourceCutoverCoordinator{
-  private readonly records:Model<any>;private readonly jobs:Model<DeliveryJobEntity>;private readonly alerts:Model<AlertEntity>;
-  constructor(private readonly connection:Connection,private readonly notification:NotificationService){this.records=connection.model(RESPONSE_POLICY_MODEL);this.jobs=connection.model(DeliveryJobEntity.name);this.alerts=connection.model(AlertEntity.name);}
+  private readonly records:Model<ResponsePolicyRecord>;private readonly jobs:Model<DeliveryJobEntity>;private readonly alerts:Model<AlertEntity>;
+  constructor(private readonly connection:Connection,private readonly notification:NotificationService){this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name);this.alerts=connection.model<AlertEntity>(AlertEntity.name);}
   private key(tenantId:string){return {tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_CONTROL_KIND,key:'head'};}
   private async transaction<T>(tenantId:string,work:(session:ClientSession)=>Promise<T>){
     const session=await this.connection.startSession();try{
@@ -195,7 +196,7 @@ export class SourceCutoverCoordinator{
         const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(session).lean().exec();
         if(workspace?.i4EverAdmitted!==true||!await this.verifyActiveReceipt(tenantId,active.data,session))throw new ServiceUnavailableException('source_cutover_drain_unavailable');return active.data;
       }
-      const pending=PendingSourceControlSchema.safeParse(row?.data);if(!pending.success||pending.data.prepareId!==prepareId||!pending.data.scanComplete)throw new ServiceUnavailableException('source_cutover_pending_unavailable');
+      const pending=PendingSourceControlSchema.safeParse(row?.data);if(!row||!pending.success||pending.data.prepareId!==prepareId||!pending.data.scanComplete)throw new ServiceUnavailableException('source_cutover_pending_unavailable');
       const drain=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_DRAIN_KIND,key:prepareId}).session(session).lean().exec();
       const receipt=SourceDrainReceiptSchema.safeParse(drain?.data);
       if(!receipt.success||receipt.data.tenantId!==tenantId||receipt.data.prepareId!==prepareId||receipt.data.writerGeneration!==pending.data.writerGeneration||

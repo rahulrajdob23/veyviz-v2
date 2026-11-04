@@ -183,7 +183,7 @@ export class AlertsWorkCurrentProjection implements OnModuleDestroy{
             const old=previous.fence;
             if(old.state!=='active'||fence.state!=='active'||Date.parse(old.expiresAt)<=Date.now()||Date.parse(fence.expiresAt)<=Date.parse(old.expiresAt)||
               ['publisherId','installationRef','sessionEpoch','sourceInstanceId'].some(k=>old[k as keyof MeasurementWorkFence]!==fence[k as keyof MeasurementWorkFence])||
-              ('version' in install&&'version' in previous&&measurementWorkCanonical(install.commercialAuthority)!==measurementWorkCanonical(previous.commercialAuthority))||
+              ('commercialAuthority' in install&&'commercialAuthority' in previous&&measurementWorkCanonical(install.commercialAuthority)!==measurementWorkCanonical(previous.commercialAuthority))||
               ('version' in install)!==('version' in previous))throw new ServiceUnavailableException('notification_work_renewal_conflict');
           }else if(fence.workGeneration!==generation+1)throw new ServiceUnavailableException('notification_work_generation_conflict');
           await this.records.updateOne(key,{$set:{data:install},$inc:{fence:1}},{upsert:true,session}).exec();
@@ -271,7 +271,7 @@ export class AlertsWorkCurrentProjection implements OnModuleDestroy{
     if(!proof||!issued||issued!==digest(proof)||!session.inTransaction())throw new ServiceUnavailableException('notification_fresh_work_preflight_required');
     try{
       const parsed=currentWork.safeParse({data:proof});if(!parsed.success)return false;
-      const {fence,authorityEventId,projectionSeq,calibrationVersion}=parsed.data;
+      const {fence,authorityEventId,projectionSeq,calibrationVersion}=parsed.data.data;
       if(fence.state!=='active'||Date.parse(fence.expiresAt)<=Date.now())return false;
       await touchActiveAlertsTenant(this.connection,session,fence.tenantId);
       const tenant=policyCatalogFenceScope(fence.tenantId),scope={tenantId:fence.tenantId,policyId:tenant.policyId};

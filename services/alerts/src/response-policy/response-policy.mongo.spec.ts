@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { createConnection, type Connection } from 'mongoose';
 import { ActionableFact, CaseState, Head, OccurrenceCase, PolicyFact } from './response-policy.contract';
-import { MongoResponsePolicyCatalog, MongoResponsePolicyStore, RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema } from './response-policy.store';
+import { MongoResponsePolicyCatalog, MongoResponsePolicyStore, RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema, policyCatalogFenceScope } from './response-policy.store';
 import { ResponsePolicyService } from './response-policy.service';
 import { T0, externalFact, fixture, milestone, policy } from './response-policy.test-fixtures';
 
@@ -33,6 +33,31 @@ type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: 
     await model.insertMany(Array.from({ length: 999 }, (_, index) => ({ tenantId: 'tenant-a',
       policyId: `extra-${index}`, kind: 'head', key: 'head', data: {} })));
     await expect(catalog.listCandidates('tenant-a')).rejects.toThrow('response_policy_unavailable');
+  });
+
+  it('prevents a stale candidate snapshot from committing across a concurrent policy publication', async () => {
+    const model=connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
+    await model.create({tenantId:'tenant',policyId:'original',kind:'head',key:'head',data:{enabled:true}});
+    let entered!:()=>void,release!:()=>void;
+    const reached=new Promise<void>(resolve=>{entered=resolve;});
+    const resume=new Promise<void>(resolve=>{release=resolve;});
+    const publishing=store.transaction('tenant','published',async tx=>{
+      await tx.put('head','head',{enabled:true});entered();await resume;
+    });
+    const session=await connection.startSession();
+    try{
+      await reached;session.startTransaction({readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+      const before=await model.find({tenantId:'tenant',kind:'head'}).session(session).lean().exec();
+      expect(before.map(row=>row.policyId)).toEqual(['original']);
+      await expect(model.updateOne(policyCatalogFenceScope('tenant'),{$inc:{fence:1}}).session(session).exec())
+        .rejects.toMatchObject({errorLabels:expect.arrayContaining(['TransientTransactionError'])});
+    }finally{
+      if(session.inTransaction())await session.abortTransaction();release();await publishing;await session.endSession();
+    }
+    const current=await store.transaction('tenant','candidate-reader',async tx=>
+      model.find({tenantId:'tenant',kind:'head'}).sort({policyId:1}).session(tx.session!).lean().exec());
+    expect(current.map(row=>row.policyId)).toEqual(['original','published']);
+    expect(await model.countDocuments({...policyCatalogFenceScope('other-tenant')})).toBe(0);
   });
 
   it('previews without actionable outputs while retaining the owner transaction fence', async () => {

@@ -1,3 +1,4 @@
+import type {ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {ServiceUnavailableException,type OnModuleDestroy} from '@nestjs/common';
@@ -24,9 +25,9 @@ type Source={policyId:string;key:string;causalActionId:string};
 const unavailableAuthority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,
   assertCurrent:async()=>false,authorizePolicy:async()=>false};
 export class PreparedPolicyMilestone implements OnModuleDestroy{
-  private client?:ClientProxy;private readonly records:Model<any>;private readonly alerts:Model<AlertEntity>;private readonly store:MongoResponsePolicyStore;
+  private client?:ClientProxy;private readonly records:Model<ResponsePolicyRecord>;private readonly alerts:Model<AlertEntity>;private readonly store:MongoResponsePolicyStore;
   constructor(private readonly connection:Connection,private readonly work:AlertsWorkCurrentProjection,private readonly source:MongoNotificationSourceOwner){
-    this.records=connection.model(RESPONSE_POLICY_MODEL);this.alerts=connection.model(AlertEntity.name);this.store=new MongoResponsePolicyStore(connection);
+    this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.alerts=connection.model<AlertEntity>(AlertEntity.name);this.store=new MongoResponsePolicyStore(connection);
   }
   async policyIds(tenantId:string,registryId:string,causalActionId:string){
     const row=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-candidates',key:causalActionId}).readConcern('majority').lean().exec();

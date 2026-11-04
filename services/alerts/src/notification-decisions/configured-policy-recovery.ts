@@ -1,3 +1,4 @@
+import type {ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {createHash} from 'node:crypto';
 import {ServiceUnavailableException} from '@nestjs/common';
 import type {Connection,Model} from 'mongoose';
@@ -15,8 +16,8 @@ const digest=(value:unknown)=>createHash('sha256').update(canonical(value)).dige
 type Item={tenantId:string;policyId:string;key:string};
 /** Retains exact enrolled decisions in bounded pages. A retained decision is not a policy result. */
 export class ConfiguredPolicyRecovery {
-  private readonly rows:Model<any>;
-  constructor(private readonly connection:Connection,private readonly decisions:ConfiguredPolicyDecision,private readonly policies:PreparedPolicyMilestone){this.rows=connection.model(RESPONSE_POLICY_MODEL);}
+  private readonly rows:Model<ResponsePolicyRecord>;
+  constructor(private readonly connection:Connection,private readonly decisions:ConfiguredPolicyDecision,private readonly policies:PreparedPolicyMilestone){this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
   async reconcile(item:Item){
     const key={...item,kind:'i4.configured-policy-pending'};
     const pending=await this.rows.findOne(key).readConcern('majority').lean().exec();
