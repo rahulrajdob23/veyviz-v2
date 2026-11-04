@@ -168,6 +168,7 @@ export const SERVICE_DATABASE_AUTHORITIES = [
       'site_operator_fact_configurations',
       'zones',
       'cameraCalibrations',
+      'cameraCalibrationFrames',
       'cameraCalibrationAssignmentReadiness',
       'aiRuleCriteria',
       'aiSyncReports',
