@@ -44,6 +44,27 @@ function execResult(result: unknown) {
 }
 
 describe('IamService authorization scope', () => {
+  it('allows exact site-only floor access but refuses foreign site, zone and camera grants', async () => {
+    const binding = { roleId: 'role-a', scope: 'site', scopeId: 'site-a' };
+    const service = Object.create(IamService.prototype) as IamService;
+    Object.assign(service, {
+      bindingModel: { find: jest.fn(() => ({ lean: () => ({ exec: async () => [binding] }) })) },
+      topologyReferences: { resolveContext: jest.fn(async (_tenant: string, _principal: string, context: { siteId: string }) => [context]) },
+      loadPermissionsByRole: jest.fn().mockResolvedValue({
+        queryMs: 0, permissionByRole: new Map([['role-a', new Set(['topology.sites.read', 'topology.sites.write'])]]),
+      }),
+      traceAuthorizationResolution: jest.fn(),
+    });
+    const resolve = () => service.resolvePrincipalPermissions('tenant-a', 'user-a', 'user', { siteId: 'site-a' });
+    expect((await resolve()).data.sort()).toEqual(['topology.sites.read', 'topology.sites.write']);
+    binding.scopeId = 'site-b';
+    expect((await resolve()).data).toEqual([]);
+    binding.scope = 'camera'; binding.scopeId = 'camera-a';
+    expect((await resolve()).data).toEqual([]);
+    binding.scope = 'zone'; binding.scopeId = 'zone-a';
+    expect((await resolve()).data).toEqual([]);
+  });
+
   it('returns only camera IDs allowed by scoped bindings and network constraints', async () => {
     const permissionModel = {
       updateOne: jest.fn().mockReturnValue(execResult({ acknowledged: true })),

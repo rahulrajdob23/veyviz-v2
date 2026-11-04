@@ -175,6 +175,70 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     } finally { await f.connection.dropDatabase(); await f.connection.close(); }
   });
 
+  it('creates a site-owned floor once, rejects stale or duplicate commands, and isolates tenants', async () => {
+    const f = await fixture();
+    try {
+      const command = { name: 'Ground floor', expectedRevision: 0, commandId: randomUUID() };
+      await expect(f.service.createFloor('tenant-a', 'site-a', command, { ...f.actor, id: 'a'.repeat(257) })).rejects.toThrow('authenticated site administrator');
+      const first = await f.service.createFloor('tenant-a', 'site-a', command, f.actor);
+      expect(first.data).toMatchObject({ revision: 1, floor: { name: 'Ground floor' } });
+      expect(first.data.floor.id).not.toBe('floor-a');
+      expect(await f.service.createFloor('tenant-a', 'site-a', command, f.actor)).toEqual(first);
+      await expect(f.service.createFloor('tenant-a', 'site-a', command, { ...f.actor, id: 'other-admin' })).rejects.toBeInstanceOf(ConflictException);
+      await expect(f.service.createFloor('tenant-a', 'site-a', { ...command, name: 'Changed' }, f.actor)).rejects.toBeInstanceOf(ConflictException);
+      await expect(f.service.createFloor('tenant-a', 'site-a', { ...command, commandId: randomUUID() }, f.actor)).rejects.toBeInstanceOf(ConflictException);
+      await expect(f.service.createFloor('tenant-a', 'site-a', { ...command, commandId: randomUUID(), expectedRevision: 1 }, f.actor)).rejects.toBeInstanceOf(ConflictException);
+      expect((await f.service.readFloors('tenant-a', 'site-a')).data).toEqual({ revision: 1, floors: [first.data.floor] });
+      expect((await f.service.readFloors('tenant-b', 'site-a')).data).toEqual({ revision: 0, floors: [] });
+      const concurrent = await Promise.allSettled([
+        f.service.createFloor('tenant-a', 'site-a', { name: 'Level one', expectedRevision: 1, commandId: randomUUID() }, f.actor),
+        f.service.createFloor('tenant-a', 'site-a', { name: 'Level two', expectedRevision: 1, commandId: randomUUID() }, f.actor),
+      ]);
+      expect(concurrent.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+      expect(concurrent.filter(result => result.status === 'rejected')).toHaveLength(1);
+      const floorsBeforeRename = (await f.service.readFloors('tenant-a', 'site-a')).data.floors;
+      expect(floorsBeforeRename).toHaveLength(2);
+      expect((await f.service.list('tenant-a')).data[0]).not.toHaveProperty('floorIdentities');
+      const updated = await f.service.upsert({ name: 'Renamed' }, 'tenant-a', f.actor, 'site-a');
+      expect(updated).not.toHaveProperty('floorIdentities');
+      expect((await f.service.readFloors('tenant-a', 'site-a')).data.floors).toEqual(floorsBeforeRename);
+      expect(await f.service.delete('site-a', 'tenant-a', f.actor)).not.toHaveProperty('floorIdentities');
+      await expect(f.service.readFloors('tenant-a', 'site-a')).rejects.toThrow('Site not found');
+      await expect(f.service.createFloor('tenant-a', 'site-a', command, f.actor)).rejects.toThrow('Site not found');
+    } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
+  it('returns one receipt for concurrent retries of the same floor command', async () => {
+    const f = await fixture();
+    try {
+      const command = { name: 'Ground floor', expectedRevision: 0, commandId: randomUUID() };
+      const results = await Promise.all([
+        f.service.createFloor('tenant-a', 'site-a', command, f.actor),
+        f.service.createFloor('tenant-a', 'site-a', command, f.actor),
+      ]);
+      expect(results[0]).toEqual(results[1]);
+      expect((await f.service.readFloors('tenant-a', 'site-a')).data.floors).toEqual([results[0].data.floor]);
+    } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
+  it('does not apply a pending floor command to a replaced site document', async () => {
+    const f = await fixture();
+    try {
+      const owner = f.service as unknown as { activeFloorSite(tenantId: string, siteId: string): Promise<SiteEntity & { _id: unknown }> };
+      const original = owner.activeFloorSite.bind(f.service);
+      jest.spyOn(owner, 'activeFloorSite').mockImplementationOnce(async (tenantId, siteId) => {
+        const before = await original(tenantId, siteId);
+        await f.sites.deleteOne({ tenantId, id: siteId }).exec();
+        await f.sites.create({ tenantId, id: siteId, name: 'Replacement' });
+        return before;
+      });
+      await expect(f.service.createFloor('tenant-a', 'site-a', {
+        name: 'Ground floor', expectedRevision: 0, commandId: randomUUID(),
+      }, f.actor)).rejects.toBeInstanceOf(ConflictException);
+      expect((await f.service.readFloors('tenant-a', 'site-a')).data).toEqual({ revision: 0, floors: [] });
+    } finally { jest.restoreAllMocks(); await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
   it('keeps a concurrently confirmed archive applied after a late pending reply', async () => {
     const f = await fixture();
     let release!: () => void;

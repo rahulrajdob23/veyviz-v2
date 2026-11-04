@@ -27,6 +27,7 @@ import {
   SiteBusinessTimePolicySchema,
   SiteReportingTimeInputSchema,
 } from '@veyviz/contracts/dist/operator-facts';
+import { FloorIdentityCreateBodySchema, FloorIdentityReadSchema, StoredFloorIdentitySchema } from '@veyviz/contracts/dist/floor-identity-v1';
 
 /** Trusted gateway envelope, never read from the site request body. */
 export type SitePolicyActor = {
@@ -53,6 +54,81 @@ export class SitesService implements OnModuleDestroy {
   ) {}
 
   async onModuleDestroy() { await this.recordingsClient?.close(); }
+
+  private publicSite(doc: SiteEntity) {
+    const { floorIdentities: _floors, floorIdentityRevision: _revision, ...site } = doc;
+    return site;
+  }
+
+  private floorState(site: SiteEntity) {
+    const floors = site.floorIdentities ?? [];
+    const revision = site.floorIdentityRevision ?? 0;
+    if (!Array.isArray(floors) || floors.some(floor => !StoredFloorIdentitySchema.safeParse(floor).success))
+      throw new ServiceUnavailableException('Floor identities are unavailable');
+    const parsed = FloorIdentityReadSchema.safeParse({
+      revision, floors: floors.map(({ id, name }) => ({ id, name })),
+    });
+    if (!parsed.success || revision !== floors.length || floors.some((floor, i) =>
+      !floor.commandId || !floor.createdBy || floor.expectedRevision !== i || floor.createdRevision !== i + 1
+    ) || new Set(floors.map(floor => floor.commandId)).size !== floors.length ||
+      new Set(floors.map(floor => floor.id)).size !== floors.length ||
+      new Set(floors.map(floor => floor.name)).size !== floors.length) {
+      throw new ServiceUnavailableException('Floor identities are unavailable');
+    }
+    return parsed.data;
+  }
+
+  private async activeFloorSite(tenantId: string, siteId: string) {
+    const site = await this.siteModel.findOne({ tenantId, id: siteId, status: { $ne: 'archived' } })
+      .lean<(SiteEntity & { _id: unknown }) | null>().exec();
+    if (!site) throw new NotFoundException('Site not found');
+    if (!site._id) throw new ServiceUnavailableException('Site identity is unavailable');
+    return site;
+  }
+
+  async readFloors(tenantId: string, siteId: string) {
+    return { data: this.floorState(await this.activeFloorSite(tenantId, siteId)) };
+  }
+
+  async createFloor(tenantId: string, siteId: string, input: unknown, actor: SitePolicyActor) {
+    const parsed = FloorIdentityCreateBodySchema.safeParse(input);
+    if (!parsed.success) throw new BadRequestException('Invalid floor identity');
+    if (actor.tenantId !== tenantId || actor.principalType !== 'user' || !actor.id?.trim() || actor.id !== actor.id.trim() || actor.id.length > 256)
+      throw new ForbiddenException('An authenticated site administrator is required');
+    const { name, commandId, expectedRevision } = parsed.data;
+    const decide = (site: SiteEntity) => {
+      const state = this.floorState(site);
+      const existing = (site.floorIdentities ?? []).find(floor => floor.commandId === commandId);
+      if (existing) {
+        if (existing.name !== name || existing.createdBy !== actor.id || existing.expectedRevision !== expectedRevision)
+          throw new ConflictException('Floor command conflicts with its prior receipt');
+        return { data: { revision: existing.createdRevision, floor: { id: existing.id, name: existing.name } } };
+      }
+      if (state.revision !== expectedRevision || state.floors.some(floor => floor.name === name))
+        throw new ConflictException('Floor identities changed or the name already exists');
+      if (state.revision >= 256) throw new ConflictException('Site floor limit reached');
+      return undefined;
+    };
+    const initial = await this.activeFloorSite(tenantId, siteId);
+    const replay = decide(initial);
+    if (replay) return replay;
+    const floor = { id: randomUUID(), name, commandId, createdBy: actor.id, expectedRevision, createdRevision: expectedRevision + 1 };
+    const revisionFilter = expectedRevision === 0
+      ? { $or: [{ floorIdentityRevision: 0 }, { floorIdentityRevision: { $exists: false } }] }
+      : { floorIdentityRevision: expectedRevision };
+    const saved = await this.siteModel.findOneAndUpdate(
+      { _id: initial._id, tenantId, id: siteId, status: { $ne: 'archived' }, ...revisionFilter },
+      { $push: { floorIdentities: floor }, $inc: { floorIdentityRevision: 1, activityVersion: 1 } },
+      { new: true, runValidators: true },
+    ).lean<SiteEntity | null>().exec();
+    if (!saved) {
+      const after = await this.activeFloorSite(tenantId, siteId);
+      const concurrentReplay = decide(after);
+      if (concurrentReplay) return concurrentReplay;
+      throw new ConflictException('Floor identities changed; reload the site');
+    }
+    return { data: { revision: floor.createdRevision, floor: { id: floor.id, name: floor.name } } };
+  }
 
   async list(tenantId: string) {
     const docs = (await this.siteModel
@@ -199,7 +275,7 @@ export class SitesService implements OnModuleDestroy {
         await this.topologySyncOutbox.appendSiteUpsert(session, tenantId, updated);
         return updated;
       });
-      return { ...doc, ...this.reportingTimeFields(doc) };
+      return { ...this.publicSite(doc), ...this.reportingTimeFields(doc) };
     } catch (error) {
       if (
         error &&
@@ -311,7 +387,7 @@ export class SitesService implements OnModuleDestroy {
     });
     const previous = result.site.archiveRuntime;
     let recordings = previous?.recordings;
-    if (previous?.state === 'applied' && this.recordingsStopped(recordings)) return result.site;
+    if (previous?.state === 'applied' && this.recordingsStopped(recordings)) return this.publicSite(result.site);
     // The committed archive remains pending if a downstream owner is unavailable. Retry re-drives it.
     let generation = previous?.generation;
     let runtimeApplied = previous?.runtimeApplied ?? (previous?.state === 'applied');
@@ -349,7 +425,7 @@ export class SitesService implements OnModuleDestroy {
     ] }, { $set: { archiveRuntime } }).exec();
     const saved = await this.siteModel.findOne({ tenantId, id: trimmed, status: 'archived' }).lean<SiteEntity | null>().exec();
     if (!saved) throw new NotFoundException('Archived site not found');
-    return saved;
+    return this.publicSite(saved);
   }
 
   private recordingsStopped(receipt?: NonNullable<SiteEntity['archiveRuntime']>['recordings']) {

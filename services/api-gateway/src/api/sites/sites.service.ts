@@ -8,6 +8,7 @@ import { getPrincipalIds } from '../../common/request-principal';
 import type { InternalMessage } from '../../common/internal-payload';
 import type { InternalAuthContext } from '../../common/request-principal';
 import type { SiteOperatorFactConfigurationInput } from '@veyviz/contracts/dist/operator-facts';
+import type { FloorIdentityCreateBody } from '@veyviz/contracts/dist/floor-identity-v1';
 
 type SitesCommandMessage = InternalMessage & {
   tenantId: string;
@@ -105,6 +106,8 @@ export class SitesService {
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,
+    deniedMessage = 'People-counting setup requires an authenticated administrator in this tenant',
+    permissionId: 'topology.sites.read' | 'topology.sites.write' = 'topology.sites.write',
   ) {
     const actor = user?.sub?.trim()
       ? {
@@ -122,7 +125,7 @@ export class SitesService {
       !principalIds.includes(actor.id)
     ) {
       throw new ForbiddenException(
-        'People-counting setup requires an authenticated administrator in this tenant',
+        deniedMessage,
       );
     }
     return withInternalToken({
@@ -132,10 +135,20 @@ export class SitesService {
       authContext: {
         principalType: 'user' as const,
         principalIds,
-        permissionId: 'topology.sites.write',
+        permissionId,
         sourceIp: sourceIp?.trim() || undefined,
       },
     });
+  }
+
+  async readFloors(siteId: string, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const payload = this.operatorFactEnvelope(siteId, tenantId, user, sourceIp, 'Floor access requires an authenticated user in this tenant', 'topology.sites.read');
+    return firstValueFrom(this.alertsClient.send<unknown>({ cmd: 'topology.floors.read.v1' }, payload));
+  }
+
+  async createFloor(siteId: string, body: FloorIdentityCreateBody, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const payload = { ...this.operatorFactEnvelope(siteId, tenantId, user, sourceIp, 'Floor configuration requires an authenticated administrator in this tenant'), body };
+    return firstValueFrom(this.alertsClient.send<unknown>({ cmd: 'topology.floors.create.v1' }, payload));
   }
 
   async getOperatorFacts(
