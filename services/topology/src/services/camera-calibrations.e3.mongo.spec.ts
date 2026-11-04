@@ -165,6 +165,35 @@ describe('E3 diagnostic custody and publication CAS with real Mongo', () => {
     return { paused, resume, restore: () => { cancelWait(); spy.mockRestore(); }, modified: () => modifiedCount };
   }
 
+  it('reads the exact original camera publication after a later revision and refuses missing or foreign scope', async () => {
+    const first = await owner.getHistoricalRevision(tenantId, registryId, 1);
+    expect(first.data.published?.calibrationVersion).toBe(1);
+    readCapabilities.mockResolvedValue({ ...capabilities, supportedMeasurementKinds: ['queue_depth', 'occupancy'] });
+    const second = await owner.publishDraft(tenantId, registryId, { actorId: 'author' }, undefined, reviewed);
+    expect(second.data.calibrationVersion).toBe(2);
+    expect(second.data.drawingRuleSet).not.toEqual(first.data.published?.drawingRuleSet);
+    expect(await owner.getHistoricalRevision(tenantId, registryId, 1)).toEqual(first);
+    expect((await owner.getHistoricalRevision(tenantId, registryId, 2)).data.published).toEqual(second.data);
+    await expect(owner.getHistoricalRevision(tenantId, registryId, 3)).rejects.toMatchObject({ status: 404 });
+    await expect(owner.getHistoricalRevision('other-tenant', registryId, 1)).rejects.toMatchObject({ status: 404 });
+    await expect(owner.getHistoricalRevision(tenantId, 'explicit-camera-ref', 1)).rejects.toMatchObject({ status: 404 });
+    await expect(owner.getHistoricalRevision(tenantId, registryId, 0)).rejects.toMatchObject({ status: 400 });
+    const cameras = connection!.model(CameraEntity.name);
+    await cameras.updateOne({ tenantId, id: registryId }, { $set: { siteId: 'moved-site' } });
+    // The new site is active, but its current grant cannot authorize the old site's snapshot.
+    const assertActive = Reflect.get(owner, 'sites').assertActive as jest.Mock;
+    assertActive.mockResolvedValueOnce(undefined);
+    await expect(owner.getHistoricalRevision(tenantId, registryId, 1)).rejects.toMatchObject({ status: 503 });
+    await cameras.updateOne({ tenantId, id: registryId }, { $set: { siteId: 'e3-site' } });
+    const firstRow = await calibrations.findOne({ tenantId, registryId, calibrationVersion: 1 }).lean().exec();
+    await calibrations.updateOne({ _id: firstRow!._id }, { $unset: { publicationResult: 1 } }).exec();
+    await expect(owner.getHistoricalRevision(tenantId, registryId, 1)).rejects.toMatchObject({ status: 503 });
+    await calibrations.updateOne({ _id: firstRow!._id }, { $set: { publicationResult: firstRow!.publicationResult } }).exec();
+    const { _id: _originalId, ...duplicate } = firstRow!;
+    await calibrations.collection.insertOne({ ...duplicate, id: 'ambiguous-history-row' });
+    await expect(owner.getHistoricalRevision(tenantId, registryId, 1)).rejects.toMatchObject({ status: 503 });
+  }, 30_000);
+
   it('persists the rejected diagnostic across a cold read while published revision and both outboxes remain unchanged', async () => {
     const before = await publishedCustody(), draftBefore = await readDraft();
     expect(draftBefore!.validationErrors).toEqual([]);

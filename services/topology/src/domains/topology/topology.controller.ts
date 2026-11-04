@@ -101,6 +101,16 @@ export class TopologyDomainController {
     return this.topologyService.camerasDelete(payload);
   }
 
+  @MessagePattern({ cmd: 'topology.floors.read.v1' })
+  floorIdentityRead(@Payload() payload: TopologyPayload<'floorIdentityRead'>) {
+    return this.topologyService.floorIdentityRead(payload);
+  }
+
+  @MessagePattern({ cmd: 'topology.floors.create.v1' })
+  floorIdentityCreate(@Payload() payload: TopologyPayload<'floorIdentityCreate'>) {
+    return this.topologyService.floorIdentityCreate(payload);
+  }
+
   @MessagePattern({ cmd: 'sites.list' })
   sitesList(@Payload() payload: SitesListPayload) {
     return this.topologyService.sitesList(payload);

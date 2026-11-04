@@ -10,6 +10,7 @@ import { SiteUpsertSchema } from '../../dto/common';
 import { SiteOperatorFactConfigurationInputSchema } from '@veyviz/contracts/dist/operator-facts';
 import { SitesController } from './sites.controller';
 import { SitesService } from './sites.service';
+import { FloorIdentityCreateBodySchema } from '@veyviz/contracts/dist/floor-identity-v1';
 
 jest.mock('../../common/internal-tcp-client', () => ({
   createInternalTcpClient: jest.fn(),
@@ -78,6 +79,39 @@ describe('Site reporting-time gateway boundary', () => {
     if (originalToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
     else process.env.INTERNAL_SERVICE_TOKEN = originalToken;
     jest.clearAllMocks();
+  });
+
+  it('forwards floor access with the authenticated actor and rejects forged creation fields', async () => {
+    const controller = new SitesController(new SitesService());
+    const req = { user, ip: '198.51.100.20', headers: {} } as unknown as Request & { user: RequestUser };
+    const body = { name: 'Ground', expectedRevision: 0, commandId: '642b6cca-2db1-4b16-96d4-21e9f062a016' };
+    await controller.readFloors('site-a', 'tenant-a', req);
+    await controller.createFloor('site-a', body, 'tenant-a', req);
+    expect(send).toHaveBeenNthCalledWith(1, { cmd: 'topology.floors.read.v1' }, expect.objectContaining({
+      tenantId: 'tenant-a', siteId: 'site-a', authContext: expect.objectContaining({ permissionId: 'topology.sites.read' }),
+    }));
+    expect(send).toHaveBeenNthCalledWith(2, { cmd: 'topology.floors.create.v1' }, expect.objectContaining({
+      body, actor: { id: 'admin-a', tenantId: 'tenant-a', principalType: 'user' },
+      authContext: expect.objectContaining({ permissionId: 'topology.sites.write' }),
+    }));
+    expect(FloorIdentityCreateBodySchema.safeParse({ ...body, tenantId: 'tenant-b' }).success).toBe(false);
+    expect(FloorIdentityCreateBodySchema.safeParse({ ...body, id: 'attacker' }).success).toBe(false);
+    send.mockClear();
+    await expect(new SitesService().readFloors('site-a', 'tenant-a', { ...user, tenantId: 'tenant-b' })).rejects.toBeInstanceOf(ForbiddenException);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('classifies floor read and creation with their existing site permissions', () => {
+    const reflector = new Reflector();
+    expect(reflector.get(PERMISSIONS_KEY, SitesController.prototype.readFloors)).toEqual(['topology.sites.read']);
+    expect(reflector.get(PERMISSIONS_KEY, SitesController.prototype.createFloor)).toEqual(['topology.sites.write']);
+    const roles = new RolesGuard(reflector);
+    const context = {
+      getHandler: () => SitesController.prototype.createFloor,
+      getClass: () => SitesController,
+      switchToHttp: () => ({ getRequest: () => ({ user: { ...user, roles: ['viewer'] } }) }),
+    } as unknown as ExecutionContext;
+    expect(() => roles.canActivate(context)).toThrow(ForbiddenException);
   });
 
   it('forwards POST/PUT settings with an actor derived from the authenticated principal and retains the PUT path id', async () => {

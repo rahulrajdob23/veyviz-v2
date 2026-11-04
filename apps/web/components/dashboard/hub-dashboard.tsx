@@ -910,12 +910,14 @@ export function CameraInventoryList({
   selectedCameraId,
   canManageInventory,
   registerZoneHref,
+  heading,
 }: {
-  zone: FloorZone | null;
+  zone: Pick<FloorZone, 'cameras' | 'registered'> | null;
   onSelectCamera: (cameraId: string) => void;
   selectedCameraId: string | null;
   canManageInventory: boolean;
   registerZoneHref: Route;
+  heading?: string;
 }) {
   const t = useTranslations('dashboard');
   const locale = useLocale();
@@ -954,7 +956,7 @@ export function CameraInventoryList({
     >
       <div className="border-border/60 bg-muted/20 border-b px-3 py-2">
         <span className="text-muted-foreground text-xs font-semibold uppercase">
-          {t('floorDetails.camerasInSelectedZone')}
+          {heading ?? t('floorDetails.camerasInSelectedZone')}
         </span>
         {!zone.registered && (
           <p>
@@ -1170,6 +1172,62 @@ function floorCameraStatus(camera: InventoryCamera): FloorCameraStatus {
   return 'orange';
 }
 
+// The input is the existing authorization-scoped inventory, not an unrestricted camera list.
+export function buildUnassignedCameras(
+  agents: InventoryAgent[],
+  cameras: InventoryCamera[],
+  siteId: string | null | undefined,
+  locale: string,
+  sourcesCurrent: boolean,
+): Pick<FloorZone, 'cameras' | 'registered'> | null {
+  if (!siteId || !sourcesCurrent) return null;
+  const knownAgents = new Set(agents.map((agent) => normalizeId(agent.id)).filter(Boolean));
+  const missing = cameras.filter((camera) =>
+    camera.site === siteId && (!normalizeId(camera.agentId) || !knownAgents.has(normalizeId(camera.agentId))),
+  );
+  if (!missing.length) return null;
+  return {
+    registered: false,
+    cameras: missing.map((camera) => ({
+      id: camera.id,
+      name: camera.name?.trim() && camera.name.trim() !== camera.id && camera.name.trim() !== camera.cameraId
+        ? camera.name.trim() : (isRtlLocale(locale) ? 'كاميرا غير مسماة' : 'Unnamed camera'),
+      status: floorCameraStatus(camera),
+    })),
+  };
+}
+
+export function UnassignedCameraSection({
+  agents, cameras, siteId, locale, sourcesCurrent, selectedCameraId, onSelectCamera, registerZoneHref,
+}: {
+  agents: InventoryAgent[];
+  cameras: InventoryCamera[];
+  siteId: string | null | undefined;
+  locale: string;
+  sourcesCurrent: boolean;
+  selectedCameraId: string | null;
+  onSelectCamera: (cameraId: string) => void;
+  registerZoneHref: Route;
+}) {
+  const zone = buildUnassignedCameras(agents, cameras, siteId, locale, sourcesCurrent);
+  if (!zone) return null;
+  return (
+    <section className="border-border/70 bg-card mt-4 rounded-2xl border p-4">
+      <h2 className="text-foreground mb-3 font-semibold">
+        {isRtlLocale(locale) ? 'موقع غير معين' : 'Unassigned location'}
+      </h2>
+      <CameraInventoryList
+        zone={zone}
+        heading={isRtlLocale(locale) ? 'كاميرات بلا موصل معروف' : 'Cameras without a known connector'}
+        onSelectCamera={onSelectCamera}
+        selectedCameraId={selectedCameraId}
+        canManageInventory={false}
+        registerZoneHref={registerZoneHref}
+      />
+    </section>
+  );
+}
+
 export function buildFloors(
   agents: InventoryAgent[],
   cameras: InventoryCamera[],
@@ -1283,11 +1341,14 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     agents,
     loading: agentsLoading,
     error: agentsError,
+    stale: agentsStale,
     refetch: refetchAgents,
   } = useAgents();
   const {
     cameras: inventoryCameras,
+    loading: inventoryLoading,
     error: inventoryError,
+    stale: inventoryStale,
     refetch: refetchInventory,
   } = useInventoryCameras();
   const nowMinute = Math.floor(Date.now() / 60000) * 60000;
@@ -1918,6 +1979,17 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
             }}
           />
         </section>
+
+        <UnassignedCameraSection
+          agents={agents}
+          cameras={inventoryCameras}
+          siteId={operatorFactsSiteId}
+          locale={locale}
+          sourcesCurrent={!agentsLoading && !inventoryLoading && !agentsError && !inventoryError && !agentsStale && !inventoryStale}
+          selectedCameraId={playerCamId}
+          onSelectCamera={(cameraId) => openCamera(cameraId, { selectFloor: false })}
+          registerZoneHref={registerZoneHref}
+        />
 
         {selectedFloor && (
           <section className="border-border/70 bg-card dark:bg-card/60 mt-4 rounded-2xl border p-4">

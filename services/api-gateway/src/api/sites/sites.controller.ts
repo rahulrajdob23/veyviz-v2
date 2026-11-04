@@ -18,6 +18,7 @@ import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import type { RequestUser } from '../../auth/types';
 import { resolveRequestSourceIp } from '../../common/request-audit';
+import { FloorIdentityCreateBodySchema, type FloorIdentityCreateBody } from '@veyviz/contracts/dist/floor-identity-v1';
 import {
   SiteOperatorFactConfigurationInputSchema,
   type SiteOperatorFactConfigurationInput,
@@ -27,6 +28,20 @@ import {
 @Controller('api/sites')
 export class SitesController {
   constructor(private readonly sitesService: SitesService) {}
+
+  @Get(':id/floors')
+  @Roles('admin', 'viewer')
+  @RequirePermission('topology.sites.read')
+  async readFloors(@Param('id') id: string, @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.sitesService.readFloors(id, tenantId, req.user, resolveRequestSourceIp(req, 'auth'));
+  }
+
+  @Post(':id/floors')
+  @Roles('admin')
+  @RequirePermission('topology.sites.write')
+  async createFloor(@Param('id') id: string, @Body(new ZodValidationPipe(FloorIdentityCreateBodySchema)) body: FloorIdentityCreateBody, @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.sitesService.createFloor(id, body, tenantId, req.user, resolveRequestSourceIp(req, 'auth'));
+  }
 
   @Get()
   @Roles('admin', 'viewer')

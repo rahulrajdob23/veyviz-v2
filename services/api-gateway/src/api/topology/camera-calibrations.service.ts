@@ -61,11 +61,12 @@ export class CameraCalibrationsService {
     });
   }
 
-  get(tenantId: string, registryId: string, publishRequestId?: string) {
+  get(tenantId: string, registryId: string, publishRequestId?: string, calibrationVersion?: number) {
     const payload = withInternalToken({
       tenantId,
       registryId,
       ...(publishRequestId ? { publishRequestId } : {}),
+      ...(calibrationVersion !== undefined ? { calibrationVersion } : {}),
     });
     return sendNestTcpInternalRpc(
       this.topologyClient,

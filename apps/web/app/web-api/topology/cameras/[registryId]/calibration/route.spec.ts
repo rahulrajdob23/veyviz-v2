@@ -74,6 +74,15 @@ describe('camera calibration web-api proxy route', () => {
     expect(response.status).toBe(200);
   });
 
+  it('forwards one exact revision and refuses malformed or repeated revisions before upstream', async () => {
+    const base = 'https://hub.localtest.me/web-api/topology/cameras/agent-1-camera-1/calibration';
+    expect((await GET(new NextRequest(`${base}?version=2`), context)).status).toBe(200);
+    expect(global.fetch).toHaveBeenCalledWith('https://api-gateway-core:3443/api/topology/cameras/agent-1-camera-1/calibration?version=2', expect.objectContaining({ cache: 'no-store' }));
+    for (const query of ['version=0', 'version=01', 'version=1&version=2', 'version=9007199254740992'])
+      expect((await GET(new NextRequest(`${base}?${query}`), context)).status).toBe(400);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('proxies calibration draft saves through mutation guards', async () => {
     const body = {
       schemaVersion: '1',

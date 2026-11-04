@@ -18,6 +18,16 @@ export class SiteEntity {
   @Prop({ default: 0 })
   activityVersion?: number;
 
+  // Physical floor identities are owned by the site, independently of connector agents.
+  @Prop({ type: Number, default: 0 })
+  floorIdentityRevision?: number;
+
+  @Prop({ type: [Object], default: [] })
+  floorIdentities?: Array<{
+    id: string; name: string; commandId: string; createdBy: string;
+    expectedRevision: number; createdRevision: number;
+  }>;
+
   @Prop({ type: Object })
   archiveRuntime?: {
     state: 'pending' | 'applied';

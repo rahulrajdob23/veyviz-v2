@@ -1314,6 +1314,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'site_operator_fact_configurations',
     'zones',
     'cameraCalibrations',
+    'cameraCalibrationFrames',
     'cameraCalibrationAssignmentReadiness',
     'aiRuleCriteria',
     'aiSyncReports',

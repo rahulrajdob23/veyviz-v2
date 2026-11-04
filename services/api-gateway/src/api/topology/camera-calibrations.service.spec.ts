@@ -2,6 +2,7 @@ jest.mock('../../common/internal-tcp-client', () => ({
   createInternalTcpClient: jest.fn(),
 }));
 
+import { NotFoundException } from '@nestjs/common';
 import { of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { CameraCalibrationsService } from './camera-calibrations.service';
@@ -19,6 +20,24 @@ describe('CameraCalibrationsService gateway client', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.INTERNAL_SERVICE_TOKEN = 'internal-token';
+  });
+
+  it('forwards the exact historical revision to the tenant-scoped camera owner', async () => {
+    const send = jest.fn().mockReturnValue(of({ data: { published: { calibrationVersion: 1 } } }));
+    mockedCreateInternalTcpClient.mockReturnValueOnce({ send } as never).mockReturnValueOnce({ send: jest.fn() } as never);
+    const service = new CameraCalibrationsService({} as never);
+    await service.get('tenant-a', 'camera-a', undefined, 1);
+    expect(send).toHaveBeenCalledWith({ cmd: 'camera-calibration.get' }, expect.objectContaining({ tenantId: 'tenant-a', registryId: 'camera-a', calibrationVersion: 1, internalToken: 'internal-token' }));
+  });
+
+  it('preserves the owner 404 for a foreign tenant after an authorized historical read', async () => {
+    const send = jest.fn().mockReturnValueOnce(of({ data: { published: { calibrationVersion: 1 } } }))
+      .mockReturnValueOnce(throwError(() => new NotFoundException('camera not found')));
+    mockedCreateInternalTcpClient.mockReturnValueOnce({ send } as never).mockReturnValueOnce({ send: jest.fn() } as never);
+    const service = new CameraCalibrationsService({} as never);
+    await expect(service.get('tenant-a', 'camera-a', undefined, 1)).resolves.toMatchObject({ data: { published: { calibrationVersion: 1 } } });
+    await expect(service.get('tenant-b', 'camera-a', undefined, 1)).rejects.toMatchObject({ status: 404 });
+    expect(send).toHaveBeenNthCalledWith(2, { cmd: 'camera-calibration.get' }, expect.objectContaining({ tenantId: 'tenant-b', registryId: 'camera-a', calibrationVersion: 1 }));
   });
 
   it('returns an exact committed retry before resolving changed or disabled taxonomy', async () => {

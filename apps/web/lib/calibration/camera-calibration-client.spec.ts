@@ -1,4 +1,4 @@
-import { getCameraCalibration, publishCameraCalibration } from './camera-calibration-client';
+import { getCameraCalibration, getCameraCalibrationAtVersion, publishCameraCalibration } from './camera-calibration-client';
 
 it('binds calibration reads and publication to the captured login and abort signal', async () => {
   const originalFetch = globalThis.fetch;
@@ -36,5 +36,18 @@ it('preserves the existing unscoped client call for other callers', async () => 
   try {
     await getCameraCalibration('camera-a');
     expect(fetchMock).toHaveBeenCalledWith('/web-api/topology/cameras/camera-a/calibration', { cache: 'no-store' });
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+it('requests only an exact revision under the captured session and rejects invalid revisions', async () => {
+  const originalFetch = globalThis.fetch;
+  const fetchMock = jest.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ({ ok: true, status: 200, json: async () => ({ data: {} }) } as Response));
+  globalThis.fetch = fetchMock;
+  try {
+    await getCameraCalibrationAtVersion('camera/a', 2, { scope: 'tenant/user/session-a' });
+    expect(fetchMock).toHaveBeenCalledWith('/web-api/topology/cameras/camera%2Fa/calibration?version=2', expect.objectContaining({ cache: 'no-store' }));
+    await expect(getCameraCalibrationAtVersion('camera/a', 0, { scope: 'tenant/user/session-a' })).rejects.toThrow('positive calibration revision');
+    await expect(getCameraCalibrationAtVersion('camera/a', 1, { scope: null })).rejects.toThrow('Authenticated session');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   } finally { globalThis.fetch = originalFetch; }
 });

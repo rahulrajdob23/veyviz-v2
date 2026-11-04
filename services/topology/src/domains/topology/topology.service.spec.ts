@@ -621,6 +621,15 @@ describe('TopologyDomainService retained responsibilities', () => {
     expect(features.list).toHaveBeenCalledWith('tenant-a');
   });
 
+  it('routes an exact calibration revision through the authenticated owner without latest fallback', async () => {
+    const cameraCalibrations = { getForCamera: jest.fn(), getHistoricalRevision: jest.fn().mockResolvedValue({ data: { published: { calibrationVersion: 1 } } }) };
+    const service = build({ cameraCalibrations });
+    await expect(service.cameraCalibrationGet({ ...envelope, registryId: 'camera-a', calibrationVersion: 1 })).resolves.toMatchObject({ data: { published: { calibrationVersion: 1 } } });
+    expect(cameraCalibrations.getHistoricalRevision).toHaveBeenCalledWith('tenant-a', 'camera-a', 1);
+    expect(cameraCalibrations.getForCamera).not.toHaveBeenCalled();
+    await expect(service.cameraCalibrationGet({ ...envelope, registryId: 'camera-a', calibrationVersion: 1, publishRequestId: 'other' })).rejects.toMatchObject({ status: 400 });
+  });
+
   it('serves operator facts only from the requested site owner after internal authentication', async () => {
     const siteOperatorFacts = {
       ownerSnapshot: jest.fn().mockResolvedValue({
@@ -672,6 +681,33 @@ describe('TopologyDomainService retained responsibilities', () => {
       },
       requestId: 'request-a',
     };
+
+    it('uses current exact-site read and write authority for floor identities', async () => {
+      const iam = {
+        hasSiteReadPermission: jest.fn().mockResolvedValue(true),
+        hasSiteWritePermission: jest.fn().mockResolvedValue(true),
+      };
+      const sites = { readFloors: jest.fn().mockResolvedValue({ data: {} }), createFloor: jest.fn().mockResolvedValue({ data: {} }) };
+      const service = build({ iam, sites });
+      await service.floorIdentityRead({ ...command, authContext: { ...command.authContext, permissionId: 'topology.sites.read' } });
+      await service.floorIdentityCreate(command);
+      expect(iam.hasSiteReadPermission).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', siteId: 'site-a', principalType: 'user' }));
+      expect(iam.hasSiteWritePermission).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', siteId: 'site-a' }));
+      expect(sites.readFloors).toHaveBeenCalledWith('tenant-a', 'site-a');
+      expect(sites.createFloor).toHaveBeenCalledWith('tenant-a', 'site-a', command.body, command.actor);
+      iam.hasSiteReadPermission.mockResolvedValue(false);
+      iam.hasSiteWritePermission.mockResolvedValue(false);
+      await expect(service.floorIdentityRead({ ...command, authContext: { ...command.authContext, permissionId: 'topology.sites.read' } })).rejects.toThrow('not permitted');
+      await expect(service.floorIdentityCreate(command)).rejects.toThrow('not permitted');
+      expect(sites.readFloors).toHaveBeenCalledTimes(1);
+      expect(sites.createFloor).toHaveBeenCalledTimes(1);
+      iam.hasSiteReadPermission.mockRejectedValue(new Error('IAM unavailable'));
+      iam.hasSiteWritePermission.mockRejectedValue(new Error('IAM unavailable'));
+      await expect(service.floorIdentityRead({ ...command, authContext: { ...command.authContext, permissionId: 'topology.sites.read' } })).rejects.toThrow('authorization is unavailable');
+      await expect(service.floorIdentityCreate(command)).rejects.toThrow('authorization is unavailable');
+      expect(sites.readFloors).toHaveBeenCalledTimes(1);
+      expect(sites.createFloor).toHaveBeenCalledTimes(1);
+    });
 
     it('re-resolves exact-site permission and preserves trusted approval attribution', async () => {
       const iam = { hasSiteWritePermission: jest.fn().mockResolvedValue(true) };

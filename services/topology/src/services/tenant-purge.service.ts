@@ -10,6 +10,7 @@ import { AiSyncReportEntity } from '../models/ai-sync-report.model';
 import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraEntity } from '../models/camera.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
+import { CameraCalibrationFrameEntity } from '../models/camera-calibration-frame.model';
 import {
   DrawingGeometryRevisionEntity,
   DrawingRuleRevisionEntity,
@@ -78,6 +79,7 @@ const PURGED_COLLECTIONS = [
   'cameraCalibrationAssignmentReadiness',
   'supervisionConfigurationHeads',
   'supervisionConfigurationRevisions',
+  'cameraCalibrationFrames',
 ] as const;
 
 /** Filtered on `_id`, not on `tenantId` — see the header. */
@@ -127,6 +129,7 @@ export class TenantPurgeService {
     @InjectModel(CameraCalibrationAssignmentReadinessEntity.name) private readonly assignmentReadiness: Model<CameraCalibrationAssignmentReadinessEntity> = undefined!,
     @InjectModel(SupervisionConfigurationHead.name) private readonly supervisionHeads: Model<SupervisionConfigurationHead> = undefined!,
     @InjectModel(SupervisionConfigurationRevision.name) private readonly supervisionRevisions: Model<SupervisionConfigurationRevision> = undefined!,
+    @InjectModel(CameraCalibrationFrameEntity.name) private readonly calibrationFrames: Model<CameraCalibrationFrameEntity> = undefined!,
   ) {}
 
   /**
@@ -219,6 +222,7 @@ export class TenantPurgeService {
       this.assignmentReadiness,
       this.supervisionHeads,
       this.supervisionRevisions,
+      this.calibrationFrames,
     ] as unknown as Model<unknown>[];
     if (models.length !== PURGED_COLLECTIONS.length) {
       throw new Error('topology purge collection list and model list disagree');

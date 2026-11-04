@@ -14,6 +14,7 @@ import { TaxonomyFenceService, calibrationAlertTypeKeys } from './taxonomy-fence
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import {
+  CameraCalibrationSchema,
   CameraCalibrationDraftInputSchema,
   CameraCalibrationPublishInputSchema,
   type CameraCalibrationDraftInput,
@@ -107,6 +108,25 @@ export class CameraCalibrationsService {
           : {}),
       },
     };
+  }
+
+  async getHistoricalRevision(tenantId: string, registryId: string, calibrationVersion: number) {
+    if (!Number.isSafeInteger(calibrationVersion) || calibrationVersion < 1)
+      throw new BadRequestException('A positive calibration revision is required');
+    // Historical results require the canonical current camera and its current active site.
+    const camera = await this.cameraModel.findOne({ tenantId, id: registryId }).lean().exec();
+    if (!camera) throw new NotFoundException('camera not found');
+    if (!this.sites) throw new ServiceUnavailableException('Site authority unavailable');
+    await this.sites.assertActive(camera.siteId, tenantId);
+    const rows = await this.calibrationModel.find({ tenantId, registryId: camera.id, calibrationVersion }).limit(2).lean().exec();
+    if (rows.length === 0) throw new NotFoundException('calibration revision not found');
+    if (rows.length !== 1) throw new ServiceUnavailableException('Calibration revision is ambiguous');
+    const row = rows[0], parsed = CameraCalibrationSchema.safeParse(row.publicationResult);
+    if (!parsed.success || parsed.data.id !== row.id || parsed.data.tenantId !== tenantId ||
+      parsed.data.registryId !== camera.id || parsed.data.siteId !== camera.siteId || row.siteId !== camera.siteId ||
+      parsed.data.calibrationVersion !== calibrationVersion || parsed.data.status !== 'published')
+      throw new ServiceUnavailableException('Calibration publication receipt is unavailable');
+    return { data: { draft: null, published: row.publicationResult } };
   }
 
   async saveDraft(tenantId: string, registryId: string, input: unknown, actor: Actor = {}) {

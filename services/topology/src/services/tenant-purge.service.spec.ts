@@ -32,6 +32,7 @@ const TENANT_FILTERED_COLLECTIONS = [
   'cameraCalibrationAssignmentReadiness',
   'supervisionConfigurationHeads',
   'supervisionConfigurationRevisions',
+  'cameraCalibrationFrames',
 ];
 
 /**
@@ -105,6 +106,7 @@ function buildService({
     models[14] as never,
     models[15] as never,
     models[16] as never,
+    models[17] as never,
   );
   return { service, models, syncCounters, runtimeConfig };
 }
@@ -162,6 +164,33 @@ describe('topology.tenant.purge', () => {
       expect(Object.keys(filter)).toEqual(['tenantId']);
     }
     expect(runtimeConfig.purgeTenant).toHaveBeenCalledWith('tenant-a');
+  });
+
+  it('removes only the requested tenant calibration frame bytes and preserves the other tenant on retry', async () => {
+    const { service, models } = buildService();
+    const frames = [{ tenantId: 'tenant-a', imageBase64: 'cHJpdmF0ZS1h' }, { tenantId: 'tenant-b', imageBase64: 'cHJpdmF0ZS1i' }];
+    const frameModel = models[TENANT_FILTERED_COLLECTIONS.indexOf('cameraCalibrationFrames')];
+    frameModel.deleteMany.mockImplementation((filter: { tenantId: string }) => ({ exec: jest.fn(async () => {
+      const before = frames.length;
+      for (let index = frames.length - 1; index >= 0; index--) if (frames[index].tenantId === filter.tenantId) frames.splice(index, 1);
+      return { deletedCount: before - frames.length };
+    }) }));
+    expect(frames).toHaveLength(2);
+    const first = await service.purgeTenant('tenant-a');
+    expect(first.ok).toBe(true); expect(deletedOf(first).cameraCalibrationFrames).toBe(1);
+    expect(frames).toEqual([{ tenantId: 'tenant-b', imageBase64: 'cHJpdmF0ZS1i' }]);
+    const again = await service.purgeTenant('tenant-a');
+    expect(again.ok).toBe(true); expect(deletedOf(again).cameraCalibrationFrames).toBe(0);
+    expect(frames).toEqual([{ tenantId: 'tenant-b', imageBase64: 'cHJpdmF0ZS1i' }]);
+  });
+
+  it('refuses completion when private calibration frame deletion fails', async () => {
+    const { service, models, runtimeConfig } = buildService();
+    const frameModel = models[TENANT_FILTERED_COLLECTIONS.indexOf('cameraCalibrationFrames')];
+    frameModel.deleteMany.mockReturnValue({ exec: jest.fn().mockRejectedValue(new Error('frame deletion unavailable')) });
+    expect(await service.purgeTenant('tenant-a')).toEqual({ ok: false, reason: 'topology_purge_store_unavailable' });
+    expect(frameModel.deleteMany).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
+    expect(runtimeConfig.purgeTenant).not.toHaveBeenCalled();
   });
 
   it('refuses completion when deleting saved people-count setup fails', async () => {

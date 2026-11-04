@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -6,6 +7,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Req,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -34,8 +36,11 @@ export class CameraCalibrationsController {
   @Get(':registryId/calibration')
   @Roles('admin', 'viewer')
   @RequirePermission('topology.polygons.read')
-  get(@Param('registryId') registryId: string, @Tenant() tenantId: string) {
-    return this.cameraCalibrations.get(tenantId, registryId);
+  get(@Param('registryId') registryId: string, @Tenant() tenantId: string, @Query('version') version?: unknown) {
+    if (version === undefined) return this.cameraCalibrations.get(tenantId, registryId);
+    if (typeof version !== 'string' || !/^[1-9][0-9]*$/.test(version) || !Number.isSafeInteger(Number(version)))
+      throw new BadRequestException('A positive calibration revision is required');
+    return this.cameraCalibrations.get(tenantId, registryId, undefined, Number(version));
   }
 
   @Put(':registryId/calibration')

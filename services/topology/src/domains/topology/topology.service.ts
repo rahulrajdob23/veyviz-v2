@@ -119,6 +119,7 @@ type CameraCalibrationMessage = InternalMessage & {
   frameId?: string;
   resolvedAlertTypes?: Record<string, ResolvedAlertType | null>;
   publishRequestId?: string;
+  calibrationVersion?: number;
 };
 
 type CameraCalibrationReadinessMessage = InternalMessage & {
@@ -450,6 +451,22 @@ export class TopologyDomainService {
     return this.siteOperatorFacts.ownerSnapshot(tenantId, payload.siteId, payload.allowedCameraIds);
   }
 
+  async floorIdentityRead(payload: OperatorFactConfigurationAdminMessage) {
+    requireInternalServiceToken(payload, 'topology service');
+    const tenantId = this.requireTenant(payload);
+    const siteId = this.requireOperatorFactSiteId(payload.siteId);
+    await this.requireOperatorFactAdmin(payload, tenantId, siteId, 'topology.sites.read');
+    return this.sites.readFloors(tenantId, siteId);
+  }
+
+  async floorIdentityCreate(payload: OperatorFactConfigurationAdminMessage) {
+    requireInternalServiceToken(payload, 'topology service');
+    const tenantId = this.requireTenant(payload);
+    const siteId = this.requireOperatorFactSiteId(payload.siteId);
+    const actor = await this.requireOperatorFactAdmin(payload, tenantId, siteId);
+    return this.sites.createFloor(tenantId, siteId, payload.body, actor);
+  }
+
   async operatorFactConfigurationAdminRead(payload: OperatorFactConfigurationAdminMessage) {
     requireInternalServiceToken(payload, 'topology service');
     const tenantId = this.requireTenant(payload);
@@ -683,6 +700,10 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const registryId = this.requireRegistryId(payload.registryId);
+    if (payload.calibrationVersion !== undefined) {
+      if (payload.publishRequestId !== undefined) throw new BadRequestException('Conflicting calibration selectors');
+      return this.cameraCalibrations.getHistoricalRevision(tenantId, registryId, payload.calibrationVersion);
+    }
     return this.cameraCalibrations.getForCamera(tenantId, registryId, payload.publishRequestId);
   }
 
@@ -1353,12 +1374,13 @@ export class TopologyDomainService {
     payload: OperatorFactConfigurationAdminMessage,
     tenantId: string,
     siteId: string,
+    permissionId: 'topology.sites.read' | 'topology.sites.write' = 'topology.sites.write',
   ): Promise<SiteOperatorFactApprovalActor> {
     const auth = payload.authContext;
     const actor = payload.actor;
     if (
       auth?.principalType !== 'user' ||
-      auth.permissionId !== 'topology.sites.write' ||
+      auth.permissionId !== permissionId ||
       !Array.isArray(auth.principalIds) ||
       !auth.principalIds.length ||
       auth.principalIds.some((id) => typeof id !== 'string' || !id.trim()) ||
@@ -1376,13 +1398,16 @@ export class TopologyDomainService {
     }
     let allowed: boolean;
     try {
-      allowed = await this.iam.hasSiteWritePermission({
+      const input = {
         tenantId,
         siteId,
         principalIds: [...new Set(auth.principalIds.map((id) => id.trim()))],
         sourceIp: auth.sourceIp,
         requestId: payload.requestId,
-      });
+      };
+      allowed = permissionId === 'topology.sites.read'
+        ? await this.iam.hasSiteReadPermission({ ...input, principalType: 'user' })
+        : await this.iam.hasSiteWritePermission(input);
     } catch {
       throw new ServiceUnavailableException('Site authorization is unavailable');
     }

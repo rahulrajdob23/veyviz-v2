@@ -87,6 +87,12 @@ export async function getCameraCalibration(registryId: string, request?: ScopedC
   return readJson<CameraCalibrationState>(response);
 }
 
+export async function getCameraCalibrationAtVersion(registryId: string, version: number, request: ScopedCalibrationRequest) {
+  if (!Number.isSafeInteger(version) || version < 1) throw new Error('A positive calibration revision is required');
+  const response = await calibrationFetch(`${calibrationPath(registryId)}?version=${version}`, { cache: 'no-store' }, request);
+  return readJson<CameraCalibrationState>(response);
+}
+
 export async function saveCameraCalibrationDraft(
   registryId: string,
   payload: CameraCalibrationDraftInput,
