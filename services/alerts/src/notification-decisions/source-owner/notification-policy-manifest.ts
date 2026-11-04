@@ -2,9 +2,8 @@ import {z} from 'zod';
 import {ServiceUnavailableException} from '@nestjs/common';
 import type {ClientSession,Model} from 'mongoose';
 import {ResponsePolicyV1Schema,policyHash} from '../../response-policy/response-policy.contract';
-import {policyCatalogFenceScope} from '../../response-policy/response-policy.store';
+import {policyCatalogFenceScope, type ResponsePolicyRecord} from '../../response-policy/response-policy.store';
 
-type Row={tenantId:string;policyId:string;kind:string;key:string;data:unknown;fence?:number};
 const ref=z.string().min(1).max(200),hash=z.string().regex(/^[a-f0-9]{64}$/),positive=z.number().int().positive().safe();
 export const PolicyCandidateSnapshotSchema=z.object({version:z.literal(1),tenantId:ref,registryId:ref,causalActionId:ref,
   candidates:z.array(z.object({policyId:ref,revision:positive,policyHash:hash,ruleIds:z.array(ref).max(64)}).strict()).max(1000),
@@ -12,7 +11,7 @@ export const PolicyCandidateSnapshotSchema=z.object({version:z.literal(1),tenant
   catalogHash:hash,caseHash:hash,evaluatorEnrollment:z.literal('pending')}).strict();
 
 /** SOURCE enrollment is a policy snapshot, not a completed evaluator set or a dispatch cut. */
-export async function snapshotPolicyCandidatesInSession(records:Model<Row>,session:ClientSession,tenantId:string,registryId:string,causalActionId:string){
+export async function snapshotPolicyCandidatesInSession(records:Model<ResponsePolicyRecord>,session:ClientSession,tenantId:string,registryId:string,causalActionId:string){
   if(!session.inTransaction())throw new ServiceUnavailableException('notification_policy_transaction_required');
   await records.updateOne(policyCatalogFenceScope(tenantId),{$inc:{fence:1},$setOnInsert:{data:{}}},{upsert:true,session}).exec();
   const heads=await records.find({tenantId,kind:'head'}).sort({policyId:1}).limit(1001).session(session).lean().exec();
