@@ -452,6 +452,59 @@ function signal() {
     expect(loseReply).toBe(false);
   });
 
+  it.each(['confirmed', 'exhausted', 'different_error'] as const)(
+    'keeps purge in its original transaction after an actual lost commit reply: %s', async (mode) => {
+      await triage.transition(command);
+      await prefs.patch(scope, preferenceCommand);
+      const before = (await generations.findOne({ tenantId: 'tenant-a' }).lean())!.generation;
+      const startSession = connection.startSession.bind(connection);
+      const deletes = jest.spyOn(receipts, 'deleteMany');
+      const clears = jest.spyOn(incidents, 'updateMany');
+      const sessions: ClientSession[] = [];
+      const commits: ClientSession[] = [];
+      const aborts: Array<jest.SpyInstance> = [];
+      const starts = jest.spyOn(connection, 'startSession').mockImplementation(async (...args) => {
+        const session = await startSession(...args);
+        sessions.push(session);
+        aborts.push(jest.spyOn(session, 'abortTransaction'));
+        const commit = session.commitTransaction.bind(session);
+        jest.spyOn(session, 'commitTransaction').mockImplementation(async () => {
+          commits.push(session);
+          await commit();
+          if (commits.length === 1 || mode === 'exhausted')
+            throw Object.assign(new Error('fixture lost actual purge commit reply'), {
+              hasErrorLabel: (label: string) => label === 'UnknownTransactionCommitResult' });
+          if (mode === 'different_error')
+            throw Object.assign(new Error('fixture later error cannot establish earlier outcome'), { code: 112 });
+        });
+        return session;
+      });
+      let result: unknown;
+      let failure: unknown;
+      try { result = await workspace.purgeTenant('tenant-a'); } catch (error) { failure = error; }
+      if (mode === 'confirmed') {
+        expect(failure).toBeUndefined();
+        expect(result).toEqual({ alertTriageReceipts: 1, alertIncidentTriageCleared: 1,
+          alertPreferences: 1, alertPreferenceReceipts: 1, triageWorkflowOutboxDeleted: 1 });
+      } else {
+        expect((failure as { getResponse(): unknown }).getResponse()).toMatchObject({
+          code: 'ALERTS_WORKSPACE_COMMIT_UNCONFIRMED', phase: 'commit', outcome: 'unknown',
+          commitAttempts: mode === 'exhausted' ? 3 : 2 });
+      }
+      expect(starts).toHaveBeenCalledTimes(1);
+      expect(deletes).toHaveBeenCalledTimes(1);
+      expect(clears).toHaveBeenCalledTimes(1);
+      expect(commits).toHaveLength(mode === 'exhausted' ? 3 : 2);
+      expect(commits.every(session => session === sessions[0])).toBe(true);
+      expect(aborts.every(abort => abort.mock.calls.length === 0)).toBe(true);
+      expect(await generations.findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ generation: before + 1, purgedAt: expect.any(Date) });
+      expect(await receipts.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+      expect(await preferences.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+      expect(await preferenceReceipts.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+      expect(await outbox.countDocuments({ tenantId: 'tenant-a', eventType: ALERT_TRIAGE_EVENT })).toBe(0);
+      await expect(workspace.transaction('tenant-a', async () => true)).rejects.toThrow('Alerts workspace has been purged');
+    });
+
   it('rolls the fence, incident field clearing and deletes back if workspace purge fails', async () => {
     await triage.transition(command);
     await prefs.patch(scope, preferenceCommand);

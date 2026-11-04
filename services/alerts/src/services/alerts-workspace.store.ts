@@ -43,6 +43,7 @@ export class AlertsWorkspaceStore {
       const session = await connection.startSession();
       let phase: 'fence' | 'operation' | 'commit' = 'fence';
       let waitAfterAbort = false;
+      let commitUnconfirmed = false;
       try {
         session.startTransaction({ readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
         // All mutations, including receipt replays, contend on this retained row before touching account/incident state.
@@ -57,21 +58,36 @@ export class AlertsWorkspaceStore {
         phase = 'operation';
         const result = await operation(session);
         phase = 'commit';
-        await session.commitTransaction();
-        return result;
+        for (let commitAttempt = 1; commitAttempt <= 3; commitAttempt += 1) {
+          try {
+            await session.commitTransaction();
+            return result;
+          } catch (error) {
+            const failure = error as { hasErrorLabel?: (label: string) => boolean };
+            const unknown = failure?.hasErrorLabel?.('UnknownTransactionCommitResult') === true;
+            commitUnconfirmed ||= unknown;
+            if (unknown && commitAttempt < 3) continue;
+            if (commitUnconfirmed) throw new ServiceUnavailableException({
+              code: 'ALERTS_WORKSPACE_COMMIT_UNCONFIRMED', message: 'Alerts workspace commit outcome is unknown',
+              phase: 'commit', commitAttempts: commitAttempt, outcome: 'unknown',
+            });
+            throw error;
+          }
+        }
       } catch (error) {
+        // An ambiguous commit must be confirmed on its original session, never by repeating the callback.
+        if (commitUnconfirmed) throw error;
         const failure = error as { code?: number; hasErrorLabel?: (label: string) => boolean };
-        const unknownCommit = failure?.hasErrorLabel?.('UnknownTransactionCommitResult') === true;
         let aborted = !session.inTransaction();
         if (!aborted) { try { await session.abortTransaction(); aborted = true; } catch { /* preserve existing retry outcome */ } }
         const retry = [11000, 112, 244, 251].includes(failure?.code ?? 0) ||
-          failure?.hasErrorLabel?.('TransientTransactionError') || unknownCommit;
+          failure?.hasErrorLabel?.('TransientTransactionError');
         if (!retry) throw error;
         if (attempt === 2) throw new ServiceUnavailableException({ code: 'ALERTS_WORKSPACE_RETRY_EXHAUSTED',
           message: 'Alerts workspace outcome requires a retry', phase, attempts: attempt + 1,
           ...(typeof failure?.code === 'number' && [11000, 112, 244, 251].includes(failure.code) ? { mongoCode: failure.code } : {}),
-          ...(unknownCommit ? { classification: 'commit_unconfirmed' } : { classification: 'retryable_transaction' }) });
-        waitAfterAbort = !unknownCommit && aborted;
+          classification: 'retryable_transaction' });
+        waitAfterAbort = aborted;
       } finally { await session.endSession(); }
       // Give a competing fence owner bounded time only after the losing transaction is known aborted.
       if (waitAfterAbort) await new Promise<void>(resolve => setTimeout(resolve, 25 * 2 ** attempt));
