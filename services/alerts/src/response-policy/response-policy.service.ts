@@ -217,7 +217,7 @@ export class ResponsePolicyService {
       if (!head?.enabled || !fact) return null;
       const state = await tx.get<CaseState>('case', fact.caseId);
       const policy = state && await this.policy(tx, state.revision);
-      if (!state || state.status !== 'active' || !policy || !state.stages[fact.stageId] ||
+      if (!state || state.status !== 'active' || state.revision <= policyWithdrawalCutoff(head) || !policy || !state.stages[fact.stageId] ||
         now < policy.effectiveFrom || policy.effectiveUntil !== undefined && now >= policy.effectiveUntil ||
         now - fact.occurredAt > policy.allowedLatenessMs) return null;
       for (const id of fact.factIds) {
