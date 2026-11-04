@@ -1,7 +1,7 @@
 import {createConnection} from 'mongoose';
 import {randomUUID} from 'node:crypto';
 import {validateMeasurementProjection,MeasurementConfigProjectionService} from './measurement-config-projection.service';
-import {MeasurementConfigProjectionEntity,MeasurementConfigProjectionSchema} from '../models/measurement-v2.model';
+import {MeasurementConfigProjectionEntity,MeasurementConfigProjectionSchema,MeasurementWorkFenceSchema,MeasurementConfigHandoffReceiptEntity,MeasurementConfigHandoffReceiptSchema} from '../models/measurement-v2.model';
 import {projectionFixture} from './__fixtures__/measurement-config.fixture';
 it('validates full explicit siblings and empty withdrawal; rejects cross-owner identity or ambiguous maps',()=>{
   const p=projectionFixture();expect(validateMeasurementProjection('tenant-a',p).rules).toHaveLength(2);
@@ -27,6 +27,8 @@ it('requires an explicit bounded configured-evaluation policy while absent polic
   const connection=await createConnection(uri!,{dbName}).asPromise();
   try{
     const model=connection.model(MeasurementConfigProjectionEntity.name,MeasurementConfigProjectionSchema);
+    await connection.model('MeasurementWorkFence',MeasurementWorkFenceSchema).init();
+    connection.model(MeasurementConfigHandoffReceiptEntity.name,MeasurementConfigHandoffReceiptSchema);
     const service=new MeasurementConfigProjectionService(model);await service.onModuleInit();
     const p=projectionFixture();
     const results=await Promise.all([service.project('tenant-a',p),service.project('tenant-a',p)]);
@@ -44,7 +46,7 @@ it('requires an explicit bounded configured-evaluation policy while absent polic
     const other={...withdrawn,tenantId:'tenant-b',projectionSeq:1};
     await service.project('tenant-b',other);
     expect(await restarted.purgeTenant('tenant-a')).toBe(1);
-    expect(await restarted.read('tenant-a','resource-a')).toBeNull();
+    await expect(restarted.read('tenant-a','resource-a')).rejects.toThrow('measurement_tenant_purged');
     expect(await restarted.read('tenant-b','resource-a')).not.toBeNull();
     console.log(JSON.stringify({dbName,fixtureWrites:'isolated UUID database',status:'PASS',collections:['measurement_config_projections'],proof:'actual Mongo atomic full-set CAS, restart, conflict, supersession, withdrawal and tenant purge'}));
   }finally{await connection.close();}

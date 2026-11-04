@@ -6,7 +6,7 @@ import { MeasurementObservationV2Schema, type CanonicalCameraMeasurementFrameV2,
 import { CONFIGURED_EVALUATION_CONTRACT } from './measurement-v2-configured-authority';
 import { evaluateMeasurementRulePredicates, type MeasurementRuleEvidence } from './measurement-v2-evaluator';
 import { buildRuleCheckpoint, checkpointMaterial, checkpointMilestone, milestoneOutboxRow, verifiedRuleCheckpoint, type RuleEvidenceSource } from './measurement-v2-rule-checkpoint';
-import { buildRuleEffects, type OriginalRuleIntent } from './measurement-v2-rule-effects';
+import { buildRuleEffects, verifiedRuleEffects, type OriginalRuleIntent } from './measurement-v2-rule-effects';
 import { recordRuleBoundary } from './measurement-v2-rule-boundaries';
 
 type Row = Record<string, any>;
@@ -19,10 +19,10 @@ export async function processConfiguredRules(input: { connection: Connection; se
   const model = (name: string) => connection.model<Row>(name);
   const rules = p.rules.filter(rule => rule.evaluationPolicy && rule.active && rule.enabled && rule.reviewStatus === 'approved' &&
     rule.measurementBindingIds.some(id => input.freshBindings.has(id)));
-  if (!rules.length) return;
+  if (!rules.length) return {decisions:[],boundaryDecisions:[]};
   const heads = await model('MeasurementRuleCheckpoint').find({ tenantId: p.tenantId, registryId: p.registryId,
     ruleId: { $in: rules.map(rule => rule.ruleId) } }).session(session).lean();
-  const decisions: Row[] = [], updates: any[] = [], milestones: Row[] = [];
+  const decisions: Row[] = [], boundaryDecisions: Row[] = [], updates: any[] = [], milestones: Row[] = [];
   const fenced = new Set<string>(input.freshBindings);
   for (const rule of rules) {
     const policy = rule.evaluationPolicy!;
@@ -80,6 +80,12 @@ export async function processConfiguredRules(input: { connection: Connection; se
       previous = await recordRuleBoundary(connection, session, head, { occurredAt: close.closedAt,
         committedAt: new Date(now).toISOString(), reason: close.reason, active: true, boundary: 'schedule_end',
         close: { closedAt: close.closedAt, reason: close.reason }, originalIntents: oldCloses });
+      const boundary=await model('MeasurementRuleDecision').findOne({tenantId:p.tenantId,registryId:p.registryId,decisionId:previous.checkpointId}).session(session).lean();
+      if(!boundary?.originalEffects || boundary.payloadHash!==previous.payloadHash)throw new Error('Original boundary effect unavailable');
+      const verifiedBoundary=verifiedRuleCheckpoint(boundary.checkpoint);
+      if(verifiedBoundary.checkpointId!==boundary.decisionId || verifiedBoundary.payloadHash!==boundary.payloadHash)throw new Error('Original boundary checkpoint unavailable');
+      verifiedRuleEffects(verifiedBoundary,boundary.originalEffects,boundary.qualifying);
+      boundaryDecisions.push(boundary);
     }
     let checkpoint = buildRuleCheckpoint({ projection: p, rule, result, sources: compatible.map(row => row.source),
       occurredAt: frame.occurredAt, committedAt: new Date(now).toISOString(), maxGapMs: policy.maxAgeMs,
@@ -108,4 +114,5 @@ export async function processConfiguredRules(input: { connection: Connection; se
   if (decisions.length) await model('MeasurementRuleDecision').create(decisions, { session, ordered: true });
   if (updates.length) await model('MeasurementRuleCheckpoint').bulkWrite(updates, { session, ordered: true });
   if (milestones.length) await model('AnalyticsBusinessOutbox').create(milestones, { session, ordered: true });
+  return {decisions,boundaryDecisions};
 }

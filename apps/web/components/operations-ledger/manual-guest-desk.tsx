@@ -1,0 +1,115 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
+import { useLocale } from 'next-intl';
+import type { ManualGuestCreateBody, ManualGuestTransitionBody } from '@veyviz/contracts/dist/manual-guest-v1';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
+import { hasAccess } from '@/lib/access-control';
+import { createGuest, guestAreas, guestVisits, ManualGuestError, transitionGuest } from '@/lib/manual-guest';
+
+export function ManualGuestDesk() {
+  const scope = useAuthenticatedScope(), { data: session, status } = useSession(), site = useGlobalSiteScope();
+  const { access, loading, error } = useEffectiveAccess(), locale = useLocale();
+  const read = !loading && !error && hasAccess(access, { any: ['operations.ledger_visits.read'] });
+  const write = read && hasAccess(access, { any: ['operations.ledger_visits.write'] });
+  const tenant = status === 'authenticated' ? session?.tenant?.trim() : '';
+  if (!scope || !tenant || !read) return null;
+  if (!site.ready || !site.requestSiteId) return <p role="status">{locale.startsWith('ar') ? 'اختر موقعاً لعرض مكتب الزوار.' : 'Select a site to use the guest desk.'}</p>;
+  return <GuestDesk key={JSON.stringify([scope, tenant, site.requestSiteId, write, access])} scope={scope} tenant={tenant}
+    siteId={site.requestSiteId} write={write} rtl={locale.startsWith('ar')} />;
+}
+
+type Visit = Awaited<ReturnType<typeof guestVisits>>[number];
+type Attempt = { kind: 'create'; body: ManualGuestCreateBody } | { kind: 'transition'; body: ManualGuestTransitionBody };
+function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenant: string; siteId: string; write: boolean; rtl: boolean }) {
+  const t = (en: string, ar: string) => rtl ? ar : en;
+  const [areas, setAreas] = useState<Awaited<ReturnType<typeof guestAreas>> | null>(null), [areaId, setAreaId] = useState('');
+  const [visits, setVisits] = useState<Visit[] | null>(null), [message, setMessage] = useState(''), [busy, setBusy] = useState(false);
+  const [from, setFrom] = useState(''), [until, setUntil] = useState(''), [refresh, setRefresh] = useState(0);
+  const [denied, setDenied] = useState(false);
+  const active = useRef(0), pending = useRef<Attempt | null>(null), mutation = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController(), generation = ++active.current;
+    setAreas(null); setAreaId(''); setVisits(null); setDenied(false); setMessage(''); pending.current = null;
+    void guestAreas(scope, siteId, controller.signal).then(value => { if (!controller.signal.aborted && generation === active.current) setAreas(value); })
+      .catch(error => { if (!controller.signal.aborted && generation === active.current) {
+        if (error instanceof ManualGuestError && [401, 403].includes(error.status)) setDenied(true);
+        setMessage(t('Guest desk is unavailable.', 'مكتب الزوار غير متاح.'));
+      } });
+    return () => { controller.abort(); mutation.current?.abort(); active.current++; };
+  }, [scope, siteId]);
+  useEffect(() => {
+    const controller = new AbortController(), generation = active.current;
+    setVisits(null);
+    if (!areaId || denied) return () => controller.abort();
+    void guestVisits(scope, tenant, siteId, areaId, controller.signal).then(value => { if (!controller.signal.aborted && generation === active.current) setVisits(value); })
+      .catch(error => { if (!controller.signal.aborted && generation === active.current) {
+        if (error instanceof ManualGuestError && [401, 403].includes(error.status)) { setDenied(true); setAreas(null); }
+        setMessage(t('Guest visits are unavailable for this area.', 'زيارات الضيوف غير متاحة لهذه المنطقة.'));
+      } });
+    return () => controller.abort();
+  }, [scope, tenant, siteId, areaId, refresh, denied]);
+  const send = async (attempt: Attempt) => {
+    if (!write || busy || denied || !areaId) return;
+    if (pending.current && JSON.stringify(pending.current) !== JSON.stringify(attempt)) { setMessage(t('Retry or cancel the pending action first.', 'أعد المحاولة أو ألغِ الإجراء المعلق أولاً.')); return; }
+    pending.current = attempt; const controller = new AbortController(), generation = active.current; mutation.current = controller;
+    setBusy(true); setMessage('');
+    try {
+      if (attempt.kind === 'create') await createGuest(scope, attempt.body, controller.signal);
+      else await transitionGuest(scope, attempt.body, controller.signal);
+      if (generation !== active.current || controller.signal.aborted) return;
+      pending.current = null; setRefresh(value => value + 1);
+      setMessage(t('Staff action recorded.', 'تم تسجيل إجراء الموظف.'));
+    } catch (error) {
+      if (controller.signal.aborted || generation !== active.current) return;
+      if (error instanceof ManualGuestError && [401, 403].includes(error.status)) { setDenied(true); setAreas(null); setVisits(null); pending.current = null; }
+      else if (error instanceof ManualGuestError && error.status === 409) { pending.current = null; setRefresh(value => value + 1); }
+      setMessage(error instanceof ManualGuestError && error.status === 409
+        ? t('The visit changed or this reference already exists. Refresh and review.', 'تغيرت الزيارة أو المرجع مستخدم. حدّث وراجع.')
+        : error instanceof ManualGuestError && [401, 403].includes(error.status)
+          ? t('Guest desk access is unavailable.', 'الوصول إلى مكتب الزوار غير متاح.')
+          : error instanceof ManualGuestError && error.status === 503
+            ? t('Guest desk is unavailable. Retry or cancel the pending action.', 'مكتب الزوار غير متاح. أعد المحاولة أو ألغِ الإجراء المعلق.')
+            : t('Could not confirm the action. Retry safely or cancel.', 'تعذر تأكيد الإجراء. أعد المحاولة أو ألغِه.'));
+    } finally { if (generation === active.current) { mutation.current = null; setBusy(false); } }
+  };
+  const start = () => {
+    const startMs = Date.parse(from), endMs = Date.parse(until);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs || endMs - startMs > 366 * 86400000) {
+      setMessage(t('Choose a valid expected time window.', 'اختر فترة متوقعة صحيحة.')); return;
+    }
+    const body: ManualGuestCreateBody = { siteId, areaId, expectedVersion: 0, commandId: crypto.randomUUID(),
+      visitRef: `v_${crypto.randomUUID().replace(/-/g, '')}`, hostRef: null, expectedFrom: new Date(startMs).toISOString(), expectedUntil: new Date(endMs).toISOString() };
+    void send({ kind: 'create', body });
+  };
+  const action = (visit: Visit, operation: ManualGuestTransitionBody['action']) => void send({ kind: 'transition', body: {
+    siteId, areaId, visitId: visit.id, expectedVersion: visit.version, action: operation, commandId: crypto.randomUUID() } });
+  return <section aria-label={t('Guest desk', 'مكتب الزوار')}>
+    <h2>{t('Guest desk', 'مكتب الزوار')}</h2><p>{t('Manual staff-confirmed visits. New visits have no assigned host.', 'زيارات يثبتها الموظف يدوياً. الزيارات الجديدة بلا مضيف محدد.')}</p>
+    {message && <p role="status">{message}</p>}
+    {areas?.hasMore && <p>{t('More areas exist. Select a narrower site; this list is incomplete.', 'توجد مناطق أخرى. اختر موقعاً أضيق؛ القائمة غير مكتملة.')}</p>}
+    {areas && <label>{t('Area', 'المنطقة')} <select value={areaId} disabled={busy || Boolean(pending.current)} onChange={event => {
+      mutation.current?.abort(); pending.current = null; setVisits(null); setMessage(''); setAreaId(event.target.value);
+    }}><option value="">{t('Select area', 'اختر منطقة')}</option>{areas.choices.map(item => <option key={item.areaId} value={item.areaId}>{item.label}</option>)}</select></label>}
+    {areaId && write && <fieldset disabled={busy || Boolean(pending.current)}><legend>{t('Expected guest', 'ضيف متوقع')}</legend>
+      <p>{t('Host not assigned. Times use this device’s time zone.', 'لم يُحدد مضيف. الأوقات حسب المنطقة الزمنية للجهاز.')}</p>
+      <label>{t('Expected from', 'متوقع من')} <input type="datetime-local" value={from} onChange={event => setFrom(event.target.value)} /></label>
+      <label>{t('Expected until', 'متوقع حتى')} <input type="datetime-local" value={until} onChange={event => setUntil(event.target.value)} /></label>
+      <button type="button" onClick={start}>{t('Record expected guest', 'تسجيل ضيف متوقع')}</button></fieldset>}
+    {pending.current && !busy && <div><button type="button" onClick={() => { if (pending.current) void send(pending.current); }}>{t('Retry pending action', 'إعادة محاولة الإجراء')}</button>
+      <button type="button" onClick={() => { pending.current = null; setFrom(''); setUntil(''); setRefresh(value => value + 1);
+        setMessage(t('The action may have been recorded. Check the refreshed list before trying again.', 'ربما تم تسجيل الإجراء. تحقق من القائمة المحدّثة قبل المحاولة مجدداً.')); }}>{t('Cancel retry', 'إلغاء إعادة المحاولة')}</button></div>}
+    {visits && <><p>{visits.length === 100 ? t('Showing up to 100 visits; more may exist.', 'تُعرض حتى 100 زيارة؛ قد توجد زيارات أخرى.') : t('Visits', 'الزيارات')}</p>
+      {visits.length === 0 && <p>{t('No visits in this area.', 'لا توجد زيارات في هذه المنطقة.')}</p>}
+      <ul>{visits.map(visit => <li key={visit.id}><strong>{t('Desk reference', 'مرجع المكتب')}: {visit.id}</strong>
+        {' · '}{t(({ expected: 'Expected', arrived: 'Arrived', admitted: 'Admitted', denied: 'Denied', departed: 'Departed' })[visit.state],
+          ({ expected: 'متوقع', arrived: 'وصل', admitted: 'تم السماح', denied: 'مرفوض', departed: 'غادر' })[visit.state])}
+        {' · '}{new Date(visit.expectedFrom).toLocaleString()} – {new Date(visit.expectedUntil).toLocaleString()}
+        {write && <span>{(visit.state === 'expected' ? ['arrive'] : visit.state === 'arrived' ? ['admit', 'deny'] : visit.state === 'admitted' ? ['depart'] : []).map(operation =>
+          <button key={operation} type="button" disabled={busy || Boolean(pending.current)} onClick={() => action(visit, operation as ManualGuestTransitionBody['action'])}>
+            {({ arrive: t('Record arrival', 'تسجيل الوصول'), admit: t('Admit', 'السماح'), deny: t('Deny', 'رفض'), depart: t('Record departure', 'تسجيل المغادرة') } as Record<string, string>)[operation]}</button>)}</span>}</li>)}</ul></>}
+  </section>;
+}

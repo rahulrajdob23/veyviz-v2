@@ -12,6 +12,7 @@ jest.mock('./workspace.module.css', () => ({ __esModule: true, default: new Prox
 let mockLocale = 'en';
 let mockLedgerEnabled = false;
 let mockLedgerAllowed = false;
+let mockPolicyAllowed = false;
 jest.mock('next-intl', () => {
   const workspace = require('@/i18n/messages/alerts-workspace').ALERTS_WORKSPACE_MESSAGES;
   const dashboard = require('@/i18n/messages/dashboard').DASHBOARD_MESSAGES;
@@ -30,7 +31,7 @@ jest.mock('next-intl', () => {
     return cache.get(cacheKey);
   } };
 });
-jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ loading: false, access: { roles: ['viewer'], permissions: ['alerts.alerts.read', 'alerts.alerts.write', 'camera.streams.read', ...(mockLedgerAllowed ? ['operations.ledger.read'] : [])] } }) }));
+jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ loading: false, access: { roles: ['viewer'], permissions: ['alerts.alerts.read', 'alerts.alerts.write', 'camera.streams.read', ...(mockLedgerAllowed ? ['operations.ledger.read'] : []), ...(mockPolicyAllowed ? ['alerts.response_policies.read'] : [])] } }) }));
 jest.mock('@/components/providers/menu-config-provider', () => ({ useMenuConfig: () => ({ topLevel: { operationsLedger: mockLedgerEnabled } }) }));
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'tenant-a:user-a:session-a' }));
 jest.mock('@/hooks/use-mock-data', () => ({ useCameras: () => ({ cameras: [], loading: false }) }));
@@ -55,6 +56,77 @@ function data(): ReturnType<typeof useAlertsWorkspace> {
 }
 
 describe('Alerts reference workspace interactions', () => {
+  it('labels a manual source as a staff report rather than a detector occurrence', async () => {
+    const host = document.createElement('div'); const root = createRoot(host); const manual = { ...incident, sourceKind: 'manual' as const, detectionCount: 1 };
+    const current = data(); current.rows = [manual]; current.detail = { sourceKind: 'manual', sourceEvents: [{ id: 'event-a', ts: 100, summary: 'Staff report' }] };
+    try {
+      await act(async () => root.render(<AlertsWorkspace data={current} filters={{ windowMs: 7_200_000 }} onFilters={jest.fn()} onReset={jest.fn()} taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]} selected={manual} onSelect={jest.fn()} linked={false} onExitLinked={jest.fn()} />));
+      expect(host.textContent).toContain('Manual report'); expect(host.textContent).toContain('Manual staff report.'); expect(host.textContent).not.toContain('1 det');
+    } finally { await act(async () => root.unmount()); }
+  });
+  it('offers response policies only with their effective read permission', async () => {
+    const host = document.createElement('div'); const root = createRoot(host);
+    const render = () => <AlertsWorkspace data={data()} filters={{ windowMs: 7_200_000 }} onFilters={jest.fn()} onReset={jest.fn()}
+      taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]} selected={incident} onSelect={jest.fn()} linked={false} onExitLinked={jest.fn()} />;
+    mockPolicyAllowed = false; await act(async () => root.render(render()));
+    expect(host.querySelector('a[href="/alerts/response-policies"]')).toBeNull();
+    mockPolicyAllowed = true; await act(async () => root.render(render()));
+    expect(host.querySelector('a[href="/alerts/response-policies"]')?.textContent).toBe('Response policies');
+    await act(async () => root.unmount()); mockPolicyAllowed = false;
+  });
+  it('opens only an authorized source event and hides its action while detail is unavailable', async () => {
+    const host = document.createElement('div'); const root = createRoot(host); const current = data(); const onFilters = jest.fn();
+    current.detail = { sourceEvents: [
+      { id: 'event-b', ts: 200, summary: 'Event B' },
+      { id: '  ', ts: 300, summary: 'Missing identity' },
+      { ts: 400, summary: 'No identity' },
+    ] };
+    const render = () => <AlertsWorkspace data={current} filters={{ windowMs: 7_200_000 }} onFilters={onFilters} onReset={jest.fn()}
+      taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]} selected={incident} onSelect={jest.fn()} linked={false} onExitLinked={jest.fn()} />;
+    await act(async () => root.render(render()));
+    await act(async () => Array.from(host.querySelectorAll('button')).find((button) => button.textContent?.includes('View Full Audit History'))!.click());
+    const actions = () => Array.from(host.querySelectorAll('button')).filter((button) => button.textContent === 'Open this alert');
+    expect(actions()).toHaveLength(1);
+    await act(async () => actions()[0].click());
+    expect(onFilters).toHaveBeenCalledWith({ alertId: 'event-b', incidentId: incident.incidentId }, true);
+    current.detailLoading = true;
+    await act(async () => root.render(render()));
+    expect(actions()).toHaveLength(0);
+    current.detailLoading = false; current.detailError = 'Detail unavailable';
+    await act(async () => root.render(render()));
+    expect(actions()).toHaveLength(0);
+    await act(async () => root.unmount());
+  });
+  it('pins only the linked event returned in the authorized incident and reports a missing member', async () => {
+    const host = document.createElement('div'); const root = createRoot(host); const current = data();
+    current.detail = { sourceEvents: [
+      { id: 'event-a', ts: 100, severity: 'high', summary: 'Linked evidence' },
+      { id: 'event-b', ts: 200, severity: 'low', summary: 'Later evidence' },
+    ] };
+    const render = (alertId: string, linked = true) => <AlertsWorkspace data={current} filters={{ windowMs: 7_200_000, alertId }} onFilters={jest.fn()} onReset={jest.fn()}
+      taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]} selected={incident} onSelect={jest.fn()} linked={linked} onExitLinked={jest.fn()} />;
+    await act(async () => root.render(render('event-a')));
+    const pinned = host.querySelector('[data-testid="linked-alert-event"]');
+    expect(pinned?.textContent).toContain('Linked alert');
+    expect(pinned?.textContent).toContain('Linked evidence');
+    expect(pinned?.textContent).toContain('High');
+    expect(pinned?.querySelector('time')?.textContent).toBe(new Date(100).toLocaleString('en'));
+    expect(pinned?.textContent).not.toContain('Later evidence');
+    current.detailLoading = true;
+    await act(async () => root.render(render('event-a')));
+    expect(host.querySelector('[data-testid="linked-alert-event"]')).toBeNull();
+    current.detailLoading = false;
+    await act(async () => root.render(render('event-a', false)));
+    expect(host.querySelector('[data-testid="linked-alert-event"]')).toBeNull();
+    current.detailError = 'Detail unavailable';
+    await act(async () => root.render(render('event-a')));
+    expect(host.querySelector('[data-testid="linked-alert-event"]')).toBeNull();
+    current.detailError = null;
+    await act(async () => root.render(render('missing')));
+    expect(host.querySelector('[data-testid="linked-alert-event"]')).toBeNull();
+    expect(host.textContent).toContain('Linked alert is unavailable.');
+    await act(async () => root.unmount());
+  });
   it('loads incident deliveries without diagnostic anchors and reloads an empty result on refresh', async () => {
     const fetch = jest.mocked(authenticatedFetch); let sent = false;
     fetch.mockImplementation(async () => ({ ok: true, json: async () => ({ data: sent ? [{ id: 'delivery-opener', channel: 'whatsapp', status: 'sent' }] : [] }) } as Response));

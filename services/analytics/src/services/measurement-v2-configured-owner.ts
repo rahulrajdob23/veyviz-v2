@@ -10,6 +10,7 @@ import { MeasurementWorkFenceSchema, measurementWorkCanonical } from '@veyviz/co
 import { MeasurementCommercialAuthoritySchema, MeasurementPlanControlFenceSchema } from '@veyviz/contracts/dist/measurement-plan-control-v1';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { MeasurementConfigProjectionEntity } from '../models/measurement-v2.model';
+import {touchMeasurementTenant} from './measurement-tenant-fence';
 import { validateMeasurementProjection, canonical as canonicalProjection } from './measurement-config-projection.service';
 import { CONFIGURED_EVALUATION_CONTRACT, ConfiguredEvaluationUnavailable,
   type ConfiguredEvaluationAuthorityPort, type ConfiguredEvaluationProof } from './measurement-v2-configured-authority';
@@ -66,8 +67,9 @@ export class MeasurementConfiguredEvaluationOwner implements ConfiguredEvaluatio
     const session = await this.connection.startSession();
     try {
       const proof = await session.withTransaction(async () => {
+        await touchMeasurementTenant(this.connection,session,request.tenantId);
         const row = await config.findOne({ tenantId: request.tenantId, registryId: request.registryId }).session(session).lean().exec();
-        if (!row) unavailable();
+        if (!row || row.activeAvailable === false || row.handoffRequired === true && row.configHandoff?.phase !== 'complete') unavailable();
         const projection = validateMeasurementProjection(request.tenantId, row.projection);
         if (row.payloadHash !== createHash('sha256').update(canonicalProjection(projection)).digest('hex') || row.projectionSeq !== request.projectionSeq ||
           projection.projectionSeq !== request.projectionSeq || projection.calibrationVersion !== request.calibrationVersion ||

@@ -48,14 +48,32 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     } : { sourceContractVersion: 'alerts.incidents.changes.page.v2', queueContractVersion: 'alerts.incidents.queue.v1', afterRevision: request.afterRevision,
       nextCursor: revision, highWatermark: revision, resetRequired: false, hasMore: false,
       events: mutations.filter(event => event.revision > request.afterRevision).map(event => ({ ...event,
-        queueContractVersion: 'alerts.incidents.queue.v1', queueOperation: event.after?.status === 'closed' ? 'incident_status' : 'detection',
-        queueBefore: event.before, queueAfter: event.after,
+        queueContractVersion: 'alerts.incidents.queue.v1', queueOperation: event.queueOperation ?? (event.after?.status === 'closed' ? 'incident_status' : 'detection'),
+        queueBefore: event.queueOperation === 'no_queue_change' ? null : event.before, queueAfter: event.queueOperation === 'no_queue_change' ? null : event.after,
       })) });
     (projection as any).send = send;
     queries = new AnalyticsQueriesService({} as never, {} as never, {} as never, {} as never, {} as never,
       {} as never, {} as never, {} as never, {} as never, {} as never, undefined, undefined, undefined, projection);
   });
 
+  it('advances past a manual report without adding a queue detection and survives restart', async () => {
+    await read(); const before = await model(QueueIncidentDetectionEntity.name).countDocuments({ tenantId: 'tenant-a' });
+    revision = 1; mutations.push({ tenantId: 'tenant-a', revision: 1, sourceEventId: 'manual-1', operation: 'create', before: null,
+      after: { sourceEventId: 'manual-1', sourceKind: 'manual', incidentId: 'manual-case', occurredAt: at, cameraId: 'camera-a', siteId: 'site-a', type: 'manual_incident', severity: 'high' }, queueOperation: 'no_queue_change' });
+    expect(await read()).toMatchObject({ total: 1, detectionTotal: 2, quality: { throughRevision: 1 } });
+    expect(await model(QueueIncidentDetectionEntity.name).countDocuments({ tenantId: 'tenant-a' })).toBe(before);
+    const restarted = new QueueIncidentProjectionService(model(QueueIncidentDetectionEntity.name) as never, model(QueueIncidentCursorEntity.name) as never);
+    (restarted as any).send = send;
+    expect(await restarted.synchronize('tenant-a')).toMatchObject({ revision: 1 });
+    expect(await model(QueueIncidentDetectionEntity.name).countDocuments({ tenantId: 'tenant-a' })).toBe(before);
+  });
+  it('rejects a forged no-queue mutation without advancing the cursor', async () => {
+    await read();
+    revision = 1; mutations.push({tenantId:'tenant-a',revision:1,sourceEventId:'forged',operation:'create',before:null,
+      after:fact('forged'),queueOperation:'no_queue_change'});
+    await expect(projection.synchronize('tenant-a')).rejects.toThrow('Queue source revision gap or invalid mutation');
+    expect(await model(QueueIncidentCursorEntity.name).findOne({tenantId:'tenant-a'}).lean()).toMatchObject({revision:0});
+  });
   it('counts distinct incidents/detections and preserves same-type nonqueue and camera isolation', async () => {
     expect(await read()).toMatchObject({ total: 1, detectionTotal: 2, openTotal: 1,
       quality: { status: 'incomplete', unclassifiedDetectionTotal: 1, throughRevision: 0 }, items: [{ queueDepth: 6 }] });

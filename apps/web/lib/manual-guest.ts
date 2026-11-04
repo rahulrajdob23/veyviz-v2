@@ -1,0 +1,40 @@
+import { ManualGuestChoicesResultSchema, ManualGuestVisitSchema, ManualGuestMutationResultSchema,
+  ManualGuestCreateBodySchema, ManualGuestTransitionBodySchema, type ManualGuestCreateBody,
+  type ManualGuestTransitionBody } from '@veyviz/contracts/dist/manual-guest-v1';
+import { authenticatedFetch } from './authenticated-fetch';
+import { AUTHENTICATED_SCOPE_HEADER } from './authenticated-scope';
+
+export class ManualGuestError extends Error { constructor(public readonly status: number) { super('Guest desk request failed'); } }
+const base = '/web-api/operations-ledger/visits';
+async function request(scope: string, path: string, init?: RequestInit) {
+  const response = await authenticatedFetch(scope, path, { cache: 'no-store', ...init });
+  if (!response.ok) throw new ManualGuestError(response.status === 409 &&
+    response.headers?.get(AUTHENTICATED_SCOPE_HEADER) === 'changed' ? 401 : response.status);
+  return response.json();
+}
+export async function guestAreas(scope: string, siteId: string, signal?: AbortSignal) {
+  const query = new URLSearchParams({ siteId, limit: '100' });
+  const result = ManualGuestChoicesResultSchema.parse(await request(scope, `${base}/choices?${query}`, { signal }));
+  if (result.choices.some(item => item.siteId !== siteId)) throw new ManualGuestError(503);
+  return result;
+}
+export async function guestVisits(scope: string, tenantId: string, siteId: string, areaId: string, signal?: AbortSignal) {
+  const query = new URLSearchParams({ siteId, areaId, limit: '100' });
+  const result = ManualGuestVisitSchema.array().max(100).parse(await request(scope, `${base}?${query}`, { signal }));
+  if (result.some(item => item.tenantId !== tenantId || item.siteId !== siteId || item.areaId !== areaId)) throw new ManualGuestError(503);
+  return result;
+}
+export async function createGuest(scope: string, body: ManualGuestCreateBody, signal?: AbortSignal) {
+  const result = ManualGuestMutationResultSchema.parse(await request(scope, base, { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ManualGuestCreateBodySchema.parse(body)) }));
+  if (result.state !== 'expected' || result.version !== 1) throw new ManualGuestError(503);
+  return result;
+}
+export async function transitionGuest(scope: string, body: ManualGuestTransitionBody, signal?: AbortSignal) {
+  const result = ManualGuestMutationResultSchema.parse(await request(scope, `${base}/actions`, { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ManualGuestTransitionBodySchema.parse(body)) }));
+  const state = { arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed' } as const;
+  if (result.id !== body.visitId || result.state !== state[body.action] || result.version !== body.expectedVersion + 1)
+    throw new ManualGuestError(503);
+  return result;
+}

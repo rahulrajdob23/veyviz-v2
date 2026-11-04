@@ -56,6 +56,20 @@ describeMongo('Reports real Mongo detection mutation contract (controlled owner 
       expect(facts).toMatchObject({total:1,detectionTotal:1});expect(facts.daily).toHaveLength(1);
       const repeated=await projection.readFacts(scope,capturedAt,reader);
       expect(repeated.daily).toEqual(facts.daily);expect(await mutations.countDocuments({tenantId})).toBe(3);
+      // A staff report advances the owner cursor but is not an AI detection or a queue mutation.
+      const manual:Facts={...event('manual-event','manual-incident',0),sourceKind:'manual',type:'manual_incident'};
+      const manualSession=await connection.startSession();
+      try { await manualSession.withTransaction(async()=>{
+        await source.create([{tenantId,id:manual.sourceEventId,...manual,ts:manual.occurredAt,manualOrigin:{actorId:'user-a'}}],{session:manualSession});
+        await owner.appendInSession({tenantId,sourceEventId:manual.sourceEventId,operation:'create',before:null,after:manual,queueOperation:'no_queue_change',queueBefore:null,queueAfter:null},manualSession);
+      }); } finally { await manualSession.endSession(); }
+      const afterManual=await projection.readFacts(scope,capturedAt,reader);
+      expect(afterManual).toMatchObject({total:1,detectionTotal:1,journalCursor:{throughRevision:6}});
+      expect(await detections.countDocuments({tenantId,sourceEventId:manual.sourceEventId})).toBe(0);
+      expect(await mutations.countDocuments({tenantId})).toBe(4);
+      const afterRestart=await new ReportIncidentProjectionService(cursor as any,detections as any,mutations as any,buckets as any,bucketCursors as any).readFacts(scope,capturedAt,reader);
+      expect(afterRestart).toEqual(afterManual);
+      expect(await mutations.countDocuments({tenantId})).toBe(4);
       const leaving={...a,siteId:'site-b',cameraId:'camera-b'};await mutate('correct',a,leaving);
       expect(await projection.readFacts(scope,capturedAt,reader)).toMatchObject({total:0,detectionTotal:0,daily:[]});
       expect(await projection.readFacts({...scope,siteId:'site-b',cameraIds:['camera-b']},capturedAt,reader)).toMatchObject({total:1,detectionTotal:1});

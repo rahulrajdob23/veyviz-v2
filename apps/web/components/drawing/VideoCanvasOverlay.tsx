@@ -17,6 +17,7 @@ import {
   type DrawingRuleSetDraft,
 } from '@veyviz/shared/dist/domain/measurement-v2';
 import DrawingRuleSetEditor from './DrawingRuleSetEditor';
+import { ResponsePolicyCameraWorkspace } from '@/components/alerts/response-policy/response-policy-camera-workspace';
 import { drawingRequestErrorMessage } from './VideoCanvasOverlay.errors';
 import { clearDrawingCheckpoint, drawingCheckpointMatches, drawingCheckpointStorage, drawingCheckpointStateSchema, readDrawingCheckpoint, writeDrawingCheckpoint } from '@/lib/calibration/drawing-checkpoint';
 import { retryUncertainDrawingPublication } from '@/lib/calibration/drawing-publication-recovery';
@@ -4609,6 +4610,11 @@ export default function VideoCanvasOverlay() {
         </section>
 
         <aside className="flex min-h-0 flex-col gap-3 xl:max-h-[calc(100vh-11rem)] xl:overflow-y-auto xl:pr-1">
+          {sourceType === 'camera' && calibrationRegistryId && <ResponsePolicyCameraWorkspace registryId={calibrationRegistryId}
+            selectedGeometryId={selectedRoi?.id ?? null} selectedCalibrationVersion={calibrationVersion ?? null}
+            geometryConfirmed={selectedGeometryMatchesPublished && !calibrationDirty && !loadingCalibration &&
+              calibrationPublished?.registryId === calibrationRegistryId &&
+              (globalSiteId === 'all' || calibrationPublished?.siteId === globalSiteId)} />}
           <SavedPublicationDiagnostics errors={calibrationDraft?.validationErrors ?? []} dirty={calibrationDirty || currentPoints.length > 0 || Boolean(dragTarget)} copy={UI_TEXT}
             runtimeUnknown={Boolean(drawingRuleSet && calibrationDraft && (!canonicalRuntime || canonicalRuntime.tenantId !== session?.tenant))} onRefresh={() => void handleRecheckSavedDiagnostics()}
             refreshing={checkingSavedDiagnostics || savingCalibrationDraft || publishingCalibration || loadingCalibration} />

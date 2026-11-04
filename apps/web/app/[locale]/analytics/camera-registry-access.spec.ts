@@ -59,8 +59,9 @@ jest.mock('@/store/filters', () => ({
 jest.mock('@/components/layout/menu-route-gate', () => ({
   MenuRouteGate: ({ children }: { children: React.ReactNode }) => children,
 }));
+let mockMenuAlerts = false;
 jest.mock('@/components/providers/menu-config-provider', () => ({
-  useMenuConfig: () => ({ topLevel: { analytics: true, lnpr: false, alerts: false } }),
+  useMenuConfig: () => ({ topLevel: { analytics: true, lnpr: false, alerts: mockMenuAlerts } }),
 }));
 const mockRefetchOperatorFacts = jest.fn(async () => {});
 jest.mock('@/hooks/use-operator-facts', () => ({
@@ -355,8 +356,9 @@ it('uses registry identities and one selected incident interval for summary, que
   mockSearchParams = new URLSearchParams();
   mockAccess = {
     principalType: 'user', principalIds: ['reader'], roles: [],
-    permissions: ['camera.registry.read', 'analytics.infrastructure.read'],
+    permissions: ['camera.registry.read', 'analytics.infrastructure.read', 'alerts.response_policies.read'],
   };
+  mockMenuAlerts = true;
   const fetchMock = jest.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     const payload = url === '/web-api/cameras/registry'
@@ -383,6 +385,10 @@ it('uses registry identities and one selected incident interval for summary, que
   });
   try {
     await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(container.querySelector('a[href^="/alerts?"]')).toBeNull();
+    mockAccess = { ...mockAccess, permissions: [...mockAccess.permissions!, 'alerts.alerts.read'] };
+    await act(async () => { root.render(React.createElement(AnalyticsPage)); });
+    expect(container.querySelector('a[href^="/alerts?"]')).not.toBeNull();
     expect(latestQuery('infrastructure').get('from')).toBe(latestQuery('queue-breaches').get('from'));
     expect(latestQuery('infrastructure').get('to')).toBe(latestQuery('queue-breaches').get('to'));
     expect(latestQuery('infrastructure').get('from')).not.toBeNull();
@@ -412,6 +418,7 @@ it('uses registry identities and one selected incident interval for summary, que
     globalThis.fetch = previousFetch;
     mockAccess = previousAccess;
     mockSiteId = previousSiteId;
+    mockMenuAlerts = false;
     mockSearchParams = new URLSearchParams();
     jest.useRealTimers();
   }

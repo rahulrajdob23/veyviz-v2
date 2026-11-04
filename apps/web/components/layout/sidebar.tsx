@@ -37,7 +37,7 @@ import {
   INVENTORY_NAV_ACCESS,
   LIVE_NAV_ACCESS,
   LNPR_NAV_ACCESS,
-  OPERATIONS_LEDGER_NAV_ACCESS,
+  OPERATIONS_LEDGER_MENU_ACCESS,
   RECORDINGS_NAV_ACCESS,
   SETTINGS_NAV_ACCESS,
   WATCHLIST_NAV_ACCESS,
@@ -161,7 +161,7 @@ const NAV_ITEMS: NavItem[] = [
     labelKey: 'items.operationsLedger.label',
     icon: ClipboardList,
     descriptionKey: 'items.operationsLedger.description',
-    requiredAccess: OPERATIONS_LEDGER_NAV_ACCESS,
+    requiredAccess: OPERATIONS_LEDGER_MENU_ACCESS,
     section: 'main',
   },
   {

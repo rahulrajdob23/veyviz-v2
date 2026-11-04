@@ -30,6 +30,7 @@ describe('incident troubleshooting disclosure', () => {
   it.each([
     [['viewer'], ['alerts.alerts.read'], false],
     [['admin'], [], false],
+    [['admin'], ['alerts.response_policies.read'], false],
     [['admin'], ['alerts.alerts.read'], true],
   ])('requires admin role and alert read access: %j, %j', async (roles, permissions, visible) => {
     mockAccess = { roles: roles as string[], permissions: permissions as string[] };

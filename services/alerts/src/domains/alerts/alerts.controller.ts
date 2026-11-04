@@ -12,6 +12,10 @@ type AlertsControllerPayload<TMethod extends keyof AlertsDomainService> =
 export class AlertsDomainController {
   constructor(private readonly alertsService: AlertsDomainService) {}
 
+  @MessagePattern({ cmd: 'alerts.incidents.manual.create.v1' })
+  createManualIncident(@Payload() payload: unknown) {
+    return this.alertsService.createManualIncident(payload);
+  }
   @MessagePattern({ cmd: 'alerts.create' })
   create(@Payload() payload: AlertsControllerPayload<'create'>) {
     return this.alertsService.create(payload);

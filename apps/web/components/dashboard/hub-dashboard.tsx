@@ -904,7 +904,7 @@ function ZoneTabs({
   );
 }
 
-function CameraInventoryList({
+export function CameraInventoryList({
   zone,
   onSelectCamera,
   selectedCameraId,
@@ -939,22 +939,6 @@ function CameraInventoryList({
     );
   }
 
-  if (!zone.registered) {
-    return (
-      <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 text-center text-sm text-amber-100">
-        <span>{t('floorDetails.zoneNotRegistered', { name: zone.name })}</span>
-        {canManageInventory ? (
-          <SiteScopedLink
-            href={registerZoneHref}
-            className="text-amber-200 underline-offset-2 hover:underline"
-          >
-            {t('floorDetails.registerZone')}
-          </SiteScopedLink>
-        ) : null}
-      </div>
-    );
-  }
-
   if (!data.length) {
     return (
       <div className="border-border/70 bg-card dark:bg-card/60 flex h-64 items-center justify-center rounded-xl border">
@@ -972,6 +956,12 @@ function CameraInventoryList({
         <span className="text-muted-foreground text-xs font-semibold uppercase">
           {t('floorDetails.camerasInSelectedZone')}
         </span>
+        {!zone.registered && (
+          <p>
+            {isRtlLocale(locale) ? 'الموقع والمعايرة غير متاحين' : 'Location and calibration unavailable'}
+            {canManageInventory && <> · <SiteScopedLink href={registerZoneHref} className="underline">{t('floorDetails.registerZone')}</SiteScopedLink></>}
+          </p>
+        )}
       </div>
       <div className="flex-1 space-y-1 overflow-y-auto p-2">
         {data.map((item) => {
@@ -1025,7 +1015,7 @@ function CameraInventoryList({
   );
 }
 
-function FloorMap({
+export function FloorMap({
   floor,
   activeCameraId,
   activeZoneId,
@@ -1042,6 +1032,7 @@ function FloorMap({
 }) {
   const t = useTranslations('dashboard');
   const layout = floor.layout ?? DEFAULT_FLOOR_LAYOUT;
+  const locale = useLocale();
 
   return (
     <div className="border-border/60 from-muted/60 to-muted/30 relative aspect-[16/9] w-full overflow-hidden rounded-xl border bg-gradient-to-br dark:from-slate-900 dark:to-slate-950">
@@ -1052,6 +1043,9 @@ function FloorMap({
         className="pointer-events-none object-contain opacity-90"
       />
       <div className="absolute inset-0">
+        <p role="note" className="bg-card/95 text-foreground absolute bottom-2 left-2 z-10 rounded px-2 py-1 text-xs">
+          {isRtlLocale(locale) ? 'مخطط توضيحي فقط؛ المواضع غير معايرة أو معتمدة.' : 'Schematic only; positions are not calibrated or approved.'}
+        </p>
         {layout.zones.map((zone) => {
           const style: CSSProperties = {
             left: `${zone.bounds.x * 100}%`,
@@ -1092,7 +1086,7 @@ function FloorMap({
             </div>
           </div>
         )}
-        {floor.cameras.map((camera) => {
+        {floor.cameras.filter((camera) => floor.zones.some((zone) => zone.id === camera.zoneId && zone.registered)).map((camera) => {
           const style: CSSProperties = {
             left: `${camera.x * 100}%`,
             top: `${camera.y * 100}%`,
@@ -1110,6 +1104,7 @@ function FloorMap({
               key={camera.id}
               type="button"
               onClick={() => onCameraClick(camera.id)}
+              aria-label={camera.name}
               className={cn(
                 'border-background/80 group absolute -translate-x-1/2 -translate-y-1/2 rounded-full border p-1 shadow transition dark:border-slate-900',
                 statusClass,
@@ -1175,10 +1170,11 @@ function floorCameraStatus(camera: InventoryCamera): FloorCameraStatus {
   return 'orange';
 }
 
-function buildFloors(
+export function buildFloors(
   agents: InventoryAgent[],
   cameras: InventoryCamera[],
   zonesRegistry: ZoneRegistryItem[],
+  locale: string,
 ): FloorModel[] {
   return agents
     .map((agent) => {
@@ -1187,7 +1183,7 @@ function buildFloors(
         .filter((zone) => normalizeId(zone.floorId) === normalizedFloorId)
         .map((zone) => ({
           id: normalizeId(zone.id) || zone.id,
-          name: zone.name || zone.id,
+          name: zone.name?.trim() && zone.name.trim() !== zone.id ? zone.name.trim() : (isRtlLocale(locale) ? 'منطقة غير مسماة' : 'Unnamed zone'),
           bounds: zone.bounds ?? DEFAULT_ZONE_BOUNDS,
         }));
       const layout = getLayoutForAgent(
@@ -1227,7 +1223,7 @@ function buildFloors(
           const status = floorCameraStatus(camera);
           cameraEntries.push({
             id: camera.id,
-            name: camera.name,
+            name: camera.name?.trim() && camera.name.trim() !== camera.id && camera.name.trim() !== camera.cameraId ? camera.name.trim() : (isRtlLocale(locale) ? 'كاميرا غير مسماة' : 'Unnamed camera'),
             x: position.x,
             y: position.y,
             status,
@@ -1235,14 +1231,14 @@ function buildFloors(
           });
           return {
             id: camera.id,
-            name: camera.name,
+            name: camera.name?.trim() && camera.name.trim() !== camera.id && camera.name.trim() !== camera.cameraId ? camera.name.trim() : (isRtlLocale(locale) ? 'كاميرا غير مسماة' : 'Unnamed camera'),
             status,
           };
         });
 
         zones.push({
           id: zoneId,
-          name: layoutZone?.name ?? zoneId,
+          name: layoutZone?.name ?? (isRtlLocale(locale) ? 'موقع غير معين' : 'Unmapped location'),
           bounds,
           cameras: zoneCameras,
           registered,
@@ -1251,7 +1247,7 @@ function buildFloors(
 
       return {
         floorId: agent.id,
-        name: agent.name || agent.id,
+        name: agent.name?.trim() && agent.name.trim() !== agent.id ? agent.name.trim() : (isRtlLocale(locale) ? 'طابق غير مسمى' : 'Unnamed floor'),
         layout,
         zones,
         cameras: cameraEntries,
@@ -1514,8 +1510,8 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   }, [filteredCameras]);
 
   const floors = useMemo(
-    () => buildFloors(filteredAgents, filteredCameras, zoneRegistry),
-    [filteredAgents, filteredCameras, zoneRegistry],
+    () => buildFloors(filteredAgents, filteredCameras, zoneRegistry, locale),
+    [filteredAgents, filteredCameras, zoneRegistry, locale],
   );
 
   const alerts = useMemo<DashboardAlert[]>(() => {

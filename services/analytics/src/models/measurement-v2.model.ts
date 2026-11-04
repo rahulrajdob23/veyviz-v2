@@ -11,15 +11,30 @@ export class MeasurementConfigProjectionEntity {
   @Prop({required:true}) payloadHash!:string;
   @Prop({required:true,type:Object}) projection!:MeasurementConfigProjectionV2;
   @Prop({default:0}) executionFence!:number;
+  @Prop() activeAvailable?:boolean;
+  @Prop() handoffRequired?:boolean;
+  @Prop({type:Object}) configHandoff?:Record<string,unknown>;
 }
 export const MeasurementConfigProjectionSchema=SchemaFactory.createForClass(MeasurementConfigProjectionEntity);
 MeasurementConfigProjectionSchema.index({tenantId:1,registryId:1},{unique:true,name:'measurement_config_tenant_registry'});
+@Schema({collection:'measurement_config_handoff_receipts',versionKey:false,autoIndex:false})
+export class MeasurementConfigHandoffReceiptEntity {
+  @Prop({required:true}) tenantId!:string;
+  @Prop({required:true}) registryId!:string;
+  @Prop({required:true}) projectionSeq!:number;
+  @Prop({required:true}) calibrationVersion!:number;
+  @Prop({required:true}) payloadHash!:string;
+  @Prop({required:true,type:Object}) finalAck!:Record<string,unknown>;
+}
+export const MeasurementConfigHandoffReceiptSchema=SchemaFactory.createForClass(MeasurementConfigHandoffReceiptEntity);
+MeasurementConfigHandoffReceiptSchema.index({tenantId:1,registryId:1,projectionSeq:1},{unique:true,name:'measurement_config_handoff_receipt_identity'});
+
 
 const requiredString={type:String,required:true};
 const ownerSchema=(collection:string,fields:Record<string,unknown>)=>new MongoSchema({tenantId:requiredString,...fields} as any,{collection,versionKey:false,minimize:false});
 export const MeasurementInboxSchema=ownerSchema('measurement_inbox',{
   eventId:requiredString,payloadHash:requiredString,frame:{type:Object,required:true},publisherId:requiredString,
-  acceptedAt:{type:Date,required:true},outcome:{type:Object,required:true},bindingOutcomes:{type:[Object],default:undefined},
+  acceptedAt:{type:Date,required:true},outcome:{type:Object,required:true},bindingOutcomes:{type:[Object],default:undefined},configuredActionId:String,configuredActionHash:String,
   appliedBindingChanges:{type:[Object],default:undefined},
 });
 MeasurementInboxSchema.index({tenantId:1,eventId:1},{unique:true,name:'measurement_inbox_tenant_event'});
@@ -58,10 +73,10 @@ RuleEpisodeSchema.index({tenantId:1,registryId:1,ruleId:1},{unique:true,partialF
 RuleEpisodeSchema.index({tenantId:1,registryId:1,ruleId:1,closedAt:-1},{name:'rule_episode_camera_predecessor_v2'});
 export const AnalyticsBusinessOutboxSchema=ownerSchema('analytics_business_outbox',{
   idempotencyKey:requiredString,command:requiredString,payload:{type:Object,required:true},payloadHash:requiredString,
-  registryId:requiredString,ruleId:requiredString,episodeId:requiredString,status:requiredString,
+  registryId:requiredString,ruleId:{type:String,required:function(this:{protocol?:string}){return this.protocol!=='configured_action_v1';}},episodeId:{type:String,required:function(this:{protocol?:string}){return this.protocol!=='configured_action_v1';}},status:requiredString,
   attempts:{type:Number,default:0},nextAttemptAt:Number,claimToken:String,claimExpiresAt:Number,
   acknowledgedAt:Date,ownerReceipt:Object,lastError:String,
-  operationSequence:{type:Number,required:true},
+  operationSequence:{type:Number,required:function(this:{protocol?:string}){return this.protocol!=='configured_action_v1';}},
   protocol:String,priority:Number,quarantinedAt:Date,quarantineReason:String,
   predecessorEpisodeId:String,
 });
@@ -72,7 +87,7 @@ export const MeasurementDeadLetterSchema=ownerSchema('measurement_dead_letters',
 });
 MeasurementDeadLetterSchema.index({tenantId:1,eventId:1,payloadHash:1,reason:1},{unique:true,name:'measurement_dead_letter_identity'});
 export const MeasurementWorkFenceSchema=ownerSchema('measurement_work_fences',{
-  kind:{type:String,required:true,enum:['binding','install_receipt','tenant_control','tenant_control_receipt']},registryId:String,measurementBindingId:String,
+  kind:{type:String,required:true,enum:['binding','install_receipt','tenant_control','tenant_control_receipt']},purgedAt:Date,registryId:String,measurementBindingId:String,
   assignmentId:String,measurementBindingIds:{type:[String],default:undefined},workGeneration:Number,state:String,
   publisherId:String,installationRef:String,sessionEpoch:Number,sourceInstanceId:String,expiresAt:String,
   authorityEventId:String,payloadHash:String,planGeneration:Number,commercialAuthority:Object,usageFence:{type:Number,default:0},fence:Object,recordedAt:Date,
@@ -104,7 +119,12 @@ AnalyticsBusinessOutboxSchema.index({tenantId:1,registryId:1,ruleId:1,episodeId:
 AnalyticsBusinessOutboxSchema.index({tenantId:1,status:1,command:1,nextAttemptAt:1,_id:1},{name:'analytics_outbox_tenant_due_critical'});
 AnalyticsBusinessOutboxSchema.index({tenantId:1,status:1,claimExpiresAt:1,_id:1},{name:'analytics_outbox_tenant_expired_lease'});
 
+// This unique index is admitted separately; runtime only verifies it, never creates it.
+export const MeasurementConfiguredActionSchema = new MongoSchema({tenantId:requiredString,registryId:requiredString,actionId:requiredString,receiptHash:requiredString,receipt:{type:Object,required:true}}, {collection:'measurement_configured_actions',versionKey:false,autoIndex:false,minimize:false});
+MeasurementConfiguredActionSchema.index({tenantId:1,registryId:1,actionId:1},{unique:true,name:'measurement_configured_action_identity_v1'});
+
 export const MEASUREMENT_V2_DURABLE_MODELS=[
+  {name:'MeasurementConfiguredAction',schema:MeasurementConfiguredActionSchema},
   {name:'MeasurementRuleCheckpoint',schema:MeasurementRuleCheckpointSchema},
   {name:'MeasurementRuleDecision',schema:MeasurementRuleDecisionSchema},
   {name:'MeasurementInbox',schema:MeasurementInboxSchema},
@@ -115,4 +135,4 @@ export const MEASUREMENT_V2_DURABLE_MODELS=[
   {name:'MeasurementDeadLetter',schema:MeasurementDeadLetterSchema},
   {name:'MeasurementWorkFence',schema:MeasurementWorkFenceSchema},
 ] as const;
-export const MEASUREMENT_V2_PURGE_KEYS={MeasurementRuleCheckpoint:'measurementRuleCheckpoints',MeasurementRuleDecision:'measurementRuleDecisions',MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;
+export const MEASUREMENT_V2_PURGE_KEYS={MeasurementConfiguredAction:'measurementConfiguredActions',MeasurementRuleCheckpoint:'measurementRuleCheckpoints',MeasurementRuleDecision:'measurementRuleDecisions',MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;

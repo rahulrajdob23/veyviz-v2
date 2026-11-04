@@ -23,7 +23,7 @@ const ALERTS_INCIDENT_SNAPSHOT_BATCH_SIZE = 250;
 // ponytail: refuse large tenant repairs; add paginated pinned snapshots if owners exceed this bound.
 const ALERTS_INCIDENT_SNAPSHOT_MAX_ROWS = 10_000;
 const SOURCE_CONTRACT_VERSION = 'alerts.incidents.changes.page.v2' as const;
-const REPLAY_PROJECTION = { testReplay: 1, alertTags: 1, 'payload.testReplay': 1, 'payload.isTestReplay': 1,
+const REPLAY_PROJECTION = { manualOrigin: 1, testReplay: 1, alertTags: 1, 'payload.testReplay': 1, 'payload.isTestReplay': 1,
   'payload.testContext.kind': 1, 'payload.title': 1, 'payload.message': 1, 'payload.summary': 1 } as const;
 
 export function alertIncidentDetectionFacts(
@@ -41,7 +41,7 @@ export function alertIncidentDetectionFacts(
     | 'type'
     | 'category'
     | 'severity'
-  > & Partial<Pick<AlertEntity, 'testReplay' | 'payload' | 'alertTags'>>,
+  > & Partial<Pick<AlertEntity, 'testReplay' | 'payload' | 'alertTags' | 'manualOrigin'>>,
   sourceEventId: string,
   incidentId = alert.incidentId,
 ): AlertIncidentDetectionFacts {
@@ -49,6 +49,7 @@ export function alertIncidentDetectionFacts(
     throw new BadRequestException('incidentId is required');
   return {
     sourceEventId,
+    ...(alert.manualOrigin ? { sourceKind: 'manual' as const } : {}),
     incidentId: incidentId.trim(),
     occurredAt: Number(alert.ts),
     cameraId: alert.cameraId,
@@ -70,7 +71,7 @@ export type AppendAlertsIncidentChangeInput = {
   operation: AlertIncidentChangeOperation;
   before: AlertIncidentDetectionFacts | null;
   after: AlertIncidentDetectionFacts | null;
-  queueOperation?: 'detection' | 'incident_status';
+  queueOperation?: 'detection' | 'incident_status' | 'no_queue_change';
   queueBefore?: QueueIncidentDetectionFacts | null;
   queueAfter?: QueueIncidentDetectionFacts | null;
 };
@@ -133,7 +134,12 @@ export class AlertsIncidentChangesService implements OnModuleInit {
       input.operation,
     );
 
-    if (input.queueOperation) {
+    if (input.queueOperation === 'no_queue_change') {
+      if (input.operation === 'reassign' || [input.before, input.after].some(fact => fact && (fact.sourceKind !== 'manual' || fact.type !== 'manual_incident')) || input.queueBefore !== null || input.queueAfter !== null)
+        throw new BadRequestException('Manual source requires explicit no-queue change');
+    } else if ([input.before, input.after].some(fact => fact?.sourceKind === 'manual')) {
+      throw new BadRequestException('Manual source requires explicit no-queue change');
+    } else if (input.queueOperation) {
       if (input.queueBefore === undefined || input.queueAfter === undefined)
         throw new BadRequestException('Queue facts require both before and after');
       this.validateMutationFacts(sourceEventId, input.queueBefore, input.queueAfter, input.operation);
@@ -449,7 +455,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
           session, detections(), totalAlerts, linkedAlerts, unlinkedAlerts);
         if (!historyCoverage?.valid) return unavailable('history_coverage_unavailable', historyCoverage);
         const daily = await this.alertModel.aggregate<{ from: number; to: number; detectionCount: number }>([
-          { $match: { ...linkedFilter, siteId: scope.siteId, cameraId: { $in: scope.cameraIds },
+          { $match: { ...linkedFilter, manualOrigin: { $exists: false }, siteId: scope.siteId, cameraId: { $in: scope.cameraIds },
             ts: { $type: 'number', $gte: scope.from, $lt: scope.to } } },
           { $group: { _id: { $dateTrunc: { date: { $toDate: '$ts' }, unit: 'day', timezone: scope.timezone } },
             detectionCount: { $sum: 1 } } },
@@ -549,7 +555,7 @@ export class AlertsIncidentChangesService implements OnModuleInit {
           if (incident && incident.cameraId !== row.cameraId) throw new Error('Incident snapshot camera provenance conflicts');
           return { ...queueIncidentDetectionFacts(row, detections[index]),
             ...(incident ? { incidentFirstSeenAt: incident.firstSeenAt, status: incident.status } : {}) };
-        });
+        }).filter((_fact, index) => !page[index].manualOrigin);
         // shortcut: pinned journal revision detects owner mutations; out-of-band edits require journal repair.
         return { sourceContractVersion: SOURCE_CONTRACT_VERSION, tenantId, throughRevision,
           capturedAt: input.capturedAt ?? new Date().toISOString(), detections, totalAlerts, linkedAlerts,

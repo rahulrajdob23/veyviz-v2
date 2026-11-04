@@ -403,6 +403,7 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
       const configuration = await this.connection.db!.collection('measurement_config_projections').findOne({
         tenantId: row.tenantId, registryId: frame.registryId, projectionSeq: frame.projectionSeq, calibrationVersion: frame.calibrationVersion,
       }, {readConcern:{level:'majority'},maxTimeMS:3000});
+      if(configuration?.activeAvailable===false)return undefined;
       const p = configuration?.projection as MeasurementConfigProjectionV2 | undefined;
       if (!p || p.tenantId !== row.tenantId || p.registryId !== frame.registryId || !p.siteId || p.projectionSeq !== frame.projectionSeq || p.calibrationVersion !== frame.calibrationVersion) return undefined;
       const observation = frame.observations.find(o => p.bindings.some(b => b.enabled && b.currentAnalyticsEnabled && b.intent === 'count_zone' &&

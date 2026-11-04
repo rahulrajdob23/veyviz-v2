@@ -1,0 +1,124 @@
+/** @jest-environment jsdom */
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { ManualGuestDesk } from './manual-guest-desk';
+import { createGuest, guestAreas, guestVisits, ManualGuestError, transitionGuest } from '@/lib/manual-guest';
+
+jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
+jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
+let currentScope = 'scope-a', currentSite = 'site-a', rights = ['operations.ledger_visits.read', 'operations.ledger_visits.write'];
+jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => currentScope }));
+jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({ ready: true, requestSiteId: currentSite }) }));
+jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { roles: ['viewer'], permissions: rights, scopedPermissions: [] }, loading: false, error: null }) }));
+jest.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: { tenant: 'tenant-a' } }) }));
+jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
+jest.mock('@/lib/manual-guest', () => ({ ...jest.requireActual('@/lib/manual-guest'), guestAreas: jest.fn(), guestVisits: jest.fn(), createGuest: jest.fn(), transitionGuest: jest.fn() }));
+
+beforeEach(() => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  jest.clearAllMocks(); currentScope = 'scope-a'; currentSite = 'site-a'; rights = ['operations.ledger_visits.read', 'operations.ledger_visits.write'];
+  let sequence = 0; Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `00000000-0000-4000-8000-${String(++sequence).padStart(12, '0')}` });
+  jest.mocked(guestAreas).mockResolvedValue({ choices: [{ siteId: 'site-a', areaId: 'area-private', label: 'Reception' }], hasMore: true });
+  jest.mocked(guestVisits).mockResolvedValue([]);
+});
+
+it('creates a host-unassigned visit with a stable retry and never displays its private references', async () => {
+  jest.mocked(createGuest).mockRejectedValueOnce(new Error('lost response')).mockResolvedValueOnce({ id: 'visit:private', state: 'expected', version: 1 });
+  const host = document.createElement('div'), root = createRoot(host);
+  await act(async () => root.render(<ManualGuestDesk />));
+  expect(host.textContent).toContain('list is incomplete');
+  const area = host.querySelector('select')!;
+  await act(async () => { area.value = 'area-private'; area.dispatchEvent(new Event('change', { bubbles: true })); });
+  const times = host.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]');
+  for (const [index, value] of ['2026-11-04T09:00', '2026-11-04T10:00'].entries()) await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(times[index], value); times[index].dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const click = async (text: string) => { await act(async () => Array.from(host.querySelectorAll('button')).find(item => item.textContent === text)!.click()); };
+  await click('Record expected guest'); await click('Retry pending action');
+  expect(jest.mocked(createGuest).mock.calls).toHaveLength(2);
+  expect(jest.mocked(createGuest).mock.calls[0][1]).toEqual(jest.mocked(createGuest).mock.calls[1][1]);
+  expect(jest.mocked(createGuest).mock.calls[0][1]).toMatchObject({ siteId: 'site-a', areaId: 'area-private', expectedVersion: 0, hostRef: null });
+  expect(host.textContent).toContain('Host not assigned'); expect(host.textContent).not.toContain('area-private'); expect(host.textContent).not.toContain('visit:private');
+  await act(async () => root.unmount());
+});
+
+it('conceals a revoked scope and refreshes stale decisions without exposing visit identifiers', async () => {
+  const visit = { id: 'visit:private', tenantId: 'tenant-a', siteId: 'site-a', areaId: 'area-private', visitRef: `v_${'a'.repeat(32)}`,
+    hostRef: null, expectedFrom: '2026-11-04T09:00:00.000Z', expectedUntil: '2026-11-04T10:00:00.000Z', updatedAt: '2026-11-04T09:00:00.000Z', state: 'arrived' as const, version: 2 };
+  jest.mocked(guestVisits).mockResolvedValue([visit]);
+  jest.mocked(transitionGuest).mockRejectedValueOnce(new ManualGuestError(409)).mockRejectedValueOnce(new ManualGuestError(403));
+  const host = document.createElement('div'), root = createRoot(host);
+  await act(async () => root.render(<ManualGuestDesk />));
+  const area = host.querySelector('select')!; await act(async () => { area.value = 'area-private'; area.dispatchEvent(new Event('change', { bubbles: true })); });
+  const admit = () => Array.from(host.querySelectorAll('button')).find(item => item.textContent === 'Admit')!;
+  await act(async () => admit().click());
+  expect(host.textContent).toContain('visit changed');
+  await act(async () => admit().click());
+  expect(host.textContent).toContain('access is unavailable'); expect(host.textContent).not.toContain('visit:private');
+  currentScope = 'scope-b'; currentSite = 'site-b'; rights = [];
+  await act(async () => root.render(<ManualGuestDesk />));
+  expect(host.textContent).not.toContain('Reception');
+  await act(async () => root.unmount());
+});
+
+it('records arrival, admission and departure using server versions and never infers an exit', async () => {
+  let visit = { id: 'visit:private', tenantId: 'tenant-a', siteId: 'site-a', areaId: 'area-private', visitRef: `v_${'a'.repeat(32)}`,
+    hostRef: null, expectedFrom: '2026-11-04T09:00:00.000Z', expectedUntil: '2026-11-04T10:00:00.000Z', updatedAt: '2026-11-04T09:00:00.000Z',
+    state: 'expected' as 'expected' | 'arrived' | 'admitted' | 'denied' | 'departed', version: 1 };
+  jest.mocked(guestVisits).mockImplementation(async () => [visit]);
+  jest.mocked(transitionGuest).mockImplementation(async (_scope, body) => {
+    const state = ({ arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed' } as const)[body.action];
+    visit = { ...visit, state, version: visit.version + 1 }; return { id: visit.id, state, version: visit.version };
+  });
+  const host = document.createElement('div'), root = createRoot(host);
+  await act(async () => root.render(<ManualGuestDesk />));
+  const area = host.querySelector('select')!; await act(async () => { area.value = 'area-private'; area.dispatchEvent(new Event('change', { bubbles: true })); });
+  expect(host.textContent).not.toContain('Record departure');
+  for (const text of ['Record arrival', 'Admit', 'Record departure']) await act(async () => {
+    Array.from(host.querySelectorAll('button')).find(item => item.textContent === text)!.click();
+  });
+  expect(jest.mocked(transitionGuest).mock.calls.map(call => [call[1].action, call[1].expectedVersion])).toEqual([['arrive', 1], ['admit', 2], ['depart', 3]]);
+  expect(host.textContent).toContain('Departed'); expect(host.textContent).toContain('Desk reference: visit:private');
+  expect(host.textContent).not.toContain(visit.visitRef); expect(host.textContent).not.toContain('area-private');
+  await act(async () => root.unmount());
+});
+
+it('keeps desk references and action targets stable when equal-window visits reorder', async () => {
+  const common = { tenantId: 'tenant-a', siteId: 'site-a', areaId: 'area-private', visitRef: `v_${'a'.repeat(32)}`,
+    hostRef: `h_${'b'.repeat(32)}`, expectedFrom: '2026-11-04T09:00:00.000Z', expectedUntil: '2026-11-04T10:00:00.000Z',
+    updatedAt: '2026-11-04T09:00:00.000Z', state: 'expected' as const, version: 1 };
+  const first = { ...common, id: 'visit:first' }, second = { ...common, id: 'visit:second' };
+  jest.mocked(guestVisits).mockResolvedValueOnce([first, second]).mockResolvedValueOnce([second, first]);
+  jest.mocked(transitionGuest).mockResolvedValue({ id: first.id, state: 'arrived', version: 2 });
+  const host = document.createElement('div'), root = createRoot(host);
+  await act(async () => root.render(<ManualGuestDesk />));
+  const area = host.querySelector('select')!;
+  await act(async () => { area.value = 'area-private'; area.dispatchEvent(new Event('change', { bubbles: true })); });
+  const row = (id: string) => Array.from(host.querySelectorAll('li')).find(item => item.textContent?.includes(`Desk reference: ${id}`))!;
+  await act(async () => row(first.id).querySelector('button')!.click());
+  expect(jest.mocked(transitionGuest).mock.calls[0][1].visitId).toBe(first.id);
+  expect(Array.from(host.querySelectorAll('li')).map(item => item.textContent)).toEqual([
+    expect.stringContaining('Desk reference: visit:second'), expect.stringContaining('Desk reference: visit:first')]);
+  await act(async () => row(second.id).querySelector('button')!.click());
+  expect(jest.mocked(transitionGuest).mock.calls[1][1].visitId).toBe(second.id);
+  expect(host.textContent).not.toContain(common.visitRef); expect(host.textContent).not.toContain(common.hostRef);
+  expect(host.textContent).not.toContain('area-private');
+  await act(async () => root.unmount());
+});
+
+it('discards an unresolved action when the authenticated scope changes', async () => {
+  const visit = { id: 'visit:private', tenantId: 'tenant-a', siteId: 'site-a', areaId: 'area-private', visitRef: `v_${'a'.repeat(32)}`,
+    hostRef: null, expectedFrom: '2026-11-04T09:00:00.000Z', expectedUntil: '2026-11-04T10:00:00.000Z', updatedAt: '2026-11-04T09:00:00.000Z', state: 'expected' as const, version: 1 };
+  jest.mocked(guestVisits).mockResolvedValue([visit]);
+  let finish!: (value: { id: string; state: 'arrived'; version: number }) => void;
+  jest.mocked(transitionGuest).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const host = document.createElement('div'), root = createRoot(host);
+  await act(async () => root.render(<ManualGuestDesk />));
+  const area = host.querySelector('select')!; await act(async () => { area.value = 'area-private'; area.dispatchEvent(new Event('change', { bubbles: true })); });
+  await act(async () => Array.from(host.querySelectorAll('button')).find(item => item.textContent === 'Record arrival')!.click());
+  currentScope = 'scope-b'; currentSite = 'site-b'; rights = [];
+  await act(async () => root.render(<ManualGuestDesk />));
+  await act(async () => finish({ id: 'visit:private', state: 'arrived', version: 2 }));
+  expect(host.textContent).not.toContain('Staff action recorded'); expect(host.textContent).not.toContain('visit:private');
+  await act(async () => root.unmount());
+});

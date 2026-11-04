@@ -20,6 +20,7 @@ import { RequirePermission } from '../../auth/permissions.decorator';
 import type { Request } from 'express';
 import type { RequestUser } from '../../auth/types';
 import { z } from 'zod';
+import { ManualIncidentInputSchema, type ManualIncidentInput } from '@veyviz/contracts/dist/manual-incident-v1';
 import { readProviderCallbackEnvelope } from '../../common/provider-callback-transport';
 import {
   AlertPreferencesPatchSchema, AlertTriageRequestSchema,
@@ -216,6 +217,12 @@ export class AlertsController {
     );
   }
 
+  @Post('incidents/manual')
+  @RequirePermission('alerts.alerts.write')
+  createManualIncident(@Body(new ZodValidationPipe(ManualIncidentInputSchema)) body: ManualIncidentInput,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.alertsService.createManualIncident(body, tenantId, req.user, req.ip ?? req.socket?.remoteAddress);
+  }
   @Post()
   @RequirePermission('alerts.alerts.write')
   create(

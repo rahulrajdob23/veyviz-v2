@@ -1,0 +1,37 @@
+import { createGuest, guestAreas, guestVisits, transitionGuest } from './manual-guest';
+import { authenticatedFetch } from './authenticated-fetch';
+
+jest.mock('./authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
+const response = (value: unknown) => ({ ok: true, json: async () => value }) as Response;
+
+it('requires exact site and tenant scope on choices and visit responses', async () => {
+  jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({ choices: [{ siteId: 'other', areaId: 'area', label: 'Gate' }], hasMore: false }));
+  await expect(guestAreas('scope', 'site')).rejects.toMatchObject({ status: 503 });
+  jest.mocked(authenticatedFetch).mockResolvedValueOnce(response([{ id: 'visit:one', tenantId: 'other', siteId: 'site', areaId: 'area',
+    visitRef: `v_${'a'.repeat(32)}`, hostRef: null, expectedFrom: '2026-11-04T09:00:00.000Z', expectedUntil: '2026-11-04T10:00:00.000Z',
+    state: 'expected', version: 1, updatedAt: '2026-11-04T09:00:00.000Z' }]));
+  await expect(guestVisits('scope', 'tenant', 'site', 'area')).rejects.toMatchObject({ status: 503 });
+});
+
+it('sends an exact versioned action in a JSON body and not the URL', async () => {
+  jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({ id: 'visit:one', state: 'arrived', version: 2 }));
+  const body = { siteId: 'site', areaId: 'area', visitId: 'visit:one', commandId: 'command', expectedVersion: 1, action: 'arrive' as const };
+  await transitionGuest('scope', body);
+  expect(authenticatedFetch).toHaveBeenCalledWith('scope', '/web-api/operations-ledger/visits/actions', expect.objectContaining({ method: 'POST', body: JSON.stringify(body) }));
+});
+
+it('treats a changed login scope as revoked access rather than a visit conflict', async () => {
+  jest.mocked(authenticatedFetch).mockResolvedValueOnce({ ok: false, status: 409,
+    headers: new Headers({ 'x-veyviz-auth-scope': 'changed' }) } as Response);
+  await expect(guestAreas('old-scope', 'site')).rejects.toMatchObject({ status: 401 });
+});
+
+it('rejects mutation receipts that do not match the requested operation', async () => {
+  const create = { siteId: 'site', areaId: 'area', commandId: 'command', expectedVersion: 0 as const,
+    visitRef: `v_${'a'.repeat(32)}`, hostRef: null, expectedFrom: '2026-11-04T09:00:00.000Z', expectedUntil: '2026-11-04T10:00:00.000Z' };
+  jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({ id: 'visit:one', state: 'arrived', version: 1 }));
+  await expect(createGuest('scope', create)).rejects.toMatchObject({ status: 503 });
+  jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({ id: 'visit:other', state: 'arrived', version: 2 }));
+  await expect(transitionGuest('scope', { siteId: 'site', areaId: 'area', visitId: 'visit:one', commandId: 'command',
+    expectedVersion: 1, action: 'arrive' })).rejects.toMatchObject({ status: 503 });
+});

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ReportGenerationRequestsService } from './report-generation-requests.service';
+import { ReportGenerationRequestsService, reportFixedCutSchema } from './report-generation-requests.service';
 
 const request = { tenantId: 'tenant-a', reportRunId: 'run-1', actorId: 'user-a',
   scope: { siteId: 'site-a', cameraIds: ['camera-a'], cameraAliases: [{ registryId: 'camera-a', aliases: ['camera-a'] }], tenantWideAuthority: false,
@@ -113,4 +113,12 @@ describe('ReportGenerationRequestsService', () => {
     await expect(h.service.capture({ ...claim, request: { ...request, targetRevision: 8 } })).rejects.toThrow('hash mismatch');
     expect(h.projection.captureFixedCut).not.toHaveBeenCalled();
   });
+});
+
+
+it('preserves a manual source marker in a fixed cut and rejects a mismatched type', () => {
+  const manual = {tenantId:'tenant-a',sourceEventId:'manual-a',sourceKind:'manual',incidentId:'incident-a',occurredAt:1,cameraId:'camera-a',type:'manual_incident',severity:'high'};
+  const cut = {scope:{tenantId:'tenant-a',siteId:'site-a',cameraIds:['camera-a'],from:0,to:10,timezone:'UTC'},ownerRevision:2,baselineRevision:0,events:[manual]};
+  expect(reportFixedCutSchema.parse(cut).events[0].sourceKind).toBe('manual');
+  expect(reportFixedCutSchema.safeParse({...cut,events:[{...manual,type:'ai_rule'}]}).success).toBe(false);
 });

@@ -9,10 +9,10 @@ export type WorkspaceFilters = {
   topologyKind?: TopologyKind; topologyId?: string; triageStatus?: TriageStatus;
   topologyUnassigned?: boolean;
   windowMs: number; from?: number; to?: number; olderCritical?: boolean;
-  timeBasis?: 'last_seen' | 'detection_event_time'; alertId?: string;
+  timeBasis?: 'last_seen' | 'detection_event_time'; alertId?: string; incidentId?: string;
 };
 export type WorkspaceAlert = Omit<AlertListItem, 'ts'> & {
-  ts: number | string; incidentId?: string; incidentStatus?: 'active' | 'closed';
+  ts: number | string; tenantId?: string; incidentId?: string; incidentStatus?: 'active' | 'closed'; sourceKind?: 'manual';
   incidentSummary?: string; firstSeenAt?: number; lastSeenAt?: number; detectionCount?: number;
   triageStatus?: TriageStatus; triageVersion?: number; triageUpdatedAt?: number;
   triageUpdatedBy?: string; latestImage?: { url?: string; capturedAt?: number; sourceEventId?: string };
@@ -27,10 +27,11 @@ export function alertTime(row: WorkspaceAlert) {
 }
 export function parseWorkspaceFilters(params: URLSearchParams): WorkspaceFilters {
   const next: WorkspaceFilters = { windowMs: 7_200_000 };
-  for (const key of ['severity', 'category', 'type', 'query', 'tag', 'siteId', 'cameraId', 'floorId', 'zoneId', 'alertId'] as const) {
+  for (const key of ['severity', 'category', 'type', 'query', 'tag', 'siteId', 'cameraId', 'floorId', 'zoneId', 'alertId', 'incidentId'] as const) {
     const value = params.get(key)?.trim();
     if (value && value !== 'all') next[key] = value;
   }
+  if (!next.alertId) delete next.incidentId;
   const kind = params.get('topologyKind');
   if (kind && ['site', 'floor', 'zone', 'camera'].includes(kind)) next.topologyKind = kind as TopologyKind;
   if (next.topologyKind && params.get('topologyId')) next.topologyId = params.get('topologyId')!;
@@ -53,7 +54,7 @@ export function workspaceSearch(filters: WorkspaceFilters) {
   return params.toString();
 }
 export function rollingView(filters: WorkspaceFilters) {
-  const { from: _from, to: _to, alertId: _alertId, ...rolling } = filters;
+  const { from: _from, to: _to, alertId: _alertId, incidentId: _incidentId, ...rolling } = filters;
   return rolling;
 }
 export function mergePage(previous: WorkspaceAlert[], incoming: WorkspaceAlert[]) {

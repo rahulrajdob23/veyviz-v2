@@ -367,6 +367,10 @@ export class ReportIncidentProjectionService implements OnModuleInit {
           }
           throw new Error('Reports cursor is behind an already-applied incident mutation');
         }
+        if (event.before?.sourceKind === 'manual' || event.after?.sourceKind === 'manual') {
+          await this.mutationModel.create([{ tenantId, generationId, eventId: event.eventId, revision: event.revision }], { session });
+          continue;
+        }
         const current = await this.detectionModel
           .findOne({ tenantId, generationId, sourceEventId: event.sourceEventId })
           .session(session)
@@ -448,9 +452,10 @@ export class ReportIncidentProjectionService implements OnModuleInit {
     try {
       // These rows are invisible until the small cursor publication commits. Each write is
       // bounded independently; one transaction must never retain an entire owner snapshot.
-      for (let offset = 0; offset < snapshot.detections.length; offset += OWNER_PAGE_SIZE) {
+      const machineDetections = snapshot.detections.filter(detection => detection.sourceKind !== 'manual');
+      for (let offset = 0; offset < machineDetections.length; offset += OWNER_PAGE_SIZE) {
         await this.detectionModel.insertMany(
-          snapshot.detections.slice(offset, offset + OWNER_PAGE_SIZE).map((detection) => ({ tenantId, generationId, ...detection })),
+          machineDetections.slice(offset, offset + OWNER_PAGE_SIZE).map((detection) => ({ tenantId, generationId, ...detection })),
           STAGED_INSERT_OPTIONS,
         );
       }

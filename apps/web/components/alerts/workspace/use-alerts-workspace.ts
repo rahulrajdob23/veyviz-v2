@@ -19,7 +19,7 @@ export type IncidentDetail = Partial<WorkspaceAlert> & {
   status?: 'active' | 'closed'; summary?: string;
   triageHistory?: Array<{ transitionId: string; targetStatus?: string; triageStatus?: string;
     updatedAt?: number; createdAt?: number; occurredAt?: number; updatedBy?: string; actorId?: string; note?: string }>;
-  sourceEvents?: Array<{ id?: string; ts: number; summary: string; snapshotUrl?: string }>;
+  sourceEvents?: Array<{ id?: string; ts: number; summary: string; severity?: string; snapshotUrl?: string }>;
 };
 type ReadState = { owner: string; key: string; queue: QueueResult; facets?: AlertFacetsResponse };
 const EMPTY_PREFERENCES: AlertWorkspacePreferences = {
@@ -220,7 +220,7 @@ export function useAlertsWorkspace(filters: WorkspaceFilters, enabled: boolean, 
       .catch((failure) => { if (!controller.signal.aborted && isCurrentOwner(requestOwner)) { deny(failure, requestOwner); setDetailError(failureMessage(failure, 'detailUnavailable')); } })
       .finally(() => { if (!controller.signal.aborted && isCurrentOwner(requestOwner)) setDetailLoading(false); });
     return () => controller.abort();
-  }, [canRead, scope, owner, selectedId, detailRevision, deny, w, isCurrentOwner, failureMessage]);
+  }, [canRead, scope, owner, selectedId, filters.alertId, filters.incidentId, detailRevision, deny, w, isCurrentOwner, failureMessage]);
   const triage = useCallback(async (row: WorkspaceAlert, targetStatus: 'acknowledged' | 'resolved') => {
     if (!scope || !canRead || !isCurrentOwner(owner) || mutation || !row.incidentId) return;
     const requestOwner = owner; const id = row.incidentId;

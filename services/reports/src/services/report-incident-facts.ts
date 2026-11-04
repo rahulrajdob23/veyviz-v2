@@ -28,6 +28,7 @@ const incidentJournalEvent = z.object({
   tenantId: z.string().min(1),
   revision: z.number().int().positive(),
   sourceEventId: z.string().min(1),
+  sourceKind: z.literal('manual').optional(),
   incidentId: z.string().min(1),
   occurredAt: z.number().finite(),
   cameraId: z.string().min(1),
@@ -40,9 +41,10 @@ const incidentJournalEvent = z.object({
   category: z.string().optional(),
   severity: z.string().min(1),
   testReplay: z.boolean().optional(),
-});
+}).refine(value => (value.sourceKind === 'manual') === (value.type === 'manual_incident'), 'Manual source type mismatch');
 const detectionFacts = z.object({
   sourceEventId: z.string().min(1),
+  sourceKind: z.literal('manual').optional(),
   incidentId: z.string().min(1),
   occurredAt: z.number().finite(),
   cameraId: z.string().min(1),
@@ -55,7 +57,7 @@ const detectionFacts = z.object({
   category: z.string().optional(),
   severity: z.string().min(1),
   testReplay: z.boolean().optional(),
-});
+}).refine(value => (value.sourceKind === 'manual') === (value.type === 'manual_incident'), 'Manual source type mismatch');
 const incidentChange = z
   .object({
     tenantId: z.string().min(1),
@@ -63,10 +65,17 @@ const incidentChange = z
     revision: z.number().int().positive(),
     sourceEventId: z.string().min(1),
     operation: z.enum(['create', 'correct', 'reassign', 'delete']),
+    queueOperation: z.enum(['detection', 'incident_status', 'no_queue_change']).optional(),
+    queueBefore: z.unknown().nullable().optional(), queueAfter: z.unknown().nullable().optional(),
     before: detectionFacts.nullable(),
     after: detectionFacts.nullable(),
   })
   .superRefine((event, context) => {
+    const manual = event.before?.sourceKind === 'manual' || event.after?.sourceKind === 'manual';
+    if (manual && (event.operation === 'reassign' || event.queueOperation !== 'no_queue_change' || event.queueBefore !== null || event.queueAfter !== null ||
+        [event.before, event.after].some(fact => fact && (fact.sourceKind !== 'manual' || fact.type !== 'manual_incident'))))
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'manual source requires explicit no-queue change' });
+    if (!manual && event.queueOperation === 'no_queue_change') context.addIssue({ code: z.ZodIssueCode.custom, message: 'no-queue change requires manual source' });
     if (event.before && event.before.sourceEventId !== event.sourceEventId) {
       context.addIssue({ code: z.ZodIssueCode.custom, message: 'before sourceEventId mismatch' });
     }
@@ -202,7 +211,7 @@ export type ReportIncidentMetricEvent = z.infer<typeof detectionFacts> & {
   tenantId: string;
 };
 export function reportIncidentIdentityEvidence(events:Array<ReportIncidentJournalEvent|ReportIncidentMetricEvent>,scope:z.infer<typeof reportWindow>,revisionBasis:string,cursor:z.infer<typeof journalCursor>):NonNullable<ReportIncidentSnapshot['identityEvidence']>{
-  const selected=events.filter(event=>event.tenantId===scope.tenantId&&event.occurredAt>=scope.from&&event.occurredAt<scope.to&&(scope.siteId==='all'||event.siteId===scope.siteId||scope.cameraIds.includes(event.cameraId)));
+  const selected=events.filter(event=>event.sourceKind!=='manual'&&event.tenantId===scope.tenantId&&event.occurredAt>=scope.from&&event.occurredAt<scope.to&&(scope.siteId==='all'||event.siteId===scope.siteId||scope.cameraIds.includes(event.cameraId)));
   const sourceEventIds=[...new Set(selected.map(event=>event.sourceEventId))].sort(),incidentIds=[...new Set(selected.map(event=>event.incidentId))].sort();
   const overflow=sourceEventIds.length>50_000||incidentIds.length>50_000;
   return {revisionBasis,ownerRevision:cursor.throughRevision,completeness:cursor.baselineComplete?'complete':'partial',overflow,sourceEventIds:overflow?[]:sourceEventIds,incidentIds:overflow?[]:incidentIds};
@@ -245,6 +254,7 @@ export function deriveReportIncidentBuckets(
     { to: number; incidents: Set<string>; detections: number }
   >();
   for (const event of events) {
+    if (event.sourceKind === 'manual') continue;
     const { from, to } = getReportIncidentBucketBounds(event.occurredAt, timezone, period);
     const bucket = bucketsByStart.get(from) ?? { to, incidents: new Set<string>(), detections: 0 };
     bucket.incidents.add(event.incidentId);
@@ -348,6 +358,7 @@ export function deriveReportIncidentFacts(input: {
   const uniqueEvents = new Map<string, ReportIncidentJournalEvent | ReportIncidentMetricEvent>();
   for (const event of input.events) {
     if (
+      event.sourceKind === 'manual' ||
       event.tenantId !== input.scope.tenantId ||
       event.occurredAt < input.scope.from ||
       event.occurredAt >= input.scope.to ||

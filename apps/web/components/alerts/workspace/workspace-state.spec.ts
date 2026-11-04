@@ -6,10 +6,15 @@ const incident = (incidentId: string, id: string): WorkspaceAlert => ({ id, inci
 
 describe('Alerts workspace navigation and incident identity', () => {
   it('keeps explicit Analytics scope and detection-event time links through URL serialisation', () => {
-    const filters = parseWorkspaceFilters(new URLSearchParams('siteId=site-a&floorId=floor-a&category=operational&timeBasis=detection_event_time&from=100&to=300&severity=critical'));
+    const filters = parseWorkspaceFilters(new URLSearchParams('siteId=site-a&floorId=floor-a&category=operational&timeBasis=detection_event_time&from=100&to=300&severity=critical&alertId=event-a&incidentId=incident-a'));
     const restored = parseWorkspaceFilters(new URLSearchParams(workspaceSearch(filters)));
     expect(restored).toEqual(filters);
     expect(restored).toMatchObject({ siteId: 'site-a', floorId: 'floor-a', timeBasis: 'detection_event_time', from: 100, to: 300 });
+  });
+  it('does not pass an incident hint to the ordinary queue without an alert', () => {
+    const filters = parseWorkspaceFilters(new URLSearchParams('incidentId=incident-a'));
+    expect(filters.incidentId).toBeUndefined();
+    expect(workspaceSearch(filters)).not.toContain('incidentId');
   });
   it('uses kind and id together so identical zone and camera identifiers stay distinct', () => {
     expect(parseWorkspaceFilters(new URLSearchParams('topologyKind=zone&topologyId=shared-id'))).toMatchObject({ topologyKind: 'zone', topologyId: 'shared-id' });

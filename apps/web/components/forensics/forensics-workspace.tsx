@@ -1860,9 +1860,12 @@ export function ForensicsWorkspace({
       if (!status?.id) {
         throw new Error(t('errors.noSearchId'));
       }
+      if (!status.source || (status.source.type !== 'recording' && status.source.type !== 'approvedUrl')) {
+        throw new Error(t('errors.searchUnavailable'));
+      }
       searchOperationIdRef.current = status.id;
+      if (!acceptSearchStatus(status)) return;
       setSearchOperationId(status.id);
-      acceptSearchStatus(status);
       const url = new URL(window.location.href);
       url.searchParams.set('searchId', status.id);
       window.history.replaceState(null, '', url);
@@ -1915,11 +1918,21 @@ export function ForensicsWorkspace({
       );
       const status = unwrapData(payload);
       if (!status?.id) throw new Error(t('errors.noSearchId'));
+      if (!status.source || (status.source.type !== 'recording' && status.source.type !== 'approvedUrl')) {
+        throw new Error(t('errors.actionUnconfirmed'));
+      }
       if (generation !== siteGeneration.current || searchOperationIdRef.current !== id) return;
+      if ((action === 'cancel' && status.id !== id) ||
+          (action === 'retry' && (status.id === id || status.predecessorSearchId !== id))) {
+        throw new Error(t('errors.actionUnconfirmed'));
+      }
+      if (requestSiteId && status.source.siteId !== requestSiteId) {
+        throw new Error(t('errors.actionUnconfirmed'));
+      }
       if (status.id !== id) searchReadGeneration.current += 1;
       searchOperationIdRef.current = status.id;
+      if (!acceptSearchStatus(status)) return;
       setSearchOperationId(status.id);
-      acceptSearchStatus(status);
       const url = new URL(window.location.href);
       url.searchParams.set('searchId', status.id);
       window.history.replaceState(null, '', url);

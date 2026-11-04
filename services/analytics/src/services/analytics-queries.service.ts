@@ -3137,16 +3137,18 @@ export class AnalyticsQueriesService {
     if (!this.measurementConfiguration) throw new Error('Measurement projection purge owner is unavailable');
     if (!this.measurementV2) throw new Error('Measurement V2 purge owner is unavailable');
     if (!this.queueProjection) throw new Error('Queue incident projection purge owner is unavailable');
-    const [perimeters, perimeterEvents, measurementConfigProjections, analyticsLegacyReplay] = await Promise.all([
+    await this.measurementV2.markTenantPurged(tenantId);
+    const [perimeters, perimeterEvents, measurementConfigPurge, analyticsLegacyReplay] = await Promise.all([
       this.perimeterModel.deleteMany({ tenantId }).exec(),
       this.eventModel.deleteMany({ tenantId }).exec(),
-      this.measurementConfiguration.purgeTenant(tenantId),
+      this.measurementConfiguration.purgeTenantDetailed(tenantId),
       this.perimeterModel.db.collection(LEGACY_ANALYTICS_REPLAY_COLLECTION).deleteMany({ tenantId }),
     ]);
     return {
       perimeters: perimeters?.deletedCount ?? 0,
       perimeterEvents: perimeterEvents?.deletedCount ?? 0,
-      measurementConfigProjections,
+      measurementConfigProjections: measurementConfigPurge.projections,
+      measurementConfigHandoffReceipts: measurementConfigPurge.receipts,
       analyticsLegacyReplay: analyticsLegacyReplay.deletedCount,
       ...await this.measurementV2.purgeTenant(tenantId),
       ...await this.queueProjection.purgeTenant(tenantId),

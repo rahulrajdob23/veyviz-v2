@@ -44,11 +44,12 @@ describe('Alerts URL state', () => {
   });
 
   it('exits an exact alert without resetting list context or other navigation parameters', () => {
-    const original = new URLSearchParams('alertId=event-1&siteId=site-a&cameraId=cam-a&severity=high&from=100&to=200&query=Gate&page=2&sort=severity&tenant=tenant-a');
+    const original = new URLSearchParams('alertId=event-1&incidentId=incident-1&siteId=site-a&cameraId=cam-a&severity=high&from=100&to=200&query=Gate&page=2&sort=severity&tenant=tenant-a');
     const listSearch = clearLinkedAlertSearch(original.toString());
     const params = new URLSearchParams(listSearch);
     expect(params.has('alertId')).toBe(false);
     original.delete('alertId');
+    original.delete('incidentId');
     expect(Object.fromEntries(params)).toEqual(Object.fromEntries(original));
     expect(clearLinkedAlertSearch(listSearch)).toBe(listSearch);
   });

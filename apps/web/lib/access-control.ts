@@ -24,7 +24,7 @@ export const DASHBOARD_NAV_ACCESS: PermissionMatcher = {
 };
 
 export const ALERTS_NAV_ACCESS: PermissionMatcher = {
-  any: ['alerts.alerts.read'],
+  any: ['alerts.alerts.read', 'alerts.response_policies.read'],
 };
 
 /**
@@ -105,6 +105,9 @@ export const FORENSICS_NAV_ACCESS: PermissionMatcher = {
 
 export const OPERATIONS_LEDGER_NAV_ACCESS: PermissionMatcher = {
   any: ['operations.ledger.read'],
+};
+export const OPERATIONS_LEDGER_MENU_ACCESS: PermissionMatcher = {
+  any: ['operations.ledger.read', 'operations.ledger_visits.read'],
 };
 
 export const OPERATIONS_EVENT_REVIEW_ACCESS: PermissionMatcher = {

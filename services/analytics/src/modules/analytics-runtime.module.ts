@@ -34,7 +34,7 @@ import { DashboardHistoryReader } from '../dashboard-stream/dashboard-history-re
 import { SITE_ESTIMATE_HISTORY_READER } from '../dashboard-stream/dashboard-stream.controller';
 import { buildSiteEstimateHistoryReader } from '../operator-facts/topology-operator-fact-runtime';
 import { MeasurementConfigProjectionService } from '../services/measurement-config-projection.service';
-import { MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema, MEASUREMENT_V2_DURABLE_MODELS } from '../models/measurement-v2.model';
+import { MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema, MeasurementConfigHandoffReceiptEntity, MeasurementConfigHandoffReceiptSchema, MEASUREMENT_V2_DURABLE_MODELS } from '../models/measurement-v2.model';
 import { MeasurementV2Service } from '../services/measurement-v2.service';
 import { CONFIGURED_EVALUATION_AUTHORITY } from '../services/measurement-v2-configured-authority';
 import { MeasurementConfiguredEvaluationOwner } from '../services/measurement-v2-configured-owner';
@@ -98,6 +98,7 @@ const SITE_ESTIMATE_HISTORY_READER_PROVIDER = {
       { name: QueueIncidentDetectionEntity.name, schema: QueueIncidentDetectionSchema },
       { name: QueueIncidentCursorEntity.name, schema: QueueIncidentCursorSchema },
       { name: MeasurementConfigProjectionEntity.name, schema: MeasurementConfigProjectionSchema },
+      { name: MeasurementConfigHandoffReceiptEntity.name, schema: MeasurementConfigHandoffReceiptSchema },
       ...MEASUREMENT_V2_DURABLE_MODELS,
       { name: CameraOfflineEpisodeEntity.name, schema: CameraOfflineEpisodeSchema },
       { name: PublishTicketStateEntity.name, schema: PublishTicketStateSchema },

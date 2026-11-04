@@ -1,4 +1,7 @@
-import type { Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { getLocalE2EUser } from '@/lib/auth/local-e2e-auth';
+import { TEST_BASE_URL } from './local-auth';
 import type {
   ForensicsSearchRequest,
   ForensicsSearchStatus,
@@ -136,6 +139,17 @@ export function installForensicsBrowserStubs(page: Page) {
   });
 }
 
+type FixtureDiagnostics = { redirects: number; browserErrors: number; firstBrowserError: string | null; session: number; iam: number; legal: number; watchlist: number; search: number; requests: number };
+const fixtureDiagnostics = new WeakMap<Page, FixtureDiagnostics>();
+test.afterEach(async ({ page }, testInfo) => {
+  const facts = fixtureDiagnostics.get(page); if (!facts) return;
+  const url = new URL(page.url());
+  const finalPath = /^\/(?:en|ar)\/(?:forensics|login)\/?$/.test(url.pathname) ? url.pathname : 'other';
+  await testInfo.attach('synthetic-ui-readiness', { contentType: 'application/json',
+    body: Buffer.from(JSON.stringify({ finalPath, redirects: facts.redirects, browserErrors: facts.browserErrors, firstBrowserError: facts.firstBrowserError,
+      fixtureInterceptions: { session: facts.session, iam: facts.iam, legal: facts.legal, watchlist: facts.watchlist, search: facts.search }, requests: facts.requests })) });
+});
+
 export async function mockForensicsApis(
   page: Page,
   options?: {
@@ -155,11 +169,47 @@ export async function mockForensicsApis(
     onSaveWatchlistPerson?: (body: Record<string, unknown>) => void;
   },
 ) {
+  // This is a browser-only synthetic fixture lifetime; server authentication remains unchanged.
+  const configuredOrigin = new URL(TEST_BASE_URL);
+  if (configuredOrigin.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(configuredOrigin.hostname)) {
+    const fixtureHandle = `forensics-fixture-${randomUUID()}`;
+    const facts: FixtureDiagnostics = { redirects: 0, browserErrors: 0, firstBrowserError: null, session: 0, iam: 0, legal: 0, watchlist: 0, search: 0, requests: 0 };
+    fixtureDiagnostics.set(page, facts);
+    page.on('request', () => { facts.requests += 1; });
+    page.on('pageerror', error => { facts.browserErrors += 1; if (!facts.firstBrowserError) facts.firstBrowserError = ['Error', 'TypeError', 'ReferenceError', 'SyntaxError', 'RangeError', 'SecurityError', 'AbortError'].includes(error.name) ? error.name : 'Other'; });
+    page.on('response', response => { if (response.request().isNavigationRequest() && response.status() >= 300 && response.status() < 400) facts.redirects += 1; });
+    let reported = false;
+    await page.route('**/api/auth/session*', async (route) => {
+      const requestUrl = new URL(route.request().url());
+      if (route.request().method() !== 'GET' || requestUrl.origin !== configuredOrigin.origin) return route.fallback();
+      facts.session += 1;
+      const response = await route.fetch();
+      let session: Record<string, unknown>;
+      try { session = await response.json() as Record<string, unknown>; }
+      catch { return route.fulfill({ response }); }
+      const admin = getLocalE2EUser('admin');
+      const valid = response.ok() && session?.authMode === 'local-e2e' && !session.error &&
+        Boolean(admin && session.subject === admin.id && session.tenant === admin.tenant &&
+          Array.isArray(session.roles) && session.roles.includes('admin'));
+      if (!reported) {
+        reported = true;
+        await test.info().attach('synthetic-session-presence', { contentType: 'application/json',
+          body: Buffer.from(JSON.stringify({ statusOk: response.ok(), localMode: session?.authMode === 'local-e2e',
+            subjectPresent: typeof session?.subject === 'string' && Boolean(session.subject),
+            tenantPresent: typeof session?.tenant === 'string' && Boolean(session.tenant),
+            originalHandlePresent: typeof session?.sessionHandle === 'string' && Boolean(session.sessionHandle),
+            acceptedFixture: Boolean(valid) })) });
+      }
+      if (!valid || session.sessionHandle) return route.fulfill({ response });
+      return route.fulfill({ response, json: { ...session, sessionHandle: fixtureHandle } });
+    });
+  }
   const pollResponses = options?.searchPollResponses ?? [];
   let pollIndex = 0;
   let pollFailuresRemaining = options?.searchPollFailures ?? 0;
 
   await page.route('**/web-api/legal/me', async (route) => {
+    const facts = fixtureDiagnostics.get(page); if (facts) facts.legal += 1;
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -173,6 +223,7 @@ export async function mockForensicsApis(
   });
 
   await page.route('**/web-api/iam/me', async (route) => {
+    const facts = fixtureDiagnostics.get(page); if (facts) facts.iam += 1;
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -326,6 +377,7 @@ export async function mockForensicsApis(
   });
 
   await page.route('**/web-api/watchlist**', async (route) => {
+    const facts = fixtureDiagnostics.get(page); if (facts) facts.watchlist += 1;
     if (new URL(route.request().url()).pathname.endsWith('/web-api/watchlist/alert-policy')) {
       await route.fallback();
       return;
@@ -382,6 +434,7 @@ export async function mockForensicsApis(
   });
 
   await page.route('**/web-api/forensics/searches', async (route) => {
+    const facts = fixtureDiagnostics.get(page); if (facts) facts.search += 1;
     if (route.request().method() !== 'POST') {
       await route.fallback();
       return;
@@ -405,6 +458,7 @@ export async function mockForensicsApis(
   });
 
   await page.route('**/web-api/forensics/searches/*', async (route) => {
+    const facts = fixtureDiagnostics.get(page); if (facts) facts.search += 1;
     if (pollFailuresRemaining > 0) {
       pollFailuresRemaining -= 1;
       await route.fulfill({

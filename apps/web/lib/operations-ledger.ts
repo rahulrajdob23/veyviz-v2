@@ -50,8 +50,9 @@ export type OperationsLedgerEvent = {
   id: string;
   tenantId: string;
   siteId: string;
+  i5Managed?: boolean;
   areaId: string;
-  ruleId: string;
+  ruleId?: string;
   rulePackId: string;
   title: string;
   plainLanguageIssue: string;
@@ -198,6 +199,25 @@ function queryString(query: Record<string, string | undefined>) {
   return serialized ? `?${serialized}` : '';
 }
 
+const linkedEventSchema = z.object({ id: z.string().min(1), tenantId: z.string().min(1), siteId: z.string().min(1),
+  areaId: z.string().min(1), ruleId: z.string().min(1).optional(), rulePackId: z.string().min(1), cameraId: z.string().min(1),
+  title: z.string(), plainLanguageIssue: z.string(), limitation: z.string(), status: z.string(), occurredAt: z.string(),
+  version: z.number().int().nonnegative().optional(), i5Managed: z.boolean().optional() }).passthrough();
+export async function readLinkedIncidentEvent(scope: string, id: string, tenant: string, siteId: string, signal: AbortSignal): Promise<OperationsLedgerEvent> {
+  const response = await authenticatedFetch(scope, `/web-api/operations-ledger/exceptions/${encodeURIComponent(id)}`, { cache: 'no-store', signal });
+  if (!response.ok) throw new Error('Staff response unavailable');
+  const event = linkedEventSchema.parse(await response.json());
+  if (event.id !== id || event.tenantId !== tenant || (siteId !== 'all' && event.siteId !== siteId)) throw new Error('Staff response unavailable');
+  return event as OperationsLedgerEvent;
+}
+export async function readLinkedTaskCapabilities(scope: string, id: string, signal: AbortSignal): Promise<OperationsTaskCapabilities> {
+  const response = await authenticatedFetch(scope, `/web-api/operations-ledger/v1/events/${encodeURIComponent(id)}/task-capabilities`, { cache: 'no-store', signal });
+  if (!response.ok) throw new Error('Staff response unavailable');
+  return z.object({ available: z.boolean(), policyRevision: z.string().optional(), actions: z.array(z.object({
+    action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']), evidenceRefs: z.record(z.string()),
+  }).strict()) }).strict().parse(await response.json());
+}
+
 export function listOperationsExceptions(query: {
   siteId?: string;
   status?: string;
@@ -277,12 +297,13 @@ export function readOperationsTaskCapabilities(eventId: string) {
 const pendingTaskSchema = z.object({ action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
   commandId: z.string().uuid(), expectedVersion: z.number().int().nonnegative().safe(), assigneeId: z.string().optional(),
   evidenceRefs: z.record(z.string()).optional() }).strict();
-export function readPendingOperationsTask(event: OperationsLedgerEvent) {
-  const saved = sessionStorage.getItem(`${decisionKey(event)}:task`);
+function taskKey(event: OperationsLedgerEvent, scope?: string) { return `${decisionKey(event)}:task${scope ? `:${scope}` : ''}`; }
+export function readPendingOperationsTask(event: OperationsLedgerEvent, scope?: string) {
+  const saved = sessionStorage.getItem(taskKey(event, scope));
   return saved ? pendingTaskSchema.parse(JSON.parse(saved)) : null;
 }
-export function prepareOperationsTask(event: OperationsLedgerEvent, action: OperationsTaskAction, assigneeId?: string, evidenceRefs?: Record<string, string>) {
-  const key = `${decisionKey(event)}:task`;
+export function prepareOperationsTask(event: OperationsLedgerEvent, action: OperationsTaskAction, assigneeId?: string, evidenceRefs?: Record<string, string>, scope?: string) {
+  const key = taskKey(event, scope);
   const requested = { action, ...(assigneeId ? { assigneeId } : {}), ...(evidenceRefs && Object.keys(evidenceRefs).length ? { evidenceRefs } : {}) };
   const saved = sessionStorage.getItem(key);
   if (saved) {
@@ -299,7 +320,14 @@ export function prepareOperationsTask(event: OperationsLedgerEvent, action: Oper
 export function sendOperationsTask(eventId: string, body: ReturnType<typeof prepareOperationsTask>) {
   return requestJson(`/web-api/operations-ledger/v1/events/${encodeURIComponent(eventId)}/task-action`, { method: 'POST', body: JSON.stringify(body) });
 }
-export function clearOperationsTask(event: OperationsLedgerEvent) { sessionStorage.removeItem(`${decisionKey(event)}:task`); }
+export async function sendLinkedOperationsTask(scope: string, eventId: string, body: ReturnType<typeof prepareOperationsTask>) {
+  const response = await authenticatedFetch(scope, `/web-api/operations-ledger/v1/events/${encodeURIComponent(eventId)}/task-action`, {
+    method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new OperationsLedgerRequestError(response.status);
+  return response.json();
+}
+export function clearOperationsTask(event: OperationsLedgerEvent, scope?: string) { sessionStorage.removeItem(taskKey(event, scope)); }
 
 export type OperationsRoleQueueItem = { id: string; event: OperationsLedgerEvent; createdAt: string };
 export function readOperationsRoleQueue() {

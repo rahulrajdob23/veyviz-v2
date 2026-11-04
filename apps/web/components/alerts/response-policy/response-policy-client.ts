@@ -1,0 +1,70 @@
+import { z } from 'zod';
+import { ResponsePolicyV1Schema, ref, type ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
+import { DrawingRulePredicateSchema } from '@veyviz/shared/dist/domain/measurement-v2';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
+
+const listSchema = z.object({ data: z.object({ policies: z.array(ResponsePolicyV1Schema), nextCursor: z.string() }).strict(), runtimeAvailable: z.literal(false) }).strict();
+const readSchema = z.object({ data: ResponsePolicyV1Schema, runtimeAvailable: z.literal(false) }).strict();
+const saveSchema = z.object({ data: z.object({ hash: z.string().min(1), revision: z.number().int().positive().safe() }).strict(), runtimeAvailable: z.literal(false) }).strict();
+const catalogSchema = z.object({ data: z.object({ camera: z.object({ registryId: z.string().min(1), name: z.string().trim().min(1), siteId: z.string().min(1) }).strict(),
+  drawings: z.array(z.object({ geometryId: z.string().min(1), geometryRevisionId: z.string().min(1), calibrationVersion: z.number().int().positive().safe(), name: z.string().trim().min(1),
+    rules: z.array(z.object({ ruleId: z.string().min(1), ruleRevisionId: z.string().min(1), name: z.string().trim().min(1), alertTypeKey: z.string().optional(),
+      predicates: z.array(z.object({ predicateIndex: z.number().int().nonnegative(), predicate: DrawingRulePredicateSchema }).strict()) }).strict()) }).strict()) }).strict(), runtimeAvailable: z.literal(false) }).strict();
+export type ResponsePolicyCatalog = z.infer<typeof catalogSchema>['data'];
+const camerasSchema = z.object({ data: z.object({ items: z.array(z.object({ registryId: ref, name: z.string().trim().min(1), siteId: ref }).strict()).max(10),
+  nextCursor: z.string().min(1).max(1024).nullable() }).strict(), runtimeAvailable: z.literal(false) }).strict().superRefine((value, context) => {
+  if (new Set(value.data.items.map((item) => item.registryId)).size !== value.data.items.length) context.addIssue({ code: 'custom', message: 'Duplicate camera identity' });
+});
+const previewSchema = z.object({ data: z.object({ state: z.record(z.unknown()),
+  reasons: z.array(z.object({ stageId: ref, state: z.enum(['qualified', 'unknown', 'not_matched']), code: ref, factIds: z.array(ref) }).strict()),
+  decisions: z.array(z.object({ stageId: ref, factIds: z.array(ref), reason: ref, kind: z.enum(['stage', 'reminder']) }).strict()),
+  externalEffects: z.literal(0), recipientCounts: z.object({ state: z.literal('unavailable'), reason: z.literal('I4_readonly_resolver_not_installed') }).strict() }).strict(),
+  runtimeAvailable: z.literal(false) }).strict();
+export type PolicyPreview = z.infer<typeof previewSchema>['data'];
+const base = '/web-api/alerts/response-policies';
+
+export class PolicyRequestError extends Error {
+  constructor(public status: number) { super('Response policy request failed'); }
+}
+async function request<S extends z.ZodTypeAny>(scope: string, path: string, schema: S, init?: RequestInit): Promise<z.output<S>> {
+  const response = await authenticatedFetch(scope, path, { cache: 'no-store', ...init,
+    headers: { Accept: 'application/json', ...init?.headers } });
+  if (!response.ok) throw new PolicyRequestError(response.status);
+  return schema.parse(await response.json());
+}
+export function listPolicies(scope: string, signal?: AbortSignal, cursor?: string) {
+  const query = cursor ? `?${new URLSearchParams({ cursor }).toString()}` : '';
+  return request(scope, `${base}${query}`, listSchema, { signal });
+}
+export function readPolicyCatalog(scope: string, registryId: string, signal?: AbortSignal) {
+  return request(scope, `${base}/catalog`, catalogSchema, { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ registryId }) });
+}
+export function listPolicyCameras(scope: string, cursor: string | null, signal?: AbortSignal) {
+  return request(scope, `${base}/cameras`, camerasSchema, { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit: 10, ...(cursor ? { cursor } : {}) }) });
+}
+export function readPolicy(scope: string, policyId: string, revision?: number, signal?: AbortSignal) {
+  return request(scope, `${base}/read`, readSchema, { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policyId, ...(revision === undefined ? {} : { revision }) }) });
+}
+export function savePolicy(scope: string, policy: ResponsePolicyV1, expectedRevision: number, commandId: string, signal?: AbortSignal) {
+  return request(scope, base, saveSchema, { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policy, expectedRevision, commandId }) });
+}
+
+export function previewPolicyWithoutEvents(scope: string, policy: ResponsePolicyV1, now: number, signal?: AbortSignal) {
+  return request(scope, `${base}/preview`, previewSchema, { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policy, facts: [], now }) });
+}
+
+export type HypotheticalOccurrence = { id: string; sourceId: string; kind: 'rule'; tenantId: string; registryId: string; incidentId: string; episodeId: string; ruleRevisionId: string; domainClass: ResponsePolicyV1['selectors'][number]['domainClass']; location: ResponsePolicyV1['location']; qualifiedAtOpen: boolean; occurredAt: number; firstSeenAt: number; status: 'active'; originalSeverity: 'low' | 'medium' | 'high' | 'critical'; roots: string[]; openingSourceId: string; sourceRevision: string; clockErrorMs: number; clockVerified: boolean; simulation: boolean; predicateIndex: number; predicateTrue: boolean };
+export function previewHypotheticalOccurrence(scope: string, policy: ResponsePolicyV1, fact: HypotheticalOccurrence, now: number, signal?: AbortSignal) {
+  return request(scope, `${base}/preview`, previewSchema, { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policy, facts: [fact], now }) });
+}
+
+export function previewHypotheticalOccurrences(scope: string, policy: ResponsePolicyV1, facts: HypotheticalOccurrence[], now: number, signal?: AbortSignal) {
+  return request(scope, `${base}/preview`, previewSchema, { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policy, facts, now }) });
+}

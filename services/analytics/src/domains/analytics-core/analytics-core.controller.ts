@@ -1,3 +1,4 @@
+import { ConfiguredActionReadSchema, ConfiguredActionEffectReadSchema } from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {MeasurementAssignedOutcomeBaseSchema} from '@veyviz/contracts/dist/measurement-assigned-outcome-v1';
 import {MeasurementIngestOutcomeSchema} from '@veyviz/shared/dist/domain/measurement-v2';
 import { BadRequestException, Controller, Optional, ServiceUnavailableException, UseFilters } from '@nestjs/common';
@@ -10,6 +11,7 @@ import { requireInternalServiceToken } from '../internal-auth';
 import { z } from 'zod';
 import { MEASUREMENT_V2_INGEST_COMMANDS, MEASUREMENT_V2_TOPOLOGY_COMMANDS } from '@veyviz/contracts';
 import {MeasurementV2Service} from '../../services/measurement-v2.service';
+import {RuntimeConfigReadRequestSchema,RUNTIME_CONFIG_COMMANDS} from '@veyviz/contracts/dist/runtime-config-projection-intent-v1';
 import {MeasurementWorkInstallSchema,MeasurementWorkFenceSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {MeasurementPlanControlInstallSchema,MeasurementPlanWorkInstallV2Schema} from '@veyviz/contracts/dist/measurement-plan-control-v1';
 import { ExactCrossingMachineIntakeService } from '../../operator-first/exact-crossing-machine-intake.service';
@@ -29,6 +31,26 @@ export class AnalyticsCoreController {
     @Optional() private readonly measurementConfiguration?:MeasurementConfigProjectionService,
     @Optional() private readonly measurementV2?:MeasurementV2Service,
     @Optional() private readonly exactCrossingIntake?:ExactCrossingMachineIntakeService) {}
+
+  @MessagePattern({cmd:'analytics.measurements.configured-action.effect.read.v1'})
+  @UseFilters(HttpRpcExceptionFilter)
+  readConfiguredActionEffect(@Payload() input:unknown) {
+    const parsed=ConfiguredActionEffectReadSchema.parse(input);
+    requireInternalServiceToken(parsed,'analytics configured action effect read');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement owner unavailable');
+    const {internalToken:_token,...scope}=parsed;
+    return this.measurementV2.readConfiguredActionEffect(scope);
+  }
+
+  @MessagePattern({cmd:'analytics.measurements.configured-action.read.v1'})
+  @UseFilters(HttpRpcExceptionFilter)
+  readConfiguredAction(@Payload() input:unknown) {
+    const parsed=ConfiguredActionReadSchema.parse(input);
+    requireInternalServiceToken(parsed,'analytics configured action read');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement owner unavailable');
+    const {internalToken:_token,...scope}=parsed;
+    return this.measurementV2.readConfiguredAction(scope);
+  }
 
   @MessagePattern({cmd:MEASUREMENT_V2_INGEST_COMMANDS.submitCrossingObservation})
   @UseFilters(HttpRpcExceptionFilter)
@@ -103,6 +125,15 @@ export class AnalyticsCoreController {
     const payload=capabilityRequest.parse(input);requireInternalServiceToken(payload,'analytics measurement capabilities');
     if(!this.measurementV2)throw new Error('Measurement ingress owner is unavailable');
     return this.measurementV2.capabilities(payload.tenantId);
+  }
+
+  @MessagePattern({cmd:RUNTIME_CONFIG_COMMANDS.readIntent})
+  @UseFilters(HttpRpcExceptionFilter)
+  readMeasurementConfigIntent(@Payload() input:unknown){
+    const envelope=RuntimeConfigReadRequestSchema.extend({internalToken:z.string().optional()}).strict().parse(input);
+    requireInternalServiceToken(envelope,'analytics configuration owner');
+    if(!this.measurementConfiguration)throw new ServiceUnavailableException('Measurement configuration owner is unavailable');
+    const {internalToken:_token,...request}=envelope;return this.measurementConfiguration.readHandoff(request);
   }
 
   @MessagePattern({cmd:MEASUREMENT_V2_TOPOLOGY_COMMANDS.projectConfiguration})

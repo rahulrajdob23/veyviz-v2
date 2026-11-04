@@ -3,6 +3,7 @@ const ACTIVE_SCOPE_KEY = 'veyviz:alerts:active-scope';
 
 const SCOPE_PARAMS = [
   'alertId',
+  'incidentId',
   'cameraId',
   'category',
   'floorId',
@@ -29,6 +30,7 @@ export function hasExplicitAlertsScope(params: URLSearchParams) {
 export function clearLinkedAlertSearch(search: string) {
   const params = new URLSearchParams(search);
   params.delete('alertId');
+  params.delete('incidentId');
   return params.toString();
 }
 

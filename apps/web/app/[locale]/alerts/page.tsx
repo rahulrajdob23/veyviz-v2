@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { useAlertTaxonomy, useAgents, useInventoryCameras, useZonesRegistry } from '@/hooks/use-mock-data';
 import { resolveAlertsCameraScope } from '@/lib/alerts-camera-scope';
@@ -15,14 +16,21 @@ import { clearPreviousAlertsScope, readRememberedAlertsUrl, rememberAlertsUrl, r
 import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
 import { AlertsWorkspace, type TopologyOption } from '@/components/alerts/workspace/alerts-workspace';
 import { useAlertsWorkspace } from '@/components/alerts/workspace/use-alerts-workspace';
+import { resolveLinkedIncident } from '@/components/alerts/workspace/linked-incident';
 import { alertKey, parseWorkspaceFilters, workspaceSearch, type WorkspaceFilters } from '@/components/alerts/workspace/workspace-state';
+import { AlertsLanding } from '@/components/alerts/alerts-landing';
+import { ResponsePolicyCameraPage } from '@/components/alerts/response-policy/response-policy-camera-page';
+import { hasAccess } from '@/lib/access-control';
 
 export default function AlertsPage() {
   const w = useTranslations('alertsWorkspace');
   const scope = useAuthenticatedScope();
-  return <MenuRouteGate menuId="alerts">{scope
-    ? <ScopedAlertsWorkspace key={scope} scope={scope} />
-    : <div className="flex h-full items-center justify-center text-sm text-muted-foreground" role="status">{w('loadingWorkspace')}</div>}
+  const { access, loading, error } = useEffectiveAccess();
+  return <MenuRouteGate menuId="alerts"><AlertsLanding loading={loading || !scope} error={Boolean(error)}
+    canReadAlerts={hasAccess(access, { any: ['alerts.alerts.read'] })}
+    canReadPolicies={hasAccess(access, { any: ['alerts.response_policies.read'] })}
+    alerts={scope ? <ScopedAlertsWorkspace key={scope} scope={scope} /> : null} policies={<ResponsePolicyCameraPage />}
+    unavailable={<div className="flex h-full items-center justify-center text-sm text-muted-foreground" role="status">{w('loadingWorkspace')}</div>} />
   </MenuRouteGate>;
 }
 
@@ -82,7 +90,9 @@ function ScopedAlertsWorkspace({ scope }: { scope: string }) {
     ...(filters.topologyKind === 'camera' && cameraScope.cameraId ? { topologyId: cameraScope.cameraId } : {}),
   }), [effectiveFilters, filters.cameraId, filters.topologyKind, cameraScope.cameraId]);
   const enabled = ready && (Boolean(filters.alertId) || site.ready && cameraScope.available);
-  const data = useAlertsWorkspace(queryFilters, enabled, detailId);
+  const linkedParent = filters.alertId && filters.incidentId ? filters.incidentId : undefined;
+  const requestedDetailId = linkedParent ?? detailId;
+  const data = useAlertsWorkspace(queryFilters, enabled, requestedDetailId);
   const topology = useMemo<TopologyOption[]>(() => {
     const options: TopologyOption[] = site.sites.map((entry) => ({ kind: 'site', id: entry.id, label: entry.name }));
     const permitted = inventory.cameras.filter((camera) => camera.permitted !== false && (site.siteId === 'all' || camera.site === site.siteId));
@@ -102,17 +112,20 @@ function ScopedAlertsWorkspace({ scope }: { scope: string }) {
       siteId: camera?.site || row.siteId, floorId, floorName: agents.find((entry) => entry.id === floorId)?.name || row.floorName,
       zoneId, zoneName: zones.find((entry) => entry.id === zoneId)?.name || row.zoneName };
   }), [data.rows, inventory.cameras, agents, zones, locale]);
-  const selected = rows.find((row) => alertKey(row) === selectedId) ?? rows[0] ?? null;
+  const linkedRow = linkedParent && !data.loading && !data.previousFilters && !data.error && !data.detailLoading && !data.detailError
+    ? resolveLinkedIncident(rows, data.detail, filters.alertId!, linkedParent, site.siteId) : null;
+  const displayedRows = linkedParent ? (linkedRow ? [linkedRow] : []) : rows;
+  const selected = displayedRows.find((row) => alertKey(row) === selectedId) ?? displayedRows[0] ?? null;
   useEffect(() => {
     if (selected && alertKey(selected) !== selectedId) setSelectedId(alertKey(selected));
-    if (selected?.incidentId !== detailId) setDetailId(selected?.incidentId);
-  }, [selected, selectedId, detailId]);
+    if (!linkedParent && selected?.incidentId !== detailId) setDetailId(selected?.incidentId);
+  }, [selected, selectedId, detailId, linkedParent]);
   useEffect(() => {
     if (!ready || !site.ready) return;
     rememberAlertsUrl(scope, workspaceSearch(effectiveFilters));
   }, [effectiveFilters, ready, scope, site.ready]);
   const updateFilters = useCallback((patch: Partial<WorkspaceFilters>, replace = false) => {
-    const next: WorkspaceFilters = replace ? { windowMs: 7_200_000, ...patch } : { ...filters, ...patch, alertId: undefined };
+    const next: WorkspaceFilters = replace ? { windowMs: 7_200_000, ...patch } : { ...filters, ...patch, alertId: undefined, incidentId: undefined };
     if ('siteId' in patch) site.setSiteId(patch.siteId || 'all');
     else next.siteId = site.siteId === 'all' ? undefined : site.siteId;
     const nextSearch = workspaceSearch(next);
@@ -125,9 +138,10 @@ function ScopedAlertsWorkspace({ scope }: { scope: string }) {
   const reset = () => updateFilters({ windowMs: 7_200_000, siteId: undefined }, true);
 
   if (data.forbidden) return <AccessDeniedState title={w('accessTitle')} message={w('accessMessage')} />;
-  const scopeWarning = site.invalidSite && !filters.alertId ? w('siteUnavailable', { id: site.siteId })
+  const linkedUnavailable = linkedParent && !data.loading && !data.detailLoading && !linkedRow;
+  const scopeWarning = linkedUnavailable ? (locale.startsWith('ar') ? 'التنبيه المرتبط غير متاح.' : 'Linked alert is unavailable.') : site.invalidSite && !filters.alertId ? w('siteUnavailable', { id: site.siteId })
     : !filters.alertId && !cameraScope.available && !inventory.loading ? w('scopeCameraUnavailable', { id: filters.cameraId || filters.topologyId || '' }) : undefined;
-  return <AlertsWorkspace data={{ ...data, rows, detail: selected?.incidentId === detailId ? data.detail : null }} filters={queryFilters} onFilters={updateFilters} onReset={reset}
+  return <AlertsWorkspace data={{ ...data, rows: displayedRows, detail: selected?.incidentId === requestedDetailId ? data.detail : null }} filters={queryFilters} onFilters={updateFilters} onReset={reset}
     taxonomy={taxonomy} taxonomyTrusted={isTaxonomyTrusted} taxonomyLoading={taxonomyLoading} onTaxonomyChanged={refreshTaxonomy} topology={topology}
     selected={selected} onSelect={(row) => { setSelectedId(alertKey(row)); setDetailId(row.incidentId); }} scopeWarning={scopeWarning}
     linked={Boolean(filters.alertId)} onExitLinked={() => updateFilters({ alertId: undefined }, true)} />;

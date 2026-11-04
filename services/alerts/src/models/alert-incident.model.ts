@@ -6,6 +6,9 @@ export type AlertIncidentStatus = 'active' | 'closed';
 
 @Schema({ collection: 'alert_incidents', versionKey: false })
 export class AlertIncidentEntity {
+  @Prop({ type: Object })
+  manualOrigin?: { actorId: string; cameraObservedAt: number; cameraObservationHash: string };
+
   @Prop({ required: true, index: true })
   id!: string;
 
@@ -66,8 +69,8 @@ export class AlertIncidentEntity {
   @Prop()
   zoneName?: string;
 
-  @Prop({ required: true, index: true })
-  ruleId!: string;
+  @Prop({ required: function(this: AlertIncidentEntity) { return this.lifecycle !== 'manual'; }, index: true })
+  ruleId?: string;
 
   @Prop()
   ruleVersion?: string;
@@ -123,8 +126,8 @@ export class AlertIncidentEntity {
   @Prop()
   closedAt?: number;
 
-  @Prop({ enum: ['rule_episode'] })
-  lifecycle?: 'rule_episode';
+  @Prop({ enum: ['rule_episode', 'manual'] })
+  lifecycle?: 'rule_episode' | 'manual';
 
   @Prop()
   episodeId?: string;

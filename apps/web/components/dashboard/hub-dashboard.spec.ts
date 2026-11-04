@@ -137,7 +137,9 @@ describe('HubDashboardExperience', () => {
     expect(alertsPage).toContain('const nextSearch = workspaceSearch(next)');
     expect(alertsPage).toContain('router.push(target, { scroll: false })');
     expect(alertsPage).toContain('const queryFilters = useMemo(() => ({ ...effectiveFilters,');
-    expect(alertsPage).toContain('useAlertsWorkspace(queryFilters, enabled, detailId)');
+    expect(alertsPage).toContain('const linkedParent = filters.alertId && filters.incidentId ? filters.incidentId : undefined');
+    expect(alertsPage).toContain('const requestedDetailId = linkedParent ?? detailId');
+    expect(alertsPage).toContain('useAlertsWorkspace(queryFilters, enabled, requestedDetailId)');
 
     const workspaceHook = readFileSync(
       path.join(__dirname, '../alerts/workspace/use-alerts-workspace.ts'), 'utf8',

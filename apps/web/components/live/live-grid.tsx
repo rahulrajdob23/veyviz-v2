@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -41,7 +41,7 @@ import {
   type ViewerHdLeaseLostEvent,
   type ViewerHdStartReason,
 } from '@/hooks/use-viewer-hd-lease';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useFiltersStore } from '@/store/filters';
 import { useSearchParams } from 'next/navigation';
 
@@ -52,8 +52,15 @@ const COMPACT_CARD_MIN_WIDTH = 280;
 const GAP = 24;
 const UNASSIGNED_AGENT_ID = '__unassigned__';
 
-export function LiveGrid() {
-  const { cameras, loading, error } = useCameras();
+export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraIds?: readonly string[]; requiredSiteId?: string } = {}) {
+  const { cameras: authorizedCameras, loading, error } = useCameras();
+  // Configuration references are canonical registry IDs; an empty set intentionally shows nothing.
+  const allowedKey = allowedCameraIds === undefined ? undefined : JSON.stringify([...allowedCameraIds].sort());
+  const allowed = useMemo(() => allowedKey === undefined ? null : new Set<string>(JSON.parse(allowedKey)), [allowedKey]);
+  const cameras = useMemo(() => authorizedCameras.filter(camera => (allowed === null || allowed.has(camera.id)) && (!requiredSiteId || ((camera as LiveCamera & { siteId?: string }).siteId ?? camera.site) === requiredSiteId)), [authorizedCameras, allowed, requiredSiteId]);
+  const currentAllowed = useRef(new Set<string>()); currentAllowed.current = new Set(cameras.map(camera => camera.id));
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const networkConfiguration = JSON.stringify(
     cameras.map((camera) => [
       camera.id,
@@ -67,7 +74,7 @@ export function LiveGrid() {
   useEffect(() => {
     const prepare = () => {
       invalidateLiveNetwork();
-      if (networkScope) void prepareLiveNetwork(networkScope);
+      if (networkScope && (allowed === null || cameras.length > 0)) void prepareLiveNetwork(networkScope);
     };
     prepare();
     window.addEventListener('online', prepare);
@@ -80,8 +87,9 @@ export function LiveGrid() {
       window.removeEventListener('offline', invalidateLiveNetwork);
       connection?.removeEventListener('change', prepare);
     };
-  }, [networkScope, networkConfiguration]);
+  }, [networkScope, networkConfiguration, allowed, cameras.length]);
   const t = useTranslations('live.grid');
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const linkedCameraId = searchParams?.get('cameraId')?.trim() ?? '';
   const linkedCamera = useMemo(
@@ -118,25 +126,25 @@ export function LiveGrid() {
   const agentNameMap = useMemo(() => {
     const map = new Map<string, string>();
     agents.forEach((agent) => {
-      const label = agent.name?.trim() || formatFromSlug(agent.id);
+      const label = agent.name?.trim() || (allowed === null ? formatFromSlug(agent.id) : locale.startsWith('ar') ? 'الطابق غير متاح' : 'Floor unavailable');
       if (agent.id) {
         map.set(agent.id, label);
         map.set(normalizeId(agent.id), label);
       }
     });
     return map;
-  }, [agents]);
+  }, [agents, allowed, locale]);
 
   const zoneNameMap = useMemo(() => {
     const map = new Map<string, string>();
     zones.forEach((zone) => {
       if (!zone.id) return;
-      const label = zone.name?.trim() || formatFromSlug(zone.id);
+      const label = zone.name?.trim() || (allowed === null ? formatFromSlug(zone.id) : locale.startsWith('ar') ? 'المنطقة غير متاحة' : 'Zone unavailable');
       map.set(zone.id, label);
       map.set(normalizeId(zone.id), label);
     });
     return map;
-  }, [zones]);
+  }, [zones, allowed, locale]);
 
   const agentOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -149,14 +157,14 @@ export function LiveGrid() {
         camera.floorLabel?.trim() ??
         agentNameMap.get(id) ??
         agentNameMap.get(normalizeId(id)) ??
-        formatFromSlug(id);
+        (allowed === null ? formatFromSlug(id) : locale.startsWith('ar') ? 'الطابق غير متاح' : 'Floor unavailable');
       map.set(id, label);
     });
     if (cameras.some((camera) => !camera.agentId)) {
       map.set(UNASSIGNED_AGENT_ID, t('unassignedFloor'));
     }
     return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  }, [cameras, agentNameMap, t]);
+  }, [cameras, agentNameMap, t, allowed, locale]);
 
   const zoneOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -175,12 +183,12 @@ export function LiveGrid() {
           camera.zoneLabel?.trim() ??
           zoneNameMap.get(zoneId) ??
           zoneNameMap.get(normalized) ??
-          formatFromSlug(zoneId);
+          (allowed === null ? formatFromSlug(zoneId) : locale.startsWith('ar') ? 'المنطقة غير متاحة' : 'Zone unavailable');
         map.set(zoneId, label);
       }
     });
     return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  }, [agentFilter, cameras, zoneNameMap]);
+  }, [agentFilter, cameras, zoneNameMap, allowed, locale]);
 
   const filteredCameras = useMemo(() => {
     const filtered = cameras.filter((camera) => {
@@ -368,6 +376,7 @@ export function LiveGrid() {
     }
   }, [fullscreenCameraId, linkedCamera, linkedCameraId, loading, setFullscreenCamera]);
   const activeHdCameraIdsRef = useRef<Set<string>>(new Set());
+  const activeHdTargetsRef = useRef(new Map<string, { agentId?: string; cameraId: string }>());
   const viewportVisibleCameraIdsRef = useRef<Set<string>>(new Set());
   const [hdErrorsByCamera, setHdErrorsByCamera] = useState<Record<string, string>>({});
   const handleViewerHdLeaseLost = useCallback(
@@ -380,6 +389,7 @@ export function LiveGrid() {
         return;
       }
       activeHdCameraIdsRef.current.delete(camera.id);
+      activeHdTargetsRef.current.delete(camera.id);
       setCameraQuality(camera.id, 'sd');
       setHdErrorsByCamera((current) => ({
         ...current,
@@ -396,6 +406,7 @@ export function LiveGrid() {
       next: StreamQuality,
       reason: ViewerHdStartReason = 'user_selected_hd',
     ) => {
+      if (!mounted.current || !currentAllowed.current.has(camera.id)) return false;
       setHdErrorsByCamera((current) => {
         if (!current[camera.id]) return current;
         const nextErrors = { ...current };
@@ -404,14 +415,16 @@ export function LiveGrid() {
       });
       if (next === 'hd') {
         const target = { agentId: camera.agentId?.trim(), cameraId: resolveHdCameraId(camera) };
+        activeHdTargetsRef.current.set(camera.id, target);
         activeHdCameraIdsRef.current.add(camera.id);
         try {
           const started = await viewerHdLease.start(target, reason);
           if (!started) {
             throw new Error(t('hdUnavailable'));
           }
-          if (!activeHdCameraIdsRef.current.has(camera.id)) {
+          if (!mounted.current || !currentAllowed.current.has(camera.id) || !activeHdCameraIdsRef.current.has(camera.id)) {
             activeHdCameraIdsRef.current.delete(camera.id);
+            activeHdTargetsRef.current.delete(camera.id);
             setCameraQuality(camera.id, 'sd');
             void viewerHdLease.stop('camera_changed', target).catch(() => false);
             return false;
@@ -421,6 +434,7 @@ export function LiveGrid() {
           return true;
         } catch (error) {
           activeHdCameraIdsRef.current.delete(camera.id);
+          activeHdTargetsRef.current.delete(camera.id);
           setCameraQuality(camera.id, 'sd');
           setHdErrorsByCamera((current) => ({
             ...current,
@@ -434,6 +448,7 @@ export function LiveGrid() {
       } else {
         if (activeHdCameraIdsRef.current.has(camera.id)) {
           activeHdCameraIdsRef.current.delete(camera.id);
+          activeHdTargetsRef.current.delete(camera.id);
           await viewerHdLease
             .stop('user_selected_sd', {
               agentId: camera.agentId?.trim(),
@@ -459,6 +474,7 @@ export function LiveGrid() {
         return;
       }
       activeHdCameraIdsRef.current.delete(camera.id);
+      activeHdTargetsRef.current.delete(camera.id);
       setCameraQuality(camera.id, 'sd');
       void viewerHdLease
         .stop('camera_changed', {
@@ -473,6 +489,7 @@ export function LiveGrid() {
   const handleCameraHdPlaybackFailure = useCallback(
     async (camera: LiveCamera) => {
       activeHdCameraIdsRef.current.delete(camera.id);
+      activeHdTargetsRef.current.delete(camera.id);
       setCameraQuality(camera.id, 'sd');
       setHdErrorsByCamera((current) => ({
         ...current,
@@ -495,6 +512,7 @@ export function LiveGrid() {
     if (camera && (fullscreenOwnsActiveHd || (qualityByCamera[camera.id] ?? 'sd') === 'hd')) {
       if (activeHdCameraIdsRef.current.has(camera.id)) {
         activeHdCameraIdsRef.current.delete(camera.id);
+        activeHdTargetsRef.current.delete(camera.id);
         void viewerHdLease.stop('fullscreen_closed', {
           agentId: camera.agentId?.trim(),
           cameraId: resolveHdCameraId(camera),
@@ -526,6 +544,7 @@ export function LiveGrid() {
     const activeHdCameraIds = activeHdCameraIdsRef.current;
     return () => {
       activeHdCameraIds.clear();
+      activeHdTargetsRef.current.clear();
       resetLiveGrid();
     };
   }, [resetLiveGrid]);
@@ -536,15 +555,11 @@ export function LiveGrid() {
       if (visibleCameraIds.has(activeHdCameraId)) {
         continue;
       }
-      const camera = cameras.find((item) => item.id === activeHdCameraId);
+      const target = activeHdTargetsRef.current.get(activeHdCameraId);
       activeHdCameraIdsRef.current.delete(activeHdCameraId);
+      activeHdTargetsRef.current.delete(activeHdCameraId);
       setCameraQuality(activeHdCameraId, 'sd');
-      if (camera) {
-        void viewerHdLease.stop('camera_changed', {
-          agentId: camera.agentId?.trim(),
-          cameraId: resolveHdCameraId(camera),
-        });
-      }
+      if (target) void viewerHdLease.stop('camera_changed', target).catch(() => false);
     }
   }, [cameras, filteredCameras, setCameraQuality, viewerHdLease]);
 

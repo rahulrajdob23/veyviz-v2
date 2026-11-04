@@ -1,3 +1,5 @@
+import { ConfiguredActionAckSchema, CONFIGURED_ACTION_COMMAND } from '@veyviz/contracts/dist/measurement-configured-action-v1';
+import { CONFIGURED_ACTION_PROTOCOL, verifyConfiguredAction } from './measurement-v2-configured-action';
 import {Injectable,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {InjectConnection} from '@nestjs/mongoose';
 import type {Connection} from 'mongoose';
@@ -85,6 +87,17 @@ export class MeasurementV2OutboxService implements OnModuleInit,OnModuleDestroy 
     const quarantine=async(reason:string):Promise<DeliveryResult>=>{await model.updateOne(claimed,{$set:{status:'quarantined',quarantinedAt:new Date(now),quarantineReason:reason,lastError:reason},$unset:{claimToken:1,claimExpiresAt:1}});return 'quarantined';};
     try{
       if(!isMeasurementV2EnabledForTenant(flags,row.tenantId))throw new Error('Capability disabled');
+      if(row.protocol===CONFIGURED_ACTION_PROTOCOL){
+        let receipt:ReturnType<typeof verifyConfiguredAction>;
+        try { receipt=verifyConfiguredAction(row.payload?.body); } catch { return quarantine('configured_action_receipt_invalid'); }
+        if(row.command!==CONFIGURED_ACTION_COMMAND || row.payload?.tenantId!==row.tenantId || receipt.tenantId!==row.tenantId ||
+          receipt.registryId!==row.registryId || receipt.actionId!==row.idempotencyKey || measurementPayloadHash(row.payload)!==row.payloadHash)
+          return quarantine('configured_action_scope_invalid');
+        const response=ConfiguredActionAckSchema.parse(await (sender??this.send.bind(this))(row.command,row.payload)).data;
+        if(response.receiptId!==receipt.actionId || response.payloadHash!==receipt.receiptHash)throw new Error('Configured action receipt identity unconfirmed');
+        const saved=await model.updateOne(claimed,{$set:{status:'delivered',acknowledgedAt:new Date(now),ownerReceipt:response},$unset:{claimToken:1,claimExpiresAt:1,lastError:1}});
+        return saved.matchedCount===1?'delivered':'retry';
+      }
       if(!row.registryId||!row.ruleId||!row.episodeId||!Number.isSafeInteger(row.operationSequence)||row.operationSequence<1||
         row.payload?.tenantId!==row.tenantId||row.payload?.ruleId!==row.ruleId||row.payload?.episodeId!==row.episodeId||
         (row.payload.registryId!==undefined&&row.payload.registryId!==row.registryId))return quarantine('intent_scope_invalid');

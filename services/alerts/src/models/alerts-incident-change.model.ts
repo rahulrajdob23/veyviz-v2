@@ -4,6 +4,7 @@ import type { QueueProvenance } from '../queue-provenance';
 
 export type AlertIncidentDetectionFacts = {
   sourceEventId: string;
+  sourceKind?: 'manual';
   incidentId: string;
   occurredAt: number;
   cameraId: string;
@@ -65,8 +66,8 @@ export class AlertsIncidentChangeEntity {
 
   @Prop({ enum: ['alerts.incidents.queue.v1'] })
   queueContractVersion?: 'alerts.incidents.queue.v1';
-  @Prop({ enum: ['detection', 'incident_status'] })
-  queueOperation?: 'detection' | 'incident_status';
+  @Prop({ enum: ['detection', 'incident_status', 'no_queue_change'] })
+  queueOperation?: 'detection' | 'incident_status' | 'no_queue_change';
   @Prop({ type: Object })
   queueBefore?: QueueIncidentDetectionFacts | null;
   @Prop({ type: Object })

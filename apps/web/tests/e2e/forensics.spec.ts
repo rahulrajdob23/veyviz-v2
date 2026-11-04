@@ -251,10 +251,14 @@ test.describe('Forensics workspace', () => {
 
   test('does not restore a previous job from a late notice read after starting another job (UI fixture)', async ({ page }) => {
     await installForensicsBrowserStubs(page);
-    await mockForensicsApis(page);
+    await mockForensicsApis(page, { accessSummary: createAccessSummary([...forensicsAccessSummary.permissions, 'topology.sites.read']) });
     await seedLocalSession(page.context(), 'admin');
     const previous = buildSearchStatus('done');
-    const next = completeSearch([{ id: 'next-result', personId: 'person-1', personName: 'Next result', cameraId: 'cam-entrance' }]);
+    previous.source.siteId = 'site-1';
+    previous.tasks![0].results![0].siteId = 'site-1';
+    previous.items = previous.tasks![0].results!;
+    const next = completeSearch([{ id: 'next-result', personId: 'person-1', personName: 'Next result', cameraId: 'cam-entrance', siteId: 'site-1' }]);
+    next.source.siteId = 'site-1';
     next.id = 'search-next';
     let reads = 0;
     let releaseOldRead!: () => void;
@@ -268,7 +272,7 @@ test.describe('Forensics workspace', () => {
       if (read === 2) finishOldRead();
     });
     await page.route('**/web-api/forensics/searches', (route) => route.fulfill({ json: { data: next } }));
-    await page.goto(`/en/forensics?searchId=${previous.id}&approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Fnext&cameraId=cam-entrance`);
+    await page.goto(`/en/forensics?siteId=site-1&searchId=${previous.id}&approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Fnext&cameraId=cam-entrance`);
     await expect(page.getByTestId('forensics-result-preview-result-1')).toBeVisible();
     await sendSearchNotice(page, previous.id);
     await expect.poll(() => reads).toBe(2);
@@ -357,6 +361,8 @@ test.describe('Forensics workspace', () => {
     await seedLocalSession(page.context(), 'admin');
     const status = buildSearchStatus('done');
     status.source.siteId = 'site-1';
+    status.tasks![0].results![0].siteId = 'site-1';
+    status.items = status.tasks![0].results!;
     let reads = 0;
     let releaseOldRead!: () => void;
     const gate = new Promise<void>((resolve) => { releaseOldRead = resolve; });
@@ -378,6 +384,89 @@ test.describe('Forensics workspace', () => {
     await (await oldResponse).finished();
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     await expect(page.getByTestId('forensics-result-preview-result-1')).toHaveCount(0);
+  });
+
+  test('does not switch to another search when a cancel reply has a different ID (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    const current = buildSearchStatus('running');
+    const unrelated = buildSearchStatus('done', { id: 'unrelated-search' });
+    let unrelatedReads = 0;
+    await page.route('**/web-api/forensics/searches/**', async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (route.request().method() === 'POST') return route.fulfill({ json: { data: unrelated } });
+      if (path.endsWith('/unrelated-search')) unrelatedReads += 1;
+      return route.fulfill({ json: { data: current } });
+    });
+    await page.goto(`/en/forensics?searchId=${current.id}`);
+    await page.getByTestId('forensics-cancel-search').click();
+    await expect(page.getByTestId('forensics-job-actions').getByRole('alert')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`searchId=${current.id}`));
+    await expect(page.getByTestId('forensics-cancel-search')).toBeVisible();
+    expect(unrelatedReads).toBe(0);
+  });
+
+  test('does not link or poll a started search whose reply lacks a source (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    const missingSource: Partial<ForensicsSearchStatus> = { ...completeSearch() };
+    delete missingSource.source;
+    missingSource.id = 'missing-source-search';
+    let reads = 0;
+    await page.route('**/web-api/forensics/searches/*', route => { reads += 1; return route.fulfill({ status: 500 }); });
+    await page.route('**/web-api/forensics/searches', route => route.fulfill({ json: { data: missingSource } }));
+    await page.goto('/en/forensics?approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Fnext&cameraId=cam-entrance');
+    await page.getByTestId('forensics-run-backward-search').click();
+    await expect(page.getByText('This search is unavailable or you no longer have permission to view it.')).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('searchId')).toBeNull();
+    await expect(page.getByTestId('forensics-job-actions')).toHaveCount(0);
+    expect(reads).toBe(0);
+  });
+
+  test('does not link a newly started search returned for another site (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, { accessSummary: createAccessSummary([...forensicsAccessSummary.permissions, 'topology.sites.read']) });
+    await seedLocalSession(page.context(), 'admin');
+    const wrongSite = completeSearch([{ id: 'foreign-result', personId: 'person-1', personName: 'Foreign result', cameraId: 'cam-entrance' }]);
+    wrongSite.id = 'other-site-search';
+    wrongSite.source.siteId = 'site-2';
+    await page.route('**/web-api/forensics/searches', route => route.fulfill({ json: { data: wrongSite } }));
+    await page.goto('/en/forensics?siteId=site-1&approvedUrl=https%3A%2F%2Fevidence.example.test%2Fcases%2Fnext&cameraId=cam-entrance');
+    await page.getByTestId('forensics-run-backward-search').click();
+    await expect(page.getByText('This search is unavailable or you no longer have permission to view it.')).toBeVisible();
+    await expect(page.getByTestId('forensics-result-preview-foreign-result')).toHaveCount(0);
+    expect(new URL(page.url()).searchParams.get('searchId')).toBeNull();
+  });
+
+  test('does not link a retry that is not a successor of the current search (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page);
+    await seedLocalSession(page.context(), 'admin');
+    const current = buildSearchStatus('error', { canRetry: true,
+      source: { type: 'recording', recordingId: 'recording-1', cameraId: 'cam-entrance', siteId: 'site-hq' } });
+    const retry = { ...current, id: 'unrelated-retry', status: 'queued' as const, predecessorSearchId: 'another-search' };
+    await page.route('**/web-api/forensics/searches/**', route => route.fulfill({ json: { data: route.request().method() === 'POST' ? retry : current } }));
+    await page.goto(`/en/forensics?searchId=${current.id}`);
+    await page.getByTestId('forensics-retry-search').click();
+    await expect(page.getByTestId('forensics-job-actions').getByRole('alert')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`searchId=${current.id}`));
+  });
+
+  test('does not link a retry returned for another site (UI fixture)', async ({ page }) => {
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, { accessSummary: createAccessSummary([...forensicsAccessSummary.permissions, 'topology.sites.read']) });
+    await seedLocalSession(page.context(), 'admin');
+    const current = buildSearchStatus('error', { canRetry: true,
+      source: { type: 'recording', recordingId: 'recording-1', cameraId: 'cam-entrance', siteId: 'site-1' } });
+    const retry = { ...current, id: 'other-site-retry', status: 'queued' as const,
+      predecessorSearchId: current.id, source: { ...current.source, siteId: 'site-2' } };
+    await page.route('**/web-api/forensics/searches/**', route => route.fulfill({ json: { data: route.request().method() === 'POST' ? retry : current } }));
+    await page.goto(`/en/forensics?siteId=site-1&searchId=${current.id}`);
+    await page.getByTestId('forensics-retry-search').click();
+    await expect(page.getByTestId('forensics-job-actions').getByRole('alert')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`searchId=${current.id}`));
   });
 
   test('recovers a cancelled job after a lost response and cold reload (UI fixture)', async ({ page }) => {
@@ -457,18 +546,22 @@ test.describe('Forensics workspace', () => {
       sourceType: string;
       sourceUrl?: string;
       sourceLabel?: string;
+      cameraId?: string;
+      zoneId?: string;
+      siteId?: string;
     }> = [];
 
     await installForensicsBrowserStubs(page);
     await mockForensicsApis(page, {
+      accessSummary: createAccessSummary([...forensicsAccessSummary.permissions, 'topology.sites.read', 'topology.zones.read']),
       searchResponse: buildSearchStatus('queued', {
         source: {
           type: 'approvedUrl',
           url: 'https://vault.example.test/cases/forensics-88',
           label: 'Case vault export',
           cameraId: 'cam-lobby',
-          zoneId: 'zone-lobby',
-          siteId: 'site-hq',
+          zoneId: 'zone-2',
+          siteId: 'site-1',
         },
       }),
       onStartSearch: (body) => {
@@ -477,9 +570,11 @@ test.describe('Forensics workspace', () => {
           sourceType: body.source.type,
           sourceUrl: body.source.type === 'approvedUrl' ? body.source.url : undefined,
           sourceLabel: body.source.type === 'approvedUrl' ? body.source.label : undefined,
+          cameraId: body.source.cameraId, zoneId: body.source.zoneId, siteId: body.source.siteId,
         });
       },
     });
+    await page.route('**/web-api/zones*', route => route.fulfill({ json: { data: [{ id: 'zone-2', name: 'Lobby zone' }] } }));
     await seedLocalSession(page.context(), 'admin');
 
     await page.goto('/en/forensics', { waitUntil: 'domcontentloaded' });
@@ -489,6 +584,8 @@ test.describe('Forensics workspace', () => {
     await expect(page.getByText('Polling fallback', { exact: true })).toHaveCount(0);
     await expect(page.getByText('processor callbacks', { exact: false })).toHaveCount(0);
 
+    await page.getByRole('combobox', { name: 'All sites', exact: true }).click();
+    await page.getByRole('option', { name: 'HQ', exact: true }).click();
     await page.getByTestId('forensics-source-approvedUrl').click();
     await page
       .getByLabel('Approved HTTPS URL')
@@ -498,9 +595,10 @@ test.describe('Forensics workspace', () => {
 
     await expect(page.getByTestId('forensics-run-backward-search')).toBeDisabled();
 
-    await page.getByLabel('Camera ID').fill('cam-lobby');
-    await page.getByLabel('Zone ID').fill('zone-lobby');
-    await page.getByLabel('Site ID').fill('site-hq');
+    await page.getByRole('combobox', { name: 'Camera', exact: true }).click();
+    await page.getByRole('option', { name: /Lobby Camera/ }).click();
+    await page.getByRole('combobox', { name: 'Inventory zone (optional)', exact: true }).click();
+    await page.getByRole('option', { name: /Lobby zone/ }).click();
 
     await expect(page.getByTestId('forensics-run-backward-search')).toBeEnabled();
 
@@ -513,6 +611,101 @@ test.describe('Forensics workspace', () => {
         sourceType: 'approvedUrl',
         sourceUrl: 'https://vault.example.test/cases/forensics-88',
         sourceLabel: 'Case vault export',
+        cameraId: 'cam-lobby', zoneId: 'zone-2', siteId: 'site-1',
+      },
+    ]);
+  });
+
+  test('commits keyboard-selected source context and submits the exact durable search request', async ({
+    page,
+  }) => {
+    const startedRequests: Array<{
+      personIds: string[];
+      sourceType: string;
+      sourceUrl?: string;
+      sourceLabel?: string;
+      cameraId?: string;
+      zoneId?: string;
+      siteId?: string;
+    }> = [];
+
+    await installForensicsBrowserStubs(page);
+    await mockForensicsApis(page, {
+      accessSummary: createAccessSummary([...forensicsAccessSummary.permissions, 'topology.sites.read', 'topology.zones.read']),
+      searchResponse: buildSearchStatus('queued', {
+        source: {
+          type: 'approvedUrl',
+          url: 'https://vault.example.test/cases/forensics-88',
+          label: 'Case vault export',
+          cameraId: 'cam-lobby',
+          zoneId: 'zone-2',
+          siteId: 'site-1',
+        },
+      }),
+      onStartSearch: (body) => {
+        startedRequests.push({
+          personIds: body.personIds,
+          sourceType: body.source.type,
+          sourceUrl: body.source.type === 'approvedUrl' ? body.source.url : undefined,
+          sourceLabel: body.source.type === 'approvedUrl' ? body.source.label : undefined,
+          cameraId: body.source.cameraId, zoneId: body.source.zoneId, siteId: body.source.siteId,
+        });
+      },
+    });
+    await page.route('**/web-api/zones*', route => route.fulfill({ json: { data: [{ id: 'zone-2', name: 'Lobby zone' }] } }));
+    await seedLocalSession(page.context(), 'admin');
+
+    await page.goto('/en/forensics', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByText('Select from watchlist')).toBeVisible();
+    await expect(page.getByText('+ Add People', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Polling fallback', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('processor callbacks', { exact: false })).toHaveCount(0);
+
+    await page.getByRole('combobox', { name: 'All sites', exact: true }).click();
+    await page.getByRole('option', { name: 'HQ', exact: true }).click();
+    await page.getByTestId('forensics-source-approvedUrl').click();
+    await page
+      .getByLabel('Approved HTTPS URL')
+      .fill('https://vault.example.test/cases/forensics-88');
+    await page.getByLabel('Source label').fill('Case vault export');
+    await page.getByTestId('forensics-person-select-person-2').check();
+
+    await expect(page.getByTestId('forensics-run-backward-search')).toBeDisabled();
+
+    const camera = page.getByRole('combobox', { name: 'Camera', exact: true });
+    await camera.click();
+    await page.keyboard.press('End');
+    await expect(page.getByRole('option', { name: /Lobby Camera/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(camera).toHaveAttribute('aria-expanded', 'false');
+    await expect(camera).toContainText('Lobby Camera');
+    await expect(page.getByRole('button', { name: 'Clear Camera', exact: true })).toBeVisible();
+    await expect(page.getByLabel('Approved HTTPS URL')).toHaveValue('https://vault.example.test/cases/forensics-88');
+    await expect(page.getByLabel('Source label')).toHaveValue('Case vault export');
+    await expect(page.getByRole('banner').getByText('HQ', { exact: true })).toBeVisible();
+    const zone = page.getByRole('combobox', { name: 'Inventory zone (optional)', exact: true });
+    await zone.click();
+    await page.keyboard.press('Home');
+    await expect(page.getByRole('option', { name: /Lobby zone/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(zone).toHaveAttribute('aria-expanded', 'false');
+    await expect(zone).toContainText('Lobby zone');
+    await expect(camera).toContainText('Lobby Camera');
+    await expect(page.getByLabel('Approved HTTPS URL')).toHaveValue('https://vault.example.test/cases/forensics-88');
+
+    await expect(page.getByTestId('forensics-run-backward-search')).toBeEnabled();
+
+    await page.getByTestId('forensics-run-backward-search').click();
+
+    await expect(page.getByTestId('forensics-search-status-badge')).toHaveText('Searching');
+    expect(startedRequests).toEqual([
+      {
+        personIds: ['person-1', 'person-2'],
+        sourceType: 'approvedUrl',
+        sourceUrl: 'https://vault.example.test/cases/forensics-88',
+        sourceLabel: 'Case vault export',
+        cameraId: 'cam-lobby', zoneId: 'zone-2', siteId: 'site-1',
       },
     ]);
   });

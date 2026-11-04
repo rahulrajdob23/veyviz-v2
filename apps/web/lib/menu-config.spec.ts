@@ -172,6 +172,9 @@ describe('tenant menu config', () => {
         scopedPermissions: [],
       }),
     ).toBe('/alerts');
+    expect(getFirstAllowedTopLevelRoute(config, {
+      permissions: ['alerts.response_policies.read'], scopedPermissions: [],
+    })).toBe('/alerts');
 
     expect(getFirstEnabledTopLevelRoute(config)).toBe('/alerts');
 

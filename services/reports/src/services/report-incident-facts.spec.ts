@@ -3,6 +3,7 @@ import {
   getReportIncidentBucketBounds,
   materializeReportIncidentFacts,
   ReportIncidentFactsSchema,
+  ReportIncidentChangePageSchema,
 } from './report-incident-facts';
 
 it('carries authoritative replay metadata through grouped facts without changing counts', () => {
@@ -295,4 +296,19 @@ it('derives distinct incident hourly and daily facts from event time and freezes
     journalCursor: { fromRevision: 0, throughRevision: 6, baselineComplete: false },
     completeness: 'partial',
   });
+});
+
+
+it('excludes validated manual reports from detection-derived figures and rejects malformed manual changes', () => {
+  const scope = {tenantId:'tenant-a',siteId:'site-a',cameraIds:['camera-a'],from:0,to:3600000,timezone:'UTC'};
+  const machine = {tenantId:'tenant-a',sourceEventId:'event-a',incidentId:'incident-a',occurredAt:1000,cameraId:'camera-a',siteId:'site-a',type:'ai_rule_restricted_presence',severity:'high'};
+  const manual = {...machine,sourceEventId:'manual-a',incidentId:'manual-incident',sourceKind:'manual' as const,type:'manual_incident'};
+  const input = {events:[machine,manual],scope,generatedAt:'2026-10-01T12:00:00.000Z',journalCursor:{fromRevision:0,throughRevision:2,baselineComplete:true}};
+  expect(deriveReportIncidentFacts(input)).toMatchObject({total:1,detectionTotal:1,journalCursor:{throughRevision:2}});
+  const fact = (({tenantId,...rest}) => rest)(manual);
+  const event = {tenantId:'tenant-a',eventId:'change-a',revision:2,sourceEventId:'manual-a',operation:'create',before:null,after:fact,queueOperation:'no_queue_change',queueBefore:null,queueAfter:null};
+  const page = {events:[event],afterRevision:1,nextCursor:2,highWatermark:2,retainedFromRevision:0,hasMore:false,resetRequired:false};
+  expect(ReportIncidentChangePageSchema.parse(page).events[0].after?.sourceKind).toBe('manual');
+  expect(ReportIncidentChangePageSchema.safeParse({...page,events:[{...event,queueOperation:'detection'}]}).success).toBe(false);
+  expect(ReportIncidentChangePageSchema.safeParse({...page,events:[{...event,after:{...fact,sourceKind:undefined}}]}).success).toBe(false);
 });

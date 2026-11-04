@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
-import { ALERTS_NAV_ACCESS, hasAccess } from '@/lib/access-control';
+import { hasAccess } from '@/lib/access-control';
 import { useLocale, useTranslations } from 'next-intl';
 import { isRtlLocale } from '@/lib/i18n';
 import { buildAiRuleAlertProvenance } from '@/lib/ai-rule-alert-summary';
@@ -43,7 +43,7 @@ export function IncidentSummaryDetails({
 }: IncidentSummaryDetailsProps) {
   const locale = useLocale();
   const { access } = useEffectiveAccess();
-  const canTroubleshoot = Boolean(access?.roles?.includes('admin') && hasAccess(access, ALERTS_NAV_ACCESS));
+  const canTroubleshoot = Boolean(access?.roles?.includes('admin') && hasAccess(access, { any: ['alerts.alerts.read'] }));
   const t = useTranslations('dashboard');
   const isRtl = isRtlLocale(locale);
   const provenance = buildAiRuleAlertProvenance(payload);

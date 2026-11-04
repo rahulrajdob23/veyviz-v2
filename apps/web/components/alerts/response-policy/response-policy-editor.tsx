@@ -1,0 +1,234 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { ResponsePolicyV1Schema, type Location, type ResponsePolicyV1, type ResponseConditionNode } from '@veyviz/contracts/dist/response-policy-v1';
+import { Button } from '@/components/ui/button';
+
+type Choice = { id: string; label: string };
+type SelectorBinding = { registryId: string; ruleRevisionId: string; predicateIndex: number; creatable: boolean };
+type Props = {
+  policy: ResponsePolicyV1;
+  locations: Array<Choice & { location: Location }>;
+  sources: Array<Choice & { kind: ResponsePolicyV1['selectors'][number]['kind']; domainClass: ResponsePolicyV1['selectors'][number]['domainClass']; binding?: SelectorBinding }>;
+  cameras: Choice[];
+  routes: Choice[];
+  canEdit: boolean;
+  onSave: (policy: ResponsePolicyV1) => void;
+  onPublish?: (policy: ResponsePolicyV1) => void;
+  pendingAction?: 'draft' | 'published';
+  onPreview?: (policy: ResponsePolicyV1) => void;
+  onHypotheticalPreview?: (policy: ResponsePolicyV1, selectorId: string, severity: 'low' | 'medium' | 'high' | 'critical') => void;
+  onMultiPreview?: (policy: ResponsePolicyV1, examples: Array<{ selectorId: string; offsetMs: number }>, severity: 'low' | 'medium' | 'high' | 'critical') => void;
+  onRecurrencePreview?: (policy: ResponsePolicyV1, selectorId: string, offsets: number[], severity: 'low' | 'medium' | 'high' | 'critical') => void;
+  onPreviewInputsChange?: () => void;
+  previewContent?: React.ReactNode;
+  onDraftChange?: (policy: ResponsePolicyV1) => void;
+  saveLabel?: string;
+};
+type Stage = ResponsePolicyV1['stages'][number];
+const matchesSource = (source: Props['sources'][number], item: ResponsePolicyV1['selectors'][number]) =>
+  source.id === item.sourceId && source.kind === item.kind && source.domainClass === item.domainClass &&
+  (!source.binding || (item.registryIds.length === 1 && item.registryIds[0] === source.binding.registryId &&
+    item.ruleRevisions?.length === 1 && item.ruleRevisions[0] === source.binding.ruleRevisionId && (item.predicateIndex ?? 0) === source.binding.predicateIndex));
+
+export function ResponsePolicyEditor(props: Props) {
+  return <PolicyForm key={JSON.stringify(props.policy)} {...props} />;
+}
+
+function PolicyForm({ policy, locations, sources, cameras, routes, canEdit, onSave, onPublish, pendingAction, onPreview, onHypotheticalPreview, onMultiPreview, onRecurrencePreview, onPreviewInputsChange, previewContent, onDraftChange, saveLabel = 'Save policy' }: Props) {
+  const [draft, setDraft] = useState(policy);
+  const [invalid, setInvalid] = useState(false);
+  const [newSource, setNewSource] = useState('');
+  const [sourceError, setSourceError] = useState('');
+  const [previewSource, setPreviewSource] = useState('');
+  const [previewSeverity, setPreviewSeverity] = useState('');
+  const [multiSources, setMultiSources] = useState<string[]>([]);
+  const [multiOffsets, setMultiOffsets] = useState<Record<string, string>>({});
+  const [recurrenceCount, setRecurrenceCount] = useState(2);
+  const [recurrenceOffsets, setRecurrenceOffsets] = useState<string[]>(['', '', '', '']);
+  const sourceKey = (source: Props['sources'][number]) => JSON.stringify([source.id, source.kind, source.domainClass, source.binding]);
+  useEffect(() => { if (newSource && !sources.some((source) => source.binding?.creatable && sourceKey(source) === newSource)) setNewSource(''); }, [sources, newSource]);
+  const change = (patch: Partial<ResponsePolicyV1>) => { if (!canEdit || pendingAction) return; const next = { ...draft, ...patch }; setDraft(next); onDraftChange?.(next); setInvalid(false); };
+  const stage = (index: number, patch: Partial<Stage>) => change({ stages: draft.stages.map((item, at) => at === index ? { ...item, ...patch } : item) });
+  const allowed = (choices: Choice[], id: string) => choices.some((item) => item.id === id);
+  const sameLocation = (a: Location, b: Location) => a.kind === b.kind && a.id === b.id && a.siteId === b.siteId && a.revision === b.revision;
+  const selectedLocation = locations.find((item) => sameLocation(item.location, draft.location));
+  const hasAccess = (value: ResponsePolicyV1) => locations.some((item) => sameLocation(item.location, value.location))
+    && value.selectors.every((item) => sources.some((source) => matchesSource(source, item))
+      && item.registryIds.every((id) => allowed(cameras, id)))
+    && value.stages.every((item) => item.routeRefs.every((id) => allowed(routes, id)));
+  const authorized = hasAccess(draft);
+  if (!hasAccess(policy) || !authorized) return <p role="status">Policy details are unavailable for your current access.</p>;
+  const options = (choices: Choice[]) => choices.map((item) => <option key={item.id} value={item.id}>{item.label}</option>);
+  const multi = (event: React.ChangeEvent<HTMLSelectElement>) => Array.from(event.target.selectedOptions, (option) => option.value);
+  const number = (label: string, value: number, update: (value: number) => void, min = 0) => <label>{label}
+    <input type="number" min={min} value={value} onChange={(event) => update(event.target.valueAsNumber)} /></label>;
+  const submit = (action: 'draft' | 'published') => {
+    if (!canEdit || (pendingAction && pendingAction !== action) || (action === 'published' && !onPublish)) return;
+    const result = ResponsePolicyV1Schema.safeParse(draft);
+    if (!result.success || !authorized) { setInvalid(true); return; }
+    if (action === 'published') onPublish?.(result.data); else onSave(result.data);
+  };
+  return <section aria-label="Response policy editor" className="space-y-4">
+    <fieldset disabled={!canEdit} className="space-y-4">
+      <fieldset disabled={Boolean(pendingAction)} className="space-y-4">
+      <label>Location <select value={selectedLocation?.id ?? ''}
+        onChange={(event) => { const selected = locations.find((item) => item.id === event.target.value); if (selected) change({ location: selected.location }); }}>
+        <option value="" disabled>Location unavailable</option>{options(locations)}</select></label>
+      {number('Window (ms)', draft.windowMs, (windowMs) => change({ windowMs }), 1)}
+      {number('Evidence freshness (ms)', draft.freshnessMs, (freshnessMs) => change({ freshnessMs }), 1)}
+      {number('Maximum evidence gap (ms)', draft.maxGapMs, (maxGapMs) => change({ maxGapMs }), 1)}
+      {number('Allowed lateness (ms)', draft.allowedLatenessMs, (allowedLatenessMs) => change({ allowedLatenessMs }), 1)}
+      {number('Maximum clock error (ms)', draft.maxClockErrorMs, (maxClockErrorMs) => change({ maxClockErrorMs }))}
+      {number('Maximum sources', draft.maxSources, (maxSources) => change({ maxSources }), 1)}
+      {draft.selectors.map((selector, index) => <fieldset key={selector.id} className="space-y-2"><legend>Source {index + 1}</legend>
+        <p>Source: {sources.find((source) => matchesSource(source, selector))?.label}</p>
+        {sources.some((source) => matchesSource(source, selector) && source.binding && !source.binding.creatable) && <p>Classification required before publication.</p>}
+        <p>Changing the source is unavailable.</p>
+        <label>Cameras <select multiple value={selector.registryIds.filter((id) => allowed(cameras, id))} onChange={(event) => change({ selectors: draft.selectors.map((item, at) => at === index ? { ...item, registryIds: multi(event) } : item) })}>{options(cameras)}</select></label>
+      </fieldset>)}
+      {sources.some((source) => source.binding?.creatable) && <div><label>Add source <select value={newSource} onChange={(event) => setNewSource(event.target.value)}>
+        <option value="">Select a classified source</option>{sources.map((source) => source.binding?.creatable &&
+          <option key={sourceKey(source)} value={sourceKey(source)}>{source.label}</option>)}</select></label>
+        {draft.selectors.length >= 8 && <p>At most eight sources can be selected.</p>}{sourceError && <p role="alert">{sourceError}</p>}
+        <button type="button" disabled={draft.selectors.length >= 8} onClick={() => { const source = sources.find((item) => sourceKey(item) === newSource); const binding = source?.binding;
+          if (!newSource || !source || !binding?.creatable || !allowed(cameras, binding.registryId)) { setNewSource(''); return; }
+          if (draft.selectors.some((selector) => matchesSource(source, selector))) { setSourceError('This source is already selected.'); setNewSource(''); return; }
+          setSourceError('');
+          const id = `selector-${crypto.randomUUID()}`;
+          change({ selectors: [...draft.selectors, { id, kind: source.kind, sourceId: source.id, domainClass: source.domainClass,
+            registryIds: [binding.registryId], ruleRevisions: [binding.ruleRevisionId], predicateIndex: binding.predicateIndex }] }); setNewSource(''); }}>Add source</button></div>}
+      {draft.stages.map((item, index) => <fieldset key={item.id} className="space-y-2"><legend>Stage {index + 1}</legend>
+        <label>Severity <select value={item.severity} onChange={(event) => stage(index, { severity: event.target.value as Stage['severity'] })}>
+          <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label>
+        <label>Required earlier stages <select multiple value={item.requires} onChange={(event) => stage(index, { requires: multi(event) })}>
+          {draft.stages.slice(0, index).map((earlier, at) => <option key={earlier.id} value={earlier.id}>Stage {at + 1}</option>)}</select></label>
+        <label>Condition <select value={item.condition.kind} onChange={(event) => {
+          const first = draft.selectors[0]?.id ?? '';
+          const kind = event.target.value;
+          stage(index, { condition: kind === 'expression' ? { kind, version: 1, root: { kind: 'all', children: [{ kind: 'occurrence', selectorId: first }, { kind: 'occurrence', selectorId: first }] } } : kind === 'duration' ? { kind, selectorId: first, minimumMs: 1 } : kind === 'recurrences' ? { kind, selectorId: first, minimum: 1 }
+            : kind === 'corroboration' ? { kind, selectorIds: draft.selectors.slice(0, 2).map((selector) => selector.id), ordered: false, independent: true, withinMs: 1 }
+              : { kind: 'occurrence', selectorId: first } });
+        }}><option value="occurrence">Occurrence</option><option value="duration">Still present for duration</option><option value="recurrences">Distinct recurrences</option><option value="corroboration">Corroboration</option><option value="expression">Grouped expression</option></select></label>
+        {item.condition.kind === 'expression' ? <ExpressionEditor root={item.condition.root} selectors={draft.selectors} sources={sources} windowMs={draft.windowMs}
+          onChange={(root) => stage(index, { condition: { kind: 'expression', version: 1, root } })} /> : item.condition.kind === 'corroboration' ? <>
+          <label>Sources <select multiple value={item.condition.selectorIds} onChange={(event) => stage(index, { condition: { ...item.condition as Extract<Stage['condition'], { kind: 'corroboration' }>, selectorIds: multi(event) } })}>
+            {draft.selectors.map((selector, at) => <option key={selector.id} value={selector.id}>Source {at + 1}</option>)}</select></label>
+          {number('Within (ms)', item.condition.withinMs, (withinMs) => stage(index, { condition: { ...item.condition as Extract<Stage['condition'], { kind: 'corroboration' }>, withinMs } }), 1)}
+          <label><input type="checkbox" checked={item.condition.ordered} onChange={(event) => stage(index, { condition: { ...item.condition as Extract<Stage['condition'], { kind: 'corroboration' }>, ordered: event.target.checked } })} />Ordered</label>
+          <label><input type="checkbox" checked={item.condition.independent} onChange={(event) => stage(index, { condition: { ...item.condition as Extract<Stage['condition'], { kind: 'corroboration' }>, independent: event.target.checked } })} />Independent sources</label>
+        </> : <>
+          <label>Source <select value={item.condition.selectorId} onChange={(event) => stage(index, { condition: { ...item.condition, selectorId: event.target.value } as Stage['condition'] })}>
+            {draft.selectors.map((selector, at) => <option key={selector.id} value={selector.id}>Source {at + 1}</option>)}</select></label>
+          {item.condition.kind === 'duration' && number('Minimum duration (ms)', item.condition.minimumMs, (minimumMs) => stage(index, { condition: { kind: 'duration', selectorId: (item.condition as Extract<Stage['condition'], { kind: 'duration' }>).selectorId, minimumMs } }), 1)}
+          {item.condition.kind === 'recurrences' && number('Minimum recurrences', item.condition.minimum, (minimum) => stage(index, { condition: { kind: 'recurrences', selectorId: (item.condition as Extract<Stage['condition'], { kind: 'recurrences' }>).selectorId, minimum } }), 1)}
+        </>}
+        <label>Routes <select multiple value={item.routeRefs.filter((id) => allowed(routes, id))} onChange={(event) => stage(index, { routeRefs: multi(event) })}>{options(routes)}</select></label>
+        {number('Reminder interval (ms; 0 disables)', item.reminderMs ?? 0, (reminderMs) => stage(index, { reminderMs: reminderMs || undefined }))}
+        <button type="button" disabled={draft.stages.length === 1 || draft.stages.some((other) => other.requires.includes(item.id))}
+          onClick={() => change({ stages: draft.stages.filter((other) => other.id !== item.id) })}>Remove stage {index + 1}</button>
+        {draft.stages.some((other) => other.requires.includes(item.id)) && <p>Remove this stage from later requirements before deleting it.</p>}
+      </fieldset>)}
+      <button type="button" disabled={draft.stages.length >= 4 || draft.selectors.length === 0} onClick={() => {
+        const id = `stage-${crypto.randomUUID()}`;
+        if (draft.stages.some(item => item.id === id)) { setInvalid(true); return; }
+        change({ stages: [...draft.stages, { id, severity: 'low', requires: [],
+          condition: { kind: 'occurrence', selectorId: draft.selectors[0].id }, routeRefs: [] }] });
+      }}>Add stage</button>
+      {draft.stages.length >= 4 && <p>At most four stages can be configured.</p>}
+      <label>Clear <select value={draft.clear} onChange={(event) => change({ clear: event.target.value as ResponsePolicyV1['clear'] })}><option value="manual">Manual</option><option value="all_closed_after_window">All closed after window</option></select></label>
+      <label>Acknowledgement <select value={draft.acknowledgement} onChange={(event) => change({ acknowledgement: event.target.value as ResponsePolicyV1['acknowledgement'] })}><option value="record_only">Record only</option><option value="stop_reminders">Stop reminders</option></select></label>
+      {number('Cooldown (ms)', draft.cooldownMs, (cooldownMs) => change({ cooldownMs }))}
+      </fieldset>
+      <Button type="button" disabled={pendingAction === 'published'} onClick={() => submit('draft')}>{saveLabel}</Button>
+      {onPublish && <Button type="button" disabled={pendingAction === 'draft'} onClick={() => submit('published')}>Publish configuration</Button>}
+    </fieldset>
+    {onPreview && <button type="button" disabled={Boolean(pendingAction)} onClick={() => { if (pendingAction) return; const result = ResponsePolicyV1Schema.safeParse(draft);
+      if (!result.success || !authorized) { setInvalid(true); return; } onPreview(result.data); }}>Preview without input</button>}
+    {onHypotheticalPreview && <fieldset disabled={Boolean(pendingAction)}><legend>Hypothetical occurrence</legend>
+      <p>This is a synthetic example, not a real event. It assumes an active, qualified occurrence at the current time, a verified clock with zero error and a true predicate. Its event, episode and root references are synthetic. Continuous coverage is not assumed.</p>
+      <label>Classified source <select value={previewSource} onChange={event => { setPreviewSource(event.target.value); onPreviewInputsChange?.(); }}><option value="">Choose a source</option>
+        {draft.selectors.map(selector => { const source = sources.find(item => item.binding?.creatable && matchesSource(item, selector));
+          return source && selector.kind === 'rule' && selector.registryIds.length === 1 && selector.ruleRevisions?.length === 1 && selector.predicateIndex !== undefined ? <option key={selector.id} value={selector.id}>{source.label}</option> : null; })}</select></label>
+      <label>Assumed severity <select value={previewSeverity} onChange={event => { setPreviewSeverity(event.target.value); onPreviewInputsChange?.(); }}><option value="">Choose severity</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label>
+      <button type="button" disabled={!previewSource || !previewSeverity} onClick={() => {
+        const selector = draft.selectors.find(item => item.id === previewSource);
+        if (pendingAction || !authorized || !selector || selector.kind !== 'rule' || !sources.some(item => item.binding?.creatable && matchesSource(item, selector)) || selector.registryIds.length !== 1 || selector.ruleRevisions?.length !== 1 || selector.predicateIndex === undefined || !['low', 'medium', 'high', 'critical'].includes(previewSeverity)) return;
+        const result = ResponsePolicyV1Schema.safeParse(draft); if (!result.success) { setInvalid(true); return; }
+        onHypotheticalPreview(result.data, selector.id, previewSeverity as 'low' | 'medium' | 'high' | 'critical');
+      }}>Preview hypothetical occurrence</button></fieldset>}
+    {onMultiPreview && <fieldset disabled={Boolean(pendingAction)}><legend>Hypothetical source sequence</legend>
+      <p>Choose two to four classified sources and enter milliseconds before now for each. The assumed severity above applies to every occurrence. These are synthetic occurrences, not live events; time, clock, severity and true predicates are assumptions. Continuous coverage is not supplied.</p>
+      <label>Scenario sources <select multiple value={multiSources} onChange={event => { setMultiSources(multi(event)); onPreviewInputsChange?.(); }}>
+        {draft.selectors.map(selector => { const source = sources.find(item => item.binding?.creatable && matchesSource(item, selector));
+          return source && selector.kind === 'rule' && selector.registryIds.length === 1 && selector.ruleRevisions?.length === 1 && selector.predicateIndex !== undefined ? <option key={selector.id} value={selector.id}>{source.label}</option> : null; })}</select></label>
+      {multiSources.map((id, index) => <label key={id}>Source {index + 1} milliseconds before now <input type="number" min={0} max={draft.windowMs} value={multiOffsets[id] ?? ''} onChange={event => { setMultiOffsets(previous => ({ ...previous, [id]: event.target.value })); onPreviewInputsChange?.(); }} /></label>)}
+      <button type="button" onClick={() => {
+        if (pendingAction || !authorized || multiSources.length < 2 || multiSources.length > 4 || multiSources.length > draft.maxSources || new Set(multiSources).size !== multiSources.length || !['low', 'medium', 'high', 'critical'].includes(previewSeverity)) return;
+        const examples = multiSources.map(selectorId => ({ selectorId, offsetMs: multiOffsets[selectorId]?.trim() ? Number(multiOffsets[selectorId]) : NaN }));
+        if (examples.some(({ selectorId, offsetMs }) => { const selector = draft.selectors.find(item => item.id === selectorId); return !Number.isSafeInteger(offsetMs) || offsetMs < 0 || offsetMs > draft.windowMs || !selector || selector.kind !== 'rule' || selector.registryIds.length !== 1 || selector.ruleRevisions?.length !== 1 || selector.predicateIndex === undefined || !sources.some(item => item.binding?.creatable && matchesSource(item, selector)); })) return;
+        const result = ResponsePolicyV1Schema.safeParse(draft); if (!result.success) { setInvalid(true); return; }
+        onMultiPreview(result.data, examples, previewSeverity as 'low' | 'medium' | 'high' | 'critical');
+      }}>Preview hypothetical sequence</button></fieldset>}
+    {onRecurrencePreview && <fieldset disabled={Boolean(pendingAction)}><legend>Hypothetical distinct recurrences</legend>
+      <p>Uses the classified source and severity chosen above. Enter older-to-newer milliseconds before now for distinct synthetic episodes. These are not retained events; continuous coverage is not supplied.</p>
+      <label>Number of episodes <select value={recurrenceCount} onChange={event => { setRecurrenceCount(Number(event.target.value)); onPreviewInputsChange?.(); }}><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+      {recurrenceOffsets.slice(0, recurrenceCount).map((value, index) => <label key={index}>Episode {index + 1} milliseconds before now <input type="number" min={0} max={draft.windowMs} value={value} onChange={event => { const next = event.target.value; setRecurrenceOffsets(previous => previous.map((item, at) => at === index ? next : item)); onPreviewInputsChange?.(); }} /></label>)}
+      <button type="button" onClick={() => {
+        const selector = draft.selectors.find(item => item.id === previewSource); const offsets = recurrenceOffsets.slice(0, recurrenceCount).map(value => value.trim() ? Number(value) : NaN);
+        if (pendingAction || !authorized || !Number.isInteger(recurrenceCount) || recurrenceCount < 2 || recurrenceCount > 4 || recurrenceCount > draft.maxSources || !selector || selector.kind !== 'rule' || selector.registryIds.length !== 1 || selector.ruleRevisions?.length !== 1 || selector.predicateIndex === undefined || !sources.some(item => item.binding?.creatable && matchesSource(item, selector)) || !['low', 'medium', 'high', 'critical'].includes(previewSeverity) || offsets.some((value, index) => !Number.isSafeInteger(value) || value < 0 || value > draft.windowMs || index > 0 && offsets[index - 1] <= value)) return;
+        const result = ResponsePolicyV1Schema.safeParse(draft); if (!result.success) { setInvalid(true); return; }
+        onRecurrencePreview(result.data, selector.id, offsets, previewSeverity as 'low' | 'medium' | 'high' | 'critical');
+      }}>Preview distinct recurrences</button></fieldset>}
+    {previewContent}
+    {invalid && <p role="alert">Review the policy and available locations, sources, cameras and routes.</p>}
+    <p>{onPreview ? 'This preview uses no live evidence. Recipient-channel counts and policy execution are unavailable.' : 'Preview and recipient-channel counts are unavailable.'}</p>
+  </section>;
+}
+
+function ExpressionEditor({ root, selectors, sources, windowMs, onChange }: { root: ResponseConditionNode;
+  selectors: ResponsePolicyV1['selectors']; sources: Props['sources']; windowMs: number; onChange: (root: ResponseConditionNode) => void }) {
+  const count = (node: ResponseConditionNode): number => 'children' in node ? 1 + node.children.reduce((sum, child) => sum + count(child), 0) : 1;
+  const size = count(root), first = selectors[0]?.id ?? '';
+  const leaf = (): ResponseConditionNode => ({ kind: 'occurrence', selectorId: first });
+  const render = (node: ResponseConditionNode, depth: number, path: string, set: (node: ResponseConditionNode) => void): React.ReactNode => {
+    const group = 'children' in node;
+    return <fieldset key={path} className="space-y-2"><legend>Condition {path}</legend>
+      <label>Condition {path} type <select aria-label={`Condition ${path} type`} value={node.kind} onChange={(event) => {
+        const kind = event.target.value;
+        if (kind === 'all' || kind === 'any' || kind === 'sequence') {
+          if (!group && (depth >= 4 || size + 2 > 31)) return;
+          const children = group ? node.children : [leaf(), leaf()];
+          set(kind === 'sequence' ? { kind, withinMs: Math.max(1, Math.min(windowMs || 1, 1000)), children } : { kind, children });
+        } else if (kind === 'duration') set({ kind, selectorId: first, minimumMs: 1 });
+        else if (kind === 'recurrences') set({ kind, selectorId: first, minimum: 1 });
+        else if (kind === 'corroboration') set({ kind, selectorIds: selectors.slice(0, 2).map((selector) => selector.id), ordered: false, independent: true, withinMs: 1 });
+        else set(leaf());
+      }}><option value="occurrence">Occurrence</option><option value="duration">Still present for duration</option><option value="recurrences">Distinct recurrences</option>
+        <option value="corroboration">Corroboration</option><option value="all" disabled={!group && (depth >= 4 || size + 2 > 31)}>All</option>
+        <option value="any" disabled={!group && (depth >= 4 || size + 2 > 31)}>Any</option><option value="sequence" disabled={!group && (depth >= 4 || size + 2 > 31)}>Sequence</option></select></label>
+      {group ? <>
+        {node.kind === 'sequence' && <label>Condition {path} sequence window (ms)<input type="number" min={1} max={windowMs} value={node.withinMs}
+          onChange={(event) => set({ ...node, withinMs: event.target.valueAsNumber })} /></label>}
+        {node.children.map((child, index) => <div key={`${path}.${index + 1}`}>
+          {render(child, depth + 1, `${path}.${index + 1}`, (next) => set({ ...node, children: node.children.map((item, at) => at === index ? next : item) }))}
+          <button type="button" disabled={node.children.length <= 2} aria-label={`Remove condition ${path}.${index + 1}`}
+            onClick={() => set({ ...node, children: node.children.filter((_item, at) => at !== index) })}>Remove</button></div>)}
+        <button type="button" disabled={node.children.length >= 8 || size >= 31} aria-label={`Add condition to ${path}`}
+          onClick={() => set({ ...node, children: [...node.children, leaf()] })}>Add condition</button>
+      </> : node.kind === 'corroboration' ? <>
+        <label>Condition {path} sources <select multiple value={node.selectorIds} onChange={(event) => set({ ...node, selectorIds: Array.from(event.target.selectedOptions, option => option.value) })}>
+          {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find((source) => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
+        <label>Condition {path} within (ms)<input type="number" min={1} value={node.withinMs} onChange={(event) => set({ ...node, withinMs: event.target.valueAsNumber })} /></label>
+        <label><input type="checkbox" checked={node.ordered} onChange={(event) => set({ ...node, ordered: event.target.checked })} />Condition {path} ordered</label>
+        <label><input type="checkbox" checked={node.independent} onChange={(event) => set({ ...node, independent: event.target.checked })} />Condition {path} independent sources</label>
+      </> : <>
+        <label>Condition {path} source <select value={node.selectorId} onChange={(event) => set({ ...node, selectorId: event.target.value })}>
+          {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find((source) => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
+        {node.kind === 'duration' && <label>Condition {path} duration (ms)<input type="number" min={1} value={node.minimumMs} onChange={(event) => set({ ...node, minimumMs: event.target.valueAsNumber })} /></label>}
+        {node.kind === 'recurrences' && <label>Condition {path} recurrences<input type="number" min={1} max={64} value={node.minimum} onChange={(event) => set({ ...node, minimum: event.target.valueAsNumber })} /></label>}
+      </>}
+    </fieldset>;
+  };
+  return <div>{render(root, 1, '1', onChange)}</div>;
+}

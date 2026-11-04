@@ -59,11 +59,14 @@ import {
   prepareOperationsTask,
   prepareOperationsTaskPolicy,
   readOperationsTaskCapabilities,
+  readLinkedIncidentEvent,
+  readLinkedTaskCapabilities,
   readPendingOperationsTask,
   readOperationsTaskPolicy,
   readOperationsTenantRoles,
   saveOperationsTaskPolicy,
   sendOperationsTask,
+  sendLinkedOperationsTask,
   OperationsLedgerRequestError,
   listOperationsAreaCameraMappings,
   listOperationsAreas,
@@ -276,7 +279,9 @@ function Metric({
 
 function ProofBadge({ event }: { event: OperationsLedgerEvent }) {
   const { term } = useLedgerLabels();
-  const status = event.evidenceHealth?.status ?? 'warning';
+  const locale = useLocale();
+  const status = event.evidenceHealth?.status;
+  if (!status) return <p>{locale.startsWith('ar') ? 'صحة الأدلة غير متاحة.' : 'Evidence health unavailable.'}</p>;
   return (
     <div className="flex flex-col gap-1">
       <Badge className={statusTone(status)} variant="outline">
@@ -289,10 +294,15 @@ function ProofBadge({ event }: { event: OperationsLedgerEvent }) {
   );
 }
 
-export function OperationsLedgerWorkspace() {
+export function OperationsLedgerWorkspace({ linkedEvent }: { linkedEvent?: { id: string; scope: string; tenant: string; siteId: string } } = {}) {
   const locale = useLocale();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const [data, setData] = React.useState<LedgerData>(emptyData);
+  const [linkedData, setLinkedData] = React.useState<OperationsLedgerEvent | null>(null);
+  const [linkedError, setLinkedError] = React.useState(false);
+  const [linkedRevision, setLinkedRevision] = React.useState(0);
+  const mounted = React.useRef(true);
+  React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [selectedExceptionId, setSelectedExceptionId] = React.useState<string | null>(null);
@@ -323,7 +333,7 @@ export function OperationsLedgerWorkspace() {
     ],
   });
 
-  const selectedException =
+  const selectedException = linkedEvent ? (linkedData?.id === linkedEvent.id ? linkedData : null) :
     data.exceptions.find((event) => event.id === selectedExceptionId) ?? null;
   const selectedArea = data.areas.find((area) => area.id === selectedAreaId) ?? data.areas[0];
   const siteId = selectedArea?.siteId ?? data.exceptions[0]?.siteId ?? data.contexts[0]?.siteId;
@@ -409,16 +419,29 @@ export function OperationsLedgerWorkspace() {
   }, [load]);
 
   React.useEffect(() => {
+    if (!linkedEvent) return;
+    const controller = new AbortController();
+    setLinkedData(null); setLinkedError(false); setDetailOpen(false); setTaskCapabilities(null);
+    void readLinkedIncidentEvent(linkedEvent.scope, linkedEvent.id, linkedEvent.tenant, linkedEvent.siteId, controller.signal)
+      .then(event => { if (!controller.signal.aborted) { setLinkedData(event); setSelectedExceptionId(event.id); setDetailOpen(true); } })
+      .catch(() => { if (!controller.signal.aborted) setLinkedError(true); });
+    return () => controller.abort();
+  }, [linkedEvent?.scope, linkedEvent?.id, linkedEvent?.tenant, linkedEvent?.siteId, linkedRevision]);
+
+
+  React.useEffect(() => {
     let active = true;
     setTaskCapabilities(null);
-    try { setPendingTask(selectedException ? readPendingOperationsTask(selectedException) : null); }
+    try { setPendingTask(selectedException ? readPendingOperationsTask(selectedException, linkedEvent?.scope) : null); }
     catch { setPendingTask(null); }
-    if (detailOpen && canReviewEvents && selectedExceptionId) {
-      void readOperationsTaskCapabilities(selectedExceptionId).then(value => { if (active) setTaskCapabilities(value ?? { available: false, actions: [] }); })
+    const controller = new AbortController();
+    if (detailOpen && canReviewEvents && selectedException && selectedExceptionId === selectedException.id) {
+      const read = linkedEvent ? readLinkedTaskCapabilities(linkedEvent.scope, selectedException.id, controller.signal) : readOperationsTaskCapabilities(selectedExceptionId);
+      void read.then(value => { if (active) setTaskCapabilities(value ?? { available: false, actions: [] }); })
         .catch(() => { if (active) setTaskCapabilities({ available: false, actions: [] }); });
     }
-    return () => { active = false; };
-  }, [detailOpen, canReviewEvents, selectedExceptionId, selectedException]);
+    return () => { active = false; controller.abort(); };
+  }, [detailOpen, canReviewEvents, selectedExceptionId, selectedException, linkedEvent?.scope]);
 
   async function applyDecision(decision: string) {
     if (!selectedException) return;
@@ -446,20 +469,26 @@ export function OperationsLedgerWorkspace() {
     if (!selectedException) return;
     setTaskLoading(true); setActionMessage(null);
     try {
-      const body = retry ? readPendingOperationsTask(selectedException) : prepareOperationsTask(selectedException, action, action === 'assign' ? assigneeId.trim() : undefined,
-        action === 'resolve' || action === 'verify' ? evidenceRefs : undefined);
+      const body = retry ? readPendingOperationsTask(selectedException, linkedEvent?.scope) : prepareOperationsTask(selectedException, action, action === 'assign' ? assigneeId.trim() : undefined,
+        action === 'resolve' || action === 'verify' ? evidenceRefs : undefined, linkedEvent?.scope);
       if (!body) throw new Error('Pending task action is unavailable.');
-      const outcome = await sendOperationsTask(selectedException.id, body);
+      const outcome = linkedEvent ? await sendLinkedOperationsTask(linkedEvent.scope, selectedException.id, body) : await sendOperationsTask(selectedException.id, body);
+      if (!mounted.current) return;
       if (!outcome) throw new Error('Task action was not applied.');
-      clearOperationsTask(selectedException);
+      clearOperationsTask(selectedException, linkedEvent?.scope);
       setPendingTask(null);
       await load();
+      if (linkedEvent) setLinkedRevision(value => value + 1);
       setActionMessage({ tone: 'success', text: opsCopy.actionSaved });
     } catch (error) {
-      if (error instanceof OperationsLedgerRequestError && error.status === 409) { clearOperationsTask(selectedException); setPendingTask(null); await load(); }
-      else { try { setPendingTask(readPendingOperationsTask(selectedException)); } catch { setPendingTask(null); } }
+      if (!mounted.current) return;
+      if (error instanceof OperationsLedgerRequestError && error.status === 409) {
+        clearOperationsTask(selectedException, linkedEvent?.scope); setPendingTask(null); await load();
+        if (linkedEvent && mounted.current) setLinkedRevision(value => value + 1);
+      }
+      else { try { setPendingTask(readPendingOperationsTask(selectedException, linkedEvent?.scope)); } catch { setPendingTask(null); } }
       setActionMessage({ tone: 'error', text: locale.startsWith('ar') ? 'تعذر حفظ الإجراء. راجع الحالة قبل إعادة المحاولة.' : 'The task action could not be saved. Check its state before retrying.' });
-    } finally { setTaskLoading(false); }
+    } finally { if (mounted.current) setTaskLoading(false); }
   }
 
   async function generateReport(options?: ReportOptions) {
@@ -672,8 +701,10 @@ export function OperationsLedgerWorkspace() {
         </Tabs>
       </div>
 
+      {linkedEvent && linkedError && <p role="alert">{locale.startsWith('ar') ? 'سياق الاستجابة غير متاح.' : 'Staff response is unavailable.'}</p>}
       <ExceptionDetailSheet
         open={detailOpen}
+        manualReview={Boolean(linkedEvent)}
         onOpenChange={setDetailOpen}
         event={selectedException}
         area={data.areas.find((item) => item.id === selectedException?.areaId)}
@@ -681,6 +712,7 @@ export function OperationsLedgerWorkspace() {
         onDecision={applyDecision}
         decisionLoading={decisionLoading}
         canReview={canReviewEvents}
+        canDecide={canReviewEvents && !linkedEvent && !selectedException?.i5Managed}
         taskCapabilities={taskCapabilities}
         taskLoading={taskLoading}
         pendingTask={pendingTask}
@@ -1981,6 +2013,7 @@ function GovernanceStep({
 
 function ExceptionDetailSheet({
   open,
+  manualReview,
   onOpenChange,
   event,
   area,
@@ -1988,12 +2021,14 @@ function ExceptionDetailSheet({
   onDecision,
   decisionLoading,
   canReview,
+  canDecide,
   taskCapabilities,
   taskLoading,
   pendingTask,
   onTask,
 }: {
   open: boolean;
+  manualReview: boolean;
   onOpenChange: (open: boolean) => void;
   event: OperationsLedgerEvent | null;
   area?: OperationsArea;
@@ -2001,6 +2036,7 @@ function ExceptionDetailSheet({
   onDecision: (decision: string) => Promise<void>;
   decisionLoading: string | null;
   canReview: boolean;
+  canDecide: boolean;
   taskCapabilities: OperationsTaskCapabilities | null;
   taskLoading: boolean;
   pendingTask: ReturnType<typeof readPendingOperationsTask>;
@@ -2026,6 +2062,7 @@ function ExceptionDetailSheet({
           />
         ) : (
           <div className="mt-4 grid gap-4">
+            {manualReview && <p>{locale.startsWith('ar') ? 'مراجعة يدوية للموظفين. حالة الأتمتة غير متاحة في هذا العرض.' : 'Manual staff review. Automation status is unavailable in this view.'}</p>}
             <DetailSection title={opsCopy.whatHappened} icon={ClipboardList}>
               <p>{event.plainLanguageIssue}</p>
             </DetailSection>
@@ -2078,7 +2115,7 @@ function ExceptionDetailSheet({
               </div>}
             </DetailSection>
             <DetailSection title={opsCopy.decision} icon={ClipboardCheck}>
-              {canReview ? (
+              {canDecide ? (
                 <div className="flex flex-wrap gap-2">
                   {decisionActions.map((action) => (
                     <Button

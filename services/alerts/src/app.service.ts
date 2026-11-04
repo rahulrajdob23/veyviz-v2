@@ -10,6 +10,8 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { AlertSearchTypeAliasesSchema } from '@veyviz/contracts/dist/alert-search';
+import { AlertsWorkspaceStore } from './services/alerts-workspace.store';
+import type { ManualIncidentTransactionPort } from './manual-incident/manual-incident.service';
 import { ClientProxy } from '@nestjs/microservices';
 import type { AlertFacetsResponse, AlertFacetBucket } from '@veyviz/contracts/dist/alerts-workspace';
 import { workspaceContext, workspaceFilter, cursorFilter, nextWorkspaceCursor, facetBucketStages, type IncidentWorkspaceQuery } from './incident-workspace-query';
@@ -607,6 +609,7 @@ export class AppService {
         tenantId: string; eventId: string; incidentId: string; groupOpened: boolean;
       }): Promise<unknown>;
     },
+    @Optional() private readonly manualWorkspace?: AlertsWorkspaceStore,
   ) {
     this.topologyClient = createInternalTcpClient({
       hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
@@ -1059,6 +1062,49 @@ export class AppService {
     return result;
   }
 
+  /** Manual user cases are separate from rule detections and never trigger automated delivery. */
+  async commitManualIncident(input: Parameters<ManualIncidentTransactionPort['commit']>[0]) {
+    if (!this.manualWorkspace || !this.incidentModel || !this.incidentChanges || !this.manualWorkspace.sharesConnection(this.alertModel.db) || this.incidentModel.db !== this.alertModel.db)
+      throw new ServiceUnavailableException('Manual incident owner is unavailable');
+    const incidentModel = this.incidentModel;
+    // Bounded current Topology read before the database transaction; no RPC is held in it.
+    const response = await firstValueFrom(this.topologyClient.send<{ data?: unknown }>({ cmd: 'cameras.list' },
+      this.withInternalToken({ tenantId: input.tenantId, query: { cameraRef: input.registryId, limit: 2 } })).pipe(timeout(5000)));
+    if (!Array.isArray(response?.data) || response.data.length !== 1) throw new ServiceUnavailableException('Manual incident camera unavailable');
+    const camera = response.data[0] as Record<string, unknown>;
+    if (camera.id !== input.registryId || camera.tenantId !== input.tenantId || typeof camera.siteId !== 'string' || !camera.siteId.trim() || camera.siteArchived === true || camera.permitted === false || !input.allowedCameraIds.includes(input.registryId))
+      throw new ServiceUnavailableException('Manual incident camera unavailable');
+    const siteId = camera.siteId.trim(); const cameraObservedAt = Date.now();
+    const cameraObservationHash = createHash('sha256').update(JSON.stringify([input.tenantId, input.registryId, siteId, cameraObservedAt])).digest('hex');
+    const key = `manual:${createHash('sha256').update(JSON.stringify([input.tenantId, input.commandId])).digest('hex')}`;
+    return this.manualWorkspace.transaction(input.tenantId, async session => {
+      const existing = await this.alertModel.findOne({ tenantId: input.tenantId, dedupeKey: key }).session(session).lean().exec();
+      if (existing) {
+        if (existing.manualOrigin?.commandHash !== input.digest || existing.manualOrigin.actorId !== input.actorId || existing.cameraId !== input.registryId || !existing.id || !existing.incidentId)
+          throw new ConflictException('Manual incident command conflict');
+        return { digest: existing.manualOrigin.commandHash, result: { incidentId: existing.incidentId, eventId: existing.id, manual: true as const } };
+      }
+      const now = Date.now(); const eventId = `manual:${randomUUID()}`; const incidentId = `manual:${randomUUID()}`;
+      const payload = { sourceSystem: 'manual', title: input.summary, summary: input.summary };
+      const manualOrigin = { actorId: input.actorId, commandHash: input.digest, cameraObservedAt, cameraObservationHash };
+      const event = new this.alertModel({ id: eventId, dedupeKey: key, incidentId, tenantId: input.tenantId, cameraId: input.registryId,
+        siteId, ts: now, type: 'manual_incident', typeLabel: 'Manual incident', severity: input.severity, status: 'new',
+        incidentStatus: 'active', incidentFirstSeenAt: now, receivedAt: now, payload, manualOrigin,
+        queueProvenance: { version: 1, classification: 'unknown', reason: 'source_classification_unverified' } });
+      await this.incidentChanges!.beginNewHistoryInSession(input.tenantId, session);
+      await event.save({ session });
+      const projected = incidentListEvent(event as unknown as AlertEntity & { _id: Types.ObjectId }, eventId, payload);
+      if (!projected) throw new ServiceUnavailableException('Manual incident projection unavailable');
+      const incident = new incidentModel({ id: incidentId, tenantId: input.tenantId, cameraId: input.registryId, siteId,
+        activeMatchKey: key, lifecycle: 'manual', manualOrigin: { actorId: input.actorId, cameraObservedAt, cameraObservationHash }, status: 'active', triageStatus: 'new', triageVersion: 0,
+        severity: input.severity, severityRank: incidentSeverityRank(input.severity), type: 'manual_incident', firstSeenAt: now, lastSeenAt: now,
+        detectionCount: 1, summary: input.summary, alertTags: [], latestEventId: eventId, latestEventAt: now, sourceEventIds: [eventId], listProjection: { latestEvent: projected } });
+      await incident.save({ session });
+      const facts = alertIncidentDetectionFacts(event as unknown as AlertEntity, eventId, incidentId);
+      await this.incidentChanges!.appendInSession({ tenantId: input.tenantId, sourceEventId: eventId, operation: 'create', before: null, after: facts, queueOperation: 'no_queue_change', queueBefore: null, queueAfter: null }, session);
+      return { digest: input.digest, result: { incidentId, eventId, manual: true as const } };
+    });
+  }
   async create(
     dto: AlertCreateInput,
     tenantId: string,
@@ -2479,7 +2525,7 @@ export class AppService {
     const filter = {
       tenantId,
       status: 'active',
-      lifecycle: { $ne: 'rule_episode' },
+      lifecycle: { $nin: ['rule_episode', 'manual'] },
       lastSeenAt: { $lt: now - INCIDENT_QUIET_PERIOD_MS },
     };
     if (session && this.incidentChanges) {
@@ -2513,8 +2559,9 @@ export class AppService {
       ...(alert.id ? { id: alert.id } : { _id: (alert as AlertEntity & { _id?: Types.ObjectId })._id }) },
       { $set: { incidentStatus: status, ...(incidentFirstSeenAt !== undefined ? { incidentFirstSeenAt } : {}) } }, { session }).exec();
     await this.incidentChanges.appendInSession({ tenantId: alert.tenantId, sourceEventId,
-      operation: 'correct', before, after: before, queueOperation: 'incident_status', queueBefore,
-      queueAfter: { ...queueBefore, status, ...(incidentFirstSeenAt !== undefined ? { incidentFirstSeenAt } : {}) } }, session);
+      operation: 'correct', before, after: before, ...(alert.manualOrigin
+        ? { queueOperation: 'no_queue_change' as const, queueBefore: null, queueAfter: null }
+        : { queueOperation: 'incident_status' as const, queueBefore, queueAfter: { ...queueBefore, status, ...(incidentFirstSeenAt !== undefined ? { incidentFirstSeenAt } : {}) } }) }, session);
   }
 
   private async enrichAlertPresentation<T extends {
@@ -3042,7 +3089,7 @@ export class AppService {
     now: number,
   ): AlertIncidentEntity['status'] {
     return incident.status === 'active' &&
-      incident.lifecycle !== 'rule_episode' &&
+      incident.lifecycle !== 'rule_episode' && incident.lifecycle !== 'manual' &&
       incident.lastSeenAt < now - INCIDENT_QUIET_PERIOD_MS
       ? 'closed'
       : incident.status;
@@ -3120,7 +3167,7 @@ export class AppService {
             ? {
                 status: 'active',
                 $or: [
-                  { lifecycle: 'rule_episode' },
+                  { lifecycle: { $in: ['rule_episode', 'manual'] } },
                   { lastSeenAt: { $gte: quietBefore } },
                 ],
               }
@@ -3129,7 +3176,7 @@ export class AppService {
                   { status: 'closed' },
                   {
                     status: 'active',
-                    lifecycle: { $ne: 'rule_episode' },
+                    lifecycle: { $nin: ['rule_episode', 'manual'] },
                     lastSeenAt: { $lt: quietBefore },
                   },
                 ],
@@ -3287,6 +3334,7 @@ export class AppService {
         return {
           id: latestAlertId ?? incident.id,
           incidentId: incident.id,
+          ...(incident.lifecycle === 'manual' ? { sourceKind: 'manual' as const } : {}),
           incidentStatus: status,
           triageStatus: incident.triageStatus ?? 'new',
           triageVersion: incident.triageVersion ?? 0,
@@ -3509,6 +3557,7 @@ export class AppService {
     const presentedEvents = events.map((event, index) => ({ ...event, presentation: presentedRows[index + 1].presentation }));
     const detail = {
       id: incident.id,
+      ...(incident.lifecycle === 'manual' ? { sourceKind: 'manual' as const } : {}),
       tenantId: incident.tenantId,
       status: this.incidentStatusAt(incident, now),
       triageStatus: incident.triageStatus ?? 'new',
@@ -3690,7 +3739,7 @@ export class AppService {
         cameraId: { $in: [...dayStartByCamera.keys()] },
         status: 'active',
         $or: [
-          { lifecycle: 'rule_episode' },
+          { lifecycle: { $in: ['rule_episode', 'manual'] } },
           { lastSeenAt: { $gte: asOf - INCIDENT_QUIET_PERIOD_MS } },
         ],
       })
@@ -4048,7 +4097,7 @@ export class AppService {
                   { $eq: ['$incident.status', 'active'] },
                   {
                     $or: [
-                      { $eq: ['$incident.lifecycle', 'rule_episode'] },
+                      { $in: ['$incident.lifecycle', ['rule_episode', 'manual']] },
                       {
                         $gte: [
                           '$incident.lastSeenAt',

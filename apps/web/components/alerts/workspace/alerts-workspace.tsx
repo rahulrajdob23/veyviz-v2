@@ -28,6 +28,8 @@ import { alertKey, alertTime, applyTriage, bucketFor, rollingView, workspaceSear
   type WorkspaceAlert, type WorkspaceFilters, type TopologyKind } from './workspace-state';
 import type { useAlertsWorkspace } from './use-alerts-workspace';
 import styles from './workspace.module.css';
+import { IncidentTaskEntry } from './incident-task-entry';
+import { ManualIncidentEntry } from './manual-incident-entry';
 
 type WorkspaceData = ReturnType<typeof useAlertsWorkspace>;
 export type TopologyOption = { id: string; kind: TopologyKind; label: string; parent?: string; unassigned?: boolean };
@@ -159,11 +161,13 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
   const scopeLabel = `${locationLabel} · ${filters.category ? d(filters.category === 'suspicious' ? 'common.categorySuspicious' : 'common.categoryOperational') : w('allCategories')}${filters.type ? ` · ${typeLabel(filters.type)}` : w('andTypes')} · ${filters.olderCritical ? w('olderWindow', { window: currentWindow }) : filters.from && filters.to ? w('customWindow') : w('lastWindow', { window: currentWindow })}`;
   const canLive = !accessLoading && hasAccess(access, { any: ['camera.streams.read'] });
   const canTriage = !accessLoading && hasAccess(access, { any: ['alerts.alerts.write'] });
+  const manualCamera = selectedTopology?.kind === 'camera' && !selectedTopology.unassigned ? topology.find(item => item.kind === 'camera' && item.id === selectedTopology.id && item.label.trim()) : undefined;
   const canConfigureTypes = !accessLoading && access?.roles?.includes('admin') && hasAccess(access, { any: ['alerts.types.configure'] });
   const canOpenLedger = !accessLoading && isTopLevelMenuVisible(menuConfig, access, 'operationsLedger');
   const selectedDetail = selected ? { ...selected, ...(data.detail ?? {}), id: selected.id,
     incidentId: selected.incidentId, incidentStatus: data.detail?.status ?? selected.incidentStatus,
     incidentSummary: data.detail?.summary ?? selected.incidentSummary } as WorkspaceAlert : null;
+  const linkedEvent = linked && filters.alertId && data.detail?.sourceEvents?.find((event) => event.id === filters.alertId);
   const evidence = selectedDetail ? selectAlertEvidenceMediaForAlert(selectedDetail) : {};
   const selectedTitle = selectedDetail ? resolveReadableAlertSummary(selectedDetail.incidentSummary, selectedDetail.payloadShort,
     selectedDetail.payload?.summary) || typeLabel(selectedDetail.type) : '';
@@ -231,6 +235,8 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
     <header className={styles.toolbar}>
       <div className={styles.toolbarLeft}><h1>{d('alertsPanel.alerts')}</h1><span className={cn(styles.connection, !data.connected && styles.connectionPaused)}
         data-testid="alerts-sync-status" data-stale={!data.connected} role="status"><i />{data.connected ? a('live.badge') : w('connecting')}</span>
+        {!accessLoading && hasAccess(access, { any: ['alerts.response_policies.read'] }) && access?.roles?.some((role) => role === 'admin' || role === 'viewer') &&
+          <Link className={styles.textButton} href="/alerts/response-policies">{locale.startsWith('ar') ? 'سياسات الاستجابة' : 'Response policies'}</Link>}
         <div className={styles.savedViews}><span className={styles.eyebrow}>{w('savedPins')}</span>
           <button className={cn(styles.savedView, !filters.severity && !filters.category && !filters.type && !selectedTopology && !filters.query && !filters.triageStatus && !filters.olderCritical && styles.selected)} type="button" onClick={onReset}>◎ {w('allPermitted')} ({windowLabel(7_200_000)})</button>
           {!data.preferences.removedDefaultViewIds.includes('sv-crit') && <span className={cn(styles.savedView, filters.severity === 'critical' && !filters.category && !filters.type && !selectedTopology && !filters.query && !filters.olderCritical && styles.selected)}><button type="button" onClick={() => onFilters({ windowMs: 7_200_000, severity: 'critical', siteId: undefined }, true)}>🔥 {w('allCritical', { window: windowLabel(7_200_000) })}</button>
@@ -243,6 +249,7 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
           {(data.preferences.removedDefaultViewIds.length > 0 || data.preferences.savedViews.length > 0) && <button type="button" className={styles.textButton} disabled={data.savingPreferences} onClick={() => void data.savePreferences([{ op: 'restoreDefaultViews' }])} title={w('restoreHelp')}>{w('restore')}</button>}
         </div>
       </div>
+      {canTriage && data.owner && manualCamera && <ManualIncidentEntry key={JSON.stringify([data.owner, manualCamera.id])} owner={data.owner} cameraId={manualCamera.id} cameraName={manualCamera.label} onCreated={(incidentId, eventId) => { data.refresh(); onFilters({ alertId: eventId, incidentId }, true); }} />}
       <div className={styles.toolbarRight}>
         <div className={styles.search}><Search size={13} /><input aria-label={w('jumpLabel')} placeholder={w('jumpPlaceholder')} value={filters.query ?? ''}
           maxLength={500} onFocus={() => setOmniOpen(true)} onBlur={() => setTimeout(() => setOmniOpen(false), 150)}
@@ -332,7 +339,7 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
                 <button type="button" className={styles.thumbnail} aria-label={w('playIncident', { title })} disabled={!media.videoUrl} onClick={() => play(row)}><AlertSnapshotImage src={media.imageUrl} alt={w('snapshotAlt', { camera: row.cameraName || a('fallback.camera') })} width={96} height={64}
                   className={styles.thumbnailImage} fallbackClassName={styles.thumbnailImage} fallbackLabel="" />
                   <span className={styles.thumbnailCamera}>{row.cameraName || a('fallback.camera')}</span><span className={styles.thumbnailDuration} title={durationLabel(row) ? undefined : w('durationUnavailable')}>{durationLabel(row) ?? '—'}</span><span className={styles.playDisc}><Play size={12} fill="currentColor" /></span>
-                  <span className={styles.detectionCount}>{row.detectionCount ?? 1} det</span></button>
+                  <span className={styles.detectionCount}>{row.sourceKind === 'manual' ? (locale.startsWith('ar') ? 'بلاغ يدوي' : 'Manual report') : <>{row.detectionCount ?? 1} det</>}</span></button>
                 <span className={styles.rowBody}><span className={styles.rowBadges}><SeverityBadge severity={row.severity} /><button type="button" className={styles.categoryBadge} disabled={!row.category}
                   onClick={() => onFilters({ category: row.category })}>{row.category ? d(row.category === 'suspicious' ? 'common.categorySuspicious' : 'common.categoryOperational') : w('categoryUnavailable')}</button><StatusBadge row={row} /><AlertReplayBadge alert={row} /></span>
                   <button type="button" data-testid={`alert-row-${row.id}`} className={styles.rowTitle} aria-label={w('inspect', { title })} aria-pressed={Boolean(selected && alertKey(selected) === alertKey(row))} onClick={() => select(row)}><span>{taxonomyIcon(typesByKey.get(row.type)?.iconKey)}</span> {title}</button>
@@ -369,7 +376,7 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
                     <AlertSnapshotImage src={evidence.imageUrl} alt={a('table.snapshotThumbnailAlt')} width={820} height={440} className={styles.evidenceImage} fallbackClassName={styles.evidencePlaceholder} fallbackLabel={w('snapshotUnavailable')} /></button>}
               </div>
               <div className={styles.evidenceControls}><div><button type="button" className={styles.clipButton} aria-label={w(playingClip ? 'showSnapshot' : 'playClip')} disabled={!evidence.videoUrl} onClick={() => { setPlayingClip(!playingClip); setClipFailed(false); setMediaRetry(0); }}><Play size={13} fill="currentColor" />{w(playingClip ? 'showSnapshot' : 'playClip')}{!playingClip && durationLabel(selectedDetail) && ` (${durationLabel(selectedDetail)})`}</button>
-                <button type="button" className={styles.popoutButton} disabled={!canLive} onClick={() => openLive(selectedDetail)}>{w('popout')}</button></div><span>{w('deduplicated', { count: selectedDetail.detectionCount ?? 1 })}</span></div>
+                <button type="button" className={styles.popoutButton} disabled={!canLive} onClick={() => openLive(selectedDetail)}>{w('popout')}</button></div><span>{selectedDetail.sourceKind === 'manual' ? (locale.startsWith('ar') ? 'بلاغ من الموظف' : 'Staff report') : w('deduplicated', { count: selectedDetail.detectionCount ?? 1 })}</span></div>
             </div>
             <section className={styles.inspectorCard}><h3>{w('pivotHeading')}</h3><div className={styles.pivotChips}>
               <button type="button" onClick={() => setType(selectedDetail.type)}>{w('filterType', { type: typeLabel(selectedDetail.type) })}</button>
@@ -379,18 +386,25 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
             </div></section>
             <section className={styles.inspectorCard}><div className={styles.cardHeading}><h3>{w('episodeHeading')}</h3><button type="button" className={styles.auditButton} onClick={() => setAuditOpen(!auditOpen)}>{w(auditOpen ? 'hideHistory' : 'viewHistory')}</button></div>
               {canOpenLedger && selectedDetail.incidentId && <Link href={`/operations-ledger?incidentId=${encodeURIComponent(selectedDetail.incidentId)}`} className={styles.auditButton}>{w('fullLedger')}</Link>}
-              <p>{w('episodeSummary', { count: selectedDetail.detectionCount ?? 1 })} {selectedDetail.incidentSummary || selectedTitle}</p>
+              <p>{selectedDetail.sourceKind === 'manual' ? (locale.startsWith('ar') ? 'بلاغ يدوي.' : 'Manual staff report.') : w('episodeSummary', { count: selectedDetail.detectionCount ?? 1 })} {selectedDetail.incidentSummary || selectedTitle}</p>
               <div className={styles.episodeFacts}><div><span>{w('firstSeen')}</span><time>{selectedDetail.firstSeenAt ? new Date(selectedDetail.firstSeenAt).toLocaleTimeString(locale) : w('unavailable')}</time></div>
-                <div><span>{w('latestSeen')}</span><time>{ago(alertTime(selectedDetail))}</time></div><div><span>{w('groupedTriggers')}</span><b>{w('detections', { count: selectedDetail.detectionCount ?? 1 })}</b></div></div>
+                <div><span>{w('latestSeen')}</span><time>{ago(alertTime(selectedDetail))}</time></div>{selectedDetail.sourceKind !== 'manual' && <div><span>{w('groupedTriggers')}</span><b>{w('detections', { count: selectedDetail.detectionCount ?? 1 })}</b></div>}</div>
+              {linked && filters.alertId && selectedDetail.incidentId && data.detail && !data.detailLoading && !data.detailError && <div className={styles.auditHistory}>
+                {linkedEvent ? <article data-testid="linked-alert-event"><strong>{selectedDetail.sourceKind === 'manual' ? (locale.startsWith('ar') ? 'البلاغ المرتبط' : 'Linked report') : (locale.startsWith('ar') ? 'التنبيه المرتبط' : 'Linked alert')}</strong>
+                  {linkedEvent.severity && <SeverityBadge severity={linkedEvent.severity} />}<time>{new Date(linkedEvent.ts).toLocaleString(locale)}</time><p>{linkedEvent.summary}</p></article>
+                  : <p role="status">{selectedDetail.sourceKind === 'manual' ? (locale.startsWith('ar') ? 'البلاغ المرتبط غير متاح.' : 'Linked report is unavailable.') : (locale.startsWith('ar') ? 'التنبيه المرتبط غير متاح.' : 'Linked alert is unavailable.')}</p>}
+              </div>}
               {auditOpen && <div className={styles.auditHistory} aria-label={w('auditHistory')}>
                 {data.detailLoading ? <p>{w('loadingHistory')}</p> : data.detail?.triageHistory?.length ? data.detail.triageHistory.map((entry) => <article key={entry.transitionId}>
                   <strong>{entry.targetStatus || entry.triageStatus}</strong><span>{entry.updatedBy || entry.actorId || w('operator')} · {entry.updatedAt || entry.createdAt || entry.occurredAt ? new Date(entry.updatedAt ?? entry.createdAt ?? entry.occurredAt!).toLocaleString(locale) : w('timeUnavailable')}</span>{entry.note && <p>{entry.note}</p>}</article>) : <p>{w('noTransitions')}</p>}
-                {data.detail?.sourceEvents?.map((event, index) => <article key={event.id || `${event.ts}:${index}`}><time>{new Date(event.ts).toLocaleString(locale)}</time><p>{event.summary}</p></article>)}
+                {data.detail?.sourceEvents?.map((event, index) => <article key={event.id || `${event.ts}:${index}`}><time>{new Date(event.ts).toLocaleString(locale)}</time><p>{event.summary}</p>
+                  {!data.detailLoading && !data.detailError && selectedDetail.incidentId && event.id?.trim() && <button type="button" className={styles.auditButton} onClick={() => onFilters({ alertId: event.id, incidentId: selectedDetail.incidentId }, true)}>{selectedDetail.sourceKind === 'manual' ? (locale.startsWith('ar') ? 'فتح هذا البلاغ' : 'Open this report') : (locale.startsWith('ar') ? 'فتح هذا التنبيه' : 'Open this alert')}</button>}</article>)}
                 {!data.detailError && <small>{w('projectionPending')}</small>}
               </div>}
             </section>
             <IncidentSummaryDetails summary={undefined} ruleName={selectedDetail.presentation?.ruleName} drawingAreaName={selectedDetail.presentation?.drawingAreaName}
               drawingAreaReferenced={selectedDetail.presentation?.drawingAreaReferenced} payload={selectedDetail.payload} />
+            {!accessLoading && hasAccess(access, { all: ['alerts.alerts.read', 'operations.ledger.read', 'operations.events.review'] }) && !data.loading && !data.error && !data.previousFilters && !data.detailLoading && !data.detailError && data.detail && selectedDetail.incidentId && data.detail.id === selectedDetail.incidentId && <IncidentTaskEntry key={`${data.owner}:${selectedDetail.incidentId}`} owner={data.owner} incidentId={selectedDetail.incidentId} incidentSiteId={selectedDetail.siteId} />}
             <IncidentLinks row={selectedDetail} filters={filters} />
             <IncidentDeliveries key={JSON.stringify([data.owner, selectedDetail.incidentId ?? selectedDetail.id])} owner={data.owner} incidentId={selectedDetail.incidentId} eventId={selectedDetail.id} revision={data.detailRevision} />
             {selectedDetail.watchlistPersonId && <Link href={`/watchlist?personId=${encodeURIComponent(selectedDetail.watchlistPersonId)}`} className={styles.textButton}>{w('viewWatchlist')}</Link>}

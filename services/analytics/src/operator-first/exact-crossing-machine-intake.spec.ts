@@ -3,7 +3,7 @@ import { createConnection, type Connection } from 'mongoose';
 import { ExactCrossingBridgeAdapter, type ExactCrossingAdapterConfig } from './exact-crossing-bridge-adapter';
 import { ExactCrossingLedger, EXACT_CROSSING_COLLECTION } from './exact-crossing-ledger';
 import { MongoCrossingProgressStore, CROSSING_PROGRESS_COLLECTION, CROSSING_PROGRESS_VERSION } from '../operator-facts/crossing-progress.store';
-import { MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema } from '../models/measurement-v2.model';
+import { MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema, MeasurementConfigHandoffReceiptEntity, MeasurementConfigHandoffReceiptSchema, MeasurementWorkFenceSchema } from '../models/measurement-v2.model';
 import { MeasurementConfigProjectionService } from '../services/measurement-config-projection.service';
 import { projectionFixture } from '../services/__fixtures__/measurement-config.fixture';
 
@@ -146,6 +146,8 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       throw new Error('Machine intake tests require the Cloud-owned loopback Mongo fixture');
     connection = await createConnection(uri!, { dbName: databaseName, serverSelectionTimeoutMS: 3000 }).asPromise();
     const model = connection.model<MeasurementConfigProjectionEntity>(MeasurementConfigProjectionEntity.name, MeasurementConfigProjectionSchema);
+    await connection.model('MeasurementWorkFence', MeasurementWorkFenceSchema).createIndexes();
+    connection.model(MeasurementConfigHandoffReceiptEntity.name, MeasurementConfigHandoffReceiptSchema);
     owner = new MeasurementConfigProjectionService(model); await owner.onModuleInit();
     ledger = ExactCrossingLedger.fromConnection(connection, databaseName, limits); await ledger.ensureQueryIndex();
     await connection.db!.createCollection(CROSSING_PROGRESS_COLLECTION);
@@ -155,7 +157,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
   beforeEach(async () => {
     await connection.db!.collection(EXACT_CROSSING_COLLECTION).deleteMany({});
     await connection.db!.collection(CROSSING_PROGRESS_COLLECTION).deleteMany({});
-    await owner.purgeTenant('tenant-a'); base = Date.now() - 10_000;
+    for (const m of Object.values(connection.models)) await m.deleteMany({}); base = Date.now() - 10_000;
     await owner.project('tenant-a', projection());
   });
   afterAll(async () => {

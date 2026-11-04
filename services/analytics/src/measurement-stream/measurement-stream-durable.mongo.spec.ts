@@ -2,7 +2,7 @@ import { createConnection, type Connection } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import { measurementWorkCanonical } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import { CanonicalCameraMeasurementFrameV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
-import { MEASUREMENT_V2_DURABLE_MODELS, MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema } from '../models/measurement-v2.model';
+import { MEASUREMENT_V2_DURABLE_MODELS, MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema, MeasurementConfigHandoffReceiptEntity, MeasurementConfigHandoffReceiptSchema } from '../models/measurement-v2.model';
 import { MeasurementConfigProjectionService } from '../services/measurement-config-projection.service';
 import { MeasurementV2Service } from '../services/measurement-v2.service';
 import { measurementPayloadHash } from '../services/measurement-v2-episode';
@@ -28,13 +28,14 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
   beforeAll(async () => {
     connection = await createConnection(uri!, { dbName: `d2_durable_${randomUUID().replaceAll('-', '')}` }).asPromise();
     const config = connection.model(MeasurementConfigProjectionEntity.name, MeasurementConfigProjectionSchema);
+    connection.model(MeasurementConfigHandoffReceiptEntity.name,MeasurementConfigHandoffReceiptSchema);
     for (const { name, schema } of MEASUREMENT_V2_DURABLE_MODELS) { const m = connection.model(name, schema); await m.createIndexes(); }
     writer = new MeasurementV2Service(connection); projector = new MeasurementConfigProjectionService(config); await projector.onModuleInit();
   });
   beforeEach(async () => {
     process.env.MEASUREMENT_V2_INGEST_ENABLED = 'true'; process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED = 'true';
     process.env.MEASUREMENT_V2_RULE_ENGINE_MODE = 'off'; process.env.MEASUREMENT_V2_TENANT_ALLOWLIST = 'tenant-a';
-    await writer.purgeTenant('tenant-a'); await projector.purgeTenant('tenant-a');
+    for(const m of Object.values(connection.models)) await m.deleteMany({});
     fixture = transportFixture(`camera-${randomUUID()}`);
     fixture.projection.bindings = fixture.projection.bindings.map(row => ({ ...row, historyAnalyticsEnabled: true }));
     await projector.project('tenant-a', fixture.projection); await install();

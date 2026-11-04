@@ -20,6 +20,8 @@ export type AlertAcknowledgementAudit = {
 
 @Schema({ collection: 'alerts', versionKey: false })
 export class AlertEntity {
+  @Prop({ type: Object })
+  manualOrigin?: { actorId: string; commandHash: string; cameraObservedAt: number; cameraObservationHash: string };
   @Prop({ index: true })
   id?: string;
 

@@ -1,3 +1,6 @@
+import { verifiedRuleCheckpoint } from './measurement-v2-rule-checkpoint';
+import { verifiedRuleEffects } from './measurement-v2-rule-effects';
+import { enrollConfiguredAction, sealConfiguredAction, verifyConfiguredAction, verifyRetainedConfiguredAction } from './measurement-v2-configured-action';
 import {Inject,Injectable,Logger,Optional,ServiceUnavailableException,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {InjectConnection} from '@nestjs/mongoose';
 import type {Connection,ClientSession} from 'mongoose';
@@ -21,6 +24,7 @@ import {processConfiguredRules} from './measurement-v2-rule-processor';
 import {MeasurementRuleReadback} from './measurement-v2-rule-readback';
 import {recordRuleBoundary} from './measurement-v2-rule-boundaries';
 import {materialHistoryBoundary} from './measurement-v2-history-boundary';
+import {touchMeasurementTenant,markMeasurementTenantPurged} from './measurement-tenant-fence';
 import {validateMeasurementProjection,canonical as canonicalProjection} from './measurement-config-projection.service';
 
 class FrameRejection extends Error {constructor(readonly reason:MeasurementRejectReason){super(reason);}}
@@ -74,10 +78,11 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     try{
       for(let attempt=0;attempt<4;attempt++){
         try{await session.withTransaction(async()=>{
+          await touchMeasurementTenant(this.connection,session,fence.tenantId);
           const model=this.model('MeasurementWorkFence'),filter={kind:'tenant_control',tenantId:fence.tenantId};
           const receiptFilter={kind:'tenant_control_receipt',tenantId:fence.tenantId,authorityEventId:install.authorityEventId};
           const receipt=await model.findOne(receiptFilter).session(session).lean();
-          if(receipt){if(receipt.payloadHash!==payloadHash||measurementWorkCanonical(receipt.fence)!==measurementWorkCanonical(fence))throw new Error('Measurement plan authority event conflict');return;}
+          if(receipt&&(receipt.payloadHash!==payloadHash||measurementWorkCanonical(receipt.fence)!==measurementWorkCanonical(fence)))throw new Error('Measurement plan authority event conflict');
           const current=await model.findOne(filter).session(session).lean();
           if(current){
             if(current.planGeneration===0&&current.state==='legacy'){
@@ -87,6 +92,12 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
               if(!previous.success||!stamp.success||previous.data.tenantId!==fence.tenantId||previous.data.planGeneration!==stamp.data.planGeneration||previous.data.state!==current.state||
                 createHash('sha256').update(measurementWorkCanonical({version:1,authorityEventId:stamp.data.authorityEventId,expectedGeneration:stamp.data.planGeneration-1,fence:previous.data})).digest('hex')!==stamp.data.payloadHash)throw new Error('Stored measurement plan control invalid');
             }
+          }
+          if(receipt){
+            if(!current||current.planGeneration<fence.planGeneration||current.planGeneration===fence.planGeneration&&
+              (current.authorityEventId!==install.authorityEventId||current.payloadHash!==payloadHash||measurementWorkCanonical(current.fence)!==measurementWorkCanonical(fence)))
+              throw new ServiceUnavailableException('MEASUREMENT_PLAN_CURRENT_PROJECTION_UNAVAILABLE');
+            return;
           }
           if((current?.planGeneration??0)!==install.expectedGeneration)throw new Error('Measurement plan generation CAS failed');
           const result=await model.updateOne({...filter,...(current?{_id:current._id,planGeneration:install.expectedGeneration}:{})},
@@ -100,6 +111,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   }
   /** This write serializes each frame or active bundle against the tenant control transaction. */
   private async touchMeasurementPlan(tenantId:string,session:ClientSession,expected?:MeasurementCommercialAuthority){
+    await touchMeasurementTenant(this.connection,session,tenantId);
     const model=this.model('MeasurementWorkFence'),filter={kind:'tenant_control',tenantId};
     const current=await model.findOne(filter).session(session).lean(),marker=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
     if(marker!==undefined&&marker!=='false'&&marker!=='true')throw new FrameRejection('source_handover_required');
@@ -122,6 +134,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   }
   /** Maintenance can close or mark evidence lost while serializing with tenant withdrawal. */
   private async touchMeasurementMaintenancePlan(tenantId:string,session:ClientSession):Promise<boolean>{
+    await touchMeasurementTenant(this.connection,session,tenantId);
     const model=this.model('MeasurementWorkFence'),filter={kind:'tenant_control',tenantId},current=await model.findOne(filter).session(session).lean();
     const marker=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
     if(marker!==undefined&&marker!=='false'&&marker!=='true')throw new FrameRejection('source_handover_required');
@@ -145,12 +158,42 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     try{
       for(let attempt=0;attempt<4;attempt++){
         try{await session.withTransaction(async()=>{
+          await touchMeasurementTenant(this.connection,session,fence.tenantId);
           const model=this.model('MeasurementWorkFence');
           const commercial=fence.state==='active'?await this.touchMeasurementPlan(fence.tenantId,session,v2.success?v2.data.commercialAuthority:undefined):undefined;
           if(fence.state==='active'&&commercial&&!v2.success)throw new Error('Commercial measurement authority is required');
           const receiptFilter={kind:'install_receipt',tenantId:fence.tenantId,authorityEventId:install.authorityEventId};
           const receipt=await model.findOne(receiptFilter).session(session).lean();
-          if(receipt){if(receipt.payloadHash!==payloadHash||measurementWorkCanonical(receipt.fence)!==measurementWorkCanonical(fence))throw new Error('Measurement authority event conflict');return;}
+          if(receipt){
+            if(receipt.payloadHash!==payloadHash||measurementWorkCanonical(receipt.fence)!==measurementWorkCanonical(fence))throw new Error('Measurement authority event conflict');
+            let bundleIdentity:string|undefined;
+            for(const measurementBindingId of fence.measurementBindingIds){
+              const current=await model.findOne({kind:'binding',tenantId:fence.tenantId,registryId:fence.registryId,measurementBindingId}).session(session).lean();
+              const parsed=MeasurementWorkFenceSchema.safeParse(current&&Object.fromEntries(Object.keys(fence).map(key=>[key,current[key]])));
+              if(!current||!parsed.success||parsed.data.workGeneration<fence.workGeneration||parsed.data.assignmentId!==fence.assignmentId||
+                measurementWorkCanonical(parsed.data.measurementBindingIds)!==measurementWorkCanonical(fence.measurementBindingIds)||
+                typeof current.authorityEventId!=='string'||!/^[a-f0-9]{64}$/.test(current.payloadHash??''))
+                throw new ServiceUnavailableException('MEASUREMENT_WORK_CURRENT_PROJECTION_UNAVAILABLE');
+              if(current.commercialAuthority!==undefined&&!MeasurementCommercialAuthoritySchema.safeParse(current.commercialAuthority).success)
+                throw new ServiceUnavailableException('MEASUREMENT_WORK_CURRENT_PROJECTION_UNAVAILABLE');
+              const identity=measurementWorkCanonical({fence:parsed.data,authorityEventId:current.authorityEventId,
+                payloadHash:current.payloadHash,commercialAuthority:current.commercialAuthority??null});
+              if(bundleIdentity!==undefined&&bundleIdentity!==identity)
+                throw new ServiceUnavailableException('MEASUREMENT_WORK_CURRENT_PROJECTION_UNAVAILABLE');
+              bundleIdentity=identity;
+              if(parsed.data.workGeneration===fence.workGeneration){
+                const exact=current.authorityEventId===install.authorityEventId&&current.payloadHash===payloadHash&&measurementWorkCanonical(parsed.data)===measurementWorkCanonical(fence);
+                const renewed=current.authorityEventId!==install.authorityEventId&&parsed.data.state==='active'&&fence.state==='active'&&
+                  ['publisherId','installationRef','sessionEpoch','sourceInstanceId'].every(key=>current[key]===(fence as any)[key])&&Date.parse(parsed.data.expiresAt)>Date.parse(fence.expiresAt);
+                if((!exact&&!renewed)||v2.success&&measurementWorkCanonical(current.commercialAuthority??null)!==measurementWorkCanonical(v2.data.commercialAuthority)||
+                  !v2.success&&current.commercialAuthority!==undefined)
+                  throw new ServiceUnavailableException('MEASUREMENT_WORK_CURRENT_PROJECTION_UNAVAILABLE');
+              }
+              const touched=await model.updateOne({_id:current._id,workGeneration:current.workGeneration,authorityEventId:current.authorityEventId,payloadHash:current.payloadHash},{$inc:{usageFence:1}},{session});
+              if(touched.matchedCount!==1)throw new ServiceUnavailableException('MEASUREMENT_WORK_CURRENT_PROJECTION_UNAVAILABLE');
+            }
+            return;
+          }
           for(const measurementBindingId of fence.measurementBindingIds){
             const filter={kind:'binding',tenantId:fence.tenantId,registryId:fence.registryId,measurementBindingId};
             const current=await model.findOne(filter).session(session).lean();
@@ -218,7 +261,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   async onModuleInit(){
     for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS){
       const model=this.connection.models[name]??this.connection.model(name,schema);
-      await model.createIndexes();
+      if(name!=='MeasurementConfiguredAction') await model.createIndexes();
     }
     const redisUrl=resolveSecretEnvValue({fileKeys:['REDIS_URL_FILE'],valueKeys:['REDIS_URL'],readFile:path=>readFileSync(path,'utf8')});
     if(redisUrl){
@@ -293,6 +336,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     const available=isMeasurementV2EnabledForTenant(flags,tenantId)&&(flags.ruleEngineMode==='active'||flags.countOnlyEnabled);
     const readings:MeasurementAnalyticsReading[]=[];
     for(const configuration of configurations){
+      if(configuration.activeAvailable===false)continue;
       const p=configuration.projection as MeasurementConfigProjectionV2;
       if(p.tenantId!==tenantId||p.registryId!==configuration.registryId||!registryIds.includes(p.registryId))continue;
       const owned=states.filter(s=>s.tenantId===tenantId&&s.registryId===p.registryId);
@@ -365,8 +409,12 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     }}finally{await cursor.close();}
   }
   private async deadLetter(tenantId:string,eventId:string,payloadHash:string,reason:string){
-    await this.model('MeasurementDeadLetter').updateOne({tenantId,eventId,payloadHash,reason},{$setOnInsert:{tenantId,eventId,payloadHash,reason,
-      body:{version:1,redacted:true},recordedAt:new Date()}},{upsert:true,writeConcern:{w:'majority'}});
+    const session=await this.connection.startSession();try{
+      await session.withTransaction(async()=>{await touchMeasurementTenant(this.connection,session,tenantId);
+        await this.model('MeasurementDeadLetter').updateOne({tenantId,eventId,payloadHash,reason},{$setOnInsert:{tenantId,eventId,payloadHash,reason,
+          body:{version:1,redacted:true},recordedAt:new Date()}},{upsert:true,session});
+      },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
+    }finally{await session.endSession();}
   }
   async recordTransportRejection(tenantId:string,publisherId:string,source:BrokerSource,payloadHash:string,
     reason:'schema_invalid'|'frame_too_large'):Promise<DurableMeasurementOutcome>{
@@ -375,8 +423,13 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     const eventId=`transport:${measurementPayloadHash({tenantId,publisherId,source})}`;
     try{await this.deadLetter(tenantId,eventId,payloadHash,reason);}catch{/* Readback is required after an unknown write outcome. */}
     try{
-      const saved=await this.model('MeasurementDeadLetter').findOne({tenantId,eventId,payloadHash,reason}).readConcern('majority').lean();
-      if(saved)return {version:1,disposition:'rejection-recorded',receipt:{eventId,result:'rejected',reason}};
+      const session=await this.connection.startSession();
+      try{
+        const saved=await session.withTransaction(async()=>{await touchMeasurementTenant(this.connection,session,tenantId);
+          return !!await this.model('MeasurementDeadLetter').findOne({tenantId,eventId,payloadHash,reason}).session(session).lean();
+        },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
+        if(saved)return {version:1,disposition:'rejection-recorded',receipt:{eventId,result:'rejected',reason}};
+      }finally{await session.endSession();}
     }catch{/* The source remains pending. */}
     return {version:1,disposition:'retry',code:'rejection_commit_unconfirmed'};
   }
@@ -403,6 +456,14 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         await this.fenceMeasurementFrame(tenantId,publisherId,frame,assignment,session!,configured);
         const retained=await this.model('MeasurementInbox').findOne({tenantId,eventId:frame.eventId,payloadHash,publisherId}).session(session!).lean();
         if(retained){
+          if(configured){
+            if(!retained.configuredActionId||!retained.configuredActionHash)return {version:1 as const,disposition:'retry' as const,code:'owner_commit_unconfirmed' as const};
+            const action=await this.model('MeasurementConfiguredAction').findOne({tenantId,registryId:frame.registryId,actionId:retained.configuredActionId,receiptHash:retained.configuredActionHash}).session(session!).lean();
+            if(!action)return {version:1 as const,disposition:'retry' as const,code:'owner_commit_unconfirmed' as const};
+            const sealed=verifyConfiguredAction(action.receipt);
+            if(sealed.framePayloadHash!==payloadHash)return {version:1 as const,disposition:'retry' as const,code:'owner_commit_unconfirmed' as const};
+            await verifyRetainedConfiguredAction(this.connection,session!,sealed);
+          }
           const duplicate=receipt?.result==='duplicate';
           return DurableMeasurementOutcomeSchema.parse({version:1,disposition:duplicate?'duplicate-committed':'committed',
             receipt:{...retained.outcome,result:duplicate?'duplicate':'accepted'}});
@@ -455,6 +516,8 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     const row=await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId,registryId:assignment.registryId}).readConcern('majority').lean();
     // The existing write path owns missing/stale configuration rejection; do not fabricate a configured grant.
     if(!row)return undefined;
+    if(row.activeAvailable===false||row.handoffRequired===true&&row.configHandoff?.phase!=='complete')
+      throw new ServiceUnavailableException('Current measurement projection handoff unavailable');
     const projection=validateMeasurementProjection(tenantId,row.projection);
     if(row.payloadHash!==createHash('sha256').update(canonicalProjection(projection)).digest('hex')||
       row.projectionSeq!==projection.projectionSeq||projection.registryId!==assignment.registryId)
@@ -511,12 +574,24 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
           await session.withTransaction(async()=>{
             await this.fenceMeasurementFrame(tenantId,publisherId,frame,assignment,session,configured);
             const existing=await this.model('MeasurementInbox').findOne({tenantId,eventId}).session(session).lean();
-            if(existing){if(existing.payloadHash!==payloadHash)throw new FrameConflict();outcome={...existing.outcome,result:'duplicate'};return;}
+            if(existing){
+              if(existing.payloadHash!==payloadHash)throw new FrameConflict();
+              if(configured){
+                if(!existing.configuredActionId || !existing.configuredActionHash)throw new ServiceUnavailableException('configured_action_receipt_unavailable');
+                const retained=await this.model('MeasurementConfiguredAction').findOne({tenantId,registryId:frame.registryId,actionId:existing.configuredActionId,receiptHash:existing.configuredActionHash}).session(session).lean();
+                if(!retained)throw new ServiceUnavailableException('configured_action_receipt_unavailable');
+                const action=verifyConfiguredAction(retained.receipt);
+                if(action.framePayloadHash!==payloadHash)throw new ServiceUnavailableException('configured_action_receipt_unavailable');
+                await verifyRetainedConfiguredAction(this.connection,session,action);
+              }
+              outcome={...existing.outcome,result:'duplicate'};return;
+            }
             if(!isMeasurementV2EnabledForTenant(flags,tenantId)||(flags.ruleEngineMode!=='active'&&!flags.countOnlyEnabled))throw new FrameRejection('capability_disabled');
             if(now-at>86_400_000)throw new FrameRejection('replay_too_old');
             const configModel=this.model(MeasurementConfigProjectionEntity.name);
             const row=await configModel.findOne({tenantId,registryId:frame.registryId}).session(session).lean();
-            if(!row)throw new FrameRejection('configuration_unavailable');
+            if(!row||row.activeAvailable===false||row.handoffRequired===true&&row.configHandoff?.phase!=='complete')
+              throw new FrameRejection('configuration_unavailable');
             const p=row.projection as MeasurementConfigProjectionV2;
             if(p.calibrationVersion!==frame.calibrationVersion)throw new FrameRejection('calibration_unknown');
             if(p.projectionSeq!==frame.projectionSeq)throw new FrameRejection('configuration_stale');
@@ -609,12 +684,18 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
               if(allFresh)await this.evaluateEpisode(tenantId,frame,p,rule,at,session,rule.measurementBindingIds.some(id=>discontinuousBindings.has(id)));
               // A replay never rewrites an active episode; absent/stale evidence is marked by the durable sweep.
             }
-            if(configured&&flags.ruleEngineMode==='active')await processConfiguredRules({connection:this.connection,session,
-              projection:p,frame,currentStates,workRows,freshBindings,now,
-              evaluate:(rule,joined,evidence)=>this.evaluateEpisode(tenantId,joined,p,rule,at,session,
-                rule.measurementBindingIds.some(id=>discontinuousBindings.has(id)),evidence)});
+            let sealedAction:Awaited<ReturnType<typeof sealConfiguredAction>>|undefined;
+            if(configured&&flags.ruleEngineMode==='active'){
+              if(!assignment)throw new FrameRejection('source_handover_required');
+              const enrollment=await enrollConfiguredAction({connection:this.connection,session,projection:p,frame,payloadHash,assignment,configured,workRows,freshBindings,bindingOutcomes});
+              const evaluated=await processConfiguredRules({connection:this.connection,session,
+                projection:p,frame,currentStates,workRows,freshBindings,now,
+                evaluate:(rule,joined,evidence)=>this.evaluateEpisode(tenantId,joined,p,rule,at,session,
+                  rule.measurementBindingIds.some(id=>discontinuousBindings.has(id)),evidence)});
+              sealedAction=await sealConfiguredAction({connection:this.connection,session,enrollment,...evaluated,now});
+            }
             outcome={eventId,result:'accepted',...(reason?{reason}:{})};
-            await this.model('MeasurementInbox').create([{tenantId,eventId,payloadHash,frame,publisherId,acceptedAt:new Date(now),outcome,appliedBindingChanges,...(assignment?{bindingOutcomes}:{})}],{session});
+            await this.model('MeasurementInbox').create([{tenantId,eventId,payloadHash,frame,publisherId,acceptedAt:new Date(now),outcome,appliedBindingChanges,...(assignment?{bindingOutcomes}:{}),...(sealedAction?{configuredActionId:sealedAction.actionId,configuredActionHash:sealedAction.receiptHash}:{})}],{session});
            },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});break;
         }catch(error){if((error as any).code===11000&&attempt<3)continue;throw error;}
       }
@@ -703,7 +784,8 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       try{await session.withTransaction(async()=>{
         const current=await this.model('RuleEpisode').findOne({_id:episode._id,active:true}).session(session).lean();if(!current)return;
         const commercialDisabled=await this.touchMeasurementMaintenancePlan(current.tenantId,session);
-        const config=await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId:current.tenantId,registryId:current.registryId}).session(session).lean();if(!config)return;
+        const config=await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId:current.tenantId,registryId:current.registryId}).session(session).lean();
+        if(!config||config.activeAvailable===false||config.handoffRequired===true&&config.configHandoff?.phase!=='complete')return;
         const p=config.projection as MeasurementConfigProjectionV2,rule=current.ruleSnapshot as DrawingRuleRevisionV2;
         const head=rule.evaluationPolicy&&this.connection.models.MeasurementRuleCheckpoint?
           await this.model('MeasurementRuleCheckpoint').findOne({tenantId:current.tenantId,registryId:current.registryId,ruleId:current.ruleId,
@@ -739,9 +821,59 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     }
     if(active.length<100)this.sweepCursor=undefined;
   }
+  async readConfiguredAction(input:{tenantId:string;registryId:string;actionId:string;receiptHash:string}) {
+    const session=await this.connection.startSession();
+    try {
+      return await session.withTransaction(async()=>{
+        await touchMeasurementTenant(this.connection,session,input.tenantId);
+        const row=await this.model('MeasurementConfiguredAction').findOne(input).session(session).lean();
+        if(!row)throw new ServiceUnavailableException('configured_action_receipt_unavailable');
+        const receipt=verifyConfiguredAction(row.receipt);
+        if(receipt.tenantId!==input.tenantId||receipt.registryId!==input.registryId||receipt.actionId!==input.actionId||receipt.receiptHash!==input.receiptHash)
+          throw new ServiceUnavailableException('configured_action_receipt_unavailable');
+        await verifyRetainedConfiguredAction(this.connection,session,receipt);
+        return {data:receipt};
+      },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+    } finally { await session.endSession(); }
+  }
+  async readConfiguredActionEffect(input:{tenantId:string;registryId:string;actionId:string;receiptHash:string;effectHash:string}) {
+    const session=await this.connection.startSession();
+    try {
+      return await session.withTransaction(async()=>{
+        await touchMeasurementTenant(this.connection,session,input.tenantId);
+        const stored=await this.model('MeasurementConfiguredAction').findOne({tenantId:input.tenantId,registryId:input.registryId,actionId:input.actionId,receiptHash:input.receiptHash}).session(session).lean();
+        if(!stored)throw new ServiceUnavailableException('configured_action_effect_unavailable');
+        const receipt=verifyConfiguredAction(stored.receipt);
+        if(receipt.tenantId!==input.tenantId||receipt.registryId!==input.registryId||receipt.actionId!==input.actionId||receipt.receiptHash!==input.receiptHash)throw new ServiceUnavailableException('configured_action_effect_unavailable');
+        await verifyRetainedConfiguredAction(this.connection,session,receipt);
+        const references=receipt.effects.filter(effect=>effect.effectHash===input.effectHash);
+        if(references.length!==1)throw new ServiceUnavailableException('configured_action_effect_unavailable');
+        const reference=references[0], completions=[...receipt.completions,...receipt.boundaryCompletions].filter(item=>item.decisionId===reference.decisionId&&item.ruleId===reference.ruleId);
+        if(completions.length!==1)throw new ServiceUnavailableException('configured_action_effect_unavailable');
+        const decisions=await this.model('MeasurementRuleDecision').find({tenantId:input.tenantId,registryId:input.registryId,decisionId:reference.decisionId}).limit(2).session(session).lean();
+        if(decisions.length!==1)throw new ServiceUnavailableException('configured_action_effect_unavailable');
+        const decision=decisions[0],checkpoint=verifiedRuleCheckpoint(decision.checkpoint);
+        if(checkpoint.tenantId!==input.tenantId||checkpoint.registryId!==input.registryId||checkpoint.ruleId!==reference.ruleId||checkpoint.checkpointId!==reference.decisionId||checkpoint.payloadHash!==completions[0].decisionHash||decision.payloadHash!==checkpoint.payloadHash)
+          throw new ServiceUnavailableException('configured_action_effect_unavailable');
+        const effects=verifiedRuleEffects(checkpoint,decision.originalEffects,decision.qualifying);
+        const matches=effects.effects.filter(effect=>effect.effectHash===input.effectHash);
+        if(effects.bundleHash!==completions[0].effectsHash||matches.length!==1||matches[0].operation!==reference.operation)
+          throw new ServiceUnavailableException('configured_action_effect_unavailable');
+        const legacy=matches[0].legacyPayload as {sourceEventId?:unknown}|undefined;
+        if(reference.operation!=='close' && (typeof decision.sourceEventId!=='string'||decision.sourceEventId!==receipt.frameEventId||legacy?.sourceEventId!==decision.sourceEventId))
+          throw new ServiceUnavailableException('configured_action_effect_unavailable');
+        const {legacyPayload:_privateEvidence,...effect}=matches[0];
+        if(!effect.legacyPayloadHash)throw new ServiceUnavailableException('configured_action_effect_unavailable');
+        return {data:{effect,...(decision.sourceEventId?{sourceEventId:decision.sourceEventId}:{})}};
+      },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+    } finally { await session.endSession(); }
+  }
+  async markTenantPurged(tenantId:string){await markMeasurementTenantPurged(this.connection,tenantId);}
   async purgeTenant(tenantId:string){
+    await this.markTenantPurged(tenantId);
     const result:Record<string,number>={};
-    for(const {name} of MEASUREMENT_V2_DURABLE_MODELS)result[MEASUREMENT_V2_PURGE_KEYS[name]]=(await this.model(name).deleteMany({tenantId}).exec()).deletedCount;
+    for(const {name} of MEASUREMENT_V2_DURABLE_MODELS)result[MEASUREMENT_V2_PURGE_KEYS[name]]=(await this.model(name).deleteMany(
+      name==='MeasurementWorkFence'?{tenantId,kind:{$ne:'tenant_control'}}:{tenantId}).exec()).deletedCount;
     return result;
   }
 }

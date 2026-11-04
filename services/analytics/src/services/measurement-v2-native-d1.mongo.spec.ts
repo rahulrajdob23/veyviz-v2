@@ -5,6 +5,7 @@ import {MEASUREMENT_V2_DURABLE_MODELS,MeasurementConfigProjectionEntity,Measurem
 import {MeasurementConfigProjectionService} from './measurement-config-projection.service';
 import {MeasurementV2Service} from './measurement-v2.service';
 import {projectionFixture} from './__fixtures__/measurement-config.fixture';
+import {markMeasurementTenantPurged} from './measurement-tenant-fence';
 
 const uri=process.env.ANALYTICS_V2_MONGO_URI;
 (uri?describe:describe.skip)('REAL Mongo D1 native commercial writer fence',()=>{
@@ -40,6 +41,44 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
   process.env.MEASUREMENT_PLAN_FENCE_REQUIRED='malformed';expect((await writer.submit('tenant-a','legacy',frame('invalid-marker',3))).data.reason).toBe('source_handover_required');
   const a=plan('tenant-a',1,'enabled');await writer.installMeasurementPlanControl(a);await model('MeasurementWorkFence').deleteOne({tenantId:'tenant-a',kind:'tenant_control'});
   process.env.MEASUREMENT_PLAN_FENCE_REQUIRED='true';expect((await writer.submit('tenant-a','legacy',frame('deleted',4))).data.reason).toBe('source_handover_required');
+  await expect(writer.installMeasurementPlanControl(a)).rejects.toThrow('MEASUREMENT_PLAN_CURRENT_PROJECTION_UNAVAILABLE');
+  expect(await model('MeasurementWorkFence').countDocuments({tenantId:'tenant-a',kind:'tenant_control_receipt',authorityEventId:a.authorityEventId})).toBe(1);
+  expect((await model('MeasurementWorkFence').findOne({tenantId:'tenant-a',kind:'tenant_control'}).lean())?.planGeneration).toBe(0);
+ });
+ it('requires every current binding on exact receipt replay and preserves later renewal without restoring an old head',async()=>{
+  const a=plan('tenant-a',1,'enabled');await writer.installMeasurementPlanControl(a);
+  const fence={...work(),measurementBindingIds:['crowd','queue']},first=bundle(fence,stamp(a));
+  const originalAck=await writer.installMeasurementWork(first);expect(await writer.installMeasurementWork(first)).toEqual(originalAck);
+  const renewedPayload={version:2 as const,authorityEventId:'bundle-renewed',expectedGeneration:1,
+    fence:{...fence,expiresAt:new Date(Date.parse(fence.expiresAt)+60000).toISOString()},commercialAuthority:stamp(a)};
+  const renewed={...renewedPayload,payloadHash:hash(renewedPayload)};
+  const renewedAck=await writer.installMeasurementWork(renewed);
+  expect(await writer.installMeasurementWork(first)).toEqual(originalAck);
+  expect((await model('MeasurementWorkFence').findOne({tenantId:'tenant-a',kind:'binding',measurementBindingId:'crowd'}).lean())?.authorityEventId).toBe(renewed.authorityEventId);
+  const laterPayload={...renewedPayload,authorityEventId:'individually-valid-but-partial-renewal',
+    fence:{...renewedPayload.fence,expiresAt:new Date(Date.parse(renewedPayload.fence.expiresAt)+60000).toISOString()}};
+  await model('MeasurementWorkFence').updateOne({tenantId:'tenant-a',kind:'binding',measurementBindingId:'queue'},
+    {$set:{...laterPayload.fence,authorityEventId:laterPayload.authorityEventId,payloadHash:hash(laterPayload)}});
+  await expect(writer.installMeasurementWork(first)).rejects.toThrow('MEASUREMENT_WORK_CURRENT_PROJECTION_UNAVAILABLE');
+  await model('MeasurementWorkFence').updateOne({tenantId:'tenant-a',kind:'binding',measurementBindingId:'queue'},
+    {$set:{...renewed.fence,authorityEventId:renewed.authorityEventId,payloadHash:renewed.payloadHash}});
+  await model('MeasurementWorkFence').deleteOne({tenantId:'tenant-a',kind:'binding',measurementBindingId:'queue'});
+  await expect(writer.installMeasurementWork(first)).rejects.toThrow('MEASUREMENT_WORK_CURRENT_PROJECTION_UNAVAILABLE');
+  await expect(writer.installMeasurementWork(renewed)).rejects.toThrow('MEASUREMENT_WORK_CURRENT_PROJECTION_UNAVAILABLE');
+  expect(await model('MeasurementWorkFence').countDocuments({tenantId:'tenant-a',kind:'binding',measurementBindingId:'queue'})).toBe(0);
+  expect(await model('MeasurementWorkFence').countDocuments({tenantId:'tenant-a',kind:'install_receipt'})).toBe(2);
+  expect(renewedAck.data.authorityEventId).toBe(renewed.authorityEventId);
+ });
+ it('never reconstructs plan or work authority from a retained receipt after permanent tenant purge',async()=>{
+  const a=plan('tenant-a',1,'enabled');await writer.installMeasurementPlanControl(a);const install=bundle(work(),stamp(a));await writer.installMeasurementWork(install);
+  await markMeasurementTenantPurged(connection,'tenant-a');
+  await model('MeasurementWorkFence').deleteMany({tenantId:'tenant-a',kind:'binding'});
+  expect(await model('MeasurementWorkFence').countDocuments({tenantId:'tenant-a',kind:{$in:['install_receipt','tenant_control_receipt']}})).toBe(2);
+  await expect(writer.installMeasurementPlanControl(a)).rejects.toThrow('measurement_tenant_purged');
+  await expect(writer.installMeasurementWork(install)).rejects.toThrow('measurement_tenant_purged');
+  await writer.purgeTenant('tenant-a');
+  expect(await model('MeasurementWorkFence').countDocuments({tenantId:'tenant-a'})).toBe(1);
+  expect(await model('MeasurementWorkFence').countDocuments({tenantId:'tenant-a',kind:'binding'})).toBe(0);
  });
  it('installs exact idempotent tenant epochs and rejects stale, forged and cross-tenant commercial stamps',async()=>{
   const a=plan('tenant-a',1,'enabled'),b=plan('tenant-b',1,'enabled');const ack=await writer.installMeasurementPlanControl(a);expect(await writer.installMeasurementPlanControl(a)).toEqual(ack);await writer.installMeasurementPlanControl(b);

@@ -1,3 +1,4 @@
+import { ManualIncidentService } from '../../manual-incident/manual-incident.service';
 import { AlertsLedgerFactsService } from '../../services/alerts-ledger-facts.service';
 import {
   BadRequestException,
@@ -232,6 +233,9 @@ export class AlertsDomainService {
     @Optional() private readonly ledgerFacts?: AlertsLedgerFactsService,
   ) {}
 
+  createManualIncident(payload: unknown) {
+    return new ManualIncidentService({ commit: input => this.appService.commitManualIncident(input) }).create(payload);
+  }
   async create(payload: CreateMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);

@@ -47,6 +47,24 @@ function Probe() { current = useAlertsWorkspace(mockFilters, true, mockSelected 
 const settle = async () => { for (let index = 0; index < 12; index++) await Promise.resolve(); };
 
 describe('Alerts workspace ownership while mutations are pending', () => {
+  it('reauthorizes the incident when opening an exact member even if the selected incident stays the same', async () => {
+    mockScope = 'owner-a'; mockSelected = 'incident-owner-a'; mockFilters = { windowMs: 7_200_000 };
+    let detailReads = 0;
+    fetchMock.mockImplementation(async (_scope, input) => {
+      const url = String(input);
+      if (url.endsWith('/preferences')) return response(preferences);
+      if (url.includes('/incidents/')) { detailReads += 1; return response(row('owner-a')); }
+      if (url.includes('/facets?')) return response({ window: { from: 1, to: 200 }, generatedAt: 200, total: 1, detectionCount: 1, olderCriticalCount: 0, dimensions: { severity: [], category: [], type: [], topology: [] } });
+      return response({ data: [row('owner-a')], meta: { page: 1, limit: 50, window: { from: 1, to: 200 }, generatedAt: 200, nextCursor: null, hasMore: false } });
+    });
+    const root = createRoot(document.createElement('div'));
+    await act(async () => { root.render(<Probe />); await settle(); });
+    expect(detailReads).toBe(1);
+    mockFilters = { windowMs: 7_200_000, alertId: 'event-owner-a', incidentId: 'incident-owner-a' };
+    await act(async () => { root.render(<Probe />); await settle(); });
+    expect(detailReads).toBe(2);
+    await act(async () => root.unmount()); mockFilters = { windowMs: 7_200_000 }; mockSelected = undefined;
+  });
   it.each(['late-read', 'late-write'] as const)('keeps the newest saved pin revision after a %s response', async (order) => {
     mockScope = 'owner-a'; mockSelected = undefined; mockFilters = { windowMs: 7_200_000 };
     Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `test-${Math.random()}` });

@@ -22,9 +22,10 @@ export const reportGenerationRequestSchema = z.object({
       ids.every(id => value.scope.cameraIds.includes(id)) && new Set(aliases).size === aliases.length && aliases.length <= 10_000;
   }, 'Report camera alias scope is inconsistent');
 export type GenerationRequest = z.infer<typeof reportGenerationRequestSchema>;
-const eventSchema = z.object({ tenantId: id, sourceEventId: id, incidentId: id, occurredAt: z.number().finite(), cameraId: id,
+const eventSchema = z.object({ tenantId: id, sourceEventId: id, sourceKind: z.literal('manual').optional(), incidentId: id, occurredAt: z.number().finite(), cameraId: id,
   siteId: id.optional(), floorId: id.optional(), floorName: z.string().optional(), zoneId: id.optional(), zoneName: z.string().optional(),
-  type: id, category: z.string().optional(), severity: id, testReplay: z.boolean().optional() }).strict();
+  type: id, category: z.string().optional(), severity: id, testReplay: z.boolean().optional() }).strict()
+  .refine(value => (value.sourceKind === 'manual') === (value.type === 'manual_incident'), 'Manual source type mismatch');
 export const reportFixedCutSchema = z.object({
   scope: z.object({ tenantId: id, siteId: id, cameraIds: z.array(id).max(10_000), from: z.number().finite(),
     to: z.number().finite(), timezone: id }).strict(),

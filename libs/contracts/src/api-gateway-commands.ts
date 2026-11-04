@@ -1,5 +1,6 @@
 import { reportGenerationScopeSchema, reportGenerationQuerySchema } from './report-generation-scope';
 import { z } from 'zod';
+import { ManualIncidentCommandSchema } from './manual-incident-v1';
 import { RECORDING_SITE_ARCHIVE_COMMAND, RecordingsSiteArchiveRequestSchema } from './recording-site-archive';
 export const ForensicsMediaPathSchema = z.array(z.string().min(1).max(80)
   .regex(/^[A-Za-z0-9_-]+$/)
@@ -755,6 +756,7 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
   },
   alerts: {
     create: 'alerts.create',
+    manualIncidentCreate: 'alerts.incidents.manual.create.v1',
     detail: ALERTS_OBJECT_INTERNAL_COMMANDS.detail,
     acknowledge: ALERTS_OBJECT_INTERNAL_COMMANDS.acknowledge,
     notify: 'alerts.notify',
@@ -846,6 +848,7 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml,
   API_GATEWAY_INTERNAL_COMMANDS.reports.upload,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.create,
+  API_GATEWAY_INTERNAL_COMMANDS.alerts.manualIncidentCreate,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.detail,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.notify,
@@ -997,6 +1000,7 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml]: reportPreviewSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.reports.upload]: reportUploadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.create]: alertPayloadSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.alerts.manualIncidentCreate]: ManualIncidentCommandSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.detail]: alertObjectScopeSchema.extend({
     permissionId: z.literal('alerts.alerts.read'),
   }),

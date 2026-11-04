@@ -21,12 +21,13 @@ async function collectHistory<T>(rows:AsyncIterable<T>){const result:T[]=[];for 
   beforeAll(async()=>{
     connection=await createConnection(uri!,{dbName:`workflow_v2_ingest_${randomUUID().replaceAll('-','')}`}).asPromise();
     const configurationModel=connection.model(MeasurementConfigProjectionEntity.name,MeasurementConfigProjectionSchema);
+    connection.model(MeasurementConfigHandoffReceiptEntity.name,MeasurementConfigHandoffReceiptSchema);
     for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS)connection.model(name,schema);
     projection=new MeasurementConfigProjectionService(configurationModel);service=new MeasurementV2Service(connection);
     process.env.MEASUREMENT_V2_INGEST_ENABLED='true';process.env.MEASUREMENT_V2_RULE_ENGINE_MODE='active';process.env.MEASUREMENT_V2_TENANT_ALLOWLIST='tenant-a,tenant-b';
     await projection.onModuleInit();await service.onModuleInit();service.onModuleDestroy();
   });
-  beforeEach(async()=>{await service.purgeTenant('tenant-a');await projection.purgeTenant('tenant-a');scope=`resource-${randomUUID()}`;base=Date.now()-30_000;await projection.project('tenant-a',p());});
+  beforeEach(async()=>{for(const m of Object.values(connection.models)) await m.deleteMany({});scope=`resource-${randomUUID()}`;base=Date.now()-30_000;await projection.project('tenant-a',p());});
   afterAll(async()=>{process.env=oldEnv;await connection?.close();});
   it('commits independent sibling values/flags and one episode per explicit rule; concurrent retry and changed payload differ',async()=>{
     const input=frame('concurrent-event',1);
@@ -224,12 +225,14 @@ async function collectHistory<T>(rows:AsyncIterable<T>){const result:T[]=[];for 
     await service.submit('tenant-b','publisher-b',{...other,eventId:`other-bad-${scope}`,projectionSeq:99});
     const counts=await service.purgeTenant('tenant-a');expect(counts.measurementInbox).toBeGreaterThan(0);expect(counts.ruleEpisodes).toBeGreaterThan(0);
     for(const {name} of MEASUREMENT_V2_DURABLE_MODELS){
-      expect(await model(name).countDocuments({tenantId:'tenant-a'})).toBe(0);
+      if(name==='MeasurementWorkFence') expect(await model(name).countDocuments({tenantId:'tenant-a',kind:'tenant_control',state:'purged'})).toBe(1);
+      else expect(await model(name).countDocuments({tenantId:'tenant-a'})).toBe(0);
       // Legacy []/explicit targets cannot mint the negotiated configured-mode owner facts.
       if(name==='MeasurementRuleCheckpoint'||name==='MeasurementRuleDecision')expect(await model(name).countDocuments({tenantId:'tenant-b'})).toBe(0);
       else expect(await model(name).countDocuments({tenantId:'tenant-b'})).toBeGreaterThan(0);
     }
     expect(Object.values(await service.purgeTenant('tenant-a')).every(n=>n===0)).toBe(true);
+    await expect(service.submit('tenant-a','publisher-a',frame(`late-${scope}`,2))).rejects.toThrow('measurement_tenant_purged');
     console.log(JSON.stringify({dbName:connection.name,proof:'real Mongo transactional inbox/state/history/episode/outbox, concurrency, retry, replay, source pin, configuration withdrawal and six-collection purge',status:'PASS'}));
   });
   it('cold-reads real persisted binding current/zero and retains historical revisions after class change, flags and withdrawal',async()=>{

@@ -1,4 +1,4 @@
-import { HttpException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, HttpException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { z } from 'zod';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
@@ -33,6 +33,7 @@ import { canViewAlertDiagnostics, redactAlertDiagnostics } from '../../common/al
 import { extractRpcConflictState, extractRpcErrorCode, extractRpcErrorMessage, extractRpcStatusCode, throwRpcHttpException } from '../../common/rpc-http-error';
 import type { AlertPreferencesPatch, AlertTriageRequest } from '@veyviz/contracts/dist/alerts-workspace';
 import type { DeliveryQueryInput } from '../../dto/delivery-query.dto';
+import { ManualIncidentCommandSchema, ManualIncidentResultSchema, type ManualIncidentInput } from '@veyviz/contracts/dist/manual-incident-v1';
 
 const incidentIdSchema = z.string().min(1).max(200).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/);
 const deliverySourceIdSchema = z.string().min(1).max(200).regex(/^[A-Za-z0-9_.:-]+$/);
@@ -80,6 +81,18 @@ export class AlertsService {
     );
   }
 
+  async createManualIncident(input: ManualIncidentInput, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const actorId = this.workspacePrincipal(tenantId, user);
+    const allowedCameraIds = await this.resolveAllowedCameraIds(tenantId, 'alerts.alerts.write', user, sourceIp);
+    if (!Array.isArray(allowedCameraIds) || !allowedCameraIds.includes(input.registryId))
+      throw new ForbiddenException('Manual incident is unavailable');
+    const payload = ManualIncidentCommandSchema.parse(withInternalToken({ tenantId: requireTenant(tenantId),
+      actorId, actorType: 'user', permissionId: 'alerts.alerts.write', allowedCameraIds, body: input }));
+    const value = await this.workspaceRequest(this.alertsClient.send<unknown>({ cmd: API_GATEWAY_INTERNAL_COMMANDS.alerts.manualIncidentCreate }, payload));
+    const parsed = ManualIncidentResultSchema.safeParse(value);
+    if (!parsed.success) throw new ServiceUnavailableException('Manual incident is unavailable');
+    return parsed.data;
+  }
   async create(dto: AlertCreateInput, tenantId: string) {
     return firstValueFrom(
       this.alertsClient.send<unknown>(

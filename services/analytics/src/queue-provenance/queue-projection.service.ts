@@ -25,7 +25,7 @@ const provenance = z.object({
       ['queue_depth', 'queue_wait'].includes(row.measurementKind ?? '') && row.value !== undefined),
   'Matched queue facts require the exact qualifying predicate');
 const detection = z.object({
-  sourceEventId: reference, incidentId: reference, occurredAt: z.number().finite(), cameraId: reference,
+  sourceEventId: reference, sourceKind: z.literal('manual').optional(), incidentId: reference, occurredAt: z.number().finite(), cameraId: reference,
   siteId: reference.optional(), floorId: reference.optional(), floorName: reference.optional(),
   zoneId: reference.optional(), zoneName: reference.optional(), type: reference, severity: reference,
   category: reference.optional(), testReplay: z.boolean().optional(), status: reference.optional(),
@@ -45,7 +45,7 @@ const page = z.object({
   events: z.array(z.object({ tenantId: reference, revision, sourceEventId: reference,
     operation: z.enum(['create', 'correct', 'reassign', 'delete']), before: detection.nullable(), after: detection.nullable(),
     queueContractVersion: z.literal(queueContractVersion).optional(),
-    queueOperation: z.enum(['detection', 'incident_status']).optional(),
+    queueOperation: z.enum(['detection', 'incident_status', 'no_queue_change']).optional(),
     queueBefore: detection.nullable().optional(), queueAfter: detection.nullable().optional(),
   })).max(250),
 });
@@ -174,9 +174,11 @@ export class QueueIncidentProjectionService implements OnModuleDestroy, OnModule
           (event.after && event.after.sourceEventId !== event.sourceEventId) ||
           (event.queueBefore && event.queueBefore.sourceEventId !== event.sourceEventId) ||
           (event.queueAfter && event.queueAfter.sourceEventId !== event.sourceEventId) ||
-          Boolean(event.before) !== Boolean(event.queueBefore) || Boolean(event.after) !== Boolean(event.queueAfter) ||
-          originalFields.some(key => event.before?.[key] !== event.queueBefore?.[key] ||
-            event.after?.[key] !== event.queueAfter?.[key]) ||
+          (event.queueOperation === 'no_queue_change'
+            ? event.operation === 'reassign' || [event.before, event.after].some(fact => fact && (fact.sourceKind !== 'manual' || fact.type !== 'manual_incident')) || event.queueBefore !== null || event.queueAfter !== null
+            : event.before?.sourceKind === 'manual' || event.after?.sourceKind === 'manual' || event.queueBefore?.sourceKind === 'manual' || event.queueAfter?.sourceKind === 'manual' ||
+              Boolean(event.before) !== Boolean(event.queueBefore) || Boolean(event.after) !== Boolean(event.queueAfter) ||
+              originalFields.some(key => event.before?.[key] !== event.queueBefore?.[key] || event.after?.[key] !== event.queueAfter?.[key])) ||
           (event.queueOperation === 'incident_status' && (!event.queueBefore || !event.queueAfter ||
             event.queueBefore.incidentId !== event.queueAfter.incidentId ||
             event.queueBefore.cameraId !== event.queueAfter.cameraId ||
@@ -185,7 +187,7 @@ export class QueueIncidentProjectionService implements OnModuleDestroy, OnModule
           (event.operation === 'delete' && (event.before === null || event.after !== null)) ||
           (['correct', 'reassign'].includes(event.operation) && (!event.before || !event.after))))
         throw new ServiceUnavailableException('Queue source revision gap or invalid mutation');
-      await this.apply(state, result.events.map(event => ({ sourceEventId: event.sourceEventId,
+      await this.apply(state, result.events.filter(event => event.queueOperation !== 'no_queue_change').map(event => ({ sourceEventId: event.sourceEventId,
         before: event.queueBefore!, after: event.queueAfter! })), { revision: result.nextCursor });
       if (!result.hasMore) return { generation: state.generation, revision: result.nextCursor };
     }

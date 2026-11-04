@@ -1,8 +1,9 @@
+import {configuredHandoffOwnerFixture} from './__fixtures__/configured-handoff-owner.fixture';
 import { createConnection, type Connection } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import { measurementWorkCanonical, type MeasurementWorkFence } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import { MeasurementConfigProjectionV2Schema, type MeasurementConfigProjectionV2 } from '@veyviz/shared/dist/domain/measurement-v2';
-import { MEASUREMENT_V2_DURABLE_MODELS, MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema } from '../models/measurement-v2.model';
+import { MEASUREMENT_V2_DURABLE_MODELS, MeasurementConfigProjectionEntity, MeasurementConfigProjectionSchema, MeasurementConfigHandoffReceiptEntity, MeasurementConfigHandoffReceiptSchema } from '../models/measurement-v2.model';
 import { MeasurementV2Service } from './measurement-v2.service';
 import { MeasurementConfigProjectionService } from './measurement-config-projection.service';
 import { MeasurementConfiguredEvaluationOwner } from './measurement-v2-configured-owner';
@@ -12,6 +13,7 @@ import { projectionFixture } from './__fixtures__/measurement-config.fixture';
 const uri = process.env.ANALYTICS_V2_MONGO_URI;
 // Real local owner transactions; the D1 RPC response is a fixture, not a live-grant acceptance proof.
 (uri ? describe : describe.skip)('REAL Mongo configured issuer and current local fences', () => {
+  let handoff:Awaited<ReturnType<typeof configuredHandoffOwnerFixture>>;
   let connection: Connection, writer: MeasurementV2Service, issuer: MeasurementConfiguredEvaluationOwner;
   let projector: MeasurementConfigProjectionService, projection: MeasurementConfigProjectionV2, fence: MeasurementWorkFence;
   let resolve: jest.SpyInstance, commercial: { version: 1; planGeneration: number; authorityEventId: string; payloadHash: string };
@@ -48,12 +50,15 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     connection = await createConnection(uri!, { dbName }).asPromise();
     const config = connection.model(MeasurementConfigProjectionEntity.name, MeasurementConfigProjectionSchema);
     await config.createIndexes();
+    await connection.model(MeasurementConfigHandoffReceiptEntity.name,MeasurementConfigHandoffReceiptSchema).createIndexes();
     for (const { name, schema } of MEASUREMENT_V2_DURABLE_MODELS) await connection.model(name, schema).createIndexes();
     issuer = new MeasurementConfiguredEvaluationOwner(connection); writer = new MeasurementV2Service(connection, issuer);
     projector = new MeasurementConfigProjectionService(config);
+    handoff=await configuredHandoffOwnerFixture(uri!,projector);
   });
   beforeEach(async () => {
-    await writer.purgeTenant('tenant-a'); await projector.purgeTenant('tenant-a');
+    for(const m of Object.values(connection.models)) await m.deleteMany({});
+    await handoff.reset();
     process.env.MEASUREMENT_V2_INGEST_ENABLED = 'true'; process.env.MEASUREMENT_V2_RULE_ENGINE_MODE = 'active';
     process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED = 'true'; process.env.MEASUREMENT_V2_TENANT_ALLOWLIST = 'tenant-a';
     const raw = projectionFixture();
@@ -69,7 +74,7 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
   });
   afterEach(() => resolve?.mockRestore());
   afterAll(async () => {
-    process.env = oldEnv; await issuer?.onModuleDestroy();
+    await handoff?.close(); process.env = oldEnv; await issuer?.onModuleDestroy();
     if (connection) { if (connection.name !== dbName || !/^veyviz_configured_issuer_[a-f0-9]{32}$/.test(dbName)) throw new Error('Owned database identity changed');
       await connection.dropDatabase(); await connection.close(); }
   });

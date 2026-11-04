@@ -556,20 +556,21 @@ export default function DrawingRuleSetEditor(props: Props) {
             [
               ['', labels.noAlert],
               ...props.alertTypes
-                .filter((item) => item.enabled)
+                .filter((item) => props.taxonomyReady && item.enabled)
                 .map((item): [string, string] => [item.key, alertTypeLabel(item.key)]),
               ...(rule.alertTypeKey &&
-              !props.alertTypes.some((item) => item.key === rule.alertTypeKey && item.enabled)
+              (!props.taxonomyReady || !props.alertTypes.some((item) => item.key === rule.alertTypeKey && item.enabled))
                 ? [
-                    [rule.alertTypeKey, `${alertTypeLabel(rule.alertTypeKey)} (${labels.validationError})`] as [
+                    [rule.alertTypeKey, `${alertTypeLabel(rule.alertTypeKey)}${props.taxonomyReady ? ` (${labels.validationError})` : ''}`] as [
                       string,
                       string,
                     ],
                   ]
                 : []),
             ],
-            (key) => updateRule({ alertTypeKey: key || undefined }),
-            !props.taxonomyReady,
+            (key) => {
+              if (props.taxonomyReady || !key || key === rule.alertTypeKey) updateRule({ alertTypeKey: key || undefined });
+            },
           )}
           {props.taxonomyLoading ? (
             <p role="status" className="text-xs">

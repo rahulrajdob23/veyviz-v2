@@ -3,7 +3,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {MeasurementV2Service} from './measurement-v2.service';
 import {MeasurementConfigProjectionService} from './measurement-config-projection.service';
-import {MEASUREMENT_V2_DURABLE_MODELS,MeasurementConfigProjectionEntity,MeasurementConfigProjectionSchema} from '../models/measurement-v2.model';
+import {MEASUREMENT_V2_DURABLE_MODELS,MeasurementConfigProjectionEntity,MeasurementConfigProjectionSchema,MeasurementConfigHandoffReceiptEntity,MeasurementConfigHandoffReceiptSchema} from '../models/measurement-v2.model';
 import {projectionFixture} from './__fixtures__/measurement-config.fixture';
 import {CanonicalCameraMeasurementFrameV2Schema,MeasurementConfigProjectionV2Schema} from '@veyviz/shared/dist/domain/measurement-v2';
 import {measurementPayloadHash} from './measurement-v2-episode';
@@ -37,6 +37,7 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
   beforeAll(async()=>{
     connection=await createConnection(uri!,{dbName:`d1_assignments_${randomUUID().replaceAll('-','')}`}).asPromise();
     const config=connection.model(MeasurementConfigProjectionEntity.name,MeasurementConfigProjectionSchema);
+    connection.model(MeasurementConfigHandoffReceiptEntity.name,MeasurementConfigHandoffReceiptSchema);
     for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS){const m=connection.model(name,schema);await m.createIndexes();}
     // Root registration is a required integration assertion, never a locally invented test model.
     model('MeasurementWorkFence');
@@ -44,7 +45,7 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
     process.env.MEASUREMENT_V2_INGEST_ENABLED='true';process.env.MEASUREMENT_V2_RULE_ENGINE_MODE='active';process.env.MEASUREMENT_V2_TENANT_ALLOWLIST='tenant-a,tenant-b';
   });
   beforeEach(async()=>{
-    await writer.purgeTenant('tenant-a');await projection.purgeTenant('tenant-a');registryId=`registry-${randomUUID()}`;
+    for(const m of Object.values(connection.models)) await m.deleteMany({});registryId=`registry-${randomUUID()}`;
     const p=configuration();await projection.project('tenant-a',{...p,registryId,geometries:p.geometries.map(g=>({...g,registryId})),bindings:p.bindings.map(b=>({...b,registryId})),rules:p.rules.map(r=>({...r,registryId}))});
   });
   afterAll(async()=>{process.env=oldEnv;await connection?.close();});

@@ -1,0 +1,89 @@
+/** @jest-environment jsdom */
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { OperationsLedgerWorkspace } from './operations-ledger-workspace';
+import { OperationsLedgerRequestError, readLinkedIncidentEvent, readLinkedTaskCapabilities, sendLinkedOperationsTask } from '@/lib/operations-ledger';
+jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
+jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
+jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
+jest.mock('@/i18n/navigation', () => ({ Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
+jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: {}, loading: false, error: null }) }));
+jest.mock('@/lib/access-control', () => ({ hasAccess: () => true, OPERATIONS_CAMERA_CAPABILITY_WRITE_ACCESS: {}, OPERATIONS_CONTEXT_WRITE_ACCESS: {}, OPERATIONS_EVENT_REVIEW_ACCESS: {}, OPERATIONS_REPORT_RUN_ACCESS: {} }));
+jest.mock('@/components/ui/button', () => ({ Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props}>{children}</button> }));
+jest.mock('@/components/ui/badge', () => ({ Badge: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
+jest.mock('@/components/ui/sheet', () => ({ Sheet: ({ open, children }: { open: boolean; children: React.ReactNode }) => open ? <div>{children}</div> : null, SheetContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, SheetDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, SheetHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, SheetTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2> }));
+jest.mock('@/components/ui/tabs', () => ({ Tabs: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, TabsList: () => null, TabsTrigger: () => null, TabsContent: () => null }));
+jest.mock('@/lib/operations-ledger', () => {
+ const actual = jest.requireActual('@/lib/operations-ledger'); const empty = () => Promise.resolve([]);
+ return { ...actual, readLinkedIncidentEvent: jest.fn(), readLinkedTaskCapabilities: jest.fn(), sendLinkedOperationsTask: jest.fn(),
+  listOperationsExceptions: jest.fn(empty), listOperationsAreas: jest.fn(empty), listOperationsRuleTemplates: jest.fn(empty), listOperationsRuleInstances: jest.fn(empty),
+  listOperationsContexts: jest.fn(empty), listOperationsCameraCapabilities: jest.fn(empty), listOperationsAreaCameraMappings: jest.fn(empty), listOperationsEvidenceHealth: jest.fn(empty) };
+});
+const event = { id:'event-a', tenantId:'tenant-a', siteId:'site-a', areaId:'area-a',  rulePackId:'pack-a', cameraId:'camera-a', title:'Private staff response', plainLanguageIssue:'Incident', limitation:'Review required', status:'open', occurredAt:'2026-11-04T00:00:00Z', version:1, i5Managed:true };
+const linked = { id:'event-a', scope:'scope-a', tenant:'tenant-a', siteId:'site-a' };
+let host: HTMLDivElement; let root: ReturnType<typeof createRoot>; let originalRandomUUID: PropertyDescriptor | undefined;
+beforeEach(() => { jest.clearAllMocks();sessionStorage.clear();originalRandomUUID=Object.getOwnPropertyDescriptor(globalThis.crypto,'randomUUID');host=document.createElement('div');root=createRoot(host);Object.defineProperty(globalThis,'IS_REACT_ACT_ENVIRONMENT',{value:true,configurable:true}); });
+afterEach(async () => { try { await act(async () => root.unmount()); } finally { if (originalRandomUUID) Object.defineProperty(globalThis.crypto,'randomUUID',originalRandomUUID); else Reflect.deleteProperty(globalThis.crypto,'randomUUID'); } });
+async function render(value = linked) { await act(async () => { root.render(<OperationsLedgerWorkspace linkedEvent={value} />); await Promise.resolve(); await Promise.resolve(); }); }
+it('opens the exact authorized event outside the queue and only current capability actions', async () => {
+ jest.mocked(readLinkedIncidentEvent).mockResolvedValue(event);jest.mocked(readLinkedTaskCapabilities).mockResolvedValue({ available:true, actions:[{action:'accept',evidenceRefs:{}}] });
+ await render(); await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+ expect(host.textContent).toContain('Private staff response');expect(host.textContent).toContain('accept');
+ expect(host.textContent).toContain('Manual staff review. Automation status is unavailable in this view.');
+ expect(host.textContent).toContain('Evidence health unavailable.');
+ for (const label of ['Assign Action', 'Lock Incident', 'Mark Authorized', 'Resolve', 'False Alert'])
+  expect(Array.from(host.querySelectorAll('button')).some(button => button.textContent === label)).toBe(false);
+ expect(jest.mocked(readLinkedTaskCapabilities)).toHaveBeenCalledWith('scope-a','event-a',expect.any(AbortSignal));
+});
+it('does not render actions if capabilities are unavailable', async () => {
+ jest.mocked(readLinkedIncidentEvent).mockResolvedValue(event);jest.mocked(readLinkedTaskCapabilities).mockResolvedValue({ available:false, actions:[] });
+ await render(); await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+ expect(host.textContent).toContain('Task actions are unavailable');expect(Array.from(host.querySelectorAll('button')).some(button => button.textContent === 'accept')).toBe(false);
+});
+it('discards a late event after the selected scope changes', async () => {
+ let finish!: (value: typeof event) => void;
+ jest.mocked(readLinkedIncidentEvent).mockImplementationOnce(() => new Promise(resolve => { finish=resolve; })).mockRejectedValueOnce(new Error('unavailable'));
+ await render(); await render({ ...linked, id:'event-b', scope:'scope-b' });
+ await act(async () => { finish(event); await Promise.resolve(); await Promise.resolve(); });
+ expect(host.textContent).not.toContain('Private staff response');expect(host.textContent).toContain('Staff response is unavailable');
+});
+
+it('preserves an actual evidence-health warning on the authorized selected case', async () => {
+ jest.mocked(readLinkedIncidentEvent).mockResolvedValue({ ...event, evidenceHealth: { status: 'warning', message: 'Lighting needs review' } });
+ jest.mocked(readLinkedTaskCapabilities).mockResolvedValue({ available:false, actions:[] });
+ await render(); await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+ expect(host.textContent).toContain('Lighting needs review');
+ expect(host.textContent).not.toContain('Evidence health unavailable.');
+ expect(host.textContent).toContain('Manual staff review.');
+});
+
+it('refreshes the same scoped incident and current capabilities after a competing task action', async () => {
+ Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable:true, value:() => '00000000-0000-4000-8000-000000000001' });
+ jest.mocked(readLinkedIncidentEvent).mockResolvedValueOnce({ ...event, task: { state:'assigned' } })
+   .mockResolvedValueOnce({ ...event, version:2, task: { state:'accepted' } });
+ jest.mocked(readLinkedTaskCapabilities).mockResolvedValueOnce({ available:true, actions:[{action:'accept',evidenceRefs:{}}] })
+   .mockResolvedValueOnce({ available:true, actions:[{action:'attend',evidenceRefs:{}}] });
+ jest.mocked(sendLinkedOperationsTask).mockRejectedValueOnce(new OperationsLedgerRequestError(409));
+ await render(); await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+ const accept=Array.from(host.querySelectorAll('button')).find(button => button.textContent==='accept'); expect(accept).toBeDefined();
+ await act(async () => { accept!.click(); for(let i=0;i<8;i++) await Promise.resolve(); });
+ expect(jest.mocked(sendLinkedOperationsTask)).toHaveBeenCalledWith('scope-a','event-a',expect.objectContaining({action:'accept',expectedVersion:1}));
+ expect(jest.mocked(readLinkedIncidentEvent)).toHaveBeenLastCalledWith('scope-a','event-a','tenant-a','site-a',expect.any(AbortSignal));
+ expect(jest.mocked(readLinkedTaskCapabilities)).toHaveBeenLastCalledWith('scope-a','event-a',expect.any(AbortSignal));
+ expect(host.textContent).toContain('accepted'); expect(host.textContent).toContain('attend');
+ expect(Array.from(host.querySelectorAll('button')).some(button => button.textContent==='accept')).toBe(false);
+ expect(host.textContent).toContain('The task action could not be saved.');
+});
+
+it('removes stale detail when the owner denies the post-conflict scoped reread', async () => {
+ Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable:true, value:() => '00000000-0000-4000-8000-000000000001' });
+ jest.mocked(readLinkedIncidentEvent).mockResolvedValueOnce({ ...event, task: { state:'assigned' } }).mockRejectedValueOnce(new Error('unavailable'));
+ jest.mocked(readLinkedTaskCapabilities).mockResolvedValue({ available:true, actions:[{action:'accept',evidenceRefs:{}}] });
+ jest.mocked(sendLinkedOperationsTask).mockRejectedValueOnce(new OperationsLedgerRequestError(409));
+ await render(); await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+ const accept=Array.from(host.querySelectorAll('button')).find(button => button.textContent==='accept'); expect(accept).toBeDefined();
+ await act(async () => { accept!.click(); for(let i=0;i<8;i++) await Promise.resolve(); });
+ expect(host.textContent).toContain('Staff response is unavailable');
+ expect(host.textContent).not.toContain('Private staff response');
+ expect(Array.from(host.querySelectorAll('button')).some(button => button.textContent==='accept')).toBe(false);
+});

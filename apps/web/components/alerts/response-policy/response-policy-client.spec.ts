@@ -1,0 +1,110 @@
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { listPolicies, listPolicyCameras, previewPolicyWithoutEvents, previewHypotheticalOccurrence, previewHypotheticalOccurrences, type HypotheticalOccurrence, readPolicy, readPolicyCatalog, savePolicy } from './response-policy-client';
+import type { ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
+
+jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
+const policy: ResponsePolicyV1 = { schemaVersion: 'responsePolicyV1', tenantId: 'tenant', policyId: 'policy/a', revision: 1, state: 'draft', effectiveFrom: 0,
+  location: { kind: 'camera', id: 'camera', siteId: 'site', revision: '1' }, selectors: [{ id: 's', kind: 'rule', sourceId: 'rule', domainClass: 'operational', registryIds: ['camera'] }],
+  windowMs: 1000, freshnessMs: 1000, maxGapMs: 500, maxClockErrorMs: 0, allowedLatenessMs: 1000, maxSources: 1, crossClassReasons: [],
+  stages: [{ id: 'stage', severity: 'high', requires: [], condition: { kind: 'occurrence', selectorId: 's' }, routeRefs: [] }], clear: 'manual', acknowledgement: 'record_only', cooldownMs: 0,
+  inFlightRevision: 'pinned_until_case_close', withdrawal: 'suppress_actions_retain_case', staleEmergency: 'history_only' };
+const fetch = jest.mocked(authenticatedFetch);
+const response = (data: unknown, status = 200) => ({ ok: status < 400, status, json: async () => data }) as Response;
+
+it('uses the existing authenticated BFF and strictly checks the owner envelopes', async () => {
+  fetch.mockResolvedValueOnce(response({ data: { policies: [policy], nextCursor: '' }, runtimeAvailable: false }))
+    .mockResolvedValueOnce(response({ data: policy, runtimeAvailable: false }))
+    .mockResolvedValueOnce(response({ data: { hash: 'hash', revision: 2 }, runtimeAvailable: false }));
+  expect((await listPolicies('scope')).data.policies).toEqual([policy]);
+  expect((await readPolicy('scope', policy.policyId)).data).toEqual(policy);
+  await savePolicy('scope', { ...policy, revision: 2 }, 1, 'command');
+  expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies', expect.objectContaining({ method: 'POST', body: JSON.stringify({ policy: { ...policy, revision: 2 }, expectedRevision: 1, commandId: 'command' }) }));
+  fetch.mockResolvedValueOnce(response({ data: policy, runtimeAvailable: true }));
+  await expect(readPolicy('scope', policy.policyId)).rejects.toThrow();
+  fetch.mockResolvedValueOnce(response({}, 403));
+  await expect(listPolicies('scope')).rejects.toMatchObject({ status: 403 });
+});
+
+it('requests a scoped camera catalog and rejects nonmatching runtime envelopes', async () => {
+  const data = { camera: { registryId: 'camera', name: 'Entrance', siteId: 'site' }, drawings: [] };
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: false }));
+  expect((await readPolicyCatalog('scope', 'camera')).data).toEqual(data);
+  expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies/catalog', expect.objectContaining({ method: 'POST', body: JSON.stringify({ registryId: 'camera' }) }));
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: true }));
+  await expect(readPolicyCatalog('scope', 'camera')).rejects.toThrow();
+});
+
+it('requests one policy-scoped camera page at a time and validates its envelope', async () => {
+  const data = { items: [{ registryId: 'camera', name: 'Entrance', siteId: 'site' }], nextCursor: 'next' };
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: false })).mockResolvedValueOnce(response({ data: { items: [], nextCursor: null }, runtimeAvailable: false }));
+  expect((await listPolicyCameras('scope', null)).data).toEqual(data);
+  expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies/cameras', expect.objectContaining({ method: 'POST', body: JSON.stringify({ limit: 10 }) }));
+  await listPolicyCameras('scope', 'next');
+  expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies/cameras', expect.objectContaining({ body: JSON.stringify({ limit: 10, cursor: 'next' }) }));
+  fetch.mockResolvedValueOnce(response({ data: { items: [data.items[0], data.items[0]], nextCursor: null }, runtimeAvailable: false }));
+  await expect(listPolicyCameras('scope', null)).rejects.toThrow();
+});
+
+it('keeps all valid path-sensitive identifiers in strict JSON bodies', async () => {
+  for (const policyId of ['.', '..', '/', '?', '#']) {
+    const selected = { ...policy, policyId };
+    fetch.mockResolvedValueOnce(response({ data: selected, runtimeAvailable: false }))
+      .mockResolvedValueOnce(response({ data: { hash: 'hash', revision: 2 }, runtimeAvailable: false }));
+    await readPolicy('scope', policyId, 1);
+    expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies/read', expect.objectContaining({ method: 'POST', body: JSON.stringify({ policyId, revision: 1 }) }));
+    await savePolicy('scope', { ...selected, revision: 2 }, 1, 'command');
+    expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies', expect.objectContaining({ method: 'POST', body: JSON.stringify({ policy: { ...selected, revision: 2 }, expectedRevision: 1, commandId: 'command' }) }));
+  }
+});
+
+
+it('sends an explicit empty-facts preview and requires the no-effect unavailable envelope', async () => {
+  const data = { state: {}, reasons: [{ stageId: 'stage', state: 'unknown', code: 'source_unknown', factIds: [] }], decisions: [],
+    externalEffects: 0, recipientCounts: { state: 'unavailable', reason: 'I4_readonly_resolver_not_installed' } };
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: false }));
+  expect((await previewPolicyWithoutEvents('scope', policy, 123)).data).toEqual(data);
+  expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies/preview', expect.objectContaining({ method: 'POST', body: JSON.stringify({ policy, facts: [], now: 123 }) }));
+  fetch.mockResolvedValueOnce(response({ data: { ...data, externalEffects: 1 }, runtimeAvailable: false }));
+  await expect(previewPolicyWithoutEvents('scope', policy, 123)).rejects.toThrow();
+});
+
+
+it('requires an owner-projected positive calibration version for each drawing', async () => {
+  const drawing = { geometryId: 'drawing', geometryRevisionId: 'revision', calibrationVersion: 4, name: 'Entrance', rules: [] };
+  const envelope = (item: unknown) => ({ data: { camera: { registryId: 'camera', name: 'Entrance', siteId: 'site' }, drawings: [item] }, runtimeAvailable: false });
+  fetch.mockResolvedValueOnce(response(envelope(drawing)));
+  expect((await readPolicyCatalog('scope', 'camera')).data.drawings[0].calibrationVersion).toBe(4);
+  for (const version of [undefined, 0, -1, 1.5]) {
+    fetch.mockResolvedValueOnce(response(envelope({ ...drawing, calibrationVersion: version })));
+    await expect(readPolicyCatalog('scope', 'camera')).rejects.toThrow();
+  }
+});
+
+
+it('sends exactly one synthetic occurrence to the existing preview and rejects effectful or active responses', async () => {
+  const fact: HypotheticalOccurrence = { id: 'synthetic', sourceId: 'rule', kind: 'rule', tenantId: 'tenant', registryId: 'camera', incidentId: 'synthetic', episodeId: 'synthetic', ruleRevisionId: 'rev', domainClass: 'operational', location: policy.location, qualifiedAtOpen: true, occurredAt: 123, firstSeenAt: 123, status: 'active', originalSeverity: 'high', roots: ['synthetic'], openingSourceId: 'synthetic', sourceRevision: 'rev', clockErrorMs: 0, clockVerified: true, simulation: true, predicateIndex: 0, predicateTrue: true };
+  const data = { state: {}, reasons: [{ stageId: 'stage', state: 'unknown', code: 'coverage_unavailable', factIds: [] }], decisions: [], externalEffects: 0, recipientCounts: { state: 'unavailable', reason: 'I4_readonly_resolver_not_installed' } };
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: false }));
+  await previewHypotheticalOccurrence('scope', policy, fact, 123);
+  expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies/preview', expect.objectContaining({ method: 'POST', body: JSON.stringify({ policy, facts: [fact], now: 123 }) }));
+  fetch.mockResolvedValueOnce(response({ data: { ...data, externalEffects: 1 }, runtimeAvailable: false }));
+  await expect(previewHypotheticalOccurrence('scope', policy, fact, 123)).rejects.toThrow();
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: true }));
+  await expect(previewHypotheticalOccurrence('scope', policy, fact, 123)).rejects.toThrow();
+});
+
+
+it('sends the exact ordered synthetic facts to the existing owner evaluator', async () => {
+  const fact: HypotheticalOccurrence = { id: 'a', sourceId: 'rule', kind: 'rule', tenantId: 'tenant', registryId: 'camera', incidentId: 'a', episodeId: 'a', ruleRevisionId: 'rev', domainClass: 'operational', location: policy.location, qualifiedAtOpen: true, occurredAt: 100, firstSeenAt: 100, status: 'active', originalSeverity: 'high', roots: ['a'], openingSourceId: 'a', sourceRevision: 'rev', clockErrorMs: 0, clockVerified: true, simulation: true, predicateIndex: 0, predicateTrue: true };
+  const second = { ...fact, id: 'b', incidentId: 'b', episodeId: 'b', roots: ['b'], openingSourceId: 'b', occurredAt: 200, firstSeenAt: 200 };
+  const data = { state: {}, reasons: [], decisions: [], externalEffects: 0, recipientCounts: { state: 'unavailable', reason: 'I4_readonly_resolver_not_installed' } };
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: false })); await previewHypotheticalOccurrences('scope', policy, [fact, second], 300);
+  expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies/preview', expect.objectContaining({ method: 'POST', body: JSON.stringify({ policy, facts: [fact, second], now: 300 }) }));
+});
+
+
+it('passes an opaque policy cursor through the authenticated list request', async () => {
+  fetch.mockResolvedValueOnce(response({data:{policies:[],nextCursor:''},runtimeAvailable:false}));
+  await listPolicies('scope',undefined,'next /?#');
+  expect(fetch).toHaveBeenLastCalledWith('scope','/web-api/alerts/response-policies?cursor=next+%2F%3F%23',expect.anything());
+});
