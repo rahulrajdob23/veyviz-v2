@@ -1,5 +1,5 @@
 import {measurementWorkCanonical} from '@veyviz/contracts/dist/ai-measurement-work-v1';
-import {milestone as policyMilestone} from './response-policy/response-policy.test-fixtures';
+import {milestone as policyMilestone,policy as fixturePolicy} from './response-policy/response-policy.test-fixtures';
 import {policyCatalogFenceScope} from './response-policy/response-policy.store';
 import {workHeadKey} from './notification-decisions/alerts-work-current-projection';
 import {I4_PENDING_INDEX,I4_PENDING_INDEX_KEYS,I4_PENDING_INDEX_PARTIAL} from './notification-decisions/notification-pending-owner';
@@ -159,6 +159,14 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     const otherDetectionId=ruleEpisodeEventId(otherObserve,'observe',otherObserve.sourceEventId),otherEffectHash='8'.repeat(64);
     const effectHash='f'.repeat(64),legacyPayloadHash=ruleEpisodeHash(observe);
     const ruleHash=`sha256:${'c'.repeat(64)}`;
+    // The policy rows are fixture setup; the recovery below uses the actual SOURCE snapshot and policy owner.
+    const sample=fixturePolicy();
+    const configuredPolicy={...sample,tenantId:open.tenantId,policyId:'fixture-policy',location:{...sample.location,siteId:open.siteId},
+      selectors:sample.selectors.map(selector=>({...selector,sourceId:open.ruleId,registryIds:[open.registryId]}))};
+    await model(RESPONSE_POLICY_MODEL).create([
+      {tenantId:open.tenantId,policyId:configuredPolicy.policyId,kind:'head',key:'head',data:{revision:1,publishedRevision:1,enabled:true}},
+      {tenantId:open.tenantId,policyId:configuredPolicy.policyId,kind:'revision',key:'1',data:configuredPolicy},
+    ]);
     const checkpoint=(decisionId:string,ruleId:string,result:'true'|'false'|'unknown')=>{
       const original=policyMilestone(result==='true'?1:2,Date.parse(observe.occurredAt),result).checkpoint;
       const {payloadHash:_hash,episodeId:_episode,...rest}=original;
@@ -190,9 +198,16 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     const canonical=(v:unknown):string=>Array.isArray(v)?`[${v.map(canonical).join(',')}]`:v&&typeof v==='object'?
       `{${Object.keys(v).sort().map(k=>`${JSON.stringify(k)}:${canonical((v as Record<string,unknown>)[k])}`).join(',')}}`:JSON.stringify(v)??'null';
     const receipt={...body,receiptHash:createHash('sha256').update(canonical(body)).digest('hex')};
+    const originalMilestone=policyMilestone(1,Date.parse(observe.occurredAt),'true');
+    const {payloadHash:_milestoneHash,...originalMilestoneFields}=originalMilestone;
+    const milestoneId=`rule-milestone:${createHash('sha256').update(canonical([open.tenantId,open.registryId,open.ruleId,open.episodeId,positive.streamGeneration,positive.milestoneThrough])).digest('hex')}`;
+    const milestoneFields={...originalMilestoneFields,milestoneId,tenantId:open.tenantId,registryId:open.registryId,ruleId:open.ruleId,
+      episodeId:open.episodeId,streamGeneration:positive.streamGeneration,checkpoint:positive};
+    const verifiedMilestone={...milestoneFields,payloadHash:createHash('sha256').update(canonical(milestoneFields)).digest('hex')};
     let tamperSiblingEffect=false;
     const fakeOwner={send:(pattern:{cmd:string},query:{decisionId?:string;effectHash?:string})=>pattern.cmd==='analytics.measurements.configured-action.effect.read.v1'?
-      of({data:{effect:query.effectHash===otherEffectHash?(tamperSiblingEffect?{...otherEffect,legacyPayloadHash:'0'.repeat(64)}:otherEffect):effect,sourceEventId:observe.sourceEventId}}):pattern.cmd==='analytics.measurements.configured-action.decision.read.v1'?
+      of({data:{effect:query.effectHash===otherEffectHash?(tamperSiblingEffect?{...otherEffect,legacyPayloadHash:'0'.repeat(64)}:otherEffect):effect,sourceEventId:observe.sourceEventId}}):pattern.cmd==='analytics.measurements.configured-action.milestone.read.v1'?
+      of({data:verifiedMilestone}):pattern.cmd==='analytics.measurements.configured-action.decision.read.v1'?
         of({data:{decisionKind:'current',decisionId:query.decisionId,decisionHash:query.decisionId==='decision-a'?positive.payloadHash:negative.payloadHash,
           sourceEventId:observe.sourceEventId,checkpoint:query.decisionId==='decision-a'?positive:negative,sourceEvidence:'verified_retained'}}):of({data:receipt}),close:()=>undefined};
     const intake=new ConfiguredActionIntake(connection),join=new ConfiguredActionJoin(connection,source);
@@ -228,6 +243,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     const iam=new NotificationRecipientAuthority(routing),notification=new NotificationService(new ConfigService({}));
     const attach=(runtime:NotificationRuntime)=>{
       Reflect.set(Reflect.get(runtime,'policyDecision'),'client',fakeOwner);
+      Reflect.set(Reflect.get(runtime,'preparedPolicy'),'client',fakeOwner);
       Reflect.set(Reflect.get(runtime,'policyWork'),'client',{send:()=>of({data:{fence:receipt.assignment,authorityEventId:'work-a',projectionSeq:1,calibrationVersion:1}}),close:()=>undefined});
     };
     const firstRuntime=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);attach(firstRuntime);
@@ -258,17 +274,46 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
           expect((await records.findOne(pendingKey).lean())?.data).toMatchObject({status:'pending',nextIndex:1});
           await records.updateOne({_id:otherCandidate!._id},{$set:{'data.join.sourceCompletionHash':originalHash}});
         }
-        await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await restarted.recoverPolicy();await restarted.recoverPolicy();
+        await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await restarted.recoverPolicy();
+        const work=Reflect.get(restarted,'policyWork'),prepare=work.prepare.bind(work);
+        const headKey={tenantId:open.tenantId,policyId:configuredPolicy.policyId,kind:'head',key:'head'};
+        const head=await records.findOne(headKey).lean();
+        const prepareSpy=jest.spyOn(work,'prepare').mockImplementationOnce(async (assignment:unknown)=>{
+          const proof=await prepare(assignment);
+          await records.updateOne(headKey,{$set:{'data.revision':2}});
+          return proof;
+        });
+        await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await restarted.recoverPolicy();
+        expect(await records.countDocuments({tenantId:open.tenantId,policyId:configuredPolicy.policyId,kind:'receipt',key:milestoneId})).toBe(0);
+        expect((await records.findOne(pendingKey).lean())?.data).toMatchObject({status:'pending',policyIndex:0});
+        await records.updateOne(headKey,{$set:{data:head!.data}});
+        await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await restarted.recoverPolicy();
+        expect(prepareSpy).toHaveBeenCalledTimes(2);prepareSpy.mockRestore();
         const decisions=await records.find({tenantId:open.tenantId,kind:'i4.configured-policy-decision'}).lean();
         expect(decisions.map(row=>row.data.result).sort()).toEqual(['true',siblingResult].sort());
-        if(siblingResult==='true'){
-          const anchor=(await records.findOne(pendingKey).lean())!.data.join.sourceCausalActionId;
-          const sibling=decisions.find(row=>row.data.decisionId==='decision-b');
-          expect(sibling?.data).toMatchObject({causalActionId:anchor,positiveEffectHash:otherEffectHash});
-          expect(sibling?.data.positiveSourceCausalActionId).toBeDefined();expect(sibling?.data.positiveSourceCausalActionId).not.toBe(anchor);
-        }
-        expect((await records.findOne(pendingKey).lean())?.data).toMatchObject({status:'held',nextIndex:2,
+        expect((await records.findOne(pendingKey).lean())?.data).toMatchObject({status:'pending',nextIndex:2,policyIndex:0,retryCount:1,
           reason:siblingResult==='unknown'?'configured_rule_result_unknown':'capture_coverage_and_clock_authority_unavailable'});
+        expect((await records.findOne({tenantId:open.tenantId,policyId:configuredPolicy.policyId,kind:'receipt',key:milestoneId}).lean())?.data).toMatchObject({status:'held',reason:'current_owner_authority_unavailable'});
+        // A later recovery obtains a new owner preflight; missing clock proof stays held.
+        await records.updateOne({...scope,kind:'i4.config-head',key:open.registryId},{$set:{'data.phase':'hold','data.state':'disabled'}});
+        await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await restarted.recoverPolicy();
+        expect((await records.findOne(pendingKey).lean())?.data).toMatchObject({status:'pending',retryCount:1});
+        await records.updateOne({...scope,kind:'i4.config-head',key:open.registryId},{$set:{'data.phase':'final','data.state':'enabled'}});
+        await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await restarted.recoverPolicy();
+        expect((await records.findOne(pendingKey).lean())?.data).toMatchObject({status:'pending',retryCount:2});
+        const prepared=Reflect.get(restarted,'preparedPolicy'),runSpy=jest.spyOn(prepared,'run');
+        const ownerSpy=jest.spyOn(fakeOwner,'send');
+        for(let attempt=3;attempt<=6;attempt++){
+          await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await restarted.recoverPolicy();
+          expect((await records.findOne(pendingKey).lean())?.data).toMatchObject({status:attempt===6?'held':'pending',retryCount:attempt});
+        }
+        const parked=await records.findOne(pendingKey).lean();expect(parked?.data?.nextAttemptAt).toBeUndefined();
+        const targetCalls=()=>runSpy.mock.calls.filter(call=>(call[2] as {key:string}).key===candidate!.key).length;
+        expect(targetCalls()).toBe(4);const beforeOwner=ownerSpy.mock.calls.length;
+        await restarted.recoverPolicy();expect(targetCalls()).toBe(4);
+        if(siblingResult!=='true')expect(ownerSpy).toHaveBeenCalledTimes(beforeOwner);
+        runSpy.mockRestore();ownerSpy.mockRestore();
+        expect((await records.findOne({tenantId:open.tenantId,policyId:configuredPolicy.policyId,kind:'receipt',key:milestoneId}).lean())?.data).toMatchObject({status:'held',reason:'current_owner_authority_unavailable'});
         expect(await records.countDocuments({kind:'actionable'})).toBe(0);expect(await jobs.countDocuments({tenantId:open.tenantId})).toBe(0);
       }finally{restarted.onModuleDestroy();}
     }finally{firstRuntime.onModuleDestroy();iam.onModuleDestroy();outbox.onModuleDestroy();

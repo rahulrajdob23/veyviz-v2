@@ -1,3 +1,4 @@
+import {ConfiguredActionMilestoneReadSchema} from '@veyviz/contracts/dist/configured-action-milestone-v1';
 import { ConfiguredActionReadSchema, ConfiguredActionEffectReadSchema, ConfiguredActionDecisionReadSchema } from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {MeasurementAssignedOutcomeBaseSchema} from '@veyviz/contracts/dist/measurement-assigned-outcome-v1';
 import {MeasurementIngestOutcomeSchema} from '@veyviz/shared/dist/domain/measurement-v2';
@@ -31,6 +32,16 @@ export class AnalyticsCoreController {
     @Optional() private readonly measurementConfiguration?:MeasurementConfigProjectionService,
     @Optional() private readonly measurementV2?:MeasurementV2Service,
     @Optional() private readonly exactCrossingIntake?:ExactCrossingMachineIntakeService) {}
+
+  @MessagePattern({cmd:'analytics.measurements.configured-action.milestone.read.v1'})
+  @UseFilters(HttpRpcExceptionFilter)
+  readConfiguredActionMilestone(@Payload() input:unknown) {
+    const parsed=ConfiguredActionMilestoneReadSchema.parse(input);
+    requireInternalServiceToken(parsed,'analytics configured action milestone read');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement owner unavailable');
+    const {internalToken:_token,...scope}=parsed;
+    return this.measurementV2.readConfiguredActionMilestone(scope);
+  }
 
   @MessagePattern({cmd:'analytics.measurements.configured-action.decision.read.v1'})
   @UseFilters(HttpRpcExceptionFilter)

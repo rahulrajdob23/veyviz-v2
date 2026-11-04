@@ -44,6 +44,7 @@
     "analytics.measurement-work.fence.install.v2": "Device Identity services/device-identity/src/domain/measurement-work-writer.client.ts install sends version-2 work through MEASUREMENT_PLAN_COMMANDS.installWork directly to Analytics; no API Gateway sender exists.",
     "analytics.measurements.configured-action.decision.read.v1": "Alerts configured-policy-decision.ts reads the exact retained native decision directly from the Analytics owner; no Gateway sender exists.",
     "analytics.measurements.configured-action.effect.read.v1": "Alerts configured-action-intake.ts and configured-action-join.ts read verified effects directly from the Analytics owner; no Gateway sender exists.",
+    "analytics.measurements.configured-action.milestone.read.v1": "Alerts PreparedPolicyMilestone reads the exact retained milestone from the authenticated Analytics owner; no API Gateway sender exists.",
     "analytics.measurements.configured-action.read.v1": "Alerts configured-action-intake.ts reads the exact sealed receipt directly from the Analytics owner; no Gateway sender exists.",
     "analytics.queue_breaches": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "analytics.tenant.purge": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",

@@ -15,6 +15,7 @@ import {MongoPendingNotificationOccurrences,MongoPendingConfiguredActionJoins,Mo
 import {AlertsWorkCurrentProjection} from './alerts-work-current-projection';
 import {ConfiguredPolicyDecision} from './configured-policy-decision';
 import {ConfiguredPolicyRecovery} from './configured-policy-recovery';
+import {PreparedPolicyMilestone} from './prepared-policy-milestone';
 import {ConfiguredActionJoin} from './configured-action-join';
 import {SourceCutoverCoordinator} from './source-owner/source-cutover-coordinator';
 import {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
@@ -32,7 +33,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly decisions:NotificationDecisionsService;
   private readonly recovery:NotificationDecisionRecovery;private readonly join:ConfiguredActionJoin;private readonly cutover:SourceCutoverCoordinator;private poller?:AdaptivePoller;
   private cursor:string|null=null;private joinCursor:string|null=null;private policyCursor:string|null=null;private recoveryTurn=0;
-  private readonly policyWork:AlertsWorkCurrentProjection;private readonly policyDecision:ConfiguredPolicyDecision;
+  private readonly policyWork:AlertsWorkCurrentProjection;private readonly policyDecision:ConfiguredPolicyDecision;private readonly preparedPolicy:PreparedPolicyMilestone;
   constructor(@InjectConnection() connection:Connection,routing:NotificationRoutingService,recipientAuthority:NotificationRecipientAuthority,
     outbox:DeliveryOutboxService,notification:NotificationService,
     @InjectModel(DeliveryJobEntity.name) jobs:Model<any>){
@@ -48,7 +49,8 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     const pendingJoins=new MongoPendingConfiguredActionJoins(connection),pendingPolicies=new MongoPendingConfiguredPolicyDecisions(connection);
     this.policyWork=new AlertsWorkCurrentProjection(connection);
     this.policyDecision=new ConfiguredPolicyDecision(connection,this.policyWork,this.source);
-    const policyRecovery=new ConfiguredPolicyRecovery(connection,this.policyDecision);
+    this.preparedPolicy=new PreparedPolicyMilestone(connection,this.policyWork,this.source);
+    const policyRecovery=new ConfiguredPolicyRecovery(connection,this.policyDecision,this.preparedPolicy);
     this.recovery=new NotificationDecisionRecovery(decisions,new MongoPendingNotificationOccurrences(connection),{
       page:(after,limit)=>pendingJoins.page(after,limit),defer:item=>pendingJoins.defer(item),
       reconcile:item=>this.join.reconcile(item.tenantId,item.policyId,item.key),
@@ -98,7 +100,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       const result=await this.recovery.recover(this.cursor);this.cursor=result.next;return result.status==='processed_batch'&&result.hasMore;
     }catch{if(turn===0)this.joinCursor=null;else if(turn===1)this.policyCursor=null;else this.cursor=null;return false;}
   });}
-  onModuleDestroy(){this.poller?.stop();this.poller=undefined;this.join.onModuleDestroy();this.policyDecision.onModuleDestroy();this.policyWork.onModuleDestroy();}
+  onModuleDestroy(){this.poller?.stop();this.poller=undefined;this.join.onModuleDestroy();this.policyDecision.onModuleDestroy();this.preparedPolicy.onModuleDestroy();this.policyWork.onModuleDestroy();}
   /** One bounded owner recovery page, also used by the adaptive scheduler. */
   async recoverPolicy(after:string|null=null){return this.recovery.recoverPolicy(after);}
   captureInSession(session:ClientSession,input:SourceCaptureInput){return this.source.captureInSession(session,input);}

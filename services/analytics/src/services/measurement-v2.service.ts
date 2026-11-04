@@ -1,3 +1,4 @@
+import {RuleMilestoneV1Schema,RULE_MILESTONE_COMMAND} from '@veyviz/contracts/dist/rule-milestone-v1';
 import { verifiedRuleCheckpoint } from './measurement-v2-rule-checkpoint';
 import { verifiedRuleEffects } from './measurement-v2-rule-effects';
 import { enrollConfiguredAction, sealConfiguredAction, verifyConfiguredAction, verifyRetainedConfiguredAction } from './measurement-v2-configured-action';
@@ -866,6 +867,48 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
     } finally { await session.endSession(); }
   }
+  /** Exact retained owner milestone only; current execution authority is checked by the Alerts consumer. */
+  async readConfiguredActionMilestone(input:{tenantId:string;registryId:string;actionId:string;receiptHash:string;decisionId:string}) {
+    const session=await this.connection.startSession();
+    try{return await session.withTransaction(async()=>{
+      await touchMeasurementTenant(this.connection,session,input.tenantId);
+      const stored=await this.model('MeasurementConfiguredAction').findOne({tenantId:input.tenantId,registryId:input.registryId,actionId:input.actionId,receiptHash:input.receiptHash}).session(session).maxTimeMS(3000).lean();
+      if(!stored)throw new ServiceUnavailableException('configured_action_milestone_unavailable');
+      const receipt=verifyConfiguredAction(stored.receipt);
+      if(receipt.tenantId!==input.tenantId||receipt.registryId!==input.registryId||receipt.actionId!==input.actionId||receipt.receiptHash!==input.receiptHash)
+        throw new ServiceUnavailableException('configured_action_milestone_unavailable');
+      await verifyRetainedConfiguredAction(this.connection,session,receipt);
+      const members=receipt.completions.filter(item=>item.decisionId===input.decisionId);
+      if(members.length!==1)throw new ServiceUnavailableException('configured_action_milestone_unavailable');
+      const rows=await this.model('MeasurementRuleDecision').find({tenantId:input.tenantId,registryId:input.registryId,decisionId:input.decisionId}).limit(2).session(session).maxTimeMS(3000).lean();
+      if(rows.length!==1)throw new ServiceUnavailableException('configured_action_milestone_unavailable');
+      const checkpoint=verifiedRuleCheckpoint(rows[0].checkpoint),member=members[0];
+      if(checkpoint.tenantId!==receipt.tenantId||checkpoint.registryId!==receipt.registryId||checkpoint.ruleId!==member.ruleId||
+        checkpoint.ruleRevisionId!==member.ruleRevisionId||checkpoint.ruleHash!==member.ruleHash||checkpoint.checkpointId!==member.decisionId||
+        checkpoint.payloadHash!==member.decisionHash||rows[0].payloadHash!==member.decisionHash||rows[0].sourceEventId!==receipt.frameEventId||
+        checkpoint.condition.result!==member.result||checkpoint.geometry.projectionSeq!==receipt.projectionSeq||
+        checkpoint.geometry.calibrationVersion!==receipt.calibrationVersion||!checkpoint.episodeId||checkpoint.milestoneThrough<1)
+        throw new ServiceUnavailableException('configured_action_milestone_unavailable');
+      const idempotencyKey=`rule-milestone:${measurementPayloadHash([checkpoint.tenantId,checkpoint.registryId,checkpoint.ruleId,
+        checkpoint.episodeId,checkpoint.streamGeneration,checkpoint.milestoneThrough])}`;
+      const row=await this.model('AnalyticsBusinessOutbox').findOne({tenantId:receipt.tenantId,idempotencyKey})
+        .hint('analytics_business_outbox_identity').session(session).maxTimeMS(3000).lean();
+      if(!row||row.protocol!=='rule_milestone_v1'||row.command!==RULE_MILESTONE_COMMAND||row.status==='quarantined'||
+        row.registryId!==receipt.registryId||row.ruleId!==checkpoint.ruleId||row.episodeId!==checkpoint.episodeId||
+        row.operationSequence!==checkpoint.milestoneThrough)throw new ServiceUnavailableException('configured_action_milestone_unavailable');
+      const parsed=RuleMilestoneV1Schema.safeParse(row.payload);
+      if(!parsed.success)throw new ServiceUnavailableException('configured_action_milestone_unavailable');
+      const milestone=parsed.data,{payloadHash,...body}=milestone;
+      if(milestone.milestoneId!==idempotencyKey||measurementPayloadHash(body)!==payloadHash||measurementPayloadHash(milestone)!==row.payloadHash||
+        milestone.tenantId!==receipt.tenantId||milestone.registryId!==receipt.registryId||milestone.ruleId!==checkpoint.ruleId||
+        milestone.episodeId!==checkpoint.episodeId||milestone.streamGeneration!==checkpoint.streamGeneration||
+        milestone.operationSequence!==checkpoint.milestoneThrough||milestone.checkpoint.checkpointId!==checkpoint.checkpointId||
+        milestone.checkpoint.payloadHash!==checkpoint.payloadHash||measurementPayloadHash(milestone.checkpoint)!==measurementPayloadHash(checkpoint))
+        throw new ServiceUnavailableException('configured_action_milestone_unavailable');
+      return {data:milestone};
+    },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});}finally{await session.endSession();}
+  }
+
   async readConfiguredActionEffect(input:{tenantId:string;registryId:string;actionId:string;receiptHash:string;effectHash:string}) {
     const session=await this.connection.startSession();
     try {
