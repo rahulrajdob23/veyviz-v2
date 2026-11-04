@@ -1,4 +1,5 @@
 import {ConfiguredActionMilestoneReadSchema} from '@veyviz/contracts/dist/configured-action-milestone-v1';
+import {CAPTURE_CLOCK_COMMANDS,CaptureClockReceiptReadSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
 import { ConfiguredActionReadSchema, ConfiguredActionEffectReadSchema, ConfiguredActionDecisionReadSchema } from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {MeasurementAssignedOutcomeBaseSchema} from '@veyviz/contracts/dist/measurement-assigned-outcome-v1';
 import {MeasurementIngestOutcomeSchema} from '@veyviz/shared/dist/domain/measurement-v2';
@@ -32,6 +33,34 @@ export class AnalyticsCoreController {
     @Optional() private readonly measurementConfiguration?:MeasurementConfigProjectionService,
     @Optional() private readonly measurementV2?:MeasurementV2Service,
     @Optional() private readonly exactCrossingIntake?:ExactCrossingMachineIntakeService) {}
+
+  @MessagePattern({cmd:CAPTURE_CLOCK_COMMANDS.issue})
+  @UseFilters(HttpRpcExceptionFilter)
+  issueCaptureChallenge(@Payload() input:unknown){
+    const payload=frameRequest.extend({assignmentAuthority:MeasurementWorkFenceSchema}).strict().parse(input);
+    requireInternalServiceToken(payload,'analytics capture challenge');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement owner unavailable');
+    return this.measurementV2.issueCaptureChallenge(payload.tenantId,payload.publisherId,payload.body,payload.assignmentAuthority);
+  }
+  @MessagePattern({cmd:CAPTURE_CLOCK_COMMANDS.submit})
+  @UseFilters(HttpRpcExceptionFilter)
+  async submitFreshAssignedFrame(@Payload() input:unknown){
+    const payload=frameRequest.extend({assignmentAuthority:MeasurementWorkFenceSchema}).strict().parse(input);
+    requireInternalServiceToken(payload,'analytics fresh assigned frame');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement owner unavailable');
+    const response=MeasurementAssignedOutcomeBaseSchema.parse(await this.measurementV2.submitFreshAssigned(
+      payload.tenantId,payload.publisherId,payload.body,payload.assignmentAuthority));
+    return {data:{...response.data,receipt:MeasurementIngestOutcomeSchema.parse(response.data.receipt)}};
+  }
+  @MessagePattern({cmd:CAPTURE_CLOCK_COMMANDS.read})
+  @UseFilters(HttpRpcExceptionFilter)
+  readCaptureClockReceipt(@Payload() input:unknown){
+    const payload=CaptureClockReceiptReadSchema.parse(input);
+    requireInternalServiceToken(payload,'analytics capture clock receipt');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement owner unavailable');
+    const {internalToken:_token,...request}=payload;
+    return this.measurementV2.readCaptureClockReceipt(request);
+  }
 
   @MessagePattern({cmd:'analytics.measurements.configured-action.milestone.read.v1'})
   @UseFilters(HttpRpcExceptionFilter)

@@ -1,10 +1,14 @@
 // Example: provide atomic durable storage and credentials issued to this service client.
 // An in-memory adapter is process-local only: buffered frames do not survive a restart.
+// save and reserve must atomically fail if any frame or reservation already exists.
 import https from 'node:https';
+import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
 const {MeasurementAssignedOutcomeBaseSchema}=require('../libs/contracts/dist/measurement-assigned-outcome-v1.js');
-const {MeasurementIngestOutcomeSchema}=require('../libs/shared/dist/domain/measurement-v2.js');
+const {CaptureClockChallengeSchema}=require('../libs/contracts/dist/measurement-capture-clock-v1.js');
+const {MeasurementIngestOutcomeSchema,CanonicalCameraMeasurementFrameV2Schema}=require('../libs/shared/dist/domain/measurement-v2.js');
 
 export function createMtlsTransport(baseUrl,{cert,key,ca}) {
   const base=new URL(baseUrl);
@@ -39,11 +43,46 @@ export class MeasurementWorkClient {
     await this.storage.save(structuredClone({frame,claim}));
     return {state:'buffered',eventId:frame.eventId};
   }
+  // reserve and promote must be atomic against every pending frame, including legacy buffer().
+  // A failed capture/promotion keeps its reservation: never silently recapture an uncertain frame.
+  async captureFresh({registryId,measurementBindingIds,claim,capture}) {
+    if(typeof capture!=='function'||typeof registryId!=='string'||!registryId.trim()||registryId!==registryId.trim()||registryId.length>200||!Array.isArray(measurementBindingIds)||!measurementBindingIds.length||measurementBindingIds.length>128||
+      measurementBindingIds.some(id=>typeof id!=='string'||!id.trim()||id!==id.trim()||id.length>200)||new Set(measurementBindingIds).size!==measurementBindingIds.length)throw new Error('exact capture scope required');
+    if(typeof this.storage.reserve!=='function'||typeof this.storage.promote!=='function')throw new Error('atomic fresh reservation storage required');
+    const keys=['version','assignmentId','workGeneration','installationRef','sessionEpoch','sourceInstanceId'];
+    if(!claim||Object.keys(claim).sort().join(',')!==[...keys].sort().join(',')||claim.version!==1||
+      !['assignmentId','installationRef','sourceInstanceId'].every(key=>typeof claim[key]==='string'&&claim[key].length>0&&claim[key].length<=200&&claim[key]===claim[key].trim())||
+      !['workGeneration','sessionEpoch'].every(key=>Number.isSafeInteger(claim[key])&&claim[key]>0))throw new Error('exact work claim required');
+    claim=structuredClone(claim); measurementBindingIds=[...measurementBindingIds];
+    const eventId=randomUUID(),reservation={kind:'fresh-reservation',eventId};
+    if(await this.storage.reserve(structuredClone(reservation))!==true)throw new Error('a frame is already buffered');
+    const header=Buffer.from(JSON.stringify(Object.fromEntries(Object.keys(claim).sort().map(key=>[key,claim[key]]))),'utf8').toString('base64url');
+    const reply=await this.transport('/api/topology/measurement-frames/v2/capture-challenge',{version:1,eventId,registryId,measurementBindingIds},{'x-veyviz-measurement-work':header});
+    const parsed=CaptureClockChallengeSchema.safeParse(reply?.body?.data);
+    if(![200,201].includes(reply?.status)||!parsed.success)throw new Error('capture challenge unavailable; reservation retained');
+    const challenge=parsed.data,fence=challenge.fence;
+    if(challenge.eventId!==eventId||challenge.tenantId!==this.tenantId||challenge.publisherId!==this.publisherId||challenge.registryId!==registryId||
+      JSON.stringify([...challenge.measurementBindingIds].sort())!==JSON.stringify([...measurementBindingIds].sort())||
+      Date.parse(challenge.expiresAt)<=Date.now()||Date.parse(fence.expiresAt)<=Date.now()||fence.state!=='active'||fence.tenantId!==this.tenantId||fence.registryId!==registryId||fence.publisherId!==this.publisherId||
+      ['assignmentId','workGeneration','installationRef','sessionEpoch','sourceInstanceId'].some(key=>fence[key]!==claim[key])||
+      measurementBindingIds.some(id=>!fence.measurementBindingIds.includes(id)))throw new Error('capture challenge scope mismatch; reservation retained');
+    const captured=await capture(structuredClone(challenge));
+    const frame=CanonicalCameraMeasurementFrameV2Schema.parse(captured);
+    if(!isDeepStrictEqual(frame,captured))throw new Error('capture frame normalization refused; reservation retained');
+    const observed=[...new Set((frame?.observations??[]).map(item=>item.measurementBindingId))].sort();
+    if(frame.eventId!==eventId||frame.registryId!==registryId||frame.sourceInstanceId!==claim.sourceInstanceId||frame.projectionSeq!==challenge.projectionSeq||frame.calibrationVersion!==challenge.calibrationVersion||
+      (frame.tenantId!==undefined&&frame.tenantId!==this.tenantId)||JSON.stringify(observed)!==JSON.stringify([...measurementBindingIds].sort()))throw new Error('captured frame scope mismatch; reservation retained');
+    const pending=structuredClone({kind:'fresh',frame,claim,nonce:challenge.nonce});
+    if(await this.storage.promote(reservation,pending)!==true)throw new Error('fresh capture persistence unconfirmed; reservation retained');
+    return this.retry();
+  }
   async retry() {
     const pending=await this.storage.load();if(!pending)return null;
+    if(pending.kind==='fresh-reservation')throw new Error('fresh capture reservation requires recovery');
     const canonical=JSON.stringify(Object.fromEntries(Object.keys(pending.claim).sort().map(key=>[key,pending.claim[key]])));
     const header=Buffer.from(canonical,'utf8').toString('base64url');
-    const response=await this.transport('/api/topology/measurement-frames/v2/assigned',pending.frame,{'x-veyviz-measurement-work':header});
+    const fresh=pending.kind==='fresh';
+    const response=await this.transport(fresh?'/api/topology/measurement-frames/v2/assigned/fresh':'/api/topology/measurement-frames/v2/assigned',fresh?{version:1,nonce:pending.nonce,frame:pending.frame}:pending.frame,{'x-veyviz-measurement-work':header});
     if(![200,201].includes(response?.status))throw new Error('owner commit unconfirmed; frame remains buffered');
     const parsed=MeasurementAssignedOutcomeBaseSchema.safeParse(response.body);
     if(!parsed.success)throw new Error('invalid owner response; frame remains buffered');

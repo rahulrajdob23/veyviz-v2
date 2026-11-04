@@ -35,7 +35,7 @@ const ownerSchema=(collection:string,fields:Record<string,unknown>)=>new MongoSc
 export const MeasurementInboxSchema=ownerSchema('measurement_inbox',{
   eventId:requiredString,payloadHash:requiredString,frame:{type:Object,required:true},publisherId:requiredString,
   acceptedAt:{type:Date,required:true},outcome:{type:Object,required:true},bindingOutcomes:{type:[Object],default:undefined},configuredActionId:String,configuredActionHash:String,
-  appliedBindingChanges:{type:[Object],default:undefined},
+  appliedBindingChanges:{type:[Object],default:undefined},captureClockReceipt:Object,
 });
 MeasurementInboxSchema.index({tenantId:1,eventId:1},{unique:true,name:'measurement_inbox_tenant_event'});
 export const MeasurementCurrentStateSchema=ownerSchema('measurement_current_state',{
@@ -123,7 +123,16 @@ AnalyticsBusinessOutboxSchema.index({tenantId:1,status:1,claimExpiresAt:1,_id:1}
 export const MeasurementConfiguredActionSchema = new MongoSchema({tenantId:requiredString,registryId:requiredString,actionId:requiredString,receiptHash:requiredString,receipt:{type:Object,required:true}}, {collection:'measurement_configured_actions',versionKey:false,autoIndex:false,minimize:false});
 MeasurementConfiguredActionSchema.index({tenantId:1,registryId:1,actionId:1},{unique:true,name:'measurement_configured_action_identity_v1'});
 
+export const MeasurementCaptureClockSchema=ownerSchema('measurement_capture_clocks',{
+  eventId:requiredString,nonceHash:requiredString,requestHash:requiredString,workIdentityHash:requiredString,
+  state:{type:String,required:true,enum:['issued','consumed']},challenge:{type:Object,required:true},
+  issueSample:{type:Object,required:true},receiveSample:Object,framePayloadHash:String,receipt:Object,
+});
+MeasurementCaptureClockSchema.index({tenantId:1,eventId:1},{unique:true,name:'measurement_capture_clock_event_v1'});
+MeasurementCaptureClockSchema.index({tenantId:1,nonceHash:1},{unique:true,name:'measurement_capture_clock_nonce_v1'});
+
 export const MEASUREMENT_V2_DURABLE_MODELS=[
+  {name:'MeasurementCaptureClock',schema:MeasurementCaptureClockSchema},
   {name:'MeasurementConfiguredAction',schema:MeasurementConfiguredActionSchema},
   {name:'MeasurementRuleCheckpoint',schema:MeasurementRuleCheckpointSchema},
   {name:'MeasurementRuleDecision',schema:MeasurementRuleDecisionSchema},
@@ -135,4 +144,4 @@ export const MEASUREMENT_V2_DURABLE_MODELS=[
   {name:'MeasurementDeadLetter',schema:MeasurementDeadLetterSchema},
   {name:'MeasurementWorkFence',schema:MeasurementWorkFenceSchema},
 ] as const;
-export const MEASUREMENT_V2_PURGE_KEYS={MeasurementConfiguredAction:'measurementConfiguredActions',MeasurementRuleCheckpoint:'measurementRuleCheckpoints',MeasurementRuleDecision:'measurementRuleDecisions',MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;
+export const MEASUREMENT_V2_PURGE_KEYS={MeasurementCaptureClock:'measurementCaptureClocks',MeasurementConfiguredAction:'measurementConfiguredActions',MeasurementRuleCheckpoint:'measurementRuleCheckpoints',MeasurementRuleDecision:'measurementRuleDecisions',MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;

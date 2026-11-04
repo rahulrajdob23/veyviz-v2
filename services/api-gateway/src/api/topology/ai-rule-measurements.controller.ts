@@ -22,6 +22,7 @@ import type { RequestUser } from '../../auth/types';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { AiRuleMeasurementsService } from './ai-rule-measurements.service';
 import { MeasurementFrameBatchSchema, type MeasurementFrameBatch } from './measurement-frame-batch';
+import {CaptureClockChallengeRequestSchema,FreshAssignedFrameSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
 
 @ApiTags('ai-rule-measurements')
 @Controller('api/topology')
@@ -76,6 +77,23 @@ export class AiRuleMeasurementsController {
     @Req() request: Request & { user?: RequestUser },
   ) {
     return this.measurements.ingestCrossingObservation(tenantId, body, request.user);
+  }
+
+  @Post('measurement-frames/v2/capture-challenge')
+  @UseGuards(InternalOrServiceClientMediaIngestGuard)
+  issueCaptureChallenge(@Tenant() tenantId:string,
+    @Body(new ZodValidationPipe(CaptureClockChallengeRequestSchema)) body:unknown,
+    @Req() request:Request&{user?:RequestUser},
+    @Headers('x-veyviz-measurement-work') workHeader?:unknown){
+    return this.measurements.issueCaptureChallenge(tenantId,body,request.user,workHeader);
+  }
+  @Post('measurement-frames/v2/assigned/fresh')
+  @UseGuards(InternalOrServiceClientMediaIngestGuard)
+  ingestFreshAssignedFrame(@Tenant() tenantId:string,
+    @Body(new ZodValidationPipe(FreshAssignedFrameSchema)) body:unknown,
+    @Req() request:Request&{user?:RequestUser},
+    @Headers('x-veyviz-measurement-work') workHeader?:unknown){
+    return this.measurements.ingestFreshAssignedFrame(tenantId,body,request.user,workHeader);
   }
 
   @Post('measurement-frames/v2/assigned')

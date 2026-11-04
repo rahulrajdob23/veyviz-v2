@@ -27,9 +27,14 @@ import {recordRuleBoundary} from './measurement-v2-rule-boundaries';
 import {materialHistoryBoundary} from './measurement-v2-history-boundary';
 import {touchMeasurementTenant,markMeasurementTenantPurged} from './measurement-tenant-fence';
 import {validateMeasurementProjection,canonical as canonicalProjection} from './measurement-config-projection.service';
+import {CaptureClockChallengeRequestSchema,CaptureClockChallengeSchema,FreshAssignedFrameSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
+import {MeasurementCaptureClock} from './measurement-capture-clock';
+import {readKernelClockSample,type KernelClockSample} from './capture-clock-sample';
 
 class FrameRejection extends Error {constructor(readonly reason:MeasurementRejectReason){super(reason);}}
 class FrameConflict extends Error {}
+type CaptureContext={nonce:string;receiveSample:KernelClockSample|null};
+type FrameAuthorityScope={registryId:string;sourceInstanceId:string;observations:readonly {measurementBindingId?:string}[]};
 export type MeasurementAnalyticsReading = {
   id:string; registryId:string; siteId:string; cameraId:string; geometryId:string;
   measurementBindingId:string; measurementKind:string; objectClass:string; intent:string;
@@ -234,7 +239,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   }
 
   /** The fence write shares the measurement transaction, including duplicate receipts and legacy bootstrap. */
-  private async fenceMeasurementFrame(tenantId:string,publisherId:string,frame:CanonicalCameraMeasurementFrameV2,assignment:MeasurementWorkFence|undefined,session:ClientSession,configured?:ConfiguredEvaluationProof){
+  private async fenceMeasurementFrame(tenantId:string,publisherId:string,frame:FrameAuthorityScope,assignment:MeasurementWorkFence|undefined,session:ClientSession,configured?:ConfiguredEvaluationProof){
     if(assignment&&(assignment.tenantId!==tenantId||assignment.registryId!==frame.registryId||assignment.publisherId!==publisherId||
       assignment.sourceInstanceId!==frame.sourceInstanceId||assignment.state!=='active'||Date.parse(assignment.expiresAt)<=Date.now()))throw new FrameRejection('source_handover_required');
     const model=this.model('MeasurementWorkFence');
@@ -481,8 +486,62 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     }catch(error){return {version:1,disposition:'retry',code:error instanceof FrameRejection?error.reason:'owner_commit_unconfirmed'};}
     finally{await session?.endSession();}
   }
+  private async currentCaptureProjection(tenantId:string,registryId:string,session:ClientSession,
+    expected?:CanonicalCameraMeasurementFrameV2,bindingIds?:readonly string[]){
+    const row=await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId,registryId}).session(session).lean();
+    if(!row||row.activeAvailable===false||row.handoffRequired===true&&row.configHandoff?.phase!=='complete')
+      throw new ServiceUnavailableException('capture_clock_configuration_unavailable');
+    const projection=validateMeasurementProjection(tenantId,row.projection);
+    const ids=bindingIds??expected?.observations.map(value=>value.measurementBindingId!)??[];
+    if(projection.registryId!==registryId||row.projectionSeq!==projection.projectionSeq||
+      row.calibrationVersion!==projection.calibrationVersion||
+      row.payloadHash!==createHash('sha256').update(canonicalProjection(projection)).digest('hex')||
+      expected&&(projection.projectionSeq!==expected.projectionSeq||projection.calibrationVersion!==expected.calibrationVersion)||
+      !ids.length||ids.some(id=>!projection.bindings.some(binding=>binding.measurementBindingId===id&&binding.enabled)))
+      throw new ServiceUnavailableException('capture_clock_configuration_unavailable');
+    const result=await this.model(MeasurementConfigProjectionEntity.name).updateOne({_id:row._id,tenantId,registryId,
+      projectionSeq:projection.projectionSeq,payloadHash:row.payloadHash},{$inc:{executionFence:1}},{session});
+    if(result.matchedCount!==1)throw new ServiceUnavailableException('capture_clock_configuration_unavailable');
+    return {projectionSeq:projection.projectionSeq,payloadHash:row.payloadHash as string,calibrationVersion:projection.calibrationVersion};
+  }
+  async issueCaptureChallenge(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown){
+    const request=CaptureClockChallengeRequestSchema.parse(input),fence=MeasurementWorkFenceSchema.parse(trustedAssignment);
+    return new MeasurementCaptureClock(this.connection).issue(tenantId,publisherId,request,fence,async session=>{
+      await this.fenceMeasurementFrame(tenantId,publisherId,{registryId:request.registryId,sourceInstanceId:fence.sourceInstanceId,
+        observations:request.measurementBindingIds.map(measurementBindingId=>({measurementBindingId}))},fence,session);
+      return this.currentCaptureProjection(tenantId,request.registryId,session,undefined,request.measurementBindingIds);
+    });
+  }
+  async submitFreshAssigned(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown){
+    const request=FreshAssignedFrameSchema.parse(input),frame=CanonicalCameraMeasurementFrameV2Schema.parse(request.frame);
+    const assignment=MeasurementWorkFenceSchema.parse(trustedAssignment);
+    const existing=await this.model('MeasurementInbox').findOne({tenantId,eventId:frame.eventId}).readConcern('majority').lean();
+    // Lost-ACK readback uses the immutable original receipt, even when this host cannot sample its clock.
+    const receiveSample=existing?null:await readKernelClockSample();
+    return this.submitAssigned(tenantId,publisherId,frame,assignment,{nonce:request.nonce,receiveSample});
+  }
+  async readCaptureClockReceipt(input:{tenantId:string;publisherId:string;registryId:string;eventId:string;framePayloadHash:string}){
+    const session=await this.connection.startSession();
+    try{return await session.withTransaction(async()=>{
+      const inbox=await this.model('MeasurementInbox').findOne({tenantId:input.tenantId,eventId:input.eventId,
+        publisherId:input.publisherId,payloadHash:input.framePayloadHash}).session(session).lean();
+      const nonce=await this.model('MeasurementCaptureClock').findOne({tenantId:input.tenantId,eventId:input.eventId}).session(session).lean();
+      if(!inbox?.captureClockReceipt||!nonce)throw new ServiceUnavailableException('capture_clock_receipt_unavailable');
+      const frame=CanonicalCameraMeasurementFrameV2Schema.parse(inbox.frame),challenge=CaptureClockChallengeSchema.parse(nonce.challenge);
+      if(frame.registryId!==input.registryId||challenge.registryId!==input.registryId)
+        throw new ServiceUnavailableException('capture_clock_receipt_unavailable');
+      const current=await this.model('MeasurementWorkFence').findOne({kind:'binding',tenantId:input.tenantId,
+        registryId:input.registryId,measurementBindingId:frame.observations[0].measurementBindingId}).session(session).lean();
+      const assignment=MeasurementWorkFenceSchema.parse(Object.fromEntries(Object.keys(challenge.fence).map(key=>[key,current?.[key]])));
+      await this.fenceMeasurementFrame(input.tenantId,input.publisherId,frame,assignment,session);
+      const receipt=await new MeasurementCaptureClock(this.connection).consume(session,{tenantId:input.tenantId,
+        publisherId:input.publisherId,frame,fence:assignment,projection:await this.currentCaptureProjection(input.tenantId,input.registryId,session,frame),
+        nonce:challenge.nonce,receiveSample:null,existingInbox:inbox});
+      return {data:receipt};
+    },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});}finally{await session.endSession();}
+  }
   /** Negotiated internal response; the legacy V2 receipt and frame hash remain byte-shape compatible. */
-  async submitAssigned(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown){
+  async submitAssigned(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown,capture?:CaptureContext){
     const checked=MeasurementWorkFenceSchema.safeParse(trustedAssignment);
     if(!checked.success || checked.data.tenantId!==tenantId || checked.data.publisherId!==publisherId ||
       checked.data.state!=='active' || Date.parse(checked.data.expiresAt)<=Date.now() ||
@@ -493,7 +552,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       workGeneration:assignment.workGeneration,publisherId:assignment.publisherId};
     const frame=CanonicalCameraMeasurementFrameV2Schema.safeParse(input);
     const configured=frame.success?await this.selectConfiguredAssignment(tenantId,publisherId,frame.data,assignment):undefined;
-    const receipt=configured&&frame.success?await this.writeFrame(tenantId,publisherId,frame.data,assignment,configured):await this.submit(tenantId,publisherId,input,assignment);
+    const receipt=capture||configured&&frame.success?await this.writeFrame(tenantId,publisherId,input,assignment,configured,capture):await this.submit(tenantId,publisherId,input,assignment);
     let bindings:unknown[]=[];
     if(receipt.data.result==='accepted'||receipt.data.result==='duplicate'){
       const parsed=CanonicalCameraMeasurementFrameV2Schema.parse(input),payloadHash=measurementPayloadHash({tenantId,publisherId,body:parsed});
@@ -551,7 +610,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       return this.readDurable(tenantId,publisherId,frame.data,assignment.data,proof);
     }catch{return {version:1,disposition:'retry',code:'configured_evaluation_issued_authority_unavailable'};}
   }
-  private async writeFrame(tenantId:string,publisherId:string,input:unknown,trustedAssignment?:unknown,configured?:ConfiguredEvaluationProof):Promise<{data:MeasurementIngestOutcome}>{
+  private async writeFrame(tenantId:string,publisherId:string,input:unknown,trustedAssignment?:unknown,configured?:ConfiguredEvaluationProof,capture?:CaptureContext):Promise<{data:MeasurementIngestOutcome}>{
     const assignment=trustedAssignment===undefined?undefined:MeasurementWorkFenceSchema.parse(trustedAssignment);
     const parsed=CanonicalCameraMeasurementFrameV2Schema.safeParse(input);
     const eventId=parsed.success?parsed.data.eventId:typeof (input as any)?.eventId==='string'?(input as any).eventId.slice(0,200):'invalid-frame';
@@ -575,8 +634,14 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
           await session.withTransaction(async()=>{
             await this.fenceMeasurementFrame(tenantId,publisherId,frame,assignment,session,configured);
             const existing=await this.model('MeasurementInbox').findOne({tenantId,eventId}).session(session).lean();
+            if(existing&&existing.payloadHash!==payloadHash)throw new FrameConflict();
+            // Fresh-path replay reuses its original receipt while still fencing current work/configuration.
+            const captureClockReceipt=capture&&assignment?await new MeasurementCaptureClock(this.connection).consume(session,{
+              tenantId,publisherId,frame,fence:assignment,nonce:capture.nonce,receiveSample:capture.receiveSample,
+              projection:await this.currentCaptureProjection(tenantId,frame.registryId,session,frame),
+              ...(existing?{existingInbox:existing}:{}),
+            }):undefined;
             if(existing){
-              if(existing.payloadHash!==payloadHash)throw new FrameConflict();
               if(configured){
                 if(!existing.configuredActionId || !existing.configuredActionHash)throw new ServiceUnavailableException('configured_action_receipt_unavailable');
                 const retained=await this.model('MeasurementConfiguredAction').findOne({tenantId,registryId:frame.registryId,actionId:existing.configuredActionId,receiptHash:existing.configuredActionHash}).session(session).lean();
@@ -696,7 +761,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
               sealedAction=await sealConfiguredAction({connection:this.connection,session,enrollment,...evaluated,now});
             }
             outcome={eventId,result:'accepted',...(reason?{reason}:{})};
-            await this.model('MeasurementInbox').create([{tenantId,eventId,payloadHash,frame,publisherId,acceptedAt:new Date(now),outcome,appliedBindingChanges,...(assignment?{bindingOutcomes}:{}),...(sealedAction?{configuredActionId:sealedAction.actionId,configuredActionHash:sealedAction.receiptHash}:{})}],{session});
+            await this.model('MeasurementInbox').create([{tenantId,eventId,payloadHash,frame,publisherId,acceptedAt:new Date(now),outcome,appliedBindingChanges,...(captureClockReceipt?{captureClockReceipt}:{}),...(assignment?{bindingOutcomes}:{}),...(sealedAction?{configuredActionId:sealedAction.actionId,configuredActionHash:sealedAction.receiptHash}:{})}],{session});
            },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});break;
         }catch(error){if((error as any).code===11000&&attempt<3)continue;throw error;}
       }

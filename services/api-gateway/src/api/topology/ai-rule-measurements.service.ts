@@ -1,5 +1,7 @@
 import { MeasurementAssignedOutcomeBaseSchema } from '@veyviz/contracts/dist/measurement-assigned-outcome-v1';
 import {MeasurementWorkGatewayClient} from './measurement-work-gateway.client';
+import {CAPTURE_CLOCK_COMMANDS,CaptureClockChallengeRequestSchema,CaptureClockChallengeSchema,FreshAssignedFrameSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
+import {measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {readMeasurementWorkHeader} from '../../common/measurement-work-header';
 import { BadRequestException, ForbiddenException, HttpException, Injectable, Optional, PayloadTooLargeException, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
@@ -11,6 +13,7 @@ import { DurableMeasurementOutcomeSchema, MeasurementFrameBatchItemSchema, Measu
 import { defaultIfEmpty, firstValueFrom } from 'rxjs';
 import {
   MeasurementIngestOutcomeSchema,
+  CanonicalCameraMeasurementFrameV2Schema,
   type CanonicalCameraMeasurementFrameV2,
 } from '@veyviz/shared/dist/domain/measurement-v2';
 import {
@@ -242,20 +245,48 @@ export class AiRuleMeasurementsService {
     }
   }
 
-  async ingestAssignedFrame(tenantId: string, body: CanonicalCameraMeasurementFrameV2, user?: RequestUser, workHeader?: unknown) {
+  private async assignedAuthority(tenantId:string,registryId:string,bindingIds:string[],sourceInstanceId:string,
+    user:RequestUser|undefined,workHeader:unknown){
     if (user?.principalType !== 'client' || user.authnMethod !== 'service-client-mtls' || user.tenantId !== tenantId || !user.sub?.trim())
       throw new ForbiddenException('Measurement frames require an authenticated service client');
     const claim = readMeasurementWorkHeader(workHeader);
     if (!claim) throw new BadRequestException('An assigned measurement work claim is required');
     if (!this.measurementWork) throw new ServiceUnavailableException('Current measurement assignment authority unavailable');
-    const authority = await this.measurementWork.authorize(tenantId, body.registryId,
-      body.observations.map(row => row.measurementBindingId!), user, claim, body.sourceInstanceId);
+    const authority = await this.measurementWork.authorize(tenantId, registryId,bindingIds,user,claim,sourceInstanceId);
     if (!authority) throw new ServiceUnavailableException('Current measurement assignment authority unavailable');
+    return {fence:authority.fence,publisherId:user.sub};
+  }
+  async issueCaptureChallenge(tenantId:string,input:unknown,user?:RequestUser,workHeader?:unknown){
+    const body=CaptureClockChallengeRequestSchema.parse(input),claim=readMeasurementWorkHeader(workHeader);
+    if(!claim)throw new BadRequestException('An assigned measurement work claim is required');
+    const authority=await this.assignedAuthority(tenantId,body.registryId,body.measurementBindingIds,claim.sourceInstanceId,user,workHeader);
+    const response=await sendNestTcpInternalRpc(this.analyticsClient,{command:CAPTURE_CLOCK_COMMANDS.issue,tenantId,
+      payload:this.withInternalToken({tenantId,body,publisherId:authority.publisherId,assignmentAuthority:authority.fence})},{timeoutMs:5000});
+    const challenge=CaptureClockChallengeSchema.parse(this.unwrapData(response));
+    if(challenge.tenantId!==tenantId||challenge.publisherId!==authority.publisherId||challenge.eventId!==body.eventId||
+      challenge.registryId!==body.registryId||measurementWorkCanonical(challenge.fence)!==measurementWorkCanonical(authority.fence)||
+      measurementWorkCanonical([...challenge.measurementBindingIds].sort())!==measurementWorkCanonical([...body.measurementBindingIds].sort()))
+      throw new ServiceUnavailableException('Capture challenge owner scope mismatch');
+    return {data:challenge};
+  }
+  async ingestFreshAssignedFrame(tenantId:string,input:unknown,user?:RequestUser,workHeader?:unknown){
+    const request=FreshAssignedFrameSchema.parse(input),body=CanonicalCameraMeasurementFrameV2Schema.parse(request.frame);
+    const authority=await this.assignedAuthority(tenantId,body.registryId,body.observations.map(row=>row.measurementBindingId!),body.sourceInstanceId,user,workHeader);
+    const response=MeasurementAssignedOutcomeBaseSchema.parse(await sendNestTcpInternalRpc(this.analyticsClient,{
+      command:CAPTURE_CLOCK_COMMANDS.submit,tenantId,payload:this.withInternalToken({tenantId,body:{...request,frame:body},
+        publisherId:authority.publisherId,assignmentAuthority:authority.fence})},{timeoutMs:5000}));
+    return this.validateAssignedResponse(response,body,authority.fence);
+  }
+  async ingestAssignedFrame(tenantId: string, body: CanonicalCameraMeasurementFrameV2, user?: RequestUser, workHeader?: unknown) {
+    const authority=await this.assignedAuthority(tenantId,body.registryId,body.observations.map(row=>row.measurementBindingId!),body.sourceInstanceId,user,workHeader);
     const response = MeasurementAssignedOutcomeBaseSchema.parse(await sendNestTcpInternalRpc(this.analyticsClient, {
       command: 'analytics.measurement-frame.submit-assigned.v1', tenantId,
-      payload: this.withInternalToken({tenantId, body, publisherId: user.sub, assignmentAuthority: authority.fence}),
+      payload: this.withInternalToken({tenantId, body, publisherId: authority.publisherId, assignmentAuthority: authority.fence}),
     }, {timeoutMs: 5000}));
-    const fence=authority.fence,scope=response.data.scope;
+    return this.validateAssignedResponse(response,body,authority.fence);
+  }
+  private validateAssignedResponse(response:ReturnType<typeof MeasurementAssignedOutcomeBaseSchema.parse>,body:CanonicalCameraMeasurementFrameV2,fence:MeasurementWorkFence){
+    const scope=response.data.scope;
     if(scope.tenantId!==fence.tenantId||scope.registryId!==fence.registryId||scope.assignmentId!==fence.assignmentId||
        scope.workGeneration!==fence.workGeneration||scope.publisherId!==fence.publisherId)
       throw new ServiceUnavailableException('Assigned frame owner scope mismatch');
