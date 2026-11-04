@@ -128,6 +128,11 @@ export class PermissionsGuard implements CanActivate {
     );
     const hasRequiredPermission = Boolean(matchedPermission);
     let allowedByAnyScopedBinding = false;
+    // This prefilter only reaches the owner-backed read handlers; they resolve current camera scope.
+    const supervisionScopedPrefilter = context.getClass()?.name === 'SupervisionConfigurationController' &&
+      requestAudit.method === 'POST' && required.length === 1 && required[0] === 'topology.supervision.read' &&
+      ((path === '/api/topology/supervision-configurations/list' && context.getHandler()?.name === 'list') ||
+       (path === '/api/topology/supervision-configurations/read' && context.getHandler()?.name === 'read'));
     const visitScopedPrefilter = context.getClass()?.name === 'OperationsLedgerController' && required.length === 1 && (
       (requestAudit.method === 'GET' && path === '/api/operations-ledger/visits/choices' &&
         context.getHandler()?.name === 'listVisitChoices' && required[0] === 'operations.ledger_visits.read') ||
@@ -140,14 +145,14 @@ export class PermissionsGuard implements CanActivate {
     );
     if (
       !hasRequiredPermission &&
-      (visitScopedPrefilter || (!permissionContext?.siteId &&
+      (visitScopedPrefilter || supervisionScopedPrefilter || (!permissionContext?.siteId &&
       !permissionContext?.zoneId &&
       !permissionContext?.cameraId)) &&
       !permissionContext?.zoneCreation &&
       !this.requiresResolvedScopedPermission(path) &&
       (!this.responsePolicyRoutePermission(path, requestAudit.method) ||
         (required.length === 1 && required[0] === this.responsePolicyRoutePermission(path, requestAudit.method))) &&
-      this.isScopeAwareRoute(path, requestAudit.method) &&
+      (supervisionScopedPrefilter || this.isScopeAwareRoute(path, requestAudit.method)) &&
       principalIds.size > 0
     ) {
       const sourceIp = permissionContext?.sourceIp;

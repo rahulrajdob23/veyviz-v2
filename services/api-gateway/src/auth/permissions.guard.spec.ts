@@ -1,4 +1,5 @@
 /// <reference path="../../../alerts/src/nodemailer.d.ts" />
+import { SupervisionConfigurationController } from '../api/topology/supervision-configuration.controller';
 import {
   ForbiddenException,
   NotFoundException,
@@ -1212,6 +1213,22 @@ describe('PermissionsGuard', () => {
     await expect(guard.canActivate(context)).resolves.toBe(true);
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
     expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith('demo','user','user-sub',[permission],undefined,expect.any(String));
+  });
+  it.each([['list','/api/topology/supervision-configurations/list'],['read','/api/topology/supervision-configurations/read']] as const)('prefilters scoped supervision %s only before owner authorization', async (handler,url) => {
+    const {guard,resolver}=createGuard(['topology.supervision.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const context=createHttpContext({user:baseUser(),method:'POST',url,body:{siteId:'site-a'}});
+    Object.assign(context,{getClass:()=>SupervisionConfigurationController,getHandler:()=>SupervisionConfigurationController.prototype[handler]});
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+  it('does not prefilter supervision save as a read', async () => {
+    const {guard,resolver}=createGuard(['topology.supervision.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const context=createHttpContext({user:baseUser(),method:'POST',url:'/api/topology/supervision-configurations',body:{siteId:'site-a'}});
+    Object.assign(context,{getClass:()=>SupervisionConfigurationController,getHandler:()=>SupervisionConfigurationController.prototype.save});
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
   });
   it('does not apply the visit prefilter to another handler or permission', async () => {
     const {guard,resolver}=createGuard(['operations.ledger.read']);

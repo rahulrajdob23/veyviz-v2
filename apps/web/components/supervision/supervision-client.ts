@@ -23,6 +23,7 @@ async function request<S extends z.ZodTypeAny>(scope: string, url: string, schem
 }
 const json = (body: unknown, signal?: AbortSignal): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
 export const listConfigurations = (scope: string, cursor?: string, signal?: AbortSignal) => request(scope, '/web-api/topology/supervision-configurations/list', page, json({ limit: 10, ...(cursor ? { cursor } : {}) }, signal));
+export const readConfiguration = (scope: string, configId: string, signal?: AbortSignal) => request(scope, '/web-api/topology/supervision-configurations/read', view, json({ configId }, signal));
 export const saveConfiguration = (scope: string, body: { configuration: Configuration; expectedRevision: number; commandId: string }, signal?: AbortSignal) => request(scope, '/web-api/topology/supervision-configurations', view, json(body, signal));
 export const listWorkflows = (scope: string, cursor?: string, signal?: AbortSignal) => request(scope, '/web-api/operations-ledger/v1/task-policies/list', workflows, json({ limit: 10, ...(cursor ? { cursor } : {}) }, signal));
 export const listRoles = (scope: string, signal?: AbortSignal) => request(scope, '/web-api/iam/roles', roles, { signal });

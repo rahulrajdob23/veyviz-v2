@@ -10,7 +10,7 @@ import { hasAccess } from '@/lib/access-control';
 import { listPolicies, listPolicyCameras, readPolicy, readPolicyCatalog, type ResponsePolicyCatalog } from '@/components/alerts/response-policy/response-policy-client';
 import { describeCameraPolicy } from '@/components/alerts/response-policy/response-policy-camera-workspace';
 import { SupervisionLive } from './supervision-live';
-import { listConfigurations, listRoles, listWorkflows, saveConfiguration, saveWorkflow, type Configuration, type SupervisionPage, type WorkflowPage, type WorkflowSave } from './supervision-client';
+import { listConfigurations, readConfiguration, listRoles, listWorkflows, saveConfiguration, saveWorkflow, type Configuration, type SupervisionPage, type WorkflowPage, type WorkflowSave } from './supervision-client';
 
 type Cameras = Awaited<ReturnType<typeof listPolicyCameras>>['data'];
 type Policies = Awaited<ReturnType<typeof listPolicies>>['data'];
@@ -18,10 +18,36 @@ type Roles = Awaited<ReturnType<typeof listRoles>>['data'];
 const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'] as const;
 export function SupervisionWorkspace() {
   const scope = useAuthenticatedScope(); const { data: session, status } = useSession(); const tenantId = status === 'authenticated' ? session?.tenant?.trim() : undefined; const { access, loading, error } = useEffectiveAccess(); const site = useGlobalSiteScope(); const ar = useLocale().startsWith('ar');
-  const allowed = Boolean(scope && tenantId && !loading && !error && (site.ready || site.siteId === 'all') && hasAccess(access, { all: ['topology.supervision.read', 'alerts.response_policies.read', 'operations.rules.write'] }) && access?.roles?.includes('admin'));
-  const configure = allowed && hasAccess(access, { all: ['topology.supervision.configure'] });
+  const allowed = Boolean(scope && tenantId && !loading && !error && (site.ready || site.siteId === 'all') && hasAccess(access, { all: ['topology.supervision.read'] }));
+  const editor = allowed && hasAccess(access, { all: ['alerts.response_policies.read', 'operations.rules.write'] }) && access?.roles?.includes('admin');
+  const configure = editor && hasAccess(access, { all: ['topology.supervision.configure'] });
   if (!scope || !tenantId || !allowed) return <p role="status">{ar ? 'إعدادات الإشراف غير متاحة لصلاحياتك الحالية.' : 'Supervision configuration is unavailable for your current access.'}</p>;
-  return <Workspace key={JSON.stringify([scope, tenantId, site.siteId, access, loading, Boolean(error)])} scope={scope} tenantId={tenantId} siteId={site.siteId} configure={Boolean(configure)} ar={ar} />;
+  const key = JSON.stringify([scope, tenantId, site.siteId, access, loading, Boolean(error)]);
+  return editor ? <Workspace key={key} scope={scope} tenantId={tenantId} siteId={site.siteId} configure={Boolean(configure)} ar={ar} /> : <StaffWorkspace key={key} scope={scope} siteId={site.siteId} ar={ar} />;
+}
+function StaffWorkspace({ scope, siteId, ar }: { scope: string; siteId: string; ar: boolean }) {
+  const [cursor, setCursor] = useState<string>(); const [page, setPage] = useState<SupervisionPage>();
+  const [opened, setOpened] = useState<SupervisionPage['items'][number]>(); const [error, setError] = useState(false);
+  const request = useRef<AbortController>();
+  useEffect(() => { const controller = new AbortController(); setPage(undefined); setOpened(undefined); setError(false);
+    listConfigurations(scope, cursor, controller.signal).then(value => { if (!controller.signal.aborted) setPage(value); }).catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => { controller.abort(); request.current?.abort(); };
+  }, [scope, cursor]);
+  async function open(item: SupervisionPage['items'][number]) {
+    request.current?.abort(); const controller = new AbortController(); request.current = controller; setOpened(undefined); setError(false);
+    try { const value = await readConfiguration(scope, item.configuration.configId, controller.signal);
+      if (!controller.signal.aborted && value.configuration.configId === item.configuration.configId && value.configuration.siteId === item.configuration.siteId && (siteId === 'all' || value.configuration.siteId === siteId)) setOpened(value);
+      else if (!controller.signal.aborted) setError(true);
+    } catch { if (!controller.signal.aborted) setError(true); }
+  }
+  return <section aria-label={ar ? 'الإشراف' : 'Supervision'}><h2>{ar ? 'الإشراف' : 'Supervision'}</h2>
+    <p>{ar ? 'المراجع والتفعيل غير متحقق منهما.' : 'Configuration references and activation are unverified.'}</p>
+    {error && <p role="alert">{ar ? 'الإشراف غير متاح.' : 'Supervision is unavailable.'}</p>}
+    {!page && !error && <p role="status">{ar ? 'جارٍ التحميل…' : 'Loading supervision…'}</p>}
+    <ul>{page?.items.filter(item => siteId === 'all' || item.configuration.siteId === siteId).map((item, i) => <li key={item.configuration.configId}>{item.configuration.name} ({i + 1}) <button onClick={() => void open(item)}>{ar ? 'فتح' : 'Open'}</button></li>)}</ul>
+    {page?.nextCursor && <button onClick={() => setCursor(page.nextCursor ?? undefined)}>{ar ? 'المزيد من الإعدادات' : 'More configurations'}</button>}
+    {opened && <SupervisionLive key={JSON.stringify([scope, siteId, opened.configuration.configId, opened.revision])} cameraIds={opened.configuration.cameras.map(camera => camera.registryId)} siteId={opened.configuration.siteId} />}
+  </section>;
 }
 function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; tenantId: string; siteId: string; configure: boolean; ar: boolean }) {
   const [cameraCursor, setCameraCursor] = useState<string>(); const [workflowCursor, setWorkflowCursor] = useState<string>(); const [configCursor, setConfigCursor] = useState<string>();
