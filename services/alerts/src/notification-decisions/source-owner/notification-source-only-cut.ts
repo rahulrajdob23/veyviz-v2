@@ -1,5 +1,5 @@
 import type {Connection,Model} from 'mongoose';
-import {RESPONSE_POLICY_MODEL} from '../../response-policy/response-policy.store';
+import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../../response-policy/response-policy.store';
 import {ruleEpisodeHash} from '../../dto/rule-episode.dto';
 import {ActionableReferenceSchema,ClosedOccurrenceSchema,TriggerSchema,reasonDigest,type ActionableReference,type NotificationTransaction,type Trigger,type OwnerActionableFact,type ClosedOccurrence} from '../notification-decisions.contract';
 import type {CausalReasonCutOwner,LocalNotificationAuthorityFence} from '../notification-actionable-authority';
@@ -8,12 +8,11 @@ import {SourceProducerCompletionSchema,SourceCaptureRecordSchema,SOURCE_COMPLETI
 import {PolicyCandidateSnapshotSchema,snapshotPolicyCandidatesInSession} from './notification-policy-manifest';
 import type {MongoNotificationSourceOwner} from './notification-source-owner';
 
-type Row={tenantId:string;policyId:string;kind:string;key:string;data:unknown;fence?:number};
 /** The only closable branch here is an owner-fenced empty policy/case set. I3 candidates always hold. */
 export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificationAuthorityFence{
-  private readonly records:Model<Row>;
+  private readonly records:Model<ResponsePolicyRecord>;
   constructor(connection:Connection,private readonly store:MongoNotificationDecisionStore,private readonly source:MongoNotificationSourceOwner){
-    this.records=connection.model<Row>(RESPONSE_POLICY_MODEL);
+    this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);
   }
   assertTriggerInSession(tx:NotificationTransaction,fact:OwnerActionableFact,trigger:Trigger){return this.source.assertTriggerInSession(tx,fact,trigger);}
   async current(raw:Trigger,references:ActionableReference[],now:number){
