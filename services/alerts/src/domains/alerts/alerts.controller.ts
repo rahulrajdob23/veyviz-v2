@@ -1,6 +1,8 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ALERTS_OBJECT_INTERNAL_COMMANDS } from '@veyviz/contracts';
+import { RULE_MILESTONE_COMMAND } from '@veyviz/contracts/dist/rule-milestone-v1';
+import {RUNTIME_CONFIG_COMMANDS} from '@veyviz/contracts/dist/runtime-config-projection-intent-v1';
 import { AlertsDomainService } from './alerts.service';
 
 type AlertsControllerPayload<TMethod extends keyof AlertsDomainService> =
@@ -24,6 +26,19 @@ export class AlertsDomainController {
   @MessagePattern({ cmd: 'alerts.ledger.fact.accept.v1' })
   acceptLedgerFact(@Payload() payload: AlertsControllerPayload<'acceptLedgerFact'>) {
     return this.alertsService.acceptLedgerFact(payload);
+  }
+
+  @MessagePattern({cmd:'alerts.measurement.configured-action.accept.v1'})
+  acceptConfiguredAction(@Payload() payload:AlertsControllerPayload<'acceptConfiguredAction'>){return this.alertsService.acceptConfiguredAction(payload);}
+
+  @MessagePattern({cmd:RUNTIME_CONFIG_COMMANDS.install})
+  installRuntimeConfig(@Payload() payload:AlertsControllerPayload<'installRuntimeConfig'>){
+    return this.alertsService.installRuntimeConfig(payload);
+  }
+
+  @MessagePattern({ cmd: RULE_MILESTONE_COMMAND })
+  acceptRuleMilestone(@Payload() payload: AlertsControllerPayload<'acceptRuleMilestone'>) {
+    return this.alertsService.acceptRuleMilestone(payload);
   }
 
   @MessagePattern({ cmd: 'alerts.rule-episode.open' })

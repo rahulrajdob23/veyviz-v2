@@ -577,6 +577,14 @@ function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
     const pattern = /\bthis\.sendIam(?:<[^>]+>)?\s*\(\s*(['"])(iam\.task-roles\.resolve\.v1)\1\s*,/g;
     for (const match of source.matchAll(pattern)) commands.push(match[2]);
   }
+  // Only these four manual-visit calls use the validated Ledger sender.
+  if (normalized === 'services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts') {
+    const pattern = /\bthis\.sendVisit\s*\(\s*(API_GATEWAY_INTERNAL_COMMANDS\.operationsLedger\.(?:visitsChoices|visitsCreate|visitsList|visitsTransition))\s*,/g;
+    for (const match of source.matchAll(pattern)) {
+      const resolved = resolveSharedCommandConstant(match[1], sharedCommandConstants);
+      if (resolved.command) commands.push(resolved.command);
+    }
+  }
   // Audited Forensics adapters sign the human purpose, validate the payload and
   // forward via sendPublicStatus; mutations reuse that same sender.
   if (normalized.endsWith('services/api-gateway/src/api/forensics/forensics.service.ts')) {

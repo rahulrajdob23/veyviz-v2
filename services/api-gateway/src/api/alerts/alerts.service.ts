@@ -26,6 +26,7 @@ import {
 } from '../../common/internal-payload';
 import {
   requireTenant,
+  getPrincipalIds,
   resolvePrincipalCameraScope,
 } from '../../common/request-principal';
 import type { ProviderCallbackEnvelope } from '../../common/provider-callback-transport';
@@ -486,6 +487,22 @@ export class AlertsService {
     );
   }
 
+  async getI4Bindings(tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const actorId = this.workspacePrincipal(tenantId, user);
+    await this.requireGlobalRoutingAuthority(tenantId,user,sourceIp);
+    return firstValueFrom(this.alertsClient.send({ cmd: 'notification-routing.get' }, withInternalToken({
+      tenantId: requireTenant(tenantId), operation: 'i4-binding-v1', actorId,
+    })));
+  }
+
+  async setI4Binding(tenantId: string, body: { recipientId: string; principalId: string; consent: 'opted_in' | 'opted_out'; subscriptions?: { groupOpen: boolean; eventTypes: string[] }; expectedRevision: number; commandId: string }, user?: RequestUser, sourceIp?: string) {
+    const actorId = this.workspacePrincipal(tenantId, user);
+    await this.requireGlobalRoutingAuthority(tenantId,user,sourceIp);
+    return firstValueFrom(this.alertsClient.send({ cmd: 'notification-routing.set' }, withInternalToken({
+      tenantId: requireTenant(tenantId), operation: 'i4-binding-v1', body, actorId,
+    })));
+  }
+
   async listDeliveries(
     tenantId: string,
     input: {
@@ -526,6 +543,17 @@ export class AlertsService {
     return Number(value);
   }
 
+  /** No-scope IAM resolution admits only global bindings; a camera-limited role cannot edit tenant-wide routing. */
+  private async requireGlobalRoutingAuthority(tenantId: string, user?: RequestUser, sourceIp?: string) {
+    this.workspacePrincipal(tenantId,user);
+    const principals=getPrincipalIds(user);
+    if (!principals.length) throw new ForbiddenException('Global notification routing authority required');
+    const permissions=await Promise.all(principals.map(principalId=>this.permissionsResolver.resolvePermissions(
+      requireTenant(tenantId),'user',principalId,sourceIp?.trim()?{sourceIp:sourceIp.trim()}:undefined,undefined,{operation:'admin'})));
+    if (permissions.some(value=>!Array.isArray(value))) throw new ServiceUnavailableException('Notification routing authority unavailable');
+    const grants=new Set(permissions.flat());
+    if (!grants.has('alerts.types.configure') || !grants.has('alerts.alerts.read')) throw new ForbiddenException('Global notification routing authority required');
+  }
   private async resolveAllowedCameraIds(
     tenantId: string,
     permissionId: string,

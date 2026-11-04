@@ -243,3 +243,25 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: device-identity-measurement-owner-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: device-identity-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: analytics-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alerts-service
+      ports:
+        - protocol: TCP
+          port: 7012

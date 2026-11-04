@@ -1,3 +1,4 @@
+import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from '@veyviz/contracts/dist/manual-guest-v1';
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
@@ -89,6 +90,31 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
     const allowedCameraIds = this.cameraScope(input.allowedCameraIds);
 
     switch (command) {
+      case 'operations.ledger.visits.choices.v1': {
+        if (!allowedCameraIds?.length) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
+        const parsed = ManualGuestOwnerChoicesBodySchema.safeParse(input.body);
+        if (!parsed.success) this.invalidCommand('INVALID_LEDGER_COMMAND');
+        return this.domain.visitChoices({ tenantId: input.tenantId, siteId: parsed.data.siteId,
+          allowedCameraIds, limit: parsed.data.limit });
+      }
+      case 'operations.ledger.visits.create.v1':
+      case 'operations.ledger.visits.list.v1':
+      case 'operations.ledger.visits.transition.v1': {
+        if (!allowedCameraIds?.length) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
+        if (command === 'operations.ledger.visits.create.v1') {
+          const parsed = ManualGuestOwnerCreateBodySchema.safeParse(input.body);
+          if (!parsed.success) this.invalidCommand('INVALID_LEDGER_COMMAND');
+          return this.domain.writeVisit({ tenantId: input.tenantId, allowedCameraIds, ...parsed.data, action: 'create' });
+        }
+        if (command === 'operations.ledger.visits.list.v1') {
+          const parsed = ManualGuestOwnerListBodySchema.safeParse(input.body);
+          if (!parsed.success) this.invalidCommand('INVALID_LEDGER_COMMAND');
+          return this.domain.listVisits({ tenantId: input.tenantId, allowedCameraIds, ...parsed.data });
+        }
+        const parsed = ManualGuestOwnerTransitionBodySchema.safeParse(input.body);
+        if (!parsed.success) this.invalidCommand('INVALID_LEDGER_COMMAND');
+        return this.domain.writeVisit({ tenantId: input.tenantId, allowedCameraIds, ...parsed.data });
+      }
       case 'operations.ledger.role-queue.list.v1': {
         if (!allowedCameraIds) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
         return this.domain.listRoleEscalations({ tenantId: input.tenantId, roleId: this.requireString(input, 'roleId'), workflowId: typeof input.workflowId === 'string' ? input.workflowId : undefined, allowedCameraIds });

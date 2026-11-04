@@ -17,6 +17,10 @@ import type { RequestUser } from '../../auth/types';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { OperationsLedgerService } from './operations-ledger.service';
 import {
+  ManualGuestChoicesQuery, ManualGuestChoicesQuerySchema,
+  ManualGuestListQuery, ManualGuestListQuerySchema,
+  ManualGuestCreateBody, ManualGuestCreateBodySchema,
+  ManualGuestTransitionBody, ManualGuestTransitionBodySchema,
   OperationsLedgerAreaBody,
   OperationsLedgerAreaBodySchema,
   OperationsLedgerAlertTriageQuery,
@@ -56,6 +60,38 @@ import {
 @Controller('api/operations-ledger')
 export class OperationsLedgerController {
   constructor(private readonly operationsLedger: OperationsLedgerService) {}
+
+  @Get('visits/choices')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger_visits.read')
+  listVisitChoices(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(ManualGuestChoicesQuerySchema)) query: ManualGuestChoicesQuery) {
+    return this.operationsLedger.listVisitChoices({ tenantId, user: req.user, sourceIp: this.sourceIp(req), query });
+  }
+
+  @Get('visits')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger_visits.read')
+  listVisits(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(ManualGuestListQuerySchema)) query: ManualGuestListQuery) {
+    return this.operationsLedger.listVisits({ tenantId, user: req.user, sourceIp: this.sourceIp(req), query });
+  }
+
+  @Post('visits')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger_visits.write')
+  createVisit(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(ManualGuestCreateBodySchema)) body: ManualGuestCreateBody) {
+    return this.operationsLedger.createVisit({ tenantId, user: req.user, sourceIp: this.sourceIp(req), body });
+  }
+
+  @Post('visits/actions')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger_visits.write')
+  transitionVisit(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(ManualGuestTransitionBodySchema)) body: ManualGuestTransitionBody) {
+    return this.operationsLedger.transitionVisit({ tenantId, user: req.user, sourceIp: this.sourceIp(req), body });
+  }
 
   @Get('alert-triage')
   @Roles('admin', 'viewer')

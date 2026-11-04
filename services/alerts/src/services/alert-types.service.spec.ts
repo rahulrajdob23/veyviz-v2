@@ -1,3 +1,5 @@
+// Unit-only session seam; Mongo contention is covered by the real owner fixture.
+jest.mock('../notification-decisions/alert-type-catalog-fence',()=>({withAlertTypeCatalogMutation:async (_db:unknown,_tenant:string,work:(session:unknown)=>Promise<unknown>)=>work({fixtureSession:true})}));
 import { selectAlertTypeForScope } from '@veyviz/shared/dist/domain/alert-type-scope';
 import { AlertTypeDefinitionSchema } from '@veyviz/shared/dist/domain/alert-type';
 
@@ -129,7 +131,7 @@ describe('AlertTypesService public definitions', () => {
       findOne: jest.fn(() => ({ lean: () => ({ exec: async () => stored }) })),
       findOneAndUpdate: jest.fn((_query: unknown, update: { $set: Record<string, unknown> }) => {
         stored = { ...stored, ...update.$set };
-        return { lean: async () => stored };
+        return { lean: () => ({exec: async () => stored}) };
       }),
       find: jest.fn(() => ({ sort: () => ({ lean: async () => [stored] }) })),
     };
@@ -140,7 +142,7 @@ describe('AlertTypesService public definitions', () => {
     expect(model.findOneAndUpdate).toHaveBeenCalledWith(
       { tenantId: 'tenant-a', $or: [{ id: 'type-a' }, { key: 'type-a' }] },
       { $set: { shortName: 'Perimeter', iconKey: 'shield-alert' } },
-      { new: true },
+      { new: true, session: {fixtureSession:true} },
     );
     const [reloaded] = await service.list('tenant-a');
     expect(reloaded).toEqual(updated);

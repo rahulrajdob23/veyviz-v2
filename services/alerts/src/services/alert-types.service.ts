@@ -1,3 +1,4 @@
+import {withAlertTypeCatalogMutation} from '../notification-decisions/alert-type-catalog-fence';
 import {
   BadRequestException,
   Injectable,
@@ -71,23 +72,16 @@ export class AlertTypesService {
       (entry) => category === 'all' || entry.category === category,
     );
 
-    let inserted = 0;
-    let existing = 0;
-
-    for (const entry of defaults) {
-      const { key, ...insertableDefaults } = entry;
-      const result = await this.model.updateOne(
-        { tenantId, key },
-        { $setOnInsert: { ...insertableDefaults, enabled: true } },
-        { upsert: true },
-      );
-
-      if ((result as { upsertedCount?: number }).upsertedCount) {
-        inserted += 1;
-      } else {
-        existing += 1;
+    const {inserted,existing}=await withAlertTypeCatalogMutation(this.model.db,tenantId,async session=>{
+      let inserted=0,existing=0;
+      for (const entry of defaults) {
+        const {key,...insertableDefaults}=entry;
+        const result=await this.model.updateOne({tenantId,key},
+          {$setOnInsert:{...insertableDefaults,enabled:true}},{upsert:true,session}).exec();
+        if(result.upsertedCount)inserted+=1;else existing+=1;
       }
-    }
+      return {inserted,existing};
+    });
 
     this.logger.log(
       `Alert taxonomy defaults loaded for tenant=${tenantId}, category=${category}, inserted=${inserted}, existing=${existing}`,
@@ -119,13 +113,12 @@ export class AlertTypesService {
     if (input.key) {
       await this.assertTaxonomyMutationAllowed({ tenantId, key: input.key });
     }
-    const doc = new this.model({
-      ...input,
-      ...presentation,
-      tenantId,
+    const saved=await withAlertTypeCatalogMutation(this.model.db,tenantId,async session=>{
+      // Construct inside the callback: the Mongo driver may retry an aborted transaction.
+      const doc=new this.model({...input,...presentation,tenantId});
+      await doc.save({session});return doc.toObject();
     });
-    await doc.save();
-    return this.serialize(doc.toObject());
+    return this.serialize(saved);
   }
 
   async update(
@@ -149,9 +142,9 @@ export class AlertTypesService {
       const result = await this.taxonomyOperations.mutate(tenantId, existing, 'update', changes as Record<string, unknown>);
       return this.serialize(result as unknown as AlertTypeEntity);
     }
-    const updated = await this.model
-      .findOneAndUpdate(query, { $set: changes }, { new: true })
-      .lean();
+    const updated = await withAlertTypeCatalogMutation(this.model.db,tenantId,session=>this.model
+      .findOneAndUpdate(query, { $set: changes }, { new: true, session })
+      .lean().exec());
     if (!updated) {
       throw new NotFoundException(`Alert type ${id} not found`);
     }
@@ -203,7 +196,7 @@ export class AlertTypesService {
       return this.serialize(result as unknown as AlertTypeEntity);
     }
 
-    const updated = await this.model
+    const updated = await withAlertTypeCatalogMutation(this.model.db,input.tenantId,session=>this.model
       .findOneAndUpdate(
         {
           tenantId: input.tenantId,
@@ -222,10 +215,10 @@ export class AlertTypesService {
             policyIdempotencyKey: idempotencyKey,
           },
         },
-        { new: true, upsert: !existing, setDefaultsOnInsert: true },
+        { new: true, upsert: !existing, setDefaultsOnInsert: true, session },
       )
       .lean()
-      .exec();
+      .exec());
 
     if (updated) {
       return this.serialize(updated);

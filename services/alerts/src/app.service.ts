@@ -607,7 +607,11 @@ export class AppService {
     private readonly notificationSourceCapture?: {
       captureInSession(session: ClientSession, input: {
         tenantId: string; eventId: string; incidentId: string; groupOpened: boolean;
-      }): Promise<unknown>;
+      }): Promise<{status:'captured';trigger:unknown}|{status:'legacy';admissionEventId?:string}|{status:'held';reason:string}>;
+      captureUnlinkedInSession(session:ClientSession,input:{tenantId:string;eventId:string}):Promise<{status:'legacy';admissionEventId:string}>;
+      classifyReplay(tenantId:string,eventId:string,registryId:string):Promise<{status:'captured';trigger:unknown}|{status:'legacy'}|{status:'unavailable'}>;
+      process(trigger:unknown):Promise<unknown>;
+      completeLegacyAdmission(tenantId:string,eventId:string):Promise<unknown>;
     },
     @Optional() private readonly manualWorkspace?: AlertsWorkspaceStore,
   ) {
@@ -1485,6 +1489,7 @@ export class AppService {
         | Awaited<ReturnType<AppService['linkAlertToIncident']>>
         | undefined;
       if (existingId) {
+        const ownership=await this.replaySourceDisposition(existing,existingId);
         existingIncident = await this.linkAlertToIncident(
           existing,
           existingId,
@@ -1503,9 +1508,10 @@ export class AppService {
             ),
           } as TenantAlertEvent['event'] & { tenantId: string },
           {
-            notify: existingIncident?.shouldNotify ?? true,
+            notify: ownership.status==='legacy'&&(existingIncident?.shouldNotify??true),
           },
         );
+        if(ownership.status==='legacy')await this.completeLegacyAfterNotify(tenantId,existingId);
       }
       await this.ensureAlertWorkflowEvents(existing);
       return mappedAlertTypeKey
@@ -1581,6 +1587,7 @@ export class AppService {
     const alertId = dto.id ?? doc._id?.toString?.() ?? `alert-${randomUUID()}`;
     doc.id = alertId;
     let incident: Awaited<ReturnType<AppService['linkAlertToIncident']>>;
+    let sourceResult:{status:'captured';trigger:unknown}|{status:'legacy';admissionEventId?:string}|{status:'held';reason:string}|undefined;
     const persistAlertFacts = () =>
       this.withMongoTransaction(async (session) => {
         if (this.notificationSourceCapture && !session)
@@ -1617,15 +1624,15 @@ export class AppService {
           },
           session,
         );
-        if (this.notificationSourceCapture && linked) {
-          await this.notificationSourceCapture.captureInSession(session!, {
-            tenantId, eventId: alertId, incidentId: linked.id, groupOpened: linked.groupOpened === true,
-          });
-        }
-        return linked;
+        const source=this.notificationSourceCapture?(linked?await this.notificationSourceCapture.captureInSession(session!, {
+          tenantId,eventId:alertId,incidentId:linked.id,groupOpened:linked.groupOpened===true,
+        }):await this.notificationSourceCapture.captureUnlinkedInSession(session!,{tenantId,eventId:alertId})):undefined;
+        if(source?.status==='held'&&source.reason!=='notification_test_replay'&&source.reason!=='notification_historical_count_projection')
+          throw new ServiceUnavailableException('notification_source_cutover_unavailable');
+        return {linked,source};
       });
     try {
-      incident = await persistAlertFacts();
+      ({linked:incident,source:sourceResult}=await persistAlertFacts());
     } catch (error) {
       const maybeMongo = error as { name?: string; code?: number };
       if (maybeMongo?.code === 11000) {
@@ -1640,7 +1647,7 @@ export class AppService {
           // our read. The aborted transaction removed this alert too; retry it
           // from a fresh Mongoose document so the row and counters are restored.
           doc = new this.alertModel(doc.toObject());
-          incident = await persistAlertFacts();
+          ({linked:incident,source:sourceResult}=await persistAlertFacts());
         } else {
           if (canonical)
             return this.replayRuleEpisodeDetection(duplicate, canonical);
@@ -1660,6 +1667,7 @@ export class AppService {
             | Awaited<ReturnType<AppService['linkAlertToIncident']>>
             | undefined;
           if (duplicateId) {
+            const ownership=await this.replaySourceDisposition(duplicate,duplicateId);
             duplicateIncident = await this.linkAlertToIncident(
               duplicate,
               duplicateId,
@@ -1677,8 +1685,9 @@ export class AppService {
                   duplicateIncident,
                 ),
               } as TenantAlertEvent['event'] & { tenantId: string },
-              { notify: duplicateIncident?.shouldNotify ?? true },
+              { notify: ownership.status==='legacy'&&(duplicateIncident?.shouldNotify??true) },
             );
+            if(ownership.status==='legacy')await this.completeLegacyAfterNotify(tenantId,duplicateId);
             await this.ensureAlertWorkflowEvents(duplicate, duplicateId);
           }
           return mappedAlertTypeKey
@@ -1715,12 +1724,13 @@ export class AppService {
         ...event,
       } as TenantAlertEvent['event'] & { tenantId: string },
       {
-        notify:
-          canonical?.operation === 'observe'
-            ? false
-            : (incident?.shouldNotify ?? true),
+        notify:sourceResult?.status==='captured'||sourceResult?.status==='held'?false:
+          canonical?.operation==='observe'?false:(incident?.shouldNotify??true),
       },
     );
+    if(sourceResult?.status==='captured')await this.processSourceAfterCommit(sourceResult.trigger);
+    if(sourceResult?.status==='legacy'&&sourceResult.admissionEventId)
+      await this.completeLegacyAfterNotify(tenantId,sourceResult.admissionEventId);
 
     return mappedAlertTypeKey
       ? {
@@ -1731,6 +1741,20 @@ export class AppService {
           ...(incident?.id ? { incidentId: incident.id } : {}),
         }
       : { id: alertId, ...(incident?.id ? { incidentId: incident.id } : {}) };
+  }
+
+  private async completeLegacyAfterNotify(tenantId:string,eventId:string){
+    try{await this.notificationSourceCapture?.completeLegacyAdmission(tenantId,eventId);}catch{this.logger.warn('Legacy notification admission remains pending');}
+  }
+  private async processSourceAfterCommit(trigger:unknown){
+    try{await this.notificationSourceCapture?.process(trigger);}catch{this.logger.warn('Notification source processing deferred');}
+  }
+  private async replaySourceDisposition(alert:AlertEntity,eventId:string){
+    if(!this.notificationSourceCapture)return {status:'legacy' as const};
+    const result=await this.notificationSourceCapture.classifyReplay(alert.tenantId,eventId,alert.cameraId);
+    if(result.status==='unavailable')throw new ServiceUnavailableException('notification_source_replay_unavailable');
+    if(result.status==='captured')await this.processSourceAfterCommit(result.trigger);
+    return result;
   }
 
   private async replayRuleEpisodeDetection(
@@ -1759,6 +1783,7 @@ export class AppService {
         'Canonical rule episode receipt is unavailable',
       );
     await this.ensureAlertWorkflowEvents(alert, alert.id);
+    const ownership=await this.replaySourceDisposition(alert,alert.id!);
     if (canonical.operation === 'open') {
       await this.handleAlert(
         {
@@ -1771,9 +1796,10 @@ export class AppService {
         },
         {
           notify:
-            incident.status === 'active' && alert.incidentNotification === true,
+            ownership.status==='legacy'&&incident.status === 'active' && alert.incidentNotification === true,
         },
       );
+      if(ownership.status==='legacy')await this.completeLegacyAfterNotify(alert.tenantId,alert.id!);
     }
     return {
       id: alert.id,
@@ -5840,3 +5866,4 @@ function normalizedWatchlistMatchScore(value: unknown): number | null {
     ? value
     : null;
 }
+

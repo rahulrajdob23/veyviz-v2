@@ -42,6 +42,7 @@ const NotificationRoutingSchema = z.object({
 });
 
 type NotificationRoutingInput = z.infer<typeof NotificationRoutingSchema>;
+const I4BindingSchema = z.object({ recipientId: z.string().trim().min(1).max(160), principalId: z.string().trim().min(1).max(160), consent: z.enum(['opted_in','opted_out']), subscriptions: z.object({ groupOpen: z.boolean(), eventTypes: z.array(z.string().min(1).max(64).regex(/^[a-z0-9_\-:.]+$/i)).max(100).refine(v => new Set(v).size === v.length) }).strict().optional(), expectedRevision: z.number().int().safe().positive(), commandId: z.string().trim().min(1).max(160) }).strict();
 
 @ApiTags('alerts')
 @Controller('api/alerts')
@@ -134,6 +135,20 @@ export class AlertsController {
     @Tenant() tenantId: string,
   ) {
     return this.alertsService.setNotificationRouting(tenantId, body);
+  }
+
+  @Get('notification-routing/i4-binding')
+  @Roles('admin')
+  @RequirePermission('alerts.types.configure')
+  getI4Bindings(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.alertsService.getI4Bindings(tenantId, req.user, req.ip ?? req.socket?.remoteAddress);
+  }
+
+  @Put('notification-routing/i4-binding')
+  @Roles('admin')
+  @RequirePermission('alerts.types.configure')
+  setI4Binding(@Body(new ZodValidationPipe(I4BindingSchema)) body: z.infer<typeof I4BindingSchema>, @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.alertsService.setI4Binding(tenantId, body, req.user, req.ip ?? req.socket?.remoteAddress);
   }
 
   @Get('stats')

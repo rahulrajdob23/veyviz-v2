@@ -76,6 +76,7 @@ export interface NotificationTransaction{
   append(kind:string,key:string,data:unknown):Promise<void>;
 }
 export interface NotificationStore{
+  settleIfDispatched?(tenantId:string,id:string,version:number):Promise<void>;
   transaction<T>(tenantId:string,id:string,work:(tx:NotificationTransaction)=>Promise<T>):Promise<T>;
   inSession<T>(tenantId:string,id:string,session:ClientSession,work:(tx:NotificationTransaction)=>Promise<T>):Promise<T>;
 }
@@ -111,6 +112,8 @@ export type DispatchAuthorityReference={version:1;occurrenceId:string;cutHash:st
 export interface NotificationDeliveryOutbox{
   /** Actual existing owner ENQUEUE-ONLY adapter, stable key, current permission guard on every provider attempt. No send here. */
   enqueueIntent(request:{decision:NotificationDecision;authority:DispatchAuthorityReference}):Promise<unknown>;
+  prepareIntent?(request:{decision:NotificationDecision;cut:ClosedOccurrence}):Promise<unknown>;
+  enqueueIntentInSession?(request:{decision:NotificationDecision;authority:DispatchAuthorityReference;cut:ClosedOccurrence;prepared:unknown},session:ClientSession):Promise<unknown>;
   lookupIntent(request:{tenantId:string;decisionKey:string}):Promise<unknown|null>;
   cancelIfQueued(request:{tenantId:string;decisionKey:string;reason:string}):Promise<'cancelled'|'already_started'|'unknown'>;
 }

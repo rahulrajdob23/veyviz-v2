@@ -172,6 +172,13 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     const restarted=new MeasurementV2Service(connection,port);
     const read=await restarted.readConfiguredAction({tenantId:'tenant-a',registryId:p.registryId,actionId:row!.actionId,receiptHash:row!.receiptHash});
     expect(read?.data).toEqual(row!.receipt);expect(await model('MeasurementConfiguredAction').countDocuments()).toBe(1);
+    const negative=row!.receipt.completions.find((item:any)=>item.ruleId==='negative');
+    const decisionProof=await restarted.readConfiguredActionDecision({tenantId:'tenant-a',registryId:p.registryId,actionId:row!.actionId,receiptHash:row!.receiptHash,decisionId:negative.decisionId});
+    expect(decisionProof?.data).toMatchObject({decisionKind:'current',decisionId:negative.decisionId,decisionHash:negative.decisionHash,sourceEventId:'sealed-frame',sourceEvidence:'verified_retained',checkpoint:{ruleId:'negative',condition:{result:'false'},episodeState:'none',geometry:{projectionSeq:2}}});
+    expect(decisionProof?.data.checkpoint.episodeId).toBeUndefined();
+    await expect(restarted.readConfiguredActionDecision({tenantId:'tenant-b',registryId:p.registryId,actionId:row!.actionId,receiptHash:row!.receiptHash,decisionId:negative.decisionId})).rejects.toThrow('configured_action_decision_unavailable');
+    await expect(restarted.readConfiguredActionDecision({tenantId:'tenant-a',registryId:p.registryId,actionId:row!.actionId,receiptHash:row!.receiptHash,decisionId:'not-a-member'})).rejects.toThrow('configured_action_decision_unavailable');
+    await expect(restarted.readConfiguredActionDecision({tenantId:'tenant-a',registryId:p.registryId,actionId:row!.actionId,receiptHash:'0'.repeat(64),decisionId:negative.decisionId})).rejects.toThrow('configured_action_decision_unavailable');
     const reference=row!.receipt.effects.find((effect:any)=>effect.ruleId==='positive');
     const effect=await restarted.readConfiguredActionEffect({tenantId:'tenant-a',registryId:p.registryId,actionId:row!.actionId,receiptHash:row!.receiptHash,effectHash:reference.effectHash});
     expect(effect?.data.effect).toMatchObject({effectHash:reference.effectHash,operation:'open',detectionId:expect.any(String),legacyPayloadHash:expect.stringMatching(/^[a-f0-9]{64}$/)});
@@ -183,6 +190,7 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     await expect(restarted.readConfiguredAction({tenantId:'tenant-b',registryId:p.registryId,actionId:row!.actionId,receiptHash:row!.receiptHash})).rejects.toThrow('configured_action_receipt_unavailable');
     await model('MeasurementRuleDecision').deleteOne({tenantId:'tenant-a',decisionId:row!.receipt.completions[0].decisionId});
     await expect(restarted.readConfiguredAction({tenantId:'tenant-a',registryId:p.registryId,actionId:row!.actionId,receiptHash:row!.receiptHash})).rejects.toThrow('configured_action_decision_unavailable');
+    await expect(restarted.readConfiguredActionDecision({tenantId:'tenant-a',registryId:p.registryId,actionId:row!.actionId,receiptHash:row!.receiptHash,decisionId:negative.decisionId})).rejects.toThrow('configured_action_decision_unavailable');
     await model('MeasurementConfiguredAction').deleteOne({tenantId:'tenant-a',actionId:row!.actionId});
     await expect(submit('crowd','sealed-frame',1,12)).rejects.toThrow('configured_action_receipt_unavailable');
     expect(await writer.submitConfiguredDurable('tenant-a',fence('crowd').publisherId,frame('crowd','sealed-frame',1,12),fence('crowd'),context('crowd'))).toMatchObject({disposition:'retry',code:'owner_commit_unconfirmed'});
@@ -205,6 +213,8 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     expect(row?.receipt.policyEvaluation).toBe('not_performed');
     const restarted=new MeasurementV2Service(connection,port);
     expect((await restarted.readConfiguredAction({tenantId:'tenant-a',registryId:p.registryId,actionId:row!.actionId,receiptHash:row!.receiptHash}))?.data.completions[0].result).toBe('unknown');
+    const proof=await restarted.readConfiguredActionDecision({tenantId:'tenant-a',registryId:p.registryId,actionId:row!.actionId,receiptHash:row!.receiptHash,decisionId:row!.receipt.completions[0].decisionId});
+    expect(proof?.data).toMatchObject({sourceEvidence:'verified_retained',checkpoint:{condition:{result:'unknown'}}});
   });
 
   it('holds an action when an independently assigned original source frame is lost', async () => {
@@ -214,6 +224,7 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     expect((await writer.readConfiguredAction({tenantId:'tenant-a',registryId:p.registryId,actionId:action!.actionId,receiptHash:action!.receiptHash}))?.data.actionId).toBe(action!.actionId);
     await model('MeasurementInbox').deleteOne({tenantId:'tenant-a',eventId:'source-crowd'});
     await expect(writer.readConfiguredAction({tenantId:'tenant-a',registryId:p.registryId,actionId:action!.actionId,receiptHash:action!.receiptHash})).rejects.toThrow('configured_action_original_source_unavailable');
+    await expect(writer.readConfiguredActionDecision({tenantId:'tenant-a',registryId:p.registryId,actionId:action!.actionId,receiptHash:action!.receiptHash,decisionId:action!.receipt.completions[0].decisionId})).rejects.toThrow('configured_action_original_source_unavailable');
   });
 
   it('preserves flag-off and count-only assigned ingestion without asking for configured authority', async () => {
@@ -799,6 +810,8 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     const action=await model('MeasurementConfiguredAction').findOne({tenantId:'tenant-a','receipt.frameEventId':'next-window-crowd'}).lean();
     expect(action?.receipt.obligations).toHaveLength(1);
     expect(action?.receipt.boundaryCompletions).toEqual([expect.objectContaining({decisionId:closed!.decisionId,decisionHash:closed!.payloadHash,effectsHash:closed!.originalEffects.bundleHash})]);
+    const boundaryProof=await writer.readConfiguredActionDecision({tenantId:'tenant-a',registryId:p.registryId,actionId:action!.actionId,receiptHash:action!.receiptHash,decisionId:closed!.decisionId});
+    expect(boundaryProof?.data).toMatchObject({decisionKind:'boundary',decisionId:closed!.decisionId,checkpoint:{episodeId:old!.episodeId,episodeState:'closed'}});
     expect(action?.receipt.completions).toEqual([expect.objectContaining({decisionId:opened!.decisionId})]);
     expect(action?.receipt.effects).toEqual(expect.arrayContaining([expect.objectContaining({decisionId:closed!.decisionId,operation:'close'}),expect.objectContaining({decisionId:opened!.decisionId,operation:'open'})]));
     const closeRef=action!.receipt.effects.find((effect:any)=>effect.decisionId===closed!.decisionId);

@@ -1,15 +1,19 @@
 import {z} from 'zod';
 import {ruleEpisodeHash} from '../../dto/rule-episode.dto';
-import {SourceActionableV1Schema} from '../notification-decisions.contract';
+import {SourceActionableV1Schema,ActionableReferenceSchema} from '../notification-decisions.contract';
 
 const ref=z.string().min(1).max(200).refine(value=>value===value.trim()&&!/[\u0000-\u001f\u007f]/.test(value));
 const integer=z.number().int().nonnegative().safe(),hash=z.string().regex(/^[a-f0-9]{64}$/);
 export const SourceCaptureInputSchema=z.object({tenantId:ref,eventId:ref,incidentId:ref,groupOpened:z.boolean()}).strict();
 export type SourceCaptureInput=z.infer<typeof SourceCaptureInputSchema>;
-export const SourceControlSchema=z.object({writerGeneration:integer.positive(),throughJournalRevision:integer,
-  legacyAcknowledgedGeneration:integer.positive(),newAcknowledgedGeneration:integer.positive(),status:z.literal('active')}).strict()
-  .refine(value=>value.writerGeneration===value.legacyAcknowledgedGeneration&&value.writerGeneration===value.newAcknowledgedGeneration,
-    'both genuine writers must acknowledge this exact generation');
+export const SourceControlSchema=z.object({version:z.literal(2),writerGeneration:integer.positive(),throughJournalRevision:integer,
+  prepareId:ref,drainReceiptHash:hash,status:z.literal('active')}).strict();
+export const PendingSourceControlSchema=z.object({version:z.literal(2),writerGeneration:integer.positive(),throughJournalRevision:integer,
+  prepareId:ref,scanAfter:z.string().regex(/^[a-f0-9]{24}$/).optional(),scanComplete:z.boolean(),status:z.literal('pending')}).strict();
+export const SourceDrainReceiptSchema=z.object({version:z.literal(1),tenantId:ref,prepareId:ref,writerGeneration:integer.positive(),
+  throughJournalRevision:integer,quiescedAt:integer}).strict();
+export const SOURCE_DRAIN_KIND='i4.cutover-drain';
+export const LEGACY_ADMISSION_KIND='i4.legacy-admission';
 export type SourceControl=z.infer<typeof SourceControlSchema>;
 export const sourceControlPolicyId=(tenantId:string)=>`i4-tenant:${ruleEpisodeHash(tenantId)}`;
 export const SOURCE_CONTROL_KIND='i4.source-control';
@@ -27,3 +31,12 @@ export type SourceFactRecord=z.infer<typeof SourceFactRecordSchema>;
 export const SourceCaptureRecordSchema=z.object({version:z.literal(1),tenantId:ref,eventId:ref,incidentId:ref,registryId:ref,
   sourceRevision:integer.positive(),groupOpened:z.boolean(),causalActionId:ref,factIds:z.array(ref).min(1).max(2),cutover}).strict();
 export type SourceCaptureRecord=z.infer<typeof SourceCaptureRecordSchema>;
+
+// This proves SOURCE completion only; a global cut also needs every configured producer receipt.
+export const SOURCE_COMPLETION_KIND='i4.source-producer-completion';
+export const SourceProducerCompletionSchema=z.object({version:z.literal(1),producer:z.literal('source'),tenantId:ref,causalActionId:ref,
+  captureHash:hash,sourceRevision:integer.positive(),routingAuthorityRef:ref,routingRevision:integer.positive(),controlHash:hash,
+  references:z.array(ActionableReferenceSchema).min(1).max(2)}).strict().refine(v=>
+    v.references.every(x=>x.kind==='source_actionable'&&x.tenantId===v.tenantId)&&
+    new Set(v.references.map(x=>x.id)).size===v.references.length,'source completion references are invalid');
+export type SourceProducerCompletion=z.infer<typeof SourceProducerCompletionSchema>;

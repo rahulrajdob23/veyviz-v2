@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  ServiceUnavailableException,
   Logger,
   type OnModuleInit,
 } from '@nestjs/common';
@@ -34,6 +35,7 @@ import {
 } from './operations-ledger-rule-engine';
 import { OperationsAreaCameraMappingEntity } from '../models/operations-area-camera-mapping.model';
 import { OperationsAreaEntity } from '../models/operations-area.model';
+import { OperationsVisitEntity } from '../models/operations-visit.model';
 import { OperationsAuditLogEntity } from '../models/operations-audit-log.model';
 import { OperationsCalibrationSyncEntity } from '../models/operations-calibration-sync.model';
 import { OperationsCameraCapabilityEntity } from '../models/operations-camera-capability.model';
@@ -2067,6 +2069,115 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       createdAt: now,
     });
     return rule;
+  }
+
+  async visitChoices(input: { tenantId: string; siteId: string; allowedCameraIds: string[]; limit: number }) {
+    if (process.env.OPERATIONS_MANUAL_VISITS_ENABLED !== 'true') throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    if (!Array.isArray(input.allowedCameraIds) || !input.allowedCameraIds.length) throw new ForbiddenException('Operations scope does not allow this area.');
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    const rows = await this.mappingModel.aggregate<{ _id: string; areas: Array<{ id: string; name: string }> }>([
+      { $match: { tenantId: input.tenantId, siteId: input.siteId, enabled: true, cameraId: { $in: input.allowedCameraIds } } },
+      { $group: { _id: '$areaId' } },
+      { $lookup: { from: this.areaModel.collection.name, let: { areaId: '$_id' }, pipeline: [
+        { $match: { tenantId: input.tenantId, siteId: input.siteId, enabled: true, $expr: { $eq: ['$id', '$$areaId'] } } },
+        { $project: { _id: 0, id: 1, name: 1 } }, { $limit: 2 },
+      ], as: 'areas' } },
+      { $match: { 'areas.0': { $exists: true } } }, { $sort: { _id: 1 } }, { $limit: input.limit + 1 },
+    ]).option({ maxTimeMS: 5000 }).exec();
+    if (rows.some(row => typeof row._id !== 'string' || !row._id.trim() || row._id !== row._id.trim() || row._id.length > 200 || row.areas.length !== 1 ||
+      row.areas[0].id !== row._id || typeof row.areas[0].name !== 'string' || !row.areas[0].name.trim() || row.areas[0].name.trim().length > 200))
+      throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    return { choices: rows.slice(0, input.limit).map(row => ({ siteId: input.siteId, areaId: row._id, label: row.areas[0].name.trim() })),
+      hasMore: rows.length > input.limit };
+  }
+
+  private async assertVisitArea(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[] }, session?: ClientSession) {
+    const area = this.areaModel.findOne({ tenantId: input.tenantId, siteId: input.siteId, id: input.areaId, enabled: true });
+    const mapping = this.mappingModel.findOne({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
+      cameraId: { $in: input.allowedCameraIds }, enabled: true });
+    if (session) { area.session(session); mapping.session(session); }
+    if (!await area.lean().exec() || !await mapping.lean().exec()) throw new ForbiddenException('Operations scope does not allow this area.');
+  }
+
+  private async visitScope(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[] }) {
+    if (process.env.OPERATIONS_MANUAL_VISITS_ENABLED !== 'true') throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    if (!Array.isArray(input.allowedCameraIds) || !input.allowedCameraIds.length) throw new ForbiddenException('Operations scope does not allow this area.');
+    await this.getSettingsOrThrow(input.tenantId, input.siteId);
+    await this.assertVisitArea(input);
+    const visits = this.eventModel.db.model<OperationsVisitEntity>(OperationsVisitEntity.name);
+    if (this.auditModel.db !== visits.db) throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    let indexes: Awaited<ReturnType<typeof visits.collection.indexes>>;
+    let auditIndexes: typeof indexes;
+    try { indexes = await visits.collection.indexes(); auditIndexes = await this.auditModel.collection.indexes(); }
+    catch { throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE'); }
+    const required = [
+      { name: 'visit_tenant_id', key: { tenantId: 1, id: 1 }, unique: true },
+      { name: 'visit_tenant_ref', key: { tenantId: 1, visitRef: 1 }, unique: true },
+      { name: 'visit_scope_list', key: { tenantId: 1, siteId: 1, areaId: 1, id: 1 }, unique: false },
+    ];
+    if (!required.every(want => indexes.some(index => index.name === want.name && JSON.stringify(index.key) === JSON.stringify(want.key) &&
+      Boolean(index.unique) === want.unique && !index.sparse && !index.partialFilterExpression && !index.collation &&
+      index.hidden !== true && index.expireAfterSeconds === undefined)) ||
+      !auditIndexes.some(index => JSON.stringify(index.key) === JSON.stringify({ tenantId: 1, commandId: 1 }) && index.unique &&
+        JSON.stringify(index.partialFilterExpression) === JSON.stringify({ commandId: { $type: 'string' } }) && !index.sparse && !index.collation &&
+        index.hidden !== true && index.expireAfterSeconds === undefined))
+      throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    return visits;
+  }
+
+  async listVisits(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[]; limit: number }) {
+    const visits = await this.visitScope(input);
+    return visits.find({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId })
+      .select({ _id: 0, id: 1, tenantId: 1, siteId: 1, areaId: 1, visitRef: 1, hostRef: 1,
+        expectedFrom: 1, expectedUntil: 1, state: 1, version: 1, updatedAt: 1 })
+      .sort({ id: 1 }).limit(input.limit).lean().exec();
+  }
+
+  async writeVisit(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[]; actorId: string; actorRole: string;
+    commandId: string; expectedVersion: number; action: 'create' | 'arrive' | 'admit' | 'deny' | 'depart';
+    visitId?: string; visitRef?: string; hostRef?: string | null; expectedFrom?: string; expectedUntil?: string }) {
+    const visits = await this.visitScope(input);
+    const digest = createHash('sha256').update(JSON.stringify({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
+      actorId: input.actorId, actorRole: input.actorRole, expectedVersion: input.expectedVersion, action: input.action,
+      visitId: input.visitId, visitRef: input.visitRef, hostRef: input.hostRef, expectedFrom: input.expectedFrom, expectedUntil: input.expectedUntil })).digest('hex');
+    return this.withActiveTenantFence(input.tenantId, async session => {
+      await this.assertVisitArea(input, session);
+      const receipt = await this.auditModel.findOne({ tenantId: input.tenantId, commandId: input.commandId }).session(session).lean().exec();
+      if (receipt) {
+        if (receipt.commandDigest !== digest) throw new ConflictException('LEDGER_COMMAND_CONFLICT');
+        return receipt.commandOutcome;
+      }
+      const now = new Date();
+      let result: OperationsVisitEntity | null;
+      if (input.action === 'create') {
+        try {
+          const created = await visits.create([{ id: `visit:${randomUUID()}`, tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
+            visitRef: input.visitRef, hostRef: input.hostRef, expectedFrom: new Date(input.expectedFrom!), expectedUntil: new Date(input.expectedUntil!),
+            state: 'expected', version: 1, updatedAt: now }], { session });
+          result = created[0].toObject();
+        } catch (error) {
+          const duplicate = error as { code?: number; keyPattern?: Record<string, unknown> } | null;
+          const keys = duplicate?.keyPattern;
+          if (duplicate?.code === 11000 && keys && Object.keys(keys).length === 2 && keys.tenantId === 1 && keys.visitRef === 1)
+            throw new ConflictException('VISIT_REFERENCE_CONFLICT');
+          throw error;
+        }
+      } else {
+        const allowed = { arrive: 'expected', admit: 'arrived', deny: 'arrived', depart: 'admitted' } as const;
+        const next = { arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed' } as const;
+        const filter: Record<string, unknown> = { tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
+          id: input.visitId, version: input.expectedVersion, state: allowed[input.action] };
+        if (input.action === 'admit') { filter.expectedFrom = { $lte: now }; filter.expectedUntil = { $gte: now }; }
+        result = await visits.findOneAndUpdate(filter, { $set: { state: next[input.action], updatedAt: now }, $inc: { version: 1 } },
+          { new: true, session }).lean().exec();
+        if (!result) throw new ConflictException('VISIT_TRANSITION_CONFLICT');
+      }
+      const outcome = { id: result.id, state: result.state, version: result.version };
+      await this.auditModel.create([{ tenantId: input.tenantId, entityType: 'operations-visit', entityId: result.id,
+        action: `visit.${input.action}`, actorId: input.actorId, actorRole: input.actorRole, commandId: input.commandId,
+        commandDigest: digest, commandOutcome: outcome, createdAt: now }], { session });
+      return outcome;
+    });
   }
 
   async listContexts(input: {

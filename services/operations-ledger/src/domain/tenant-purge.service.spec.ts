@@ -5,7 +5,7 @@ import { OperationsLedgerTenantPurgeService } from './tenant-purge.service';
  * (`libs/contracts/src/tenancy-commands.ts`), same as the iam reference spec restates
  * `PURGED_COLLECTIONS`. Adding a collection to the service without adding it here goes red.
  */
-const OWNED_COLLECTIONS = ['ledgerEvents', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'alertTriageTransitions', 'taskWorkflows'];
+const OWNED_COLLECTIONS = ['ledgerEvents', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'alertTriageTransitions', 'taskWorkflows', 'visits'];
 
 function execResult<T>(value: T) {
   return { exec: jest.fn().mockResolvedValue(value) };
@@ -18,6 +18,7 @@ function collectionModels(deletedCount = 2) {
 }
 
 function buildService(models = collectionModels()) {
+  Object.assign(models[0], { db: { model: () => models[7] } });
   const triageProjection = { purgeTenant: jest.fn(async (tenantId: string) =>
     (await models[5].deleteMany({ tenantId }).exec()).deletedCount) };
   // Positional, in the same order `tenant-purge.service.ts` pairs against OWNED_COLLECTIONS --
@@ -84,6 +85,7 @@ describe('operations-ledger.tenant.purge', () => {
         ledgerReports: 5,
         alertTriageTransitions: 6,
         taskWorkflows: 7,
+        visits: 8,
       },
     });
   });
@@ -104,6 +106,8 @@ describe('operations-ledger.tenant.purge', () => {
         evidenceHealth: 0,
         ledgerReports: 0,
         alertTriageTransitions: 0,
+        taskWorkflows: 0,
+        visits: 0,
       },
     });
   });

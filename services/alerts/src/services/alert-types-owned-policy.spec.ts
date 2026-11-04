@@ -1,3 +1,5 @@
+// Unit-only session seam; real Mongo catalog contention is covered separately.
+jest.mock('../notification-decisions/alert-type-catalog-fence',()=>({withAlertTypeCatalogMutation:async (_db:unknown,_tenant:string,work:(session:unknown)=>Promise<unknown>)=>work({fixtureSession:true})}));
 import { BadRequestException } from '@nestjs/common';
 import { AlertTypesService } from './alert-types.service';
 

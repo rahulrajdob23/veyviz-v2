@@ -190,3 +190,35 @@ describe('AlertsController taxonomy route', () => {
     ).toEqual(['alerts.alerts.read']);
   });
 });
+
+
+describe('I4 binding administration route', () => {
+  it.each([['getI4Bindings', RequestMethod.GET], ['setI4Binding', RequestMethod.PUT]] as const)(
+    'requires admin configuration permission for %s', (handler, method) => {
+      const route = AlertsController.prototype[handler];
+      expect(Reflect.getMetadata(PATH_METADATA, route)).toBe('notification-routing/i4-binding');
+      expect(Reflect.getMetadata(METHOD_METADATA, route)).toBe(method);
+      expect(Reflect.getMetadata(ROLES_KEY, route)).toEqual(['admin']);
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, route)).toEqual(['alerts.types.configure']);
+    });
+  it('forwards the authenticated actor and request IP to the global owner check', () => {
+    const service={getI4Bindings:jest.fn(),setI4Binding:jest.fn()};const controller=new AlertsController(service as never);
+    const user={sub:'admin-a',tenantId:'tenant-a'};const request={user,ip:'192.0.2.10'} as never;
+    const body={recipientId:'r1',principalId:'user-a',consent:'opted_in' as const,expectedRevision:1,commandId:'cmd-1'};
+    controller.getI4Bindings('tenant-a',request);controller.setI4Binding(body,'tenant-a',request);
+    expect(service.getI4Bindings).toHaveBeenCalledWith('tenant-a',user,'192.0.2.10');
+    expect(service.setI4Binding).toHaveBeenCalledWith('tenant-a',body,user,'192.0.2.10');
+  });
+  it('rejects forged actor and tenant fields in the strict binding body', () => {
+    const args = Reflect.getMetadata(ROUTE_ARGS_METADATA, AlertsController, 'setI4Binding');
+    const body = Object.values(args).find((value: any) => value.pipes?.length) as any;
+    const request = { recipientId: 'r1', principalId: 'user-a', consent: 'opted_in', expectedRevision: 1, commandId: 'cmd-1' };
+    expect(body.pipes[0].transform(request, { type: 'body' })).toEqual(request);
+    const subscribed={...request,subscriptions:{groupOpen:true,eventTypes:['person_down']}};
+    expect(body.pipes[0].transform(subscribed,{type:'body'})).toEqual(subscribed);
+    for (const subscriptions of [{groupOpen:true,eventTypes:['person_down','person_down']},{groupOpen:true,eventTypes:['bad type']},{groupOpen:true,eventTypes:[],actorId:'forged'}])
+      expect(()=>body.pipes[0].transform({...request,subscriptions},{type:'body'})).toThrow();
+    for (const extra of [{ actorId: 'forged' }, { tenantId: 'foreign' }, { consent: 'unknown' }])
+      expect(() => body.pipes[0].transform({ ...request, ...extra }, { type: 'body' })).toThrow();
+  });
+});

@@ -1,3 +1,4 @@
+import {withAlertTypeCatalogMutation} from '../notification-decisions/alert-type-catalog-fence';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -97,10 +98,10 @@ export class AlertTaxonomyMaintenanceService {
         alertTypesUpdated += 1;
         if (!dryRun) {
           typeUpdates.push(
-            this.alertTypeModel.updateOne(
+            withAlertTypeCatalogMutation(this.alertTypeModel.db,tenantId,session=>this.alertTypeModel.updateOne(
               { tenantId, $or: [{ id: row.id }, { key: row.key }] },
-              { $set: { category: targetCategory } },
-            ),
+              { $set: { category: targetCategory } },{session},
+            ).exec()),
           );
         }
       }

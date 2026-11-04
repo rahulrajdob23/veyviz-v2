@@ -1,11 +1,20 @@
 import { z } from 'zod';
 import { OperationsLedgerTaskPolicySchema } from '@veyviz/contracts';
+import { ManualGuestChoicesBodySchema, ManualGuestCreateBodySchema, ManualGuestListBodySchema, ManualGuestTransitionBodySchema } from '@veyviz/contracts/dist/manual-guest-v1';
 
 export const OperationsLedgerTaskPolicyListBodySchema = z.object({ cursor: z.string().min(1).max(1024).optional(), limit: z.number().int().min(1).max(10).optional() }).strict();
 export type OperationsLedgerTaskPolicyListBody = z.infer<typeof OperationsLedgerTaskPolicyListBodySchema>;
 export const OperationsLedgerTaskPolicyBodySchema = z.object({ commandId: z.string().trim().min(1).max(200),
   expectedRevision: z.string().trim().min(1).max(200).nullable(), policy: OperationsLedgerTaskPolicySchema, workflowId: z.string().trim().min(1).max(200).optional(), name: z.string().trim().min(1).max(100).optional(), cameraIds: z.array(z.string().trim().min(1).max(200)).min(1).max(64).optional() }).strict().refine(body => body.workflowId ? Boolean(body.name && body.cameraIds?.length && new Set(body.cameraIds).size === body.cameraIds.length) : body.name === undefined && body.cameraIds === undefined);
 export type OperationsLedgerTaskPolicyBody = z.infer<typeof OperationsLedgerTaskPolicyBodySchema>;
+
+export const ManualGuestChoicesQuerySchema = ManualGuestChoicesBodySchema.extend({ limit: z.coerce.number().int().min(1).max(100) }).strict();
+export type ManualGuestChoicesQuery = z.infer<typeof ManualGuestChoicesQuerySchema>;
+export const ManualGuestListQuerySchema = ManualGuestListBodySchema.extend({ limit: z.coerce.number().int().min(1).max(100) }).strict();
+export { ManualGuestCreateBodySchema, ManualGuestTransitionBodySchema };
+export type ManualGuestListQuery = z.infer<typeof ManualGuestListBodySchema>;
+export type ManualGuestCreateBody = z.infer<typeof ManualGuestCreateBodySchema>;
+export type ManualGuestTransitionBody = z.infer<typeof ManualGuestTransitionBodySchema>;
 
 const optionalText = z.string().trim().min(1).optional();
 

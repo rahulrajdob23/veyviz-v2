@@ -19,6 +19,12 @@ data:
   TOPOLOGY_SERVICE_ENDPOINT_REF: topology-service-http
   TOPOLOGY_SERVICE_HOST: topology-service
   TOPOLOGY_SERVICE_PORT: '7001'
+  DEVICE_IDENTITY_SERVICE_HOST: device-identity-service
+  DEVICE_IDENTITY_SERVICE_PORT: '7012'
+  DEVICE_IDENTITY_SERVICE_TLS_ENABLED: 'true'
+  ANALYTICS_SERVICE_HOST: analytics-service
+  ANALYTICS_SERVICE_PORT: '7001'
+  ANALYTICS_SERVICE_TLS_ENABLED: <analytics-service-tls-enabled>
   MONGO_ENDPOINT_REF: alerts-mongodb
   MONGO_HOST: <alerts-mongodb-host>
   MONGO_PORT: <alerts-mongodb-port>

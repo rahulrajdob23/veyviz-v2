@@ -10,6 +10,7 @@ import {
 } from '@veyviz/shared';
 import { z } from 'zod';
 import { saveNotificationRouting } from '@/lib/notification-routing-save';
+import { NotificationSubscriptions } from '@/components/settings/notification-subscriptions';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -434,6 +435,9 @@ function AuthorizedSettingsPage({
         ) : null}
         {canManageAlertTypes ? (
           <NotificationSettings recipients={recipients} onChange={persistRecipients} disabled={routingSaving || routingLoadFailed} />
+        ) : null}
+        {canManageAlertTypes && authenticatedScope ? (
+          <NotificationSubscriptions key={authenticatedScope} scope={authenticatedScope} recipients={recipients} disabled={loading || routingSaving || routingLoadFailed} />
         ) : null}
         <ReportEmailSettings
           scope={authenticatedScope ?? ''}

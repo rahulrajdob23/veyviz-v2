@@ -1,5 +1,11 @@
 import { ManualIncidentService } from '../../manual-incident/manual-incident.service';
+import {ConfiguredActionCommandSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
+import {ConfiguredActionIntake} from '../../notification-decisions/configured-action-intake';
 import { AlertsLedgerFactsService } from '../../services/alerts-ledger-facts.service';
+import {AlertsWorkCurrentProjection} from '../../notification-decisions/alerts-work-current-projection';
+import {RuntimeConfigInstallSchema} from '@veyviz/contracts/dist/runtime-config-projection-intent-v1';
+import { MeasurementRuleCountsService } from '../../measurement-rule-counts/measurement-rule-counts.service';
+import { RuleMilestoneV1Schema } from '@veyviz/contracts/dist/rule-milestone-v1';
 import {
   BadRequestException,
   ForbiddenException,
@@ -18,7 +24,7 @@ import {
 import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
 import type { AlertsDailyHistoryRequest } from '@veyviz/contracts/dist/alerts-incident-history';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// symbol off it loads all 46 modules â€” roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizeRecipientContact } from '@veyviz/shared/dist/domain/notification-recipient';
 import { AppService, type IncidentAnalyticsQuery } from '../../app.service';
@@ -231,6 +237,9 @@ export class AlertsDomainService {
     @Optional() private readonly preferences?: AlertsPreferencesService,
     @Optional() private readonly workspace?: AlertsWorkspaceStore,
     @Optional() private readonly ledgerFacts?: AlertsLedgerFactsService,
+    @Optional() private readonly measurementCounts?: MeasurementRuleCountsService,
+    @Optional() private readonly workProjection?: AlertsWorkCurrentProjection,
+    @Optional() private readonly configuredActionIntake?:ConfiguredActionIntake,
   ) {}
 
   createManualIncident(payload: unknown) {
@@ -266,6 +275,31 @@ export class AlertsDomainService {
         (payload.body as Record<string, unknown>).tenantId !== tenantId)
       throw new BadRequestException('Invalid Ledger fact envelope');
     return this.ledgerFacts.accept(payload.body);
+  }
+
+  async acceptConfiguredAction(payload:unknown){
+    const parsed=ConfiguredActionCommandSchema.safeParse(payload);
+    if(!parsed.success)throw new BadRequestException('Invalid configured action envelope');
+    requireInternalServiceToken(parsed.data);
+    if(!this.configuredActionIntake)throw new ServiceUnavailableException('Configured action owner unavailable');
+    return this.configuredActionIntake.accept(parsed.data.body);
+  }
+
+  async installRuntimeConfig(payload:InternalMessage & Record<string,unknown>){
+    requireInternalServiceToken(payload);
+    const {internalToken:_token,...raw}=payload,parsed=RuntimeConfigInstallSchema.safeParse(raw);
+    if(!parsed.success)throw new BadRequestException('Invalid configuration fence request');
+    if(!this.workProjection)throw new ServiceUnavailableException('Configuration fence owner unavailable');
+    return this.workProjection.installConfig(parsed.data);
+  }
+
+  async acceptRuleMilestone(payload: InternalMessage & Record<string, unknown>) {
+    requireInternalServiceToken(payload);
+    const {internalToken: _token, ...raw} = payload;
+    const parsed = RuleMilestoneV1Schema.safeParse(raw);
+    if (!parsed.success) throw new BadRequestException('Invalid rule milestone request');
+    if (!this.measurementCounts) throw new ServiceUnavailableException('Rule milestone owner unavailable');
+    return this.measurementCounts.accept(parsed.data, {tenantId: parsed.data.tenantId});
   }
 
   openRuleEpisode(payload: RuleEpisodeMessage) {
@@ -820,6 +854,10 @@ export class AlertsDomainService {
   async getNotificationRouting(payload: InternalMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    if ((payload as InternalMessage & { operation?: string }).operation === 'i4-binding-v1') {
+      const version = await this.notificationRouting.readVersioned(tenantId);
+      return version ? { revision: version.routingRevision, recipients: version.recipients.map(({ id, i4Binding }) => ({ id, i4Binding })) } : { revision: null, recipients: [] };
+    }
     return this.notificationRouting.getSettings(tenantId);
   }
 
@@ -828,6 +866,10 @@ export class AlertsDomainService {
   ) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    if ((payload as InternalMessage & { operation?: string }).operation === 'i4-binding-v1') {
+      const request = payload as InternalMessage & { actorId?: string; body?: Record<string, unknown> };
+      return this.notificationRouting.setI4Binding(tenantId, request.body as Parameters<NotificationRoutingService['setI4Binding']>[1], request.actorId ?? '');
+    }
     return this.notificationRouting.setSettings(tenantId, payload.body ?? {});
   }
 
@@ -1112,11 +1154,11 @@ export class AlertsDomainService {
   }
 
   /**
-   * `alerts.tenant.purge` — deletes tenant alerts, taxonomy, workspace state and workflow events.
+   * `alerts.tenant.purge` â€” deletes tenant alerts, taxonomy, workspace state and workflow events.
    *
    * `alertTypes.tenantId` is OPTIONAL on the model: global (non-tenant) alert type rows carry no
    * `tenantId` at all. `deleteMany({tenantId})` on an exact string only ever matches documents whose
-   * field equals that string, so a global row (missing the field) can never be swept by this filter —
+   * field equals that string, so a global row (missing the field) can never be swept by this filter â€”
    * confirmed by the scoping test below rather than assumed from the schema.
    */
   async purgeTenant(

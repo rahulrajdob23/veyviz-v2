@@ -117,6 +117,7 @@ export const CANONICAL_PERMISSION_CATALOG = {
   },
   operations: {
     ledger: ['read'],
+    ledger_visits: ['read', 'write'],
     events: ['review', 'export'],
     evidence: ['view'],
     context: ['read', 'write'],

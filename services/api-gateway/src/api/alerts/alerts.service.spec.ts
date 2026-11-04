@@ -908,3 +908,32 @@ describe('AlertsService taxonomy catalog', () => {
     );
   });
 });
+
+
+describe('I4 notification recipient binding forwarding', () => {
+  beforeEach(() => { jest.clearAllMocks(); process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token'; });
+  it('stamps the authenticated tenant user and refuses a foreign tenant', async () => {
+    const send = jest.fn().mockReturnValue(of({ revision: 2 }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const resolver={resolvePermissions:jest.fn().mockResolvedValue(['alerts.types.configure','alerts.alerts.read'])};
+    const service = new AlertsService(resolver as never, { currentLocale: () => 'en' } as never, {} as never);
+    const user = { sub: 'admin-a', tenantId: 'tenant-a', principalType: 'user', principalIds: ['admin-a'], roles: ['admin'], permissions: ['alerts.types.configure'], raw: {} } as RequestUser;
+    const body = { recipientId: 'r1', principalId: 'user-a', consent: 'opted_in' as const, expectedRevision: 1, commandId: 'cmd-1' };
+    await expect(service.setI4Binding('tenant-a', body, user)).resolves.toEqual({ revision: 2 });
+    expect(send).toHaveBeenCalledWith({ cmd: 'notification-routing.set' }, expect.objectContaining({ tenantId: 'tenant-a', actorId: 'admin-a', operation: 'i4-binding-v1', body }));
+    await expect(service.setI4Binding('tenant-b', body, user)).rejects.toThrow(UnauthorizedException);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith('tenant-a','user','admin-a',undefined,undefined,{operation:'admin'});
+    resolver.resolvePermissions.mockResolvedValue(['alerts.types.configure']);
+    await expect(service.setI4Binding('tenant-a',body,user)).rejects.toThrow('Global notification routing authority required');
+    send.mockClear();
+    resolver.resolvePermissions.mockResolvedValue([]);
+    send.mockClear();
+    await expect(service.setI4Binding('tenant-a',body,user)).rejects.toThrow('Global notification routing authority required');
+    await expect(service.getI4Bindings('tenant-a',user)).rejects.toThrow('Global notification routing authority required');
+    expect(send).not.toHaveBeenCalled();
+    resolver.resolvePermissions.mockResolvedValue(undefined);
+    await expect(service.setI4Binding('tenant-a',body,user)).rejects.toThrow('Notification routing authority unavailable');expect(send).not.toHaveBeenCalled();
+    resolver.resolvePermissions.mockRejectedValue(new Error('IAM unavailable'));
+    await expect(service.setI4Binding('tenant-a',body,user)).rejects.toThrow();expect(send).not.toHaveBeenCalled();
+  });
+});

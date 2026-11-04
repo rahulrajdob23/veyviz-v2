@@ -1,3 +1,5 @@
+// Unit-only session seam; real Mongo catalog contention is covered separately.
+jest.mock('../notification-decisions/alert-type-catalog-fence',()=>({withAlertTypeCatalogMutation:async (_db:unknown,_tenant:string,work:(session:unknown)=>Promise<unknown>)=>work({fixtureSession:true})}));
 import { DEFAULT_ALERT_TYPES } from '@veyviz/shared';
 import { AlertTypesService } from './alert-types.service';
 
@@ -41,7 +43,7 @@ describe('Alert types persistence tenant contract', () => {
         $or: [{ id: 'type-1' }, { key: 'type-1' }],
       },
       { $set: { label: 'Updated' } },
-      { new: true },
+      { new: true, session: {fixtureSession:true} },
     );
     expect((model as any).findOne).toHaveBeenCalledWith({
       tenantId: 'tenant-a',
@@ -206,13 +208,13 @@ function buildMockModel({
   find?: jest.Mock;
 } = {}) {
   const findOneAndUpdate = jest.fn().mockReturnValue({
-    lean: jest.fn().mockResolvedValue({
+    lean: jest.fn().mockReturnValue({exec:jest.fn().mockResolvedValue({
       id: 'type-1',
       key: 'intrusion',
       label: 'Intrusion',
       category: 'operational',
       enabled: true,
-    }),
+    })}),
   });
   const findOneAndDelete = jest.fn().mockResolvedValue({
     id: 'type-1',
@@ -231,7 +233,7 @@ function buildMockModel({
       exec: jest.fn().mockResolvedValue(null),
     }),
   });
-  MockModel.updateOne = jest.fn().mockResolvedValue({ upsertedCount: 1 });
+  MockModel.updateOne = jest.fn().mockReturnValue({exec:jest.fn().mockResolvedValue({ upsertedCount: 1 })});
   MockModel.find =
     find ??
     jest.fn().mockReturnValue({

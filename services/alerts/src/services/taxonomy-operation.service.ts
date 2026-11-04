@@ -1,3 +1,4 @@
+import {touchActiveAlertsTenant} from '../notification-decisions/alerts-tenant-fence';
 import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared/dist/domain/adaptive-poller';
 import { InjectModel } from '@nestjs/mongoose';
@@ -87,6 +88,7 @@ export class TaxonomyOperationService implements OnApplicationBootstrap, OnModul
           await session.withTransaction(async () => {
             const current = await this.operations.findById(id).session(session).lean().exec();
             if (!current || current.status !== 'pending') return;
+            await touchActiveAlertsTenant(this.operations.db,session,current.tenantId);
             let result: Record<string, unknown> | null = null;
             if (ack.status === 'reserved') {
               const expected = current.expected;

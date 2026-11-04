@@ -836,6 +836,36 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
     } finally { await session.endSession(); }
   }
+  /** Historical verified checkpoint; this read does not grant current execution authority. */
+  async readConfiguredActionDecision(input:{tenantId:string;registryId:string;actionId:string;receiptHash:string;decisionId:string}) {
+    const session=await this.connection.startSession();
+    try {
+      return await session.withTransaction(async()=>{
+        await touchMeasurementTenant(this.connection,session,input.tenantId);
+        const stored=await this.model('MeasurementConfiguredAction').findOne({tenantId:input.tenantId,registryId:input.registryId,actionId:input.actionId,receiptHash:input.receiptHash}).session(session).maxTimeMS(3000).lean();
+        if(!stored)throw new ServiceUnavailableException('configured_action_decision_unavailable');
+        const receipt=verifyConfiguredAction(stored.receipt);
+        if(receipt.tenantId!==input.tenantId||receipt.registryId!==input.registryId||receipt.actionId!==input.actionId||receipt.receiptHash!==input.receiptHash)
+          throw new ServiceUnavailableException('configured_action_decision_unavailable');
+        await verifyRetainedConfiguredAction(this.connection,session,receipt);
+        const current=receipt.completions.filter(item=>item.decisionId===input.decisionId);
+        const boundary=receipt.boundaryCompletions.filter(item=>item.decisionId===input.decisionId);
+        if(current.length+boundary.length!==1)throw new ServiceUnavailableException('configured_action_decision_unavailable');
+        const member=current[0]??boundary[0];
+        const rows=await this.model('MeasurementRuleDecision').find({tenantId:input.tenantId,registryId:input.registryId,decisionId:input.decisionId}).limit(2).session(session).maxTimeMS(3000).lean();
+        if(rows.length!==1)throw new ServiceUnavailableException('configured_action_decision_unavailable');
+        const row=rows[0],checkpoint=verifiedRuleCheckpoint(row.checkpoint);
+        if(checkpoint.tenantId!==receipt.tenantId||checkpoint.registryId!==receipt.registryId||checkpoint.ruleId!==member.ruleId||
+          checkpoint.ruleRevisionId!==member.ruleRevisionId||checkpoint.ruleHash!==member.ruleHash||checkpoint.checkpointId!==member.decisionId||
+          checkpoint.payloadHash!==member.decisionHash||row.payloadHash!==member.decisionHash||
+          (current.length===1&&(checkpoint.condition.result!==current[0].result||checkpoint.geometry.projectionSeq!==receipt.projectionSeq||
+            checkpoint.geometry.calibrationVersion!==receipt.calibrationVersion||row.sourceEventId!==receipt.frameEventId)))
+          throw new ServiceUnavailableException('configured_action_decision_unavailable');
+        return {data:{decisionKind:current.length?'current' as const:'boundary' as const,decisionId:member.decisionId,decisionHash:member.decisionHash,
+          ...(row.sourceEventId?{sourceEventId:row.sourceEventId}:{}),checkpoint,sourceEvidence:'verified_retained' as const}};
+      },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+    } finally { await session.endSession(); }
+  }
   async readConfiguredActionEffect(input:{tenantId:string;registryId:string;actionId:string;receiptHash:string;effectHash:string}) {
     const session=await this.connection.startSession();
     try {

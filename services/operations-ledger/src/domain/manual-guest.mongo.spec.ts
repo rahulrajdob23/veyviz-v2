@@ -1,0 +1,221 @@
+import { randomUUID } from 'node:crypto';
+import { RpcException } from '@nestjs/microservices';
+import { ManualGuestVisitSchema } from '@veyviz/contracts/dist/manual-guest-v1';
+import { createConnection, type Connection, type Model } from 'mongoose';
+import { OperationsLedgerDomainService } from './operations-ledger-domain.service';
+import { OperationsLedgerService } from '../operations-ledger.service';
+import { OperationsVisitEntity, OperationsVisitSchema } from '../models/operations-visit.model';
+import { OperationsAreaEntity, OperationsAreaSchema } from '../models/operations-area.model';
+import { OperationsAreaCameraMappingEntity, OperationsAreaCameraMappingSchema } from '../models/operations-area-camera-mapping.model';
+import { OperationsAuditLogEntity, OperationsAuditLogSchema } from '../models/operations-audit-log.model';
+import { OperationsLedgerEventEntity, OperationsLedgerEventSchema } from '../models/operations-ledger-event.model';
+import { OperationsLedgerSettingsEntity, OperationsLedgerSettingsSchema } from '../models/operations-ledger-settings.model';
+import { OperationsAlertTriageTenantFenceEntity, OperationsAlertTriageTenantFenceSchema } from '../models/operations-alert-triage-tenant-fence.model';
+
+const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
+const dbName = `veyviz_j3_visit_${randomUUID().replace(/-/g, '')}`;
+const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
+(uri ? describe : describe.skip)('manual guest desk — real Mongo owner commands', () => {
+  let db: Connection, service: OperationsLedgerService, visits: Model<OperationsVisitEntity>, audits: Model<OperationsAuditLogEntity>;
+  let mappings: Model<OperationsAreaCameraMappingEntity>;
+  let areas: Model<OperationsAreaEntity>, settings: Model<OperationsLedgerSettingsEntity>;
+  const oldFlag = process.env.OPERATIONS_MANUAL_VISITS_ENABLED, oldToken = process.env.INTERNAL_SERVICE_TOKEN,
+    oldTokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  beforeAll(async () => {
+    if (!owned.test(dbName)) throw new Error('Refusing non-fixture database');
+    db = await createConnection(uri!, { dbName, autoIndex: false, autoCreate: false }).asPromise();
+    const events = db.model(OperationsLedgerEventEntity.name, OperationsLedgerEventSchema);
+    audits = db.model(OperationsAuditLogEntity.name, OperationsAuditLogSchema);
+    visits = db.model(OperationsVisitEntity.name, OperationsVisitSchema);
+    areas = db.model(OperationsAreaEntity.name, OperationsAreaSchema);
+    mappings = db.model(OperationsAreaCameraMappingEntity.name, OperationsAreaCameraMappingSchema);
+    settings = db.model(OperationsLedgerSettingsEntity.name, OperationsLedgerSettingsSchema);
+    const fence = db.model(OperationsAlertTriageTenantFenceEntity.name, OperationsAlertTriageTenantFenceSchema);
+    for (const model of [events, audits, visits, areas, mappings, settings, fence]) { await model.createCollection(); await model.createIndexes(); }
+    const domain = Object.create(OperationsLedgerDomainService.prototype) as OperationsLedgerDomainService;
+    Object.assign(domain, { eventModel: events, auditModel: audits, areaModel: areas, mappingModel: mappings, settingsModel: settings });
+    service = new OperationsLedgerService(domain);
+    await settings.create({ tenantId: 'tenant', enabled: true, enabledSiteIds: [], rulePacks: [], updatedBy: 'fixture' });
+    await areas.collection.insertOne({ tenantId: 'tenant', siteId: 'site', id: 'area', name: 'Reception', enabled: true });
+    await mappings.collection.insertOne({ id: 'mapping-one', tenantId: 'tenant', siteId: 'site', areaId: 'area', cameraId: 'camera', enabled: true });
+    delete process.env.INTERNAL_SERVICE_TOKEN_FILE; process.env.INTERNAL_SERVICE_TOKEN = 'fixture-token'; process.env.OPERATIONS_MANUAL_VISITS_ENABLED = 'true';
+  }, 60000);
+  afterAll(async () => {
+    if (oldFlag === undefined) delete process.env.OPERATIONS_MANUAL_VISITS_ENABLED; else process.env.OPERATIONS_MANUAL_VISITS_ENABLED = oldFlag;
+    if (oldToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = oldToken;
+    if (oldTokenFile === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE; else process.env.INTERNAL_SERVICE_TOKEN_FILE = oldTokenFile;
+    try {
+      if (db?.db && owned.test(db.name)) {
+        const names = (await db.db.listCollections({}, { nameOnly: true }).toArray()).map(item => item.name);
+        const allowed = ['operations_ledger_events', 'operations_audit_logs', 'operations_visits', 'operations_areas',
+          'operations_area_camera_mappings', 'operations_ledger_settings', 'operations_alert_triage_tenant_fences'];
+        if (names.some(name => !allowed.includes(name))) throw new Error('Unexpected fixture collection');
+        for (const name of names) await db.db.dropCollection(name);
+      }
+    } finally { await db?.close(); }
+  }, 60000);
+
+  it('records expected, arrival, staff admission and departure once with scoped replay and audit', async () => {
+    const base = { tenantId: 'tenant', internalToken: 'fixture-token', allowedCameraIds: ['camera'] };
+    const common = { actorId: 'staff', actorRole: 'guard', siteId: 'site', areaId: 'area' };
+    const create = { ...base, body: { ...common, visitRef: `v_${'a'.repeat(32)}`, hostRef: null, commandId: 'create', expectedVersion: 0,
+      expectedFrom: new Date(Date.now() - 60000).toISOString(), expectedUntil: new Date(Date.now() + 60000).toISOString() } };
+    process.env.OPERATIONS_MANUAL_VISITS_ENABLED = 'false';
+    await expect(service.handleCommand('operations.ledger.visits.create.v1', create)).rejects.toThrow('MANUAL_VISITS_UNAVAILABLE');
+    process.env.OPERATIONS_MANUAL_VISITS_ENABLED = 'true';
+    const first = await service.handleCommand('operations.ledger.visits.create.v1', create) as { id: string; state: string; version: number };
+    expect(first.state).toBe('expected');
+    const again = await service.handleCommand('operations.ledger.visits.create.v1', create) as { id: string; state: string; version: number };
+    expect(again.id).toBe(first.id); expect(await visits.countDocuments({})).toBe(1);
+    let duplicateError: unknown;
+    try { await service.handleCommand('operations.ledger.visits.create.v1', { ...create, body: { ...create.body, commandId: 'different-command' } }); }
+    catch (error) { duplicateError = error; }
+    expect(duplicateError).toMatchObject({ message: 'VISIT_REFERENCE_CONFLICT' });
+    expect((duplicateError as { getStatus: () => number }).getStatus()).toBe(409);
+    expect(await visits.countDocuments({ tenantId: 'tenant', visitRef: create.body.visitRef })).toBe(1);
+    expect(await audits.countDocuments({ tenantId: 'tenant', entityType: 'operations-visit', entityId: first.id })).toBe(1);
+    const listed = await service.handleCommand('operations.ledger.visits.list.v1', { ...base, body: { ...common, limit: 10 } }) as OperationsVisitEntity[];
+    expect(listed.map(item => item.id)).toEqual([first.id]);
+    expect(ManualGuestVisitSchema.array().parse(JSON.parse(JSON.stringify(listed)))).toHaveLength(1);
+    expect(listed[0]).not.toHaveProperty('_id');
+    expect(listed[0].hostRef).toBeNull();
+    expect((await visits.findOne({ tenantId: 'tenant', id: first.id }).lean().exec())?.hostRef).toBeNull();
+    await expect(service.handleCommand('operations.ledger.visits.list.v1', { ...base, allowedCameraIds: ['other'], body: { ...common, limit: 10 } })).rejects.toThrow('Operations scope does not allow this area.');
+    for (const [action, expectedVersion, state] of [['arrive', 1, 'arrived'], ['admit', 2, 'admitted'], ['depart', 3, 'departed']] as const) {
+      const value = await service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common,
+        visitId: first.id, action, expectedVersion, commandId: action } }) as { id: string; state: string; version: number };
+      expect(value.state).toBe(state);
+    }
+    expect(await audits.countDocuments({ entityType: 'operations-visit' })).toBe(4);
+    await expect(service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common,
+      visitId: first.id, action: 'depart', expectedVersion: 3, commandId: 'other' } })).rejects.toThrow('VISIT_TRANSITION_CONFLICT');
+    await expect(service.handleCommand('operations.ledger.visits.create.v1', { ...create, allowedCameraIds: ['other'] })).rejects.toThrow('Operations scope does not allow this area.');
+    let invalid: unknown;
+    try { service.handleCommand('operations.ledger.visits.create.v1', { ...create, body: { ...create.body, visitRef: 'person-name' } }); }
+    catch (error) { invalid = error; }
+    expect(invalid).toBeInstanceOf(RpcException);
+    expect((invalid as RpcException).getError()).toEqual({ statusCode: 400, error: 'INVALID_LEDGER_COMMAND' });
+    const denied = await service.handleCommand('operations.ledger.visits.create.v1', { ...create,
+      body: { ...create.body, visitRef: `v_${'c'.repeat(32)}`, commandId: 'create-denied' } }) as { id: string; state: string; version: number };
+    await service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, visitId: denied.id, action: 'arrive', expectedVersion: 1, commandId: 'arrive-denied' } });
+    await service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, visitId: denied.id, action: 'deny', expectedVersion: 2, commandId: 'deny' } });
+    await expect(service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common,
+      visitId: denied.id, action: 'depart', expectedVersion: 3, commandId: 'denied-depart' } })).rejects.toThrow('VISIT_TRANSITION_CONFLICT');
+    const expired = await service.handleCommand('operations.ledger.visits.create.v1', { ...create, body: { ...create.body,
+      visitRef: `v_${'d'.repeat(32)}`, commandId: 'create-expired', expectedFrom: new Date(Date.now() - 120000).toISOString(),
+      expectedUntil: new Date(Date.now() - 60000).toISOString() } }) as { id: string; state: string; version: number };
+    await service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, visitId: expired.id, action: 'arrive', expectedVersion: 1, commandId: 'arrive-expired' } });
+    await expect(service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common,
+      visitId: expired.id, action: 'admit', expectedVersion: 2, commandId: 'admit-expired' } })).rejects.toThrow('VISIT_TRANSITION_CONFLICT');
+    expect((await visits.findOne({ id: expired.id }).lean().exec())?.state).toBe('arrived');
+    await mappings.updateOne({ tenantId: 'tenant', areaId: 'area' }, { $set: { enabled: false } });
+    await expect(service.handleCommand('operations.ledger.visits.create.v1', create)).rejects.toThrow('Operations scope does not allow this area.');
+    expect(await audits.countDocuments({ entityType: 'operations-visit' })).toBe(9);
+  });
+
+  it('keeps equal visit references isolated by tenant and denies cross-tenant mutation', async () => {
+    await mappings.updateOne({ tenantId: 'tenant', areaId: 'area' }, { $set: { enabled: true } });
+    await settings.create({ tenantId: 'tenant-two', enabled: true, enabledSiteIds: [], rulePacks: [], updatedBy: 'fixture' });
+    await areas.collection.insertOne({ tenantId: 'tenant-two', siteId: 'site', id: 'area', name: 'Other reception', enabled: true });
+    await mappings.collection.insertOne({ id: 'mapping-two', tenantId: 'tenant-two', siteId: 'site', areaId: 'area', cameraId: 'camera', enabled: true });
+    const body = { actorId: 'staff', actorRole: 'guard', siteId: 'site', areaId: 'area', visitRef: `v_${'e'.repeat(32)}`,
+      hostRef: `h_${'b'.repeat(32)}`, commandId: 'same-create', expectedVersion: 0,
+      expectedFrom: new Date(Date.now() - 60000).toISOString(), expectedUntil: new Date(Date.now() + 60000).toISOString() };
+    const payload = (tenantId: string) => ({ tenantId, internalToken: 'fixture-token', allowedCameraIds: ['camera'], body });
+    const first = await service.handleCommand('operations.ledger.visits.create.v1', payload('tenant')) as { id: string };
+    const second = await service.handleCommand('operations.ledger.visits.create.v1', payload('tenant-two')) as { id: string };
+    expect(first.id).not.toBe(second.id);
+    for (const [tenantId, expected] of [['tenant', first.id], ['tenant-two', second.id]] as const) {
+      const rows = await service.handleCommand('operations.ledger.visits.list.v1', { ...payload(tenantId),
+        body: { actorId: 'staff', actorRole: 'guard', siteId: 'site', areaId: 'area', limit: 100 } }) as OperationsVisitEntity[];
+      expect(rows.filter(item => item.visitRef === body.visitRef).map(item => item.id)).toEqual([expected]);
+    }
+    await expect(service.handleCommand('operations.ledger.visits.transition.v1', { ...payload('tenant-two'), body: {
+      actorId: 'staff', actorRole: 'guard', siteId: 'site', areaId: 'area', visitId: first.id,
+      action: 'arrive', expectedVersion: 1, commandId: 'cross-tenant' } })).rejects.toThrow('VISIT_TRANSITION_CONFLICT');
+    expect(await audits.countDocuments({ tenantId: 'tenant-two', commandId: 'cross-tenant' })).toBe(0);
+    expect((await visits.findOne({ tenantId: 'tenant', id: first.id }).lean().exec())?.state).toBe('expected');
+  });
+
+  it('accepts one concurrent staff decision and audits only the winner', async () => {
+    const base = { tenantId: 'tenant', internalToken: 'fixture-token', allowedCameraIds: ['camera'] };
+    const common = { actorRole: 'guard', siteId: 'site', areaId: 'area' };
+    const created = await service.handleCommand('operations.ledger.visits.create.v1', { ...base, body: { ...common, actorId: 'staff-a',
+      visitRef: `v_${'f'.repeat(32)}`, hostRef: `h_${'b'.repeat(32)}`, commandId: 'race-create', expectedVersion: 0,
+      expectedFrom: new Date(Date.now() - 60000).toISOString(), expectedUntil: new Date(Date.now() + 60000).toISOString() } }) as { id: string };
+    await service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, actorId: 'staff-a',
+      visitId: created.id, action: 'arrive', expectedVersion: 1, commandId: 'race-arrive' } });
+    const outcomes = await Promise.allSettled((['admit', 'deny'] as const).map((action, index) =>
+      service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common,
+        actorId: `staff-${index}`, visitId: created.id, action, expectedVersion: 2, commandId: `race-${action}` } })));
+    expect(outcomes.filter(item => item.status === 'fulfilled')).toHaveLength(1);
+    const failures = outcomes.filter((item): item is PromiseRejectedResult => item.status === 'rejected');
+    expect(failures).toHaveLength(1); expect(failures[0].reason.message).toContain('VISIT_TRANSITION_CONFLICT');
+    expect(await audits.countDocuments({ tenantId: 'tenant', entityType: 'operations-visit', entityId: created.id })).toBe(3);
+    expect(['admitted', 'denied']).toContain((await visits.findOne({ tenantId: 'tenant', id: created.id }).lean().exec())?.state);
+  });
+
+  it('lists only current named mapped areas with explicit truncation and trusted scoped commands', async () => {
+    await mappings.updateOne({ tenantId: 'tenant', areaId: 'area' }, { $set: { enabled: true } });
+    await areas.collection.insertMany([
+      { tenantId: 'tenant', siteId: 'site', id: 'area-two', name: 'Gate', enabled: true },
+      { tenantId: 'tenant', siteId: 'site', id: 'unmapped', name: 'Private', enabled: true },
+      { tenantId: 'tenant', siteId: 'site', id: 'disabled', name: 'Closed', enabled: false },
+      { tenantId: 'tenant', siteId: 'other-site', id: 'other-site', name: 'Elsewhere', enabled: true },
+    ]);
+    await mappings.collection.insertMany([
+      { id: 'mapping-three', tenantId: 'tenant', siteId: 'site', areaId: 'area-two', cameraId: 'camera', enabled: true },
+      { id: 'mapping-four', tenantId: 'tenant', siteId: 'site', areaId: 'area-two', cameraId: 'camera', enabled: true },
+      { id: 'mapping-five', tenantId: 'tenant', siteId: 'site', areaId: 'unmapped', cameraId: 'other-camera', enabled: true },
+      { id: 'mapping-six', tenantId: 'tenant', siteId: 'site', areaId: 'disabled', cameraId: 'camera', enabled: true },
+      { id: 'mapping-seven', tenantId: 'tenant', siteId: 'other-site', areaId: 'other-site', cameraId: 'camera', enabled: true },
+    ]);
+    const payload = { tenantId: 'tenant', internalToken: 'fixture-token', allowedCameraIds: ['camera'],
+      body: { actorId: 'staff', actorRole: 'guard', siteId: 'site', limit: 1 } };
+    expect(() => service.handleCommand('operations.ledger.visits.choices.v1', { ...payload, internalToken: 'bad' })).toThrow();
+    expect(() => service.handleCommand('operations.ledger.visits.choices.v1', { ...payload, allowedCameraIds: [] })).toThrow();
+    expect(() => service.handleCommand('operations.ledger.visits.choices.v1', { ...payload, body: { ...payload.body, limit: 101 } })).toThrow();
+    process.env.OPERATIONS_MANUAL_VISITS_ENABLED = 'false';
+    await expect(service.handleCommand('operations.ledger.visits.choices.v1', payload)).rejects.toThrow('MANUAL_VISITS_UNAVAILABLE');
+    process.env.OPERATIONS_MANUAL_VISITS_ENABLED = 'true';
+    await expect(service.handleCommand('operations.ledger.visits.choices.v1', payload)).resolves.toEqual({
+      choices: [{ siteId: 'site', areaId: 'area', label: 'Reception' }], hasMore: true });
+    await expect(service.handleCommand('operations.ledger.visits.choices.v1', { ...payload, body: { ...payload.body, limit: 10 } })).resolves.toEqual({
+      choices: [{ siteId: 'site', areaId: 'area', label: 'Reception' }, { siteId: 'site', areaId: 'area-two', label: 'Gate' }], hasMore: false });
+    await areas.updateOne({ tenantId: 'tenant', id: 'area-two' }, { $set: { name: '' } });
+    await expect(service.handleCommand('operations.ledger.visits.choices.v1', { ...payload, body: { ...payload.body, limit: 10 } })).rejects.toThrow('MANUAL_VISITS_UNAVAILABLE');
+  });
+
+  it('fails closed for missing or hidden visit indexes and unexpected TTL options after a valid baseline', async () => {
+    const request = { tenantId: 'tenant', internalToken: 'fixture-token', allowedCameraIds: ['camera'],
+      body: { actorId: 'staff', actorRole: 'guard', siteId: 'site', areaId: 'area', limit: 10 } };
+    const list = () => service.handleCommand('operations.ledger.visits.list.v1', request);
+    await expect(list()).resolves.toBeDefined();
+    const auditBefore = await audits.countDocuments({});
+    const originalVisit = await visits.collection.indexes();
+    const originalAudit = await audits.collection.indexes();
+    try {
+      await visits.collection.dropIndex('visit_scope_list');
+      await expect(list()).rejects.toThrow('MANUAL_VISITS_UNAVAILABLE');
+      await visits.collection.createIndex({ tenantId: 1, siteId: 1, areaId: 1, id: 1 }, { name: 'visit_scope_list', hidden: true });
+      await expect(list()).rejects.toThrow('MANUAL_VISITS_UNAVAILABLE');
+    } finally {
+      await visits.collection.dropIndex('visit_scope_list').catch(() => undefined);
+      await visits.collection.createIndex({ tenantId: 1, siteId: 1, areaId: 1, id: 1 }, { name: 'visit_scope_list' });
+    }
+    await expect(list()).resolves.toBeDefined();
+    for (const name of ['visit_tenant_id', 'visit_tenant_ref', 'visit_scope_list']) {
+      const spy = jest.spyOn(visits.collection, 'indexes').mockResolvedValueOnce(originalVisit.map(index => index.name === name
+        ? { ...index, expireAfterSeconds: 0 } : index));
+      await expect(list()).rejects.toThrow('MANUAL_VISITS_UNAVAILABLE');
+      spy.mockRestore();
+    }
+    for (const changed of [{ hidden: true }, { expireAfterSeconds: 0 }]) {
+      const spy = jest.spyOn(audits.collection, 'indexes').mockResolvedValueOnce(originalAudit.map(index =>
+        index.key.tenantId === 1 && index.key.commandId === 1 ? { ...index, ...changed } : index));
+      await expect(list()).rejects.toThrow('MANUAL_VISITS_UNAVAILABLE');
+      spy.mockRestore();
+    }
+    expect(await audits.countDocuments({})).toBe(auditBefore);
+  });
+});

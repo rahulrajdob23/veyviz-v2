@@ -6,6 +6,7 @@ import {
   Injectable,
   Optional,
   UnauthorizedException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
@@ -40,6 +41,10 @@ import type {
   OperationsLedgerScopeQuery,
 } from './operations-ledger.schemas';
 import { withInternalToken } from '../../common/internal-payload';
+import { z } from 'zod';
+import { ManualGuestChoicesResultSchema, ManualGuestCreateBodySchema, ManualGuestListBodySchema, ManualGuestTransitionBodySchema, ManualGuestVisitSchema, ManualGuestMutationResultSchema } from '@veyviz/contracts/dist/manual-guest-v1';
+import { ManualGuestChoicesQuerySchema } from './operations-ledger.schemas';
+import type { ManualGuestChoicesQuery, ManualGuestListQuery, ManualGuestCreateBody, ManualGuestTransitionBody } from './operations-ledger.schemas';
 import {
   OWNER_VALIDATION_MESSAGE_PATTERN,
   extractRpcErrorCode,
@@ -83,6 +88,73 @@ export class OperationsLedgerService {
       defaultHost: 'operations-ledger-service',
       defaultPort: 7001,
     });
+  }
+
+  private async sendVisit(cmd: InternalCommandName, payload: InternalMessage) {
+    try {
+      return await firstValueFrom(this.analyticsClient.send<unknown>({ cmd },
+        parseApiGatewayCommandPayload(cmd, withInternalToken(payload))));
+    } catch (error) {
+      const status = extractRpcStatusCode(error);
+      if (status === 503 || status === undefined) throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+      this.throwOwnerError(error);
+    }
+  }
+
+  private async visitScope(input: ScopedInput, permission: string) {
+    if (process.env.OPERATIONS_MANUAL_VISITS_ENABLED !== 'true')
+      throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    const { actorId, actorRole } = this.actor(input.user);
+    const { tenantId, allowedCameraIds } = await this.scope(input, permission, true);
+    if (!Array.isArray(allowedCameraIds) || !allowedCameraIds.length || allowedCameraIds.length > 500)
+      throw new ForbiddenException('Visit camera scope is unavailable.');
+    return { tenantId, allowedCameraIds, actorId, actorRole };
+  }
+
+  async listVisitChoices(input: ScopedInput & { query: ManualGuestChoicesQuery }) {
+    const query = ManualGuestChoicesQuerySchema.parse(input.query);
+    const { tenantId, allowedCameraIds, actorId, actorRole } = await this.visitScope(input, 'operations.ledger_visits.read');
+    const result = await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsChoices,
+      { tenantId, allowedCameraIds, body: { ...query, actorId, actorRole } });
+    const parsed = ManualGuestChoicesResultSchema.safeParse(result);
+    if (!parsed.success || parsed.data.choices.length > query.limit ||
+        parsed.data.choices.some(choice => choice.siteId !== query.siteId) ||
+        new Set(parsed.data.choices.map(choice => choice.areaId)).size !== parsed.data.choices.length)
+      throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    return parsed.data;
+  }
+
+  async listVisits(input: ScopedInput & { query: ManualGuestListQuery }) {
+    const query = ManualGuestListBodySchema.parse(input.query);
+    const { tenantId, allowedCameraIds, actorId, actorRole } = await this.visitScope(input, 'operations.ledger_visits.read');
+    const result = await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsList,
+      { tenantId, allowedCameraIds, body: { ...query, actorId, actorRole } });
+    const parsed = z.array(ManualGuestVisitSchema).max(query.limit).safeParse(result);
+    if (!parsed.success || parsed.data.some(visit => visit.tenantId !== tenantId || visit.siteId !== query.siteId || visit.areaId !== query.areaId)) throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    return parsed.data;
+  }
+
+  async createVisit(input: ScopedInput & { body: ManualGuestCreateBody }) {
+    const body = ManualGuestCreateBodySchema.parse(input.body);
+    const { tenantId, allowedCameraIds, actorId, actorRole } = await this.visitScope(input, 'operations.ledger_visits.write');
+    const result = await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsCreate,
+      { tenantId, allowedCameraIds, body: { ...body, actorId, actorRole } });
+    const parsed = ManualGuestMutationResultSchema.safeParse(result);
+    if (!parsed.success || parsed.data.state !== 'expected' || parsed.data.version !== 1)
+      throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    return parsed.data;
+  }
+
+  async transitionVisit(input: ScopedInput & { body: ManualGuestTransitionBody }) {
+    const body = ManualGuestTransitionBodySchema.parse(input.body);
+    const { tenantId, allowedCameraIds, actorId, actorRole } = await this.visitScope(input, 'operations.ledger_visits.write');
+    const result = await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsTransition,
+      { tenantId, allowedCameraIds, body: { ...body, actorId, actorRole } });
+    const parsed = ManualGuestMutationResultSchema.safeParse(result);
+    const target = { arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed' } as const;
+    if (!parsed.success || parsed.data.id !== body.visitId || parsed.data.version !== body.expectedVersion + 1 ||
+        parsed.data.state !== target[body.action]) throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    return parsed.data;
   }
 
   async listEvents(

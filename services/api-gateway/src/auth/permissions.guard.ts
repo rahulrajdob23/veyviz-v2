@@ -128,11 +128,21 @@ export class PermissionsGuard implements CanActivate {
     );
     const hasRequiredPermission = Boolean(matchedPermission);
     let allowedByAnyScopedBinding = false;
+    const visitScopedPrefilter = context.getClass()?.name === 'OperationsLedgerController' && required.length === 1 && (
+      (requestAudit.method === 'GET' && path === '/api/operations-ledger/visits/choices' &&
+        context.getHandler()?.name === 'listVisitChoices' && required[0] === 'operations.ledger_visits.read') ||
+      (requestAudit.method === 'GET' && path === '/api/operations-ledger/visits' &&
+        context.getHandler()?.name === 'listVisits' && required[0] === 'operations.ledger_visits.read') ||
+      (requestAudit.method === 'POST' && path === '/api/operations-ledger/visits' &&
+        context.getHandler()?.name === 'createVisit' && required[0] === 'operations.ledger_visits.write') ||
+      (requestAudit.method === 'POST' && path === '/api/operations-ledger/visits/actions' &&
+        context.getHandler()?.name === 'transitionVisit' && required[0] === 'operations.ledger_visits.write')
+    );
     if (
       !hasRequiredPermission &&
-      !permissionContext?.siteId &&
+      (visitScopedPrefilter || (!permissionContext?.siteId &&
       !permissionContext?.zoneId &&
-      !permissionContext?.cameraId &&
+      !permissionContext?.cameraId)) &&
       !permissionContext?.zoneCreation &&
       !this.requiresResolvedScopedPermission(path) &&
       (!this.responsePolicyRoutePermission(path, requestAudit.method) ||

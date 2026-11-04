@@ -71,4 +71,54 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(await connection.model(NotificationRoutingEntity.name).findOne({ tenantId: 'tenant-a' }).lean())
       .toMatchObject({ routingRevision: 2, recipients: [{ contact: 'changed@example.test' }] });
   });
+  it('records explicit consent with CAS and audit, and legacy saves revoke the binding', async () => {
+    await save('tenant-a'); await save('tenant-b');
+    const request = { recipientId: 'operator', principalId: 'human-a', consent: 'opted_in' as const, expectedRevision: 1, commandId: 'command-a' };
+    expect((await service.readVersioned('tenant-a'))!.recipients[0].i4Binding).toBeUndefined();
+    await expect(service.setI4Binding('tenant-a', request, 'admin-a')).resolves.toEqual({ revision: 2 });
+    await expect(service.setI4Binding('tenant-a', request, 'admin-a')).resolves.toEqual({ revision: 2 });
+    await expect(service.setI4Binding('tenant-a', { ...request, principalId: 'human-b' }, 'admin-a')).rejects.toThrow();
+    await expect(service.setI4Binding('tenant-a', { ...request, commandId: 'other' }, 'admin-a')).rejects.toThrow();
+    expect((await service.readVersioned('tenant-a'))!.recipients[0].i4Binding).toEqual({ principalId: 'human-a', consent: 'opted_in' });
+    expect((await service.readVersioned('tenant-b'))!.recipients[0].i4Binding).toBeUndefined();
+    expect(await connection.model(NotificationRoutingEntity.name).findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ i4BindingAudit: [{ actorId: 'admin-a', commandId: 'command-a' }] });
+    await save('tenant-a');
+    expect((await service.readVersioned('tenant-a'))!.recipients[0].i4Binding).toBeUndefined();
+  });
+  it('records explicit per-edge subscriptions under the existing revision and audit, with no legacy-write expansion', async () => {
+    await save('tenant-a'); await save('tenant-b');
+    const subscriptions={groupOpen:true,eventTypes:['person_down']};
+    const request={recipientId:'operator',principalId:'human-a',consent:'opted_in' as const,subscriptions,expectedRevision:1,commandId:'edges-a'};
+    await expect(service.setI4Binding('tenant-a',request,'admin-a')).resolves.toEqual({revision:2});
+    await expect(service.setI4Binding('tenant-a',request,'admin-a')).resolves.toEqual({revision:2});
+    await expect(service.setI4Binding('tenant-a',{...request,subscriptions:{...subscriptions,groupOpen:false}},'admin-a')).rejects.toThrow('notification_binding_command_conflict');
+    await expect(service.setI4Binding('tenant-b',{...request,subscriptions:{groupOpen:true,eventTypes:['bad type']}},'admin-a')).rejects.toThrow('Invalid notification subscriptions');
+    expect((await service.readVersioned('tenant-a'))!.recipients[0].i4Binding).toEqual({principalId:'human-a',consent:'opted_in',subscriptions});
+    expect((await service.readVersioned('tenant-b'))!.recipients[0].i4Binding).toBeUndefined();
+    const row=await connection.model(NotificationRoutingEntity.name).findOne({tenantId:'tenant-a'}).lean();
+    expect(row).toMatchObject({routingRevision:2,i4BindingAudit:[{commandId:'edges-a',actorId:'admin-a',subscriptions}]});
+    await service.setSettings('tenant-a',{recipients:[{id:'operator',label:'Operator',channel:'email',contact:'stage@example.test',i4Binding:{principalId:'forged',consent:'opted_in',subscriptions}}]});
+    expect((await service.readVersioned('tenant-a'))!.recipients[0].i4Binding).toBeUndefined();
+  });
+  it('admits only one concurrent binding write at the same tenant revision', async () => {
+    await save('tenant-a');
+    const base = { recipientId: 'operator', consent: 'opted_in' as const, expectedRevision: 1 };
+    const results = await Promise.allSettled([
+      service.setI4Binding('tenant-a', { ...base, principalId: 'user-a', commandId: 'cmd-a' }, 'admin-a'),
+      service.setI4Binding('tenant-a', { ...base, principalId: 'user-b', commandId: 'cmd-b' }, 'admin-b'),
+    ]);
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter(result => result.status === 'rejected')).toHaveLength(1);
+    const row = await connection.model(NotificationRoutingEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
+    expect(row).toMatchObject({ routingRevision: 2 });
+    expect((row as { i4BindingAudit: unknown[] }).i4BindingAudit).toHaveLength(1);
+  });
+  it('replays a concurrent identical binding command without duplicating its audit record', async () => {
+    await save('tenant-a');
+    const body = { recipientId: 'operator', principalId: 'user-a', consent: 'opted_in' as const, expectedRevision: 1, commandId: 'same-command' };
+    const values = await Promise.all([service.setI4Binding('tenant-a', body, 'admin-a'), service.setI4Binding('tenant-a', body, 'admin-a')]);
+    expect(values).toEqual([{ revision: 2 }, { revision: 2 }]);
+    const row = await connection.model(NotificationRoutingEntity.name).findOne({ tenantId: 'tenant-a' }).lean();
+    expect((row as { i4BindingAudit: unknown[] }).i4BindingAudit).toHaveLength(1);
+  });
 });

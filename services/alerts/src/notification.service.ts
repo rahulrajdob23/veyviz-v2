@@ -1,3 +1,4 @@
+import {hashDeliveryRecipient} from '@veyviz/shared/dist/domain/delivery-outbox-hash';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
@@ -9,7 +10,7 @@ import {
   type DeliveryMessagePayload,
   type DeliveryProviderAdapter,
 } from '@veyviz/shared/dist/domain/delivery-outbox';
-import type { AlertEvent } from '@veyviz/shared/dist/schemas/alert';
+import {alertEventSchema,type AlertEvent} from '@veyviz/shared/dist/schemas/alert';
 import { normalizeRecipientContact } from '@veyviz/shared/dist/domain/notification-recipient';
 import {
   displayResourceName, isTestReplay, operatorTerm, resolveAlertDisplayLabel,
@@ -399,6 +400,44 @@ export class NotificationService {
       return 'disabled';
     }
     return twilioEnabled ? 'twilio' : 'disabled';
+  }
+
+  /** Server-owned legacy selection; null means the selected channel cannot be proven in this slice. */
+  legacyDurablePlan(alert:{severity:string;notifications?:{email?:string[];whatsapp?:string[];notifyOnSeverities?:string[]}}){
+    const selected=alert.notifications;if(!selected)return [];
+    if((selected.email!==undefined&&!Array.isArray(selected.email))||(selected.whatsapp!==undefined&&!Array.isArray(selected.whatsapp))||
+      (selected.notifyOnSeverities!==undefined&&(!Array.isArray(selected.notifyOnSeverities)||selected.notifyOnSeverities.some(value=>!['low','medium','high','critical'].includes(value))))||
+      (selected.email?.length??0)>100||(selected.whatsapp?.length??0)>100)return null;
+    if(selected.notifyOnSeverities&&!selected.notifyOnSeverities.includes(alert.severity))return [];
+    const result:Array<{channel:'email'|'whatsapp';provider:'smtp'|'twilio';recipientHash:string}>=[];
+    for(const contact of selected.email??[]){if(typeof contact!=='string')return null;if(!this.looksLikeEmail(contact))continue;
+      if(!this.deliveryOutbox)return null;result.push({channel:'email',provider:'smtp',recipientHash:hashDeliveryRecipient(contact)});}
+    for(const contact of selected.whatsapp??[]){if(typeof contact!=='string')return null;
+      if(this.waConfig.provider==='disabled')continue;
+      if(this.waConfig.provider!=='twilio'||!this.deliveryOutbox)return null;
+      const destination=this.normalizeTwilioWhatsappNumber(contact);if(!destination)continue;
+      result.push({channel:'whatsapp',provider:'twilio',recipientHash:hashDeliveryRecipient(destination.replace(/^whatsapp:/i,'').replace(/^\+/,''))});
+    }
+    const unique=new Map(result.map(item=>[`${item.channel}:${item.recipientHash}`,item]));return [...unique.values()];
+  }
+
+  /** Reuse the existing operator email rendering for an owner-projected source. No admission or send occurs here. */
+  buildI4SourceEmail(raw:unknown,to:string,locale?:OperatorLocale){
+    const parsed=alertEventSchema.safeParse(raw);
+    if(!this.mailer||!parsed.success||isTestReplay(parsed.data)||!this.looksLikeEmail(to))throw new DeliveryProviderError('Notification source view unavailable',{retryable:false});
+    const view=this.createAlertViewModel(parsed.data,locale);
+    return {from:this.emailConfig.from,to,subject:view.subject,text:this.buildEmailText(view,false),
+      html:this.buildEmailHtml(view,false),presentation:this.deliveryPresentation(view)};
+  }
+
+  /** Twilio's existing text format carries the exact reference and link; other templates need a verified reference slot. */
+  buildI4SourceWhatsapp(raw:unknown,to:string,locale?:OperatorLocale){
+    const parsed=alertEventSchema.safeParse(raw),destination=this.normalizeTwilioWhatsappNumber(to);
+    if(!this.waConfig.enabled||!this.waConfig.accountSid||!this.waConfig.authToken||!this.waConfig.from||!parsed.success||isTestReplay(parsed.data)||!destination||this.waConfig.provider!=='twilio')
+      throw new DeliveryProviderError('Approved notification reference format unavailable',{retryable:false});
+    const view=this.createAlertViewModel(parsed.data,locale);
+    return {provider:'twilio' as const,recipient:destination,payload:{from:this.waConfig.from,to:destination,
+      body:this.formatAlertText(view,'whatsapp'),presentation:this.deliveryPresentation(view)}};
   }
 
   async notify(alert: TenantScopedAlertEvent) {

@@ -1,0 +1,110 @@
+import {Injectable,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
+import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
+import {InjectConnection,InjectModel} from '@nestjs/mongoose';
+import type {ClientSession,Connection,Model} from 'mongoose';
+import {DeliveryJobEntity} from '../models/delivery-job.model';
+import {NotificationService} from '../notification.service';
+import {NotificationRoutingService} from '../services/notification-routing.service';
+import {DeliveryOutboxService} from '../services/delivery-outbox.service';
+import {NotificationRecipientAuthority} from './notification-recipient-authority';
+import {MongoNotificationDecisionStore} from './notification-decisions.store';
+import {NotificationActionableAuthority} from './notification-actionable-authority';
+import {NotificationDecisionsService} from './notification-decisions.service';
+import {NotificationDecisionRecovery} from './notification-decisions.recovery';
+import {MongoPendingNotificationOccurrences,MongoPendingConfiguredActionJoins,MongoPendingConfiguredPolicyDecisions} from './notification-pending-owner';
+import {AlertsWorkCurrentProjection} from './alerts-work-current-projection';
+import {ConfiguredPolicyDecision} from './configured-policy-decision';
+import {ConfiguredPolicyRecovery} from './configured-policy-recovery';
+import {ConfiguredActionJoin} from './configured-action-join';
+import {SourceCutoverCoordinator} from './source-owner/source-cutover-coordinator';
+import {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
+import {MongoSourceOnlyCut} from './source-owner/notification-source-only-cut';
+import {RuntimeSourceRecipients} from './notification-runtime-recipient';
+import {RuntimeSourceOutbox} from './notification-runtime-outbox';
+import type {SourceCaptureInput} from './source-owner/notification-source-owner.contract';
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+import {eligibleReasons,intentPayload,type NotificationDecision,type RoutingHead} from './notification-decisions.contract';
+
+/** SOURCE-only coordinator; I3 candidate sets deliberately remain held by the cut owner. */
+@Injectable()
+export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
+  private readonly source:MongoNotificationSourceOwner;
+  private readonly decisions:NotificationDecisionsService;
+  private readonly recovery:NotificationDecisionRecovery;private readonly join:ConfiguredActionJoin;private readonly cutover:SourceCutoverCoordinator;private poller?:AdaptivePoller;
+  private cursor:string|null=null;private joinCursor:string|null=null;private policyCursor:string|null=null;private recoveryTurn=0;
+  private readonly policyWork:AlertsWorkCurrentProjection;private readonly policyDecision:ConfiguredPolicyDecision;
+  constructor(@InjectConnection() connection:Connection,routing:NotificationRoutingService,recipientAuthority:NotificationRecipientAuthority,
+    outbox:DeliveryOutboxService,notification:NotificationService,
+    @InjectModel(DeliveryJobEntity.name) jobs:Model<any>){
+    this.cutover=new SourceCutoverCoordinator(connection,notification);
+    const store=new MongoNotificationDecisionStore(connection);let decisions:NotificationDecisionsService;
+    this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)});
+    const cut=new MongoSourceOnlyCut(connection,store,this.source);
+    const authority=new NotificationActionableAuthority(undefined,cut,cut,this.source);
+    const recipients=new RuntimeSourceRecipients(routing,recipientAuthority,this.source);
+    const delivery=new RuntimeSourceOutbox(jobs,outbox,routing,this.source,notification);
+    decisions=new NotificationDecisionsService(store,authority,recipients,delivery);this.decisions=decisions;
+    this.join=new ConfiguredActionJoin(connection,this.source);
+    const pendingJoins=new MongoPendingConfiguredActionJoins(connection),pendingPolicies=new MongoPendingConfiguredPolicyDecisions(connection);
+    this.policyWork=new AlertsWorkCurrentProjection(connection);
+    this.policyDecision=new ConfiguredPolicyDecision(connection,this.policyWork,this.source);
+    const policyRecovery=new ConfiguredPolicyRecovery(connection,this.policyDecision);
+    this.recovery=new NotificationDecisionRecovery(decisions,new MongoPendingNotificationOccurrences(connection),{
+      page:(after,limit)=>pendingJoins.page(after,limit),defer:item=>pendingJoins.defer(item),
+      reconcile:item=>this.join.reconcile(item.tenantId,item.policyId,item.key),
+    },{page:(after,limit)=>pendingPolicies.page(after,limit),defer:item=>pendingPolicies.defer(item),
+      reconcile:item=>policyRecovery.reconcile(item)});
+    outbox.registerI4AttemptGuard(async job=>{
+      try{
+        const reference=job.i4Reference,binding=(job.payload as any)?.notificationDecision;
+        if(!reference||!binding||job.sourceDomain!=='alerts'||job.sourceId!==reference.decisionKey||typeof binding.occurrenceId!=='string'||
+          binding.recipientKey!==reference.recipientId||typeof binding.payloadHash!=='string')return 'unavailable';
+        const state=await store.transaction(job.tenantId,binding.occurrenceId,async tx=>({
+          head:await tx.get<RoutingHead>('i4.intent','head'),decision:await tx.get<NotificationDecision>('i4.decision',reference.decisionKey)}));
+        if(!state.head||state.head.status!=='resolved'||!state.decision||state.decision.payloadHash!==binding.payloadHash||
+          state.decision.recipientKey!==reference.recipientId||state.decision.channel!==job.channel||state.decision.occurrenceId!==binding.occurrenceId||
+          ['suppressed','failed','delivered','read','test_only','unknown'].includes(state.decision.status))return 'unavailable';
+        const assess=async()=>{
+          const status=await recipientAuthority.assess(job);if(status!=='denied')return status;
+          const marked=await store.transaction(job.tenantId,binding.occurrenceId,async tx=>{
+            const decision=await tx.get<NotificationDecision>('i4.decision',reference.decisionKey);
+            if(!decision||decision.payloadHash!==binding.payloadHash||['submitted','delivered','read','unknown'].includes(decision.status))return false;
+            await tx.put('i4.decision',reference.decisionKey,{...decision,status:'suppressed',reason:'notification_current_authority_denied',revision:decision.revision+1});return true;
+          });return marked?'denied' as const:'unavailable' as const;
+        };
+        const initial=await assess();if(initial!=='eligible')return initial;
+        const cut=await authority.current(state.head.trigger,state.head.references,Date.now());if(!cut)return 'unavailable';
+        const hash=ruleEpisodeHash({trigger:cut.trigger,reasonCut:cut.reasonCut,reasons:cut.reasons});
+        if(hash!==state.decision.cutHash||hash!==state.head.cutHash)return 'unavailable';
+        const recipient=await recipients.current(cut,state.decision.recipient,Date.now());if(!recipient||
+          ruleEpisodeHash([recipient.tenantId,recipient.recipientKey,recipient.channel,recipient.recipientRef,recipient.revision])!==
+          ruleEpisodeHash([state.decision.recipient.tenantId,state.decision.recipient.recipientKey,state.decision.recipient.channel,state.decision.recipient.recipientRef,state.decision.recipient.revision])||
+          ruleEpisodeHash(intentPayload(cut,eligibleReasons(cut,recipient,Date.now())))!==state.decision.payloadHash)return 'unavailable';
+        const valid=await store.transaction(job.tenantId,binding.occurrenceId,async tx=>{
+          const head=await tx.get<RoutingHead>('i4.intent','head'),decision=await tx.get<NotificationDecision>('i4.decision',reference.decisionKey);
+          return !!head&&head.status==='resolved'&&head.cutHash===hash&&!!decision&&decision.payloadHash===binding.payloadHash&&
+            !['suppressed','failed','delivered','read','test_only','unknown'].includes(decision.status)&&
+            await authority.assertCutInSession(tx,cut)&&await recipients.assertInSession(tx,cut,undefined,recipient);
+        });
+        return valid?await assess():'unavailable';
+      }catch{return 'unavailable';}
+    });
+  }
+  onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:3000,maxIdleIntervalMs:30000},async()=>{
+    const turn=this.recoveryTurn++%3;
+    try{
+      if(turn===0){const result=await this.recovery.recoverJoins(this.joinCursor);this.joinCursor=result.next;return result.status==='processed_batch'&&result.hasMore;}
+      if(turn===1){const result=await this.recoverPolicy(this.policyCursor);this.policyCursor=result.next;return result.status==='processed_batch'&&result.hasMore;}
+      const result=await this.recovery.recover(this.cursor);this.cursor=result.next;return result.status==='processed_batch'&&result.hasMore;
+    }catch{if(turn===0)this.joinCursor=null;else if(turn===1)this.policyCursor=null;else this.cursor=null;return false;}
+  });}
+  onModuleDestroy(){this.poller?.stop();this.poller=undefined;this.join.onModuleDestroy();this.policyDecision.onModuleDestroy();this.policyWork.onModuleDestroy();}
+  /** One bounded owner recovery page, also used by the adaptive scheduler. */
+  async recoverPolicy(after:string|null=null){return this.recovery.recoverPolicy(after);}
+  captureInSession(session:ClientSession,input:SourceCaptureInput){return this.source.captureInSession(session,input);}
+  captureUnlinkedInSession(session:ClientSession,input:{tenantId:string;eventId:string}){return this.source.captureUnlinkedInSession(session,input);}
+  classifyReplay(tenantId:string,eventId:string,registryId:string){return this.source.classifyReplay(tenantId,eventId,registryId);}
+  completeLegacyAdmission(tenantId:string,eventId:string){return this.cutover.completeLegacyAdmission(tenantId,eventId);}
+  async process(trigger:unknown){const resolved=await this.decisions.resolve(trigger);if(resolved.status!=='resolved')return resolved;
+    return this.decisions.dispatch(trigger);}
+}

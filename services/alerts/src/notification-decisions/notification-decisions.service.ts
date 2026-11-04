@@ -103,6 +103,9 @@ export class NotificationDecisionsService{
     });
     const results=[];for(const decision of decisions.selected)results.push(head.status==='resolved'?await this.dispatchDecision(head,decision,now):
       await this.revoke(decision,head.reason??'notification_source_intent_held'));
+    if(!decisions.hasMore&&this.store.settleIfDispatched){
+      try{await this.store.settleIfDispatched(trigger.tenantId,id,head.version);}catch{/* Due intent remains recoverable. */}
+    }
     return {status:'processed_batch' as const,hasMore:decisions.hasMore,results};
   }
 
@@ -125,24 +128,39 @@ export class NotificationDecisionsService{
       if(recipientBinding(recipient)!==recipientBinding(decision.recipient)||ruleEpisodeHash(intentPayload(cut,eligibleReasons(cut,recipient,Math.max(now,Date.now()))))!==decision.payloadHash)
         return this.revoke(decision,'notification_current_eligibility_revoked');
     }catch{return this.revoke(decision,'notification_current_actionable_unavailable');}
-    const authorized=await this.store.transaction(decision.tenantId,decision.occurrenceId,async tx=>{
-      const current=await tx.get<NotificationDecision>('i4.decision',decision.key),intent=await tx.get<RoutingHead>('i4.intent','head');
-      if(!current||intent?.status!=='resolved'||intent.cutHash!==decision.cutHash||current.status==='suppressed'||current.status==='unknown')return false;
-      if(cut.validUntil<=Math.max(now,Date.now())||recipient.validUntil<=Math.max(now,Date.now()))return false;
-      if(!await this.authority!.assertCutInSession(tx,cut)||!await this.recipients!.assertInSession(tx,cut,undefined,recipient))return false;
-      return true;
-    });
-    if(!authorized)return this.revoke(decision,'notification_current_dispatch_authority_unavailable');
     try{
       const existing=await this.delivery.lookupIntent({tenantId:decision.tenantId,decisionKey:decision.key});
       if(existing!==null)return await this.checkpoint(decision,existing);
       if(decision.status==='admitting'||decision.jobId)return this.update(decision,'unknown','notification_owner_admission_unconfirmed');
-      await this.update(decision,'admitting','notification_owner_admission_pending');
-      return await this.checkpoint(decision,await this.delivery.enqueueIntent({decision,authority:{version:1,occurrenceId:decision.occurrenceId,cutHash:decision.cutHash,
+      if(!this.delivery.prepareIntent||!this.delivery.enqueueIntentInSession)return this.update(decision,'held','notification_atomic_admission_unavailable');
+      let prepared:unknown;
+      try{prepared=await this.delivery.prepareIntent({decision,cut});}
+      catch{return this.update(decision,'held','notification_owner_preparation_unavailable');}
+      const authority={version:1 as const,occurrenceId:decision.occurrenceId,cutHash:decision.cutHash,
         ownerRef:cut.reasonCut.ownerRef,cutVersion:cut.reasonCut.version,through:cut.reasonCut.through,reasonDigest:cut.reasonCut.reasonDigest,
-        authorityRef:cut.authorityRef,validUntil:cut.validUntil}}));
-    }catch{return this.update(decision,'unknown','notification_owner_acceptance_unconfirmed');}
+        authorityRef:cut.authorityRef,validUntil:cut.validUntil};
+      const admitted=await this.store.transaction(decision.tenantId,decision.occurrenceId,async tx=>{
+        const current=await tx.get<NotificationDecision>('i4.decision',decision.key),intent=await tx.get<RoutingHead>('i4.intent','head');
+        if(!current||intent?.status!=='resolved'||intent.cutHash!==decision.cutHash||current.status==='suppressed'||current.status==='unknown')return null;
+        if(cut.validUntil<=Math.max(now,Date.now())||recipient.validUntil<=Math.max(now,Date.now()))return null;
+        if(!await this.authority!.assertCutInSession(tx,cut)||!await this.recipients!.assertInSession(tx,cut,undefined,recipient))return null;
+        const receipt=await this.delivery!.enqueueIntentInSession!({decision:current,authority,cut,prepared},tx.session);
+        await tx.put('i4.decision',decision.key,{...current,status:'admitting',reason:'notification_owner_admission_pending',revision:current.revision+1});
+        return receipt;
+      });
+      if(admitted===null)return this.revoke(decision,'notification_current_dispatch_authority_unavailable');
+      return await this.checkpoint(decision,admitted);
+    }catch{
+      // A failed local admission is reconciled by the durable owner before any retry.
+      // Provider acceptance remains a distinct unknown state and is never blindly resent.
+      try{
+        const retained=await this.delivery.lookupIntent({tenantId:decision.tenantId,decisionKey:decision.key});
+        if(retained!==null)return await this.checkpoint(decision,retained);
+        return this.update(decision,'held','notification_owner_admission_retryable');
+      }catch{return this.update(decision,'unknown','notification_owner_acceptance_unconfirmed');}
+    }
   }
+
   private async lookup(decision:NotificationDecision){
     if(!this.delivery)return {key:decision.key,status:'unknown',reason:'notification_manual_reconciliation_required'};
     try{const receipt=await this.delivery.lookupIntent({tenantId:decision.tenantId,decisionKey:decision.key});

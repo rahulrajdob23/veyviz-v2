@@ -1,6 +1,7 @@
 import { reportGenerationScopeSchema, reportGenerationQuerySchema } from './report-generation-scope';
 import { z } from 'zod';
 import { ManualIncidentCommandSchema } from './manual-incident-v1';
+import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from './manual-guest-v1';
 import { RECORDING_SITE_ARCHIVE_COMMAND, RecordingsSiteArchiveRequestSchema } from './recording-site-archive';
 export const ForensicsMediaPathSchema = z.array(z.string().min(1).max(80)
   .regex(/^[A-Za-z0-9_-]+$/)
@@ -717,6 +718,10 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     rebuild: 'lpr.visit_sessions.rebuild',
   },
   operationsLedger: {
+    visitsChoices: 'operations.ledger.visits.choices.v1',
+    visitsCreate: 'operations.ledger.visits.create.v1',
+    visitsList: 'operations.ledger.visits.list.v1',
+    visitsTransition: 'operations.ledger.visits.transition.v1',
     alertTriageList: 'operations.ledger.alert-triage.list.v1',
     reportData: 'operations.ledger.report_data',
     exceptionsDecision: 'operations.ledger.exceptions.decision',
@@ -821,6 +826,10 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.rebuild,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecision,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.events,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsChoices,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsCreate,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsList,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsTransition,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReviewV2,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecisionV2,
@@ -954,6 +963,14 @@ const payloadSchemas = {
   }),
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecision]: operationDecisionSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.events]: operationEventsSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsTransition]: scopedEnvelopeSchema.extend({
+    allowedCameraIds: z.array(nonEmptyStringSchema).min(1).max(500), body: ManualGuestOwnerTransitionBodySchema }).strict(),
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsList]: scopedEnvelopeSchema.extend({
+    allowedCameraIds: z.array(nonEmptyStringSchema).min(1).max(500), body: ManualGuestOwnerListBodySchema }).strict(),
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsChoices]: scopedEnvelopeSchema.extend({
+    allowedCameraIds: z.array(nonEmptyStringSchema).min(1).max(500), body: ManualGuestOwnerChoicesBodySchema }).strict(),
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsCreate]: scopedEnvelopeSchema.extend({
+    allowedCameraIds: z.array(nonEmptyStringSchema).min(1).max(500), body: ManualGuestOwnerCreateBodySchema }).strict(),
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.alertTriageList]: OperationsLedgerAlertTriageListPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.reportData]: OperationsLedgerReportDataPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview]: operationDecisionSchema

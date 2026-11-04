@@ -7,7 +7,7 @@ export type NotificationRoutingRecipient = {
   contact: string;
   channel: 'email' | 'whatsapp';
   locale?: 'en' | 'ar';
-};
+  i4Binding?: { principalId: string; consent: 'opted_in' | 'opted_out'; subscriptions?: { groupOpen: boolean; eventTypes: string[] } };
 
 @Schema({
   collection: 'notification_routing',
@@ -20,6 +20,9 @@ export class NotificationRoutingEntity {
 
   @Prop({ type: [Object], default: [] })
   recipients!: NotificationRoutingRecipient[];
+
+  @Prop({ type: [Object], default: [] })
+  i4BindingAudit!: Array<{ commandId: string; recipientId: string; principalId: string; consent: 'opted_in' | 'opted_out'; subscriptions?: { groupOpen: boolean; eventTypes: string[] }; actorId: string; expectedRevision: number; recordedAt: Date }>;
 
   // Unversioned legacy books remain unavailable to the migrated decision writer.
   @Prop({ type: Number, min: 1, validate: Number.isSafeInteger })

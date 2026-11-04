@@ -6,13 +6,14 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {Pool} from 'pg';
 import {measurementWorkCanonical,type MeasurementWorkTransition} from '@veyviz/contracts/dist/ai-measurement-work-v1';
+import {planIdSchema} from '@veyviz/contracts/dist/billing-entitlements';
 import {DeviceIdentityStore} from './device-identity.store';
 
 const uri=process.env.DEVICE_IDENTITY_D1_PG_TEST_URI;
 function install(tenantId:string,generation:number,state:'enabled'|'disabled',suffix=''){
  const payload={version:1,authorityEventId:'owner-'+tenantId+'-'+generation+suffix,expectedGeneration:generation-1,
   fence:{tenantId,planGeneration:generation,state,actorId:'fixture-admin',sourceOperationId:'owner-operation-'+generation,
-   decision:{version:1,tenantId,planId:'synthetic-unit-plan',planRevision:1,entitlementRevision:1,
+   decision:{version:1 as const,tenantId,planId:planIdSchema.parse('synthetic-unit-plan'),planRevision:1,entitlementRevision:1,
     status:state==='enabled'?'eligible':'ineligible',reason:state==='enabled'?'plan_includes_ai':'plan_excludes_ai'}}};
  return {...payload,payloadHash:createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex')};
 }
@@ -77,7 +78,7 @@ test('REAL PG D1 commercial CAS, queued withdrawal, immutable intent, active ACK
    holder:{publisherId:'worker-a',installationRef:'install-a',sessionEpoch:1,sourceInstanceId:'source-a',expiresAt:new Date(Date.now()+120_000).toISOString()}};
   await assert.rejects(one.transitionMeasurementWork(request,authority));
   await assert.rejects(one.transitionMeasurementWork({...request,tenantId:'missing-plan'},activeAuthority(enabled,'grant')),/has not been installed|authority/);
-  await assert.rejects(one.transitionMeasurementWork(request,{...activeAuthority(enabled,'grant'),planDecision:{...enabled.fence.decision,entitlementRevision:2}},undefined,stamp(enabled)),/decision|authority/);
+  await assert.rejects(one.transitionMeasurementWork(request,{...activeAuthority(enabled,'grant'),planDecision:{...enabled.fence.decision,status:'eligible' as const,reason:'plan_includes_ai' as const,entitlementRevision:2}},undefined,stamp(enabled)),/decision|authority/);
   const raced=await Promise.allSettled([
    one.transitionMeasurementWork(request,activeAuthority(enabled,'grant'),undefined,stamp(enabled)),
    two.transitionMeasurementWork({...request,commandId:'competing-grant'},activeAuthority(enabled,'grant'),undefined,stamp(enabled)),

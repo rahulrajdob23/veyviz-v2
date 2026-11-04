@@ -520,6 +520,65 @@ test('does not promote unused or wrong-helper authority references or unrelated 
   assert.deepEqual(inventory.gatewayClientSends.filter(item => commands.has(item.command)), []);
 });
 
+test('records only actual manual visit senders and excludes unrelated helpers', async () => {
+  const repoRoot = await makeFixtureRepo();
+  await writeFileEnsured(path.join(repoRoot, 'libs/contracts/src/api-gateway-commands.ts'), `
+    export const API_GATEWAY_INTERNAL_COMMANDS = { operationsLedger: {
+      eventsReviewV2: 'operations.ledger.events.review.v2',
+      exceptionsDecisionV2: 'operations.ledger.exceptions.decision.v2',
+      tasksAction: 'operations.ledger.tasks.action.v1',
+      tasksCapabilities: 'operations.ledger.tasks.capabilities.v1',
+      taskPolicyRead: 'operations.ledger.task-policy.read.v1',
+      taskPolicyWrite: 'operations.ledger.task-policy.write.v1',
+      visitsChoices: 'operations.ledger.visits.choices.v1',
+      visitsCreate: 'operations.ledger.visits.create.v1',
+      visitsList: 'operations.ledger.visits.list.v1',
+      visitsTransition: 'operations.ledger.visits.transition.v1',
+      future: 'operations.ledger.future',
+    } } as const;
+  `);
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'), `
+    class Ledger {
+      review() { return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReviewV2, payload); }
+      decide() { return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecisionV2, payload); }
+      task() { return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction, payload); }
+      capabilities() { return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksCapabilities, payload); }
+      read() { return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead, payload); }
+      write() { return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWrite, payload); }
+      queue() { return this.send('operations.ledger.role-queue.list.v1', payload); }
+      ack() { return this.send('operations.ledger.role-queue.ack.v1', payload); }
+      choices() { return this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsChoices, payload); }
+      create() { return this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsCreate, payload); }
+      list() { return this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsList, payload); }
+      transition() { return this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsTransition, payload); }
+      unrelated() { return this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.future, payload); }
+      another() { return this.other(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsCreate, payload); }
+      send(cmd, payload) { return this.client.send({ cmd }, payload); }
+    }
+    const future = API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.future;
+  `);
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/unrelated.service.ts'), `
+    this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsCreate, payload);
+  `);
+  const inventory = await buildArchitectureInventory(repoRoot);
+  assert.deepEqual(inventory.gatewayClientSends.filter(item => item.file.endsWith('operations-ledger.service.ts')).map(item => item.command), [
+    'operations.ledger.events.review.v2', 'operations.ledger.exceptions.decision.v2',
+    'operations.ledger.role-queue.ack.v1', 'operations.ledger.role-queue.list.v1',
+    'operations.ledger.task-policy.read.v1', 'operations.ledger.task-policy.write.v1',
+    'operations.ledger.tasks.action.v1', 'operations.ledger.tasks.capabilities.v1',
+    'operations.ledger.visits.choices.v1', 'operations.ledger.visits.create.v1', 'operations.ledger.visits.list.v1', 'operations.ledger.visits.transition.v1',
+  ]);
+  assert.equal(inventory.gatewayClientSends.some(item => item.file.endsWith('unrelated.service.ts')), false);
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'), `
+    const uncalled = API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsTransition;
+    this.other(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsCreate, payload);
+    this.other(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead, payload);
+    this.send('operations.ledger.role-queue.unrelated.v1', payload);
+  `);
+  const withoutCalls = await buildArchitectureInventory(repoRoot);
+  assert.equal(withoutCalls.gatewayClientSends.some(item => item.file.endsWith('operations-ledger.service.ts')), false);
+});
+
 async function makeFixtureRepo() {
   const repoRoot = await mkdtemp(path.join(os.tmpdir(), 'veyviz-architecture-inventory-'));
 

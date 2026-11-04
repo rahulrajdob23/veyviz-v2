@@ -68,6 +68,8 @@ spec:
                   key: TOPOLOGY_SERVICE_PORT
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
             - name: ANALYTICS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: ANALYTICS_EXACT_CROSSING_ENABLED

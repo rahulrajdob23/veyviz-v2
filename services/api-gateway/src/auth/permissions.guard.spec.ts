@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PermissionsGuard } from './permissions.guard';
+import { OperationsLedgerController } from '../api/operations-ledger/operations-ledger.controller';
 import { PermissionsResolverService } from './permissions-resolver.service';
 import type { RequestUser } from './types';
 import { Readable } from 'node:stream';
@@ -1194,6 +1195,31 @@ describe('PermissionsGuard', () => {
     expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith(
       'tenant-b', 'user', 'user-sub', ['alerts.alerts.read'], undefined, expect.any(String),
     );
+  });
+
+  it.each([
+    ['GET','/api/operations-ledger/visits','listVisits','operations.ledger_visits.read'],
+    ['GET','/api/operations-ledger/visits/choices','listVisitChoices','operations.ledger_visits.read'],
+    ['POST','/api/operations-ledger/visits','createVisit','operations.ledger_visits.write'],
+    ['POST','/api/operations-ledger/visits/actions','transitionVisit','operations.ledger_visits.write'],
+  ] as const)('uses only a scoped prefilter for %s %s with a site selector', async (method,url,handler,permission) => {
+    const {guard,resolver}=createGuard([permission]);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const request={user:baseUser(),method,url,query:method==='GET'?{siteId:'site-a'}:undefined,
+      body:method==='POST'?{siteId:'site-a'}:undefined};
+    const context=createHttpContext(request);
+    Object.assign(context,{getClass:()=>OperationsLedgerController,getHandler:()=>OperationsLedgerController.prototype[handler]});
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith('demo','user','user-sub',[permission],undefined,expect.any(String));
+  });
+  it('does not apply the visit prefilter to another handler or permission', async () => {
+    const {guard,resolver}=createGuard(['operations.ledger.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const context=createHttpContext({user:baseUser(),method:'GET',url:'/api/operations-ledger/visits',query:{siteId:'site-a'}});
+    Object.assign(context,{getClass:()=>OperationsLedgerController,getHandler:()=>OperationsLedgerController.prototype.listEvents});
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
   });
 
   it('treats operations ledger routes as scope-aware', async () => {

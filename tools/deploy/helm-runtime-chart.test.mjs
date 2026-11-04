@@ -15,6 +15,7 @@ import {
   resolveDeclaredDigestPolicy,
   validateGcpTurnForwardingRuleCoverage,
   validateTopologySpreadConstraints,
+  validateMeasurementOwnerBindings,
 } from './validate-helm-runtime-chart.mjs';
 import {
   filterRuntimeDocuments,
@@ -105,6 +106,43 @@ function renderedRuntimeConfigMaps(options) {
       CONTROLLER_OWNED_RUNTIME_CONFIGMAPS.includes(document.metadata?.name),
   );
 }
+
+test('configured measurement owners have matched transports, private DID mounts and declared staging access in both profiles', () => {
+  const target = JSON.parse(fs.readFileSync('deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json', 'utf8'));
+  for (const profile of ['default', 'cost-cell']) {
+    const documents = renderHelmChart({ staging: true, set: [`runtimeBundle.profile=${profile}`] });
+    const find = (kind, name) => documents.find(document => document.kind === kind && document.metadata?.name === name);
+    assert.deepEqual(validateMeasurementOwnerBindings(documents, target), []);
+    for (const owner of ['analytics-service', 'alerts-service']) {
+      const pod = find('Deployment', owner).spec.template.spec;
+      assert.equal(pod.containers.find(item => item.name === owner).env.find(item => item.name === 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE')?.value,
+        '/run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN');
+      const missingAccess = structuredClone(target);
+      const secret = `${target.secret_prefix}-device-identity-internal-service-token`;
+      missingAccess.secret_access_bindings[secret] = missingAccess.secret_access_bindings[secret].filter(item => item !== owner);
+      assert.deepEqual(validateMeasurementOwnerBindings(documents, missingAccess), [`MEASUREMENT_OWNER_DID_SECRET_ACCESS_MISSING:${owner}`]);
+      const missingMount = structuredClone(documents);
+      missingMount.find(item => item.kind === 'Deployment' && item.metadata?.name === owner).spec.template.spec.containers
+        .find(item => item.name === owner).volumeMounts.find(item => item.name === 'secret-manager-csi').readOnly = false;
+      assert.ok(validateMeasurementOwnerBindings(missingMount, target).includes(`MEASUREMENT_OWNER_DID_CREDENTIAL_MOUNT_REQUIRED:${owner}`));
+      const writer = find('ConfigMap', 'device-identity-config').data;
+      const prefix = owner === 'analytics-service' ? 'ANALYTICS' : 'ALERTS';
+      assert.equal(writer[`${prefix}_SERVICE_HOST`], owner);
+      assert.equal(writer[`${prefix}_SERVICE_PORT`], '7001');
+      assert.equal(writer[`${prefix}_SERVICE_TLS_ENABLED`], find('ConfigMap', `${owner}-config`).data[`${prefix}_SERVICE_TLS_ENABLED`]);
+    }
+    const did = find('NetworkPolicy', 'device-identity-measurement-owner-ingress').spec;
+    assert.deepEqual(did.podSelector.matchLabels, { 'app.kubernetes.io/name': 'device-identity-service' });
+    assert.deepEqual(did.ingress, [{ from: ['analytics-service', 'alerts-service'].map(owner => ({ podSelector: { matchLabels: { 'app.kubernetes.io/name': owner } } })), ports: [{ protocol: 'TCP', port: 7012 }] }]);
+    const alerts = find('NetworkPolicy', 'device-identity-to-alerts-measurement-projection').spec;
+    assert.deepEqual(alerts.podSelector.matchLabels, { 'app.kubernetes.io/name': 'alerts-service' });
+    assert.deepEqual(alerts.ingress, [{ from: [{ podSelector: { matchLabels: { 'app.kubernetes.io/name': 'device-identity-service' } } }], ports: [{ protocol: 'TCP', port: 7001 }] }]);
+    const analytics = find('NetworkPolicy', 'analytics-ingress-boundary').spec;
+    assert.equal(analytics.podSelector.matchLabels['app.kubernetes.io/name'], 'analytics-service');
+    assert.ok(analytics.ingress.some(rule => rule.ports?.some(port => port.port === 7001 && port.protocol === 'TCP') &&
+      rule.from?.some(peer => peer.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'device-identity-service' && !peer.namespaceSelector && !peer.ipBlock)));
+  }
+});
 
 test('committed staging workloads never demand more strict zone domains than staging has', () => {
   const tfvars = JSON.parse(

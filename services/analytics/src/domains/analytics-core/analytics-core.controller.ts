@@ -1,4 +1,4 @@
-import { ConfiguredActionReadSchema, ConfiguredActionEffectReadSchema } from '@veyviz/contracts/dist/measurement-configured-action-v1';
+import { ConfiguredActionReadSchema, ConfiguredActionEffectReadSchema, ConfiguredActionDecisionReadSchema } from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {MeasurementAssignedOutcomeBaseSchema} from '@veyviz/contracts/dist/measurement-assigned-outcome-v1';
 import {MeasurementIngestOutcomeSchema} from '@veyviz/shared/dist/domain/measurement-v2';
 import { BadRequestException, Controller, Optional, ServiceUnavailableException, UseFilters } from '@nestjs/common';
@@ -31,6 +31,16 @@ export class AnalyticsCoreController {
     @Optional() private readonly measurementConfiguration?:MeasurementConfigProjectionService,
     @Optional() private readonly measurementV2?:MeasurementV2Service,
     @Optional() private readonly exactCrossingIntake?:ExactCrossingMachineIntakeService) {}
+
+  @MessagePattern({cmd:'analytics.measurements.configured-action.decision.read.v1'})
+  @UseFilters(HttpRpcExceptionFilter)
+  readConfiguredActionDecision(@Payload() input:unknown) {
+    const parsed=ConfiguredActionDecisionReadSchema.parse(input);
+    requireInternalServiceToken(parsed,'analytics configured action decision read');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement owner unavailable');
+    const {internalToken:_token,...scope}=parsed;
+    return this.measurementV2.readConfiguredActionDecision(scope);
+  }
 
   @MessagePattern({cmd:'analytics.measurements.configured-action.effect.read.v1'})
   @UseFilters(HttpRpcExceptionFilter)

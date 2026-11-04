@@ -14,6 +14,7 @@ import {
   OperationsCameraCapabilitySchema,
 } from './operations-camera-capability.model';
 import { OperationsContextEntity, OperationsContextSchema } from './operations-context.model';
+import { OperationsVisitEntity, OperationsVisitSchema } from './operations-visit.model';
 import {
   OperationsDeadLetterEntity,
   OperationsDeadLetterSchema,
@@ -78,6 +79,7 @@ export const OPERATIONS_LEDGER_MODEL_DEFINITIONS = [
   { name: OperationsRuleEntity.name, schema: OperationsRuleSchema },
   { name: OperationsFinancialBasisEntity.name, schema: OperationsFinancialBasisSchema },
   { name: OperationsContextEntity.name, schema: OperationsContextSchema },
+  { name: OperationsVisitEntity.name, schema: OperationsVisitSchema },
   { name: OperationsCameraCapabilityEntity.name, schema: OperationsCameraCapabilitySchema },
   {
     name: OperationsEvidenceHealthSnapshotEntity.name,

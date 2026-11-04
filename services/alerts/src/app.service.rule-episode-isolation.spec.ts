@@ -1,3 +1,27 @@
+import {measurementWorkCanonical} from '@veyviz/contracts/dist/ai-measurement-work-v1';
+import {milestone as policyMilestone} from './response-policy/response-policy.test-fixtures';
+import {policyCatalogFenceScope} from './response-policy/response-policy.store';
+import {workHeadKey} from './notification-decisions/alerts-work-current-projection';
+import {I4_PENDING_INDEX,I4_PENDING_INDEX_KEYS,I4_PENDING_INDEX_PARTIAL} from './notification-decisions/notification-pending-owner';
+import {ConfigService} from '@nestjs/config';
+import {DeliveryJobEntity,DeliveryJobSchema} from './models/delivery-job.model';
+import {DeliveryAttemptEntity,DeliveryAttemptSchema} from './models/delivery-attempt.model';
+import {DeliveryOutboxService} from './services/delivery-outbox.service';
+import {NotificationRecipientAuthority} from './notification-decisions/notification-recipient-authority';
+import {NotificationRuntime} from './notification-decisions/notification-runtime';
+import {NotificationService} from './notification.service';
+import {touchActiveAlertsTenant} from './notification-decisions/alerts-tenant-fence';
+import {createHash} from 'node:crypto';
+import {NotificationRoutingEntity,NotificationRoutingSchema} from './models/notification-routing.model';
+import {NotificationRoutingService} from './services/notification-routing.service';
+import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema} from './response-policy/response-policy.store';
+import {MongoNotificationDecisionStore} from './notification-decisions/notification-decisions.store';
+import {NotificationDecisionsService} from './notification-decisions/notification-decisions.service';
+import {NotificationActionableAuthority} from './notification-decisions/notification-actionable-authority';
+import {MongoNotificationSourceOwner} from './notification-decisions/source-owner/notification-source-owner';
+import {sourceControlPolicyId,SOURCE_CONTROL_KIND} from './notification-decisions/source-owner/notification-source-owner.contract';
+import {ConfiguredActionIntake} from './notification-decisions/configured-action-intake';
+import {ConfiguredActionJoin} from './notification-decisions/configured-action-join';
 import { AlertsWorkspaceStore } from './services/alerts-workspace.store';
 import { AlertsLedgerFactsService } from './services/alerts-ledger-facts.service';
 import { AlertsTriageService } from './services/alerts-triage.service';
@@ -75,8 +99,12 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     connection = await createConnection(uri!, { dbName }).asPromise();
     const hello = await connection.db!.admin().command({ hello: 1 });
     if (!hello.setName && hello.msg !== 'isdbgrid') throw new Error('I1 requires transactional Mongo');
+    connection.model(DeliveryJobEntity.name,DeliveryJobSchema);
+    connection.model(DeliveryAttemptEntity.name,DeliveryAttemptSchema);
     connection.model(AlertEntity.name, AlertSchema);
     connection.model(AlertTypeEntity.name, AlertTypeSchema);
+    connection.model(NotificationRoutingEntity.name,NotificationRoutingSchema);
+    connection.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema);
     connection.model(CameraEntity.name, CameraSchema);
     connection.model(ZoneEntity.name, ZoneSchema);
     connection.model(AgentEntity.name, AgentSchema);
@@ -111,6 +139,177 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     }
   });
 
+  it.each([['receipt-first','false'],['source-first','unknown'],['receipt-first','true'],['source-first','true']] as const)('recovers joined native SOURCE decisions in %s order with sibling %s held',async (order,siblingResult)=>{
+    const routing=new NotificationRoutingService(model(NotificationRoutingEntity.name) as never,model(AlertTypeEntity.name) as never);
+    await routing.setSettings('tenant-a',{recipients:[]});
+    const activation=await connection.startSession();try{await activation.withTransaction(async()=>{
+      await touchActiveAlertsTenant(connection,activation,'tenant-a');
+      await model(AlertTriageGenerationEntity.name).updateOne({tenantId:'tenant-a'},{$set:{i4EverAdmitted:true}},{session:activation});
+      const drain={version:1,tenantId:'tenant-a',prepareId:'fixture-prepare',writerGeneration:7,throughJournalRevision:0,quiescedAt:1};
+      await model(RESPONSE_POLICY_MODEL).create([{tenantId:'tenant-a',policyId:sourceControlPolicyId('tenant-a'),kind:SOURCE_CONTROL_KIND,key:'head',
+        data:{version:2,writerGeneration:7,throughJournalRevision:0,prepareId:'fixture-prepare',drainReceiptHash:ruleEpisodeHash(drain),status:'active'}},
+        {tenantId:'tenant-a',policyId:sourceControlPolicyId('tenant-a'),kind:'i4.cutover-drain',key:'fixture-prepare',data:drain}],{session:activation});
+    });}finally{await activation.endSession();}
+    const store=new MongoNotificationDecisionStore(connection);let source!:MongoNotificationSourceOwner;
+    const authority=new NotificationActionableAuthority(undefined,undefined,{assertTriggerInSession:(tx,fact,trigger)=>source.assertTriggerInSession(tx,fact,trigger),assertCutInSession:async()=>false});
+    const decisions=new NotificationDecisionsService(store,authority);source=new MongoNotificationSourceOwner(connection,routing,decisions);
+    Object.assign(owner,{notificationSourceCapture:source});
+    const open={...opening(),ruleHash:`sha256:${'c'.repeat(64)}`},observe=observation(open),detectionId=ruleEpisodeEventId(observe,'observe',observe.sourceEventId);
+    const otherOpen={...open,ruleId:'other-rule',episodeId:'other-episode',sourceEventId:'open-other'},otherObserve=observation(otherOpen);
+    const otherDetectionId=ruleEpisodeEventId(otherObserve,'observe',otherObserve.sourceEventId),otherEffectHash='8'.repeat(64);
+    const effectHash='f'.repeat(64),legacyPayloadHash=ruleEpisodeHash(observe);
+    const ruleHash=`sha256:${'c'.repeat(64)}`;
+    const checkpoint=(decisionId:string,ruleId:string,result:'true'|'false'|'unknown')=>{
+      const original=policyMilestone(result==='true'?1:2,Date.parse(observe.occurredAt),result).checkpoint;
+      const {payloadHash:_hash,episodeId:_episode,...rest}=original;
+      const content={...rest,checkpointId:decisionId,tenantId:open.tenantId,registryId:open.registryId,siteId:open.siteId,ruleId,
+        ruleRevisionId:open.ruleRevisionId,ruleHash,episodeState:result==='true'?'active' as const:'none' as const,
+        ...(result==='true'?{episodeId:ruleId===open.ruleId?open.episodeId:otherOpen.episodeId}:{}),
+        geometry:{...original.geometry,id:open.geometryId,revisionId:open.geometryRevisionId,hash:open.geometryHash,projectionSeq:1,calibrationVersion:1},condition:{...original.condition,result},
+        sources:original.sources.map(source=>({...source,measurementBindingId:'binding-a',eventId:observe.sourceEventId,publisherId:'publisher-a',sourceInstanceId:'source-a'})),
+        predicates:original.predicates.map(predicate=>({...predicate,bindingIds:['binding-a']}))};
+      const canonical=(v:unknown):string=>Array.isArray(v)?`[${v.map(canonical).join(',')}]`:v&&typeof v==='object'?
+        `{${Object.keys(v).sort().map(k=>`${JSON.stringify(k)}:${canonical((v as Record<string,unknown>)[k])}`).join(',')}}`:JSON.stringify(v)??'null';
+      return {...content,payloadHash:createHash('sha256').update(canonical(content)).digest('hex')};
+    };
+    const positive=checkpoint('decision-a',open.ruleId,'true'),negative=checkpoint('decision-b','other-rule',siblingResult);
+    const decisionHash=positive.payloadHash;
+    const effect={version:1,tenantId:open.tenantId,registryId:open.registryId,ruleId:open.ruleId,episodeId:open.episodeId,streamGeneration:1,
+      decisionId:'decision-a',decisionHash,operation:'observe' as const,effectHash,legacyPayloadHash,detectionId};
+    const otherEffect={version:1,tenantId:otherOpen.tenantId,registryId:otherOpen.registryId,ruleId:otherOpen.ruleId,episodeId:otherOpen.episodeId,streamGeneration:1,
+      decisionId:'decision-b',decisionHash:negative.payloadHash,operation:'observe' as const,effectHash:otherEffectHash,legacyPayloadHash:ruleEpisodeHash(otherObserve),detectionId:otherDetectionId};
+    const rule={ruleId:open.ruleId,ruleRevisionId:open.ruleRevisionId,ruleHash},otherRule={ruleId:'other-rule',ruleRevisionId:open.ruleRevisionId,ruleHash};
+    const body={version:1 as const,actionId:'action-a',tenantId:open.tenantId,registryId:open.registryId,sourceInstanceId:'source-a',frameEventId:observe.sourceEventId,
+      framePayloadHash:'a'.repeat(64),projectionSeq:1,projectionHash:'b'.repeat(64),calibrationVersion:1,
+      assignment:{tenantId:open.tenantId,registryId:open.registryId,assignmentId:'assignment-a',measurementBindingIds:['binding-a'],publisherId:'publisher-a',installationRef:'installation-a',sessionEpoch:1,sourceInstanceId:'source-a',workGeneration:1,state:'active' as const,expiresAt:new Date(Date.now()+3600000).toISOString()},
+      configuredAuthority:{contractVersion:'analytics.configured-rule-evaluation.v1' as const,capabilityVersion:1 as const,authorityRef:'configured-a',expiresAt:new Date(Date.now()+3600000).toISOString()},
+      bindings:[{measurementBindingId:'binding-a',authorityEventId:'work-a',admitted:true,status:'current_applied' as const,workGeneration:1}],obligations:[rule,otherRule],
+      completions:[{...rule,decisionId:'decision-a',decisionHash,result:'true' as const,effectsHash:'e'.repeat(64)},
+        {...otherRule,decisionId:'decision-b',decisionHash:negative.payloadHash,result:siblingResult,effectsHash:'9'.repeat(64)}],boundaryCompletions:[],
+      effects:[{ruleId:open.ruleId,decisionId:'decision-a',effectHash,operation:'observe' as const},...(siblingResult==='true'?[{ruleId:otherOpen.ruleId,decisionId:'decision-b',effectHash:otherEffectHash,operation:'observe' as const}]:[])],policyEvaluation:'not_performed' as const};
+    const canonical=(v:unknown):string=>Array.isArray(v)?`[${v.map(canonical).join(',')}]`:v&&typeof v==='object'?
+      `{${Object.keys(v).sort().map(k=>`${JSON.stringify(k)}:${canonical((v as Record<string,unknown>)[k])}`).join(',')}}`:JSON.stringify(v)??'null';
+    const receipt={...body,receiptHash:createHash('sha256').update(canonical(body)).digest('hex')};
+    let tamperSiblingEffect=false;
+    const fakeOwner={send:(pattern:{cmd:string},query:{decisionId?:string;effectHash?:string})=>pattern.cmd==='analytics.measurements.configured-action.effect.read.v1'?
+      of({data:{effect:query.effectHash===otherEffectHash?(tamperSiblingEffect?{...otherEffect,legacyPayloadHash:'0'.repeat(64)}:otherEffect):effect,sourceEventId:observe.sourceEventId}}):pattern.cmd==='analytics.measurements.configured-action.decision.read.v1'?
+        of({data:{decisionKind:'current',decisionId:query.decisionId,decisionHash:query.decisionId==='decision-a'?positive.payloadHash:negative.payloadHash,
+          sourceEventId:observe.sourceEventId,checkpoint:query.decisionId==='decision-a'?positive:negative,sourceEvidence:'verified_retained'}}):of({data:receipt}),close:()=>undefined};
+    const intake=new ConfiguredActionIntake(connection),join=new ConfiguredActionJoin(connection,source);
+    Reflect.set(intake,'client',fakeOwner);Reflect.set(join,'client',fakeOwner);
+    if(order==='receipt-first'){await intake.accept(receipt);
+      expect(await model(RESPONSE_POLICY_MODEL).countDocuments({tenantId:open.tenantId,kind:'i4.configured-policy-pending'})).toBe(0);
+      expect(await model(RESPONSE_POLICY_MODEL).countDocuments({tenantId:open.tenantId,kind:'i4.configured-policy-decision'})).toBe(0);}
+    await owner.openRuleEpisode(open);await owner.observeRuleEpisode(observe);
+    expect(notify).not.toHaveBeenCalled();
+    expect((await owner.openRuleEpisode(open)).data.status).toBe('duplicate');expect(notify).not.toHaveBeenCalled();
+    if(order==='source-first')await intake.accept(receipt);
+    const candidate=await model(RESPONSE_POLICY_MODEL).findOne({tenantId:open.tenantId,kind:'i4.configured-effect-pending','data.candidate.effectHash':effectHash}).lean();
+    expect(await join.reconcile(open.tenantId,candidate!.policyId,candidate!.key)).toBe('joined');
+    expect(await join.reconcile(open.tenantId,candidate!.policyId,candidate!.key)).toBe('joined');
+    expect(await join.reconcile('other-tenant',candidate!.policyId,candidate!.key)).toBe('held');
+    expect((await model(RESPONSE_POLICY_MODEL).findOne({_id:candidate!._id}).lean())?.data).toMatchObject({status:'joined',join:{detectionId,effectHash}});
+    expect((await model(RESPONSE_POLICY_MODEL).findOne({tenantId:open.tenantId,kind:'i4.configured-action-intake'}).lean())?.data).toMatchObject({status:'awaiting_source_owner',receipt:{policyEvaluation:'not_performed'}});
+    const records=model(RESPONSE_POLICY_MODEL),pendingKey={tenantId:open.tenantId,policyId:candidate!.policyId,kind:'i4.configured-policy-pending',key:candidate!.key};
+    expect(await records.countDocuments({kind:'i4.configured-policy-decision'})).toBe(0);
+    await records.collection.createIndex(I4_PENDING_INDEX_KEYS,{name:I4_PENDING_INDEX,partialFilterExpression:I4_PENDING_INDEX_PARTIAL});
+    const ownerScope=policyCatalogFenceScope(open.tenantId),scope={tenantId:open.tenantId,policyId:ownerScope.policyId};
+    const hash=(value:unknown)=>createHash('sha256').update(measurementWorkCanonical(value)).digest('hex');
+    const planBody={version:1 as const,authorityEventId:'plan-a',expectedGeneration:0,fence:{tenantId:open.tenantId,planGeneration:1,state:'enabled' as const,
+      decision:{version:1 as const,tenantId:open.tenantId,status:'eligible' as const,reason:'plan_includes_ai' as const,planId:'premium',planRevision:1,entitlementRevision:1},sourceOperationId:'plan-op',actorId:'admin'}};
+    const plan={...planBody,payloadHash:hash(planBody)},commercialAuthority={version:1 as const,planGeneration:1,authorityEventId:plan.authorityEventId,payloadHash:plan.payloadHash};
+    const workBody={version:2 as const,authorityEventId:'work-a',expectedGeneration:0,fence:receipt.assignment,commercialAuthority};
+    await records.create([{...scope,kind:'i4.plan-head',key:'head',data:plan},
+      {...scope,kind:'i4.config-head',key:open.registryId,data:{tenantId:open.tenantId,registryId:open.registryId,projectionSeq:1,calibrationVersion:1,payloadHash:receipt.projectionHash,state:'enabled',phase:'final'}},
+      {...scope,kind:'i4.admission-epoch',key:'head',data:{},fence:1},
+      {...scope,kind:'i4.work-head',key:workHeadKey(open.registryId,'binding-a'),data:{...workBody,payloadHash:hash(workBody)}}]);
+    const oldDid=process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN,oldDidFile=process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE;
+    const jobs=model(DeliveryJobEntity.name),attempts=model(DeliveryAttemptEntity.name),outbox=new DeliveryOutboxService(jobs as never,attempts as never);
+    const iam=new NotificationRecipientAuthority(routing),notification=new NotificationService(new ConfigService({}));
+    const attach=(runtime:NotificationRuntime)=>{
+      Reflect.set(Reflect.get(runtime,'policyDecision'),'client',fakeOwner);
+      Reflect.set(Reflect.get(runtime,'policyWork'),'client',{send:()=>of({data:{fence:receipt.assignment,authorityEventId:'work-a',projectionSeq:1,calibrationVersion:1}}),close:()=>undefined});
+    };
+    const firstRuntime=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);attach(firstRuntime);
+    try{
+      process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN='fixture-did-token';delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE;
+      await records.updateOne({...scope,kind:'i4.config-head',key:open.registryId},{$set:{'data.phase':'hold','data.state':'disabled'}});
+      await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await firstRuntime.recoverPolicy();
+      expect(await records.countDocuments({kind:'i4.configured-policy-decision'})).toBe(0);
+      await records.updateOne({...scope,kind:'i4.config-head',key:open.registryId},{$set:{'data.phase':'final','data.state':'enabled'}});
+      await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});
+      await firstRuntime.recoverPolicy();expect(await records.countDocuments({kind:'i4.configured-policy-decision'})).toBe(1);
+      firstRuntime.onModuleDestroy();const restarted=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);attach(restarted);
+      try{
+        if(siblingResult==='true'){
+          // The action receipt alone cannot authorize a second detection before its native SOURCE is joined.
+          await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await restarted.recoverPolicy();
+          expect((await records.findOne(pendingKey).lean())?.data).toMatchObject({status:'pending',nextIndex:1});
+          expect(await records.countDocuments({kind:'i4.configured-policy-decision'})).toBe(1);
+          await owner.openRuleEpisode(otherOpen);await owner.observeRuleEpisode(otherObserve);
+          const otherCandidate=await records.findOne({tenantId:open.tenantId,kind:'i4.configured-effect-pending','data.candidate.effectHash':otherEffectHash}).lean();
+          expect(await join.reconcile('other-tenant',otherCandidate!.policyId,otherCandidate!.key)).toBe('held');
+          expect(await join.reconcile(open.tenantId,otherCandidate!.policyId,otherCandidate!.key)).toBe('joined');
+          tamperSiblingEffect=true;await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await restarted.recoverPolicy();
+          expect((await records.findOne(pendingKey).lean())?.data).toMatchObject({status:'pending',nextIndex:1});tamperSiblingEffect=false;
+          const joinedOther=await records.findOne({_id:otherCandidate!._id}).lean(),originalHash=joinedOther!.data.join.sourceCompletionHash;
+          await records.updateOne({_id:otherCandidate!._id},{$set:{'data.join.sourceCompletionHash':'0'.repeat(64)}});
+          await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await restarted.recoverPolicy();
+          expect((await records.findOne(pendingKey).lean())?.data).toMatchObject({status:'pending',nextIndex:1});
+          await records.updateOne({_id:otherCandidate!._id},{$set:{'data.join.sourceCompletionHash':originalHash}});
+        }
+        await records.updateOne(pendingKey,{$set:{'data.nextAttemptAt':0}});await restarted.recoverPolicy();await restarted.recoverPolicy();
+        const decisions=await records.find({tenantId:open.tenantId,kind:'i4.configured-policy-decision'}).lean();
+        expect(decisions.map(row=>row.data.result).sort()).toEqual(['true',siblingResult].sort());
+        if(siblingResult==='true'){
+          const anchor=(await records.findOne(pendingKey).lean())!.data.join.sourceCausalActionId;
+          const sibling=decisions.find(row=>row.data.decisionId==='decision-b');
+          expect(sibling?.data).toMatchObject({causalActionId:anchor,positiveEffectHash:otherEffectHash});
+          expect(sibling?.data.positiveSourceCausalActionId).toBeDefined();expect(sibling?.data.positiveSourceCausalActionId).not.toBe(anchor);
+        }
+        expect((await records.findOne(pendingKey).lean())?.data).toMatchObject({status:'held',nextIndex:2,
+          reason:siblingResult==='unknown'?'configured_rule_result_unknown':'capture_coverage_and_clock_authority_unavailable'});
+        expect(await records.countDocuments({kind:'actionable'})).toBe(0);expect(await jobs.countDocuments({tenantId:open.tenantId})).toBe(0);
+      }finally{restarted.onModuleDestroy();}
+    }finally{firstRuntime.onModuleDestroy();iam.onModuleDestroy();outbox.onModuleDestroy();
+      if(oldDid===undefined)delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN;else process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN=oldDid;
+      if(oldDidFile===undefined)delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE;else process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE=oldDidFile;}
+    await model(RESPONSE_POLICY_MODEL).deleteOne({tenantId:open.tenantId,kind:SOURCE_CONTROL_KIND,key:'head'});
+    await expect(owner.openRuleEpisode(open)).rejects.toThrow('notification_source_replay_unavailable');expect(notify).not.toHaveBeenCalled();
+    intake.onModuleDestroy();join.onModuleDestroy();
+  },30000);
+
+  it('keeps one native episode and one opening delivery through 300 distinct observations',async()=>{
+    const tenantId='tenant-a',routing=new NotificationRoutingService(model(NotificationRoutingEntity.name) as never,model(AlertTypeEntity.name) as never);
+    const contacts={email:['qa@example.invalid'],notifyOnSeverities:['high']};
+    await model(AlertTypeEntity.name).updateOne({tenantId,key:'i1-fixture'},{$set:{notifications:contacts}});
+    await routing.setSettings(tenantId,{recipients:[{id:'operator',label:'Operator',channel:'email',contact:'qa@example.invalid'}]});
+    await routing.setI4Binding(tenantId,{recipientId:'operator',principalId:'principal-a',consent:'opted_in',
+      subscriptions:{groupOpen:true,eventTypes:['i1-fixture']},expectedRevision:1,commandId:'native-binding'},'admin');
+    const session=await connection.startSession();try{await session.withTransaction(async()=>{
+      await touchActiveAlertsTenant(connection,session,tenantId);
+      await model(AlertTriageGenerationEntity.name).updateOne({tenantId},{$set:{i4EverAdmitted:true}},{session});
+      const drain={version:1,tenantId,prepareId:'native-prepare',writerGeneration:7,throughJournalRevision:0,quiescedAt:1};
+      await model(RESPONSE_POLICY_MODEL).create([{tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_CONTROL_KIND,key:'head',
+        data:{version:2,writerGeneration:7,throughJournalRevision:0,prepareId:'native-prepare',drainReceiptHash:ruleEpisodeHash(drain),status:'active'}},
+        {tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.cutover-drain',key:'native-prepare',data:drain}],{session});
+    });}finally{await session.endSession();}
+    const jobs=model(DeliveryJobEntity.name),attempts=model(DeliveryAttemptEntity.name),outbox=new DeliveryOutboxService(jobs as never,attempts as never);
+    const iam=new NotificationRecipientAuthority(routing);jest.spyOn(iam,'assess').mockResolvedValue('eligible'); // Fixture IAM boundary only.
+    const notification=new NotificationService(new ConfigService({ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture',SMTP_FROM:'alerts@example.invalid'}));
+    const runtime=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);Object.assign(owner,{notificationSourceCapture:runtime});
+    try{
+      const open=opening();await owner.openRuleEpisode(open);
+      for(let index=0;index<300;index++)await owner.observeRuleEpisode({...observation(open),sourceEventId:`native-observe-${index}`});
+      const intents=await model(RESPONSE_POLICY_MODEL).find({tenantId,kind:'i4.intent',key:'head'}).lean();
+      for(const intent of intents)await runtime.process(intent.data.trigger);
+      const restarted=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);
+      for(const intent of intents)await restarted.process(intent.data.trigger);
+      expect(await model(AlertIncidentEntity.name).countDocuments({tenantId,ruleId:open.ruleId,episodeId:open.episodeId})).toBe(1);
+      expect(await jobs.countDocuments({tenantId,channel:'email'})).toBe(1);
+      expect(await attempts.countDocuments({tenantId})).toBe(0);expect(notify).not.toHaveBeenCalled();
+    }finally{iam.onModuleDestroy();outbox.onModuleDestroy();}
+  },180000);
   it('keeps A open with only A evidence after both open, restart/lost ACK, B observe and B close', async () => {
     const a = opening(), b = opening('registry-b');
     const aReceipt = await owner.openRuleEpisode(a), bReceipt = await owner.openRuleEpisode(b);

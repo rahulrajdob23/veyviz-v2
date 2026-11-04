@@ -1,3 +1,20 @@
+import {DeliveryProviderError} from '@veyviz/shared/dist/domain/delivery-outbox';
+import {SourceCutoverCoordinator,LEGACY_CUTOVER_INDEX,LEGACY_CUTOVER_KEYS,LEGACY_INVENTORY_INDEX,LEGACY_INVENTORY_KEYS} from './source-cutover-coordinator';
+import {ruleEpisodeHash} from '../../dto/rule-episode.dto';
+import {touchActiveAlertsTenant} from '../alerts-tenant-fence';
+import {createHash} from 'node:crypto';
+import {of} from 'rxjs';
+import {ruleEpisodeEventId} from '@veyviz/contracts/dist/rule-episode-v1';
+import {ConfiguredActionIntake} from '../configured-action-intake';
+import {ConfiguredActionJoin} from '../configured-action-join';
+import {AlertTypesService} from '../../services/alert-types.service';
+import {ConfigService} from '@nestjs/config';
+import {DeliveryJobEntity,DeliveryJobSchema} from '../../models/delivery-job.model';
+import {DeliveryAttemptEntity,DeliveryAttemptSchema} from '../../models/delivery-attempt.model';
+import {DeliveryOutboxService} from '../../services/delivery-outbox.service';
+import {NotificationRecipientAuthority} from '../notification-recipient-authority';
+import {NotificationRuntime} from '../notification-runtime';
+import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../../models/alert-triage.model';
 // Cloud-only actual owner Mongo fixture. Installer rows are TEST setup, not live both-writer readiness.
 import {createConnection,type ClientSession,type Connection} from 'mongoose';
 import {randomUUID} from 'node:crypto';
@@ -8,13 +25,17 @@ import {NotificationRoutingEntity,NotificationRoutingSchema} from '../../models/
 import {AlertsIncidentJournalEntity,AlertsIncidentJournalSchema,AlertsIncidentJournalCursorEntity,AlertsIncidentJournalCursorSchema} from '../../models/alerts-incident-journal.model';
 import {AlertsIncidentJournalService} from '../../services/alerts-incident-journal.service';
 import {NotificationRoutingService} from '../../services/notification-routing.service';
-import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema} from '../../response-policy/response-policy.store';
+import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,MongoResponsePolicyStore} from '../../response-policy/response-policy.store';
+import {policy as policyFixture} from '../../response-policy/response-policy.test-fixtures';
+import {policyHash} from '../../response-policy/response-policy.contract';
 import {MongoNotificationDecisionStore} from '../notification-decisions.store';
 import {NotificationDecisionsService} from '../notification-decisions.service';
 import {NotificationActionableAuthority} from '../notification-actionable-authority';
 import {actionableReference,occurrenceId,occurrencePolicyId,type SourceActionableReference,type Trigger} from '../notification-decisions.contract';
 import {MongoNotificationSourceOwner} from './notification-source-owner';
-import {sourceControlPolicyId,SOURCE_CONTROL_KIND,SOURCE_CAPTURE_KIND,SOURCE_FACT_KIND,SourceFactRecordSchema} from './notification-source-owner.contract';
+import {NotificationService} from '../../notification.service';
+import {MongoSourceOnlyCut} from './notification-source-only-cut';
+import {sourceControlPolicyId,SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND,SOURCE_CAPTURE_KIND,SOURCE_FACT_KIND,SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,SourceFactRecordSchema} from './notification-source-owner.contract';
 
 type RecordRow={tenantId:string;policyId:string;kind:string;key:string;data:unknown;fence?:number};
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
@@ -26,9 +47,15 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   const incidents=()=>connection.model<AlertIncidentEntity>(AlertIncidentEntity.name);
   const journals=()=>connection.model<AlertsIncidentJournalEntity>(AlertsIncidentJournalEntity.name);
   const controlScope=()=>({tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_CONTROL_KIND,key:'head'});
-  const control=(changes:Record<string,unknown>={})=>({writerGeneration:7,throughJournalRevision:0,
-    legacyAcknowledgedGeneration:7,newAcknowledgedGeneration:7,status:'active',...changes});
-  const install=async(changes:Record<string,unknown>={})=>records().create({...controlScope(),data:control(changes)});
+  const drain=(changes:Record<string,unknown>={})=>({version:1,tenantId,prepareId:'fixture-prepare',writerGeneration:changes.writerGeneration??7,
+    throughJournalRevision:changes.throughJournalRevision??0,quiescedAt:base-1000});
+  const control=(changes:Record<string,unknown>={})=>({version:2,writerGeneration:7,throughJournalRevision:0,
+    prepareId:'fixture-prepare',drainReceiptHash:ruleEpisodeHash(drain(changes)),status:'active',...changes});
+  const install=async(changes:Record<string,unknown>={})=>{const session=await connection.startSession();try{
+    await session.withTransaction(async()=>{await touchActiveAlertsTenant(connection,session,tenantId);
+      await connection.model(AlertTriageGenerationEntity.name).updateOne({tenantId},{$set:{i4EverAdmitted:true}},{session});
+      await records().create([{...controlScope(),data:control(changes)},{tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.cutover-drain',key:'fixture-prepare',data:drain(changes)}],{session});});
+  }finally{await session.endSession();}};
   const transact=async<T>(work:(session:ClientSession)=>Promise<T>)=>{
     const session=await connection.startSession();
     try{const result=await session.withTransaction(async()=>({value:await work(session)}),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
@@ -36,15 +63,15 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     }finally{await session.endSession();}
   };
   // Actual schema writes, journal allocator and same-session link; root owns the original AppService hook integration.
-  const seed=async(session:ClientSession,eventId:string,groupOpened=true,capture=true,source=owner)=>{
+  const seed=async(session:ClientSession,eventId:string,groupOpened=true,capture=true,source=owner,typeKey='person_down')=>{
     const ts=base+(eventId==='event-later'?1000:0);
     if(groupOpened)await incidents().create([{id:incidentId,tenantId,cameraId,activeMatchKey:'fixture-native-group',status:'active',
-      ruleId:'native-group',type:'person_down',severity:'high',severityRank:3,firstSeenAt:ts,lastSeenAt:ts,detectionCount:1,
+      ruleId:'native-group',type:typeKey,severity:'high',severityRank:3,firstSeenAt:ts,lastSeenAt:ts,detectionCount:1,
       alertTags:[],sourceEventIds:[eventId],latestEventId:eventId}],{session,ordered:true});
     else await incidents().updateOne({tenantId,id:incidentId},{$inc:{detectionCount:1},$max:{lastSeenAt:ts},$addToSet:{sourceEventIds:eventId}},{session});
-    const [alert]=await alerts().create([{id:eventId,dedupeKey:eventId,tenantId,cameraId,incidentId,ts,type:'person_down',severity:'high',
+    const [alert]=await alerts().create([{id:eventId,dedupeKey:eventId,tenantId,cameraId,incidentId,ts,type:typeKey,category:'operational',severity:'high',
       payload:{privateEvidence:'fixture-private-notification-source',snapshotToken:'fixture-secret-never-copy'},notifications:{},status:'active'}],{session,ordered:true});
-    const appended=await journal.appendInSession({tenantId,cameraId,sourceEventId:eventId,incidentId,occurredAt:ts,type:'person_down',severity:'high'},session);
+    const appended=await journal.appendInSession({tenantId,cameraId,sourceEventId:eventId,incidentId,occurredAt:ts,type:typeKey,severity:'high'},session);
     await alerts().updateOne({_id:alert._id},{$set:{incidentJournalRevision:appended.event.revision}},{session});
     return {revision:appended.event.revision,result:capture?await source.captureInSession(session,{tenantId,eventId,incidentId,groupOpened}):null};
   };
@@ -53,10 +80,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   beforeAll(async()=>{
     connection=await createConnection(uri!,{dbName}).asPromise();
     const hello=await connection.db!.admin().command({hello:1});if(!hello.setName&&hello.msg!=='isdbgrid')throw new Error('I4 source requires transactional Mongo');
+    await connection.model(AlertTriageGenerationEntity.name,AlertTriageGenerationSchema).init();
     await connection.model(AlertEntity.name,AlertSchema).init();await connection.model(AlertIncidentEntity.name,AlertIncidentSchema).init();
     await connection.model(AlertTypeEntity.name,AlertTypeSchema).init();await connection.model(NotificationRoutingEntity.name,NotificationRoutingSchema).init();
     await connection.model(AlertsIncidentJournalEntity.name,AlertsIncidentJournalSchema).init();
     await connection.model(AlertsIncidentJournalCursorEntity.name,AlertsIncidentJournalCursorSchema).init();await connection.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).init();
+    await connection.model(DeliveryJobEntity.name,DeliveryJobSchema).init();await connection.model(DeliveryAttemptEntity.name,DeliveryAttemptSchema).init();
     routing=new NotificationRoutingService(connection.model(NotificationRoutingEntity.name) as never,connection.model(AlertTypeEntity.name) as never);
     journal=new AlertsIncidentJournalService(journals(),connection.model<AlertsIncidentJournalCursorEntity>(AlertsIncidentJournalCursorEntity.name));
     const authority=new NotificationActionableAuthority(undefined,undefined,{
@@ -70,15 +99,37 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   it.each(['missing','inactive','wrong-ack'])('keeps %s cutover at zero new metadata without seeding control or changing legacy alert persistence',async variant=>{
     if(variant!=='missing')await install(variant==='inactive'?{status:'inactive'}:{newAcknowledgedGeneration:6});
     const before=await records().find({}).lean().exec();
-    const result=await transact(session=>seed(session,'event-opening'));
-    expect(result.result).toMatchObject({status:'held',reason:'notification_source_cutover_unavailable'});
-    expect(await alerts().countDocuments()).toBe(1);expect(await journals().countDocuments()).toBe(1);
-    expect(await sourceRows()).toEqual([]);expect(await records().find({}).lean().exec()).toEqual(before);
+    if(variant==='missing'){
+      const result=await transact(session=>seed(session,'event-opening'));expect(result.result).toMatchObject({status:'legacy'});
+      expect(await alerts().countDocuments()).toBe(1);expect(await journals().countDocuments()).toBe(1);
+    }else{
+      await expect(transact(session=>seed(session,'event-opening'))).rejects.toMatchObject({status:503});
+      expect(await alerts().countDocuments()).toBe(0);expect(await journals().countDocuments()).toBe(0);
+    }
+    expect(await sourceRows()).toEqual([]);
+    if(variant==='missing')expect(await records().countDocuments({kind:'i4.legacy-admission','data.status':'complete'})).toBe(1);
+    else expect(await records().find({}).lean().exec()).toEqual(before);
+  });
+
+  it.each(['missing-control','missing-completion'])('holds replay after admitted SOURCE when %s is missing',async variant=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const first=await transact(session=>seed(session,'event-replay'));if(first.result?.status!=='captured')throw new Error('fixture capture unavailable');
+    expect(await owner.classifyReplay(tenantId,'event-replay',cameraId)).toMatchObject({status:'captured'});
+    if(variant==='missing-control')await records().deleteOne(controlScope());
+    else await records().deleteOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_COMPLETION_KIND,key:first.result.trigger.causalActionId});
+    expect(await owner.classifyReplay(tenantId,'event-replay',cameraId)).toMatchObject({status:'unavailable'});
+    expect(await owner.classifyReplay('other-tenant','event-replay',cameraId)).toMatchObject({status:'unavailable'});
+  });
+  it('preserves flag-off legacy replay only for a never-admitted tenant',async()=>{
+    await transact(session=>seed(session,'event-legacy-replay',true,false));
+    expect(await owner.classifyReplay(tenantId,'event-legacy-replay',cameraId)).toMatchObject({status:'legacy'});
+    await connection.model(AlertTriageGenerationEntity.name).updateOne({tenantId},{$set:{i4EverAdmitted:true}});
+    expect(await owner.classifyReplay(tenantId,'event-legacy-replay',cameraId)).toMatchObject({status:'unavailable'});
   });
 
   it('uses the actual allocated positive journal revision and preserves the old prefix without backfill',async()=>{
     const old=await transact(session=>seed(session,'event-opening',true,false));await install({throughJournalRevision:old.revision});
-    expect((await transact(session=>owner.captureInSession(session,{tenantId,eventId:'event-opening',incidentId,groupOpened:true}))).status).toBe('held');
+    expect((await transact(session=>owner.captureInSession(session,{tenantId,eventId:'event-opening',incidentId,groupOpened:true}))).status).toBe('legacy');
     expect(await sourceRows()).toEqual([]);await routing.setSettings(tenantId,{recipients:[]});
     const later=await transact(session=>seed(session,'event-later',false));expect(later.result?.status).toBe('captured');
     const retained=await facts();expect(retained).toHaveLength(1);
@@ -99,8 +150,400 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
       await domain.captureInSession(session,fact,trigger);throw new Error('fixture crash after original domain intent');}});
     await expect(transact(session=>seed(session,'event-opening',true,true,failed))).rejects.toThrow('fixture crash after original domain intent');
     for(const model of [alerts(),incidents(),journals()])expect(await model.countDocuments()).toBe(0);
-    expect(await records().countDocuments({kind:{$ne:SOURCE_CONTROL_KIND}})).toBe(0);
+    expect(await records().countDocuments({kind:{$nin:[SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND]}})).toBe(0);
     expect((await records().findOne(controlScope()).lean().exec())?.fence).toBeUndefined();
+  });
+
+  it('persists both source edges and their SOURCE-only receipt in the inbound owner transaction',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const opening=await transact(async session=>{
+      const result=await seed(session,'event-opening');
+      if(result.result?.status!=='captured')throw new Error('source fixture not captured');
+      const capture=result.result;
+      const rows=await records().find({tenantId,kind:SOURCE_FACT_KIND}).session(session).lean().exec();
+      const completion=await records().findOne({tenantId,kind:SOURCE_COMPLETION_KIND,key:capture.trigger.causalActionId}).session(session).lean().exec();
+      const receipt=SourceProducerCompletionSchema.parse(completion?.data);
+      expect(rows.map(row=>SourceFactRecordSchema.parse(row.data).fact.edge).sort()).toEqual(['exact_type','group_open']);
+      expect(receipt.producer).toBe('source');expect(receipt.causalActionId).toBe(capture.trigger.causalActionId);
+      const snapshot=await records().findOne({tenantId,kind:'i4.policy-candidates',key:capture.trigger.causalActionId}).session(session).lean().exec();
+      expect(snapshot?.data).toMatchObject({tenantId,registryId:cameraId,causalActionId:capture.trigger.causalActionId,candidates:[],evaluatorEnrollment:'pending'});
+      expect(receipt.references.map(ref=>ref.id).sort()).toEqual(capture.facts.map(fact=>fact.id).sort());
+      expect(await records().countDocuments({tenantId,kind:{$in:['i4.decision','i4.route']}}).session(session)).toBe(0);
+      return capture;
+    });
+    expect((await domain.resolve(opening.trigger)).status).toBe('held');
+    expect(await records().countDocuments({tenantId,kind:{$in:['i4.decision','i4.route']}})).toBe(0);
+  });
+
+  it('holds an explicit test replay and denies a source later marked as replay',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const held=await transact(async session=>{
+      await seed(session,'event-opening',true,false);
+      await alerts().updateOne({tenantId,id:'event-opening'},{$set:{testReplay:true}},{session});
+      return owner.captureInSession(session,{tenantId,eventId:'event-opening',incidentId,groupOpened:true});
+    });
+    expect(held).toMatchObject({status:'held',reason:'notification_test_replay'});
+    expect(await alerts().countDocuments({tenantId,id:'event-opening'})).toBe(1);
+    expect(await sourceRows()).toEqual([]);
+    await alerts().updateOne({tenantId,id:'event-opening'},{$set:{testReplay:false}});
+    const captured=await transact(session=>owner.captureInSession(session,{tenantId,eventId:'event-opening',incidentId,groupOpened:true}));
+    if(captured.status!=='captured')throw new Error('source fixture not captured');
+    await alerts().updateOne({tenantId,id:'event-opening'},{$set:{testReplay:true}});
+    expect(await owner.current(actionableReference(captured.facts[0]) as SourceActionableReference,Date.now())).toBeNull();
+  });
+
+  it('refuses retained source replay and current receipt after the Alerts tenant purge tombstone',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const created=await transact(session=>seed(session,'event-opening'));
+    if(created.result?.status!=='captured')throw new Error('source fixture not captured');
+    const opening=created.result,reference=actionableReference(opening.facts[0]) as SourceActionableReference;
+    const generation=connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
+    await generation.updateOne({tenantId},{$set:{purgedAt:new Date()}}).exec();
+    expect(await owner.current(reference,Date.now())).toBeNull();
+    expect(await owner.currentSourceCompletion(tenantId,opening.trigger.causalActionId)).toBeNull();
+    await expect(transact(session=>owner.captureInSession(session,{tenantId,eventId:'event-opening',incidentId,groupOpened:true}))).rejects.toThrow();
+    expect((await generation.findOne({tenantId}).lean().exec())?.purgedAt).toBeInstanceOf(Date);
+  });
+
+  it('projects a neutral notification view from the exact current source without copying private payload',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const created=await transact(session=>seed(session,'event-opening'));
+    if(created.result?.status!=='captured')throw new Error('source fixture not captured');
+    const ref=actionableReference(created.result.facts[0]) as SourceActionableReference;
+    const view=await owner.currentNotificationEvent(ref);
+    expect(view).toMatchObject({tenantId,id:'event-opening',deviceId:cameraId,type:'person_down',category:'operational',severity:'high',
+      message:`Incident reference ${incidentId}`,payload:{}});
+    expect(JSON.stringify(view)).not.toContain('fixture-secret');expect(JSON.stringify(view)).not.toContain('fixture-private');
+    const notifications=new NotificationService({get:(name:string)=>name==='ALERTS_WEB_BASE_URL'?'https://staging.veyviz.com':undefined} as never);
+    const email=notifications.buildI4SourceEmail(view,'fixture@example.invalid','en');
+    expect(email.text).toContain(`Incident reference ${incidentId}`);expect(email.presentation.alertUrl).toContain('alertId=event-opening');
+    const twilio=new NotificationService({get:(name:string)=>name==='ALERTS_WEB_BASE_URL'?'https://staging.veyviz.com':
+      name==='ALERTS_WHATSAPP_PROVIDER'?'twilio':undefined} as never);
+    const whatsapp=twilio.buildI4SourceWhatsapp(view,'+15550000001','en');
+    expect(whatsapp.payload.body).toContain(`Incident reference ${incidentId}`);expect(whatsapp.payload.body).toContain('alertId=event-opening');
+    const meta=new NotificationService({get:(name:string)=>name==='ALERTS_WHATSAPP_PROVIDER'?'meta':undefined} as never);
+    expect(()=>meta.buildI4SourceWhatsapp(view,'+15550000001','en')).toThrow('reference format unavailable');
+    expect(JSON.stringify(email)).not.toContain('fixture-secret');
+    expect(await owner.currentNotificationEvent({...ref,tenantId:'other-tenant'})).toBeNull();
+    expect(await owner.currentNotificationEvent({...ref,registryId:'other-camera'})).toBeNull();
+    await alerts().updateOne({tenantId,id:'event-opening'},{$unset:{category:1}});
+    expect(await owner.currentNotificationEvent(ref)).toBeNull();
+  });
+
+  it('seals the real empty-policy source cut and refuses it after current policy publication',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const created=await transact(session=>seed(session,'event-opening'));
+    if(created.result?.status!=='captured')throw new Error('source fixture not captured');
+    const opening=created.result,refs=opening.facts.map(actionableReference),decisionStore=new MongoNotificationDecisionStore(connection);
+    const ownerCut=new MongoSourceOnlyCut(connection,decisionStore,owner),cut=await ownerCut.current(opening.trigger,refs,Date.now());
+    expect(cut?.reasons).toHaveLength(2);
+    if(!cut)throw new Error('empty policy cut unavailable');
+    expect(await decisionStore.transaction(tenantId,occurrenceId(opening.trigger),tx=>ownerCut.assertCutInSession(tx,cut))).toBe(true);
+    const original=policyFixture(),policy={...original,tenantId,policyId:'later-policy',selectors:original.selectors.map(value=>({...value,registryIds:[cameraId]}))};
+    await new MongoResponsePolicyStore(connection).transaction(tenantId,policy.policyId,async tx=>{
+      await tx.append('revision','1',policy);await tx.put('head','head',{revision:1,publishedRevision:1,enabled:true});
+    });
+    expect(await ownerCut.current(opening.trigger,refs,Date.now())).toBeNull();
+    expect(await decisionStore.transaction(tenantId,occurrenceId(opening.trigger),tx=>ownerCut.assertCutInSession(tx,cut))).toBe(false);
+    expect(await records().countDocuments({tenantId,kind:{$in:['i4.decision','i4.route']}})).toBe(0);
+  });
+
+  it('captures the exact current camera policy revision as a pending candidate before resolving an occurrence',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const ownerStore=new MongoResponsePolicyStore(connection), original=policyFixture();
+    const current={...original,tenantId,policyId:'policy-current',selectors:original.selectors.map(value=>({...value,registryIds:[cameraId]}))};
+    const other={...original,tenantId,policyId:'policy-other-camera'};
+    for(const policy of [current,other])await ownerStore.transaction(tenantId,policy.policyId,async tx=>{
+      await tx.append('revision','1',policy);await tx.put('head','head',{revision:1,publishedRevision:1,enabled:true});
+    });
+    await ownerStore.transaction(tenantId,current.policyId,tx=>tx.put('case','case-pinned',{
+      id:'case-pinned',tenantId,policyId:current.policyId,revision:1,locationKey:'fixture-location',openedAt:base,updatedAt:base,
+      status:'active',version:1,facts:[],registryIds:[cameraId],stages:{},acknowledged:false,timerGeneration:0}));
+    const result=await transact(session=>seed(session,'event-opening'));
+    if(result.result?.status!=='captured')throw new Error('source fixture not captured');
+    const row=await records().findOne({tenantId,kind:'i4.policy-candidates',key:result.result.trigger.causalActionId}).lean().exec();
+    expect(row?.data).toMatchObject({evaluatorEnrollment:'pending',candidates:[{policyId:'policy-current',revision:1,policyHash:policyHash(current),ruleIds:['crowd-rule']}],
+      pinnedCases:[{policyId:'policy-current',caseId:'case-pinned',revision:1,policyHash:policyHash(current)}]});
+    const sourceOnly=new MongoSourceOnlyCut(connection,new MongoNotificationDecisionStore(connection),owner);
+    expect(await sourceOnly.current(result.result.trigger,result.result.facts.map(actionableReference),Date.now())).toBeNull();
+    expect((await domain.resolve(result.result.trigger)).status).toBe('held');
+    expect(await records().countDocuments({tenantId,kind:{$in:['i4.decision','i4.route']}})).toBe(0);
+  });
+
+  it('refuses a missing journal cursor when retained journal evidence exists',async()=>{
+    await transact(session=>seed(session,'preexisting',true,false));
+    await connection.model(AlertsIncidentJournalCursorEntity.name).deleteOne({tenantId});
+    const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name);await jobs.collection.createIndex(LEGACY_CUTOVER_KEYS,{name:LEGACY_CUTOVER_INDEX});
+    await alerts().collection.createIndex(LEGACY_INVENTORY_KEYS,{name:LEGACY_INVENTORY_INDEX});
+    const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never);
+    await expect(new SourceCutoverCoordinator(connection,notification).prepare(tenantId,'missing-cursor')).rejects.toThrow('source_cutover_watermark_unavailable');
+  });
+  it('keeps cutover held for a pre-instrumentation alert without an owner admission receipt',async()=>{
+    await transact(session=>seed(session,'preinstrumented',true,false));
+    const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name);await jobs.collection.createIndex(LEGACY_CUTOVER_KEYS,{name:LEGACY_CUTOVER_INDEX});
+    await alerts().collection.createIndex(LEGACY_INVENTORY_KEYS,{name:LEGACY_INVENTORY_INDEX});
+    const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
+    await coordinator.prepare(tenantId,'ambiguous');
+    expect(await coordinator.pauseAndDrain(tenantId,'ambiguous')).toMatchObject({status:'held',reason:'source_cutover_preinstrumented_ambiguous'});
+    await expect(coordinator.complete(tenantId,'ambiguous')).rejects.toThrow();
+  });
+
+  it('holds cutover across an actual in-flight legacy attempt and completes only after its owner job is terminal',async()=>{
+    const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name),attempts=connection.model<DeliveryAttemptEntity>(DeliveryAttemptEntity.name);
+    await jobs.collection.createIndex(LEGACY_CUTOVER_KEYS,{name:LEGACY_CUTOVER_INDEX});
+    await alerts().collection.createIndex(LEGACY_INVENTORY_KEYS,{name:LEGACY_INVENTORY_INDEX});
+    const outbox=new DeliveryOutboxService(jobs,attempts);
+    // This stub only prevents NotificationService from registering real adapters; durable job/attempt owners below are real.
+    const notification=new NotificationService(new ConfigService({ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture',SMTP_FROM:'alerts@example.invalid'}),
+      {registerAdapter:()=>undefined} as never);
+    const coordinator=new SourceCutoverCoordinator(connection,notification);
+    let release!:()=>void,signal!:()=>void;const entered=new Promise<void>(resolve=>{signal=resolve;}),resume=new Promise<void>(resolve=>{release=resolve;});
+    const send=jest.fn(async()=>{signal();await resume;return {providerMessageId:'fixture-provider-receipt'};});
+    const legacy=await transact(async session=>{await seed(session,'event-legacy',true,false);
+      await alerts().updateOne({tenantId,id:'event-legacy'},{$set:{incidentNotification:true,notifications:{email:['qa@example.invalid']}}},{session});
+      return owner.captureInSession(session,{tenantId,eventId:'event-legacy',incidentId,groupOpened:true});});
+    expect(legacy).toMatchObject({status:'legacy',admissionEventId:'event-legacy'});
+    try{
+      await outbox.enqueueAndSend({tenantId,sourceDomain:'alerts',sourceId:'event-legacy',recipient:'qa@example.invalid',channel:'email',provider:'smtp',idempotencyKey:'fixture-legacy',payload:{}},
+        {channel:'email',provider:'smtp',send});
+      await entered;await coordinator.prepare(tenantId,'prepare-a');
+      expect((await coordinator.pauseAndDrain(tenantId,'prepare-a')).status).toBe('held');
+      await expect(coordinator.complete(tenantId,'prepare-a')).rejects.toThrow();
+      release();for(let i=0;i<100;i++){if((await jobs.findOne({tenantId,sourceId:'event-legacy'}).lean())?.status==='sent')break;await new Promise(resolve=>setTimeout(resolve,10));}
+      expect((await jobs.findOne({tenantId,sourceId:'event-legacy'}).lean())?.providerAcceptanceState).toBe('accepted');
+      expect((await coordinator.completeLegacyAdmission(tenantId,'event-legacy')).status).toBe('awaiting_jobs');
+      expect((await coordinator.pauseAndDrain(tenantId,'prepare-a')).status).toBe('drained');
+      expect(await coordinator.complete(tenantId,'prepare-a')).toMatchObject({status:'active',throughJournalRevision:expect.any(Number)});
+      expect(await coordinator.complete(tenantId,'prepare-a')).toMatchObject({status:'active'});
+      await expect(coordinator.prepare(tenantId,'different-activation')).rejects.toThrow('source_cutover_already_admitted');
+      expect(send).toHaveBeenCalledTimes(1);
+    }finally{release();outbox.onModuleDestroy();}
+  },30000);
+
+  it('refuses cutover when a legacy provider acceptance is indeterminate and never blindly retries',async()=>{
+    const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name),attempts=connection.model<DeliveryAttemptEntity>(DeliveryAttemptEntity.name);
+    await jobs.collection.createIndex(LEGACY_CUTOVER_KEYS,{name:LEGACY_CUTOVER_INDEX});
+    await alerts().collection.createIndex(LEGACY_INVENTORY_KEYS,{name:LEGACY_INVENTORY_INDEX});
+    const outbox=new DeliveryOutboxService(jobs,attempts),notification=new NotificationService(new ConfigService({ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture',SMTP_FROM:'alerts@example.invalid'}),
+      {registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
+    const legacy=await transact(async session=>{await seed(session,'event-unknown',true,false);
+      await alerts().updateOne({tenantId,id:'event-unknown'},{$set:{incidentNotification:true,notifications:{email:['qa@example.invalid']}}},{session});
+      return owner.captureInSession(session,{tenantId,eventId:'event-unknown',incidentId,groupOpened:true});});
+    expect(legacy.status).toBe('legacy');
+    const send=jest.fn(async()=>{throw new DeliveryProviderError('fixture timeout',{acceptanceIndeterminate:true});});
+    try{
+      await outbox.enqueueAndSend({tenantId,sourceDomain:'alerts',sourceId:'event-unknown',recipient:'qa@example.invalid',channel:'email',provider:'smtp',idempotencyKey:'fixture-unknown',payload:{}},
+        {channel:'email',provider:'smtp',send});
+      for(let i=0;i<100;i++){if((await jobs.findOne({tenantId,sourceId:'event-unknown'}).lean())?.providerAcceptanceState==='indeterminate')break;await new Promise(resolve=>setTimeout(resolve,10));}
+      expect((await jobs.findOne({tenantId,sourceId:'event-unknown'}).lean())?.providerAcceptanceState).toBe('indeterminate');
+      await coordinator.completeLegacyAdmission(tenantId,'event-unknown');await coordinator.prepare(tenantId,'prepare-unknown');
+      expect((await coordinator.pauseAndDrain(tenantId,'prepare-unknown')).status).toBe('held');
+      await expect(coordinator.complete(tenantId,'prepare-unknown')).rejects.toThrow();
+      await outbox.retryForTenant({tenantId,sourceDomain:'alerts',sourceId:'event-unknown'});
+      expect(send).toHaveBeenCalledTimes(1);
+    }finally{outbox.onModuleDestroy();}
+  },30000);
+
+  it('enqueues one selected SOURCE job after the real empty-policy cut and keeps revoked camera scope at zero',async()=>{
+    await install();await connection.model(AlertTypeEntity.name).create({tenantId,key:'person_down',label:'Person down',category:'operational',enabled:true,notifications:{email:['qa@example.invalid'],notifyOnSeverities:['high']}});
+    await routing.setSettings(tenantId,{recipients:[{id:'mail-one',label:'Operator',channel:'email',contact:'qa@example.invalid'}]});
+    await routing.setI4Binding(tenantId,{recipientId:'mail-one',principalId:'principal-one',consent:'opted_in',expectedRevision:1,commandId:'binding-one'},'admin');
+    const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name),attempts=connection.model<DeliveryAttemptEntity>(DeliveryAttemptEntity.name);
+    const outbox=new DeliveryOutboxService(jobs,attempts),iam=new NotificationRecipientAuthority(routing);
+    const assessment=jest.spyOn(iam,'assess').mockResolvedValue('eligible'); // IAM boundary fixture; not live camera proof.
+    const notification=new NotificationService(new ConfigService({ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture',SMTP_FROM:'alerts@example.invalid'}));
+    const runtime=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);
+    const opening=await transact(async session=>{await seed(session,'event-opening',true,false);
+      return runtime.captureInSession(session,{tenantId,eventId:'event-opening',incidentId,groupOpened:true});});
+    if(opening.status!=='captured')throw new Error('fixture opening unavailable');
+    expect((await runtime.process(opening.trigger)).status).toBe('held');expect(await jobs.countDocuments({tenantId})).toBe(0);
+    const captured=await transact(async session=>{await seed(session,'event-runtime',false,false);
+      await alerts().updateOne({tenantId,id:'event-runtime'},{$set:{notifications:{email:['qa@example.invalid'],notifyOnSeverities:['high']}}},{session});
+      return runtime.captureInSession(session,{tenantId,eventId:'event-runtime',incidentId,groupOpened:false});});
+    if(captured.status!=='captured')throw new Error('fixture source unavailable');
+    const restarted=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);
+    const outcomes=await Promise.all([runtime.process(captured.trigger),restarted.process(captured.trigger)]);
+    expect(outcomes.some(outcome=>outcome.status==='processed_batch')).toBe(true);
+    expect(await jobs.countDocuments({tenantId,'i4Reference.recipientId':'mail-one'})).toBe(1);
+    const savedDecision=await records().findOne({tenantId,policyId:occurrencePolicyId(occurrenceId(captured.trigger)),kind:'i4.decision'}).lean();
+    expect(savedDecision?.data).toMatchObject({payload:{reasonIds:[captured.facts[0].id],incidentIds:[incidentId]},status:'queued'});
+    expect(await jobs.findOne({tenantId}).lean()).toMatchObject({sourceDomain:'alerts',channel:'email',provider:'smtp',providerAcceptanceState:'not_started',payload:{notificationDecision:{occurrenceId:occurrenceId(captured.trigger)}}});
+    await runtime.process(captured.trigger);expect(await jobs.countDocuments({tenantId})).toBe(1);
+    assessment.mockResolvedValue('unavailable');
+    const send=jest.fn(async()=>({providerMessageId:'fixture-only'}));
+    outbox.registerAdapter({channel:'email',provider:'smtp',send});await outbox.processDueJobs();
+    expect(send).not.toHaveBeenCalled();expect(await attempts.countDocuments({tenantId})).toBe(0);
+    expect(await jobs.findOne({tenantId}).lean()).toMatchObject({providerAcceptanceState:'not_started',failureReason:'notification_current_authority_unavailable',status:'retry_scheduled'});
+    await jobs.updateOne({tenantId},{$set:{retryAfter:new Date(0)}}); // owned fixture clock advancement, no provider execution
+    assessment.mockResolvedValue('denied');await outbox.processDueJobs();
+    expect(send).not.toHaveBeenCalled();expect(await attempts.countDocuments({tenantId})).toBe(0);
+    expect(await jobs.countDocuments({tenantId})).toBe(1);
+    expect(await jobs.findOne({tenantId}).lean()).toMatchObject({providerAcceptanceState:'not_started',failureReason:'notification_current_authority_denied',status:'retry_dead'});
+    const suppressed=await records().findOne({tenantId,policyId:occurrencePolicyId(occurrenceId(captured.trigger)),kind:'i4.decision'}).lean();
+    expect(suppressed?.data).toMatchObject({status:'suppressed',reason:'notification_current_authority_denied'});
+    iam.onModuleDestroy();outbox.onModuleDestroy();
+  });
+
+  it.each([
+    ['event-only',false,'generic',0,2,1,true],
+    ['both-opening',true,'person_down',2,2,2,true],
+    ['group-then-event',true,'generic',2,4,1,true],
+    ['opted-out',true,'person_down',0,0,0,false],
+  ] as const)('fans out explicit subscriptions for %s without repeat sends',async(_name,groupOpen,openingType,openingJobs,laterJobs,openingReasons,optedIn)=>{
+    await install();
+    const contacts={email:['qa@example.invalid'],whatsapp:['+15555550123'],notifyOnSeverities:['high']};
+    await connection.model(AlertTypeEntity.name).create([
+      {tenantId,key:'generic',label:'Generic',category:'operational',enabled:true,notifications:{}},
+      {tenantId,key:'person_down',label:'Person down',category:'operational',enabled:true,notifications:contacts},
+    ]);
+    await routing.setSettings(tenantId,{recipients:[
+      {id:'mail-one',label:'Operator',channel:'email',contact:'qa@example.invalid'},
+      {id:'wa-one',label:'Operator',channel:'whatsapp',contact:'+15555550123'},
+    ]});
+    const subscriptions={groupOpen,eventTypes:['person_down']};
+    await routing.setI4Binding(tenantId,{recipientId:'mail-one',principalId:'principal-one',consent:optedIn?'opted_in':'opted_out',subscriptions,expectedRevision:1,commandId:'binding-mail'},'admin');
+    await routing.setI4Binding(tenantId,{recipientId:'wa-one',principalId:'principal-one',consent:optedIn?'opted_in':'opted_out',subscriptions,expectedRevision:2,commandId:'binding-wa'},'admin');
+    const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name),attempts=connection.model<DeliveryAttemptEntity>(DeliveryAttemptEntity.name);
+    const outbox=new DeliveryOutboxService(jobs,attempts),iam=new NotificationRecipientAuthority(routing);
+    const assessment=jest.spyOn(iam,'assess').mockResolvedValue('eligible'); // Fixture transport, not a live IAM result.
+    const notification=new NotificationService(new ConfigService({ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture',SMTP_FROM:'alerts@example.invalid',
+      ALERTS_WHATSAPP_PROVIDER:'twilio',TWILIO_ACCOUNT_SID:'fixture',TWILIO_AUTH_TOKEN:'fixture',TWILIO_WHATSAPP_FROM:'whatsapp:+15555550124'}));
+    const runtime=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);
+    const oldToken=process.env.INTERNAL_SERVICE_TOKEN,oldTokenFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const capture=async(eventId:string,groupOpened:boolean,typeKey:string,observe=false)=>transact(async session=>{
+      await seed(session,eventId,groupOpened,false,owner,typeKey);
+      await alerts().updateOne({tenantId,id:eventId},{$set:{notifications:typeKey==='person_down'?contacts:{},...(observe?{ruleEpisodeOperation:'observe'}:{})}},{session});
+      return runtime.captureInSession(session,{tenantId,eventId,incidentId,groupOpened});
+    });
+    try{
+      const opening=await capture('event-opening',true,openingType);if(opening.status!=='captured')throw new Error('opening capture unavailable');
+      await runtime.process(opening.trigger);await runtime.process(opening.trigger);
+      expect(await jobs.countDocuments({tenantId})).toBe(openingJobs);
+      if(openingJobs){
+        const decisions=await records().find({tenantId,policyId:occurrencePolicyId(occurrenceId(opening.trigger)),kind:'i4.decision'}).lean();
+        expect(decisions).toHaveLength(2);
+        for(const row of decisions)expect((row.data as any).payload.reasonIds).toHaveLength(openingReasons);
+      }
+      if(openingType==='generic'){
+        const later=await capture('event-later',false,'person_down');if(later.status!=='captured')throw new Error('later capture unavailable');
+        const restarted=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);
+        await restarted.process(later.trigger);await runtime.process(later.trigger);
+        expect(await jobs.countDocuments({tenantId})).toBe(laterJobs);
+        await runtime.process({...later.trigger,tenantId:'other-tenant'});expect(await jobs.countDocuments({tenantId:'other-tenant'})).toBe(0);
+      }
+      const sampleCount=_name==='both-opening'?300:1;
+      for(let index=0;index<sampleCount;index++){
+        const observed=await capture(`event-observe-${index}`,false,'person_down',true);if(observed.status!=='captured')throw new Error('observe capture unavailable');
+        await runtime.process(observed.trigger);
+      }
+      expect(await jobs.countDocuments({tenantId})).toBe(laterJobs);
+      expect(await incidents().countDocuments({tenantId,id:incidentId})).toBe(1);
+      expect(await attempts.countDocuments({tenantId})).toBe(0);
+      assessment.mockRestore();
+      process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+      Reflect.set(iam,'client',{send:()=>of({data:['different-camera']}),close:()=>undefined});
+      const excluded=await capture('event-camera-denied',false,'person_down');if(excluded.status!=='captured')throw new Error('scope capture unavailable');
+      await runtime.process(excluded.trigger);expect(await jobs.countDocuments({tenantId})).toBe(laterJobs);
+      await routing.setI4Binding(tenantId,{recipientId:'mail-one',principalId:'principal-one',consent:'opted_out',subscriptions,expectedRevision:3,commandId:'revoke-mail'},'admin');
+      const send=jest.fn(async()=>({providerMessageId:'fixture-only'}));
+      outbox.registerAdapter({channel:'email',provider:'smtp',send});outbox.registerAdapter({channel:'whatsapp',provider:'twilio',send});
+      await outbox.processDueJobs();expect(send).not.toHaveBeenCalled();expect(await attempts.countDocuments({tenantId})).toBe(0);
+    }finally{iam.onModuleDestroy();outbox.onModuleDestroy();
+      if(oldToken===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=oldToken;
+      if(oldTokenFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldTokenFile;}
+  },180000);
+
+  it('reads selected contacts only from the exact current stored SOURCE alert',async()=>{
+    await install();await connection.model(AlertTypeEntity.name).create({tenantId,key:'person_down',label:'Person down',category:'operational',enabled:true,notifications:{email:['selected@example.test'],whatsapp:[],notifyOnSeverities:['high']}});
+    await routing.setSettings(tenantId,{recipients:[]});
+    const captured=await transact(async session=>{
+      await seed(session,'event-selection',true,false);
+      await alerts().updateOne({tenantId,id:'event-selection'},{$set:{notifications:{email:['selected@example.test'],whatsapp:[],notifyOnSeverities:['high']}}},{session});
+      return owner.captureInSession(session,{tenantId,eventId:'event-selection',incidentId,groupOpened:true});
+    });
+    if(captured.status!=='captured')throw new Error('fixture source unavailable');
+    const ref=actionableReference(captured.facts[0]) as SourceActionableReference;
+    const selected=await owner.currentNotificationSelection(ref);
+    expect(selected).toEqual({email:['selected@example.test'],whatsapp:[],notifyOnSeverities:['high'],sourceOperation:null,selectionHash:expect.stringMatching(/^[a-f0-9]{64}$/)});
+    expect(await transact(session=>owner.assertNotificationSelectionInSession(session,ref,selected!.selectionHash))).toBe(true);
+    await alerts().updateOne({tenantId,id:'event-selection'},{$set:{'notifications.email':['changed@example.test']}});
+    expect(await transact(session=>owner.assertNotificationSelectionInSession(session,ref,selected!.selectionHash))).toBe(false);
+    await alerts().updateOne({tenantId,id:'event-selection'},{$set:{watchlistPersonId:'watchlist-owner-ref'}});
+    expect(await owner.currentNotificationSelection(ref)).toBeNull();
+    await alerts().updateOne({tenantId,id:'event-selection'},{$unset:{watchlistPersonId:1}});
+    await alerts().updateOne({tenantId,id:'event-selection'},{$set:{'payload.watchlistHit':'ambiguous'}});
+    expect(await owner.currentNotificationSelection(ref)).toBeNull();
+    await alerts().updateOne({tenantId,id:'event-selection'},{$unset:{'payload.watchlistHit':1}});
+    expect(await owner.currentNotificationSelection({...ref,registryId:'other-camera'})).toBeNull();
+    await alerts().updateOne({tenantId,id:'event-selection'},{$set:{incidentJournalRevision:999}});
+    expect(await owner.currentNotificationSelection(ref)).toBeNull();
+  });
+
+  it.each(['receipt-first','source-first'])('keeps a historical count projection held in %s arrival order without claiming a live SOURCE',async order=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const event='frame-native',effectHash='f'.repeat(64),legacyPayloadHash='1'.repeat(64),decisionHash='d'.repeat(64);
+    const scope={tenantId,registryId:cameraId,ruleId:'rule-a',episodeId:'episode-a'};
+    const detection=ruleEpisodeEventId(scope,'observe',event);
+    const effect={version:1,...scope,streamGeneration:1,decisionId:'decision-a',decisionHash,operation:'observe' as const,effectHash,legacyPayloadHash,detectionId:detection};
+    const rule={ruleId:'rule-a',ruleRevisionId:'revision-a',ruleHash:`sha256:${'c'.repeat(64)}`};
+    const body={version:1 as const,actionId:'action-a',tenantId,registryId:cameraId,sourceInstanceId:'source-a',frameEventId:event,
+      framePayloadHash:'a'.repeat(64),projectionSeq:1,projectionHash:'b'.repeat(64),calibrationVersion:1,
+      assignment:{tenantId,registryId:cameraId,assignmentId:'assignment-a',measurementBindingIds:['binding-a'],publisherId:'publisher-a',installationRef:'installation-a',sessionEpoch:1,sourceInstanceId:'source-a',workGeneration:1,state:'active' as const,expiresAt:new Date(Date.now()+3600000).toISOString()},
+      configuredAuthority:{contractVersion:'analytics.configured-rule-evaluation.v1' as const,capabilityVersion:1 as const,authorityRef:'configured-a',expiresAt:new Date(Date.now()+3600000).toISOString()},
+      bindings:[{measurementBindingId:'binding-a',authorityEventId:'work-a',admitted:false,status:'not_in_frame' as const}],obligations:[rule],
+      completions:[{...rule,decisionId:'decision-a',decisionHash,result:'true' as const,effectsHash:'e'.repeat(64)}],boundaryCompletions:[],
+      effects:[{ruleId:'rule-a',decisionId:'decision-a',effectHash,operation:'observe' as const}],policyEvaluation:'not_performed' as const};
+    const canonical=(v:unknown):string=>Array.isArray(v)?`[${v.map(canonical).join(',')}]`:v&&typeof v==='object'?
+      `{${Object.keys(v).sort().map(k=>`${JSON.stringify(k)}:${canonical((v as Record<string,unknown>)[k])}`).join(',')}}`:JSON.stringify(v)??'null';
+    const receipt={...body,receiptHash:createHash('sha256').update(canonical(body)).digest('hex')};
+    const fakeOwner={send:(pattern:{cmd:string})=>pattern.cmd==='analytics.measurements.configured-action.effect.read.v1'?
+      of({data:{effect,sourceEventId:event}}):of({data:receipt}),close:()=>undefined};
+    const intake=new ConfiguredActionIntake(connection),join=new ConfiguredActionJoin(connection,owner);
+    Reflect.set(intake,'client',fakeOwner);Reflect.set(join,'client',fakeOwner);
+    const oldToken=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const materialize=async()=>{await transact(async session=>{await seed(session,'event-opening',true,false);
+      await incidents().updateOne({tenantId,id:incidentId},{$set:{ruleId:'rule-a',episodeId:'episode-a',lifecycle:'rule_episode',sourceAssociationMode:'canonical_detection_rows_v1'}},{session});});
+      await transact(async session=>{await seed(session,detection,false,false);
+        await alerts().updateOne({tenantId,id:detection},{$set:{ruleEpisodeOperation:'observe',ruleEpisodePayloadHash:legacyPayloadHash,ruleEpisodeSourceEventId:event,
+          'payload.measurementRuleCounts':{decisionId:'decision-a',decisionHash,effectHash,streamGeneration:1}}},{session});
+        return owner.captureInSession(session,{tenantId,eventId:detection,incidentId,groupOpened:false});});};
+    try{
+      if(order==='receipt-first')await intake.accept(receipt);else await materialize();
+      if(order==='receipt-first'){
+        const early=await records().findOne({tenantId,kind:'i4.configured-effect-pending'}).lean();
+        expect(await join.reconcile(tenantId,early!.policyId,early!.key)).toBe('held');await materialize();
+      }else await intake.accept(receipt);
+      const candidate=await records().findOne({tenantId,kind:'i4.configured-effect-pending'}).lean();
+      expect(await join.reconcile(tenantId,candidate!.policyId,candidate!.key)).toBe('held');
+      expect(await join.reconcile(tenantId,candidate!.policyId,candidate!.key)).toBe('held');
+      expect(await join.reconcile('other-tenant',candidate!.policyId,candidate!.key)).toBe('held');
+      expect((await records().findOne({_id:candidate!._id}).lean())?.data).toMatchObject({status:'awaiting_effect_and_source',candidate:{detectionId:detection,effectHash}});
+      expect((await records().findOne({tenantId,kind:'i4.configured-action-intake'}).lean())?.data).toMatchObject({status:'awaiting_source_owner',receipt:{policyEvaluation:'not_performed'}});
+    }finally{intake.onModuleDestroy();join.onModuleDestroy();if(oldToken===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=oldToken;
+      if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
+  });
+
+  it('rejects a stale type selection when a more-specific catalog row is inserted before admission',async()=>{
+    await install();const types=new AlertTypesService(connection.model(AlertTypeEntity.name) as never);
+    const notifications={email:['selected@example.test'],notifyOnSeverities:['high' as const]};
+    await types.create({key:'person_down',label:'Default',category:'operational',enabled:true,notifications},tenantId);
+    await routing.setSettings(tenantId,{recipients:[]});
+    const captured=await transact(async session=>{await seed(session,'event-type-race',true,false);
+      await alerts().updateOne({tenantId,id:'event-type-race'},{$set:{notifications}},{session});
+      return owner.captureInSession(session,{tenantId,eventId:'event-type-race',incidentId,groupOpened:true});});
+    if(captured.status!=='captured')throw new Error('fixture source unavailable');
+    const ref=actionableReference(captured.facts[0]) as SourceActionableReference,selection=await owner.currentNotificationSelection(ref);
+    if(!selection)throw new Error('fixture selection unavailable');
+    let release!:()=>void,signal!:()=>void,first=true;const entered=new Promise<void>(resolve=>{signal=resolve;}),resume=new Promise<void>(resolve=>{release=resolve;});
+    const session=await connection.startSession();
+    const pending=session.withTransaction(async()=>{await alerts().findOne({tenantId,id:'event-type-race'}).session(session).lean().exec();
+      if(first){first=false;signal();await resume;}return owner.assertNotificationSelectionInSession(session,ref,selection.selectionHash);
+    },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+    try{await entered;await types.create({key:'person_down',label:'Camera override',category:'operational',enabled:true,
+      scope:{cameraIds:[cameraId]},notifications:{email:[],notifyOnSeverities:['high']}},tenantId);release();
+      expect(await pending).toBe(false);
+    }finally{release();await session.endSession();}
   });
 
   it('captures one opening occurrence with both immutable edges, exact replay and a separate later event without copying hidden fields',async()=>{
@@ -148,7 +591,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     try{await session.withTransaction(async()=>{
       await expect(owner.captureInSession(session,{tenantId,eventId:'event-opening',incidentId,groupOpened:true})).rejects.toMatchObject({status:503});
     });}finally{await session.endSession();await other.close();}
-    expect(await records().countDocuments({kind:{$ne:SOURCE_CONTROL_KIND}})).toBe(0);
+    expect(await records().countDocuments({kind:{$nin:[SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND]}})).toBe(0);
     expect((await records().findOne(controlScope()).lean().exec())?.fence).toBeUndefined();
   });
 
@@ -163,7 +606,34 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await enteredPromise;
     try{await records().updateOne(controlScope(),{$set:{data:control({status:'inactive'})}});}finally{release();}
     const result=await pending;expect(result.result).toMatchObject({status:'held',reason:'notification_source_cutover_unavailable'});
-    expect(await records().countDocuments({kind:{$ne:SOURCE_CONTROL_KIND}})).toBe(0);
+    expect(await records().countDocuments({kind:{$nin:[SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND]}})).toBe(0);
     expect((await records().findOne(controlScope()).lean().exec())?.data).toMatchObject({status:'inactive'});
   },30000);
+  it('commits exactly one SOURCE completion with capture and facts, rejects altered replay, and does not claim a global cut',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const first=await transact(session=>seed(session,'event-opening'));
+    if(first.result?.status!=='captured')throw new Error('source fixture not captured');
+    const rows=await records().find({kind:SOURCE_COMPLETION_KIND}).lean().exec();expect(rows).toHaveLength(1);
+    const receipt=SourceProducerCompletionSchema.parse(rows[0].data);
+    expect(receipt).toMatchObject({producer:'source',tenantId,causalActionId:first.result.trigger.causalActionId,sourceRevision:first.revision,routingRevision:1});
+    expect(receipt.references.map(ref=>ref.id).sort()).toEqual(first.result.facts.map(fact=>fact.id).sort());
+    expect(receipt).not.toHaveProperty('expectedProducers');
+    expect(await owner.currentSourceCompletion(tenantId,receipt.causalActionId)).toEqual(receipt);
+    expect(await owner.currentSourceCompletion('other-tenant',receipt.causalActionId)).toBeNull();
+    await transact(session=>owner.captureInSession(session,{tenantId,eventId:'event-opening',incidentId,groupOpened:true}));
+    expect(await records().countDocuments({kind:SOURCE_COMPLETION_KIND})).toBe(1);
+    await records().updateOne({_id:rows[0]._id},{$set:{'data.captureHash':'f'.repeat(64)}});
+    expect(await owner.currentSourceCompletion(tenantId,receipt.causalActionId)).toBeNull();
+    await expect(transact(session=>owner.captureInSession(session,{tenantId,eventId:'event-opening',incidentId,groupOpened:true}))).rejects.toThrow();
+  });
+  it('withholds source completion after the current routing owner revision changes',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const created=await transact(session=>seed(session,'event-opening'));
+    if(created.result?.status!=='captured')throw new Error('source fixture not captured');
+    const causal=created.result.trigger.causalActionId;
+    expect(await owner.currentSourceCompletion(tenantId,causal)).not.toBeNull();
+    await routing.setSettings(tenantId,{recipients:[]});
+    expect(await owner.currentSourceCompletion(tenantId,causal)).toBeNull();
+  });
 });
+

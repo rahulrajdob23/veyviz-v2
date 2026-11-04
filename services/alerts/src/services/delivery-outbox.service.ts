@@ -1,3 +1,4 @@
+import {SourceLegacyGate} from '../notification-decisions/source-owner/source-legacy-gate';
 import {
   BadRequestException,
   ConflictException,
@@ -46,6 +47,8 @@ import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbo
 import { DeliveryAttemptEntity } from '../models/delivery-attempt.model';
 import type { MetaDeliveryStatus } from './meta-delivery-callback';
 import { DeliveryJobEntity } from '../models/delivery-job.model';
+import {I4DeliveryReferenceSchema,type I4DeliveryReference} from '../notification-decisions/notification-recipient-authority';
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {
   type AlertDeliveryProvider,
   type AlertDeliveryProviderAdapter,
@@ -140,7 +143,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     private readonly jobModel: Model<DeliveryJobEntity>,
     @InjectModel(DeliveryAttemptEntity.name)
     private readonly attemptModel: Model<DeliveryAttemptEntity>,
-  ) {}
+  ) {this.legacyGate=new SourceLegacyGate(this.jobModel.db);}
 
   onModuleInit() {
     // Retry/recovery cadence only: enqueueAndSend and registerAdapter drain directly, so
@@ -197,9 +200,43 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     now = new Date(),
   ): Promise<DeliveryJobRecord> {
     this.registerAdapter(adapter);
-    const { record } = await this.enqueue(input, now);
+    const {record}=input.sourceDomain==='alerts'?await this.withLegacyGate(input.tenantId,'enqueue',async(session,allowed)=>{
+      if(!allowed)throw new ServiceUnavailableException('legacy_cutover_admission_held');return this.enqueue(input,now,undefined,session);
+    },input.sourceId):await this.enqueue(input,now);
     this.requestDrain();
     return record;
+  }
+
+  private legacyGate?:{legacyAdmissionInSession(session:ClientSession,tenantId:string,mode:'enqueue'|'attempt'|'retry',eventId?:string):Promise<boolean>};
+  registerLegacyCutoverGate(gate:{legacyAdmissionInSession(session:ClientSession,tenantId:string,mode:'enqueue'|'attempt'|'retry',eventId?:string):Promise<boolean>}){this.legacyGate=gate;}
+  private async withLegacyGate<T>(tenantId:string,mode:'enqueue'|'attempt'|'retry',work:(session:ClientSession|undefined,allowed:boolean)=>Promise<T>,eventId?:string):Promise<T>{
+    if(!this.legacyGate)return work(undefined,true);
+    const session=await this.jobModel.db.startSession();try{
+      const result=await session.withTransaction(async()=>{const allowed=await this.legacyGate!.legacyAdmissionInSession(session,tenantId,mode,eventId);
+        return {value:await work(session,allowed),completed:session.inTransaction()};
+      },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
+      if(!result?.completed)throw new ServiceUnavailableException('legacy_cutover_commit_unconfirmed');return result.value;
+    }finally{await session.endSession();}
+  }
+
+  private i4AttemptGuard?: (job:DeliveryJobRecord)=>Promise<'eligible'|'denied'|'unavailable'>;
+  registerI4AttemptGuard(guard:(job:DeliveryJobRecord)=>Promise<'eligible'|'denied'|'unavailable'>){this.i4AttemptGuard=guard;}
+
+  /** Owner-only durable admission: never starts a provider send. Tagged jobs remain held until the composite guard is installed. */
+  async enqueueI4Intent(input: EnqueueDeliveryJobInput, rawReference: unknown, now = new Date()): Promise<DeliveryJobRecord> {
+    const reference=I4DeliveryReferenceSchema.parse(rawReference);
+    if(input.sourceDomain!=='alerts'||input.sourceId!==reference.decisionKey||input.idempotencyKey!==reference.decisionKey||
+      (input.channel!=='email'&&input.channel!=='whatsapp'))throw new BadRequestException('Invalid notification intent identity');
+    return (await this.enqueue(input,now,reference)).record;
+  }
+
+  /** The composed owner may atomically fence its local cut and routing with this enqueue. */
+  async enqueueI4IntentInSession(input: EnqueueDeliveryJobInput, rawReference: unknown, session: ClientSession, now = new Date()): Promise<DeliveryJobRecord> {
+    if(!session.inTransaction())throw new ServiceUnavailableException('Notification owner transaction required');
+    const reference=I4DeliveryReferenceSchema.parse(rawReference);
+    if(input.sourceDomain!=='alerts'||input.sourceId!==reference.decisionKey||input.idempotencyKey!==reference.decisionKey||
+      (input.channel!=='email'&&input.channel!=='whatsapp'))throw new BadRequestException('Invalid notification intent identity');
+    return (await this.enqueue(input,now,reference,session)).record;
   }
 
   async retryForTenant(input: RetryDeliveryJobsInput) {
@@ -215,31 +252,14 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     if (input.sourceId?.trim()) query.sourceId = input.sourceId.trim();
     if (input.deliveryJobId?.trim()) query._id = input.deliveryJobId.trim();
 
-    const result = await this.exec(
-      this.jobModel.updateMany(query, {
-        $set: {
-          status: 'queued',
-          retryAfter,
-          providerAcceptanceState: 'not_started',
-          updatedAt: retryAfter,
-        },
-        $unset: {
-          failureReason: '',
-          providerMessageId: '',
-          providerCallbackAt: '',
-          providerCallbackState: '',
-          providerCallbackAuthenticated: '',
-          providerCallbackKeyId: '',
-          providerDeliveredAt: '',
-          providerReadAt: '',
-          deliveryState: '',
-          failedAt: '',
-          claimToken: '',
-          claimedAt: '',
-          claimExpiresAt: '',
-        },
-      }),
-    );
+    const result = await this.withLegacyGate(tenantId,'retry',async(session,allowed)=>{
+      const guarded=allowed?query:{...query,$or:[{sourceDomain:{$ne:'alerts'}},{i4Reference:{$exists:true,$ne:null}}]};
+      const update=this.jobModel.updateMany(guarded, {
+        $set: {status:'queued',retryAfter,providerAcceptanceState:'not_started',updatedAt:retryAfter},
+        $unset: {failureReason:'',providerMessageId:'',providerCallbackAt:'',providerCallbackState:'',providerCallbackAuthenticated:'',
+          providerCallbackKeyId:'',providerDeliveredAt:'',providerReadAt:'',deliveryState:'',failedAt:'',claimToken:'',claimedAt:'',claimExpiresAt:''},
+      });return this.exec(session?update.session(session):update);
+    });
     this.requestDrain();
     return result;
   }
@@ -363,31 +383,14 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       retryFilter[field] =
         snapshot[field] === undefined ? { $exists: false } : snapshot[field];
     }
-    const updated = (await this.exec(
-      this.jobModel.updateOne(retryFilter, {
-        $set: {
-          status: 'queued',
-          retryAfter: now,
-          providerAcceptanceState: 'not_started',
-          updatedAt: now,
-        },
-        $unset: {
-          failureReason: '',
-          providerMessageId: '',
-          providerCallbackAt: '',
-          providerCallbackState: '',
-          providerCallbackAuthenticated: '',
-          providerCallbackKeyId: '',
-          providerDeliveredAt: '',
-          providerReadAt: '',
-          deliveryState: '',
-          failedAt: '',
-          claimToken: '',
-          claimedAt: '',
-          claimExpiresAt: '',
-        },
-      }),
-    )) as { matchedCount?: number } | null;
+    const updated = (await this.withLegacyGate(tenantId,'retry',async(session,allowed)=>{
+      if(!allowed&&snapshot.sourceDomain==='alerts'&&!snapshot.i4Reference)throw new ServiceUnavailableException('legacy_cutover_retry_held');
+      const update=this.jobModel.updateOne(retryFilter, {
+        $set:{status:'queued',retryAfter:now,providerAcceptanceState:'not_started',updatedAt:now},
+        $unset:{failureReason:'',providerMessageId:'',providerCallbackAt:'',providerCallbackState:'',providerCallbackAuthenticated:'',
+          providerCallbackKeyId:'',providerDeliveredAt:'',providerReadAt:'',deliveryState:'',failedAt:'',claimToken:'',claimedAt:'',claimExpiresAt:''},
+      });return this.exec(session?update.session(session):update);
+    })) as {matchedCount?:number}|null;
     if (updated?.matchedCount !== 1) {
       throw new ConflictException(
         'delivery state changed; refresh before retrying',
@@ -701,6 +704,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   private async enqueue(
     input: EnqueueDeliveryJobInput,
     now: Date,
+    i4Reference?: I4DeliveryReference,
+    session?: ClientSession,
   ): Promise<{ inserted: boolean; record: DeliveryJobRecord }> {
     const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
     const sourceId = this.requireNonEmpty(input.sourceId, 'sourceId');
@@ -727,18 +732,16 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       channel: input.channel,
       recipientHash,
     });
-    const existing = await this.exec(
-      this.jobModel.findOne({
-        tenantId,
-        sourceDomain: input.sourceDomain,
-        sourceId,
-        channel: input.channel,
-        recipientHash:
-          input.channel === 'whatsapp' ? { $in: recipientHashes } : recipientHash,
-      }),
-    );
+    const lookup=this.jobModel.findOne({
+      tenantId,sourceDomain:input.sourceDomain,sourceId,channel:input.channel,
+      recipientHash:input.channel==='whatsapp'?{$in:recipientHashes}:recipientHash,
+    });
+    const existing=await this.exec(session?lookup.session(session):lookup);
     if (existing) {
-      return { inserted: false, record: this.toPlain(existing) };
+      const record=this.toPlain(existing);
+      if(i4Reference&&(!record.i4Reference||ruleEpisodeHash(record.i4Reference)!==ruleEpisodeHash(i4Reference)||record.provider!==input.provider||
+        ruleEpisodeHash(record.payload)!==ruleEpisodeHash(input.payload)))throw new ConflictException('Notification intent identity conflict');
+      return { inserted: false, record };
     }
     const row = {
       tenantId,
@@ -757,6 +760,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       idempotencyKey,
       providerRequestKey: this.providerRequestKey(idempotencyKey),
       providerAcceptanceState: 'not_started',
+      ...(i4Reference ? {i4Reference} : {}),
       dryRun: false,
       payload:
         input.payload && typeof input.payload === 'object' ? input.payload : {},
@@ -771,14 +775,18 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     };
 
     try {
-      const created = await this.jobModel.create(row);
+      const created = session ? (await this.jobModel.create([row],{session}))[0] : await this.jobModel.create(row);
       return { inserted: true, record: this.toPlain(created) };
     } catch (error) {
-      if (!this.isDuplicateKeyError(error)) throw error;
+      // A duplicate aborts a Mongo transaction; only the outer owner may retry/reconcile it.
+      if (session || !this.isDuplicateKeyError(error)) throw error;
       const duplicate = await this.exec(
         this.jobModel.findOne({ tenantId, idempotencyKey }),
       );
       if (!duplicate) throw error;
+      const retained=this.toPlain(duplicate);
+      if(i4Reference&&(!retained.i4Reference||ruleEpisodeHash(retained.i4Reference)!==ruleEpisodeHash(i4Reference)||retained.provider!==input.provider||
+        ruleEpisodeHash(retained.payload)!==ruleEpisodeHash(input.payload)))throw new ConflictException('Notification intent identity conflict');
       return { inserted: false, record: this.toPlain(duplicate) };
     }
   }
@@ -825,6 +833,18 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     const attemptNumber = Number(job.attemptCount ?? 1);
     const providerRequestKey =
       job.providerRequestKey ?? this.providerRequestKey(job.idempotencyKey);
+    // Untagged legacy jobs retain their original behavior. Tagged I4 jobs fail closed
+    // on each attempt, including retries, when current recipient scope is unavailable.
+    if (job.i4Reference !== undefined) {
+      let eligibility:'eligible'|'denied'|'unavailable'='unavailable';
+      try{if(this.i4AttemptGuard)eligibility=await this.i4AttemptGuard(job);}catch{eligibility='unavailable';}
+      if(eligibility==='denied'){
+        await this.exec(this.jobModel.updateOne({_id:job._id,claimToken:job.claimToken,status:'sending'},
+          {$set:{status:'retry_dead',providerAcceptanceState:'not_started',failureReason:'notification_current_authority_denied',updatedAt:now},
+            $inc:{attemptCount:-1},$unset:{claimToken:'',claimedAt:'',claimExpiresAt:''}}));return;
+      }
+      if(eligibility!=='eligible'){await this.releaseClaimBeforeSend(job,now,'notification_current_authority_unavailable');return;}
+    }
     const attempt = {
       ...buildDeliveryAttemptRecord({
         // Meta is registered only for the alerts service; the shared serializer copies this string unchanged.
@@ -842,7 +862,14 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     };
 
     try {
-      await this.attemptModel.create(attempt);
+      if(job.sourceDomain==='alerts'&&job.i4Reference===undefined){
+        const admitted=await this.withLegacyGate(tenantId,'attempt',async(session,allowed)=>{
+          if(!allowed)return false;
+          if(session)await this.attemptModel.create([attempt],{session});else await this.attemptModel.create(attempt);
+          return true;
+        });
+        if(!admitted){await this.releaseClaimBeforeSend(job,now,'legacy_cutover_attempt_held');return;}
+      }else await this.attemptModel.create(attempt);
     } catch (error) {
       await this.releaseClaimBeforeSend(job, now);
       throw error;
@@ -1049,7 +1076,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  private async releaseClaimBeforeSend(job: DeliveryJobRecord, now: Date) {
+  private async releaseClaimBeforeSend(job: DeliveryJobRecord, now: Date, reason?:string) {
     await this.exec(
       this.jobModel.updateOne(
         { _id: job._id, claimToken: job.claimToken, status: 'sending' },
@@ -1059,6 +1086,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             retryAfter: deliveryRetryAfter(Number(job.attemptCount ?? 1), now),
             providerAcceptanceState: 'not_started',
             updatedAt: now,
+            ...(reason?{failureReason:reason}:{}),
           },
           $inc: { attemptCount: -1 },
           $unset: { claimToken: '', claimedAt: '', claimExpiresAt: '' },

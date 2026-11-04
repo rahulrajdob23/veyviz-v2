@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RuleCheckpointV1Schema } from './rule-milestone-v1';
 import { CanonicalRuleEffectV1Schema } from './canonical-rule-effect-v1';
 import { MeasurementWorkFenceSchema } from './ai-measurement-work-v1';
 import { MeasurementCommercialAuthoritySchema } from './measurement-plan-control-v1';
@@ -51,3 +52,10 @@ export const ConfiguredActionReadResultSchema = z.object({data:ConfiguredActionR
 export const CONFIGURED_ACTION_EFFECT_READ_COMMAND = 'analytics.measurements.configured-action.effect.read.v1' as const;
 export const ConfiguredActionEffectReadSchema = ConfiguredActionReadSchema.extend({effectHash:hash}).strict();
 export const ConfiguredActionEffectReadResultSchema = z.object({data:z.object({effect:CanonicalRuleEffectV1Schema.omit({legacyPayload:true}).extend({legacyPayloadHash:hash}),sourceEventId:ref.optional()}).strict()}).strict();
+
+/** Historical owner proof; current DID/config authority is checked separately by the consumer. */
+export const CONFIGURED_ACTION_DECISION_READ_COMMAND = 'analytics.measurements.configured-action.decision.read.v1' as const;
+export const ConfiguredActionDecisionReadSchema = ConfiguredActionReadSchema.extend({decisionId:ref}).strict();
+export const ConfiguredActionDecisionReadResultSchema = z.object({data:z.object({decisionKind:z.enum(['current','boundary']),decisionId:ref,decisionHash:hash,
+  sourceEventId:ref.optional(),checkpoint:RuleCheckpointV1Schema,sourceEvidence:z.literal('verified_retained')}).strict()}).strict()
+  .refine(value=>value.data.checkpoint.checkpointId===value.data.decisionId&&value.data.checkpoint.payloadHash===value.data.decisionHash,'decision checkpoint mismatch');

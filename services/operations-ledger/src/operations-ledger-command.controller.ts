@@ -36,6 +36,18 @@ export class OperationsLedgerCommandController {
     return this.delegate('operations.ledger.events', payload);
   }
 
+  @MessagePattern({ cmd: 'operations.ledger.visits.create.v1' })
+  createVisit(@Payload() payload: unknown) { return this.delegate('operations.ledger.visits.create.v1', payload); }
+
+  @MessagePattern({ cmd: 'operations.ledger.visits.choices.v1' })
+  visitChoices(@Payload() payload: unknown) { return this.delegate('operations.ledger.visits.choices.v1', payload); }
+
+  @MessagePattern({ cmd: 'operations.ledger.visits.list.v1' })
+  listVisits(@Payload() payload: unknown) { return this.delegate('operations.ledger.visits.list.v1', payload); }
+
+  @MessagePattern({ cmd: 'operations.ledger.visits.transition.v1' })
+  transitionVisit(@Payload() payload: unknown) { return this.delegate('operations.ledger.visits.transition.v1', payload); }
+
   @MessagePattern({ cmd: 'operations.ledger.events.review' })
   reviewEvent(@Payload() payload: unknown) {
     return this.delegate('operations.ledger.events.review', payload);

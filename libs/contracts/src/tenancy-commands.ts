@@ -1291,6 +1291,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'contexts',
     'evidenceHealth',
     'ledgerReports',
+    'visits',
     'alertTriageTransitions',
   ],
   'recordings.tenant.purge': ['recordings'],

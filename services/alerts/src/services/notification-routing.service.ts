@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, type ClientSession } from 'mongoose';
 import { ruleEpisodeHash } from '../dto/rule-episode.dto';
@@ -39,7 +39,7 @@ export class NotificationRoutingService {
       const row = await this.model.findOne({ tenantId: tenant }).maxTimeMS(3000).lean().exec();
       if (!row || !Number.isSafeInteger(row.routingRevision) || row.routingRevision! < 1) return null;
       return { tenantId: tenant, routingAuthorityRef: this.routingAuthorityRef(tenant, row._id.toString()),
-        routingRevision: row.routingRevision!, recipients: this.normalizeRecipients(row.recipients ?? []) };
+        routingRevision: row.routingRevision!, recipients: this.normalizeRecipients(row.recipients ?? [], { includeI4Binding: true }) };
     } catch { return null; }
   }
 
@@ -54,6 +54,44 @@ export class NotificationRoutingService {
         { $inc: { routingUseFence: 1 } }, { session }).maxTimeMS(3000).exec();
       return result.matchedCount === 1;
     } catch { return false; }
+  }
+
+  /** Explicit admin-recorded consent and principal binding; absent data is never eligible. */
+  async setI4Binding(tenantId: string, input: { recipientId: string; principalId: string; consent: 'opted_in' | 'opted_out'; subscriptions?: { groupOpen: boolean; eventTypes: string[] }; expectedRevision: number; commandId: string }, actorId: string) {
+    const tenant = this.requireTenant(tenantId);
+    const valid = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 160 && v === v.trim() && !/[\u0000-\u001f\u007f]/.test(v);
+    const subscriptions = input?.subscriptions;
+    if (subscriptions !== undefined && (!subscriptions || typeof subscriptions !== 'object' ||
+      Object.keys(subscriptions).sort().join(',') !== 'eventTypes,groupOpen' || typeof subscriptions.groupOpen !== 'boolean' ||
+      !Array.isArray(subscriptions.eventTypes) || subscriptions.eventTypes.length > 100 ||
+      subscriptions.eventTypes.some(value => !valid(value) || value.length > 64 || !/^[a-z0-9_\-:.]+$/i.test(value)) || new Set(subscriptions.eventTypes).size !== subscriptions.eventTypes.length))
+      throw new BadRequestException('Invalid notification subscriptions');
+    if (!valid(actorId) || !valid(input?.recipientId) || !valid(input?.principalId) || !valid(input?.commandId) ||
+      !Number.isSafeInteger(input?.expectedRevision) || input.expectedRevision < 1 || !['opted_in', 'opted_out'].includes(input?.consent))
+      throw new BadRequestException('Invalid notification recipient binding');
+    const same = (entry: any) => entry.recipientId === input.recipientId && entry.principalId === input.principalId &&
+      entry.consent === input.consent && ruleEpisodeHash(entry.subscriptions ?? null) === ruleEpisodeHash(subscriptions ?? null) && entry.expectedRevision === input.expectedRevision && entry.actorId === actorId;
+    const row = await this.model.findOne({ tenantId: tenant }).maxTimeMS(3000).lean().exec();
+    if (!row) throw new ConflictException('notification_routing_unavailable');
+    const replay = (row.i4BindingAudit ?? []).find(entry => entry.commandId === input.commandId);
+    if (replay) {
+      if (!same(replay)) throw new ConflictException('notification_binding_command_conflict');
+      return { revision: input.expectedRevision + 1 };
+    }
+    if (row.routingRevision !== input.expectedRevision || (row.i4BindingAudit ?? []).length >= 1000 ||
+      (row.recipients ?? []).filter(entry => entry.id === input.recipientId).length !== 1)
+      throw new ConflictException('notification_binding_revision_or_recipient_conflict');
+    const audit = { ...input, actorId, recordedAt: new Date() };
+    const updated = await this.model.findOneAndUpdate({ _id: row._id, tenantId: tenant, routingRevision: input.expectedRevision,
+      'i4BindingAudit.commandId': { $ne: input.commandId }, 'recipients.id': input.recipientId },
+      { $set: { 'recipients.$.i4Binding': { principalId: input.principalId, consent: input.consent, ...(subscriptions === undefined ? {} : { subscriptions }) } },
+        $inc: { routingRevision: 1 }, $push: { i4BindingAudit: audit } }, { new: true }).maxTimeMS(3000).lean().exec();
+    if (!updated) {
+      const current = await this.model.findOne({ tenantId: tenant }).maxTimeMS(3000).lean().exec();
+      const completed = (current?.i4BindingAudit ?? []).find(entry => entry.commandId === input.commandId);
+      if (!completed || !same(completed)) throw new ConflictException('notification_binding_revision_or_command_conflict');
+    }
+    return { revision: input.expectedRevision + 1 };
   }
 
   private routingAuthorityRef(tenantId: string, id: string) {
@@ -153,7 +191,7 @@ export class NotificationRoutingService {
 
   private normalizeRecipients(
     value: unknown,
-    options: { strict?: boolean } = {},
+    options: { strict?: boolean; includeI4Binding?: boolean } = {},
   ): NotificationRoutingRecipient[] {
     if (!Array.isArray(value)) {
       return [];
@@ -188,12 +226,20 @@ export class NotificationRoutingService {
       if (options.strict && requestedLocale && !['en', 'ar', 'inherit'].includes(requestedLocale)) {
         throw new BadRequestException('Notification language must be English, Arabic or inherited');
       }
+      if (options.includeI4Binding && source.i4Binding?.subscriptions !== undefined) {
+        const sub = source.i4Binding.subscriptions;
+        if (!sub || typeof sub !== 'object' || Object.keys(sub).sort().join(',') !== 'eventTypes,groupOpen' ||
+          typeof sub.groupOpen !== 'boolean' || !Array.isArray(sub.eventTypes) || sub.eventTypes.length > 100 ||
+          sub.eventTypes.some(v => typeof v !== 'string' || !v || v.length > 64 || v !== v.trim() || !/^[a-z0-9_\-:.]+$/i.test(v)) ||
+          new Set(sub.eventTypes).size !== sub.eventTypes.length) throw new BadRequestException('Invalid stored notification subscriptions');
+      }
       byKey.set(`${channel}:${normalizeRecipientContact(channel, contact)}`, {
         id,
         label,
         contact,
         channel,
         ...(requestedLocale === 'en' || requestedLocale === 'ar' ? { locale: requestedLocale } : {}),
+        ...(options.includeI4Binding && source.i4Binding && typeof source.i4Binding.principalId === 'string' && source.i4Binding.principalId && ['opted_in', 'opted_out'].includes(source.i4Binding.consent) ? { i4Binding: source.i4Binding } : {}),
       });
     }
 

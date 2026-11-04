@@ -227,9 +227,42 @@ export function validateGcpTurnForwardingRuleCoverage(
   return issues;
 }
 
+export function validateMeasurementOwnerBindings(documents, targetTfvars = null) {
+  const issues = [];
+  const find = (kind, name) => documents.find(document => document?.kind === kind && document.metadata?.name === name);
+  for (const owner of ['analytics-service', 'alerts-service']) {
+    const pod = find('Deployment', owner)?.spec?.template?.spec;
+    const container = pod?.containers?.find(item => item.name === owner);
+    const config = find('ConfigMap', `${owner}-config`)?.data;
+    const env = container?.env?.find(item => item.name === 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE');
+    if (!env && !config?.DEVICE_IDENTITY_SERVICE_HOST) continue;
+    const refuse = suffix => issues.push(`MEASUREMENT_OWNER_${suffix}:${owner}`);
+    if (env?.value !== '/run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN' || pod?.serviceAccountName !== owner)
+      refuse('DID_CREDENTIAL_MOUNT_REQUIRED');
+    if (config?.DEVICE_IDENTITY_SERVICE_HOST !== 'device-identity-service' || config?.DEVICE_IDENTITY_SERVICE_PORT !== '7012' ||
+        config?.DEVICE_IDENTITY_SERVICE_TLS_ENABLED !== 'true') refuse('DID_TRANSPORT_REQUIRED');
+    const volume = pod?.volumes?.find(item => item.name === 'secret-manager-csi');
+    const mount = container?.volumeMounts?.find(item => item.name === 'secret-manager-csi');
+    if (mount?.mountPath !== '/run/secrets/veyviz' || mount?.readOnly !== true) refuse('DID_CREDENTIAL_MOUNT_REQUIRED');
+    const provider = find('SecretProviderClass', volume?.csi?.volumeAttributes?.secretProviderClass);
+    let secrets;
+    try { secrets = yaml.load(provider?.spec?.parameters?.secrets ?? ''); } catch { secrets = null; }
+    const matches = Array.isArray(secrets) ? secrets.filter(item => item.path === 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN') : [];
+    const resource = matches.length === 1 && /^projects\/([^/]+)\/secrets\/([^/]+-device-identity-internal-service-token)\/versions\/([^/]+)$/.exec(matches[0].resourceName ?? '');
+    if (!resource) refuse('DID_SECRET_PROVIDER_REQUIRED');
+    if (targetTfvars && resource && (resource[1] !== targetTfvars.gcp_project_id ||
+        resource[2] !== `${targetTfvars.secret_prefix}-device-identity-internal-service-token`))
+      refuse('DID_SECRET_TARGET_MISMATCH');
+    const accessors = resource && targetTfvars?.secret_access_bindings?.[resource[2]];
+    if (targetTfvars && (!Array.isArray(accessors) || !accessors.includes(owner)))
+      refuse('DID_SECRET_ACCESS_MISSING');
+  }
+  return issues;
+}
+
 export function analyzeRenderedManifests(
   text,
-  { requireDigests = false, rejectPlaceholders = false, targetZoneCount = null } = {},
+  { requireDigests = false, rejectPlaceholders = false, targetZoneCount = null, targetTfvars = null } = {},
 ) {
   const issues = [];
   const placeholders = collectUnresolvedPlaceholders(text);
@@ -249,6 +282,7 @@ export function analyzeRenderedManifests(
   }
 
   issues.push(...validateTopologySpreadConstraints(documents, targetZoneCount));
+  issues.push(...validateMeasurementOwnerBindings(documents, targetTfvars));
 
   const externalIngestWorkloads = documents.filter(
     (document) =>
@@ -3442,15 +3476,15 @@ async function main() {
     }
   }
 
-  const targetZoneCount = args.targetTfvars
-    ? countTargetZones(
-        JSON.parse(fs.readFileSync(path.resolve(repoRoot, args.targetTfvars), 'utf8')),
-      )
+  const targetTfvars = args.targetTfvars
+    ? JSON.parse(fs.readFileSync(path.resolve(repoRoot, args.targetTfvars), 'utf8'))
     : null;
+  const targetZoneCount = targetTfvars ? countTargetZones(targetTfvars) : null;
   const result = analyzeRenderedManifests(rendered, {
     rejectPlaceholders: args.rejectPlaceholders,
     requireDigests,
     targetZoneCount,
+    targetTfvars,
   });
 
   if (!result.valid) {

@@ -1,3 +1,5 @@
+import {ConfiguredActionIntake} from '../notification-decisions/configured-action-intake';
+import {NotificationRuntime} from '../notification-decisions/notification-runtime';
 import { AlertsLedgerFactsService } from '../services/alerts-ledger-facts.service';
 import { Module } from '@nestjs/common';
 import { TaxonomyOperationService } from '../services/taxonomy-operation.service';
@@ -16,6 +18,8 @@ import { AlertsOutboxStore } from '../workflow/alerts-outbox.store';
 import { TenantIndexMaintenanceService } from '../services/tenant-index-maintenance.service';
 import { NotificationRoutingService } from '../services/notification-routing.service';
 import { DeliveryOutboxService } from '../services/delivery-outbox.service';
+import { NotificationRecipientAuthority } from '../notification-decisions/notification-recipient-authority';
+import {AlertsWorkCurrentProjection} from '../notification-decisions/alerts-work-current-projection';
 import { AlertsDeliveryMetricsController } from '../observability/delivery-metrics.controller';
 import { AlertsMediaOwnerController } from '../domains/media-owner.controller';
 import { AlertsMediaOwnerService } from '../services/media-owner.service';
@@ -62,6 +66,11 @@ import { ResponsePolicyTopologyScope } from '../response-policy/response-policy.
     TenantIndexMaintenanceService,
     NotificationRoutingService,
     DeliveryOutboxService,
+    NotificationRecipientAuthority,
+    AlertsWorkCurrentProjection,
+    NotificationRuntime,
+    {provide:'NOTIFICATION_SOURCE_CAPTURE',useExisting:NotificationRuntime},
+    ConfiguredActionIntake,
     AlertsMediaOwnerService,
     AlertsWatchlistProjectionDispatcher,
     WatchlistMatchReconciliationService,

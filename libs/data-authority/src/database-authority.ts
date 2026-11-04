@@ -133,6 +133,7 @@ export const SERVICE_DATABASE_AUTHORITIES = [
       'contexts',
       'evidenceHealth',
       'ledgerReports',
+      'visits',
       'alertTriageTransitions',
     ],
     readsForeignDataThrough: ['analytics event API/projection', 'topology projection/API'],
