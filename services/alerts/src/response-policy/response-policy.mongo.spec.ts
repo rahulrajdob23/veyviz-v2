@@ -38,6 +38,7 @@ type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: 
   it('prevents a stale candidate snapshot from committing across a concurrent policy publication', async () => {
     const model=connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
     await model.create({tenantId:'tenant',policyId:'original',kind:'head',key:'head',data:{enabled:true}});
+    await model.create({...policyCatalogFenceScope('tenant'),data:{},fence:0});
     let entered!:()=>void,release!:()=>void;
     const reached=new Promise<void>(resolve=>{entered=resolve;});
     const resume=new Promise<void>(resolve=>{release=resolve;});
