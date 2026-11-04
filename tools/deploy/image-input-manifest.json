@@ -310,6 +310,9 @@
       "services/reports",
       "services/reports/Dockerfile",
       "services/reports/package.json",
+      "services/reports/printer/chromium-gate.c",
+      "services/reports/printer/launcher.c",
+      "services/reports/printer/server.mjs",
       "tsconfig.base.json"
     ],
     "runtime-config-controller": [
