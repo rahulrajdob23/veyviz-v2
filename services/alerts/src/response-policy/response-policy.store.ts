@@ -1,5 +1,5 @@
 import { Schema, type Connection, type Model } from 'mongoose';
-import { CaseState, PolicyStore, PolicyTransaction, policyHash } from './response-policy.contract';
+import { CaseState, PolicyStore, PolicyTransaction, policyHash, ref } from './response-policy.contract';
 import type { RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 
 type RecordRow = { tenantId: string; policyId: string; kind: string; key: string; data: unknown; fence?: number };
@@ -14,6 +14,20 @@ ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, key: 1 }, 
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.status': 1, 'data.dueAt': 1, key: 1 }, { name: 'response_policy_due' });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.locationKey': 1, 'data.openedAt': -1 }, { name: 'response_policy_case_location' });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.status': 1, key: 1 }, { name: 'response_policy_held' });
+
+/** Internal candidates only: callers must authorize every policy before returning it. */
+export class MongoResponsePolicyCatalog {
+  private readonly model: Model<RecordRow>;
+  constructor(connection: Connection) { this.model = connection.model<RecordRow>(RESPONSE_POLICY_MODEL); }
+
+  async listCandidates(tenantId: string) {
+    ref.parse(tenantId);
+    const rows = await this.model.find({ tenantId, kind: 'head', key: 'head' }).sort({ policyId: 1 })
+      .limit(1001).select({ _id: 0, policyId: 1 }).lean().exec();
+    if (rows.length > 1000) throw new Error('response_policy_unavailable');
+    return rows.map(row => ref.parse(row.policyId));
+  }
+}
 
 /** Same owner connection as incident history; root registers this schema and purge authority. */
 export class MongoResponsePolicyStore implements PolicyStore {

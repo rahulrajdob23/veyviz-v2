@@ -177,6 +177,7 @@ export const DrawingRulePredicateSchema = z.discriminatedUnion('predicate', [
   z
     .object({
       predicate: z.literal('occupancy_count'),
+      purpose: z.enum(['operational', 'security', 'health']).optional(),
       comparison: ComparisonSchema,
       value: NonNegativeIntegerSchema,
     })
@@ -184,6 +185,7 @@ export const DrawingRulePredicateSchema = z.discriminatedUnion('predicate', [
   z
     .object({
       predicate: z.literal('queue_depth'),
+      purpose: z.enum(['operational', 'security', 'health']).optional(),
       comparison: ComparisonSchema,
       value: NonNegativeIntegerSchema,
     })
@@ -191,6 +193,7 @@ export const DrawingRulePredicateSchema = z.discriminatedUnion('predicate', [
   z
     .object({
       predicate: z.literal('line_crossing_count'),
+      purpose: z.enum(['operational', 'security', 'health']).optional(),
       comparison: ComparisonSchema,
       value: NonNegativeIntegerSchema,
       direction: z.enum(['in', 'out', 'either']),
@@ -200,6 +203,7 @@ export const DrawingRulePredicateSchema = z.discriminatedUnion('predicate', [
   z
     .object({
       predicate: z.literal('presence_count'),
+      purpose: z.enum(['operational', 'security', 'health']).optional(),
       comparison: ComparisonSchema,
       value: NonNegativeIntegerSchema,
     })
@@ -207,6 +211,7 @@ export const DrawingRulePredicateSchema = z.discriminatedUnion('predicate', [
   z
     .object({
       predicate: z.literal('individual_dwell'),
+      purpose: z.enum(['operational', 'security', 'health']).optional(),
       minimumSubjects: z.number().int().positive(),
       minimumDwellSeconds: z.number().int().positive().max(86_400),
       minimumTrackConfidence: z.number().min(0).max(1).optional(),
@@ -215,12 +220,14 @@ export const DrawingRulePredicateSchema = z.discriminatedUnion('predicate', [
   z
     .object({
       predicate: z.literal('detection_confidence'),
+      purpose: z.enum(['operational', 'security', 'health']).optional(),
       minimumConfidence: z.number().min(0).max(1),
     })
     .strict(),
   z
     .object({
       predicate: z.literal('lpr_policy_outcome'),
+      purpose: z.enum(['operational', 'security', 'health']).optional(),
       outcome: z.enum(['allowed', 'denied', 'unknown']),
       minimumConfidence: z.number().min(0).max(1).optional(),
     })

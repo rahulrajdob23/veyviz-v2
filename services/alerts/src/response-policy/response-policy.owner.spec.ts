@@ -1,0 +1,114 @@
+import { ResponsePolicyOwner } from './response-policy.owner';
+import { MongoResponsePolicyCatalog } from './response-policy.store';
+import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
+import { fixture, policy, T0 } from './response-policy.test-fixtures';
+
+describe('response policy owner boundary', () => {
+  const previous = process.env.INTERNAL_SERVICE_TOKEN;
+  const previousFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  beforeEach(() => { delete process.env.INTERNAL_SERVICE_TOKEN_FILE; process.env.INTERNAL_SERVICE_TOKEN = 'owner-test-token'; });
+  afterAll(() => {
+    if (previous === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = previous;
+    if (previousFile === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE; else process.env.INTERNAL_SERVICE_TOKEN_FILE = previousFile;
+  });
+
+  function setup() {
+    const f = fixture();
+    const catalog = { listCandidates: jest.fn(async () => ['east-policy']) } as unknown as MongoResponsePolicyCatalog;
+    const topology = { allows: jest.fn(async () => true) } as unknown as ResponsePolicyTopologyScope;
+    const owner = new ResponsePolicyOwner(f.store, catalog, topology);
+    const read = { internalToken: 'owner-test-token', tenantId: 'tenant', actorId: 'operator', actorType: 'user',
+      permissionId: 'alerts.response_policies.read', allowedCameraIds: ['camera-a'] };
+    const write = { ...read, permissionId: 'alerts.response_policies.configure' };
+    return { ...f, owner, read, write, catalog, topology };
+  }
+
+  it('rejects missing service authentication, non-human actors and incorrect permission before policy access', async () => {
+    const f = setup();
+    await expect(f.owner.read({ ...f.read, internalToken: 'wrong', policyId: 'east-policy' })).rejects.toThrow();
+    await expect(f.owner.read({ ...f.read, actorType: 'device', policyId: 'east-policy' })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.read({ ...f.write, policyId: 'east-policy' })).rejects.toThrow('response_policy_denied');
+    expect(f.topology.allows).not.toHaveBeenCalled();
+  });
+
+  it('limits catalog reads to the current verified camera scope', async () => {
+    const f = setup();
+    const catalog = jest.fn().mockResolvedValue({ camera: { registryId: 'camera-a', name: 'Entrance', siteId: 'site' }, drawings: [] });
+    f.topology.catalog = catalog;
+    await expect(f.owner.catalog({ ...f.read, registryId: 'camera-a' })).resolves.toMatchObject({ runtimeAvailable: false });
+    expect(catalog).toHaveBeenCalledWith('tenant', 'camera-a');
+    await expect(f.owner.catalog({ ...f.read, allowedCameraIds: [], registryId: 'camera-a' })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.catalog({ ...f.read, internalToken: 'wrong', registryId: 'camera-a' })).rejects.toThrow();
+    expect(catalog).toHaveBeenCalledTimes(1);
+  });
+
+  it('pages policy-authorized cameras without a registry grant and binds the cursor to the current actor and scope', async () => {
+    const f = setup();
+    const choices = jest.fn(async (_tenant: string, ids: string[]) => ids.map(registryId => ({ registryId, name: `Name ${registryId}`, siteId: 'site' })));
+    f.topology.cameraChoices = choices;
+    const ids = Array.from({ length: 12 }, (_, index) => `camera-${String(index).padStart(2, '0')}`);
+    const request = { ...f.read, allowedCameraIds: ids };
+    const first = await f.owner.cameras(request);
+    expect(first).toMatchObject({ runtimeAvailable: false, data: { items: ids.slice(0, 10).map(registryId => ({ registryId })) } });
+    expect(first.data.nextCursor).toEqual(expect.any(String));
+    const second = await f.owner.cameras({ ...request, cursor: first.data.nextCursor! });
+    expect(second.data).toEqual({ items: ids.slice(10).map(registryId => ({ registryId, name: `Name ${registryId}`, siteId: 'site' })), nextCursor: null });
+    expect(choices).toHaveBeenNthCalledWith(1, 'tenant', ids.slice(0, 10));
+    expect(choices).toHaveBeenNthCalledWith(2, 'tenant', ids.slice(10));
+    await expect(f.owner.cameras({ ...request, actorId: 'other', cursor: first.data.nextCursor! })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.cameras({ ...request, tenantId: 'other', cursor: first.data.nextCursor! })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.cameras({ ...request, allowedCameraIds: ids.slice(1), cursor: first.data.nextCursor! })).rejects.toThrow('response_policy_denied');
+    const bad = first.data.nextCursor!.slice(0, -1) + (first.data.nextCursor!.endsWith('A') ? 'B' : 'A');
+    await expect(f.owner.cameras({ ...request, cursor: bad })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.cameras({ ...request, limit: 11 })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.cameras({ ...request, internalToken: 'wrong' })).rejects.toThrow();
+    expect(choices).toHaveBeenCalledTimes(2);
+    await expect(f.owner.cameras({ ...request, allowedCameraIds: [] })).resolves.toEqual({ data: { items: [], nextCursor: null }, runtimeAvailable: false });
+    expect(choices).toHaveBeenCalledTimes(2);
+  });
+
+  it('reauthorizes the stored revision for read, update and preview without changing preview state', async () => {
+    const f = setup(), first = { ...policy(), state: 'draft' as const };
+    await f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' });
+    expect(await f.owner.read({ ...f.read, policyId: first.policyId })).toMatchObject({ data: { revision: 1 }, runtimeAvailable: false });
+    const before = structuredClone([...f.store.rows]);
+    const result = await f.owner.preview({ ...f.read, policy: first, facts: [], now: T0 });
+    expect(result).toMatchObject({ data: { externalEffects: 0 }, runtimeAvailable: false });
+    expect([...f.store.rows]).toEqual(before);
+    jest.mocked(f.topology.allows).mockImplementation(async candidate => candidate.revision !== 1);
+    await expect(f.owner.read({ ...f.read, policyId: first.policyId })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.save({ ...f.write, policy: { ...first, revision: 2 }, expectedRevision: 1, commandId: 'replace' })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.preview({ ...f.read, policy: { ...first, revision: 2 }, facts: [], now: T0 })).rejects.toThrow('response_policy_denied');
+    expect([...f.store.rows]).toEqual(before);
+  });
+
+  it('filters through the trusted catalog and refuses cross-tenant policy payloads', async () => {
+    const f = setup();
+    const first = { ...policy(), state: 'draft' as const };
+    await f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' });
+    await expect(f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' }))
+      .resolves.toMatchObject({ data: { revision: 1 }, runtimeAvailable: false });
+    expect((await f.owner.list(f.read)).data.policies).toHaveLength(1);
+    expect(f.catalog.listCandidates).toHaveBeenCalledWith('tenant');
+    await expect(f.owner.save({ ...f.write, policy: { ...first, tenantId: 'other' }, expectedRevision: 0, commandId: 'cross' })).rejects.toThrow('response_policy_denied');
+    jest.mocked(f.topology.allows).mockResolvedValue(false);
+    await expect(f.owner.list(f.read)).resolves.toEqual({ data: { policies: [], nextCursor: '' }, runtimeAvailable: false });
+    jest.mocked(f.topology.allows).mockResolvedValue(true);
+    await expect(f.owner.save({ ...f.write, policy: { ...first, revision: 2, state: 'published' }, expectedRevision: 1, commandId: 'publish' }))
+      .resolves.toMatchObject({ data: { revision: 2 }, runtimeAvailable: false });
+    expect(f.store.values('head')[0]).toMatchObject({ revision: 2, publishedRevision: 2, enabled: true });
+    expect(f.store.values('actionable')).toEqual([]);
+    await expect(f.owner.withdraw({ ...f.write, policyId: first.policyId, expectedRevision: 2 }))
+      .resolves.toMatchObject({ data: { revision: 2, enabled: false }, runtimeAvailable: false });
+  });
+
+  it('rechecks current Topology scope for reads, previews and both sides of a change', async () => {
+    const f = setup(), first = { ...policy(), state: 'draft' as const };
+    await f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' });
+    jest.mocked(f.topology.allows).mockImplementation(async candidate => candidate.revision !== 1);
+    await expect(f.owner.read({ ...f.read, policyId: first.policyId })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.list(f.read)).resolves.toEqual({ data: { policies: [], nextCursor: '' }, runtimeAvailable: false });
+    await expect(f.owner.save({ ...f.write, policy: { ...first, revision: 2 }, expectedRevision: 1, commandId: 'replace' })).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.preview({ ...f.read, policy: { ...first, revision: 2 }, facts: [], now: T0 })).rejects.toThrow('response_policy_denied');
+  });
+});

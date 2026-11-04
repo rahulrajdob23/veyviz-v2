@@ -135,6 +135,8 @@ export class PermissionsGuard implements CanActivate {
       !permissionContext?.cameraId &&
       !permissionContext?.zoneCreation &&
       !this.requiresResolvedScopedPermission(path) &&
+      (!this.responsePolicyRoutePermission(path, requestAudit.method) ||
+        (required.length === 1 && required[0] === this.responsePolicyRoutePermission(path, requestAudit.method))) &&
       this.isScopeAwareRoute(path, requestAudit.method) &&
       principalIds.size > 0
     ) {
@@ -579,9 +581,22 @@ export class PermissionsGuard implements CanActivate {
     );
   }
 
+  private responsePolicyRoutePermission(path: string, method?: string): string | undefined {
+    const normalized = path.replace(/\/$/, '');
+    const verb = method?.toUpperCase();
+    const root = '/api/alerts/response-policies';
+    const item = /^\/api\/alerts\/response-policies\/[^/]+$/;
+    if ((verb === 'GET' && (normalized === root || item.test(normalized))) ||
+        (verb === 'POST' && (normalized === root + '/preview' || normalized === root + '/read' || normalized === root + '/catalog' || normalized === root + '/cameras'))) return 'alerts.response_policies.read';
+    if ((verb === 'POST' && (normalized === root || /^\/api\/alerts\/response-policies\/[^/]+\/withdraw$/.test(normalized))) ||
+        (verb === 'PUT' && item.test(normalized))) return 'alerts.response_policies.configure';
+    return undefined;
+  }
+
   private isOpaqueOwnerCheckedRoute(path: string, method?: string): boolean {
     const normalized = path.replace(/\/$/, '');
     const verb = method?.toUpperCase();
+    if (this.responsePolicyRoutePermission(normalized, verb)) return true;
     if (verb === 'POST') return (
       /^\/api\/forensics\/searches\/[^/]+\/(?:cancel|retry)$/.test(normalized) ||
       /^\/api\/reports\/[^/]+\/artifact\/refresh$/.test(normalized)

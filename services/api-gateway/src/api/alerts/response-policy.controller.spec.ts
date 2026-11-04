@@ -1,0 +1,117 @@
+import 'reflect-metadata';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { BadRequestException, RequestMethod } from '@nestjs/common';
+import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
+import { ROLES_KEY } from '../../auth/roles.decorator';
+import { flattenCanonicalPermissionCatalog } from '@veyviz/shared/dist/domain/permission-catalog';
+import { CAPABILITY_PACK_CATALOG_BY_ID } from '@veyviz/shared/dist/domain/capability-pack-catalog';
+import { ResponsePolicyController, ResponsePolicyListQuerySchema, ResponsePolicyReadQuerySchema, ResponsePolicyCamerasSchema, ResponsePolicyCatalogSchema, ResponsePolicyLookupSchema, ResponsePolicySaveSchema, ResponsePolicyPreviewSchema } from './response-policy.controller';
+
+describe('ResponsePolicyController', () => {
+  it.each([
+    ['list', '/', RequestMethod.GET, 'alerts.response_policies.read'],
+    ['read', ':policyId', RequestMethod.GET, 'alerts.response_policies.read'],
+    ['preview', 'preview', RequestMethod.POST, 'alerts.response_policies.read'],
+    ['lookup', 'read', RequestMethod.POST, 'alerts.response_policies.read'],
+    ['catalog', 'catalog', RequestMethod.POST, 'alerts.response_policies.read'],
+    ['cameras', 'cameras', RequestMethod.POST, 'alerts.response_policies.read'],
+    ['create', '/', RequestMethod.POST, 'alerts.response_policies.configure'],
+    ['update', ':policyId', RequestMethod.PUT, 'alerts.response_policies.configure'],
+    ['withdraw', ':policyId/withdraw', RequestMethod.POST, 'alerts.response_policies.configure'],
+  ] as const)('pins %s route and permission', (name, path, method, permission) => {
+    const handler = ResponsePolicyController.prototype[name];
+    expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(path);
+    expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(method);
+    expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual(['admin', 'viewer']);
+    expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toEqual([permission]);
+    expect(flattenCanonicalPermissionCatalog()).toContain(permission);
+    expect(CAPABILITY_PACK_CATALOG_BY_ID.alerts.permissions).toContain(permission);
+  });
+
+  const validSave = () => ResponsePolicySaveSchema.parse({
+    policy: { schemaVersion: 'responsePolicyV1', tenantId: 'tenant-a', policyId: 'policy-a', revision: 1,
+      state: 'draft', effectiveFrom: 0, location: { kind: 'drawing', id: 'drawing-a', siteId: 'site-a', revision: 'geometry-v1' },
+      selectors: [{ id: 'source-a', kind: 'rule', sourceId: 'rule-a', domainClass: 'operational', registryIds: ['camera-a'], ruleRevisions: ['rule-v1'] }],
+      stages: [{ id: 'stage-a', severity: 'medium', requires: [], condition: { kind: 'occurrence', selectorId: 'source-a' }, routeRefs: [] }],
+      windowMs: 60000, freshnessMs: 60000, maxGapMs: 1000, maxClockErrorMs: 1000, allowedLatenessMs: 1000,
+      maxSources: 1, crossClassReasons: [], clear: 'manual', acknowledgement: 'record_only', cooldownMs: 0,
+      inFlightRevision: 'pinned_until_case_close', withdrawal: 'suppress_actions_retain_case', staleEmergency: 'history_only' },
+    expectedRevision: 0, commandId: 'command-a',
+  });
+
+  it.each(['actorId', 'actorType', 'tenantId', 'permissionId', 'allowedCameraIds', 'internalToken'])(
+    'refuses browser-supplied %s on an otherwise valid save', key => {
+      const valid = validSave();
+      expect(ResponsePolicySaveSchema.safeParse(valid).success).toBe(true);
+      const result = ResponsePolicySaveSchema.safeParse({ ...valid, [key]: 'spoofed' });
+      expect(result.success).toBe(false);
+      if (!result.success) expect(result.error.issues).toEqual(expect.arrayContaining([
+        expect.objectContaining({ code: 'unrecognized_keys', keys: [key], path: [] }),
+      ]));
+    },
+  );
+
+  it('bounds queries and rejects untrusted envelope fields', () => {
+    expect(ResponsePolicyListQuerySchema.parse({ limit: '25' })).toEqual({ limit: 25 });
+    expect(ResponsePolicyListQuerySchema.safeParse({ limit: '101' }).success).toBe(false);
+    expect(ResponsePolicyReadQuerySchema.safeParse({ revision: '0' }).success).toBe(false);
+    expect(ResponsePolicySaveSchema.safeParse({ actorId: 'spoofed' }).success).toBe(false);
+    expect(ResponsePolicyPreviewSchema.safeParse({ facts: [], now: 1, allowedCameraIds: ['spoofed'] }).success).toBe(false);
+  });
+
+  it('forwards only bounded camera-choice pagination to the scoped owner', () => {
+    const body = ResponsePolicyCamerasSchema.parse({ limit: 10 });
+    const service = { responsePolicyCameras: jest.fn().mockReturnValue('camera-result') };
+    const controller = new ResponsePolicyController(service as never);
+    const request = { user: { sub: 'user-a' }, ip: '10.0.0.8' };
+    expect(controller.cameras(body, 'tenant-a', request as never)).toBe('camera-result');
+    expect(service.responsePolicyCameras).toHaveBeenCalledWith(body, 'tenant-a', request.user, '10.0.0.8');
+    const oversized = ResponsePolicyCamerasSchema.safeParse({ ...body, limit: 11 });
+    expect(oversized.success).toBe(false);
+    if (!oversized.success) expect(oversized.error.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'too_big', path: ['limit'] }),
+    ]));
+    const spoofed = ResponsePolicyCamerasSchema.safeParse({ ...body, allowedCameraIds: ['foreign-camera'] });
+    expect(spoofed.success).toBe(false);
+    if (!spoofed.success) expect(spoofed.error.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'unrecognized_keys', keys: ['allowedCameraIds'], path: [] }),
+    ]));
+  });
+
+  it('forwards only a validated camera selector to the owner catalog', () => {
+    const body = ResponsePolicyCatalogSchema.parse({ registryId: 'camera-a' });
+    const service = { responsePolicyCatalog: jest.fn().mockReturnValue('catalog-result') };
+    const controller = new ResponsePolicyController(service as never);
+    const request = { user: { sub: 'user-a' }, ip: '10.0.0.8' };
+    expect(controller.catalog(body, 'tenant-a', request as never)).toBe('catalog-result');
+    expect(service.responsePolicyCatalog).toHaveBeenCalledWith('camera-a', 'tenant-a', request.user, '10.0.0.8');
+    const spoofed = ResponsePolicyCatalogSchema.safeParse({ ...body, allowedCameraIds: ['camera-b'] });
+    expect(spoofed.success).toBe(false);
+    if (!spoofed.success) expect(spoofed.error.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'unrecognized_keys', keys: ['allowedCameraIds'], path: [] }),
+    ]));
+  });
+
+  it.each(['.', '..', 'drawing/policy', 'policy?x=1', 'policy#part'])(
+    'reads an exact valid identifier through the JSON facade: %s', policyId => {
+      const body = ResponsePolicyLookupSchema.parse({ policyId, revision: 2 });
+      const service = { readResponsePolicy: jest.fn().mockReturnValue('owner-result') };
+      const controller = new ResponsePolicyController(service as never);
+      const request = { user: { sub: 'user-a' }, ip: '10.0.0.8' };
+      expect(controller.lookup(body, 'tenant-a', request as never)).toBe('owner-result');
+      expect(service.readResponsePolicy).toHaveBeenCalledWith(policyId, 2, 'tenant-a', request.user, '10.0.0.8');
+      const spoofed = ResponsePolicyLookupSchema.safeParse({ ...body, tenantId: 'other-tenant' });
+      expect(spoofed.success).toBe(false);
+      if (!spoofed.success) expect(spoofed.error.issues).toEqual(expect.arrayContaining([
+        expect.objectContaining({ code: 'unrecognized_keys', keys: ['tenantId'], path: [] }),
+      ]));
+    },
+  );
+
+  it('rejects an update when the route and policy identifiers differ', () => {
+    const service = { saveResponsePolicy: jest.fn() };
+    const controller = new ResponsePolicyController(service as never);
+    expect(() => controller.update('other', validSave(), 'tenant-a', {} as never)).toThrow(BadRequestException);
+    expect(service.saveResponsePolicy).not.toHaveBeenCalled();
+  });
+});

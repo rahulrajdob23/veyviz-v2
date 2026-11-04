@@ -935,6 +935,59 @@ describe('PermissionsGuard', () => {
   });
 
   it.each([
+    ['GET', '/api/alerts/response-policies', 'alerts.response_policies.read'],
+    ['GET', '/api/alerts/response-policies/policy-a', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies/preview', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies/read', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies/catalog', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies/cameras', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies', 'alerts.response_policies.configure'],
+    ['PUT', '/api/alerts/response-policies/policy-a', 'alerts.response_policies.configure'],
+    ['POST', '/api/alerts/response-policies/policy-a/withdraw', 'alerts.response_policies.configure'],
+  ])('admits only current scoped response-policy permission for %s %s', async (method, url, permission) => {
+    const { guard, resolver } = createGuard([permission]);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url }))).resolves.toBe(true);
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalledWith(
+      'demo', 'user', 'user-sub', [permission], undefined, expect.any(String),
+    );
+  });
+
+  it.each([
+    ['DELETE', '/api/alerts/response-policies/policy-a'],
+    ['PATCH', '/api/alerts/response-policies/policy-a'],
+    ['POST', '/api/alerts/response-policies/policy-a'],
+    ['GET', '/api/alerts/response-policies/policy-a/extra'],
+    ['POST', '/api/alerts/response-policies/policy-a/withdraw/extra'],
+    ['GET', '/api/alerts/response-policies-extra'],
+  ])('refuses scoped admission for non-facade route %s %s', async (method, url) => {
+    const { guard, resolver } = createGuard(['alerts.response_policies.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url }))).rejects.toThrow('insufficient permission');
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['GET', '/api/alerts/response-policies', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies/preview', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies/read', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies/catalog', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies/cameras', 'alerts.response_policies.read'],
+    ['PUT', '/api/alerts/response-policies/policy-a', 'alerts.response_policies.configure'],
+  ])('refuses absent scoped grant for %s %s', async (method, url, permission) => {
+    const { guard, resolver } = createGuard([permission]);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url }))).rejects.toThrow('insufficient permission');
+    expect(resolver.hasAnyScopedPermission).toHaveBeenCalled();
+  });
+
+  it('does not turn alerts read permission into response-policy scoped admission', async () => {
+    const { guard, resolver } = createGuard(['alerts.alerts.read']);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    await expect(guard.canActivate(createHttpContext({ user: baseUser(), method: 'GET', url: '/api/alerts/response-policies' }))).rejects.toThrow('insufficient permission');
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
+  it.each([
     ['GET', '/api/alerts/alert-a/deliveries', true],
     ['GET', '/api/alerts/incidents/incident-a/deliveries', true],
     ['GET', '/api/alerts/alert-a/deliveries/extra', false],

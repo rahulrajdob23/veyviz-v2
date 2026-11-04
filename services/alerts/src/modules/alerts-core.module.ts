@@ -27,6 +27,12 @@ import { AlertsTriageService } from '../services/alerts-triage.service';
 import { AlertsPreferencesService } from '../services/alerts-preferences.service';
 import { AlertsTriageProjectionDispatcher } from '../services/alerts-triage-projection-dispatcher';
 import { AlertsWorkspaceStore } from '../services/alerts-workspace.store';
+import { getConnectionToken } from '@nestjs/mongoose';
+import type { Connection } from 'mongoose';
+import { ResponsePolicyOwnerController } from '../response-policy/response-policy.owner.controller';
+import { ResponsePolicyOwner } from '../response-policy/response-policy.owner';
+import { MongoResponsePolicyCatalog, MongoResponsePolicyStore } from '../response-policy/response-policy.store';
+import { ResponsePolicyTopologyScope } from '../response-policy/response-policy.topology-scope';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
@@ -36,6 +42,7 @@ import { AlertsWorkspaceStore } from '../services/alerts-workspace.store';
     AlertsHealthController,
     AlertsDeliveryMetricsController,
     AlertsMediaOwnerController,
+    ResponsePolicyOwnerController,
   ],
   providers: [
     AlertsLedgerFactsService,
@@ -60,6 +67,13 @@ import { AlertsWorkspaceStore } from '../services/alerts-workspace.store';
     WatchlistMatchReconciliationService,
     AlertsIncidentJournalService,
     AlertsIncidentChangesService,
+    ResponsePolicyTopologyScope,
+    {
+      provide: ResponsePolicyOwner,
+      inject: [getConnectionToken(), ResponsePolicyTopologyScope],
+      useFactory: (connection: Connection, topology: ResponsePolicyTopologyScope) =>
+        new ResponsePolicyOwner(new MongoResponsePolicyStore(connection), new MongoResponsePolicyCatalog(connection), topology),
+    },
   ],
 })
 export class AlertsCoreModule {}

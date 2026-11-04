@@ -4,6 +4,25 @@ import { evaluateResponsePolicy, visibleCase } from './response-policy-evaluator
 import { T0, coverageProof, externalFact, fixture, milestone, policy } from './response-policy.test-fixtures';
 
 describe('I3 temporal response policy — policy-layer fixtures only', () => {
+  it('validates new publications but permits legacy drafts and matching command replay', async () => {
+    const f = fixture(), published = policy();
+    jest.mocked(f.authority.validatePublication!).mockResolvedValue(false);
+    await expect(f.service.savePolicy(published, 0, 'admin', 'blocked')).rejects.toThrow('response_policy_unavailable');
+    expect(f.store.values('revision')).toHaveLength(0);
+    await expect(f.service.savePolicy({ ...published, state: 'draft' }, 0, 'admin', 'draft')).resolves.toBeDefined();
+
+    const g = fixture();
+    const result = await g.service.savePolicy(published, 0, 'admin', 'same-command');
+    jest.mocked(g.authority.validatePublication!).mockResolvedValue(false);
+    await expect(g.service.savePolicy(published, 0, 'admin', 'same-command')).resolves.toEqual(result);
+    expect(g.authority.validatePublication).toHaveBeenCalledTimes(1);
+
+    const missingVerifier = fixture();
+    Reflect.deleteProperty(missingVerifier.authority, 'validatePublication');
+    await expect(missingVerifier.service.savePolicy(published, 0, 'admin', 'missing-verifier'))
+      .rejects.toThrow('response_policy_unavailable');
+    expect(missingVerifier.store.values('revision')).toHaveLength(0);
+  });
   it.each(['d4-source:owned-intake','i4-occurrence:owned-intent','i4-tenant:owned-source'])('reserves owner namespaces before any policy authorization or write: %s',async policyId=>{
     const f=fixture();
     await expect(f.service.savePolicy({...policy(),policyId},0,'admin','create')).rejects.toThrow('reserved_identifier');

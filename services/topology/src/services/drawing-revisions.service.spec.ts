@@ -1982,6 +1982,19 @@ describe('DrawingRevisionsService', () => {
     expect(resaved.data.ruleRevisionId).not.toBe(first.data.ruleRevisionId);
   });
 
+  it('preserves predicate purpose in the approved rule revision and binds it into the content hash', async () => {
+    const harness = build();
+    await seedGeometryAndBinding(harness, 'mb-1');
+    const first = await harness.service.activateRule(TENANT, REGISTRY, ruleBody({ ruleId: 'rule-purpose' }));
+    const condition = { operator: 'all', predicates: [{ predicate: 'occupancy_count', comparison: 'gte', value: 20, purpose: 'security' }] };
+    const classified = await harness.service.activateRule(TENANT, REGISTRY,
+      ruleBody({ ruleId: 'rule-purpose', baseRevisionId: first.data.ruleRevisionId, condition }));
+    expect(classified.data.condition).toEqual(condition);
+    expect(classified.data.ruleHash).not.toBe(first.data.ruleHash);
+    const projection = await harness.service.readProjection(TENANT, REGISTRY);
+    expect(projection.data?.rules.find(rule => rule.ruleRevisionId === classified.data.ruleRevisionId)?.condition).toEqual(condition);
+  });
+
   /**
    * MUTATION TARGET (M07-HASH-GEOMETRY): drop `geometryRevisionId` from `contentHash`'s input.
    *

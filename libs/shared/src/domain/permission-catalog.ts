@@ -32,6 +32,7 @@ export const CANONICAL_PERMISSION_CATALOG = {
   },
   alerts: {
     alerts: ['read', 'write', 'delete'],
+    response_policies: ['read', 'configure'],
     stats: ['read'],
     types: ['configure'],
     ingest: ['write'],

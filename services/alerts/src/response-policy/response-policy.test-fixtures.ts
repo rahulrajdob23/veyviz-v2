@@ -109,7 +109,7 @@ export function fixture(certifiedCoverage = false) {
   const authority: PolicyAuthority = { verifyMilestone: jest.fn(async (input: RuleMilestoneV1, selected: ResponsePolicyV1) => milestoneFacts(input, selected)),
     verifyExternal: jest.fn(async (reference: string) => { const fact = external.get(reference); return fact ? { fact, authorityRef: 'provider-owner', validUntil: T0 + 3_600_000 } : null; }),
     verifyRetainedFact: jest.fn(async (fact: PolicyFact) => ({ fact, authorityRef: 'unit-test-current-owner', validUntil: T0 + 3_600_000 })),
-    assertCurrent: jest.fn(async () => true), authorizePolicy: jest.fn(async () => true) };
+    assertCurrent: jest.fn(async () => true), authorizePolicy: jest.fn(async () => true), validatePublication: jest.fn(async () => true) };
   const coverageOwner = certifiedCoverage ? { current: jest.fn(async ({ fact, now }: { fact: PolicyFact; now: number }) => coverageProof(fact, now)) } : undefined;
   let wall = T0;
   const clock = () => wall;

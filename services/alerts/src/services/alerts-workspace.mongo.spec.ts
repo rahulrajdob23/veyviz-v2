@@ -105,6 +105,43 @@ function signal() {
     }
   });
 
+  it('retries a real conflicted tenant fence after releasing the losing session and preserves purge', async () => {
+    await generations.create({ tenantId: 'tenant-a', generation: 0, concurrencyVersion: 0 });
+    const holder = await connection.startSession();
+    let releaseConflict!: (error: unknown) => void;
+    const conflict = new Promise<unknown>(resolve => { releaseConflict = resolve; });
+    const findAndUpdate = generations.findOneAndUpdate.bind(generations);
+    const finder = jest.spyOn(generations, 'findOneAndUpdate').mockImplementation(((...args: unknown[]) => {
+      const query = Reflect.apply(findAndUpdate, generations, args) as any;
+      const exec = query.exec.bind(query);
+      query.exec = async (...execArgs: unknown[]) => {
+        try { return await exec(...execArgs); }
+        catch (error) { releaseConflict(error); throw error; }
+      };
+      return query;
+    }) as never);
+    const timer = jest.spyOn(global, 'setTimeout');
+    let purge: Promise<{ ok: true; value: unknown } | { ok: false; error: unknown }> | undefined;
+    try {
+      holder.startTransaction({ readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+      await generations.updateOne({ tenantId: 'tenant-a' }, { $inc: { concurrencyVersion: 1 } }, { session: holder });
+      purge = workspace.purgeTenant('tenant-a').then(value => ({ ok: true as const, value }), error => ({ ok: false as const, error }));
+      const error = await conflict as { code?: number; hasErrorLabel?: (label: string) => boolean };
+      expect(error.code === 112 || error.hasErrorLabel?.('TransientTransactionError')).toBe(true);
+      await holder.commitTransaction();
+      expect((await purge).ok).toBe(true);
+      expect(timer.mock.calls.some(([, ms]) => ms === 25)).toBe(true);
+      expect(await generations.findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ generation: 1, purgedAt: expect.any(Date) });
+      await expect(workspace.transaction('tenant-a', async () => true)).rejects.toThrow('Alerts workspace has been purged');
+    } finally {
+      try {
+        if (holder.inTransaction()) await holder.abortTransaction();
+        await holder.endSession();
+        await purge;
+      } finally { finder.mockRestore(); timer.mockRestore(); }
+    }
+  }, 30000);
+
   it('keeps operator resolve through actual episode open/observe/close and starts the next episode unreviewed', async () => {
     const alerts = connection.model<AlertEntity>(AlertEntity.name);
     const agents = connection.model<AgentEntity>(AgentEntity.name);
@@ -179,6 +216,7 @@ function signal() {
       actorId: 'operator-a', occurredAt: Date.now(), action: 'resolve', evidenceRefs: { recordingId: 'recording-a' } };
     await expect(facts.accept({ ...fact, tenantId: 'tenant-b' })).rejects.toThrow();
     const outcomes = await Promise.allSettled([facts.accept(fact), workspace.purgeTenant('tenant-a')]);
+    if (outcomes[1].status === 'rejected') throw outcomes[1].reason;
     expect(outcomes[1].status).toBe('fulfilled');
     const rows = await connection.model(AlertsIncidentJournalEntity.name).countDocuments({ tenantId: 'tenant-a', type: fact.eventType });
     expect(rows).toBe(outcomes[0].status === 'fulfilled' ? 1 : 0);
@@ -413,6 +451,59 @@ function signal() {
     }
     expect(loseReply).toBe(false);
   });
+
+  it.each(['confirmed', 'exhausted', 'different_error'] as const)(
+    'keeps purge in its original transaction after an actual lost commit reply: %s', async (mode) => {
+      await triage.transition(command);
+      await prefs.patch(scope, preferenceCommand);
+      const before = (await generations.findOne({ tenantId: 'tenant-a' }).lean())!.generation;
+      const startSession = connection.startSession.bind(connection);
+      const deletes = jest.spyOn(receipts, 'deleteMany');
+      const clears = jest.spyOn(incidents, 'updateMany');
+      const sessions: ClientSession[] = [];
+      const commits: ClientSession[] = [];
+      const aborts: Array<jest.SpyInstance> = [];
+      const starts = jest.spyOn(connection, 'startSession').mockImplementation(async (...args) => {
+        const session = await startSession(...args);
+        sessions.push(session);
+        aborts.push(jest.spyOn(session, 'abortTransaction'));
+        const commit = session.commitTransaction.bind(session);
+        jest.spyOn(session, 'commitTransaction').mockImplementation(async () => {
+          commits.push(session);
+          await commit();
+          if (commits.length === 1 || mode === 'exhausted')
+            throw Object.assign(new Error('fixture lost actual purge commit reply'), {
+              hasErrorLabel: (label: string) => label === 'UnknownTransactionCommitResult' });
+          if (mode === 'different_error')
+            throw Object.assign(new Error('fixture later error cannot establish earlier outcome'), { code: 112 });
+        });
+        return session;
+      });
+      let result: unknown;
+      let failure: unknown;
+      try { result = await workspace.purgeTenant('tenant-a'); } catch (error) { failure = error; }
+      if (mode === 'confirmed') {
+        expect(failure).toBeUndefined();
+        expect(result).toEqual({ alertTriageReceipts: 1, alertIncidentTriageCleared: 1,
+          alertPreferences: 1, alertPreferenceReceipts: 1, triageWorkflowOutboxDeleted: 1 });
+      } else {
+        expect((failure as { getResponse(): unknown }).getResponse()).toMatchObject({
+          code: 'ALERTS_WORKSPACE_COMMIT_UNCONFIRMED', phase: 'commit', outcome: 'unknown',
+          commitAttempts: mode === 'exhausted' ? 3 : 2 });
+      }
+      expect(starts).toHaveBeenCalledTimes(1);
+      expect(deletes).toHaveBeenCalledTimes(1);
+      expect(clears).toHaveBeenCalledTimes(1);
+      expect(commits).toHaveLength(mode === 'exhausted' ? 3 : 2);
+      expect(commits.every(session => session === sessions[0])).toBe(true);
+      expect(aborts.every(abort => abort.mock.calls.length === 0)).toBe(true);
+      expect(await generations.findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ generation: before + 1, purgedAt: expect.any(Date) });
+      expect(await receipts.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+      expect(await preferences.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+      expect(await preferenceReceipts.countDocuments({ tenantId: 'tenant-a' })).toBe(0);
+      expect(await outbox.countDocuments({ tenantId: 'tenant-a', eventType: ALERT_TRIAGE_EVENT })).toBe(0);
+      await expect(workspace.transaction('tenant-a', async () => true)).rejects.toThrow('Alerts workspace has been purged');
+    });
 
   it('rolls the fence, incident field clearing and deletes back if workspace purge fails', async () => {
     await triage.transition(command);

@@ -1,5 +1,4 @@
 import { ReportGenerationAuthorityInternalController } from './api/reports/report-generation-authority.internal.controller';
-import {MeasurementWorkGatewayClient} from './api/topology/measurement-work-gateway.client';
 import { Module, Type } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { HealthController } from './api/health/health.controller';
@@ -11,6 +10,7 @@ import { AiHdClientAccessService } from './api/cameras/ai-hd-client-access.servi
 import { RecordingsController } from './api/recordings/recordings.controller';
 import { RecordingsService } from './api/recordings/recordings.service';
 import { AlertsController } from './api/alerts/alerts.controller';
+import { ResponsePolicyController } from './api/alerts/response-policy.controller';
 import { MetaWebhookController } from './api/alerts/meta-webhook.controller';
 import { AlertsService } from './api/alerts/alerts.service';
 import { AlertTypesController } from './api/alert-types/alert-types.controller';
@@ -205,6 +205,7 @@ const CORE_BUNDLE: RouteBundle = {
 const ALERTS_BUNDLE: RouteBundle = {
   controllers: [
     MetaWebhookController,
+    ResponsePolicyController,
     AlertsController,
     AlertTypesController,
     MediaController,
@@ -276,7 +277,6 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     CameraCalibrationsService,
     CameraCalibrationFramesService,
     CameraCalibrationReadinessService,
-    MeasurementWorkGatewayClient,
     AiRuleCriteriaService,
     DrawingRevisionsService,
     // Its dependency: a drawing rule mapped to an alert type may not activate until the type has

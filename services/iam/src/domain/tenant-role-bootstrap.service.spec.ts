@@ -28,13 +28,15 @@ const CAPABILITIES = ['alerts', 'recordings'];
 const ADMIN_PERMISSIONS = [
   'alerts.alerts.read',
   'alerts.alerts.write',
+  'alerts.response_policies.configure',
+  'alerts.response_policies.read',
   'alerts.stats.read',
   'alerts.types.configure',
   'recording.files.delete',
   'recording.files.read',
   'recording.signed_urls.export',
 ].sort();
-const VIEWER_PERMISSIONS = ['alerts.alerts.read', 'alerts.stats.read', 'recording.files.read'];
+const VIEWER_PERMISSIONS = ['alerts.alerts.read', 'alerts.response_policies.read', 'alerts.stats.read', 'recording.files.read'];
 
 /**
  * Every capability in this fixture is a BASE TOOL, so every source row says so.
@@ -1263,10 +1265,13 @@ describe('the derivation from the entitlement snapshot', () => {
   it('excludes only management reads and grants only the entitled Live ticket exception', () => {
     const [, viewer] = deriveRoleSpecs(['alerts', 'admin-iam', 'live-video', 'external-ingest']);
     expect(viewer.permissionIds).toEqual([
-      'alerts.alerts.read', 'alerts.stats.read', 'camera.streams.read', 'ws.tickets.execute',
+      'alerts.alerts.read', 'alerts.response_policies.read', 'alerts.stats.read', 'camera.streams.read', 'ws.tickets.execute',
     ]);
     const [, withoutLive] = deriveRoleSpecs(['alerts', 'admin-iam', 'external-ingest']);
-    expect(withoutLive.permissionIds).toEqual(['alerts.alerts.read', 'alerts.stats.read']);
+    expect(withoutLive.permissionIds).toEqual(['alerts.alerts.read', 'alerts.response_policies.read', 'alerts.stats.read']);
+    expect(viewer.permissionIds).not.toContain('alerts.response_policies.configure');
+    const [, withoutAlerts] = deriveRoleSpecs(['live-video']);
+    expect(withoutAlerts.permissionIds).not.toContain('alerts.response_policies.read');
     expect(viewer.permissionIds).not.toContain('camera.ptz.control');
   });
 
@@ -1394,6 +1399,8 @@ describe('the derivation from the entitlement snapshot', () => {
    * `libs/shared/src/domain/capability-pack-catalog.ts` and both plans go red.
    */
   const STARTER_ADMIN_PERMISSIONS_ADDED = [
+    'alerts.response_policies.configure',
+    'alerts.response_policies.read',
     'alerts.stats.read',
     'alerts.types.configure',
     'analytics.camera_resets.execute',

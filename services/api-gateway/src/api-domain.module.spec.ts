@@ -84,10 +84,12 @@ describe('ApiDomainModule route wiring', () => {
     expect(controllerNames).toEqual(
       expect.arrayContaining([
         'HealthController',
+        'ResponsePolicyController',
         'AlertsController',
         'MediaController',
       ]),
     );
+    expect(controllerNames.indexOf('ResponsePolicyController')).toBeLessThan(controllerNames.indexOf('AlertsController'));
     expect(providerNames).toEqual(
       expect.arrayContaining(['MediaService', 'StorageService']),
     );
