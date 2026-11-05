@@ -457,7 +457,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await registration.tick(new Date(new Date().getTime()+1000))).toBe(true);
     const stored=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.ledger-historical-evidence'}).lean().exec();if(!stored)throw new Error('fixture_ledger_registration_missing');
     const originalPoint=stored.data.fact,originalParentHash=stored.data.parentFactHash;
-    const n1=await native.fresh(3000);const evaluation=new LedgerDeadlineEvaluationDispatcher(new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),ports.evaluation);
+    const n1=await native.fresh(1020);now=Math.max(now,new Date().getTime()+1000);const evaluation=new LedgerDeadlineEvaluationDispatcher(new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),ports.evaluation);
     expect(await evaluation.tick(new Date(new Date().getTime()+1000))).toBe(true);
     const stage=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);
     const ledgerOperation=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'ledger_source_evaluation'}).lean().exec();
