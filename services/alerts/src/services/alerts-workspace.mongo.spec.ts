@@ -274,7 +274,7 @@ function signal() {
     // Original opening authentication is synthetic here; journal, tenant fence, receipt and outbox are real Mongo owners.
     const opening={ruleId:'rule-a',episodeId:'episode-a',registryId:'cam-a',openingAlertId:'opening-a',sourceEventId:'source-a'};
     const app={ruleEpisodeSharesConnection:()=>true,verifiedRuleEpisodeForTriage:async()=>({...opening,severity:'critical',siteId:'site-a'})};
-    const journal=new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name),connection.model(AlertsIncidentJournalCursorEntity.name));
+    const journal=new AlertsIncidentJournalService(connection.model<AlertsIncidentJournalEntity>(AlertsIncidentJournalEntity.name),connection.model<AlertsIncidentJournalCursorEntity>(AlertsIncidentJournalCursorEntity.name));
     const pending={acceptInSession:jest.fn(async()=>{throw new Error('response_policy_task_assignment_pending');})};
     const service=new AlertsLedgerFactsService(app as never,journal,workspace,pending);
     const fact={tenantId:'tenant-a',factId:'verified-awaiting-assignment',incidentId:'incident-a',cameraId:'cam-a',opening,eventId:'task-event-a',

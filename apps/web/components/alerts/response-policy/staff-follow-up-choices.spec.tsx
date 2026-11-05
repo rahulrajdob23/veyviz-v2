@@ -24,6 +24,18 @@ it('applies only an available workflow and eligible staff and keeps existing set
   jest.mocked(readStaffFollowUpChoices).mockRejectedValueOnce(new Error('unavailable'));
   await act(async () => { root.render(<StaffFollowUpChoices scope="other" policy={policy} canEdit onChange={change} onAvailability={availability} />); await Promise.resolve(); });
   expect(host.textContent).toContain('Existing settings are preserved');
-  expect(host.textContent).toContain('old-staff');
+  expect(host.textContent).toContain('Staff name unavailable'); expect(host.textContent).not.toContain('old-staff');
+  expect(change).toHaveBeenCalledTimes(1); expect((policy as {followUp:{ownerId:string}}).followUp.ownerId).toBe('old-staff');
+  await act(async () => root.unmount());
+});
+
+it('shows only current eligible owner labels when reopening saved staff settings', async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement('div'), root = createRoot(host), change = jest.fn();
+  const policy = { tenantId: 'tenant', followUp: { workflow: 'operations_ledger', workflowId: 'north', taskPolicyRevision: 'r1', ownerId: 'private-owner', backupId: 'private-backup', verificationRequired: true } } as never;
+  jest.mocked(readStaffFollowUpChoices).mockResolvedValueOnce({ items: [{ workflowId: 'north', name: 'North', revision: 'r1', attendanceDueMs: 60000, acceptanceDueMs: 1000, cameraIds: ['camera'], principals: [{ id: 'private-owner', label: 'Owner Name' }, { id: 'private-backup', label: 'Backup Name' }] }], nextCursor: null, principalSearchLimited: false });
+  await act(async () => { root.render(<StaffFollowUpChoices scope="scope" policy={policy} canEdit onChange={change} onAvailability={jest.fn()} />); await Promise.resolve(); });
+  expect(host.textContent).toContain('responsible staff: Owner Name; backup: Backup Name');
+  expect(host.textContent).not.toContain('private-owner'); expect(host.textContent).not.toContain('private-backup'); expect(change).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });

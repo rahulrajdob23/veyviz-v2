@@ -25,6 +25,8 @@ export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvail
     return () => controller.abort();
   }, [scope, requestKey, query, cursor, key]);
   const data = loaded?.key === key ? loaded.data : null, workflow = data?.items.find(item => item.workflowId === workflowId);
+  const currentWorkflow = data?.items.find(item => item.workflowId === policy.followUp?.workflowId && item.revision === policy.followUp?.taskPolicyRevision);
+  const staffLabel = (id: string) => currentWorkflow?.principals.find(item => item.id === id)?.label ?? 'Staff name unavailable';
   const milliseconds = (value: string) => {
     if (!value.trim()) return undefined;
     const match = /^(\d+)(?:\.(\d{1,3}))?$/.exec(value);
@@ -35,7 +37,7 @@ export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvail
   const valid = verificationRequired && !!workflow && workflow.principals.some(item => item.id === ownerId) && (!backupId || workflow.acceptanceDueMs !== undefined && backupId !== ownerId && workflow.principals.some(item => item.id === backupId)) && validTimes &&
     (values[0] === undefined || values[0] === workflow.acceptanceDueMs) && (values[1] === undefined || values[1] === workflow.attendanceDueMs) && (values[2] === undefined || values[2] === workflow.reminderMs);
   return <section aria-label="Staff follow-up"><h3>Staff follow-up</h3>
-    {policy.followUp && <p>Current task policy revision: {policy.followUp.taskPolicyRevision}; responsible staff: {policy.followUp.ownerId}{policy.followUp.backupId ? `; backup: ${policy.followUp.backupId}` : ''}.</p>}
+    {policy.followUp && <p>Current task policy revision: {policy.followUp.taskPolicyRevision}; responsible staff: {staffLabel(policy.followUp.ownerId)}{policy.followUp.backupId ? `; backup: ${staffLabel(policy.followUp.backupId)}` : ''}.</p>}
     <label>Find staff <input maxLength={100} value={queryText} onChange={event => setQueryText(event.target.value)} /></label>
     <button type="button" onClick={() => { setQuery(queryText.trim()); setCursor(undefined); }}>Search staff</button>
     {error && <p role="status">Staff choices are unavailable. Narrow the staff search or try again. Existing settings are preserved.</p>}
