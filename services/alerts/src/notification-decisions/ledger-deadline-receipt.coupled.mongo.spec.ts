@@ -18,8 +18,8 @@ describe('Ledger deadline receipt real Mongo transaction', () => {
   const body = { tenantId: 'tenant', factId: 'fact', incidentId: 'incident', cameraId: 'camera', opening, eventId: 'event', sourceEventIds: ['source'],
     taskVersion: 3, eventType: 'operations.ledger.task.acceptance-overdue.v1', actorId: 'operations-ledger-service', occurredAt: 10, action: 'overdue', evidenceRefs: {},
     deadline: { kind: 'acceptance', taskPolicyRevision: 'r1', taskCycleId: 'cycle', deadlineAt: 5 } };
-  const source = { contractVersion: 'alerts.source-actionable.v1', id: sourceFactId('tenant', 'camera', 'source', 'exact_type'), tenantId: 'tenant', registryId: 'camera',
-    eventId: 'source', incidentId: 'incident', typeKey: 'intrusion', severity: 'high', occurredAt: 1, edge: 'exact_type', causalActionId: 'action',
+  const source = { contractVersion: 'alerts.source-actionable.v1', id: sourceFactId('tenant', 'camera', 'alert', 'exact_type'), tenantId: 'tenant', registryId: 'camera',
+    eventId: 'alert', incidentId: 'incident', typeKey: 'intrusion', severity: 'high', occurredAt: 1, edge: 'exact_type', causalActionId: 'action',
     sourceRevision: 2, routingAuthorityRef: 'routing', routingRevision: 1 };
   beforeAll(async () => {
     connection = await createConnection(uri, { dbName }).asPromise();
@@ -44,7 +44,7 @@ describe('Ledger deadline receipt real Mongo transaction', () => {
     expect(await records.countDocuments({ tenantId: 'tenant', kind: 'i3.ledger-deadline-receipt' })).toBe(1);
     await records.create({ tenantId: 'tenant', policyId: sourceControlPolicyId('tenant'), kind: SOURCE_FACT_KIND, key: source.id,
       data: { version: 1, fact: source, factHash: ruleEpisodeHash(source), cutover: { controlRecordId: 'control', controlHash: 'a'.repeat(64), writerGeneration: 1, throughJournalRevision: 1 } } });
-    await connection.model(AlertEntity.name).collection.insertOne({ tenantId: 'tenant', id: 'source', incidentId: 'incident', cameraId: 'camera', incidentJournalRevision: 2, type: 'intrusion', severity: 'high', ts: 1, siteId: 'site' });
+    await connection.model(AlertEntity.name).collection.insertOne({ tenantId: 'tenant', id: 'alert', incidentId: 'incident', cameraId: 'camera', incidentJournalRevision: 2, type: 'intrusion', severity: 'high', ts: 1, siteId: 'site' });
     const reader = new LedgerDeadlineReceiptReader(connection, { readCurrentInSession: async () => source as never });
     const store = new MongoResponsePolicyStore(connection);
     const read = await store.transaction('tenant', 'test-policy', tx => reader.read(tx, 'tenant', 'fact'));

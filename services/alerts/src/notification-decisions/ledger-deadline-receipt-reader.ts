@@ -37,13 +37,13 @@ export class LedgerDeadlineReceiptReader {
     const parsed = receipt.safeParse(saved?.data); if (!parsed.success) return null;
     const value = parsed.data, body = value.body, registryId = body.registryId ?? body.cameraId;
     if (body.tenantId !== tenantId || body.factId !== factId || body.opening.registryId !== registryId || !body.sourceEventIds.includes(body.opening.sourceEventId) || value.bodyHash !== policyHash(body)) return null;
-    const id = sourceFactId(tenantId, registryId, body.opening.sourceEventId, 'exact_type');
+    const id = sourceFactId(tenantId, registryId, body.opening.openingAlertId, 'exact_type');
     const source = await rows.findOne({ tenantId, policyId: sourceControlPolicyId(tenantId), kind: SOURCE_FACT_KIND, key: id }).session(session).lean().exec();
     const retained = SourceFactRecordSchema.safeParse(source?.data); if (!retained.success) return null;
     const reference = actionableReference(retained.data.fact); if (reference.kind !== 'source_actionable' || reference.id !== id) return null;
     const original = await this.sources.readCurrentInSession(session, reference);
     if (!original || original.tenantId !== tenantId || original.registryId !== registryId || original.incidentId !== body.incidentId ||
-        original.eventId !== body.opening.sourceEventId || original.severity !== value.openingSeverity || original.edge !== 'exact_type') return null;
+        original.eventId !== body.opening.openingAlertId || original.severity !== value.openingSeverity || original.edge !== 'exact_type') return null;
     const alert = await this.connection.model<AlertEntity>(AlertEntity.name).findOne({ tenantId, id: original.eventId, incidentId: body.incidentId,
       cameraId: registryId, incidentJournalRevision: original.sourceRevision, type: original.typeKey, severity: original.severity, ts: original.occurredAt }).session(session).lean().exec();
     if (!alert || isTestReplay(alert)) return null;

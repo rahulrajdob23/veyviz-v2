@@ -13,14 +13,14 @@ describe('Ledger historical local authorization',()=>{
  it('rechecks immutable receipt, exact parent and withdrawal in the owner transaction',async()=>{
   const p=policy();p.location={kind:'camera',id:'camera-b',siteId:'site',revision:'r1'};p.selectors=[{id:'miss',kind:'ledger_overdue',sourceId:'ledger-deadline:acceptance',domainClass:'operational',registryIds:['camera-b']}];p.stages[0].condition={kind:'occurrence',selectorId:'miss'};
   const parent={...externalFact(),id:'native',kind:'rule',sourceId:'rule',episodeId:'episode',incidentId:'incident',openingSourceId:'source',sourceRevision:'1',originalSeverity:'high',roots:['root'],qualifiedAtOpen:true,clockVerified:true,simulation:false,checkpoint:{id:'checkpoint',hash:'a'.repeat(64),streamGeneration:1,decisionThrough:1,runGeneration:1}};
-  const body={tenantId:'tenant',factId:'receipt',incidentId:'incident',cameraId:'camera-b',opening:{ruleId:'rule',episodeId:'episode'},eventId:'task',taskVersion:3,occurredAt:T0,deadline:{kind:'acceptance',taskPolicyRevision:'r1',taskCycleId:'cycle',deadlineAt:T0-1000,clockProof:{before:sample(-10),after:sample(10)}}};
+  const body={tenantId:'tenant',factId:'receipt',incidentId:'incident',cameraId:'camera-b',opening:{ruleId:'rule',episodeId:'episode',openingAlertId:'alert',sourceEventId:'source'},eventId:'task',taskVersion:3,occurredAt:T0,deadline:{kind:'acceptance',taskPolicyRevision:'r1',taskCycleId:'cycle',deadlineAt:T0-1000,clockProof:{before:sample(-10),after:sample(10)}}};
   const receipt={body},receiptHash=policyHash(receipt),key='a'.repeat(64),fact={...externalFact(),id:`ledger-deadline-fact:${key}`,kind:'ledger_overdue',sourceId:'ledger-deadline:acceptance',status:'observed_occurrence',incidentId:'incident',openingSourceId:'source',sourceRevision:'1',originalSeverity:'high',location:p.location,occurredAt:T0,firstSeenAt:T0,clockErrorMs:11,clockVerified:true,roots:['source','root'],taskPolicyRevision:'r1',taskCycleId:'cycle',historicalOccurrence:{receiptKey:policyHash('receipt'),receiptHash,deadlineAt:T0-1000,taskVersion:3}};
   const reference={kind:'source_actionable',contractVersion:'alerts.source-actionable.v1',tenantId:'tenant',registryId:'camera-b',id:'ref',hash:'b'.repeat(64)};
   const record={version:1,reference,receiptFactId:'receipt',caseId:'case',parentFactId:'native',parentFactHash:policyHash(parent),receiptHash,fact};
   const originalParent=structuredClone(parent);
   const state={id:'case',tenantId:'tenant',policyId:p.policyId,revision:p.revision,status:'active',facts:[parent]};
   let enabled=true;mockTx.get.mockImplementation(async(kind:string)=>kind==='head'?{enabled,publishedRevision:1}:kind==='revision'?p:kind==='case'?state:kind==='verified-fact'?originalParent:record);
-  const reader={read:jest.fn(async()=>({receipt,reference,siteId:'site',original:{eventId:'source',sourceRevision:1,severity:'high'}}))};
+  const reader={read:jest.fn(async()=>({receipt,reference,siteId:'site',original:{eventId:'alert',sourceRevision:1,severity:'high'}}))};
   const owner=new LedgerHistoricalAuthority({} as never,reader as never,()=>T0);const input=await owner.prepareKey(p,key);expect(input).not.toBeNull();
   expect(await owner.assertCurrent(mockTx,input!)).toBe(true);
   const next={...parent,id:'native-n1',occurredAt:T0+1,roots:['new-shared-root'],checkpoint:{...parent.checkpoint,decisionThrough:2}};

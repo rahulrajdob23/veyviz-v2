@@ -35,7 +35,7 @@ export class LedgerHistoricalAuthority {
     if (!bound || bound.lowerAt < body.deadline.deadlineAt || bound.errorMs !== fact.clockErrorMs || bound.errorMs > policy.maxClockErrorMs ||
         fact.sourceId !== `ledger-deadline:${body.deadline.kind}` || fact.taskPolicyRevision !== body.deadline.taskPolicyRevision || fact.taskCycleId !== body.deadline.taskCycleId ||
         fact.historicalOccurrence.deadlineAt !== body.deadline.deadlineAt || fact.historicalOccurrence.taskVersion !== body.taskVersion || fact.occurredAt !== body.occurredAt ||
-        fact.openingSourceId !== retained.original.eventId || fact.sourceRevision !== String(retained.original.sourceRevision) || fact.originalSeverity !== retained.original.severity ||
+        fact.openingSourceId !== body.opening.sourceEventId || retained.original.eventId !== body.opening.openingAlertId || fact.sourceRevision !== String(retained.original.sourceRevision) || fact.originalSeverity !== retained.original.severity ||
         fact.incidentId !== body.incidentId || fact.registryId !== (body.registryId ?? body.cameraId)) return null;
     const state = await tx.get<CaseState>('case', value.caseId); if (!state || state.status !== 'active' || state.tenantId !== policy.tenantId || state.policyId !== policy.policyId || state.revision !== policy.revision) return null;
     const originalParsed=PolicyFactSchema.safeParse(await tx.get('verified-fact',value.parentFactId));
