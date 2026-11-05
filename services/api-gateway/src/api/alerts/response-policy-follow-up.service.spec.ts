@@ -14,6 +14,10 @@ describe('staff follow-up choices', () => {
   it('returns only staff with current task roles and camera permissions, and denies unavailable scope or roles', async () => {
     const f = fixture();
     await expect(f.service.list({ policy }, 'tenant', user)).resolves.toMatchObject({ items: [{ workflowId: 'north', principals: [{ id: 'staff', label: 'Staff' }] }] });
+    f.iam.listUserPrincipals.mockResolvedValueOnce({ data: [{ id: 'staff', sub: 'staff', enabled: false, username: 'Staff' }] });
+    await expect(f.service.list({ policy }, 'tenant', user)).resolves.toMatchObject({ items: [{ principals: [] }] });
+    f.ledger.taskPolicyRead.mockResolvedValueOnce({ workflow: { id: 'north', cameraIds: ['camera'] }, policy: { revision: 'changed', transitionRoles: { accept: ['worker'], attend: ['worker'] } } });
+    await expect(f.service.list({ policy }, 'tenant', user)).rejects.toThrow('Staff choices unavailable');
     f.iam.resolveTaskRoles.mockResolvedValue({ activeRoleIds: ['worker'], matchedRoleIds: [] });
     await expect(f.service.list({ policy }, 'tenant', user)).resolves.toMatchObject({ items: [{ principals: [] }] });
     f.permissions.resolveAllowedCameraIds.mockResolvedValue([]);
