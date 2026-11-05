@@ -112,3 +112,14 @@ it('passes an opaque policy cursor through the authenticated list request', asyn
   await listPolicies('scope',undefined,'next /?#');
   expect(fetch).toHaveBeenLastCalledWith('scope','/web-api/alerts/response-policies?cursor=next+%2F%3F%23',expect.anything());
 });
+
+it('accepts strict owner catalog and hypothetical preview additions while rejecting malformed fields', async () => {
+ const source={sourceId:'source',sourceRevision:'1',name:'Coverage',kind:'coverage_observation',domainClass:'health',siteId:'site',registryIds:['camera'],location:{kind:'camera',id:'camera',siteId:'site',revision:'1'},providerAvailable:false};
+ const catalog={camera:{registryId:'camera',name:'Entrance',siteId:'site'},drawings:[],externalSources:[source]};
+ fetch.mockResolvedValueOnce(response({data:catalog,runtimeAvailable:false}));expect((await readPolicyCatalog('scope','camera')).data).toEqual(catalog);
+ for(const invalid of [{...source,providerAvailable:'yes'},{...source,registryIds:[]},{...source,private:'extra'}]){fetch.mockResolvedValueOnce(response({data:{...catalog,externalSources:[invalid]},runtimeAvailable:false}));await expect(readPolicyCatalog('scope','camera')).rejects.toThrow();}
+ const decision={stageId:'stage',factIds:['fact'],reason:'matched',kind:'stage',hypothetical:true,explanation:'Hypothetical explanation'};
+ const data={state:{},reasons:[],decisions:[decision],hypothetical:true,externalEffects:0,recipientCounts:{state:'unavailable',reason:'I4_readonly_resolver_not_installed'}};
+ fetch.mockResolvedValueOnce(response({data,runtimeAvailable:false}));expect((await previewPolicyWithoutEvents('scope',policy,123)).data).toEqual(data);
+ for(const bad of [{...data,hypothetical:false},{...data,decisions:[{...decision,explanation:''}]},{...data,decisions:[{...decision,hypothetical:false}]},{...data,externalEffects:1}]){fetch.mockResolvedValueOnce(response({data:bad,runtimeAvailable:false}));await expect(previewPolicyWithoutEvents('scope',policy,123)).rejects.toThrow();}
+});

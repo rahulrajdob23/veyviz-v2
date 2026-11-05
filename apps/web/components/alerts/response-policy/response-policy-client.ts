@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ResponsePolicyV1Schema, ref, type ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
+import { ResponsePolicyV1Schema, ref, location, type ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
 import { DrawingRulePredicateSchema } from '@veyviz/shared/dist/domain/measurement-v2';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 
@@ -9,7 +9,10 @@ const saveSchema = z.object({ data: z.object({ hash: z.string().min(1), revision
 const catalogSchema = z.object({ data: z.object({ camera: z.object({ registryId: z.string().min(1), name: z.string().trim().min(1), siteId: z.string().min(1) }).strict(),
   drawings: z.array(z.object({ geometryId: z.string().min(1), geometryRevisionId: z.string().min(1),geometryHash:z.string().min(1).max(200).refine(value=>value.trim().length>0), calibrationVersion: z.number().int().positive().safe(), name: z.string().trim().min(1),
     rules: z.array(z.object({ ruleId: z.string().min(1), ruleRevisionId: z.string().min(1), name: z.string().trim().min(1), alertTypeKey: z.string().optional(),
-      predicates: z.array(z.object({ predicateIndex: z.number().int().nonnegative(), predicate: DrawingRulePredicateSchema }).strict()) }).strict()) }).strict()) }).strict(), runtimeAvailable: z.literal(false) }).strict();
+      predicates: z.array(z.object({ predicateIndex: z.number().int().nonnegative(), predicate: DrawingRulePredicateSchema }).strict()) }).strict()) }).strict()),
+  externalSources: z.array(z.object({ sourceId: ref, sourceRevision: ref, name: z.string().trim().min(1).max(120),
+    kind: z.enum(['legacy_alert','coverage_observation','watchlist_match','task_state','visit_state']), domainClass: z.enum(['security','health','operational']),
+    siteId: ref, registryIds: z.array(ref).min(1).max(64).refine(ids => new Set(ids).size === ids.length), location, providerAvailable: z.boolean() }).strict()).max(100).optional() }).strict(), runtimeAvailable: z.literal(false) }).strict();
 export type ResponsePolicyCatalog = z.infer<typeof catalogSchema>['data'];
 const camerasSchema = z.object({ data: z.object({ items: z.array(z.object({ registryId: ref, name: z.string().trim().min(1), siteId: ref }).strict()).max(10),
   nextCursor: z.string().min(1).max(1024).nullable() }).strict(), runtimeAvailable: z.literal(false) }).strict().superRefine((value, context) => {
@@ -17,8 +20,8 @@ const camerasSchema = z.object({ data: z.object({ items: z.array(z.object({ regi
 });
 const previewSchema = z.object({ data: z.object({ state: z.record(z.unknown()),
   reasons: z.array(z.object({ stageId: ref, state: z.enum(['qualified', 'unknown', 'not_matched']), code: ref, factIds: z.array(ref) }).strict()),
-  decisions: z.array(z.object({ stageId: ref, factIds: z.array(ref), reason: ref, kind: z.enum(['stage', 'reminder']) }).strict()),
-  externalEffects: z.literal(0), recipientCounts: z.object({ state: z.literal('unavailable'), reason: z.literal('I4_readonly_resolver_not_installed') }).strict() }).strict(),
+  decisions: z.array(z.object({ stageId: ref, factIds: z.array(ref), reason: ref, kind: z.enum(['stage', 'reminder']), hypothetical: z.literal(true).optional(), explanation: z.string().min(1).max(4000).optional() }).strict()),
+  hypothetical: z.literal(true).optional(), externalEffects: z.literal(0), recipientCounts: z.object({ state: z.literal('unavailable'), reason: z.literal('I4_readonly_resolver_not_installed') }).strict() }).strict(),
   runtimeAvailable: z.literal(false) }).strict();
 export type PolicyPreview = z.infer<typeof previewSchema>['data'];
 const base = '/web-api/alerts/response-policies';
