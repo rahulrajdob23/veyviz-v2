@@ -59,9 +59,10 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       if(!configuredOperations)throw new Error('notification_configured_operation_owner_unavailable');
       recipients=new PolicyNotificationRoutes(connection,routing,recipientAuthority,this.source,sourceRecipients);
       configured=new ConfiguredPolicyCut(connection,this.source,this.preparedPolicy,configuredOperations,recipients);
-      authority=new ConfiguredCurrentAuthority(configured,configuredOperations,authority,trigger=>store.transaction(trigger.tenantId,
+      const configuredAuthority=new ConfiguredCurrentAuthority(configured,configuredOperations,authority,trigger=>store.transaction(trigger.tenantId,
         `notification-occurrence:${ruleEpisodeHash([trigger.tenantId,trigger.causalActionId])}`,async tx=>(await tx.get<RoutingHead>('i4.intent','head'))?.cut??null));
-      delivery=new RuntimeConfiguredOutbox(jobs,outbox,routing,this.source,notification,authority,recipients);
+      authority=configuredAuthority;
+      delivery=new RuntimeConfiguredOutbox(jobs,outbox,routing,this.source,notification,configuredAuthority,recipients);
     }
     decisions=new NotificationDecisionsService(store,authority,recipients,delivery,configured);this.decisions=decisions;
     this.join=new ConfiguredActionJoin(connection,this.source);

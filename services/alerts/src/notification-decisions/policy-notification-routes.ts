@@ -51,7 +51,7 @@ export class PolicyNotificationRoutes implements RecipientOwner{
       const scope=this.routeScope(route.tenantId,route.routeRef),old=await this.rows.findOne(scope).session(tx.session!).lean().exec();
       if(old?.data?.revision===route.revision&&ruleEpisodeHash(old.data)===ruleEpisodeHash(route)){
         const audit=await tx.get<{actorId:string;routeHash:string}>('i4.policy-route-audit',`${route.routeRef}:${route.revision}`);
-        if(audit?.actorId===payload.actorId&&audit.routeHash===ruleEpisodeHash(route))return {routeRef:route.routeRef,revision:route.revision};
+        if(audit&&audit.actorId===payload.actorId&&audit.routeHash===ruleEpisodeHash(route))return {routeRef:route.routeRef,revision:route.revision};
       }
       if((old?.data?.revision??0)!==expectedRevision)throw new Error('notification_policy_route_conflict');
       await this.rows.updateOne(scope,{$set:{data:route}},{upsert:true,session:tx.session}).exec();
@@ -148,7 +148,7 @@ export class PolicyNotificationRoutes implements RecipientOwner{
     for(const item of book.recipients){
       if(item.i4Binding?.consent!=='opted_in')continue;
       const selected=contexts.filter(context=>context.routes.some(route=>route.recipientId===item.id&&route.principalId===item.i4Binding!.principalId&&route.enabled&&route.consent==='opted_in'&&
-        context.typeKeys.length>0&&context.typeKeys.every(type=>route.typeKeys.includes(type))&&route.severities.includes(context.fact.severity)&&
+        context.typeKeys.length>0&&context.typeKeys.every(type=>route.typeKeys.includes(type))&&route.severities.some(severity=>severity===context.fact.severity)&&
         context.purposes.length>0&&context.purposes.every(purpose=>route.purposes.includes(purpose as PolicyNotificationRoute['purposes'][number]))&&
         context.fact.registryIds.every(id=>route.registryIds.includes(id))&&policyRouteQuietHoursOpen(route,Math.max(now,Date.now()))));
       if(!selected.length)continue;
