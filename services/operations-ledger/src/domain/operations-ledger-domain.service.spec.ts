@@ -35,7 +35,8 @@ describe('accountable ledger decisions', () => {
     const query = (value: () => any) => ({ session() { return this; }, lean() { return this; }, exec: async () => value() });
     const eventModel = {
       db,
-      findOne: jest.fn((filter: any) => query(() => event && (!filter.cameraId || filter.cameraId.$in.includes(event.cameraId)) ? event : null)),
+      findOne: jest.fn((filter: any) => query(() => event && (!filter.cameraId || filter.cameraId.$in.includes(event.cameraId)) &&
+        (!filter.$or || filter.$or.some((part: any) => part.registryId?.$in?.includes(event.registryId) || part.registryId?.$exists === false && event.registryId === undefined && part.cameraId?.$in?.includes(event.cameraId))) ? event : null)),
       findOneAndUpdate: jest.fn((filter: any, update: any, _options: any) => query(() => {
         if (!event || (filter.version !== undefined && filter.version !== event.version)) return null;
         event = { ...event, ...update.$set, version: event.version + 1 };

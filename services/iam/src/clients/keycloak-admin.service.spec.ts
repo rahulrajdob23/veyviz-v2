@@ -37,6 +37,20 @@ describe('KeycloakAdminService owner behavior', () => {
     (global.fetch as jest.Mock).mockImplementationOnce(() => response({ access_token: token }));
   }
 
+  it('reads only enabled state from the selected tenant and fails closed for missing users', async () => {
+    await expect(new KeycloakAdminService().readStaffEnabled('tenant-a', ['one', 'two', 'three'])).resolves.toEqual({ available: false });
+    expect(global.fetch).not.toHaveBeenCalled();
+    mockToken();
+    (global.fetch as jest.Mock).mockImplementationOnce(() => response({ id: 'one', enabled: true, email: 'private@example.test' }))
+      .mockImplementationOnce(() => response({ id: 'two', enabled: false }));
+    await expect(new KeycloakAdminService().readStaffEnabled('tenant-a', ['one', 'two'])).resolves.toEqual({ available: true, items: [{ id: 'one', enabled: true }, { id: 'two', enabled: false }] });
+    expect(String((global.fetch as jest.Mock).mock.calls[1][0])).toContain('/realms/tenant-a/');
+    mockToken();
+    (global.fetch as jest.Mock).mockImplementationOnce(() => response({}, 404));
+    await expect(new KeycloakAdminService().readStaffEnabled('tenant-b', ['one'])).resolves.toEqual({ available: false });
+    expect(String((global.fetch as jest.Mock).mock.calls[4][0])).toContain('/realms/tenant-b/');
+  });
+
   it('lists normalized user principals through the tenant realm', async () => {
     mockToken();
     (global.fetch as jest.Mock).mockImplementationOnce(() =>

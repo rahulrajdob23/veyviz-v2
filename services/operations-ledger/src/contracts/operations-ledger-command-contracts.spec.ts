@@ -1,14 +1,23 @@
-import { OperationsLedgerTaskPolicyReadPayloadSchema } from '@veyviz/contracts';
+import { OperationsLedgerTaskPolicyReadPayloadSchema, OperationsLedgerTaskPolicySchema } from '@veyviz/contracts';
 import {
   OPERATIONS_LEDGER_COMMANDS,
   OPERATIONS_LEDGER_EXTRACTION_CONTRACT,
 } from './operations-ledger-command-contracts';
 
 describe('operations ledger extraction contract', () => {
+  it('keeps acceptance timing optional and requires a deadline for reminders', () => {
+    const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
+    const policy = { revision: 'r1', attendanceDueMs: 60000, escalationRoleId: 'role', transitionRoles: Object.fromEntries(actions.map(action => [action, ['role']])), evidenceKinds: Object.fromEntries(actions.map(action => [action, ['recordingId']])) };
+    expect(OperationsLedgerTaskPolicySchema.parse(policy)).toEqual(policy);
+    expect(OperationsLedgerTaskPolicySchema.parse({ ...policy, acceptanceDueMs: 1000, reminderMs: 2000 })).toMatchObject({ acceptanceDueMs: 1000, reminderMs: 2000 });
+    expect(OperationsLedgerTaskPolicySchema.safeParse({ ...policy, reminderMs: 2000 }).success).toBe(false);
+  });
   it('declares the complete owner command surface', () => {
-    expect(OPERATIONS_LEDGER_COMMANDS).toHaveLength(37);
+    expect(OPERATIONS_LEDGER_COMMANDS).toHaveLength(39);
     expect(OPERATIONS_LEDGER_COMMANDS).toEqual(expect.arrayContaining([
       'operations.ledger.task-policy.list.v1',
+      'operations.ledger.staff-workflow.read.v1',
+      'operations.ledger.staff-task.assign.v1',
       'operations.ledger.events.review.v2', 'operations.ledger.exceptions.decision.v2', 'operations.ledger.tasks.action.v1', 'operations.ledger.tasks.capabilities.v1', 'operations.ledger.task-policy.read.v1', 'operations.ledger.task-policy.write.v1',
       'operations.ledger.visits.create.v1', 'operations.ledger.visits.list.v1', 'operations.ledger.visits.transition.v1', 'operations.ledger.visits.choices.v1',
     ]));
@@ -33,7 +42,7 @@ describe('operations ledger extraction contract', () => {
       ownerService: 'operations-ledger-service',
       privateDb: 'veyviz_operations_ledger',
       appUser: 'veyviz_operations_ledger_app',
-      commandCount: 37,
+      commandCount: 39,
       analyticsCompatibilityPreserved: false,
       productionReady: true,
     });

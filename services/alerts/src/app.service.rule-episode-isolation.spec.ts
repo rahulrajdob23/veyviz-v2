@@ -442,13 +442,13 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
       model(AlertIncidentEntity.name) as never, model(AlertIncidentEntity.name) as never,
       model(AlertIncidentEntity.name) as never, model(AlertIncidentEntity.name) as never, model(ALERTS_OUTBOX_MODEL) as never);
     const facts = new AlertsLedgerFactsService(owner, journal, workspace);
-    const input = { tenantId: a.tenantId, factId: 'fact-i5', incidentId: opened.data.incidentId, cameraId: a.registryId,
+    const input = { tenantId: a.tenantId, factId: 'fact-i5', incidentId: opened.data.incidentId,
       opening: { ruleId: a.ruleId, episodeId: a.episodeId, registryId: a.registryId, openingAlertId: reference.openingAlertId, sourceEventId: a.sourceEventId },
-      eventId: 'ledger-event', sourceEventIds: [a.sourceEventId], taskVersion: 3, eventType: 'operations.ledger.task.transition.v1',
+      registryId: a.registryId, cameraId: 'display-camera-a', eventId: 'ledger-event', sourceEventIds: [a.sourceEventId], taskVersion: 3, eventType: 'operations.ledger.task.transition.v1',
       actorId: 'operator-a', occurredAt: Date.now(), action: 'resolve', evidenceRefs: { recordingId: 'recording-a' } };
     const first = await facts.accept(input);
     expect(await facts.accept(input)).toEqual(first);
-    await expect(facts.accept({ ...input, cameraId: 'registry-b' })).rejects.toThrow('LEDGER_FACT_CAMERA_CONFLICT');
+    await expect(facts.accept({ ...input, registryId: 'registry-b' })).rejects.toThrow('LEDGER_FACT_CAMERA_CONFLICT');
     await expect(facts.accept({ ...input, actorId: 'different-actor' })).rejects.toThrow('LEDGER_FACT_JOURNAL_CONFLICT');
     const rows = await model(AlertsIncidentJournalEntity.name).find({ tenantId: a.tenantId, type: input.eventType }).lean();
     expect(rows).toHaveLength(1);
@@ -457,7 +457,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
       cameraId: a.registryId, occurredAt: Date.now(), type: input.eventType, severity: 'high' });
     const visible = await journal.readIncidentLedgerFacts(a.tenantId, opened.data.incidentId, a.registryId);
     expect(visible).toHaveLength(1);
-    expect(visible[0]).toMatchObject({ actorId: 'operator-a', action: 'resolve', hasEvidence: true });
+    expect(visible[0]).toMatchObject({ actorId: 'operator-a', action: 'resolve', ledgerCameraId: 'display-camera-a', hasEvidence: true });
     expect(await journal.readIncidentLedgerFacts(a.tenantId, opened.data.incidentId, 'registry-b')).toEqual([]);
 
   });

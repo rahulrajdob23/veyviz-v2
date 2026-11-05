@@ -2,15 +2,23 @@ import type {ResponsePolicyRuntimeAdmission} from './response-policy-runtime-adm
 import type { PolicyAuthority, PolicyTransaction, ResponsePolicyV1 } from './response-policy.contract';
 import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
 import {policyHash} from './response-policy.contract';
+import { ResponsePolicyFollowUpAuthorizer } from './response-policy-follow-up-authorizer';
 
 /** Configuration-only authority bound to the verified Gateway envelope for one request. */
 export class ResponsePolicyConfigAuthority implements PolicyAuthority {
   constructor(private readonly scope: { tenantId: string; actorRef: string; allowedCameraIds: ReadonlySet<string> },
-    private readonly topology: ResponsePolicyTopologyScope,private readonly runtime?:ResponsePolicyRuntimeAdmission) {}
+    private readonly topology: ResponsePolicyTopologyScope,private readonly runtime?:ResponsePolicyRuntimeAdmission,
+    private readonly followUp = new ResponsePolicyFollowUpAuthorizer()) {}
 
   async authorizePolicy(_tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {
     return actorRef === this.scope.actorRef && policy.tenantId === this.scope.tenantId &&
       this.topology.allows(policy, this.scope.allowedCameraIds,false,this.scope.actorRef);
+  }
+
+  async validateFollowUpChange(_tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {
+    return actorRef === this.scope.actorRef && policy.tenantId === this.scope.tenantId &&
+      await this.topology.allows(policy, this.scope.allowedCameraIds, false, this.scope.actorRef) &&
+      await this.followUp.validateConfigurator(policy, actorRef) && await this.followUp.validate(policy);
   }
 
   async validatePublication(tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {

@@ -1,5 +1,6 @@
 'use client';
 import {ResponsePolicyResultV1Schema} from '@veyviz/contracts/dist/response-policy-result-v1';
+import {ResponseTaskLink} from './response-task-link';
 
 /** Displays the authorized committed result; no condition or priority evaluation occurs here. */
 export function PolicyResponseDetails({value,locale,onOpen}:{value:unknown;locale:string;onOpen:(incidentId:string,eventId:string)=>void}){
@@ -12,7 +13,8 @@ export function PolicyResponseDetails({value,locale,onOpen}:{value:unknown;local
     {response.notification&&<p>{ar?'الإشعار':'Notification'}: {response.notification.occasion} · {response.notification.status}</p>}
     {response.task&&<div><p>{ar?'استجابة الموظف':'Staff response'}: {response.task.state}</p>
       {response.task.nextAction&&<p>{ar?'الإجراء التالي':'Next action'}: {response.task.nextAction}</p>}
-      {response.task.dueAt!==undefined&&<p>{ar?'الموعد':'Due'}: {time(response.task.dueAt)}</p>}</div>}
+      {response.task.dueAt!==undefined&&<p>{ar?'الموعد':'Due'}: {time(response.task.dueAt)}</p>}
+      <ResponseTaskLink eventId={response.task.id} locale={locale}/></div>}
     <ul>{response.facts.map(fact=><li key={fact.id}>
       <strong>{fact.eventName}</strong>{fact.locationName&&<> · {fact.locationName}</>}
       {fact.value!==undefined&&<> · {fact.value} {fact.unit??''}</>}

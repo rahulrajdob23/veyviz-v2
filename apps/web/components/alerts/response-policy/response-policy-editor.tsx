@@ -5,6 +5,8 @@ import { ResponsePolicyV1Schema, type Location, type ResponsePolicyV1, type Resp
 import {formatResponsePolicyExplanation,type ResponseExplanationFact} from '@veyviz/contracts/dist/response-policy-explanation-v1';
 import { Button } from '@/components/ui/button';
 import {ResponsePolicyRouteChoices} from './response-policy-route-choices';
+import {StaffFollowUpChoices} from './staff-follow-up-choices';
+import type {StaffFollowUpChoices as StaffChoices} from './staff-follow-up-client';
 
 type Choice = { id: string; label: string };
 type SelectorBinding = { registryId: string; ruleRevisionId: string; predicateIndex: number; creatable: boolean };
@@ -82,6 +84,8 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
   const [recurrenceOffsets, setRecurrenceOffsets] = useState<string[]>(['', '', '', '']);
   const [explanation,setExplanation]=useState<HypotheticalExplanation|null>(null);
   const [routeAccess,setRouteAccess]=useState<Record<string,{key:string;refs:string[];ready:boolean}>>({});
+  const [staffAccess,setStaffAccess]=useState<{key:string;items:StaffChoices['items']}|null>(null);
+  const staffContext=JSON.stringify({...draft,followUp:undefined});
   const routeContext=JSON.stringify({...draft,stages:draft.stages.map(stage=>({...stage,routeRefs:[]}))});
   const sourceKey = (source: Props['sources'][number]) => JSON.stringify([source.id, source.kind, source.domainClass, source.binding]);
   const memberBinding=(selector:ResponsePolicyV1['selectors'][number])=>draft.location.kind==='named_location'?sources.find(source=>matchesSource(source,selector))?.binding:undefined;
@@ -97,10 +101,13 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
   const hasAccess=(value:ResponsePolicyV1)=>hasScope(value)&&value.stages.every(item=>routeScope?
     routeAccess[item.id]?.key===routeContext&&routeAccess[item.id].ready&&item.routeRefs.every(ref=>routeAccess[item.id].refs.includes(ref)):item.routeRefs.every(id=>allowed(routes,id)));
   const notificationsChanged=JSON.stringify(draft.notifications)!==JSON.stringify(policy.notifications);
-  const authorized = hasAccess(draft)&&(!notificationsChanged||!draft.notifications||!!notificationTypes?.some(type=>type.id===draft.notifications?.responseTypeKey));
+  const followUpChanged=JSON.stringify(draft.followUp)!==JSON.stringify(policy.followUp);
+  const selectedWorkflow=staffAccess?.key===staffContext?staffAccess.items.find(item=>item.workflowId===draft.followUp?.workflowId&&item.revision===draft.followUp?.taskPolicyRevision):undefined;
+  const staffAuthorized=!followUpChanged||!draft.followUp||!!selectedWorkflow&&selectedWorkflow.principals.some(item=>item.id===draft.followUp?.ownerId)&&(!draft.followUp.backupId||selectedWorkflow.principals.some(item=>item.id===draft.followUp?.backupId));
+  const authorized = hasAccess(draft)&&staffAuthorized&&(!notificationsChanged||!draft.notifications||!!notificationTypes?.some(type=>type.id===draft.notifications?.responseTypeKey));
   const explanationKey=JSON.stringify([draft,locations,sources,cameras,routes,routeScope,canEdit,authorized,pendingAction,notificationTypes,previewSource,previewSeverity,multiSources,multiOffsets,recurrenceCount,recurrenceOffsets]);
   useEffect(()=>setExplanation(previous=>previous?.key===explanationKey?previous:null),[explanationKey]);
-  if (!hasScope(policy)||!hasScope(draft)||(!routeScope&&(!hasAccess(policy)||!authorized))) return <p role="status">Policy details are unavailable for your current access.</p>;
+  if (!hasScope(policy)||!hasScope(draft)||(!routeScope&&(!hasAccess(policy)||!hasAccess(draft)))) return <p role="status">Policy details are unavailable for your current access.</p>;
   const exampleExplanations=()=>{
     if(!authorized||!explanation||explanation.key!==explanationKey||pendingAction)return [];
     const facts:ResponseExplanationFact[]=[];
@@ -226,7 +233,8 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
         {draft.notifications&&<p>{draft.notifications.mode==='disabled'?'Notifications are disabled for the selected occasions.':draft.notifications.mode==='override'?'This policy uses the explicitly selected stage routes.':'This policy uses the selected alert type defaults.'} Choose at least one occasion.</p>}
         <p>Current recipient-channel counts are unavailable. Preview sends 0 notifications.</p>
       </fieldset>
-      <section aria-label="Staff follow-up"><h3>Staff follow-up</h3>
+      {routeScope?<StaffFollowUpChoices scope={routeScope} policy={draft} canEdit={canEdit&&!pendingAction} onChange={followUp=>change({followUp})}
+        onAvailability={(key,items)=>setStaffAccess(items?{key,items}:null)}/>:<section aria-label="Staff follow-up"><h3>Staff follow-up</h3>
         {draft.followUp?<dl>
           <dt>Workflow</dt><dd>Operations Ledger</dd>
           <dt>Task policy revision</dt><dd>{draft.followUp.taskPolicyRevision}</dd>
@@ -238,7 +246,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
           <dt>Verification required</dt><dd>{draft.followUp.verificationRequired?'Yes':'No'}</dd>
         </dl>:<p>No explicit staff follow-up is configured.</p>}
         <p>Staff follow-up editing is unavailable because authorized task-policy and staff choices are unavailable. Existing settings are preserved.</p>
-      </section>
+      </section>}
       </fieldset>
       <Button type="button" disabled={!authorized||pendingAction === 'published'} onClick={() => submit('draft')}>{saveLabel}</Button>
       {onPublish && <Button type="button" disabled={!authorized||pendingAction === 'draft'} onClick={() => submit('published')}>Publish configuration</Button>}
@@ -336,6 +344,11 @@ function ExpressionEditor({ root, selectors, sources, windowMs, onChange }: { ro
           {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find(source => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
         <TimeField label={`Condition ${path} maximum delay`} value={node.maxDelayMs} min={node.minDelayMs} max={windowMs} onChange={maxDelayMs=>set({...node,maxDelayMs})}/>
         <TimeField label={`Condition ${path} minimum delay (optional)`} value={node.minDelayMs} min={0} max={node.maxDelayMs} onChange={minDelayMs=>set({...node,minDelayMs})}/>
+        <label><input type="checkbox" checked={node.secondMinimumDurationMs !== undefined} disabled={node.secondMinimumDurationMs === undefined && node.maxDelayMs >= windowMs} onChange={event => {
+          if (event.target.checked) set({ ...node, secondMinimumDurationMs: 1 });
+          else { const { secondMinimumDurationMs: _duration, ...withoutDuration } = node; set(withoutDuration); }
+        }} />Require the second condition to last</label>
+        {node.secondMinimumDurationMs !== undefined && <TimeField label={`Condition ${path} second condition lasts at least`} value={node.secondMinimumDurationMs} min={1} max={Math.max(1, windowMs - node.maxDelayMs)} onChange={secondMinimumDurationMs=>set({...node,secondMinimumDurationMs})}/>}
       </> : node.kind === 'corroboration' ? <>
         <label>Condition {path} sources <select multiple value={node.selectorIds} onChange={(event) => set({ ...node, selectorIds: Array.from(event.target.selectedOptions, option => option.value) })}>
           {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find((source) => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>

@@ -29,6 +29,7 @@ import { TenantRoleBootstrapService } from './domain/tenant-role-bootstrap.servi
 import { TenantInvitationService } from './domain/tenant-invitation.service';
 import { OperatorRealmBootstrapService } from './domain/operator-realm-bootstrap.service';
 import { TenantPurgeService } from './domain/tenant-purge.service';
+import { StaffEnabledReadBodySchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 
 @Controller()
 export class IamController {
@@ -609,6 +610,14 @@ export class IamController {
       this.optionalString(body.query),
       this.optionalNumber(body.limit),
     );
+  }
+
+  @MessagePattern({ cmd: 'iam.staff-enabled.read.v1' })
+  staffEnabled(@Payload() payload: IamCommandEnvelope) {
+    this.authorize(payload);
+    const tenantId = this.requiredString(payload.tenantId, 'tenantId');
+    const body = StaffEnabledReadBodySchema.parse(payload.body);
+    return this.keycloak.readStaffEnabled(tenantId, body.ids);
   }
 
   @MessagePattern({ cmd: 'iam.users.discover-tenants-by-email' })

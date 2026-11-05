@@ -71,7 +71,15 @@ describe('real explicit external-source approval and qualified native publicatio
     const selected={...policyFixture(),tenantId};expect(await runtime.current(tenantId,{...selected,followUp:{workflow:'operations_ledger',taskPolicyRevision:'current-owner-revision',ownerId:'staff-a',verificationRequired:true}})).toBe(false);
     expect(await runtime.current(tenantId,{...selected,notifications:{mode:'alert_type_defaults',responseTypeKey:'perimeter_breach',occasions:['resolution']}})).toBe(false);
     await new MongoResponsePolicyStore(connection).transaction(tenantId,'policy-a',async tx=>expect(await runtime.current(tenantId,undefined,tx)).toBe(true));
+    const staffPolicy={...selected,followUp:{workflow:'operations_ledger' as const,workflowId:'workflow',taskPolicyRevision:'current-owner-revision',ownerId:'staff-a',verificationRequired:true}};
+    await new MongoResponsePolicyStore(connection).transaction(tenantId,'policy-a',async tx=>{
+      expect(await runtime.currentForStaffHandoff(tenantId,staffPolicy,tx,new Set(['camera-a']))).toBe(true);
+      expect(await new ResponsePolicyRuntimeAdmission(connection,false).currentForStaffHandoff(tenantId,staffPolicy,tx,new Set(['camera-a']))).toBe(false);
+      expect(await runtime.currentForStaffHandoff('other-tenant',staffPolicy,tx,new Set(['camera-a']))).toBe(false);
+    });
+    expect(await runtime.currentForStaffHandoff(tenantId,staffPolicy,{} as never,new Set(['camera-a']))).toBe(false);
     await connection.model(RESPONSE_POLICY_MODEL).deleteOne({kind:SOURCE_DRAIN_KIND});expect(await runtime.current(tenantId)).toBe(false);
+    await new MongoResponsePolicyStore(connection).transaction(tenantId,'policy-a',async tx=>expect(await runtime.currentForStaffHandoff(tenantId,staffPolicy,tx,new Set(['camera-a']))).toBe(false));
   });
   it('enrolls only actual enabled published policy plus current approval and current owner membership',async()=>{
     const request={...envelope(),body:{...body(),definition:{...definition(),kind:'coverage_observation' as const,domainClass:'health' as const}}};

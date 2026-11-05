@@ -1,0 +1,37 @@
+import { ResponsePolicyFollowUpChoicesService } from './response-policy-follow-up.service';
+
+describe('staff follow-up choices', () => {
+  const policy = { tenantId: 'tenant', selectors: [{ registryIds: ['camera'] }] } as never;
+  const user = { sub: 'admin', roles: ['admin'], principalType: 'user' } as never;
+  function fixture() {
+    const workflow = { workflowId: 'north', name: 'North', revision: 'r1', cameraIds: ['camera'] };
+    const selected = { workflow: { id: 'north', cameraIds: ['camera'] }, policy: { revision: 'r1', attendanceDueMs: 60000, transitionRoles: { accept: ['worker'], attend: ['worker'], resolve: ['worker'] } } };
+    const ledger = { taskPolicyList: jest.fn().mockResolvedValue({ items: [workflow], nextCursor: null }), taskPolicyRead: jest.fn().mockResolvedValue(selected) };
+    const iam = { listUserPrincipals: jest.fn().mockResolvedValue({ data: [{ id: 'staff', sub: 'staff', enabled: true, username: 'Staff' }] }), readStaffEnabled: jest.fn().mockResolvedValue({ available: true, items: [{ id: 'staff', enabled: true }] }), resolveTaskRoles: jest.fn().mockResolvedValue({ activeRoleIds: ['worker'], matchedRoleIds: ['worker'] }) };
+    const permissions = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera']), resolvePermissions: jest.fn().mockImplementation(async (_tenant, _type, id) => id === 'admin' ? ['iam.bindings.read'] : ['operations.ledger.read', 'operations.events.review']) };
+    return { ledger, iam, permissions, service: new ResponsePolicyFollowUpChoicesService(ledger as never, iam as never, permissions as never) };
+  }
+  it('returns only staff with current task roles and camera permissions, and denies unavailable scope or roles', async () => {
+    const f = fixture();
+    await expect(f.service.list({ policy }, 'tenant', user)).resolves.toMatchObject({ items: [{ workflowId: 'north', principals: [{ id: 'staff', label: 'Staff' }] }] });
+    f.iam.listUserPrincipals.mockResolvedValueOnce({ data: [{ id: 'staff', sub: 'staff', enabled: false, username: 'Staff' }] });
+    await expect(f.service.list({ policy }, 'tenant', user)).resolves.toMatchObject({ items: [{ principals: [] }] });
+    f.ledger.taskPolicyRead.mockResolvedValueOnce({ workflow: { id: 'north', cameraIds: ['camera'] }, policy: { revision: 'changed', transitionRoles: { accept: ['worker'], attend: ['worker'], resolve: ['worker'] } } });
+    await expect(f.service.list({ policy }, 'tenant', user)).rejects.toThrow('Staff choices unavailable');
+    f.iam.resolveTaskRoles.mockResolvedValue({ activeRoleIds: ['worker'], matchedRoleIds: [] });
+    await expect(f.service.list({ policy }, 'tenant', user)).resolves.toMatchObject({ items: [{ principals: [] }] });
+    f.permissions.resolveAllowedCameraIds.mockResolvedValue([]);
+    await expect(f.service.list({ policy }, 'tenant', user)).rejects.toThrow('Staff choices unavailable');
+  });
+  it('revalidates the selected workflow and enabled staff before accepting a change', async () => {
+    const f = fixture();
+    const configured = { tenantId: 'tenant', selectors: [{ registryIds: ['camera'] }], followUp: { workflow: 'operations_ledger', workflowId: 'north', taskPolicyRevision: 'r1', ownerId: 'staff', verificationRequired: true } } as never;
+    await expect(f.service.validate(configured, 'tenant', user)).resolves.toBe(true);
+    f.iam.readStaffEnabled.mockResolvedValueOnce({ available: true, items: [{ id: 'staff', enabled: false }] });
+    await expect(f.service.validate(configured, 'tenant', user)).resolves.toBe(false);
+    f.permissions.resolveAllowedCameraIds.mockResolvedValueOnce(['wrong-camera']);
+    await expect(f.service.validate(configured, 'tenant', user)).resolves.toBe(false);
+    f.ledger.taskPolicyRead.mockResolvedValueOnce({ workflow: { id: 'north', cameraIds: ['camera'] }, policy: { revision: 'r2', transitionRoles: { accept: ['worker'], attend: ['worker'], resolve: ['worker'] } } });
+    await expect(f.service.validate(configured, 'tenant', user)).resolves.toBe(false);
+  });
+});

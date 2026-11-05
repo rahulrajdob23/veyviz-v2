@@ -4,6 +4,15 @@ import { policy } from './response-policy.test-fixtures';
 import {policyHash} from './response-policy.contract';
 
 describe('request-bound configuration authority', () => {
+  it('requires the real configurator and staff authority for changed follow-up', async () => {
+    const topology = { allows: jest.fn(async () => true) } as unknown as ResponsePolicyTopologyScope;
+    const staff = { validateConfigurator: jest.fn(async () => true), validate: jest.fn(async () => true) };
+    const authority = new ResponsePolicyConfigAuthority({ tenantId: 'tenant', actorRef: 'operator', allowedCameraIds: new Set(['camera-a']) }, topology, undefined, staff as never);
+    expect(await authority.validateFollowUpChange({} as never, 'operator', policy())).toBe(true);
+    staff.validateConfigurator.mockResolvedValueOnce(false);
+    expect(await authority.validateFollowUpChange({} as never, 'operator', policy())).toBe(false);
+    expect(await authority.validateFollowUpChange({} as never, 'other', policy())).toBe(false);
+  });
   it('binds tenant and actor, and leaves fact acceptance closed', async () => {
     const topology = { allows: jest.fn(async () => true) } as unknown as ResponsePolicyTopologyScope;
     const authority = new ResponsePolicyConfigAuthority({ tenantId: 'tenant', actorRef: 'operator', allowedCameraIds: new Set(['camera-a']) }, topology);

@@ -46,6 +46,8 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
         throw new Error('ledger_fact_owner_row_mismatch');
       const sourceIds = Array.isArray(envelope.sourceEventIds) ? envelope.sourceEventIds : [];
       if (!sourceIds.length || sourceIds.length > 100 || sourceIds.some((id: unknown) => typeof id !== 'string' || !id || id.length > 200) || !envelope.cameraId || !envelope.actorId) throw new Error('ledger_fact_link_unavailable');
+      const registryId = envelope.registryId === undefined ? envelope.cameraId : envelope.registryId;
+      if (typeof registryId !== 'string' || !registryId.trim() || registryId !== registryId.trim() || registryId.length > 200) throw new Error('ledger_fact_link_unavailable');
       const tokenFile = process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE?.trim();
       const internalToken = tokenFile ? readFileSync(tokenFile, 'utf8').trim() : '';
       if (!internalToken) throw new Error('ledger_fact_token_unavailable');
@@ -56,11 +58,11 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
           if (claimed.ledgerFactDelivery.state !== 'reserved') throw new Error('ledger_fact_reservation_invalid');
           return claimed.ledgerFactDelivery.body;
         }
-        const match = { tenantId: row.tenantId, cameraId: envelope.cameraId, 'event.opening.sourceEventId': { $in: sourceIds } };
+        const match = { tenantId: row.tenantId, cameraId: registryId, 'event.opening.sourceEventId': { $in: sourceIds } };
         const selected: any = await this.projections.findOne(match).session(session).maxTimeMS(5000).lean().exec();
         const opening = selected?.event?.opening;
         const openingFields = ['ruleId', 'episodeId', 'registryId', 'openingAlertId', 'sourceEventId'];
-        if (!selected || typeof selected.incidentId !== 'string' || !selected.incidentId ||
+        if (!selected || typeof selected.incidentId !== 'string' || !selected.incidentId || opening?.registryId !== registryId ||
             openingFields.some(field => typeof opening?.[field] !== 'string' || !opening[field]))
           throw new Error('ledger_fact_link_unavailable');
         const conflict = await this.projections.findOne({ ...match, $or: [
@@ -69,7 +71,7 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
         ] }).session(session).maxTimeMS(5000).lean().exec();
         if (conflict) throw new Error('ledger_fact_link_unavailable');
         const value = { tenantId: row.tenantId, factId: row.idempotencyKey, incidentId: selected.incidentId,
-          cameraId: envelope.cameraId, opening, eventId: row.eventId, eventType: row.eventType,
+          cameraId: envelope.cameraId, ...(envelope.registryId === undefined ? {} : { registryId }), opening, eventId: row.eventId, eventType: row.eventType,
           sourceEventIds: sourceIds, taskVersion: envelope.taskVersion, actorId: envelope.actorId, occurredAt: new Date(envelope.occurredAt).getTime(),
           action: row.eventType === 'operations.ledger.action.overdue.v1' ? 'overdue' : envelope.action,
           evidenceRefs: envelope.evidenceRefs ?? {} };

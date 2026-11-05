@@ -1,4 +1,5 @@
 import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from '@veyviz/contracts/dist/manual-guest-v1';
+import { StaffWorkflowReadPayloadSchema, StaffWorkflowReadResultSchema, StaffTaskAssignPayloadSchema, StaffTaskAssignResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
@@ -55,7 +56,7 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
   private runDueBatch(): Promise<void> {
     if (this.dueRun) return this.dueRun;
     if (this.stopped) return Promise.resolve();
-    // At most ten eligible tenants and ten task candidates each: 100 total due rows per tick.
+    // Each sweep examines at most ten tasks for each of ten eligible tenants per tick.
     this.dueRun = (async () => {
       const tenants = await this.domain.listDueTaskTenants({ afterTenantId: this.dueAfterTenantId, limit: 10 });
       if (tenants.length > 10) throw new Error('LEDGER_DUE_TENANT_BOUND_EXCEEDED');
@@ -64,6 +65,8 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
         this.dueAfterTenantId = tenantId;
         try { await this.domain.runDueTasks({ tenantId, limit: 10 }); }
         catch { this.logger.warn('Ledger due facts remain pending for an eligible tenant'); }
+        try { await this.domain.runAcceptanceDueTasks({ tenantId, limit: 10 }); }
+        catch { this.logger.warn('Ledger acceptance facts remain pending for an eligible tenant'); }
       }
       if (tenants.length < 10) this.dueAfterTenantId = undefined;
     })().catch(() => { this.logger.warn('Ledger due tenant scan unavailable'); })
@@ -73,6 +76,14 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
 
   handleCommand(command: OperationsLedgerCommand, payload: unknown) {
     let input = this.requireAuthorizedPayload(payload);
+    if (command === 'operations.ledger.staff-workflow.read.v1') {
+      const parsed = StaffWorkflowReadPayloadSchema.parse(input);
+      return this.domain.readStaffWorkflow(parsed.tenantId, parsed.body).then(result => StaffWorkflowReadResultSchema.parse(result));
+    }
+    if (command === 'operations.ledger.staff-task.assign.v1') {
+      const parsed = StaffTaskAssignPayloadSchema.parse(input);
+      return this.domain.assignStaffTask(parsed.tenantId, parsed.body).then(result => StaffTaskAssignResultSchema.parse(result));
+    }
     const schema = command === 'operations.ledger.events.review.v2' ? OperationsLedgerReviewV2PayloadSchema :
       command === 'operations.ledger.exceptions.decision.v2' ? OperationsLedgerDecisionV2PayloadSchema :
         command === 'operations.ledger.tasks.action.v1' ? OperationsLedgerTaskActionPayloadSchema :
@@ -211,7 +222,7 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
           commandId: identity.commandId!, expectedVersion: identity.expectedVersion!,
           action: this.requireEnum(body, 'action', ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
           actorId: body.actorId, actorRole: body.actorRole, allowedCameraIds,
-          assigneeId: body.assigneeId as string | undefined, workflowId: body.workflowId as string | undefined, evidenceRefs: evidence as Record<string, string> | undefined });
+          assigneeId: body.assigneeId as string | undefined, workflowId: body.workflowId as string | undefined, expectedPolicyRevision: body.expectedPolicyRevision as string | undefined, evidenceRefs: evidence as Record<string, string> | undefined });
       }
       case 'operations.ledger.areas':
         return this.domain.listAreas(this.listScope(input, allowedCameraIds));

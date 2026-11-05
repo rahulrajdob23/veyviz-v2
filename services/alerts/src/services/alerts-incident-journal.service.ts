@@ -12,6 +12,7 @@ export type AppendAlertsIncidentJournalInput = {
   incidentId: string;
   occurredAt: number;
   cameraId: string;
+  ledgerCameraId?: string;
   siteId?: string;
   floorId?: string;
   floorName?: string;
@@ -57,7 +58,7 @@ export class AlertsIncidentJournalService {
       type: { $in: ['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1'] } })
       .sort({ revision: -1 }).limit(50).maxTimeMS(5000).lean().exec();
     return rows.reverse().map(row => ({ id: row.sourceEventId, occurredAt: row.occurredAt,
-      action: row.action, actorId: row.actorId, hasEvidence: Boolean(row.evidenceRefs && Object.keys(row.evidenceRefs).length) }));
+      action: row.action, actorId: row.actorId, ...(row.ledgerCameraId ? { ledgerCameraId: row.ledgerCameraId } : {}), hasEvidence: Boolean(row.evidenceRefs && Object.keys(row.evidenceRefs).length) }));
   }
 
   async append(input: AppendAlertsIncidentJournalInput) {
@@ -132,6 +133,7 @@ export class AlertsIncidentJournalService {
           incidentId: this.requireText(input.incidentId, 'incidentId'),
           occurredAt,
           cameraId: this.requireText(input.cameraId, 'cameraId'),
+          ...(input.ledgerCameraId ? { ledgerCameraId: this.requireText(input.ledgerCameraId, 'ledgerCameraId') } : {}),
           ...(input.siteId ? { siteId: input.siteId } : {}),
           ...(input.floorId ? { floorId: input.floorId } : {}),
           ...(input.floorName ? { floorName: input.floorName } : {}),

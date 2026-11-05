@@ -84,8 +84,10 @@ it('creates separate named workflows with the selected role and timing', async (
     await act(async () => input(host, 'Name', 'Day workflow'));
     await act(async () => select(host, 'Staff role', 'staff'));
     await act(async () => input(host, 'Attendance due', '5'));
+    await act(async () => input(host, 'Acceptance due', '1'));
+    await act(async () => input(host, 'Acceptance reminder interval', '2'));
     await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Create workflow')!.click());
-    expect(api.saveWorkflow).toHaveBeenCalledWith('tenant:actor', expect.objectContaining({ name: 'Day workflow', cameraIds: ['camera'], expectedRevision: null, policy: expect.objectContaining({ attendanceDueMs: 300000, escalationRoleId: 'staff' }) }), expect.any(AbortSignal));
+    expect(api.saveWorkflow).toHaveBeenCalledWith('tenant:actor', expect.objectContaining({ name: 'Day workflow', cameraIds: ['camera'], expectedRevision: null, policy: expect.objectContaining({ attendanceDueMs: 300000, acceptanceDueMs: 60000, reminderMs: 120000, escalationRoleId: 'staff' }) }), expect.any(AbortSignal));
     await act(async () => input(host, 'Name', 'Night workflow'));
     await act(async () => select(host, 'Staff role', 'supervisor'));
     await act(async () => input(host, 'Attendance due', '10'));

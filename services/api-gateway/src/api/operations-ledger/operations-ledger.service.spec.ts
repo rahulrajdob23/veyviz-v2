@@ -124,7 +124,7 @@ describe('OperationsLedgerService', () => {
   });
   it('resolves the frozen named workflow before current-camera IAM roles and refuses a workflow switch', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
-    const send = jest.fn().mockImplementation(({ cmd }) => of(cmd === 'operations.ledger.exceptions.get' ? { cameraId: 'cam-a', task: { state: 'assigned', workflowId: 'north' } } :
+    const send = jest.fn().mockImplementation(({ cmd }) => of(cmd === 'operations.ledger.exceptions.get' ? { cameraId: 'display-camera', registryId: 'cam-a', task: { state: 'assigned', workflowId: 'north' } } :
       cmd === 'operations.ledger.task-policy.read.v1' ? { policy: { revision: 'north-v1', escalationRoleId: 'north-role', transitionRoles: { accept: ['north-role'] } } } :
         { available: true, policyRevision: 'north-v1', workflowId: 'north', actions: [{ action: 'accept', evidenceRefs: {} }] }));
     mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
@@ -136,6 +136,8 @@ describe('OperationsLedgerService', () => {
     expect(send).toHaveBeenCalledWith({ cmd: 'operations.ledger.task-policy.read.v1' }, expect.objectContaining({ allowedCameraIds: ['cam-a'], body: expect.objectContaining({ workflowId: 'north' }) }));
     expect(iam.resolveTaskRoles).toHaveBeenCalledWith('tenant-a', expect.objectContaining({ cameraId: 'cam-a', roleIds: ['north-role'] }));
     await expect(service.taskAction({ tenantId: 'tenant-a', eventId: 'event-a', user, body: { action: 'assign', workflowId: 'south', assigneeId: 'worker', commandId: 'x', expectedVersion: 1 } })).rejects.toThrow('Task authorization is unavailable');
+    objectAuth.resolveAllowedCameraIds.mockResolvedValue(['display-camera']);
+    await expect(service.taskCapabilities({ tenantId: 'tenant-a', eventId: 'event-a', user })).resolves.toBeNull();
   });
 
   it('limits a named role queue to the current camera and current role membership', async () => {

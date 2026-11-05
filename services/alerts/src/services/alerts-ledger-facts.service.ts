@@ -8,7 +8,7 @@ import { AlertsWorkspaceStore } from './alerts-workspace.store';
 
 const text = z.string().trim().min(1).max(200);
 const evidence = z.string().trim().min(1).max(512);
-const factSchema = z.object({ tenantId: text, factId: text, incidentId: text, cameraId: text,
+const factSchema = z.object({ tenantId: text, factId: text, incidentId: text, cameraId: text, registryId: text.optional(),
   opening: z.object({ ruleId: text, episodeId: text, registryId: text, openingAlertId: text, sourceEventId: text }).strict(),
   eventId: text, sourceEventIds: z.array(text).min(1).max(100), taskVersion: z.number().int().nonnegative().safe(), eventType: z.enum(['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1']),
   actorId: text, occurredAt: z.number().int().nonnegative().safe(),
@@ -35,7 +35,8 @@ export class AlertsLedgerFactsService {
     const parsed = factSchema.safeParse(value);
     if (!parsed.success) throw new BadRequestException('INVALID_LEDGER_FACT');
     const fact = parsed.data;
-    if (fact.cameraId !== fact.opening.registryId || !fact.sourceEventIds.includes(fact.opening.sourceEventId))
+    const registryId = fact.registryId ?? fact.cameraId;
+    if (registryId !== fact.opening.registryId || !fact.sourceEventIds.includes(fact.opening.sourceEventId))
       throw new ConflictException('LEDGER_FACT_CAMERA_CONFLICT');
     const connection = this.journal.ownerConnection();
     if (!this.app.ruleEpisodeSharesConnection(connection) || !this.journal.sharesConnection(connection) || !this.workspace.sharesConnection(connection))
@@ -43,14 +44,14 @@ export class AlertsLedgerFactsService {
     const digest = createHash('sha256').update(JSON.stringify(fact)).digest('hex');
     return this.workspace.transaction(fact.tenantId, async session => {
         const verified = await this.app.verifiedRuleEpisodeForTriage({ tenantId: fact.tenantId, incidentId: fact.incidentId,
-          ruleId: fact.opening.ruleId, episodeId: fact.opening.episodeId, registryId: fact.cameraId }, session);
+          ruleId: fact.opening.ruleId, episodeId: fact.opening.episodeId, registryId }, session);
         if (verified.openingAlertId !== fact.opening.openingAlertId || verified.sourceEventId !== fact.opening.sourceEventId)
           throw new ConflictException('LEDGER_FACT_OPENING_CONFLICT');
         const result = await this.journal.appendInSession({ tenantId: fact.tenantId,
           sourceEventId: `ledger-fact:${createHash('sha256').update(fact.factId).digest('hex')}`, incidentId: fact.incidentId,
-          cameraId: fact.cameraId, siteId: verified.siteId, occurredAt: fact.occurredAt, type: fact.eventType,
+          cameraId: registryId, ...(fact.registryId === undefined ? {} : { ledgerCameraId: fact.cameraId }), siteId: verified.siteId, occurredAt: fact.occurredAt, type: fact.eventType,
           severity: verified.severity, actorId: fact.actorId, action: fact.action, ledgerFactDigest: digest, evidenceRefs: fact.evidenceRefs }, session);
-        if (result.event.ledgerFactDigest !== digest || result.event.incidentId !== fact.incidentId || result.event.cameraId !== fact.cameraId)
+        if (result.event.ledgerFactDigest !== digest || result.event.incidentId !== fact.incidentId || result.event.cameraId !== registryId)
           throw new ConflictException('LEDGER_FACT_JOURNAL_CONFLICT');
         const revision = result.event.revision;
         return { accepted: true, tenantId: fact.tenantId, factId: fact.factId, incidentId: fact.incidentId, revision };
