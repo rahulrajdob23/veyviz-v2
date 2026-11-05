@@ -20,6 +20,7 @@ import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,MongoResponsePolicyStor
 import {ResponsePolicyService} from '../response-policy/response-policy.service';
 import {fixture,policy,milestone,milestoneFacts,T0} from '../response-policy/response-policy.test-fixtures';
 import {policyHash,locationKey,type PolicyStore} from '../response-policy/response-policy.contract';
+import {evaluateResponsePolicy} from '../response-policy/response-policy-evaluator';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {MongoNotificationDecisionStore} from './notification-decisions.store';
 import {NotificationDecisionsService} from './notification-decisions.service';
@@ -71,6 +72,29 @@ import {HealthCoverageEvidenceOwner} from './health-coverage-evidence.owner';
 import {HealthCoverageLifecycleOwner} from './health-coverage-lifecycle.owner';
 import {HealthSourceEvaluation} from './health-source-evaluation';
 import {HealthCoverageEvaluationDispatcher} from './health-coverage-evaluation-dispatcher';
+import {NotificationRuntime} from './notification-runtime';
+import {LedgerDeadlineRegistrationDispatcher} from './ledger-deadline-registration-dispatcher';
+import {LedgerDeadlineEvaluationDispatcher} from './ledger-deadline-evaluation-dispatcher';
+import {AlertsLedgerFactsService} from '../services/alerts-ledger-facts.service';
+import {AlertsTriageService} from '../services/alerts-triage.service';
+import {OperationsLedgerDomainService} from '../../../operations-ledger/src/domain/operations-ledger-domain.service';
+import {LedgerFactDispatcher} from '../../../operations-ledger/src/services/ledger-fact-dispatcher';
+import {AlertsTriageProjectionService} from '../../../operations-ledger/src/alerts-triage-projection.service';
+import {OperationsLedgerService} from '../../../operations-ledger/src/operations-ledger.service';
+import {OperationsLedgerEventEntity,OperationsLedgerEventSchema} from '../../../operations-ledger/src/models/operations-ledger-event.model';
+import {OperationsLedgerOutboxEventEntity,OperationsLedgerOutboxEventSchema} from '../../../operations-ledger/src/models/operations-ledger-outbox-event.model';
+import {OperationsLedgerSettingsEntity,OperationsLedgerSettingsSchema} from '../../../operations-ledger/src/models/operations-ledger-settings.model';
+import {OperationsAuditLogEntity,OperationsAuditLogSchema} from '../../../operations-ledger/src/models/operations-audit-log.model';
+import {OperationsEscalationEntity,OperationsEscalationSchema} from '../../../operations-ledger/src/models/operations-escalation.model';
+import {OperationsTaskWorkflowEntity,OperationsTaskWorkflowSchema} from '../../../operations-ledger/src/models/operations-task-workflow.model';
+import {OperationsAlertTriageTenantFenceEntity,OperationsAlertTriageTenantFenceSchema} from '../../../operations-ledger/src/models/operations-alert-triage-tenant-fence.model';
+import {OperationsAlertTriageTransitionEntity,OperationsAlertTriageTransitionSchema} from '../../../operations-ledger/src/models/operations-alert-triage-transition.model';
+import {I4_PENDING_INDEX,I4_PENDING_INDEX_KEYS,I4_PENDING_INDEX_PARTIAL} from './notification-pending-owner';
+import * as kernelClock from '@veyviz/shared/dist/domain/kernel-clock-sample';
+import {mkdtempSync,writeFileSync,unlinkSync,rmdirSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
 import {PolicyCoverageObserver} from '../../../analytics/src/services/policy-coverage-observer';
 import {PolicyCoverageImmutableReader} from '../../../analytics/src/services/policy-coverage-immutable-reader';
 import {PolicyCoverageDelivery} from '../../../analytics/src/services/policy-coverage-delivery';
@@ -104,6 +128,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   let topology:ResponsePolicyTopologyScope,decision:ConfiguredPolicyDecision,selected:ReturnType<typeof policy>,opening:Awaited<ReturnType<NativePolicyRuntimeWriterFixture['opening']>>;
   let healthSources:ResponsePolicySourceOwner,healthAuthority:HealthHistoricalAuthority,healthCreate:HealthCoverageCreateOwner,healthEvidence:HealthCoverageEvidenceOwner,healthLifecycle:HealthCoverageLifecycleOwner,healthExecutor:HealthSourceEvaluation;
   let sourceOrigin:{policyId:string;key:string;causalActionId:string},allowed:string[],location:PolicyLocationV1,locationEnabled:boolean;
+  let workFixture:any,ledgerRuntime:NotificationRuntime|undefined,ledgerConnection:Connection|undefined,ledgerDbName:string|undefined,kernelSpy:jest.SpyInstance|undefined,tokenDir:string|undefined,ledgerPolicyOwner:ResponsePolicyOwner|undefined;
   const rows=()=>connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL),jobs=()=>connection.model<DeliveryJobEntity>(DeliveryJobEntity.name);
   const sourceScope=()=>({tenantId,policyId:sourceControlPolicyId(tenantId)});
   const actor=(configure=false)=>({tenantId,internalToken:'fixture-token',actorId:'fixture-admin',actorType:'user',permissionId:configure?'alerts.response_policies.configure':'alerts.response_policies.read',allowedCameraIds:[...allowed]});
@@ -167,6 +192,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       let bound:ClientSession|undefined,active=true;try{return await callback(async session=>{
         if(!active||!session.inTransaction()||(bound&&bound!==session))throw new Error('fixture_work_lease_scope');bound??=session;return localWork(session,proof);
       });}finally{active=false;}}};
+    workFixture=work;
     async function localWork(session:ClientSession,proof:unknown){
       const fence=(proof as {fence:{registryId:string}}).fence,expected=native.fences.get(fence.registryId);
       if(!session.inTransaction()||!expected||ruleEpisodeHash(fence)!==ruleEpisodeHash(expected))return false;
@@ -221,17 +247,37 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     }
     throw new Error(`fixture_unknown_topology_command:${cmd}`);
   }
-  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'){
-    if(scenario){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
+  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'){
+    if(scenario&&scenario!=='ledger'){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
     selected=policy();selected.tenantId=tenantId;selected.effectiveFrom=start-1000;selected.freshnessMs=10000;
     selected.location={kind:'drawing',id:'geometry-a',siteId:'site-a',revision:'geometry-rev1'};
     selected.selectors=[{id:'crowd',kind:'rule',sourceId:'native-rule',domainClass:'operational',registryIds:[registryId],ruleRevisions:['native-rule-revision'],predicateIndex:0}];
     selected.stages[0].condition=mode==='duration'?{kind:'duration',selectorId:'crowd',minimumMs:2000}:{kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
-    if(scenario&&scenario!=='health'){selected.maxSources=4;selected.windowMs=120000;selected.freshnessMs=120000;
+    if(scenario&&scenario!=='health'&&scenario!=='ledger'){selected.maxSources=4;selected.windowMs=120000;selected.freshnessMs=120000;
       selected.selectors[0].registryIds=scenario==='recurrences'?[registryId,'resource-b']:[registryId];
       if(scenario==='recurrences')selected.stages[0].condition={kind:'recurrences',selectorId:'crowd',minimum:4};
       else{selected.stages[0].id='high';selected.stages[0].severity='high';selected.selectors.push({...selected.selectors[0],id:'other',registryIds:['resource-b']});
         selected.stages[0].condition={kind:'corroboration',selectorIds:['crowd','other'],ordered:true,independent:true,withinMs:120000};}}
+    if(scenario==='ledger'){
+      process.env.I3_LEDGER_PATH_QUALIFIED='true';
+      const renderer=Object.assign(Object.create(NotificationService.prototype),{mailer:{},emailConfig:{from:'fixture@example.invalid'},waConfig:{enabled:false}}) as NotificationService;
+      operations=new PreparedPolicyOperation(connection);
+      ledgerRuntime=new NotificationRuntime(connection,routing,iam,nativeOutbox,renderer,jobs() as never,true,operations,undefined,undefined,false,true);
+      source=Reflect.get(ledgerRuntime,'source');prepared=Reflect.get(ledgerRuntime,'preparedPolicy');decision=Reflect.get(ledgerRuntime,'policyDecision');nativeEvidence=ledgerRuntime.nativeTimerEvidenceOwner()!;
+      const work=Reflect.get(ledgerRuntime,'policyWork');for(const name of ['prepare','assertWorkInSession','withPreparedWork'])Reflect.set(work,name,Reflect.get(workFixture,name));
+      const analytics={send:({cmd}:{cmd:string},input:unknown)=>from(native.read(cmd,input)),close:()=>undefined};
+      const projection={send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined};
+      Reflect.set(prepared,'client',analytics);Reflect.set(prepared,'topology',projection);Reflect.set(decision,'client',analytics);
+      Reflect.set(nativeEvidence,'analytics',analytics);Reflect.set(nativeEvidence,'topology',projection);
+      Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:any)=>from(operations.status(input)),close:()=>undefined});
+      providerOwner=Reflect.get(ledgerRuntime,'providerExecution');current=Reflect.get(providerOwner,'current');owner=Reflect.get(current,'owner');
+      historical=Reflect.get(providerOwner,'historical');routes=Reflect.get(providerOwner,'recipients');notifications=Reflect.get(ledgerRuntime,'decisions');
+      topology=new ResponsePolicyTopologyScope(routes);topology.bindLedgerSources((ledgerRuntime as any).ledgerPolicyCapability());
+      Reflect.set(topology,'client',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
+      selected.selectors.push({id:'miss',kind:'ledger_overdue',sourceId:'ledger-deadline:acceptance',domainClass:'operational',registryIds:[registryId]});
+      selected.windowMs=120000;selected.freshnessMs=120000;selected.allowedLatenessMs=120000;selected.maxClockErrorMs=5000;delete selected.stages[0].reminderMs;
+      selected.stages[0].condition={kind:'expression',version:1,root:{kind:'all',children:[{kind:'occurrence',selectorId:'crowd'},{kind:'occurrence',selectorId:'miss'}]}};
+    }
     selected.stages[0].routeRefs=[policyRouteRef(tenantId,selected.policyId,selected.stages[0].id,'recipient')];
     if(kind==='named_location'){
       const body={version:1 as const,tenantId,locationId:'east-exit',siteId:'site-a',name:'East Exit',enabled:true,revision:1,
@@ -257,7 +303,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await routes.save(actor(true),{version:1,tenantId,policyId:selected.policyId,stageId:selected.stages[0].id,routeRef:selected.stages[0].routeRefs[0],recipientId:'recipient',principalId:'principal',
       revision:1,consent:'opted_in',enabled:true,registryIds:[...allowed],typeKeys:scenario==='health'?['person_down','camera_health']:['person_down'],severities:['low','medium','high','critical'],purposes:['operational'],quietHours:{timezone:'UTC',blocked:[]}},0);
     // Actual config authority/publication pins the complete owner-read named membership, before SOURCE enrollment.
-    await new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:undefined),scenario==='health'?healthSources:undefined).save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
+    const publication=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:undefined,false,scenario==='ledger'?(ledgerRuntime as any).ledgerPolicyCapability():undefined),scenario==='health'?healthSources:undefined);
+    if(scenario==='ledger')ledgerPolicyOwner=publication;
+    await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
     await native.fresh(20);opening=await native.opening();
     const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:'native-work-grant',expectedGeneration:0,fence:native.fence,
       commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
@@ -357,6 +405,73 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(sourceAlert?.severity).toBe('low');expect(sourceAlert?.cameraId).toBe('resource-b');expect(await rows().countDocuments({tenantId,kind:'health-create-admission'})).toBe(1);
     return {stage,monitor,delivery,evaluation};
   }
+  /** Real SOURCE, Ledger task/overdue writer, authenticated receipt and native pin; IAM/kernel/work are explicit synthetic fixture boundaries. */
+  async function ledgerStage(){
+    await setup('named_location','duration','ledger');
+    if(!ledgerRuntime)throw new Error('fixture_ledger_runtime_missing');
+    const ports=(ledgerRuntime as any).ledgerSourceOwners();if(!ports.reader||!ports.registrar||!ports.evaluation)throw new Error('fixture_ledger_owner_missing');
+    ledgerDbName=`i3_ledger_join_${randomUUID().replaceAll('-','')}`;ledgerConnection=await createConnection(uri!,{dbName:ledgerDbName}).asPromise();
+    const l=ledgerConnection;for(const [name,schema] of [[OperationsLedgerEventEntity.name,OperationsLedgerEventSchema],[OperationsLedgerOutboxEventEntity.name,OperationsLedgerOutboxEventSchema],
+      [OperationsLedgerSettingsEntity.name,OperationsLedgerSettingsSchema],[OperationsAuditLogEntity.name,OperationsAuditLogSchema],[OperationsEscalationEntity.name,OperationsEscalationSchema],
+      [OperationsTaskWorkflowEntity.name,OperationsTaskWorkflowSchema],[OperationsAlertTriageTenantFenceEntity.name,OperationsAlertTriageTenantFenceSchema],
+      [OperationsAlertTriageTransitionEntity.name,OperationsAlertTriageTransitionSchema]] as const)await l.model(name,schema).createIndexes();
+    const events=l.model<any>(OperationsLedgerEventEntity.name),outbox=l.model<any>(OperationsLedgerOutboxEventEntity.name),settings=l.model<any>(OperationsLedgerSettingsEntity.name),
+      audits=l.model<any>(OperationsAuditLogEntity.name),escalations=l.model<any>(OperationsEscalationEntity.name),workflows=l.model<any>(OperationsTaskWorkflowEntity.name),
+      fences=l.model<any>(OperationsAlertTriageTenantFenceEntity.name),projections=l.model<any>(OperationsAlertTriageTransitionEntity.name);
+    const workspace=new AlertsWorkspaceStore(connection.model(AlertTriageGenerationEntity.name) as never,connection.model(AlertIncidentEntity.name) as never,
+      connection.model(AlertTriageReceiptEntity.name) as never,connection.model(AlertPreferenceEntity.name) as never,connection.model(AlertPreferenceReceiptEntity.name) as never,
+      connection.model(ALERTS_OUTBOX_MODEL) as never);
+    const incident=(await state()).facts.find(f=>f.kind==='rule')?.incidentId;if(!incident)throw new Error('fixture_native_parent_missing');
+    const triage=new AlertsTriageService(connection.model(AlertIncidentEntity.name) as never,connection.model(AlertTriageReceiptEntity.name) as never,
+      connection.model(AlertTriageGenerationEntity.name) as never,connection.model(ALERTS_OUTBOX_MODEL) as never,workspace,materializer);
+    await triage.transition({tenantId,incidentId:incident,actorId:'fixture-operator',allowedCameraIds:[registryId],targetStatus:'acknowledged',expectedVersion:0,idempotencyKey:'ledger-triage'});
+    const triageReceipt=await connection.model<any>(AlertTriageReceiptEntity.name).findOne({tenantId,idempotencyKey:'ledger-triage'}).lean().exec();
+    if(!triageReceipt?.event?.opening)throw new Error('fixture_real_triage_missing');
+    const projection=new AlertsTriageProjectionService(projections as never,fences as never,new OperationsLedgerService({} as never));
+    await projection.project({tenantId,internalToken:'fixture-token',body:triageReceipt.event});
+    const actions=['assign','accept','attend','resolve','verify','reopen'];
+    const taskPolicy={revision:'r1',attendanceDueMs:60000,acceptanceDueMs:1,escalationRoleId:'role-supervisor',
+      transitionRoles:Object.fromEntries(actions.map(action=>[action,['supervisor']])),evidenceKinds:Object.fromEntries(actions.map(action=>[action,['recordingId']]))};
+    await settings.create({tenantId,enabled:true,enabledSiteIds:[],rulePacks:[],updatedBy:'fixture'});
+    const domain=Object.assign(Object.create(OperationsLedgerDomainService.prototype),{eventModel:events,auditModel:audits,outboxModel:outbox,settingsModel:settings,
+      escalationModel:escalations,workflows,escalationRoleActive:jest.fn().mockResolvedValue(true),staffAssigneesEligible:jest.fn().mockResolvedValue(true)}) as OperationsLedgerDomainService;
+    await domain.writeTaskPolicy({tenantId,actorId:'fixture-admin',actorRole:'supervisor',commandId:'ledger-policy',expectedRevision:null,workflowId:'north',name:'North',cameraIds:[registryId],allowedCameraIds:[registryId],policy:taskPolicy});
+    const frameId=opening.open.sourceEventId;
+    await events.collection.insertOne({id:'ledger-event',idempotencyKey:'seed-ledger-event',tenantId,siteId:'site-a',areaId:'area',registryId,cameraId:registryId,
+      sourceEventIds:[frameId],ruleId:'native-rule',rulePackId:'pack',title:'Synthetic upstream event',plainLanguageIssue:'fixture',limitation:'fixture',status:'open',
+      occurredAt:new Date(),evidenceHealth:{},evidenceRefs:{},financialBasisStatus:'unknown',priority:'medium',version:1,incidentLocked:false} as any);
+    const assignment=await domain.assignStaffTask(tenantId,{decisionId:'fixture-decision',registryId,sourceEventId:frameId,workflowId:'north',revision:'r1',ownerId:'fixture-staff'}) as {taskCycleId:string};
+    await new Promise(resolve=>setTimeout(resolve,5));
+    kernelSpy=jest.spyOn(kernelClock,'readKernelClockSample').mockImplementation(async()=>{const ms=new Date().getTime(),ns=BigInt(ms)*1000000n;return {version:1,state:'synchronized',bootId:'11111111-2222-4333-8444-555555555555',realtimeNs:String(ns),monotonicBeforeNs:String(ns),monotonicAfterNs:String(ns+1000n),maxErrorUs:500,precisionUs:1,resolutionNs:1000};});
+    expect((await domain.runAcceptanceDueTasks({tenantId,limit:10})).emitted).toBe(1);
+    const overdue=await outbox.findOne({tenantId,eventType:'operations.ledger.task.acceptance-overdue.v1'}).lean().exec();
+    expect(overdue?.envelope).toMatchObject({taskCycleId:assignment.taskCycleId,taskPolicyRevision:'r1',clockProof:expect.any(Object)});
+    tokenDir=mkdtempSync(join(tmpdir(),'i3-ledger-token-'));writeFileSync(join(tokenDir,'token'),'fixture-ledger-token');process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE=join(tokenDir,'token');process.env.LEDGER_FACT_RESERVATIONS_ENABLED='true';
+    const receiver=new AlertsLedgerFactsService(materializer,new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never),workspace);
+    const sender=new LedgerFactDispatcher(outbox as never,projections as never);
+    Reflect.set(sender,'client',{send:(_pattern:unknown,request:any)=>from((async()=>{receiver.authorizeLedgerFact(request.internalToken);return receiver.accept(request.body);})()),close:()=>undefined});
+    for(let i=0;i<4;i++)await sender.dispatchOne(new Date(new Date().getTime()+1000));await sender.onModuleDestroy();
+    expect(await rows().countDocuments({tenantId,kind:'i3.ledger-deadline-receipt'})).toBe(1);
+    await rows().collection.createIndex(I4_PENDING_INDEX_KEYS,{name:I4_PENDING_INDEX,partialFilterExpression:I4_PENDING_INDEX_PARTIAL});
+    const registration=new LedgerDeadlineRegistrationDispatcher(connection,ports.reader,ports.registrar);
+    expect(await registration.tick(new Date(new Date().getTime()+1000))).toBe(true);
+    const stored=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.ledger-historical-evidence'}).lean().exec();if(!stored)throw new Error('fixture_ledger_registration_missing');
+    const originalPoint=stored.data.fact,originalParentHash=stored.data.parentFactHash;
+    const n1=await native.fresh(3000);const evaluation=new LedgerDeadlineEvaluationDispatcher(new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),ports.evaluation);
+    expect(await evaluation.tick(new Date(new Date().getTime()+1000))).toBe(true);
+    const stage=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);
+    const ledgerOperation=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'ledger_source_evaluation'}).lean().exec();
+    expect(ledgerOperation?.data.operation.nativeParentFactHash).toBe(originalParentHash);
+    expect(ledgerOperation?.data.operation.nativeCurrentParentFactHash).not.toBe(originalParentHash);
+    const retained=await state(),evidence=await nativeEvidence.prepare({policy:selected,state:retained,now}),proofs=nativeEvidence.ledgerLineageProofsFor(evidence),proof=proofs.get(originalPoint.id);
+    expect(proof?.roots).toContain(frameId);expect(proof?.roots).toContain(n1);expect(proof?.currentParentHash).toBe(ledgerOperation?.data.operation.nativeCurrentParentFactHash);
+    const independent={...selected,stages:[{...selected.stages[0],condition:{kind:'corroboration' as const,selectorIds:['crowd','miss'],ordered:false,independent:true,withinMs:120000}}]};
+    expect(evaluateResponsePolicy(independent,{...retained,stages:{}},now,new Map(),proofs).decisions).toEqual([]);
+    expect((await registration.tick(new Date(new Date().getTime()+31000)))).toBe(false);
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'i3.ledger-historical-evidence'})).toBe(1);
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'verified-fact','data.kind':'ledger_overdue'})).toBe(1);
+    return {stage,evaluation};
+  }
   async function duration(){await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);await timer();
     const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
   function trigger(fact:{id:string;kind:string;registryIds:string[]}){const transitionId=`policy-${fact.kind==='reminder'?'reminder':'stage'}:${ruleEpisodeHash([tenantId,fact.id])}`;
@@ -369,6 +484,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});return send;
   }
   afterEach(async()=>{
+    kernelSpy?.mockRestore();kernelSpy=undefined;if(ledgerConnection){if(ledgerConnection.name!==ledgerDbName||!/^i3_ledger_join_[a-f0-9]{32}$/.test(ledgerConnection.name))throw new Error('foreign ledger cleanup refused');await ledgerConnection.dropDatabase();await ledgerConnection.close();ledgerConnection=undefined;}if(tokenDir){if(!tokenDir.startsWith(join(tmpdir(),'i3-ledger-token-')))throw new Error('foreign token cleanup refused');unlinkSync(join(tokenDir,'token'));rmdirSync(tokenDir);tokenDir=undefined;}ledgerRuntime?.onModuleDestroy();ledgerRuntime=undefined;
     nativeOutbox?.onModuleDestroy();operations?.onModuleDestroy();prepared?.onModuleDestroy();decision?.onModuleDestroy();iam?.onModuleDestroy();nativeEvidence?.onModuleDestroy();await topology?.onModuleDestroy();
     try{await native?.close();}finally{wall?.mockRestore();}
   });
@@ -607,6 +723,15 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       historicalCoverage:{openingObservationId:'opening',openingCutHash:'a'.repeat(64),terminalObservationId:'terminal',terminalCutHash:'b'.repeat(64),monitorRevision:'c'.repeat(64)}};
     await expect(nativeEvidence.prepare({policy:selected,state:{...current,facts:[...current.facts,health]},now})).rejects.toThrow('native_policy_runtime_evidence_unavailable');
   });
+  it.each(['normal','withdraw_before_begin'] as const)('joins native N+1 and actual Ledger deadline owners with %s provider ordering',async variant=>{
+    const {stage,evaluation}=await ledgerStage();await queue(stage);
+    if(variant==='withdraw_before_begin'){if(!ledgerPolicyOwner)throw new Error('fixture_policy_owner_missing');await ledgerPolicyOwner.withdraw({...actor(true),policyId:selected.policyId,expectedRevision:selected.revision});}
+    const send=jest.fn(async()=>({providerMessageId:'fixture-only-provider-id'}));nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});
+    await nativeOutbox.processDueJobs(new Date(now));
+    if(variant==='withdraw_before_begin'){expect(send).not.toHaveBeenCalled();expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);}
+    else {expect(send).toHaveBeenCalledTimes(1);await notifications.resolve(trigger(stage));await notifications.dispatch(trigger(stage));await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);}
+    evaluation.onModuleDestroy();
+  },240000);
   it.each(['normal','withdraw_before_begin','withdraw_after_begin'] as const)('joins real native and health SOURCE owners and respects %s dispatch ordering',async variant=>{
     const {stage,monitor,delivery}=await healthStage();await queue(stage);
     const suspend=async()=>{const approval=await healthSources.current(tenantId,monitor.sourceId,new Set(allowed));if(!approval)throw new Error('fixture_health_approval_missing');
