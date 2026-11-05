@@ -32,7 +32,17 @@ export const RuleActionableTimerOperationV1Schema=z.object({version:z.literal(1)
     ctx.addIssue({code:'custom',message:'heads must be unique and tenant-bound'});
 });
 export type RuleActionableTimerOperationV1=z.infer<typeof RuleActionableTimerOperationV1Schema>;
-export const RuleActionableOwnedOperationV1Schema=z.union([RuleActionableOperationV1Schema,RuleActionableTimerOperationV1Schema]);
+export const RuleActionableCutOperationV1Schema=z.object({version:z.literal(1),purpose:z.literal('configured_cut'),
+  tenantId:ref,operationId:ref,inputHash:hash,occurrenceId:ref,sourceCausalActionId:ref,triggerHash:hash,
+  sourceCompletionHash:hash,candidateSetHash:hash,progressSetHash:hash,actionableSetHash:hash,
+  attemptGeneration:z.number().int().nonnegative().safe(),
+  heads:z.array(RuleActionableHeadV1Schema).min(1).max(16)}).strict().superRefine((value,ctx)=>{
+  const keys=value.heads.map(head=>JSON.stringify([head.registryId,head.ruleId]));
+  if(value.heads.some(head=>head.tenantId!==value.tenantId)||new Set(keys).size!==keys.length)
+    ctx.addIssue({code:'custom',message:'heads must be unique and tenant-bound'});
+});
+export type RuleActionableCutOperationV1=z.infer<typeof RuleActionableCutOperationV1Schema>;
+export const RuleActionableOwnedOperationV1Schema=z.union([RuleActionableOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema]);
 export type RuleActionableOwnedOperationV1=z.infer<typeof RuleActionableOwnedOperationV1Schema>;
 /** SHA-256 using the existing sorted-key ruleEpisodeHash codec; inputHash is omitted. */
 export const ruleActionableOperationHash=(operation:RuleActionableOwnedOperationV1)=>{
@@ -62,7 +72,8 @@ export const RuleActionableTerminalV1Schema=z.discriminatedUnion('status',[
 ]);
 export type RuleActionableTerminalV1=z.infer<typeof RuleActionableTerminalV1Schema>;
 export const RuleActionableOwnedTerminalV1Schema=z.union([RuleActionableTerminalV1Schema,
-  z.object({status:z.literal('committed'),evaluationHash:hash,terminalHash:hash}).strict()]);
+  z.object({status:z.literal('committed'),evaluationHash:hash,terminalHash:hash}).strict(),
+  z.object({status:z.literal('committed'),cutHash:hash,terminalHash:hash}).strict()]);
 export type RuleActionableOwnedTerminalV1=z.infer<typeof RuleActionableOwnedTerminalV1Schema>;
 export const ruleActionableTerminalHash=(operation:RuleActionableOwnedOperationV1,terminal:RuleActionableOwnedTerminalV1)=>{
   const {terminalHash:_terminalHash,...body}=terminal;return ruleEpisodeHash({operation,terminal:body});
@@ -71,4 +82,5 @@ export const RuleActionableStatusResultV1Schema=z.object({data:z.object({operati
   status:z.enum(['open','committed','aborted']),terminal:RuleActionableOwnedTerminalV1Schema.optional()}).strict()
   .refine(value=>value.status==='open'?value.terminal===undefined:value.terminal?.status===value.status,'terminal state mismatch')
   .refine(value=>value.status!=='committed'||!value.terminal||
-    ('purpose' in value.operation?'evaluationHash' in value.terminal:'decisionHash' in value.terminal),'terminal purpose mismatch').nullable()}).strict();
+    ('purpose' in value.operation?value.operation.purpose==='policy_timer'?'evaluationHash' in value.terminal:'cutHash' in value.terminal
+      :'decisionHash' in value.terminal),'terminal purpose mismatch').nullable()}).strict();

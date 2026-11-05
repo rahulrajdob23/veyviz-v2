@@ -68,6 +68,15 @@ export class ConfiguredPolicyProgress{
     return parsed.data;
   }
   async run<T>(tx:PolicyTransaction,raw:PolicyProgressIdentity,original:PolicyCandidateSnapshot,callback:(wrapped:PolicyTransaction)=>Promise<T>):Promise<T>{
+    return this.record(tx,raw,original,callback,false);
+  }
+  /** A timer extends its original evaluator chain; it never replaces the original result. */
+  async continueTimer(tx:PolicyTransaction,identity:PolicyProgressIdentity,original:PolicyCandidateSnapshot,callback:(wrapped:PolicyTransaction)=>Promise<void>){
+    const result=await this.resultInSession(tx,identity,original);
+    if(!result||result.disposition!=='evaluated'||!result.caseId)throw unavailable();
+    return this.record(tx,identity,original,async wrapped=>{await callback(wrapped);return result.receipt;},true);
+  }
+  private async record<T>(tx:PolicyTransaction,raw:PolicyProgressIdentity,original:PolicyCandidateSnapshot,callback:(wrapped:PolicyTransaction)=>Promise<T>,continuation:boolean):Promise<T>{
     const i=PolicyProgressIdentitySchema.parse(raw),before=await this.assertManifest(tx,i,original),session=tx.session!;
     const scope=this.scope(i),key=resultKey(i);
     const previous=await this.rows.findOne({...scope,kind:'i4.policy-progress-result',key}).session(session).lean().exec();
@@ -93,7 +102,7 @@ export class ConfiguredPolicyProgress{
       if(!prior||writes.length||policyHash(before)!==policyHash(after))throw unavailable();
       return result;
     }
-    if(previous)throw unavailable();
+    if(previous&&!continuation)throw unavailable();
     const selectedHead=await tx.get<Head>('head','head');
     const caseWrites=writes.filter(value=>value.kind==='case');
     if(caseWrites.length>1)throw unavailable();
@@ -112,6 +121,8 @@ export class ConfiguredPolicyProgress{
     const evaluated=parsed.data.data.status==='accepted'&&!!selected&&trace.length===1&&trace[0].key===`${selected.id}:${selected.version}`&&
       determinate.success&&determinate.data.length===policy.data.stages.length&&
       policy.data.stages.every(stage=>determinate.data.filter(reason=>reason.stageId===stage.id).length===1);
+    if(continuation&&(!evaluated||!previous||previous.data.caseId!==selected?.id||previous.data.policyRevision!==policyRevision||
+      policyHash(previous.data.identity)!==policyHash(i)||policyHash(previous.data.receipt)!==policyHash(parsed.data)))throw unavailable();
     const headRow=await this.rows.findOne({...scope,kind:'i4.policy-progress-head',key:i.causalActionId}).session(session).lean().exec();
     const head=headRow?headSchema.parse(headRow.data):null;
     const sequence=(head?.sequence??0)+1;
@@ -122,7 +133,7 @@ export class ConfiguredPolicyProgress{
     const entry=entrySchema.parse({...body,entryHash:policyHash(body)});
     if(Buffer.byteLength(JSON.stringify(entry))>512*1024)throw unavailable();
     await this.rows.create([{...scope,kind:'i4.policy-progress-entry',key:`${i.causalActionId}:${sequence}`,data:entry}],{session});
-    if(parsed.data.data.status==='accepted')await this.rows.create([{...scope,kind:'i4.policy-progress-result',key,data:entry}],{session});
+    if(parsed.data.data.status==='accepted'&&!continuation)await this.rows.create([{...scope,kind:'i4.policy-progress-result',key,data:entry}],{session});
     await this.rows.updateOne({...scope,kind:'i4.policy-progress-head',key:i.causalActionId},{$set:{data:headSchema.parse({version:1,
       identityHash:chainIdentity(i),originalSnapshotHash:policyHash(original),sequence,lastEntryHash:entry.entryHash,snapshot:after})}},{upsert:true,session}).exec();
     return result;
