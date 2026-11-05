@@ -9,6 +9,7 @@ it('uses the same actual directory and all-camera IAM check for read and existin
     expect(await authority.assessRecipient(input)).toBe('eligible');
     expect(await authority.assess({tenantId:input.tenantId,channel:input.channel,recipientHash:input.recipientHash,i4Reference:{version:1,decisionKey:'a'.repeat(64),recipientId:input.recipientId,principalId:input.principalId,routingRevision:2,registryIds:input.registryIds}})).toBe('eligible');
     expect(await authority.assessRecipient({...input,registryIds:['camera-a','foreign']})).toBe('denied');
+    expect(await authority.assessRecipient({...input,registryIds:['camera-a','camera-a']})).toBe('unavailable');
     expect(await authority.assess({tenantId:input.tenantId,channel:input.channel,recipientHash:input.recipientHash,i4Reference:{recipientId:'desk'}})).toBe('unavailable');
   }finally{if(previous===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=previous;if(previousFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=previousFile;}
 });

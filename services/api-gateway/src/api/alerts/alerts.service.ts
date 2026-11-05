@@ -336,7 +336,7 @@ export class AlertsService {
     return this.workspaceRequest(this.alertsClient.send({cmd:POLICY_ROUTE_COMMANDS.choices},withInternalToken({body,...context})));
   }
   async responsePolicyDefaultRecipients(body:unknown,tenantId:string,user?:RequestUser,sourceIp?:string){
-    if(!user?.roles.includes('admin'))throw new ForbiddenException('response_policy_denied');
+    if(!user?.roles?.includes('admin'))throw new ForbiddenException('response_policy_denied');
     const context=await this.responsePolicyContext(tenantId,'alerts.response_policies.configure',user,sourceIp);
     return this.workspaceRequest(this.alertsClient.send({cmd:POLICY_ROUTE_COMMANDS.defaultRecipients},withInternalToken({body,...context})));
   }

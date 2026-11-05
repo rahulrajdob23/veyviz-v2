@@ -7,9 +7,12 @@ import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbo
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { NotificationRoutingService } from '../services/notification-routing.service';
 
-export const I4DeliveryReferenceSchema = z.object({ version: z.literal(1), decisionKey: z.string().regex(/^[a-f0-9]{64}$/), recipientId: z.string().trim().min(1).max(160),
+const I4DeliveryReferenceFields = z.object({ version: z.literal(1), decisionKey: z.string().regex(/^[a-f0-9]{64}$/), recipientId: z.string().trim().min(1).max(160),
   principalId: z.string().trim().min(1).max(160), routingRevision: z.number().int().safe().positive(),
-  registryIds: z.array(z.string().trim().min(1).max(200)).min(1).max(64) }).strict().refine(v => new Set(v.registryIds).size === v.registryIds.length);
+  registryIds: z.array(z.string().trim().min(1).max(200)).min(1).max(64) }).strict();
+const uniqueCameras=(v:{registryIds:string[]})=>new Set(v.registryIds).size===v.registryIds.length;
+export const I4DeliveryReferenceSchema = I4DeliveryReferenceFields.refine(uniqueCameras);
+const I4RecipientReadSchema = I4DeliveryReferenceFields.omit({version:true,decisionKey:true}).refine(uniqueCameras);
 export type I4DeliveryReference = z.infer<typeof I4DeliveryReferenceSchema>;
 
 @Injectable()
@@ -27,7 +30,7 @@ export class NotificationRecipientAuthority implements OnModuleDestroy {
     return this.assessRecipient({tenantId:job.tenantId,channel:job.channel,recipientHash:job.recipientHash,recipientId:ref.recipientId,principalId:ref.principalId,routingRevision:ref.routingRevision,registryIds:ref.registryIds});
   }
   async assessRecipient(input:{tenantId:string;channel:string;recipientHash:string;recipientId:string;principalId:string;routingRevision:number;registryIds:string[]}):Promise<'eligible'|'denied'|'unavailable'>{
-    const validated=I4DeliveryReferenceSchema.omit({version:true,decisionKey:true}).safeParse({recipientId:input.recipientId,principalId:input.principalId,routingRevision:input.routingRevision,registryIds:input.registryIds});
+    const validated=I4RecipientReadSchema.safeParse({recipientId:input.recipientId,principalId:input.principalId,routingRevision:input.routingRevision,registryIds:input.registryIds});
     if(!validated.success||!input.tenantId?.trim()||!input.recipientHash?.trim()||!['email','whatsapp'].includes(input.channel))return 'unavailable';
     const ref=validated.data,job=input;
     const current=async()=>{
