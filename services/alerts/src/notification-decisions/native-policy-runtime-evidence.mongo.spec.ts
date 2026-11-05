@@ -475,6 +475,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const n2=await native.fresh(2020);now=Math.max(now,new Date().getTime()+1500);
     const advanced=await nativeEvidence.prepare({policy:selected,state:await state(),now});
     expect(nativeEvidence.ledgerLineageProofsFor(advanced).get(originalPoint.id)?.roots).toContain(n2);
+    const realAuthority=Reflect.get(ledgerRuntime,'ledgerEvidence') as import('./ledger-historical-authority').LedgerHistoricalAuthority;
+    const pointInput=await realAuthority.prepareKey(selected,stored.key);if(!pointInput||advanced.inputs.length!==1)throw new Error('fixture_ledger_lineage_missing');
+    expect(realAuthority.lineageProof(pointInput,[{...advanced.inputs[0],fact:{...advanced.inputs[0].fact,episodeId:'foreign-episode'}}])).toBeNull();
     expect(await ports.evaluation.execute(tenantId,selected.policyId,stored.key)).toMatchObject({status:'duplicate'});
     expect((await registration.tick(new Date(new Date().getTime()+31000)))).toBe(false);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'i3.ledger-historical-evidence'})).toBe(1);
@@ -732,12 +735,19 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       historicalCoverage:{openingObservationId:'opening',openingCutHash:'a'.repeat(64),terminalObservationId:'terminal',terminalCutHash:'b'.repeat(64),monitorRevision:'c'.repeat(64)}};
     await expect(nativeEvidence.prepare({policy:selected,state:{...current,facts:[...current.facts,health]},now})).rejects.toThrow('native_policy_runtime_evidence_unavailable');
   });
-  it.each(['normal','withdraw_before_begin'] as const)('joins native N+1 and actual Ledger deadline owners with %s provider ordering',async variant=>{
+  it.each(['normal','withdraw_before_begin','tamper_pin_before_begin'] as const)('joins native N+1 and actual Ledger deadline owners with %s provider ordering',async variant=>{
     const {stage,evaluation}=await ledgerStage();await queue(stage);
     if(variant==='withdraw_before_begin'){if(!ledgerPolicyOwner)throw new Error('fixture_policy_owner_missing');await ledgerPolicyOwner.withdraw({...actor(true),policyId:selected.policyId,expectedRevision:selected.revision});}
+    let tampered=false;
+    if(variant==='tamper_pin_before_begin'){
+      const acquire=operations.acquire.bind(operations);
+      jest.spyOn(operations,'acquire').mockImplementation(async operation=>{const pin=await acquire(operation);
+        const changed=await native.model('MeasurementRuleCheckpoint').updateOne({tenantId,registryId,'currentActionablePin.operationId':pin.operationId},{$set:{'currentActionablePin.inputHash':'0'.repeat(64)}});
+        tampered=changed.matchedCount===1;return pin;});
+    }
     const send=jest.fn(async()=>({providerMessageId:'fixture-only-provider-id'}));nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});
     await nativeOutbox.processDueJobs(new Date(now));
-    if(variant==='withdraw_before_begin'){expect(send).not.toHaveBeenCalled();expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);}
+    if(variant==='withdraw_before_begin'||variant==='tamper_pin_before_begin'){if(variant==='tamper_pin_before_begin')expect(tampered).toBe(true);expect(send).not.toHaveBeenCalled();expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);}
     else {expect(send).toHaveBeenCalledTimes(1);await notifications.resolve(trigger(stage));await notifications.dispatch(trigger(stage));await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);}
     evaluation.onModuleDestroy();
   },240000);
