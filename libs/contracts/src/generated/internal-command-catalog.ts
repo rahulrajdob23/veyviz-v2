@@ -1332,6 +1332,7 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [
       'services/api-gateway/src/api/cameras/cameras.service.ts',
       'services/api-gateway/src/api/live/policy-coverage-observation.service.ts',
+      'services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts',
     ],
   },
   {
