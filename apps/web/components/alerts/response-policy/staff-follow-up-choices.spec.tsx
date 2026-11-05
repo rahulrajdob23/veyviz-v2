@@ -17,8 +17,10 @@ it('applies only an available workflow and eligible staff and keeps existing set
   const select = (label: string) => Array.from(host.querySelectorAll('label')).find(item => item.textContent?.includes(label))!.querySelector('select')!;
   await act(async () => { const element = select('Existing task workflow'); element.value = 'north'; element.dispatchEvent(new Event('change', { bubbles: true })); });
   await act(async () => { const element = select('Responsible staff'); element.value = 'staff'; element.dispatchEvent(new Event('change', { bubbles: true })); });
+  await act(async () => { const element = Array.from(host.querySelectorAll('label')).find(item => item.textContent?.includes('Acceptance due'))!.querySelector('input')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(element, '1.001'); element.dispatchEvent(new Event('input', { bubbles: true })); });
   await act(async () => Array.from(host.querySelectorAll('button')).find(item => item.textContent === 'Apply staff settings')!.click());
-  expect(change).toHaveBeenCalledWith(expect.objectContaining({ workflowId: 'north', taskPolicyRevision: 'r1', ownerId: 'staff' }));
+  expect(change).toHaveBeenCalledWith(expect.objectContaining({ workflowId: 'north', taskPolicyRevision: 'r1', ownerId: 'staff', acceptanceDueMs: 1001 }));
   jest.mocked(readStaffFollowUpChoices).mockRejectedValueOnce(new Error('unavailable'));
   await act(async () => { root.render(<StaffFollowUpChoices scope="other" policy={policy} canEdit onChange={change} onAvailability={availability} />); await Promise.resolve(); });
   expect(host.textContent).toContain('Existing settings are preserved');

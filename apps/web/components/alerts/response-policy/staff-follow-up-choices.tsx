@@ -5,7 +5,7 @@ import { readStaffFollowUpChoices, type StaffFollowUpChoices } from './staff-fol
 
 type FollowUp = NonNullable<ResponsePolicyV1['followUp']>;
 type Props = { scope: string; policy: ResponsePolicyV1; canEdit: boolean; onChange: (followUp: FollowUp | undefined) => void;
-  onAvailability: (choices: StaffFollowUpChoices['items'] | null) => void };
+  onAvailability: (key: string, choices: StaffFollowUpChoices['items'] | null) => void };
 export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvailability }: Props) {
   const requestKey = JSON.stringify({ ...policy, followUp: undefined });
   const [query, setQuery] = useState(''), [cursor, setCursor] = useState<string | undefined>();
@@ -18,14 +18,18 @@ export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvail
   const callback = useRef(onAvailability); callback.current = onAvailability;
   const key = JSON.stringify([scope, requestKey, query, cursor]);
   useEffect(() => {
-    const controller = new AbortController(); setLoaded(null); setError(false); callback.current(null);
+    const controller = new AbortController(); setLoaded(null); setError(false); callback.current(requestKey, null);
     void readStaffFollowUpChoices(scope, JSON.parse(requestKey) as ResponsePolicyV1, query, cursor, controller.signal).then(data => {
-      if (!controller.signal.aborted) { setLoaded({ key, data }); callback.current(data.items); }
-    }).catch(() => { if (!controller.signal.aborted) { setError(true); callback.current(null); } });
+      if (!controller.signal.aborted) { setLoaded({ key, data }); callback.current(requestKey, data.items); }
+    }).catch(() => { if (!controller.signal.aborted) { setError(true); callback.current(requestKey, null); } });
     return () => controller.abort();
   }, [scope, requestKey, query, cursor, key]);
   const data = loaded?.key === key ? loaded.data : null, workflow = data?.items.find(item => item.workflowId === workflowId);
-  const milliseconds = (value: string) => value.trim() ? Number(value) * 1000 : undefined;
+  const milliseconds = (value: string) => {
+    if (!value.trim()) return undefined;
+    const match = /^(\d+)(?:\.(\d{1,3}))?$/.exec(value);
+    return match ? Number(match[1]) * 1000 + Number(((match[2] ?? '') + '000').slice(0, 3)) : NaN;
+  };
   const values = [acceptance, attendance, reminder].map(milliseconds);
   const validTimes = values.every(value => value === undefined || Number.isSafeInteger(value) && value > 0 && value <= 86400000);
   const valid = !!workflow && workflow.principals.some(item => item.id === ownerId) && (!backupId || backupId !== ownerId && workflow.principals.some(item => item.id === backupId)) && validTimes;

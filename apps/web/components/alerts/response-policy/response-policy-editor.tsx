@@ -234,7 +234,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
         <p>Current recipient-channel counts are unavailable. Preview sends 0 notifications.</p>
       </fieldset>
       {routeScope?<StaffFollowUpChoices scope={routeScope} policy={draft} canEdit={canEdit&&!pendingAction} onChange={followUp=>change({followUp})}
-        onAvailability={items=>setStaffAccess(items?{key:staffContext,items}:null)}/>:<section aria-label="Staff follow-up"><h3>Staff follow-up</h3>
+        onAvailability={(key,items)=>setStaffAccess(items?{key,items}:null)}/>:<section aria-label="Staff follow-up"><h3>Staff follow-up</h3>
         {draft.followUp?<dl>
           <dt>Workflow</dt><dd>Operations Ledger</dd>
           <dt>Task policy revision</dt><dd>{draft.followUp.taskPolicyRevision}</dd>
