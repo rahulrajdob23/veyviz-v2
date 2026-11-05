@@ -395,7 +395,9 @@ it('blocks changed notification metadata when its actual type choice is revoked'
   const choose=async(label:string,value:string)=>act(async()=>{const input=Array.from(host.querySelectorAll('label')).find(item=>item.textContent?.startsWith(label))!.querySelector('select')!;input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));});
   await choose('Response alert type','queue-response');await choose('Notification mode','override');
   await act(async()=>root.render(render([])));
-  expect(host.textContent).toContain('Policy details are unavailable for your current access.');expect(save).not.toHaveBeenCalled();
+  expect(host.textContent).toContain('Authorized alert-type choices and notification defaults are unavailable.');expect(host.textContent).not.toContain('Queue response');
+  const saveButton=Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!;expect(saveButton.disabled).toBe(true);
+  await act(async()=>saveButton.click());expect(save).not.toHaveBeenCalled();
   await act(async()=>root.unmount());
 });
 

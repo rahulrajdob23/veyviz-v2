@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import React,{act} from 'react';
+import {TextEncoder} from 'node:util';
 import {createRoot,type Root} from 'react-dom/client';
 import type {ResponsePolicyV1} from '@veyviz/contracts/dist/response-policy-v1';
 import type {PolicyLocationV1} from '@veyviz/contracts/dist/policy-location-v1';
@@ -12,6 +13,8 @@ jest.mock('react',()=>jest.requireActual(require.resolve('react',{paths:[require
 jest.mock('react/jsx-runtime',()=>jest.requireActual(require.resolve('react/jsx-runtime',{paths:[require.resolve('react-dom')]})));
 jest.mock('next-intl',()=>({useLocale:()=> 'en'}));
 jest.mock('next-auth/react',()=>({useSession:()=>({status:'authenticated',data:{tenant:'tenant'}})}));
+if (!globalThis.TextEncoder) Object.defineProperty(globalThis,'TextEncoder',{value:TextEncoder,configurable:true});
+
 const mockAccess={read:true,configure:true,scope:'tenant:operator:A',role:'admin'};
 jest.mock('@/hooks/use-authenticated-scope',()=>({useAuthenticatedScope:()=>mockAccess.scope}));
 jest.mock('@/hooks/use-effective-access',()=>({useEffectiveAccess:()=>({access:{roles:[mockAccess.role],permissions:[
@@ -117,12 +120,13 @@ it('does not turn a stale named revision into a current or floor alias on reopen
 });
 
 async function authorDelay(minimum:string,maximum:string){
-  await input('Window (ms)','600000');await input('Evidence freshness (ms)','600000');await input('Allowed lateness (ms)','600000');
+  await input('Window','600');await input('Evidence freshness','600');await input('Allowed lateness','600');
   const editor=host.querySelector('[aria-label="Response policy editor"]')!;
   await choose('Condition','expression',editor);
   await act(async()=>{const type=host.querySelector<HTMLSelectElement>('[aria-label="Condition 1 type"]')!;
     type.value='event_delay';type.dispatchEvent(new Event('change',{bubbles:true}));});
-  await input('Condition 1 maximum delay (ms)',maximum);await input('Condition 1 minimum delay (ms)',minimum);
+  await choose('Condition 1 maximum delay unit','seconds');await choose('Condition 1 minimum delay (optional) unit','seconds');
+  await input('Condition 1 maximum delay',String(Number(maximum)/1000));await input('Condition 1 minimum delay (optional)',String(Number(minimum)/1000));
 }
 it.each([{name:'after and within five minutes',minimum:'1',maximum:'300000'},{name:'at least five minutes later',minimum:'300000',maximum:'600000'}])(
   'round-trips $name through mounted Drawing, same named-member policy and authenticated save/read/reopen',async({minimum,maximum})=>{
@@ -138,15 +142,16 @@ it.each([{name:'after and within five minutes',minimum:'1',maximum:'300000'},{na
     const saves=calls().filter(value=>value.path==='/web-api/alerts/response-policies'&&value.body);expect(saves).toHaveLength(1);
     expect(saves[0].body.expectedRevision).toBe(1);expect(saves[0].body.policy).toEqual(saved);expect(policies).toHaveLength(1);
     await act(async()=>root.unmount());root=createRoot(host);await render();await selectExisting();await reopen();
-    expect(control('Condition 1 minimum delay (ms)').value).toBe(minimum);expect(control('Condition 1 maximum delay (ms)').value).toBe(maximum);
+    await choose('Condition 1 minimum delay (optional) unit','seconds');await choose('Condition 1 maximum delay unit','seconds');
+    expect(control('Condition 1 minimum delay (optional)').value).toBe(String(Number(minimum)/1000));expect(control('Condition 1 maximum delay').value).toBe(String(Number(maximum)/1000));
     expect(policies[0].policyId).toBe(originalId);expect(policies).toHaveLength(1);
     expect(calls().every(value=>!value.path.includes('dispatch')&&!value.path.includes('preview'))).toBe(true);
   });
 it('retains and corrects an invalid delay interval before creating a save attempt, preserving the same policy and member bindings',async()=>{
   policies=[locationEditorPolicy()];await render();await selectExisting();await reopen();await authorDelay('300001','300000');await click('Save draft');
   expect(calls().filter(value=>value.path==='/web-api/alerts/response-policies'&&value.body)).toHaveLength(0);expect(policies[0].revision).toBe(1);
-  expect(host.textContent).toContain('Review the policy');expect(control('Condition 1 minimum delay (ms)').value).toBe('300001');
-  await input('Condition 1 maximum delay (ms)','600000');await input('Condition 1 minimum delay (ms)','300000');await click('Save draft');
+  expect(host.textContent).toContain('Review the policy');expect(control('Condition 1 minimum delay (optional)').value).toBe('300.001');
+  await input('Condition 1 maximum delay','600');await input('Condition 1 minimum delay (optional)','300');await click('Save draft');
   const save=calls().find(value=>value.path==='/web-api/alerts/response-policies'&&value.body)!.body;
   expect(save.expectedRevision).toBe(1);expect(save.policy.policyId).toBe('policy');expect(save.policy.revision).toBe(2);
   expect(save.policy.stages[0].condition.root).toEqual({kind:'event_delay',firstSelectorId:'selector-a',secondSelectorId:'selector-b',minDelayMs:300000,maxDelayMs:600000});
