@@ -349,25 +349,32 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const before=await records().findOne(controlScope()).lean();
     await expect(coordinator.prepare(tenantId,'original-mode',true)).rejects.toThrow('source_cutover_release_mode_required');
     await expect(coordinator.pauseAndDrain(tenantId,'original-mode',true)).rejects.toThrow('source_cutover_release_mode_required');
-    await expect(coordinator.complete(tenantId,'original-mode',true)).rejects.toThrow();
+    await expect(coordinator.complete(tenantId,'original-mode',true)).rejects.toThrow('source_cutover_release_mode_required');
     expect(await records().findOne(controlScope()).lean()).toEqual(before);
   });
-  it('the real outbox default gate blocks paused enqueue, attempts and retries without a provider call',async()=>{
+  it('the real outbox default gate blocks paused enqueue, attempts and retries without another provider call',async()=>{
     const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name),attempts=connection.model<DeliveryAttemptEntity>(DeliveryAttemptEntity.name);
     const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
-    await coordinator.prepare(tenantId,'actual-outbox-pause',true);
-    const outbox=new DeliveryOutboxService(jobs,attempts),send=jest.fn(async()=>({providerMessageId:'never'}));
-    const input={tenantId,sourceDomain:'alerts',sourceId:'paused-source',recipient:'qa@example.invalid',channel:'email' as const,provider:'smtp',idempotencyKey:'paused-fixture',payload:{}};
+    await transact(session=>seed(session,'paused-source',true,false));
+    const outbox=new DeliveryOutboxService(jobs,attempts),send=jest.fn(async()=>({providerMessageId:'isolated-provider-receipt'}));
+    const input={tenantId,sourceDomain:'alerts',sourceId:'paused-source',recipient:'qa@example.invalid',channel:'email' as const,provider:'smtp',idempotencyKey:'before-pause-fixture',payload:{}};
     try{
-      await expect(outbox.enqueueAndSend(input,{channel:'email',provider:'smtp',send})).rejects.toThrow('legacy_cutover_admission_held');
-      // A pre-existing persisted job must also be held by the independently installed attempt gate.
-      await outbox.enqueue(input,new Date(0));await outbox.processDueJobs();
-      expect(send).not.toHaveBeenCalled();expect(await attempts.countDocuments()).toBe(0);
-      await jobs.updateOne({tenantId,sourceId:'paused-source'},{$set:{status:'retry_dead',providerAcceptanceState:'not_started'}});
-      await outbox.retryForTenant({tenantId,sourceDomain:'alerts',sourceId:'paused-source'});
-      expect((await jobs.findOne({tenantId,sourceId:'paused-source'}).lean())?.status).toBe('retry_dead');expect(send).not.toHaveBeenCalled();
+      await outbox.enqueueAndSend(input,{channel:'email',provider:'smtp',send});
+      for(let i=0;i<200;i++){if((await jobs.findOne({tenantId,sourceId:'paused-source'}).lean())?.status==='sent')break;await new Promise(resolve=>setTimeout(resolve,10));}
+      const baseline=await jobs.findOne({tenantId,sourceId:'paused-source'}).lean();expect(baseline).toMatchObject({status:'sent',providerAcceptanceState:'accepted'});expect(send).toHaveBeenCalledTimes(1);
+      await coordinator.prepare(tenantId,'actual-outbox-pause',true);send.mockClear();
+      await expect(outbox.enqueueAndSend({...input,idempotencyKey:'new-paused-fixture'},{channel:'email',provider:'smtp',send})).rejects.toThrow('legacy_cutover_admission_held');
+      // Clone a validated persisted job to exercise the actual attempt gate independently of enqueue.
+      const {_id:oldId,...validJob}=baseline!;const cloned=await jobs.collection.insertOne({...validJob,idempotencyKey:'paused-persisted-fixture',status:'queued',providerAcceptanceState:'not_started',attemptCount:0,retryAfter:new Date(Date.now()-1000),providerMessageId:undefined});
+      await outbox.processDueJobs();
+      for(let i=0;i<200;i++){if((await jobs.findById(cloned.insertedId).lean())?.failureReason==='legacy_cutover_attempt_held'||send.mock.calls.length)break;await new Promise(resolve=>setTimeout(resolve,10));}
+      expect(await jobs.findById(cloned.insertedId).lean()).toMatchObject({failureReason:'legacy_cutover_attempt_held',providerAcceptanceState:'not_started'});
+      expect(send).not.toHaveBeenCalled();expect(await attempts.countDocuments({deliveryJobId:String(cloned.insertedId)})).toBe(0);
+      await jobs.updateOne({_id:cloned.insertedId},{$set:{status:'retry_dead',providerAcceptanceState:'not_started'}});
+      await outbox.retryForTenant({tenantId,sourceDomain:'alerts',deliveryJobId:String(cloned.insertedId)});
+      expect((await jobs.findById(cloned.insertedId).lean())?.status).toBe('retry_dead');expect(send).not.toHaveBeenCalled();
     }finally{outbox.onModuleDestroy();}
-  });
+  },30000);
 
   it('refuses no-send preparation before mutation while a retained legacy job is queued',async()=>{
     await transact(session=>seed(session,'queued-before-release',true,false));
