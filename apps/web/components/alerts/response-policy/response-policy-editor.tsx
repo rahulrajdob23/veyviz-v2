@@ -355,8 +355,8 @@ function ExpressionEditor({ root, selectors, sources, windowMs, onChange }: { ro
           {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find(source => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
         <label>Condition {path} second event <select value={node.secondSelectorId} onChange={event => set({ ...node, secondSelectorId: event.target.value })}>
           {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find(source => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
-        <TimeField label={`Condition ${path} maximum delay`} value={node.maxDelayMs} min={node.minDelayMs} max={windowMs} onChange={maxDelayMs=>set({...node,maxDelayMs})}/>
-        <TimeField label={`Condition ${path} minimum delay (optional)`} value={node.minDelayMs} min={0} max={node.maxDelayMs} onChange={minDelayMs=>set({...node,minDelayMs})}/>
+        <TimeField label={`Condition ${path} maximum delay`} value={node.maxDelayMs} min={Number.isFinite(node.minDelayMs) ? node.minDelayMs : 0} max={windowMs} onChange={maxDelayMs=>set({...node,maxDelayMs})}/>
+        <TimeField label={`Condition ${path} minimum delay (optional)`} value={node.minDelayMs} min={0} max={Number.isFinite(node.maxDelayMs) ? node.maxDelayMs : windowMs} onChange={minDelayMs=>set({...node,minDelayMs})}/>
         <label><input type="checkbox" checked={node.secondMinimumDurationMs !== undefined} disabled={node.secondMinimumDurationMs === undefined && node.maxDelayMs >= windowMs} onChange={event => {
           if (event.target.checked) set({ ...node, secondMinimumDurationMs: 1 });
           else { const { secondMinimumDurationMs: _duration, ...withoutDuration } = node; set(withoutDuration); }
