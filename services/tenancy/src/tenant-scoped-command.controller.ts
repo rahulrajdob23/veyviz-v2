@@ -83,12 +83,12 @@ export class TenantScopedCommandController {
   ) {}
 
   @MessagePattern({ cmd: 'tenancy.measurement-ai-plan.read-current.v1' })
-  measurementAIPlanReadCurrent(@Payload() payload: unknown) {
+  measurementAIPlanReadCurrent(@Payload() payload: unknown): ReturnType<MeasurementAIPlanRpc['readCurrent']> {
     return this.measurementAIPlan.readCurrent(payload);
   }
 
   @MessagePattern({ cmd: 'tenancy.measurement-ai-plan.read-intent.v1' })
-  measurementAIPlanReadIntent(@Payload() payload: unknown) {
+  measurementAIPlanReadIntent(@Payload() payload: unknown): ReturnType<MeasurementAIPlanRpc['readIntent']> {
     return this.measurementAIPlan.readIntent(payload);
   }
 
