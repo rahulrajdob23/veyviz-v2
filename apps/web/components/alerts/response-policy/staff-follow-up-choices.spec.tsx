@@ -12,7 +12,7 @@ it('applies only an available workflow and eligible staff and keeps existing set
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement('div'), root = createRoot(host), change = jest.fn(), availability = jest.fn();
   const policy = { tenantId: 'tenant', followUp: { workflow: 'operations_ledger', taskPolicyRevision: 'old', ownerId: 'old-staff', verificationRequired: true } } as never;
-  jest.mocked(readStaffFollowUpChoices).mockResolvedValueOnce({ items: [{ workflowId: 'north', name: 'North', revision: 'r1', cameraIds: ['camera'], principals: [{ id: 'staff', label: 'Staff' }] }], nextCursor: null, principalSearchLimited: false });
+  jest.mocked(readStaffFollowUpChoices).mockResolvedValueOnce({ items: [{ workflowId: 'north', name: 'North', revision: 'r1', attendanceDueMs: 60000, acceptanceDueMs: 1001, cameraIds: ['camera'], principals: [{ id: 'staff', label: 'Staff' }] }], nextCursor: null, principalSearchLimited: false });
   await act(async () => { root.render(<StaffFollowUpChoices scope="scope" policy={policy} canEdit onChange={change} onAvailability={availability} />); await Promise.resolve(); });
   const select = (label: string) => Array.from(host.querySelectorAll('label')).find(item => item.textContent?.includes(label))!.querySelector('select')!;
   await act(async () => { const element = select('Existing task workflow'); element.value = 'north'; element.dispatchEvent(new Event('change', { bubbles: true })); });

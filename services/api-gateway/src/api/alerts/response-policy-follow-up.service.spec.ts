@@ -5,7 +5,7 @@ describe('staff follow-up choices', () => {
   const user = { sub: 'admin', roles: ['admin'], principalType: 'user' } as never;
   function fixture() {
     const workflow = { workflowId: 'north', name: 'North', revision: 'r1', cameraIds: ['camera'] };
-    const selected = { workflow: { id: 'north', cameraIds: ['camera'] }, policy: { revision: 'r1', transitionRoles: { accept: ['worker'], attend: ['worker'], resolve: ['worker'] } } };
+    const selected = { workflow: { id: 'north', cameraIds: ['camera'] }, policy: { revision: 'r1', attendanceDueMs: 60000, transitionRoles: { accept: ['worker'], attend: ['worker'], resolve: ['worker'] } } };
     const ledger = { taskPolicyList: jest.fn().mockResolvedValue({ items: [workflow], nextCursor: null }), taskPolicyRead: jest.fn().mockResolvedValue(selected) };
     const iam = { listUserPrincipals: jest.fn().mockResolvedValue({ data: [{ id: 'staff', sub: 'staff', enabled: true, username: 'Staff' }] }), readStaffEnabled: jest.fn().mockResolvedValue({ available: true, items: [{ id: 'staff', enabled: true }] }), resolveTaskRoles: jest.fn().mockResolvedValue({ activeRoleIds: ['worker'], matchedRoleIds: ['worker'] }) };
     const permissions = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera']), resolvePermissions: jest.fn().mockImplementation(async (_tenant, _type, id) => id === 'admin' ? ['iam.bindings.read'] : ['operations.ledger.read', 'operations.events.review']) };

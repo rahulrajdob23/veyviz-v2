@@ -9,7 +9,7 @@ const page = z.object({ items: z.array(view).max(10), nextCursor: z.string().min
 const workflows = z.object({ defaultAvailable: z.boolean(), items: z.array(z.object({ workflowId: ref, name: z.string().min(1).max(100), revision: ref, cameraIds: z.array(ref).min(1).max(64) }).strict()).max(10), nextCursor: z.string().min(1).max(1024).nullable() }).strict();
 const roles = z.object({ data: z.array(z.object({ id: ref, name: z.string().trim().min(1), status: z.string() }).passthrough()) }).passthrough();
 const actions = z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']);
-const taskPolicy = z.object({ revision: ref, attendanceDueMs: z.number().int().positive().safe().max(31536000000), escalationRoleId: ref,
+const taskPolicy = z.object({ revision: ref, attendanceDueMs: z.number().int().positive().safe().max(31536000000), acceptanceDueMs: z.number().int().positive().safe().max(86400000).optional(), reminderMs: z.number().int().positive().safe().max(86400000).optional(), escalationRoleId: ref,
   transitionRoles: z.record(actions, z.array(ref).max(16)), evidenceKinds: z.record(actions, z.array(z.enum(['snapshotObjectId', 'clipObjectId', 'recordingId'])).max(3)) }).strict();
 const workflowResult = z.object({ policy: taskPolicy, workflow: z.object({ id: ref, name: z.string().min(1).max(100), cameraIds: z.array(ref).min(1).max(64) }).strict() }).strict();
 export type WorkflowSave = { workflowId: string; name: string; cameraIds: string[]; commandId: string; expectedRevision: null; policy: z.infer<typeof taskPolicy> };

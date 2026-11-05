@@ -1,10 +1,17 @@
-import { OperationsLedgerTaskPolicyReadPayloadSchema } from '@veyviz/contracts';
+import { OperationsLedgerTaskPolicyReadPayloadSchema, OperationsLedgerTaskPolicySchema } from '@veyviz/contracts';
 import {
   OPERATIONS_LEDGER_COMMANDS,
   OPERATIONS_LEDGER_EXTRACTION_CONTRACT,
 } from './operations-ledger-command-contracts';
 
 describe('operations ledger extraction contract', () => {
+  it('keeps acceptance timing optional and requires a deadline for reminders', () => {
+    const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
+    const policy = { revision: 'r1', attendanceDueMs: 60000, escalationRoleId: 'role', transitionRoles: Object.fromEntries(actions.map(action => [action, ['role']])), evidenceKinds: Object.fromEntries(actions.map(action => [action, ['recordingId']])) };
+    expect(OperationsLedgerTaskPolicySchema.parse(policy)).toEqual(policy);
+    expect(OperationsLedgerTaskPolicySchema.parse({ ...policy, acceptanceDueMs: 1000, reminderMs: 2000 })).toMatchObject({ acceptanceDueMs: 1000, reminderMs: 2000 });
+    expect(OperationsLedgerTaskPolicySchema.safeParse({ ...policy, reminderMs: 2000 }).success).toBe(false);
+  });
   it('declares the complete owner command surface', () => {
     expect(OPERATIONS_LEDGER_COMMANDS).toHaveLength(39);
     expect(OPERATIONS_LEDGER_COMMANDS).toEqual(expect.arrayContaining([

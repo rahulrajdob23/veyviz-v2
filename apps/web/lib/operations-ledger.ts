@@ -271,7 +271,7 @@ export function clearOperationsDecision(event: OperationsLedgerEvent) {
 }
 
 export type OperationsTaskAction = 'assign' | 'accept' | 'attend' | 'resolve' | 'verify' | 'reopen';
-export type OperationsTaskPolicy = { revision: string; attendanceDueMs: number; escalationRoleId: string;
+export type OperationsTaskPolicy = { revision: string; attendanceDueMs: number; acceptanceDueMs?: number; reminderMs?: number; escalationRoleId: string;
   transitionRoles: Record<OperationsTaskAction, string[]>; evidenceKinds: Record<OperationsTaskAction, string[]> };
 export function readOperationsTaskPolicy() {
   return requestJson<{ policy: OperationsTaskPolicy | null }>('/web-api/operations-ledger/v1/task-policy');

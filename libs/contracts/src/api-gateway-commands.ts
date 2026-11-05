@@ -345,11 +345,13 @@ const ledgerRoleList = z.array(z.string().trim().min(1).max(200)).max(16).refine
 const ledgerEvidenceList = z.array(z.enum(['snapshotObjectId', 'clipObjectId', 'recordingId'])).max(3);
 export const OperationsLedgerTaskPolicySchema = z.object({
   revision: z.string().trim().min(1).max(200), attendanceDueMs: z.number().int().positive().safe().max(31536000000),
+  acceptanceDueMs: z.number().int().positive().safe().max(86400000).optional(), reminderMs: z.number().int().positive().safe().max(86400000).optional(),
   escalationRoleId: z.string().trim().min(1).max(200),
   transitionRoles: z.object(Object.fromEntries(ledgerTaskActions.map(action => [action, ledgerRoleList])) as Record<typeof ledgerTaskActions[number], typeof ledgerRoleList>).strict(),
   evidenceKinds: z.object(Object.fromEntries(ledgerTaskActions.map(action => [action, ledgerEvidenceList])) as Record<typeof ledgerTaskActions[number], typeof ledgerEvidenceList>).strict(),
 }).strict().refine(value => value.evidenceKinds.resolve.length > 0 && value.evidenceKinds.verify.length > 0,
   { message: 'Resolve and verify require at least one permitted evidence kind' })
+  .refine(value => value.reminderMs === undefined || value.acceptanceDueMs !== undefined, { message: 'Reminders require an acceptance deadline' })
   .refine(value => new Set([value.escalationRoleId, ...Object.values(value.transitionRoles).flat()]).size <= 16, { message: 'At most 16 distinct task roles are supported' });
 export const OperationsLedgerTaskPolicyListPayloadSchema = scopedEnvelopeSchema.extend({ allowedCameraIds: z.array(nonEmptyStringSchema).max(500), body: z.object({ ...ledgerActor, cursor: z.string().min(1).max(1024).optional(), limit: z.number().int().min(1).max(10).optional() }).strict() }).strict();
 export const OperationsLedgerTaskPolicyReadPayloadSchema = scopedEnvelopeSchema.extend({ body: z.object({ ...ledgerActor, workflowId: z.string().trim().min(1).max(200).optional(), eventId: z.string().trim().min(1).max(200).optional(), scopedQueue: z.literal(true).optional() }).strict().refine(body => !body.scopedQueue || Boolean(body.workflowId && !body.eventId)) }).strict();

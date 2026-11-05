@@ -1851,6 +1851,8 @@ function TaskPolicyPanel({ tenant, actor, enabled }: { tenant?: string; actor?: 
   const [loaded, setLoaded] = React.useState(false);
   const [roles, setRoles] = React.useState<Array<{ id: string; name: string; status: string }>>([]);
   const [dueMinutes, setDueMinutes] = React.useState('');
+  const [acceptanceSeconds, setAcceptanceSeconds] = React.useState('');
+  const [reminderSeconds, setReminderSeconds] = React.useState('');
   const [role, setRole] = React.useState('');
   const [transitionRoles, setTransitionRoles] = React.useState<Partial<Record<OperationsTaskAction, string[]>>>({});
   const [evidenceKinds, setEvidenceKinds] = React.useState<Partial<Record<OperationsTaskAction, string[]>>>({});
@@ -1862,6 +1864,8 @@ function TaskPolicyPanel({ tenant, actor, enabled }: { tenant?: string; actor?: 
     const [value, available] = await Promise.all([readOperationsTaskPolicy(), readOperationsTenantRoles()]);
     setPolicy(value.policy); setRoles(available.data.filter(item => item.status === 'active'));
     setDueMinutes(value.policy ? String(value.policy.attendanceDueMs / 60000) : '');
+    setAcceptanceSeconds(value.policy?.acceptanceDueMs === undefined ? '' : String(value.policy.acceptanceDueMs / 1000));
+    setReminderSeconds(value.policy?.reminderMs === undefined ? '' : String(value.policy.reminderMs / 1000));
     setRole(value.policy?.escalationRoleId ?? ''); setTransitionRoles(value.policy?.transitionRoles ?? {});
     setEvidenceKinds(value.policy?.evidenceKinds ?? {}); setLoaded(true);
   }, []);
@@ -1878,10 +1882,12 @@ function TaskPolicyPanel({ tenant, actor, enabled }: { tenant?: string; actor?: 
       if (!retry) {
         if (raw) throw new Error('Retry the pending policy change first.');
         const minutes = Number(dueMinutes);
+        const optionalMilliseconds = (value: string) => { if (!value.trim()) return undefined; const match = /^(\d+)(?:\.(\d{1,3}))?$/.exec(value); return match ? Number(match[1]) * 1000 + Number(((match[2] ?? '') + '000').slice(0, 3)) : NaN; };
+        const acceptanceDueMs = optionalMilliseconds(acceptanceSeconds), reminderMs = optionalMilliseconds(reminderSeconds);
         if (!Number.isSafeInteger(minutes) || minutes <= 0 || minutes > 525600 || !role || actions.some(action => !(transitionRoles[action]?.length)) ||
-          !(evidenceKinds.resolve?.length) || !(evidenceKinds.verify?.length))
-          throw new Error('Choose a due time, escalation role, roles for every action and evidence for resolve and verify.');
-        const next = { attendanceDueMs: minutes * 60000, escalationRoleId: role,
+          !(evidenceKinds.resolve?.length) || !(evidenceKinds.verify?.length) || [acceptanceDueMs, reminderMs].some(value => value !== undefined && (!Number.isSafeInteger(value) || value <= 0 || value > 86400000)) || reminderMs !== undefined && acceptanceDueMs === undefined)
+          throw new Error('Review the due times, escalation role, action roles and evidence. Acceptance reminders require an acceptance due time.');
+        const next = { attendanceDueMs: minutes * 60000, ...(acceptanceDueMs === undefined ? {} : { acceptanceDueMs }), ...(reminderMs === undefined ? {} : { reminderMs }), escalationRoleId: role,
           transitionRoles: Object.fromEntries(actions.map(action => [action, transitionRoles[action] ?? []])),
           evidenceKinds: Object.fromEntries(actions.map(action => [action, evidenceKinds[action] ?? []])) } as Omit<OperationsTaskPolicy, 'revision'>;
         raw = prepareOperationsTaskPolicy(key, policy?.revision ?? null, next); setPending(raw);
@@ -1902,6 +1908,8 @@ function TaskPolicyPanel({ tenant, actor, enabled }: { tenant?: string; actor?: 
     {message && <p role="status">{message}</p>}
     {!loaded ? <p>Task policy is unavailable until tenant roles can be read.</p> : <div className="mt-3 grid gap-3">
       <label>Attendance due (minutes)<input className="ml-2 rounded border bg-transparent px-2" type="number" min="1" max="525600" value={dueMinutes} onChange={event => setDueMinutes(event.target.value)} /></label>
+      <label>Acceptance due (seconds, optional)<input className="ml-2 rounded border bg-transparent px-2" type="number" min="0.001" max="86400" step="0.001" value={acceptanceSeconds} onChange={event => setAcceptanceSeconds(event.target.value)} /></label>
+      <label>Acceptance reminder interval (seconds, optional)<input className="ml-2 rounded border bg-transparent px-2" type="number" min="0.001" max="86400" step="0.001" value={reminderSeconds} onChange={event => setReminderSeconds(event.target.value)} /></label>
       <label>Escalation role<select className="ml-2 rounded border bg-background px-2" value={role} onChange={event => setRole(event.target.value)}><option value="">Choose a role</option>{roles.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       {actions.map(action => <fieldset key={action} className="rounded border p-2"><legend>{action}</legend>
         <label>Allowed roles<select multiple className="ml-2 rounded border bg-background" value={transitionRoles[action] ?? []} onChange={event => setTransitionRoles({ ...transitionRoles, [action]: Array.from(event.target.selectedOptions, option => option.value) })}>{roles.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>

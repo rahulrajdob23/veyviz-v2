@@ -79,6 +79,39 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
       financialBasisStatus: 'unknown', priority: 'medium', version: 1, incidentLocked: false, ...(task ? { task } : {}) } as any);
   }
 
+  it('records an acceptance deadline and reminders once per cycle without inventing an acceptance', async () => {
+    const configured = { ...policy, revision: 'r1', acceptanceDueMs: 1000, reminderMs: 1000 };
+    await domain.writeTaskPolicy({ tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', commandId: 'acceptance-policy', expectedRevision: null, workflowId: 'north', name: 'North', cameraIds: ['camera'], allowedCameraIds: ['camera'], policy: configured });
+    await seed('acceptance-event'); await events.updateOne({ tenantId: 'tenant', id: 'acceptance-event' }, { $set: { registryId: 'camera', sourceEventIds: ['source'] } });
+    const command = { decisionId: 'acceptance-decision', registryId: 'camera', sourceEventId: 'source', workflowId: 'north', revision: 'r1', ownerId: 'primary', backupId: 'backup' };
+    const assigned = await domain.assignStaffTask('tenant', command) as { taskCycleId: string };
+    expect((await events.findOne({ tenantId: 'tenant', id: 'acceptance-event' }).lean())?.task).toMatchObject({ state: 'assigned', assigneeId: 'primary', backupId: 'backup', acceptanceReminderMs: 1000 });
+    await expect(domain.taskAction({ tenantId: 'tenant', eventId: 'acceptance-event', commandId: 'early-backup', expectedVersion: 2, action: 'accept', actorId: 'backup', actorRole: 'supervisor', allowedCameraIds: ['camera'] })).rejects.toThrow('LEDGER_TASK_ASSIGNEE_REQUIRED');
+    await events.updateOne({ tenantId: 'tenant', id: 'acceptance-event' }, { $set: { 'task.acceptanceDueAt': new Date(0), 'task.nextAcceptanceCheckAt': new Date(0) } });
+    expect(await domain.runAcceptanceDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ emitted: 1 });
+    expect((await events.findOne({ tenantId: 'tenant', id: 'acceptance-event' }).lean())?.task).toMatchObject({ state: 'assigned', assigneeId: 'primary', cycleId: assigned.taskCycleId });
+    expect(await outbox.countDocuments({ eventType: 'operations.ledger.task.acceptance-overdue.v1', eventId: 'acceptance-event' })).toBe(1);
+    await events.updateOne({ tenantId: 'tenant', id: 'acceptance-event' }, { $set: { 'task.nextAcceptanceCheckAt': new Date(0) } });
+    expect(await domain.runAcceptanceDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ emitted: 1 });
+    expect(await outbox.countDocuments({ eventType: 'operations.ledger.task.acceptance-reminder.v1', eventId: 'acceptance-event' })).toBe(1);
+    await domain.taskAction({ tenantId: 'tenant', eventId: 'acceptance-event', commandId: 'backup-accept', expectedVersion: 4, action: 'accept', actorId: 'backup', actorRole: 'supervisor', allowedCameraIds: ['camera'] });
+    const accepted = await events.findOne({ tenantId: 'tenant', id: 'acceptance-event' }).lean();
+    expect(accepted?.task).toMatchObject({ state: 'accepted', assigneeId: 'backup', primaryAssigneeId: 'primary' });
+    expect(accepted?.task).not.toHaveProperty('nextAcceptanceCheckAt');
+    expect(await domain.runAcceptanceDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ emitted: 0 });
+    await seed('accepted-on-time'); await events.updateOne({ tenantId: 'tenant', id: 'accepted-on-time' }, { $set: { registryId: 'camera', sourceEventIds: ['other-source'] } });
+    await domain.assignStaffTask('tenant', { ...command, decisionId: 'on-time', sourceEventId: 'other-source' });
+    await domain.taskAction({ tenantId: 'tenant', eventId: 'accepted-on-time', commandId: 'primary-accept', expectedVersion: 2, action: 'accept', actorId: 'primary', actorRole: 'supervisor', allowedCameraIds: ['camera'] });
+    expect((await events.findOne({ tenantId: 'tenant', id: 'accepted-on-time' }).lean())?.task).not.toHaveProperty('nextAcceptanceCheckAt');
+    expect(await outbox.countDocuments({ eventType: 'operations.ledger.task.acceptance-overdue.v1', eventId: 'accepted-on-time' })).toBe(0);
+    await seed('stale-acceptance'); await events.updateOne({ tenantId: 'tenant', id: 'stale-acceptance' }, { $set: { registryId: 'camera', sourceEventIds: ['stale-source'] } });
+    await domain.assignStaffTask('tenant', { ...command, decisionId: 'stale-decision', sourceEventId: 'stale-source' });
+    await events.updateOne({ tenantId: 'tenant', id: 'stale-acceptance' }, { $set: { 'task.acceptanceDueAt': new Date(0), 'task.nextAcceptanceCheckAt': new Date(0) } });
+    await workflows.updateOne({ tenantId: 'tenant', workflowId: 'north' }, { $set: { 'policy.revision': 'r2' } });
+    expect(await domain.runAcceptanceDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ emitted: 0, reconciliationPending: true });
+    expect(await outbox.countDocuments({ eventType: 'operations.ledger.task.acceptance-overdue.v1', eventId: 'stale-acceptance' })).toBe(0);
+  });
+
   it('assigns a uniquely correlated staff task once and preserves human transitions', async () => {
     await domain.writeTaskPolicy({ tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', commandId: 'create-workflow', expectedRevision: null, workflowId: 'north', name: 'North', cameraIds: ['camera'], allowedCameraIds: ['camera'], policy: { ...policy, revision: 'r1' } });
     await seed('linked'); await events.updateOne({ tenantId: 'tenant', id: 'linked' }, { $set: { cameraId: 'display-camera', registryId: 'camera', sourceEventIds: ['source'] } });

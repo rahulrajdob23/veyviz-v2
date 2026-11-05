@@ -33,6 +33,8 @@ export class ResponsePolicyFollowUpAuthorizer {
       const selected = StaffWorkflowReadResultSchema.safeParse(await this.read('ledger', 'operations.ledger.staff-workflow.read.v1', policy.tenantId, reference));
       const enabled = StaffEnabledReadResultSchema.safeParse(await this.read('iam', 'iam.staff-enabled.read.v1', policy.tenantId, { ids }));
       if (!selected.success || !enabled.success || !enabled.data.available) return false;
+      if (followUp.backupId && selected.data.acceptanceDueMs === undefined || followUp.acceptanceDueMs !== undefined && followUp.acceptanceDueMs !== selected.data.acceptanceDueMs ||
+        followUp.attendanceDueMs !== undefined && followUp.attendanceDueMs !== selected.data.attendanceDueMs || followUp.reminderMs !== undefined && followUp.reminderMs !== selected.data.reminderMs || !followUp.verificationRequired) return false;
       const enabledItems = enabled.data.items;
       if (enabledItems.length !== ids.length || ids.some(id => !enabledItems.some(item => item.id === id && item.enabled))) return false;
       const roles = selected.data.transitionRoles, roleIds = [...new Set([...roles.accept, ...roles.attend, ...roles.resolve])];

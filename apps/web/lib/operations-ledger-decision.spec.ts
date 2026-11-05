@@ -43,7 +43,7 @@ describe('versioned Ledger decisions', () => {
     expect(other.body.commandId).not.toBe(first.body.commandId);
   });
   it('keeps the original policy command and expected revision while its outcome is uncertain', () => {
-    const policy = { attendanceDueMs: 60000, escalationRoleId: 'role-a', transitionRoles: {}, evidenceKinds: {} } as Omit<OperationsTaskPolicy, 'revision'>;
+    const policy = { attendanceDueMs: 60000, acceptanceDueMs: 1001, reminderMs: 2000, escalationRoleId: 'role-a', transitionRoles: {}, evidenceKinds: {} } as Omit<OperationsTaskPolicy, 'revision'>;
     const raw = prepareOperationsTaskPolicy('tenant-and-actor', 'previous', policy);
     expect(JSON.parse(raw)).toMatchObject({ expectedRevision: 'previous', policy, commandId: '00112233-4455-4677-8899-aabbccddeeff' });
     expect(sessionStorage.getItem('tenant-and-actor')).toBe(raw);

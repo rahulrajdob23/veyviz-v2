@@ -56,7 +56,7 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
   private runDueBatch(): Promise<void> {
     if (this.dueRun) return this.dueRun;
     if (this.stopped) return Promise.resolve();
-    // At most ten eligible tenants and ten task candidates each: 100 total due rows per tick.
+    // Each sweep examines at most ten tasks for each of ten eligible tenants per tick.
     this.dueRun = (async () => {
       const tenants = await this.domain.listDueTaskTenants({ afterTenantId: this.dueAfterTenantId, limit: 10 });
       if (tenants.length > 10) throw new Error('LEDGER_DUE_TENANT_BOUND_EXCEEDED');
@@ -65,6 +65,8 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
         this.dueAfterTenantId = tenantId;
         try { await this.domain.runDueTasks({ tenantId, limit: 10 }); }
         catch { this.logger.warn('Ledger due facts remain pending for an eligible tenant'); }
+        try { await this.domain.runAcceptanceDueTasks({ tenantId, limit: 10 }); }
+        catch { this.logger.warn('Ledger acceptance facts remain pending for an eligible tenant'); }
       }
       if (tenants.length < 10) this.dueAfterTenantId = undefined;
     })().catch(() => { this.logger.warn('Ledger due tenant scan unavailable'); })

@@ -5,7 +5,7 @@ const payload = { tenantId: 'tenant-a', internalToken: 'fixture-token', eventId:
   body: { status: 'reviewing', actorId: 'supervisor-a', actorRole: 'supervisor', commandId: 'command-a', expectedVersion: 0 } };
 function fixture() {
   const domain = { reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(), taskCapabilities: jest.fn(), readTaskPolicy: jest.fn(), readStaffWorkflow: jest.fn(), assignStaffTask: jest.fn(), writeTaskPolicy: jest.fn(),
-    listDueTaskTenants: jest.fn().mockResolvedValue([]), runDueTasks: jest.fn().mockResolvedValue({ scanned: 10, emitted: 10 }),
+    listDueTaskTenants: jest.fn().mockResolvedValue([]), runDueTasks: jest.fn().mockResolvedValue({ scanned: 10, emitted: 10 }), runAcceptanceDueTasks: jest.fn().mockResolvedValue({ scanned: 0, emitted: 0 }),
     replayOperationsLedgerOutbox: jest.fn() };
   return { domain, service: new OperationsLedgerService(domain as never) };
 }
@@ -95,6 +95,7 @@ describe('I5 internal mutations and due scheduler', () => {
     f.domain.runDueTasks.mockRejectedValueOnce(new Error('tenant owner unavailable'));
     await (f.service as any).runDueBatch();
     expect(f.domain.runDueTasks).toHaveBeenCalledTimes(10);
+    expect(f.domain.runAcceptanceDueTasks).toHaveBeenCalledTimes(10);
     expect(f.domain.runDueTasks.mock.calls.every(([input]) => input.limit === 10)).toBe(true);
     await (f.service as any).runDueBatch();
     expect(f.domain.listDueTaskTenants).toHaveBeenLastCalledWith({ afterTenantId: 'tenant-9', limit: 10 });

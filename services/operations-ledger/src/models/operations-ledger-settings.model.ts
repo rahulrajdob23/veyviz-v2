@@ -24,6 +24,8 @@ export class OperationsLedgerSettingsEntity {
   taskPolicy?: {
     revision: string;
     attendanceDueMs: number;
+    acceptanceDueMs?: number;
+    reminderMs?: number;
     escalationRoleId: string;
     transitionRoles: Record<string, string[]>;
     evidenceKinds: Record<string, string[]>;
@@ -35,6 +37,9 @@ export class OperationsLedgerSettingsEntity {
   // Internal scheduler continuation; independent of the customer task policy.
   @Prop({ type: Object })
   taskDueCursor?: { dueAt: Date; eventId: string; sweepAsOf: Date };
+
+  @Prop({ type: Object }) taskAcceptanceCursor?: { dueAt: Date; eventId: string; sweepAsOf: Date };
+  @Prop() taskAcceptanceCursorVersion?: number;
 
   @Prop()
   taskDueCursorVersion?: number;

@@ -11,7 +11,7 @@ import { OperationsLedgerService } from '../operations-ledger/operations-ledger.
 
 const ref = z.string().trim().min(1).max(200);
 const directory = z.object({ data: z.array(z.object({ id: ref, sub: ref, enabled: z.boolean(), username: z.string().optional(), firstName: z.string().optional(), lastName: z.string().optional() }).passthrough()).max(50), degraded: z.boolean().optional() }).passthrough();
-const taskPolicy = z.object({ policy: z.object({ revision: ref, transitionRoles: z.object({ accept: z.array(ref).min(1).max(16), attend: z.array(ref).min(1).max(16), resolve: z.array(ref).min(1).max(16) }).passthrough() }).passthrough(), workflow: z.object({ id: ref, cameraIds: z.array(ref).min(1).max(64) }).passthrough() }).passthrough();
+const taskPolicy = z.object({ policy: z.object({ revision: ref, attendanceDueMs: z.number().int().positive().safe(), acceptanceDueMs: z.number().int().positive().safe().optional(), reminderMs: z.number().int().positive().safe().optional(), transitionRoles: z.object({ accept: z.array(ref).min(1).max(16), attend: z.array(ref).min(1).max(16), resolve: z.array(ref).min(1).max(16) }).passthrough() }).passthrough(), workflow: z.object({ id: ref, cameraIds: z.array(ref).min(1).max(64) }).passthrough() }).passthrough();
 
 @Injectable()
 export class ResponsePolicyFollowUpChoicesService {
@@ -30,6 +30,7 @@ export class ResponsePolicyFollowUpChoicesService {
       const input = { tenantId, user, sourceIp, workflowId: followUp.workflowId };
       const selected = taskPolicy.safeParse(await this.ledger.taskPolicyRead(input));
       if (!selected.success || selected.data.workflow.id !== followUp.workflowId || selected.data.policy.revision !== followUp.taskPolicyRevision || cameras.some(id => !selected.data.workflow.cameraIds.includes(id))) return false;
+      if (followUp.backupId && selected.data.policy.acceptanceDueMs === undefined || followUp.acceptanceDueMs !== undefined && followUp.acceptanceDueMs !== selected.data.policy.acceptanceDueMs || followUp.attendanceDueMs !== undefined && followUp.attendanceDueMs !== selected.data.policy.attendanceDueMs || followUp.reminderMs !== undefined && followUp.reminderMs !== selected.data.policy.reminderMs || !followUp.verificationRequired) return false;
       const ids = [followUp.ownerId, ...(followUp.backupId ? [followUp.backupId] : [])];
       if (new Set(ids).size !== ids.length) return false;
       const enabled = StaffEnabledReadResultSchema.safeParse(await this.iam.readStaffEnabled(tenantId, ids));
@@ -90,7 +91,7 @@ export class ResponsePolicyFollowUpChoicesService {
       }
       const freshPolicy = taskPolicy.safeParse(await this.ledger.taskPolicyRead({ ...input, workflowId: workflow.workflowId }));
       if (!freshPolicy.success || freshPolicy.data.workflow.id !== workflow.workflowId || freshPolicy.data.policy.revision !== workflow.revision || JSON.stringify(freshPolicy.data) !== JSON.stringify(parsed.data)) throw new ServiceUnavailableException('Staff choices unavailable');
-      items.push({ ...workflow, principals });
+      items.push({ ...workflow, attendanceDueMs: parsed.data.policy.attendanceDueMs, ...(parsed.data.policy.acceptanceDueMs === undefined ? {} : { acceptanceDueMs: parsed.data.policy.acceptanceDueMs }), ...(parsed.data.policy.reminderMs === undefined ? {} : { reminderMs: parsed.data.policy.reminderMs }), principals });
     }
     const fresh = await resolvePrincipalCameraScope(this.permissions, tenantId, 'alerts.response_policies.configure', user, sourceIp);
     if (!fresh || cameras.some(id => !fresh.includes(id))) throw new ForbiddenException('Staff choices unavailable');
