@@ -78,7 +78,7 @@ export async function recordStaffReceipt(store: PolicyStore, attempt: StaffAttem
   return store.transaction(event.tenantId, event.policyId, async tx => {
     await workspace.fence(tx, event);
     const stored = await tx.get<StaffAttempt>('staff-follow-up-attempt', event.decisionId);
-    if (!stored || stored.requestHash !== attempt.requestHash || policyHash(stored.event) !== policyHash(event)) throw new Error('staff_attempt_conflict');
+    if (!stored || stored.version !== 1 || stored.state !== 'executing' || stored.requestHash !== attempt.requestHash || stored.requestHash !== policyHash([stored.event, stored.policy, stored.stageId]) || policyHash(stored.event) !== policyHash(event)) throw new Error('staff_attempt_conflict');
     const existing = await tx.get<unknown>('staff-follow-up-receipt', event.decisionId);
     if (existing && policyHash(existing) !== policyHash(receipt)) throw new Error('staff_receipt_conflict');
     if (!existing) await tx.append('staff-follow-up-receipt', event.decisionId, receipt);
