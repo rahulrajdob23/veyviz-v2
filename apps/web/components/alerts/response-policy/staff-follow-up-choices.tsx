@@ -8,7 +8,7 @@ type Props = { scope: string; policy: ResponsePolicyV1; canEdit: boolean; onChan
   onAvailability: (key: string, choices: StaffFollowUpChoices['items'] | null) => void };
 export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvailability }: Props) {
   const requestKey = JSON.stringify({ ...policy, followUp: undefined });
-  const [query, setQuery] = useState(''), [cursor, setCursor] = useState<string | undefined>();
+  const [query, setQuery] = useState(''), [queryText, setQueryText] = useState(''), [cursor, setCursor] = useState<string | undefined>();
   const [loaded, setLoaded] = useState<{ key: string; data: StaffFollowUpChoices } | null>(null), [error, setError] = useState(false);
   const [workflowId, setWorkflowId] = useState(policy.followUp?.workflowId ?? ''), [ownerId, setOwnerId] = useState(policy.followUp?.ownerId ?? ''), [backupId, setBackupId] = useState(policy.followUp?.backupId ?? '');
   const [acceptance, setAcceptance] = useState(policy.followUp?.acceptanceDueMs === undefined ? '' : String(policy.followUp.acceptanceDueMs / 1000));
@@ -35,7 +35,8 @@ export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvail
   const valid = !!workflow && workflow.principals.some(item => item.id === ownerId) && (!backupId || backupId !== ownerId && workflow.principals.some(item => item.id === backupId)) && validTimes;
   return <section aria-label="Staff follow-up"><h3>Staff follow-up</h3>
     {policy.followUp && <p>Saved task policy revision: {policy.followUp.taskPolicyRevision}; responsible staff: {policy.followUp.ownerId}{policy.followUp.backupId ? `; backup: ${policy.followUp.backupId}` : ''}.</p>}
-    <label>Find staff <input value={query} onChange={event => { setQuery(event.target.value); setCursor(undefined); }} /></label>
+    <label>Find staff <input maxLength={100} value={queryText} onChange={event => setQueryText(event.target.value)} /></label>
+    <button type="button" onClick={() => { setQuery(queryText.trim()); setCursor(undefined); }}>Search staff</button>
     {error && <p role="status">Staff choices are unavailable. Narrow the staff search or try again. Existing settings are preserved.</p>}
     {data?.principalSearchLimited && <p role="status">Staff results are limited. Search by name to find more people.</p>}
     <label>Existing task workflow <select value={workflowId} disabled={!canEdit || !data} onChange={event => { setWorkflowId(event.target.value); setOwnerId(''); setBackupId(''); }}><option value="">Choose workflow</option>{data?.items.map(item => <option key={item.workflowId} value={item.workflowId}>{item.name}</option>)}</select></label>
