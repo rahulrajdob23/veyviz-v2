@@ -1,5 +1,6 @@
 import type {PolicyNotificationTypes} from '../notification-decisions/policy-notification-types';
 import {ForbiddenException} from '@nestjs/common';
+import type {z} from 'zod';
 import {PolicyRouteChoicesRequestSchema,PolicyRouteChoicesResponseSchema,PolicyRouteSaveRequestSchema,PolicyRouteSaveResponseSchema,PolicyDefaultRecipientsResponseSchema,PolicyLedgerChoicesResponseSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
 import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
 import {ref,policyHash,type ResponsePolicyV1} from './response-policy.contract';
@@ -57,7 +58,8 @@ export class ResponsePolicyRouteOwner{
   }
   async ledgerChoices(payload:Envelope){
     const scope=await this.context(payload,'alerts.response_policies.configure'),request=PolicyRouteChoicesRequestSchema.parse(payload.body),policy=request.policy;
-    const selected=await this.scoped(policy,request.stageId,scope,false),items=[];
+    const selected=await this.scoped(policy,request.stageId,scope,false);
+    const items:z.infer<typeof PolicyLedgerChoicesResponseSchema>['data']['items']=[];
     if(policy.selectors.length>=8)return PolicyLedgerChoicesResponseSchema.parse({data:{tenantId:scope.tenantId,policyId:policy.policyId,stageId:request.stageId,items}});
     const anchors=[...new Set(policy.selectors.filter(selector=>selector.kind==='rule').flatMap(selector=>selector.registryIds))];
     let probeId='ledger-choice-probe';while(policy.selectors.some(selector=>selector.id===probeId))probeId+='x';

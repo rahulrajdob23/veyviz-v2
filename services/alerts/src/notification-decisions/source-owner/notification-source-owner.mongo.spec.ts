@@ -356,8 +356,10 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name),attempts=connection.model<DeliveryAttemptEntity>(DeliveryAttemptEntity.name);
     const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
     await transact(session=>seed(session,'paused-source',true,false));
-    const outbox=new DeliveryOutboxService(jobs,attempts),send=jest.fn(async()=>({providerMessageId:'isolated-provider-receipt'}));
-    const input:import('../../services/delivery-outbox.service').EnqueueDeliveryJobInput={tenantId,sourceDomain:'alerts',sourceId:'paused-source',recipient:'qa@example.invalid',channel:'email' as const,provider:'smtp',idempotencyKey:'before-pause-fixture',payload:{}};
+    const outbox=new DeliveryOutboxService(jobs,attempts),send=jest.fn(async()=>{
+      expect(await jobs.findOne({tenantId,sourceId:'paused-source'}).lean()).toMatchObject({status:'sending',payload:{subject:'Isolated fixture',text:'Legacy owner test'}});
+      return {providerMessageId:'isolated-provider-receipt'};});
+    const input:import('../../services/delivery-outbox.service').EnqueueDeliveryJobInput={tenantId,sourceDomain:'alerts',sourceId:'paused-source',recipient:'qa@example.invalid',channel:'email' as const,provider:'smtp',idempotencyKey:'before-pause-fixture',payload:{subject:'Isolated fixture',text:'Legacy owner test'}};
     try{
       await outbox.enqueueAndSend(input,{channel:'email',provider:'smtp',send});
       for(let i=0;i<200;i++){if((await jobs.findOne({tenantId,sourceId:'paused-source'}).lean())?.status==='sent')break;await new Promise(resolve=>setTimeout(resolve,10));}
@@ -365,7 +367,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
       await coordinator.prepare(tenantId,'actual-outbox-pause',true);send.mockClear();
       await expect(outbox.enqueueAndSend({...input,idempotencyKey:'new-paused-fixture'},{channel:'email',provider:'smtp',send})).rejects.toThrow('legacy_cutover_admission_held');
       // Clone a validated persisted job to exercise the actual attempt gate independently of enqueue.
-      const {_id:oldId,...validJob}=baseline!;const cloned=await jobs.collection.insertOne({...validJob,idempotencyKey:'paused-persisted-fixture',status:'queued',providerAcceptanceState:'not_started',attemptCount:0,retryAfter:new Date(Date.now()-1000),providerMessageId:undefined});
+      const {_id:oldId,...validJob}=baseline!;const cloned=await jobs.collection.insertOne({...validJob,idempotencyKey:'paused-persisted-fixture',payload:input.payload,status:'queued',providerAcceptanceState:'not_started',attemptCount:0,retryAfter:new Date(Date.now()-1000),providerMessageId:undefined});
+      const pending=await jobs.findById(cloned.insertedId).lean();expect(pending).toMatchObject({payload:input.payload,channel:'email',provider:'smtp',status:'queued',providerAcceptanceState:'not_started'});
+      expect(pending?.retryAfter?.getTime()).toBeLessThanOrEqual(Date.now());
       await outbox.processDueJobs();
       for(let i=0;i<200;i++){if((await jobs.findById(cloned.insertedId).lean())?.failureReason==='legacy_cutover_attempt_held'||send.mock.calls.length)break;await new Promise(resolve=>setTimeout(resolve,10));}
       expect(await jobs.findById(cloned.insertedId).lean()).toMatchObject({failureReason:'legacy_cutover_attempt_held',providerAcceptanceState:'not_started'});
@@ -429,7 +433,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
       return owner.captureInSession(session,{tenantId,eventId:'event-legacy',incidentId,groupOpened:true});});
     expect(legacy).toMatchObject({status:'legacy',admissionEventId:'event-legacy'});
     try{
-      await outbox.enqueueAndSend({tenantId,sourceDomain:'alerts',sourceId:'event-legacy',recipient:'qa@example.invalid',channel:'email',provider:'smtp',idempotencyKey:'fixture-legacy',payload:{}},
+      await outbox.enqueueAndSend({tenantId,sourceDomain:'alerts',sourceId:'event-legacy',recipient:'qa@example.invalid',channel:'email',provider:'smtp',idempotencyKey:'fixture-legacy',payload:{subject:'Isolated fixture',text:'Legacy owner test'}},
         {channel:'email',provider:'smtp',send});
       await entered;await coordinator.prepare(tenantId,'prepare-a');
       expect((await coordinator.pauseAndDrain(tenantId,'prepare-a')).status).toBe('held');
@@ -457,7 +461,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(legacy.status).toBe('legacy');
     const send=jest.fn(async()=>{throw new DeliveryProviderError('fixture timeout',{acceptanceIndeterminate:true});});
     try{
-      await outbox.enqueueAndSend({tenantId,sourceDomain:'alerts',sourceId:'event-unknown',recipient:'qa@example.invalid',channel:'email',provider:'smtp',idempotencyKey:'fixture-unknown',payload:{}},
+      await outbox.enqueueAndSend({tenantId,sourceDomain:'alerts',sourceId:'event-unknown',recipient:'qa@example.invalid',channel:'email',provider:'smtp',idempotencyKey:'fixture-unknown',payload:{subject:'Isolated fixture',text:'Legacy owner test'}},
         {channel:'email',provider:'smtp',send});
       for(let i=0;i<100;i++){if((await jobs.findOne({tenantId,sourceId:'event-unknown'}).lean())?.providerAcceptanceState==='indeterminate')break;await new Promise(resolve=>setTimeout(resolve,10));}
       expect((await jobs.findOne({tenantId,sourceId:'event-unknown'}).lean())?.providerAcceptanceState).toBe('indeterminate');
