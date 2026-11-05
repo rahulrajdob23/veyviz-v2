@@ -131,7 +131,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:HealthCoverageEvaluationDispatcher,inject:[AlertsOutboxStore,NotificationRuntime],
       useFactory:(outbox:AlertsOutboxStore,runtime:NotificationRuntime)=>new HealthCoverageEvaluationDispatcher(outbox,runtime.healthEvaluationOwner())},
     {provide:ResponsePolicyRuntimeAdmission,inject:[getConnectionToken(),{token:'I4_CONFIGURED_PATH_QUALIFIED',optional:true},ResponsePolicySourceOwner],
-      useFactory:(connection:Connection,qualified:boolean|undefined,sources:ResponsePolicySourceOwner)=>new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources)},
+      useFactory:(connection:Connection,qualified:boolean|undefined,sources:ResponsePolicySourceOwner)=>new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED))},
     {provide:PolicyNotificationRoutes,inject:[getConnectionToken(),NotificationRoutingService,NotificationRecipientAuthority,NotificationRuntime,PolicyNotificationTypes,ResponsePolicyTopologyScope],
       useFactory:(connection:Connection,routing:NotificationRoutingService,iam:NotificationRecipientAuthority,runtime:NotificationRuntime,types:PolicyNotificationTypes,topology:ResponsePolicyTopologyScope)=>{
         const routes=new PolicyNotificationRoutes(connection,routing,iam,runtime.timerOwners().source,undefined,types);topology.bindNotificationRoutes(routes);return routes;

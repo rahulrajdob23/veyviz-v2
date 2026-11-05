@@ -5,6 +5,17 @@ import { evaluateResponsePolicy, visibleCase } from './response-policy-evaluator
 import { T0, coverageProof, externalFact, fixture, milestone, milestoneFacts, policy } from './response-policy.test-fixtures';
 
 describe('I3 temporal response policy — policy-layer fixtures only', () => {
+  it('requires the staff-specific publication owner and the original general publication checks',async()=>{
+    const p={...policy(),followUp:{workflow:'operations_ledger' as const,workflowId:'workflow',taskPolicyRevision:'1',ownerId:'staff',verificationRequired:true}};
+    const good=fixture();good.authority.validateFollowUpChange=jest.fn(async()=>true);good.authority.validateFollowUpPublication=jest.fn(async()=>true);
+    await expect(good.service.savePolicy(p,0,'admin','qualified-staff')).resolves.toBeDefined();
+    const absent=fixture();absent.authority.validateFollowUpChange=jest.fn(async()=>true);
+    await expect(absent.service.savePolicy(p,0,'admin','absent-staff')).rejects.toThrow('response_policy_follow_up_execution_unavailable');
+    const denied=fixture();denied.authority.validateFollowUpChange=jest.fn(async()=>true);denied.authority.validateFollowUpPublication=jest.fn(async()=>true);
+    jest.mocked(denied.authority.validatePublication!).mockResolvedValue(false);
+    await expect(denied.service.savePolicy(p,0,'admin','denied-common')).rejects.toThrow('response_policy_unavailable');
+    expect(denied.store.values('revision')).toHaveLength(0);
+  });
   it('validates new and changed staff follow-up without blocking replay or legacy removal', async () => {
     const f=fixture(), p={...policy(),state:'draft' as const,followUp:{workflow:'operations_ledger' as const,workflowId:'workflow',taskPolicyRevision:'1',ownerId:'staff',verificationRequired:true}};
     const validate=jest.fn(async()=>true);f.authority.validateFollowUpChange=validate;

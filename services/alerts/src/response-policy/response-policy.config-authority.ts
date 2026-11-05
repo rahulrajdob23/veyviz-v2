@@ -21,6 +21,11 @@ export class ResponsePolicyConfigAuthority implements PolicyAuthority {
       await this.followUp.validateConfigurator(policy, actorRef) && await this.followUp.validate(policy);
   }
 
+  async validateFollowUpPublication(tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {
+    return !!policy.followUp && !!this.runtime && await this.runtime.current(policy.tenantId, policy, tx, this.scope.allowedCameraIds) &&
+      await this.validateFollowUpChange(tx, actorRef, policy);
+  }
+
   async validatePublication(tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {
     if(actorRef!==this.scope.actorRef||policy.tenantId!==this.scope.tenantId||policy.state!=='published'||
       !await this.topology.allows(policy,this.scope.allowedCameraIds,true,this.scope.actorRef))return false;

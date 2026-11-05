@@ -35,7 +35,8 @@ export class ResponsePolicyService {
       const previous = await tx.get<{ hash: string; revision: number }>('command', commandId);
       if (previous) { if (previous.hash !== digest) throw new Error('response_policy_command_conflict'); return previous; }
       if ((head?.revision ?? 0) !== expectedRevision) throw new Error('response_policy_revision_conflict');
-      if(policy.state==='published'&&policy.followUp)throw new Error('response_policy_follow_up_execution_unavailable');
+      if(policy.state==='published'&&policy.followUp&&(!this.authority.validateFollowUpPublication||
+        !await this.authority.validateFollowUpPublication(tx,actorRef,policy)))throw new Error('response_policy_follow_up_execution_unavailable');
       if (policy.followUp && policyHash(policy.followUp) !== policyHash(current?.followUp ?? null) &&
         (!this.authority.validateFollowUpChange || !await this.authority.validateFollowUpChange(tx, actorRef, policy)))
         throw new Error('response_policy_follow_up_unavailable');

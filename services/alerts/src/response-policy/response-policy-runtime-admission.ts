@@ -11,18 +11,18 @@ import type {ResponsePolicySourceOwner} from './response-policy-source.owner';
 /** Share the actual I4_CONFIGURED_PATH_QUALIFIED module gate; request payloads cannot qualify runtime. */
 export class ResponsePolicyRuntimeAdmission {
   constructor(private readonly connection:Connection,private readonly configuredPathQualified:boolean,
-    private readonly sources?:Pick<ResponsePolicySourceOwner,'allows'>){}
+    private readonly sources?:Pick<ResponsePolicySourceOwner,'allows'>,private readonly staffPathQualified=false){}
   async current(tenantId:string,policy?:ResponsePolicyV1,tx?:PolicyTransaction,allowedCameraIds?:ReadonlySet<string>):Promise<boolean>{
-    return this.currentCut(tenantId,policy,tx,allowedCameraIds,false);
+    return this.currentCut(tenantId,policy,tx,allowedCameraIds);
   }
   async currentForStaffHandoff(tenantId:string,policy:ResponsePolicyV1,tx:PolicyTransaction,allowedCameraIds:ReadonlySet<string>):Promise<boolean>{
-    if(!policy.followUp||!tx.session?.inTransaction())return false;
-    return this.currentCut(tenantId,policy,tx,allowedCameraIds,true);
+    if(this.staffPathQualified!==true||!policy.followUp||!tx.session?.inTransaction())return false;
+    return this.currentCut(tenantId,policy,tx,allowedCameraIds);
   }
-  private async currentCut(tenantId:string,policy:ResponsePolicyV1|undefined,tx:PolicyTransaction|undefined,allowedCameraIds:ReadonlySet<string>|undefined,staffHandoff:boolean):Promise<boolean>{
+  private async currentCut(tenantId:string,policy:ResponsePolicyV1|undefined,tx:PolicyTransaction|undefined,allowedCameraIds:ReadonlySet<string>|undefined):Promise<boolean>{
     if(this.configuredPathQualified!==true)return false;
-    // Metadata preservation is not execution support. These owner bridges are not admitted yet.
-    if(policy?.followUp&&!staffHandoff||policy?.notifications&&policy.notifications.mode!=='disabled'&&policy.notifications.occasions.includes('resolution'))return false;
+    // A qualified staff bridge still requires the same tenant SOURCE and scope fences.
+    if(policy?.followUp&&this.staffPathQualified!==true||policy?.notifications&&policy.notifications.mode!=='disabled'&&policy.notifications.occasions.includes('resolution'))return false;
     try{
       const rows=this.connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL),scope={tenantId,policyId:sourceControlPolicyId(tenantId)};
       if(tx){if(!tx.session?.inTransaction()||Reflect.get(tx.session,'client')!==this.connection.getClient())return false;
