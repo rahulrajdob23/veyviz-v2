@@ -70,13 +70,17 @@ it('sends an explicit empty-facts preview and requires the no-effect unavailable
 
 
 it('requires an owner-projected positive calibration version for each drawing', async () => {
-  const drawing = { geometryId: 'drawing', geometryRevisionId: 'revision', calibrationVersion: 4, name: 'Entrance', rules: [] };
+  const drawing = { geometryId: 'drawing', geometryRevisionId: 'revision',geometryHash:'owner-geometry-hash', calibrationVersion: 4, name: 'Entrance', rules: [] };
   const envelope = (item: unknown) => ({ data: { camera: { registryId: 'camera', name: 'Entrance', siteId: 'site' }, drawings: [item] }, runtimeAvailable: false });
   fetch.mockResolvedValueOnce(response(envelope(drawing)));
   expect((await readPolicyCatalog('scope', 'camera')).data.drawings[0].calibrationVersion).toBe(4);
   for (const version of [undefined, 0, -1, 1.5]) {
     fetch.mockResolvedValueOnce(response(envelope({ ...drawing, calibrationVersion: version })));
     await expect(readPolicyCatalog('scope', 'camera')).rejects.toThrow();
+  }
+  for(const geometryHash of [undefined,'','   ']){
+    fetch.mockResolvedValueOnce(response(envelope({...drawing,geometryHash})));
+    await expect(readPolicyCatalog('scope','camera')).rejects.toThrow();
   }
 });
 

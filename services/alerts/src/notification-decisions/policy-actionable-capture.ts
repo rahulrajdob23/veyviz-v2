@@ -9,11 +9,22 @@ import {PolicyCandidateSnapshotSchema} from './source-owner/notification-policy-
 import {SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
 import type {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
 import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
-import {ResponsePolicyV1Schema,policyHash,type PolicyTransaction} from '../response-policy/response-policy.contract';
+import {ResponsePolicyV1Schema,PolicyFactSchema,policyHash,type PolicyTransaction,type ActionableFact,type PolicyFact} from '../response-policy/response-policy.contract';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {configuredDetectionPolicyId} from './configured-action-intake';
 
 const unavailable=()=>new ServiceUnavailableException('policy_actionable_capture_unavailable');
+export const policyFactLineage=(fact:PolicyFact)=>policyHash([fact.tenantId,fact.registryId,fact.sourceId,fact.kind,fact.episodeId,fact.incidentId,
+  fact.openingSourceId,fact.firstSeenAt,fact.sourceRevision,fact.ruleRevisionId,fact.predicateIndex,fact.domainClass,fact.location,
+  fact.originalSeverity,fact.qualifiedAtOpen,fact.predecessorEpisodeId??null]);
+/** New checkpoint fact IDs may advance; a reminder must retain exactly the original stage's real occurrences. */
+export async function policyActionableLineageInSession(tx:PolicyTransaction,parent:ActionableFact,next:ActionableFact){
+  if(!tx.session?.inTransaction()||parent.factIds.length!==next.factIds.length||new Set(next.factIds).size!==next.factIds.length)return false;
+  const prior:PolicyFact[]=[],current:PolicyFact[]=[];
+  for(const id of parent.factIds){const fact=PolicyFactSchema.safeParse(await tx.get('verified-fact',id));if(!fact.success||fact.data.tenantId!==parent.tenantId)return false;prior.push(fact.data);}
+  for(const id of next.factIds){const fact=PolicyFactSchema.safeParse(await tx.get('verified-fact',id));if(!fact.success||fact.data.tenantId!==next.tenantId)return false;current.push(fact.data);}
+  return policyHash(prior.map(policyFactLineage).sort())===policyHash(current.map(policyFactLineage).sort());
+}
 
 /** Reuses the original SOURCE occurrence; this does not resolve a reason cut or dispatch. */
 export class PolicyActionableCapture{
@@ -34,7 +45,7 @@ export class PolicyActionableCapture{
     if(!parent.success||parent.data.kind!=='stage'||!origin||origin.version!==1||origin.parentId!==parentId||
       origin.parentHash!==ruleEpisodeHash(parent.data)||parent.data.tenantId!==fact.tenantId||parent.data.policyId!==fact.policyId||
       parent.data.policyRevision!==fact.policyRevision||parent.data.caseId!==fact.caseId||parent.data.stageId!==fact.stageId||
-      ruleEpisodeHash(parent.data.factIds)!==ruleEpisodeHash(fact.factIds)||ruleEpisodeHash(parent.data.incidentIds)!==ruleEpisodeHash(fact.incidentIds)||
+      !await policyActionableLineageInSession(tx,parent.data,fact)||ruleEpisodeHash(parent.data.incidentIds)!==ruleEpisodeHash(fact.incidentIds)||
       ruleEpisodeHash(parent.data.registryIds)!==ruleEpisodeHash(fact.registryIds)||ruleEpisodeHash(parent.data.routeRefs)!==ruleEpisodeHash(fact.routeRefs)||
       !state||state.id!==fact.caseId||state.status!=='active'||(state.acknowledged&&policy.data.acknowledgement==='stop_reminders')||state.revision!==fact.policyRevision||
       !state.stages[fact.stageId]||fact.occurredAt!==state.stages[fact.stageId].lastReminderAt)throw unavailable();
@@ -49,6 +60,13 @@ export class PolicyActionableCapture{
     return new NotificationDecisionsService(this.store,authority).captureInSession(session,fact,trigger);
   }
   async capture(tx:PolicyTransaction,rawIdentity:PolicyProgressIdentity,rawFact:unknown){
+    return this.captureOriginal(tx,rawIdentity,rawFact,false);
+  }
+  /** A timer stage has its own causal occurrence and never reopens the sealed SOURCE cut. */
+  async captureTransition(tx:PolicyTransaction,identity:PolicyProgressIdentity,fact:unknown){
+    return this.captureOriginal(tx,identity,fact,true);
+  }
+  private async captureOriginal(tx:PolicyTransaction,rawIdentity:PolicyProgressIdentity,rawFact:unknown,transition:boolean){
     const identity=PolicyProgressIdentitySchema.parse(rawIdentity),fact=ActionableFactSchema.parse(rawFact),session=tx.session;
     if(!session?.inTransaction()||fact.kind!=='stage'||fact.tenantId!==identity.tenantId||fact.policyId!==identity.policyId||
       !fact.registryIds.includes(identity.registryId))throw unavailable();
@@ -95,11 +113,14 @@ export class PolicyActionableCapture{
       joins[0].data?.candidate?.effectHash!==joins[0].data?.join?.effectHash||
       !receipt.data.effects.some(effect=>effect.effectHash===joins[0].data?.join?.effectHash&&effect.decisionId===identity.decisionId&&
         effect.ruleId===joins[0].data?.candidate?.ruleId&&effect.operation==='open'))throw unavailable();
-    const trigger=TriggerSchema.parse({version:1,tenantId:identity.tenantId,causalActionId:identity.causalActionId,
+    const transitionId=`policy-stage:${ruleEpisodeHash([identity.tenantId,fact.id])}`;
+    const trigger=TriggerSchema.parse(transition?{version:1,tenantId:identity.tenantId,causalActionId:transitionId,
+      kind:'scheduled_transition',transitionId,registryIds:fact.registryIds}:{version:1,tenantId:identity.tenantId,causalActionId:identity.causalActionId,
       kind:'source_event',triggerEventId:source.eventId,registryIds:[source.registryId]});
     const authority={assertTriggerInSession:async(notificationTx:NotificationTransaction,checked:unknown,actual:unknown)=>{
       if(notificationTx.session!==session||ruleEpisodeHash(checked)!==ruleEpisodeHash(fact)||ruleEpisodeHash(actual)!==ruleEpisodeHash(trigger))return false;
       const head=await notificationTx.get<{trigger:unknown;references:unknown[]}>('i4.intent','head');
+      if(transition)return !head||ruleEpisodeHash(head.trigger)===ruleEpisodeHash(trigger);
       if(!head||ruleEpisodeHash(head.trigger)!==ruleEpisodeHash(trigger)||!Array.isArray(head.references))return false;
       // The original SOURCE references must already be enrolled, with their exact immutable hashes.
       return completion.data.references.every(expected=>head.references.some(value=>ruleEpisodeHash(value)===ruleEpisodeHash(expected)));

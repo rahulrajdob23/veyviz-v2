@@ -33,7 +33,7 @@ it('creates the first draft from an explicitly chosen classified source and retr
   jest.mocked(savePolicy).mockImplementation(async (_scope, draft) => { submitted = draft; if (jest.mocked(savePolicy).mock.calls.length === 1) throw new Error('lost acknowledgement'); return { data: { hash: 'hash', revision: 1 }, runtimeAvailable: false }; });
   jest.mocked(readPolicy).mockImplementation(async () => ({ data: submitted, runtimeAvailable: false }));
   const catalog = { camera: { registryId: 'camera', siteId: 'site', name: 'Entrance' }, drawings: [{ geometryId: 'drawing',
-    geometryRevisionId: 'geometry-rev', calibrationVersion: 4, name: 'Entrance drawing', rules: [{ ruleId: 'rule', ruleRevisionId: 'rev', name: 'Queue',
+    geometryRevisionId: 'geometry-rev',geometryHash:'owner-geometry-hash', calibrationVersion: 4, name: 'Entrance drawing', rules: [{ ruleId: 'rule', ruleRevisionId: 'rev', name: 'Queue',
       predicates: [{ predicateIndex: 0, predicate: { predicate: 'queue_depth' as const, comparison: 'gte' as const, value: 5, purpose: 'operational' as const } }] }] }] };
   const host = document.createElement('div'), root = createRoot(host);
   await act(async () => root.render(<ResponsePolicyWorkspace tenantId="tenant" createChoices={classifiedDraftChoices(catalog)} describePolicy={value => describeCameraPolicy(catalog, value)} />));

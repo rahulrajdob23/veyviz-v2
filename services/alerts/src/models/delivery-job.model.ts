@@ -25,6 +25,8 @@ import {
 export class DeliveryJobEntity {
   @Prop({ type: Object })
   i4Reference?: I4DeliveryReference;
+  @Prop({ type: Object })
+  i4Execution?: {version:1;operationId:string;inputHash:string;claimToken:string;state:'executing'|'returned';outcome?:'accepted'|'rejected'|'indeterminate'|'not_invoked'};
   @Prop({ required: true, index: true })
   tenantId!: string;
 

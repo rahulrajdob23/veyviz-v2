@@ -8,14 +8,15 @@ import {firstValueFrom,timeout} from 'rxjs';
 import {RULE_ACTIONABLE_PIN_COMMANDS,RuleActionableOperationV1Schema,RuleActionableOwnedOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableOwnedTerminalV1Schema,RuleActionableAcquireResultV1Schema,
   RuleActionableReleaseResultV1Schema,RuleActionableStatusResultV1Schema,ruleActionableOperationHash,
   ruleActionablePinHash,ruleActionableTerminalHash,type RuleActionableOperationV1,type RuleActionableOwnedOperationV1,type RuleActionableTimerOperationV1,type RuleActionablePinV1,
-  type RuleActionableOwnedTerminalV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
-import {RESPONSE_POLICY_MODEL,MongoResponsePolicyStore,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
+  type RuleActionableOwnedTerminalV1,type RuleActionableCutOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {RESPONSE_POLICY_MODEL,RESPONSE_POLICY_COLLECTION,MongoResponsePolicyStore,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ResponsePolicyV1Schema,PolicyFactSchema,policyHash,policyWithdrawalCutoff,type CaseState,type Head,type PolicyTransaction} from '../response-policy/response-policy.contract';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {createInternalTcpClient} from '../common/internal-tcp-client';
 import {touchActiveAlertsTenant} from './alerts-tenant-fence';
 import {sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
-import {occurrenceId,occurrencePolicyId,TriggerSchema,ClosedOccurrenceSchema,decisionKey as deriveDecisionKey,type NotificationDecision,type RoutingHead} from './notification-decisions.contract';
+import {occurrenceId,occurrencePolicyId,TriggerSchema,ClosedOccurrenceSchema,decisionKey as deriveDecisionKey,type NotificationDecision,type RoutingHead,type ClosedOccurrence,type NotificationTransaction} from './notification-decisions.contract';
+import {MongoNotificationDecisionStore} from './notification-decisions.store';
 import {DeliveryJobEntity} from '../models/delivery-job.model';
 import {I4_PENDING_INDEX,I4_PENDING_INDEX_KEYS,I4_PENDING_INDEX_PARTIAL} from './notification-pending-owner';
 import {ConfiguredPolicyProgress,PolicyProgressIdentitySchema} from './configured-policy-progress';
@@ -29,6 +30,12 @@ import {AlertTypeEntity} from '../models/alert-type.model';
 
 const unavailable=()=>new ServiceUnavailableException('prepared_policy_operation_unavailable');
 type Retained={operation:RuleActionableOwnedOperationV1;state:'open'|'committed'|'aborted';terminal?:RuleActionableOwnedTerminalV1;releasePending?:boolean};
+export interface NativeTimerEnrollmentOwner{
+  assertInSession(session:ClientSession,operation:RuleActionableTimerOperationV1,phase:'enroll'|'consume'):Promise<boolean>;
+}
+export interface HistoricalAdmissionOwner{
+  assertInSession(tx:NotificationTransaction,operation:RuleActionableCutOperationV1,decisionKey:string,cut:ClosedOccurrence):Promise<boolean>;
+}
 
 /** Durable owner operation; no provider, reason cut or current-policy authority is created here. */
 @Injectable()
@@ -36,7 +43,13 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
   private readonly records:Model<ResponsePolicyRecord>;private client?:ClientProxy;
   private readonly issued=new WeakMap<object,{operationHash:string;pinHash:string;cutLease?:boolean;session?:ClientSession}>();
   private poller?:AdaptivePoller;private cursor:{time:number;id:string}|null=null;
+  private nativeTimerOwner?:NativeTimerEnrollmentOwner;
+  private historicalAdmissionOwner?:HistoricalAdmissionOwner;
   constructor(@InjectConnection() private readonly connection:Connection){this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
+  registerNativeTimerEvidenceOwner(owner:NativeTimerEnrollmentOwner){
+    if(this.nativeTimerOwner)throw unavailable();this.nativeTimerOwner=owner;
+  }
+  registerHistoricalAdmissionOwner(owner:HistoricalAdmissionOwner){if(this.historicalAdmissionOwner)throw unavailable();this.historicalAdmissionOwner=owner;}
   private scope(operation:RuleActionableOwnedOperationV1){return {tenantId:operation.tenantId,policyId:sourceControlPolicyId(operation.tenantId),kind:'i4.actionable-operation',key:operation.operationId};}
   private checked(raw:unknown){const parsed=RuleActionableOwnedOperationV1Schema.parse(raw);if(ruleActionableOperationHash(parsed)!==parsed.inputHash)throw unavailable();return parsed;}
   private token(){const file=process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();const value=(file?readFileSync(file,'utf8'):process.env.INTERNAL_SERVICE_TOKEN)?.trim();if(!value)throw unavailable();return value;}
@@ -73,7 +86,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     });
   }
   /** Validate the exact due case against the retained owner state, in the caller's transaction. */
-  private async timerCase(session:ClientSession,operation:RuleActionableTimerOperationV1){
+  private async timerCase(session:ClientSession,operation:RuleActionableTimerOperationV1,phase:'enroll'|'consume'='consume'){
     const scope={tenantId:operation.tenantId,policyId:operation.policyId};
     const headRow=await this.records.findOne({...scope,kind:'head',key:'head'}).session(session).maxTimeMS(3000).lean().exec();
     const caseRow=await this.records.findOne({...scope,kind:'case',key:operation.caseId}).session(session).maxTimeMS(3000).lean().exec();
@@ -89,19 +102,20 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       policy.data.revision!==operation.policyRevision||policyHash(policy.data)!==operation.policyHash||
       !Array.isArray(state.facts)||policyHash(state.facts)!==operation.factSnapshotHash)throw unavailable();
     const facts=state.facts.map(fact=>PolicyFactSchema.parse(fact));
-    if(!facts.length||facts.some(fact=>fact.kind!=='rule'||fact.status!=='active'||!fact.checkpoint))throw unavailable();
+    if(!facts.length||facts.some(fact=>fact.kind!=='rule'||!fact.checkpoint))throw unavailable();
     const actual=facts.map(fact=>({tenantId:fact.tenantId,registryId:fact.registryId,ruleId:fact.sourceId,episodeId:fact.episodeId,
       streamGeneration:fact.checkpoint!.streamGeneration,decisionThrough:fact.checkpoint!.decisionThrough,
       checkpointId:fact.checkpoint!.id,checkpointHash:fact.checkpoint!.hash}));
     const unique=new Map(actual.map(value=>[ruleEpisodeHash(value),value]));
     const canonical=(values:unknown[])=>values.map(value=>ruleEpisodeHash(value)).sort();
-    if(ruleEpisodeHash(canonical([...unique.values()]))!==ruleEpisodeHash(canonical(operation.heads)))throw unavailable();
+    if((facts.some(fact=>fact.status!=='active')||(operation.immutableCuts?.length??0)>0||ruleEpisodeHash(canonical([...unique.values()]))!==ruleEpisodeHash(canonical(operation.heads)))&&
+      (!this.nativeTimerOwner||!await this.nativeTimerOwner.assertInSession(session,operation,phase)))throw unavailable();
     return {state,policy:policy.data};
   }
   async enrollTimer(raw:unknown){
     const operation=RuleActionableTimerOperationV1Schema.parse(this.checked(raw)),scope=this.scope(operation);
     return this.transaction(operation.tenantId,async session=>{
-      await this.timerCase(session,operation);
+      await this.timerCase(session,operation,'enroll');
       const existing=await this.records.findOne(scope).session(session).maxTimeMS(3000).lean().exec();
       if(existing){if(ruleEpisodeHash(existing.data?.operation)!==ruleEpisodeHash(operation))throw unavailable();return existing.data.state;}
       await this.records.create([{...scope,data:{operation,state:'open',status:'pending',nextAttemptAt:Date.now()+30000,releasePending:false}}],{session});
@@ -212,6 +226,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     const pin=response.data,now=Date.now();
     if(pin.tenantId!==operation.tenantId||pin.operationId!==operation.operationId||pin.inputHash!==operation.inputHash||
       ruleEpisodeHash(pin.heads)!==ruleEpisodeHash(operation.heads)||ruleActionablePinHash(pin)!==pin.pinHash||
+      ruleEpisodeHash(pin.immutableCuts??[])!==ruleEpisodeHash('immutableCuts' in operation?operation.immutableCuts??[]:[])||
       pin.issuedAt>now||pin.validUntil<=now)throw unavailable();
     this.issued.set(pin,{operationHash:ruleEpisodeHash(operation),pinHash:ruleEpisodeHash(pin)});return pin;
   }
@@ -225,6 +240,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     const scope=this.scope(operation),row=await this.records.findOne(scope).session(session).maxTimeMS(3000).lean().exec();
     if(row?.data?.state!=='open'||ruleEpisodeHash(row.data.operation)!==ruleEpisodeHash(operation))throw unavailable();
     await this.timerCase(session,operation);
+    const nativePrepared=!!this.nativeTimerOwner&&await this.nativeTimerOwner.assertInSession(session,operation,'consume');
     const actionableIds:string[]=[];
     await new MongoResponsePolicyStore(this.connection).inSession(operation.tenantId,operation.policyId,session,async tx=>{
       const wrapped:PolicyTransaction={...tx,put:async(kind,key,data)=>{if(kind==='actionable')throw unavailable();await tx.put(kind,key,data);},append:async(kind,key,data)=>{
@@ -238,7 +254,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       const stages=Object.keys(caseRow?.stages??{});
       const parentId=stages.length===1?`response-occurrence:${policyHash([operation.caseId,stages[0],null])}`:null;
       const origin=parentId?await tx.get<any>('i4.policy-actionable-origin',parentId):null;
-      if(origin){
+      if(origin&&!nativePrepared){
         const identity=PolicyProgressIdentitySchema.parse(origin.identity),parent=ActionableFactSchema.parse(await tx.get('actionable',parentId!));
         const sourceScope={tenantId:operation.tenantId,policyId:sourceControlPolicyId(operation.tenantId)};
         const snapshot=await this.records.findOne({...sourceScope,kind:'i4.policy-candidates',key:identity.causalActionId}).session(session).lean().exec();
@@ -286,16 +302,25 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     if(row?.data?.state!=='open'||ruleEpisodeHash(row.data.operation)!==ruleEpisodeHash(operation))throw unavailable();
     await this.attempt(session,operation,decisionKey);
     const result=await work(),decision=await this.attempt(session,operation,decisionKey);
-    if(pin.validUntil<=Date.now()||decision.status!=='admitting'||!this.connection.models[DeliveryJobEntity.name])throw unavailable();
+    if(pin.validUntil<=Date.now())throw unavailable();
+    await this.assertQueuedDecisionInSession(session,operation.tenantId,decisionKey,decision);
+    const decisionHash=ruleEpisodeHash(decision),unsigned={status:'committed' as const,decisionHash,terminalHash:'0'.repeat(64)};
+    const terminal={...unsigned,terminalHash:ruleActionableTerminalHash(operation,unsigned)};
+    const changed=await this.records.updateOne({...scope,'data.state':'open','data.operation.inputHash':operation.inputHash},
+      {$set:{'data.state':'committed','data.status':'pending','data.terminal':terminal,'data.releasePending':true,'data.nextAttemptAt':Date.now()+30000}},{session}).exec();
+    if(changed.matchedCount!==1)throw unavailable();return result;
+  }
+  private async assertQueuedDecisionInSession(session:ClientSession,tenantId:string,decisionKey:string,decision:NotificationDecision){
+    if(decision.status!=='admitting'||!this.connection.models[DeliveryJobEntity.name])throw unavailable();
     if(!this.connection.models[NotificationRoutingEntity.name]||!this.connection.models[AlertTypeEntity.name])throw unavailable();
     const routing=new NotificationRoutingService(this.connection.model(NotificationRoutingEntity.name) as never,this.connection.model(AlertTypeEntity.name) as never);
-    const book=await routing.readVersioned(operation.tenantId),recipients=book?.recipients.filter(item=>item.id===decision.recipientKey&&item.channel===decision.channel)??[];
+    const book=await routing.readVersioned(tenantId),recipients=book?.recipients.filter(item=>item.id===decision.recipientKey&&item.channel===decision.channel)??[];
     const recipient=recipients[0];
     if(!book||recipients.length!==1||recipient.i4Binding?.consent!=='opted_in'||recipient.i4Binding.principalId!==decision.recipient?.recipientRef||
       book.routingRevision!==decision.recipient.revision||book.routingAuthorityRef!==decision.recipient.authorityRef||!await routing.assertVersionInSession(session,book))throw unavailable();
     const recipientHash=hashDeliveryRecipient(decision.channel==='whatsapp'?recipient.contact.replace(/^whatsapp:/i,'').replace(/^\+/,''):recipient.contact);
-    const idempotencyKey=deliveryStorageIdempotencyKey({tenantId:operation.tenantId,sourceDomain:'alerts',sourceId:decisionKey,channel:decision.channel,recipientHash});
-    const job=await this.connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findOne({tenantId:operation.tenantId,
+    const idempotencyKey=deliveryStorageIdempotencyKey({tenantId:tenantId,sourceDomain:'alerts',sourceId:decisionKey,channel:decision.channel,recipientHash});
+    const job=await this.connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findOne({tenantId:tenantId,
       sourceDomain:'alerts',sourceId:decisionKey,idempotencyKey,recipientHash,channel:decision.channel,status:'queued',
       providerAcceptanceState:'not_started','i4Reference.decisionKey':decisionKey,
       'i4Reference.recipientId':decision.recipientKey,'i4Reference.principalId':recipient.i4Binding.principalId,'i4Reference.routingRevision':book.routingRevision,
@@ -303,8 +328,49 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       'payload.notificationDecision.payloadHash':decision.payloadHash})
       .session(session).maxTimeMS(3000).lean().exec();
     if(!job)throw unavailable();
-    const decisionHash=ruleEpisodeHash(decision),unsigned={status:'committed' as const,decisionHash,terminalHash:'0'.repeat(64)};
-    const terminal={...unsigned,terminalHash:ruleActionableTerminalHash(operation,unsigned)};
+  }
+  private async historicalAttempt(session:ClientSession,operation:RuleActionableCutOperationV1,decisionKey:string,rawCut:ClosedOccurrence){
+    const cut=ClosedOccurrenceSchema.parse(rawCut),id=occurrenceId(cut.trigger),canonical=(value:ClosedOccurrence)=>ruleEpisodeHash({trigger:value.trigger,reasonCut:value.reasonCut,reasons:value.reasons});
+    if(!session.inTransaction()||operation.tenantId!==cut.trigger.tenantId||operation.occurrenceId!==id||operation.triggerHash!==ruleEpisodeHash(cut.trigger)||cut.validUntil<=Date.now())throw unavailable();
+    const scope={tenantId:operation.tenantId,policyId:occurrencePolicyId(id)},headRow=await this.records.findOne({...scope,kind:'i4.intent',key:'head'}).session(session).lean().exec();
+    const row=await this.records.findOne({...scope,kind:'i4.decision',key:decisionKey}).session(session).lean().exec(),decision=row?.data as NotificationDecision|undefined;
+    const head=headRow?.data as RoutingHead|undefined;
+    if(!head?.cut||head.status!=='resolved'||!head.decisionKeys?.includes(decisionKey)||canonical(head.cut)!==canonical(cut)||
+      !decision||decision.tenantId!==operation.tenantId||decision.occurrenceId!==id||decision.key!==decisionKey||decision.cutHash!==canonical(cut)||
+      deriveDecisionKey(operation.tenantId,id,decision.recipientKey,decision.channel)!==decisionKey)throw unavailable();return decision;
+  }
+  private historicalDecisionScope(decision:NotificationDecision){return ruleEpisodeHash([decision.tenantId,decision.key,decision.occurrenceId,
+    decision.recipientKey,decision.channel,decision.payloadHash,decision.cutHash,decision.recipient]);}
+  async enrollHistoricalAdmission(raw:RuleActionableCutOperationV1,decisionKey:string,cut:ClosedOccurrence){
+    const operation=RuleActionableCutOperationV1Schema.parse(this.checked(raw));
+    if(!this.historicalAdmissionOwner)throw unavailable();
+    return this.transaction(operation.tenantId,async session=>{
+      const decision=await this.historicalAttempt(session,operation,decisionKey,cut),cutHash=ruleEpisodeHash(cut);
+      if(operation.operationId!==`configured-historical-admission:${ruleEpisodeHash([decision.tenantId,decision.occurrenceId,decision.key,decision.revision,cutHash])}`||
+        operation.attemptGeneration!==decision.revision)throw unavailable();
+      const scope=this.scope(operation),existing=await this.records.findOne(scope).session(session).lean().exec();
+      if(existing)throw unavailable();
+      await this.records.create([{...scope,data:{operation,state:'open',status:'pending',releasePending:false,nextAttemptAt:Date.now()+30000,
+        historicalAdmission:{decisionKey,cutHash,decisionScopeHash:this.historicalDecisionScope(decision),enrollmentRevision:decision.revision}}}],{session});
+    });
+  }
+  async consumeHistoricalAdmissionInSession<T>(session:ClientSession,raw:RuleActionableCutOperationV1,pin:RuleActionablePinV1,decisionKey:string,cut:ClosedOccurrence,work:()=>Promise<T>):Promise<T>{
+    const operation=RuleActionableCutOperationV1Schema.parse(this.checked(raw)),issued=this.issued.get(pin);
+    if(!session.inTransaction()||!issued||issued.operationHash!==ruleEpisodeHash(operation)||issued.pinHash!==ruleEpisodeHash(pin)||
+      ruleActionablePinHash(pin)!==pin.pinHash||pin.validUntil<=Date.now()||!this.historicalAdmissionOwner)throw unavailable();
+    await touchActiveAlertsTenant(this.connection,session,operation.tenantId);
+    const scope=this.scope(operation),row=await this.records.findOne(scope).session(session).lean().exec(),seal=row?.data?.historicalAdmission;
+    const before=await this.historicalAttempt(session,operation,decisionKey,cut);
+    if(row?.data?.state!=='open'||ruleEpisodeHash(row.data.operation)!==ruleEpisodeHash(operation)||seal?.decisionKey!==decisionKey||
+      seal.cutHash!==ruleEpisodeHash(cut)||seal.decisionScopeHash!==this.historicalDecisionScope(before)||before.status!=='admitting'||
+      before.revision!==seal.enrollmentRevision+1||!await new MongoNotificationDecisionStore(this.connection).inSession(operation.tenantId,operation.occurrenceId,session,
+        tx=>this.historicalAdmissionOwner!.assertInSession(tx,operation,decisionKey,cut)))throw unavailable();
+    const result=await work(),decision=await this.historicalAttempt(session,operation,decisionKey,cut);
+    if(pin.validUntil<=Date.now()||seal.decisionScopeHash!==this.historicalDecisionScope(decision)||
+      !await new MongoNotificationDecisionStore(this.connection).inSession(operation.tenantId,operation.occurrenceId,session,
+        tx=>this.historicalAdmissionOwner!.assertInSession(tx,operation,decisionKey,cut)))throw unavailable();
+    await this.assertQueuedDecisionInSession(session,operation.tenantId,decisionKey,decision);
+    const unsigned={status:'committed' as const,cutHash:seal.cutHash,terminalHash:'0'.repeat(64)},terminal={...unsigned,terminalHash:ruleActionableTerminalHash(operation,unsigned)};
     const changed=await this.records.updateOne({...scope,'data.state':'open','data.operation.inputHash':operation.inputHash},
       {$set:{'data.state':'committed','data.status':'pending','data.terminal':terminal,'data.releasePending':true,'data.nextAttemptAt':Date.now()+30000}},{session}).exec();
     if(changed.matchedCount!==1)throw unavailable();return result;
@@ -315,6 +381,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     return this.transaction(operation.tenantId,async session=>{
       const row=await this.records.findOne(scope).session(session).maxTimeMS(3000).lean().exec();
       if(!row||ruleEpisodeHash(row.data?.operation)!==ruleEpisodeHash(operation)||row.data.state==='committed')throw unavailable();
+      if(row.data.providerExecution?.phase==='executing'||row.data.providerExecution?.outcome==='indeterminate')throw unavailable();
       if(row.data.state==='aborted')return row.data.terminal;
       if(row.data.state!=='open')throw unavailable();
       const abortHash=ruleEpisodeHash([operation.tenantId,operation.operationId,operation.inputHash,'recovery-abort']);
@@ -342,7 +409,9 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       {tenantId:operation.tenantId,internalToken:this.token(),operationId:operation.operationId,inputHash:operation.inputHash,terminal:current.data.status}).pipe(timeout(5000))));
     if(response.data.tenantId!==operation.tenantId||response.data.operationId!==operation.operationId||response.data.inputHash!==operation.inputHash||response.data.terminal!==current.data.status)throw unavailable();
     await this.transaction(operation.tenantId,async session=>{
+      const row=await this.records.findOne(this.scope(operation)).session(session).lean().exec(),reconciliation=row?.data?.providerExecution?.outcome==='indeterminate';
       const changed=await this.records.updateOne({...this.scope(operation),'data.state':current.data!.status,'data.terminal.terminalHash':current.data!.terminal!.terminalHash},
+        reconciliation?{$set:{'data.releasePending':false,'data.status':'reconciliation','data.releaseAck':response.data,'data.nextAttemptAt':Date.now()+30000}}:
         {$set:{'data.releasePending':false,'data.status':'complete','data.releaseAck':response.data},$unset:{'data.nextAttemptAt':1}},{session}).exec();if(changed.matchedCount!==1)throw unavailable();
     });
   }
@@ -352,19 +421,35 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     if(!current.data)throw unavailable();
     if(current.data.status==='open')await this.abort(operation);
     await this.release(operation);
-    if('purpose' in operation&&operation.purpose==='configured_cut'&&current.data.status!=='committed')await this.advanceCutSlot(operation);
+    if('purpose' in operation&&operation.purpose==='configured_cut'&&current.data.status!=='committed'){
+      const retained=await this.records.findOne(this.scope(operation)).readConcern('majority').lean().exec();
+      if(!retained?.data?.historicalAdmission&&!retained?.data?.providerExecution)await this.advanceCutSlot(operation);
+    }
   }
   /** Called while the workspace purge owns its uncommitted tenant fence. */
   async requireDrained(session:ClientSession,tenantId:string){
     if(!session.inTransaction())throw unavailable();
     const pending=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.actionable-operation',
-      $or:[{'data.state':{$nin:['committed','aborted']}},{'data.releasePending':{$ne:false}},{'data.status':{$ne:'complete'}},
+      $or:[{'data.state':{$nin:['committed','aborted']}},{'data.providerExecution.outcome':'indeterminate'},{'data.releasePending':{$ne:false}},{'data.status':{$ne:'complete'}},
         {'data.terminal.terminalHash':{$not:/^[a-f0-9]{64}$/}},{'data.releaseAck':{$exists:false}},
         {$expr:{$or:[{$ne:['$data.state','$data.terminal.status']},{$ne:['$data.state','$data.releaseAck.terminal']},
           {$ne:['$tenantId','$data.releaseAck.tenantId']},{$ne:['$data.operation.operationId','$data.releaseAck.operationId']},
           {$ne:['$data.operation.inputHash','$data.releaseAck.inputHash']}]}}]})
       .session(session).maxTimeMS(3000).lean().exec();
     if(pending)throw new ServiceUnavailableException('prepared_policy_operation_drain_required');
+    if(this.connection.models[DeliveryJobEntity.name]){
+      const unsafe=await this.connection.model(DeliveryJobEntity.name).aggregate([
+        {$match:{tenantId,i4Execution:{$exists:true}}},
+        {$lookup:{from:RESPONSE_POLICY_COLLECTION,let:{operationId:'$i4Execution.operationId',inputHash:'$i4Execution.inputHash',claimToken:'$i4Execution.claimToken',jobId:{$toString:'$_id'},outcome:'$i4Execution.outcome'},
+          pipeline:[{$match:{tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.actionable-operation','data.state':'committed','data.status':'complete','data.releasePending':false,
+            'data.providerExecution.phase':'returned',$expr:{$and:[{$eq:['$key','$$operationId']},{$eq:['$data.operation.inputHash','$$inputHash']},
+              {$eq:['$data.providerExecution.binding.claimToken','$$claimToken']},{$eq:['$data.providerExecution.binding.jobId','$$jobId']},{$eq:['$data.providerExecution.outcome','$$outcome']},
+              {$eq:['$data.releaseAck.operationId','$$operationId']},{$eq:['$data.releaseAck.inputHash','$$inputHash']},{$eq:['$data.releaseAck.terminal','committed']}]}}}],as:'executionOwner'}},
+        {$match:{$or:[{'i4Execution.version':{$ne:1}},{'i4Execution.state':{$ne:'returned'}},{'i4Execution.outcome':{$nin:['accepted','rejected','not_invoked']}},
+          {$expr:{$ne:[{$size:'$executionOwner'},1]}}]}},{$limit:1},{$project:{_id:1}},
+      ]).session(session).option({maxTimeMS:3000}).exec();
+      if(unsafe.length)throw new ServiceUnavailableException('prepared_policy_operation_drain_required');
+    }
   }
   /** Uses the already-admitted due index; it never builds an index at runtime. */
   async recoverPage(){

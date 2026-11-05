@@ -12,17 +12,20 @@ export class ResponsePolicyRouteOwner{
     requireInternalServiceToken(payload);const tenantId=ref.parse(payload.tenantId);
     if(payload.actorType!=='user'||payload.permissionId!==permissionId||!ref.safeParse(payload.actorId).success||!Array.isArray(payload.allowedCameraIds)||payload.allowedCameraIds.length>1000)
       throw new ForbiddenException('response_policy_denied');
-    return {tenantId,allowedCameraIds:new Set(payload.allowedCameraIds.map(id=>ref.parse(id)))};
+    return {tenantId,actorRef:ref.parse(payload.actorId),allowedCameraIds:new Set(payload.allowedCameraIds.map(id=>ref.parse(id)))};
   }
-  private async scoped(policy:ResponsePolicyV1,stageId:string,scope:{tenantId:string;allowedCameraIds:Set<string>},configure:boolean){
+  private async scoped(policy:ResponsePolicyV1,stageId:string,scope:{tenantId:string;actorRef:string;allowedCameraIds:Set<string>},configure:boolean){
     if(policy.tenantId!==scope.tenantId||!policy.stages.some(stage=>stage.id===stageId)||
-      !await this.topology.allows({...policy,stages:policy.stages.map(stage=>({...stage,routeRefs:[]}))},scope.allowedCameraIds,configure))
+      !await this.topology.allows({...policy,stages:policy.stages.map(stage=>({...stage,routeRefs:[]}))},scope.allowedCameraIds,configure,scope.actorRef))
       throw new ForbiddenException('response_policy_denied');
+    const location=policy.location.kind==='named_location'?await this.topology.namedLocationSnapshot(policy,scope.actorRef,scope.allowedCameraIds,configure):null;
+    if(policy.location.kind==='named_location'&&!location)throw new ForbiddenException('response_policy_denied');
     const registryIds=[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))].sort(),typeKeys=new Set<string>(),purposes=new Set<ResponsePolicyV1['selectors'][number]['domainClass']>();
     for(const registryId of registryIds){
       const catalog=await this.topology.catalog(scope.tenantId,registryId);
       for(const selector of policy.selectors.filter(selector=>selector.registryIds.includes(registryId))){
-        const matches=catalog.drawings.filter(drawing=>drawing.geometryId===policy.location.id&&drawing.geometryRevisionId===policy.location.revision)
+        const matches=catalog.drawings.filter(drawing=>location?location.members.some(member=>member.registryId===registryId&&member.geometryId===drawing.geometryId&&member.geometryRevisionId===drawing.geometryRevisionId&&member.geometryHash===drawing.geometryHash&&member.calibrationVersion===drawing.calibrationVersion):
+          drawing.geometryId===policy.location.id&&drawing.geometryRevisionId===policy.location.revision)
           .flatMap(drawing=>drawing.rules.filter(rule=>rule.ruleId===selector.sourceId&&selector.ruleRevisions?.includes(rule.ruleRevisionId)));
         if(matches.length!==1||!matches[0].alertTypeKey||matches[0].predicates.filter(predicate=>predicate.predicateIndex===(selector.predicateIndex??0)&&predicate.predicate.purpose===selector.domainClass).length!==1)
           throw new Error('notification_policy_route_unavailable');

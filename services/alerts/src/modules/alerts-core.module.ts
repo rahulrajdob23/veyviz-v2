@@ -2,6 +2,8 @@ import {ConfiguredActionIntake} from '../notification-decisions/configured-actio
 import {PreparedPolicyOperation} from '../notification-decisions/prepared-policy-operation';
 import {PreparedPolicyTimerAdmission} from '../notification-decisions/prepared-policy-timer-admission';
 import {NotificationRuntime} from '../notification-decisions/notification-runtime';
+import {NATIVE_POLICY_TIMER_EVIDENCE} from '../notification-decisions/native-policy-evidence';
+import {PreparedPolicyTimer} from '../notification-decisions/prepared-policy-timer';
 import { AlertsLedgerFactsService } from '../services/alerts-ledger-facts.service';
 import { Module } from '@nestjs/common';
 import { TaxonomyOperationService } from '../services/taxonomy-operation.service';
@@ -79,6 +81,11 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     ConfiguredActionIntake,
     PreparedPolicyOperation,
     PreparedPolicyTimerAdmission,
+    {provide:NATIVE_POLICY_TIMER_EVIDENCE,inject:[NotificationRuntime],useFactory:(runtime:NotificationRuntime)=>runtime.nativeTimerEvidenceOwner()},
+    {provide:PreparedPolicyTimer,inject:[getConnectionToken(),NotificationRuntime,PreparedPolicyOperation],
+      useFactory:(connection:Connection,runtime:NotificationRuntime,operations:PreparedPolicyOperation)=>{
+        const native=runtime.nativeTimerEvidenceOwner();return native?new PreparedPolicyTimer(connection,runtime,operations,native):undefined;
+      }},
     AlertsMediaOwnerService,
     AlertsWatchlistProjectionDispatcher,
     WatchlistMatchReconciliationService,

@@ -5,7 +5,10 @@ import { z } from 'zod';
 import { MeasurementConfigProjectionV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
 import { DRAWING_PRESENTATION_LIST, DrawingPresentationResponseSchema } from '@veyviz/shared/dist/domain/drawing-presentation';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
-import type { ResponsePolicyV1 } from './response-policy.contract';
+import {ref,type ResponsePolicyV1} from './response-policy.contract';
+import {POLICY_LOCATION_COMMANDS,PolicyLocationCurrentRequestV1Schema,PolicyLocationCurrentResultV1Schema,type PolicyLocationV1} from '@veyviz/contracts/dist/policy-location-v1';
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+type Projection=z.infer<typeof MeasurementConfigProjectionV2Schema>;
 
 const CameraMetadata = z.object({ id: z.string(), tenantId: z.string(), siteId: z.string(), cameraId: z.string(),
   name: z.string().trim().min(1) }).passthrough();
@@ -90,7 +93,7 @@ export class ResponsePolicyTopologyScope {
           predicates: rule.condition.predicates.map((predicate, predicateIndex) => ({ predicateIndex, predicate })) };
         });
       if (new Set(rules.map(rule => rule.ruleId)).size !== rules.length) throw new Error('response_policy_unavailable');
-      return { geometryId: geometry.geometryId, geometryRevisionId: geometry.geometryRevisionId,
+      return { geometryId: geometry.geometryId, geometryRevisionId: geometry.geometryRevisionId,geometryHash:geometry.geometryHash,
         calibrationVersion: projection.calibrationVersion, name: matches[0].name!, rules };
     });
     if (new Set(drawings.map(drawing => JSON.stringify([drawing.geometryId, drawing.geometryRevisionId]))).size !== drawings.length)
@@ -99,35 +102,62 @@ export class ResponsePolicyTopologyScope {
     return { camera: { registryId, name: camera.name, siteId: projection.siteId }, drawings };
   }
 
-  async allows(policy: ResponsePolicyV1, allowedCameraIds: ReadonlySet<string>, requirePurpose = false): Promise<boolean> {
-    // shortcut: only a single-camera drawing can be proven until other location owners expose current revision cuts.
-    if (policy.location.kind !== 'drawing' ||
-      policy.selectors.some(selector => selector.kind !== 'rule' || (requirePurpose && selector.predicateIndex === undefined) || selector.registryIds.length !== 1 ||
-        selector.ruleRevisions?.length !== 1)) return false;
+  private selectorIds(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requirePurpose:boolean){
+    if(policy.selectors.some(selector=>selector.kind!=='rule'||(requirePurpose&&selector.predicateIndex===undefined)||!selector.registryIds.length||
+      new Set(selector.registryIds).size!==selector.registryIds.length||selector.ruleRevisions?.length!==1))return null;
+    const ids=[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))].sort();
+    return ids.length>0&&ids.length<=64&&ids.every(id=>allowedCameraIds.has(id))?ids:null;
+  }
+  private async projection(tenantId:string,siteId:string,registryId:string){
+    const response=await this.read('measurement-config-projection.read',{tenantId,registryId}) as {data?:unknown};
+    const parsed=MeasurementConfigProjectionV2Schema.safeParse(response?.data);
+    return parsed.success&&parsed.data.tenantId===tenantId&&parsed.data.siteId===siteId&&parsed.data.registryId===registryId?parsed.data:null;
+  }
+  private rule(projection:Projection,selector:ResponsePolicyV1['selectors'][number],requirePurpose:boolean){
+    const rules=projection.rules.filter(rule=>rule.ruleId===selector.sourceId),rule=rules[0],index=selector.predicateIndex??0;
+    return rules.length===1&&rule.ruleRevisionId===selector.ruleRevisions![0]&&rule.tenantId===projection.tenantId&&rule.registryId===projection.registryId&&
+      rule.cameraId===projection.cameraId&&rule.calibrationVersion===projection.calibrationVersion&&rule.active&&rule.enabled&&rule.reviewStatus==='approved'&&Number.isSafeInteger(index)&&index>=0&&index<rule.condition.predicates.length&&
+      (!requirePurpose||rule.condition.predicates[index].purpose===selector.domainClass)?rule:null;
+  }
+  private async currentLocation(policy:ResponsePolicyV1,actorRef:string,allowedCameraIds:ReadonlySet<string>){
+    const request=PolicyLocationCurrentRequestV1Schema.safeParse({tenantId:policy.tenantId,locationId:policy.location.id,revisionId:policy.location.revision,
+      actorId:actorRef,actorType:'user',permissionId:'alerts.response_policies.read',allowedCameraIds:[...allowedCameraIds].sort()});
+    if(!request.success)return null;
+    const parsed=PolicyLocationCurrentResultV1Schema.safeParse(await this.read(POLICY_LOCATION_COMMANDS.current,request.data));
+    if(!parsed.success)return null;const location=parsed.data.data.location,{revisionId,payloadHash,...body}=location;
+    if(!location.enabled||location.tenantId!==policy.tenantId||location.siteId!==policy.location.siteId||location.locationId!==policy.location.id||revisionId!==policy.location.revision||
+      revisionId!==`policy-location-revision:${payloadHash}`||ruleEpisodeHash(body)!==payloadHash||location.members.some(member=>!allowedCameraIds.has(member.registryId)))return null;
+    return location;
+  }
+  async namedLocationSnapshot(policy:ResponsePolicyV1,actorRef:string|undefined,allowedCameraIds:ReadonlySet<string>,requirePurpose=true):Promise<PolicyLocationV1|null>{
+    if(policy.location.kind!=='named_location'||!ref.safeParse(actorRef).success||!this.selectorIds(policy,allowedCameraIds,requirePurpose))return null;
+    const location=await this.currentLocation(policy,actorRef!,allowedCameraIds);if(!location)return null;
+    const registryIds=[...new Set(location.members.map(member=>member.registryId))],projections=new Map<string,Projection>();
+    const reads=await Promise.all(registryIds.map(async registryId=>({registryId,projection:await this.projection(policy.tenantId,policy.location.siteId,registryId)})));
+    for(const read of reads){if(!read.projection)return null;projections.set(read.registryId,read.projection);}
+    for(const member of location.members){
+      const projection=projections.get(member.registryId)!,geometries=projection.geometries.filter(geometry=>geometry.geometryId===member.geometryId),geometry=geometries[0];
+      if(geometries.length!==1||geometry.geometryRevisionId!==member.geometryRevisionId||geometry.geometryHash!==member.geometryHash||geometry.calibrationVersion!==member.calibrationVersion||
+        projection.calibrationVersion!==member.calibrationVersion||geometry.tenantId!==policy.tenantId||geometry.siteId!==policy.location.siteId||geometry.registryId!==member.registryId||geometry.cameraId!==projection.cameraId)return null;
+    }
+    for(const selector of policy.selectors)for(const registryId of selector.registryIds){
+      const projection=projections.get(registryId);if(!projection)return null;const rule=this.rule(projection,selector,requirePurpose);if(!rule)return null;
+      const members=location.members.filter(member=>member.registryId===registryId&&member.geometryId===rule.geometryId);
+      if(members.length!==1||projection.geometryRevisionIdByRuleId[rule.ruleId]!==members[0].geometryRevisionId)return null;
+    }
+    const fresh=await this.currentLocation(policy,actorRef!,allowedCameraIds);
+    return fresh&&ruleEpisodeHash(fresh)===ruleEpisodeHash(location)?fresh:null;
+  }
+  async allows(policy: ResponsePolicyV1, allowedCameraIds: ReadonlySet<string>, requirePurpose = false,actorRef?:string): Promise<boolean> {
+    const ids=this.selectorIds(policy,allowedCameraIds,requirePurpose);if(!ids)return false;
     if(policy.stages.some(stage=>stage.routeRefs.length)&&(!this.routes||!await this.routes.allows(policy,allowedCameraIds,requirePurpose)))return false;
-    const ids = [...new Set(policy.selectors.flatMap(selector => selector.registryIds))];
-    if (ids.length !== 1 || !allowedCameraIds.has(ids[0])) return false;
-    const response = await this.read('measurement-config-projection.read', { tenantId: policy.tenantId, registryId: ids[0] }) as { data?: unknown };
-    const parsed = MeasurementConfigProjectionV2Schema.safeParse(response?.data);
-    if (!parsed.success) return false;
-    const projection = parsed.data;
-    if (projection.tenantId !== policy.tenantId || projection.siteId !== policy.location.siteId || projection.registryId !== ids[0]) return false;
-    const geometries = projection.geometries.filter(item => item.geometryId === policy.location.id &&
-      item.geometryRevisionId === policy.location.revision && item.tenantId === policy.tenantId &&
-      item.siteId === policy.location.siteId && item.registryId === ids[0] && item.cameraId === projection.cameraId);
-    if (geometries.length !== 1) return false;
-    const geometry = geometries[0];
-    return policy.selectors.every(selector => {
-      // The editor and owner must agree on a unique current source; do not select one of conflicting rows.
-      const rules = projection.rules.filter(rule => rule.ruleId === selector.sourceId);
-      if (rules.length !== 1) return false;
-      const rule = rules[0];
-      return rule.ruleRevisionId === selector.ruleRevisions![0] && rule.tenantId === policy.tenantId &&
-        rule.registryId === ids[0] && rule.cameraId === projection.cameraId && rule.geometryId === geometry.geometryId && rule.active && rule.enabled &&
-        rule.reviewStatus === 'approved' && (selector.predicateIndex ?? 0) < rule.condition.predicates.length &&
-        (!requirePurpose || rule.condition.predicates[selector.predicateIndex ?? 0].purpose === selector.domainClass) &&
-        projection.geometryRevisionIdByRuleId[rule.ruleId] === geometry.geometryRevisionId;
-    });
+    if(policy.location.kind==='named_location')return !!await this.namedLocationSnapshot(policy,actorRef,allowedCameraIds,requirePurpose);
+    if(policy.location.kind!=='drawing'||ids.length!==1||policy.selectors.some(selector=>selector.registryIds.length!==1))return false;
+    const projection=await this.projection(policy.tenantId,policy.location.siteId,ids[0]);if(!projection)return false;
+    const geometries=projection.geometries.filter(item=>item.geometryId===policy.location.id),geometry=geometries[0];
+    if(geometries.length!==1||geometry.geometryRevisionId!==policy.location.revision||geometry.tenantId!==policy.tenantId||geometry.siteId!==policy.location.siteId||
+      geometry.registryId!==ids[0]||geometry.cameraId!==projection.cameraId||geometry.calibrationVersion!==projection.calibrationVersion)return false;
+    return policy.selectors.every(selector=>{const rule=this.rule(projection,selector,requirePurpose);return !!rule&&rule.geometryId===geometry.geometryId&&projection.geometryRevisionIdByRuleId[rule.ruleId]===geometry.geometryRevisionId;});
   }
 
   async onModuleDestroy() { await this.client?.close(); }

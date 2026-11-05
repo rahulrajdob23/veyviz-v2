@@ -27,6 +27,9 @@ import {PolicyNotificationRoutes} from './policy-notification-routes';
 import {ConfiguredPolicyCut} from './configured-policy-cut';
 import {ConfiguredCurrentAuthority} from './configured-current-authority';
 import {PreparedPolicyOperation} from './prepared-policy-operation';
+import {ConfiguredProviderExecution} from './configured-provider-execution';
+import {NativePolicyRuntimeEvidence} from './native-policy-runtime-evidence';
+import {HistoricalConfiguredExecution} from './historical-configured-execution';
 import type {SourceCaptureInput} from './source-owner/notification-source-owner.contract';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {eligibleReasons,intentPayload,type NotificationDecision,type RoutingHead} from './notification-decisions.contract';
@@ -39,6 +42,8 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly recovery:NotificationDecisionRecovery;private readonly join:ConfiguredActionJoin;private readonly cutover:SourceCutoverCoordinator;private poller?:AdaptivePoller;
   private cursor:string|null=null;private joinCursor:string|null=null;private policyCursor:string|null=null;private recoveryTurn=0;
   private readonly policyWork:AlertsWorkCurrentProjection;private readonly policyDecision:ConfiguredPolicyDecision;private readonly preparedPolicy:PreparedPolicyMilestone;
+  private readonly providerExecution?:ConfiguredProviderExecution;
+  private readonly nativeEvidence?:NativePolicyRuntimeEvidence;
   constructor(@InjectConnection() connection:Connection,routing:NotificationRoutingService,recipientAuthority:NotificationRecipientAuthority,
     outbox:DeliveryOutboxService,notification:NotificationService,
     @InjectModel(DeliveryJobEntity.name) jobs:Model<any>,
@@ -57,12 +62,18 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     // No provider installs this qualification token in this change.
     if(configuredQualified===true){
       if(!configuredOperations)throw new Error('notification_configured_operation_owner_unavailable');
+      this.nativeEvidence=new NativePolicyRuntimeEvidence(connection,this.preparedPolicy,this.source,this.policyWork,configuredOperations);
+      configuredOperations.registerNativeTimerEvidenceOwner(this.nativeEvidence);
+      this.preparedPolicy.installNativeOpeningOwner(this.nativeEvidence);
       recipients=new PolicyNotificationRoutes(connection,routing,recipientAuthority,this.source,sourceRecipients);
-      configured=new ConfiguredPolicyCut(connection,this.source,this.preparedPolicy,configuredOperations,recipients);
+      configured=new ConfiguredPolicyCut(connection,this.source,this.preparedPolicy,configuredOperations,recipients,this.nativeEvidence);
+      const historical=new HistoricalConfiguredExecution(configured,configuredOperations);
       const configuredAuthority=new ConfiguredCurrentAuthority(configured,configuredOperations,authority,trigger=>store.transaction(trigger.tenantId,
-        `notification-occurrence:${ruleEpisodeHash([trigger.tenantId,trigger.causalActionId])}`,async tx=>(await tx.get<RoutingHead>('i4.intent','head'))?.cut??null));
+        `notification-occurrence:${ruleEpisodeHash([trigger.tenantId,trigger.causalActionId])}`,async tx=>(await tx.get<RoutingHead>('i4.intent','head'))?.cut??null),historical);
       authority=configuredAuthority;
       delivery=new RuntimeConfiguredOutbox(jobs,outbox,routing,this.source,notification,configuredAuthority,recipients);
+      this.providerExecution=new ConfiguredProviderExecution(connection,configuredAuthority,recipients,routing,configuredOperations,historical);
+      outbox.registerI4ProviderExecutionOwner(this.providerExecution);
     }
     decisions=new NotificationDecisionsService(store,authority,recipients,delivery,configured);this.decisions=decisions;
     this.join=new ConfiguredActionJoin(connection,this.source);
@@ -100,6 +111,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
           ruleEpisodeHash([recipient.tenantId,recipient.recipientKey,recipient.channel,recipient.recipientRef,recipient.revision])!==
           ruleEpisodeHash([state.decision.recipient.tenantId,state.decision.recipient.recipientKey,state.decision.recipient.channel,state.decision.recipient.recipientRef,state.decision.recipient.revision])||
           ruleEpisodeHash(intentPayload(cut,eligibleReasons(cut,recipient,Date.now())))!==state.decision.payloadHash)return 'unavailable';
+        if(binding.policyExecutionVersion===1)return this.providerExecution?.assess(job)??'unavailable';
         const valid=await store.transaction(job.tenantId,binding.occurrenceId,async tx=>{
           const head=await tx.get<RoutingHead>('i4.intent','head'),decision=await tx.get<NotificationDecision>('i4.decision',reference.decisionKey);
           return !!head&&head.status==='resolved'&&head.cutHash===hash&&!!decision&&decision.payloadHash===binding.payloadHash&&
@@ -115,15 +127,17 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     prepared:Pick<PreparedPolicyMilestone,'prepareTimerEvidence'|'withTimerEvidence'|'sourceOpeningInSession'>}{
     return {source:this.source,prepared:this.preparedPolicy};
   }
+  nativeTimerEvidenceOwner(){return this.nativeEvidence;}
   onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:3000,maxIdleIntervalMs:30000},async()=>{
-    const turn=this.recoveryTurn++%3;
+    const turn=this.recoveryTurn++%(this.providerExecution?4:3);
     try{
       if(turn===0){const result=await this.recovery.recoverJoins(this.joinCursor);this.joinCursor=result.next;return result.status==='processed_batch'&&result.hasMore;}
       if(turn===1){const result=await this.recoverPolicy(this.policyCursor);this.policyCursor=result.next;return result.status==='processed_batch'&&result.hasMore;}
+      if(turn===3)return this.providerExecution!.recoverPage();
       const result=await this.recovery.recover(this.cursor);this.cursor=result.next;return result.status==='processed_batch'&&result.hasMore;
     }catch{if(turn===0)this.joinCursor=null;else if(turn===1)this.policyCursor=null;else this.cursor=null;return false;}
   });}
-  onModuleDestroy(){this.poller?.stop();this.poller=undefined;this.join.onModuleDestroy();this.policyDecision.onModuleDestroy();this.preparedPolicy.onModuleDestroy();this.policyWork.onModuleDestroy();}
+  onModuleDestroy(){this.poller?.stop();this.poller=undefined;this.join.onModuleDestroy();this.policyDecision.onModuleDestroy();this.nativeEvidence?.onModuleDestroy();this.preparedPolicy.onModuleDestroy();this.policyWork.onModuleDestroy();}
   /** One bounded owner recovery page, also used by the adaptive scheduler. */
   async recoverPolicy(after:string|null=null){return this.recovery.recoverPolicy(after);}
   captureInSession(session:ClientSession,input:SourceCaptureInput){return this.source.captureInSession(session,input);}

@@ -144,7 +144,7 @@ export class PolicyNotificationRoutes implements RecipientOwner{
       if(!this.sourceRecipients)throw unavailable();return await this.sourceRecipients.resolve(cut,now) as RecipientCut;
     }
     const book=await this.routing.readVersioned(cut.trigger.tenantId);if(!book)throw unavailable();
-    const contexts=await this.contexts(cut),until=Math.min(cut.validUntil,Math.max(now,Date.now())+5000),recipients:Recipient[]=[];
+    const contexts=await this.contexts(cut),currentNow=Math.max(now,Date.now()),until=Math.min(cut.validUntil,currentNow+5000,(Math.floor(currentNow/60000)+1)*60000),recipients:Recipient[]=[];
     for(const item of book.recipients){
       if(item.i4Binding?.consent!=='opted_in')continue;
       const selected=contexts.filter(context=>context.routes.some(route=>route.recipientId===item.id&&route.principalId===item.i4Binding!.principalId&&route.enabled&&route.consent==='opted_in'&&

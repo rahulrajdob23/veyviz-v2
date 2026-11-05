@@ -1,27 +1,43 @@
 import {randomUUID} from 'node:crypto';
 import type {ClientSession} from 'mongoose';
-import {RuleActionableOperationV1Schema,ruleActionableOperationHash,type RuleActionablePinV1,type RuleActionableOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {RuleActionableOperationV1Schema,ruleActionableOperationHash,type RuleActionablePinV1,type RuleActionableOperationV1,type RuleActionableCutOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {ClosedOccurrenceSchema,type Trigger,type ActionableReference,type ClosedOccurrence,type OwnerActionableFact,type NotificationTransaction,type NotificationDecision,type OccurrenceAuthority} from './notification-decisions.contract';
 import type {ConfiguredPolicyCut} from './configured-policy-cut';
 import type {PreparedPolicyOperation} from './prepared-policy-operation';
+import type {HistoricalConfiguredExecution} from './historical-configured-execution';
+import type {ConfiguredProviderBinding} from './configured-provider-execution';
 
 const hash=(cut:ClosedOccurrence)=>ruleEpisodeHash({trigger:cut.trigger,reasonCut:cut.reasonCut,reasons:cut.reasons});
 type Current=Awaited<ReturnType<ConfiguredPolicyCut['prepareCurrent']>>;
-type Admission={current:Current;cut:ClosedOccurrence;operation:RuleActionableOperationV1;pin:RuleActionablePinV1;decisionKey:string;
+type Admission={current:Current;cut:ClosedOccurrence;operation:RuleActionableOperationV1|RuleActionableCutOperationV1;pin:RuleActionablePinV1;decisionKey:string;
   check?: (session:ClientSession)=>Promise<boolean>;session?:ClientSession;used:boolean};
+type CurrentLease=Pick<Admission,'current'|'cut'|'check'|'session'>;
 
 /** Current I3 readback is reconstructed by the real cut owner, using pre-read evidence only. */
 export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
-  private readonly currents=new Map<string,Current>();private readonly admissions=new WeakMap<object,Admission>();private readonly active=new Map<string,Admission>();
+  private readonly currents=new Map<string,Current>();private readonly admissions=new WeakMap<object,Admission>();private readonly active=new Map<string,CurrentLease>();
+  private readonly providerCurrents=new WeakMap<object,Current>();
   constructor(private readonly owner:ConfiguredPolicyCut,private readonly operations:PreparedPolicyOperation,
-    private readonly source:OccurrenceAuthority,private readonly retained:(trigger:Trigger)=>Promise<ClosedOccurrence|null>){}
+    private readonly source:OccurrenceAuthority,private readonly retained:(trigger:Trigger)=>Promise<ClosedOccurrence|null>,
+    private readonly historical?:HistoricalConfiguredExecution){
+    if(historical)this.operations.registerHistoricalAdmissionOwner({assertInSession:async(tx,operation,decisionKey,cut)=>{
+      const admission=this.active.get(hash(cut));
+      if(!admission?.used||!admission.check||!tx.session||admission.decisionKey!==decisionKey||
+        ruleEpisodeHash(admission.operation)!==ruleEpisodeHash(operation)||ruleEpisodeHash(admission.cut)!==ruleEpisodeHash(cut)||
+        (admission.session&&admission.session!==tx.session))return false;
+      admission.session??=tx.session;
+      return this.owner.assertCurrentInSession(tx,admission.current,cut,admission.check);
+    }});
+  }
   assertTriggerInSession(tx:NotificationTransaction,fact:OwnerActionableFact,trigger:Trigger){return this.source.assertTriggerInSession(tx,fact,trigger);}
   async current(trigger:Trigger,references:ActionableReference[],now:number):Promise<ClosedOccurrence|null>{
     if(!references.some(ref=>ref.kind==='i3_actionable')){const source=ClosedOccurrenceSchema.safeParse(await this.source.current(trigger,references,now));return source.success?source.data:null;}
+    const active=[...this.active.values()].find(value=>ruleEpisodeHash(value.cut.trigger)===ruleEpisodeHash(trigger));
+    if(active)return active.cut.validUntil>Math.max(now,Date.now())?active.cut:null;
     try{
       const cut=await this.retained(trigger);if(!cut||ruleEpisodeHash(cut.trigger)!==ruleEpisodeHash(trigger))return null;
-      const proof=await this.owner.prepareCurrent(cut,now);
+      const proof=await (this.historical?this.historical.prepareCurrent(cut,now):this.owner.prepareCurrent(cut,now));
       for(const [key,value]of this.currents)if(value.cut.validUntil<=Date.now())this.currents.delete(key);
       if(this.currents.size>=128)return null;this.currents.set(hash(proof.cut),proof);return proof.cut;
     }catch{return null;}
@@ -34,13 +50,35 @@ export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
   async prepareDispatch(decision:NotificationDecision,cut:ClosedOccurrence){
     const current=this.currents.get(hash(cut)),fact=cut.reasons.find(reason=>'actionable' in reason);
     if(!current||!fact||!('actionable' in fact)||current.cut.validUntil<=Date.now())throw new Error('notification_current_dispatch_unavailable');
+    let operation:RuleActionableOperationV1|RuleActionableCutOperationV1;
+    if(this.historical)operation=await this.historical.prepareAdmission(current,decision,cut);
+    else{
     const body={version:1 as const,tenantId:decision.tenantId,operationId:`configured-dispatch:${randomUUID()}`,inputHash:'0'.repeat(64),
       sourceCausalActionId:cut.trigger.causalActionId,policyId:fact.actionable.policyId,caseId:fact.actionable.caseId,
       notificationAttemptHash:ruleEpisodeHash(['i4-current-actionable',decision.tenantId,cut.trigger.causalActionId,decision.key]),heads:current.heads};
-    const operation=RuleActionableOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
+    operation=RuleActionableOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
     await this.operations.enroll(operation,decision.key);
+    }
     try{const pin=await this.operations.acquire(operation),token={};this.admissions.set(token,{current,cut,operation,pin,decisionKey:decision.key,used:false});return token;}
     catch(error){try{await this.operations.abort(operation);await this.operations.release(operation);}catch{/* Durable recovery owns an unconfirmed release. */}throw error;}
+  }
+  async prepareProviderCurrent(trigger:Trigger,references:ActionableReference[]){
+    const cut=await this.current(trigger,references,Date.now()),current=cut&&this.currents.get(hash(cut));
+    if(!cut||!current||!references.some(ref=>ref.kind==='i3_actionable'))throw new Error('notification_provider_current_unavailable');
+    const token={};this.providerCurrents.set(token,current);return {token,cut,heads:current.heads};
+  }
+  /** The provider receives no reconstructable Current object; the strategy consumes this owner's private token. */
+  prepareHistoricalProvider(token:object,binding:ConfiguredProviderBinding,strategy:HistoricalConfiguredExecution){
+    const current=this.providerCurrents.get(token);
+    if(!current||!this.historical||strategy!==this.historical)throw new Error('notification_provider_current_unavailable');
+    return this.historical.prepareProvider(current,binding);
+  }
+  async withProviderCurrent<T>(token:object,operation:unknown,work:()=>Promise<T>){
+    const current=this.providerCurrents.get(token);if(!current)throw new Error('notification_provider_current_unavailable');this.providerCurrents.delete(token);
+    const key=hash(current.cut);if(this.active.has(key))throw new Error('notification_provider_current_busy');
+    try{return await this.owner.withCurrentEvidence(current,operation,async check=>{
+      this.active.set(key,{current,cut:current.cut,check});return work();
+    });}finally{this.active.delete(key);this.currents.delete(key);}
   }
   async withAdmission<T>(token:object,work:()=>Promise<T>):Promise<T>{
     const admission=this.admissions.get(token),key=admission&&hash(admission.cut);
@@ -62,7 +100,11 @@ export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
     const admission=this.admissions.get(token);if(!admission?.check||!admission.used||admission.decisionKey!==decisionKey||
       this.active.get(hash(admission.cut))!==admission||(admission.session&&admission.session!==session)||!await admission.check(session))throw new Error('notification_current_dispatch_lease_unavailable');
     admission.session??=session;let result:T|undefined;
-    await this.operations.consumeInSession(session,admission.operation,admission.pin,decisionKey,async()=>{result=await work();if(!await admission.check!(session))throw new Error('notification_current_dispatch_changed');});
+    const consume=async()=>{result=await work();if(!await admission.check!(session))throw new Error('notification_current_dispatch_changed');};
+    if('purpose' in admission.operation){
+      if(!this.historical)throw new Error('notification_current_dispatch_lease_unavailable');
+      await this.historical.consumeAdmission(session,admission.operation,admission.pin,decisionKey,admission.cut,consume);
+    }else await this.operations.consumeInSession(session,admission.operation,admission.pin,decisionKey,consume);
     return result as T;
   }
 }

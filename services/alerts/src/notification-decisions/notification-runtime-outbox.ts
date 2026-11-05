@@ -14,6 +14,9 @@ export class RuntimeSourceOutbox implements NotificationDeliveryOutbox {
   constructor(private readonly jobs:Model<any>,private readonly outbox:DeliveryOutboxService,private readonly routing:NotificationRoutingService,
     private readonly source:MongoNotificationSourceOwner,private readonly notification:NotificationService){}
   async prepareIntent({decision,cut}:{decision:NotificationDecision;cut:ClosedOccurrence}){
+    return this.prepareSourceIntent({decision,cut});
+  }
+  protected async prepareSourceIntent({decision,cut}:{decision:NotificationDecision;cut:ClosedOccurrence},policyExecutionVersion?:1){
     if(cut.trigger.kind!=='source_event'||cut.reasons.some(reason=>!('sourceActionable' in reason)))throw new Error('notification_source_unavailable');
     const owner=await this.routing.readVersioned(decision.tenantId);
     const rows=owner?.recipients.filter(item=>item.id===decision.recipientKey&&item.channel===decision.channel)??[];
@@ -26,7 +29,7 @@ export class RuntimeSourceOutbox implements NotificationDeliveryOutbox {
     const recipient=decision.channel==='email'?item.contact:(rendered as ReturnType<NotificationService['buildI4SourceWhatsapp']>).recipient;
     const input:EnqueueDeliveryJobInput={tenantId:decision.tenantId,sourceDomain:'alerts',sourceId:decision.key,idempotencyKey:decision.key,
       channel:decision.channel,recipient,recipientLabel:item.label,provider:decision.channel==='email'?'smtp':'twilio',
-      payload:{...payload,notificationDecision:{occurrenceId:decision.occurrenceId,recipientKey:decision.recipientKey,payloadHash:decision.payloadHash}}};
+      payload:{...payload,notificationDecision:{occurrenceId:decision.occurrenceId,recipientKey:decision.recipientKey,payloadHash:decision.payloadHash,...(policyExecutionVersion?{policyExecutionVersion}:{})}}};
     const reference={version:1,decisionKey:decision.key,recipientId:item.id,principalId:item.i4Binding.principalId,routingRevision:owner.routingRevision,registryIds:cut.trigger.registryIds};
     const token={};this.prepared.set(token,{identity:ruleEpisodeHash([decision.key,decision.payloadHash,cut]),input,reference});return token;
   }

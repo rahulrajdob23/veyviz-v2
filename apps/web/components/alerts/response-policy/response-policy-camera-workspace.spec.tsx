@@ -19,7 +19,7 @@ jest.mock('./response-policy-editor', () => ({ ResponsePolicyEditor: (props: unk
 jest.mock('./response-policy-workspace', () => ({ ResponsePolicyWorkspace: (props: { describePolicy: (value: ResponsePolicyV1) => { label: string } | null }) => { if (mockRealWorkspace) { const Actual = jest.requireActual('./response-policy-workspace').ResponsePolicyWorkspace; return <Actual {...props} />; } return <p>{props.describePolicy(policy)?.label ?? 'No matching policy'}</p>; } }));
 
 const catalog: ResponsePolicyCatalog = { camera: { registryId: 'camera', name: 'Entrance camera', siteId: 'site' }, drawings: [
-  { geometryId: 'drawing', geometryRevisionId: 'drawing-rev', calibrationVersion: 4, name: 'Entrance', rules: [{ ruleId: 'rule', ruleRevisionId: 'rule-rev', name: 'Queue',
+  { geometryId: 'drawing', geometryRevisionId: 'drawing-rev',geometryHash:'owner-geometry-hash', calibrationVersion: 4, name: 'Entrance', rules: [{ ruleId: 'rule', ruleRevisionId: 'rule-rev', name: 'Queue',
     predicates: [{ predicateIndex: 0, predicate: { predicate: 'queue_depth', comparison: 'gte', value: 3 } }] }] },
 ] };
 const policy: ResponsePolicyV1 = { schemaVersion: 'responsePolicyV1', tenantId: 'tenant', policyId: 'private-id', revision: 1, state: 'draft', effectiveFrom: 0,

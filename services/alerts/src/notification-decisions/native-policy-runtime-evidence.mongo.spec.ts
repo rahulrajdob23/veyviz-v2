@@ -1,0 +1,424 @@
+// Cloud-only owner composition. No local execution and no network/provider sends.
+// Real: native writer/readback/capture, SOURCE, join, decision retention, progress, native current lease,
+// publication/store, timer, cut, routing consent, native pin, outbox admission and physical execution owner.
+// Boundaries: configured issuer/kernel, human/IAM/Topology transport, current work authority and fake provider.
+import {createHash,randomUUID} from 'node:crypto';
+import {ruleActionableOperationHash,ruleActionablePinHash,RULE_ACTIONABLE_PIN_COMMANDS} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {createConnection,mongo,type ClientSession,type Connection} from 'mongoose';
+import {AlertTriageGenerationEntity,AlertTriageGenerationSchema,AlertTriageReceiptEntity,AlertTriageReceiptSchema} from '../models/alert-triage.model';
+import {AlertPreferenceEntity,AlertPreferenceSchema,AlertPreferenceReceiptEntity,AlertPreferenceReceiptSchema} from '../models/alert-preference.model';
+import {AlertsWorkspaceStore} from '../services/alerts-workspace.store';
+import {AlertEntity,AlertSchema} from '../models/alert.model';
+import {DeliveryJobEntity,DeliveryJobSchema} from '../models/delivery-job.model';
+import {AlertIncidentEntity,AlertIncidentSchema} from '../models/alert-incident.model';
+import {AlertTypeEntity,AlertTypeSchema} from '../models/alert-type.model';
+import {NotificationRoutingEntity,NotificationRoutingSchema} from '../models/notification-routing.model';
+import {AlertsIncidentJournalEntity,AlertsIncidentJournalSchema,AlertsIncidentJournalCursorEntity,AlertsIncidentJournalCursorSchema} from '../models/alerts-incident-journal.model';
+import {AlertsIncidentJournalService} from '../services/alerts-incident-journal.service';
+import {NotificationRoutingService} from '../services/notification-routing.service';
+import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,MongoResponsePolicyStore,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
+import {ResponsePolicyService} from '../response-policy/response-policy.service';
+import {fixture,policy,milestone,milestoneFacts,T0} from '../response-policy/response-policy.test-fixtures';
+import {policyHash,locationKey,type PolicyStore} from '../response-policy/response-policy.contract';
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+import {MongoNotificationDecisionStore} from './notification-decisions.store';
+import {NotificationDecisionsService} from './notification-decisions.service';
+import {NotificationActionableAuthority} from './notification-actionable-authority';
+import {occurrenceId,occurrencePolicyId} from './notification-decisions.contract';
+import {touchActiveAlertsTenant} from './alerts-tenant-fence';
+import {ConfiguredPolicyProgress,type PolicyProgressIdentity} from './configured-policy-progress';
+import {ConfiguredActionIntake} from './configured-action-intake';
+import {ConfiguredActionJoin} from './configured-action-join';
+import {configuredDetectionPolicyId} from './configured-action-intake';
+import {PolicyActionableCapture} from './policy-actionable-capture';
+import {PreparedPolicyOperation} from './prepared-policy-operation';
+import {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
+import {SOURCE_CONTROL_KIND,SOURCE_COMPLETION_KIND,sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
+import {AppService} from '../app.service';
+import {CameraEntity,CameraSchema} from '../models/camera.model';
+import {ZoneEntity,ZoneSchema} from '../models/zone.model';
+import {AgentEntity,AgentSchema} from '../models/agent.model';
+import {AlertsIncidentChangesService} from '../services/alerts-incident-changes.service';
+import {AlertsIncidentChangeEntity,AlertsIncidentChangeSchema,AlertsIncidentChangeCursorEntity,AlertsIncidentChangeCursorSchema} from '../models/alerts-incident-change.model';
+import {AlertsOutboxStore,ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema} from '../workflow/alerts-outbox.store';
+import {AlertTypesService} from '../services/alert-types.service';
+import {ruleEpisodeEventId,RuleEpisodeOpenSchema} from '../dto/rule-episode.dto';
+import {from,of} from 'rxjs';
+import {RuleMilestoneV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
+import {ConfiguredPolicyCut} from './configured-policy-cut';
+import {HistoricalConfiguredExecution} from './historical-configured-execution';
+import {PreparedPolicyMilestone} from './prepared-policy-milestone';
+import {openPolicyFacts,prepareOpenClock} from './open-policy-clock';
+import {policyCatalogFenceScope} from '../response-policy/response-policy.store';
+import type {ConfiguredActionReceipt} from '@veyviz/contracts/dist/measurement-configured-action-v1';
+import {PolicyNotificationRoutes,policyRouteRef,type PolicyNotificationRoute} from './policy-notification-routes';
+import {NotificationRecipientAuthority} from './notification-recipient-authority';
+import {RuntimeSourceRecipients} from './notification-runtime-recipient';
+import {ConfiguredCurrentAuthority} from './configured-current-authority';
+import {RuntimeConfiguredOutbox} from './notification-configured-outbox';
+import {NotificationService} from '../notification.service';
+import {DeliveryOutboxService} from '../services/delivery-outbox.service';
+import {DeliveryAttemptEntity,DeliveryAttemptSchema} from '../models/delivery-attempt.model';
+import {NotificationActionableAuthority as SourceAuthority} from './notification-actionable-authority';
+import {MongoSourceOnlyCut} from './source-owner/notification-source-only-cut';
+import {ResponsePolicyTopologyScope} from '../response-policy/response-policy.topology-scope';
+import {ConfiguredProviderExecution} from './configured-provider-execution';
+import {DeliveryProviderError} from '@veyviz/shared/dist/domain/delivery-outbox';
+import {DeliveryProviderError} from '@veyviz/shared/dist/domain/delivery-outbox';
+
+
+import {NativePolicyRuntimeWriterFixture} from './__fixtures__/native-policy-runtime.fixture';
+import {NativePolicyRuntimeEvidence} from './native-policy-runtime-evidence';
+import {PreparedPolicyTimer} from './prepared-policy-timer';
+import {ConfiguredPolicyDecision} from './configured-policy-decision';
+import type {NotificationRuntime} from './notification-runtime';
+import {workHeadKey} from './alerts-work-current-projection';
+import {ResponsePolicyOwner} from '../response-policy/response-policy.owner';
+import {MongoResponsePolicyCatalog} from '../response-policy/response-policy.store';
+import {PolicyLocationV1Schema,POLICY_LOCATION_COMMANDS,type PolicyLocationV1} from '@veyviz/contracts/dist/policy-location-v1';
+import {readKernelClockSample} from '../../../analytics/src/services/capture-clock-sample';
+import type {CaseState} from '../response-policy/response-policy.contract';
+
+jest.mock('../../../analytics/src/services/capture-clock-sample',()=>({...jest.requireActual('../../../analytics/src/services/capture-clock-sample'),readKernelClockSample:jest.fn()}));
+const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANALYTICS_V2_MONGO_URI;
+(uri&&analyticsUri?describe:describe.skip)('native current runtime evidence — coupled owner transactions, Cloud only',()=>{
+  const dbName=`i4_runtime_alerts_${randomUUID().replaceAll('-','')}`,tenantId='tenant-a',registryId='resource-a',previous={...process.env};
+  let connection:Connection,native:NativePolicyRuntimeWriterFixture,wall:jest.SpyInstance,start:number,now:number;
+  let source:MongoNotificationSourceOwner,store:MongoResponsePolicyStore,routing:NotificationRoutingService,routes:PolicyNotificationRoutes;
+  let iam:NotificationRecipientAuthority,prepared:PreparedPolicyMilestone,operations:PreparedPolicyOperation,owner:ConfiguredPolicyCut;
+  let current:ConfiguredCurrentAuthority,notifications:NotificationDecisionsService,nativeOutbox:DeliveryOutboxService,nativeEvidence:NativePolicyRuntimeEvidence;
+  let historical:HistoricalConfiguredExecution,materializer:AppService,providerOwner:ConfiguredProviderExecution;
+  let topology:ResponsePolicyTopologyScope,decision:ConfiguredPolicyDecision,selected:ReturnType<typeof policy>,opening:Awaited<ReturnType<NativePolicyRuntimeWriterFixture['opening']>>;
+  let sourceOrigin:{policyId:string;key:string;causalActionId:string},allowed:string[],location:PolicyLocationV1,locationEnabled:boolean;
+  const rows=()=>connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL),jobs=()=>connection.model<DeliveryJobEntity>(DeliveryJobEntity.name);
+  const sourceScope=()=>({tenantId,policyId:sourceControlPolicyId(tenantId)});
+  const actor=(configure=false)=>({tenantId,internalToken:'fixture-token',actorId:'fixture-admin',actorType:'user',permissionId:configure?'alerts.response_policies.configure':'alerts.response_policies.read',allowedCameraIds:[registryId]});
+  async function transaction<T>(work:(session:ClientSession)=>Promise<T>){const session=await connection.startSession();try{
+    const result=await session.withTransaction(async()=>({value:await work(session)}),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+    if(!result)throw new Error('fixture_transaction_unconfirmed');return result.value;
+  }finally{await session.endSession();}}
+  beforeAll(async()=>{
+    if(!uri||!analyticsUri||!process.env.BUILD_ID)throw new Error('owned_cloud_mongo_required');
+    connection=await createConnection(uri,{dbName}).asPromise();
+    await connection.model(AlertTriageGenerationEntity.name,AlertTriageGenerationSchema).init();
+    await connection.model(AlertTriageReceiptEntity.name,AlertTriageReceiptSchema).init();
+    await connection.model(AlertPreferenceEntity.name,AlertPreferenceSchema).init();await connection.model(AlertPreferenceReceiptEntity.name,AlertPreferenceReceiptSchema).init();
+    await connection.model(DeliveryJobEntity.name,DeliveryJobSchema).init();
+    await connection.model(DeliveryAttemptEntity.name,DeliveryAttemptSchema).init();
+    await connection.model(AlertEntity.name,AlertSchema).init();await connection.model(AlertIncidentEntity.name,AlertIncidentSchema).init();
+    await connection.model(AlertTypeEntity.name,AlertTypeSchema).init();await connection.model(NotificationRoutingEntity.name,NotificationRoutingSchema).init();
+    await connection.model(AlertsIncidentJournalEntity.name,AlertsIncidentJournalSchema).init();
+    await connection.model(AlertsIncidentJournalCursorEntity.name,AlertsIncidentJournalCursorSchema).init();
+    await connection.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).init();
+    await connection.model(CameraEntity.name,CameraSchema).init();await connection.model(ZoneEntity.name,ZoneSchema).init();await connection.model(AgentEntity.name,AgentSchema).init();
+    await connection.model(AlertsIncidentChangeEntity.name,AlertsIncidentChangeSchema).init();await connection.model(AlertsIncidentChangeCursorEntity.name,AlertsIncidentChangeCursorSchema).init();
+    await connection.model(ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema).init();
+
+  });
+  beforeEach(async()=>{
+    for(const model of Object.values(connection.models))await model.deleteMany({});
+    start=Date.now()-1000;now=start+50;wall=jest.spyOn(Date,'now').mockImplementation(()=>now);jest.mocked(readKernelClockSample).mockReset();
+    process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.MEASUREMENT_V2_INGEST_ENABLED='true';process.env.MEASUREMENT_V2_RULE_ENGINE_MODE='active';process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED='true';
+    process.env.MEASUREMENT_V2_TENANT_ALLOWLIST=tenantId;delete process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
+    native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!);allowed=[registryId];locationEnabled=true;
+    process.env.INTERNAL_SERVICE_TOKEN='fixture-token';
+    store=new MongoResponsePolicyStore(connection);
+    routing=new NotificationRoutingService(connection.model(NotificationRoutingEntity.name) as never,connection.model(AlertTypeEntity.name) as never);
+    const captureAuthority=new NotificationActionableAuthority(undefined,undefined,{assertTriggerInSession:(tx,fact,trigger)=>source.assertTriggerInSession(tx,fact,trigger),assertCutInSession:async()=>false});
+    source=new MongoNotificationSourceOwner(connection,routing,new NotificationDecisionsService(new MongoNotificationDecisionStore(connection),captureAuthority));
+    const drain={version:1,tenantId,prepareId:'fixture-prepare',writerGeneration:7,throughJournalRevision:0,quiescedAt:start-1000};
+    await transaction(async session=>{await touchActiveAlertsTenant(connection,session,tenantId);
+      await connection.model(AlertTriageGenerationEntity.name).updateOne({tenantId},{$set:{i4EverAdmitted:true}},{session});
+      await rows().create([{...sourceScope(),kind:SOURCE_CONTROL_KIND,key:'head',data:{version:2,writerGeneration:7,throughJournalRevision:0,
+        prepareId:'fixture-prepare',drainReceiptHash:ruleEpisodeHash(drain),status:'active'}},{...sourceScope(),kind:'i4.cutover-drain',key:'fixture-prepare',data:drain}],{session,ordered:true});});
+    await routing.setSettings(tenantId,{recipients:[{id:'recipient',channel:'email',contact:'qa-only@example.invalid',label:'Fixture recipient'}]});
+    // SOURCE subscriptions are deliberately absent. Only explicit I4 route consent authorizes policy delivery.
+    await routing.setI4Binding(tenantId,{recipientId:'recipient',principalId:'principal',consent:'opted_in',subscriptions:{groupOpen:false,eventTypes:[]},expectedRevision:1,commandId:'fixture-binding'},'fixture-admin');
+    await connection.model(AlertTypeEntity.name).create({tenantId,key:'person_down',label:'Fixture',category:'suspicious',defaultSeverity:'low',enabled:true});
+    iam=new NotificationRecipientAuthority(routing);Reflect.set(iam,'client',{send:()=>of({data:allowed}),close:()=>undefined});
+    routes=new PolicyNotificationRoutes(connection,routing,iam,source,new RuntimeSourceRecipients(routing,iam,source));
+    operations=new PreparedPolicyOperation(connection);
+    Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
+    Reflect.set(operations,'client',{send:({cmd}:{cmd:string},input:any)=>from(Promise.resolve(cmd===RULE_ACTIONABLE_PIN_COMMANDS.acquire?
+      native.writer.acquireRuleActionablePin(input.operation):native.writer.releaseRuleActionablePin(input))),close:()=>undefined});
+    const configScope=policyCatalogFenceScope(tenantId);
+    // The work assignment is real at Analytics; DID current/commercial projection is the explicit fixture boundary.
+    // Its exact local fence is durable and repeated in the caller session, including retries and revocation.
+    const work={prepare:async(fence:unknown)=>{
+      if(ruleEpisodeHash(fence)!==ruleEpisodeHash(native.fence))throw new Error('fixture_work_foreign');return {fence:structuredClone(native.fence)};
+    },assertWorkInSession:async(session:ClientSession,proof:unknown)=>localWork(session,proof),
+    withPreparedWork:async<T>(proof:unknown,_operation:unknown,callback:(check:(session:ClientSession)=>Promise<boolean>)=>Promise<T>)=>{
+      let bound:ClientSession|undefined,active=true;try{return await callback(async session=>{
+        if(!active||!session.inTransaction()||(bound&&bound!==session))throw new Error('fixture_work_lease_scope');bound??=session;return localWork(session,proof);
+      });}finally{active=false;}}};
+    async function localWork(session:ClientSession,proof:unknown){
+      if(!session.inTransaction()||ruleEpisodeHash((proof as {fence:unknown}).fence)!==ruleEpisodeHash(native.fence))return false;
+      const config=await rows().findOne({tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:registryId}).session(session).lean().exec();
+      const currentWork=await rows().findOne({tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(registryId,'crowd')}).session(session).lean().exec();
+      if(config?.data?.phase!=='final'||config.data.state!=='enabled'||config.data.projectionSeq!==1||currentWork?.data?.fence.state!=='active'||
+        ruleEpisodeHash(currentWork.data.fence)!==ruleEpisodeHash(native.fence))return false;
+      for(const row of [config,currentWork])if((await rows().updateOne({_id:row._id,data:row.data},{$inc:{fence:1}},{session})).matchedCount!==1)return false;return true;
+    }
+    prepared=new PreparedPolicyMilestone(connection,work as never,source);decision=new ConfiguredPolicyDecision(connection,work as never,source);
+    const analytics={send:({cmd}:{cmd:string},input:unknown)=>from(native.read(cmd,input)),close:()=>undefined};
+    const projection={send:()=>of({data:native.projection}),close:()=>undefined};
+    Reflect.set(prepared,'client',analytics);Reflect.set(prepared,'topology',projection);Reflect.set(decision,'client',analytics);
+    nativeEvidence=new NativePolicyRuntimeEvidence(connection,prepared,source,work as never,operations);
+    Reflect.set(nativeEvidence,'analytics',analytics);
+    Reflect.set(nativeEvidence,'topology',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
+    operations.registerNativeTimerEvidenceOwner(nativeEvidence);prepared.installNativeOpeningOwner(nativeEvidence);
+    owner=new ConfiguredPolicyCut(connection,source,prepared,operations,routes,nativeEvidence);
+    historical=new HistoricalConfiguredExecution(owner,operations);
+    const decisionStore=new MongoNotificationDecisionStore(connection),sourceCut=new MongoSourceOnlyCut(connection,decisionStore,source);
+    current=new ConfiguredCurrentAuthority(owner,operations,new SourceAuthority(undefined,sourceCut,sourceCut,source),actual=>decisionStore.transaction(actual.tenantId,occurrenceId(actual),async tx=>(await tx.get<any>('i4.intent','head'))?.cut??null),historical);
+    nativeOutbox=new DeliveryOutboxService(connection.model(DeliveryJobEntity.name) as never,connection.model(DeliveryAttemptEntity.name) as never);
+    Reflect.set(nativeOutbox,'requestDrain',()=>undefined);
+    const renderer=Object.assign(Object.create(NotificationService.prototype),{mailer:{},emailConfig:{from:'fixture@example.invalid'},waConfig:{enabled:false}}) as NotificationService;
+    const delivery=new RuntimeConfiguredOutbox(connection.model(DeliveryJobEntity.name),nativeOutbox,routing,source,renderer,current,routes);
+    notifications=new NotificationDecisionsService(decisionStore,current,routes,delivery,owner);
+    topology=new ResponsePolicyTopologyScope(routes);Reflect.set(topology,'client',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
+  });
+  async function topologyRead(cmd:string,input:any):Promise<unknown>{
+    if(cmd==='measurement-config-projection.read'){
+      if(input.tenantId!==tenantId||input.registryId!==registryId)throw new Error('fixture_projection_scope');
+      // Actual persisted projection, not a replacement complete native page.
+      const row=await native.model('MeasurementConfigProjectionEntity').findOne({tenantId,registryId}).lean().exec();
+      if(!row)throw new Error('fixture_projection_missing');return {data:row.projection};
+    }
+    if(cmd===POLICY_LOCATION_COMMANDS.current){
+      if(!locationEnabled||input.actorId!=='fixture-admin'||input.tenantId!==tenantId||input.locationId!==location.locationId||
+        input.revisionId!==location.revisionId)throw new Error('fixture_location_unavailable');
+      return {data:{location,quality:'current_at_owner_snapshot'}};
+    }
+    if(cmd===POLICY_LOCATION_COMMANDS.verify){
+      if(!locationEnabled||input.tenantId!==tenantId||input.locationId!==location.locationId||input.revisionId!==location.revisionId||
+        input.policyId!==selected.policyId||input.policyRevision!==selected.revision||input.policyHash!==policyHash(selected)||
+        ruleEpisodeHash(input.members)!==ruleEpisodeHash(location.members))throw new Error('fixture_membership_unavailable');
+      const members=[...location.members].sort((a,b)=>a.registryId.localeCompare(b.registryId)||a.geometryId.localeCompare(b.geometryId));
+      const body={version:1 as const,tenantId,locationId:location.locationId,revisionId:location.revisionId,policyId:selected.policyId,policyRevision:selected.revision,
+        policyHash:policyHash(selected),membersDigest:ruleEpisodeHash(members),quality:'current_at_owner_snapshot' as const};
+      return {data:{...body,proofHash:ruleEpisodeHash(body)}};
+    }
+    throw new Error(`fixture_unknown_topology_command:${cmd}`);
+  }
+  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration'){
+    selected=policy();selected.tenantId=tenantId;selected.effectiveFrom=start-1000;selected.freshnessMs=10000;
+    selected.location={kind:'drawing',id:'geometry-a',siteId:'site-a',revision:'geometry-rev1'};
+    selected.selectors=[{id:'crowd',kind:'rule',sourceId:'native-rule',domainClass:'operational',registryIds:[registryId],ruleRevisions:['native-rule-revision'],predicateIndex:0}];
+    selected.stages[0].condition=mode==='duration'?{kind:'duration',selectorId:'crowd',minimumMs:2000}:{kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
+    selected.stages[0].routeRefs=[policyRouteRef(tenantId,selected.policyId,selected.stages[0].id,'recipient')];
+    if(kind==='named_location'){
+      const geometry=native.projection.geometries[0],body={version:1 as const,tenantId,locationId:'east-exit',siteId:'site-a',name:'East Exit',enabled:true,revision:1,
+        createdBy:'fixture-admin',createdAt:new Date(start).toISOString(),members:[{registryId,geometryId:geometry.geometryId,geometryRevisionId:geometry.geometryRevisionId,
+          geometryHash:geometry.geometryHash,calibrationVersion:geometry.calibrationVersion}]};
+      const hash=ruleEpisodeHash(body);location=PolicyLocationV1Schema.parse({...body,payloadHash:hash,revisionId:`policy-location-revision:${hash}`});
+      selected.location={kind,id:location.locationId,siteId:location.siteId,revision:location.revisionId};
+    }
+    await routes.save(actor(true),{version:1,tenantId,policyId:selected.policyId,stageId:selected.stages[0].id,routeRef:selected.stages[0].routeRefs[0],recipientId:'recipient',principalId:'principal',
+      revision:1,consent:'opted_in',enabled:true,registryIds:[registryId],typeKeys:['person_down'],severities:['low','medium','high','critical'],purposes:['operational'],quietHours:{timezone:'UTC',blocked:[]}},0);
+    // Actual config authority/publication pins the complete owner-read named membership, before SOURCE enrollment.
+    await new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology).save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
+    await native.fresh(20);opening=await native.opening();
+    const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:'native-work-grant',expectedGeneration:0,fence:native.fence,
+      commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
+    await rows().create([{tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:registryId,
+      data:{tenantId,registryId,phase:'final',state:'enabled',projectionSeq:1,calibrationVersion:1,payloadHash:opening.receipt.projectionHash}},
+      {tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(registryId,'crowd'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}}]);
+    const journal=new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never);
+    const model=(name:string)=>connection.model<Record<string,any>>(name),notify=jest.fn();
+    const app=Object.assign(Object.create(AppService.prototype),{alertModel:model(AlertEntity.name),incidentModel:model(AlertIncidentEntity.name),
+      triageGenerationModel:model(AlertTriageGenerationEntity.name),cameraModel:model(CameraEntity.name),zoneModel:model(ZoneEntity.name),agentModel:model(AgentEntity.name),
+      alertTypes:new AlertTypesService(model(AlertTypeEntity.name) as never),incidentJournal:journal,
+      incidentChanges:new AlertsIncidentChangesService(model(AlertsIncidentChangeEntity.name) as never,model(AlertsIncidentChangeCursorEntity.name) as never,model(AlertEntity.name) as never),
+      alertsOutbox:new AlertsOutboxStore(model(ALERTS_OUTBOX_MODEL) as never),notificationSourceCapture:source,
+      topologyClient:{send:(pattern:{cmd:string})=>of({tenantId,items:pattern.cmd==='cameras.registry'?[{id:registryId,tenantId,cameraId:native.projection.cameraId,agentId:'floor-a',siteId:native.projection.siteId,name:'Camera',permitted:true}]:pattern.cmd==='sites.list'?[{id:native.projection.siteId,tenantId,name:'Site'}]:pattern.cmd==='agents.list'?[{id:'floor-a',tenantId,siteId:native.projection.siteId,name:'Floor'}]:[]})},notifier:{notify},storage:{isEnabled:()=>false},watchlistEvents:{},redis:null,
+      signedUrlCache:new Map(),logger:{log:jest.fn(),warn:jest.fn(),verbose:jest.fn()}}) as AppService;
+
+    materializer=app;const opened=await app.openRuleEpisode(opening.open),eventId=ruleEpisodeEventId(opening.open,'open');
+    expect(opened.data.incidentId).toBeTruthy();expect(notify).not.toHaveBeenCalled();
+    expect(await connection.model(AlertEntity.name).countDocuments({tenantId,id:eventId,ruleEpisodeSourceEventId:opening.open.sourceEventId})).toBe(1);
+    const transport={send:({cmd}:{cmd:string},input:unknown)=>from(native.read(cmd,input)),close:()=>undefined};
+    const intake=new ConfiguredActionIntake(connection),join=new ConfiguredActionJoin(connection,source);
+    Reflect.set(intake,'client',transport);Reflect.set(join,'client',transport);
+    try{await intake.accept(opening.receipt);
+      const candidate=await rows().findOne({tenantId,policyId:configuredDetectionPolicyId(tenantId,registryId,eventId),kind:'i4.configured-effect-pending'}).lean().exec();
+      if(!candidate)throw new Error('fixture_candidate_missing');expect(await join.reconcile(tenantId,candidate.policyId,candidate.key)).toBe('joined');
+      const joined=await rows().findById(candidate._id).lean().exec();sourceOrigin={policyId:candidate.policyId,key:candidate.key,causalActionId:joined!.data.join.sourceCausalActionId};
+    }finally{intake.onModuleDestroy();join.onModuleDestroy();}
+    await decision.retain(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin);
+    expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,selected.policyId)).data.status).toBe('accepted');
+    expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe(0); // duration cannot fire on the opening alone
+    expect(await jobs().countDocuments()).toBe(0);
+  }
+  async function state(){const row=await rows().findOne({tenantId,policyId:selected.policyId,kind:'case'}).lean().exec();if(!row)throw new Error('fixture_case_missing');return row.data as CaseState;}
+  async function timer(){const value=await state(),due=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.timer-due',key:value.id}).lean().exec();
+    if(!due)throw new Error('fixture_timer_due_missing');
+    await new PreparedPolicyTimer(connection,{timerOwners:()=>({prepared,source})} as unknown as NotificationRuntime,operations,nativeEvidence).process(tenantId,selected.policyId,value.id,
+      {caseVersion:value.version,timerGeneration:value.timerGeneration,dueAt:value.dueAt!,attemptGeneration:due.data.attemptGeneration});
+  }
+  async function duration(){await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);await timer();
+    const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();if(!row)throw new Error('fixture_stage_missing');return row.data;}
+  function trigger(fact:{id:string;kind:string;registryIds:string[]}){const transitionId=`policy-${fact.kind==='reminder'?'reminder':'stage'}:${ruleEpisodeHash([tenantId,fact.id])}`;
+    return {version:1 as const,tenantId,causalActionId:transitionId,kind:fact.kind==='reminder'?'reminder' as const:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};}
+  async function queue(fact:Parameters<typeof trigger>[0]){const actual=trigger(fact);expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+    const job=await jobs().findOne({tenantId,status:'queued'}).sort({_id:-1}).lean().exec();if(!job)throw new Error('fixture_queued_job_missing');return job;}
+  function provider(send=jest.fn(async()=>({providerMessageId:'fixture-only-provider-id'}))){
+    const execution=new ConfiguredProviderExecution(connection,current,routes,routing,operations,historical);providerOwner=execution;
+    nativeOutbox.registerI4ProviderExecutionOwner(execution);nativeOutbox.registerI4AttemptGuard(job=>execution.assess(job));
+    nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});return send;
+  }
+  afterEach(async()=>{
+    nativeOutbox?.onModuleDestroy();operations?.onModuleDestroy();prepared?.onModuleDestroy();decision?.onModuleDestroy();iam?.onModuleDestroy();nativeEvidence?.onModuleDestroy();await topology?.onModuleDestroy();
+    try{await native?.close();}finally{wall?.mockRestore();}
+  });
+  afterAll(async()=>{process.env=previous;jest.mocked(readKernelClockSample).mockReset();
+    if(connection){try{if(connection.name!==dbName||!/^i4_runtime_alerts_[a-f0-9]{32}$/.test(dbName))throw new Error('fixture_cleanup_scope');await connection.dropDatabase();}finally{await connection.close();}}});
+
+  it.each(['drawing','named_location'] as const)('takes a normally published %s through genuine native duration, scheduled cut and reminder into the guarded fake adapter',async kind=>{
+    await setup(kind);const originalHash=opening.milestone.checkpoint.payloadHash,first=await duration(),latest=await native.model('MeasurementRuleCheckpoint').findOne({ruleId:'native-rule'}).lean().exec();
+    expect(latest?.checkpoint.payloadHash).not.toBe(originalHash);const job=await queue(first),send=provider();await nativeOutbox.processDueJobs(new Date());
+    expect(send).toHaveBeenCalledTimes(1);expect(await jobs().findById(job._id).lean().exec()).toMatchObject({status:'sent',providerAcceptanceState:'accepted'});
+    const origin=await rows().findOne({tenantId,kind:'i4.policy-actionable-origin',key:first.id}).lean().exec();expect(origin?.data.source).toEqual(sourceOrigin);
+    const sourceBefore=await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND});
+    await native.fresh(4020);await native.fresh(5020);await timer();
+    const reminder=(await rows().findOne({tenantId,kind:'actionable','data.kind':'reminder'}).lean().exec())?.data;if(!reminder)throw new Error('fixture_reminder_missing');
+    expect(trigger(reminder).causalActionId).not.toBe(sourceOrigin.causalActionId);await queue(reminder);await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(2);
+    expect(await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND})).toBe(sourceBefore);
+    const cuts=await rows().find({tenantId,kind:'i4.configured-cut'}).lean().exec();expect(cuts).toHaveLength(2);
+    expect(JSON.stringify(cuts)).not.toMatch(/qa-only@example|fixture@example|https?:|snapshotUrl/);
+    const physical=await rows().find({tenantId,kind:'i4.actionable-operation','data.providerExecution':{$exists:true}}).lean().exec();
+    expect(physical).toHaveLength(2);expect(physical.every(row=>row.data.state==='committed'&&!row.data.releasePending)).toBe(true);
+    expect(await native.model('MeasurementRuleCheckpoint').countDocuments({currentActionablePin:{$exists:true}})).toBe(0);
+  },180000);
+  async function closedOccurrence(kind:'drawing'|'named_location'='drawing'){
+    await setup(kind,'occurrence');const closed=await native.closeEpisode(1020);await materializer.closeRuleEpisode(closed.close);
+    const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,
+      triggerEventId:ruleEpisodeEventId(opening.open,'open'),registryIds:[registryId]};
+    expect(closed.milestone.checkpoint.episodeState).toBe('closed');
+    expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+    const job=await jobs().findOne({tenantId,status:'queued'}).lean().exec();if(!job)throw new Error('fixture_closed_queued_missing');return {actual,job,closed};
+  }
+  it.each(['drawing','named_location'] as const)('dispatches one authorized %s CLOSED occurrence and its genuine reminder under actual immutable cuts, with no public active head',async kind=>{
+    const {job,closed}=await closedOccurrence(kind),send=provider();
+    const admission=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.historicalAdmission':{$exists:true}}).lean().exec();
+    expect(admission?.data.operation).toMatchObject({purpose:'configured_cut',heads:[],immutableCuts:[{checkpointHash:closed.milestone.checkpoint.payloadHash,
+      closingMilestoneHash:closed.milestone.payloadHash,openingCheckpointHash:opening.milestone.checkpoint.payloadHash}]});
+    await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
+    expect(await jobs().findById(job._id).lean().exec()).toMatchObject({status:'sent',providerAcceptanceState:'accepted',expiresAt:job.expiresAt});
+    const physical=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.providerExecution':{$exists:true}}).lean().exec();
+    expect(physical?.data).toMatchObject({state:'committed',releasePending:false,operation:{purpose:'configured_cut',heads:[]},terminal:{status:'committed',cutHash:physical?.data.providerExecution.cutSeal.cutHash}});
+    expect(Object.keys(physical!.data.providerExecution.cutSeal).sort()).toEqual(['bindingHash','cutHash','proofHash','version']);
+    expect(physical!.data.terminal.decisionHash).toBeUndefined();
+    const before=await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND});await timer();
+    const reminder=(await rows().findOne({tenantId,kind:'actionable','data.kind':'reminder'}).lean().exec())?.data;
+    if(!reminder)throw new Error('fixture_closed_reminder_missing');
+    expect(reminder.factIds).not.toEqual((await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data.factIds);
+    await queue(reminder);await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(2);
+    await nativeOutbox.processDueJobs(new Date(now+60000));await providerOwner.recoverPage();expect(send).toHaveBeenCalledTimes(2);
+    expect(await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND})).toBe(before);
+    expect(await native.model('MeasurementRuleCheckpoint').countDocuments({currentActionablePin:{$exists:true}})).toBe(0);
+    const timers=await rows().find({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'policy_timer'}).lean().exec();
+    expect(timers).toHaveLength(1);expect(timers[0].data.operation).toMatchObject({heads:[],immutableCuts:[{closingMilestoneHash:closed.milestone.payloadHash}]});
+    expect(JSON.stringify(await rows().find({tenantId,kind:'i4.actionable-operation'}).lean().exec())).not.toMatch(/qa-only@example|fixture@example|https?:|snapshotUrl|mediaUrl/);
+  },180000);
+  it('retains an unknown CLOSED provider effect as minimal reconciliation provenance after job expiry, and never sends it again',async()=>{
+    const {job}=await closedOccurrence(),send=provider(jest.fn(async()=>{throw new DeliveryProviderError('fixture-unknown-acceptance',{retryable:true,acceptanceIndeterminate:true});}));
+    await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
+    const physical=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.providerExecution':{$exists:true}}).lean().exec();
+    expect(physical?.data).toMatchObject({state:'committed',status:'reconciliation',releasePending:false,providerExecution:{phase:'returned',outcome:'indeterminate'}});
+    expect((await jobs().findById(job._id).lean().exec())?.expiresAt).toEqual(job.expiresAt);
+    await jobs().deleteOne({_id:job._id,tenantId});now+=31000;await providerOwner.recoverPage();await nativeOutbox.processDueJobs(new Date());
+    expect(send).toHaveBeenCalledTimes(1);expect(await jobs().countDocuments()).toBe(0);
+    const retained=await rows().findOne({_id:physical!._id}).lean().exec();expect(retained?.data.status).toBe('reconciliation');
+    await expect(transaction(session=>operations.requireDrained(session,tenantId))).rejects.toThrow('prepared_policy_operation_drain_required');
+  },180000);
+  it('rejects a mutated Map coverage capability before native pin acquisition or any timer write',async()=>{
+    await setup();await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);const currentState=await state(),evidence=await nativeEvidence.prepare({policy:selected,state:currentState,now});
+    expect(evidence.coverage.size).toBeGreaterThan(0);evidence.coverage.clear();
+    const body={version:1 as const,purpose:'policy_timer' as const,tenantId,operationId:'mutated-coverage',inputHash:'0'.repeat(64),policyId:selected.policyId,policyRevision:selected.revision,
+      policyHash:policyHash(selected),caseId:currentState.id,caseVersion:currentState.version,timerGeneration:currentState.timerGeneration,dueAt:currentState.dueAt!,attemptGeneration:0,
+      factSnapshotHash:policyHash(currentState.facts),heads:evidence.currentHeads},operation={...body,inputHash:ruleActionableOperationHash(body)};
+    expect(()=>nativeEvidence.bindOperation(evidence,operation)).toThrow('native_policy_runtime_evidence_unavailable');
+    expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe(0);expect(await jobs().countDocuments()).toBe(0);
+    expect(await native.model('MeasurementRuleActionableOperation').countDocuments()).toBe(0);expect(await state()).toEqual(currentState);
+  },180000);
+  it('enrolls real native N+1 with the unchanged retained N snapshot, pins N+1 while Alerts remains N, then commits through the actual operation owner',async()=>{
+    await setup();const before=await state(),oldSnapshot=policyHash(before.facts),oldCheckpoint=before.facts[0].checkpoint!;
+    await native.fresh(2020);const evidence=await nativeEvidence.prepare({policy:selected,state:before,now});
+    expect(evidence.currentHeads).toHaveLength(1);const latest=evidence.currentHeads[0];expect(latest.decisionThrough).toBe(oldCheckpoint.decisionThrough+1);
+    const body={version:1 as const,purpose:'policy_timer' as const,tenantId,operationId:'native-real-N-to-N1',inputHash:'0'.repeat(64),policyId:selected.policyId,policyRevision:selected.revision,
+      policyHash:policyHash(selected),caseId:before.id,caseVersion:before.version,timerGeneration:before.timerGeneration,dueAt:before.dueAt!,attemptGeneration:0,
+      factSnapshotHash:oldSnapshot,heads:evidence.currentHeads},operation={...body,inputHash:ruleActionableOperationHash(body)};
+    nativeEvidence.bindOperation(evidence,operation);expect(await operations.enrollTimer(operation)).toBe('open');expect(await state()).toEqual(before);
+    const pin=await operations.acquire(operation);expect(pin.heads).toEqual([latest]);expect(operation.factSnapshotHash).toBe(oldSnapshot);expect(await state()).toEqual(before);
+    expect(await native.model('MeasurementRuleCheckpoint').findOne({tenantId,registryId,ruleId:'native-rule'}).lean().exec())
+      .toMatchObject({currentActionablePin:{operationId:operation.operationId,inputHash:operation.inputHash}});
+    const session=await connection.startSession();let committed=false;
+    try{await nativeEvidence.withEvidence(evidence,operation,check=>session.withTransaction(async()=>operations.consumeTimerInSession(session,operation,pin,async tx=>{
+      expect(await check(session)).toBe(true);
+      const authority={verifyMilestone:async()=>null,verifyExternal:async()=>null,authorizePolicy:async()=>false,
+        assertCurrent:async(_tx:unknown,input:typeof evidence.inputs[number])=>evidence.inputs.includes(input)&&input.validUntil>now&&await check(session)};
+      const evaluator=new ResponsePolicyService(store,authority,undefined,undefined,()=>now,(inner,fact)=>nativeEvidence.captureInSession(inner,evidence,fact));
+      await nativeEvidence.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,evidence.inputs,now,evidence.coverage));
+      expect(await check(session)).toBe(true);
+    }),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}}));committed=true;
+    }finally{await session.endSession();if(!committed)await operations.abort(operation);await operations.release(operation);}
+    const after=await state();expect(after.version).toBe(before.version+1);expect(after.facts[0].checkpoint?.id).toBe(latest.checkpointId);
+    expect(await jobs().countDocuments()).toBe(0);expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBeLessThanOrEqual(1);
+  },180000);
+  it.each(['wrong_episode','fabricated_checkpoint'] as const)('rejects %s before real enrollment, pin creation, actionable or job',async change=>{
+    await setup();const before=await state();await native.fresh(2020);const evidence=await nativeEvidence.prepare({policy:selected,state:before,now});
+    const heads=evidence.currentHeads.map(head=>change==='wrong_episode'?{...head,episodeId:'foreign-episode'}:
+      {...head,checkpointId:'fabricated-checkpoint',checkpointHash:'f'.repeat(64)});
+    const body={version:1 as const,purpose:'policy_timer' as const,tenantId,operationId:`native-deny-${change}`,inputHash:'0'.repeat(64),policyId:selected.policyId,policyRevision:selected.revision,
+      policyHash:policyHash(selected),caseId:before.id,caseVersion:before.version,timerGeneration:before.timerGeneration,dueAt:before.dueAt!,attemptGeneration:0,
+      factSnapshotHash:policyHash(before.facts),heads},operation={...body,inputHash:ruleActionableOperationHash(body)};
+    expect(()=>nativeEvidence.bindOperation(evidence,operation)).toThrow('native_policy_runtime_evidence_unavailable');
+    expect(await rows().countDocuments({tenantId,kind:'i4.actionable-operation'})).toBe(0);expect(await native.model('MeasurementRuleActionableOperation').countDocuments()).toBe(0);
+    expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe(0);expect(await jobs().countDocuments()).toBe(0);expect(await state()).toEqual(before);
+  },180000);
+  it.each(['consent','iam','work','policy','named_membership'] as const)('holds the real queued native stage after current %s revocation without a physical attempt',async gate=>{
+    await setup(gate==='named_membership'?'named_location':'drawing');await queue(await duration());
+    if(gate==='consent')await rows().updateOne({tenantId,kind:'i4.policy-route'},{$set:{'data.consent':'opted_out'},$inc:{'data.revision':1}});
+    if(gate==='iam')allowed=[];
+    if(gate==='work')await rows().updateOne({tenantId,kind:'i4.work-head'},{$set:{'data.fence.state':'revoked'}});
+    if(gate==='policy')await rows().updateOne({tenantId,policyId:selected.policyId,kind:'head'},{$set:{'data.enabled':false,'data.withdrawnThroughRevision':selected.revision}});
+    if(gate==='named_membership')locationEnabled=false;
+    const send=provider();await nativeOutbox.processDueJobs(new Date());expect(send).not.toHaveBeenCalled();
+    expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);expect(await rows().countDocuments({tenantId,kind:'i4.actionable-operation','data.providerExecution.phase':'executing'})).toBe(0);
+  },180000);
+  it('rolls native timer, actionable capture and progress continuation back together, then advances the exact failed slot for a fresh retry',async()=>{
+    await setup();await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);const before=await state();
+    const progressBefore=await rows().find({tenantId,kind:'i4.policy-progress-result'}).lean().exec(),capture=nativeEvidence.captureInSession.bind(nativeEvidence);
+    const fail=jest.spyOn(nativeEvidence,'captureInSession').mockImplementationOnce(async(...args)=>{await capture(...args);throw new Error('fixture_after_real_capture');});
+    await expect(timer()).rejects.toThrow('fixture_after_real_capture');fail.mockRestore();
+    expect(await state()).toEqual(before);expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe(0);expect(await jobs().countDocuments()).toBe(0);
+    expect(await rows().find({tenantId,kind:'i4.policy-progress-result'}).lean().exec()).toEqual(progressBefore);
+    const failed=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'policy_timer'}).lean().exec();
+    expect(failed?.data).toMatchObject({state:'aborted',releasePending:false});
+    const due=await rows().findOne({tenantId,kind:'i3.timer-due',key:before.id}).lean().exec();expect(due?.data.attemptGeneration).toBe(1);
+    await timer();expect(await rows().countDocuments({tenantId,kind:'actionable','data.kind':'stage'})).toBe(1);
+    expect(await rows().countDocuments({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'policy_timer'})).toBe(2);
+  },180000);
+  it('allows driver retries on the same logical session and rejects a foreign session and a later replay of the spent native capability',async()=>{
+    await setup();await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);
+    const currentState=await state(),evidence=await nativeEvidence.prepare({policy:selected,state:currentState,now});
+    const body={version:1 as const,purpose:'policy_timer' as const,tenantId,operationId:'native-session-fence',inputHash:'0'.repeat(64),policyId:selected.policyId,policyRevision:selected.revision,
+      policyHash:policyHash(selected),caseId:currentState.id,caseVersion:currentState.version,timerGeneration:currentState.timerGeneration,dueAt:currentState.dueAt!,attemptGeneration:0,
+      factSnapshotHash:policyHash(currentState.facts),heads:evidence.currentHeads},operation={...body,inputHash:ruleActionableOperationHash(body)};
+    nativeEvidence.bindOperation(evidence,operation);expect(await operations.enrollTimer(operation)).toBe('open');await operations.acquire(operation);
+    const session=await connection.startSession(),foreign=await connection.startSession();let retries=0;
+    try{await nativeEvidence.withEvidence(evidence,operation,async check=>{
+      // A real aborted driver transaction reruns its callback with the SAME ClientSession.
+      await session.withTransaction(async()=>{retries++;expect(await check(session)).toBe(true);
+        if(retries===1){const error=new mongo.MongoServerError({message:'fixture_retry',code:112});error.addErrorLabel('TransientTransactionError');throw error;}
+        foreign.startTransaction();await expect(check(foreign)).rejects.toThrow('native_policy_runtime_evidence_unavailable');await foreign.abortTransaction();
+      },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+    });expect(retries).toBe(2);
+    await expect(nativeEvidence.withEvidence(evidence,operation,async()=>undefined)).rejects.toThrow('native_policy_runtime_evidence_unavailable');
+    }finally{if(session.inTransaction())await session.abortTransaction();if(foreign.inTransaction())await foreign.abortTransaction();await session.endSession();await foreign.endSession();
+      const retained=await operations.status({tenantId,operationId:operation.operationId,inputHash:operation.inputHash});if(retained.data?.status==='open')await operations.abort(operation);await operations.release(operation);}
+    expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe(0);expect(await jobs().countDocuments()).toBe(0);
+  },180000);
+});

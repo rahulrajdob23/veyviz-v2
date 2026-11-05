@@ -1,5 +1,6 @@
 import type { PolicyAuthority, PolicyTransaction, ResponsePolicyV1 } from './response-policy.contract';
 import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
+import {policyHash} from './response-policy.contract';
 
 /** Configuration-only authority bound to the verified Gateway envelope for one request. */
 export class ResponsePolicyConfigAuthority implements PolicyAuthority {
@@ -8,12 +9,20 @@ export class ResponsePolicyConfigAuthority implements PolicyAuthority {
 
   async authorizePolicy(_tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {
     return actorRef === this.scope.actorRef && policy.tenantId === this.scope.tenantId &&
-      this.topology.allows(policy, this.scope.allowedCameraIds);
+      this.topology.allows(policy, this.scope.allowedCameraIds,false,this.scope.actorRef);
   }
 
-  async validatePublication(_tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {
-    return actorRef === this.scope.actorRef && policy.tenantId === this.scope.tenantId &&
-      this.topology.allows(policy, this.scope.allowedCameraIds, true);
+  async validatePublication(tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {
+    if(actorRef!==this.scope.actorRef||policy.tenantId!==this.scope.tenantId||policy.state!=='published'||
+      !await this.topology.allows(policy,this.scope.allowedCameraIds,true,this.scope.actorRef))return false;
+    if(policy.location.kind==='named_location'){
+      if(!tx.session?.inTransaction())return false;
+      const location=await this.topology.namedLocationSnapshot(policy,this.scope.actorRef,this.scope.allowedCameraIds);
+      if(!location)return false;
+      await tx.append('i3.location-membership',String(policy.revision),{version:1,tenantId:policy.tenantId,policyId:policy.policyId,
+        policyRevision:policy.revision,policyHash:policyHash(policy),location});
+    }
+    return true;
   }
 
   async verifyMilestone() { return null; }

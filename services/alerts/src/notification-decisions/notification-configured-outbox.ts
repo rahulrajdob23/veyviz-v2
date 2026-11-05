@@ -27,7 +27,7 @@ export class RuntimeConfiguredOutbox extends RuntimeSourceOutbox{
     let source:Prepared['source'],input:EnqueueDeliveryJobInput|undefined,reference:unknown;
     if(!policy.length){
       const branch=ClosedOccurrenceSchema.parse({...cut,reasons:selected,reasonCut:{...cut.reasonCut,expectedCount:selected.length,reasonDigest:reasonDigest(selected)}});
-      source={cut:branch,prepared:await super.prepareIntent({decision,cut:branch})};
+      source={cut:branch,prepared:await this.prepareSourceIntent({decision,cut:branch},1)};
     }else{
       const book=await this.routeBook.readVersioned(decision.tenantId),items=book?.recipients.filter(item=>item.id===decision.recipientKey&&item.channel===decision.channel)??[];
       const item=items[0];if(!book||items.length!==1||book.routingRevision!==recipient.revision||book.routingAuthorityRef!==recipient.authorityRef||
@@ -38,7 +38,7 @@ export class RuntimeConfiguredOutbox extends RuntimeSourceOutbox{
       const payload=decision.channel==='email'?rendered:(rendered as ReturnType<NotificationService['buildI4PolicyWhatsapp']>).payload;
       const destination=decision.channel==='email'?item.contact:(rendered as ReturnType<NotificationService['buildI4PolicyWhatsapp']>).recipient;
       input={tenantId:decision.tenantId,sourceDomain:'alerts',sourceId:decision.key,idempotencyKey:decision.key,channel:decision.channel,recipient:destination,
-        recipientLabel:item.label,provider:decision.channel==='email'?'smtp':'twilio',payload:{...payload,notificationDecision:{occurrenceId:decision.occurrenceId,recipientKey:decision.recipientKey,payloadHash:decision.payloadHash}}};
+        recipientLabel:item.label,provider:decision.channel==='email'?'smtp':'twilio',payload:{...payload,notificationDecision:{occurrenceId:decision.occurrenceId,recipientKey:decision.recipientKey,payloadHash:decision.payloadHash,policyExecutionVersion:1}}};
       reference={version:1,decisionKey:decision.key,recipientId:item.id,principalId:item.i4Binding.principalId,routingRevision:book.routingRevision,registryIds:decision.payload.registryIds};
     }
     const native=await this.current.prepareDispatch(decision,cut),token={};

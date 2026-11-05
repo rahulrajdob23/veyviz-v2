@@ -7,7 +7,7 @@ const listSchema = z.object({ data: z.object({ policies: z.array(ResponsePolicyV
 const readSchema = z.object({ data: ResponsePolicyV1Schema, runtimeAvailable: z.literal(false) }).strict();
 const saveSchema = z.object({ data: z.object({ hash: z.string().min(1), revision: z.number().int().positive().safe() }).strict(), runtimeAvailable: z.literal(false) }).strict();
 const catalogSchema = z.object({ data: z.object({ camera: z.object({ registryId: z.string().min(1), name: z.string().trim().min(1), siteId: z.string().min(1) }).strict(),
-  drawings: z.array(z.object({ geometryId: z.string().min(1), geometryRevisionId: z.string().min(1), calibrationVersion: z.number().int().positive().safe(), name: z.string().trim().min(1),
+  drawings: z.array(z.object({ geometryId: z.string().min(1), geometryRevisionId: z.string().min(1),geometryHash:z.string().min(1).max(200).refine(value=>value.trim().length>0), calibrationVersion: z.number().int().positive().safe(), name: z.string().trim().min(1),
     rules: z.array(z.object({ ruleId: z.string().min(1), ruleRevisionId: z.string().min(1), name: z.string().trim().min(1), alertTypeKey: z.string().optional(),
       predicates: z.array(z.object({ predicateIndex: z.number().int().nonnegative(), predicate: DrawingRulePredicateSchema }).strict()) }).strict()) }).strict()) }).strict(), runtimeAvailable: z.literal(false) }).strict();
 export type ResponsePolicyCatalog = z.infer<typeof catalogSchema>['data'];

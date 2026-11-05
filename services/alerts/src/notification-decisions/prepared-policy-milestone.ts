@@ -1,4 +1,4 @@
-import {RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableOperationV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableOperationV1Schema,RuleActionableOwnedOperationV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import type {ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -9,6 +9,7 @@ import {firstValueFrom,timeout} from 'rxjs';
 import {ConfiguredActionMilestoneReadSchema,ConfiguredActionMilestoneReadResultSchema} from '@veyviz/contracts/dist/configured-action-milestone-v1';
 import {CAPTURE_CLOCK_COMMANDS,CaptureClockReceiptReadSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
 import {RuleMilestoneReceiptV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
+import {MeasurementPlanWorkInstallV2Schema} from '@veyviz/contracts/dist/measurement-plan-control-v1';
 import type {ConfiguredActionReceipt} from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {createInternalTcpClient} from '../common/internal-tcp-client';
 import {AlertEntity} from '../models/alert.model';
@@ -21,10 +22,11 @@ import {prepareOpenClock,openPolicyFacts} from './open-policy-clock';
 import {ConfiguredPolicyProgress} from './configured-policy-progress';
 import {PolicyActionableCapture} from './policy-actionable-capture';
 import {touchActiveAlertsTenant} from './alerts-tenant-fence';
-import {AlertsWorkCurrentProjection} from './alerts-work-current-projection';
+import {AlertsWorkCurrentProjection,workHeadKey} from './alerts-work-current-projection';
 import {PolicyCandidateSnapshotSchema} from './source-owner/notification-policy-manifest';
 import {sourceControlPolicyId,SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema} from './source-owner/notification-source-owner.contract';
 import type {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
+import type {NativePolicyRuntimeEvidence} from './native-policy-runtime-evidence';
 
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const plainObject=(value:unknown):Record<string,unknown>|null=>value instanceof Map?Object.fromEntries(value):
@@ -34,13 +36,27 @@ type Source={policyId:string;key:string;causalActionId:string};
 const unavailableAuthority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,
   assertCurrent:async()=>false,authorizePolicy:async()=>false};
 export class PreparedPolicyMilestone implements OnModuleDestroy{
+  private nativeOpening?:Pick<NativePolicyRuntimeEvidence,'openingInputs'|'withOpeningInputs'>;
   private readonly timerEvidence=new WeakMap<object,string>();private readonly timerLeased=new WeakSet<object>();
   private client?:ClientProxy;private topology?:ClientProxy;private readonly records:Model<ResponsePolicyRecord>;private readonly alerts:Model<AlertEntity>;private readonly incidents:Model<AlertIncidentEntity>;private readonly store:MongoResponsePolicyStore;private readonly progress:ConfiguredPolicyProgress;
   constructor(private readonly connection:Connection,private readonly work:AlertsWorkCurrentProjection,private readonly source:MongoNotificationSourceOwner){
     this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.alerts=connection.model<AlertEntity>(AlertEntity.name);this.incidents=connection.model<AlertIncidentEntity>(AlertIncidentEntity.name);this.store=new MongoResponsePolicyStore(connection);this.progress=new ConfiguredPolicyProgress(connection);
   }
+  installNativeOpeningOwner(owner:Pick<NativePolicyRuntimeEvidence,'openingInputs'|'withOpeningInputs'>){
+    if(this.nativeOpening)throw new ServiceUnavailableException('prepared_policy_native_owner_already_installed');this.nativeOpening=owner;
+  }
   /** Owner RPCs happen before the caller starts a Mongo transaction. */
   async prepareTimerEvidence(receipt:ConfiguredActionReceipt,decisionId:string,beforeWork?:(milestone:import('@veyviz/contracts/dist/rule-milestone-v1').RuleMilestoneV1)=>Promise<void>){
+    return this.prepareEvidence(receipt,decisionId,beforeWork,'legacy');
+  }
+  async prepareNativeTimerEvidence(receipt:ConfiguredActionReceipt,decisionId:string,beforeWork?:(milestone:import('@veyviz/contracts/dist/rule-milestone-v1').RuleMilestoneV1)=>Promise<void>){
+    return this.prepareEvidence(receipt,decisionId,beforeWork,'current_native');
+  }
+  /** Original retained evidence has no invented current assignment. The native set owner supplies current work for OPEN inputs. */
+  async prepareRetainedNativeEvidence(receipt:ConfiguredActionReceipt,decisionId:string){
+    return this.prepareEvidence(receipt,decisionId,undefined,'retained_native');
+  }
+  private async prepareEvidence(receipt:ConfiguredActionReceipt,decisionId:string,beforeWork:((milestone:import('@veyviz/contracts/dist/rule-milestone-v1').RuleMilestoneV1)=>Promise<void>)|undefined,mode:'legacy'|'current_native'|'retained_native'){
     const completion=receipt.completions.find(item=>item.decisionId===decisionId);
     if(!completion||completion.result!=='true')throw new ServiceUnavailableException('prepared_policy_positive_unavailable');
     const file=process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim(),token=(file?readFileSync(file,'utf8'):process.env.INTERNAL_SERVICE_TOKEN)?.trim();
@@ -64,7 +80,16 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
       clockProof=prepareOpenClock(receipt,milestone,projection?.data,clocks.map(value=>value?.data),Date.now());
     }catch{/* Missing proof remains held; never substitute local time. */}
     if(beforeWork)await beforeWork(milestone);
-    const proof=await this.work.prepare(receipt.assignment);
+    let assignment=receipt.assignment;
+    if(mode==='current_native'){
+      const bindingId=receipt.assignment.measurementBindingIds[0];if(!bindingId)throw new ServiceUnavailableException('prepared_policy_native_work_unavailable');
+      const scope=policyCatalogFenceScope(receipt.tenantId),row=await this.records.findOne({tenantId:receipt.tenantId,policyId:scope.policyId,
+        kind:'i4.work-head',key:workHeadKey(receipt.registryId,bindingId)}).readConcern('majority').lean().exec();
+      const current=MeasurementPlanWorkInstallV2Schema.parse(row?.data);
+      if(current.fence.tenantId!==receipt.tenantId||current.fence.registryId!==receipt.registryId||!current.fence.measurementBindingIds.includes(bindingId))
+        throw new ServiceUnavailableException('prepared_policy_native_work_unavailable');assignment=current.fence;
+    }
+    const proof=mode==='retained_native'?null:await this.work.prepare(assignment);
     const evidence={receipt,decisionId,milestone,clockProof,proof};
     this.timerEvidence.set(evidence,ruleEpisodeHash(evidence));return evidence;
   }
@@ -72,7 +97,7 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
   async withTimerEvidence<T>(evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,operation:unknown,
     work:(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
     const issued=this.timerEvidence.get(evidence),timer=RuleActionableTimerOperationV1Schema.safeParse(operation);
-    if(!issued||issued!==ruleEpisodeHash(evidence)||this.timerLeased.has(evidence)||!evidence.clockProof||evidence.clockProof.validUntil<=Date.now()||
+    if(!issued||issued!==ruleEpisodeHash(evidence)||this.timerLeased.has(evidence)||!evidence.proof||!evidence.clockProof||evidence.clockProof.validUntil<=Date.now()||
       !timer.success||timer.data.tenantId!==evidence.receipt.tenantId||timer.data.heads.length!==1||
       timer.data.heads[0].registryId!==evidence.receipt.registryId||timer.data.heads[0].ruleId!==evidence.milestone.ruleId||
       timer.data.heads[0].episodeId!==evidence.milestone.episodeId||timer.data.heads[0].checkpointId!==evidence.milestone.checkpoint.checkpointId||
@@ -90,7 +115,7 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
   async withCutEvidence<T>(evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,operation:unknown,
     work:(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
     const issued=this.timerEvidence.get(evidence),timer=RuleActionableCutOperationV1Schema.safeParse(operation);
-    if(!issued||issued!==ruleEpisodeHash(evidence)||this.timerLeased.has(evidence)||!evidence.clockProof||evidence.clockProof.validUntil<=Date.now()||
+    if(!issued||issued!==ruleEpisodeHash(evidence)||this.timerLeased.has(evidence)||!evidence.proof||!evidence.clockProof||evidence.clockProof.validUntil<=Date.now()||
       !timer.success||timer.data.tenantId!==evidence.receipt.tenantId||timer.data.heads.length!==1||
       timer.data.heads[0].registryId!==evidence.receipt.registryId||timer.data.heads[0].ruleId!==evidence.milestone.ruleId||
       timer.data.heads[0].episodeId!==evidence.milestone.episodeId||timer.data.heads[0].checkpointId!==evidence.milestone.checkpoint.checkpointId||
@@ -109,7 +134,7 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
     work:(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
     const issued=this.timerEvidence.get(evidence),dispatch=RuleActionableOperationV1Schema.safeParse(operation);
     const head=dispatch.success&&dispatch.data.heads.length===1?dispatch.data.heads[0]:null;
-    if(!issued||issued!==ruleEpisodeHash(evidence)||this.timerLeased.has(evidence)||!evidence.clockProof||evidence.clockProof.validUntil<=Date.now()||
+    if(!issued||issued!==ruleEpisodeHash(evidence)||this.timerLeased.has(evidence)||!evidence.proof||!evidence.clockProof||evidence.clockProof.validUntil<=Date.now()||
       !dispatch.success||dispatch.data.tenantId!==evidence.receipt.tenantId||!head||head.registryId!==evidence.receipt.registryId||
       head.ruleId!==evidence.milestone.ruleId||head.episodeId!==evidence.milestone.episodeId||head.checkpointId!==evidence.milestone.checkpoint.checkpointId||
       head.checkpointHash!==evidence.milestone.checkpoint.payloadHash||head.streamGeneration!==evidence.milestone.streamGeneration||head.decisionThrough!==evidence.milestone.checkpoint.decisionThrough)
@@ -119,6 +144,26 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
       if(this.timerEvidence.get(evidence)!==issued||issued!==ruleEpisodeHash(evidence)||!evidence.clockProof||evidence.clockProof.validUntil<=Date.now())
         throw new ServiceUnavailableException('prepared_policy_dispatch_evidence_unavailable');return check(session);
     }));}finally{this.timerLeased.delete(evidence);this.timerEvidence.delete(evidence);}
+  }
+  /** Native evidence-set owner separately binds the complete current head set; retain the original work/SOURCE lease. */
+  async withNativeEvidence<T>(evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,operation:unknown,
+    work:(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
+    const issued=this.timerEvidence.get(evidence),parsed=RuleActionableOwnedOperationV1Schema.safeParse(operation);
+    if(!issued||issued!==ruleEpisodeHash(evidence)||this.timerLeased.has(evidence)||
+      !parsed.success||parsed.data.tenantId!==evidence.receipt.tenantId||
+      ![...parsed.data.heads,...('immutableCuts' in parsed.data?parsed.data.immutableCuts??[]:[])].some(head=>head.registryId===evidence.receipt.registryId&&head.ruleId===evidence.milestone.ruleId&&
+        head.episodeId===evidence.milestone.episodeId&&head.streamGeneration===evidence.milestone.streamGeneration&&
+        head.decisionThrough>=evidence.milestone.checkpoint.decisionThrough))
+      throw new ServiceUnavailableException('prepared_policy_native_evidence_unavailable');
+    this.timerLeased.add(evidence);
+    let bound:import('mongoose').ClientSession|undefined;
+    const consume=(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>work(async session=>{
+      if(this.timerEvidence.get(evidence)!==issued||issued!==ruleEpisodeHash(evidence))
+        throw new ServiceUnavailableException('prepared_policy_native_evidence_unavailable');
+      if(!session.inTransaction()||(bound&&bound!==session))throw new ServiceUnavailableException('prepared_policy_native_evidence_unavailable');bound??=session;return check(session);
+    });
+    try{return evidence.proof?await this.work.withPreparedWork(evidence.proof,parsed.data,consume):await consume(async()=>true);}
+    finally{this.timerLeased.delete(evidence);this.timerEvidence.delete(evidence);}
   }
   async policyIds(tenantId:string,registryId:string,causalActionId:string){
     const row=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-candidates',key:causalActionId}).readConcern('majority').lean().exec();
@@ -133,17 +178,29 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
     const ids=await this.policyIds(receipt.tenantId,receipt.registryId,source.causalActionId);
     if(!ids.includes(policyId))throw new ServiceUnavailableException('prepared_policy_not_enrolled');
     let fingerprint='';
-    const evidence=await this.prepareTimerEvidence(receipt,decisionId,async milestone=>{
+    const evidence=await (this.nativeOpening?this.prepareNativeTimerEvidence.bind(this):this.prepareTimerEvidence.bind(this))(receipt,decisionId,async milestone=>{
       fingerprint=await this.store.transaction(receipt.tenantId,policyId,tx=>this.fingerprint(tx,milestone));
     });
     const {milestone,clockProof,proof}=evidence;
+    if(!proof)throw new ServiceUnavailableException('prepared_policy_current_work_unavailable');
+    const selectedPolicy=await this.store.transaction(receipt.tenantId,policyId,async tx=>{
+      const head=await tx.get<Head>('head','head'),published=head?.publishedRevision&&await tx.get('revision',String(head.publishedRevision));
+      const parsed=ResponsePolicyV1Schema.safeParse(published);if(!parsed.success)return null;
+      const state=await tx.latestCase(locationKey(parsed.data.location));
+      return state?.status==='active'?ResponsePolicyV1Schema.parse(await tx.get('revision',String(state.revision))):parsed.data;
+    });
+    const originalOpening=this.nativeOpening&&selectedPolicy?await this.store.transaction(receipt.tenantId,policyId,tx=>this.sourceOpeningInSession(tx,evidence,source)):null;
+    const nativeInputs=this.nativeOpening&&selectedPolicy&&originalOpening?await this.nativeOpening.openingInputs(selectedPolicy,evidence,originalOpening):null;
+    let nativeCheck:((tx:PolicyTransaction,policy:import('../response-policy/response-policy.contract').ResponsePolicyV1)=>Promise<boolean>)|undefined;
     let openingProof:{opening:unknown;hash:string;incidentId:string;severity:'low'|'medium'|'high'|'critical';sourceRevision:number}|null=null;
     let verified:Parameters<PolicyAuthority['assertCurrent']>[1][]|null=null;
     const authority:PolicyAuthority={...unavailableAuthority,verifyMilestone:async(input,policy)=>{
-      if(!clockProof||!openingProof||input.payloadHash!==milestone.payloadHash)return null;
-      verified=openPolicyFacts(clockProof,input,policy,openingProof.opening,openingProof.hash,openingProof.incidentId,openingProof.severity,openingProof.sourceRevision);
+      if((!clockProof&&!this.nativeOpening)||!openingProof||input.payloadHash!==milestone.payloadHash)return null;
+      verified=this.nativeOpening?nativeInputs&&selectedPolicy&&policyHash(policy)===policyHash(selectedPolicy)&&
+        ruleEpisodeHash(openingProof)===ruleEpisodeHash(originalOpening)?nativeInputs:null:
+        openPolicyFacts(clockProof!,input,policy,openingProof.opening,openingProof.hash,openingProof.incidentId,openingProof.severity,openingProof.sourceRevision);
       return verified;
-    },assertCurrent:async(_tx,input)=>!!verified?.includes(input)};
+    },assertCurrent:async(tx,input)=>!!verified?.includes(input)&&(!this.nativeOpening||!!selectedPolicy&&!!nativeCheck&&await nativeCheck(tx,selectedPolicy))};
     const identity={tenantId:receipt.tenantId,registryId:receipt.registryId,causalActionId:source.causalActionId,policyId,actionId:receipt.actionId,receiptHash:receipt.receiptHash,decisionId,decisionHash:completion.decisionHash,milestoneId:milestone.milestoneId,milestoneHash:milestone.payloadHash};
     const scoped:PolicyStore={transaction:async(tenantId,selectedPolicy,callback)=>{
       if(tenantId!==receipt.tenantId||selectedPolicy!==policyId)throw new ServiceUnavailableException('prepared_policy_scope_conflict');
@@ -174,8 +231,11 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
         return result.value;
       });}finally{await session.endSession();}
     }};
-    return RuleMilestoneReceiptV1Schema.parse(await new ResponsePolicyService(scoped,authority,undefined,undefined,Date.now,
+    const accept=async()=>RuleMilestoneReceiptV1Schema.parse(await new ResponsePolicyService(scoped,authority,undefined,undefined,Date.now,
       (tx,fact)=>new PolicyActionableCapture(this.connection,this.source).capture(tx,identity,fact)).acceptMilestone(policyId,milestone));
+    if(this.nativeOpening){if(!nativeInputs)throw new ServiceUnavailableException('prepared_policy_native_opening_unavailable');
+      return this.nativeOpening.withOpeningInputs(nativeInputs,check=>{nativeCheck=check;return accept();});}
+    return accept();
   }
   /** Rechecks the original SOURCE join and current local owner rows in the caller session. */
   async sourceOpeningInSession(tx:PolicyTransaction,evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,source:Source){
@@ -209,7 +269,7 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
           {$inc:{notificationSelectionUseFence:1}},{session:tx.session}).exec();
         if(fenced.matchedCount!==1)throw new ServiceUnavailableException('prepared_policy_source_unavailable');
         let openingProof:{opening:unknown;hash:string;incidentId:string;severity:'low'|'medium'|'high'|'critical';sourceRevision:number}|null=null;
-        if(clockProof&&joined.data.candidate?.operation==='open'){
+        if(milestone.kind==='opened'&&joined.data.candidate?.operation==='open'){
           const candidate=joined.data.candidate;
           const alert=await this.alerts.findOne({tenantId,id:fact.eventId,cameraId:receipt.registryId,incidentId:fact.incidentId,
             incidentJournalRevision:fact.sourceRevision,ruleEpisodeOperation:'open',ruleEpisodePayloadHash:candidate.legacyPayloadHash,

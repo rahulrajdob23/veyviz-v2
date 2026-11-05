@@ -1,0 +1,116 @@
+// Cloud fixture only. The configured issuer and synchronized kernel samples are explicit boundaries.
+// Frames, capture receipts, configured receipts, effects, milestones and all readback pages use real owners.
+import {createHash,randomUUID} from 'node:crypto';
+import {createConnection,type Connection} from 'mongoose';
+import {measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
+import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
+import {CAPTURE_CLOCK_COMMANDS} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
+import {MeasurementConfigProjectionV2Schema,type MeasurementConfigProjectionV2} from '@veyviz/shared/dist/domain/measurement-v2';
+import {MeasurementV2Service} from '../../../../analytics/src/services/measurement-v2.service';
+import {MeasurementConfigProjectionService} from '../../../../analytics/src/services/measurement-config-projection.service';
+import {MeasurementRuleReadback} from '../../../../analytics/src/services/measurement-v2-rule-readback';
+import {MeasurementRuleReadbackController} from '../../../../analytics/src/services/measurement-rule-readback.controller';
+import {MeasurementRuleImmutableCutReader} from '../../../../analytics/src/services/measurement-rule-immutable-cut';
+import {MeasurementRuleImmutableCutController} from '../../../../analytics/src/services/measurement-rule-immutable-cut.module';
+import {RULE_IMMUTABLE_OCCURRENCE_READ} from '@veyviz/contracts/dist/measurement-rule-immutable-cut-v1';
+import {MEASUREMENT_V2_DURABLE_MODELS,MeasurementConfigProjectionEntity,MeasurementConfigProjectionSchema,MeasurementConfigHandoffReceiptEntity,MeasurementConfigHandoffReceiptSchema} from '../../../../analytics/src/models/measurement-v2.model';
+import {configuredHandoffOwnerFixture} from '../../../../analytics/src/services/__fixtures__/configured-handoff-owner.fixture';
+import {projectionFixture} from '../../../../analytics/src/services/__fixtures__/measurement-config.fixture';
+import {CONFIGURED_EVALUATION_CONTRACT,type ConfiguredEvaluationAuthorityPort} from '../../../../analytics/src/services/measurement-v2-configured-authority';
+import {readKernelClockSample} from '../../../../analytics/src/services/capture-clock-sample';
+import {RuleEpisodeOpenSchema,RuleEpisodeCloseSchema} from '../../dto/rule-episode.dto';
+
+export class NativePolicyRuntimeWriterFixture {
+  readonly name=`i4_runtime_native_${randomUUID().replaceAll('-','')}`;
+  connection!:Connection;writer!:MeasurementV2Service;readback!:MeasurementRuleReadback;projector!:MeasurementConfigProjectionService;
+  handoff!:Awaited<ReturnType<typeof configuredHandoffOwnerFixture>>;projection!:MeasurementConfigProjectionV2;fence!:MeasurementWorkFence;
+  private sequence=0;
+  private rpc!:MeasurementRuleReadbackController;private immutableRpc!:MeasurementRuleImmutableCutController;
+  constructor(readonly start:number,private readonly setWall:(wall:number)=>void){}
+  model(name:string){return this.connection.model<Record<string,any>>(name);}
+  async initialize(uri:string){
+    if(!process.env.BUILD_ID)throw new Error('owned_cloud_mongo_required');
+    this.connection=await createConnection(uri,{dbName:this.name}).asPromise();
+    const config=this.connection.model(MeasurementConfigProjectionEntity.name,MeasurementConfigProjectionSchema);
+    await this.connection.model(MeasurementConfigHandoffReceiptEntity.name,MeasurementConfigHandoffReceiptSchema).createIndexes();
+    for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS)await this.connection.model(name,schema).createIndexes();
+    this.projector=new MeasurementConfigProjectionService(config);await this.projector.onModuleInit();
+    this.handoff=await configuredHandoffOwnerFixture(uri,this.projector);
+    await this.handoff.reset();
+    const raw=projectionFixture(),rule=raw.rules[0];
+    this.projection=MeasurementConfigProjectionV2Schema.parse({...raw,
+      bindings:raw.bindings.map(binding=>({...binding,currentAnalyticsEnabled:false,historyAnalyticsEnabled:false})),
+      rules:[{...rule,ruleId:'native-rule',ruleRevisionId:'native-rule-revision',measurementBindingIds:['crowd'],alertTypeKey:'person_down',
+        condition:{operator:'all',predicates:[{predicate:'occupancy_count',purpose:'operational',comparison:'gte',value:10}]},
+        evaluationPolicy:{version:1,mode:'configured_affected_rules',maxAgeMs:10000,maxSkewMs:3000}}],
+      geometryRevisionIdByRuleId:{'native-rule':'geometry-rev1'}});
+    await this.projector.project('tenant-a',this.projection);
+    this.fence={tenantId:'tenant-a',registryId:'resource-a',assignmentId:'native-assignment',measurementBindingIds:['crowd'],publisherId:'native-publisher',
+      installationRef:'native-installation',sessionEpoch:1,sourceInstanceId:'native-source',workGeneration:1,state:'active',expiresAt:new Date(this.start+1800000).toISOString()};
+    const proof=()=>({contractVersion:CONFIGURED_EVALUATION_CONTRACT,capabilityVersion:1 as const,authorityRef:'fixture-issued',fence:this.fence,
+      calibrationVersion:1,projectionSeq:1,expiresAt:this.fence.expiresAt});
+    const issuer:ConfiguredEvaluationAuthorityPort={issueForAssignment:async()=>proof(),resolveCurrent:async()=>proof()};
+    this.writer=new MeasurementV2Service(this.connection,issuer);this.readback=new MeasurementRuleReadback(this.connection);
+    this.rpc=new MeasurementRuleReadbackController(this.connection);this.immutableRpc=new MeasurementRuleImmutableCutController(new MeasurementRuleImmutableCutReader(this.connection));
+    const grant={authorityEventId:'native-work-grant',expectedGeneration:0,fence:this.fence};
+    await this.writer.installMeasurementWork({...grant,payloadHash:createHash('sha256').update(measurementWorkCanonical(grant)).digest('hex')});
+    await this.model('MeasurementWorkFence').updateOne({tenantId:'tenant-a',kind:'binding',registryId:'resource-a',measurementBindingId:'crowd'},
+      {$set:{configuredEvaluationContract:CONFIGURED_EVALUATION_CONTRACT,configuredEvaluationAuthorityRef:'fixture-issued'}});
+  }
+  private sample(offset:number){return {version:1 as const,state:'synchronized' as const,bootId:'11111111-2222-4333-8444-555555555555',
+    realtimeNs:String(BigInt(this.start+offset)*1000000n),monotonicBeforeNs:String(BigInt(1000+offset)*1000000n),
+    monotonicAfterNs:String(BigInt(1000+offset)*1000000n+1000n),maxErrorUs:500,precisionUs:1,resolutionNs:1000 as const};}
+  async fresh(offset:number,value=12){
+    this.setWall(this.start+offset+50);const fence=this.fence,binding=this.projection.bindings.find(row=>row.measurementBindingId==='crowd')!,eventId=`native-${randomUUID()}`;
+    jest.mocked(readKernelClockSample).mockResolvedValueOnce(this.sample(offset-10)).mockResolvedValueOnce(this.sample(offset+10));
+    const challenge=await this.writer.issueCaptureChallenge('tenant-a',fence.publisherId,{version:1,eventId,registryId:'resource-a',measurementBindingIds:['crowd']},fence);
+    const at=new Date(this.start+offset).toISOString(),frame={schemaVersion:2,eventId,sourceInstanceId:fence.sourceInstanceId,sequence:++this.sequence,occurredAt:at,emittedAt:at,
+      registryId:'resource-a',calibrationVersion:1,projectionSeq:1,deliveryMode:'live',ruleTargets:[],observations:[{geometryId:binding.geometryId,
+        measurementBindingId:'crowd',bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,objectClass:'person',measurementKind:'occupancy',occupancy:value}]};
+    const result=await this.writer.submitFreshAssigned('tenant-a',fence.publisherId,{version:1,nonce:challenge!.data.nonce,frame},fence);
+    expect(result.data.receipt.result).toBe('accepted');return eventId;
+  }
+  async opening(){
+    const row=await this.model('MeasurementConfiguredAction').findOne({'receipt.effects.operation':'open'}).sort({_id:1}).lean().exec();
+    const stored=ConfiguredActionReceiptSchema.parse(row?.receipt),receipt=ConfiguredActionReceiptSchema.parse((await this.writer.readConfiguredAction({
+      tenantId:stored.tenantId,registryId:stored.registryId,actionId:stored.actionId,receiptHash:stored.receiptHash})).data);
+    const effect=receipt.effects.find(value=>value.operation==='open')!;
+    const request={tenantId:receipt.tenantId,registryId:receipt.registryId,actionId:receipt.actionId,receiptHash:receipt.receiptHash,decisionId:effect.decisionId};
+    const milestone=(await this.writer.readConfiguredActionMilestone(request))!.data;
+    const decision=await this.model('MeasurementRuleDecision').findOne({decisionId:effect.decisionId}).lean().exec();
+    const original=decision?.originalEffects?.effects.find((value:any)=>value.operation==='open');
+    return {receipt,milestone,open:RuleEpisodeOpenSchema.parse(original?.legacyPayload)};
+  }
+  async closeEpisode(offset:number){
+    await this.fresh(offset,0);
+    const clearMs=this.projection.rules[0].episodePolicy.clearDurationSeconds*1000;
+    if(clearMs>0)await this.fresh(offset+clearMs+1,0);
+    const row=await this.model('AnalyticsBusinessOutbox').findOne({protocol:'rule_milestone_v1',ruleId:'native-rule','payload.kind':'closed'}).sort({_id:-1}).lean().exec();
+    if(!row)throw new Error('fixture_native_close_missing');
+    const decision=await this.model('MeasurementRuleDecision').findOne({decisionId:row.payload.checkpoint.checkpointId}).lean().exec();
+    const effect=decision?.originalEffects?.effects.find((value:any)=>value.operation==='close');
+    return {milestone:row.payload,close:RuleEpisodeCloseSchema.parse(effect?.legacyPayload)};
+  }
+  // Fail closed on unknown commands; no synthetic complete-page response is possible.
+  async read(cmd:string,input:any):Promise<unknown>{
+    switch(cmd){
+      case 'analytics.measurements.configured-action.read.v1':return this.writer.readConfiguredAction(input);
+      case 'analytics.measurements.configured-action.decision.read.v1':return this.writer.readConfiguredActionDecision(input);
+      case 'analytics.measurements.configured-action.effect.read.v1':return this.writer.readConfiguredActionEffect(input);
+      case 'analytics.measurements.configured-action.milestone.read.v1':return this.writer.readConfiguredActionMilestone(input);
+      case CAPTURE_CLOCK_COMMANDS.read:return this.writer.readCaptureClockReceipt(input);
+      case 'analytics.rule-readback.checkpoint.v1':return this.rpc.checkpoint(input);
+      case 'analytics.rule-readback.evidence.v1':return this.rpc.evidence(input);
+      case 'analytics.rule-readback.sources.v1':return this.rpc.sources(input);
+      case 'analytics.rule-readback.count-cut.v1':return this.rpc.count(input);
+      case 'analytics.rule-readback.milestones.v1':return this.rpc.milestones(input);
+      case RULE_IMMUTABLE_OCCURRENCE_READ:return this.immutableRpc.read(input);
+      default:throw new Error(`fixture_unknown_native_command:${cmd}`);
+    }
+  }
+  async close(){
+    await this.writer?.onModuleDestroy();await this.handoff?.close();
+    if(this.connection){try{if(this.connection.name!==this.name||!/^i4_runtime_native_[a-f0-9]{32}$/.test(this.name))throw new Error('fixture_cleanup_scope');await this.connection.dropDatabase();}
+      finally{await this.connection.close();}}
+  }
+}

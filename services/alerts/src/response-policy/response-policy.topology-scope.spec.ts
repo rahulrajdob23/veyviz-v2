@@ -238,7 +238,7 @@ describe('response policy Topology scope', () => {
     const scope = new ResponsePolicyTopologyScope();
     const result = await scope.catalog('tenant', 'camera-a');
     expect(result).toMatchObject({ camera: { registryId: 'camera-a', name: 'Entrance', siteId: 'site' }, drawings: [{
-      geometryId: 'drawing-a', geometryRevisionId: 'geometry-rev', calibrationVersion: 1, name: 'Queue drawing',
+      geometryId: 'drawing-a', geometryRevisionId: 'geometry-rev',geometryHash:hash, calibrationVersion: 1, name: 'Queue drawing',
       rules: [{ ruleId: 'queue-rule', ruleRevisionId: 'rule-rev', name: 'queue', alertTypeKey: 'type',
         predicates: [{ predicateIndex: 0, predicate: { predicate: 'queue_depth', comparison: 'gte', value: 5 } }] }],
     }] });

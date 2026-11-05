@@ -121,7 +121,11 @@ export class ConfiguredPolicyProgress{
     const evaluated=parsed.data.data.status==='accepted'&&!!selected&&trace.length===1&&trace[0].key===`${selected.id}:${selected.version}`&&
       determinate.success&&determinate.data.length===policy.data.stages.length&&
       policy.data.stages.every(stage=>determinate.data.filter(reason=>reason.stageId===stage.id).length===1);
-    if(continuation&&(!evaluated||!previous||previous.data.caseId!==selected?.id||previous.data.policyRevision!==policyRevision||
+    const currentReasons=z.array(z.object({stageId:ref,state:z.enum(['qualified','not_matched','unknown']),code:ref,factIds:z.array(ref)})).safeParse(reasons);
+    const attributedContinuation=parsed.data.data.status==='accepted'&&!!selected&&trace.length===1&&trace[0].key===`${selected.id}:${selected.version}`&&
+      currentReasons.success&&currentReasons.data.length===policy.data.stages.length&&policy.data.stages.every(stage=>
+        currentReasons.data.filter(reason=>reason.stageId===stage.id).length===1);
+    if(continuation&&(!attributedContinuation||!previous||previous.data.caseId!==selected?.id||previous.data.policyRevision!==policyRevision||
       policyHash(previous.data.identity)!==policyHash(i)||policyHash(previous.data.receipt)!==policyHash(parsed.data)))throw unavailable();
     const headRow=await this.rows.findOne({...scope,kind:'i4.policy-progress-head',key:i.causalActionId}).session(session).lean().exec();
     const head=headRow?headSchema.parse(headRow.data):null;
