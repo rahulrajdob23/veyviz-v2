@@ -34,7 +34,7 @@ export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvail
   const validTimes = values.every(value => value === undefined || Number.isSafeInteger(value) && value > 0 && value <= 86400000);
   const valid = !!workflow && workflow.principals.some(item => item.id === ownerId) && (!backupId || backupId !== ownerId && workflow.principals.some(item => item.id === backupId)) && validTimes;
   return <section aria-label="Staff follow-up"><h3>Staff follow-up</h3>
-    {policy.followUp && <p>Saved task policy revision: {policy.followUp.taskPolicyRevision}; responsible staff: {policy.followUp.ownerId}{policy.followUp.backupId ? `; backup: ${policy.followUp.backupId}` : ''}.</p>}
+    {policy.followUp && <p>Current task policy revision: {policy.followUp.taskPolicyRevision}; responsible staff: {policy.followUp.ownerId}{policy.followUp.backupId ? `; backup: ${policy.followUp.backupId}` : ''}.</p>}
     <label>Find staff <input maxLength={100} value={queryText} onChange={event => setQueryText(event.target.value)} /></label>
     <button type="button" onClick={() => { setQuery(queryText.trim()); setCursor(undefined); }}>Search staff</button>
     {error && <p role="status">Staff choices are unavailable. Narrow the staff search or try again. Existing settings are preserved.</p>}
