@@ -125,7 +125,11 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(await outbox.countDocuments({ eventId: 'linked' })).toBe(0);
     const assigned = await domain.assignStaffTask('tenant', command) as { eventId: string; taskCycleId: string; version: number };
     expect(assigned).toMatchObject({ eventId: 'linked', version: 2 });
+    const eligibilityCalls = (domain as any).staffAssigneesEligible.mock.calls.length;
+    (domain as any).staffAssigneesEligible.mockResolvedValueOnce(false);
     expect(await domain.assignStaffTask('tenant', command)).toEqual(assigned);
+    expect((domain as any).staffAssigneesEligible).toHaveBeenCalledTimes(eligibilityCalls);
+    (domain as any).staffAssigneesEligible.mockReset().mockResolvedValue(true);
     expect(await domain.assignStaffTask('tenant', { ...command, decisionId: 'linked-existing' })).toEqual(assigned);
     expect(await outbox.countDocuments({ eventId: 'linked', eventType: 'operations.ledger.task.transition.v1' })).toBe(1);
     expect((await outbox.findOne({ eventId: 'linked', eventType: 'operations.ledger.task.transition.v1' }).lean())?.envelope).toMatchObject({ cameraId: 'display-camera', registryId: 'camera', action: 'assign' });

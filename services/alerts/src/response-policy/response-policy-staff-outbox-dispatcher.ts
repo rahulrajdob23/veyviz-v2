@@ -13,12 +13,14 @@ import { MongoResponsePolicyStore } from './response-policy.store';
 import { ResponsePolicyFollowUpDispatcher } from './response-policy-follow-up-dispatcher';
 import { PolicyFactSchema, ResponsePolicyV1Schema, policyHash, policyWithdrawalCutoff, ref, type ActionableFact, type CaseState, type Head, type PolicyStore, type PolicyTransaction } from './response-policy.contract';
 import { ResponsePolicyFollowUpAuthorizer } from './response-policy-follow-up-authorizer';
+import { ResponsePolicyRuntimeAdmission } from './response-policy-runtime-admission';
 
 export { RESPONSE_POLICY_STAFF_EVENT };
 const staffEvent = z.object({ version: z.literal(1), tenantId: ref, policyId: ref, policyRevision: z.number().int().positive().safe(), decisionId: ref, caseId: ref,
   factId: ref, incidentId: ref, registryId: ref, ruleId: ref, episodeId: ref, sourceEventId: ref, openingAlertId: ref }).strict();
 type StaffEvent = z.infer<typeof staffEvent>;
 type StaffAttempt = { version: 1; state: 'executing'; event: StaffEvent; policy: z.infer<typeof ResponsePolicyV1Schema>; requestHash: string; stageId: string };
+type HandoffAuthority = { currentForStaffHandoff(tenantId: string, policy: z.infer<typeof ResponsePolicyV1Schema>, tx: PolicyTransaction, allowed: ReadonlySet<string>): Promise<boolean> };
 
 async function readStaffDecision(tx: PolicyTransaction, event: StaffEvent) {
     const head = await tx.get<Head>('head', 'head'), decision = ResponsePolicyResultV1Schema.safeParse(await tx.get('response-result-decision', event.decisionId));
@@ -26,7 +28,7 @@ async function readStaffDecision(tx: PolicyTransaction, event: StaffEvent) {
     const actionable = await tx.get<ActionableFact>('actionable', event.decisionId);
     if (!head?.enabled || head.publishedRevision !== event.policyRevision || event.policyRevision <= policyWithdrawalCutoff(head) || !decision.success ||
       decision.data.state !== 'active' || decision.data.decisionId !== event.decisionId || decision.data.tenantId !== event.tenantId || decision.data.policyId !== event.policyId || decision.data.policyRevision !== event.policyRevision || decision.data.caseId !== event.caseId ||
-      !fact.success || fact.data.kind !== 'rule' || fact.data.tenantId !== event.tenantId || fact.data.registryId !== event.registryId || fact.data.incidentId !== event.incidentId || fact.data.sourceId !== event.ruleId || fact.data.episodeId !== event.episodeId || ![event.sourceEventId, event.openingAlertId].includes(fact.data.openingSourceId) ||
+      !fact.success || fact.data.kind !== 'rule' || fact.data.simulation || !fact.data.qualifiedAtOpen || fact.data.tenantId !== event.tenantId || fact.data.registryId !== event.registryId || fact.data.incidentId !== event.incidentId || fact.data.sourceId !== event.ruleId || fact.data.episodeId !== event.episodeId || ![event.sourceEventId, event.openingAlertId].includes(fact.data.openingSourceId) ||
       !state || state.tenantId !== event.tenantId || state.policyId !== event.policyId || state.id !== event.caseId || state.status !== 'active' || state.revision !== event.policyRevision || !state.facts.some(item => item.id === event.factId && policyHash(item) === policyHash(fact.data)) || !state.stages[decision.data.stageId]?.factIds.includes(event.factId) ||
       !actionable || actionable.id !== event.decisionId || actionable.tenantId !== event.tenantId || actionable.policyId !== event.policyId || actionable.policyRevision !== event.policyRevision || actionable.stageId !== decision.data.stageId || actionable.kind !== 'stage' || actionable.caseId !== event.caseId || !actionable.factIds.includes(event.factId) ||
       !decision.data.facts.some(item => item.id === event.factId && item.registryId === event.registryId && item.incidentId === event.incidentId && item.eventId === event.openingAlertId)) throw new Error('staff_decision_unavailable');
@@ -48,20 +50,23 @@ export async function readCurrentStaffDecision(store: PolicyStore, event: StaffE
   return store.transaction(event.tenantId, event.policyId, tx => readStaffDecision(tx, event));
 }
 
-export async function beginStaffDecision(store: PolicyStore, event: StaffEvent, app: AppService, authority: ResponsePolicyFollowUpAuthorizer): Promise<StaffAttempt> {
+export async function beginStaffDecision(store: PolicyStore, event: StaffEvent, app: AppService, authority: ResponsePolicyFollowUpAuthorizer, workspace: ReceiptWorkspace, handoff?: HandoffAuthority): Promise<StaffAttempt> {
   return store.transaction(event.tenantId, event.policyId, async tx => {
+    await workspace.fence(tx, event);
     const previous = await tx.get<StaffAttempt>('staff-follow-up-attempt', event.decisionId);
     if (previous) {
       const policy = ResponsePolicyV1Schema.parse(previous.policy);
-      if (previous.version !== 1 || previous.state !== 'executing' || policyHash(previous.event) !== policyHash(event) || previous.requestHash !== policyHash([event, policy]) || !previous.stageId) throw new Error('staff_attempt_conflict');
+      if (previous.version !== 1 || previous.state !== 'executing' || policyHash(previous.event) !== policyHash(event) || previous.requestHash !== policyHash([event, policy, previous.stageId]) || !previous.stageId) throw new Error('staff_attempt_conflict');
       return { ...previous, policy };
     }
     const policy = await readStaffDecision(tx, event);
     if (!tx.session?.inTransaction()) throw new Error('staff_authority_unavailable');
     const opening = await app.verifiedRuleEpisodeForTriage({ tenantId: event.tenantId, incidentId: event.incidentId, registryId: event.registryId, ruleId: event.ruleId, episodeId: event.episodeId }, tx.session);
-    if (opening.registryId !== event.registryId || opening.openingAlertId !== event.openingAlertId || opening.sourceEventId !== event.sourceEventId || !await authority.validate(policy)) throw new Error('staff_authority_unavailable');
+    const allowed = new Set(policy.selectors.flatMap(selector => selector.registryIds));
+    if (opening.registryId !== event.registryId || opening.openingAlertId !== event.openingAlertId || opening.sourceEventId !== event.sourceEventId || !handoff ||
+      !await handoff.currentForStaffHandoff(event.tenantId, policy, tx, allowed) || !await authority.validate(policy)) throw new Error('staff_authority_unavailable');
     const decision = ResponsePolicyResultV1Schema.parse(await tx.get('response-result-decision', event.decisionId));
-    const attempt: StaffAttempt = { version: 1, state: 'executing', event, policy, requestHash: policyHash([event, policy]), stageId: decision.stageId };
+    const attempt: StaffAttempt = { version: 1, state: 'executing', event, policy, requestHash: policyHash([event, policy, decision.stageId]), stageId: decision.stageId };
     await tx.append('staff-follow-up-attempt', event.decisionId, attempt);
     return attempt;
   });
@@ -101,7 +106,7 @@ export class ResponsePolicyStaffOutboxDispatcher implements OnModuleInit, OnModu
   private readonly outboxModel: Model<AlertsWorkflowOutboxEntity>;
   private poller?: AdaptivePoller;
   private draining = false;
-  constructor(private readonly outbox: AlertsOutboxStore, private readonly app: AppService, @InjectConnection() connection: Connection) {
+  constructor(private readonly outbox: AlertsOutboxStore, private readonly app: AppService, @InjectConnection() connection: Connection, private readonly handoff: ResponsePolicyRuntimeAdmission) {
     this.store = new MongoResponsePolicyStore(connection);
     this.generations = connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
     this.outboxModel = connection.model<AlertsWorkflowOutboxEntity>(ALERTS_OUTBOX_MODEL);
@@ -138,7 +143,7 @@ export class ResponsePolicyStaffOutboxDispatcher implements OnModuleInit, OnModu
       for (const row of rows) try {
         const event = staffEvent.parse(row.payload);
         if (event.tenantId !== row.tenantId || event.decisionId !== row.aggregateId) throw new Error('staff_decision_unavailable');
-        const attempt = await beginStaffDecision(this.store, event, this.app, this.authority);
+        const attempt = await beginStaffDecision(this.store, event, this.app, this.authority, this.workspace, this.handoff);
         const receipt = await this.dispatcher.assignAuthorized(attempt.policy, event.decisionId, event.registryId, event.sourceEventId);
         if (!(await recordStaffReceipt(this.store, attempt, receipt, this.workspace)).projected) throw new Error('staff_receipt_unavailable');
         const result = await this.outbox.markPublished(row, new Date());

@@ -32,7 +32,7 @@ it('requires one current committed rule decision and rejects withdrawn or unrela
 it('keeps malformed staff work in the durable failure path without calling the owner', async () => {
   const outbox = { recoverStaleClaimsByEventType: jest.fn().mockResolvedValue(undefined), claimDueByEventType: jest.fn().mockResolvedValue([{ tenantId: 'tenant', aggregateId: 'decision', payload: { forged: true } }]), markFailed: jest.fn().mockResolvedValue({ modifiedCount: 1 }), markPublished: jest.fn() };
   const app = { verifiedRuleEpisodeOpening: jest.fn() }, connection = { model: jest.fn(() => ({})) };
-  const dispatcher = new ResponsePolicyStaffOutboxDispatcher(outbox as never, app as never, connection as never);
+  const dispatcher = new ResponsePolicyStaffOutboxDispatcher(outbox as never, app as never, connection as never, {} as never);
   await expect(dispatcher.dispatchDue()).resolves.toEqual({ claimedCount: 1, publishedCount: 0, failedCount: 1 });
   expect(outbox.markFailed).toHaveBeenCalledTimes(1);
   expect(outbox.markPublished).not.toHaveBeenCalled();
@@ -52,13 +52,17 @@ it('dispatches a committed verified opening and acknowledges only after the Ledg
   const outbox = { recoverStaleClaimsByEventType: jest.fn().mockResolvedValue(undefined), claimDueByEventType: jest.fn().mockResolvedValue([{ tenantId: 'tenant', aggregateId: 'decision', payload: event }]), markFailed: jest.fn(), markPublished: jest.fn().mockResolvedValue({ modifiedCount: 1 }) };
   const app = { verifiedRuleEpisodeForTriage: jest.fn().mockResolvedValue({ incidentId: 'incident', openingAlertId: 'alert', registryId: 'camera-a', sourceEventId: 'source' }) };
   const assign = jest.fn().mockResolvedValue({ eventId: 'ledger-event', taskCycleId: 'cycle', version: 2, state: 'assigned', assigneeId: 'staff' });
-  const dispatcher = new ResponsePolicyStaffOutboxDispatcher(outbox as never, app as never, { model: () => ({}) } as never);
+  const dispatcher = new ResponsePolicyStaffOutboxDispatcher(outbox as never, app as never, { model: () => ({}) } as never, { currentForStaffHandoff: jest.fn().mockResolvedValue(true) } as never);
   const workspace = { fence: jest.fn().mockResolvedValue(undefined), changed: jest.fn().mockResolvedValue(undefined) };
-  Object.assign(dispatcher, { store, authority: { validate: jest.fn().mockResolvedValue(true) }, dispatcher: { assignAuthorized: assign }, workspace });
+  const authority = { validate: jest.fn().mockResolvedValue(true) };
+  Object.assign(dispatcher, { store, authority, dispatcher: { assignAuthorized: assign }, workspace });
   rows.head = { enabled: false, revision: 1, publishedRevision: 1 };
   await expect(dispatcher.dispatchDue()).resolves.toMatchObject({ publishedCount: 0, failedCount: 1 });
   expect(assign).not.toHaveBeenCalled();
   rows.head = { enabled: true, revision: 1, publishedRevision: 1 }; outbox.markFailed.mockClear();
+  authority.validate.mockResolvedValueOnce(false);
+  await expect(dispatcher.dispatchDue()).resolves.toMatchObject({ publishedCount: 0, failedCount: 1 });
+  expect(assign).not.toHaveBeenCalled(); expect(rows['staff-follow-up-attempt']).toBeUndefined(); outbox.markFailed.mockClear();
   await expect(dispatcher.dispatchDue()).resolves.toEqual({ claimedCount: 1, publishedCount: 1, failedCount: 0 });
   expect(assign).toHaveBeenCalledWith(configured, 'decision', 'camera-a', 'source');
   expect(rows['staff-follow-up-receipt']).toMatchObject({ eventId: 'ledger-event', taskCycleId: 'cycle' });

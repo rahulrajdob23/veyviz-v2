@@ -7,6 +7,7 @@ import { ResponsePolicyService } from './response-policy.service';
 import { T0, externalFact, fixture, milestone, milestoneFacts, policy } from './response-policy.test-fixtures';
 import {ruleActionableOperationHash,type RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {policyHash} from './response-policy.contract';
+import {beginStaffDecision} from './response-policy-staff-outbox-dispatcher';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: string; data: unknown; fence?: number };
@@ -20,6 +21,31 @@ type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: 
   });
   afterAll(async () => { if (connection) { await connection.dropDatabase(); await connection.close(); } });
   beforeEach(async () => { await connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL).deleteMany({}).exec(); });
+
+  it('serializes staff handoff against withdrawal and replays an already committed attempt', async () => {
+    const p = { ...policy(), followUp: { workflow: 'operations_ledger' as const, workflowId: 'workflow', taskPolicyRevision: 'r1', ownerId: 'staff', verificationRequired: true } };
+    const fact = externalFact({ id: 'fact', kind: 'rule', sourceId: 'crowd-rule', registryId: 'camera-a', incidentId: 'incident', episodeId: 'episode', openingSourceId: 'source' });
+    const state: CaseState = { id: 'case', tenantId: p.tenantId, policyId: p.policyId, revision: 1, locationKey: 'location', openedAt: T0, updatedAt: T0, status: 'active', version: 1, facts: [fact], stages: { medium: { at: T0, factIds: ['fact'], lastReminderAt: T0 } }, registryIds: ['camera-a'], acknowledged: false, timerGeneration: 1 };
+    const action: ActionableFact = { id: 'decision', tenantId: p.tenantId, policyId: p.policyId, policyRevision: 1, caseId: 'case', stageId: 'medium', severity: 'low', occurredAt: T0, factIds: ['fact'], incidentIds: ['incident'], registryIds: ['camera-a'], routeRefs: [], reason: 'fixture', kind: 'stage' };
+    const event = { version: 1 as const, tenantId: p.tenantId, policyId: p.policyId, policyRevision: 1, decisionId: 'decision', caseId: 'case', factId: 'fact', incidentId: 'incident', registryId: 'camera-a', ruleId: 'crowd-rule', episodeId: 'episode', sourceEventId: 'source', openingAlertId: 'alert' };
+    const view = { version: 1, decisionId: 'decision', tenantId: p.tenantId, policyId: p.policyId, policyRevision: 1, caseId: 'case', stageId: 'medium', state: 'active', severity: 'low', occurredAt: T0, policyName: 'Response', explanation: 'Reason', registryIds: ['camera-a'], incidentIds: ['incident'], facts: [{ id: 'fact', incidentId: 'incident', eventId: 'alert', registryId: 'camera-a', eventName: 'Entry', sourceAt: T0, confirmedAt: T0, originalSeverity: 'low' }] };
+    await store.transaction(p.tenantId, p.policyId, async tx => { await tx.put('head', 'head', { revision: 1, publishedRevision: 1, enabled: true }); await tx.put('revision', '1', p); await tx.put('case', 'case', state); await tx.append('verified-fact', 'fact', fact); await tx.append('actionable', 'decision', action); await tx.append('response-result-decision', 'decision', view); });
+    const app = { verifiedRuleEpisodeForTriage: jest.fn().mockResolvedValue({ registryId: 'camera-a', openingAlertId: 'alert', sourceEventId: 'source' }) }, authority = { validate: jest.fn().mockResolvedValue(true) }, workspace = { fence: jest.fn().mockResolvedValue(undefined), changed: jest.fn().mockResolvedValue(undefined) };
+    await store.transaction(p.tenantId, p.policyId, tx => tx.put('head', 'head', { revision: 1, publishedRevision: 1, enabled: false }));
+    await expect(beginStaffDecision(store, event, app as never, authority as never, workspace, { currentForStaffHandoff: async () => true })).rejects.toThrow('staff_decision_unavailable');
+    expect(app.verifiedRuleEpisodeForTriage).not.toHaveBeenCalled();
+    await store.transaction(p.tenantId, p.policyId, tx => tx.put('head', 'head', { revision: 1, publishedRevision: 1, enabled: true }));
+    let entered!: () => void, release!: () => void;
+    const inside = new Promise<void>(resolve => { entered = resolve; }), barrier = new Promise<void>(resolve => { release = resolve; });
+    const handoff = { currentForStaffHandoff: jest.fn(async () => { entered(); await barrier; return true; }) };
+    const begun = beginStaffDecision(store, event, app as never, authority as never, workspace, handoff);
+    await inside;
+    const withdrawal = store.transaction(p.tenantId, p.policyId, tx => tx.put('head', 'head', { revision: 1, publishedRevision: 1, enabled: false }));
+    release(); const attempt = await begun; await withdrawal;
+    expect(attempt.state).toBe('executing');
+    expect(await beginStaffDecision(store, event, app as never, authority as never, workspace, handoff)).toEqual(attempt);
+    expect(app.verifiedRuleEpisodeForTriage).toHaveBeenCalledTimes(1);
+  });
 
   it('enumerates only bounded tenant policy heads for subsequent authorization', async () => {
     const model = connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
