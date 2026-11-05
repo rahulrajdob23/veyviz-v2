@@ -35,6 +35,16 @@
 {{- $authorities = append $authorities (dict "name" "ledger-acceptance-due" "secretPath" "OPERATIONS_LEDGER_URI" "migrations" (list $migration)) -}}
 {{- end -}}
 {{- end -}}
+{{- if hasKey $plan "sourceCutoverIndexes" -}}
+{{- if not (kindIs "bool" $plan.sourceCutoverIndexes) -}}{{- fail "mongodbIndexMigrations.sourceCutoverIndexes must be boolean" -}}{{- end -}}
+{{- if $plan.sourceCutoverIndexes -}}
+{{- $jobs := dict "name" "i4_legacy_cutover_status_v1" "key" (list (list "tenantId" 1) (list "sourceDomain" 1) (list "i4Reference.decisionKey" 1) (list "status" 1) (list "providerAcceptanceState" 1) (list "dryRun" 1) (list "_id" 1)) "options" (dict) -}}
+{{- $alerts := dict "name" "i4_legacy_alert_inventory_v1" "key" (list (list "tenantId" 1) (list "_id" 1)) "options" (dict) -}}
+{{- $collections := list (dict "name" "notification_delivery_jobs" "indexes" (list $jobs)) (dict "name" "alerts" "indexes" (list $alerts)) -}}
+{{- $migration := dict "id" "20261106-alerts-source-cutover-v1" "addOnly" true "collections" $collections -}}
+{{- $authorities = append $authorities (dict "name" "alerts-source-cutover" "secretPath" "ALERTS_URI" "migrations" (list $migration)) -}}
+{{- end -}}
+{{- end -}}
 {{- $retireI1 := false -}}
 {{- if hasKey $plan "i1RetireLegacyActiveIndex" -}}
 {{- if not (kindIs "bool" $plan.i1RetireLegacyActiveIndex) -}}{{- fail "mongodbIndexMigrations.i1RetireLegacyActiveIndex must be boolean" -}}{{- end -}}

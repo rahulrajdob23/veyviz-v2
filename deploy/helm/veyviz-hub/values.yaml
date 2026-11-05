@@ -818,6 +818,7 @@ mongodbIndexMigrations:
   enabled: true
   policyLocationIndexes: false
   policyCoverageIndexes: false
+  sourceCutoverIndexes: false
   ledgerAcceptanceIndexes: false
   hookWeight: -5
   backoffLimit: 1
