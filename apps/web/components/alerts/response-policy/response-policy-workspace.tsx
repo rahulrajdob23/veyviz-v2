@@ -49,7 +49,8 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
   const [createCondition, setCreateCondition] = useState('');
   const [createSeverity, setCreateSeverity] = useState('');
   const [message, setMessage] = useState('');
-  const [conflictCurrent, setConflictCurrent] = useState<{ authority: string; policy: ResponsePolicyV1 } | null>(null);
+  const [conflictCurrent, setConflictCurrent] = useState<{ authority: string; policy: ResponsePolicyV1; runtimeAvailable: boolean } | null>(null);
+  const [capability, setCapability] = useState<{ authority: string; policy: string; available: boolean } | null>(null);
   const [denied, setDenied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<{ draft: string; result: PolicyPreview; mode: 'empty' | 'hypothetical' } | null>(null);
@@ -85,6 +86,7 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
       const result = await readPolicy(scope, id);
       if (generation !== lifetime.current) return;
       if (result.data.policyId !== id || !policies?.some(item => item.policyId === id && item.tenantId === result.data.tenantId) || (tenantId && result.data.tenantId !== tenantId)) throw new Error('Policy identity mismatch');
+      setCapability({ authority: authorityVersion, policy: JSON.stringify(result.data), available: result.runtimeAvailable });
       setSelected(result.data); setCreating(false); attempt.current = null; draftRef.current = null; setPreview(null);
     } catch (error) {
       if (generation !== lifetime.current) return;
@@ -104,10 +106,11 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
     if (!attempt.current) attempt.current = { serialized, expectedRevision, commandId: crypto.randomUUID(), policy, action, uncertain: false };
     const current = attempt.current; const generation = lifetime.current;
     inflight.current = true; setBusy(true); setMessage('');
-    const complete = (loaded: ResponsePolicyV1) => {
+    const complete = (loaded: ResponsePolicyV1, available: boolean) => {
+      setCapability({ authority: authorityVersion, policy: JSON.stringify(loaded), available });
       setSelected(loaded); setCreating(false); setPolicies((previous) => previous ? (creating ? [...previous, loaded] : previous.map((item) => item.policyId === loaded.policyId ? loaded : item)) : null);
       attempt.current = null; draftRef.current = null; setConflictCurrent(null);
-      setMessage(action === 'published' ? 'Configuration published. Policy execution is unavailable.' : 'Configuration saved. Policy execution is unavailable.');
+      setMessage(`Configuration ${action === 'published' ? 'published' : 'saved'}. ${available ? 'Execution capability is available for this configuration.' : 'Policy execution is unavailable.'}`);
     };
     let saveConfirmed = false;
     try {
@@ -118,7 +121,7 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
       const loaded = await readPolicy(scope, current.policy.policyId);
       if (generation !== lifetime.current) return;
       if (JSON.stringify(loaded.data) !== JSON.stringify(current.policy)) throw new Error('Policy readback mismatch');
-      complete(loaded.data);
+      complete(loaded.data, loaded.runtimeAvailable);
     } catch (error) {
       if (generation !== lifetime.current) return;
       if (error instanceof PolicyRequestError && [401, 403].includes(error.status)) { setDenied(true); setPolicies(null); }
@@ -130,8 +133,8 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
           const latest = await readPolicy(scope, current.policy.policyId);
           if (generation !== lifetime.current) return;
           if (latest.data.policyId !== current.policy.policyId || latest.data.tenantId !== current.policy.tenantId || (tenantId && latest.data.tenantId !== tenantId) || (describePolicy && !describePolicy(latest.data))) throw new Error('Current policy unavailable');
-          if (JSON.stringify(latest.data) === current.serialized) complete(latest.data);
-          else { setConflictCurrent({ authority: authorityVersion, policy: latest.data }); setMessage('The saved configuration differs. Your draft is retained for review.'); }
+          if (JSON.stringify(latest.data) === current.serialized) complete(latest.data, latest.runtimeAvailable);
+          else { setConflictCurrent({ authority: authorityVersion, policy: latest.data, runtimeAvailable: latest.runtimeAvailable }); setMessage('The saved configuration differs. Your draft is retained for review.'); }
         } catch (readError) {
           if (generation !== lifetime.current) return;
           if (readError instanceof PolicyRequestError && [401, 403].includes(readError.status)) { setDenied(true); setPolicies(null); }
@@ -173,6 +176,7 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
     <button type="button" onClick={() => { setDenied(false); setRefresh((value) => value + 1); }}>Retry access</button></div>;
   const visiblePolicies = loadedAuthority === authorityVersion ? policies : null;
   const conflict = conflictCurrent?.authority === authorityVersion && visiblePolicies ? conflictCurrent.policy : null;
+  const currentCapability = selected && visiblePolicies && capability?.authority === authorityVersion && capability.policy === JSON.stringify(draftRef.current ?? selected) ? capability.available : null;
   const described = visiblePolicies?.map((policy) => ({ policy, detail: describePolicy?.(policy) ?? null })) ?? [];
   const selectedDetail = selected && describePolicy ? describePolicy(draftRef.current??selected) : null;
   const editorChoices = describePolicy ? selectedDetail?.choices : choices;
@@ -189,10 +193,10 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
       clear: 'manual', acknowledgement: 'record_only', cooldownMs: 0, inFlightRevision: 'pinned_until_case_close',
       withdrawal: 'suppress_actions_retain_case', staleEmergency: 'history_only' };
     if (!ResponsePolicyV1Schema.safeParse(draft).success || !describePolicy?.(draft)) return;
-    setSelected(draft); setCreating(true); draftRef.current = null; attempt.current = null; setPreview(null);
+    setCapability(null); setSelected(draft); setCreating(true); draftRef.current = null; attempt.current = null; setPreview(null);
   };
   return <section aria-label="Response policies" className="space-y-4">
-    <p>Policy execution is unavailable.</p>
+    <p>{currentCapability === null ? 'Execution capability has not been checked for this configuration.' : currentCapability ? 'Execution capability is available for this configuration.' : 'Policy execution is unavailable.'}</p>
     {message && <p role="status">{message}</p>}
     {!visiblePolicies && <button type="button" disabled={busy} onClick={() => setRefresh((value) => value + 1)}>Retry loading</button>}
     {visiblePolicies && !choices && !describePolicy && <p>Authorized location, source, camera and route choices are unavailable.</p>}
@@ -217,9 +221,10 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
     {visiblePolicies && hasMore && <p>Additional policies are unavailable in this view.</p>}
     {conflict && <button type="button" disabled={!canEdit || busy} onClick={() => {
       if (!canEdit || busy || !conflict) return;
+      setCapability({ authority: authorityVersion, policy: JSON.stringify(conflict), available: conflictCurrent!.runtimeAvailable });
       setSelected(conflict); setPolicies(previous => previous?.map(item => item.policyId === conflict.policyId ? conflict : item) ?? null);
       setCreating(false); attempt.current = null; draftRef.current = null; setConflictCurrent(null); setPreview(null);
-      setMessage('Saved configuration loaded. Policy execution is unavailable.');
+      setMessage(`Saved configuration loaded. ${conflictCurrent!.runtimeAvailable ? 'Execution capability is available for this configuration.' : 'Policy execution is unavailable.'}`);
     }}>Reload saved version (discard this draft)</button>}
     {selected&&selectedLocation&&JSON.stringify((draftRef.current??selected).location)!==JSON.stringify(selectedLocation)&&<div>
       <p>Use the selected owner revision only when it includes this policy's existing sources.</p>
@@ -233,8 +238,8 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
       (item.revision === selected.revision || item.revision === attempt.current?.policy.revision))) && <ResponsePolicyEditor
       routeScope={routeConfiguration?scope:undefined}
       policy={draftRef.current ?? (attempt.current && !creating ? { ...attempt.current.policy, revision: attempt.current.expectedRevision } : selected)}
-      {...editorChoices} canEdit={canEdit && !busy && !conflict} saveLabel="Save draft" pendingAction={attempt.current?.action} onDraftChange={(draft) => { draftRef.current = draft; previewAbort.current?.abort(); setPreview(null); }} onSave={(draft) => void save(draft, 'draft')} onPublish={!creating ? (draft) => void save(draft, 'published') : undefined} onPreview={(draft) => void runPreview(draft)} onHypotheticalPreview={(draft, selectorId, severity) => void runPreview(draft, { entries: [{ selectorId, offsetMs: 0 }], severity })} onMultiPreview={(draft, entries, severity) => void runPreview(draft, { entries, severity })} onRecurrencePreview={(draft, selectorId, offsets, severity) => void runPreview(draft, { entries: offsets.map(offsetMs => ({ selectorId, offsetMs })), recurrence: true, severity })} onPreviewInputsChange={() => { previewAbort.current?.abort(); setPreview(null); }} previewContent={preview && preview.draft === JSON.stringify(draftRef.current ?? selected) ? <section aria-label={preview.mode === 'empty' ? 'No-input preview' : 'Hypothetical preview'}>
-      <p>{preview.mode === 'empty' ? 'No test events supplied.' : 'Synthetic occurrences were supplied. No live or retained event was used. Continuous coverage was not supplied.'} Policy execution and recipient counts are unavailable; no external effects were sent.</p>
+      {...editorChoices} canEdit={canEdit && !busy && !conflict} saveLabel="Save draft" pendingAction={attempt.current?.action} onDraftChange={(draft) => { draftRef.current = draft; setCapability(previous => previous?.policy === JSON.stringify(draft) && previous.authority === authorityVersion ? previous : null); if (!attempt.current) setMessage(''); previewAbort.current?.abort(); setPreview(null); }} onSave={(draft) => void save(draft, 'draft')} onPublish={!creating ? (draft) => void save(draft, 'published') : undefined} onPreview={(draft) => void runPreview(draft)} onHypotheticalPreview={(draft, selectorId, severity) => void runPreview(draft, { entries: [{ selectorId, offsetMs: 0 }], severity })} onMultiPreview={(draft, entries, severity) => void runPreview(draft, { entries, severity })} onRecurrencePreview={(draft, selectorId, offsets, severity) => void runPreview(draft, { entries: offsets.map(offsetMs => ({ selectorId, offsetMs })), recurrence: true, severity })} onPreviewInputsChange={() => { previewAbort.current?.abort(); setPreview(null); }} previewContent={preview && preview.draft === JSON.stringify(draftRef.current ?? selected) ? <section aria-label={preview.mode === 'empty' ? 'No-input preview' : 'Hypothetical preview'}>
+      <p>{preview.mode === 'empty' ? 'No test events supplied.' : 'Synthetic occurrences were supplied. No live or retained event was used. Continuous coverage was not supplied.'} Recipient counts are unavailable; no external effects were sent.</p>
       {preview.result.reasons.length === 0 ? <p>No stage reasons were returned.</p> : <ul>{preview.result.reasons.map((reason, index) => {
         const stage = selected.stages.findIndex((item) => item.id === reason.stageId);
         return <li key={index}>{stage < 0 ? 'Policy' : `Stage ${stage + 1}`}: {reason.state} — {previewReason(reason.code)}</li>;

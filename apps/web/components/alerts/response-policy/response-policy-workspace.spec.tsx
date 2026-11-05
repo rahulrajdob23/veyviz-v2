@@ -49,7 +49,7 @@ it('creates the first draft from an explicitly chosen classified source and retr
     await act(async () => { el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); }); };
   await chooseSecond('Severity', 'critical'); await chooseSecond('Condition', 'duration');
   const duration = field('Minimum duration').querySelector('input')!;
-  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(duration, '300000'); duration.dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(duration, '300'); duration.dispatchEvent(new Event('input', { bubbles: true })); });
   const requires = field('Required earlier stages').querySelector('select')!;
   await act(async () => { requires.options[0].selected = true; requires.dispatchEvent(new Event('change', { bubbles: true })); });
   await click('Save draft'); await click('Save draft');
@@ -93,10 +93,10 @@ it('loads, keeps the edited draft after failure and retries the identical comman
   await act(async () => button('Queue response').click());
   expect(host.textContent).toContain('Policy execution is unavailable.');
   const input = Array.from(host.querySelectorAll('label')).find((label) => label.textContent?.includes('Maximum evidence gap'))!.querySelector('input')!;
-  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '600'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '0.6'); input.dispatchEvent(new Event('input', { bubbles: true })); });
   await act(async () => button('Save draft').click());
   expect(host.textContent).toContain('Your draft is retained');
-  expect(Array.from(host.querySelectorAll('label')).find((label) => label.textContent?.includes('Maximum evidence gap'))!.querySelector('input')!.value).toBe('600');
+  expect(Array.from(host.querySelectorAll('label')).find((label) => label.textContent?.includes('Maximum evidence gap'))!.querySelector('input')!.value).toBe('0.6');
   await act(async () => button('Save draft').click());
   const calls = jest.mocked(savePolicy).mock.calls;
   expect(calls).toHaveLength(2);
@@ -104,6 +104,22 @@ it('loads, keeps the edited draft after failure and retries the identical comman
   expect(calls[0][1]).toMatchObject({ revision: 2, maxGapMs: 600 });
   expect(calls[0].slice(2, 4)).toEqual([1, 'command-one']);
   expect(host.textContent).toContain('Configuration saved. Policy execution is unavailable.');
+  await act(async () => root.unmount());
+});
+
+it('shows capability from the selected owner readback and clears it for an edited draft', async () => {
+  jest.clearAllMocks(); permissions = ['alerts.response_policies.read', 'alerts.response_policies.configure'];
+  jest.mocked(listPolicies).mockResolvedValue({ data: { policies: [policy], nextCursor: '' }, runtimeAvailable: false });
+  jest.mocked(readPolicy).mockResolvedValue({ data: policy, runtimeAvailable: true });
+  const host = document.createElement('div'), root = createRoot(host);
+  await act(async () => root.render(<ResponsePolicyWorkspace choices={choices} policyLabels={[{ id: 'policy', label: 'Queue response' }]} />));
+  expect(host.textContent).toContain('Execution capability has not been checked for this configuration.');
+  await act(async () => Array.from(host.querySelectorAll('button')).find(item => item.textContent === 'Queue response')!.click());
+  expect(host.textContent).toContain('Execution capability is available for this configuration.');
+  const input = Array.from(host.querySelectorAll('label')).find(label => label.textContent?.includes('Maximum evidence gap'))!.querySelector('input')!;
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '0.6'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+  expect(host.textContent).toContain('Execution capability has not been checked for this configuration.');
+  expect(host.textContent).not.toContain('Execution capability is available for this configuration.');
   await act(async () => root.unmount());
 });
 
@@ -149,7 +165,7 @@ it('conceals a draft during an access change and reauthorizes before displaying 
   await render();
   await act(async () => Array.from(host.querySelectorAll('button')).find((item) => item.textContent === 'Queue response')!.click());
   const input = Array.from(host.querySelectorAll('label')).find((label) => label.textContent?.includes('Maximum evidence gap'))!.querySelector('input')!;
-  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '600'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '0.6'); input.dispatchEvent(new Event('input', { bubbles: true })); });
   permissions = []; await render();
   expect(host.querySelector('[aria-label="Response policy editor"]')).toBeNull();
   let resolve!: (value: Awaited<ReturnType<typeof listPolicies>>) => void;
@@ -158,7 +174,7 @@ it('conceals a draft during an access change and reauthorizes before displaying 
   expect(host.querySelector('[aria-label="Response policy editor"]')).toBeNull();
   await act(async () => resolve({ data: { policies: [policy], nextCursor: '' }, runtimeAvailable: false }));
   const restored = Array.from(host.querySelectorAll('label')).find((label) => label.textContent?.includes('Maximum evidence gap'))!.querySelector('input')!;
-  expect(restored.value).toBe('600');
+  expect(restored.value).toBe('0.6');
   scope = 'other:user:session';
   jest.mocked(listPolicies).mockResolvedValueOnce({ data: { policies: [], nextCursor: '' }, runtimeAvailable: false });
   await render();
@@ -175,12 +191,12 @@ it('retains the draft but conceals it while the selected camera scope is unavail
   await render();
   await act(async () => Array.from(host.querySelectorAll('button')).find((item) => item.textContent === 'Queue response')!.click());
   const input = Array.from(host.querySelectorAll('label')).find((label) => label.textContent?.includes('Maximum evidence gap'))!.querySelector('input')!;
-  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '600'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '0.6'); input.dispatchEvent(new Event('input', { bubbles: true })); });
   enabled = false; await render();
   expect(host.querySelector('[aria-label="Response policy editor"]')).toBeNull();
   enabled = true; await render();
   const restored = Array.from(host.querySelectorAll('label')).find((label) => label.textContent?.includes('Maximum evidence gap'))!.querySelector('input')!;
-  expect(restored.value).toBe('600');
+  expect(restored.value).toBe('0.6');
   await act(async () => root.unmount());
 });
 
@@ -333,7 +349,7 @@ it('lets the author correct a definitively rejected configuration and submit a n
   expect(host.textContent).toContain('configuration was not accepted');
   const input = Array.from(host.querySelectorAll('label')).find(item => item.textContent?.includes('Maximum evidence gap'))!.querySelector('input')!;
   expect(input.matches(':disabled')).toBe(false);
-  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '600'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '0.6'); input.dispatchEvent(new Event('input', { bubbles: true })); });
   await act(async () => button('Save draft').click());
   expect(jest.mocked(savePolicy).mock.calls).toHaveLength(2);
   expect(jest.mocked(savePolicy).mock.calls[0][3]).not.toBe(jest.mocked(savePolicy).mock.calls[1][3]);
@@ -359,8 +375,8 @@ it('reads the current version after conflict and requires an explicit discard be
   expect(button('Publish configuration').matches(':disabled')).toBe(true);
   await act(async () => button('Reload saved version (discard this draft)').click());
   const input = Array.from(host.querySelectorAll('label')).find(item => item.textContent?.includes('Maximum evidence gap'))!.querySelector('input')!;
-  expect(input.value).toBe('600');
-  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '700'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+  expect(input.value).toBe('0.6');
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '0.7'); input.dispatchEvent(new Event('input', { bubbles: true })); });
   await act(async () => button('Save draft').click());
   expect(jest.mocked(savePolicy).mock.calls[1][1]).toMatchObject({ revision: 3, maxGapMs: 700, state: 'draft' });
   expect(jest.mocked(savePolicy).mock.calls[1][2]).toBe(2);
