@@ -43,7 +43,15 @@ export const RuleActionableCutOperationV1Schema=z.object({version:z.literal(1),p
   attemptGeneration:z.number().int().nonnegative().safe(),
   heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
 export type RuleActionableCutOperationV1=z.infer<typeof RuleActionableCutOperationV1Schema>;
-export const RuleActionableOwnedOperationV1Schema=z.union([RuleActionableOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema]);
+export const RuleActionableHealthOperationV1Schema=z.object({version:z.literal(1),purpose:z.literal('health_source_evaluation'),
+  tenantId:ref,operationId:ref,inputHash:hash,policyId:ref,policyRevision:positive,policyHash:hash,
+  caseId:ref,caseVersion:z.number().int().nonnegative().safe(),factSnapshotHash:hash,
+  attemptGeneration:z.number().int().nonnegative().safe(),sourceCausalActionId:ref,
+  sourceReferenceId:ref,sourceReferenceHash:hash,sourceCompletionHash:hash,sourceApprovalHash:hash,
+  sourceEventId:ref,registryId:ref,healthFactId:ref,healthFactHash:hash,healthProofHash:hash,
+  heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
+export type RuleActionableHealthOperationV1=z.infer<typeof RuleActionableHealthOperationV1Schema>;
+export const RuleActionableOwnedOperationV1Schema=z.union([RuleActionableOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableHealthOperationV1Schema]);
 export type RuleActionableOwnedOperationV1=z.infer<typeof RuleActionableOwnedOperationV1Schema>;
 /** SHA-256 using the existing sorted-key ruleEpisodeHash codec; inputHash is omitted. */
 export const ruleActionableOperationHash=(operation:RuleActionableOwnedOperationV1)=>{
@@ -81,5 +89,5 @@ export const RuleActionableStatusResultV1Schema=z.object({data:z.object({operati
   status:z.enum(['open','committed','aborted']),terminal:RuleActionableOwnedTerminalV1Schema.optional()}).strict()
   .refine(value=>value.status==='open'?value.terminal===undefined:value.terminal?.status===value.status,'terminal state mismatch')
   .refine(value=>value.status!=='committed'||!value.terminal||
-    ('purpose' in value.operation?value.operation.purpose==='policy_timer'?'evaluationHash' in value.terminal:'cutHash' in value.terminal
+    ('purpose' in value.operation?value.operation.purpose!=='configured_cut'?'evaluationHash' in value.terminal:'cutHash' in value.terminal
       :'decisionHash' in value.terminal),'terminal purpose mismatch').nullable()}).strict();
