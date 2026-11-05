@@ -5,7 +5,7 @@ import type {NotificationService} from '../notification.service';
 import type {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
 import type {ConfiguredCurrentAuthority} from './configured-current-authority';
 import {RuntimeSourceOutbox} from './notification-runtime-outbox';
-import {ClosedOccurrenceSchema,eligibleReasons,intentPayload,reasonDigest,type ClosedOccurrence,type NotificationDecision,type DispatchAuthorityReference,type RecipientOwner} from './notification-decisions.contract';
+import {ClosedOccurrenceSchema,RecipientSchema,eligibleReasons,intentPayload,reasonDigest,type ClosedOccurrence,type NotificationDecision,type DispatchAuthorityReference,type RecipientOwner} from './notification-decisions.contract';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 
 type Prepared={native:object;identity:string;input?:EnqueueDeliveryJobInput;reference?:unknown;source?:{cut:ClosedOccurrence;prepared:unknown}};
@@ -18,7 +18,7 @@ export class RuntimeConfiguredOutbox extends RuntimeSourceOutbox{
   }
   async prepareIntent(request:{decision:NotificationDecision;cut:ClosedOccurrence}){
     const {decision,cut}=request;if(!cut.reasons.some(reason=>'actionable' in reason))return super.prepareIntent(request);
-    const recipient=await this.recipients.current(cut,decision.recipient,Date.now());
+    const parsedRecipient=RecipientSchema.safeParse(await this.recipients.current(cut,decision.recipient,Date.now())),recipient=parsedRecipient.success?parsedRecipient.data:null;
     if(!recipient||ruleEpisodeHash([recipient.tenantId,recipient.recipientKey,recipient.recipientRef,recipient.channel,recipient.revision])!==
       ruleEpisodeHash([decision.recipient.tenantId,decision.recipientKey,decision.recipient.recipientRef,decision.channel,decision.recipient.revision])||
       ruleEpisodeHash(intentPayload(cut,eligibleReasons(cut,recipient,Date.now())))!==decision.payloadHash)throw new Error('notification_policy_recipient_changed');

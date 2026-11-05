@@ -56,6 +56,8 @@ export const INTERNAL_COMMANDS = [
   'alerts.response-policy.list.v1',
   'alerts.response-policy.preview.v1',
   'alerts.response-policy.read.v1',
+  'alerts.response-policy.route-choices.v1',
+  'alerts.response-policy.route-save.v1',
   'alerts.response-policy.save.v1',
   'alerts.response-policy.withdraw.v1',
   'alerts.rule-actionable.operation.status.v1',
@@ -779,6 +781,16 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'alerts.response-policy.read.v1',
     handlers: ['services/alerts/src/response-policy/response-policy.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.route-choices.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy-route.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.route-save.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy-route.owner.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
