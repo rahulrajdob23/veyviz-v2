@@ -1481,18 +1481,19 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     tenantId: string; eventId: string; commandId: string; expectedVersion: number;
     action: 'assign' | 'accept' | 'attend' | 'resolve' | 'verify' | 'reopen';
     actorId: string; actorRole: string; allowedCameraIds?: string[];
-    assigneeId?: string; evidenceRefs?: Record<string, string>; workflowId?: string;
+    assigneeId?: string; evidenceRefs?: Record<string, string>; workflowId?: string; expectedPolicyRevision?: string;
   }) {
     if (!input.commandId?.trim() || input.commandId.length > 200 || !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0 ||
         !['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].includes(input.action) || !input.actorId?.trim() || !input.actorRole?.trim()) {
       throw new BadRequestException('INVALID_LEDGER_TASK_COMMAND');
     }
     if (input.workflowId !== undefined && (input.action !== 'assign' || !input.workflowId.trim() || input.workflowId.length > 200)) throw new BadRequestException('INVALID_LEDGER_TASK_COMMAND');
+    if (input.expectedPolicyRevision !== undefined && (typeof input.expectedPolicyRevision !== 'string' || !input.expectedPolicyRevision.trim() || input.expectedPolicyRevision.length > 200)) throw new BadRequestException('INVALID_LEDGER_TASK_COMMAND');
     await this.getSettingsOrThrow(input.tenantId);
     if (this.eventModel.db !== this.auditModel.db || this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.outboxModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const digest = createHash('sha256').update(JSON.stringify({ action: input.action, eventId: input.eventId,
       actorId: input.actorId, actorRole: input.actorRole, expectedVersion: input.expectedVersion,
-      assigneeId: input.assigneeId, evidenceRefs: input.evidenceRefs, ...(input.workflowId ? { workflowId: input.workflowId } : {}) })).digest('hex');
+      assigneeId: input.assigneeId, evidenceRefs: input.evidenceRefs, ...(input.workflowId ? { workflowId: input.workflowId } : {}), ...(input.expectedPolicyRevision !== undefined ? { expectedPolicyRevision: input.expectedPolicyRevision } : {}) })).digest('hex');
     const filter: Record<string, unknown> = { tenantId: input.tenantId, id: input.eventId };
     this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -1515,6 +1516,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             return receipt.commandOutcome?.cameraId === event.cameraId ? receipt.commandOutcome : null;
           }
           if (event.version !== input.expectedVersion) throw new ConflictException('LEDGER_VERSION_CONFLICT');
+          if (input.expectedPolicyRevision !== undefined && policy.revision !== input.expectedPolicyRevision) throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT');
           await this.touchActiveTenantFence(input.tenantId, session);
           const policyFence = workflowId && workflow
             ? await this.workflows.updateOne({ tenantId: input.tenantId, workflowId, 'policy.revision': policy.revision, cameraIds: event.cameraId }, { $inc: { policyFence: 1 } }, { session })

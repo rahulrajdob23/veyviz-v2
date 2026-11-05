@@ -101,7 +101,10 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(await domain.taskAction({ tenantId: 'tenant', eventId: 'north-event', actorId: 'worker', actorRole: 'north-role', allowedCameraIds: ['other-camera'], action: 'assign', workflowId: 'north', assigneeId: 'worker', expectedVersion: 1, commandId: 'wrong-camera' })).toBeNull();
     expect(await domain.taskAction({ tenantId: 'foreign', eventId: 'north-event', actorId: 'worker', actorRole: 'north-role', allowedCameraIds: ['camera'], action: 'assign', workflowId: 'north', assigneeId: 'worker', expectedVersion: 1, commandId: 'wrong-tenant' })).toBeNull();
     const base = { tenantId: 'tenant', actorId: 'worker', allowedCameraIds: ['camera'], action: 'assign' as const, assigneeId: 'worker', expectedVersion: 1 };
-    const n = await domain.taskAction({ ...base, eventId: 'north-event', commandId: 'assign-north', actorRole: 'north-role', workflowId: 'north' });
+    const n = await domain.taskAction({ ...base, eventId: 'north-event', commandId: 'assign-north', actorRole: 'north-role', workflowId: 'north', expectedPolicyRevision: 'north-v1' });
+    expect(await domain.taskAction({ ...base, eventId: 'north-event', commandId: 'assign-north', actorRole: 'north-role', workflowId: 'north', expectedPolicyRevision: 'north-v1' })).toMatchObject({ version: 2 });
+    await seed('stale-event');
+    await expect(domain.taskAction({ ...base, eventId: 'stale-event', commandId: 'stale-policy', actorRole: 'north-role', workflowId: 'north', expectedPolicyRevision: 'stale' })).rejects.toThrow('LEDGER_TASK_POLICY_VERSION_CONFLICT');
     const q = await domain.taskAction({ ...base, eventId: 'south-event', commandId: 'assign-south', actorRole: 'south-role', workflowId: 'south' });
     const d = await domain.taskAction({ ...base, eventId: 'default-event', commandId: 'assign-default', actorRole: 'supervisor' });
     expect(n?.task).toMatchObject({ workflowId: 'north', policyRevision: 'north-v1' }); expect(q?.task).toMatchObject({ workflowId: 'south', policyRevision: 'south-v1' }); expect(d?.task).not.toHaveProperty('workflowId');

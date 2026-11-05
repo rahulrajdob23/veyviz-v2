@@ -211,7 +211,7 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
           commandId: identity.commandId!, expectedVersion: identity.expectedVersion!,
           action: this.requireEnum(body, 'action', ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
           actorId: body.actorId, actorRole: body.actorRole, allowedCameraIds,
-          assigneeId: body.assigneeId as string | undefined, workflowId: body.workflowId as string | undefined, evidenceRefs: evidence as Record<string, string> | undefined });
+          assigneeId: body.assigneeId as string | undefined, workflowId: body.workflowId as string | undefined, expectedPolicyRevision: body.expectedPolicyRevision as string | undefined, evidenceRefs: evidence as Record<string, string> | undefined });
       }
       case 'operations.ledger.areas':
         return this.domain.listAreas(this.listScope(input, allowedCameraIds));

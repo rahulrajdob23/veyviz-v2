@@ -374,7 +374,7 @@ export const OperationsLedgerDecisionV2PayloadSchema = ledgerMutationEnvelope.ex
 export const OperationsLedgerTaskActionPayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
   body: z.object({ ...ledgerCommandIdentity, ...ledgerActor,
     action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']),
-    workflowId: z.string().trim().min(1).max(200).optional(), assigneeId: z.string().trim().min(1).max(200).optional(), evidenceRefs: z.object({
+    workflowId: z.string().trim().min(1).max(200).optional(), expectedPolicyRevision: z.string().trim().min(1).max(200).optional(), assigneeId: z.string().trim().min(1).max(200).optional(), evidenceRefs: z.object({
       snapshotObjectId: z.string().trim().min(1).max(512).optional(), clipObjectId: z.string().trim().min(1).max(512).optional(),
       recordingId: z.string().trim().min(1).max(512).optional() }).strict().optional() }).strict() }).strict();
 
