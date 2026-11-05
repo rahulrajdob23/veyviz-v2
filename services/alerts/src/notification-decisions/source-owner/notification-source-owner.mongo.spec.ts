@@ -357,7 +357,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
     await transact(session=>seed(session,'paused-source',true,false));
     const outbox=new DeliveryOutboxService(jobs,attempts),send=jest.fn(async()=>({providerMessageId:'isolated-provider-receipt'}));
-    const input={tenantId,sourceDomain:'alerts',sourceId:'paused-source',recipient:'qa@example.invalid',channel:'email' as const,provider:'smtp',idempotencyKey:'before-pause-fixture',payload:{}};
+    const input={tenantId,sourceDomain:'alerts' as const,sourceId:'paused-source',recipient:'qa@example.invalid',channel:'email' as const,provider:'smtp',idempotencyKey:'before-pause-fixture',payload:{}};
     try{
       await outbox.enqueueAndSend(input,{channel:'email',provider:'smtp',send});
       for(let i=0;i<200;i++){if((await jobs.findOne({tenantId,sourceId:'paused-source'}).lean())?.status==='sent')break;await new Promise(resolve=>setTimeout(resolve,10));}
@@ -398,7 +398,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const completed=await records().find({kind:'i4.legacy-admission','data.status':'complete'}).lean();expect(completed).toHaveLength(10);
     expect(completed.every(row=>/^[a-f0-9]{64}$/.test(String(Reflect.get(row.data as object,'jobProofHash'))))).toBe(true);
     expect(await records().countDocuments({kind:SOURCE_CONTROL_KIND})).toBe(0);
-    expect((await connection.model(AlertTriageGenerationEntity.name).findOne({tenantId}).lean())?.i4EverAdmitted).not.toBe(true);
+    expect((await connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).lean())?.i4EverAdmitted).not.toBe(true);
     if(indeterminate){await expect(coordinator.prepare(tenantId,'bounded-progress',true)).rejects.toThrow('source_cutover_legacy_not_quiescent');expect(await records().countDocuments({kind:SOURCE_CONTROL_KIND})).toBe(0);expect(await records().countDocuments({kind:'i4.legacy-admission','data.status':'awaiting_jobs'})).toBe(1);}
     else await expect(coordinator.prepare(tenantId,'bounded-progress',true)).resolves.toMatchObject({status:'pending',attemptsPaused:true});
     expect(await jobs.countDocuments()).toBe(count);expect(await attempts.countDocuments()).toBe(0);expect(await sourceRows()).toHaveLength(0);

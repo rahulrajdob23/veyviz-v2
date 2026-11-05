@@ -14,6 +14,7 @@ import {PolicyFactSchema,policyHash,type PolicyTransaction,type ResponsePolicyV1
 const unavailable=()=>new ServiceUnavailableException('response_result_projection_unavailable');
 const displaySchema=z.object({eventName:z.string().min(1).max(200),locationName:z.string().max(200).optional(),
   value:z.number().finite().optional(),unit:z.string().max(80).optional(),receivedAt:z.number().int().nonnegative().safe().optional()}).strict();
+const nativeOpeningSchema=z.object({ruleId:z.string().min(1).max(200),episodeId:z.string().min(1).max(200)}).passthrough();
 const severityRank=(value:string)=>['low','medium','high','critical'].indexOf(value)+1;
 /** Only an existing same-owner evaluator transaction may project its retained committed decision. */
 export class ResponsePolicyResultProjection{
@@ -42,14 +43,14 @@ export class ResponsePolicyResultProjection{
         policyHash(await tx.get('actionable',actionable.id))!==policyHash(actionable)||!actionable.factIds.length||new Set(actionable.factIds).size!==actionable.factIds.length)throw unavailable();
       const already=await tx.get<ResponsePolicyResultV1>('response-result-decision',actionable.id);if(already){const old=ResponsePolicyResultV1Schema.parse(already);if(old.decisionId!==actionable.id||old.tenantId!==policy.tenantId||old.policyId!==policy.policyId||old.policyRevision!==policy.revision||old.caseId!==state.id||old.stageId!==actionable.stageId)throw unavailable();continue;}
       const selected:ResponseExplanationFact[]=[];
-      const staffAnchors:Array<{fact:ReturnType<typeof PolicyFactSchema.parse>;source:AlertEntity}>=[];
+      const staffAnchors:Array<{fact:ReturnType<typeof PolicyFactSchema.parse>;source:AlertEntity;incident:AlertIncidentEntity}>=[];
       for(const id of actionable.factIds){
         const fact=PolicyFactSchema.parse(await tx.get('verified-fact',id));
         if(fact.tenantId!==policy.tenantId||!state.facts.some(value=>value.id===id&&policyHash(value)===policyHash(fact)))throw unavailable();
         const incident=await this.incidents.findOne({tenantId:policy.tenantId,id:fact.incidentId,cameraId:fact.registryId}).session(session).lean().exec();if(!incident)throw unavailable();
         const source=await this.alerts.findOne({tenantId:policy.tenantId,cameraId:fact.registryId,incidentId:fact.incidentId,$or:[{id:fact.openingSourceId},{ruleEpisodeSourceEventId:fact.openingSourceId}]}).session(session).lean().exec();
         if(!source?.id||source.severity!==fact.originalSeverity)throw unavailable();
-        if(fact.kind==='rule')staffAnchors.push({fact,source});
+        if(fact.kind==='rule')staffAnchors.push({fact,source,incident});
         const display=displaySchema.safeParse(Reflect.get(fact,'display'));
         const label=display.success?display.data.eventName:source?.typeLabel?.trim()||incident.ruleName?.trim()||source?.type||incident.type;
         if(!label)throw unavailable();
@@ -69,8 +70,9 @@ export class ResponsePolicyResultProjection{
       await tx.append('response-result-decision',actionable.id,view);await tx.append('response-result-history',actionable.id,view);
       if(policy.followUp&&actionable.kind==='stage'){
         if(staffAnchors.length!==1)throw new ServiceUnavailableException('response_policy_follow_up_source_unavailable');
-        const {fact,source}=staffAnchors[0];
-        if(fact.simulation||!fact.qualifiedAtOpen||source.lifecycle!=='rule_episode'||source.ruleId!==fact.sourceId||source.episodeId!==fact.episodeId||
+        const {fact,source,incident}=staffAnchors[0],native=nativeOpeningSchema.safeParse(source.payload instanceof Map?source.payload.get('aiRule'):source.payload?.aiRule);
+        if(fact.simulation||!fact.qualifiedAtOpen||incident.lifecycle!=='rule_episode'||incident.ruleId!==fact.sourceId||incident.episodeId!==fact.episodeId||
+          source.ruleEpisodeOperation!=='open'||!native.success||native.data.ruleId!==fact.sourceId||native.data.episodeId!==fact.episodeId||
           !source.ruleEpisodeSourceEventId||![source.id,source.ruleEpisodeSourceEventId].includes(fact.openingSourceId))
           throw new ServiceUnavailableException('response_policy_follow_up_source_unavailable');
         const payload={version:1,tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,decisionId:actionable.id,caseId:state.id,
