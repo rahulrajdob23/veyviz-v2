@@ -24,9 +24,10 @@ export class ResponsePolicyService {
     return this.store.transaction(policy.tenantId, policy.policyId, async tx => {
       if (!await this.authority.authorizePolicy(tx, actorRef, policy)) throw new Error('response_policy_denied');
       const head = await tx.get<Head>('head', 'head');
+      let current: ResponsePolicyV1 | null = null;
       if (head) {
         const existing = await tx.get<unknown>('revision', String(head.revision));
-        const current = existing == null ? null : ResponsePolicyV1Schema.parse(existing);
+        current = existing == null ? null : ResponsePolicyV1Schema.parse(existing);
         if (!current || !await this.authority.authorizePolicy(tx, actorRef, current))
           throw new Error('response_policy_denied');
       }
@@ -35,6 +36,9 @@ export class ResponsePolicyService {
       if (previous) { if (previous.hash !== digest) throw new Error('response_policy_command_conflict'); return previous; }
       if ((head?.revision ?? 0) !== expectedRevision) throw new Error('response_policy_revision_conflict');
       if(policy.state==='published'&&policy.followUp)throw new Error('response_policy_follow_up_execution_unavailable');
+      if (policy.followUp && policyHash(policy.followUp) !== policyHash(current?.followUp ?? null) &&
+        (!this.authority.validateFollowUpChange || !await this.authority.validateFollowUpChange(tx, actorRef, policy)))
+        throw new Error('response_policy_follow_up_unavailable');
       if(policy.state==='published'&&policy.notifications?.mode!=='disabled'&&policy.notifications?.occasions.includes('resolution'))
         throw new Error('response_policy_resolution_execution_unavailable');
       if (policy.state === 'published' && (!this.authority.validatePublication ||
