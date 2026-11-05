@@ -53,5 +53,7 @@ it('keeps an immutable offline anchor while unknown acknowledgements advance a s
   await deliver();expect(row).toMatchObject({sequence:2,data:{status:'watching',transitionSequence:4}});
   await deliver();expect(row).toMatchObject({sequence:2,data:{status:'finished'}});
   expect(requests).toHaveLength(4);for(const request of requests)expect(request.transition).toMatchObject({terminalObservationId:openingState.observationId,terminalCutHash:openingState.data.cutHash});
+  row.data.status='watching';row.data.transitionSequence=4;states[3].data.observation={...base,state:'not_ready',scope};states[3].data.cutHash=hash({...states[3].data,cutHash:undefined});
+  await deliver();expect(row.data.status).toBe('held');expect(requests).toHaveLength(4);
  }finally{if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
 });

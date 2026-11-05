@@ -68,7 +68,7 @@ export class PolicyCoverageDelivery implements OnModuleInit,OnModuleDestroy{
   if(!cursorRow||!cursor.success||cursor.data.sequence!==(d.transitionSequence??row.sequence)||cursor.data.observationId!==cursorRow.observationId||hash({...cursor.data,cutHash:undefined})!==cursor.data.cutHash||
     !nextRow||!next.success||next.data.sequence!==cursor.data.sequence+1||next.data.sequence!==nextRow.sequence||next.data.observationId!==nextRow.observationId||next.data.previousHash!==cursor.data.cutHash||hash({...next.data,cutHash:undefined})!==next.data.cutHash)return;
   if(next.data.observation.state==='not_ready'){
-   if(d.transitionSequence!==undefined)return; // A different loss after unknown cannot extend the original interval.
+   if(d.transitionSequence!==undefined){await deliveries.updateOne(scope,{$set:{'data.status':'held'}});return;} // A different loss needs reconciliation, not extension of the original interval.
    if(next.data.episodeId!==row.episodeId||!next.data.approvalEpochs?.some(value=>hash(value)===hash(approvalEpoch)))return;
    await deliveries.updateOne(scope,{$set:{sequence:next.data.sequence,'data.status':'evidence_pending'}});return;
   }
