@@ -88,7 +88,7 @@ export const SERVICE_DATABASE_AUTHORITIES = [
     logicalUserName: 'veyviz_analytics_app',
     clusterRef: 'shared-managed-mongodb',
     secretRefs: ['ANALYTICS_MONGO_URI_FILE', 'ANALYTICS_MONGO_PASSWORD_FILE'],
-    ownsCollectionsOrTables: ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox', 'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox', 'measurementDeadLetters', 'measurementWorkFences', 'measurementRuleCheckpoints', 'measurementRuleDecisions', 'measurementRuleActionableOperations', 'policyCoverageCurrent', 'policyCoverageJournal', 'measurementCaptureClocks', 'measurementConfiguredActions', 'analyticsLegacyReplay', 'analyticsQueueIncidentDetections', 'analyticsQueueIncidentCursors'],
+    ownsCollectionsOrTables: ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox', 'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox', 'measurementDeadLetters', 'measurementWorkFences', 'measurementRuleCheckpoints', 'measurementRuleDecisions', 'measurementRuleActionableOperations', 'policyCoverageCurrent', 'policyCoverageJournal', 'policyCoverageDelivery', 'measurementCaptureClocks', 'measurementConfiguredActions', 'analyticsLegacyReplay', 'analyticsQueueIncidentDetections', 'analyticsQueueIncidentCursors'],
     readsForeignDataThrough: [
       'topology projection/API',
       'lpr events API after extraction',

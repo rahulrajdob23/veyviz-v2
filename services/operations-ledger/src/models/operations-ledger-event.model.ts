@@ -128,3 +128,5 @@ OperationsLedgerEventSchema.index(
   { tenantId: 1, idempotencyKey: 1 },
   { unique: true, sparse: true },
 );
+
+OperationsLedgerEventSchema.index({tenantId:1,'task.state':1,'task.nextAcceptanceCheckAt':1,id:1},{name:'ledger_task_acceptance_due_v1'});

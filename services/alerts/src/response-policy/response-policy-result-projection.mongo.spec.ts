@@ -55,11 +55,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
  it('enqueues one real native staff opening and rolls it back with the decision',async()=>{
   const e=example();e.p.followUp={workflow:'operations_ledger',workflowId:'workflow',taskPolicyRevision:'1',ownerId:'staff',verificationRequired:true};
   e.fact.kind='rule';e.state.facts=[e.fact];await seed(e);
-  await expect(store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx))).rejects.toThrow('response_policy_follow_up_source_unavailable');
-  expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(0);
   await connection.model(AlertEntity.name).updateOne({id:'event-b'},{$set:{lifecycle:'rule_episode',ruleId:e.fact.sourceId,episodeId:e.fact.episodeId}});
   await expect(store.transaction(e.p.tenantId,e.p.policyId,async tx=>{await committed(e,tx);throw new Error('abort-staff');})).rejects.toThrow('abort-staff');
   expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(0);
+  await connection.model(AlertEntity.name).updateOne({id:'event-b'},{$unset:{lifecycle:1}});
+  await expect(store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx))).rejects.toThrow('response_policy_follow_up_source_unavailable');
+  expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(0);
+  await connection.model(AlertEntity.name).updateOne({id:'event-b'},{$set:{lifecycle:'rule_episode'}});
   await store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx));
   const outbox=connection.model(ALERTS_OUTBOX_MODEL);expect(await outbox.findOne({eventType:RESPONSE_POLICY_STAFF_EVENT}).lean()).toMatchObject({aggregateId:e.action.id,
     payload:{decisionId:e.action.id,sourceEventId:'source-coordinate-b',openingAlertId:'event-b',registryId:'camera-b'}});

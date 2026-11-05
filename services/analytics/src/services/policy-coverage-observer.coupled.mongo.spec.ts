@@ -1,6 +1,7 @@
 import {MeasurementV2Service} from './measurement-v2.service';
 import {createConnection,type Connection} from 'mongoose';
 import {randomUUID} from 'node:crypto';
+import {POLICY_COVERAGE_DELIVERY_MODEL} from '../models/policy-coverage-delivery.model';
 import {POLICY_COVERAGE_CURRENT_MODEL,POLICY_COVERAGE_JOURNAL_MODEL} from '../models/policy-coverage-observation.model';
 import {MEASUREMENT_V2_DURABLE_MODELS} from '../models/measurement-v2.model';
 import {PolicyCoverageObserver} from './policy-coverage-observer';
@@ -41,7 +42,9 @@ describe('durable per-camera observed coverage evidence',()=>{
  it('actual existing Analytics purge owner deletes both new collections, preserves foreign rows and refuses resurrection',async()=>{
    await owner.sample(input);await connection.model(POLICY_COVERAGE_CURRENT_MODEL).create({tenantId:'foreign',registryId:'camera-a',sequence:1,data:{fixture:true}});
    await connection.model(POLICY_COVERAGE_JOURNAL_MODEL).create({tenantId:'foreign',registryId:'camera-a',sequence:1,observationId:randomUUID(),data:{fixture:true}});
-   const result=await new MeasurementV2Service(connection).purgeTenant(input.tenantId);expect(result.policyCoverageCurrent).toBe(1);expect(result.policyCoverageJournal).toBe(1);
+   await connection.model(POLICY_COVERAGE_DELIVERY_MODEL).create([input.tenantId,'foreign'].map(tenantId=>({tenantId,registryId:'camera-a',sourceId:'health',episodeId:'episode',sequence:1,nextAttemptAt:new Date(),data:{fixture:true}})));
+   const result=await new MeasurementV2Service(connection).purgeTenant(input.tenantId);expect(result.policyCoverageCurrent).toBe(1);expect(result.policyCoverageJournal).toBe(1);expect(result.policyCoverageDelivery).toBe(1);
+   expect(await connection.model(POLICY_COVERAGE_DELIVERY_MODEL).countDocuments({tenantId:input.tenantId})).toBe(0);expect(await connection.model(POLICY_COVERAGE_DELIVERY_MODEL).countDocuments({tenantId:'foreign'})).toBe(1);
    expect(await connection.model(POLICY_COVERAGE_CURRENT_MODEL).countDocuments({tenantId:'foreign'})).toBe(1);expect(await connection.model(POLICY_COVERAGE_JOURNAL_MODEL).countDocuments({tenantId:'foreign'})).toBe(1);
    expect(await connection.model('MeasurementWorkFence').countDocuments({tenantId:input.tenantId,kind:'tenant_control',state:'purged'})).toBe(1);
    at+=10000;await expect(owner.sample(input)).rejects.toThrow('measurement_tenant_purged');
