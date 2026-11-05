@@ -26,6 +26,7 @@ import {
 } from '@veyviz/shared/dist/domain/operations-ledger';
 import type { ClientSession, Model } from 'mongoose';
 import { OperationsAlertTriageTenantFenceEntity } from '../models/operations-alert-triage-tenant-fence.model';
+import { StaffEnabledReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { assertOperationsLedgerEnabled } from './operations-ledger-module-gate';
 import { computeOperationsEvidenceHealth } from './operations-ledger-evidence';
 import {
@@ -1376,11 +1377,12 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const event = events[0];
       const workflow = await this.workflows.findOne({ tenantId, workflowId: input.workflowId, 'policy.revision': input.revision, cameraIds: input.registryId }).session(session).lean().exec();
       if (!workflow || !Number.isSafeInteger(workflow.policy.attendanceDueMs) || workflow.policy.attendanceDueMs <= 0) throw new ConflictException('LEDGER_TASK_POLICY_UNAVAILABLE');
+      if (!await this.staffAssigneesEligible(tenantId, [input.ownerId, ...(input.backupId ? [input.backupId] : [])], input.registryId, workflow.policy)) throw new ForbiddenException('LEDGER_TASK_ASSIGNEE_UNAVAILABLE');
       const fenced = await this.workflows.updateOne({ tenantId, workflowId: input.workflowId, 'policy.revision': input.revision, cameraIds: input.registryId }, { $inc: { policyFence: 1 } }, { session });
       if (fenced.matchedCount !== 1) throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT');
       if (event.task?.state) {
         if (!['assigned', 'accepted', 'attended'].includes(String(event.task.state)) || event.task.workflowId !== input.workflowId || event.task.policyRevision !== input.revision || event.task.assigneeId !== input.ownerId || event.task.backupId !== input.backupId || typeof event.task.cycleId !== 'string' || !event.task.cycleId) throw new ConflictException('LEDGER_TASK_ALREADY_EXISTS');
-        const result = { eventId: event.id, taskCycleId: event.task.cycleId, version: event.version };
+        const result = { eventId: event.id, taskCycleId: event.task.cycleId, version: event.version, state: event.task.state, assigneeId: event.task.assigneeId };
         await this.auditModel.create([{ tenantId, entityType: 'operations-ledger-task', entityId: event.id, action: 'task.link', actorId: 'response-policy-service', actorRole: 'service', createdAt: new Date(), commandId, commandDigest: digest, commandOutcome: result, evidenceRefs: {} }], { session });
         return result;
       }
@@ -1391,7 +1393,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const task = { state: 'assigned', assigneeId: input.ownerId, ...(input.backupId ? { backupId: input.backupId } : {}), assignedBy: actorId, policyRevision: input.revision, workflowId: input.workflowId, dueAt, cycleId: commandId, ...this.acceptanceSchedule(workflow.policy, now) };
       const updated = await this.eventModel.findOneAndUpdate({ tenantId, id: event.id, version: event.version, 'task.state': { $exists: false } }, { $set: { task, i5Managed: true, lastUpdatedAt: now, lastUpdatedBy: actorId }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
       if (!updated) throw new ConflictException('LEDGER_VERSION_CONFLICT');
-      const result = { eventId: event.id, taskCycleId: commandId, version: updated.version };
+      const result = { eventId: event.id, taskCycleId: commandId, version: updated.version, state: 'assigned', assigneeId: input.ownerId };
       await this.auditModel.create([{ tenantId, entityType: 'operations-ledger-task', entityId: event.id, action: 'task.assign', actorId, actorRole, createdAt: now, commandId, commandDigest: digest, commandOutcome: result, evidenceRefs: {} }], { session });
       const idempotencyKey = `task-action:${createHash('sha256').update(JSON.stringify([tenantId, event.id, commandId])).digest('hex')}`;
       const eventType = 'operations.ledger.task.transition.v1';
@@ -1725,6 +1727,30 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const result = await firstValueFrom(client.send<{ activeRoleIds?: string[] }>({ cmd: 'iam.task-roles.resolve.v1' },
         { tenantId, internalToken: token, body: { mode: 'active', roleIds: [roleId] } }).pipe(timeout(5000)));
       return Array.isArray(result?.activeRoleIds) && result.activeRoleIds.includes(roleId);
+    } catch { return false; }
+    finally { client?.close(); }
+  }
+
+  private async staffAssigneesEligible(tenantId: string, ids: string[], registryId: string, policy: NonNullable<OperationsLedgerSettingsEntity['taskPolicy']>): Promise<boolean> {
+    if (process.env.IAM_SERVICE_TLS_ENABLED?.trim().toLowerCase() !== 'true' || !process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE?.trim()) return false;
+    let client: ReturnType<typeof createInternalTcpClient> | undefined;
+    try {
+      const internalToken = readFileSync(process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE.trim(), 'utf8').trim();
+      const roles = policy.transitionRoles, roleIds = [...new Set([...(roles.accept ?? []), ...(roles.attend ?? []), ...(roles.resolve ?? [])])];
+      if (!internalToken || !roleIds.length || roleIds.length > 16 || ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length) return false;
+      client = createInternalTcpClient({ hostEnvKeys: ['IAM_SERVICE_HOST'], portEnvKeys: ['IAM_SERVICE_PORT'], tlsEnabledEnvKeys: ['IAM_SERVICE_TLS_ENABLED'], defaultHost: 'iam-service', defaultPort: 7013 });
+      const request = (cmd: string, body: Record<string, unknown>) => firstValueFrom(client!.send<unknown>({ cmd }, { tenantId, internalToken, body }).pipe(timeout(5000)));
+      const enabled = StaffEnabledReadResultSchema.safeParse(await request('iam.staff-enabled.read.v1', { ids }));
+      if (!enabled.success || !enabled.data.available) return false;
+      const enabledItems = enabled.data.items;
+      if (enabledItems.length !== ids.length || ids.some(id => !enabledItems.some(item => item.id === id && item.enabled))) return false;
+      for (const principalId of ids) {
+        const [membership, permissions] = await Promise.all([request('iam.task-roles.resolve.v1', { mode: 'membership', roleIds, principalId, cameraId: registryId }), request('iam.permissions.resolve', { principalType: 'user', principalId, context: { cameraId: registryId } })]);
+        const matched = (membership as { matchedRoleIds?: unknown })?.matchedRoleIds, granted = (permissions as { data?: unknown })?.data;
+        if (!Array.isArray(matched) || !Array.isArray(granted) || !granted.includes('operations.ledger.read') || !granted.includes('operations.events.review') ||
+          ![roles.accept, roles.attend, roles.resolve].every(actionRoles => Array.isArray(actionRoles) && actionRoles.some(role => matched.includes(role)))) return false;
+      }
+      return true;
     } catch { return false; }
     finally { client?.close(); }
   }

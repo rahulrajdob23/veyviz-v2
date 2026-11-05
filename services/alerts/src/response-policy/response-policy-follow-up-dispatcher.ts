@@ -14,6 +14,11 @@ export class ResponsePolicyFollowUpDispatcher {
     if (followUp.backupId && workflow.acceptanceDueMs === undefined || followUp.acceptanceDueMs !== undefined && followUp.acceptanceDueMs !== workflow.acceptanceDueMs ||
       followUp.attendanceDueMs !== undefined && followUp.attendanceDueMs !== workflow.attendanceDueMs || followUp.reminderMs !== undefined && followUp.reminderMs !== workflow.reminderMs)
       throw new Error('response_policy_follow_up_settings_unsupported');
+    return this.assignAuthorized(policy, decisionId, registryId, sourceEventId);
+  }
+  async assignAuthorized(policy: ResponsePolicyV1, decisionId: string, registryId: string, sourceEventId: string) {
+    const followUp = policy.followUp;
+    if (!followUp?.workflowId || !followUp.verificationRequired) throw new Error('response_policy_follow_up_settings_unsupported');
     const result = await this.send('ledger', 'operations.ledger.staff-task.assign.v1', policy.tenantId, { decisionId, registryId, sourceEventId,
       workflowId: followUp.workflowId, revision: followUp.taskPolicyRevision, ownerId: followUp.ownerId, ...(followUp.backupId ? { backupId: followUp.backupId } : {}) });
     return StaffTaskAssignResultSchema.parse(result);

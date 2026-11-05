@@ -30,7 +30,7 @@ describe('I5 internal mutations and due scheduler', () => {
   });
   it('accepts only an authenticated exact staff task source, without a caller-supplied actor', async () => {
     const f = fixture(), body = { decisionId: 'decision', registryId: 'cam-a', sourceEventId: 'source', workflowId: 'north', revision: 'r1', ownerId: 'staff' };
-    f.domain.assignStaffTask.mockResolvedValue({ eventId: 'event', taskCycleId: 'cycle', version: 2 });
+    f.domain.assignStaffTask.mockResolvedValue({ eventId: 'event', taskCycleId: 'cycle', version: 2, state: 'assigned', assigneeId: 'staff' });
     await f.service.handleCommand('operations.ledger.staff-task.assign.v1', { tenantId: 'tenant-a', internalToken: 'fixture-token', body });
     expect(f.domain.assignStaffTask).toHaveBeenCalledWith('tenant-a', body);
     expect(() => f.service.handleCommand('operations.ledger.staff-task.assign.v1', { tenantId: 'tenant-a', internalToken: 'wrong', body })).toThrow();

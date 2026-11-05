@@ -13,4 +13,4 @@ export const StaffWorkflowReadResultSchema = z.object({ revision: id, attendance
 export const StaffTaskAssignPayloadSchema = z.object({ tenantId: id, internalToken: z.string().min(1).max(4096), body: z.object({
   decisionId: id, registryId: id, sourceEventId: id, workflowId: id, revision: id, ownerId: id, backupId: id.optional(),
 }).strict().refine(value => !value.backupId || value.backupId !== value.ownerId) }).strict();
-export const StaffTaskAssignResultSchema = z.object({ eventId: id, taskCycleId: id, version: z.number().int().nonnegative().safe() }).strict();
+export const StaffTaskAssignResultSchema = z.object({ eventId: id, taskCycleId: id, version: z.number().int().nonnegative().safe(), state: z.enum(['assigned', 'accepted', 'attended']), assigneeId: id }).strict();

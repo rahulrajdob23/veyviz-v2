@@ -52,11 +52,11 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
       await model.createIndexes();
     }
     domain = Object.create(OperationsLedgerDomainService.prototype) as OperationsLedgerDomainService;
-    Object.assign(domain, { eventModel: events, auditModel: audits, outboxModel: outbox, settingsModel: settings, escalationModel: escalations, workflows, escalationRoleActive: jest.fn().mockResolvedValue(true) });
+    Object.assign(domain, { eventModel: events, auditModel: audits, outboxModel: outbox, settingsModel: settings, escalationModel: escalations, workflows, escalationRoleActive: jest.fn().mockResolvedValue(true), staffAssigneesEligible: jest.fn().mockResolvedValue(true) });
   }, 60000);
 
   beforeEach(async () => {
-    Object.assign(domain, { escalationRoleActive: jest.fn().mockResolvedValue(true) });
+    Object.assign(domain, { escalationRoleActive: jest.fn().mockResolvedValue(true), staffAssigneesEligible: jest.fn().mockResolvedValue(true) });
     await connection.model(OperationsAlertTriageTenantFenceEntity.name).deleteMany({});
     await Promise.all([events.deleteMany({}), audits.deleteMany({}), outbox.deleteMany({}), settings.deleteMany({}), escalations.deleteMany({}), workflows.deleteMany({})]);
     await settings.create({ tenantId: 'tenant', enabled: true, enabledSiteIds: [], rulePacks: [], updatedBy: 'fixture', taskPolicy: policy });
@@ -120,6 +120,9 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     await domain.writeTaskPolicy({ tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', commandId: 'create-workflow', expectedRevision: null, workflowId: 'north', name: 'North', cameraIds: ['camera'], allowedCameraIds: ['camera'], policy: { ...policy, revision: 'r1' } });
     await seed('linked'); await events.updateOne({ tenantId: 'tenant', id: 'linked' }, { $set: { cameraId: 'display-camera', registryId: 'camera', sourceEventIds: ['source'] } });
     const command = { decisionId: 'decision', registryId: 'camera', sourceEventId: 'source', workflowId: 'north', revision: 'r1', ownerId: 'staff' };
+    (domain as any).staffAssigneesEligible.mockResolvedValueOnce(false);
+    await expect(domain.assignStaffTask('tenant', { ...command, decisionId: 'revoked' })).rejects.toThrow('LEDGER_TASK_ASSIGNEE_UNAVAILABLE');
+    expect(await outbox.countDocuments({ eventId: 'linked' })).toBe(0);
     const assigned = await domain.assignStaffTask('tenant', command) as { eventId: string; taskCycleId: string; version: number };
     expect(assigned).toMatchObject({ eventId: 'linked', version: 2 });
     expect(await domain.assignStaffTask('tenant', command)).toEqual(assigned);
