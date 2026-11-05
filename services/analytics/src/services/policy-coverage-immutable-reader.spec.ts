@@ -14,7 +14,7 @@ function fixture(){
  const base={version:1,tenantId:'tenant',registryId:'camera'};
  const prior=seal({...base,sequence:1,observationId:ids[0],observation:{...base,state:'ready',scope},bound:good,lastGood:good,approvalEpochs:[approvalEpoch],previousHash:'0'.repeat(64)});
  const opening=seal({...base,sequence:2,observationId:ids[1],observation:{...base,state:'not_ready',scope},bound:bad,lastGood:good,firstBad:bad,confirmedThrough:bad,approvalEpochs:[approvalEpoch],episodeId:ids[0],openingObservationId:ids[1],previousHash:prior.cutHash});
- const end=seal({...opening,sequence:3,observationId:ids[2],bound:later,confirmedThrough:later,previousHash:opening.cutHash,cutHash:undefined});
+ const end=seal({...opening,sequence:3,observationId:ids[2],bound:later,confirmedThrough:later,previousHash:opening.cutHash});
  const entries=[row(opening),row(end)],chain=[row(opening),row(end)],previous=row(prior);
  const model={find:jest.fn().mockImplementationOnce(()=>query(entries)).mockImplementationOnce(()=>query(chain)),findOne:jest.fn().mockImplementationOnce(()=>query(previous))};
  const connection={model:(name:string)=>name==='MeasurementWorkFence'?{findOne:()=>query({})}:model} as unknown as Connection;
