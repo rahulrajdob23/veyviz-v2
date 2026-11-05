@@ -14,8 +14,15 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await connection.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).init();
     await connection.model(AlertTriageGenerationEntity.name,AlertTriageGenerationSchema).init();});
   afterAll(async()=>{if(connection){try{if(connection.name!==dbName||!/^i3_timer_admission_[a-f0-9]{32}$/.test(dbName))throw new Error('fixture_cleanup_scope');await connection.dropDatabase();}finally{await connection.close();}}});
+  it('passes the mounted native and resolution owners into the scheduled timer',()=>{
+    const native=Object.freeze({}),capability=Object.freeze({});
+    const runtime={nativeTimerEvidenceOwner:()=>native,resolutionExecutionCapability:()=>capability} as unknown as NotificationRuntime;
+    const admission=new PreparedPolicyTimerAdmission(connection,runtime,{} as PreparedPolicyOperation);
+    const timer=Reflect.get(admission,'timer');expect(Reflect.get(timer,'nativeEvidence')).toBe(native);
+    expect(Reflect.get(timer,'resolutionCapability')).toBe(capability);
+  });
   it('holds without the exact admitted index and never creates it',async()=>{
-    const owners=jest.fn(),admission=new PreparedPolicyTimerAdmission(connection,{timerOwners:owners} as unknown as NotificationRuntime,{} as PreparedPolicyOperation);
+    const owners=jest.fn(),admission=new PreparedPolicyTimerAdmission(connection,{timerOwners:owners,nativeTimerEvidenceOwner:()=>undefined,resolutionExecutionCapability:()=>undefined} as unknown as NotificationRuntime,{} as PreparedPolicyOperation);
     expect(await admission.runOnce()).toEqual({status:'held',reason:'timer_pending_index_unavailable'});
     expect((await connection.model(RESPONSE_POLICY_MODEL).collection.indexes()).some(index=>index.name===I4_PENDING_INDEX)).toBe(false);
     expect(owners).not.toHaveBeenCalled();
@@ -24,7 +31,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const collection=connection.model(RESPONSE_POLICY_MODEL).collection,owners=jest.fn();
     await collection.createIndex({kind:1,'data.nextAttemptAt':1},{name:I4_PENDING_INDEX});
     try{
-      const admission=new PreparedPolicyTimerAdmission(connection,{timerOwners:owners} as unknown as NotificationRuntime,{} as PreparedPolicyOperation);
+      const admission=new PreparedPolicyTimerAdmission(connection,{timerOwners:owners,nativeTimerEvidenceOwner:()=>undefined,resolutionExecutionCapability:()=>undefined} as unknown as NotificationRuntime,{} as PreparedPolicyOperation);
       expect(await admission.runOnce()).toEqual({status:'held',reason:'timer_pending_index_unavailable'});
       expect(owners).not.toHaveBeenCalled();
     }finally{await collection.dropIndex(I4_PENDING_INDEX);}
@@ -35,7 +42,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await rows.create([{tenantId:'tenant-a',policyId:'policy-a',kind:'i3.timer-due',key:'old-case',data:{version:1,tenantId:'tenant-a',policyId:'policy-a',caseId:'old-case',caseVersion:1,timerGeneration:1,dueAt,status:'pending',nextAttemptAt:dueAt}},
       {tenantId:'tenant-a',policyId:'policy-a',kind:'i3.timer-due',key:'unlinked-case',data:{version:1,tenantId:'tenant-a',policyId:'policy-a',caseId:'unlinked-case',caseVersion:1,timerGeneration:1,attemptGeneration:0,dueAt,status:'pending',nextAttemptAt:dueAt}},
       {tenantId:'tenant-a',policyId:'policy-a',kind:'case',key:'unlinked-case',data:{id:'unlinked-case',tenantId:'tenant-a',policyId:'policy-a',status:'active',version:1,timerGeneration:1,dueAt,facts:[{}],stages:{stage:{}}}}]);
-    const owners=jest.fn(),admission=new PreparedPolicyTimerAdmission(connection,{timerOwners:owners} as unknown as NotificationRuntime,{} as PreparedPolicyOperation);
+    const owners=jest.fn(),admission=new PreparedPolicyTimerAdmission(connection,{timerOwners:owners,nativeTimerEvidenceOwner:()=>undefined,resolutionExecutionCapability:()=>undefined} as unknown as NotificationRuntime,{} as PreparedPolicyOperation);
     expect(await admission.runOnce()).toMatchObject({status:'processed'});
     expect(owners).not.toHaveBeenCalled();
     expect(await rows.countDocuments({tenantId:'tenant-a',kind:'i4.actionable-operation'})).toBe(0);

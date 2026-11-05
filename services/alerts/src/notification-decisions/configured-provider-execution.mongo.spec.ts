@@ -61,6 +61,7 @@ import {MongoSourceOnlyCut} from './source-owner/notification-source-only-cut';
 import {ResponsePolicyTopologyScope} from '../response-policy/response-policy.topology-scope';
 import {ConfiguredProviderExecution} from './configured-provider-execution';
 import {DeliveryProviderError} from '@veyviz/shared/dist/domain/delivery-outbox';
+import {I4_PENDING_INDEX,I4_PENDING_INDEX_KEYS,I4_PENDING_INDEX_PARTIAL} from './notification-pending-owner';
 
 const canonical=(value:unknown):string=>Array.isArray(value)?`[${value.map(canonical).join(',')}]`:value&&typeof value==='object'?
   `{${Object.keys(value).sort().map(key=>`${JSON.stringify(key)}:${canonical((value as Record<string,unknown>)[key])}`).join(',')}}`:JSON.stringify(value)??'null';
@@ -105,6 +106,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await connection.model(AlertsIncidentJournalEntity.name,AlertsIncidentJournalSchema).init();
     await connection.model(AlertsIncidentJournalCursorEntity.name,AlertsIncidentJournalCursorSchema).init();
     await connection.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).init();
+    await connection.model(RESPONSE_POLICY_MODEL).collection.createIndex(I4_PENDING_INDEX_KEYS,{name:I4_PENDING_INDEX,partialFilterExpression:I4_PENDING_INDEX_PARTIAL});
     await connection.model(CameraEntity.name,CameraSchema).init();await connection.model(ZoneEntity.name,ZoneSchema).init();await connection.model(AgentEntity.name,AgentSchema).init();
     await connection.model(AlertsIncidentChangeEntity.name,AlertsIncidentChangeSchema).init();await connection.model(AlertsIncidentChangeCursorEntity.name,AlertsIncidentChangeCursorSchema).init();
     await connection.model(ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema).init();
@@ -277,7 +279,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(send).not.toHaveBeenCalled();expect(await physicalRows()).toHaveLength(0);
   });
   it('gives the genuine parent-attributed reminder its own fresh physical lease and exactly one further provider request',async()=>{
-    await queued();let count=0;const {send}=provider(jest.fn(async()=>({providerMessageId:`synthetic-causal-message-${++count}`}))),now=new Date();
+    const firstJob=await queued();let count=0;const {send}=provider(jest.fn(async()=>({providerMessageId:`synthetic-causal-message-${++count}`}))),now=new Date();
     await nativeOutbox.processDueJobs(now);expect(send).toHaveBeenCalledTimes(1);
     const state=(await rows().findOne({tenantId,policyId:'east-policy',kind:'case'}).lean().exec())!.data,fact=state.facts[0],cp=fact.checkpoint;
     const selected=(await rows().findOne({tenantId,policyId:'east-policy',kind:'revision',key:'1'}).lean().exec())!.data as ReturnType<typeof policy>;
@@ -291,7 +293,10 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     }));await operations.release(operation);
     const reminder=(await rows().findOne({tenantId,kind:'actionable','data.kind':'reminder'}).lean().exec())!.data,
       transitionId=`policy-reminder:${ruleEpisodeHash([tenantId,reminder.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,kind:'reminder' as const,transitionId,registryIds:[registryId]};
-    expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date(now.getTime()+1000));
+    expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+    const reminderJob=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findOne({tenantId,'payload.notificationDecision.occurrenceId':occurrenceId(actual)}).lean().exec();
+    expect(reminderJob).toMatchObject({status:'queued'});expect(String(reminderJob!._id)).not.toBe(String(firstJob._id));expect(reminderJob!.retryAfter).toBeInstanceOf(Date);
+    await nativeOutbox.processDueJobs(reminderJob!.retryAfter!);
     expect(send).toHaveBeenCalledTimes(2);const physical=await physicalRows();expect(physical).toHaveLength(2);
     expect(new Set(physical.map(row=>row.data.providerExecution.binding.occurrenceId)).size).toBe(2);
     expect(new Set(physical.map(row=>row.data.operation.sourceCausalActionId))).toEqual(new Set([identity.causalActionId,transitionId]));
@@ -338,7 +343,10 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
       holder.startTransaction({readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
       await generations.updateOne({tenantId},{$inc:{concurrencyVersion:1}},{session:holder});return work();
     }]));
-    try{await nativeOutbox.processDueJobs(new Date());expect(conflict).toBe(true);expect(checks).toBeGreaterThan(1);expect(send).toHaveBeenCalledTimes(1);}
+    try{await nativeOutbox.processDueJobs(new Date());expect(conflict).toBe(true);expect(checks).toBeGreaterThan(1);
+      if(send.mock.calls.length!==1){const jobs=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).find({tenantId}).lean().exec(),operations=await physicalRows();
+        console.log('fixture_conflict_diagnostic',JSON.stringify({jobs:jobs.map(job=>({status:job.status,attemptCount:job.attemptCount,providerAcceptanceState:job.providerAcceptanceState,executionState:job.i4Execution?.state,executionOutcome:job.i4Execution?.outcome})),operations:operations.map(row=>({state:row.data?.state,status:row.data?.status,phase:row.data?.providerExecution?.phase,outcome:row.data?.providerExecution?.outcome,releasePending:row.data?.releasePending})),attempts:await connection.model(DeliveryAttemptEntity.name).countDocuments({tenantId})}));}
+      expect(send).toHaveBeenCalledTimes(1);}
     finally{spy.mockRestore();Reflect.set(current,'withProviderCurrent',originalLease);if(holder.inTransaction())await holder.abortTransaction();await holder.endSession();}
   },30000);
   it('never expiry-aborts a live execution; cold owner and ordinary stale recovery cannot resend or purge it',async()=>{
