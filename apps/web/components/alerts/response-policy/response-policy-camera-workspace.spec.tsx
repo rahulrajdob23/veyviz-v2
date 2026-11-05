@@ -29,7 +29,7 @@ const policy: ResponsePolicyV1 = { schemaVersion: 'responsePolicyV1', tenantId: 
   inFlightRevision: 'pinned_until_case_close', withdrawal: 'suppress_actions_retain_case', staleEmergency: 'history_only' };
 
 it('derives labels and choices only from exact current authorized catalog references', () => {
-  expect(describeCameraPolicy(catalog, policy)).toMatchObject({ label: 'Entrance · Occurrence high', choices: { cameras: [{ id: 'camera', label: 'Entrance camera' }], sources: [{ id: 'rule', label: 'Queue' }], routes: [] } });
+  expect(describeCameraPolicy(catalog, policy)).toMatchObject({ label: 'Entrance · Occurrence high', choices: { cameras: [{ id: 'camera', label: 'Entrance camera' }], sources: [{ id: 'rule', label: 'Queue · Queue depth: at least 3' }], routes: [] } });
   expect(describeCameraPolicy(catalog, { ...policy, stages: [{ ...policy.stages[0], condition: { kind: 'expression', version: 1, root: { kind: 'all', children: [{ kind: 'occurrence', selectorId: 'selector' }, { kind: 'occurrence', selectorId: 'selector' }] } } }] })?.label).toBe('Entrance · Grouped expression high');
   expect(describeCameraPolicy(catalog, { ...policy, location: { ...policy.location, revision: 'old' } })).toBeNull();
   expect(describeCameraPolicy(catalog, { ...policy, selectors: [{ ...policy.selectors[0], ruleRevisions: ['old'] }] })).toBeNull();
@@ -42,8 +42,8 @@ it('derives labels and choices only from exact current authorized catalog refere
   expect(describeCameraPolicy(sharedNameCatalog, { ...policy, location: { ...policy.location, id: 'other', revision: 'other-rev' } })?.label).toBe('Entrance · Occurrence high');
   const sameRuleName = { ...catalog, drawings: [{ ...catalog.drawings[0], rules: [...catalog.drawings[0].rules,
     { ...catalog.drawings[0].rules[0], ruleId: 'rule-two', ruleRevisionId: 'rule-two-rev' }] }] };
-  expect(describeCameraPolicy(sameRuleName, policy)?.choices.sources[0].label).toBe('Queue (1)');
-  expect(describeCameraPolicy(sameRuleName, { ...policy, selectors: [{ ...policy.selectors[0], sourceId: 'rule-two', ruleRevisions: ['rule-two-rev'] }] })?.choices.sources[0].label).toBe('Queue (2)');
+  expect(describeCameraPolicy(sameRuleName, policy)?.choices.sources[0].label).toBe('Queue (1) · Queue depth: at least 3');
+  expect(describeCameraPolicy(sameRuleName, { ...policy, selectors: [{ ...policy.selectors[0], sourceId: 'rule-two', ruleRevisions: ['rule-two-rev'] }] })?.choices.sources[0].label).toBe('Queue (2) · Queue depth: at least 3');
 });
 
 it('offers only owner-classified current predicates for new selectors and retains unclassified legacy', () => {
