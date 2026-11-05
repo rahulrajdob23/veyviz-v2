@@ -12,7 +12,7 @@ const CameraMetadata = z.object({ id: z.string(), tenantId: z.string(), siteId: 
 
 export class ResponsePolicyTopologyScope {
   private client?: ClientProxy;
-  constructor(private readonly routes?:{allows(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>):Promise<boolean>}){}
+  constructor(private readonly routes?:{allows(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requireActive?:boolean):Promise<boolean>}){}
 
   private async read(command: string, payload: Record<string, unknown>): Promise<unknown> {
     const tokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
@@ -104,7 +104,7 @@ export class ResponsePolicyTopologyScope {
     if (policy.location.kind !== 'drawing' ||
       policy.selectors.some(selector => selector.kind !== 'rule' || (requirePurpose && selector.predicateIndex === undefined) || selector.registryIds.length !== 1 ||
         selector.ruleRevisions?.length !== 1)) return false;
-    if(policy.stages.some(stage=>stage.routeRefs.length)&&(!this.routes||!await this.routes.allows(policy,allowedCameraIds)))return false;
+    if(policy.stages.some(stage=>stage.routeRefs.length)&&(!this.routes||!await this.routes.allows(policy,allowedCameraIds,requirePurpose)))return false;
     const ids = [...new Set(policy.selectors.flatMap(selector => selector.registryIds))];
     if (ids.length !== 1 || !allowedCameraIds.has(ids[0])) return false;
     const response = await this.read('measurement-config-projection.read', { tenantId: policy.tenantId, registryId: ids[0] }) as { data?: unknown };

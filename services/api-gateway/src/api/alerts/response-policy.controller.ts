@@ -9,6 +9,7 @@ import { RequirePermission } from '../../auth/permissions.decorator';
 import type { RequestUser } from '../../auth/types';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { AlertsService } from './alerts.service';
+import {PolicyRouteChoicesRequestSchema,PolicyRouteSaveRequestSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
 
 export const ResponsePolicyListQuerySchema = z.object({ cursor: z.string().max(2048).optional(), limit: z.coerce.number().int().min(1).max(100).optional() }).strict();
 export const ResponsePolicyReadQuerySchema = z.object({ revision: z.coerce.number().int().positive().safe().optional() }).strict();
@@ -26,6 +27,18 @@ const sourceIp = (req: UserRequest) => req.ip ?? req.socket?.remoteAddress;
 @Controller('api/alerts/response-policies')
 export class ResponsePolicyController {
   constructor(private readonly alerts: AlertsService) {}
+  @Post('routes/choices')
+  @Roles('admin','viewer')
+  @RequirePermission('alerts.response_policies.read')
+  routeChoices(@Body(new ZodValidationPipe(PolicyRouteChoicesRequestSchema)) body:z.infer<typeof PolicyRouteChoicesRequestSchema>,@Tenant() tenantId:string,@Req() req:UserRequest){
+    return this.alerts.responsePolicyRouteChoices(body,tenantId,req.user,sourceIp(req));
+  }
+  @Post('routes/save')
+  @Roles('admin','viewer')
+  @RequirePermission('alerts.response_policies.configure')
+  saveRoute(@Body(new ZodValidationPipe(PolicyRouteSaveRequestSchema)) body:z.infer<typeof PolicyRouteSaveRequestSchema>,@Tenant() tenantId:string,@Req() req:UserRequest){
+    return this.alerts.saveResponsePolicyRoute(body,tenantId,req.user,sourceIp(req));
+  }
 
   @Get()
   @Roles('admin', 'viewer')

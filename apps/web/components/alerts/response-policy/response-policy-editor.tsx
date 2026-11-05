@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ResponsePolicyV1Schema, type Location, type ResponsePolicyV1, type ResponseConditionNode } from '@veyviz/contracts/dist/response-policy-v1';
 import { Button } from '@/components/ui/button';
+import {ResponsePolicyRouteChoices} from './response-policy-route-choices';
 
 type Choice = { id: string; label: string };
 type SelectorBinding = { registryId: string; ruleRevisionId: string; predicateIndex: number; creatable: boolean };
@@ -12,6 +13,7 @@ type Props = {
   sources: Array<Choice & { kind: ResponsePolicyV1['selectors'][number]['kind']; domainClass: ResponsePolicyV1['selectors'][number]['domainClass']; binding?: SelectorBinding }>;
   cameras: Choice[];
   routes: Choice[];
+  routeScope?:string;
   canEdit: boolean;
   onSave: (policy: ResponsePolicyV1) => void;
   onPublish?: (policy: ResponsePolicyV1) => void;
@@ -35,7 +37,7 @@ export function ResponsePolicyEditor(props: Props) {
   return <PolicyForm key={JSON.stringify(props.policy)} {...props} />;
 }
 
-function PolicyForm({ policy, locations, sources, cameras, routes, canEdit, onSave, onPublish, pendingAction, onPreview, onHypotheticalPreview, onMultiPreview, onRecurrencePreview, onPreviewInputsChange, previewContent, onDraftChange, saveLabel = 'Save policy' }: Props) {
+function PolicyForm({ policy, locations, sources, cameras, routes, routeScope,canEdit, onSave, onPublish, pendingAction, onPreview, onHypotheticalPreview, onMultiPreview, onRecurrencePreview, onPreviewInputsChange, previewContent, onDraftChange, saveLabel = 'Save policy' }: Props) {
   const [draft, setDraft] = useState(policy);
   const [invalid, setInvalid] = useState(false);
   const [newSource, setNewSource] = useState('');
@@ -46,6 +48,8 @@ function PolicyForm({ policy, locations, sources, cameras, routes, canEdit, onSa
   const [multiOffsets, setMultiOffsets] = useState<Record<string, string>>({});
   const [recurrenceCount, setRecurrenceCount] = useState(2);
   const [recurrenceOffsets, setRecurrenceOffsets] = useState<string[]>(['', '', '', '']);
+  const [routeAccess,setRouteAccess]=useState<Record<string,{key:string;refs:string[];ready:boolean}>>({});
+  const routeContext=JSON.stringify({...draft,stages:draft.stages.map(stage=>({...stage,routeRefs:[]}))});
   const sourceKey = (source: Props['sources'][number]) => JSON.stringify([source.id, source.kind, source.domainClass, source.binding]);
   useEffect(() => { if (newSource && !sources.some((source) => source.binding?.creatable && sourceKey(source) === newSource)) setNewSource(''); }, [sources, newSource]);
   const change = (patch: Partial<ResponsePolicyV1>) => { if (!canEdit || pendingAction) return; const next = { ...draft, ...patch }; setDraft(next); onDraftChange?.(next); setInvalid(false); };
@@ -53,12 +57,13 @@ function PolicyForm({ policy, locations, sources, cameras, routes, canEdit, onSa
   const allowed = (choices: Choice[], id: string) => choices.some((item) => item.id === id);
   const sameLocation = (a: Location, b: Location) => a.kind === b.kind && a.id === b.id && a.siteId === b.siteId && a.revision === b.revision;
   const selectedLocation = locations.find((item) => sameLocation(item.location, draft.location));
-  const hasAccess = (value: ResponsePolicyV1) => locations.some((item) => sameLocation(item.location, value.location))
+  const hasScope = (value: ResponsePolicyV1) => locations.some((item) => sameLocation(item.location, value.location))
     && value.selectors.every((item) => sources.some((source) => matchesSource(source, item))
-      && item.registryIds.every((id) => allowed(cameras, id)))
-    && value.stages.every((item) => item.routeRefs.every((id) => allowed(routes, id)));
+      && item.registryIds.every((id) => allowed(cameras, id)));
+  const hasAccess=(value:ResponsePolicyV1)=>hasScope(value)&&value.stages.every(item=>routeScope?
+    routeAccess[item.id]?.key===routeContext&&routeAccess[item.id].ready&&item.routeRefs.every(ref=>routeAccess[item.id].refs.includes(ref)):item.routeRefs.every(id=>allowed(routes,id)));
   const authorized = hasAccess(draft);
-  if (!hasAccess(policy) || !authorized) return <p role="status">Policy details are unavailable for your current access.</p>;
+  if (!hasScope(policy)||!hasScope(draft)||(!routeScope&&(!hasAccess(policy)||!authorized))) return <p role="status">Policy details are unavailable for your current access.</p>;
   const options = (choices: Choice[]) => choices.map((item) => <option key={item.id} value={item.id}>{item.label}</option>);
   const multi = (event: React.ChangeEvent<HTMLSelectElement>) => Array.from(event.target.selectedOptions, (option) => option.value);
   const number = (label: string, value: number, update: (value: number) => void, min = 0) => <label>{label}
@@ -123,7 +128,9 @@ function PolicyForm({ policy, locations, sources, cameras, routes, canEdit, onSa
           {item.condition.kind === 'duration' && number('Minimum duration (ms)', item.condition.minimumMs, (minimumMs) => stage(index, { condition: { kind: 'duration', selectorId: (item.condition as Extract<Stage['condition'], { kind: 'duration' }>).selectorId, minimumMs } }), 1)}
           {item.condition.kind === 'recurrences' && number('Minimum recurrences', item.condition.minimum, (minimum) => stage(index, { condition: { kind: 'recurrences', selectorId: (item.condition as Extract<Stage['condition'], { kind: 'recurrences' }>).selectorId, minimum } }), 1)}
         </>}
-        <label>Routes <select multiple value={item.routeRefs.filter((id) => allowed(routes, id))} onChange={(event) => stage(index, { routeRefs: multi(event) })}>{options(routes)}</select></label>
+        {routeScope?<ResponsePolicyRouteChoices scope={routeScope} policy={draft} stageId={item.id} canEdit={canEdit&&!pendingAction} selected={item.routeRefs}
+          onChange={routeRefs=>stage(index,{routeRefs})} onAvailability={(refs,ready)=>setRouteAccess(previous=>JSON.stringify(previous[item.id])===JSON.stringify({key:routeContext,refs,ready})?previous:{...previous,[item.id]:{key:routeContext,refs,ready}})}/>:
+          <label>Routes <select multiple value={item.routeRefs.filter((id) => allowed(routes, id))} onChange={(event) => stage(index, { routeRefs: multi(event) })}>{options(routes)}</select></label>}
         {number('Reminder interval (ms; 0 disables)', item.reminderMs ?? 0, (reminderMs) => stage(index, { reminderMs: reminderMs || undefined }))}
         <button type="button" disabled={draft.stages.length === 1 || draft.stages.some((other) => other.requires.includes(item.id))}
           onClick={() => change({ stages: draft.stages.filter((other) => other.id !== item.id) })}>Remove stage {index + 1}</button>
@@ -140,8 +147,8 @@ function PolicyForm({ policy, locations, sources, cameras, routes, canEdit, onSa
       <label>Acknowledgement <select value={draft.acknowledgement} onChange={(event) => change({ acknowledgement: event.target.value as ResponsePolicyV1['acknowledgement'] })}><option value="record_only">Record only</option><option value="stop_reminders">Stop reminders</option></select></label>
       {number('Cooldown (ms)', draft.cooldownMs, (cooldownMs) => change({ cooldownMs }))}
       </fieldset>
-      <Button type="button" disabled={pendingAction === 'published'} onClick={() => submit('draft')}>{saveLabel}</Button>
-      {onPublish && <Button type="button" disabled={pendingAction === 'draft'} onClick={() => submit('published')}>Publish configuration</Button>}
+      <Button type="button" disabled={!authorized||pendingAction === 'published'} onClick={() => submit('draft')}>{saveLabel}</Button>
+      {onPublish && <Button type="button" disabled={!authorized||pendingAction === 'draft'} onClick={() => submit('published')}>Publish configuration</Button>}
     </fieldset>
     {onPreview && <button type="button" disabled={Boolean(pendingAction)} onClick={() => { if (pendingAction) return; const result = ResponsePolicyV1Schema.safeParse(draft);
       if (!result.success || !authorized) { setInvalid(true); return; } onPreview(result.data); }}>Preview without input</button>}

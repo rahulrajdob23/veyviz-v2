@@ -11,19 +11,13 @@ import {PolicyProgressIdentitySchema} from './configured-policy-progress';
 import {SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
 import type {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
 import type {NotificationRecipientAuthority} from './notification-recipient-authority';
+import {PolicyNotificationRouteSchema as PolicyRouteDataSchema,PolicyRouteConfigurationSchema,type PolicyNotificationRoute} from '@veyviz/contracts/dist/response-policy-route-v1';
+export type {PolicyNotificationRoute} from '@veyviz/contracts/dist/response-policy-route-v1';
 
 const ref=z.string().trim().min(1).max(200),integer=z.number().int().nonnegative().safe();
 const unique=(values:string[])=>new Set(values).size===values.length;
 export const policyRouteRef=(tenantId:string,policyId:string,stageId:string,recipientId:string)=>`i4-policy-route:${ruleEpisodeHash([tenantId,policyId,stageId,recipientId])}`;
-export const PolicyNotificationRouteSchema=z.object({version:z.literal(1),tenantId:ref,policyId:ref,stageId:ref,routeRef:ref,recipientId:ref,principalId:ref,
-  revision:integer.positive(),consent:z.enum(['opted_in','opted_out']),enabled:z.boolean(),registryIds:z.array(ref).min(1).max(64).refine(unique),
-  typeKeys:z.array(ref).min(1).max(100).refine(unique),severities:z.array(z.enum(['low','medium','high','critical'])).min(1).max(4).refine(unique),
-  purposes:z.array(z.enum(['operational','security','health'])).min(1).max(3).refine(unique),
-  quietHours:z.object({timezone:z.string().min(1).max(100).refine(value=>{try{new Intl.DateTimeFormat('en',{timeZone:value});return true;}catch{return false;}}),
-    blocked:z.array(z.object({day:integer.max(6),startMinute:integer.max(1439),endMinute:integer.min(1).max(1440)}).strict().refine(value=>value.startMinute<value.endMinute)).max(64)}).strict(),
-}).strict().refine(value=>value.routeRef===policyRouteRef(value.tenantId,value.policyId,value.stageId,value.recipientId)&&
-  !/@|https?:\/\/|\s/.test(value.principalId)&&!/@|https?:\/\/|\s/.test(value.recipientId));
-export type PolicyNotificationRoute=z.infer<typeof PolicyNotificationRouteSchema>;
+export const PolicyNotificationRouteSchema=PolicyRouteDataSchema.refine(value=>value.routeRef===policyRouteRef(value.tenantId,value.policyId,value.stageId,value.recipientId));
 export function policyRouteQuietHoursOpen(route:PolicyNotificationRoute,now:number){
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:route.quietHours.timezone,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
   const value=(type:string)=>parts.find(part=>part.type===type)?.value;
@@ -45,31 +39,65 @@ export class PolicyNotificationRoutes implements RecipientOwner{
   }
   private routeScope(tenantId:string,routeRef:string){return {tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-route',key:routeRef};}
   /** Internal owner configuration only; no RPC/controller is mounted by this change. */
-  async save(payload:InternalMessage&{actorId?:string;actorType?:string;permissionId?:string;allowedCameraIds?:string[]},raw:unknown,expectedRevision:number){
+  async save(payload:InternalMessage&{actorId?:string;actorType?:string;permissionId?:string;allowedCameraIds?:string[]},raw:unknown,expectedRevision:number,expectedRoutingRevision?:number){
     requireInternalServiceToken(payload);const route=PolicyNotificationRouteSchema.parse(raw);
     if(payload.tenantId!==route.tenantId||payload.actorType!=='user'||payload.permissionId!=='alerts.response_policies.configure'||!ref.safeParse(payload.actorId).success||
       !Array.isArray(payload.allowedCameraIds)||route.registryIds.some(id=>!payload.allowedCameraIds!.includes(id))||!Number.isSafeInteger(expectedRevision)||expectedRevision<0||route.revision!==expectedRevision+1)throw unavailable();
     const book=await this.routing.readVersioned(route.tenantId),items=book?.recipients.filter(item=>item.id===route.recipientId)??[];
-    if(!book||items.length!==1||items[0].i4Binding?.principalId!==route.principalId||items[0].i4Binding.consent!=='opted_in')throw unavailable();
+    if(!book||(route.enabled&&route.consent==='opted_in'&&(items.length!==1||items[0].i4Binding?.principalId!==route.principalId||items[0].i4Binding.consent!=='opted_in')))throw unavailable();
+    if(expectedRoutingRevision!==undefined&&book.routingRevision!==expectedRoutingRevision)throw new Error('notification_policy_route_conflict');
     return this.policies.transaction(route.tenantId,route.policyId,async tx=>{
       if(!await this.routing.assertVersionInSession(tx.session!,book))throw unavailable();
       const scope=this.routeScope(route.tenantId,route.routeRef),old=await this.rows.findOne(scope).session(tx.session!).lean().exec();
-      if((old?.data?.revision??0)!==expectedRevision)throw unavailable();
+      if(old?.data?.revision===route.revision&&ruleEpisodeHash(old.data)===ruleEpisodeHash(route)){
+        const audit=await tx.get<{actorId:string;routeHash:string}>('i4.policy-route-audit',`${route.routeRef}:${route.revision}`);
+        if(audit?.actorId===payload.actorId&&audit.routeHash===ruleEpisodeHash(route))return {routeRef:route.routeRef,revision:route.revision};
+      }
+      if((old?.data?.revision??0)!==expectedRevision)throw new Error('notification_policy_route_conflict');
       await this.rows.updateOne(scope,{$set:{data:route}},{upsert:true,session:tx.session}).exec();
       await tx.append('i4.policy-route-audit',`${route.routeRef}:${route.revision}`,{actorId:payload.actorId,routeHash:ruleEpisodeHash(route),at:Date.now()});return {routeRef:route.routeRef,revision:route.revision};
     });
   }
-  async allows(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>){
-    const book=await this.routing.readVersioned(policy.tenantId);if(!book)return false;
+  async saveConfiguration(payload:Parameters<PolicyNotificationRoutes['save']>[0],policy:ResponsePolicyV1,stageId:string,raw:unknown,expectedRevision:number,expectedRoutingRevision:number){
+    const configuration=PolicyRouteConfigurationSchema.parse(raw),book=await this.routing.readVersioned(policy.tenantId);
+    if(!book||book.routingRevision!==expectedRoutingRevision)throw new Error('notification_policy_route_conflict');
+    const routeRef=policyRouteRef(policy.tenantId,policy.policyId,stageId,configuration.recipientId);
+    const targets=book.recipients.filter(item=>item.id===configuration.recipientId),target=targets.length===1?targets[0]:null;
+    let principalId=target?.i4Binding?.principalId;
+    if((!configuration.enabled||configuration.consent==='opted_out')&&!principalId){
+      const row=await this.rows.findOne(this.routeScope(policy.tenantId,routeRef)).readConcern('majority').lean().exec();
+      principalId=PolicyNotificationRouteSchema.parse(row?.data).principalId;
+    }
+    return this.save(payload,{...configuration,version:1,tenantId:policy.tenantId,policyId:policy.policyId,stageId,routeRef,principalId,revision:expectedRevision+1},expectedRevision,expectedRoutingRevision);
+  }
+  async allows(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requireActive=true){
+    const book=await this.routing.readVersioned(policy.tenantId);if(requireActive&&!book)return false;
     for(const stage of policy.stages)for(const routeRef of stage.routeRefs){
       const row=await this.rows.findOne(this.routeScope(policy.tenantId,routeRef)).readConcern('majority').lean().exec(),parsed=PolicyNotificationRouteSchema.safeParse(row?.data);
       if(!parsed.success)return false;const route=parsed.data;
-      const items=book.recipients.filter(item=>item.id===route.recipientId);
-      if(route.policyId!==policy.policyId||route.stageId!==stage.id||!route.enabled||route.consent!=='opted_in'||items.length!==1||
-        items[0].i4Binding?.consent!=='opted_in'||items[0].i4Binding.principalId!==route.principalId||
+      const items=book?.recipients.filter(item=>item.id===route.recipientId)??[];
+      if(route.policyId!==policy.policyId||route.stageId!==stage.id||
+        (requireActive&&(!route.enabled||route.consent!=='opted_in'||items.length!==1||items[0].i4Binding?.consent!=='opted_in'||items[0].i4Binding.principalId!==route.principalId))||
         policy.selectors.some(selector=>!route.purposes.includes(selector.domainClass)||selector.registryIds.some(id=>!allowedCameraIds.has(id)||!route.registryIds.includes(id))))return false;
     }
-    const after=await this.routing.readVersioned(policy.tenantId);return !!after&&after.routingRevision===book.routingRevision&&after.routingAuthorityRef===book.routingAuthorityRef;
+    if(!requireActive)return true;
+    const after=await this.routing.readVersioned(policy.tenantId);return !!book&&!!after&&after.routingRevision===book.routingRevision&&after.routingAuthorityRef===book.routingAuthorityRef;
+  }
+  async configurationChoices(tenantId:string,policyId:string,stageId:string,allowedCameraIds:ReadonlySet<string>){
+    const rows=await this.rows.find({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-route','data.policyId':policyId,'data.stageId':stageId}).sort({key:1}).limit(101).lean().exec();
+    const book=await this.routing.readVersioned(tenantId);if(!book||rows.length>100||book.recipients.length>100)throw unavailable();
+    const recipients=book.recipients.flatMap((item,index)=>{
+      if(!item.i4Binding||item.i4Binding.consent!=='opted_in'||/@|https?:\/\/|\s/.test(item.id)||/@|https?:\/\/|\s/.test(item.i4Binding.principalId))return [];
+      const label=item.label.trim().slice(0,160),safe=!!label&&!/@|https?:\/\/|[+\d][\d\s().-]{5,}/i.test(label)&&label.toLowerCase()!==item.contact.toLowerCase();
+      return [{recipientId:item.id,principalId:item.i4Binding.principalId,label:safe?label:`${item.channel==='email'?'Email':'WhatsApp'} recipient ${index+1}`,channel:item.channel}];
+    });
+    const routes=rows.flatMap(row=>{const route=PolicyNotificationRouteSchema.parse(row.data);
+      if(route.tenantId!==tenantId||route.policyId!==policyId||route.stageId!==stageId||route.routeRef!==row.key||route.registryIds.some(id=>!allowedCameraIds.has(id)))return [];
+      const {version:_version,tenantId:_tenant,policyId:_policy,stageId:_stage,principalId:_principal,routeRef,revision,...configuration}=route;
+      return [{routeRef,revision,configuration}];
+    });
+    const after=await this.routing.readVersioned(tenantId);if(!after||after.routingRevision!==book.routingRevision||after.routingAuthorityRef!==book.routingAuthorityRef)throw unavailable();
+    return {routingRevision:book.routingRevision,recipients,routes};
   }
   async choices(tenantId:string,policyId:string,stageId:string,allowedCameraIds:ReadonlySet<string>){
     const rows=await this.rows.find({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-route','data.policyId':policyId,'data.stageId':stageId}).sort({key:1}).limit(101).lean().exec();

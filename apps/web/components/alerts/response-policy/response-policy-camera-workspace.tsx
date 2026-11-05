@@ -18,7 +18,7 @@ function conditionSummary(condition: ResponsePolicyV1['stages'][number]['conditi
   return 'Occurrence';
 }
 export function describeCameraPolicy(catalog: ResponsePolicyCatalog, policy: ResponsePolicyV1) {
-  if (policy.location.kind !== 'drawing' || policy.location.siteId !== catalog.camera.siteId || policy.stages.some((stage) => stage.routeRefs.length)) return null;
+  if (policy.location.kind !== 'drawing' || policy.location.siteId !== catalog.camera.siteId||policy.stages.some(stage=>stage.routeRefs.some(ref=>!/^i4-policy-route:[a-f0-9]{64}$/.test(ref)))) return null;
   const drawings = catalog.drawings.filter((item) => item.geometryId === policy.location.id && item.geometryRevisionId === policy.location.revision);
   const drawing = drawings[0];
   if (drawings.length !== 1) return null;
@@ -103,6 +103,7 @@ function CameraCatalog({ scope, tenantId, registryId, allowed, authority, select
     {allowed && failed && <div role="status">{locale.startsWith('ar') ? 'خيارات سياسة الاستجابة غير متاحة.' : 'Response policy choices are unavailable.'} <button type="button" onClick={() => setRetry((value) => value + 1)}>{locale.startsWith('ar') ? 'إعادة المحاولة' : 'Retry'}</button></div>}
     {allowed && !failed && !available && <p role="status">Loading response policy choices…</p>}
     <ResponsePolicyWorkspace key={JSON.stringify([scope, registryId, tenantId, version, available])} enabled={allowed}
+      routeConfiguration
       tenantId={tenantId} createChoices={createChoices} describePolicy={(policy) => available ? describeCameraPolicy(available, policy) : null} />
   </>;
 }

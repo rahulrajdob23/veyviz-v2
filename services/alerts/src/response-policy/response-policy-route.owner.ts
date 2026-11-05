@@ -1,0 +1,48 @@
+import {ForbiddenException} from '@nestjs/common';
+import {PolicyRouteChoicesRequestSchema,PolicyRouteChoicesResponseSchema,PolicyRouteSaveRequestSchema,PolicyRouteSaveResponseSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
+import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
+import {ref,type ResponsePolicyV1} from './response-policy.contract';
+import type {ResponsePolicyTopologyScope} from './response-policy.topology-scope';
+import type {PolicyNotificationRoutes} from '../notification-decisions/policy-notification-routes';
+
+type Envelope=InternalMessage&{actorId?:string;actorType?:string;permissionId?:string;allowedCameraIds?:string[];body:unknown};
+export class ResponsePolicyRouteOwner{
+  constructor(private readonly routes:PolicyNotificationRoutes,private readonly topology:ResponsePolicyTopologyScope){}
+  private async context(payload:Envelope,permissionId:'alerts.response_policies.read'|'alerts.response_policies.configure'){
+    requireInternalServiceToken(payload);const tenantId=ref.parse(payload.tenantId);
+    if(payload.actorType!=='user'||payload.permissionId!==permissionId||!ref.safeParse(payload.actorId).success||!Array.isArray(payload.allowedCameraIds)||payload.allowedCameraIds.length>1000)
+      throw new ForbiddenException('response_policy_denied');
+    return {tenantId,allowedCameraIds:new Set(payload.allowedCameraIds.map(id=>ref.parse(id)))};
+  }
+  private async scoped(policy:ResponsePolicyV1,stageId:string,scope:{tenantId:string;allowedCameraIds:Set<string>},configure:boolean){
+    if(policy.tenantId!==scope.tenantId||!policy.stages.some(stage=>stage.id===stageId)||
+      !await this.topology.allows({...policy,stages:policy.stages.map(stage=>({...stage,routeRefs:[]}))},scope.allowedCameraIds,configure))
+      throw new ForbiddenException('response_policy_denied');
+    const registryIds=[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))].sort(),typeKeys=new Set<string>(),purposes=new Set<ResponsePolicyV1['selectors'][number]['domainClass']>();
+    for(const registryId of registryIds){
+      const catalog=await this.topology.catalog(scope.tenantId,registryId);
+      for(const selector of policy.selectors.filter(selector=>selector.registryIds.includes(registryId))){
+        const matches=catalog.drawings.filter(drawing=>drawing.geometryId===policy.location.id&&drawing.geometryRevisionId===policy.location.revision)
+          .flatMap(drawing=>drawing.rules.filter(rule=>rule.ruleId===selector.sourceId&&selector.ruleRevisions?.includes(rule.ruleRevisionId)));
+        if(matches.length!==1||!matches[0].alertTypeKey||matches[0].predicates.filter(predicate=>predicate.predicateIndex===(selector.predicateIndex??0)&&predicate.predicate.purpose===selector.domainClass).length!==1)
+          throw new Error('notification_policy_route_unavailable');
+        typeKeys.add(matches[0].alertTypeKey);purposes.add(selector.domainClass);
+      }
+    }
+    if(!registryIds.length||!typeKeys.size||!purposes.size)throw new Error('notification_policy_route_unavailable');
+    return {registryIds,typeKeys:[...typeKeys].sort(),purposes:[...purposes].sort()};
+  }
+  async choices(payload:Envelope){
+    const scope=await this.context(payload,'alerts.response_policies.read'),request=PolicyRouteChoicesRequestSchema.parse(payload.body);
+    const selected=await this.scoped(request.policy,request.stageId,scope,false),owned=await this.routes.configurationChoices(scope.tenantId,request.policy.policyId,request.stageId,scope.allowedCameraIds);
+    return PolicyRouteChoicesResponseSchema.parse({data:{tenantId:scope.tenantId,policyId:request.policy.policyId,stageId:request.stageId,...selected,
+      routingRevision:owned.routingRevision,recipients:owned.recipients.map(({principalId:_principal,...recipient})=>recipient),routes:owned.routes},runtimeAvailable:false});
+  }
+  async save(payload:Envelope){
+    const scope=await this.context(payload,'alerts.response_policies.configure'),request=PolicyRouteSaveRequestSchema.parse(payload.body);
+    const selected=await this.scoped(request.policy,request.stageId,scope,true),configuration=request.configuration;
+    if(JSON.stringify([...configuration.registryIds].sort())!==JSON.stringify(selected.registryIds)||configuration.typeKeys.some(type=>!selected.typeKeys.includes(type))||configuration.purposes.some(purpose=>!selected.purposes.includes(purpose)))
+      throw new ForbiddenException('response_policy_denied');
+    return PolicyRouteSaveResponseSchema.parse({data:await this.routes.saveConfiguration(payload,request.policy,request.stageId,configuration,request.expectedRevision,request.expectedRoutingRevision),runtimeAvailable:false});
+  }
+}

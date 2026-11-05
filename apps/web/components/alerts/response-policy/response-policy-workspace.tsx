@@ -11,7 +11,7 @@ import { listPolicies, PolicyRequestError, previewPolicyWithoutEvents, previewHy
 type Choices = Pick<ComponentProps<typeof ResponsePolicyEditor>, 'locations' | 'sources' | 'cameras' | 'routes'>;
 type CreateChoice = { label: string; location: ResponsePolicyV1['location']; selector: Omit<ResponsePolicyV1['selectors'][number], 'id'> };
 type Props = { enabled?: boolean; choices?: Choices; policyLabels?: Array<{ id: string; label: string }>;
-  tenantId?: string; createChoices?: CreateChoice[];
+  tenantId?: string; createChoices?: CreateChoice[];routeConfiguration?:boolean;
   describePolicy?: (policy: ResponsePolicyV1) => { label: string; choices: Choices } | null };
 type Attempt = { serialized: string; expectedRevision: number; commandId: string; policy: ResponsePolicyV1; action: 'draft' | 'published'; uncertain: boolean };
 
@@ -38,7 +38,7 @@ export function ResponsePolicyWorkspace(props: Props) {
   return <PolicyWorkspace key={scope} {...props} scope={scope} authority={authority} canRead={!loading && !error && canRead} canEdit={!loading && !error && canEdit} />;
 }
 
-function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLabels, describePolicy, tenantId, createChoices = [] }: Props & { scope: string; authority: string; canRead: boolean; canEdit: boolean }) {
+function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLabels, describePolicy, tenantId, createChoices = [],routeConfiguration }: Props & { scope: string; authority: string;canRead: boolean; canEdit: boolean }) {
   const [policies, setPolicies] = useState<ResponsePolicyV1[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadedAuthority, setLoadedAuthority] = useState('');
@@ -221,6 +221,7 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
     {selected && editorChoices && visiblePolicies && !creating && <p>Configuration status: {selected.state === 'published' ? 'Published' : selected.state === 'preview' ? 'Preview' : 'Draft'}</p>}
     {selected && editorChoices && (creating || visiblePolicies?.some((item) => item.policyId === selected.policyId &&
       (item.revision === selected.revision || item.revision === attempt.current?.policy.revision))) && <ResponsePolicyEditor
+      routeScope={routeConfiguration?scope:undefined}
       policy={draftRef.current ?? (attempt.current && !creating ? { ...attempt.current.policy, revision: attempt.current.expectedRevision } : selected)}
       {...editorChoices} canEdit={canEdit && !busy && !conflict} saveLabel="Save draft" pendingAction={attempt.current?.action} onDraftChange={(draft) => { draftRef.current = draft; previewAbort.current?.abort(); setPreview(null); }} onSave={(draft) => void save(draft, 'draft')} onPublish={!creating ? (draft) => void save(draft, 'published') : undefined} onPreview={(draft) => void runPreview(draft)} onHypotheticalPreview={(draft, selectorId, severity) => void runPreview(draft, { entries: [{ selectorId, offsetMs: 0 }], severity })} onMultiPreview={(draft, entries, severity) => void runPreview(draft, { entries, severity })} onRecurrencePreview={(draft, selectorId, offsets, severity) => void runPreview(draft, { entries: offsets.map(offsetMs => ({ selectorId, offsetMs })), recurrence: true, severity })} onPreviewInputsChange={() => { previewAbort.current?.abort(); setPreview(null); }} previewContent={preview && preview.draft === JSON.stringify(draftRef.current ?? selected) ? <section aria-label={preview.mode === 'empty' ? 'No-input preview' : 'Hypothetical preview'}>
       <p>{preview.mode === 'empty' ? 'No test events supplied.' : 'Synthetic occurrences were supplied. No live or retained event was used. Continuous coverage was not supplied.'} Policy execution and recipient counts are unavailable; no external effects were sent.</p>
