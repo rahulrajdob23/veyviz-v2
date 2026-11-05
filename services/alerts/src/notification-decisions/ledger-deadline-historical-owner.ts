@@ -38,7 +38,7 @@ export class LedgerDeadlineHistoricalOwner {
       if (roots.length > 16 || roots.some(root => typeof root !== 'string' || !root)) return null;
       const proof = body.deadline.clockProof;
       const bound = proof && businessTransitionClockBound(proof.before, proof.after, body.occurredAt);
-      if (!bound || bound.errorMs > policy.maxClockErrorMs) return null;
+      if (!bound || bound.errorMs > policy.maxClockErrorMs || bound.lowerAt < body.deadline.deadlineAt) return null;
       const receiptKey = policyHash(input.factId), receiptHash = policyHash(read.receipt);
       const key = policyHash([input.factId, input.selectorId]), fact = PolicyFactSchema.parse({
         id: `ledger-deadline-fact:${key}`, sourceId: selector.sourceId, kind: 'ledger_overdue', tenantId: input.tenantId, registryId,
