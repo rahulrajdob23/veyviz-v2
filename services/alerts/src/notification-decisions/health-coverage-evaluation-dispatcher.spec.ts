@@ -1,5 +1,17 @@
 import {HealthCoverageEvaluationDispatcher} from './health-coverage-evaluation-dispatcher';
 describe('historical coverage evaluation delivery',()=>{
+ const previous=process.env.I3_HEALTH_PATH_QUALIFIED;
+ beforeEach(()=>{process.env.I3_HEALTH_PATH_QUALIFIED='true';});
+ afterAll(()=>{if(previous===undefined)delete process.env.I3_HEALTH_PATH_QUALIFIED;else process.env.I3_HEALTH_PATH_QUALIFIED=previous;});
+ it('leaves queued work untouched while the qualification gate is off',async()=>{
+  process.env.I3_HEALTH_PATH_QUALIFIED='false';const outbox={recoverStaleClaimsByEventType:jest.fn(),claimDueByEventType:jest.fn()},policy={execute:jest.fn()};
+  const dispatcher=new HealthCoverageEvaluationDispatcher(outbox as never,policy as never);dispatcher.onModuleInit();expect(await dispatcher.tick()).toBe(false);
+  expect(outbox.recoverStaleClaimsByEventType).not.toHaveBeenCalled();expect(outbox.claimDueByEventType).not.toHaveBeenCalled();expect(policy.execute).not.toHaveBeenCalled();dispatcher.onModuleDestroy();
+ });
+ it('does not claim work when the qualified runtime supplies no real executor',async()=>{
+  const outbox={recoverStaleClaimsByEventType:jest.fn(),claimDueByEventType:jest.fn()},dispatcher=new HealthCoverageEvaluationDispatcher(outbox as never,undefined);
+  dispatcher.onModuleInit();expect(await dispatcher.tick()).toBe(false);expect(outbox.recoverStaleClaimsByEventType).not.toHaveBeenCalled();expect(outbox.claimDueByEventType).not.toHaveBeenCalled();dispatcher.onModuleDestroy();
+ });
  it('acknowledges only actual policy acceptance and retains held decisions for retry',async()=>{
   const row={tenantId:'tenant',aggregateId:'policy',payload:{tenantId:'tenant',policyId:'policy',key:'a'.repeat(64)}};
   const outbox={recoverStaleClaimsByEventType:jest.fn(),claimDueByEventType:jest.fn().mockResolvedValue([row]),markPublished:jest.fn().mockResolvedValue({modifiedCount:1}),markFailed:jest.fn()};

@@ -14,6 +14,7 @@ export class HealthSourceEvaluation{
  constructor(private readonly connection:Connection,private readonly native:NativePolicyRuntimeEvidence,private readonly operations:PreparedPolicyOperation,
    private readonly health:HealthHistoricalAuthority){this.store=new MongoResponsePolicyStore(connection);}
  async execute(tenantId:string,policyId:string,key:string){
+  if(process.env.I3_HEALTH_PATH_QUALIFIED!=='true')return {status:'held'};
   if(!/^[a-f0-9]{64}$/.test(key))throw unavailable();
   const snapshot=await this.store.transaction(tenantId,policyId,async tx=>{
    const head=await tx.get<Head>('head','head');if(!head?.enabled||!head.publishedRevision||head.publishedRevision<=policyWithdrawalCutoff(head))throw unavailable();

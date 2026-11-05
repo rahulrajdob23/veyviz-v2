@@ -34,6 +34,7 @@ export class HealthHistoricalAuthority{
   return this.prepareKey(rawPolicy,policyHash([sourceReference,terminalCutHash]));
  }
  private async readRecord(rawPolicy:unknown,key:string){
+  if(process.env.I3_HEALTH_PATH_QUALIFIED!=='true')return null;
   if(!/^[a-f0-9]{64}$/.test(key))return null;const policy=ResponsePolicyV1Schema.parse(rawPolicy);
   const row=await this.connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL).findOne({tenantId:policy.tenantId,policyId:policy.policyId,kind:'health-evidence',key}).readConcern('majority').lean().exec();
   const parsed=recordSchema.safeParse(row?.data);if(!parsed.success)return null;const value=parsed.data;
@@ -61,10 +62,12 @@ export class HealthHistoricalAuthority{
   return value&&policyHash(value.value.fact)===policyHash(fact)?value.value.proof:null;
  }
  async assertCurrent(tx:PolicyTransaction,input:VerifiedInput){
+  if(process.env.I3_HEALTH_PATH_QUALIFIED!=='true')return false;
   const lease=this.issued.get(input.authorityRef);if(!lease||lease.inputHash!==policyHash(input)||lease.recordHash!==policyHash(lease.record)||input.validUntil<=this.clock())return false;
   const current=await this.check(tx,lease.policy,lease.key,lease.record);return !!current&&policyHash(current.fact)===policyHash(input.fact);
  }
  async operationBinding(input:VerifiedInput,session?:PolicyTransaction['session']){
+  if(process.env.I3_HEALTH_PATH_QUALIFIED!=='true')return null;
   const lease=this.issued.get(input.authorityRef);if(!lease||lease.inputHash!==policyHash(input)||input.validUntil<=this.clock())return null;
   const reference=lease.record.reference;if(reference.kind!=='source_actionable')return null;
   const rows=this.connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL),scope={tenantId:reference.tenantId,policyId:sourceControlPolicyId(reference.tenantId)};

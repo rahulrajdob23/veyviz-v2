@@ -5,7 +5,7 @@ import {HealthCoverageCreateOwner} from './health-coverage-create.owner';
 jest.mock('./alerts-tenant-fence',()=>({touchActiveAlertsTenant:jest.fn(async()=>undefined)}));
 describe('health source create admission',()=>{
  it('constructs the original source and fences approval inside the supplied transaction',async()=>{
-  const old=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  const old=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE,oldGate=process.env.I3_HEALTH_PATH_QUALIFIED;process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.I3_HEALTH_PATH_QUALIFIED='true';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
   try{
    const selected=policy();selected.location={kind:'camera',id:'camera-b',siteId:'site',revision:'r1'};
    selected.selectors=[{id:'health',kind:'external_alert',sourceId:'source',domainClass:'health',registryIds:['camera-b']}];
@@ -24,6 +24,6 @@ describe('health source create admission',()=>{
    const result=await owner.create({monitor,interval});expect(result).toMatchObject({cameraId:'camera-b',type:'camera-health',ts:T0+1,payload:{policyCoverage:{sourceId:'source',episodeId:episode}}});
    expect(current).toHaveBeenCalledWith('tenant','source',expect.any(Set),session);expect(create).toHaveBeenCalledTimes(1);
    current.mockResolvedValueOnce(null as never);await expect(owner.create({monitor,interval})).rejects.toThrow('health_coverage_create_unavailable');
-  }finally{if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
+  }finally{if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;if(oldGate===undefined)delete process.env.I3_HEALTH_PATH_QUALIFIED;else process.env.I3_HEALTH_PATH_QUALIFIED=oldGate;}
  });
 });

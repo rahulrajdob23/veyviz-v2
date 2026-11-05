@@ -23,6 +23,7 @@ export class PolicyCoverageDelivery implements OnModuleInit,OnModuleDestroy{
  private poller?:AdaptivePoller;private draining=false;
  constructor(@InjectConnection() private readonly connection:Connection){}
  async tick(){
+  if(process.env.I3_HEALTH_PATH_QUALIFIED!=='true')return false;
   if(this.draining)return false;this.draining=true;
   try{const deliveries=this.connection.model<Delivery>(POLICY_COVERAGE_DELIVERY_MODEL);
    const rows=await deliveries.find({'data.status':{$in:['opening_pending','evidence_pending','watching']},nextAttemptAt:{$lte:new Date()}}).sort({nextAttemptAt:1,_id:1}).limit(32).lean().exec();
@@ -71,6 +72,6 @@ export class PolicyCoverageDelivery implements OnModuleInit,OnModuleDestroy{
   const ack=reply&&typeof reply==='object'?Reflect.get(reply,'data'):null;if(!ack||typeof ack!=='object'||!['applied','duplicate'].includes(String(Reflect.get(ack,'status'))))return;
   await deliveries.updateOne(scope,{$set:{'data.status':'finished'}});
  }
- onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:1000,maxIdleIntervalMs:10000},()=>this.tick());}
+ onModuleInit(){if(process.env.I3_HEALTH_PATH_QUALIFIED==='true')this.poller=startAdaptivePoller({activeIntervalMs:1000,maxIdleIntervalMs:10000},()=>this.tick());}
  onModuleDestroy(){this.poller?.stop();this.alerts.close();}
 }

@@ -328,6 +328,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   }
   /** Real Mongo owners and SOURCE capture; camera observations and provider are explicitly synthetic fixtures. */
   async function healthStage(){
+    process.env.I3_HEALTH_PATH_QUALIFIED='true';
     await setup('named_location','duration','health');
     await (native.connection.models[POLICY_COVERAGE_DELIVERY_MODEL]??native.connection.model(POLICY_COVERAGE_DELIVERY_MODEL,PolicyCoverageDeliverySchema)).createIndexes();
     const monitors=await healthSources.monitors({tenantId,internalToken:'fixture-token'}),monitor=monitors.data.find(value=>value.registryId==='resource-b');
@@ -336,8 +337,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const scope={tenantId,registryId:'resource-b',siteId:'site-a',agentId:'floor-a',cameraId:native.projections.get('resource-b')!.cameraId,
       streamPolicyVersion:1,streamPolicyHash:'b'.repeat(64),variant:'sd' as const,expectedPublishing:'continuous' as const};
     let observed:'ready'|'not_ready'='ready';
-    const kernel=async()=>({version:1 as const,state:'synchronized' as const,bootId:'11111111-2222-4333-8444-555555555555',realtimeNs:String(BigInt(now)*1000000n),
-      monotonicBeforeNs:String(BigInt(now-start+1000)*1000000n),monotonicAfterNs:String(BigInt(now-start+1000)*1000000n+1000n),maxErrorUs:500,precisionUs:1,resolutionNs:1000 as const});
+    let clockSequence=0;const kernel=async()=>{const monotonic=BigInt(now-start+1000)*1000000n+BigInt(clockSequence++*2000);return {version:1 as const,state:'synchronized' as const,bootId:'11111111-2222-4333-8444-555555555555',realtimeNs:String(BigInt(now)*1000000n),
+      monotonicBeforeNs:String(monotonic),monotonicAfterNs:String(monotonic+1000n),maxErrorUs:500,precisionUs:1,resolutionNs:1000 as const};};
     const observer=new PolicyCoverageObserver(native.connection,{observe:async()=>({version:1 as const,tenantId,registryId:'resource-b',state:observed,scope})},kernel);
     const delivery=new PolicyCoverageDelivery(native.connection),outbox=new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),evaluation=new HealthCoverageEvaluationDispatcher(outbox,healthExecutor);
     Reflect.set(delivery,'alerts',{send:({cmd}:{cmd:string},payload:any)=>{const {internalToken:_token,...body}=payload;

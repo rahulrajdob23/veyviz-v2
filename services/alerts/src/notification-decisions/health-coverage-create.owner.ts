@@ -24,6 +24,7 @@ export class HealthCoverageCreateOwner{
  private readonly analytics=createInternalTcpClient({hostEnvKeys:['ANALYTICS_SERVICE_HOST','ANALYTICS_HOST'],portEnvKeys:['ANALYTICS_SERVICE_PORT','ANALYTICS_PORT'],defaultHost:'analytics-service',defaultPort:7001});
  constructor(private readonly connection:Connection,private readonly app:AppService,private readonly approvals:ResponsePolicySourceOwner,private readonly sources:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>){this.store=new MongoResponsePolicyStore(connection);}
  async create(raw:unknown){
+  if(process.env.I3_HEALTH_PATH_QUALIFIED!=='true')throw unavailable();
   const {monitor:m,interval}=inputSchema.parse(raw),epoch={sourceId:m.sourceId,sourceRevision:m.sourceRevision,monitorRevision:m.monitorRevision};
   if(interval.tenantId!==m.tenantId||interval.registryId!==m.registryId||policyHash(interval.approvalEpoch)!==policyHash(epoch))throw unavailable();
   const file=process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim(),token=(file?readFileSync(file,'utf8'):process.env.INTERNAL_SERVICE_TOKEN)?.trim();if(!token)throw unavailable();

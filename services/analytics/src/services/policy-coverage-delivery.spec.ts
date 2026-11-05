@@ -4,6 +4,12 @@ import {PolicyCoverageDelivery} from './policy-coverage-delivery';
 const monitor={version:1,tenantId:'tenant-a',policyId:'policy-a',policyRevision:1,policyHash:'a'.repeat(64),sourceId:'approved-a',sourceRevision:2,sourceName:'Coverage',typeKey:'camera-health',registryId:'camera-a',siteId:'site-a',monitorRevision:'b'.repeat(64)};
 const episode='11111111-1111-4111-8111-111111111111',opening='22222222-2222-4222-8222-222222222222';
 describe('coverage opening delivery',()=>{
+ it('does not drain queued openings while qualification is off',async()=>{
+  const previous=process.env.I3_HEALTH_PATH_QUALIFIED;process.env.I3_HEALTH_PATH_QUALIFIED='false';
+  try{const owner=Object.create(PolicyCoverageDelivery.prototype),model=jest.fn();Reflect.set(owner,'connection',{model});Reflect.set(owner,'alerts',{close:jest.fn()});owner.onModuleInit();
+   expect(await owner.tick()).toBe(false);expect(model).not.toHaveBeenCalled();owner.onModuleDestroy();}
+  finally{if(previous===undefined)delete process.env.I3_HEALTH_PATH_QUALIFIED;else process.env.I3_HEALTH_PATH_QUALIFIED=previous;}
+ });
  it('replays deterministic original SOURCE identity from an already persisted row',async()=>{
   const old=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
   try{

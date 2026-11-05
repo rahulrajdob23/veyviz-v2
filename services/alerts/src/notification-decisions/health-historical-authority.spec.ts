@@ -3,6 +3,9 @@ import {policy,externalFact,T0} from '../response-policy/response-policy.test-fi
 import {policyHash} from '../response-policy/response-policy.contract';
 import {HealthHistoricalAuthority} from './health-historical-authority';
 describe('historical health local authorization',()=>{
+ const previous=process.env.I3_HEALTH_PATH_QUALIFIED;
+ beforeEach(()=>{process.env.I3_HEALTH_PATH_QUALIFIED='true';});
+ afterAll(()=>{if(previous===undefined)delete process.env.I3_HEALTH_PATH_QUALIFIED;else process.env.I3_HEALTH_PATH_QUALIFIED=previous;});
  it('rechecks the same approval and source in the actual evaluation transaction',async()=>{
   const selected=policy();selected.location={kind:'camera',id:'camera-b',siteId:'site',revision:'r1'};
   selected.selectors=[{id:'health',kind:'external_alert',sourceId:'source',domainClass:'health',registryIds:['camera-b']}];
@@ -23,6 +26,7 @@ describe('historical health local authorization',()=>{
   expect(await owner.assertCurrent(tx as never,structuredClone(prepared!.input))).toBe(true);
   expect(await owner.assertCurrent(tx as never,{...prepared!.input,validUntil:prepared!.input.validUntil+1})).toBe(false);
   current.mockResolvedValueOnce(null as never);expect(await owner.assertCurrent(tx as never,prepared!.input)).toBe(false);
+  process.env.I3_HEALTH_PATH_QUALIFIED='false';expect(await owner.assertCurrent(tx as never,prepared!.input)).toBe(false);expect(await owner.prepare(selected,reference.id,marker.terminalCutHash)).toBeNull();
   expect(source).toHaveBeenCalled();
  });
 });

@@ -26,6 +26,7 @@ export class HealthCoverageLifecycleOwner{
  private readonly analytics=createInternalTcpClient({hostEnvKeys:['ANALYTICS_SERVICE_HOST','ANALYTICS_HOST'],portEnvKeys:['ANALYTICS_SERVICE_PORT','ANALYTICS_PORT'],defaultHost:'analytics-service',defaultPort:7001});
  constructor(private readonly connection:Connection,private readonly approvals:ResponsePolicySourceOwner,private readonly sources:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>,private readonly journal:AlertsIncidentJournalService,private readonly app:Pick<AppService,'commitHealthStatusInSession'>){this.store=new MongoResponsePolicyStore(connection);}
  async accept(raw:unknown){
+  if(process.env.I3_HEALTH_PATH_QUALIFIED!=='true')return null;
   const input=inputSchema.parse(raw);if(input.source.tenantId!==input.transition.tenantId||input.source.registryId!==input.transition.registryId)return null;
   const file=process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim(),token=(file?readFileSync(file,'utf8'):process.env.INTERNAL_SERVICE_TOKEN)?.trim();if(!token)return null;
   const proof=PolicyCoverageTransitionResultSchema.parse(await firstValueFrom(this.analytics.send({cmd:POLICY_COVERAGE_TRANSITION_READ},{...input.transition,internalToken:token}).pipe(timeout(5000)))).data;

@@ -27,6 +27,7 @@ export class PolicyCoverageMonitor implements OnModuleInit,OnModuleDestroy{
     await this.observer.sample({version:1,tenantId:monitor.tenantId,registryId:monitor.registryId,expectedStreamPolicyVersion:version},epochs,before.filter(value=>value.registryId===monitor.registryId));
   }
   async tick(){
+    if(process.env.I3_HEALTH_PATH_QUALIFIED!=='true')return false;
     const tenants=await this.connection.model('MeasurementWorkFence').find({kind:'tenant_control',state:'enabled',purgedAt:{$exists:false}}).sort({tenantId:1}).limit(65).lean().exec();
     if(tenants.length>64)throw new Error('coverage_monitor_tenant_bound');let worked=false;
     for(const tenant of tenants){if(typeof tenant.tenantId!=='string')continue;const monitors=await this.monitors(tenant.tenantId);
@@ -34,6 +35,6 @@ export class PolicyCoverageMonitor implements OnModuleInit,OnModuleDestroy{
       for(let offset=0;offset<cameras.length;offset+=8){const results=await Promise.allSettled(cameras.slice(offset,offset+8).map(monitor=>this.observeMonitor(monitor)));worked||=results.some(result=>result.status==='fulfilled');}}
     return worked;
   }
-  onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:10000,maxIdleIntervalMs:10000},async()=>{try{return await this.tick();}catch{return false;}});}
+  onModuleInit(){if(process.env.I3_HEALTH_PATH_QUALIFIED==='true')this.poller=startAdaptivePoller({activeIntervalMs:10000,maxIdleIntervalMs:10000},async()=>{try{return await this.tick();}catch{return false;}});}
   onModuleDestroy(){this.poller?.stop();this.alerts.close();}
 }
