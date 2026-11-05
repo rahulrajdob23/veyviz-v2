@@ -68,11 +68,12 @@ function actualIamBindings(readback,snapshot,policy){
 }
 function recoveryResult(result,plan,policy){
  exact(plan.repair,['maxAttempts','timeoutMinutes','postproofReserveMs','retentionReserveMs'],'CENTRAL_REPAIR_ALLOWANCE_REQUIRED');assert(plan.repair.maxAttempts===1&&plan.repair.timeoutMinutes===15&&plan.repair.postproofReserveMs>=300000&&plan.repair.retentionReserveMs>=180000,'CENTRAL_REPAIR_ALLOWANCE_CHANGED');for(const hash of [plan.chartSha256,plan.valuesSha256])assert(/^[a-f0-9]{64}$/.test(hash),'CENTRAL_RECOVERY_BYTES_REQUIRED');
- assert.equal(result.body.kind,'central-connected-compatible-floor-readback-v1','CENTRAL_COMPATIBLE_RECOVERY_KIND_REQUIRED');
+ assert.equal(result.body.kind,'central-connected-compatible-floor-preflight-v1','CENTRAL_COMPATIBLE_RECOVERY_KIND_REQUIRED');
+ for(const claim of ['healthy','recovered','runtimeVerified','healthyCompatibleFloor'])assert(!Object.hasOwn(result.body,claim),'CENTRAL_PREINSTALL_RUNTIME_CLAIM_REFUSED');
  same(result.body.plan,plan,'CENTRAL_RECOVERY_ACTUAL_PLAN_CHANGED');same(plan.applicationSource,policy.applicationSource,'CENTRAL_RECOVERY_SOURCE_CHANGED');
  same(plan.images,policy.images,'CENTRAL_RECOVERY_IMAGES_CHANGED');same(plan.floorFlags,FLOOR_FLAGS,'CENTRAL_RECOVERY_FLOOR_FLAGS_CHANGED');
  assert(plan.kind==='central-connected-compatible-floor-v1'&&plan.sourceMarkerCompatible===true&&plan.originalBaselineRollback===false&&plan.minimumRecoveryReserveMs>=4290000,'CENTRAL_COMPATIBLE_RECOVERY_REQUIRED');
- assert(result.body.focusedChecksPassed===true&&result.body.effectsOff===true&&result.body.healthy===true,'CENTRAL_COMPATIBLE_RECOVERY_NOT_QUALIFIED');
+ assert(result.body.preinstallation===true&&result.body.focusedChecksPassed===true&&result.body.effectsOffConfigurationChecked===true&&result.body.repairProtocolChecked===true,'CENTRAL_COMPATIBLE_RECOVERY_NOT_QUALIFIED');
  return result;
 }
 function floorConfiguration(parts){
