@@ -13,6 +13,28 @@
 {{- $authorities = append $authorities (dict "name" "topology-policy-locations" "secretPath" "TOPOLOGY_URI" "migrations" (list $migration)) -}}
 {{- end -}}
 {{- end -}}
+{{- if hasKey $plan "policyCoverageIndexes" -}}
+{{- if not (kindIs "bool" $plan.policyCoverageIndexes) -}}{{- fail "mongodbIndexMigrations.policyCoverageIndexes must be boolean" -}}{{- end -}}
+{{- if $plan.policyCoverageIndexes -}}
+{{- $current := dict "name" "policy_coverage_current_scope_v1" "key" (list (list "tenantId" 1) (list "registryId" 1)) "options" (dict "unique" true) -}}
+{{- $sequence := dict "name" "policy_coverage_journal_scope_sequence_v1" "key" (list (list "tenantId" 1) (list "registryId" 1) (list "sequence" 1)) "options" (dict "unique" true) -}}
+{{- $identity := dict "name" "policy_coverage_journal_identity_v1" "key" (list (list "tenantId" 1) (list "observationId" 1)) "options" (dict "unique" true) -}}
+{{- $episode := dict "name" "policy_coverage_delivery_episode_v1" "key" (list (list "tenantId" 1) (list "registryId" 1) (list "sourceId" 1) (list "episodeId" 1)) "options" (dict "unique" true) -}}
+{{- $due := dict "name" "policy_coverage_delivery_due_v1" "key" (list (list "data.status" 1) (list "nextAttemptAt" 1) (list "_id" 1)) "options" (dict) -}}
+{{- $collections := list (dict "name" "policy_coverage_current" "indexes" (list $current)) (dict "name" "policy_coverage_journal" "indexes" (list $sequence $identity)) (dict "name" "policy_coverage_delivery" "indexes" (list $episode $due)) -}}
+{{- $migration := dict "id" "20261106-analytics-policy-coverage-v1" "addOnly" true "collections" $collections -}}
+{{- $authorities = append $authorities (dict "name" "analytics-policy-coverage" "secretPath" "ANALYTICS_URI" "migrations" (list $migration)) -}}
+{{- end -}}
+{{- end -}}
+{{- if hasKey $plan "ledgerAcceptanceIndexes" -}}
+{{- if not (kindIs "bool" $plan.ledgerAcceptanceIndexes) -}}{{- fail "mongodbIndexMigrations.ledgerAcceptanceIndexes must be boolean" -}}{{- end -}}
+{{- if $plan.ledgerAcceptanceIndexes -}}
+{{- $index := dict "name" "operations_ledger_acceptance_due" "key" (list (list "tenantId" 1) (list "task.state" 1) (list "task.nextAcceptanceCheckAt" 1) (list "id" 1)) -}}
+{{- $collection := dict "name" "operations_ledger_events" "indexes" (list $index) -}}
+{{- $migration := dict "id" "20261106-ledger-acceptance-due-v1" "addOnly" true "collections" (list $collection) -}}
+{{- $authorities = append $authorities (dict "name" "ledger-acceptance-due" "secretPath" "OPERATIONS_LEDGER_URI" "migrations" (list $migration)) -}}
+{{- end -}}
+{{- end -}}
 {{- $retireI1 := false -}}
 {{- if hasKey $plan "i1RetireLegacyActiveIndex" -}}
 {{- if not (kindIs "bool" $plan.i1RetireLegacyActiveIndex) -}}{{- fail "mongodbIndexMigrations.i1RetireLegacyActiveIndex must be boolean" -}}{{- end -}}

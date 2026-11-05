@@ -817,6 +817,8 @@ mongodb:
 mongodbIndexMigrations:
   enabled: true
   policyLocationIndexes: false
+  policyCoverageIndexes: false
+  ledgerAcceptanceIndexes: false
   hookWeight: -5
   backoffLimit: 1
   # A stale lock can be claimed after 15 minutes. Leave time for that claim and

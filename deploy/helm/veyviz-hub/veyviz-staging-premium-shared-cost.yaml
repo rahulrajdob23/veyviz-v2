@@ -1344,6 +1344,7 @@ alertsRuntime:
 
 mongodbIndexMigrations:
   policyLocationIndexes: true
+  policyCoverageIndexes: true
 
 forensicsIntegration:
   callbackClientIdsByTenantJson: '{"gated-community":"n100-local-ai-gated-community"}'
