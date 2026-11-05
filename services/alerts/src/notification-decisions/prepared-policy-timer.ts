@@ -1,4 +1,4 @@
-import {Injectable,ServiceUnavailableException,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
+import {Inject,Injectable,Optional,ServiceUnavailableException,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {InjectConnection} from '@nestjs/mongoose';
 import {Types,type Connection,type Model} from 'mongoose';
 import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
@@ -15,13 +15,15 @@ import {PreparedPolicyOperation} from './prepared-policy-operation';
 import {PolicyActionableCapture} from './policy-actionable-capture';
 import {NotificationRuntime} from './notification-runtime';
 import {touchActiveAlertsTenant} from './alerts-tenant-fence';
+import {NATIVE_POLICY_TIMER_EVIDENCE,type NativePolicyTimerEvidenceOwner} from './native-policy-evidence';
 
 const unavailable=()=>new ServiceUnavailableException('prepared_policy_timer_unavailable');
-/** One bounded owner page; only native OPEN-derived facts are presently eligible. */
+/** One bounded owner page; native temporal facts require the separately registered evidence-set owner. */
 @Injectable()
 export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
   private readonly rows:Model<ResponsePolicyRecord>;private poller?:AdaptivePoller;private cursor:{time:number;id:string}|null=null;
-  constructor(@InjectConnection() private readonly connection:Connection,private readonly runtime:NotificationRuntime,private readonly operations:PreparedPolicyOperation){
+  constructor(@InjectConnection() private readonly connection:Connection,private readonly runtime:NotificationRuntime,private readonly operations:PreparedPolicyOperation,
+    @Optional() @Inject(NATIVE_POLICY_TIMER_EVIDENCE) private readonly nativeEvidence?:NativePolicyTimerEvidenceOwner){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);
   }
   async process(tenantId:string,policyId:string,caseId:string,expected:{caseVersion:number;timerGeneration:number;dueAt:number;attemptGeneration:number}){
@@ -29,7 +31,9 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
     const state=row?.data as CaseState|undefined;
     if(!state||state.tenantId!==tenantId||state.policyId!==policyId||state.id!==caseId||state.status!=='active'||
       !Number.isSafeInteger(state.dueAt)||state.dueAt!>Date.now()||state.version!==expected.caseVersion||
-      state.timerGeneration!==expected.timerGeneration||state.dueAt!==expected.dueAt||!Number.isSafeInteger(expected.attemptGeneration)||expected.attemptGeneration<0||state.facts.length!==1||Object.keys(state.stages).length!==1)throw unavailable();
+      state.timerGeneration!==expected.timerGeneration||state.dueAt!==expected.dueAt||!Number.isSafeInteger(expected.attemptGeneration)||expected.attemptGeneration<0)throw unavailable();
+    if(this.nativeEvidence)return this.processNative(state,expected.attemptGeneration);
+    if(state.facts.length!==1||Object.keys(state.stages).length!==1)throw unavailable();
     const stageId=Object.keys(state.stages)[0],parentId=`response-occurrence:${policyHash([caseId,stageId,null])}`;
     const origin=await this.rows.findOne({...scope,kind:'i4.policy-actionable-origin',key:parentId}).readConcern('majority').maxTimeMS(3000).lean().exec();
     const identity=PolicyProgressIdentitySchema.safeParse(origin?.data?.identity),source=origin?.data?.source;
@@ -74,6 +78,38 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
     }finally{await session.endSession();if(!committed)try{await this.operations.abort(operation);}catch{/* A commit with a lost reply is never replaced. */}
       try{await this.operations.release(operation);if(!committed)await this.operations.advanceTimerSlot(operation);}
       catch{/* Durable recovery retains the release obligation or the due row retains its old slot. */}}
+  }
+  private async processNative(state:CaseState,attemptGeneration:number){
+    const owner=this.nativeEvidence!,{tenantId,policyId}=state;
+    const row=await this.rows.findOne({tenantId,policyId,kind:'revision',key:String(state.revision)}).readConcern('majority').maxTimeMS(3000).lean().exec();
+    const policy=ResponsePolicyV1Schema.parse(row?.data);
+    if(policy.tenantId!==tenantId||policy.policyId!==policyId||policy.revision!==state.revision||!state.facts.length||state.facts.length>policy.maxSources)throw unavailable();
+    const evidence=await owner.prepare({policy,state,now:Date.now()});
+    if(evidence.policyHash!==policyHash(policy)||evidence.factSnapshotHash!==policyHash(state.facts)||evidence.validUntil<=Date.now()||
+      evidence.inputs.length!==state.facts.length||evidence.closedCuts.length)throw unavailable();
+    // Closed occurrence cuts need the new immutable-cut owner pin; an old active head cannot stand in for them.
+    const body={version:1 as const,purpose:'policy_timer' as const,tenantId,
+      operationId:`policy-timer:${policyHash([tenantId,policyId,state.id,state.version,state.timerGeneration,attemptGeneration])}`,
+      inputHash:'0'.repeat(64),policyId,policyRevision:state.revision,policyHash:policyHash(policy),caseId:state.id,caseVersion:state.version,
+      timerGeneration:state.timerGeneration,dueAt:state.dueAt!,attemptGeneration,factSnapshotHash:policyHash(state.facts),heads:evidence.currentHeads};
+    const operation=RuleActionableTimerOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
+    const enrolled=await this.operations.enrollTimer(operation);
+    if(enrolled==='aborted'){await this.operations.release(operation);await this.operations.advanceTimerSlot(operation);return;}
+    if(enrolled!=='open')throw unavailable();
+    const pin=await this.operations.acquire(operation),session=await this.connection.startSession();let committed=false;
+    try{
+      const result=await owner.withEvidence(evidence,operation,check=>session.withTransaction(async()=>this.operations.consumeTimerInSession(session,operation,pin,async tx=>{
+        if(evidence.validUntil<=Date.now()||!await check(session))throw unavailable();
+        const authority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,authorizePolicy:async()=>false,
+          assertCurrent:async(_tx,input)=>evidence.inputs.includes(input)&&input.validUntil>Date.now()&&await check(session)};
+        const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
+          (inner,fact)=>owner.captureInSession(inner,evidence,fact));
+        await evaluator.runPreparedTimerInSession(tx,operation,evidence.inputs,Date.now(),evidence.coverage);
+        if(evidence.validUntil<=Date.now()||!await check(session))throw unavailable();
+      }),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000}));
+      if(!result)throw unavailable();committed=true;
+    }finally{await session.endSession();if(!committed)try{await this.operations.abort(operation);}catch{/* Lost commit replies retain the same operation. */}
+      try{await this.operations.release(operation);if(!committed)await this.operations.advanceTimerSlot(operation);}catch{/* Recovery retains the release obligation. */}}
   }
   async page(){
     const indexes=await this.rows.collection.indexes();

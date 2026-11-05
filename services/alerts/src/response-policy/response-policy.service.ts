@@ -177,7 +177,9 @@ export class ResponsePolicyService {
   }
 
   /** One pinned case, evaluated only from pre-read owner proofs in the caller transaction. */
-  async runPreparedTimerInSession(tx:PolicyTransaction,operation:RuleActionableTimerOperationV1,inputs:VerifiedInput[],now:number){
+  async runPreparedTimerInSession(tx:PolicyTransaction,operation:RuleActionableTimerOperationV1,inputs:VerifiedInput[],now:number,
+    nativeCoverage?:ReadonlyMap<string,CoverageProofV1>){
+    if(nativeCoverage)return this.runNativePreparedTimer(tx,operation,inputs,now,nativeCoverage);
     if(!tx.session?.inTransaction()||!Number.isSafeInteger(now)||now<operation.dueAt)throw new Error('response_policy_timer_unavailable');
     const head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',operation.caseId);
     const policy=state&&await this.policy(tx,state.revision);
@@ -201,6 +203,43 @@ export class ResponsePolicyService {
         throw new Error('response_policy_timer_unavailable');
     }
     await this.evaluateAndCommit(tx,policy,state,now,inputs,true);
+  }
+
+  private async runNativePreparedTimer(tx:PolicyTransaction,operation:RuleActionableTimerOperationV1,inputs:VerifiedInput[],now:number,
+    coverage:ReadonlyMap<string,CoverageProofV1>){
+    if(!tx.session?.inTransaction()||!Number.isSafeInteger(now)||now<operation.dueAt)throw new Error('response_policy_timer_unavailable');
+    const head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',operation.caseId);
+    const policy=state&&await this.policy(tx,state.revision),effectiveNow=Math.max(now,this.clock());
+    if(!head?.enabled||!state||!policy||state.id!==operation.caseId||state.tenantId!==operation.tenantId||state.policyId!==operation.policyId||
+      state.status!=='active'||state.revision!==operation.policyRevision||state.revision<=policyWithdrawalCutoff(head)||
+      state.version!==operation.caseVersion||state.timerGeneration!==operation.timerGeneration||state.dueAt!==operation.dueAt||
+      policyHash(policy)!==operation.policyHash||policyHash(state.facts)!==operation.factSnapshotHash||inputs.length!==state.facts.length||
+      !inputs.length||inputs.length>policy.maxSources||new Set(inputs.map(value=>this.factKey(value.fact))).size!==inputs.length||
+      new Set(inputs.map(value=>value.fact.id)).size!==inputs.length)throw new Error('response_policy_timer_unavailable');
+    for(const input of inputs){
+      const fact=PolicyFactSchema.parse(input.fact),previous=state.facts.find(value=>this.factKey(value)===this.factKey(fact));
+      const cut=fact.checkpoint,prior=previous?.checkpoint;
+      if(!previous||!cut||!prior||fact.kind!=='rule'||fact.tenantId!==operation.tenantId||fact.simulation||!fact.clockVerified||
+        fact.clockErrorMs>policy.maxClockErrorMs||input.validUntil<=effectiveNow||fact.occurredAt>effectiveNow||
+        effectiveNow-fact.occurredAt>policy.windowMs||fact.occurredAt<previous.occurredAt||
+        this.occurrenceIdentity(fact)!==this.occurrenceIdentity(previous)||fact.originalSeverity!==previous.originalSeverity||
+        fact.qualifiedAtOpen!==previous.qualifiedAtOpen||fact.predecessorEpisodeId!==previous.predecessorEpisodeId||
+        cut.streamGeneration!==prior.streamGeneration||cut.decisionThrough<prior.decisionThrough||
+        (cut.decisionThrough===prior.decisionThrough&&policyHash(fact)!==policyHash(previous))||
+        previous.status==='closed'&&policyHash(fact)!==policyHash(previous)||
+        !policy.selectors.some(selector=>selector.kind===fact.kind&&selector.sourceId===fact.sourceId&&selector.registryIds.includes(fact.registryId)&&
+          selector.domainClass===fact.domainClass&&(!selector.ruleRevisions||selector.ruleRevisions.includes(fact.ruleRevisionId??''))&&
+          (selector.predicateIndex===undefined||selector.predicateIndex===fact.predicateIndex))||
+        fact.status!=='closed'&&!operation.heads.some(value=>value.tenantId===fact.tenantId&&value.registryId===fact.registryId&&value.ruleId===fact.sourceId&&
+          value.episodeId===fact.episodeId&&value.streamGeneration===cut.streamGeneration&&value.decisionThrough===cut.decisionThrough&&
+          value.checkpointId===cut.id&&value.checkpointHash===cut.hash)||!await this.authority.assertCurrent(tx,input))
+        throw new Error('response_policy_timer_unavailable');
+      if(coverage.has(fact.id))CoverageProofV1Schema.parse(coverage.get(fact.id));
+      this.mergeFact(state,fact);await tx.append('verified-fact',fact.id,fact);
+    }
+    if([...coverage.keys()].some(id=>!inputs.some(input=>input.fact.id===id)))throw new Error('response_policy_timer_unavailable');
+    // A genuine gap commits an unknown trace and a later owner read, never a manufactured false or a duration stage.
+    await this.evaluateAndCommit(tx,policy,state,now,inputs,false,coverage);
   }
 
   async humanAction(tenantId: string, policyId: string, caseId: string, actorRef: string,
@@ -406,7 +445,8 @@ export class ResponsePolicyService {
     return undefined;
   }
 
-  private async evaluateAndCommit(tx: PolicyTransaction, policy: ResponsePolicyV1, state: CaseState, now: number, inputs: VerifiedInput[] = [], requireDeterminate = false) {
+  private async evaluateAndCommit(tx: PolicyTransaction, policy: ResponsePolicyV1, state: CaseState, now: number, inputs: VerifiedInput[] = [], requireDeterminate = false,
+    preparedCoverage?:ReadonlyMap<string,CoverageProofV1>) {
     const evaluationState = structuredClone(state);
     const current: VerifiedInput[] = [];
     for (let index = 0; index < state.facts.length; index++) {
@@ -417,7 +457,7 @@ export class ResponsePolicyService {
         evaluationState.facts[index] = { ...fact, status: 'unknown' };
       else current.push(cut);
     }
-    const coverage = await this.coverage(policy, evaluationState.facts, now);
+    const coverage = preparedCoverage??await this.coverage(policy, evaluationState.facts, now);
     const result = evaluateResponsePolicy(policy, evaluationState, Math.max(now, this.clock()), coverage);
     if(requireDeterminate && (result.reasons.length!==policy.stages.length||policy.stages.some(stage=>
       result.reasons.filter(reason=>reason.stageId===stage.id&&['qualified','not_matched'].includes(reason.state)).length!==1)))
@@ -486,7 +526,7 @@ export class ResponsePolicyService {
       verified.fact.occurredAt !== Date.parse(checkpoint.occurredAt) || verified.fact.predicateTrue !== (predicate.result === 'true') ||
       verified.fact.checkpoint.runGeneration !== predicate.run.generation || verified.fact.ruleRevisionId !== checkpoint.ruleRevisionId ||
       verified.fact.roots.some(root => !checkpoint.sources.some(source => source.eventId === root)) ||
-      predicate.result === 'unknown' && verified.fact.status !== 'unknown' || checkpoint.episodeState === 'closed' && verified.fact.status !== 'closed')
+      predicate.result === 'unknown' && checkpoint.episodeState!=='closed' && verified.fact.status !== 'unknown' || checkpoint.episodeState === 'closed' && verified.fact.status !== 'closed')
       return null;
     PolicyFactSchema.parse(verified.fact);
     return verified;
@@ -505,7 +545,7 @@ export class ResponsePolicyService {
       fact.roots.some(root => !input.checkpoint.sources.some(source => source.eventId === root)) ||
       input.kind === 'opened' && fact.qualifiedAtOpen !== (predicate.result === 'true') ||
       input.kind === 'opened' && !input.checkpoint.sources.some(source => source.eventId === fact.openingSourceId) ||
-      predicate.result === 'unknown' && fact.status !== 'unknown' ||
+      predicate.result === 'unknown' && input.kind!=='closed' && fact.status !== 'unknown' ||
       input.kind === 'closed' && (fact.status !== 'closed' || fact.closedAt !== Date.parse(input.close!.closedAt)))
       throw new Error('verified_source_cut_mismatch');
   }
