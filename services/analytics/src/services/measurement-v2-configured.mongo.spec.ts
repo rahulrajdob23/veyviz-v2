@@ -33,6 +33,7 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
   let connection: Connection, writer: MeasurementV2Service, projector: MeasurementConfigProjectionService;
 
   let p: MeasurementConfigProjectionV2, now: number, clock: jest.SpyInstance;
+  let pendingSchedule: Promise<void> | undefined;
 
   const dbName=`d4_kernel_${randomUUID().replaceAll('-','')}`;
 
@@ -146,7 +147,11 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
 
   });
 
-  afterEach(() => { clock.mockRestore(); });
+  afterEach(async () => {
+    // A timed-out case must settle before shared native state or the clock is reused.
+    try { if (pendingSchedule) await pendingSchedule.catch(() => undefined); }
+    finally { pendingSchedule = undefined; clock.mockRestore(); }
+  }, 30000);
 
   afterAll(async () => { await handoff?.close(); process.env = oldEnv; if(connection){
 
@@ -372,7 +377,11 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
 
       expect(issueForAssignment).not.toHaveBeenCalled();
 
-      expect(await model('MeasurementWorkFence').find({}).sort({_id:1}).lean()).toEqual(before);
+      expect(await model('MeasurementWorkFence').find({}).sort({_id:1}).lean()).toEqual(before.map(row =>
+        row.tenantId === 'tenant-a' && row.kind === 'tenant_control' ? { ...row, usageFence: row.usageFence + 2 } : row));
+      const rejected = await model('MeasurementDeadLetter').find({tenantId:'tenant-a'}).lean();
+      expect(rejected).toHaveLength(2);
+      for (const row of rejected) expect(row.body).toEqual({version:1,redacted:true});
 
       expect(await model('MeasurementInbox').countDocuments()).toBe(0);
 
@@ -787,7 +796,11 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
 
 
 
-  it('one frame closes the prior scheduled episode before opening its successor without relabeling either original effect',async()=>{
+  it('one frame closes the prior scheduled episode before opening its successor without relabeling either original effect',()=>{
+    const startedAt=performance.now();
+    const progress=(stage:'start'|'projection'|'crowd'|'queue'|'prior'|'successor'|'decisions'|'action'|'boundary'|'effect'|'checkpoint'|'page'|'settled')=>
+      console.info(JSON.stringify({case:'scheduled-successor',stage,elapsedMs:performance.now()-startedAt}));
+    const work=(async()=>{progress('start');
 
     const captured=now-3000,start=Math.floor((captured%86_400_000)/60_000),days=['mon','tue','wed','thu','fri','sat','sun'];
 
@@ -797,38 +810,38 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
 
         {days,startMinuteOfDay:(start+2)%1440,endMinuteOfDay:(start+3)%1440}]}}))});
 
-    await projector.project('tenant-a',p);for(const proof of issued.values())proof.projectionSeq=2;
+    await projector.project('tenant-a',p);for(const proof of issued.values())proof.projectionSeq=2;progress('projection');
 
-    await submit('crowd','old-window-crowd',1,12);await submit('queue','old-window-queue',1,6);
+    await submit('crowd','old-window-crowd',1,12);progress('crowd');await submit('queue','old-window-queue',1,6);progress('queue');
 
-    const old=await model('RuleEpisode').findOne({active:true}).lean();
+    const old=await model('RuleEpisode').findOne({active:true}).lean();progress('prior');
 
     const closedAt=Math.floor(captured/60_000)*60_000+60_000;
 
     now=closedAt+60_000+3000;clock.mockReturnValue(now);
 
-    expect((await submit('crowd','next-window-crowd',2,12)).data.result).toBe('accepted');
+    expect((await submit('crowd','next-window-crowd',2,12)).data.result).toBe('accepted');progress('successor');
 
     const current=await model('RuleEpisode').findOne({active:true}).lean();expect(current!.episodeId).not.toBe(old!.episodeId);
 
     const closed=await model('MeasurementRuleDecision').findOne({episodeId:old!.episodeId,'checkpoint.episodeState':'closed'}).lean();
 
-    const opened=await model('MeasurementRuleDecision').findOne({episodeId:current!.episodeId}).lean();
+    const opened=await model('MeasurementRuleDecision').findOne({episodeId:current!.episodeId}).lean();progress('decisions');
 
     expect(closed!.decisionSequence+1).toBe(opened!.decisionSequence);
 
     expect(closed!.checkpoint.occurredAt).toBe(new Date(closedAt).toISOString());
 
     expect(closed!.originalEffects.effects).toHaveLength(1);expect(opened!.originalEffects.effects).toHaveLength(1);
-    const action=await model('MeasurementConfiguredAction').findOne({tenantId:'tenant-a','receipt.frameEventId':'next-window-crowd'}).lean();
+    const action=await model('MeasurementConfiguredAction').findOne({tenantId:'tenant-a','receipt.frameEventId':'next-window-crowd'}).lean();progress('action');
     expect(action?.receipt.obligations).toHaveLength(1);
     expect(action?.receipt.boundaryCompletions).toEqual([expect.objectContaining({decisionId:closed!.decisionId,decisionHash:closed!.payloadHash,effectsHash:closed!.originalEffects.bundleHash})]);
     const boundaryProof=await writer.readConfiguredActionDecision({tenantId:'tenant-a',registryId:p.registryId,actionId:action!.actionId,receiptHash:action!.receiptHash,decisionId:closed!.decisionId});
-    expect(boundaryProof?.data).toMatchObject({decisionKind:'boundary',decisionId:closed!.decisionId,checkpoint:{episodeId:old!.episodeId,episodeState:'closed'}});
+    progress('boundary');expect(boundaryProof?.data).toMatchObject({decisionKind:'boundary',decisionId:closed!.decisionId,checkpoint:{episodeId:old!.episodeId,episodeState:'closed'}});
     expect(action?.receipt.completions).toEqual([expect.objectContaining({decisionId:opened!.decisionId})]);
     expect(action?.receipt.effects).toEqual(expect.arrayContaining([expect.objectContaining({decisionId:closed!.decisionId,operation:'close'}),expect.objectContaining({decisionId:opened!.decisionId,operation:'open'})]));
     const closeRef=action!.receipt.effects.find((effect:any)=>effect.decisionId===closed!.decisionId);
-    expect((await writer.readConfiguredActionEffect({tenantId:'tenant-a',registryId:p.registryId,actionId:action!.actionId,receiptHash:action!.receiptHash,effectHash:closeRef.effectHash}))?.data.effect.operation).toBe('close');
+    expect((await writer.readConfiguredActionEffect({tenantId:'tenant-a',registryId:p.registryId,actionId:action!.actionId,receiptHash:action!.receiptHash,effectHash:closeRef.effectHash}))?.data.effect.operation).toBe('close');progress('effect');
 
     expect(closed!.originalEffects.effects[0]).toMatchObject({operation:'close',episodeId:old!.episodeId,
 
@@ -838,7 +851,7 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
 
       legacyPayload:{episodeId:current!.episodeId,sourceEventId:'next-window-crowd'}});
 
-    const first=(await writer.readCommittedRuleCheckpoint({tenantId:'tenant-a',registryId:p.registryId,ruleId:'combined',episodeId:current!.episodeId})).data as any;
+    const first=(await writer.readCommittedRuleCheckpoint({tenantId:'tenant-a',registryId:p.registryId,ruleId:'combined',episodeId:current!.episodeId})).data as any;progress('checkpoint');
 
     const page=(await writer.readRuleEffects({tenantId:'tenant-a',registryId:p.registryId,ruleId:'combined',episodeId:current!.episodeId,
 
@@ -846,10 +859,11 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
 
       throughDecision:first.throughDecision,anchorHash:first.checkpoint.payloadHash,countCutId:first.checkpoint.counts.countCutId,limit:20})).data as any;
 
-    expect(page.quality.status).toBe('complete');expect(page.items.map((item:any)=>item.decisionSequence)).toEqual([opened!.decisionSequence]);
+    progress('page');expect(page.quality.status).toBe('complete');expect(page.items.map((item:any)=>item.decisionSequence)).toEqual([opened!.decisionSequence]);
 
-  });
-
+    progress('settled');
+    })();pendingSchedule=work;return work;
+  },5000);
 
 
   it.each(['inactive','without-configured-policy','mapped-geometry'])('configuration %s captures the real close before invalidating its checkpoint',async variant=>{

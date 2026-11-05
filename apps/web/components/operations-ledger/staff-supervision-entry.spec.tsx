@@ -13,7 +13,14 @@ jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { roles: ['viewer'], permissions: [], scopedPermissions: mockPermissions }, loading: false, error: null }) }));
 jest.mock('@/hooks/use-mock-data', () => ({ useCameras: () => ({ cameras: [{ id: 'camera', site: 'site', name: 'Entrance' }, { id: 'foreign', site: 'other', name: 'Foreign camera' }], loading: false, error: null }) }));
 jest.mock('@/i18n/navigation', () => ({ Link: ({ children }: { children: React.ReactNode }) => <>{children}</>, useRouter: () => ({ push: jest.fn() }) }));
-jest.mock('@/components/live/live-grid', () => ({ LiveGrid: ({ allowedCameraIds }: { allowedCameraIds: string[] }) => <p>Live: {allowedCameraIds.join(',')}</p> }));
+jest.mock('@/components/live/live-grid', () => ({ LiveGrid: ({ allowedCameraIds, requiredSiteId, renderCurrentPage }: {
+  allowedCameraIds: string[]; requiredSiteId: string;
+  renderCurrentPage: (cameras: Array<{id:string;name:string;site:string}>) => React.ReactNode;
+}) => {
+  expect(allowedCameraIds).toEqual(['camera']);expect(requiredSiteId).toBe('site');
+  const current=[{id:'camera',name:'Entrance',site:'site'}];
+  return <><p>Live: {current.map(camera=>camera.id).join(',')}</p>{renderCurrentPage(current)}</>;
+} }));
 jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
 jest.mock('./operations-ledger-workspace', () => ({ OperationsLedgerWorkspace: () => <p>Ledger</p> }));
 jest.mock('./alerts-triage-audit', () => ({ AlertsTriageAudit: () => null }));

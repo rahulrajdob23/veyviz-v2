@@ -1,17 +1,23 @@
 /** @jest-environment jsdom */
 import React,{act} from 'react';
+import {randomUUID} from 'node:crypto';
 import {createRoot} from 'react-dom/client';
 import {NotificationSubscriptions} from './notification-subscriptions';
 jest.mock('react',()=>jest.requireActual(require.resolve('react',{paths:[require.resolve('react-dom')]})));
 jest.mock('react/jsx-runtime',()=>jest.requireActual(require.resolve('react/jsx-runtime',{paths:[require.resolve('react-dom')]})));
 jest.mock('next-intl',()=>({useLocale:()=> 'en'}));
 const originalFetch=globalThis.fetch;
+const originalUuidDescriptor=Object.getOwnPropertyDescriptor(globalThis.crypto,'randomUUID');
 const recipients=[{id:'recipient-a',label:'Operator',channel:'email' as const,contact:'operator@example.test'}];
 const types=[{key:'person_down',label:'Person down',enabled:true}];
 const binding=(subscriptions?:{groupOpen:boolean;eventTypes:string[]})=>({revision:subscriptions?2:1,recipients:[{id:'recipient-a',i4Binding:{principalId:'private-principal',consent:'opted_in',...(subscriptions?{subscriptions}:{})}}]});
 const response=(body:unknown,status=200)=>({ok:status>=200&&status<300,status,json:async()=>body} as Response);
-beforeEach(()=>{(globalThis as typeof globalThis&{IS_REACT_ACT_ENVIRONMENT:boolean}).IS_REACT_ACT_ENVIRONMENT=true;});
-afterEach(()=>{globalThis.fetch=originalFetch;document.body.innerHTML='';});
+beforeEach(()=>{Object.defineProperty(globalThis.crypto,'randomUUID',{value:randomUUID,configurable:true});(globalThis as typeof globalThis&{IS_REACT_ACT_ENVIRONMENT:boolean}).IS_REACT_ACT_ENVIRONMENT=true;});
+afterEach(()=>{
+  globalThis.fetch=originalFetch;document.body.innerHTML='';
+  if(originalUuidDescriptor)Object.defineProperty(globalThis.crypto,'randomUUID',originalUuidDescriptor);
+  else Reflect.deleteProperty(globalThis.crypto,'randomUUID');
+});
 async function mount(scope='tenant-a:user-a'){
   const container=document.createElement('div');document.body.append(container);const root=createRoot(container);
   await act(async()=>{root.render(<NotificationSubscriptions scope={scope} recipients={recipients} disabled={false}/>);});

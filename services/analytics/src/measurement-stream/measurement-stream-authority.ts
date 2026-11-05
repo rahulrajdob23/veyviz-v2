@@ -2,6 +2,8 @@ import { MeasurementWorkReadinessAuthoritySchema, type MeasurementWorkClaim,
   type MeasurementWorkReadinessAuthority } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import type { CanonicalCameraMeasurementFrameV2 } from '@veyviz/shared/dist/domain/measurement-v2';
 
+const StreamWorkAuthoritySchema = MeasurementWorkReadinessAuthoritySchema.partial({streamVariant:true});
+
 export type BrokerSource = {
   tenantId: string; publisherId: string; producerGeneration: string;
   sourceStreamKey: string; sourceMessageId: string;
@@ -33,7 +35,7 @@ export class MeasurementStreamAuthority {
 
   async currentWork(route: IssuedMeasurementRoute, frame: CanonicalCameraMeasurementFrameV2, claim: MeasurementWorkClaim) {
     if (!this.ports) throw new MeasurementAuthorityUnavailable('measurement_authority_unavailable');
-    const authority = MeasurementWorkReadinessAuthoritySchema.partial({streamVariant:true}).parse(await this.ports.resolveCurrentWork(route, frame.registryId, claim));
+    const authority = StreamWorkAuthoritySchema.parse(await this.ports.resolveCurrentWork(route, frame.registryId, claim));
     const fence = authority.fence;
     if ((frame.tenantId !== undefined && frame.tenantId !== route.tenantId) || fence.tenantId !== route.tenantId ||
       fence.publisherId !== route.publisherId || fence.registryId !== frame.registryId || fence.state !== 'active' ||
