@@ -16,7 +16,7 @@ function fixture() {
   const read = { receipt: { body }, siteId: p.location.siteId, reference: { id: 'source' }, original: { eventId: 'source', severity: 'high', sourceRevision: 1 } };
   const reader = { read: jest.fn(async () => read) };
   const native = { kind: 'rule', tenantId: p.tenantId, registryId: 'camera-b', incidentId: 'incident', sourceId: 'rule', episodeId: 'episode',
-    openingSourceId: 'source', status: 'active', qualifiedAtOpen: true, clockVerified: true, simulation: false, roots: ['native-checkpoint-root'] };
+    openingSourceId: 'source', sourceRevision: '1', originalSeverity: 'high', status: 'active', qualifiedAtOpen: true, clockVerified: true, simulation: false, roots: ['native-checkpoint-root'] };
   mockTx.get.mockReset().mockImplementation(async (kind: string) => kind === 'head' ? { enabled: true, publishedRevision: p.revision } : kind === 'revision' ? p : kind === 'case' ? { status: 'active', tenantId: p.tenantId, policyId: p.policyId, revision: p.revision, facts: [native] } : null);
   mockTx.append.mockReset();
   return { owner: new LedgerDeadlineHistoricalOwner({} as never, reader as never), reader, read, p };
