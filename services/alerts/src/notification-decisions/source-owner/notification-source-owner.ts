@@ -52,6 +52,8 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
 
   async captureInSession(session:ClientSession,raw:SourceCaptureInput){
     const input=SourceCaptureInputSchema.parse(raw);
+    // The pinned MongoDB driver retains the creating client; reject before any owner write.
+    if(!session.inTransaction()||Reflect.get(session,'client')!==this.connection.getClient())throw unavailable();
     await touchActiveAlertsTenant(this.connection,session,input.tenantId);
     const control=await this.controlInSession(session,input.tenantId);
     const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId:input.tenantId}).session(session).lean().exec();

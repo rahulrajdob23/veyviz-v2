@@ -219,11 +219,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(view).toMatchObject({tenantId,id:'event-opening',deviceId:cameraId,type:'person_down',category:'operational',severity:'high',
       message:`Incident reference ${incidentId}`,payload:{}});
     expect(JSON.stringify(view)).not.toContain('fixture-secret');expect(JSON.stringify(view)).not.toContain('fixture-private');
-    const notifications=new NotificationService({get:(name:string)=>name==='ALERTS_WEB_BASE_URL'?'https://staging.veyviz.com':undefined} as never);
+    const notifications=new NotificationService(new ConfigService({ALERTS_WEB_BASE_URL:'https://staging.veyviz.com',
+      ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture',SMTP_FROM:'alerts@example.invalid'}));
     const email=notifications.buildI4SourceEmail(view,'fixture@example.invalid','en');
     expect(email.text).toContain(`Incident reference ${incidentId}`);expect(email.presentation.alertUrl).toContain('alertId=event-opening');
-    const twilio=new NotificationService({get:(name:string)=>name==='ALERTS_WEB_BASE_URL'?'https://staging.veyviz.com':
-      name==='ALERTS_WHATSAPP_PROVIDER'?'twilio':undefined} as never);
+    const twilio=new NotificationService(new ConfigService({ALERTS_WEB_BASE_URL:'https://staging.veyviz.com',
+      ALERTS_WHATSAPP_PROVIDER:'twilio',TWILIO_ACCOUNT_SID:`AC${'a'.repeat(32)}`,TWILIO_AUTH_TOKEN:'fixture-only-no-provider-access'}));
     const whatsapp=twilio.buildI4SourceWhatsapp(view,'+15550000001','en');
     expect(whatsapp.payload.body).toContain(`Incident reference ${incidentId}`);expect(whatsapp.payload.body).toContain('alertId=event-opening');
     const meta=new NotificationService({get:(name:string)=>name==='ALERTS_WHATSAPP_PROVIDER'?'meta':undefined} as never);
@@ -631,9 +632,11 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
       const valid=await routing.assertVersionInSession(session,version);if(first){first=false;entered();await releasePromise;}return valid;}};
     const guarded=new MongoNotificationSourceOwner(connection,guardedRouting,domain);
     const pending=transact(session=>seed(session,'event-opening',true,true,guarded));
+    const rejected=expect(pending).rejects.toMatchObject({status:503,message:'notification_source_owner_proof_unavailable'});
     await enteredPromise;
     try{await records().updateOne(controlScope(),{$set:{data:control({status:'inactive'})}});}finally{release();}
-    const result=await pending;expect(result.result).toMatchObject({status:'held',reason:'notification_source_cutover_unavailable'});
+    await rejected;
+    for(const model of [alerts(),incidents(),journals()])expect(await model.countDocuments()).toBe(0);
     expect(await records().countDocuments({kind:{$nin:[SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND]}})).toBe(0);
     expect((await records().findOne(controlScope()).lean().exec())?.data).toMatchObject({status:'inactive'});
   },30000);

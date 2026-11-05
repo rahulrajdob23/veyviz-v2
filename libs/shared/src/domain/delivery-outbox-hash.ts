@@ -1,4 +1,4 @@
-import { normalizeDeliveryRecipient } from './delivery-outbox';
+import { normalizeDeliveryRecipient, type DeliveryChannel, type DeliverySourceDomain } from './delivery-outbox';
 
 declare function require(moduleName: string): {
   createHash: (algorithm: string) => {
@@ -26,5 +26,15 @@ const { createHash } = require('crypto');
 export function hashDeliveryRecipient(recipient: string) {
   return `sha256:${createHash('sha256')
     .update(normalizeDeliveryRecipient(recipient))
+    .digest('hex')}`;
+}
+
+/** The existing native outbox storage identity; recipientHash is already canonical. */
+export function deliveryStorageIdempotencyKey(input: {
+  tenantId: string; sourceDomain: DeliverySourceDomain; sourceId: string;
+  channel: DeliveryChannel; recipientHash: string;
+}) {
+  return `sha256:${createHash('sha256')
+    .update([input.tenantId,input.sourceDomain,input.sourceId,input.channel,input.recipientHash].join(':'))
     .digest('hex')}`;
 }

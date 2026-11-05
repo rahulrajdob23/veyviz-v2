@@ -343,17 +343,37 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     const iam=new NotificationRecipientAuthority(routing);jest.spyOn(iam,'assess').mockResolvedValue('eligible'); // Fixture IAM boundary only.
     const notification=new NotificationService(new ConfigService({ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture',SMTP_FROM:'alerts@example.invalid'}));
     const runtime=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);Object.assign(owner,{notificationSourceCapture:runtime});
+    const startedAt=Date.now(),statuses:Record<string,number>={};let restarted:NotificationRuntime|undefined;
+    const progress=(stage:'native'|'replay'|'restart'|'assertions'|'cleanup',index:number)=>{
+      // Fixed stage/count diagnostics preserve the original 300-event and 180-second oracle.
+      console.info(JSON.stringify({case:'native300',stage,index,elapsedMs:Date.now()-startedAt,statuses}));
+    };
+    const counted=async (target:NotificationRuntime,trigger:unknown)=>{
+      const result=await target.process(trigger);
+      const allowed=['resolved','submitted','held','suppressed','unavailable','pending','unknown','delivered','duplicate','failed','not_started','dispatched'];
+      const status=result&&typeof result==='object'&&'status' in result&&allowed.includes(String(result.status))?String(result.status):'other';
+      statuses[status]=(statuses[status]??0)+1;
+    };
     try{
-      const open=opening();await owner.openRuleEpisode(open);
-      for(let index=0;index<300;index++)await owner.observeRuleEpisode({...observation(open),sourceEventId:`native-observe-${index}`});
+      const open=opening();progress('native',0);await owner.openRuleEpisode(open);
+      for(let index=0;index<300;index++){
+        await owner.observeRuleEpisode({...observation(open),sourceEventId:`native-observe-${index}`});
+        if((index+1)%25===0)progress('native',index+1);
+      }
       const intents=await model(RESPONSE_POLICY_MODEL).find({tenantId,kind:'i4.intent',key:'head'}).lean();
-      for(const intent of intents)await runtime.process(intent.data.trigger);
-      const restarted=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);
-      for(const intent of intents)await restarted.process(intent.data.trigger);
+      progress('replay',0);
+      for(let index=0;index<intents.length;index++){
+        await counted(runtime,intents[index].data.trigger);if((index+1)%25===0)progress('replay',index+1);
+      }
+      restarted=new NotificationRuntime(connection,routing,iam,outbox,notification,jobs);progress('restart',0);
+      for(let index=0;index<intents.length;index++){
+        await counted(restarted,intents[index].data.trigger);if((index+1)%25===0)progress('restart',index+1);
+      }
+      progress('assertions',intents.length);
       expect(await model(AlertIncidentEntity.name).countDocuments({tenantId,ruleId:open.ruleId,episodeId:open.episodeId})).toBe(1);
       expect(await jobs.countDocuments({tenantId,channel:'email'})).toBe(1);
       expect(await attempts.countDocuments({tenantId})).toBe(0);expect(notify).not.toHaveBeenCalled();
-    }finally{iam.onModuleDestroy();outbox.onModuleDestroy();}
+    }finally{progress('cleanup',0);restarted?.onModuleDestroy();runtime.onModuleDestroy();iam.onModuleDestroy();outbox.onModuleDestroy();}
   },180000);
   it('keeps A open with only A evidence after both open, restart/lost ACK, B observe and B close', async () => {
     const a = opening(), b = opening('registry-b');
@@ -378,6 +398,12 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     let fail = true;
     const captured: Array<{ eventId: string; incidentId: string; groupOpened: boolean }> = [];
     Object.assign(owner, { notificationSourceCapture: {
+      // This callback-port fixture classifies replay only from its own committed intent.
+      classifyReplay: async (tenantId:string,eventId:string,registryId:string) => {
+        const alert=await model(AlertEntity.name).findOne({tenantId,id:eventId,cameraId:registryId}).lean();
+        const intent=await model(ALERTS_OUTBOX_MODEL).findOne({tenantId,eventType:'i4.source-capture.fixture',aggregateId:eventId}).lean();
+        return alert&&intent?{status:'captured' as const}:{status:'unavailable' as const};
+      },
       captureInSession: async (session: import('mongoose').ClientSession, input: {
         tenantId: string; eventId: string; incidentId: string; groupOpened: boolean;
       }) => {

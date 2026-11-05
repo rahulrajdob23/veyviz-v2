@@ -43,7 +43,7 @@ import {
 } from '@veyviz/shared/dist/domain/adaptive-poller';
 // Server-only, so it is not on the `@veyviz/shared` barrel: that barrel is bundled into the
 // browser and re-exporting a module that reaches Node `crypto` drags the polyfill in with it.
-import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
+import { hashDeliveryRecipient, deliveryStorageIdempotencyKey } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
 import { DeliveryAttemptEntity } from '../models/delivery-attempt.model';
 import type { MetaDeliveryStatus } from './meta-delivery-callback';
 import { DeliveryJobEntity } from '../models/delivery-job.model';
@@ -692,6 +692,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     if (this.drainRequested) return;
     this.drainRequested = true;
     setImmediate(() => {
+      // The active drain's finally reschedules this pending demand.
+      if (this.draining) return;
       this.drainRequested = false;
       void this.processDueJobs().catch((error) => {
         this.logger.error(
@@ -1175,17 +1177,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     channel: DeliveryChannel;
     recipientHash: string;
   }) {
-    return `sha256:${createHash('sha256')
-      .update(
-        [
-          input.tenantId,
-          input.sourceDomain,
-          input.sourceId,
-          input.channel,
-          input.recipientHash,
-        ].join(':'),
-      )
-      .digest('hex')}`;
+    return deliveryStorageIdempotencyKey(input);
   }
 
   private providerRequestKey(idempotencyKey: string) {
