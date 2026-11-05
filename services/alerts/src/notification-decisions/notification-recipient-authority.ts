@@ -24,6 +24,12 @@ export class NotificationRecipientAuthority implements OnModuleDestroy {
     const parsed=I4DeliveryReferenceSchema.safeParse(job.i4Reference);
     if(!parsed.success||!job.tenantId?.trim()||!['email','whatsapp'].includes(job.channel))return 'unavailable';
     const ref=parsed.data;
+    return this.assessRecipient({tenantId:job.tenantId,channel:job.channel,recipientHash:job.recipientHash,recipientId:ref.recipientId,principalId:ref.principalId,routingRevision:ref.routingRevision,registryIds:ref.registryIds});
+  }
+  async assessRecipient(input:{tenantId:string;channel:string;recipientHash:string;recipientId:string;principalId:string;routingRevision:number;registryIds:string[]}):Promise<'eligible'|'denied'|'unavailable'>{
+    const validated=I4DeliveryReferenceSchema.omit({version:true,decisionKey:true}).safeParse({recipientId:input.recipientId,principalId:input.principalId,routingRevision:input.routingRevision,registryIds:input.registryIds});
+    if(!validated.success||!input.tenantId?.trim()||!input.recipientHash?.trim()||!['email','whatsapp'].includes(input.channel))return 'unavailable';
+    const ref=validated.data,job=input;
     const current=async()=>{
       const owner=await this.routing.readVersioned(job.tenantId);if(!owner)return 'unavailable' as const;
       if(owner.routingRevision!==ref.routingRevision)return 'denied' as const;

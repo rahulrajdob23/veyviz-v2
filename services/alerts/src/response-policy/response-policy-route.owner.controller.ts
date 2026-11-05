@@ -8,6 +8,8 @@ export class ResponsePolicyRouteOwnerController{
   constructor(private readonly owner:ResponsePolicyRouteOwner){}
   @MessagePattern({cmd:POLICY_ROUTE_COMMANDS.choices})
   choices(@Payload() payload:Parameters<ResponsePolicyRouteOwner['choices']>[0]){return this.invoke(()=>this.owner.choices(payload));}
+  @MessagePattern({cmd:POLICY_ROUTE_COMMANDS.defaultRecipients})
+  defaultRecipients(@Payload() payload:Parameters<ResponsePolicyRouteOwner['defaultRecipients']>[0]){return this.invoke(()=>this.owner.defaultRecipients(payload));}
   @MessagePattern({cmd:POLICY_ROUTE_COMMANDS.save})
   save(@Payload() payload:Parameters<ResponsePolicyRouteOwner['save']>[0]){return this.invoke(()=>this.owner.save(payload));}
   private async invoke<T>(work:()=>Promise<T>){

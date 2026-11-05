@@ -2,15 +2,17 @@
 import {useEffect,useRef,useState} from 'react';
 import type {ResponsePolicyV1} from '@veyviz/contracts/dist/response-policy-v1';
 import {PolicyRouteConfigurationSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
-import {readPolicyRouteChoices,savePolicyRoute,type PolicyRouteChoices,type PolicyRouteConfiguration} from './response-policy-routes-client';
+import {readPolicyRouteChoices,savePolicyRoute,readPolicyDefaultRecipients,type PolicyRouteChoices,type PolicyRouteConfiguration} from './response-policy-routes-client';
 
 type Props={scope:string;policy:ResponsePolicyV1;stageId:string;canEdit:boolean;selected:string[];onChange:(refs:string[])=>void;
-  onAvailability:(refs:string[],ready:boolean)=>void;onNotificationTypes?:(types:NonNullable<PolicyRouteChoices['notificationTypes']>|null)=>void};
+  onAvailability:(refs:string[],ready:boolean)=>void;onNotificationTypes?:(types:NonNullable<PolicyRouteChoices['notificationTypes']>|null)=>void;canReadDefaults?:boolean};
 const minute=(value:string)=>/^\d{2}:\d{2}$/.test(value)?Number(value.slice(0,2))*60+Number(value.slice(3)):NaN;
 const time=(value:number)=>`${String(Math.floor(value/60)).padStart(2,'0')}:${String(value%60).padStart(2,'0')}`;
-export function ResponsePolicyRouteChoices({scope,policy,stageId,canEdit,selected,onChange,onAvailability,onNotificationTypes}:Props){
+export function ResponsePolicyRouteChoices({scope,policy,stageId,canEdit,selected,onChange,onAvailability,onNotificationTypes,canReadDefaults=false}:Props){
   const requestKey=JSON.stringify({...policy,stages:policy.stages.map(stage=>({...stage,routeRefs:[]}))});
   const [loaded,setLoaded]=useState<{key:string;data:PolicyRouteChoices}|null>(null),[refresh,setRefresh]=useState(0),[message,setMessage]=useState('');
+  const [defaultRecipients,setDefaultRecipients]=useState<{key:string;items:Array<{recipientId:string;label:string;channel:'email'|'whatsapp'}>}|null>(null);
+  const [defaultsFailed,setDefaultsFailed]=useState(false);
   const [recipientId,setRecipientId]=useState(''),[configuration,setConfiguration]=useState<PolicyRouteConfiguration|null>(null),[busy,setBusy]=useState(false);
   const availability=useRef(onAvailability);availability.current=onAvailability;const typeChoices=useRef(onNotificationTypes);typeChoices.current=onNotificationTypes;
   const authority=JSON.stringify([scope,requestKey,stageId]),version=useRef(authority),saving=useRef(false);
@@ -26,6 +28,15 @@ export function ResponsePolicyRouteChoices({scope,policy,stageId,canEdit,selecte
     }).catch(()=>{if(!controller.signal.aborted&&version.current===key){setMessage('Notification routes could not be loaded.');availability.current([],false);typeChoices.current?.(null);}});
     return()=>controller.abort();
   },[scope,requestKey,stageId,refresh,authority,policy.tenantId,policy.policyId]);
+  const defaultKey=JSON.stringify([scope,policy,stageId,canReadDefaults]);
+  useEffect(()=>{const controller=new AbortController();setDefaultRecipients(null);setDefaultsFailed(false);
+    if(!canReadDefaults||policy.notifications?.mode!=='alert_type_defaults')return()=>controller.abort();
+    void readPolicyDefaultRecipients(scope,{policy,stageId},controller.signal).then(result=>{
+      if(controller.signal.aborted)return;
+      if(result.data.tenantId!==policy.tenantId||result.data.policyId!==policy.policyId||result.data.stageId!==stageId)throw new Error('Default recipient scope changed');
+      setDefaultRecipients({key:defaultKey,items:result.data.recipients});
+    }).catch(()=>{if(!controller.signal.aborted)setDefaultsFailed(true);});return()=>controller.abort();
+  },[defaultKey]);
   const data=loaded?.key===authority?loaded.data:null;
   const selectedType=data?.notificationTypes?.find(type=>type.responseTypeKey===policy.notifications?.responseTypeKey);
   const eligible=data?.routes.filter(route=>route.configuration.enabled&&route.configuration.consent==='opted_in'&&data.recipients.some(recipient=>recipient.recipientId===route.configuration.recipientId))??[];
@@ -55,6 +66,7 @@ export function ResponsePolicyRouteChoices({scope,policy,stageId,canEdit,selecte
   return <section aria-label="Policy notification routes" className="space-y-2">
     {policy.notifications?.mode==='alert_type_defaults'&&selectedType&&<p>Alert type {selectedType.label}: {selectedType.defaults.emailCount} email and {selectedType.defaults.whatsappCount} WhatsApp recipients; eligible severities: {selectedType.defaults.notifyOnSeverities.length?selectedType.defaults.notifyOnSeverities.join(', '):'none'}. These are current configured defaults.</p>}
     {policy.notifications?.mode==='alert_type_defaults'&&data&&!selectedType&&<p>Current alert-type defaults are unavailable.</p>}
+    {policy.notifications?.mode==='alert_type_defaults'&&canReadDefaults&&(defaultRecipients?.key===defaultKey?<p>Eligible configured recipients: {defaultRecipients.items.length?defaultRecipients.items.map(item=>`${item.label} (${item.channel})`).join(', '):'none'}.</p>:<p>{defaultsFailed?'Default recipient details are unavailable.':'Checking current default recipients…'}</p>)}
     {policy.notifications?.mode==='override'&&<p>Selected policy routes are shown below. Delivery eligibility is checked when a decision is processed.</p>}
     <label>Routes <select multiple disabled={!canEdit||busy||!data} value={selected.filter(ref=>eligible.some(route=>route.routeRef===ref))}
       onChange={event=>onChange([...new Set(multi(event).filter(ref=>eligible.some(route=>route.routeRef===ref)))])}>{eligible.map(route=>{const recipient=data!.recipients.find(recipient=>recipient.recipientId===route.configuration.recipientId)!;

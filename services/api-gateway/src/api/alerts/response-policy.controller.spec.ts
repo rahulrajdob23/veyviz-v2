@@ -30,6 +30,12 @@ describe('ResponsePolicyController', () => {
     expect(CAPABILITY_PACK_CATALOG_BY_ID.alerts.permissions).toContain(permission);
   });
 
+  it('limits default recipient read to configuring admins',()=>{
+    const handler=ResponsePolicyController.prototype.defaultRecipients;
+    expect(Reflect.getMetadata(PATH_METADATA,handler)).toBe('routes/default-recipients');expect(Reflect.getMetadata(METHOD_METADATA,handler)).toBe(RequestMethod.POST);
+    expect(Reflect.getMetadata(ROLES_KEY,handler)).toEqual(['admin']);expect(Reflect.getMetadata(PERMISSIONS_KEY,handler)).toEqual(['alerts.response_policies.configure']);
+  });
+
   const validSave = () => ResponsePolicySaveSchema.parse({
     policy: { schemaVersion: 'responsePolicyV1', tenantId: 'tenant-a', policyId: 'policy-a', revision: 1,
       state: 'draft', effectiveFrom: 0, location: { kind: 'drawing', id: 'drawing-a', siteId: 'site-a', revision: 'geometry-v1' },

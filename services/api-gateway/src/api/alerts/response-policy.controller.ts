@@ -33,6 +33,12 @@ export class ResponsePolicyController {
   routeChoices(@Body(new ZodValidationPipe(PolicyRouteChoicesRequestSchema)) body:z.infer<typeof PolicyRouteChoicesRequestSchema>,@Tenant() tenantId:string,@Req() req:UserRequest){
     return this.alerts.responsePolicyRouteChoices(body,tenantId,req.user,sourceIp(req));
   }
+  @Post('routes/default-recipients')
+  @Roles('admin')
+  @RequirePermission('alerts.response_policies.configure')
+  defaultRecipients(@Body(new ZodValidationPipe(PolicyRouteChoicesRequestSchema)) body:z.infer<typeof PolicyRouteChoicesRequestSchema>,@Tenant() tenantId:string,@Req() req:UserRequest){
+    return this.alerts.responsePolicyDefaultRecipients(body,tenantId,req.user,sourceIp(req));
+  }
   @Post('routes/save')
   @Roles('admin','viewer')
   @RequirePermission('alerts.response_policies.configure')

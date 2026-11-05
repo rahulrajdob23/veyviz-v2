@@ -39,6 +39,15 @@ describe('policy route owner envelope and contract',()=>{
     expect(PolicyRouteSaveRequestSchema.safeParse({...request.body,configuration:{...configuration,principalId:'spoof'}}).success).toBe(false);
     expect(PolicyRouteChoicesResponseSchema.safeParse({data:{recipients:[{recipientId:'email-contact@example.invalid',label:'contact@example.invalid',channel:'email'}]},runtimeAvailable:false}).success).toBe(false);
   });
+  it('restricts default-recipient lookup to the current configured policy scope',async()=>{
+    const {routes,topology}=setup(),defaults={email:['desk@example.invalid'],whatsapp:[],hash:'hash'},types={resolve:jest.fn(async()=>defaults)};
+    const read=jest.fn(async()=>({routingRevision:2,recipients:[{recipientId:'recipient',label:'Security desk',channel:'email'}]}));
+    Reflect.set(routes,'defaultRecipientLabels',read);const owner=new ResponsePolicyRouteOwner(routes as never,topology as never,types as never),request=envelope(true);
+    request.body.policy.notifications={mode:'alert_type_defaults',responseTypeKey:'person_down',occasions:['initial']};
+    const result=await owner.defaultRecipients(request);expect(result.data.recipients).toEqual([{recipientId:'recipient',label:'Security desk',channel:'email'}]);
+    expect(JSON.stringify(result)).not.toContain('desk@example.invalid');
+    await expect(owner.defaultRecipients({...request,permissionId:'alerts.response_policies.read'})).rejects.toBeInstanceOf(ForbiddenException);expect(read).toHaveBeenCalledTimes(1);
+  });
   it('maps stale route versions and unavailable owners without turning either into success',async()=>{
     const {controller,routes}=setup(),request={...envelope(true),body:{policy:selected(),stageId:'medium',configuration,expectedRevision:0,expectedRoutingRevision:2}};
     routes.saveConfiguration.mockRejectedValueOnce(new Error('notification_policy_route_conflict'));
