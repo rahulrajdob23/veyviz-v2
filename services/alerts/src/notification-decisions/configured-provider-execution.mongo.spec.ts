@@ -268,6 +268,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await nativeOutbox.processDueJobs(new Date(Date.now()+3600000));expect(send).toHaveBeenCalledTimes(1);
     await transaction(session=>operations.requireDrained(session,tenantId));spy.mockRestore();
   });
+  it.each([null, [], {policyExecutionVersion:1,recipientKey:'recipient',occurrenceId:'occurrence',payloadHash:'invalid'}])('holds a malformed configured payload without a physical request: %j',async malformed=>{
+    const job=await queued();
+    expect(job.payload?.notificationDecision).toMatchObject({policyExecutionVersion:1,payloadHash:expect.stringMatching(/^[a-f0-9]{64}$/)});
+    const {send}=provider();
+    await connection.model(DeliveryJobEntity.name).updateOne({_id:job._id},{$set:{'payload.notificationDecision':malformed}});
+    await nativeOutbox.processDueJobs(new Date());
+    expect(send).not.toHaveBeenCalled();expect(await physicalRows()).toHaveLength(0);
+  });
   it('gives the genuine parent-attributed reminder its own fresh physical lease and exactly one further provider request',async()=>{
     await queued();let count=0;const {send}=provider(jest.fn(async()=>({providerMessageId:`synthetic-causal-message-${++count}`}))),now=new Date();
     await nativeOutbox.processDueJobs(now);expect(send).toHaveBeenCalledTimes(1);

@@ -36,7 +36,7 @@ export class PolicyCoverageObserver{
     const session=await this.connection.startSession();try{
       const result=await session.withTransaction(async()=>{
         await touchMeasurementTenant(this.connection,session,input.tenantId);
-        const current=this.connection.model(POLICY_COVERAGE_CURRENT_MODEL),journal=this.connection.model(POLICY_COVERAGE_JOURNAL_MODEL),scope={tenantId:input.tenantId,registryId:input.registryId};
+        const current=this.connection.model<{tenantId:string;registryId:string;sequence:number;data:unknown}>(POLICY_COVERAGE_CURRENT_MODEL),journal=this.connection.model<{tenantId:string;registryId:string;sequence:number;observationId:string;data:unknown}>(POLICY_COVERAGE_JOURNAL_MODEL),scope={tenantId:input.tenantId,registryId:input.registryId};
         const row=await current.findOne(scope).session(session).lean().exec(),old=row?StateSchema.parse(row.data):undefined;
         const next=this.advance(input,observation,verified,old);
         await journal.create([{...scope,sequence:next.sequence,observationId:next.observationId,data:next}],{session});
@@ -65,20 +65,20 @@ export class PolicyCoverageObserver{
     return StateSchema.parse({...next,cutHash:hash({...next,cutHash:undefined})});
   }
   async lastStreamVersion(tenantId:string,registryId:string){
-    const row=await this.connection.model(POLICY_COVERAGE_CURRENT_MODEL).findOne({tenantId,registryId}).readConcern('majority').lean().exec();
+    const row=await this.connection.model<{tenantId:string;registryId:string;sequence:number;data:unknown}>(POLICY_COVERAGE_CURRENT_MODEL).findOne({tenantId,registryId}).readConcern('majority').lean().exec();
     if(!row)return 1;const state=StateSchema.parse(row.data);if(hash({...state,cutHash:undefined})!==state.cutHash)throw new Error('policy_coverage_cut_tampered');
     return state.observation.scope?.streamPolicyVersion??1;
   }
   async opening(state:PolicyCoverageState){
     if(!state.episodeId||!state.openingObservationId)return null;
-    const row=await this.connection.model(POLICY_COVERAGE_JOURNAL_MODEL).findOne({tenantId:state.tenantId,registryId:state.registryId,observationId:state.openingObservationId}).readConcern('majority').lean().exec();
+    const row=await this.connection.model<{tenantId:string;registryId:string;sequence:number;observationId:string;data:unknown}>(POLICY_COVERAGE_JOURNAL_MODEL).findOne({tenantId:state.tenantId,registryId:state.registryId,observationId:state.openingObservationId}).readConcern('majority').lean().exec();
     if(!row)return null;const opening=StateSchema.parse(row.data);
     return opening.episodeId===state.episodeId&&opening.openingObservationId===opening.observationId&&opening.firstBad&&hash({...opening,cutHash:undefined})===opening.cutHash?opening:null;
   }
   /** Retained journal read only; freshness/config/approval revalidation are mandatory before action. */
   async current(input:PolicyCoverageObservationRequest,session?:ClientSession){
     if(session&&!session.inTransaction())throw new Error('policy_coverage_transaction_required');await this.indexes();
-    const row=await this.connection.model(POLICY_COVERAGE_CURRENT_MODEL).findOne({tenantId:input.tenantId,registryId:input.registryId}).session(session??null).lean().exec();
+    const row=await this.connection.model<{tenantId:string;registryId:string;sequence:number;data:unknown}>(POLICY_COVERAGE_CURRENT_MODEL).findOne({tenantId:input.tenantId,registryId:input.registryId}).session(session??null).lean().exec();
     if(!row)return null;const value=StateSchema.parse(row.data);if(hash({...value,cutHash:undefined})!==value.cutHash)throw new Error('policy_coverage_cut_tampered');
     if(value.observation.scope?.streamPolicyVersion!==input.expectedStreamPolicyVersion)return null;
     if(session)await touchMeasurementTenant(this.connection,session,input.tenantId);return value;

@@ -1,4 +1,4 @@
-import { CaseState, CoverageProofV1, PolicyFact, Reason, ResponsePolicyV1, locationKey, policyHash } from './response-policy.contract';
+import { CaseState, CoverageProofV1, PolicyCoverageProof, ExternalHistoricalCoverageProof, PolicyFact, Reason, ResponsePolicyV1, locationKey, policyHash } from './response-policy.contract';
 
 export function durationSelectors(condition: ResponsePolicyV1['stages'][number]['condition']): string[] {
   if (condition.kind === 'duration') return [condition.selectorId];
@@ -7,6 +7,7 @@ export function durationSelectors(condition: ResponsePolicyV1['stages'][number][
   while (stack.length) {
     const node = stack.pop()!;
     if (node.kind === 'duration') result.push(node.selectorId);
+    else if(node.kind==='event_delay'&&node.secondMinimumDurationMs!==undefined)result.push(node.secondSelectorId);
     else if (node.kind === 'all' || node.kind === 'any' || node.kind === 'sequence') stack.push(...node.children);
   }
   return result;
@@ -35,8 +36,22 @@ export function verifiedCoverage(policy: ResponsePolicyV1, fact: PolicyFact, pro
     proof.clockErrorMs <= policy.maxClockErrorMs && fact.status === 'active' && fact.predicateTrue === true;
 }
 
+export function verifiedHistoricalCoverage(policy:ResponsePolicyV1,fact:PolicyFact,proof:ExternalHistoricalCoverageProof,now:number){
+  const ref=fact.historicalCoverage;
+  return !!ref&&fact.kind==='external_alert'&&['observed_interval','closed'].includes(fact.status)&&
+    proof.tenantId===fact.tenantId&&proof.registryId===fact.registryId&&proof.factId===fact.id&&proof.factHash===policyHash(fact)&&
+    ref.openingObservationId===proof.openingObservationId&&ref.openingCutHash===proof.openingCutHash&&
+    ref.terminalObservationId===proof.terminalObservationId&&ref.terminalCutHash===proof.terminalCutHash&&ref.monitorRevision===proof.monitorRevision&&
+    proof.positiveSince>=fact.firstSeenAt&&proof.positiveSince<=proof.confirmedThrough&&proof.confirmedThrough<=fact.occurredAt&&
+    fact.occurredAt<=now&&proof.maxGapMs<=policy.maxGapMs&&proof.clockErrorMs<=policy.maxClockErrorMs&&
+    fact.clockVerified&&!fact.simulation;
+}
+export function verifiedPolicyCoverage(policy:ResponsePolicyV1,fact:PolicyFact,proof:PolicyCoverageProof,now:number){
+  return proof.contractVersion==='alerts.response.historical-coverage-proof.v1'?verifiedHistoricalCoverage(policy,fact,proof,now):verifiedCoverage(policy,fact,proof,now);
+}
+
 export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseState, now: number,
-  coverage: ReadonlyMap<string, CoverageProofV1> = new Map()) {
+  coverage: ReadonlyMap<string, PolicyCoverageProof> = new Map()) {
   const state: CaseState = structuredClone(original);
   const reasons: Reason[] = [];
   const decisions: Array<{ stageId: string; factIds: string[]; reason: string; kind: 'stage' | 'reminder' }> = [];
@@ -59,7 +74,7 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
       const facts = candidates(condition.selectorId);
       for (const fact of facts) {
         const proof = coverage.get(fact.id);
-        if (!proof || !verifiedCoverage(policy, fact, proof, now)) { unknown = true; code = 'certified_coverage_unavailable'; continue; }
+        if (!proof || !verifiedPolicyCoverage(policy, fact, proof, now)) { unknown = true; code = 'certified_coverage_unavailable'; continue; }
         if (proof.confirmedThrough - proof.positiveSince >= condition.minimumMs && fresh(fact)) { selected = [fact]; code = 'continuous_duration'; break; }
         due.push(Math.max(now + 1, proof.positiveSince + condition.minimumMs));
       }
@@ -140,9 +155,21 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
             // Later updates cannot move either original opening into the configured delay interval.
             const lower = b.firstSeenAt - b.clockErrorMs - (a.firstSeenAt + a.clockErrorMs);
             const upper = b.firstSeenAt + b.clockErrorMs - (a.firstSeenAt - a.clockErrorMs);
-            if (lower >= node.minDelayMs && upper <= node.maxDelayMs)
-              result.push(merge(point([a], a.firstSeenAt, a.clockErrorMs), point([b], b.firstSeenAt, b.clockErrorMs)));
-            else if (upper >= node.minDelayMs && lower <= node.maxDelayMs) { unknown = true; code = 'event_delay_unproven'; }
+            if (lower >= node.minDelayMs && upper <= node.maxDelayMs){
+              let second=point([b],b.firstSeenAt,b.clockErrorMs);
+              if(node.secondMinimumDurationMs!==undefined){
+                const proof=coverage.get(b.id);
+                if(!proof||!verifiedPolicyCoverage(policy,b,proof,now)){unknown=true;code='certified_coverage_unavailable';continue;}
+                if(proof.confirmedThrough-proof.positiveSince<node.secondMinimumDurationMs){
+                  if(proof.contractVersion!=='alerts.response.historical-coverage-proof.v1')due.push(Math.max(now+1,proof.positiveSince+node.secondMinimumDurationMs));
+                  continue;
+                }
+                const at=proof.positiveSince+node.secondMinimumDurationMs,error=proof.clockErrorMs+b.clockErrorMs;
+                if(!Number.isSafeInteger(at-error)||!Number.isSafeInteger(at+error)){unknown=true;code='certified_coverage_unavailable';continue;}
+                second=point([b],at,error);
+              }
+              result.push(merge(point([a], a.firstSeenAt, a.clockErrorMs), second));
+            }else if (upper >= node.minDelayMs && lower <= node.maxDelayMs) { unknown = true; code = 'event_delay_unproven'; }
           }
           return result;
         }
@@ -151,7 +178,7 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
           if (!facts.length) { unknown = true; code = 'source_unknown'; }
           for (const fact of facts) {
             const proof = coverage.get(fact.id);
-            if (!proof || !verifiedCoverage(policy, fact, proof, now)) { unknown = true; code = 'certified_coverage_unavailable'; continue; }
+            if (!proof || !verifiedPolicyCoverage(policy, fact, proof, now)) { unknown = true; code = 'certified_coverage_unavailable'; continue; }
             const qualifiedAt = proof.positiveSince + node.minimumMs, error = proof.clockErrorMs + fact.clockErrorMs;
             if (!Number.isSafeInteger(qualifiedAt - error) || !Number.isSafeInteger(qualifiedAt + error)) {
               unknown = true; code = 'certified_coverage_unavailable'; continue;

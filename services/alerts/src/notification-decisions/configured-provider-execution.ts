@@ -32,17 +32,18 @@ type Outcome='accepted'|'rejected'|'indeterminate'|'not_invoked';
 type Job=DeliveryJobEntity&{_id?:unknown};
 type Prepared={operation:Operation;binding:Binding;pin:RuleActionablePinV1;current:{token:object;cut:ClosedOccurrence};recipient:Recipient;cutSeal?:HistoricalExecutionSeal;
   used:boolean;began:boolean;returned:boolean;physicalInvoked:boolean;session?:ClientSession};
+const configuredJobPayloadSchema=z.object({policyExecutionVersion:z.literal(1),recipientKey:ref,occurrenceId:ref,payloadHash:hash}).strict();
 const unavailable=()=>new Error('notification_provider_execution_unavailable');
 const cutHash=(cut:ClosedOccurrence)=>ruleEpisodeHash({trigger:cut.trigger,reasonCut:cut.reasonCut,reasons:cut.reasons});
 
 /** One physical claimed attempt. No API here enqueues a job or sends/retries a provider. */
 export class ConfiguredProviderExecution{
-  private readonly rows:Model<ResponsePolicyRecord>;private readonly jobs:Model<any>;private readonly attempts:Model<any>;private readonly store:MongoNotificationDecisionStore;
+  private readonly rows:Model<ResponsePolicyRecord>;private readonly jobs:Model<DeliveryJobEntity>;private readonly attempts:Model<DeliveryAttemptEntity>;private readonly store:MongoNotificationDecisionStore;
   private readonly issued=new WeakMap<object,Prepared>();private readonly active=new Map<string,Prepared>();private cursor:{time:number;id:string}|null=null;
   constructor(private readonly connection:Connection,private readonly current:ConfiguredCurrentAuthority,private readonly recipients:RecipientOwner,
     private readonly routing:NotificationRoutingService,private readonly operations:PreparedPolicyOperation,private readonly historical?:HistoricalConfiguredExecution){
-    this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.jobs=connection.model(DeliveryJobEntity.name);
-    this.attempts=connection.model(DeliveryAttemptEntity.name);this.store=new MongoNotificationDecisionStore(connection);
+    this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name);
+    this.attempts=connection.model<DeliveryAttemptEntity>(DeliveryAttemptEntity.name);this.store=new MongoNotificationDecisionStore(connection);
   }
   private scope(operation:Operation){return {tenantId:operation.tenantId,policyId:sourceControlPolicyId(operation.tenantId),kind:'i4.actionable-operation',key:operation.operationId};}
   private operation(raw:unknown):Operation{
@@ -83,7 +84,8 @@ export class ConfiguredProviderExecution{
     const query=this.jobs.findOne({_id:String(raw._id),tenantId:raw.tenantId,status:'sending',claimToken:raw.claimToken});
     if(session)query.session(session);
     const job=await query.lean<Job|null>().exec();
-    const reference=I4DeliveryReferenceSchema.parse(job?.i4Reference),payload=job?.payload?.notificationDecision;
+    const reference=I4DeliveryReferenceSchema.parse(job?.i4Reference),parsedPayload=configuredJobPayloadSchema.safeParse(job?.payload?.notificationDecision),
+      payload=parsedPayload.success?parsedPayload.data:null;
     if(!job||!payload||payload.policyExecutionVersion!==1||job.sourceDomain!=='alerts'||job.sourceId!==reference.decisionKey||
       job.sourceDomain!==raw.sourceDomain||job.sourceId!==raw.sourceId||job.idempotencyKey!==raw.idempotencyKey||job.channel!==raw.channel||job.provider!==raw.provider||job.recipientHash!==raw.recipientHash||job.providerRequestKey!==raw.providerRequestKey||
       job.attemptCount!==raw.attemptCount||job.providerAcceptanceState!=='pending'||!job.claimToken||!job.providerRequestKey||

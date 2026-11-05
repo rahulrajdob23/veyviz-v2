@@ -15,7 +15,7 @@ export function formatResponsePolicyExplanation(policy:ResponsePolicyV1,stageId:
     if(node.kind==='event_delay'){
       const first=selected(node.firstSelectorId),second=selected(node.secondSelectorId);
       const elapsed=first.length&&second.length?Math.min(...second.map(fact=>fact.sourceAt))-Math.min(...first.map(fact=>fact.sourceAt)):undefined;
-      return `${name(node.secondSelectorId)} followed ${name(node.firstSelectorId)}${elapsed!==undefined&&elapsed>=0?` by ${duration(elapsed)} between recorded openings`:''} (within ${duration(node.maxDelayMs)}${node.minDelayMs>1?`, minimum ${duration(node.minDelayMs)}`:''})`;
+      return `${name(node.secondSelectorId)} followed ${name(node.firstSelectorId)}${elapsed!==undefined&&elapsed>=0?` by ${duration(elapsed)} between recorded openings`:''} (within ${duration(node.maxDelayMs)}${node.minDelayMs>1?`, minimum ${duration(node.minDelayMs)}`:''})${node.secondMinimumDurationMs!==undefined?`; ${name(node.secondSelectorId)} was confirmed for at least ${duration(node.secondMinimumDurationMs)}`:''}`;
     }
     if(node.kind==='corroboration')return `${node.selectorIds.map(name).join(' and ')} corroborated${node.ordered?' in order':''} within ${duration(node.withinMs)}`;
     const values=selected(node.selectorId),measurements=values.filter(fact=>fact.value!==undefined).map(fact=>`${fact.value}${fact.unit?` ${fact.unit}`:''}`);
