@@ -31,6 +31,19 @@ function fixture(candidates: any[], current: any = candidates[0]) {
 }
 const candidate = { _id: 'projection', tenantId: 'tenant-a', incidentId: 'incident-a', cameraId: 'camera-a', payloadDigest: 'digest', event: { opening } };
 describe('Ledger fact projection lookup', () => {
+  it('joins by canonical registry while preserving the original physical camera ID', async () => {
+    const f = fixture([candidate]);
+    Object.assign(f.row.envelope, { cameraId: 'display-camera-a', registryId: 'camera-a' });
+    expect(await f.service.dispatchOne(f.now)).toBe(true);
+    expect(f.projections.findOne).toHaveBeenCalledWith(expect.objectContaining({ cameraId: 'camera-a' }));
+    expect(f.send).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ body: expect.objectContaining({ cameraId: 'display-camera-a', registryId: 'camera-a' }) }));
+  });
+  it('does not reserve a fact for a different registry', async () => {
+    const f = fixture([candidate]);
+    Object.assign(f.row.envelope, { cameraId: 'display-camera-a', registryId: 'camera-b' });
+    expect(await f.service.dispatchOne(f.now)).toBe(false);
+    expect(f.send).not.toHaveBeenCalled();
+  });
   it('never constructs a fact client when Alerts TLS is disabled', async () => {
     const previous = process.env.ALERTS_SERVICE_TLS_ENABLED;
     const client = { close: jest.fn() };

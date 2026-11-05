@@ -25,6 +25,8 @@ export class AlertsIncidentJournalEntity {
   @Prop({ required: true, index: true })
   cameraId!: string;
 
+  @Prop() ledgerCameraId?: string;
+
   @Prop()
   siteId?: string;
 

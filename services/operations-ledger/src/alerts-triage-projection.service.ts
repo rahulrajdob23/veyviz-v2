@@ -43,8 +43,11 @@ export class AlertsTriageProjectionService {
         if (event.opening) {
           const opening = event.opening;
           const reservations = this.transitions.db.model<OperationsLedgerOutboxEventEntity>(OperationsLedgerOutboxEventEntity.name);
-          const conflict = await reservations.findOne({ tenantId, 'ledgerFactDelivery.body.cameraId': event.cameraId,
-            'ledgerFactDelivery.body.sourceEventIds': opening.sourceEventId, $or: [
+          const conflict = await reservations.findOne({ tenantId,
+            'ledgerFactDelivery.body.sourceEventIds': opening.sourceEventId, $and: [{ $or: [
+              { 'ledgerFactDelivery.body.registryId': event.cameraId },
+              { 'ledgerFactDelivery.body.registryId': { $exists: false }, 'ledgerFactDelivery.body.cameraId': event.cameraId },
+            ] }], $or: [
               { 'ledgerFactDelivery.body.incidentId': { $ne: event.incidentId } },
               ...(['ruleId', 'episodeId', 'registryId', 'openingAlertId', 'sourceEventId'] as const)
                 .map(field => ({ [`ledgerFactDelivery.body.opening.${field}`]: { $ne: opening[field] } })),

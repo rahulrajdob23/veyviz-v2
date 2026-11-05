@@ -81,13 +81,16 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
 
   it('assigns a uniquely correlated staff task once and preserves human transitions', async () => {
     await domain.writeTaskPolicy({ tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', commandId: 'create-workflow', expectedRevision: null, workflowId: 'north', name: 'North', cameraIds: ['camera'], allowedCameraIds: ['camera'], policy: { ...policy, revision: 'r1' } });
-    await seed('linked'); await events.updateOne({ tenantId: 'tenant', id: 'linked' }, { $set: { registryId: 'camera', sourceEventIds: ['source'] } });
+    await seed('linked'); await events.updateOne({ tenantId: 'tenant', id: 'linked' }, { $set: { cameraId: 'display-camera', registryId: 'camera', sourceEventIds: ['source'] } });
     const command = { decisionId: 'decision', registryId: 'camera', sourceEventId: 'source', workflowId: 'north', revision: 'r1', ownerId: 'staff' };
     const assigned = await domain.assignStaffTask('tenant', command) as { eventId: string; taskCycleId: string; version: number };
     expect(assigned).toMatchObject({ eventId: 'linked', version: 2 });
     expect(await domain.assignStaffTask('tenant', command)).toEqual(assigned);
     expect(await domain.assignStaffTask('tenant', { ...command, decisionId: 'linked-existing' })).toEqual(assigned);
     expect(await outbox.countDocuments({ eventId: 'linked', eventType: 'operations.ledger.task.transition.v1' })).toBe(1);
+    expect(await domain.taskCapabilities({ tenantId: 'tenant', eventId: 'linked', actorId: 'staff', actorRole: 'supervisor', allowedCameraIds: ['display-camera'] })).toBeNull();
+    expect(await domain.taskAction({ tenantId: 'tenant', eventId: 'linked', commandId: 'wrong-scope', expectedVersion: 2, action: 'accept', actorId: 'staff', actorRole: 'supervisor', allowedCameraIds: ['display-camera'] })).toBeNull();
+    expect(await domain.getException({ tenantId: 'tenant', exceptionId: 'linked', allowedCameraIds: ['camera'] })).toMatchObject({ cameraId: 'display-camera', registryId: 'camera' });
     await expect(domain.assignStaffTask('tenant', { ...command, ownerId: 'other' })).rejects.toThrow('LEDGER_COMMAND_CONFLICT');
     await expect(domain.assignStaffTask('tenant', { ...command, decisionId: 'different-owner', ownerId: 'other' })).rejects.toThrow('LEDGER_TASK_ALREADY_EXISTS');
     for (const [index, action] of (['accept', 'attend', 'resolve', 'verify'] as const).entries()) {

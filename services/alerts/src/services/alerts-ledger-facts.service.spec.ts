@@ -55,6 +55,15 @@ describe('Alerts Ledger fact owner receipt', () => {
     expect(f.journal.appendInSession).toHaveBeenCalledTimes(2);
     expect(f.journal.appendInSession).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', incidentId: 'incident-a', cameraId: 'camera-a', actorId: 'human-a', evidenceRefs: fact.evidenceRefs }), f.session);
   });
+  it('keeps physical camera identity while authorizing against canonical registry', async () => {
+    const f = fixture();
+    const distinct = { ...fact, cameraId: 'display-camera-a', registryId: 'camera-a' };
+    await expect(f.service.accept(distinct)).resolves.toMatchObject({ accepted: true });
+    expect(f.app.verifiedRuleEpisodeForTriage).toHaveBeenCalledWith(expect.objectContaining({ registryId: 'camera-a' }), f.session);
+    expect(f.journal.appendInSession).toHaveBeenCalledWith(expect.objectContaining({ cameraId: 'camera-a', ledgerCameraId: 'display-camera-a' }), f.session);
+    await expect(f.service.accept({ ...distinct, registryId: 'foreign-camera' })).rejects.toThrow('LEDGER_FACT_CAMERA_CONFLICT');
+    await expect(f.service.accept({ ...distinct, unexpected: 'field' })).rejects.toThrow('INVALID_LEDGER_FACT');
+  });
   it('rejects mismatched camera, owner opening and conflicting duplicate before a wrong journal write', async () => {
     const f = fixture();
     await expect(f.service.accept({ ...fact, cameraId: 'camera-b' })).rejects.toThrow('LEDGER_FACT_CAMERA_CONFLICT');

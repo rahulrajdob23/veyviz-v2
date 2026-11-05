@@ -362,8 +362,9 @@ export class OperationsLedgerService {
     const actor = this.actor(input.user);
     if (!this.iam || !Array.isArray(allowedCameraIds)) throw new ForbiddenException('Task authorization is unavailable.');
     const event = await this.send('operations.ledger.exceptions.get',
-      { tenantId, exceptionId: eventId, allowedCameraIds }) as { cameraId?: unknown; task?: { workflowId?: unknown; state?: unknown } } | null;
-    if (!event || typeof event.cameraId !== 'string' || !allowedCameraIds.includes(event.cameraId)) return null;
+      { tenantId, exceptionId: eventId, allowedCameraIds }) as { cameraId?: unknown; registryId?: unknown; task?: { workflowId?: unknown; state?: unknown } } | null;
+    const cameraId = event?.registryId === undefined ? event?.cameraId : event.registryId;
+    if (!event || typeof cameraId !== 'string' || !cameraId.trim() || cameraId !== cameraId.trim() || !allowedCameraIds.includes(cameraId)) return null;
     const frozen = typeof event.task?.workflowId === 'string' ? event.task.workflowId : undefined;
     if (event.task?.state && proposedWorkflowId !== undefined && proposedWorkflowId !== frozen) throw new ForbiddenException('Task authorization is unavailable.');
     const workflowId = event.task?.state ? frozen : proposedWorkflowId;
@@ -373,7 +374,7 @@ export class OperationsLedgerService {
     const roleIds = [...new Set([policy.escalationRoleId, ...Object.values(policy.transitionRoles).flat()])];
     if (!roleIds.length || roleIds.length > 16) throw new ForbiddenException('Task policy authorization is unavailable.');
     const matches = await Promise.all(getPrincipalIds(input.user).map(principalId => this.iam!.resolveTaskRoles(tenantId,
-      { mode: 'membership', roleIds, principalId, cameraId: event.cameraId as string, sourceIp: input.sourceIp })));
+      { mode: 'membership', roleIds, principalId, cameraId, sourceIp: input.sourceIp })));
     const roles = [...new Set(matches.flatMap(value => value.matchedRoleIds ?? []))].filter(id => roleIds.includes(id));
     return { unavailable: false as const, tenantId, allowedCameraIds, actor, policy, roles, workflowId };
   }
