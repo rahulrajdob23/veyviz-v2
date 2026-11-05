@@ -55,7 +55,7 @@ export class PolicyCoverageObserver{
             if(monitor.siteId!==next.observation.scope.siteId||!old.approvalEpochs?.some(epoch=>epoch.sourceId===monitor.sourceId&&epoch.sourceRevision===monitor.sourceRevision&&epoch.monitorRevision===monitor.monitorRevision))continue;
             const key={...scope,sourceId:monitor.sourceId,episodeId:next.episodeId};
             const data={status:'opening_pending',monitor,openingObservationId:next.observationId,openingCutHash:next.cutHash,scopeHash:hash(next.observation.scope),sourceTs:next.firstBad.lowerAt};
-            await delivery.updateOne(key,{$setOnInsert:{sequence:next.sequence,nextAttemptAt:new Date(),data}},{upsert:true,session});
+            await delivery.updateOne(key,{$setOnInsert:{sequence:next.sequence,nextAttemptAt:new Date(Date.now()),data}},{upsert:true,session});
           }
         }
         return {value:next};

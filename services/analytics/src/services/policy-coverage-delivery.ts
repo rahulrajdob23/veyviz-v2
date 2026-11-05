@@ -26,7 +26,7 @@ export class PolicyCoverageDelivery implements OnModuleInit,OnModuleDestroy{
   if(process.env.I3_HEALTH_PATH_QUALIFIED!=='true')return false;
   if(this.draining)return false;this.draining=true;
   try{const deliveries=this.connection.model<Delivery>(POLICY_COVERAGE_DELIVERY_MODEL);
-   const rows=await deliveries.find({'data.status':{$in:['opening_pending','evidence_pending','watching']},nextAttemptAt:{$lte:new Date()}}).sort({nextAttemptAt:1,_id:1}).limit(32).lean().exec();
+   const rows=await deliveries.find({'data.status':{$in:['opening_pending','evidence_pending','watching']},nextAttemptAt:{$lte:new Date(Date.now())}}).sort({nextAttemptAt:1,_id:1}).limit(32).lean().exec();
    for(const row of rows){try{await this.deliver(row);}catch{/* keep the durable row for retry */}
     finally{await deliveries.updateOne({_id:row._id,sequence:row.sequence,data:row.data},{$set:{nextAttemptAt:new Date(Date.now()+5000)}});}}
    return rows.length>0;

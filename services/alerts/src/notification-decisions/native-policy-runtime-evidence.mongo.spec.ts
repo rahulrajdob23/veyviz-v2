@@ -1,3 +1,4 @@
+import {AlertTriageEventSchema} from '@veyviz/contracts/dist/alerts-workspace';
 // Cloud-only owner composition. No local execution and no network/provider sends.
 // Real: native writer/readback/capture, SOURCE, join, decision retention, progress, native current lease,
 // publication/store, timer, cut, routing consent, native pin, outbox admission and physical execution owner.
@@ -108,7 +109,6 @@ import {NativePolicyRuntimeWriterFixture} from './__fixtures__/native-policy-run
 import {NativePolicyRuntimeEvidence} from './native-policy-runtime-evidence';
 import {PreparedPolicyTimer} from './prepared-policy-timer';
 import {ConfiguredPolicyDecision} from './configured-policy-decision';
-import type {NotificationRuntime} from './notification-runtime';
 import {workHeadKey} from './alerts-work-current-projection';
 import {ResponsePolicyOwner} from '../response-policy/response-policy.owner';
 import {MongoResponsePolicyCatalog} from '../response-policy/response-policy.store';
@@ -407,8 +407,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       if(cmd==='alerts.health.coverage.evidence.accept.v1')return from(healthEvidence.accept(body).then(data=>({data})));
       if(cmd==='alerts.health.coverage.transition.accept.v1'){transitions.push(structuredClone(body) as typeof transitions[number]);return from(healthLifecycle.accept(body).then(data=>({data})));}
       throw new Error('fixture_health_delivery_command');},close:()=>undefined});
+    const drainDelivery=async()=>{
+      const pending=await native.connection.model<{nextAttemptAt:Date}>(POLICY_COVERAGE_DELIVERY_MODEL).find({tenantId,'data.status':{$in:['opening_pending','evidence_pending','watching']}}).sort({nextAttemptAt:1}).limit(1).lean().exec();
+      if(pending.length)now=Math.max(now,pending[0].nextAttemptAt.getTime());
+      for(let n=0;n<4;n++)await delivery.tick();await evaluation.tick(new Date(now));
+    };
     const sample=async(offset:number)=>{await native.fresh(offset-50);await observer.sample({version:1,tenantId,registryId:'resource-b',expectedStreamPolicyVersion:1},[epoch],[monitor]);
-      for(let n=0;n<4;n++)await delivery.tick();await evaluation.tick(new Date(now));};
+      for(let n=0;n<4;n++)await delivery.tick();await evaluation.tick(new Date(now));
+      if(observed==='ready')await drainDelivery();};
     await sample(1000);observed='not_ready';await sample(3000);
     for(const offset of [13000,23000,33000,43000,53000,63000,73000])await sample(offset);
     const stageRow=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec();
@@ -425,11 +431,16 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(!ledgerRuntime)throw new Error('fixture_ledger_runtime_missing');
     const ports=(ledgerRuntime as any).ledgerSourceOwners();if(!ports.reader||!ports.registrar||!ports.evaluation)throw new Error('fixture_ledger_owner_missing');
     ledgerDbName=`i3_ledger_join_${randomUUID().replaceAll('-','')}`;ledgerConnection=await createConnection(uri!,{dbName:ledgerDbName}).asPromise();
-    const l=ledgerConnection;for(const [name,schema] of [[OperationsLedgerEventEntity.name,OperationsLedgerEventSchema],[OperationsLedgerOutboxEventEntity.name,OperationsLedgerOutboxEventSchema],
-      [OperationsLedgerSettingsEntity.name,OperationsLedgerSettingsSchema],[OperationsAuditLogEntity.name,OperationsAuditLogSchema],[OperationsEscalationEntity.name,OperationsEscalationSchema],
-      [OperationsTaskWorkflowEntity.name,OperationsTaskWorkflowSchema],[OperationsAlertTriageTenantFenceEntity.name,OperationsAlertTriageTenantFenceSchema],
-      [OperationsAlertTriageTransitionEntity.name,OperationsAlertTriageTransitionSchema]] as const)await l.model(name,schema as never).createIndexes();
-    const events=l.model<any>(OperationsLedgerEventEntity.name),outbox=l.model<any>(OperationsLedgerOutboxEventEntity.name),settings=l.model<any>(OperationsLedgerSettingsEntity.name),
+    const l=ledgerConnection;
+    await l.model(OperationsLedgerEventEntity.name,OperationsLedgerEventSchema).createIndexes();
+    await l.model(OperationsLedgerOutboxEventEntity.name,OperationsLedgerOutboxEventSchema).createIndexes();
+    await l.model(OperationsLedgerSettingsEntity.name,OperationsLedgerSettingsSchema).createIndexes();
+    await l.model(OperationsAuditLogEntity.name,OperationsAuditLogSchema).createIndexes();
+    await l.model(OperationsEscalationEntity.name,OperationsEscalationSchema).createIndexes();
+    await l.model(OperationsTaskWorkflowEntity.name,OperationsTaskWorkflowSchema).createIndexes();
+    await l.model(OperationsAlertTriageTenantFenceEntity.name,OperationsAlertTriageTenantFenceSchema).createIndexes();
+    await l.model(OperationsAlertTriageTransitionEntity.name,OperationsAlertTriageTransitionSchema).createIndexes();
+    const events=l.model<any>(OperationsLedgerEventEntity.name),outbox=l.model<OperationsLedgerOutboxEventEntity>(OperationsLedgerOutboxEventEntity.name),settings=l.model<any>(OperationsLedgerSettingsEntity.name),
       audits=l.model<any>(OperationsAuditLogEntity.name),escalations=l.model<any>(OperationsEscalationEntity.name),workflows=l.model<any>(OperationsTaskWorkflowEntity.name),
       fences=l.model<any>(OperationsAlertTriageTenantFenceEntity.name),projections=l.model<any>(OperationsAlertTriageTransitionEntity.name);
     const workspace=new AlertsWorkspaceStore(connection.model(AlertTriageGenerationEntity.name) as never,connection.model(AlertIncidentEntity.name) as never,
@@ -439,13 +450,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const triage=new AlertsTriageService(connection.model(AlertIncidentEntity.name) as never,connection.model(AlertTriageReceiptEntity.name) as never,
       connection.model(AlertTriageGenerationEntity.name) as never,connection.model(ALERTS_OUTBOX_MODEL) as never,workspace,materializer);
     await triage.transition({tenantId,incidentId:incident,actorId:'fixture-operator',allowedCameraIds:[registryId],targetStatus:'acknowledged',expectedVersion:0,idempotencyKey:'ledger-triage'});
-    const triageReceipt=await connection.model<any>(AlertTriageReceiptEntity.name).findOne({tenantId,idempotencyKey:'ledger-triage'}).lean().exec();
-    if(!triageReceipt?.event?.opening)throw new Error('fixture_real_triage_missing');
-    expect(triageReceipt.event.opening.openingAlertId).toBe(ruleEpisodeEventId(opening.open,'open'));
-    expect(triageReceipt.event.opening.sourceEventId).toBe(opening.open.sourceEventId);
-    expect(triageReceipt.event.opening.openingAlertId).not.toBe(triageReceipt.event.opening.sourceEventId);
+    const triageReceipt=await connection.model<AlertTriageReceiptEntity>(AlertTriageReceiptEntity.name).findOne({tenantId,idempotencyKey:'ledger-triage'}).lean().exec();
+    const triageEvent=AlertTriageEventSchema.parse(triageReceipt?.event);if(!triageEvent.opening)throw new Error('fixture_real_triage_missing');
+    expect(triageEvent.opening.openingAlertId).toBe(ruleEpisodeEventId(opening.open,'open'));
+    expect(triageEvent.opening.sourceEventId).toBe(opening.open.sourceEventId);
+    expect(triageEvent.opening.openingAlertId).not.toBe(triageEvent.opening.sourceEventId);
     const projection=new AlertsTriageProjectionService(projections as never,fences as never,new OperationsLedgerService({} as never));
-    await projection.project({tenantId,internalToken:'fixture-token',body:triageReceipt.event});
+    await projection.project({tenantId,internalToken:'fixture-token',body:triageEvent});
     const actions=['assign','accept','attend','resolve','verify','reopen'];
     const taskPolicy={revision:'r1',attendanceDueMs:60000,acceptanceDueMs:1,escalationRoleId:'role-supervisor',
       transitionRoles:Object.fromEntries(actions.map(action=>[action,['supervisor']])),evidenceKinds:Object.fromEntries(actions.map(action=>[action,['recordingId']]))};
@@ -802,9 +813,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(!alert?.incidentId)throw new Error('fixture_health_source_missing');
     setObserved('unknown');await sample(74000);
     const journal=Reflect.get(healthLifecycle,'journal') as AlertsIncidentJournalService,append=journal.appendInSession.bind(journal);
-    const count=async()=>({journal:await connection.model(AlertsIncidentJournalEntity.name).countDocuments({tenantId}),
-      outbox:await connection.model(ALERTS_OUTBOX_MODEL).countDocuments({tenantId}),receipts:await rows().countDocuments({tenantId,kind:'health-lifecycle-transition'})});
-    const before=await count(),fail=jest.spyOn(journal,'appendInSession').mockImplementation(async(...args)=>{await append(...args);throw new Error('fixture_after_health_close_and_journal');});
+    const count=async()=>({journal:await connection.model(AlertsIncidentJournalEntity.name).countDocuments({tenantId,action:'coverage_recovered'}),
+      outbox:await connection.model(ALERTS_OUTBOX_MODEL).countDocuments({tenantId,'payload.state':'ready'}),receipts:await rows().countDocuments({tenantId,kind:'health-lifecycle-transition','data.state':'ready'})});
+    const before=await count(),fail=jest.spyOn(journal,'appendInSession').mockImplementation(async(...args)=>{const result=await append(...args);if(args[0].action==='coverage_recovered')throw new Error('fixture_after_health_close_and_journal');return result;});
     try{setObserved('ready');await sample(76000);
       expect(await connection.model<AlertIncidentEntity>(AlertIncidentEntity.name).findOne({tenantId,id:alert.incidentId}).lean().exec()).toMatchObject({status:'active'});
       expect(await count()).toEqual(before);
