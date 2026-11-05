@@ -43,6 +43,14 @@ describe('AlertsService response-policy owner boundary', () => {
     expect(send).toHaveBeenCalledWith({ cmd: command }, expect.objectContaining({ tenantId: 'tenant-a', actorId: 'user-a', actorType: 'user', permissionId: permission, allowedCameraIds: ['camera-a'], internalToken: 'fixture-only' }));
   });
 
+  it('forwards ledger choices only for configuring admins and actual camera scope',async()=>{
+    const {service,send,resolveAllowedCameraIds}=setup(),admin={...user,roles:['admin']};
+    await expect(service.responsePolicyLedgerChoices({policy:{},stageId:'stage'},'tenant-a',user)).rejects.toBeDefined();expect(send).not.toHaveBeenCalled();
+    await service.responsePolicyLedgerChoices({policy:{},stageId:'stage'},'tenant-a',admin,'10.0.0.8');
+    expect(resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a','user',['user-a'],'alerts.response_policies.configure','10.0.0.8');
+    expect(send).toHaveBeenCalledWith({cmd:'alerts.response-policy.ledger-choices.v1'},expect.objectContaining({actorId:'user-a',allowedCameraIds:['camera-a']}));
+  });
+
   it('forwards default-recipient reads only for configuring admins with actual camera scope',async()=>{
     const {service,send,resolveAllowedCameraIds}=setup(),admin={...user,roles:['admin']};
     await expect(service.responsePolicyDefaultRecipients({policy:{},stageId:'stage'},'tenant-a',user)).rejects.toBeDefined();expect(send).not.toHaveBeenCalled();

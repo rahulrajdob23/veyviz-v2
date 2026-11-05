@@ -7,7 +7,7 @@ import {ResponsePolicyEditor} from './response-policy-editor';
 import {readPolicyRouteChoices,readPolicyDefaultRecipients} from './response-policy-routes-client';
 jest.mock('react',()=>jest.requireActual(require.resolve('react',{paths:[require.resolve('react-dom')]})));
 jest.mock('react/jsx-runtime',()=>jest.requireActual(require.resolve('react/jsx-runtime',{paths:[require.resolve('react-dom')]})));
-jest.mock('./response-policy-routes-client',()=>({readPolicyRouteChoices:jest.fn(),savePolicyRoute:jest.fn(),readPolicyDefaultRecipients:jest.fn()}));
+jest.mock('./response-policy-routes-client',()=>({readPolicyRouteChoices:jest.fn(),savePolicyRoute:jest.fn(),readPolicyDefaultRecipients:jest.fn(),readPolicyLedgerChoices:jest.fn().mockResolvedValue({data:{tenantId:'tenant',policyId:'policy',stageId:'stage',items:[]}})}));
 if (!globalThis.TextEncoder) Object.defineProperty(globalThis,'TextEncoder',{value:TextEncoder,configurable:true});
 
 it('uses owner type defaults and preserves empty legacy routes when configuring and reopening',async()=>{

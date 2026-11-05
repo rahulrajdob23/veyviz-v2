@@ -6,6 +6,7 @@ import {formatResponsePolicyExplanation,type ResponseExplanationFact} from '@vey
 import { Button } from '@/components/ui/button';
 import {ResponsePolicyRouteChoices} from './response-policy-route-choices';
 import {StaffFollowUpChoices} from './staff-follow-up-choices';
+import {ResponsePolicyLedgerChoices} from './response-policy-ledger-choices';
 import type {StaffFollowUpChoices as StaffChoices} from './staff-follow-up-client';
 import type {PolicyRouteChoices} from './response-policy-routes-client';
 
@@ -14,11 +15,12 @@ type SelectorBinding = { registryId: string; ruleRevisionId: string; predicateIn
 type Props = {
   policy: ResponsePolicyV1;
   locations: Array<Choice & { location: Location }>;
-  sources: Array<Choice & { kind: ResponsePolicyV1['selectors'][number]['kind']; domainClass: ResponsePolicyV1['selectors'][number]['domainClass']; binding?: SelectorBinding; externalRegistryIds?:string[]; providerAvailable?:boolean }>;
+  sources: Array<Choice & { kind: ResponsePolicyV1['selectors'][number]['kind']; domainClass: ResponsePolicyV1['selectors'][number]['domainClass']; binding?: SelectorBinding; externalRegistryIds?:string[]; ledgerRegistryIds?:string[]; providerAvailable?:boolean }>;
   cameras: Choice[];
   routes: Choice[];
   notificationTypes?:Choice[];
   routeScope?:string;
+  ledgerPublicationAvailable?:boolean;
   canEdit: boolean;
   onSave: (policy: ResponsePolicyV1) => void;
   onPublish?: (policy: ResponsePolicyV1) => void;
@@ -63,6 +65,7 @@ function TimeField({label,value,onChange,min=0,max=86400000}:{label:string;value
 }
 const matchesSource = (source: Props['sources'][number], item: ResponsePolicyV1['selectors'][number]) =>
   source.id === item.sourceId && source.kind === item.kind && source.domainClass === item.domainClass &&
+  (!source.ledgerRegistryIds || (item.kind==='ledger_overdue' && item.ruleRevisions===undefined && item.predicateIndex===undefined && JSON.stringify([...item.registryIds].sort())===JSON.stringify([...source.ledgerRegistryIds].sort()))) &&
   (!source.externalRegistryIds || (item.kind==='external_alert' && item.ruleRevisions===undefined && item.predicateIndex===undefined && JSON.stringify([...item.registryIds].sort())===JSON.stringify([...source.externalRegistryIds].sort()))) &&
   (!source.binding || (item.registryIds.length === 1 && item.registryIds[0] === source.binding.registryId &&
     item.ruleRevisions?.length === 1 && item.ruleRevisions[0] === source.binding.ruleRevisionId && (item.predicateIndex ?? 0) === source.binding.predicateIndex));
@@ -71,7 +74,7 @@ export function ResponsePolicyEditor(props: Props) {
   return <PolicyForm key={JSON.stringify(props.policy)} {...props} />;
 }
 
-function PolicyForm({ policy, locations, sources, cameras, routes, notificationTypes,routeScope,canEdit, onSave, onPublish, pendingAction, onPreview, onHypotheticalPreview, onMultiPreview, onRecurrencePreview, onPreviewInputsChange, previewContent, onDraftChange, saveLabel = 'Save policy' }: Props) {
+function PolicyForm({ policy, locations, sources, cameras, routes, notificationTypes,routeScope,ledgerPublicationAvailable,canEdit, onSave, onPublish, pendingAction, onPreview, onHypotheticalPreview, onMultiPreview, onRecurrencePreview, onPreviewInputsChange, previewContent, onDraftChange, saveLabel = 'Save policy' }: Props) {
   const [draft, setDraft] = useState(policy);
   const [invalid, setInvalid] = useState(false);
   const [newSource, setNewSource] = useState('');
@@ -90,7 +93,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
   const [staffAccess,setStaffAccess]=useState<{key:string;items:StaffChoices['items']}|null>(null);
   const staffContext=JSON.stringify({...draft,followUp:undefined});
   const routeContext=JSON.stringify({...draft,stages:draft.stages.map(stage=>({...stage,routeRefs:[]}))});
-  const sourceKey = (source: Props['sources'][number]) => JSON.stringify([source.id, source.kind, source.domainClass, source.binding,source.externalRegistryIds]);
+  const sourceKey = (source: Props['sources'][number]) => JSON.stringify([source.id, source.kind, source.domainClass, source.binding,source.externalRegistryIds,source.ledgerRegistryIds]);
   const memberBinding=(selector:ResponsePolicyV1['selectors'][number])=>draft.location.kind==='named_location'?sources.find(source=>matchesSource(source,selector))?.binding:undefined;
   useEffect(() => { if (newSource && !sources.some((source) => (source.binding?.creatable || source.externalRegistryIds&&source.providerAvailable) && sourceKey(source) === newSource)) setNewSource(''); }, [sources, newSource]);
   const change = (patch: Partial<ResponsePolicyV1>) => { if (!canEdit || pendingAction) return; const next = { ...draft, ...patch }; setDraft(next); onDraftChange?.(next); setInvalid(false); };
@@ -159,8 +162,8 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
         <p>Source: {sources.find((source) => matchesSource(source, selector))?.label}</p>
         {sources.some((source) => matchesSource(source, selector) && source.binding && !source.binding.creatable) && <p>Classification required before publication.</p>}
         <p>Changing the source is unavailable.</p>
-        <label>Cameras <select multiple disabled={Boolean(memberBinding(selector) || sources.find(source=>matchesSource(source,selector))?.externalRegistryIds)} value={selector.registryIds.filter((id) => allowed(cameras, id))}
-          onChange={(event) => {if(memberBinding(selector)||sources.find(source=>matchesSource(source,selector))?.externalRegistryIds)return;change({ selectors: draft.selectors.map((item, at) => at === index ? { ...item, registryIds: multi(event) } : item) });}}>
+        <label>Cameras <select multiple disabled={Boolean(memberBinding(selector) || sources.find(source=>matchesSource(source,selector))?.externalRegistryIds || sources.find(source=>matchesSource(source,selector))?.ledgerRegistryIds)} value={selector.registryIds.filter((id) => allowed(cameras, id))}
+          onChange={(event) => {if(memberBinding(selector)||sources.find(source=>matchesSource(source,selector))?.externalRegistryIds||sources.find(source=>matchesSource(source,selector))?.ledgerRegistryIds)return;change({ selectors: draft.selectors.map((item, at) => at === index ? { ...item, registryIds: multi(event) } : item) });}}>
           {options(memberBinding(selector)?cameras.filter(camera=>camera.id===memberBinding(selector)?.registryId):cameras)}</select></label>
       </fieldset>)}
       {sources.some((source) => source.binding?.creatable || source.externalRegistryIds&&source.providerAvailable) && <div><label>Add source <select value={newSource} onChange={(event) => setNewSource(event.target.value)}>
@@ -174,6 +177,10 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
           const id = `selector-${crypto.randomUUID()}`;
           change({ selectors: [...draft.selectors, { id, kind: source.kind, sourceId: source.id, domainClass: source.domainClass,
             ...(binding?{registryIds:[binding.registryId],ruleRevisions:[binding.ruleRevisionId],predicateIndex:binding.predicateIndex}:{registryIds:source.externalRegistryIds!}) }] }); setNewSource(''); }}>Add source</button></div>}
+      {routeScope&&canEdit&&!pendingAction&&draft.selectors.some(selector=>selector.kind==='rule')&&draft.selectors.length<8&&<ResponsePolicyLedgerChoices scope={routeScope} policy={draft} stageId={draft.stages[0].id} onAdd={choice=>{
+        if(draft.selectors.some(selector=>selector.kind==='ledger_overdue'&&selector.sourceId===choice.sourceId&&selector.registryIds.includes(choice.registryId)))return;
+        change({selectors:[...draft.selectors,{id:`selector-${crypto.randomUUID()}`,kind:'ledger_overdue',sourceId:choice.sourceId,domainClass:'operational',registryIds:[choice.registryId]}]});
+      }}/>}
       {draft.stages.map((item, index) => <fieldset key={item.id} className="space-y-2"><legend>Stage {index + 1}</legend>
         <label>Severity <select value={item.severity} onChange={(event) => stage(index, { severity: event.target.value as Stage['severity'] })}>
           <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label>
@@ -254,7 +261,8 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
       </section>}
       </fieldset>
       <Button type="button" disabled={!authorized||pendingAction === 'published'} onClick={() => submit('draft')}>{saveLabel}</Button>
-      {onPublish && <Button type="button" disabled={!authorized||pendingAction === 'draft'} onClick={() => submit('published')}>Publish configuration</Button>}
+      {draft.selectors.some(selector=>selector.kind==='ledger_overdue')&&!ledgerPublicationAvailable&&<p>Save this draft and check current Ledger execution capability before publishing.</p>}
+      {onPublish && <Button type="button" disabled={!authorized||pendingAction === 'draft'||draft.selectors.some(selector=>selector.kind==='ledger_overdue')&&!ledgerPublicationAvailable} onClick={() => submit('published')}>Publish configuration</Button>}
     </fieldset>
     {onPreview && <button type="button" disabled={Boolean(pendingAction)} onClick={() => { if (pendingAction) return; const result = ResponsePolicyV1Schema.safeParse(draft);
       if (!result.success || !authorized) { setInvalid(true); return; } setExplanation(null);onPreview(result.data); }}>Preview without input</button>}

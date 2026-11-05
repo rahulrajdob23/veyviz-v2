@@ -25,7 +25,9 @@ export function describeCameraPolicy(catalog: ResponsePolicyCatalog, policy: Res
   const drawings = catalog.drawings.filter((item) => item.geometryId === policy.location.id && item.geometryRevisionId === policy.location.revision);
   const drawing = drawings[0];
   if (drawings.length !== 1) return null;
-  const matches = policy.selectors.map((selector) => {
+  const ledger=policy.selectors.filter(selector=>selector.kind==='ledger_overdue');
+  if(ledger.some(selector=>selector.domainClass!=='operational'||!['ledger-deadline:acceptance','ledger-deadline:attendance'].includes(selector.sourceId)||selector.registryIds.length!==1||selector.registryIds[0]!==catalog.camera.registryId||selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined||!policy.selectors.some(parent=>parent.kind==='rule'&&parent.registryIds.includes(selector.registryIds[0]))))return null;
+  const matches = policy.selectors.filter(selector=>selector.kind!=='ledger_overdue').map((selector) => {
     if (selector.kind !== 'rule' || selector.registryIds.length !== 1 || selector.registryIds[0] !== catalog.camera.registryId || selector.ruleRevisions?.length !== 1) return null;
     const rules = drawing.rules.filter((item) => item.ruleId === selector.sourceId && item.ruleRevisionId === selector.ruleRevisions![0]);
     const rule = rules[0];
@@ -49,7 +51,7 @@ export function describeCameraPolicy(catalog: ResponsePolicyCatalog, policy: Res
         predicateIndex: item.predicateIndex, creatable: true } });
   }
   return { label: `${drawing.name} · ${policy.stages.map((stage) => `${conditionSummary(stage.condition)} ${stage.severity}`).join(', ')}`,
-    choices: { locations: [{ id: 'selected', label: drawing.name, location: policy.location }], sources,
+    choices: { locations: [{ id: 'selected', label: drawing.name, location: policy.location }], sources:[...sources,...ledger.map(selector=>({id:selector.sourceId,label:`${selector.sourceId.endsWith('acceptance')?'Missed acceptance':'Missed attendance'} · ${catalog.camera.name}`,kind:'ledger_overdue' as const,domainClass:'operational' as const,ledgerRegistryIds:selector.registryIds}))],
       cameras: [{ id: catalog.camera.registryId, label: catalog.camera.name }], routes: [] } };
 }
 

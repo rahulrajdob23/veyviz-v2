@@ -47,6 +47,9 @@ export function describeNamedLocationPolicy(snapshot:VerifiedPolicyLocationChoic
     policy.location.siteId!==location.siteId||policy.location.revision!==location.revisionId||policy.stages.some(stage=>stage.routeRefs.some(ref=>!/^i4-policy-route:[a-f0-9]{64}$/.test(ref))))return null;
   const sources=[...available.sources];
   for(const selector of policy.selectors){
+    if(selector.kind==='ledger_overdue'){const camera=available.cameras.find(item=>selector.registryIds.length===1&&item.id===selector.registryIds[0]);
+      if(!camera||selector.domainClass!=='operational'||!['ledger-deadline:acceptance','ledger-deadline:attendance'].includes(selector.sourceId)||selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined||!policy.selectors.some(parent=>parent.kind==='rule'&&parent.registryIds.includes(camera.id)))return null;
+      sources.push({id:selector.sourceId,label:`${selector.sourceId.endsWith('acceptance')?'Missed acceptance':'Missed attendance'} · ${camera.label}`,kind:'ledger_overdue',domainClass:'operational',ledgerRegistryIds:selector.registryIds});continue;}
     if(selector.kind==='external_alert'){if(!sources.some(source=>source.kind==='external_alert'&&source.id===selector.sourceId&&source.domainClass===selector.domainClass&&source.externalRegistryIds&&JSON.stringify([...source.externalRegistryIds].sort())===JSON.stringify([...selector.registryIds].sort())&&selector.ruleRevisions===undefined&&selector.predicateIndex===undefined))return null;continue;}
     if(selector.kind!=='rule'||selector.registryIds.length!==1||selector.ruleRevisions?.length!==1)return null;
     const catalog=snapshot.catalogs.find(item=>item.camera.registryId===selector.registryIds[0]);if(!catalog)return null;
