@@ -9,7 +9,8 @@ export type SourceCaptureInput=z.infer<typeof SourceCaptureInputSchema>;
 export const SourceControlSchema=z.object({version:z.literal(2),writerGeneration:integer.positive(),throughJournalRevision:integer,
   prepareId:ref,drainReceiptHash:hash,status:z.literal('active')}).strict();
 export const PendingSourceControlSchema=z.object({version:z.literal(2),writerGeneration:integer.positive(),throughJournalRevision:integer,
-  prepareId:ref,scanAfter:z.string().regex(/^[a-f0-9]{24}$/).optional(),scanComplete:z.boolean(),status:z.literal('pending')}).strict();
+  prepareId:ref,scanAfter:z.string().regex(/^[a-f0-9]{24}$/).optional(),scanComplete:z.boolean(),status:z.literal('pending'),
+  attemptsPaused:z.literal(true).optional(),legacyAlertCut:z.object({through:z.string().regex(/^[a-f0-9]{24}$/).nullable()}).strict().optional()}).strict();
 export const SourceDrainReceiptSchema=z.object({version:z.literal(1),tenantId:ref,prepareId:ref,writerGeneration:integer.positive(),
   throughJournalRevision:integer,quiescedAt:integer}).strict();
 export const SOURCE_DRAIN_KIND='i4.cutover-drain';

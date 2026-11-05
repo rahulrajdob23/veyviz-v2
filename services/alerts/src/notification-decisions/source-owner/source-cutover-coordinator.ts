@@ -13,11 +13,10 @@ import {ruleEpisodeHash} from '../../dto/rule-episode.dto';
 import {touchActiveAlertsTenant} from '../alerts-tenant-fence';
 import {sourceControlPolicyId,SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND,LEGACY_ADMISSION_KIND,PendingSourceControlSchema,SourceControlSchema,SourceDrainReceiptSchema} from './notification-source-owner.contract';
 
+const historicalRecordSchema=z.object({value:z.record(z.unknown()),recordedAt:z.number().int().nonnegative().safe(),hash:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
 const ref=z.string().min(1).max(200).refine(value=>value===value.trim()&&!/[\u0000-\u001f\u007f]/.test(value));
-export const LEGACY_CUTOVER_INDEX='i4_legacy_cutover_status_v1';
-export const LEGACY_CUTOVER_KEYS={tenantId:1,sourceDomain:1,'i4Reference.decisionKey':1,status:1,providerAcceptanceState:1,dryRun:1,_id:1} as const;
-export const LEGACY_INVENTORY_INDEX='i4_legacy_alert_inventory_v1';
-export const LEGACY_INVENTORY_KEYS={tenantId:1,_id:1} as const;
+import {LEGACY_CUTOVER_INDEX,LEGACY_CUTOVER_KEYS,LEGACY_INVENTORY_INDEX,LEGACY_INVENTORY_KEYS} from './source-cutover-indexes';
+export {LEGACY_CUTOVER_INDEX,LEGACY_CUTOVER_KEYS,LEGACY_INVENTORY_INDEX,LEGACY_INVENTORY_KEYS};
 /** Private owner coordinator. Mount/authorization and release convergence are separate review gates. */
 export class SourceCutoverCoordinator{
   private readonly records:Model<ResponsePolicyRecord>;private readonly jobs:Model<DeliveryJobEntity>;private readonly alerts:Model<AlertEntity>;
@@ -39,6 +38,7 @@ export class SourceCutoverCoordinator{
     if(workspace?.i4EverAdmitted!==true||!row)return false;
     const pending=PendingSourceControlSchema.safeParse(row.data);
     if(pending.success){
+      if(pending.data.attemptsPaused===true)return false;
       if(mode==='attempt')return true;
       if(mode==='enqueue'&&eventId){
         const admission=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:LEGACY_ADMISSION_KIND,key:eventId,'data.status':'pending'}).session(session).lean().exec();
@@ -58,7 +58,7 @@ export class SourceCutoverCoordinator{
     return receipt.success&&receipt.data.tenantId===tenantId&&receipt.data.prepareId===active.prepareId&&
       receipt.data.writerGeneration===active.writerGeneration&&receipt.data.throughJournalRevision===active.throughJournalRevision&&ruleEpisodeHash(receipt.data)===active.drainReceiptHash;
   }
-  async prepare(tenantValue:unknown,prepareValue:unknown){
+  async prepare(tenantValue:unknown,prepareValue:unknown,pauseAttempts=false){
     const tenantId=ref.parse(tenantValue),prepareId=ref.parse(prepareValue);await this.assertIndex();
     return this.transaction(tenantId,async session=>{
       const generations=this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
@@ -70,11 +70,14 @@ export class SourceCutoverCoordinator{
         }
         throw new ConflictException('source_cutover_already_admitted');}
       if(workspace?.i4EverAdmitted===true)throw new ServiceUnavailableException('source_cutover_control_missing');
+      if(pauseAttempts&&!await this.quiescent(tenantId,session))throw new ServiceUnavailableException('source_cutover_legacy_not_quiescent');
       const cursor=await this.connection.model<AlertsIncidentJournalCursorEntity>(AlertsIncidentJournalCursorEntity.name).findOne({tenantId}).session(session).lean().exec();
       if(!cursor&&await this.connection.model<AlertsIncidentJournalEntity>(AlertsIncidentJournalEntity.name).exists({tenantId}).session(session))
         throw new ServiceUnavailableException('source_cutover_watermark_unavailable');
       const throughJournalRevision=cursor?.revision??0;if(!Number.isSafeInteger(throughJournalRevision)||throughJournalRevision<0)throw new ServiceUnavailableException('source_cutover_watermark_unavailable');
-      const pending=PendingSourceControlSchema.parse({version:2,writerGeneration:1,throughJournalRevision,prepareId,scanComplete:false,status:'pending'});
+      const last=pauseAttempts?await this.alerts.findOne({tenantId}).sort({_id:-1}).hint(LEGACY_INVENTORY_INDEX).session(session).lean().exec():null;
+      const pending=PendingSourceControlSchema.parse({version:2,writerGeneration:1,throughJournalRevision,prepareId,scanComplete:false,status:'pending',
+        ...(pauseAttempts?{attemptsPaused:true,legacyAlertCut:{through:last?String(last._id):null}}:{})});
       await generations.updateOne({tenantId},{$set:{i4EverAdmitted:true}},{session}).exec();
       await this.records.create([{...this.key(tenantId),data:pending}],{session});return pending;
     });
@@ -105,6 +108,68 @@ export class SourceCutoverCoordinator{
       if(changed.matchedCount!==1)throw new ServiceUnavailableException('legacy_admission_changed');return {status};
     });
   }
+  private alertIdentity(alert:AlertEntity&{_id:unknown}){
+    return ruleEpisodeHash({id:alert.id,mongoId:String(alert._id),tenantId:alert.tenantId,cameraId:alert.cameraId,
+      incidentId:alert.incidentId??null,revision:alert.incidentJournalRevision??null,type:alert.type,severity:alert.severity,ts:alert.ts,
+      notifications:alert.notifications??{},payloadHash:ruleEpisodeHash(alert.payload??null),ruleEpisodeOperation:alert.ruleEpisodeOperation??null});
+  }
+  private async historicalJobs(tenantId:string,eventId:string,session:ClientSession){
+    const jobs=await this.jobs.find({tenantId,sourceDomain:'alerts',sourceId:eventId}).sort({_id:1}).limit(201).session(session).lean().exec();
+    if(jobs.length>200)return null;
+    for(const job of jobs){
+      if(job.i4Reference)return null;
+      const terminal=job.status==='sent'&&(job.providerAcceptanceState==='accepted'||job.providerAcceptanceState==='not_started'&&job.dryRun===true)||
+        ['failed','retry_dead'].includes(job.status)&&['rejected','not_started'].includes(job.providerAcceptanceState??'');
+      if(!terminal)return null;
+    }
+    return jobs.map(job=>({id:String(job._id),status:job.status,acceptance:job.providerAcceptanceState,dryRun:job.dryRun===true,
+      recipientHash:job.recipientHash,channel:job.channel,provider:job.provider}));
+  }
+  private async historicalValue(tenantId:string,pending:z.infer<typeof PendingSourceControlSchema>,alert:AlertEntity&{_id:unknown},session:ClientSession){
+    const cut=pending.legacyAlertCut?.through;
+    if(!pending.attemptsPaused||!cut||String(alert._id)>cut||!alert.id||alert.i4SourceCapture||
+      alert.incidentJournalRevision!==undefined&&(!Number.isSafeInteger(alert.incidentJournalRevision)||alert.incidentJournalRevision!<1||alert.incidentJournalRevision!>pending.throughJournalRevision))return null;
+    const jobs=await this.historicalJobs(tenantId,alert.id,session);if(!jobs)return null;
+    return {version:1,tenantId,prepareId:pending.prepareId,writerGeneration:pending.writerGeneration,watermark:pending.throughJournalRevision,
+      legacyAlertCut:cut,eventId:alert.id,alertIdentityHash:this.alertIdentity(alert),jobProofs:jobs,disposition:'historical_only'};
+  }
+  private async historicalValid(tenantId:string,pending:z.infer<typeof PendingSourceControlSchema>,alert:AlertEntity&{_id:unknown},session:ClientSession){
+    const row=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.historical-exclusion',key:alert.id}).session(session).lean().exec();
+    if(!row)return false;const parsed=historicalRecordSchema.safeParse(row.data);if(!parsed.success)return false;
+    const value=await this.historicalValue(tenantId,pending,alert,session),data=parsed.data;
+    return !!value&&data.hash===ruleEpisodeHash([data.value,data.recordedAt])&&ruleEpisodeHash(data.value)===ruleEpisodeHash(value);
+  }
+  /** Audited historical exclusion only: never creates SOURCE, admission, job or provider work. */
+  async recordHistoricalBaseline(tenantValue:unknown,prepareValue:unknown){
+    const tenantId=ref.parse(tenantValue),prepareId=ref.parse(prepareValue);await this.assertIndex();
+    return this.transaction(tenantId,async session=>{
+      await this.requireMarker(tenantId,session);
+      const control=await this.records.findOne(this.key(tenantId)).session(session).lean().exec(),parsed=PendingSourceControlSchema.safeParse(control?.data);
+      if(!control||!parsed.success||parsed.data.prepareId!==prepareId||parsed.data.attemptsPaused!==true||!parsed.data.legacyAlertCut)
+        throw new ServiceUnavailableException('source_cutover_release_baseline_required');
+      const pending=parsed.data;if(!await this.quiescent(tenantId,session))return {status:'held' as const,reason:'source_cutover_legacy_not_quiescent'};
+      const touched=await this.records.updateOne({_id:control._id,data:control.data},{$inc:{fence:1}},{session});if(touched.matchedCount!==1)throw new ConflictException('source_cutover_control_changed');
+      const progressScope={tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.historical-exclusion-progress',key:prepareId};
+      const progress=await this.records.findOne(progressScope).session(session).lean().exec(),after=progress?.data?.after;
+      if(progress?.data?.complete===true)return {status:'complete' as const};
+      if(after!==undefined&&!/^[a-f0-9]{24}$/.test(String(after)))throw new ServiceUnavailableException('source_cutover_baseline_progress_invalid');
+      const through=pending.legacyAlertCut.through;
+      const alerts=through?await this.alerts.find({tenantId,_id:{$lte:new Types.ObjectId(through),...(after?{$gt:new Types.ObjectId(String(after))}:{})}}).sort({_id:1}).hint(LEGACY_INVENTORY_INDEX).limit(100).session(session).lean().exec():[];
+      for(const alert of alerts){
+        if(alert.ruleEpisodeOperation==='observe'||alert.i4SourceCapture)continue;
+        if(await this.records.exists({tenantId,policyId:sourceControlPolicyId(tenantId),kind:LEGACY_ADMISSION_KIND,key:alert.id}).session(session))continue;
+        if(alert.payload&&typeof alert.payload==='object'&&Object.prototype.hasOwnProperty.call(alert.payload,'measurementRuleCounts'))continue;
+        const value=await this.historicalValue(tenantId,pending,alert,session);if(!value)return {status:'held' as const,reason:'source_cutover_historical_proof_unavailable'};
+        const scope={tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.historical-exclusion',key:alert.id};
+        const existing=await this.records.findOne(scope).session(session).lean().exec();
+        if(existing){if(!await this.historicalValid(tenantId,pending,alert,session))throw new ConflictException('source_cutover_history_changed');}
+        else{const recordedAt=Date.now();await this.records.create([{...scope,data:{value,recordedAt,hash:ruleEpisodeHash([value,recordedAt])}}],{session});}
+      }
+      const complete=alerts.length<100,last=alerts.at(-1);
+      await this.records.updateOne(progressScope,{$set:{data:{...(last?{after:String(last._id)}:after?{after}:{}),complete}}},{upsert:true,session});
+      return {status:complete?'complete' as const:'more' as const};
+    });
+  }
   private async assertIndex(){const indexes=await this.jobs.collection.indexes();
     if(!indexes.some(index=>index.name===LEGACY_CUTOVER_INDEX&&JSON.stringify(index.key)===JSON.stringify(LEGACY_CUTOVER_KEYS)))
       throw new ServiceUnavailableException('source_cutover_index_unavailable');
@@ -126,6 +191,7 @@ export class SourceCutoverCoordinator{
       }
       if(alert.ruleEpisodeOperation==='observe')continue;
       if(!alert.id||alert.i4SourceCapture)return {status:'held' as const,reason:'source_cutover_preinstrumented_ambiguous'};
+      if(await this.historicalValid(tenantId,pending,alert,session))continue;
       const admission=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:LEGACY_ADMISSION_KIND,key:alert.id}).session(session).lean().exec();
       const identity=admission?.data?.immutable;
       if(!identity||identity.eventId!==alert.id||identity.registryId!==alert.cameraId||identity.selectionHash!==ruleEpisodeHash(alert.notifications??{})||
@@ -202,7 +268,7 @@ export class SourceCutoverCoordinator{
       if(!receipt.success||receipt.data.tenantId!==tenantId||receipt.data.prepareId!==prepareId||receipt.data.writerGeneration!==pending.data.writerGeneration||
         receipt.data.throughJournalRevision!==pending.data.throughJournalRevision||!await this.quiescent(tenantId,session))
         throw new ServiceUnavailableException('source_cutover_drain_unavailable');
-      const {scanAfter:_after,scanComplete:_complete,...identity}=pending.data;
+      const {scanAfter:_after,scanComplete:_complete,attemptsPaused:_paused,legacyAlertCut:_legacy,...identity}=pending.data;
       const next=SourceControlSchema.parse({...identity,status:'active',drainReceiptHash:ruleEpisodeHash(receipt.data)});
       const changed=await this.records.updateOne({_id:row._id,data:row.data},{$set:{data:next},$inc:{fence:1}},{session}).exec();
       if(changed.matchedCount!==1)throw new ServiceUnavailableException('source_cutover_control_changed');return next;

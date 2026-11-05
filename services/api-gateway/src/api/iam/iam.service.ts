@@ -236,10 +236,6 @@ export class IamService {
     return this.sendIam('iam.users.list', { tenantId, body: { query, limit } });
   }
 
-  readStaffEnabled(tenantId: string, ids: string[]) {
-    return this.sendIam('iam.staff-enabled.read.v1', { tenantId, body: { ids } });
-  }
-
   discoverTenantsByUserEmail(
     email: string,
     tenants: TenantDiscoveryCandidate[],

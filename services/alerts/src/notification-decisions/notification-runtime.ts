@@ -1,3 +1,4 @@
+import type {SourceReleasePhase} from './source-owner/source-cutover-release.contract';
 import {HealthHistoricalAuthority} from './health-historical-authority';
 import {HealthSourceEvaluation} from './health-source-evaluation';
 import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
@@ -141,6 +142,12 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   timerOwners():{source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>;
     prepared:Pick<PreparedPolicyMilestone,'prepareTimerEvidence'|'withTimerEvidence'|'sourceOpeningInSession'>}{
     return {source:this.source,prepared:this.preparedPolicy};
+  }
+  releaseSourceCutover(tenantId:string,prepareId:string,phase:SourceReleasePhase){
+    if(phase==='prepare')return this.cutover.prepare(tenantId,prepareId,true);
+    if(phase==='baseline')return this.cutover.recordHistoricalBaseline(tenantId,prepareId);
+    if(phase==='drain')return this.cutover.pauseAndDrain(tenantId,prepareId);
+    return this.cutover.complete(tenantId,prepareId);
   }
   nativeTimerEvidenceOwner(){return this.nativeEvidence;}
   healthEvaluationOwner(){return this.healthEvaluation;}

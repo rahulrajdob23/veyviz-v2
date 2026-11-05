@@ -1,3 +1,4 @@
+import {LEGACY_CUTOVER_INDEX,LEGACY_CUTOVER_KEYS} from '../notification-decisions/source-owner/source-cutover-indexes';
 import type { I4DeliveryReference } from '../notification-decisions/notification-recipient-authority';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
@@ -205,3 +206,5 @@ DeliveryJobSchema.index(
   { channel: 1, provider: 1, status: 1, retryAfter: 1, createdAt: 1 },
   { name: 'delivery_job_provider_due_claim' },
 );
+
+DeliveryJobSchema.index(LEGACY_CUTOVER_KEYS,{name:LEGACY_CUTOVER_INDEX});

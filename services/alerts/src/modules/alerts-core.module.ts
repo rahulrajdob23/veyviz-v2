@@ -1,3 +1,4 @@
+import {SourceCutoverReleaseController} from '../notification-decisions/source-owner/source-cutover-release.controller';
 import {HealthCoverageCreateController} from '../notification-decisions/health-coverage-create.controller';
 import {HealthCoverageCreateOwner} from '../notification-decisions/health-coverage-create.owner';
 import {HealthCoverageEvidenceController} from '../notification-decisions/health-coverage-evidence.controller';
@@ -63,6 +64,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    SourceCutoverReleaseController,
     HealthCoverageCreateController,
     HealthCoverageEvidenceController,
     HealthCoverageLifecycleController,

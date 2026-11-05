@@ -1,0 +1,20 @@
+import {SourceCutoverReleaseController} from './source-cutover-release.controller';
+import {NotificationRuntime} from '../notification-runtime';
+const token='isolated-source-release-fixture';
+const permit={version:1,tenantId:'tenant',prepareId:'prepare',permitId:'11111111-1111-4111-8111-111111111111',sourceRevision:'a'.repeat(40),baselineRevision:262,expiresAt:Date.now()+3600000};
+describe('private SOURCE release permit',()=>{
+ const original={...process.env};
+ beforeEach(()=>{delete process.env.INTERNAL_SERVICE_TOKEN_FILE;process.env.INTERNAL_SERVICE_TOKEN=token;process.env.I4_CONFIGURED_PATH_QUALIFIED='true';process.env.I4_SOURCE_CUTOVER_PERMIT=JSON.stringify(permit);});
+ afterEach(()=>{process.env= {...original};});
+ function example(){const execute=jest.fn(async()=>({status:'pending'}));const controller=new SourceCutoverReleaseController({releaseSourceCutover:execute} as unknown as NotificationRuntime);
+  return {execute,controller,request:{version:1,tenantId:'tenant',prepareId:'prepare',permitId:permit.permitId,phase:'prepare',internalToken:token}};}
+ it('delegates one exact authenticated server-permitted operation',async()=>{const e=example();await expect(e.controller.execute(e.request)).resolves.toEqual({data:{status:'pending'}});expect(e.execute).toHaveBeenCalledWith('tenant','prepare','prepare');});
+ it.each(['token','tenant','prepare','permit','expired','malformed','success-flag'] as const)('rejects %s from a valid example without owner effects',async variant=>{
+  const e=example();await expect(e.controller.execute(e.request)).resolves.toBeDefined();e.execute.mockClear();
+  const bad=variant==='token'?{...e.request,internalToken:'wrong'}:variant==='tenant'?{...e.request,tenantId:'other'}:variant==='prepare'?{...e.request,prepareId:'other'}:
+   variant==='permit'?{...e.request,permitId:'22222222-2222-4222-8222-222222222222'}:variant==='success-flag'?{...e.request,success:true}:e.request;
+  if(variant==='expired')process.env.I4_SOURCE_CUTOVER_PERMIT=JSON.stringify({...permit,expiresAt:1});
+  if(variant==='malformed')process.env.I4_SOURCE_CUTOVER_PERMIT='{';
+  await expect(e.controller.execute(bad)).rejects.toThrow();expect(e.execute).not.toHaveBeenCalled();
+ });
+});

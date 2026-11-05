@@ -1,3 +1,4 @@
+import {LEGACY_INVENTORY_INDEX,LEGACY_INVENTORY_KEYS} from '../notification-decisions/source-owner/source-cutover-indexes';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { QueueProvenance } from '../queue-provenance';
 import { HydratedDocument } from 'mongoose';
@@ -180,3 +181,5 @@ AlertSchema.index({ category: 1, ts: -1 });
 AlertSchema.index({ tenantId: 1, floorId: 1, ts: -1 });
 AlertSchema.index({ tenantId: 1, zoneId: 1, ts: -1 });
 AlertSchema.index({ tenantId: 1, alertTags: 1, ts: -1 });
+
+AlertSchema.index(LEGACY_INVENTORY_KEYS,{name:LEGACY_INVENTORY_INDEX});

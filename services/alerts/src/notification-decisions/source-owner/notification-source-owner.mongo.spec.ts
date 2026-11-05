@@ -317,6 +317,41 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await expect(coordinator.complete(tenantId,'ambiguous')).rejects.toThrow();
   });
 
+  it('excludes verified historical inventory without SOURCE or provider work, pauses legacy attempts and replays once',async()=>{
+    await transact(session=>seed(session,'historical-baseline',true,false));
+    const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
+    await coordinator.prepare(tenantId,'historical-release',true);
+    expect(await transact(session=>coordinator.legacyAdmissionInSession(session,tenantId,'attempt','historical-baseline'))).toBe(false);
+    expect(await coordinator.recordHistoricalBaseline(tenantId,'historical-release')).toMatchObject({status:'complete'});
+    expect(await coordinator.recordHistoricalBaseline(tenantId,'historical-release')).toMatchObject({status:'complete'});
+    expect(await records().countDocuments({kind:'i4.historical-exclusion'})).toBe(1);
+    expect((await coordinator.pauseAndDrain(tenantId,'historical-release')).status).toBe('drained');
+    expect(await coordinator.complete(tenantId,'historical-release')).toMatchObject({status:'active'});
+    expect(await sourceRows()).toHaveLength(0);expect(await records().countDocuments({kind:'i4.legacy-admission'})).toBe(0);
+    expect(await connection.model(DeliveryJobEntity.name).countDocuments()).toBe(0);
+    expect(await transact(session=>coordinator.legacyAdmissionInSession(session,tenantId,'enqueue','historical-baseline'))).toBe(false);
+  });
+  it.each(['alert-changed','extra-job','post-watermark','wrong-prepare'] as const)('holds altered historical release evidence: %s',async variant=>{
+    await transact(session=>seed(session,'historical-negative',true,false));
+    const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
+    await coordinator.prepare(tenantId,'history-negative',true);
+    expect(await coordinator.recordHistoricalBaseline(tenantId,'history-negative')).toMatchObject({status:'complete'});
+    if(variant==='alert-changed')await alerts().updateOne({tenantId,id:'historical-negative'},{$set:{type:'changed'}});
+    if(variant==='extra-job')await connection.model(DeliveryJobEntity.name).collection.insertOne({tenantId,sourceDomain:'alerts',sourceId:'historical-negative',status:'sent',providerAcceptanceState:'accepted',recipientHash:'retained-fixture',channel:'email',provider:'smtp'});
+    if(variant==='post-watermark')await transact(session=>seed(session,'after-release-cut',false,false));
+    if(variant==='wrong-prepare')await expect(coordinator.recordHistoricalBaseline(tenantId,'other')).rejects.toThrow('source_cutover_release_baseline_required');
+    else expect((await coordinator.pauseAndDrain(tenantId,'history-negative')).status).toBe('held');
+    expect(await sourceRows()).toHaveLength(0);
+  });
+  it('refuses no-send preparation before mutation while a retained legacy job is queued',async()=>{
+    await transact(session=>seed(session,'queued-before-release',true,false));
+    await connection.model(DeliveryJobEntity.name).collection.insertOne({tenantId,sourceDomain:'alerts',sourceId:'queued-before-release',status:'queued',providerAcceptanceState:'not_started'});
+    const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
+    await expect(coordinator.prepare(tenantId,'release-held',true)).rejects.toThrow('source_cutover_legacy_not_quiescent');
+    expect(await records().countDocuments({kind:SOURCE_CONTROL_KIND})).toBe(0);
+    expect(await sourceRows()).toHaveLength(0);
+  });
+
   it('holds cutover across an actual in-flight legacy attempt and completes only after its owner job is terminal',async()=>{
     const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name),attempts=connection.model<DeliveryAttemptEntity>(DeliveryAttemptEntity.name);
     await jobs.collection.createIndex(LEGACY_CUTOVER_KEYS,{name:LEGACY_CUTOVER_INDEX});
