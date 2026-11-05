@@ -39,6 +39,14 @@ describe('Ledger fact projection lookup', () => {
     expect(f.send).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ body: expect.objectContaining({
       actorId: 'operations-ledger-service', action: 'overdue', deadline: { kind: 'acceptance', taskCycleId: 'cycle', taskPolicyRevision: 'r1', deadlineAt: 5 } }) }));
   });
+  it('rejects a foreign owner and a missing transition time', async () => {
+    for (const bad of ['owner', 'time']) {
+      const f = fixture([candidate]); f.row.eventType = 'operations.ledger.task.acceptance-overdue.v1';
+      Object.assign(f.row.envelope, { eventType: f.row.eventType, actorId: undefined, taskCycleId: 'cycle', taskPolicyRevision: 'r1', acceptanceDueAt: new Date(0) });
+      if (bad === 'owner') f.row.sourceService = 'foreign'; else f.row.envelope.occurredAt = null as never;
+      expect(await f.service.dispatchOne(f.now)).toBe(false); expect(f.send).not.toHaveBeenCalled();
+    }
+  });
   it('holds acceptance when the actual deadline or revision is absent or later than transition', async () => {
     for (const fields of [{ acceptanceDueAt: null, taskPolicyRevision: 'r1' }, { acceptanceDueAt: new Date(11), taskPolicyRevision: 'r1' }, { acceptanceDueAt: new Date(5) }]) {
       const f = fixture([candidate]); f.row.eventType = 'operations.ledger.task.acceptance-overdue.v1';
