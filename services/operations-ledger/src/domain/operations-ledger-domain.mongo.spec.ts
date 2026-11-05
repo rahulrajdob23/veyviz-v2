@@ -88,6 +88,7 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(await domain.assignStaffTask('tenant', command)).toEqual(assigned);
     expect(await domain.assignStaffTask('tenant', { ...command, decisionId: 'linked-existing' })).toEqual(assigned);
     expect(await outbox.countDocuments({ eventId: 'linked', eventType: 'operations.ledger.task.transition.v1' })).toBe(1);
+    expect((await outbox.findOne({ eventId: 'linked', eventType: 'operations.ledger.task.transition.v1' }).lean())?.envelope).toMatchObject({ cameraId: 'display-camera', registryId: 'camera', action: 'assign' });
     expect(await domain.taskCapabilities({ tenantId: 'tenant', eventId: 'linked', actorId: 'staff', actorRole: 'supervisor', allowedCameraIds: ['display-camera'] })).toBeNull();
     expect(await domain.taskAction({ tenantId: 'tenant', eventId: 'linked', commandId: 'wrong-scope', expectedVersion: 2, action: 'accept', actorId: 'staff', actorRole: 'supervisor', allowedCameraIds: ['display-camera'] })).toBeNull();
     expect(await domain.getException({ tenantId: 'tenant', exceptionId: 'linked', allowedCameraIds: ['camera'] })).toMatchObject({ cameraId: 'display-camera', registryId: 'camera' });
@@ -99,6 +100,7 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
         ...(['resolve', 'verify'].includes(action) ? { evidenceRefs: { recordingId: 'recording' } } : {}) });
     }
     expect((await events.findOne({ tenantId: 'tenant', id: 'linked' }).lean())?.task?.state).toBe('verified');
+    expect((await outbox.findOne({ eventId: 'linked', 'envelope.action': 'verify' }).lean())?.envelope).toMatchObject({ cameraId: 'display-camera', registryId: 'camera', action: 'verify' });
     await expect(domain.assignStaffTask('tenant', { ...command, decisionId: 'stale-revision', revision: 'stale' })).rejects.toThrow('LEDGER_TASK_POLICY_UNAVAILABLE');
     await seed('ambiguous'); await events.updateOne({ tenantId: 'tenant', id: 'ambiguous' }, { $set: { registryId: 'camera', sourceEventIds: ['source'] } });
     await expect(domain.assignStaffTask('tenant', { ...command, decisionId: 'another' })).rejects.toThrow('LEDGER_STAFF_SOURCE_UNAVAILABLE');
