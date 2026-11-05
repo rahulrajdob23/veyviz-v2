@@ -229,6 +229,9 @@ function ExpressionEditor({ root, selectors, sources, windowMs, onChange }: { ro
         <button type="button" disabled={node.children.length >= 8 || size >= 31} aria-label={`Add condition to ${path}`}
           onClick={() => set({ ...node, children: [...node.children, leaf()] })}>Add condition</button>
       </> : node.kind === 'event_delay' ? <>
+        <p>Delay is measured between the two original event openings. Both bounds include their endpoints. A positive minimum requires a later opening.
+          Maximum 300000 ms means within five minutes; minimum 300000 ms means at least five minutes. A still-present duration is a separate condition.
+          Missing opening times and timing intervals that cross a delay bound remain unknown.</p>
         <label>Condition {path} first event <select value={node.firstSelectorId} onChange={event => set({ ...node, firstSelectorId: event.target.value })}>
           {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find(source => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
         <label>Condition {path} second event <select value={node.secondSelectorId} onChange={event => set({ ...node, secondSelectorId: event.target.value })}>

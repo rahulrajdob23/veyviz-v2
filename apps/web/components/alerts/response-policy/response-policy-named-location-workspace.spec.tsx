@@ -38,7 +38,7 @@ async function input(name:string,value:string){await act(async()=>{const target=
 async function click(name:string){await act(async()=>{button(name).click();await Promise.resolve();});}
 async function render(){await act(async()=>{root.render(<ResponsePolicyCameraWorkspace registryId="a" selectedGeometryId="drawing-a" selectedCalibrationVersion={4} geometryConfirmed/>);await Promise.resolve();});}
 async function selectExisting(){await choose('Existing named location',JSON.stringify([location.locationId,location.revisionId]));}
-async function reopen(){const value=Array.from(host.querySelectorAll('button')).find(item=>item.textContent?.startsWith('East Exit ·'));
+async function reopen(name='East Exit'){const value=Array.from(host.querySelectorAll('button')).find(item=>item.textContent?.startsWith(`${name} ·`));
   if(!value)throw new Error(`Missing named policy: ${host.textContent}`);await act(async()=>{value.click();await Promise.resolve();});}
 function installTransport(){
   jest.mocked(authenticatedFetch).mockImplementation(async(_scope,path,init)=>{
@@ -114,4 +114,54 @@ it('does not turn a stale named revision into a current or floor alias on reopen
   policies=[locationEditorPolicy()];await render();location={...location,revision:8,revisionId:'owner-location-revision-8'};await choose('Existing named location',JSON.stringify(['owner-location','owner-location-revision-7']));
   expect(host.textContent).toContain('Named location is unavailable.');expect(host.querySelector('[aria-label="Response policy editor"]')).toBeNull();
   expect(calls().some(item=>item.path.endsWith('/response-policy-locations/save'))).toBe(false);
+});
+
+async function authorDelay(minimum:string,maximum:string){
+  await input('Window (ms)','600000');await input('Evidence freshness (ms)','600000');await input('Allowed lateness (ms)','600000');
+  const editor=host.querySelector('[aria-label="Response policy editor"]')!;
+  await choose('Condition','expression',editor);
+  await act(async()=>{const type=host.querySelector<HTMLSelectElement>('[aria-label="Condition 1 type"]')!;
+    type.value='event_delay';type.dispatchEvent(new Event('change',{bubbles:true}));});
+  await input('Condition 1 maximum delay (ms)',maximum);await input('Condition 1 minimum delay (ms)',minimum);
+}
+it.each([{name:'after and within five minutes',minimum:'1',maximum:'300000'},{name:'at least five minutes later',minimum:'300000',maximum:'600000'}])(
+  'round-trips $name through mounted Drawing, same named-member policy and authenticated save/read/reopen',async({minimum,maximum})=>{
+    policies=[locationEditorPolicy()];const originalId=policies[0].policyId,originalLocation=clone(policies[0].location);
+    await render();await selectExisting();await reopen();await authorDelay(minimum,maximum);
+    expect(host.textContent).toContain('Both bounds include their endpoints.');expect(host.textContent).toContain('A still-present duration is a separate condition.');
+    await click('Save draft');const saved=policies[0];
+    expect(saved.policyId).toBe(originalId);expect(saved.revision).toBe(2);expect(saved.location).toEqual(originalLocation);
+    expect(saved.selectors.map(value=>({id:value.id,registryIds:value.registryIds,sourceId:value.sourceId,ruleRevisions:value.ruleRevisions}))).toEqual([
+      {id:'selector-a',registryIds:['a'],sourceId:'rule-a',ruleRevisions:['rule-a-rev']},{id:'selector-b',registryIds:['b'],sourceId:'rule-b',ruleRevisions:['rule-b-rev']}]);
+    expect(saved.stages[0].condition).toEqual({kind:'expression',version:1,root:{kind:'event_delay',firstSelectorId:'selector-a',secondSelectorId:'selector-b',
+      minDelayMs:Number(minimum),maxDelayMs:Number(maximum)}});
+    const saves=calls().filter(value=>value.path==='/web-api/alerts/response-policies'&&value.body);expect(saves).toHaveLength(1);
+    expect(saves[0].body.expectedRevision).toBe(1);expect(saves[0].body.policy).toEqual(saved);expect(policies).toHaveLength(1);
+    await act(async()=>root.unmount());root=createRoot(host);await render();await selectExisting();await reopen();
+    expect(control('Condition 1 minimum delay (ms)').value).toBe(minimum);expect(control('Condition 1 maximum delay (ms)').value).toBe(maximum);
+    expect(policies[0].policyId).toBe(originalId);expect(policies).toHaveLength(1);
+    expect(calls().every(value=>!value.path.includes('dispatch')&&!value.path.includes('preview'))).toBe(true);
+  });
+it('retains and corrects an invalid delay interval before creating a save attempt, preserving the same policy and member bindings',async()=>{
+  policies=[locationEditorPolicy()];await render();await selectExisting();await reopen();await authorDelay('300001','300000');await click('Save draft');
+  expect(calls().filter(value=>value.path==='/web-api/alerts/response-policies'&&value.body)).toHaveLength(0);expect(policies[0].revision).toBe(1);
+  expect(host.textContent).toContain('Review the policy');expect(control('Condition 1 minimum delay (ms)').value).toBe('300001');
+  await input('Condition 1 maximum delay (ms)','600000');await input('Condition 1 minimum delay (ms)','300000');await click('Save draft');
+  const save=calls().find(value=>value.path==='/web-api/alerts/response-policies'&&value.body)!.body;
+  expect(save.expectedRevision).toBe(1);expect(save.policy.policyId).toBe('policy');expect(save.policy.revision).toBe(2);
+  expect(save.policy.stages[0].condition.root).toEqual({kind:'event_delay',firstSelectorId:'selector-a',secondSelectorId:'selector-b',minDelayMs:300000,maxDelayMs:600000});
+  expect(policies).toHaveLength(1);expect(host.textContent).toContain('Configuration saved. Policy execution is unavailable.');
+});
+it('requires an explicit correction to the same policy after a named owner revision advances and reads it back without changing source membership',async()=>{
+  policies=[locationEditorPolicy()];const originalPolicy=clone(policies[0]),oldLocation=clone(location);await render();await selectExisting();await reopen();
+  await click('Edit location members');await input('Location name','East Exit updated');await click('Save named location');
+  expect(location.revision).toBe(oldLocation.revision+1);expect(location.locationId).toBe(oldLocation.locationId);expect(location.members).toEqual(oldLocation.members);
+  expect(policies[0]).toEqual(originalPolicy);expect(host.querySelector('[aria-label="Response policy editor"]')).toBeNull();
+  expect(button('Use selected named location').disabled).toBe(false);await click('Use selected named location');await click('Save draft');
+  expect(policies).toHaveLength(1);expect(policies[0].policyId).toBe(originalPolicy.policyId);expect(policies[0].revision).toBe(2);expect(policies[0].selectors).toEqual(originalPolicy.selectors);
+  expect(policies[0].location).toEqual({...originalPolicy.location,revision:location.revisionId});
+  const saves=calls().filter(value=>value.path==='/web-api/alerts/response-policies'&&value.body);expect(saves).toHaveLength(1);expect(saves[0].body.expectedRevision).toBe(1);
+  await act(async()=>root.unmount());root=createRoot(host);await render();await selectExisting();await reopen('East Exit updated');
+  expect(host.querySelector('[aria-label="Response policy editor"]')).not.toBeNull();expect(control('Location').textContent).toContain('East Exit updated');
+  expect(policies[0].location.id).toBe(oldLocation.locationId);
 });
