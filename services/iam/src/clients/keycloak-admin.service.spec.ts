@@ -38,6 +38,8 @@ describe('KeycloakAdminService owner behavior', () => {
   }
 
   it('reads only enabled state from the selected tenant and fails closed for missing users', async () => {
+    await expect(new KeycloakAdminService().readStaffEnabled('tenant-a', ['one', 'two', 'three'])).resolves.toEqual({ available: false });
+    expect(global.fetch).not.toHaveBeenCalled();
     mockToken();
     (global.fetch as jest.Mock).mockImplementationOnce(() => response({ id: 'one', enabled: true, email: 'private@example.test' }))
       .mockImplementationOnce(() => response({ id: 'two', enabled: false }));

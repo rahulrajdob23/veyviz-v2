@@ -251,6 +251,7 @@ export class KeycloakAdminService {
   private held?: { key: string; token: string; expiresAt: number };
 
   async readStaffEnabled(tenantId: string, ids: string[]): Promise<{ available: false } | { available: true; items: Array<{ id: string; enabled: boolean }> }> {
+    if (!tenantId.trim() || ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length || ids.some(id => typeof id !== 'string' || !id.trim() || id !== id.trim() || id.length > 200)) return { available: false };
     const config = this.getConfig();
     if (!config) return { available: false };
     try {
