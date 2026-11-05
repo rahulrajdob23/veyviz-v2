@@ -7,6 +7,9 @@ import { ResponsePolicyOwnerController } from '../response-policy/response-polic
 import { ResponsePolicyOwner } from '../response-policy/response-policy.owner';
 import { RESPONSE_POLICY_MODEL } from '../response-policy/response-policy.store';
 import { ResponsePolicyTopologyScope } from '../response-policy/response-policy.topology-scope';
+import {PolicyNotificationRoutes} from '../notification-decisions/policy-notification-routes';
+import {ResponsePolicyRouteOwnerController} from '../response-policy/response-policy-route.owner.controller';
+import {ResponsePolicyRouteOwner} from '../response-policy/response-policy-route.owner';
 
 describe('Alerts response policy module registration', () => {
   const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
@@ -22,7 +25,10 @@ describe('Alerts response policy module registration', () => {
     const controllers = Reflect.getMetadata('controllers', AlertsCoreModule) as unknown[];
     const providers = Reflect.getMetadata('providers', AlertsCoreModule) as Provider[];
     expect(controllers).toContain(ResponsePolicyOwnerController);
-    expect(providers).toContain(ResponsePolicyTopologyScope);
+    expect(controllers).toContain(ResponsePolicyRouteOwnerController);
+    const topologyProvider=providers.find(provider=>typeof provider==='object'&&provider!==null&&'provide' in provider&&provider.provide===ResponsePolicyTopologyScope) as FactoryProvider;
+    expect(topologyProvider.inject).toEqual([PolicyNotificationRoutes]);
+    expect(providers.some(provider=>typeof provider==='object'&&provider!==null&&'provide' in provider&&provider.provide===ResponsePolicyRouteOwner)).toBe(true);
     const ownerProvider = providers.find(provider => typeof provider === 'object' && provider !== null &&
       'provide' in provider && provider.provide === ResponsePolicyOwner) as FactoryProvider;
     expect(ownerProvider.inject).toEqual([getConnectionToken(), ResponsePolicyTopologyScope]);
@@ -33,7 +39,7 @@ describe('Alerts response policy module registration', () => {
     const connection = { model: jest.fn().mockReturnValue(model) };
     const moduleRef = await Test.createTestingModule({
       controllers: [ResponsePolicyOwnerController],
-      providers: [ownerProvider, ResponsePolicyTopologyScope, { provide: getConnectionToken(), useValue: connection }],
+      providers: [ownerProvider, topologyProvider,{provide:PolicyNotificationRoutes,useValue:{allows:jest.fn(async()=>false)}}, { provide: getConnectionToken(), useValue: connection }],
     }).compile();
     try {
       const controller = moduleRef.get(ResponsePolicyOwnerController);

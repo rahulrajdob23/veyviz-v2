@@ -126,7 +126,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
             value.bindingHash===source.bindingHash&&value.geometryId===source.geometryId))
           throw new ServiceUnavailableException('measurement_rule_actionable_source_unavailable');
         const current=await this.model('MeasurementWorkFence').findOne({kind:'binding',tenantId:operation.tenantId,
-          registryId:checkpoint.registryId,measurementBindingId:frame.observations[0].measurementBindingId}).session(session).lean();
+          registryId:checkpoint.registryId,measurementBindingId:source.measurementBindingId}).session(session).lean();
         const assignment=MeasurementWorkFenceSchema.parse(Object.fromEntries(Object.keys(challenge.fence).map(key=>[key,current?.[key]])));
         await this.fenceMeasurementFrame(operation.tenantId,source.publisherId,frame,assignment,session);
         const currentProjection=await this.currentCaptureProjection(operation.tenantId,checkpoint.registryId,session,frame);

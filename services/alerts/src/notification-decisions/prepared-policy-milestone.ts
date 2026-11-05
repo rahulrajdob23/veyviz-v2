@@ -1,4 +1,4 @@
-import {RuleActionableTimerOperationV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableOperationV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import type {ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -85,6 +85,39 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
       if(this.timerEvidence.get(evidence)!==issued||issued!==ruleEpisodeHash(evidence)||!evidence.clockProof||
         evidence.clockProof.validUntil<=Date.now())throw new ServiceUnavailableException('prepared_policy_timer_evidence_unavailable');
       return check(session);
+    }));}finally{this.timerLeased.delete(evidence);this.timerEvidence.delete(evidence);}
+  }
+  async withCutEvidence<T>(evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,operation:unknown,
+    work:(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
+    const issued=this.timerEvidence.get(evidence),timer=RuleActionableCutOperationV1Schema.safeParse(operation);
+    if(!issued||issued!==ruleEpisodeHash(evidence)||this.timerLeased.has(evidence)||!evidence.clockProof||evidence.clockProof.validUntil<=Date.now()||
+      !timer.success||timer.data.tenantId!==evidence.receipt.tenantId||timer.data.heads.length!==1||
+      timer.data.heads[0].registryId!==evidence.receipt.registryId||timer.data.heads[0].ruleId!==evidence.milestone.ruleId||
+      timer.data.heads[0].episodeId!==evidence.milestone.episodeId||timer.data.heads[0].checkpointId!==evidence.milestone.checkpoint.checkpointId||
+      timer.data.heads[0].checkpointHash!==evidence.milestone.checkpoint.payloadHash||
+      timer.data.heads[0].streamGeneration!==evidence.milestone.streamGeneration||
+      timer.data.heads[0].decisionThrough!==evidence.milestone.checkpoint.decisionThrough)
+      throw new ServiceUnavailableException('prepared_policy_cut_evidence_unavailable');
+    this.timerLeased.add(evidence);
+    try{return await this.work.withPreparedWork(evidence.proof,timer.data,async check=>work(async session=>{
+      if(this.timerEvidence.get(evidence)!==issued||issued!==ruleEpisodeHash(evidence)||!evidence.clockProof||
+        evidence.clockProof.validUntil<=Date.now())throw new ServiceUnavailableException('prepared_policy_cut_evidence_unavailable');
+      return check(session);
+    }));}finally{this.timerLeased.delete(evidence);this.timerEvidence.delete(evidence);}
+  }
+  async withDispatchEvidence<T>(evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,operation:unknown,
+    work:(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
+    const issued=this.timerEvidence.get(evidence),dispatch=RuleActionableOperationV1Schema.safeParse(operation);
+    const head=dispatch.success&&dispatch.data.heads.length===1?dispatch.data.heads[0]:null;
+    if(!issued||issued!==ruleEpisodeHash(evidence)||this.timerLeased.has(evidence)||!evidence.clockProof||evidence.clockProof.validUntil<=Date.now()||
+      !dispatch.success||dispatch.data.tenantId!==evidence.receipt.tenantId||!head||head.registryId!==evidence.receipt.registryId||
+      head.ruleId!==evidence.milestone.ruleId||head.episodeId!==evidence.milestone.episodeId||head.checkpointId!==evidence.milestone.checkpoint.checkpointId||
+      head.checkpointHash!==evidence.milestone.checkpoint.payloadHash||head.streamGeneration!==evidence.milestone.streamGeneration||head.decisionThrough!==evidence.milestone.checkpoint.decisionThrough)
+      throw new ServiceUnavailableException('prepared_policy_dispatch_evidence_unavailable');
+    this.timerLeased.add(evidence);
+    try{return await this.work.withPreparedWork(evidence.proof,dispatch.data,async check=>work(async session=>{
+      if(this.timerEvidence.get(evidence)!==issued||issued!==ruleEpisodeHash(evidence)||!evidence.clockProof||evidence.clockProof.validUntil<=Date.now())
+        throw new ServiceUnavailableException('prepared_policy_dispatch_evidence_unavailable');return check(session);
     }));}finally{this.timerLeased.delete(evidence);this.timerEvidence.delete(evidence);}
   }
   async policyIds(tenantId:string,registryId:string,causalActionId:string){

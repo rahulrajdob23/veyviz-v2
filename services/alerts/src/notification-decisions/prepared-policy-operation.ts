@@ -5,7 +5,7 @@ import {Types,type ClientSession,type Connection,type Model} from 'mongoose';
 import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
 import {readFileSync} from 'node:fs';
 import {firstValueFrom,timeout} from 'rxjs';
-import {RULE_ACTIONABLE_PIN_COMMANDS,RuleActionableOperationV1Schema,RuleActionableOwnedOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableOwnedTerminalV1Schema,RuleActionableAcquireResultV1Schema,
+import {RULE_ACTIONABLE_PIN_COMMANDS,RuleActionableOperationV1Schema,RuleActionableOwnedOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableOwnedTerminalV1Schema,RuleActionableAcquireResultV1Schema,
   RuleActionableReleaseResultV1Schema,RuleActionableStatusResultV1Schema,ruleActionableOperationHash,
   ruleActionablePinHash,ruleActionableTerminalHash,type RuleActionableOperationV1,type RuleActionableOwnedOperationV1,type RuleActionableTimerOperationV1,type RuleActionablePinV1,
   type RuleActionableOwnedTerminalV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
@@ -15,9 +15,17 @@ import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {createInternalTcpClient} from '../common/internal-tcp-client';
 import {touchActiveAlertsTenant} from './alerts-tenant-fence';
 import {sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
-import {occurrenceId,occurrencePolicyId,TriggerSchema,decisionKey as deriveDecisionKey,type NotificationDecision,type RoutingHead} from './notification-decisions.contract';
+import {occurrenceId,occurrencePolicyId,TriggerSchema,ClosedOccurrenceSchema,decisionKey as deriveDecisionKey,type NotificationDecision,type RoutingHead} from './notification-decisions.contract';
 import {DeliveryJobEntity} from '../models/delivery-job.model';
 import {I4_PENDING_INDEX,I4_PENDING_INDEX_KEYS,I4_PENDING_INDEX_PARTIAL} from './notification-pending-owner';
+import {ConfiguredPolicyProgress,PolicyProgressIdentitySchema} from './configured-policy-progress';
+import {PolicyCandidateSnapshotSchema} from './source-owner/notification-policy-manifest';
+import {SOURCE_COMPLETION_KIND} from './source-owner/notification-source-owner.contract';
+import {ActionableFactSchema} from './notification-decisions.contract';
+import {hashDeliveryRecipient,deliveryStorageIdempotencyKey} from '@veyviz/shared/dist/domain/delivery-outbox-hash';
+import {NotificationRoutingService} from '../services/notification-routing.service';
+import {NotificationRoutingEntity} from '../models/notification-routing.model';
+import {AlertTypeEntity} from '../models/alert-type.model';
 
 const unavailable=()=>new ServiceUnavailableException('prepared_policy_operation_unavailable');
 type Retained={operation:RuleActionableOwnedOperationV1;state:'open'|'committed'|'aborted';terminal?:RuleActionableOwnedTerminalV1;releasePending?:boolean};
@@ -26,7 +34,7 @@ type Retained={operation:RuleActionableOwnedOperationV1;state:'open'|'committed'
 @Injectable()
 export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
   private readonly records:Model<ResponsePolicyRecord>;private client?:ClientProxy;
-  private readonly issued=new WeakMap<object,{operationHash:string;pinHash:string}>();
+  private readonly issued=new WeakMap<object,{operationHash:string;pinHash:string;cutLease?:boolean;session?:ClientSession}>();
   private poller?:AdaptivePoller;private cursor:{time:number;id:string}|null=null;
   constructor(@InjectConnection() private readonly connection:Connection){this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
   private scope(operation:RuleActionableOwnedOperationV1){return {tenantId:operation.tenantId,policyId:sourceControlPolicyId(operation.tenantId),kind:'i4.actionable-operation',key:operation.operationId};}
@@ -127,6 +135,73 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       });
     });
   }
+  /** Enroll only the exact immutable cut snapshot already retained by its owner. */
+  async enrollCut(raw:unknown){
+    const operation=RuleActionableCutOperationV1Schema.parse(this.checked(raw)),scope=this.scope(operation);
+    return this.transaction(operation.tenantId,async session=>{
+      const slotScope={tenantId:operation.tenantId,policyId:occurrencePolicyId(operation.occurrenceId),kind:'i4.configured-cut-slot',key:'current'};
+      const slot=await this.records.findOne(slotScope).session(session).maxTimeMS(3000).lean().exec();
+      if(!slot||slot.data?.attemptGeneration!==operation.attemptGeneration||slot.data?.inputHash!==operation.inputHash||
+        ruleEpisodeHash(slot.data?.operation)!==ruleEpisodeHash(operation))throw unavailable();
+      const existing=await this.records.findOne(scope).session(session).maxTimeMS(3000).lean().exec();
+      if(existing){if(ruleEpisodeHash(existing.data?.operation)!==ruleEpisodeHash(operation))throw unavailable();return existing.data.state;}
+      await this.records.create([{...scope,data:{operation,state:'open',status:'pending',nextAttemptAt:Date.now()+30000,releasePending:false}}],{session});
+      return 'open' as const;
+    });
+  }
+  /** Only a released aborted operation permits a later immutable attempt. */
+  async advanceCutSlot(raw:unknown){
+    const operation=RuleActionableCutOperationV1Schema.parse(this.checked(raw)),scope=this.scope(operation);
+    return this.transaction(operation.tenantId,async session=>{
+      const record=await this.records.findOne(scope).session(session).maxTimeMS(3000).lean().exec();
+      const ack=RuleActionableReleaseResultV1Schema.safeParse({data:record?.data?.releaseAck});
+      const terminal=RuleActionableOwnedTerminalV1Schema.safeParse(record?.data?.terminal);
+      if(record?.data?.state!=='aborted'||record.data.releasePending!==false||record.data.status!=='complete'||
+        ruleEpisodeHash(record.data.operation)!==ruleEpisodeHash(operation)||!terminal.success||terminal.data.status!=='aborted'||
+        ruleActionableTerminalHash(operation,terminal.data)!==terminal.data.terminalHash||!ack.success||
+        ack.data.data.tenantId!==operation.tenantId||ack.data.data.operationId!==operation.operationId||
+        ack.data.data.inputHash!==operation.inputHash||ack.data.data.terminal!=='aborted'||operation.attemptGeneration>=Number.MAX_SAFE_INTEGER)throw unavailable();
+      const slotScope={tenantId:operation.tenantId,policyId:occurrencePolicyId(operation.occurrenceId),kind:'i4.configured-cut-slot',key:'current'};
+      const slot=await this.records.findOne(slotScope).session(session).lean().exec();
+      if(slot?.data?.attemptGeneration===operation.attemptGeneration+1)return true;
+      const changed=await this.records.updateOne({...slotScope,'data.attemptGeneration':operation.attemptGeneration,
+        'data.inputHash':operation.inputHash},{$inc:{'data.attemptGeneration':1},$unset:{'data.operation':1,'data.inputHash':1}},{session}).exec();
+      if(changed.matchedCount!==1)throw unavailable();return true;
+    });
+  }
+  async withCutPin<T>(raw:unknown,pin:RuleActionablePinV1,work:()=>Promise<T>){
+    const operation=RuleActionableCutOperationV1Schema.parse(this.checked(raw)),issued=this.issued.get(pin);
+    if(!issued||issued.cutLease||issued.operationHash!==ruleEpisodeHash(operation)||issued.pinHash!==ruleEpisodeHash(pin))throw unavailable();
+    issued.cutLease=true;
+    try{return await work();}finally{this.issued.delete(pin);}
+  }
+  /** The owner callback must reconstruct and retain the verified cut in this same session. */
+  async consumeCutInSession(session:ClientSession,raw:unknown,pin:RuleActionablePinV1,work:()=>Promise<unknown>){
+    const operation=RuleActionableCutOperationV1Schema.parse(this.checked(raw)),issued=this.issued.get(pin);
+    if(!session.inTransaction()||!issued?.cutLease||(issued.session&&issued.session!==session)||issued.operationHash!==ruleEpisodeHash(operation)||issued.pinHash!==ruleEpisodeHash(pin)||
+      ruleActionablePinHash(pin)!==pin.pinHash||pin.validUntil<=Date.now())throw unavailable();
+    issued.session??=session;
+    await touchActiveAlertsTenant(this.connection,session,operation.tenantId);
+    const scope=this.scope(operation),row=await this.records.findOne(scope).session(session).maxTimeMS(3000).lean().exec();
+    if(row?.data?.state!=='open'||ruleEpisodeHash(row.data.operation)!==ruleEpisodeHash(operation))throw unavailable();
+    const slot=await this.records.findOne({tenantId:operation.tenantId,policyId:occurrencePolicyId(operation.occurrenceId),
+      kind:'i4.configured-cut-slot',key:'current'}).session(session).maxTimeMS(3000).lean().exec();
+    if(slot?.data?.inputHash!==operation.inputHash||slot.data.attemptGeneration!==operation.attemptGeneration||
+      ruleEpisodeHash(slot.data.operation)!==ruleEpisodeHash(operation))throw unavailable();
+    const cut=ClosedOccurrenceSchema.parse(await work());
+    if(pin.validUntil<=Date.now()||cut.validUntil<=Date.now()||occurrenceId(cut.trigger)!==operation.occurrenceId||
+      cut.trigger.tenantId!==operation.tenantId||
+      (cut.trigger.kind==='source_event'&&cut.trigger.causalActionId!==operation.sourceCausalActionId)||
+      ruleEpisodeHash(cut.trigger)!==operation.triggerHash)throw unavailable();
+    const retained=await this.records.findOne({tenantId:operation.tenantId,policyId:occurrencePolicyId(operation.occurrenceId),
+      kind:'i4.configured-cut',key:'original'}).session(session).maxTimeMS(3000).lean().exec();
+    if(ruleEpisodeHash(retained?.data)!==ruleEpisodeHash(cut))throw unavailable();
+    const unsigned={status:'committed' as const,cutHash:ruleEpisodeHash(cut),terminalHash:'0'.repeat(64)};
+    const terminal={...unsigned,terminalHash:ruleActionableTerminalHash(operation,unsigned)};
+    const changed=await this.records.updateOne({...scope,'data.state':'open','data.operation.inputHash':operation.inputHash},
+      {$set:{'data.state':'committed','data.status':'pending','data.terminal':terminal,'data.releasePending':true,'data.nextAttemptAt':Date.now()+30000}},{session}).exec();
+    if(changed.matchedCount!==1)throw unavailable();return cut;
+  }
   /** Never makes an Analytics call inside a Mongo transaction. */
   async acquire(raw:unknown){
     const operation=this.checked(raw),scope=this.scope(operation);
@@ -159,7 +234,23 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
         }
         await tx.append(kind,key,data);
       }};
-      await work(wrapped);
+      const caseRow=await tx.get<CaseState>('case',operation.caseId);
+      const stages=Object.keys(caseRow?.stages??{});
+      const parentId=stages.length===1?`response-occurrence:${policyHash([operation.caseId,stages[0],null])}`:null;
+      const origin=parentId?await tx.get<any>('i4.policy-actionable-origin',parentId):null;
+      if(origin){
+        const identity=PolicyProgressIdentitySchema.parse(origin.identity),parent=ActionableFactSchema.parse(await tx.get('actionable',parentId!));
+        const sourceScope={tenantId:operation.tenantId,policyId:sourceControlPolicyId(operation.tenantId)};
+        const snapshot=await this.records.findOne({...sourceScope,kind:'i4.policy-candidates',key:identity.causalActionId}).session(session).lean().exec();
+        const completion=await this.records.findOne({...sourceScope,kind:SOURCE_COMPLETION_KIND,key:identity.causalActionId}).session(session).lean().exec();
+        const join=await this.records.findOne({tenantId:operation.tenantId,policyId:origin.source?.policyId,kind:'i4.configured-effect-pending',key:origin.source?.key}).session(session).lean().exec();
+        if(origin.version!==1||identity.tenantId!==operation.tenantId||identity.policyId!==operation.policyId||parent.kind!=='stage'||
+          parent.tenantId!==operation.tenantId||parent.policyId!==operation.policyId||parent.caseId!==operation.caseId||
+          parent.policyRevision!==operation.policyRevision||parent.id!==parentId||origin.parentId!==parent.id||origin.parentHash!==ruleEpisodeHash(parent)||
+          origin.source?.causalActionId!==identity.causalActionId||origin.sourceCompletionHash!==ruleEpisodeHash(completion?.data)||
+          origin.snapshotHash!==ruleEpisodeHash(snapshot?.data)||origin.joinHash!==ruleEpisodeHash(join?.data)||join?.data?.status!=='joined')throw unavailable();
+        await new ConfiguredPolicyProgress(this.connection).continueTimer(wrapped,identity,PolicyCandidateSnapshotSchema.parse(snapshot?.data),work);
+      }else await work(wrapped);
     });
     const policyScope={tenantId:operation.tenantId,policyId:operation.policyId};
     const current=await this.records.findOne({...policyScope,kind:'case',key:operation.caseId}).session(session).maxTimeMS(3000).lean().exec();
@@ -196,9 +287,18 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     await this.attempt(session,operation,decisionKey);
     const result=await work(),decision=await this.attempt(session,operation,decisionKey);
     if(pin.validUntil<=Date.now()||decision.status!=='admitting'||!this.connection.models[DeliveryJobEntity.name])throw unavailable();
+    if(!this.connection.models[NotificationRoutingEntity.name]||!this.connection.models[AlertTypeEntity.name])throw unavailable();
+    const routing=new NotificationRoutingService(this.connection.model(NotificationRoutingEntity.name) as never,this.connection.model(AlertTypeEntity.name) as never);
+    const book=await routing.readVersioned(operation.tenantId),recipients=book?.recipients.filter(item=>item.id===decision.recipientKey&&item.channel===decision.channel)??[];
+    const recipient=recipients[0];
+    if(!book||recipients.length!==1||recipient.i4Binding?.consent!=='opted_in'||recipient.i4Binding.principalId!==decision.recipient?.recipientRef||
+      book.routingRevision!==decision.recipient.revision||book.routingAuthorityRef!==decision.recipient.authorityRef||!await routing.assertVersionInSession(session,book))throw unavailable();
+    const recipientHash=hashDeliveryRecipient(decision.channel==='whatsapp'?recipient.contact.replace(/^whatsapp:/i,'').replace(/^\+/,''):recipient.contact);
+    const idempotencyKey=deliveryStorageIdempotencyKey({tenantId:operation.tenantId,sourceDomain:'alerts',sourceId:decisionKey,channel:decision.channel,recipientHash});
     const job=await this.connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findOne({tenantId:operation.tenantId,
-      sourceDomain:'alerts',sourceId:decisionKey,idempotencyKey:decisionKey,channel:decision.channel,status:'queued',
+      sourceDomain:'alerts',sourceId:decisionKey,idempotencyKey,recipientHash,channel:decision.channel,status:'queued',
       providerAcceptanceState:'not_started','i4Reference.decisionKey':decisionKey,
+      'i4Reference.recipientId':decision.recipientKey,'i4Reference.principalId':recipient.i4Binding.principalId,'i4Reference.routingRevision':book.routingRevision,
       'payload.notificationDecision.occurrenceId':decision.occurrenceId,'payload.notificationDecision.recipientKey':decision.recipientKey,
       'payload.notificationDecision.payloadHash':decision.payloadHash})
       .session(session).maxTimeMS(3000).lean().exec();
@@ -252,6 +352,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     if(!current.data)throw unavailable();
     if(current.data.status==='open')await this.abort(operation);
     await this.release(operation);
+    if('purpose' in operation&&operation.purpose==='configured_cut'&&current.data.status!=='committed')await this.advanceCutSlot(operation);
   }
   /** Called while the workspace purge owns its uncommitted tenant fence. */
   async requireDrained(session:ClientSession,tenantId:string){

@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {registerNativeRoutingFixture,seedNativeRoutingFixture,enqueueNativeRoutingFixture} from './configured-native-outbox.test-fixtures';
 import {createConnection,type Connection} from 'mongoose';
 import {of,Subject,throwError} from 'rxjs';
 import {RuleActionableOperationV1Schema,ruleActionableOperationHash,ruleActionablePinHash,RULE_ACTIONABLE_PIN_COMMANDS} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
@@ -25,13 +26,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     heads:[{tenantId:'tenant-a',registryId:'camera-a',ruleId:'rule-a',episodeId:'episode-a',streamGeneration:1,decisionThrough:1,checkpointId:'checkpoint-a',checkpointHash:'a'.repeat(64)}]};
     return RuleActionableOperationV1Schema.parse({...partial,inputHash:ruleActionableOperationHash(partial)});};
   const pin=()=>{const op=operation(),issuedAt=Date.now(),value={version:1 as const,tenantId:op.tenantId,operationId:op.operationId,inputHash:op.inputHash,heads:op.heads,issuedAt,validUntil:issuedAt+60000,pinHash:'0'.repeat(64)};return {...value,pinHash:ruleActionablePinHash(value)};};
-  const seed=async()=>{const scope={tenantId:'tenant-a',policyId:occurrencePolicyId(occurrence)};
+  const seed=async()=>{const recipient=await seedNativeRoutingFixture(connection);const scope={tenantId:'tenant-a',policyId:occurrencePolicyId(occurrence)};
     await records().create([{...scope,kind:'i4.intent',key:'head',data:{trigger,decisionKeys:[key]}},
-      {...scope,kind:'i4.decision',key,data:{version:1,tenantId:'tenant-a',occurrenceId:occurrence,key,recipientKey:'recipient-a',channel:'email',payloadHash:'b'.repeat(64),status:'pending'}}]);};
+      {...scope,kind:'i4.decision',key,data:{version:1,tenantId:'tenant-a',occurrenceId:occurrence,key,recipientKey:'recipient-a',channel:'email',recipient,payloadHash:'b'.repeat(64),status:'pending'}}]);};
   const installOwner=(send:unknown)=>Reflect.set(owner,'client',{send,close:()=>undefined});
   beforeAll(async()=>{process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
     connection=await createConnection(uri!,{dbName}).asPromise();await connection.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).init();
     await connection.model(AlertTriageGenerationEntity.name,AlertTriageGenerationSchema).init();await connection.model(DeliveryJobEntity.name,DeliveryJobSchema).init();
+    await registerNativeRoutingFixture(connection);
     await records().collection.createIndex(I4_PENDING_INDEX_KEYS,{name:I4_PENDING_INDEX,partialFilterExpression:I4_PENDING_INDEX_PARTIAL});});
   beforeEach(async()=>{await records().deleteMany({});await jobs().deleteMany({});owner=new PreparedPolicyOperation(connection);await seed();});
   afterAll(async()=>{if(oldToken===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=oldToken;
@@ -42,7 +44,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await owner.enroll(op,key);const proof=await owner.acquire(op),session=await connection.startSession();
     try{await session.withTransaction(async()=>owner.consumeInSession(session,op,proof,key,async()=>{
       await records().updateOne({tenantId:'tenant-a',policyId:occurrencePolicyId(occurrence),kind:'i4.decision',key},{$set:{'data.status':'admitting'}},{session});
-      await jobs().create([{tenantId:'tenant-a',sourceDomain:'alerts',sourceId:key,idempotencyKey:key,recipientHash:'r',recipientMasked:'masked',recipientResolvedAt:new Date(),recipientLabel:'fixture',channel:'email',provider:'smtp',status:'queued',expiresAt:new Date(Date.now()+60000),i4Reference:{decisionKey:key},payload:{notificationDecision:{occurrenceId:occurrence,recipientKey:'recipient-a',payloadHash:'b'.repeat(64)}}}],{session});
+      await enqueueNativeRoutingFixture(connection,session,key,occurrence,trigger.registryIds);
     }));}finally{await session.endSession();}
     expect((await owner.status(op)).data?.status).toBe('committed');expect(await jobs().countDocuments({tenantId:'tenant-a',sourceId:key})).toBe(1);
     await owner.release(op);expect((await owner.status(op)).data?.status).toBe('committed');
@@ -67,7 +69,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
       await generations.updateOne({tenantId:'tenant-a'},{$inc:{concurrencyVersion:1}},{session:holder});
       await consumer.withTransaction(async()=>{attempts++;return owner.consumeInSession(consumer,op,proof,key,async()=>{
         await records().updateOne({tenantId:'tenant-a',policyId:occurrencePolicyId(occurrence),kind:'i4.decision',key},{$set:{'data.status':'admitting'}},{session:consumer});
-        await jobs().create([{tenantId:'tenant-a',sourceDomain:'alerts',sourceId:key,idempotencyKey:key,recipientHash:'r',recipientMasked:'masked',recipientResolvedAt:new Date(),recipientLabel:'fixture',channel:'email',provider:'smtp',status:'queued',expiresAt:new Date(Date.now()+60000),i4Reference:{decisionKey:key},payload:{notificationDecision:{occurrenceId:occurrence,recipientKey:'recipient-a',payloadHash:'b'.repeat(64)}}}],{session:consumer});
+        await enqueueNativeRoutingFixture(connection,consumer,key,occurrence,trigger.registryIds);
       });});
       expect(conflict).toBe(true);expect(attempts).toBeGreaterThanOrEqual(2);
       expect((await owner.status(op)).data?.status).toBe('committed');expect(await jobs().countDocuments({tenantId:'tenant-a',sourceId:key})).toBe(1);
@@ -85,7 +87,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   it('rolls back a failed enqueue and rejects a different tenant or forged pin',async()=>{
     const op=operation();installOwner(jest.fn(()=>of({data:pin()})));await owner.enroll(op,key);const proof=await owner.acquire(op);
     const session=await connection.startSession();try{await expect(session.withTransaction(()=>owner.consumeInSession(session,op,proof,key,async()=>{
-      await jobs().create([{tenantId:'tenant-a',sourceDomain:'alerts',sourceId:key,idempotencyKey:key,recipientHash:'r',recipientMasked:'masked',recipientResolvedAt:new Date(),recipientLabel:'fixture',channel:'email',provider:'smtp',status:'queued',expiresAt:new Date(Date.now()+60000),i4Reference:{decisionKey:key},payload:{notificationDecision:{occurrenceId:occurrence,recipientKey:'recipient-a',payloadHash:'b'.repeat(64)}}}],{session});
+      await enqueueNativeRoutingFixture(connection,session,key,occurrence,trigger.registryIds);
       throw new Error('fixture-write-failed');}))).rejects.toThrow('fixture-write-failed');}finally{await session.endSession();}
     expect((await owner.status(op)).data?.status).toBe('open');await expect(owner.status({...op,tenantId:'other'})).resolves.toEqual({data:null});
     const foreign=await connection.startSession();try{await expect(foreign.withTransaction(()=>owner.consumeInSession(foreign,op,pin(),key,async()=>undefined))).rejects.toThrow('prepared_policy_operation_unavailable');}finally{await foreign.endSession();}

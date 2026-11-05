@@ -1,5 +1,6 @@
 import { ForbiddenException, HttpException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { z } from 'zod';
+import {POLICY_ROUTE_COMMANDS} from '@veyviz/contracts/dist/response-policy-route-v1';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, type Observable } from 'rxjs';
@@ -312,6 +313,14 @@ export class AlertsService {
   async responsePolicyCameras(query: { cursor?: string; limit?: number }, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.read', user, sourceIp);
     return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.cameras.v1' }, withInternalToken({ ...query, ...context })));
+  }
+  async responsePolicyRouteChoices(body:unknown,tenantId:string,user?:RequestUser,sourceIp?:string){
+    const context=await this.responsePolicyContext(tenantId,'alerts.response_policies.read',user,sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({cmd:POLICY_ROUTE_COMMANDS.choices},withInternalToken({body,...context})));
+  }
+  async saveResponsePolicyRoute(body:unknown,tenantId:string,user?:RequestUser,sourceIp?:string){
+    const context=await this.responsePolicyContext(tenantId,'alerts.response_policies.configure',user,sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({cmd:POLICY_ROUTE_COMMANDS.save},withInternalToken({body,...context})));
   }
 
   async responsePolicyCatalog(registryId: string, tenantId: string, user?: RequestUser, sourceIp?: string) {

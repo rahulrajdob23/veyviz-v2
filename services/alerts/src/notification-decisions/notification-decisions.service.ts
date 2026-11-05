@@ -12,7 +12,8 @@ const recipientBinding=(value:Recipient)=>ruleEpisodeHash([value.tenantId,value.
 /** Non-mobile owner module only; root mounts genuine source/current-permission/existing-outbox adapters. */
 export class NotificationDecisionsService{
   constructor(private readonly store:NotificationStore,private readonly authority?:OccurrenceAuthority,
-    private readonly recipients?:RecipientOwner,private readonly delivery?:NotificationDeliveryOutbox){}
+    private readonly recipients?:RecipientOwner,private readonly delivery?:NotificationDeliveryOutbox,
+    private readonly configured?:{resolve(trigger:Trigger,now:number):Promise<{status:'resolved';occurrenceId:string;decisions:number}>}){}
 
   /** Called in the ORIGINAL source-actionable or I3 actionable Mongo transaction. No own/nested transaction or owner network read. */
   async captureInSession(session:ClientSession,rawFact:unknown,rawTrigger:unknown){
@@ -42,6 +43,10 @@ export class NotificationDecisionsService{
     const trigger=TriggerSchema.parse(triggerInput),id=occurrenceId(trigger);
     const head=await this.store.transaction(trigger.tenantId,id,tx=>tx.get<RoutingHead>('i4.intent','head'));
     if(!head)return {status:'held' as const,reason:'notification_original_trigger_unavailable'};
+    if(this.configured&&head.references.some(ref=>ref.kind==='i3_actionable')){
+      if(head.status==='resolved'&&head.cut)return {status:'resolved' as const,occurrenceId:id,decisions:head.decisionKeys.length};
+      try{return await this.configured.resolve(trigger,now);}catch{return this.hold(trigger,'notification_configured_cut_unavailable');}
+    }
     if(!this.authority||!this.recipients)return this.hold(trigger,'notification_authority_or_recipient_owner_unavailable');
     let cut:ClosedOccurrence,recipientCut:ReturnType<typeof RecipientCutSchema.parse>;
     try{
@@ -53,7 +58,27 @@ export class NotificationDecisionsService{
         throw new Error('recipient cut scope');
     }catch{return this.hold(trigger,'notification_closed_reason_or_recipient_cut_unavailable');}
     try{
-      return await this.store.transaction(trigger.tenantId,id,async tx=>{
+      return await this.store.transaction(trigger.tenantId,id,tx=>this.resolvePreparedCore(tx,head,cut,recipientCut,now));
+    }catch(error){
+      if(error instanceof ConflictException)throw error;
+      return this.hold(trigger,'notification_routing_commit_unconfirmed');
+    }
+  }
+
+  /** Resolution commit for an owner that already holds its exact same-session authority. */
+  async resolvePreparedInSession(tx:NotificationTransaction,head:RoutingHead,cut:ClosedOccurrence,
+    recipientCut:ReturnType<typeof RecipientCutSchema.parse>,now:number){
+    if(!tx.session.inTransaction())throw new Error('notification_same_owner_session_required');
+    return this.resolvePreparedCore(tx,head,ClosedOccurrenceSchema.parse(cut),RecipientCutSchema.parse(recipientCut),now);
+  }
+  private async resolvePreparedCore(tx:NotificationTransaction,head:RoutingHead,cut:ClosedOccurrence,
+    recipientCut:ReturnType<typeof RecipientCutSchema.parse>,now:number){
+    if(!this.authority||!this.recipients)throw new Error('notification_authority_unavailable');
+    const trigger=TriggerSchema.parse(head.trigger),id=occurrenceId(trigger);
+    this.verifyCut(head,cut,now);
+    if(recipientCut.tenantId!==trigger.tenantId||recipientCut.occurrenceId!==id||recipientCut.validUntil<=now||
+      recipientCut.recipients.some(recipient=>recipient.tenantId!==trigger.tenantId||recipient.eligibleReasonIds.some(id=>!cut.reasons.some(reason=>reason.id===id))))
+      throw new Error('recipient cut scope');
         const current=await tx.get<RoutingHead>('i4.intent','head');if(!current||current.version!==head.version)return {status:'held' as const,reason:'notification_source_cut_changed'};
         const hash=cutHash(cut);
         if(current.cutHash&&current.cutHash!==hash)return this.holdInSession(tx,current,'notification_sealed_reason_cut_changed');
@@ -81,11 +106,6 @@ export class NotificationDecisionsService{
         }
         await tx.put('i4.intent','head',{...current,cut,cutHash:hash,recipientCut,status:'resolved',reason:undefined,decisionKeys:keys} satisfies RoutingHead);
         return {status:'resolved' as const,occurrenceId:id,decisions:keys.length};
-      });
-    }catch(error){
-      if(error instanceof ConflictException)throw error;
-      return this.hold(trigger,'notification_routing_commit_unconfirmed');
-    }
   }
 
   async dispatch(triggerInput:unknown,limit=32,now=Date.now()){
@@ -139,15 +159,17 @@ export class NotificationDecisionsService{
       const authority={version:1 as const,occurrenceId:decision.occurrenceId,cutHash:decision.cutHash,
         ownerRef:cut.reasonCut.ownerRef,cutVersion:cut.reasonCut.version,through:cut.reasonCut.through,reasonDigest:cut.reasonCut.reasonDigest,
         authorityRef:cut.authorityRef,validUntil:cut.validUntil};
-      const admitted=await this.store.transaction(decision.tenantId,decision.occurrenceId,async tx=>{
+      const admission=()=>this.store.transaction(decision.tenantId,decision.occurrenceId,async tx=>{
         const current=await tx.get<NotificationDecision>('i4.decision',decision.key),intent=await tx.get<RoutingHead>('i4.intent','head');
         if(!current||intent?.status!=='resolved'||intent.cutHash!==decision.cutHash||current.status==='suppressed'||current.status==='unknown')return null;
         if(cut.validUntil<=Math.max(now,Date.now())||recipient.validUntil<=Math.max(now,Date.now()))return null;
         if(!await this.authority!.assertCutInSession(tx,cut)||!await this.recipients!.assertInSession(tx,cut,undefined,recipient))return null;
-        const receipt=await this.delivery!.enqueueIntentInSession!({decision:current,authority,cut,prepared},tx.session);
         await tx.put('i4.decision',decision.key,{...current,status:'admitting',reason:'notification_owner_admission_pending',revision:current.revision+1});
+        const receipt=await this.delivery!.enqueueIntentInSession!({decision:current,authority,cut,prepared},tx.session);
         return receipt;
       });
+      const guarded=this.delivery as NotificationDeliveryOutbox&{withPreparedAdmission?<T>(prepared:unknown,work:()=>Promise<T>):Promise<T>};
+      const admitted=await(guarded.withPreparedAdmission?guarded.withPreparedAdmission(prepared,admission):admission());
       if(admitted===null)return this.revoke(decision,'notification_current_dispatch_authority_unavailable');
       return await this.checkpoint(decision,admitted);
     }catch{

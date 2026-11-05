@@ -28,12 +28,13 @@ export const PolicyFactSchema = z.object({
   predecessorClosedAt: time.optional(), qualifiedAtOpen: z.boolean(),
   occurredAt: time, firstSeenAt: time, status: z.enum(['active', 'closed', 'unknown']), closedAt: time.optional(),
   originalSeverity: z.enum(['low', 'medium', 'high', 'critical']),
-  roots: z.array(ref).min(1).max(16), openingSourceId: ref, sourceRevision: ref,
+  roots: z.array(ref).max(16), openingSourceId: ref, sourceRevision: ref,
   clockErrorMs: time, clockVerified: z.boolean(), simulation: z.boolean(),
   predicateIndex: z.number().int().min(0).max(15).optional(), predicateTrue: z.boolean().optional(),
   checkpoint: z.object({ id: ref, hash: ref, streamGeneration: time, decisionThrough: time, runGeneration: time }).strict().optional(),
   taskPolicyRevision: ref.optional(), taskCycleId: ref.optional(),
 }).strict().refine(fact => fact.firstSeenAt <= fact.occurredAt && (fact.closedAt === undefined || fact.closedAt >= fact.firstSeenAt) &&
+  (fact.roots.length>0||fact.kind==='rule'&&fact.status==='unknown') &&
   (fact.kind !== 'ledger_overdue' || !!fact.taskPolicyRevision && !!fact.taskCycleId) &&
   (fact.status !== 'closed' || fact.closedAt !== undefined));
 export type PolicyFact = z.infer<typeof PolicyFactSchema>;

@@ -15,6 +15,8 @@ describe('ResponsePolicyController', () => {
     ['lookup', 'read', RequestMethod.POST, 'alerts.response_policies.read'],
     ['catalog', 'catalog', RequestMethod.POST, 'alerts.response_policies.read'],
     ['cameras', 'cameras', RequestMethod.POST, 'alerts.response_policies.read'],
+    ['routeChoices','routes/choices',RequestMethod.POST,'alerts.response_policies.read'],
+    ['saveRoute','routes/save',RequestMethod.POST,'alerts.response_policies.configure'],
     ['create', '/', RequestMethod.POST, 'alerts.response_policies.configure'],
     ['update', ':policyId', RequestMethod.PUT, 'alerts.response_policies.configure'],
     ['withdraw', ':policyId/withdraw', RequestMethod.POST, 'alerts.response_policies.configure'],

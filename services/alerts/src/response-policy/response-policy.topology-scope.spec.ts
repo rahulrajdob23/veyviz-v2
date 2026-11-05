@@ -63,6 +63,30 @@ describe('response policy Topology scope', () => {
     await expect(scope.allows(p, new Set(['camera-a']))).resolves.toBe(false);
   });
 
+  it('proves two independently selected rules on the same current drawing and refuses ambiguous or out-of-scope source rows', async () => {
+    const first = { ...rule, condition: { ...rule.condition, predicates: [{ ...rule.condition.predicates[0], purpose: 'operational' }] } };
+    const second = { ...first, ruleId: 'second-rule', ruleRevisionId: 'second-rev', name: 'Second rule' };
+    let current = { ...projection(), rules: [first, second], geometryRevisionIdByRuleId: { 'queue-rule': 'geometry-rev', 'second-rule': 'geometry-rev' } };
+    jest.mocked(createInternalTcpClient).mockReturnValue({ send: () => of({ data: current }), close: jest.fn() } as never);
+    const scope = new ResponsePolicyTopologyScope(), base = draft();
+    const selected = { ...base, selectors: [
+      { ...base.selectors[0], predicateIndex: 0, domainClass: 'operational' as const },
+      { ...base.selectors[0], id: 'selector-second', sourceId: 'second-rule', ruleRevisions: ['second-rev'], predicateIndex: 0, domainClass: 'operational' as const },
+    ] };
+    const permitted = new Set(['camera-a']);
+    await expect(scope.allows(selected, permitted, true)).resolves.toBe(true);
+    await expect(scope.allows(selected, new Set(['camera-b']), true)).resolves.toBe(false);
+    await expect(scope.allows({ ...selected, selectors: [selected.selectors[0], { ...selected.selectors[1], ruleRevisions: ['stale'] }] }, permitted, true)).resolves.toBe(false);
+    current = { ...current, rules: [first, { ...second, cameraId: 'foreign-local-camera' }] };
+    await expect(scope.allows(selected, permitted, true)).resolves.toBe(false);
+    current = { ...current, rules: [first, second], geometries: [{ ...geometry, cameraId: 'foreign-local-camera' }] };
+    await expect(scope.allows(selected, permitted, true)).resolves.toBe(false);
+    current = { ...current, geometries: [geometry], rules: [first, second, { ...second, ruleRevisionId: 'other-revision' }] };
+    await expect(scope.allows(selected, permitted, true)).resolves.toBe(false);
+    current = { ...current, rules: [first, second], geometries: [geometry, geometry] };
+    await expect(scope.allows(selected, permitted, true)).resolves.toBe(false);
+  });
+
   it('requires owner-classified purpose only for publication and checks the current scoped revision', async () => {
     const classified = { ...rule, condition: { ...rule.condition,
       predicates: [{ ...rule.condition.predicates[0], purpose: 'operational' }] } };

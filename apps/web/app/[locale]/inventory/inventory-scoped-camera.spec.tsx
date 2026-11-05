@@ -22,7 +22,7 @@ let mockCameras = [mockCurrentCamera];
 
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
-  useMessages: () => ({ inventory: jest.requireActual('@/i18n/messages/inventory').INVENTORY_MESSAGES.en }),
+  useMessages: () => jest.requireActual('@/i18n/messages/inventory').INVENTORY_MESSAGES.en,
   useTranslations: () => (key: string, values?: { count?: number }) =>
     key === 'countLabel' ? `${values?.count} camera` : key,
 }));
@@ -78,9 +78,9 @@ it('keeps the scoped camera discoverable without site or connector permission an
     expect(text).toContain('Site name unavailable');
     expect(text).not.toContain('Foreign Camera');
     const buttons = Array.from(host.querySelectorAll('button'));
-    const add = buttons.find(button => button.textContent?.trim() === INVENTORY_MESSAGES.en.cameras.add);
+    const add = buttons.find(button => button.textContent?.trim() === INVENTORY_MESSAGES.en.inventory.cameras.add);
     expect(add?.disabled).toBe(true);
-    const view = buttons.find(button => button.textContent?.trim() === INVENTORY_MESSAGES.en.cameras.view);
+    const view = buttons.find(button => button.textContent?.trim() === INVENTORY_MESSAGES.en.inventory.cameras.view);
     expect(view).toBeDefined();
     await act(async () => { view!.click(); });
     expect(host.querySelector('[data-testid="scoped-preview"]')).not.toBeNull();

@@ -1,6 +1,7 @@
 // Cloud-only replica fixtures. RPC transport, issuer and kernel samples are synthetic;
 // both owners, their transactions, the configured writer and durable records are real.
 import {createConnection,type Connection} from 'mongoose';
+import {registerNativeRoutingFixture,seedNativeRoutingFixture,enqueueNativeRoutingFixture} from './configured-native-outbox.test-fixtures';
 import {createHash,randomUUID} from 'node:crypto';
 import {from} from 'rxjs';
 import {measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
@@ -65,6 +66,7 @@ const clock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V2_MONG
     for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS)await analytics.model(name,schema).createIndexes();
     await alerts.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).init();await alerts.model(AlertTriageGenerationEntity.name,AlertTriageGenerationSchema).init();
     await alerts.model(DeliveryJobEntity.name,DeliveryJobSchema).init();
+    await registerNativeRoutingFixture(alerts);
     projector=new MeasurementConfigProjectionService(config);await projector.onModuleInit();handoff=await configuredHandoffOwnerFixture(uri,projector);
   });
   beforeEach(async()=>{
@@ -84,8 +86,8 @@ const clock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V2_MONG
     const alertsController=new AlertsDomainController(alertsService);controller=new AnalyticsCoreController({} as never,projector,writer);
     Reflect.set(writer,'rulePinAlerts',{send:(_pattern:unknown,payload:unknown)=>from((async()=>{const result=await alertsController.ruleActionableOperationStatus(payload);if(delayed){const gate=delayed;delayed=undefined;markRead?.();await gate;}return result;})()),close:()=>undefined});
     Reflect.set(owner,'client',{send:({cmd}:{cmd:string},payload:unknown)=>from(Promise.resolve(cmd===RULE_ACTIONABLE_PIN_COMMANDS.acquire?controller.acquireRuleActionablePin(payload):controller.releaseRuleActionablePin(payload))),close:()=>undefined});
-    const scope={tenantId:'tenant-a',policyId:occurrencePolicyId(occurrence)};
-    await rows().create([{...scope,kind:'i4.intent',key:'head',data:{trigger,decisionKeys:[key]}},{...scope,kind:'i4.decision',key,data:{version:1,tenantId:'tenant-a',occurrenceId:occurrence,key,recipientKey:'recipient-a',channel:'email',payloadHash:'b'.repeat(64),status:'pending'}}]);
+    const recipient=await seedNativeRoutingFixture(alerts),scope={tenantId:'tenant-a',policyId:occurrencePolicyId(occurrence)};
+    await rows().create([{...scope,kind:'i4.intent',key:'head',data:{trigger,decisionKeys:[key]}},{...scope,kind:'i4.decision',key,data:{version:1,tenantId:'tenant-a',occurrenceId:occurrence,key,recipientKey:'recipient-a',channel:'email',recipient,payloadHash:'b'.repeat(64),status:'pending'}}]);
     const a=await fresh('positive-a',1,12);expect((await writer.submitFreshAssigned('tenant-a',fence.publisherId,a.request,fence)).data.receipt.result).toBe('accepted');
   });
   afterEach(async()=>{owner?.onModuleDestroy();await writer?.onModuleDestroy();});
@@ -98,7 +100,7 @@ const clock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V2_MONG
   });
   async function enqueue(session:import('mongoose').ClientSession){
     await rows().updateOne({tenantId:'tenant-a',policyId:occurrencePolicyId(occurrence),kind:'i4.decision',key},{$set:{'data.status':'admitting'}},{session});
-    await jobs().create([{tenantId:'tenant-a',sourceDomain:'alerts',sourceId:key,idempotencyKey:key,recipientHash:'r',recipientMasked:'masked',recipientResolvedAt:new Date(),recipientLabel:'fixture',channel:'email',provider:'smtp',status:'queued',expiresAt:new Date(Date.now()+60000),i4Reference:{decisionKey:key},payload:{notificationDecision:{occurrenceId:occurrence,recipientKey:'recipient-a',payloadHash:'b'.repeat(64)}}}],{session});
+    await enqueueNativeRoutingFixture(alerts,session,key,occurrence,trigger.registryIds);
   }
   it('blocks the actual false native writer until the exact Alerts terminal and owner release',async()=>{
     const op=await operation();await owner.enroll(op,key);const b=await fresh('false-b',2,0),pin=await owner.acquire(op);

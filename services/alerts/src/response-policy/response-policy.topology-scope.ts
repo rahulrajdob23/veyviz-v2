@@ -12,6 +12,7 @@ const CameraMetadata = z.object({ id: z.string(), tenantId: z.string(), siteId: 
 
 export class ResponsePolicyTopologyScope {
   private client?: ClientProxy;
+  constructor(private readonly routes?:{allows(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requireActive?:boolean):Promise<boolean>}){}
 
   private async read(command: string, payload: Record<string, unknown>): Promise<unknown> {
     const tokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
@@ -100,9 +101,10 @@ export class ResponsePolicyTopologyScope {
 
   async allows(policy: ResponsePolicyV1, allowedCameraIds: ReadonlySet<string>, requirePurpose = false): Promise<boolean> {
     // shortcut: only a single-camera drawing can be proven until other location owners expose current revision cuts.
-    if (policy.location.kind !== 'drawing' || policy.stages.some(stage => stage.routeRefs.length) ||
+    if (policy.location.kind !== 'drawing' ||
       policy.selectors.some(selector => selector.kind !== 'rule' || (requirePurpose && selector.predicateIndex === undefined) || selector.registryIds.length !== 1 ||
         selector.ruleRevisions?.length !== 1)) return false;
+    if(policy.stages.some(stage=>stage.routeRefs.length)&&(!this.routes||!await this.routes.allows(policy,allowedCameraIds,requirePurpose)))return false;
     const ids = [...new Set(policy.selectors.flatMap(selector => selector.registryIds))];
     if (ids.length !== 1 || !allowedCameraIds.has(ids[0])) return false;
     const response = await this.read('measurement-config-projection.read', { tenantId: policy.tenantId, registryId: ids[0] }) as { data?: unknown };
@@ -110,16 +112,22 @@ export class ResponsePolicyTopologyScope {
     if (!parsed.success) return false;
     const projection = parsed.data;
     if (projection.tenantId !== policy.tenantId || projection.siteId !== policy.location.siteId || projection.registryId !== ids[0]) return false;
-    const geometry = projection.geometries.find(item => item.geometryId === policy.location.id &&
+    const geometries = projection.geometries.filter(item => item.geometryId === policy.location.id &&
       item.geometryRevisionId === policy.location.revision && item.tenantId === policy.tenantId &&
-      item.siteId === policy.location.siteId && item.registryId === ids[0]);
-    if (!geometry) return false;
-    return policy.selectors.every(selector => projection.rules.some(rule => rule.ruleId === selector.sourceId &&
-      rule.ruleRevisionId === selector.ruleRevisions![0] && rule.tenantId === policy.tenantId &&
-      rule.registryId === ids[0] && rule.geometryId === geometry.geometryId && rule.active && rule.enabled &&
-      rule.reviewStatus === 'approved' && (selector.predicateIndex ?? 0) < rule.condition.predicates.length &&
-      (!requirePurpose || rule.condition.predicates[selector.predicateIndex ?? 0].purpose === selector.domainClass) &&
-      projection.geometryRevisionIdByRuleId[rule.ruleId] === geometry.geometryRevisionId));
+      item.siteId === policy.location.siteId && item.registryId === ids[0] && item.cameraId === projection.cameraId);
+    if (geometries.length !== 1) return false;
+    const geometry = geometries[0];
+    return policy.selectors.every(selector => {
+      // The editor and owner must agree on a unique current source; do not select one of conflicting rows.
+      const rules = projection.rules.filter(rule => rule.ruleId === selector.sourceId);
+      if (rules.length !== 1) return false;
+      const rule = rules[0];
+      return rule.ruleRevisionId === selector.ruleRevisions![0] && rule.tenantId === policy.tenantId &&
+        rule.registryId === ids[0] && rule.cameraId === projection.cameraId && rule.geometryId === geometry.geometryId && rule.active && rule.enabled &&
+        rule.reviewStatus === 'approved' && (selector.predicateIndex ?? 0) < rule.condition.predicates.length &&
+        (!requirePurpose || rule.condition.predicates[selector.predicateIndex ?? 0].purpose === selector.domainClass) &&
+        projection.geometryRevisionIdByRuleId[rule.ruleId] === geometry.geometryRevisionId;
+    });
   }
 
   async onModuleDestroy() { await this.client?.close(); }

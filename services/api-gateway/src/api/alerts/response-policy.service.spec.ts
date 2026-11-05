@@ -25,6 +25,8 @@ describe('AlertsService response-policy owner boundary', () => {
     ['save', 'alerts.response-policy.save.v1', 'alerts.response_policies.configure'],
     ['withdraw', 'alerts.response-policy.withdraw.v1', 'alerts.response_policies.configure'],
     ['preview', 'alerts.response-policy.preview.v1', 'alerts.response_policies.read'],
+    ['routeChoices','alerts.response-policy.route-choices.v1','alerts.response_policies.read'],
+    ['routeSave','alerts.response-policy.route-save.v1','alerts.response_policies.configure'],
   ] as const)('binds %s to the exact owner command and scoped principal', async (action, command, permission) => {
     const { service, send, resolveAllowedCameraIds } = setup();
     const result = action === 'list' ? await service.listResponsePolicies({ limit: 5 }, 'tenant-a', user, '10.0.0.8')
@@ -33,6 +35,8 @@ describe('AlertsService response-policy owner boundary', () => {
       : action === 'read' ? await service.readResponsePolicy('policy-a', 2, 'tenant-a', user, '10.0.0.8')
       : action === 'save' ? await service.saveResponsePolicy({ policy: {}, expectedRevision: 0, commandId: 'cmd-a' }, 'tenant-a', user, '10.0.0.8')
       : action === 'withdraw' ? await service.withdrawResponsePolicy('policy-a', 2, 'tenant-a', user, '10.0.0.8')
+      : action==='routeChoices'?await service.responsePolicyRouteChoices({policy:{},stageId:'stage'},'tenant-a',user,'10.0.0.8')
+      : action==='routeSave'?await service.saveResponsePolicyRoute({policy:{},stageId:'stage'},'tenant-a',user,'10.0.0.8')
       : await service.previewResponsePolicy({ policy: {}, facts: [], now: 100 }, 'tenant-a', user, '10.0.0.8');
     expect(result).toEqual(ownerResult);
     expect(resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a', 'user', ['user-a'], permission, '10.0.0.8');

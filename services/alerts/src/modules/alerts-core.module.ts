@@ -39,6 +39,9 @@ import { ResponsePolicyOwnerController } from '../response-policy/response-polic
 import { ResponsePolicyOwner } from '../response-policy/response-policy.owner';
 import { MongoResponsePolicyCatalog, MongoResponsePolicyStore } from '../response-policy/response-policy.store';
 import { ResponsePolicyTopologyScope } from '../response-policy/response-policy.topology-scope';
+import {PolicyNotificationRoutes} from '../notification-decisions/policy-notification-routes';
+import {ResponsePolicyRouteOwner} from '../response-policy/response-policy-route.owner';
+import {ResponsePolicyRouteOwnerController} from '../response-policy/response-policy-route.owner.controller';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
@@ -49,6 +52,7 @@ import { ResponsePolicyTopologyScope } from '../response-policy/response-policy.
     AlertsDeliveryMetricsController,
     AlertsMediaOwnerController,
     ResponsePolicyOwnerController,
+    ResponsePolicyRouteOwnerController,
   ],
   providers: [
     AlertsLedgerFactsService,
@@ -80,7 +84,12 @@ import { ResponsePolicyTopologyScope } from '../response-policy/response-policy.
     WatchlistMatchReconciliationService,
     AlertsIncidentJournalService,
     AlertsIncidentChangesService,
-    ResponsePolicyTopologyScope,
+    {provide:PolicyNotificationRoutes,inject:[getConnectionToken(),NotificationRoutingService,NotificationRecipientAuthority,NotificationRuntime],
+      useFactory:(connection:Connection,routing:NotificationRoutingService,iam:NotificationRecipientAuthority,runtime:NotificationRuntime)=>
+        new PolicyNotificationRoutes(connection,routing,iam,runtime.timerOwners().source)},
+    {provide:ResponsePolicyTopologyScope,inject:[PolicyNotificationRoutes],useFactory:(routes:PolicyNotificationRoutes)=>new ResponsePolicyTopologyScope(routes)},
+    {provide:ResponsePolicyRouteOwner,inject:[PolicyNotificationRoutes,ResponsePolicyTopologyScope],
+      useFactory:(routes:PolicyNotificationRoutes,topology:ResponsePolicyTopologyScope)=>new ResponsePolicyRouteOwner(routes,topology)},
     {
       provide: ResponsePolicyOwner,
       inject: [getConnectionToken(), ResponsePolicyTopologyScope],
