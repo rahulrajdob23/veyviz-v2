@@ -19,7 +19,7 @@ export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvail
   const key = JSON.stringify([scope, requestKey, query, cursor]);
   useEffect(() => {
     const controller = new AbortController(); setLoaded(null); setError(false); callback.current(requestKey, null);
-    void readStaffFollowUpChoices(scope, JSON.parse(requestKey) as ResponsePolicyV1, query, cursor, controller.signal).then(data => {
+    void Promise.resolve().then(()=>readStaffFollowUpChoices(scope, JSON.parse(requestKey) as ResponsePolicyV1, query, cursor, controller.signal)).then(data => {
       if (!controller.signal.aborted) { setLoaded({ key, data }); callback.current(requestKey, data.items); }
     }).catch(() => { if (!controller.signal.aborted) { setError(true); callback.current(requestKey, null); } });
     return () => controller.abort();

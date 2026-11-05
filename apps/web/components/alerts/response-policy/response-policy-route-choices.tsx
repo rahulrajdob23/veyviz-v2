@@ -19,7 +19,7 @@ export function ResponsePolicyRouteChoices({scope,policy,stageId,canEdit,selecte
   version.current=authority;
   useEffect(()=>{
     const controller=new AbortController(),key=authority;setLoaded(null);setConfiguration(null);setRecipientId('');setMessage('');setBusy(false);availability.current([],false);typeChoices.current?.(null);
-    void readPolicyRouteChoices(scope,{policy:JSON.parse(requestKey) as ResponsePolicyV1,stageId},controller.signal).then(result=>{
+    void Promise.resolve().then(()=>readPolicyRouteChoices(scope,{policy:JSON.parse(requestKey) as ResponsePolicyV1,stageId},controller.signal)).then(result=>{
       if(controller.signal.aborted||version.current!==key)return;
       if(result.data.tenantId!==policy.tenantId||result.data.policyId!==policy.policyId||result.data.stageId!==stageId)throw new Error('Route scope changed');
       setLoaded({key,data:result.data});typeChoices.current?.(result.data.notificationTypes??null);
@@ -31,7 +31,7 @@ export function ResponsePolicyRouteChoices({scope,policy,stageId,canEdit,selecte
   const defaultKey=JSON.stringify([scope,policy,stageId,canReadDefaults]);
   useEffect(()=>{const controller=new AbortController();setDefaultRecipients(null);setDefaultsFailed(false);
     if(!canReadDefaults||policy.notifications?.mode!=='alert_type_defaults')return()=>controller.abort();
-    void readPolicyDefaultRecipients(scope,{policy,stageId},controller.signal).then(result=>{
+    void Promise.resolve().then(()=>readPolicyDefaultRecipients(scope,{policy,stageId},controller.signal)).then(result=>{
       if(controller.signal.aborted)return;
       if(result.data.tenantId!==policy.tenantId||result.data.policyId!==policy.policyId||result.data.stageId!==stageId)throw new Error('Default recipient scope changed');
       setDefaultRecipients({key:defaultKey,items:result.data.recipients});

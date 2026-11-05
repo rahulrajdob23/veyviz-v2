@@ -35,7 +35,7 @@ const calls=()=>jest.mocked(authenticatedFetch).mock.calls.map(([_scope,path,ini
 const buttons=(name:string)=>Array.from(host.querySelectorAll('button')).filter(item=>item.textContent===name);
 const button=(name:string)=>{const value=buttons(name)[0];if(!value)throw new Error(`Missing button ${name}: ${host.textContent}`);return value;};
 function control(name:string,within:ParentNode=host){const exact=Array.from(within.querySelectorAll('input,select')).find(item=>item.getAttribute('aria-label')===name);
-  const value=exact??Array.from(within.querySelectorAll('label')).find(item=>item.firstChild?.textContent?.trim()===name)?.querySelector('input,select');
+  const value=exact??Array.from(within.querySelectorAll('label')).find(item=>Array.from(item.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>node.textContent??'').join('').trim()===name)?.querySelector('input,select');
   if(!value)throw new Error(`Missing control ${name}; visible: ${host.textContent}; requests: ${calls().map(item=>item.path).join(', ')}`);return value as HTMLInputElement|HTMLSelectElement;}
 async function choose(name:string,value:string,within:ParentNode=host){await act(async()=>{const target=control(name,within) as HTMLSelectElement;target.value=value;target.dispatchEvent(new Event('change',{bubbles:true}));});}
 async function input(name:string,value:string){await act(async()=>{const target=control(name) as HTMLInputElement;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(target,value);target.dispatchEvent(new Event('input',{bubbles:true}));});}

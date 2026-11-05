@@ -6,7 +6,7 @@ type Choice=Awaited<ReturnType<typeof readPolicyLedgerChoices>>['data']['items']
 export function ResponsePolicyLedgerChoices({scope,policy,stageId,onAdd}:{scope:string;policy:ResponsePolicyV1;stageId:string;onAdd:(choice:Choice)=>void}){
   const key=JSON.stringify([scope,policy,stageId]),[loaded,setLoaded]=useState<{key:string;items:Choice[]}|null>(null),[choice,setChoice]=useState(''),[failed,setFailed]=useState(false);
   useEffect(()=>{const controller=new AbortController();setLoaded(null);setChoice('');setFailed(false);
-    void readPolicyLedgerChoices(scope,{policy,stageId},controller.signal).then(result=>{if(controller.signal.aborted)return;
+    void Promise.resolve().then(()=>readPolicyLedgerChoices(scope,{policy,stageId},controller.signal)).then(result=>{if(controller.signal.aborted)return;
       if(result.data.tenantId!==policy.tenantId||result.data.policyId!==policy.policyId||result.data.stageId!==stageId)throw new Error('Ledger choice scope changed');
       setLoaded({key,items:result.data.items});}).catch(()=>{if(!controller.signal.aborted)setFailed(true);});return()=>controller.abort();
   },[key]);
