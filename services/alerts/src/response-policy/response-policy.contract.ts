@@ -34,7 +34,7 @@ export const PolicyFactSchema = z.object({
   checkpoint: z.object({ id: ref, hash: ref, streamGeneration: time, decisionThrough: time, runGeneration: time }).strict().optional(),
   taskPolicyRevision: ref.optional(), taskCycleId: ref.optional(),
 }).strict().refine(fact => fact.firstSeenAt <= fact.occurredAt && (fact.closedAt === undefined || fact.closedAt >= fact.firstSeenAt) &&
-  (fact.status!=='active'||fact.roots.length>0) &&
+  (fact.roots.length>0||fact.kind==='rule'&&fact.status==='unknown') &&
   (fact.kind !== 'ledger_overdue' || !!fact.taskPolicyRevision && !!fact.taskCycleId) &&
   (fact.status !== 'closed' || fact.closedAt !== undefined));
 export type PolicyFact = z.infer<typeof PolicyFactSchema>;
