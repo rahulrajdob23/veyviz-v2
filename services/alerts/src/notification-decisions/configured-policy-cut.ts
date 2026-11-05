@@ -4,7 +4,7 @@ import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-
 import {RuleActionableCutOperationV1Schema,ruleActionableOperationHash,type RuleActionableCutOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ResponsePolicyService} from '../response-policy/response-policy.service';
-import {ResponsePolicyV1Schema,PolicyFactSchema,policyHash,type PolicyAuthority,type PolicyStore,type PolicyTransaction,type CaseState,type ResponsePolicyV1} from '../response-policy/response-policy.contract';
+import {ResponsePolicyV1Schema,PolicyFactSchema,policyHash,type PolicyAuthority,type PolicyStore,type PolicyTransaction,type CaseState,type ResponsePolicyV1,type VerifiedInput} from '../response-policy/response-policy.contract';
 import {evaluateResponsePolicy} from '../response-policy/response-policy-evaluator';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {ConfiguredPolicyProgress,PolicyProgressIdentitySchema} from './configured-policy-progress';
@@ -128,7 +128,7 @@ export class ConfiguredPolicyCut{
     const session=await this.connection.startSession();
     try{
       const pin=await this.operations.acquire(value.operation);
-      const result=await this.operations.withCutPin(value.operation,pin,()=>this.withNativeSets(value.nativeSets,value.operation,work=>this.prepared.withCutEvidence(value.evidence,value.operation,work),check=>
+      const result=await this.operations.withCutPin<{value:T;active:boolean}|undefined>(value.operation,pin,()=>this.withNativeSets<{value:T;active:boolean}|undefined>(value.nativeSets,value.operation,work=>this.prepared.withCutEvidence(value.evidence,value.operation,work),check=>
         session.withTransaction(async()=>{
           if(issued.hash!==this.fingerprint(value)||(issued.session&&issued.session!==session))throw unavailable();issued.session??=session;
           let output:T|undefined;
@@ -281,11 +281,11 @@ export class ConfiguredPolicyCut{
         if(![...snapshot.candidates,...pinned].some(item=>item.policyId===identity.policyId&&item.revision===result.policyRevision&&item.policyHash===policyHash(policy)))throw unavailable();
         const native=nativeSets?.[identity.policyId];
         if(this.native&&(!native||native.policyHash!==policyHash(policy)||native.validUntil<=Date.now()))throw unavailable();
-        const inputs=native?.inputs??openPolicyFacts(evidence.clockProof!,milestone,policy,opening.opening,opening.hash,opening.incidentId,opening.severity,opening.sourceRevision);
+        const inputs:VerifiedInput[]|null=native?.inputs??openPolicyFacts(evidence.clockProof!,milestone,policy,opening.opening,opening.hash,opening.incidentId,opening.severity,opening.sourceRevision);
         if(!inputs)throw unavailable();
         const authority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,authorizePolicy:async()=>false,
-          verifyCheckpoint:async checkpoint=>ruleEpisodeHash(checkpoint)===ruleEpisodeHash(native&&this.native?this.native.currentCheckpoint(native,
-            {tenantId,registryId:checkpoint.registryId,ruleId:checkpoint.ruleId,episodeId:checkpoint.episodeId}):milestone.checkpoint)?inputs:null,
+          verifyCheckpoint:async checkpoint=>ruleEpisodeHash(checkpoint)===ruleEpisodeHash(native&&this.native?(checkpoint.episodeId?this.native.currentCheckpoint(native,
+            {tenantId,registryId:checkpoint.registryId,ruleId:checkpoint.ruleId,episodeId:checkpoint.episodeId}):null):milestone.checkpoint)?inputs:null,
           assertCurrent:async(actual,input)=>actual.session===session&&inputs.includes(input)&&input.validUntil>Date.now()&&await check(session)};
         const store:PolicyStore={transaction:(tenant,policyId,work)=>{
           if(tenant!==tenantId||policyId!==identity.policyId)throw unavailable();return this.policies.inSession(tenant,policyId,session,work);
