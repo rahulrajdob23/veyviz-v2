@@ -22,15 +22,15 @@ export class MeasurementRuleReadbackController{
     requireInternalServiceToken(envelope,'analytics native rule readback');
     const {internalToken:_token,...request}=envelope;return schema.parse(request);
   }
-  @MessagePattern({cmd:NATIVE_RULE_READ_COMMANDS.checkpoint})
+  @MessagePattern({cmd:'analytics.rule-readback.checkpoint.v1'})
   checkpoint(@Payload() raw:unknown){return this.owner.readCheckpoint(this.request(raw,scope.extend({streamGeneration:positive.optional(),throughDecision:positive.optional()})
     .strict().refine(value=>value.throughDecision===undefined||value.streamGeneration!==undefined))));}
-  @MessagePattern({cmd:NATIVE_RULE_READ_COMMANDS.evidence})
+  @MessagePattern({cmd:'analytics.rule-readback.evidence.v1'})
   evidence(@Payload() raw:unknown){return this.owner.readEvidencePage(this.request(raw,page));}
-  @MessagePattern({cmd:NATIVE_RULE_READ_COMMANDS.sources})
+  @MessagePattern({cmd:'analytics.rule-readback.sources.v1'})
   sources(@Payload() raw:unknown){return this.owner.readSources(this.request(raw,cut.extend({checkpointId:ref}).strict()));}
-  @MessagePattern({cmd:NATIVE_RULE_READ_COMMANDS.count})
+  @MessagePattern({cmd:'analytics.rule-readback.count-cut.v1'})
   count(@Payload() raw:unknown){return this.owner.readCountCut(this.request(raw,page.extend({countCutId:ref}).strict()));}
-  @MessagePattern({cmd:NATIVE_RULE_READ_COMMANDS.milestones})
+  @MessagePattern({cmd:'analytics.rule-readback.milestones.v1'})
   milestones(@Payload() raw:unknown){return this.owner.readMilestones(this.request(raw,page));}
 }

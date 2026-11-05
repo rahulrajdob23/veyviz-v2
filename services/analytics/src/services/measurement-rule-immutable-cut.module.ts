@@ -1,6 +1,6 @@
 import {Controller,Module,UseFilters} from '@nestjs/common';
 import {MessagePattern,Payload} from '@nestjs/microservices';
-import {RULE_IMMUTABLE_OCCURRENCE_READ,RuleImmutableOccurrenceReadV1Schema} from '@veyviz/contracts/dist/measurement-rule-immutable-cut-v1';
+import {RuleImmutableOccurrenceReadV1Schema} from '@veyviz/contracts/dist/measurement-rule-immutable-cut-v1';
 import {requireInternalServiceToken} from '../domains/internal-auth';
 import {HttpRpcExceptionFilter} from '../http-rpc-exception.filter';
 import {MeasurementRuleImmutableCutReader} from './measurement-rule-immutable-cut';
@@ -8,7 +8,7 @@ import {MeasurementRuleImmutableCutReader} from './measurement-rule-immutable-cu
 @Controller()
 export class MeasurementRuleImmutableCutController{
   constructor(private readonly reader:MeasurementRuleImmutableCutReader){}
-  @MessagePattern({cmd:RULE_IMMUTABLE_OCCURRENCE_READ})
+  @MessagePattern({cmd:'analytics.measurements.rule-immutable-occurrence.read.v1'})
   @UseFilters(HttpRpcExceptionFilter)
   read(@Payload() raw:unknown){
     const request=RuleImmutableOccurrenceReadV1Schema.parse(raw);requireInternalServiceToken(request,'analytics immutable occurrence');
