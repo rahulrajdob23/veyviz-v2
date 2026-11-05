@@ -161,6 +161,7 @@ const KNOWN_GROUPS: RouteGroup[] = [
 const CORE_BUNDLE: RouteBundle = {
   controllers: [
     HealthController,
+    PolicyCoverageObservationController,
     DashboardController,
     LegalController,
     WsTicketController,
