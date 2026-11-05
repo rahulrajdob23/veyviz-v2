@@ -1,7 +1,6 @@
 import {MeasurementV2Service} from './measurement-v2.service';
 import {createConnection,type Connection} from 'mongoose';
 import {randomUUID} from 'node:crypto';
-import {POLICY_COVERAGE_DELIVERY_MODEL} from '../models/policy-coverage-delivery.model';
 import {POLICY_COVERAGE_CURRENT_MODEL,POLICY_COVERAGE_JOURNAL_MODEL} from '../models/policy-coverage-observation.model';
 import {POLICY_COVERAGE_DELIVERY_MODEL,PolicyCoverageDeliverySchema} from '../models/policy-coverage-delivery.model';
 import {MEASUREMENT_V2_DURABLE_MODELS} from '../models/measurement-v2.model';

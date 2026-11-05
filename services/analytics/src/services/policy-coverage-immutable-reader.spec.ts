@@ -6,7 +6,7 @@ const ids=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-22222
 const bound=(at:number)=>({lowerAt:at,upperAt:at+1,errorMs:1,bootId:ids[0],monotonicNs:String(at)});
 const scope={tenantId:'tenant',registryId:'camera',siteId:'site',agentId:'agent',cameraId:'camera',streamPolicyVersion:1,streamPolicyHash:'a'.repeat(64),variant:'sd',expectedPublishing:'continuous'};
 const approvalEpoch={sourceId:'source',sourceRevision:1,monitorRevision:'b'.repeat(64)};
-const seal=(body:object)=>({...body,cutHash:hash({...body,cutHash:undefined})});
+const seal=<T extends object>(body:T)=>({...body,cutHash:hash({...body,cutHash:undefined})});
 const row=(data:any)=>({tenantId:data.tenantId,registryId:data.registryId,sequence:data.sequence,observationId:data.observationId,data});
 const query=(value:unknown)=>{const q={readConcern:()=>q,lean:()=>q,sort:()=>q,limit:()=>q,exec:async()=>value};return q;};
 function fixture(){
