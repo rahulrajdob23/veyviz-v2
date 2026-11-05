@@ -1,4 +1,5 @@
 import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from '@veyviz/contracts/dist/manual-guest-v1';
+import { StaffWorkflowReadPayloadSchema, StaffWorkflowReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
@@ -73,6 +74,10 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
 
   handleCommand(command: OperationsLedgerCommand, payload: unknown) {
     let input = this.requireAuthorizedPayload(payload);
+    if (command === 'operations.ledger.staff-workflow.read.v1') {
+      const parsed = StaffWorkflowReadPayloadSchema.parse(input);
+      return this.domain.readStaffWorkflow(parsed.tenantId, parsed.body).then(result => StaffWorkflowReadResultSchema.parse(result));
+    }
     const schema = command === 'operations.ledger.events.review.v2' ? OperationsLedgerReviewV2PayloadSchema :
       command === 'operations.ledger.exceptions.decision.v2' ? OperationsLedgerDecisionV2PayloadSchema :
         command === 'operations.ledger.tasks.action.v1' ? OperationsLedgerTaskActionPayloadSchema :

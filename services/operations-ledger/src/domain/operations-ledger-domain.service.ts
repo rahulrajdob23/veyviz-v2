@@ -1340,6 +1340,15 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     return { defaultAvailable: Boolean(settings?.taskPolicy), items, nextCursor };
   }
 
+  async readStaffWorkflow(tenantId: string, input: { workflowId: string; revision: string; registryIds: string[] }) {
+    const settings = await this.settingsModel.findOne({ tenantId }).lean().exec();
+    assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});
+    const workflow = await this.workflows.findOne({ tenantId, workflowId: input.workflowId }).lean().exec();
+    if (!workflow || workflow.policy?.revision !== input.revision || input.registryIds.some(id => !workflow.cameraIds.includes(id))) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+    const { accept, attend, resolve } = workflow.policy.transitionRoles;
+    return { revision: workflow.policy.revision, attendanceDueMs: workflow.policy.attendanceDueMs, transitionRoles: { accept, attend, resolve } };
+  }
+
   async readTaskPolicy(tenantId: string, workflowId?: string, allowedCameraIds?: string[], eventId?: string, scopedQueue?: true) {
     const settings = await this.settingsModel.findOne({ tenantId }).lean().exec();
     assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});

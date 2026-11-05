@@ -74,6 +74,9 @@ export class OperationsLedgerCommandController {
     return this.delegate('operations.ledger.tasks.action.v1', payload);
   }
 
+  @MessagePattern({ cmd: 'operations.ledger.staff-workflow.read.v1' })
+  staffWorkflow(@Payload() payload: unknown) { return this.delegate('operations.ledger.staff-workflow.read.v1', payload); }
+
   @MessagePattern({ cmd: 'operations.ledger.tasks.capabilities.v1' })
   taskCapabilities(@Payload() payload: unknown) {
     return this.delegate('operations.ledger.tasks.capabilities.v1', payload);

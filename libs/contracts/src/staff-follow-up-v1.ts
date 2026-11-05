@@ -6,3 +6,7 @@ export const StaffEnabledReadResultSchema = z.union([
   z.object({ available: z.literal(false) }).strict(),
   z.object({ available: z.literal(true), items: z.array(z.object({ id, enabled: z.boolean() }).strict()).min(1).max(2) }).strict(),
 ]);
+export const StaffWorkflowReadPayloadSchema = z.object({ tenantId: id, internalToken: z.string().min(1).max(4096), body: z.object({ workflowId: id, revision: id, registryIds: z.array(id).min(1).max(64).refine(ids => new Set(ids).size === ids.length) }).strict() }).strict();
+export const StaffWorkflowReadResultSchema = z.object({ revision: id, attendanceDueMs: z.number().int().positive().safe(), transitionRoles: z.object({
+  accept: z.array(id).min(1).max(16), attend: z.array(id).min(1).max(16), resolve: z.array(id).min(1).max(16),
+}).strict() }).strict();

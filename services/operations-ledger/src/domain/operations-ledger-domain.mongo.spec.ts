@@ -86,6 +86,11 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     const a = { ...write, workflowId: 'north', name: 'North', cameraIds: ['camera', 'camera-two'], commandId: 'north-command', policy: north };
     await domain.writeTaskPolicy(a); expect(await domain.writeTaskPolicy(a)).toMatchObject({ policy: north });
     await domain.writeTaskPolicy({ ...write, workflowId: 'south', name: 'South', commandId: 'south-command', policy: south });
+    const reference = { workflowId: 'north', revision: 'north-v1', registryIds: ['camera'] };
+    expect(await domain.readStaffWorkflow('tenant', reference)).toMatchObject({ revision: 'north-v1', attendanceDueMs: 2000, transitionRoles: { accept: ['north-role'] } });
+    await expect(domain.readStaffWorkflow('tenant', { ...reference, revision: 'stale' })).rejects.toThrow('LEDGER_TASK_POLICY_UNAVAILABLE');
+    await expect(domain.readStaffWorkflow('tenant', { ...reference, registryIds: ['foreign-camera'] })).rejects.toThrow('LEDGER_TASK_POLICY_UNAVAILABLE');
+    await expect(domain.readStaffWorkflow('foreign', reference)).rejects.toThrow();
     expect((await domain.readTaskPolicy('tenant')).policy?.revision).toBe('current');
     const choices = await domain.listTaskPolicies({ tenantId: 'tenant', actorId: 'admin', allowedCameraIds: ['camera', 'camera-two'], internalToken: 'fixture-token', limit: 10 });
     expect(choices).toMatchObject({ defaultAvailable: true, nextCursor: null, items: [{ workflowId: 'north', name: 'North' }, { workflowId: 'south', name: 'South' }] });
