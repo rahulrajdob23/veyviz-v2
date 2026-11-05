@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TextEncoder } from 'node:util';
 import type { ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
-import { ResponsePolicyEditor } from './response-policy-editor';
+import { ResponsePolicyEditor,policyMillisecondsFromInput,policyTimeDecimal } from './response-policy-editor';
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
@@ -33,7 +33,7 @@ it('builds an ordered five-minute escalation and prevents removing its prerequis
   await choose(select('Severity'), 'critical');
   await choose(select('Condition'), 'duration');
   const duration = Array.from(stageTwo.querySelectorAll('label')).find(item => item.textContent?.startsWith('Minimum duration'))!.querySelector('input')!;
-  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(duration, '300000'); duration.dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(duration, '300'); duration.dispatchEvent(new Event('input', { bubbles: true })); });
   const required = select('Required earlier stages');
   await act(async () => { required.options[0].selected = true; required.dispatchEvent(new Event('change', { bubbles: true })); });
   expect(button('Remove stage 1').disabled).toBe(true);
@@ -293,7 +293,7 @@ it('saves and reloads the exact original-opening delay interval in the drawing e
   const label = (name: string) => Array.from(host.querySelectorAll('label')).find(item => item.textContent?.startsWith(name))!;
   await act(async () => { const select = label('Condition 1 type').querySelector('select')!;
     select.value = 'event_delay'; select.dispatchEvent(new Event('change', { bubbles: true })); });
-  for (const [name, value] of [['minimum', '120000'], ['maximum', '240000']]) {
+  for (const [name, value] of [['minimum', '120'], ['maximum', '4']]) {
     await act(async () => { const input = label(`Condition 1 ${name} delay`).querySelector('input')!;
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
       input.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -304,7 +304,46 @@ it('saves and reloads the exact original-opening delay interval in the drawing e
   expect(saved.stages[0].condition).toEqual({ kind: 'expression', version: 1, root: { kind: 'event_delay',
     firstSelectorId: 'source-selector', secondSelectorId: 'loss-selector', minDelayMs: 120000, maxDelayMs: 240000 } });
   await act(async () => root.render(<ResponsePolicyEditor {...props} sources={sources} policy={saved} onSave={save} />));
-  expect(label('Condition 1 minimum delay').querySelector('input')!.value).toBe('120000');
-  expect(label('Condition 1 maximum delay').querySelector('input')!.value).toBe('240000');
+  expect(label('Condition 1 minimum delay').querySelector('input')!.value).toBe('2');
+  expect(label('Condition 1 maximum delay').querySelector('input')!.value).toBe('4');
   await act(async () => root.unmount());
+});
+
+it('converts customer time units exactly and refuses fractional milliseconds instead of rounding',()=>{
+  for(const milliseconds of [0,1,3,17,100,1001,60000,120001,300000,86400000]){
+    const seconds=policyTimeDecimal(milliseconds,'seconds');expect(seconds).not.toBeNull();expect(policyMillisecondsFromInput(seconds!,'seconds')).toBe(milliseconds);
+    const minutes=policyTimeDecimal(milliseconds,'minutes');if(minutes!==null)expect(policyMillisecondsFromInput(minutes,'minutes')).toBe(milliseconds);
+  }
+  expect(policyTimeDecimal(1,'seconds')).toBe('0.001');expect(policyTimeDecimal(1,'minutes')).toBeNull();
+  expect(policyTimeDecimal(300000,'minutes')).toBe('5');expect(policyMillisecondsFromInput('0.0005','seconds')).toBeNull();
+  expect(policyMillisecondsFromInput('0.00001','minutes')).toBeNull();expect(policyMillisecondsFromInput('1e3','seconds')).toBeNull();
+});
+it('keeps omitted SOP/notification fields absent on an untouched saved policy',async()=>{
+  const host=document.createElement('div'),root=createRoot(host),save=jest.fn();
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} onSave={save}/>));
+  expect(host.textContent).toContain('Authorized alert-type choices and notification defaults are unavailable.');
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!.click());
+  expect(save).toHaveBeenCalledWith(policy);expect(save.mock.calls[0][0]).not.toHaveProperty('name');expect(save.mock.calls[0][0]).not.toHaveProperty('notifications');
+  await act(async()=>root.unmount());
+});
+it('edits the readable SOP name and instruction without changing source or timing meaning',async()=>{
+  const host=document.createElement('div'),root=createRoot(host),save=jest.fn();await act(async()=>root.render(<ResponsePolicyEditor {...props} onSave={save}/>));
+  const field=(name:string)=>Array.from(host.querySelectorAll('label')).find(label=>label.textContent?.startsWith(name))!.querySelector('input,textarea')!;
+  await act(async()=>{const name=field('SOP name') as HTMLInputElement;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(name,'East exit response');name.dispatchEvent(new Event('input',{bubbles:true}));});
+  await act(async()=>{const instruction=field('Staff instruction') as HTMLTextAreaElement;Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(instruction,'Check the exit and record the outcome.');instruction.dispatchEvent(new Event('input',{bubbles:true}));});
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!.click());
+  expect(save).toHaveBeenCalledWith({...policy,name:'East exit response',staffInstruction:'Check the exit and record the outcome.'});await act(async()=>root.unmount());
+});
+it('defaults only a newly selected event-delay condition to within five minutes and retains an old zero minimum',async()=>{
+  const initial:ResponsePolicyV1={...policy,windowMs:600000,selectors:[...policy.selectors,{...policy.selectors[0],id:'second',sourceId:'second-rule'}],
+    stages:[{...policy.stages[0],condition:{kind:'expression',version:1,root:{kind:'occurrence',selectorId:'source-selector'}}}]};
+  const sources=[...props.sources,{...props.sources[0],id:'second-rule'}],host=document.createElement('div'),root=createRoot(host),save=jest.fn();
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={initial} sources={sources} onSave={save}/>));
+  await act(async()=>{const type=host.querySelector<HTMLSelectElement>('[aria-label="Condition 1 type"]')!;type.value='event_delay';type.dispatchEvent(new Event('change',{bubbles:true}));});
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!.click());
+  expect(save.mock.calls[0][0].stages[0].condition.root).toMatchObject({kind:'event_delay',minDelayMs:1,maxDelayMs:300000});
+  const stored={...initial,stages:[{...initial.stages[0],condition:{kind:'expression' as const,version:1 as const,root:{kind:'event_delay' as const,firstSelectorId:'source-selector',secondSelectorId:'second',minDelayMs:0,maxDelayMs:17}}}]};
+  save.mockClear();await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={stored} sources={sources} onSave={save}/>));
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!.click());expect(save).toHaveBeenCalledWith(stored);
+  await act(async()=>root.unmount());
 });

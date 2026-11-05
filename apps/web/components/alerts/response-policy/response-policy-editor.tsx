@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ResponsePolicyV1Schema, type Location, type ResponsePolicyV1, type ResponseConditionNode } from '@veyviz/contracts/dist/response-policy-v1';
 import { Button } from '@/components/ui/button';
 import {ResponsePolicyRouteChoices} from './response-policy-route-choices';
@@ -13,6 +13,7 @@ type Props = {
   sources: Array<Choice & { kind: ResponsePolicyV1['selectors'][number]['kind']; domainClass: ResponsePolicyV1['selectors'][number]['domainClass']; binding?: SelectorBinding }>;
   cameras: Choice[];
   routes: Choice[];
+  notificationTypes?:Choice[];
   routeScope?:string;
   canEdit: boolean;
   onSave: (policy: ResponsePolicyV1) => void;
@@ -28,6 +29,31 @@ type Props = {
   saveLabel?: string;
 };
 type Stage = ResponsePolicyV1['stages'][number];
+type TimeUnit='seconds'|'minutes';
+export function policyTimeDecimal(milliseconds:number,unit:TimeUnit):string|null{
+  if(!Number.isSafeInteger(milliseconds)||milliseconds<0)return null;
+  const scale=unit==='minutes'?60000:1000,whole=Math.floor(milliseconds/scale);let remainder=milliseconds%scale,digits='';
+  for(let at=0;remainder&&at<6;at++){remainder*=10;digits+=String(Math.floor(remainder/scale));remainder%=scale;}
+  return remainder?null:`${whole}${digits?`.${digits}`:''}`;
+}
+export function policyMillisecondsFromInput(value:string,unit:TimeUnit):number|null{
+  const match=/^(\d+)(?:\.(\d*))?$/.exec(value);if(!match)return null;
+  const fraction=(match[2]??'').replace(/0+$/,''),scale=unit==='minutes'?60000:1000;
+  if(fraction.length>(unit==='minutes'?5:3))return null;
+  const divisor=10**fraction.length,part=Number(fraction||'0')*scale;
+  if(part%divisor!==0)return null;const milliseconds=Number(match[1])*scale+part/divisor;
+  return Number.isSafeInteger(milliseconds)?milliseconds:null;
+}
+function TimeField({label,value,onChange,min=0,max=86400000}:{label:string;value:number;onChange:(value:number)=>void;min?:number;max?:number}){
+  const [unit,setUnit]=useState<TimeUnit>(value>0&&value%60000===0?'minutes':'seconds');
+  const [text,setText]=useState(()=>policyTimeDecimal(value,unit)??'');const seen=useRef(value);
+  useEffect(()=>{if(!Object.is(value,seen.current)){const next=policyTimeDecimal(value,unit);if(next!==null)setText(next);}seen.current=value;},[value,unit]);
+  const valid=policyMillisecondsFromInput(text,unit),minutes=policyTimeDecimal(value,'minutes');
+  return <span className="inline-flex gap-2"><label>{label}<input aria-label={label} inputMode="decimal" value={text}
+    aria-invalid={valid===null||valid<min||valid>max} onChange={event=>{const raw=event.target.value,next=policyMillisecondsFromInput(raw,unit),bounded=next!==null&&next>=min&&next<=max?next:NaN;setText(raw);seen.current=bounded;onChange(bounded);}}/></label>
+    <label>{label} unit <select aria-label={`${label} unit`} value={unit} onChange={event=>{const next=event.target.value as TimeUnit,converted=policyTimeDecimal(value,next);if(converted===null)return;setUnit(next);setText(converted);}}>
+      <option value="seconds">Seconds</option><option value="minutes" disabled={minutes===null}>Minutes</option></select></label></span>;
+}
 const matchesSource = (source: Props['sources'][number], item: ResponsePolicyV1['selectors'][number]) =>
   source.id === item.sourceId && source.kind === item.kind && source.domainClass === item.domainClass &&
   (!source.binding || (item.registryIds.length === 1 && item.registryIds[0] === source.binding.registryId &&
@@ -37,11 +63,13 @@ export function ResponsePolicyEditor(props: Props) {
   return <PolicyForm key={JSON.stringify(props.policy)} {...props} />;
 }
 
-function PolicyForm({ policy, locations, sources, cameras, routes, routeScope,canEdit, onSave, onPublish, pendingAction, onPreview, onHypotheticalPreview, onMultiPreview, onRecurrencePreview, onPreviewInputsChange, previewContent, onDraftChange, saveLabel = 'Save policy' }: Props) {
+function PolicyForm({ policy, locations, sources, cameras, routes, notificationTypes,routeScope,canEdit, onSave, onPublish, pendingAction, onPreview, onHypotheticalPreview, onMultiPreview, onRecurrencePreview, onPreviewInputsChange, previewContent, onDraftChange, saveLabel = 'Save policy' }: Props) {
   const [draft, setDraft] = useState(policy);
   const [invalid, setInvalid] = useState(false);
   const [newSource, setNewSource] = useState('');
   const [sourceError, setSourceError] = useState('');
+  const [notificationType,setNotificationType]=useState(policy.notifications?.responseTypeKey??'');
+  const [notificationError,setNotificationError]=useState('');
   const [previewSource, setPreviewSource] = useState('');
   const [previewSeverity, setPreviewSeverity] = useState('');
   const [multiSources, setMultiSources] = useState<string[]>([]);
@@ -63,7 +91,8 @@ function PolicyForm({ policy, locations, sources, cameras, routes, routeScope,ca
       && item.registryIds.every((id) => allowed(cameras, id)));
   const hasAccess=(value:ResponsePolicyV1)=>hasScope(value)&&value.stages.every(item=>routeScope?
     routeAccess[item.id]?.key===routeContext&&routeAccess[item.id].ready&&item.routeRefs.every(ref=>routeAccess[item.id].refs.includes(ref)):item.routeRefs.every(id=>allowed(routes,id)));
-  const authorized = hasAccess(draft);
+  const notificationsChanged=JSON.stringify(draft.notifications)!==JSON.stringify(policy.notifications);
+  const authorized = hasAccess(draft)&&(!notificationsChanged||!draft.notifications||!!notificationTypes?.some(type=>type.id===draft.notifications?.responseTypeKey));
   if (!hasScope(policy)||!hasScope(draft)||(!routeScope&&(!hasAccess(policy)||!authorized))) return <p role="status">Policy details are unavailable for your current access.</p>;
   const options = (choices: Choice[]) => choices.map((item) => <option key={item.id} value={item.id}>{item.label}</option>);
   const multi = (event: React.ChangeEvent<HTMLSelectElement>) => Array.from(event.target.selectedOptions, (option) => option.value);
@@ -78,14 +107,16 @@ function PolicyForm({ policy, locations, sources, cameras, routes, routeScope,ca
   return <section aria-label="Response policy editor" className="space-y-4">
     <fieldset disabled={!canEdit} className="space-y-4">
       <fieldset disabled={Boolean(pendingAction)} className="space-y-4">
+      <label>SOP name <input maxLength={120} value={draft.name??''} onChange={event=>change({name:event.target.value||undefined})}/></label>
+      <label>Staff instruction <textarea maxLength={2000} value={draft.staffInstruction??''} onChange={event=>change({staffInstruction:event.target.value||undefined})}/></label>
       <label>Location <select value={selectedLocation?.id ?? ''}
         onChange={(event) => { const selected = locations.find((item) => item.id === event.target.value); if (selected) change({ location: selected.location }); }}>
         <option value="" disabled>Location unavailable</option>{options(locations)}</select></label>
-      {number('Window (ms)', draft.windowMs, (windowMs) => change({ windowMs }), 1)}
-      {number('Evidence freshness (ms)', draft.freshnessMs, (freshnessMs) => change({ freshnessMs }), 1)}
-      {number('Maximum evidence gap (ms)', draft.maxGapMs, (maxGapMs) => change({ maxGapMs }), 1)}
-      {number('Allowed lateness (ms)', draft.allowedLatenessMs, (allowedLatenessMs) => change({ allowedLatenessMs }), 1)}
-      {number('Maximum clock error (ms)', draft.maxClockErrorMs, (maxClockErrorMs) => change({ maxClockErrorMs }))}
+      <TimeField label="Window" value={draft.windowMs} min={1} onChange={windowMs=>change({windowMs})}/>
+      <TimeField label="Evidence freshness" value={draft.freshnessMs} min={1} onChange={freshnessMs=>change({freshnessMs})}/>
+      <TimeField label="Maximum evidence gap" value={draft.maxGapMs} min={1} onChange={maxGapMs=>change({maxGapMs})}/>
+      <TimeField label="Allowed lateness" value={draft.allowedLatenessMs} min={1} onChange={allowedLatenessMs=>change({allowedLatenessMs})}/>
+      <TimeField label="Maximum clock error" value={draft.maxClockErrorMs} max={120000} onChange={maxClockErrorMs=>change({maxClockErrorMs})}/>
       {number('Maximum sources', draft.maxSources, (maxSources) => change({ maxSources }), 1)}
       {draft.selectors.map((selector, index) => <fieldset key={selector.id} className="space-y-2"><legend>Source {index + 1}</legend>
         <p>Source: {sources.find((source) => matchesSource(source, selector))?.label}</p>
@@ -122,19 +153,19 @@ function PolicyForm({ policy, locations, sources, cameras, routes, routeScope,ca
           onChange={(root) => stage(index, { condition: { kind: 'expression', version: 1, root } })} /> : item.condition.kind === 'corroboration' ? <>
           <label>Sources <select multiple value={item.condition.selectorIds} onChange={(event) => stage(index, { condition: { ...item.condition as Extract<Stage['condition'], { kind: 'corroboration' }>, selectorIds: multi(event) } })}>
             {draft.selectors.map((selector, at) => <option key={selector.id} value={selector.id}>Source {at + 1}</option>)}</select></label>
-          {number('Within (ms)', item.condition.withinMs, (withinMs) => stage(index, { condition: { ...item.condition as Extract<Stage['condition'], { kind: 'corroboration' }>, withinMs } }), 1)}
+          <TimeField label="Within" value={item.condition.withinMs} min={1} onChange={withinMs=>stage(index,{condition:{...item.condition as Extract<Stage['condition'],{kind:'corroboration'}>,withinMs}})}/>
           <label><input type="checkbox" checked={item.condition.ordered} onChange={(event) => stage(index, { condition: { ...item.condition as Extract<Stage['condition'], { kind: 'corroboration' }>, ordered: event.target.checked } })} />Ordered</label>
           <label><input type="checkbox" checked={item.condition.independent} onChange={(event) => stage(index, { condition: { ...item.condition as Extract<Stage['condition'], { kind: 'corroboration' }>, independent: event.target.checked } })} />Independent sources</label>
         </> : <>
           <label>Source <select value={item.condition.selectorId} onChange={(event) => stage(index, { condition: { ...item.condition, selectorId: event.target.value } as Stage['condition'] })}>
             {draft.selectors.map((selector, at) => <option key={selector.id} value={selector.id}>Source {at + 1}</option>)}</select></label>
-          {item.condition.kind === 'duration' && number('Minimum duration (ms)', item.condition.minimumMs, (minimumMs) => stage(index, { condition: { kind: 'duration', selectorId: (item.condition as Extract<Stage['condition'], { kind: 'duration' }>).selectorId, minimumMs } }), 1)}
+          {item.condition.kind==='duration'&&<TimeField label="Minimum duration" value={item.condition.minimumMs} min={1} onChange={minimumMs=>stage(index,{condition:{kind:'duration',selectorId:(item.condition as Extract<Stage['condition'],{kind:'duration'}>).selectorId,minimumMs}})}/>}
           {item.condition.kind === 'recurrences' && number('Minimum recurrences', item.condition.minimum, (minimum) => stage(index, { condition: { kind: 'recurrences', selectorId: (item.condition as Extract<Stage['condition'], { kind: 'recurrences' }>).selectorId, minimum } }), 1)}
         </>}
         {routeScope?<ResponsePolicyRouteChoices scope={routeScope} policy={draft} stageId={item.id} canEdit={canEdit&&!pendingAction} selected={item.routeRefs}
           onChange={routeRefs=>stage(index,{routeRefs})} onAvailability={(refs,ready)=>setRouteAccess(previous=>JSON.stringify(previous[item.id])===JSON.stringify({key:routeContext,refs,ready})?previous:{...previous,[item.id]:{key:routeContext,refs,ready}})}/>:
           <label>Routes <select multiple value={item.routeRefs.filter((id) => allowed(routes, id))} onChange={(event) => stage(index, { routeRefs: multi(event) })}>{options(routes)}</select></label>}
-        {number('Reminder interval (ms; 0 disables)', item.reminderMs ?? 0, (reminderMs) => stage(index, { reminderMs: reminderMs || undefined }))}
+        <TimeField label="Reminder interval (0 disables)" value={item.reminderMs??0} onChange={reminderMs=>stage(index,{reminderMs:reminderMs===0?undefined:reminderMs})}/>
         <button type="button" disabled={draft.stages.length === 1 || draft.stages.some((other) => other.requires.includes(item.id))}
           onClick={() => change({ stages: draft.stages.filter((other) => other.id !== item.id) })}>Remove stage {index + 1}</button>
         {draft.stages.some((other) => other.requires.includes(item.id)) && <p>Remove this stage from later requirements before deleting it.</p>}
@@ -148,7 +179,26 @@ function PolicyForm({ policy, locations, sources, cameras, routes, routeScope,ca
       {draft.stages.length >= 4 && <p>At most four stages can be configured.</p>}
       <label>Clear <select value={draft.clear} onChange={(event) => change({ clear: event.target.value as ResponsePolicyV1['clear'] })}><option value="manual">Manual</option><option value="all_closed_after_window">All closed after window</option></select></label>
       <label>Acknowledgement <select value={draft.acknowledgement} onChange={(event) => change({ acknowledgement: event.target.value as ResponsePolicyV1['acknowledgement'] })}><option value="record_only">Record only</option><option value="stop_reminders">Stop reminders</option></select></label>
-      {number('Cooldown (ms)', draft.cooldownMs, (cooldownMs) => change({ cooldownMs }))}
+      <TimeField label="Cooldown" value={draft.cooldownMs} onChange={cooldownMs=>change({cooldownMs})}/>
+      <fieldset><legend>Notifications</legend>
+        <label>Notification mode <select value={draft.notifications?.mode??'unchanged'} disabled={!notificationTypes?.length} onChange={event=>{
+          if(event.target.value==='unchanged'){change({notifications:undefined});setNotificationError('');return;}
+          const responseTypeKey=notificationType;
+          if(!responseTypeKey||!notificationTypes?.some(type=>type.id===responseTypeKey)){setNotificationError('Choose an authorized alert type first.');return;}
+          setNotificationError('');
+          change({notifications:{mode:event.target.value as NonNullable<ResponsePolicyV1['notifications']>['mode'],responseTypeKey,occasions:draft.notifications?.occasions??[]}});
+        }}><option value="unchanged">Keep existing behavior</option><option value="alert_type_defaults">Alert type defaults</option><option value="override">Explicit policy override</option><option value="disabled">No notifications</option></select></label>
+        {!notificationTypes?.length?<p>Authorized alert-type choices and notification defaults are unavailable. Existing notification settings are preserved.</p>:<>
+          <label>Response alert type <select value={notificationType} onChange={event=>{
+            if(!canEdit||pendingAction||!notificationTypes.some(type=>type.id===event.target.value))return;setNotificationType(event.target.value);setNotificationError('');
+            if(draft.notifications)change({notifications:{...draft.notifications,responseTypeKey:event.target.value}});
+          }}><option value="">Choose an authorized alert type</option>{notificationTypes.map(type=><option key={type.id} value={type.id}>{type.label}</option>)}</select></label>
+          {(['initial','escalation','reminder','resolution'] as const).map(occasion=><label key={occasion}><input type="checkbox" disabled={!draft.notifications||draft.notifications.mode==='disabled'}
+            checked={draft.notifications?.occasions.includes(occasion)??false} onChange={event=>{if(draft.notifications)change({notifications:{...draft.notifications,
+              occasions:event.target.checked?[...draft.notifications.occasions,occasion]:draft.notifications.occasions.filter(value=>value!==occasion)}});}}/>{occasion[0].toUpperCase()+occasion.slice(1)}</label>)}
+        </>}
+        {notificationError&&<p role="alert">{notificationError}</p>}
+      </fieldset>
       </fieldset>
       <Button type="button" disabled={!authorized||pendingAction === 'published'} onClick={() => submit('draft')}>{saveLabel}</Button>
       {onPublish && <Button type="button" disabled={!authorized||pendingAction === 'draft'} onClick={() => submit('published')}>Publish configuration</Button>}
@@ -211,7 +261,7 @@ function ExpressionEditor({ root, selectors, sources, windowMs, onChange }: { ro
           const children = group ? node.children : [leaf(), leaf()];
           set(kind === 'sequence' ? { kind, withinMs: Math.max(1, Math.min(windowMs || 1, 1000)), children } : { kind, children });
         } else if (kind === 'event_delay') set({ kind, firstSelectorId: first, secondSelectorId: selectors[1]?.id ?? '',
-          minDelayMs: 0, maxDelayMs: Math.max(0, Math.min(windowMs, 1000)) });
+          minDelayMs: 1, maxDelayMs: Math.max(1, Math.min(windowMs, 300000)) });
         else if (kind === 'duration') set({ kind, selectorId: first, minimumMs: 1 });
         else if (kind === 'recurrences') set({ kind, selectorId: first, minimum: 1 });
         else if (kind === 'corroboration') set({ kind, selectorIds: selectors.slice(0, 2).map((selector) => selector.id), ordered: false, independent: true, withinMs: 1 });
@@ -220,8 +270,7 @@ function ExpressionEditor({ root, selectors, sources, windowMs, onChange }: { ro
         <option value="event_delay" disabled={selectors.length < 2}>Delay between events</option><option value="corroboration">Corroboration</option><option value="all" disabled={!group && (depth >= 4 || size + 2 > 31)}>All</option>
         <option value="any" disabled={!group && (depth >= 4 || size + 2 > 31)}>Any</option><option value="sequence" disabled={!group && (depth >= 4 || size + 2 > 31)}>Sequence</option></select></label>
       {group ? <>
-        {node.kind === 'sequence' && <label>Condition {path} sequence window (ms)<input type="number" min={1} max={windowMs} value={node.withinMs}
-          onChange={(event) => set({ ...node, withinMs: event.target.valueAsNumber })} /></label>}
+        {node.kind === 'sequence' && <TimeField label={`Condition ${path} sequence window`} value={node.withinMs} min={1} max={windowMs} onChange={withinMs=>set({...node,withinMs})}/>}
         {node.children.map((child, index) => <div key={`${path}.${index + 1}`}>
           {render(child, depth + 1, `${path}.${index + 1}`, (next) => set({ ...node, children: node.children.map((item, at) => at === index ? next : item) }))}
           <button type="button" disabled={node.children.length <= 2} aria-label={`Remove condition ${path}.${index + 1}`}
@@ -230,26 +279,24 @@ function ExpressionEditor({ root, selectors, sources, windowMs, onChange }: { ro
           onClick={() => set({ ...node, children: [...node.children, leaf()] })}>Add condition</button>
       </> : node.kind === 'event_delay' ? <>
         <p>Delay is measured between the two original event openings. Both bounds include their endpoints. A positive minimum requires a later opening.
-          Maximum 300000 ms means within five minutes; minimum 300000 ms means at least five minutes. A still-present duration is a separate condition.
+          A maximum of five minutes means within five minutes; a minimum of five minutes means at least five minutes. The default minimum is 0.001 seconds, requiring a later opening. A still-present duration is a separate condition.
           Missing opening times and timing intervals that cross a delay bound remain unknown.</p>
         <label>Condition {path} first event <select value={node.firstSelectorId} onChange={event => set({ ...node, firstSelectorId: event.target.value })}>
           {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find(source => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
         <label>Condition {path} second event <select value={node.secondSelectorId} onChange={event => set({ ...node, secondSelectorId: event.target.value })}>
           {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find(source => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
-        <label>Condition {path} minimum delay (ms)<input type="number" min={0} max={node.maxDelayMs} value={node.minDelayMs}
-          onChange={event => set({ ...node, minDelayMs: event.target.valueAsNumber })} /></label>
-        <label>Condition {path} maximum delay (ms)<input type="number" min={node.minDelayMs} max={windowMs} value={node.maxDelayMs}
-          onChange={event => set({ ...node, maxDelayMs: event.target.valueAsNumber })} /></label>
+        <TimeField label={`Condition ${path} maximum delay`} value={node.maxDelayMs} min={node.minDelayMs} max={windowMs} onChange={maxDelayMs=>set({...node,maxDelayMs})}/>
+        <TimeField label={`Condition ${path} minimum delay (optional)`} value={node.minDelayMs} min={0} max={node.maxDelayMs} onChange={minDelayMs=>set({...node,minDelayMs})}/>
       </> : node.kind === 'corroboration' ? <>
         <label>Condition {path} sources <select multiple value={node.selectorIds} onChange={(event) => set({ ...node, selectorIds: Array.from(event.target.selectedOptions, option => option.value) })}>
           {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find((source) => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
-        <label>Condition {path} within (ms)<input type="number" min={1} value={node.withinMs} onChange={(event) => set({ ...node, withinMs: event.target.valueAsNumber })} /></label>
+        <TimeField label={`Condition ${path} within`} value={node.withinMs} min={1} onChange={withinMs=>set({...node,withinMs})}/>
         <label><input type="checkbox" checked={node.ordered} onChange={(event) => set({ ...node, ordered: event.target.checked })} />Condition {path} ordered</label>
         <label><input type="checkbox" checked={node.independent} onChange={(event) => set({ ...node, independent: event.target.checked })} />Condition {path} independent sources</label>
       </> : <>
         <label>Condition {path} source <select value={node.selectorId} onChange={(event) => set({ ...node, selectorId: event.target.value })}>
           {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find((source) => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
-        {node.kind === 'duration' && <label>Condition {path} duration (ms)<input type="number" min={1} value={node.minimumMs} onChange={(event) => set({ ...node, minimumMs: event.target.valueAsNumber })} /></label>}
+        {node.kind === 'duration' && <TimeField label={`Condition ${path} duration`} value={node.minimumMs} min={1} onChange={minimumMs=>set({...node,minimumMs})}/>}
         {node.kind === 'recurrences' && <label>Condition {path} recurrences<input type="number" min={1} max={64} value={node.minimum} onChange={(event) => set({ ...node, minimum: event.target.valueAsNumber })} /></label>}
       </>}
     </fieldset>;

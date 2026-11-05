@@ -8,7 +8,7 @@ import { hasAccess } from '@/lib/access-control';
 import { ResponsePolicyEditor } from './response-policy-editor';
 import { listPolicies, PolicyRequestError, previewPolicyWithoutEvents, previewHypotheticalOccurrence, previewHypotheticalOccurrences, readPolicy, savePolicy, type PolicyPreview } from './response-policy-client';
 
-type Choices = Pick<ComponentProps<typeof ResponsePolicyEditor>, 'locations' | 'sources' | 'cameras' | 'routes'>;
+type Choices = Pick<ComponentProps<typeof ResponsePolicyEditor>, 'locations' | 'sources' | 'cameras' | 'routes' | 'notificationTypes'>;
 type CreateChoice = { label: string; location: ResponsePolicyV1['location']; selector: Omit<ResponsePolicyV1['selectors'][number], 'id'> };
 type Props = { enabled?: boolean; choices?: Choices; policyLabels?: Array<{ id: string; label: string }>;
   tenantId?: string; createChoices?: CreateChoice[];routeConfiguration?:boolean;
@@ -199,8 +199,9 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
     {visiblePolicies?.some((item) => describePolicy ? !describePolicy(item) : !policyLabels?.some((entry) => entry.id === item.policyId && entry.label.trim())) && <p>Some policy names are unavailable.</p>}
     {visiblePolicies && (policyLabels || describePolicy) && <ul>{visiblePolicies.map((item) => {
       const detail = described.find((entry) => entry.policy.policyId === item.policyId)?.detail;
-      const label = describePolicy ? detail?.label : policyLabels?.find((entry) => entry.id === item.policyId)?.label;
-      const peers = label && describePolicy ? described.filter((entry) => entry.detail?.label === label).map((entry) => entry.policy.policyId).sort() : [];
+      const description = describePolicy ? detail?.label : policyLabels?.find((entry) => entry.id === item.policyId)?.label;
+      const label=description&&item.name?`${item.name} · ${description}`:description;
+      const peers = label && describePolicy ? described.filter((entry) => (entry.detail?.label&&entry.policy.name?`${entry.policy.name} · ${entry.detail.label}`:entry.detail?.label) === label).map((entry) => entry.policy.policyId).sort() : [];
       const display = label && peers.length > 1 ? `${label} (${peers.indexOf(item.policyId) + 1})` : label;
       return display?.trim() ? <li key={item.policyId}><button type="button" disabled={busy || Boolean(attempt.current)} onClick={() => void open(item.policyId)}>{display}</button></li> : null;
     })}</ul>}

@@ -3,7 +3,7 @@ import type {ResponsePolicyV1} from '@veyviz/contracts/dist/response-policy-v1';
 import type {ResponsePolicyEditor} from './response-policy-editor';
 import type {VerifiedPolicyLocationChoice} from './response-policy-location-choices';
 
-type Choices=Pick<ComponentProps<typeof ResponsePolicyEditor>,'locations'|'sources'|'cameras'|'routes'>;
+type Choices=Pick<ComponentProps<typeof ResponsePolicyEditor>,'locations'|'sources'|'cameras'|'routes'|'notificationTypes'>;
 const key=(value:Choices['sources'][number])=>JSON.stringify([value.id,value.kind,value.domainClass,value.binding]);
 function sourcesForLocation(snapshot:VerifiedPolicyLocationChoice){
   const {location,catalogs}=snapshot;if(!location.enabled||new Set(catalogs.map(item=>item.camera.registryId)).size!==catalogs.length)return null;
