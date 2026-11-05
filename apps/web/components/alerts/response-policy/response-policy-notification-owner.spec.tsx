@@ -26,8 +26,9 @@ it('uses owner type defaults and preserves empty legacy routes when configuring 
   await act(async()=>{const type=select('Response alert type');type.value='response';type.dispatchEvent(new Event('change',{bubbles:true}));});
   await act(async()=>{const mode=select('Notification mode');mode.value='alert_type_defaults';mode.dispatchEvent(new Event('change',{bubbles:true}));});
   expect(host.textContent).toContain('2 email and 1 WhatsApp recipients');expect(host.textContent).toContain('eligible severities: high, critical');
+  const initial=Array.from(host.querySelectorAll('label')).find(label=>label.textContent==='Initial')!.querySelector('input')!;await act(async()=>initial.click());
   await act(async()=>Array.from(host.querySelectorAll('button')).find(button=>button.textContent==='Save policy')!.click());
-  expect(save).toHaveBeenCalledWith(expect.objectContaining({notifications:{mode:'alert_type_defaults',responseTypeKey:'response',occasions:[]},stages:[expect.objectContaining({routeRefs:[]})]}));
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({notifications:{mode:'alert_type_defaults',responseTypeKey:'response',occasions:['initial']},stages:[expect.objectContaining({routeRefs:[]})]}));
   const saved=save.mock.calls[0][0] as ResponsePolicyV1;await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={saved}/>));
   expect(host.textContent).toContain('Security response');expect(host.textContent).toContain('2 email and 1 WhatsApp recipients');expect(host.textContent).toContain('Security desk (email)');
   await act(async()=>root.unmount());

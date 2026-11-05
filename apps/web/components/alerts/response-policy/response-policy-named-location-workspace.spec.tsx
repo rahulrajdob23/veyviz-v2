@@ -34,8 +34,9 @@ const reply=(data:unknown,status=200)=>({ok:status>=200&&status<300,status,json:
 const calls=()=>jest.mocked(authenticatedFetch).mock.calls.map(([_scope,path,init])=>({path:String(path),body:init?.body?JSON.parse(String(init.body)):undefined}));
 const buttons=(name:string)=>Array.from(host.querySelectorAll('button')).filter(item=>item.textContent===name);
 const button=(name:string)=>{const value=buttons(name)[0];if(!value)throw new Error(`Missing button ${name}: ${host.textContent}`);return value;};
-function control(name:string,within:ParentNode=host){const value=Array.from(within.querySelectorAll('label')).find(item=>item.firstChild?.textContent?.trim()===name)?.querySelector('input,select');
-  if(!value)throw new Error(`Missing control ${name}`);return value as HTMLInputElement|HTMLSelectElement;}
+function control(name:string,within:ParentNode=host){const exact=Array.from(within.querySelectorAll('input,select')).find(item=>item.getAttribute('aria-label')===name);
+  const value=exact??Array.from(within.querySelectorAll('label')).find(item=>item.firstChild?.textContent?.trim()===name)?.querySelector('input,select');
+  if(!value)throw new Error(`Missing control ${name}; visible: ${host.textContent}; requests: ${calls().map(item=>item.path).join(', ')}`);return value as HTMLInputElement|HTMLSelectElement;}
 async function choose(name:string,value:string,within:ParentNode=host){await act(async()=>{const target=control(name,within) as HTMLSelectElement;target.value=value;target.dispatchEvent(new Event('change',{bubbles:true}));});}
 async function input(name:string,value:string){await act(async()=>{const target=control(name) as HTMLInputElement;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(target,value);target.dispatchEvent(new Event('input',{bubbles:true}));});}
 async function click(name:string){await act(async()=>{button(name).click();await Promise.resolve();});}
@@ -189,4 +190,18 @@ it('reopens the same named policy from Drawing and Alerts when one camera has tw
   await input('SOP name','Shared response');await click('Save draft');expect(policies[0]).toMatchObject({policyId:firstRead,revision:2,name:'Shared response',state:'draft'});
   await click('Publish configuration');expect(policies[0]).toMatchObject({policyId:firstRead,revision:3,name:'Shared response',state:'published'});
   expect(calls().filter(item=>item.path==='/web-api/alerts/response-policies'&&item.body).map(item=>item.body.policy.policyId)).toEqual([firstRead,firstRead]);
+});
+
+it('saves and reopens an owner-selected task deadline on its native camera while publication is held',async()=>{
+  policies=[locationEditorPolicy()];const original=jest.mocked(authenticatedFetch).getMockImplementation()!;
+  jest.mocked(authenticatedFetch).mockImplementation((scope,path,init)=>{
+    if(String(path)==='/web-api/alerts/response-policies/routes/ledger-choices')return Promise.resolve(reply({data:{tenantId:'tenant',policyId:'policy',stageId:'stage',items:[{sourceId:'ledger-deadline:acceptance',registryId:'a',label:'Missed acceptance · Camera a',providerAvailable:false}]}}));
+    return original(scope,path,init);
+  });
+  await render();await selectExisting();await reopen();await choose('Missed task deadline',JSON.stringify(['ledger-deadline:acceptance','a']));
+  expect(host.textContent).toContain('Ledger deadline execution is unavailable');await click('Add task deadline source');
+  expect(button('Publish configuration').disabled).toBe(true);await click('Save draft');
+  expect(policies[0].policyId).toBe('policy');expect(policies[0].selectors).toEqual(expect.arrayContaining([expect.objectContaining({kind:'ledger_overdue',sourceId:'ledger-deadline:acceptance',domainClass:'operational',registryIds:['a']})]));
+  await act(async()=>root.unmount());root=createRoot(host);await render();await selectExisting();await reopen();
+  expect(host.textContent).toContain('Missed acceptance · Camera a');expect(button('Publish configuration').disabled).toBe(true);
 });
