@@ -120,4 +120,17 @@ describe('authenticated Alert stream lifetime', () => {
     expect(SocketMock.instances).toHaveLength(1);
     expect(useAlertsStream.getState()).toMatchObject({ connected: false, rows: [], countsByCamera: {} });
   });
+
+  it('deduplicates committed response notices per incident without manufacturing Alert rows and rejects old socket notices', async () => {
+    const {connect}=useAlertsStream.getState();connect('owner-a');await flush();
+    const a=SocketMock.instances[0];
+    const notice=(socket:SocketMock,incidentId:string,revision:number)=>socket.onmessage?.({data:JSON.stringify({kind:'incident_response_changed',incidentId,revision,ts:1000})});
+    notice(a,'first',2);notice(a,'first',2);notice(a,'first',1);notice(a,'second',1);
+    expect(useAlertsStream.getState()).toMatchObject({responseRevision:2,rows:[],countsByCamera:{}});
+    connect('owner-b');await flush();const b=SocketMock.instances[1];
+    notice(a,'first',3);expect(useAlertsStream.getState().responseRevision).toBe(0);
+    notice(b,'first',1);expect(useAlertsStream.getState().responseRevision).toBe(1);
+    b.onmessage?.({data:JSON.stringify({kind:'incident_response_changed',incidentId:'first',revision:0,ts:1000})});
+    expect(useAlertsStream.getState()).toMatchObject({responseRevision:1,rows:[],countsByCamera:{}});
+  });
 });

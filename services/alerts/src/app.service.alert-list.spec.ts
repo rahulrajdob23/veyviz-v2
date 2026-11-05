@@ -3,6 +3,30 @@ import { AlertSchema } from './models/alert.model';
 import { performance } from 'node:perf_hooks';
 import { of, throwError } from 'rxjs';
 
+// These legacy unit fixtures contain no policy views. Real joins are covered by
+// app.service.policy-response.integration.spec.ts against Mongo in Cloud Build.
+function sourceOnlyIncidentReadFixture(service:AppService){
+  const model=Reflect.get(service,'incidentModel');
+  if(!model||model.aggregate)return;
+  model.aggregate=(pipeline:Array<Record<string,any>>)=>({exec:async()=>{
+    const match=pipeline.filter(stage=>stage.$match).at(-1)?.$match;
+    if(pipeline.some(stage=>stage.$group))return [{total:await model.countDocuments(match).exec(),detectionCount:0}];
+    const sort=pipeline.find(stage=>stage.$sort)?.$sort;
+    if(!sort){
+      const row=await model.findOne(match).lean().exec();
+      return row&&row.tenantId===match.tenantId&&row.id===match.id&&match.cameraId.$in.includes(row.cameraId)?[row]:[];
+    }
+    const projection=pipeline.find(stage=>stage.$project)?.$project;
+    const query=projection?.listProjection===0?model.find(match,{listProjection:0}):model.find(match);
+    if(projection?.sourceEventIds===0)query.select?.('-sourceEventIds');
+    let page=query.sort(sort);
+    const skip=pipeline.find(stage=>stage.$skip!==undefined)?.$skip;
+    if(skip!==undefined)page=page.skip(skip);
+    return page.limit(pipeline.find(stage=>stage.$limit)?.$limit).lean().exec();
+  }};
+}
+
+
 it('batches current scoped labels once for 100 alerts and never substitutes producer or geometry names', async () => {
   const ownerRows: Record<string, unknown> = {
     'cameras.registry': { items: [
@@ -127,6 +151,7 @@ it('limits internal alert ID recovery while preserving tenant, site and camera p
   const countDocuments = jest.fn().mockResolvedValue(0);
   const find = jest.fn(() => ({ sort: () => ({ skip: () => ({ limit: () => ({ lean: async () => [] }) }) }) }));
   const service = Object.assign(Object.create(AppService.prototype), { alertModel: { countDocuments, find } }) as AppService;
+  sourceOnlyIncidentReadFixture(service);
   await service.list({ page: 1, limit: 100, alertIds: ['event-a', 'event-b'], cameraIds: ['cam-a'], siteId: 'site-a' }, 'tenant-a');
   expect(find).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', siteId: 'site-a', cameraId: { $in: ['cam-a'] },
     $and: [{ $or: [{ id: { $in: ['event-a', 'event-b'] } }, { _id: { $in: [] } }] }] }));
@@ -169,6 +194,7 @@ it('logs only slow incident-list stage costs without identifiers or a fast-path 
       }),
     },
   }) as AppService;
+  sourceOnlyIncidentReadFixture(service);
   try {
     const query = {
       page: 1,
@@ -239,6 +265,7 @@ it('scopes a Watchlist alert deep link to its exact tenant event', async () => {
     alertModel: { countDocuments, find },
     resolveListMediaPath: jest.fn(() => undefined),
   }) as AppService;
+  sourceOnlyIncidentReadFixture(service);
 
   await expect(
     service.list(
@@ -286,6 +313,7 @@ it.each(['site-O1', 'site-o1', 'foreign-site'])(
       incidentModel: { countDocuments: countIncidents, find: findIncidents },
       closeStaleIncidents: jest.fn(),
     });
+    sourceOnlyIncidentReadFixture(service);
     await service.listIncidents({ siteId, page: 1, limit: 50 }, 'tenant-a');
     expect(countIncidents).toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: 'tenant-a', siteId }),
@@ -321,6 +349,7 @@ it('keeps missing and out-of-scope Alert detail identical without owner camera m
     alertModel: { findOne },
     resolveListMediaPath: jest.fn(() => undefined),
   }) as AppService;
+  sourceOnlyIncidentReadFixture(service);
 
   const denied = [];
   for (const scope of [[], ['other-site-camera']]) {
@@ -405,6 +434,7 @@ describe('incident reads preserve stored rows', () => {
       incidentModel: { countDocuments: () => ({ exec: async () => 1 }), find },
       alertModel: { aggregate },
     }) as AppService;
+  sourceOnlyIncidentReadFixture(service);
     const query = {
       page: 1,
       limit: 50,
@@ -492,6 +522,7 @@ describe('incident reads preserve stored rows', () => {
       },
       alertModel: { aggregate },
     }) as AppService;
+  sourceOnlyIncidentReadFixture(service);
     const before = JSON.stringify(row);
     const result = await service.listIncidents(
       { page: 1, limit: 50, projection: 'summary', cameraIds: ['cam-a'] },
@@ -556,6 +587,7 @@ describe('incident reads preserve stored rows', () => {
       incidentModel: { countDocuments, find, updateMany },
       alertModel: { aggregate, find: findImages },
     }) as AppService;
+  sourceOnlyIncidentReadFixture(service);
     const alertReadAllowedBuckets = jest
       .fn(Reflect.get(service, 'alertReadAllowedBuckets') as () => Set<string>)
       .mockReturnValue(new Set());
@@ -571,7 +603,7 @@ describe('incident reads preserve stored rows', () => {
     };
     expect(countDocuments).toHaveBeenCalledWith(filter);
     expect(find).toHaveBeenCalledWith(filter, { listProjection: 0 });
-    expect(sort).toHaveBeenCalledWith({ lastSeenAt: -1, _id: -1 });
+    expect(sort).toHaveBeenCalledWith({ severityRank: -1, lastSeenAt: -1, _id: -1 });
     expect(skip).toHaveBeenCalledWith(50);
     expect(limit).toHaveBeenCalledWith(50);
     expect(aggregate).toHaveBeenCalledWith([
@@ -643,6 +675,7 @@ describe('incident reads preserve stored rows', () => {
       incidentModel: { countDocuments, find, updateMany },
       alertModel: { aggregate: () => ({ exec: async () => [] }) },
     }) as AppService;
+  sourceOnlyIncidentReadFixture(service);
     const result = await service.listIncidents(
       { page: 1, limit: 50, cameraIds: ['cam-a'] },
       'tenant-a',
@@ -716,6 +749,7 @@ describe('incident reads preserve stored rows', () => {
       },
       alertModel: { find: findEvents },
     }) as AppService;
+  sourceOnlyIncidentReadFixture(service);
     for (const cameras of [[], ['other-camera']]) {
       await expect(
         service.getIncidentDetail(stored.id, 'tenant-a', cameras),
@@ -743,6 +777,7 @@ describe('incident reads preserve stored rows', () => {
     const service = Object.assign(Object.create(AppService.prototype), {
       incidentModel: { find, updateMany },
     }) as AppService;
+  sourceOnlyIncidentReadFixture(service);
     await expect(
       service.incidentCountsByCamera('tenant-a', [
         { cameraId: 'cam-a', dayStart: now - 86_400_000 },

@@ -16,7 +16,7 @@ export type IncidentWorkspaceQuery = {
   olderCritical?: boolean; windowMs?: number; from?: number; to?: number;
 };
 type Dimension = 'severity' | 'category' | 'type' | 'topology' | 'all';
-type Cursor = { v: 1; hash: string; expiresAt: number; window: { from: number; to: number }; lastSeenAt: number; id: string };
+type Cursor = { v: 2; hash: string; expiresAt: number; window: { from: number; to: number }; severityRank:number;lastSeenAt: number; id: string };
 export type WorkspaceContext = { window: { from: number; to: number }; hash: string; cursor?: Cursor; limit: number };
 
 export function filterValues(value?: string): string[] {
@@ -27,8 +27,10 @@ function decodeCursor(value: string | undefined, now: number): Cursor | undefine
   if (value === undefined) return undefined;
   try {
     if (!value || value.length > 2048 || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error();
-    const cursor = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as Cursor;
-    if (cursor.v !== 1 || !/^[a-f0-9]{64}$/.test(cursor.hash) || !/^[a-f0-9]{24}$/.test(cursor.id)
+    const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+    if (parsed?.v===1)throw new ConflictException({code:'CURSOR_RESET_REQUIRED',message:'Alert ordering changed; restart pagination'});
+    const cursor=parsed as Cursor;
+    if (cursor.v !== 2 || !Number.isSafeInteger(cursor.severityRank)||cursor.severityRank<0||cursor.severityRank>4|| !/^[a-f0-9]{64}$/.test(cursor.hash) || !/^[a-f0-9]{24}$/.test(cursor.id)
       || !Number.isSafeInteger(cursor.expiresAt) || !Number.isSafeInteger(cursor.lastSeenAt)
       || !Number.isSafeInteger(cursor.window?.from) || !Number.isSafeInteger(cursor.window?.to)
       || cursor.window.from < 0 || cursor.window.from >= cursor.window.to) throw new Error();
@@ -40,7 +42,7 @@ function decodeCursor(value: string | undefined, now: number): Cursor | undefine
   }
 }
 
-export function workspaceContext(query: IncidentWorkspaceQuery, tenantId: string, now = Date.now()): WorkspaceContext {
+export function workspaceContext(query: IncidentWorkspaceQuery, tenantId: string, now = Date.now(),generation=0): WorkspaceContext {
   if (!Array.isArray(query.cameraIds)) throw new BadRequestException('Authorized camera scope is required');
   const cursor = decodeCursor(query.cursor, now);
   const duration = query.windowMs ?? 7_200_000;
@@ -57,7 +59,7 @@ export function workspaceContext(query: IncidentWorkspaceQuery, tenantId: string
   }
   const limit = Math.max(1, Math.min(200, Math.trunc(query.limit || 50)));
   const fingerprint = {
-    tenantId, cameraIds: [...new Set(query.cameraIds)].sort(), window: { from, to }, limit,
+    tenantId,generation, cameraIds: [...new Set(query.cameraIds)].sort(), window: { from, to }, limit,
     severity: filterValues(query.severity), category: filterValues(query.category), type: filterValues(query.type),
     cameraId: query.cameraId, siteId: query.siteId, floorId: query.floorId, zoneId: query.zoneId,
     topologyKind: query.topologyKind, topologyId: query.topologyId, topologyUnassigned: Boolean(query.topologyUnassigned), triageStatus: query.triageStatus,
@@ -110,16 +112,17 @@ export function workspaceFilter(
 export function cursorFilter(filter: FilterQuery<AlertIncidentEntity>, cursor?: Cursor): FilterQuery<AlertIncidentEntity> {
   if (!cursor) return filter;
   return { ...filter, $and: [...(filter.$and ?? []), { $or: [
-    { lastSeenAt: { $lt: cursor.lastSeenAt } },
-    { lastSeenAt: cursor.lastSeenAt, _id: { $lt: new Types.ObjectId(cursor.id) } },
+    {severityRank:{$lt:cursor.severityRank}},
+    {severityRank:cursor.severityRank,lastSeenAt: { $lt: cursor.lastSeenAt } },
+    {severityRank:cursor.severityRank,lastSeenAt: cursor.lastSeenAt, _id: { $lt: new Types.ObjectId(cursor.id) } },
   ] }] };
 }
 
-export function nextWorkspaceCursor(context: WorkspaceContext, row: { lastSeenAt: number; _id?: unknown }, now = Date.now()): string {
+export function nextWorkspaceCursor(context: WorkspaceContext, row: { lastSeenAt: number;severityRank?:number; _id?: unknown }, now = Date.now()): string {
   const id = String(row._id);
   if (!/^[a-f0-9]{24}$/.test(id)) throw new Error('Incident cursor requires a persisted MongoDB identity');
-  return Buffer.from(JSON.stringify({ v: 1, hash: context.hash, expiresAt: context.cursor?.expiresAt ?? now + 1_800_000,
-    window: context.window, lastSeenAt: row.lastSeenAt, id } satisfies Cursor)).toString('base64url');
+  return Buffer.from(JSON.stringify({ v: 2, hash: context.hash, expiresAt: context.cursor?.expiresAt ?? now + 1_800_000,
+    window: context.window,severityRank:row.severityRank??0, lastSeenAt: row.lastSeenAt, id } satisfies Cursor)).toString('base64url');
 }
 
 export function facetBucketStages(field: string, kind?: AlertFacetBucket['kind']): PipelineStage.FacetPipelineStage[] {

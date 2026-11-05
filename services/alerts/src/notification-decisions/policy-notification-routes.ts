@@ -1,3 +1,6 @@
+import type {PolicyNotificationTypes} from './policy-notification-types';
+import {responsePolicyOccasion} from './policy-notification-occasions';
+import {normalizeRecipientContact} from '@veyviz/shared/dist/domain/notification-recipient';
 import {z} from 'zod';
 import type {ClientSession,Connection,Model} from 'mongoose';
 import {hashDeliveryRecipient} from '@veyviz/shared/dist/domain/delivery-outbox-hash';
@@ -34,7 +37,7 @@ export class PolicyNotificationRoutes implements RecipientOwner{
   private readonly rows:Model<ResponsePolicyRecord>;private readonly policies:MongoResponsePolicyStore;
   private readonly proofs=new Map<string,Proof>();
   constructor(connection:Connection,private readonly routing:NotificationRoutingService,private readonly iam:NotificationRecipientAuthority,
-    private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>,private readonly sourceRecipients?:RecipientOwner){
+    private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>,private readonly sourceRecipients?:RecipientOwner,private readonly typeDefaults?:PolicyNotificationTypes){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.policies=new MongoResponsePolicyStore(connection);
   }
   private routeScope(tenantId:string,routeRef:string){return {tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-route',key:routeRef};}
@@ -71,6 +74,9 @@ export class PolicyNotificationRoutes implements RecipientOwner{
     return this.save(payload,{...configuration,version:1,tenantId:policy.tenantId,policyId:policy.policyId,stageId,routeRef,principalId,revision:expectedRevision+1},expectedRevision,expectedRoutingRevision);
   }
   async allows(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requireActive=true){
+    if(policy.notifications?.mode==='disabled')return true;
+    if(policy.notifications){if(!this.typeDefaults)return false;for(const stage of policy.stages)if(!await this.typeDefaults.resolve(policy.tenantId,[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))],policy.notifications.responseTypeKey,stage.severity))return false;
+      if(policy.notifications.mode==='alert_type_defaults')return true;}
     const book=await this.routing.readVersioned(policy.tenantId);if(requireActive&&!book)return false;
     for(const stage of policy.stages)for(const routeRef of stage.routeRefs){
       const row=await this.rows.findOne(this.routeScope(policy.tenantId,routeRef)).readConcern('majority').lean().exec(),parsed=PolicyNotificationRouteSchema.safeParse(row?.data);
@@ -131,9 +137,27 @@ export class PolicyNotificationRoutes implements RecipientOwner{
           const source=await this.source.readCurrentInSession(tx.session!,ref);if(!source||source.tenantId!==fact.tenantId||source.registryId!==identity.registryId||source.causalActionId!==identity.causalActionId)throw unavailable();types.push(source.typeKey);}
         const purposes:string[]=[];
         for(const id of fact.factIds){const verified=await tx.get<PolicyFact>('verified-fact',id);if(!verified||verified.tenantId!==fact.tenantId||!fact.registryIds.includes(verified.registryId))throw unavailable();purposes.push(verified.domainClass);}
+        const notification=policy.notifications,occasion=responsePolicyOccasion(policy,state,fact);
+        if(notification&&(notification.mode==='disabled'||!occasion||!notification.occasions.includes(occasion)))
+          return {reasonId:reason.id,fact,routes:[],typeKeys:[],purposes:[],head,state,policy,defaultsHash:null};
+        if(notification?.mode==='alert_type_defaults'){
+          if(!this.typeDefaults)throw unavailable();
+          const defaults=await this.typeDefaults.resolve(policy.tenantId,fact.registryIds,notification.responseTypeKey,stage.severity,tx.session);
+          const book=await this.routing.readVersioned(policy.tenantId);if(!defaults||!book||!await this.routing.assertVersionInSession(tx.session!,book))throw unavailable();
+          const routes=book.recipients.flatMap(item=>{
+            if(item.i4Binding?.consent!=='opted_in')return [];
+            const targets=item.channel==='email'?defaults.email:defaults.whatsapp;
+            if(!targets.includes(normalizeRecipientContact(item.channel,item.contact)))return [];
+            return [PolicyNotificationRouteSchema.parse({version:1,tenantId:policy.tenantId,policyId:policy.policyId,stageId:stage.id,
+              routeRef:policyRouteRef(policy.tenantId,policy.policyId,stage.id,item.id),revision:book.routingRevision,recipientId:item.id,
+              principalId:item.i4Binding.principalId,consent:'opted_in',enabled:true,registryIds:fact.registryIds,typeKeys:[notification.responseTypeKey],
+              severities:[stage.severity],purposes:[...new Set(purposes)],quietHours:{timezone:'UTC',blocked:[]}})];
+          });
+          return {reasonId:reason.id,fact,routes,typeKeys:[notification.responseTypeKey],purposes:[...new Set(purposes)].sort(),head,state,policy,defaultsHash:defaults.hash};
+        }
         const routes=[];for(const routeRef of fact.routeRefs){const row=await this.rows.findOne(this.routeScope(fact.tenantId,routeRef)).session(tx.session!).lean().exec();
           const route=PolicyNotificationRouteSchema.parse(row?.data);if(route.policyId!==fact.policyId||route.stageId!==fact.stageId)throw unavailable();routes.push(route);}
-        return {reasonId:reason.id,fact,routes,typeKeys:[...new Set(types)].sort(),purposes:[...new Set(purposes)].sort(),head,state,policy};
+        return {reasonId:reason.id,fact,routes,typeKeys:notification?[notification.responseTypeKey]:[...new Set(types)].sort(),purposes:[...new Set(purposes)].sort(),head,state,policy,defaultsHash:null};
       };
       contexts.push(await(session?this.policies.inSession(fact.tenantId,fact.policyId,session,work):this.policies.transaction(fact.tenantId,fact.policyId,work)));
     }

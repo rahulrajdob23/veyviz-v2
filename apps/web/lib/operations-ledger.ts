@@ -213,7 +213,7 @@ export async function readLinkedIncidentEvent(scope: string, id: string, tenant:
 export async function readLinkedTaskCapabilities(scope: string, id: string, signal: AbortSignal): Promise<OperationsTaskCapabilities> {
   const response = await authenticatedFetch(scope, `/web-api/operations-ledger/v1/events/${encodeURIComponent(id)}/task-capabilities`, { cache: 'no-store', signal });
   if (!response.ok) throw new Error('Staff response unavailable');
-  return z.object({ available: z.boolean(), policyRevision: z.string().optional(), actions: z.array(z.object({
+  return z.object({ available: z.boolean(), policyRevision: z.string().optional(), workflowId: z.string().min(1).max(200).refine(value => value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value)).optional(), actions: z.array(z.object({
     action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']), evidenceRefs: z.record(z.string()),
   }).strict()) }).strict().parse(await response.json());
 }
@@ -288,7 +288,7 @@ export function prepareOperationsTaskPolicy(key: string, expectedRevision: strin
   sessionStorage.setItem(key, raw);
   return raw;
 }
-export type OperationsTaskCapabilities = { available: boolean; policyRevision?: string; actions: Array<{
+export type OperationsTaskCapabilities = { available: boolean; policyRevision?: string; workflowId?: string; actions: Array<{
   action: OperationsTaskAction; evidenceRefs: Record<string, string>;
 }> };
 export function readOperationsTaskCapabilities(eventId: string) {

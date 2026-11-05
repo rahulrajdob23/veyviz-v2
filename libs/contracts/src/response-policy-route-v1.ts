@@ -21,5 +21,7 @@ const safeLabel=z.string().trim().min(1).max(160).refine(value=>!/@|https?:\/\/|
 export const PolicyRouteChoicesResponseSchema=z.object({data:z.object({tenantId:ref,policyId:ref,stageId:ref,routingRevision:integer.positive(),
   registryIds:z.array(ref).min(1).max(64).refine(unique),typeKeys:z.array(ref).min(1).max(100).refine(unique),purposes:z.array(z.enum(['operational','security','health'])).min(1).max(3).refine(unique),
   recipients:z.array(z.object({recipientId:opaque,label:safeLabel,channel:z.enum(['email','whatsapp'])}).strict()).max(100),
+  notificationTypes:z.array(z.object({responseTypeKey:ref,label:z.string().min(1).max(200),defaultSeverity:z.enum(['low','medium','high','critical']),
+    defaults:z.object({revision:ref,hash:z.string().regex(/^[a-f0-9]{64}$/),emailCount:integer,whatsappCount:integer,notifyOnSeverities:z.array(z.enum(['low','medium','high','critical'])).max(4).refine(unique)}).strict()}).strict()).max(200).optional(),
   routes:z.array(z.object({routeRef,revision:integer.positive(),configuration:PolicyRouteConfigurationSchema}).strict()).max(100)}).strict(),runtimeAvailable:z.literal(false)}).strict();
 export const PolicyRouteSaveResponseSchema=z.object({data:z.object({routeRef,revision:integer.positive()}).strict(),runtimeAvailable:z.literal(false)}).strict();

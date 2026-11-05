@@ -1,0 +1,78 @@
+import {ServiceUnavailableException} from '@nestjs/common';
+import type {Connection,Model} from 'mongoose';
+import {z} from 'zod';
+import {ResponsePolicyResultV1Schema,RESPONSE_POLICY_CHANGED_EVENT,type ResponsePolicyResultV1} from '@veyviz/contracts/dist/response-policy-result-v1';
+import {formatResponsePolicyExplanation,type ResponseExplanationFact} from '@veyviz/contracts/dist/response-policy-explanation-v1';
+import {AlertIncidentEntity} from '../models/alert-incident.model';
+import {AlertEntity} from '../models/alert.model';
+import {AlertTriageGenerationEntity} from '../models/alert-triage.model';
+import {ALERTS_OUTBOX_MODEL,type AlertsWorkflowOutboxEntity} from '../workflow/alerts-outbox.store';
+import {assertWorkspaceActive} from '../services/alerts-workspace.store';
+import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from './response-policy.store';
+import {PolicyFactSchema,policyHash,type PolicyTransaction,type ResponsePolicyV1,type CaseState,type ActionableFact} from './response-policy.contract';
+
+const unavailable=()=>new ServiceUnavailableException('response_result_projection_unavailable');
+const displaySchema=z.object({eventName:z.string().min(1).max(200),locationName:z.string().max(200).optional(),
+  value:z.number().finite().optional(),unit:z.string().max(80).optional(),receivedAt:z.number().int().nonnegative().safe().optional()}).strict();
+const severityRank=(value:string)=>['low','medium','high','critical'].indexOf(value)+1;
+/** Only an existing same-owner evaluator transaction may project its retained committed decision. */
+export class ResponsePolicyResultProjection{
+  private readonly rows:Model<ResponsePolicyRecord>;private readonly incidents:Model<AlertIncidentEntity>;
+  private readonly alerts:Model<AlertEntity>;private readonly generations:Model<AlertTriageGenerationEntity>;
+  private readonly outbox:Model<AlertsWorkflowOutboxEntity>;
+  constructor(connection:Connection){
+    this.rows=connection.model(RESPONSE_POLICY_MODEL);this.incidents=connection.model(AlertIncidentEntity.name);
+    this.alerts=connection.model(AlertEntity.name);this.generations=connection.model(AlertTriageGenerationEntity.name);this.outbox=connection.model(ALERTS_OUTBOX_MODEL);
+    if([this.rows,this.incidents,this.alerts,this.generations,this.outbox].some(model=>model.db!==connection))throw unavailable();
+  }
+  async record(tx:PolicyTransaction,policy:ResponsePolicyV1,state:CaseState,actionables:ActionableFact[]){
+    const session=tx.session;if(!session?.inTransaction()||state.tenantId!==policy.tenantId||state.policyId!==policy.policyId||state.revision!==policy.revision||
+      policyHash(await tx.get('case',state.id))!==policyHash(state)||policyHash(await tx.get('revision',String(policy.revision)))!==policyHash(policy))throw unavailable();
+    const fence=await this.generations.findOneAndUpdate({tenantId:policy.tenantId},{$inc:{concurrencyVersion:1},$setOnInsert:{generation:0}},
+      {upsert:true,new:true,session,setDefaultsOnInsert:false}).lean().exec();assertWorkspaceActive(fence);
+    const changes=new Map<string,Set<string>>();
+    const changed=(incidentId:string,registryIds:string[])=>{const all=changes.get(incidentId)??new Set<string>();registryIds.forEach(id=>all.add(id));changes.set(incidentId,all);};
+    if(state.status!=='active'){
+      const prior=await this.rows.find({tenantId:policy.tenantId,policyId:policy.policyId,kind:'incident-response','data.view.caseId':state.id,'data.view.state':'active'}).session(session).lean().exec();
+      for(const row of prior){const view=ResponsePolicyResultV1Schema.parse(row.data.view),next={...view,state:state.status==='withdrawn'?'withdrawn' as const:'resolved' as const};
+        await this.rows.updateOne({_id:row._id,tenantId:policy.tenantId},{$set:{'data.view':next}},{session}).exec();
+        await tx.append('response-result-history',policyHash([view.decisionId,state.version,state.status]),next);changed(row.data.incidentId as string,view.registryIds);}
+    }else for(const actionable of actionables){
+      if(actionable.tenantId!==policy.tenantId||actionable.policyId!==policy.policyId||actionable.policyRevision!==policy.revision||actionable.caseId!==state.id||
+        policyHash(await tx.get('actionable',actionable.id))!==policyHash(actionable)||!actionable.factIds.length||new Set(actionable.factIds).size!==actionable.factIds.length)throw unavailable();
+      const already=await tx.get<ResponsePolicyResultV1>('response-result-decision',actionable.id);if(already){const old=ResponsePolicyResultV1Schema.parse(already);if(old.decisionId!==actionable.id||old.tenantId!==policy.tenantId||old.policyId!==policy.policyId||old.policyRevision!==policy.revision||old.caseId!==state.id||old.stageId!==actionable.stageId)throw unavailable();continue;}
+      const selected:ResponseExplanationFact[]=[];
+      for(const id of actionable.factIds){
+        const fact=PolicyFactSchema.parse(await tx.get('verified-fact',id));
+        if(fact.tenantId!==policy.tenantId||!state.facts.some(value=>value.id===id&&policyHash(value)===policyHash(fact)))throw unavailable();
+        const incident=await this.incidents.findOne({tenantId:policy.tenantId,id:fact.incidentId,cameraId:fact.registryId}).session(session).lean().exec();if(!incident)throw unavailable();
+        const source=await this.alerts.findOne({tenantId:policy.tenantId,cameraId:fact.registryId,incidentId:fact.incidentId,$or:[{id:fact.openingSourceId},{ruleEpisodeSourceEventId:fact.openingSourceId}]}).session(session).lean().exec();
+        if(!source?.id||source.severity!==fact.originalSeverity)throw unavailable();
+        const display=displaySchema.safeParse(Reflect.get(fact,'display'));
+        const label=display.success?display.data.eventName:source?.typeLabel?.trim()||incident.ruleName?.trim()||source?.type||incident.type;
+        if(!label)throw unavailable();
+        selected.push({id:fact.id,incidentId:fact.incidentId,eventId:source.id,registryId:fact.registryId,sourceId:fact.sourceId,episodeId:fact.episodeId,
+          ...(fact.predicateIndex===undefined?{}:{predicateIndex:fact.predicateIndex}),eventName:label,sourceAt:fact.firstSeenAt,confirmedAt:fact.occurredAt,
+          originalSeverity:fact.originalSeverity,...(display.success?{...(display.data.value===undefined?{}:{value:display.data.value}),...(display.data.unit?{unit:display.data.unit}:{}),
+            ...(display.data.locationName?{locationName:display.data.locationName}:{}),...(display.data.receivedAt===undefined?{}:{receivedAt:display.data.receivedAt})}:{}),
+          ...(!display.success&&source?.receivedAt!==undefined?{receivedAt:source.receivedAt}:{})});
+      }
+      const registryIds=[...new Set(selected.map(fact=>fact.registryId))].sort(),incidentIds=[...new Set(selected.map(fact=>fact.incidentId))].sort();
+      if(policyHash(registryIds)!==policyHash([...actionable.registryIds].sort())||policyHash(incidentIds)!==policyHash([...actionable.incidentIds].sort()))throw unavailable();
+      const severity=[actionable.severity,...selected.map(fact=>fact.originalSeverity)].sort((a,b)=>severityRank(b)-severityRank(a))[0];
+      const view=ResponsePolicyResultV1Schema.parse({version:1,decisionId:actionable.id,tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,
+        caseId:state.id,stageId:actionable.stageId,state:'active',severity,occurredAt:actionable.occurredAt,policyName:policy.name??'Response policy',
+        ...(policy.staffInstruction?{staffInstruction:policy.staffInstruction}:{}),explanation:formatResponsePolicyExplanation(policy,actionable.stageId,selected,actionable.kind),registryIds,incidentIds,
+        facts:selected.map(({sourceId:_source,episodeId:_episode,predicateIndex:_predicate,...fact})=>fact)});
+      await tx.append('response-result-decision',actionable.id,view);await tx.append('response-result-history',actionable.id,view);
+      for(const incidentId of incidentIds){const key=policyHash([incidentId,state.id,actionable.stageId]);
+        await this.rows.updateOne({tenantId:policy.tenantId,policyId:policy.policyId,kind:'incident-response',key},{$set:{data:{incidentId,view}}},{upsert:true,session}).exec();changed(incidentId,registryIds);}
+    }
+    if(!changes.size)return;
+    const generation=await this.generations.findOneAndUpdate({tenantId:policy.tenantId},{$inc:{generation:1}},{new:true,session}).lean().exec();
+    if(!generation)throw unavailable();assertWorkspaceActive(generation);
+    for(const [incidentId,cameras]of changes){const payload={incidentId,registryIds:[...cameras].sort(),revision:generation.generation,ts:Date.now()};
+      await this.outbox.create([{tenantId:policy.tenantId,eventType:RESPONSE_POLICY_CHANGED_EVENT,aggregateId:incidentId,
+        idempotencyKey:`response-result-change:${policyHash([state.id,state.version,incidentId,generation.generation])}`,payload,status:'pending',attemptCount:0,nextAttemptAt:new Date()}],{session});}
+  }
+}

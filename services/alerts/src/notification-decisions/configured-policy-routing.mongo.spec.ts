@@ -1,3 +1,4 @@
+import {PolicyNotificationTypes} from './policy-notification-types';
 // Cloud-only fixture: actual AppService SOURCE and policy/timer owners; configured
 // Analytics receipt and clock/work authority remain synthetic fixture inputs.
 import {createHash,randomUUID} from 'node:crypto';
@@ -103,7 +104,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await connection.model(AlertsIncidentChangeEntity.name,AlertsIncidentChangeSchema).init();await connection.model(AlertsIncidentChangeCursorEntity.name,AlertsIncidentChangeCursorSchema).init();
     await connection.model(ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema).init();
   });
-  async function setup(acknowledgement: 'record_only'|'stop_reminders'='stop_reminders',sibling=false,pinned=false){
+  async function setup(acknowledgement: 'record_only'|'stop_reminders'='stop_reminders',sibling=false,pinned=false,notification?:ReturnType<typeof policy>['notifications']){
     for(const model of Object.values(connection.models))await model.deleteMany({});
     routing=new NotificationRoutingService(connection.model(NotificationRoutingEntity.name) as never,connection.model(AlertTypeEntity.name) as never);
     const journal=new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never);
@@ -112,7 +113,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const sourceNotifications=new NotificationDecisionsService(new MongoNotificationDecisionStore(connection),authority);
     source=new MongoNotificationSourceOwner(connection,routing,sourceNotifications);capture=new PolicyActionableCapture(connection,source);
     const selected=policy();selected.location={kind:'drawing',id:'geometry',siteId:'site',revision:'geometry-rev'};
-    selected.acknowledgement=acknowledgement;selected.stages[0].condition={kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
+    if(notification)selected.notifications=notification;selected.acknowledgement=acknowledgement;selected.stages[0].condition={kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
     selected.stages[0].routeRefs=[policyRouteRef(tenantId,selected.policyId,selected.stages[0].id,'recipient')];
     await new ResponsePolicyService(store,fixture().authority,undefined,undefined,()=>T0).savePolicy(selected,0,'fixture-actor','fixture-publish');
     if(sibling)await new ResponsePolicyService(store,fixture().authority,undefined,undefined,()=>T0).savePolicy({...selected,policyId:'west-policy'},0,'fixture-actor','fixture-publish-sibling');
@@ -125,7 +126,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
         prepareId:'fixture-prepare',drainReceiptHash:ruleEpisodeHash(drain),status:'active'}},{...sourceScope(),kind:'i4.cutover-drain',key:'fixture-prepare',data:drain}],{session,ordered:true});});
     await routing.setSettings(tenantId,{recipients:[{id:'recipient',channel:'email',contact:'qa-only@example.invalid',label:'Fixture recipient'}]});
     await routing.setI4Binding(tenantId,{recipientId:'recipient',principalId:'principal',consent:'opted_in',subscriptions:{groupOpen:true,eventTypes:['person_down']},expectedRevision:1,commandId:'fixture-binding'},'fixture-admin');
-    await connection.model(AlertTypeEntity.name).create({tenantId,key:'person_down',label:'Fixture',category:'suspicious',defaultSeverity:'high',enabled:true});
+    await connection.model(AlertTypeEntity.name).create({tenantId,key:'person_down',label:'Fixture',category:'suspicious',defaultSeverity:'high',enabled:true,notifications:{email:['qa-only@example.invalid'],notifyOnSeverities:['medium','high','critical']}});
     const model=(name:string)=>connection.model<Record<string,any>>(name),notify=jest.fn();
     const app=Object.assign(Object.create(AppService.prototype),{alertModel:model(AlertEntity.name),incidentModel:model(AlertIncidentEntity.name),
       triageGenerationModel:model(AlertTriageGenerationEntity.name),cameraModel:model(CameraEntity.name),zoneModel:model(ZoneEntity.name),agentModel:model(AgentEntity.name),
@@ -194,7 +195,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     iam=new NotificationRecipientAuthority(routing);allowed=[registryId];
     Reflect.set(iam,'client',{send:()=>of({data:allowed}),close:()=>undefined});
     const sourceRecipients=new RuntimeSourceRecipients(routing,iam,source);
-    routes=new PolicyNotificationRoutes(connection,routing,iam,source,sourceRecipients);
+    routes=new PolicyNotificationRoutes(connection,routing,iam,source,sourceRecipients,new PolicyNotificationTypes(connection,{currentCameraContext:async(tenantId,registryId)=>({tenantId,registryId,cameraId:'display-camera-a',agentId:'floor-a',siteId:'site'})}));
     owner=new ConfiguredPolicyCut(connection,source,prepared,operations,routes);
     const decisionStore=new MongoNotificationDecisionStore(connection),sourceCut=new MongoSourceOnlyCut(connection,decisionStore,source);
     current=new ConfiguredCurrentAuthority(owner,operations,new SourceAuthority(undefined,sourceCut,sourceCut,source),actual=>decisionStore.transaction(actual.tenantId,occurrenceId(actual),async tx=>(await tx.get<any>('i4.intent','head'))?.cut??null));
@@ -349,4 +350,18 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await notifications.dispatch(trigger());expect(await connection.model(DeliveryJobEntity.name).countDocuments({status:'queued'})).toBe(2);
     expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);
   });
+  it('inherits only an explicit current type mode with selected initial occasion and no saved route',async()=>{
+    await setup('stop_reminders',false,false,{mode:'alert_type_defaults',responseTypeKey:'person_down',occasions:['initial']});
+    await evaluate();expect(await rows().countDocuments({tenantId,kind:'i4.policy-route'})).toBe(0);
+    expect((await notifications.resolve(trigger())).status).toBe('resolved');
+    const fact=(await rows().findOne({tenantId,kind:'actionable'}).lean().exec())!.data;
+    expect((await rows().findOne({tenantId,kind:'i4.decision'}).lean().exec())?.data?.payload?.reasonIds).toContain(fact.id);
+  });
+  it.each(['disabled','unselected_initial'] as const)('keeps original SOURCE independent while omitting policy sends for %s',async mode=>{
+    await setup('stop_reminders',false,false,{mode:mode==='disabled'?'disabled':'alert_type_defaults',responseTypeKey:'person_down',occasions:mode==='disabled'?['initial']:['reminder']});
+    await evaluate();await authorizeRoute();expect((await notifications.resolve(trigger())).status).toBe('resolved');
+    const fact=(await rows().findOne({tenantId,kind:'actionable'}).lean().exec())!.data;
+    expect((await rows().findOne({tenantId,kind:'i4.decision'}).lean().exec())?.data?.payload?.reasonIds).not.toContain(fact.id);
+  });
+
 });

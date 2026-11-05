@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ResponsePolicyV1Schema, type Location, type ResponsePolicyV1, type ResponseConditionNode } from '@veyviz/contracts/dist/response-policy-v1';
+import {formatResponsePolicyExplanation,type ResponseExplanationFact} from '@veyviz/contracts/dist/response-policy-explanation-v1';
 import { Button } from '@/components/ui/button';
 import {ResponsePolicyRouteChoices} from './response-policy-route-choices';
 
@@ -29,6 +30,9 @@ type Props = {
   saveLabel?: string;
 };
 type Stage = ResponsePolicyV1['stages'][number];
+type HypotheticalExplanation={key:string;entries:Array<{selectorId:string;offsetMs:number}>;severity:Stage['severity']};
+const conditionSelectors=(node:ResponseConditionNode):string[]=>'children' in node?node.children.flatMap(conditionSelectors):
+  node.kind==='event_delay'?[node.firstSelectorId,node.secondSelectorId]:node.kind==='corroboration'?node.selectorIds:[node.selectorId];
 type TimeUnit='seconds'|'minutes';
 export function policyTimeDecimal(milliseconds:number,unit:TimeUnit):string|null{
   if(!Number.isSafeInteger(milliseconds)||milliseconds<0)return null;
@@ -76,6 +80,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
   const [multiOffsets, setMultiOffsets] = useState<Record<string, string>>({});
   const [recurrenceCount, setRecurrenceCount] = useState(2);
   const [recurrenceOffsets, setRecurrenceOffsets] = useState<string[]>(['', '', '', '']);
+  const [explanation,setExplanation]=useState<HypotheticalExplanation|null>(null);
   const [routeAccess,setRouteAccess]=useState<Record<string,{key:string;refs:string[];ready:boolean}>>({});
   const routeContext=JSON.stringify({...draft,stages:draft.stages.map(stage=>({...stage,routeRefs:[]}))});
   const sourceKey = (source: Props['sources'][number]) => JSON.stringify([source.id, source.kind, source.domainClass, source.binding]);
@@ -93,7 +98,27 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
     routeAccess[item.id]?.key===routeContext&&routeAccess[item.id].ready&&item.routeRefs.every(ref=>routeAccess[item.id].refs.includes(ref)):item.routeRefs.every(id=>allowed(routes,id)));
   const notificationsChanged=JSON.stringify(draft.notifications)!==JSON.stringify(policy.notifications);
   const authorized = hasAccess(draft)&&(!notificationsChanged||!draft.notifications||!!notificationTypes?.some(type=>type.id===draft.notifications?.responseTypeKey));
+  const explanationKey=JSON.stringify([draft,locations,sources,cameras,routes,routeScope,canEdit,authorized,pendingAction,notificationTypes,previewSource,previewSeverity,multiSources,multiOffsets,recurrenceCount,recurrenceOffsets]);
+  useEffect(()=>setExplanation(previous=>previous?.key===explanationKey?previous:null),[explanationKey]);
   if (!hasScope(policy)||!hasScope(draft)||(!routeScope&&(!hasAccess(policy)||!authorized))) return <p role="status">Policy details are unavailable for your current access.</p>;
+  const exampleExplanations=()=>{
+    if(!authorized||!explanation||explanation.key!==explanationKey||pendingAction)return [];
+    const facts:ResponseExplanationFact[]=[];
+    for(const [index,entry] of explanation.entries.entries()){
+      const selector=draft.selectors.find(item=>item.id===entry.selectorId);
+      const choices=selector?sources.filter(source=>source.binding?.creatable&&matchesSource(source,selector)):[];
+      if(!selector||choices.length!==1||selector.registryIds.length!==1||!Number.isSafeInteger(entry.offsetMs)||entry.offsetMs<0||entry.offsetMs>draft.windowMs)return [];
+      const sourceAt=draft.windowMs-entry.offsetMs,id=`hypothetical-explanation-${index}`;
+      facts.push({id,incidentId:id,eventId:id,episodeId:id,sourceId:selector.sourceId,registryId:selector.registryIds[0],
+        predicateIndex:selector.predicateIndex,eventName:choices[0].label,sourceAt,confirmedAt:sourceAt,originalSeverity:explanation.severity});
+    }
+    return draft.stages.flatMap((item,index)=>{
+      const condition=item.condition.kind==='expression'?item.condition.root:item.condition;
+      if(!conditionSelectors(condition).every(id=>explanation.entries.some(entry=>entry.selectorId===id)))return [];
+      try{return [{id:item.id,index,text:formatResponsePolicyExplanation(draft,item.id,facts)}];}catch{return [];}
+    });
+  };
+  const exampleMessages=exampleExplanations();
   const options = (choices: Choice[]) => choices.map((item) => <option key={item.id} value={item.id}>{item.label}</option>);
   const multi = (event: React.ChangeEvent<HTMLSelectElement>) => Array.from(event.target.selectedOptions, (option) => option.value);
   const number = (label: string, value: number, update: (value: number) => void, min = 0) => <label>{label}
@@ -193,18 +218,33 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
             if(!canEdit||pendingAction||!notificationTypes.some(type=>type.id===event.target.value))return;setNotificationType(event.target.value);setNotificationError('');
             if(draft.notifications)change({notifications:{...draft.notifications,responseTypeKey:event.target.value}});
           }}><option value="">Choose an authorized alert type</option>{notificationTypes.map(type=><option key={type.id} value={type.id}>{type.label}</option>)}</select></label>
-          {(['initial','escalation','reminder','resolution'] as const).map(occasion=><label key={occasion}><input type="checkbox" disabled={!draft.notifications||draft.notifications.mode==='disabled'}
+          {(['initial','escalation','reminder','resolution'] as const).map(occasion=><label key={occasion}><input type="checkbox" disabled={!draft.notifications}
             checked={draft.notifications?.occasions.includes(occasion)??false} onChange={event=>{if(draft.notifications)change({notifications:{...draft.notifications,
               occasions:event.target.checked?[...draft.notifications.occasions,occasion]:draft.notifications.occasions.filter(value=>value!==occasion)}});}}/>{occasion[0].toUpperCase()+occasion.slice(1)}</label>)}
         </>}
         {notificationError&&<p role="alert">{notificationError}</p>}
+        {draft.notifications&&<p>{draft.notifications.mode==='disabled'?'Notifications are disabled for the selected occasions.':draft.notifications.mode==='override'?'This policy uses the explicitly selected stage routes.':'This policy uses the selected alert type defaults.'} Choose at least one occasion.</p>}
+        <p>Current recipient-channel counts are unavailable. Preview sends 0 notifications.</p>
       </fieldset>
+      <section aria-label="Staff follow-up"><h3>Staff follow-up</h3>
+        {draft.followUp?<dl>
+          <dt>Workflow</dt><dd>Operations Ledger</dd>
+          <dt>Task policy revision</dt><dd>{draft.followUp.taskPolicyRevision}</dd>
+          <dt>Owner ID</dt><dd>{draft.followUp.ownerId}</dd>
+          {draft.followUp.backupId&&<><dt>Backup ID</dt><dd>{draft.followUp.backupId}</dd></>}
+          {draft.followUp.acceptanceDueMs!==undefined&&<><dt>Acceptance due</dt><dd>{policyTimeDecimal(draft.followUp.acceptanceDueMs,'seconds')} seconds</dd></>}
+          {draft.followUp.attendanceDueMs!==undefined&&<><dt>Attendance due</dt><dd>{policyTimeDecimal(draft.followUp.attendanceDueMs,'seconds')} seconds</dd></>}
+          {draft.followUp.reminderMs!==undefined&&<><dt>Reminder interval</dt><dd>{policyTimeDecimal(draft.followUp.reminderMs,'seconds')} seconds</dd></>}
+          <dt>Verification required</dt><dd>{draft.followUp.verificationRequired?'Yes':'No'}</dd>
+        </dl>:<p>No explicit staff follow-up is configured.</p>}
+        <p>Staff follow-up editing is unavailable because authorized task-policy and staff choices are unavailable. Existing settings are preserved.</p>
+      </section>
       </fieldset>
       <Button type="button" disabled={!authorized||pendingAction === 'published'} onClick={() => submit('draft')}>{saveLabel}</Button>
       {onPublish && <Button type="button" disabled={!authorized||pendingAction === 'draft'} onClick={() => submit('published')}>Publish configuration</Button>}
     </fieldset>
     {onPreview && <button type="button" disabled={Boolean(pendingAction)} onClick={() => { if (pendingAction) return; const result = ResponsePolicyV1Schema.safeParse(draft);
-      if (!result.success || !authorized) { setInvalid(true); return; } onPreview(result.data); }}>Preview without input</button>}
+      if (!result.success || !authorized) { setInvalid(true); return; } setExplanation(null);onPreview(result.data); }}>Preview without input</button>}
     {onHypotheticalPreview && <fieldset disabled={Boolean(pendingAction)}><legend>Hypothetical occurrence</legend>
       <p>This is a synthetic example, not a real event. It assumes an active, qualified occurrence at the current time, a verified clock with zero error and a true predicate. Its event, episode and root references are synthetic. Continuous coverage is not assumed.</p>
       <label>Classified source <select value={previewSource} onChange={event => { setPreviewSource(event.target.value); onPreviewInputsChange?.(); }}><option value="">Choose a source</option>
@@ -215,6 +255,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
         const selector = draft.selectors.find(item => item.id === previewSource);
         if (pendingAction || !authorized || !selector || selector.kind !== 'rule' || !sources.some(item => item.binding?.creatable && matchesSource(item, selector)) || selector.registryIds.length !== 1 || selector.ruleRevisions?.length !== 1 || selector.predicateIndex === undefined || !['low', 'medium', 'high', 'critical'].includes(previewSeverity)) return;
         const result = ResponsePolicyV1Schema.safeParse(draft); if (!result.success) { setInvalid(true); return; }
+        setExplanation({key:explanationKey,entries:[{selectorId:selector.id,offsetMs:0}],severity:previewSeverity as Stage['severity']});
         onHypotheticalPreview(result.data, selector.id, previewSeverity as 'low' | 'medium' | 'high' | 'critical');
       }}>Preview hypothetical occurrence</button></fieldset>}
     {onMultiPreview && <fieldset disabled={Boolean(pendingAction)}><legend>Hypothetical source sequence</legend>
@@ -228,6 +269,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
         const examples = multiSources.map(selectorId => ({ selectorId, offsetMs: multiOffsets[selectorId]?.trim() ? Number(multiOffsets[selectorId]) : NaN }));
         if (examples.some(({ selectorId, offsetMs }) => { const selector = draft.selectors.find(item => item.id === selectorId); return !Number.isSafeInteger(offsetMs) || offsetMs < 0 || offsetMs > draft.windowMs || !selector || selector.kind !== 'rule' || selector.registryIds.length !== 1 || selector.ruleRevisions?.length !== 1 || selector.predicateIndex === undefined || !sources.some(item => item.binding?.creatable && matchesSource(item, selector)); })) return;
         const result = ResponsePolicyV1Schema.safeParse(draft); if (!result.success) { setInvalid(true); return; }
+        setExplanation({key:explanationKey,entries:examples,severity:previewSeverity as Stage['severity']});
         onMultiPreview(result.data, examples, previewSeverity as 'low' | 'medium' | 'high' | 'critical');
       }}>Preview hypothetical sequence</button></fieldset>}
     {onRecurrencePreview && <fieldset disabled={Boolean(pendingAction)}><legend>Hypothetical distinct recurrences</legend>
@@ -238,8 +280,15 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
         const selector = draft.selectors.find(item => item.id === previewSource); const offsets = recurrenceOffsets.slice(0, recurrenceCount).map(value => value.trim() ? Number(value) : NaN);
         if (pendingAction || !authorized || !Number.isInteger(recurrenceCount) || recurrenceCount < 2 || recurrenceCount > 4 || recurrenceCount > draft.maxSources || !selector || selector.kind !== 'rule' || selector.registryIds.length !== 1 || selector.ruleRevisions?.length !== 1 || selector.predicateIndex === undefined || !sources.some(item => item.binding?.creatable && matchesSource(item, selector)) || !['low', 'medium', 'high', 'critical'].includes(previewSeverity) || offsets.some((value, index) => !Number.isSafeInteger(value) || value < 0 || value > draft.windowMs || index > 0 && offsets[index - 1] <= value)) return;
         const result = ResponsePolicyV1Schema.safeParse(draft); if (!result.success) { setInvalid(true); return; }
+        setExplanation({key:explanationKey,entries:offsets.map(offsetMs=>({selectorId:selector.id,offsetMs})),severity:previewSeverity as Stage['severity']});
         onRecurrencePreview(result.data, selector.id, offsets, previewSeverity as 'low' | 'medium' | 'high' | 'critical');
       }}>Preview distinct recurrences</button></fieldset>}
+    {exampleMessages.length>0&&<section aria-label="Hypothetical explanation">
+      <p>Hypothetical wording only. If a stage qualifies, its explanation would read as shown below. These examples are not committed events or evidence and do not determine whether a stage qualifies. Preview sends 0 notifications.</p>
+      <p>Example location: {selectedLocation?.label}</p>
+      {exampleMessages.map(item=><div key={item.id}><h3>Stage {item.index+1}</h3><p>{item.text}</p></div>)}
+      {draft.staffInstruction&&<p>Staff instruction: {draft.staffInstruction}</p>}
+    </section>}
     {previewContent}
     {invalid && <p role="alert">Review the policy and available locations, sources, cameras and routes.</p>}
     <p>{onPreview ? 'This preview uses no live evidence. Recipient-channel counts and policy execution are unavailable.' : 'Preview and recipient-channel counts are unavailable.'}</p>

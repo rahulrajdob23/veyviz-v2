@@ -85,6 +85,12 @@ export class AlertTypeEntity {
 
   @Prop()
   policyIdempotencyKey?: string;
+
+  @Prop({type:Number,select:false})
+  i3SourceApprovalFence?: number;
+
+  @Prop({type:Number,select:false})
+  i3TypeDefaultsFence?: number;
 }
 
 export type AlertTypeDocument = HydratedDocument<AlertTypeEntity>;

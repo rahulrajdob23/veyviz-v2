@@ -41,6 +41,7 @@ type State = {
   scope: string | null;
   connected: boolean;
   connectionRevision: number;
+  responseRevision:number;
   rows: AlertRow[];
   countsByCamera: Record<string, number>;
   connect: (scope: string) => void;
@@ -58,18 +59,20 @@ export const useAlertsStream = create<State>((set, get) => {
   let connectGeneration = 0;
   let manuallyClosed = false;
   let subscriberCount = 0;
+  const responseRevisions=new Map<string,number>();
 
   const reset = (scope: string | null) => {
     manuallyClosed = true;
     connectGeneration += 1;
     connectInFlight = false;
     subscriberCount = 0;
+    responseRevisions.clear();
     if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = null;
     const oldSocket = ws;
     ws = null;
     oldSocket?.close();
-    set({ scope, connected: false, connectionRevision: 0, rows: [], countsByCamera: {} });
+    set({ scope, connected: false, connectionRevision: 0,responseRevision:0, rows: [], countsByCamera: {} });
   };
 
   const ensureConnected = () => {
@@ -127,6 +130,13 @@ export const useAlertsStream = create<State>((set, get) => {
         if (!isCurrent() || ws !== activeSocket) return;
         try {
           const msg = JSON.parse(ev.data);
+          if(msg?.kind==='incident_response_changed'&&typeof msg.incidentId==='string'&&msg.incidentId.length>0&&msg.incidentId.length<=200&&
+            Number.isSafeInteger(msg.revision)&&msg.revision>0&&Number.isSafeInteger(msg.ts)&&msg.ts>=0){
+            if(msg.revision<=(responseRevisions.get(msg.incidentId)??0))return;
+            responseRevisions.set(msg.incidentId,msg.revision);
+            if(responseRevisions.size>1000)responseRevisions.delete(responseRevisions.keys().next().value!);
+            set(state=>({responseRevision:state.responseRevision+1}));return;
+          }
           if (msg?.kind === 'alert' && typeof msg.cameraId === 'string') {
             const cameraKey = normalizeId(msg.cameraId) || msg.cameraId;
             const incomingSnapshotUrl = msg.snapshotUrl;
@@ -276,6 +286,7 @@ export const useAlertsStream = create<State>((set, get) => {
     scope: null,
     connected: false,
     connectionRevision: 0,
+    responseRevision:0,
     rows: [],
     countsByCamera: {},
     connect,

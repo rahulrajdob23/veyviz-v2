@@ -13,9 +13,14 @@ type Projection=z.infer<typeof MeasurementConfigProjectionV2Schema>;
 const CameraMetadata = z.object({ id: z.string(), tenantId: z.string(), siteId: z.string(), cameraId: z.string(),
   name: z.string().trim().min(1) }).passthrough();
 
+export interface PolicyExternalSourceScope { allows(policy:ResponsePolicyV1,allowed:ReadonlySet<string>,requireProvider:boolean):Promise<boolean>; definition?(tenantId:string,sourceId:string,allowed:ReadonlySet<string>):Promise<{typeKey:string;domainClass:ResponsePolicyV1['selectors'][number]['domainClass']}|null>; }
 export class ResponsePolicyTopologyScope {
   private client?: ClientProxy;
-  constructor(private readonly routes?:{allows(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requireActive?:boolean):Promise<boolean>}){}
+  private externalSources?:PolicyExternalSourceScope;
+  bindExternalSources(owner:PolicyExternalSourceScope){if(this.externalSources&&this.externalSources!==owner)throw new Error('response_policy_source_owner_already_bound');this.externalSources=owner;}
+  constructor(private routes?:{allows(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requireActive?:boolean):Promise<boolean>}){}
+
+  bindNotificationRoutes(routes:NonNullable<ResponsePolicyTopologyScope['routes']>){if(this.routes&&this.routes!==routes)throw new Error('response_policy_routes_already_bound');this.routes=routes;}
 
   private async read(command: string, payload: Record<string, unknown>): Promise<unknown> {
     const tokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
@@ -28,6 +33,17 @@ export class ResponsePolicyTopologyScope {
     try {
       return await firstValueFrom(this.client.send<unknown>({ cmd: command }, { ...payload, internalToken }).pipe(timeout(5000)));
     } catch { throw new Error('response_policy_unavailable'); }
+  }
+
+  currentSourceDefinition(policy:ResponsePolicyV1,sourceId:string,allowed:ReadonlySet<string>){return this.externalSources?.definition?.(policy.tenantId,sourceId,allowed)??Promise.resolve(null);}
+  async currentCameraContext(tenantId:string,registryId:string){
+    const raw=await this.read('cameras.list',{tenantId,query:{cameraRef:registryId,limit:2}}) as {data?:unknown[]};
+    if(!Array.isArray(raw?.data)||raw.data.length!==1)return null;
+    const parsed=CameraMetadata.safeParse(raw.data[0]);if(!parsed.success)return null;const camera=parsed.data;
+    if(camera.tenantId!==tenantId||camera.id!==registryId||camera.permitted===false||camera.siteArchived===true)return null;
+    return {tenantId,registryId,siteId:camera.siteId,cameraId:camera.cameraId,
+      ...(typeof camera.agentId==='string'?{agentId:camera.agentId}:{}),...(typeof camera.zoneId==='string'?{zoneId:camera.zoneId}:{}),
+      ...(typeof camera.floorId==='string'?{floorId:camera.floorId}:{})};
   }
 
   /** The caller supplies a page already selected from the Gateway-verified camera scope. */
@@ -103,8 +119,9 @@ export class ResponsePolicyTopologyScope {
   }
 
   private selectorIds(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requirePurpose:boolean){
-    if(policy.selectors.some(selector=>selector.kind!=='rule'||(requirePurpose&&selector.predicateIndex===undefined)||!selector.registryIds.length||
-      new Set(selector.registryIds).size!==selector.registryIds.length||selector.ruleRevisions?.length!==1))return null;
+    if(policy.selectors.some(selector=>!selector.registryIds.length||new Set(selector.registryIds).size!==selector.registryIds.length||
+      (selector.kind==='rule'?((requirePurpose&&selector.predicateIndex===undefined)||selector.ruleRevisions?.length!==1):
+      selector.kind!=='external_alert'||selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined)))return null;
     const ids=[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))].sort();
     return ids.length>0&&ids.length<=64&&ids.every(id=>allowedCameraIds.has(id))?ids:null;
   }
@@ -119,7 +136,7 @@ export class ResponsePolicyTopologyScope {
       rule.cameraId===projection.cameraId&&rule.calibrationVersion===projection.calibrationVersion&&rule.active&&rule.enabled&&rule.reviewStatus==='approved'&&Number.isSafeInteger(index)&&index>=0&&index<rule.condition.predicates.length&&
       (!requirePurpose||rule.condition.predicates[index].purpose===selector.domainClass)?rule:null;
   }
-  private async currentLocation(policy:ResponsePolicyV1,actorRef:string,allowedCameraIds:ReadonlySet<string>){
+  private async currentLocation(policy:Pick<ResponsePolicyV1,'tenantId'|'location'>,actorRef:string,allowedCameraIds:ReadonlySet<string>){
     const request=PolicyLocationCurrentRequestV1Schema.safeParse({tenantId:policy.tenantId,locationId:policy.location.id,revisionId:policy.location.revision,
       actorId:actorRef,actorType:'user',permissionId:'alerts.response_policies.read',allowedCameraIds:[...allowedCameraIds].sort()});
     if(!request.success)return null;
@@ -129,9 +146,27 @@ export class ResponsePolicyTopologyScope {
       revisionId!==`policy-location-revision:${payloadHash}`||ruleEpisodeHash(body)!==payloadHash||location.members.some(member=>!allowedCameraIds.has(member.registryId)))return null;
     return location;
   }
+  async sourceLocationContext(tenantId:string,location:ResponsePolicyV1['location'],registryIds:string[],actorRef:string,allowed:ReadonlySet<string>){
+    if(!registryIds.length||registryIds.some(id=>!allowed.has(id)))return null;
+    if(location.kind==='named_location'){
+      const current=await this.currentLocation({tenantId,location},actorRef,allowed);
+      return current&&registryIds.every(id=>current.members.some(member=>member.registryId===id))?current:null;
+    }
+    if(registryIds.length!==1)return null;
+    if(location.kind==='camera'){
+      const camera=await this.currentCameraContext(tenantId,registryIds[0]);
+      return camera&&location.id===camera.registryId&&location.siteId===camera.siteId&&location.revision===`camera-scope:${ruleEpisodeHash(camera)}`?camera:null;
+    }
+    if(location.kind!=='drawing')return null;
+    const projection=await this.projection(tenantId,location.siteId,registryIds[0]);
+    const geometries=projection?.geometries.filter(item=>item.geometryId===location.id&&item.geometryRevisionId===location.revision)??[];
+    return geometries.length===1?geometries[0]:null;
+  }
   async namedLocationSnapshot(policy:ResponsePolicyV1,actorRef:string|undefined,allowedCameraIds:ReadonlySet<string>,requirePurpose=true):Promise<PolicyLocationV1|null>{
     if(policy.location.kind!=='named_location'||!ref.safeParse(actorRef).success||!this.selectorIds(policy,allowedCameraIds,requirePurpose))return null;
+    if(policy.selectors.some(selector=>selector.kind==='external_alert')&&(!this.externalSources||!await this.externalSources.allows(policy,allowedCameraIds,requirePurpose)))return null;
     const location=await this.currentLocation(policy,actorRef!,allowedCameraIds);if(!location)return null;
+    if(policy.selectors.some(selector=>selector.registryIds.some(id=>!location.members.some(member=>member.registryId===id))))return null;
     const registryIds=[...new Set(location.members.map(member=>member.registryId))],projections=new Map<string,Projection>();
     const reads=await Promise.all(registryIds.map(async registryId=>({registryId,projection:await this.projection(policy.tenantId,policy.location.siteId,registryId)})));
     for(const read of reads){if(!read.projection)return null;projections.set(read.registryId,read.projection);}
@@ -140,7 +175,7 @@ export class ResponsePolicyTopologyScope {
       if(geometries.length!==1||geometry.geometryRevisionId!==member.geometryRevisionId||geometry.geometryHash!==member.geometryHash||geometry.calibrationVersion!==member.calibrationVersion||
         projection.calibrationVersion!==member.calibrationVersion||geometry.tenantId!==policy.tenantId||geometry.siteId!==policy.location.siteId||geometry.registryId!==member.registryId||geometry.cameraId!==projection.cameraId)return null;
     }
-    for(const selector of policy.selectors)for(const registryId of selector.registryIds){
+    for(const selector of policy.selectors.filter(selector=>selector.kind==='rule'))for(const registryId of selector.registryIds){
       const projection=projections.get(registryId);if(!projection)return null;const rule=this.rule(projection,selector,requirePurpose);if(!rule)return null;
       const members=location.members.filter(member=>member.registryId===registryId&&member.geometryId===rule.geometryId);
       if(members.length!==1||projection.geometryRevisionIdByRuleId[rule.ruleId]!==members[0].geometryRevisionId)return null;
@@ -150,6 +185,7 @@ export class ResponsePolicyTopologyScope {
   }
   async allows(policy: ResponsePolicyV1, allowedCameraIds: ReadonlySet<string>, requirePurpose = false,actorRef?:string): Promise<boolean> {
     const ids=this.selectorIds(policy,allowedCameraIds,requirePurpose);if(!ids)return false;
+    if(policy.selectors.some(selector=>selector.kind==='external_alert')&&(!this.externalSources||!await this.externalSources.allows(policy,allowedCameraIds,requirePurpose)))return false;
     if(policy.stages.some(stage=>stage.routeRefs.length)&&(!this.routes||!await this.routes.allows(policy,allowedCameraIds,requirePurpose)))return false;
     if(policy.location.kind==='named_location')return !!await this.namedLocationSnapshot(policy,actorRef,allowedCameraIds,requirePurpose);
     if(policy.location.kind!=='drawing'||ids.length!==1||policy.selectors.some(selector=>selector.registryIds.length!==1))return false;
@@ -157,7 +193,7 @@ export class ResponsePolicyTopologyScope {
     const geometries=projection.geometries.filter(item=>item.geometryId===policy.location.id),geometry=geometries[0];
     if(geometries.length!==1||geometry.geometryRevisionId!==policy.location.revision||geometry.tenantId!==policy.tenantId||geometry.siteId!==policy.location.siteId||
       geometry.registryId!==ids[0]||geometry.cameraId!==projection.cameraId||geometry.calibrationVersion!==projection.calibrationVersion)return false;
-    return policy.selectors.every(selector=>{const rule=this.rule(projection,selector,requirePurpose);return !!rule&&rule.geometryId===geometry.geometryId&&projection.geometryRevisionIdByRuleId[rule.ruleId]===geometry.geometryRevisionId;});
+    return policy.selectors.filter(selector=>selector.kind==='rule').every(selector=>{const rule=this.rule(projection,selector,requirePurpose);return !!rule&&rule.geometryId===geometry.geometryId&&projection.geometryRevisionIdByRuleId[rule.ruleId]===geometry.geometryRevisionId;});
   }
 
   async onModuleDestroy() { await this.client?.close(); }

@@ -379,7 +379,11 @@ describe('Alerts-owned grouped incident analytics', () => {
     }));
     const listService = Object.assign(Object.create(AppService.prototype), {
       alertModel: { distinct },
-      incidentModel: { countDocuments, find },
+      incidentModel: { countDocuments, find, aggregate:(pipeline:Array<Record<string,any>>)=>({exec:async()=>{
+        const match=pipeline.filter(stage=>stage.$match).at(-1)?.$match;
+        if(pipeline.some(stage=>stage.$group))return [{total:await countDocuments(match).exec(),detectionCount:0}];
+        return [];
+      }}) },
       closeStaleIncidents: jest.fn(),
     }) as AppService;
 

@@ -30,6 +30,7 @@ import type { useAlertsWorkspace } from './use-alerts-workspace';
 import styles from './workspace.module.css';
 import { IncidentTaskEntry } from './incident-task-entry';
 import { ManualIncidentEntry } from './manual-incident-entry';
+import {PolicyResponseDetails} from './policy-response-details';
 
 type WorkspaceData = ReturnType<typeof useAlertsWorkspace>;
 export type TopologyOption = { id: string; kind: TopologyKind; label: string; parent?: string; unassigned?: boolean };
@@ -367,6 +368,9 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
             </header>
             {data.mutationError && <p className={styles.notice} role="alert">{data.mutationError}</p>}
             {data.detailError && <p className={styles.notice} role="alert">{data.detailError} <button type="button" onClick={data.retryDetail}>{w('retry')}</button></p>}
+            {selectedDetail.originalSeverity&&selectedDetail.originalSeverity!==selectedDetail.severity&&<p>{locale.startsWith('ar')?'خطورة المصدر الأصلية':'Original source severity'}: {selectedDetail.originalSeverity}</p>}
+            {(selectedDetail.policyResponses ?? (selectedDetail.policyResponse ? [selectedDetail.policyResponse] : [])).map((response) =>
+              <PolicyResponseDetails key={response.decisionId} value={response} locale={locale} onOpen={(incidentId,alertId)=>onFilters({incidentId,alertId},true)}/>)}
             <div className={styles.evidenceCard}><div className={styles.evidenceHeading}><span><i /> <b>{selectedDetail.cameraName || 'Camera'}</b> · {topologyLabel('site', selectedDetail.siteId ?? '')} › {selectedDetail.zoneName || w('unassigned', { kind: a('filters.zone') })}</span>
               <small>{w(playingClip ? 'recordedClip' : evidence.imageUrl ? 'stillSnapshot' : 'evidenceUnavailable')}</small></div>
               <div className={styles.evidenceViewport}>

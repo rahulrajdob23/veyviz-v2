@@ -1,3 +1,4 @@
+import type {PolicyNotificationTypes} from '../notification-decisions/policy-notification-types';
 import {ForbiddenException} from '@nestjs/common';
 import {PolicyRouteChoicesRequestSchema,PolicyRouteChoicesResponseSchema,PolicyRouteSaveRequestSchema,PolicyRouteSaveResponseSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
 import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
@@ -7,7 +8,7 @@ import type {PolicyNotificationRoutes} from '../notification-decisions/policy-no
 
 type Envelope=InternalMessage&{actorId?:string;actorType?:string;permissionId?:string;allowedCameraIds?:string[];body:unknown};
 export class ResponsePolicyRouteOwner{
-  constructor(private readonly routes:PolicyNotificationRoutes,private readonly topology:ResponsePolicyTopologyScope){}
+  constructor(private readonly routes:PolicyNotificationRoutes,private readonly topology:ResponsePolicyTopologyScope,private readonly types?:PolicyNotificationTypes){}
   private async context(payload:Envelope,permissionId:'alerts.response_policies.read'|'alerts.response_policies.configure'){
     requireInternalServiceToken(payload);const tenantId=ref.parse(payload.tenantId);
     if(payload.actorType!=='user'||payload.permissionId!==permissionId||!ref.safeParse(payload.actorId).success||!Array.isArray(payload.allowedCameraIds)||payload.allowedCameraIds.length>1000)
@@ -24,6 +25,10 @@ export class ResponsePolicyRouteOwner{
     for(const registryId of registryIds){
       const catalog=await this.topology.catalog(scope.tenantId,registryId);
       for(const selector of policy.selectors.filter(selector=>selector.registryIds.includes(registryId))){
+        if(selector.kind==='external_alert'){const approved=await this.topology.currentSourceDefinition(policy,selector.sourceId,scope.allowedCameraIds);
+          if(!approved||approved.domainClass!==selector.domainClass)throw new Error('notification_policy_route_unavailable');
+          typeKeys.add(approved.typeKey);purposes.add(approved.domainClass);continue;}
+        if(selector.kind!=='rule')throw new Error('notification_policy_route_unavailable');
         const matches=catalog.drawings.filter(drawing=>location?location.members.some(member=>member.registryId===registryId&&member.geometryId===drawing.geometryId&&member.geometryRevisionId===drawing.geometryRevisionId&&member.geometryHash===drawing.geometryHash&&member.calibrationVersion===drawing.calibrationVersion):
           drawing.geometryId===policy.location.id&&drawing.geometryRevisionId===policy.location.revision)
           .flatMap(drawing=>drawing.rules.filter(rule=>rule.ruleId===selector.sourceId&&selector.ruleRevisions?.includes(rule.ruleRevisionId)));
@@ -32,14 +37,22 @@ export class ResponsePolicyRouteOwner{
         typeKeys.add(matches[0].alertTypeKey);purposes.add(selector.domainClass);
       }
     }
+    if(policy.notifications){if(!this.types)throw new Error('notification_policy_route_unavailable');
+      const stage=policy.stages.find(item=>item.id===stageId)!;
+      if(!await this.types.resolve(policy.tenantId,registryIds,policy.notifications.responseTypeKey,stage.severity))throw new Error('notification_policy_route_unavailable');
+      typeKeys.clear();typeKeys.add(policy.notifications.responseTypeKey);}
     if(!registryIds.length||!typeKeys.size||!purposes.size)throw new Error('notification_policy_route_unavailable');
     return {registryIds,typeKeys:[...typeKeys].sort(),purposes:[...purposes].sort()};
   }
   async choices(payload:Envelope){
     const scope=await this.context(payload,'alerts.response_policies.read'),request=PolicyRouteChoicesRequestSchema.parse(payload.body);
     const selected=await this.scoped(request.policy,request.stageId,scope,false),owned=await this.routes.configurationChoices(scope.tenantId,request.policy.policyId,request.stageId,scope.allowedCameraIds);
-    return PolicyRouteChoicesResponseSchema.parse({data:{tenantId:scope.tenantId,policyId:request.policy.policyId,stageId:request.stageId,...selected,
+    const result=PolicyRouteChoicesResponseSchema.parse({data:{tenantId:scope.tenantId,policyId:request.policy.policyId,stageId:request.stageId,...selected,
       routingRevision:owned.routingRevision,recipients:owned.recipients.map(({principalId:_principal,...recipient})=>recipient),routes:owned.routes},runtimeAvailable:false});
+    if(!this.types)return result;
+    const severity=request.policy.stages.find(stage=>stage.id===request.stageId)!.severity;
+    const notificationTypes=await this.types.choices(scope.tenantId,selected.registryIds,scope.allowedCameraIds,severity);
+    return {...result,data:{...result.data,notificationTypes}};
   }
   async save(payload:Envelope){
     const scope=await this.context(payload,'alerts.response_policies.configure'),request=PolicyRouteSaveRequestSchema.parse(payload.body);

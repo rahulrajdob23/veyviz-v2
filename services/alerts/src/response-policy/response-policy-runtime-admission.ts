@@ -1,0 +1,35 @@
+import type {Connection} from 'mongoose';
+import {AlertTriageGenerationEntity} from '../models/alert-triage.model';
+import {assertWorkspaceActive} from '../services/alerts-workspace.store';
+import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from './response-policy.store';
+import {SourceControlSchema,SourceDrainReceiptSchema,sourceControlPolicyId,SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND} from '../notification-decisions/source-owner/notification-source-owner.contract';
+import {touchActiveAlertsTenant} from '../notification-decisions/alerts-tenant-fence';
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+import type {PolicyTransaction,ResponsePolicyV1} from './response-policy.contract';
+import type {ResponsePolicySourceOwner} from './response-policy-source.owner';
+
+/** Share the actual I4_CONFIGURED_PATH_QUALIFIED module gate; request payloads cannot qualify runtime. */
+export class ResponsePolicyRuntimeAdmission {
+  constructor(private readonly connection:Connection,private readonly configuredPathQualified:boolean,
+    private readonly sources?:Pick<ResponsePolicySourceOwner,'allows'>){}
+  async current(tenantId:string,policy?:ResponsePolicyV1,tx?:PolicyTransaction,allowedCameraIds?:ReadonlySet<string>):Promise<boolean>{
+    if(this.configuredPathQualified!==true)return false;
+    try{
+      const rows=this.connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL),scope={tenantId,policyId:sourceControlPolicyId(tenantId)};
+      if(tx){if(!tx.session?.inTransaction()||Reflect.get(tx.session,'client')!==this.connection.getClient())return false;
+        await touchActiveAlertsTenant(this.connection,tx.session,tenantId);}
+      const row=await rows.findOne({...scope,kind:SOURCE_CONTROL_KIND,key:'head'}).session(tx?.session??null).lean().exec();
+      const parsed=SourceControlSchema.safeParse(row?.data);if(!parsed.success||!row)return false;const control=parsed.data;
+      const drainRow=await rows.findOne({...scope,kind:SOURCE_DRAIN_KIND,key:control.prepareId}).session(tx?.session??null).lean().exec();
+      const drain=SourceDrainReceiptSchema.safeParse(drainRow?.data);if(!drain.success||drain.data.tenantId!==tenantId||drain.data.prepareId!==control.prepareId||
+        drain.data.writerGeneration!==control.writerGeneration||drain.data.throughJournalRevision!==control.throughJournalRevision||ruleEpisodeHash(drain.data)!==control.drainReceiptHash)return false;
+      const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(tx?.session??null).lean().exec();
+      if(!workspace||workspace.i4EverAdmitted!==true)return false;assertWorkspaceActive(workspace);
+      if(tx){const touched=await rows.updateOne({_id:row._id,data:row.data},{$inc:{fence:1}},{session:tx.session});if(touched.matchedCount!==1)return false;}
+      if(policy){if(policy.tenantId!==tenantId||policy.selectors.some(selector=>selector.kind==='ledger_overdue'))return false;
+        const ids=allowedCameraIds??new Set(policy.selectors.flatMap(selector=>selector.registryIds));
+        if(policy.selectors.some(selector=>selector.kind==='external_alert')&&(!this.sources||!await this.sources.allows(policy,ids,true,tx)))return false;}
+      return true;
+    }catch{return false;}
+  }
+}

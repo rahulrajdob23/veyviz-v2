@@ -1,3 +1,5 @@
+import {responsePolicyResultStages} from './response-policy/response-policy-result';
+import type {ResponsePolicyResultV1} from '@veyviz/contracts/dist/response-policy-result-v1';
 import {
   BadRequestException,
   ConflictException,
@@ -3121,12 +3123,28 @@ export class AppService {
       : incident.status;
   }
 
+  /** Post-commit durable outbox dispatch; failure must remain retryable by its owner. */
+  async publishIncidentResponseChanged(event:{tenantId:string;incidentId:string;revision:number;ts:number;registryIds:string[]}) {
+    try {
+      const validId=(value:string)=>typeof value==='string'&&value.trim()===value&&value.length>0&&value.length<=200;
+      if(!this.redis || !validId(event.tenantId) || !validId(event.incidentId) ||
+        !Number.isSafeInteger(event.revision) || event.revision<1 || !Number.isSafeInteger(event.ts) || event.ts<0 ||
+        !Array.isArray(event.registryIds) || !event.registryIds.length || event.registryIds.length>64 ||
+        !event.registryIds.every(validId) || new Set(event.registryIds).size!==event.registryIds.length)
+        throw new Error('unavailable');
+      await this.redis.publish(this.alertEventChannel,JSON.stringify({kind:'incident_response_changed',tenantId:event.tenantId,
+        payload:{incidentId:event.incidentId,revision:event.revision,ts:event.ts,registryIds:event.registryIds}}));
+    } catch {
+      throw new ServiceUnavailableException('Incident response realtime unavailable');
+    }
+  }
+
   async listIncidents(
     query: AlertIncidentsQuery,
     tenantId: string,
     requestId?: string,
   ) {
-    await this.incidentTriageGeneration(tenantId);
+    const responseGeneration=await this.incidentTriageGeneration(tenantId);
     const startedAt = performance.now();
     const stages: Record<string, number> = {
       detectionTimeMs: 0,
@@ -3158,7 +3176,7 @@ export class AppService {
     const now = Date.now();
 
     let filter: FilterQuery<AlertIncidentEntity> = { tenantId };
-    const context = query.pagination === 'cursor' ? workspaceContext(query, tenantId, now) : undefined;
+    const context = query.pagination === 'cursor' ? workspaceContext(query, tenantId, now,responseGeneration??0) : undefined;
     const cameraId = normalizeId(query.cameraId);
     if (cameraId && cameraId !== 'all') {
       filter.cameraId = cameraId;
@@ -3252,24 +3270,23 @@ export class AppService {
     const page = Math.max(1, Math.trunc(query.page || 1));
     const limit = Math.max(1, Math.min(200, Math.trunc(query.limit || 50)));
     const summaryProjection = query.projection === 'summary';
-    const pageQuery = summaryProjection
-      ? model.find(context ? cursorFilter(filter, context.cursor) : filter)
-      : model.find(context ? cursorFilter(filter, context.cursor) : filter, { listProjection: 0 });
-    if (summaryProjection) pageQuery.select('-sourceEventIds');
+    const responseStages=responsePolicyResultStages(tenantId,query.cameraIds??(cameraId&&cameraId!=='all'?[cameraId]:[]));
+    const responseBase:PipelineStage[]=[{$match:{tenantId,...(filter.cameraId?{cameraId:filter.cameraId}:{})}},...responseStages];
     stages.filterMs =
       performance.now() - startedAt - (stages.detectionTimeMs ?? 0);
     const [counts, rows] = await Promise.all([
       measure('countMs', async () => {
-        if (!context) return { total: await model.countDocuments(filter).exec(), detectionCount: undefined };
         const result = await model.aggregate<{ total: number; detectionCount: number }>([
-          { $match: filter }, { $group: { _id: null, total: { $sum: 1 }, detectionCount: { $sum: '$detectionCount' } } },
+          ...responseBase,{ $match: filter }, { $group: { _id: null, total: { $sum: 1 }, detectionCount: { $sum: '$detectionCount' } } },
         ]).exec();
         return result[0] ?? { total: 0, detectionCount: 0 };
       }),
       measure('pageMs', () => {
-        const sorted = pageQuery.sort({ lastSeenAt: -1, _id: -1 });
-        const selected = context ? sorted : sorted.skip((page - 1) * limit);
-        return selected.limit(context ? limit + 1 : limit).lean().exec();
+        return model.aggregate<AlertIncidentEntity&{_id:Types.ObjectId;policyResponses?:ResponsePolicyResultV1[];policyResponse?:ResponsePolicyResultV1;originalSeverity?:string}>([
+          ...responseBase,{$match:context?cursorFilter(filter,context.cursor):filter},{$sort:{severityRank:-1,lastSeenAt:-1,_id:-1}},
+          ...(!context?[{$skip:(page-1)*limit}]:[]),{$limit:context?limit+1:limit},
+          {$project:summaryProjection?{sourceEventIds:0}:{listProjection:0}},
+        ]).exec();
       }),
     ]);
     const total = counts.total;
@@ -3386,6 +3403,7 @@ export class AppService {
           type: incident.type,
           category: incident.category,
           severity: incident.severity,
+          originalSeverity:incident.originalSeverity??incident.severity,policyResponses:incident.policyResponses??[],policyResponse:incident.policyResponse,
           status,
           ruleId: incident.ruleId,
           ruleVersion: incident.ruleVersion,
@@ -3490,9 +3508,9 @@ export class AppService {
 
   async incidentFacets(query: IncidentWorkspaceQuery, tenantId: string): Promise<AlertFacetsResponse> {
     const startedAt = Date.now();
-    const context = workspaceContext({ ...query, cursor: undefined }, tenantId, startedAt);
-    const search = alertSearchPredicate(query.query?.trim(), query.searchTypeAliases, INCIDENT_SEARCH_FIELDS);
     const generation = await this.incidentTriageGeneration(tenantId);
+    const context = workspaceContext({ ...query, cursor: undefined }, tenantId, startedAt,generation??0);
+    const search = alertSearchPredicate(query.query?.trim(), query.searchTypeAliases, INCIDENT_SEARCH_FIELDS);
     const cacheKey = generation === undefined ? undefined : `alerts:facets:${context.hash}:${generation}`;
     if (cacheKey && this.redis?.status === 'ready') {
       const cached = await this.facetCacheOperation(this.redis.get(cacheKey));
@@ -3523,9 +3541,10 @@ export class AppService {
       model.aggregate<{ totals: { total: number; detectionCount: number }[]; severity: AlertFacetBucket[];
         category: AlertFacetBucket[]; type: AlertFacetBucket[]; site: AlertFacetBucket[];
         floor: AlertFacetBucket[]; zone: AlertFacetBucket[]; camera: AlertFacetBucket[] }>([
-        { $match: match('all') }, { $facet: facets },
+        {$match:{tenantId,cameraId:{$in:query.cameraIds??[]}}},...responsePolicyResultStages(tenantId,query.cameraIds??[]),{ $match: match('all') }, { $facet: facets },
       ]).exec(),
-      model.countDocuments(workspaceFilter({ ...query, olderCritical: true }, tenantId, context.window, search, undefined, startedAt)).exec(),
+      model.aggregate<{count:number}>([{$match:{tenantId,cameraId:{$in:query.cameraIds??[]}}},...responsePolicyResultStages(tenantId,query.cameraIds??[]),
+        {$match:workspaceFilter({ ...query, olderCritical: true }, tenantId, context.window, search, undefined, startedAt)},{$count:'count'}]).exec().then(rows=>rows[0]?.count??0),
     ]);
     const grouped = rows[0];
     const response: AlertFacetsResponse = {
@@ -3555,7 +3574,9 @@ export class AppService {
     const model = this.incidentModel;
     if (!model) throw new NotFoundException('Incident not found');
     const now = Date.now();
-    const incident = await model.findOne({ tenantId, id }).lean().exec();
+    const incident = (await model.aggregate<AlertIncidentEntity&{policyResponses?:ResponsePolicyResultV1[];policyResponse?:ResponsePolicyResultV1;originalSeverity?:string}>([
+      {$match:{tenantId,id,cameraId:{$in:allowedCameraIds}}},...responsePolicyResultStages(tenantId,allowedCameraIds),{$limit:1},
+    ]).exec())[0];
     if (!incident) throw new NotFoundException('Incident not found');
     this.ensureCameraAllowed(incident.cameraId, allowedCameraIds);
     const sourceEventIds = incident.sourceEventIds ?? [];
@@ -3592,6 +3613,7 @@ export class AppService {
       triageUpdatedBy: incident.triageUpdatedBy,
       lastTriageTransitionId: incident.lastTriageTransitionId,
       severity: incident.severity,
+      originalSeverity:incident.originalSeverity??incident.severity,policyResponses:incident.policyResponses??[],policyResponse:incident.policyResponse,
       type: incident.type,
       category: incident.category,
       ruleId: incident.ruleId,

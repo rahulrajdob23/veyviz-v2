@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
+import { useSession } from 'next-auth/react';
+import { readLinkedIncidentEvent, readLinkedTaskCapabilities } from '@/lib/operations-ledger';
 import { useRouter } from '@/i18n/navigation';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
@@ -20,19 +22,20 @@ export function IncidentTaskEntry({ incidentId, incidentSiteId, owner }: { incid
   const { access, loading, error } = useEffectiveAccess();
   const site = useGlobalSiteScope();
   const locale = useLocale();
+  const { data: session } = useSession();
   const router = useRouter();
   const allowed = Boolean(scope && !loading && !error && hasAccess(access, { all: ['alerts.alerts.read', 'operations.ledger.read', 'operations.events.review'] }) &&
     (site.siteId === 'all' || (site.ready && site.siteId === incidentSiteId)));
-  const authority = JSON.stringify([scope, access, site.siteId, incidentId, owner, allowed]);
+  const authority = JSON.stringify([scope, access, site.siteId, incidentId, owner, allowed, session?.tenant]);
   const lifetime = useRef({ authority, generation: 0 });
   if (lifetime.current.authority !== authority) lifetime.current = { authority, generation: lifetime.current.generation + 1 };
   const key = JSON.stringify([authority, lifetime.current.generation]);
   const current = useRef(key); current.current = key;
   const request = useRef<AbortController | null>(null);
-  const [state, setState] = useState<{ key: string; pending?: boolean; error?: boolean } | null>(null);
+  const [state, setState] = useState<{ key: string; pending?: boolean; error?: boolean; task?: { state: string; actions: string[]; available: boolean } } | null>(null);
   useEffect(() => () => request.current?.abort(), [key]);
   const visible = state?.key === key ? state : null;
-  async function open() {
+  async function open(showStatus = false) {
     if (!scope || !allowed || visible?.pending) return;
     const requestKey = key;
     const controller = new AbortController(); request.current?.abort(); request.current = controller;
@@ -49,6 +52,18 @@ export function IncidentTaskEntry({ incidentId, incidentSiteId, owner }: { incid
       const result = resultSchema.parse(await response.json());
       if (controller.signal.aborted || current.current !== requestKey) return;
       if (!result.available) throw new Error('Unavailable');
+      if (showStatus) {
+        const tenant = session?.tenant?.trim(); if (!tenant) throw new Error('Unavailable');
+        const [event, capabilities] = await Promise.all([
+          readLinkedIncidentEvent(scope, result.eventId, tenant, site.siteId, controller.signal),
+          readLinkedTaskCapabilities(scope, result.eventId, controller.signal),
+        ]);
+        if (controller.signal.aborted || current.current !== requestKey) return;
+        const state = z.string().trim().min(1).max(100).safeParse(event.task?.state);
+        setState({ key: requestKey, task: { state: state.success ? state.data : '',
+          available: capabilities.available, actions: capabilities.actions.map(item => item.action) } });
+        return;
+      }
       const siteQuery = site.siteId === 'all' ? '' : `&siteId=${encodeURIComponent(site.siteId)}`;
       router.push(`/operations-ledger?eventId=${encodeURIComponent(result.eventId)}${siteQuery}`);
     } catch {
@@ -58,5 +73,12 @@ export function IncidentTaskEntry({ incidentId, incidentSiteId, owner }: { incid
   if (!allowed) return null;
   return <div><button type="button" disabled={Boolean(visible?.pending)} onClick={() => void open()}>
     {locale.startsWith('ar') ? 'فتح سياق استجابة الموظفين' : 'Open staff response'}</button>
+    <button type="button" disabled={Boolean(visible?.pending)} onClick={() => void open(true)}>
+      {locale.startsWith('ar') ? 'عرض حالة استجابة الموظفين' : 'Show staff response status'}</button>
+    {visible?.task && <div>
+      <p>{locale.startsWith('ar') ? 'حالة المهمة' : 'Task state'}: {visible.task.state || (locale.startsWith('ar') ? 'غير متاح' : 'Unavailable')}</p>
+      <p>{locale.startsWith('ar') ? 'المسؤول' : 'Responsible person'}: {locale.startsWith('ar') ? 'غير متاح' : 'Unavailable'}</p>
+      <p>{locale.startsWith('ar') ? 'الإجراءات المسموح بها' : 'Permitted actions'}: {visible.task.available && visible.task.actions.length ? visible.task.actions.join(', ') : (locale.startsWith('ar') ? 'غير متاح' : 'Unavailable')}</p>
+    </div>}
     {visible?.error && <p role="alert">{locale.startsWith('ar') ? 'سياق الاستجابة غير متاح.' : 'Staff response is unavailable.'}</p>}</div>;
 }

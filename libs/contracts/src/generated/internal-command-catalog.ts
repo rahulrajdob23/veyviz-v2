@@ -116,12 +116,18 @@ export const INTERNAL_COMMANDS = [
   'analytics.measurements.configured-action.read.v1',
   'analytics.measurements.rule-actionable.pin.acquire.v1',
   'analytics.measurements.rule-actionable.pin.release.v1',
+  'analytics.measurements.rule-immutable-occurrence.read.v1',
   'analytics.operator_facts.correct',
   'analytics.operator_facts.correction_context',
   'analytics.operator_facts.current',
   'analytics.perimeters',
   'analytics.queue_breaches',
   'analytics.reset_camera',
+  'analytics.rule-readback.checkpoint.v1',
+  'analytics.rule-readback.count-cut.v1',
+  'analytics.rule-readback.evidence.v1',
+  'analytics.rule-readback.milestones.v1',
+  'analytics.rule-readback.sources.v1',
   'analytics.runtime-config.intent.read.v1',
   'analytics.tenant.purge',
   'analytics.trends',
@@ -406,6 +412,7 @@ export const INTERNAL_COMMANDS = [
   'redis-publisher-access.get',
   'redis-publisher-access.handoff',
   'redis-publisher-access.list',
+  'redis-publisher-access.measurement-route.resolve.v1',
   'redis-publisher-access.reactivate',
   'redis-publisher-access.revoke',
   'redis-publisher-access.rotate-password',
@@ -475,6 +482,10 @@ export const INTERNAL_COMMANDS = [
   'topology.operator_facts.configuration',
   'topology.operator_facts.configuration.admin.get',
   'topology.operator_facts.configuration.admin.save',
+  'topology.policy-location.current.v1',
+  'topology.policy-location.read.v1',
+  'topology.policy-location.save.v1',
+  'topology.policy-location.verify-published-membership.v1',
   'topology.supervision.list.v1',
   'topology.supervision.read.v1',
   'topology.supervision.save.v1',
@@ -1087,6 +1098,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'analytics.measurements.rule-immutable-occurrence.read.v1',
+    handlers: ['services/analytics/src/services/measurement-rule-immutable-cut.module.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'analytics.operator_facts.correct',
     handlers: ['services/analytics/src/operator-facts/operator-fact.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
@@ -1118,6 +1134,31 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'analytics.reset_camera',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
+  },
+  {
+    command: 'analytics.rule-readback.checkpoint.v1',
+    handlers: ['services/analytics/src/services/measurement-rule-readback.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.rule-readback.count-cut.v1',
+    handlers: ['services/analytics/src/services/measurement-rule-readback.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.rule-readback.evidence.v1',
+    handlers: ['services/analytics/src/services/measurement-rule-readback.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.rule-readback.milestones.v1',
+    handlers: ['services/analytics/src/services/measurement-rule-readback.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.rule-readback.sources.v1',
+    handlers: ['services/analytics/src/services/measurement-rule-readback.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'analytics.runtime-config.intent.read.v1',
@@ -2584,6 +2625,13 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'redis-publisher-access.measurement-route.resolve.v1',
+    handlers: [
+      'services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts',
+    ],
+    gatewaySenders: [],
+  },
+  {
     command: 'redis-publisher-access.reactivate',
     handlers: [
       'services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts',
@@ -2950,6 +2998,26 @@ export const INTERNAL_COMMAND_SOURCES = [
       'services/topology/src/domains/topology/site-operator-fact-configuration.controller.ts',
     ],
     gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
+  },
+  {
+    command: 'topology.policy-location.current.v1',
+    handlers: ['services/topology/src/modules/policy-location.module.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/policy-location.service.ts'],
+  },
+  {
+    command: 'topology.policy-location.read.v1',
+    handlers: ['services/topology/src/modules/policy-location.module.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/policy-location.service.ts'],
+  },
+  {
+    command: 'topology.policy-location.save.v1',
+    handlers: ['services/topology/src/modules/policy-location.module.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/policy-location.service.ts'],
+  },
+  {
+    command: 'topology.policy-location.verify-published-membership.v1',
+    handlers: ['services/topology/src/modules/policy-location.module.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'topology.supervision.list.v1',

@@ -8,7 +8,7 @@ import Redis from 'ioredis';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all 46 modules â€” roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -68,6 +68,7 @@ type RealtimeTarget = {
   principalSub?: string;
   cameraPermission?: keyof NonNullable<TenantWebSocket['permissionCameraIds']>;
   cameraId?: string;
+  cameraIds?: readonly string[];
 };
 
 const resolveRealtimeRedisUrl = () =>
@@ -166,16 +167,11 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       const client = raw as TenantWebSocket;
       if (client.readyState !== WebSocket.OPEN) return;
       if (client.tenantId !== tenantId) return;
-      if (
-        target.cameraPermission &&
-        (!target.cameraId ||
-          !client.isAuthenticated ||
-          !client.principalSub?.trim() ||
-          !client.permissionCameraIds?.[target.cameraPermission]?.has(
-            target.cameraId,
-          ))
-      ) {
-        return;
+      if (target.cameraPermission) {
+        const cameras = target.cameraIds ?? (target.cameraId ? [target.cameraId] : []);
+        const allowed = client.permissionCameraIds?.[target.cameraPermission];
+        if (!cameras.length || !client.isAuthenticated || !client.principalSub?.trim() ||
+          !allowed || !cameras.every(camera => allowed.has(camera))) return;
       }
       if (
         target.scopes?.length &&
@@ -292,6 +288,21 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
           cameraId,
         });
       }
+      return;
+    }
+    if (kind === 'incident_response_changed') {
+      const incidentId = this.readString(payload, 'incidentId');
+      const cameras = payload.registryIds;
+      if (!incidentId || incidentId.length > 200 ||
+        !Number.isSafeInteger(payload.revision) || Number(payload.revision) <= 0 ||
+        !Number.isSafeInteger(payload.ts) || Number(payload.ts) < 0 ||
+        !Array.isArray(cameras) || !cameras.length || cameras.length > 64 ||
+        !cameras.every((camera): camera is string => typeof camera === 'string' && camera.length > 0 && camera.length <= 200 && camera.trim() === camera) ||
+        new Set(cameras).size !== cameras.length) return;
+      // An invalidation reveals the correlated incident only to readers of every member.
+      this.broadcast({kind, incidentId, revision:payload.revision, ts:payload.ts}, {
+        tenantId, scopes:['alerts'], cameraPermission:'alerts.alerts.read', cameraIds:cameras,
+      });
       return;
     }
     if (kind === 'alert') {

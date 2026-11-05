@@ -178,6 +178,7 @@ export class NativePolicyEvidenceAdapter{
         status:closed.length?'closed':predicate.result==='unknown'||latest.condition.result==='unknown'?'unknown':'active',...(closed.length?{closedAt:Date.parse(closed[0].close!.closedAt)}:{}),
         originalSeverity:original.severity,roots:[...new Set(latest.sources.map(source=>source.eventId))],openingSourceId:payload.sourceEventId,
         sourceRevision:String(original.sourceRevision),clockErrorMs:errorMs,clockVerified:true,simulation:false,predicateIndex:predicate.index,predicateTrue:predicate.result==='true',
+        display:{eventName:rule.name,...(typeof predicate.value==='number'&&Number.isFinite(predicate.value)?{value:predicate.value}:{})},
         ...(opening.checkpoint.predecessorEpisodeId?{predecessorEpisodeId:opening.checkpoint.predecessorEpisodeId}:{}),
         checkpoint:{id:latest.checkpointId,hash:latest.payloadHash,streamGeneration:latest.streamGeneration,decisionThrough:latest.decisionThrough,runGeneration:predicate.run.generation}});
       inputs.push({fact,authorityRef:nativeEvidenceHash([opening.payloadHash,latest.payloadHash,original.payloadHash]),validUntil});
@@ -248,6 +249,7 @@ export class NativePolicyEvidenceAdapter{
         firstSeenAt:Date.parse(evidence.openingPayload.openedAt),status:'closed',closedAt:Date.parse(closed.close!.closedAt),originalSeverity:original.severity,
         roots:[...new Set(checkpoint.sources.map(source=>source.eventId))],openingSourceId:evidence.openingPayload.sourceEventId,sourceRevision:String(original.sourceRevision),
         clockErrorMs:errorMs,clockVerified:true,simulation:false,predicateIndex:predicate.index,predicateTrue:predicate.result==='true',
+        display:{eventName:rule.name,...(typeof predicate.value==='number'&&Number.isFinite(predicate.value)?{value:predicate.value}:{})},
         ...(opening.checkpoint.predecessorEpisodeId?{predecessorEpisodeId:opening.checkpoint.predecessorEpisodeId}:{}),
         checkpoint:{id:checkpoint.checkpointId,hash:checkpoint.payloadHash,streamGeneration:checkpoint.streamGeneration,decisionThrough:checkpoint.decisionThrough,runGeneration:predicate.run.generation}});
       inputs.push({fact,authorityRef:policyHash([evidenceHash,original.payloadHash]),validUntil});

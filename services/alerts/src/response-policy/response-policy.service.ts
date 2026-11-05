@@ -1,3 +1,4 @@
+import {formatResponsePolicyExplanation} from '@veyviz/contracts/dist/response-policy-explanation-v1';
 import type {RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import { RuleCheckpointV1Schema, RuleMilestoneV1Schema, RuleMilestoneReceiptV1Schema, type RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 import {
@@ -11,7 +12,8 @@ export class ResponsePolicyService {
   constructor(private readonly store: PolicyStore, private readonly authority: PolicyAuthority,
     private readonly coverageOwner?: CoverageOwner, private readonly checkpointOwner?: CheckpointOwner,
     private readonly clock: () => number = Date.now,
-    private readonly captureActionable?: (tx: PolicyTransaction, fact: ActionableFact) => Promise<unknown>) {}
+    private readonly captureActionable?: (tx: PolicyTransaction, fact: ActionableFact) => Promise<unknown>,
+    private readonly projectResult?: (tx: PolicyTransaction, policy: ResponsePolicyV1, state: CaseState, actionables: ActionableFact[]) => Promise<void>) {}
 
   async savePolicy(raw: unknown, expectedRevision: number, actorRef: string, commandId: string) {
     const policy = ResponsePolicyV1Schema.parse(raw);
@@ -257,6 +259,7 @@ export class ResponsePolicyService {
       if (action === 'resolve') { state.status = 'closed'; state.closedAt = now; state.dueAt = undefined; }
       state.timerGeneration++; state.version++; state.updatedAt = now;
       await tx.put('case', caseId, state);
+      await this.projectResult?.(tx, policy, state, []);
       const result = { hash: digest, version: state.version };
       await tx.append('command', commandId, result);
       await tx.append('human-audit', commandId, { caseId, actorRef, action, at: now, version: state.version });
@@ -312,7 +315,13 @@ export class ResponsePolicyService {
     state.facts = accepted.map(fact => ({ ...fact, simulation: false }));
     state.registryIds = [...new Set(accepted.map(fact => fact.registryId))];
     const result = evaluateResponsePolicy(policy, state, now, await this.coverage(policy, state.facts, now));
-    return { ...result, externalEffects: 0, recipientCounts: { state: 'unavailable', reason: 'I4_readonly_resolver_not_installed' } };
+    const decisions=result.decisions.map(decision=>({...decision,hypothetical:true as const,explanation:formatResponsePolicyExplanation(policy,decision.stageId,
+      accepted.filter(fact=>decision.factIds.includes(fact.id)).map(fact=>({id:fact.id,incidentId:fact.incidentId,eventId:fact.openingSourceId,registryId:fact.registryId,
+        sourceId:fact.sourceId,episodeId:fact.episodeId,...(fact.predicateIndex===undefined?{}:{predicateIndex:fact.predicateIndex}),
+        eventName:fact.display?.eventName??'Hypothetical event',sourceAt:fact.firstSeenAt,confirmedAt:fact.occurredAt,originalSeverity:fact.originalSeverity,
+        ...(fact.display?.value===undefined?{}:{value:fact.display.value}),...(fact.display?.unit?{unit:fact.display.unit}:{}),
+        ...(fact.display?.locationName?{locationName:fact.display.locationName}:{}),...(fact.display?.receivedAt===undefined?{}:{receivedAt:fact.display.receivedAt})})),decision.kind)}));
+    return { ...result, decisions, hypothetical:true as const, externalEffects: 0, recipientCounts: { state: 'unavailable', reason: 'I4_readonly_resolver_not_installed' } };
   }
   backfillPreview(raw: unknown, facts: unknown[], now: number) { return this.preview(raw, facts, now); }
 
@@ -482,6 +491,7 @@ export class ResponsePolicyService {
     await tx.append('trace', `${state.id}:${result.state.version}`, { at: now, reasons: result.reasons });
     await tx.put('case', state.id, result.state);
     if (this.captureActionable) for (const fact of appended) await this.captureActionable(tx, fact);
+    await this.projectResult?.(tx, policy, result.state, appended);
   }
 
   private async coverage(policy: ResponsePolicyV1, facts: PolicyFact[], now: number) {

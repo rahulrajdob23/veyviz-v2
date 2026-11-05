@@ -21,6 +21,16 @@ it('requires current capabilities and fails closed on malformed responses', asyn
  await expect(readLinkedTaskCapabilities('scope-a', 'event-a', new AbortController().signal)).rejects.toThrow();
 });
 
+it('accepts a bounded owner workflow reference while rejecting malformed references', async () => {
+ const signal = new AbortController().signal;
+ fetchMock.mockResolvedValueOnce(response({ available: true, policyRevision: 'v1', workflowId: 'north', actions: [] }));
+ expect(await readLinkedTaskCapabilities('scope-a', 'event-a', signal)).toMatchObject({ workflowId: 'north' });
+ for (const workflowId of ['', ' north', 'x'.repeat(201), 'bad\nname', 3]) {
+  fetchMock.mockResolvedValueOnce(response({ available: true, policyRevision: 'v1', workflowId, actions: [] }));
+  await expect(readLinkedTaskCapabilities('scope-a', 'event-a', signal)).rejects.toThrow();
+ }
+});
+
 it('keeps pending task commands scoped to the authenticated login', () => {
  sessionStorage.clear();
  Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => '00000000-0000-4000-8000-000000000001' });

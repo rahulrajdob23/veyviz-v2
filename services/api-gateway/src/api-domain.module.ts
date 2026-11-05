@@ -1,3 +1,4 @@
+import {ResponsePolicySourcesController} from './api/alerts/response-policy-sources.controller';
 import { ReportGenerationAuthorityInternalController } from './api/reports/report-generation-authority.internal.controller';
 import { Module, Type } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -210,6 +211,7 @@ const ALERTS_BUNDLE: RouteBundle = {
   controllers: [
     MetaWebhookController,
     ResponsePolicyController,
+    ResponsePolicySourcesController,
     AlertsController,
     AlertTypesController,
     MediaController,

@@ -30,7 +30,7 @@ jest.mock('next-intl', () => {
 });
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: mockAccess, loading: false, error: null }) }));
-const mockStream = { scope: null, rows: [], connected: false, connect: jest.fn(), disconnect: jest.fn() };
+const mockStream = { scope: null as string|null, connectionRevision:0,responseRevision:0, rows: [], connected: false, connect: jest.fn(), disconnect: jest.fn() };
 jest.mock('@/store/alertsStream', () => ({ useAlertsStream: () => mockStream }));
 jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
 const fetchMock = authenticatedFetch as jest.MockedFunction<typeof authenticatedFetch>;
@@ -374,5 +374,60 @@ describe('Alerts workspace ownership while mutations are pending', () => {
     expect(current.rows.map((item) => item.id)).toEqual(refuse ? [] : ['notification-target']);
     expect(current.forbidden).toBe(refuse);
     await act(async () => root.unmount());
+  });
+
+  it.each([409, 401, 403])('handles pagination status %s without reusing a stale cursor or authority', async (status) => {
+    mockScope='owner-a';mockSelected='incident-owner-a';mockFilters={windowMs:7_200_000};
+    const requests:URL[]=[];
+    fetchMock.mockImplementation(async (_scope,input)=>{
+      const url=new URL(String(input),'https://staging.veyviz.com');
+      if(url.pathname.endsWith('/preferences'))return response(preferences);
+      if(url.pathname.includes('/incidents/'))return response(row('owner-a'));
+      if(url.pathname.endsWith('/facets'))return response({window:{from:1,to:200},generatedAt:200,total:1,detectionCount:1,olderCriticalCount:0,dimensions:{severity:[],category:[],type:[],topology:[]}});
+      requests.push(url);
+      if(url.searchParams.has('cursor'))return {ok:false,status} as Response;
+      return response({data:[row('owner-a')],meta:{page:1,limit:1,total:2,window:{from:1,to:200},generatedAt:200,nextCursor:'old-cursor',hasMore:true}});
+    });
+    const root=createRoot(document.createElement('div'));
+    try {
+      await act(async()=>{root.render(<Probe/>);await settle();});
+      await act(async()=>{await current.loadMore();await settle();});
+      if(status===409){expect(current.forbidden).toBe(false);expect(requests).toHaveLength(3);expect(requests[2].searchParams.has('cursor')).toBe(false);expect(current.rows).toHaveLength(1);}
+      else {expect(current.forbidden).toBe(true);expect(current.rows).toEqual([]);expect(requests).toHaveLength(2);}
+    } finally {await act(async()=>root.unmount());mockSelected=undefined;}
+  });
+
+  it('refreshes list, selected detail and facets after a committed response notice; discards a notice from the previous owner', async () => {
+    jest.useFakeTimers();mockAccess.permissions.push('ws.tickets.execute');
+    mockScope='owner-a';mockSelected='incident-owner-a';mockFilters={windowMs:7_200_000};
+    mockStream.scope='owner-a';mockStream.connectionRevision=1;mockStream.responseRevision=0;
+    const reads={queue:0,detail:0,facets:0};
+    fetchMock.mockImplementation(async (_scope,input)=>{
+      const url=String(input);
+      if(url.endsWith('/preferences'))return response(preferences);
+      if(url.includes('/incidents/')){reads.detail++;return response(row('owner-a'));}
+      if(url.includes('/facets?')){reads.facets++;return response({window:{from:1,to:200},generatedAt:200,total:1,detectionCount:1,olderCriticalCount:0,dimensions:{severity:[],category:[],type:[],topology:[]}});}
+      reads.queue++;return response({data:[row('owner-a')],meta:{page:1,limit:50,total:1,window:{from:1,to:200},generatedAt:200,nextCursor:null,hasMore:false}});
+    });
+    const root=createRoot(document.createElement('div'));
+    try {
+      await act(async()=>{root.render(<Probe/>);await settle();});
+      const before={...reads};
+      mockStream.responseRevision++;
+      await act(async()=>{root.render(<Probe/>);await settle();});
+      await act(async()=>{jest.advanceTimersByTime(100);await settle();});
+      expect(reads.queue).toBeGreaterThan(before.queue);expect(reads.detail).toBeGreaterThan(before.detail);expect(reads.facets).toBeGreaterThan(before.facets);
+      const beforeReconnect={...reads};mockStream.connectionRevision++;
+      await act(async()=>{root.render(<Probe/>);await settle();});
+      await act(async()=>{jest.advanceTimersByTime(100);await settle();});
+      expect(reads.queue).toBeGreaterThan(beforeReconnect.queue);expect(reads.detail).toBeGreaterThan(beforeReconnect.detail);expect(reads.facets).toBeGreaterThan(beforeReconnect.facets);
+      mockScope='owner-b';
+      await act(async()=>{root.render(<Probe/>);await settle();});
+      const changed={...reads};mockStream.responseRevision++;
+      await act(async()=>{root.render(<Probe/>);jest.advanceTimersByTime(100);await settle();});
+      expect(reads).toEqual(changed);
+    } finally {
+      await act(async()=>root.unmount());jest.useRealTimers();mockAccess.permissions.splice(mockAccess.permissions.indexOf('ws.tickets.execute'),1);mockStream.scope=null;mockStream.connectionRevision=0;mockStream.responseRevision=0;mockSelected=undefined;
+    }
   });
 });

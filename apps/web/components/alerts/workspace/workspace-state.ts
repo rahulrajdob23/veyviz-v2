@@ -1,5 +1,6 @@
 import type { AlertListItem } from '@veyviz/shared';
 import type { AlertFacetBucket, AlertTriageReceipt } from '@veyviz/contracts';
+import type {ResponsePolicyResultV1} from '@veyviz/contracts/dist/response-policy-result-v1';
 
 export type TopologyKind = 'site' | 'floor' | 'zone' | 'camera';
 export type TriageStatus = 'new' | 'acknowledged' | 'resolved';
@@ -17,6 +18,7 @@ export type WorkspaceAlert = Omit<AlertListItem, 'ts'> & {
   triageStatus?: TriageStatus; triageVersion?: number; triageUpdatedAt?: number;
   triageUpdatedBy?: string; latestImage?: { url?: string; capturedAt?: number; sourceEventId?: string };
   notificationEventId?: string; ruleId?: string; ruleName?: string; sourceEventIds?: string[];
+  originalSeverity?:string;policyResponse?:ResponsePolicyResultV1;policyResponses?:ResponsePolicyResultV1[];
 };
 export const WINDOWS = [{ label: '1h', value: 3_600_000 }, { label: '2h', value: 7_200_000 },
   { label: '24h', value: 86_400_000 }, { label: '7d', value: 604_800_000 }];

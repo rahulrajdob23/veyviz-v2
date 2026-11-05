@@ -1,0 +1,24 @@
+'use client';
+import {ResponsePolicyResultV1Schema} from '@veyviz/contracts/dist/response-policy-result-v1';
+
+/** Displays the authorized committed result; no condition or priority evaluation occurs here. */
+export function PolicyResponseDetails({value,locale,onOpen}:{value:unknown;locale:string;onOpen:(incidentId:string,eventId:string)=>void}){
+  const parsed=ResponsePolicyResultV1Schema.safeParse(value);if(!parsed.success)return null;
+  const response=parsed.data,ar=locale.startsWith('ar'),time=(at:number)=>new Date(at).toLocaleString(locale);
+  return <section aria-label={ar?'استجابة السياسة':'Policy response'}>
+    <h3>{response.policyName}</h3><p>{response.explanation}</p>
+    {response.staffInstruction&&<p>{response.staffInstruction}</p>}
+    <p>{ar?'وقت التصعيد':'Response time'}: <time>{time(response.occurredAt)}</time></p>
+    {response.notification&&<p>{ar?'الإشعار':'Notification'}: {response.notification.occasion} · {response.notification.status}</p>}
+    {response.task&&<div><p>{ar?'استجابة الموظف':'Staff response'}: {response.task.state}</p>
+      {response.task.nextAction&&<p>{ar?'الإجراء التالي':'Next action'}: {response.task.nextAction}</p>}
+      {response.task.dueAt!==undefined&&<p>{ar?'الموعد':'Due'}: {time(response.task.dueAt)}</p>}</div>}
+    <ul>{response.facts.map(fact=><li key={fact.id}>
+      <strong>{fact.eventName}</strong>{fact.locationName&&<> · {fact.locationName}</>}
+      {fact.value!==undefined&&<> · {fact.value} {fact.unit??''}</>}
+      <p>{ar?'وقت المصدر':'Source time'}: {time(fact.sourceAt)} · {ar?'وقت التأكيد':'Confirmed'}: {time(fact.confirmedAt)}</p>
+      {fact.receivedAt!==undefined&&<p>{ar?'وقت الاستلام':'Received'}: {time(fact.receivedAt)}</p>}
+      <button type="button" onClick={()=>onOpen(fact.incidentId,fact.eventId)}>{ar?'فتح الدليل':'Open supporting event'}</button>
+    </li>)}</ul>
+  </section>;
+}

@@ -1,3 +1,9 @@
+import {ResponsePolicyResultProjection} from '../response-policy/response-policy-result-projection';
+import {ResponsePolicyChangeDispatcher} from '../services/response-policy-change-dispatcher';
+import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
+import {ResponsePolicySourceOwnerController} from '../response-policy/response-policy-source.owner.controller';
+import {ResponsePolicyRuntimeAdmission} from '../response-policy/response-policy-runtime-admission';
+import {PolicyNotificationTypes} from '../notification-decisions/policy-notification-types';
 import {ConfiguredActionIntake} from '../notification-decisions/configured-action-intake';
 import {PreparedPolicyOperation} from '../notification-decisions/prepared-policy-operation';
 import {PreparedPolicyTimerAdmission} from '../notification-decisions/prepared-policy-timer-admission';
@@ -54,10 +60,12 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     AlertsDeliveryMetricsController,
     AlertsMediaOwnerController,
     ResponsePolicyOwnerController,
+    ResponsePolicySourceOwnerController,
     ResponsePolicyRouteOwnerController,
   ],
   providers: [
     AlertsLedgerFactsService,
+    ResponsePolicyChangeDispatcher,
     AlertsWorkspaceStore,
     AlertsTriageService,
     AlertsPreferencesService,
@@ -91,17 +99,25 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     WatchlistMatchReconciliationService,
     AlertsIncidentJournalService,
     AlertsIncidentChangesService,
-    {provide:PolicyNotificationRoutes,inject:[getConnectionToken(),NotificationRoutingService,NotificationRecipientAuthority,NotificationRuntime],
-      useFactory:(connection:Connection,routing:NotificationRoutingService,iam:NotificationRecipientAuthority,runtime:NotificationRuntime)=>
-        new PolicyNotificationRoutes(connection,routing,iam,runtime.timerOwners().source)},
-    {provide:ResponsePolicyTopologyScope,inject:[PolicyNotificationRoutes],useFactory:(routes:PolicyNotificationRoutes)=>new ResponsePolicyTopologyScope(routes)},
-    {provide:ResponsePolicyRouteOwner,inject:[PolicyNotificationRoutes,ResponsePolicyTopologyScope],
-      useFactory:(routes:PolicyNotificationRoutes,topology:ResponsePolicyTopologyScope)=>new ResponsePolicyRouteOwner(routes,topology)},
+    {provide:ResponsePolicyTopologyScope,useFactory:()=>new ResponsePolicyTopologyScope()},
+    {provide:PolicyNotificationTypes,inject:[getConnectionToken(),ResponsePolicyTopologyScope],
+      useFactory:(connection:Connection,topology:ResponsePolicyTopologyScope)=>new PolicyNotificationTypes(connection,topology)},
+    {provide:ResponsePolicySourceOwner,inject:[getConnectionToken(),ResponsePolicyTopologyScope],
+      useFactory:(connection:Connection,topology:ResponsePolicyTopologyScope)=>new ResponsePolicySourceOwner(connection,topology)},
+    {provide:ResponsePolicyRuntimeAdmission,inject:[getConnectionToken(),{token:'I4_CONFIGURED_PATH_QUALIFIED',optional:true},ResponsePolicySourceOwner],
+      useFactory:(connection:Connection,qualified:boolean|undefined,sources:ResponsePolicySourceOwner)=>new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources)},
+    {provide:PolicyNotificationRoutes,inject:[getConnectionToken(),NotificationRoutingService,NotificationRecipientAuthority,NotificationRuntime,PolicyNotificationTypes,ResponsePolicyTopologyScope],
+      useFactory:(connection:Connection,routing:NotificationRoutingService,iam:NotificationRecipientAuthority,runtime:NotificationRuntime,types:PolicyNotificationTypes,topology:ResponsePolicyTopologyScope)=>{
+        const routes=new PolicyNotificationRoutes(connection,routing,iam,runtime.timerOwners().source,undefined,types);topology.bindNotificationRoutes(routes);return routes;
+      }},
+    {provide:ResponsePolicyRouteOwner,inject:[PolicyNotificationRoutes,ResponsePolicyTopologyScope,PolicyNotificationTypes],
+      useFactory:(routes:PolicyNotificationRoutes,topology:ResponsePolicyTopologyScope,types:PolicyNotificationTypes)=>new ResponsePolicyRouteOwner(routes,topology,types)},
     {
       provide: ResponsePolicyOwner,
-      inject: [getConnectionToken(), ResponsePolicyTopologyScope],
-      useFactory: (connection: Connection, topology: ResponsePolicyTopologyScope) =>
-        new ResponsePolicyOwner(new MongoResponsePolicyStore(connection), new MongoResponsePolicyCatalog(connection), topology),
+      inject: [getConnectionToken(), ResponsePolicyTopologyScope,ResponsePolicyRuntimeAdmission,ResponsePolicySourceOwner],
+      useFactory: (connection: Connection, topology: ResponsePolicyTopologyScope,runtime:ResponsePolicyRuntimeAdmission,sources:ResponsePolicySourceOwner) =>
+        new ResponsePolicyOwner(new MongoResponsePolicyStore(connection), new MongoResponsePolicyCatalog(connection), topology,runtime,sources,
+          (tx,policy,state,actionables)=>new ResponsePolicyResultProjection(connection).record(tx,policy,state,actionables)),
     },
   ],
 })

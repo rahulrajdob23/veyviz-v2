@@ -1,0 +1,73 @@
+// Cloud-only real approval persistence/CAS/purge/type fences. Human envelope, Topology and qualification gate are explicit fixture boundaries.
+import {createConnection,type Connection} from 'mongoose';
+import {randomUUID} from 'node:crypto';
+import {AlertTypeEntity,AlertTypeSchema} from '../models/alert-type.model';
+import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../models/alert-triage.model';
+import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,MongoResponsePolicyStore} from './response-policy.store';
+import {ResponsePolicySourceOwner} from './response-policy-source.owner';
+import {ResponsePolicyRuntimeAdmission} from './response-policy-runtime-admission';
+import {SourceControlSchema,sourceControlPolicyId,SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND} from '../notification-decisions/source-owner/notification-source-owner.contract';
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+import {policy as policyFixture} from './response-policy.test-fixtures';
+import {PolicyLocationV1Schema} from '@veyviz/contracts/dist/policy-location-v1';
+const uri=(()=>{const value=process.env.ALERTS_INTEGRATION_MONGO_URI;if(!value||!process.env.BUILD_ID)throw new Error('owned_cloud_mongo_required');return value;})();
+describe('real explicit external-source approval and qualified native publication admission',()=>{
+  let connection:Connection,owner:ResponsePolicySourceOwner;
+  const dbName=`i3_source_approval_${randomUUID().replaceAll('-','')}`,oldToken=process.env.INTERNAL_SERVICE_TOKEN,oldTokenFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  const location={kind:'named_location' as const,id:'north-gate',siteId:'site-a',revision:'location-r1'};
+  const definition=()=>({name:'Approved gate observation',enabled:true,siteId:'site-a',registryIds:['camera-a'],location,
+    kind:'legacy_alert' as const,typeKey:'perimeter_breach',domainClass:'security' as const,maintenance:'none' as const});
+  const body=()=>({approvalId:'gate-observer',expectedRevision:0,commandId:'approve-1',definition:definition()});
+  const envelope=()=>({internalToken:'fixture-internal',tenantId:'tenant-a',actorId:'admin-a',actorType:'user',permissionId:'alerts.types.configure',allowedCameraIds:['camera-a','camera-b'],body:body()});
+  const topology={currentCameraContext:async(tenantId:string,registryId:string)=>tenantId==='tenant-a'&&['camera-a','camera-b'].includes(registryId)?{tenantId,registryId,siteId:'site-a',cameraId:`short-${registryId}`,agentId:'connector-a'}:null,
+    sourceLocationContext:async()=>PolicyLocationV1Schema.parse({version:1,tenantId:'tenant-a',locationId:'north-gate',siteId:'site-a',name:'North gate',enabled:true,
+      revision:1,revisionId:'location-r1',payloadHash:'a'.repeat(64),createdBy:'admin-a',createdAt:'2026-11-05T08:00:00Z',
+      members:['camera-a','camera-b'].map(registryId=>({registryId,geometryId:`area-${registryId}`,geometryRevisionId:'geometry-r1',geometryHash:'geometry-hash',calibrationVersion:1}))})};
+  beforeAll(async()=>{
+    connection=await createConnection(uri,{dbName}).asPromise();const hello=await connection.db!.admin().command({hello:1});if(!hello.setName&&hello.msg!=='isdbgrid')throw new Error('replica required');
+    await connection.model(AlertTypeEntity.name,AlertTypeSchema).createIndexes();await connection.model(AlertTriageGenerationEntity.name,AlertTriageGenerationSchema).createIndexes();
+    await connection.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).createIndexes();
+    owner=new ResponsePolicySourceOwner(connection,topology);process.env.INTERNAL_SERVICE_TOKEN='fixture-internal';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  },30000);
+  beforeEach(async()=>{for(const model of Object.values(connection.models))await model.deleteMany({});
+    await connection.model(AlertTypeEntity.name).create({tenantId:'tenant-a',key:'perimeter_breach',label:'A label cannot grant source truth',category:'operational',enabled:true});});
+  afterAll(async()=>{if(oldToken===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=oldToken;
+    if(oldTokenFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldTokenFile;
+    if(connection){try{if(connection.name!==dbName||!/^i3_source_approval_[a-f0-9]{32}$/.test(dbName))throw new Error('foreign cleanup refused');await connection.dropDatabase();}finally{await connection.close();}}});
+  it('allocates opaque revision identity, current owner cuts and idempotent receipt without deriving class from label/category',async()=>{
+    const saved=await owner.save(envelope()),again=await owner.save(envelope());expect(again).toEqual(saved);expect(saved.data.sourceId).toMatch(/^approved-source:[a-f0-9]{64}$/);
+    expect(saved.data.definition.domainClass).toBe('security');expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({kind:'source-revision'})).toBe(1);
+    const choices=await owner.choices({...envelope(),permissionId:'alerts.response_policies.read',body:{registryId:'camera-a'}});expect(choices.data).toHaveLength(1);expect(choices.data[0].providerAvailable).toBe(false);
+    const policy={...policyFixture(),tenantId:'tenant-a',location,selectors:[{id:'breach',kind:'external_alert' as const,sourceId:saved.data.sourceId,domainClass:'security' as const,registryIds:['camera-a']}]};
+    expect(await owner.allows(policy,new Set(['camera-a']),false)).toBe(true);expect(await owner.allows(policy,new Set(['camera-a']),true)).toBe(false);
+  });
+  it.each(['actor','permission','camera','site'])('rejects %s authority mismatch without an approval',async changed=>{
+    const request=envelope();if(changed==='actor')request.actorType='client';if(changed==='permission')request.permissionId='alerts.response_policies.configure';if(changed==='camera')request.allowedCameraIds=[];if(changed==='site')request.body.definition.siteId='foreign-site';
+    await expect(owner.save(request)).rejects.toBeDefined();expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({kind:'source-revision'})).toBe(0);
+  });
+  it('requires all old and new members during revision changes',async()=>{
+    await owner.save(envelope());const changed=envelope();changed.body.expectedRevision=1;changed.body.commandId='move-2';changed.body.definition.registryIds=['camera-b'];changed.allowedCameraIds=['camera-b'];
+    await expect(owner.save(changed)).rejects.toBeDefined();expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({kind:'source-revision'})).toBe(1);
+  });
+  it('serializes competing revision updates and retains the old immutable source',async()=>{
+    const first=await owner.save(envelope()),a=envelope(),b=envelope();a.body.expectedRevision=1;a.body.commandId='change-a';b.body.expectedRevision=1;b.body.commandId='change-b';
+    const results=await Promise.allSettled([owner.save(a),owner.save(b)]);expect(results.filter(result=>result.status==='fulfilled')).toHaveLength(1);
+    expect(await owner.current('tenant-a',first.data.sourceId,new Set(['camera-a','camera-b']))).toBeNull();expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({kind:'source-revision'})).toBe(2);
+  });
+  it('withdrawn taxonomy and stale revision hold, while a display rename grants nothing',async()=>{
+    const saved=await owner.save(envelope());await connection.model(AlertTypeEntity.name).updateOne({key:'perimeter_breach'},{$set:{label:'Renamed'}});
+    expect(await owner.current('tenant-a',saved.data.sourceId,new Set(['camera-a']))).not.toBeNull();
+    await connection.model(AlertTypeEntity.name).updateOne({key:'perimeter_breach'},{$set:{enabled:false}});expect(await owner.current('tenant-a',saved.data.sourceId,new Set(['camera-a']))).toBeNull();
+  });
+  it('never reports native runtime admitted from the qualification flag alone',async()=>{
+    expect(await new ResponsePolicyRuntimeAdmission(connection,false).current('tenant-a')).toBe(false);
+    expect(await new ResponsePolicyRuntimeAdmission(connection,true).current('tenant-a')).toBe(false);
+    const tenantId='tenant-a',policyId=sourceControlPolicyId(tenantId),drain={version:1,tenantId,prepareId:'test-install',writerGeneration:1,throughJournalRevision:0,quiescedAt:Date.now()};
+    const control=SourceControlSchema.parse({version:2,writerGeneration:1,throughJournalRevision:0,prepareId:drain.prepareId,drainReceiptHash:ruleEpisodeHash(drain),status:'active'});
+    await connection.model(RESPONSE_POLICY_MODEL).create([{tenantId,policyId,kind:SOURCE_DRAIN_KIND,key:drain.prepareId,data:drain},{tenantId,policyId,kind:SOURCE_CONTROL_KIND,key:'head',data:control}]);
+    await connection.model(AlertTriageGenerationEntity.name).updateOne({tenantId},{$set:{i4EverAdmitted:true,generation:0}},{upsert:true});
+    const runtime=new ResponsePolicyRuntimeAdmission(connection,true);expect(await runtime.current(tenantId)).toBe(true);
+    await new MongoResponsePolicyStore(connection).transaction(tenantId,'policy-a',async tx=>expect(await runtime.current(tenantId,undefined,tx)).toBe(true));
+    await connection.model(RESPONSE_POLICY_MODEL).deleteOne({kind:SOURCE_DRAIN_KIND});expect(await runtime.current(tenantId)).toBe(false);
+  });
+});

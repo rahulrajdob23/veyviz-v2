@@ -347,3 +347,120 @@ it('defaults only a newly selected event-delay condition to within five minutes 
   await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!.click());expect(save).toHaveBeenCalledWith(stored);
   await act(async()=>root.unmount());
 });
+
+it.each(['alert_type_defaults','override','disabled'] as const)('saves explicit %s notification metadata only after choosing an authorized type and occasion',async mode=>{
+  const host=document.createElement('div'),root=createRoot(host),save=jest.fn(),preview=jest.fn();
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} notificationTypes={[{id:'queue-response',label:'Queue response'}]} onSave={save} onPreview={preview}/>));
+  const select=(label:string)=>Array.from(host.querySelectorAll('label')).find(item=>item.textContent?.startsWith(label))!.querySelector('select')!;
+  const choose=async(label:string,value:string)=>act(async()=>{const input=select(label);input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));});
+  const saveButton=()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!;
+  await choose('Notification mode',mode);
+  expect(host.textContent).toContain('Choose an authorized alert type first.');
+  await choose('Response alert type','queue-response');await choose('Notification mode',mode);
+  await act(async()=>saveButton().click());expect(save).not.toHaveBeenCalled();
+  const occasion=Array.from(host.querySelectorAll('label')).find(item=>item.textContent==='Initial')!.querySelector('input')!;
+  expect(occasion.disabled).toBe(false);await act(async()=>occasion.click());
+  await act(async()=>saveButton().click());
+  expect(save).toHaveBeenCalledWith({...policy,notifications:{mode,responseTypeKey:'queue-response',occasions:['initial']}});
+  expect(host.textContent).toContain('Current recipient-channel counts are unavailable. Preview sends 0 notifications.');
+  expect(preview).not.toHaveBeenCalled();await act(async()=>root.unmount());
+});
+
+it('blocks changed notification metadata when its actual type choice is revoked',async()=>{
+  const host=document.createElement('div'),root=createRoot(host),save=jest.fn();
+  const render=(types:Array<{id:string;label:string}>)=><ResponsePolicyEditor {...props} notificationTypes={types} onSave={save}/>;
+  await act(async()=>root.render(render([{id:'queue-response',label:'Queue response'}])));
+  const choose=async(label:string,value:string)=>act(async()=>{const input=Array.from(host.querySelectorAll('label')).find(item=>item.textContent?.startsWith(label))!.querySelector('select')!;input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));});
+  await choose('Response alert type','queue-response');await choose('Notification mode','override');
+  await act(async()=>root.render(render([])));
+  expect(host.textContent).toContain('Policy details are unavailable for your current access.');expect(save).not.toHaveBeenCalled();
+  await act(async()=>root.unmount());
+});
+
+it('preserves existing notification and follow-up metadata with unavailable owners and readonly controls',async()=>{
+  const saved:ResponsePolicyV1={...policy,notifications:{mode:'disabled',responseTypeKey:'stored-response',occasions:['resolution']},
+    followUp:{workflow:'operations_ledger',taskPolicyRevision:'task-policy-r2',ownerId:'staff-owner',backupId:'staff-backup',acceptanceDueMs:1001,attendanceDueMs:60000,reminderMs:17000,verificationRequired:true}};
+  const host=document.createElement('div'),root=createRoot(host),save=jest.fn();
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={saved} canEdit={false} onSave={save}/>));
+  const summary=host.querySelector('[aria-label="Staff follow-up"]')!;
+  expect(summary.textContent).toContain('staff-owner');expect(summary.textContent).toContain('staff-backup');
+  expect(summary.textContent).toContain('1.001 seconds');expect(summary.textContent).toContain('60 seconds');expect(summary.textContent).toContain('17 seconds');
+  expect(summary.querySelector('input,select')).toBeNull();expect(summary.textContent).toContain('Existing settings are preserved.');
+  const saveButton=Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!;
+  expect(saveButton.matches(':disabled')).toBe(true);expect(save).not.toHaveBeenCalled();
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={saved} onSave={save}/>));
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!.click());
+  expect(save).toHaveBeenCalledWith(saved);await act(async()=>root.unmount());
+});
+
+const explanationSources=[{id:'queue-rule',label:'Queue threshold',kind:'rule' as const,domainClass:'operational' as const,
+  binding:{registryId:'camera',ruleRevisionId:'queue-revision',predicateIndex:0,creatable:true}},
+  {id:'loss-rule',label:'Camera loss',kind:'rule' as const,domainClass:'operational' as const,
+    binding:{registryId:'camera',ruleRevisionId:'loss-revision',predicateIndex:0,creatable:true}}];
+const explanationPolicy:ResponsePolicyV1={...policy,name:'Entrance SOP',staffInstruction:'Inspect the entrance and record findings.',windowMs:600000,maxSources:4,
+  selectors:explanationSources.map((source,index)=>({id:`selector-${index}`,kind:source.kind,sourceId:source.id,domainClass:source.domainClass,
+    registryIds:[source.binding.registryId],ruleRevisions:[source.binding.ruleRevisionId],predicateIndex:source.binding.predicateIndex})),
+  stages:[{...policy.stages[0],condition:{kind:'expression',version:1,root:{kind:'event_delay',firstSelectorId:'selector-0',secondSelectorId:'selector-1',minDelayMs:1,maxDelayMs:300000}}}]};
+const previewSelect=async(host:HTMLElement,label:string,value:string)=>act(async()=>{
+  const input=Array.from(host.querySelectorAll('label')).find(item=>item.textContent?.startsWith(label))!.querySelector('select')!;
+  input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));
+});
+const previewInput=async(host:HTMLElement,label:string,value:string)=>act(async()=>{
+  const input=Array.from(host.querySelectorAll('label')).find(item=>item.textContent?.startsWith(label))!.querySelector('input')!;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));
+});
+
+it.each([1,120000])('uses the shared formatter for a hypothetical five-minute maximum with separate minimum %s',async minimum=>{
+  const initial:ResponsePolicyV1={...explanationPolicy,stages:[{...explanationPolicy.stages[0],condition:{kind:'expression',version:1,
+    root:{kind:'event_delay',firstSelectorId:'selector-0',secondSelectorId:'selector-1',minDelayMs:minimum,maxDelayMs:300000}}}]};
+  const host=document.createElement('div'),root=createRoot(host),preview=jest.fn(),single=jest.fn(),save=jest.fn();
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={initial} sources={explanationSources} onSave={save} onHypotheticalPreview={single} onMultiPreview={preview}/>));
+  await previewSelect(host,'Assumed severity','high');
+  await act(async()=>{const input=Array.from(host.querySelectorAll('label')).find(item=>item.textContent?.startsWith('Scenario sources'))!.querySelector('select')!;
+    for(const option of Array.from(input.options))option.selected=true;input.dispatchEvent(new Event('change',{bubbles:true}));});
+  await previewInput(host,'Source 1 milliseconds before now','300000');await previewInput(host,'Source 2 milliseconds before now','0');
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Preview hypothetical sequence')!.click());
+  expect(preview).toHaveBeenCalledWith(initial,[{selectorId:'selector-0',offsetMs:300000},{selectorId:'selector-1',offsetMs:0}],'high');
+  const explanation=host.querySelector('[aria-label="Hypothetical explanation"]')!;
+  expect(explanation.textContent).toContain('Hypothetical wording only.');expect(explanation.textContent).toContain('Preview sends 0 notifications.');
+  expect(explanation.textContent).toContain('Camera loss followed Queue threshold by 5 minutes between recorded openings (within 5 minutes');
+  if(minimum===1)expect(explanation.textContent).not.toContain('minimum');else expect(explanation.textContent).toContain('minimum 2 minutes');
+  expect(explanation.textContent).toContain('Entrance SOP selected High priority.');expect(explanation.textContent).toContain('Staff instruction: Inspect the entrance and record findings.');
+  expect(explanation.textContent).toContain('Example location: Entrance');expect(explanation.textContent).not.toContain('hypothetical-explanation-');
+  expect(save).not.toHaveBeenCalled();await act(async()=>root.unmount());
+});
+
+it('formats three explicitly distinct hypothetical recurrences without changing the preview callback',async()=>{
+  const initial:ResponsePolicyV1={...explanationPolicy,selectors:[explanationPolicy.selectors[0]],
+    stages:[{...explanationPolicy.stages[0],condition:{kind:'recurrences',selectorId:'selector-0',minimum:3}}]};
+  const host=document.createElement('div'),root=createRoot(host),preview=jest.fn();
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={initial} sources={explanationSources} onHypotheticalPreview={jest.fn()} onRecurrencePreview={preview}/>));
+  await previewSelect(host,'Classified source','selector-0');await previewSelect(host,'Assumed severity','high');await previewSelect(host,'Number of episodes','3');
+  for(const [index,value] of ['400000','200000','0'].entries())await previewInput(host,`Episode ${index+1} milliseconds before now`,value);
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Preview distinct recurrences')!.click());
+  expect(preview).toHaveBeenCalledWith(initial,'selector-0',[400000,200000,0],'high');
+  expect(host.querySelector('[aria-label="Hypothetical explanation"]')!.textContent).toContain('Queue threshold occurred 3 distinct times (required 3)');
+  await previewInput(host,'Episode 2 milliseconds before now','400000');
+  expect(host.querySelector('[aria-label="Hypothetical explanation"]')).toBeNull();
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Preview distinct recurrences')!.click());
+  expect(preview).toHaveBeenCalledTimes(1);await act(async()=>root.unmount());
+});
+
+it('discards explanation names after catalog changes and refuses unavailable catalog sources',async()=>{
+  const initial:ResponsePolicyV1={...explanationPolicy,selectors:[explanationPolicy.selectors[0]],
+    stages:[{...explanationPolicy.stages[0],condition:{kind:'occurrence',selectorId:'selector-0'}}]};
+  const host=document.createElement('div'),root=createRoot(host),preview=jest.fn();
+  const render=(sources:typeof explanationSources)=><ResponsePolicyEditor {...props} policy={initial} sources={sources} onHypotheticalPreview={preview}/>;
+  await act(async()=>root.render(render(explanationSources)));
+  await previewSelect(host,'Classified source','selector-0');await previewSelect(host,'Assumed severity','high');
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Preview hypothetical occurrence')!.click());
+  expect(host.querySelector('[aria-label="Hypothetical explanation"]')!.textContent).toContain('Queue threshold occurred');
+  await act(async()=>root.render(render(explanationSources.map(source=>({...source,label:'Updated source label',binding:{...source.binding,creatable:false}})))));
+  expect(host.querySelector('[aria-label="Hypothetical explanation"]')).toBeNull();
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Preview hypothetical occurrence')!.click());
+  expect(preview).toHaveBeenCalledTimes(1);
+  await act(async()=>root.render(render(explanationSources)));
+  expect(host.querySelector('[aria-label="Hypothetical explanation"]')).toBeNull();
+  await act(async()=>root.render(render([])));expect(host.textContent).toContain('Policy details are unavailable for your current access.');
+  expect(host.textContent).not.toContain('Queue threshold');expect(preview).toHaveBeenCalledTimes(1);await act(async()=>root.unmount());
+});

@@ -1,3 +1,4 @@
+import {ResponsePolicyResultProjection} from '../response-policy/response-policy-result-projection';
 import {RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableOperationV1Schema,RuleActionableOwnedOperationV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import type {ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {readFileSync} from 'node:fs';
@@ -249,7 +250,8 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
     }};
     const coverage=this.nativeOpening&&nativeInputs?{current:async({fact}:{fact:Parameters<PolicyAuthority['assertCurrent']>[1]['fact']})=>this.nativeOpening!.openingCoverage(nativeInputs,fact)}:undefined;
     const accept=async()=>RuleMilestoneReceiptV1Schema.parse(await new ResponsePolicyService(scoped,authority,coverage,undefined,Date.now,
-      (tx,fact)=>new PolicyActionableCapture(this.connection,this.source).capture(tx,identity,fact)).acceptMilestone(policyId,milestone));
+      (tx,fact)=>new PolicyActionableCapture(this.connection,this.source).capture(tx,identity,fact),
+      (tx,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(tx,policy,state,facts)).acceptMilestone(policyId,milestone));
     if(this.nativeOpening){if(!nativeInputs)throw new ServiceUnavailableException('prepared_policy_native_opening_unavailable');
       return this.nativeOpening.withOpeningInputs(nativeInputs,check=>{nativeCheck=check;return accept();});}
     return accept();

@@ -33,6 +33,7 @@ jest.mock('next-intl', () => {
 });
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ loading: false, access: { roles: ['viewer'], permissions: ['alerts.alerts.read', 'alerts.alerts.write', 'camera.streams.read', ...(mockLedgerAllowed ? ['operations.ledger.read'] : []), ...(mockPolicyAllowed ? ['alerts.response_policies.read'] : [])] } }) }));
 jest.mock('@/components/providers/menu-config-provider', () => ({ useMenuConfig: () => ({ topLevel: { operationsLedger: mockLedgerEnabled } }) }));
+jest.mock('next-auth/react', () => ({ useSession: () => ({ data: { tenant: 'tenant-a' } }) }));
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'tenant-a:user-a:session-a' }));
 jest.mock('@/hooks/use-mock-data', () => ({ useCameras: () => ({ cameras: [], loading: false }) }));
 jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn(async () => ({ ok: true, json: async () => ({ data: [] }) })) }));
@@ -56,6 +57,27 @@ function data(): ReturnType<typeof useAlertsWorkspace> {
 }
 
 describe('Alerts reference workspace interactions', () => {
+  it('uses the server summary for both titles while showing the separate policy response', async () => {
+    const host = document.createElement('div'); const root = createRoot(host); const current = data();
+    const policyResponse = { version: 1, tenantId: 'tenant', decisionId: 'decision', policyId: 'policy', policyRevision: 1,
+      caseId: 'case', stageId: 'stage', state: 'active', severity: 'low', occurredAt: 100,
+      policyName: 'Lower response', explanation: 'Lower response explanation', registryIds: ['camera-a'],
+      incidentIds: ['incident-a'], facts: [{ id: 'fact', incidentId: 'incident-a', eventId: 'event-a', registryId: 'camera-a',
+        eventName: 'Entry', sourceAt: 100, confirmedAt: 100, originalSeverity: 'low' }] } as WorkspaceAlert['policyResponse'];
+    const secondResponse = { ...policyResponse!, decisionId: 'decision-two', explanation: 'Other authorized response' };
+    const item = { ...incident, payloadShort: 'Higher unresolved server summary', policyResponse, policyResponses: [policyResponse!, secondResponse] };
+    current.rows = [item]; current.detail = { summary: item.payloadShort, policyResponse, policyResponses: item.policyResponses };
+    try {
+      await act(async () => root.render(<AlertsWorkspace data={current} filters={{ windowMs: 7_200_000 }} onFilters={jest.fn()} onReset={jest.fn()}
+        taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]} selected={item} onSelect={jest.fn()} linked={false} onExitLinked={jest.fn()} />));
+      expect(host.querySelector('[data-testid="alert-row-event-a"]')?.textContent).toContain(item.payloadShort);
+      expect(Array.from(host.querySelectorAll('h2')).some((heading) => heading.textContent?.includes(item.payloadShort))).toBe(true);
+      const panels = host.querySelectorAll('[aria-label="Policy response"]');
+      expect(panels).toHaveLength(2);expect(panels[0].textContent).toContain(policyResponse!.explanation);
+      expect(panels[1].textContent).toContain(secondResponse.explanation);
+    } finally { await act(async () => root.unmount()); }
+  });
+
   it('labels a manual source as a staff report rather than a detector occurrence', async () => {
     const host = document.createElement('div'); const root = createRoot(host); const manual = { ...incident, sourceKind: 'manual' as const, detectionCount: 1 };
     const current = data(); current.rows = [manual]; current.detail = { sourceKind: 'manual', sourceEvents: [{ id: 'event-a', ts: 100, summary: 'Staff report' }] };

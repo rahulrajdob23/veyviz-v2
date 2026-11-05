@@ -1,0 +1,75 @@
+import type {Connection,ClientSession} from 'mongoose';
+import {randomUUID} from 'node:crypto';
+import {ruleEpisodeHash as hash} from '@veyviz/contracts/dist/rule-episode-v1';
+import {z} from 'zod';
+import {PolicyCoverageObservationRequestSchema,PolicyCoverageObservationSchema,PolicyCoverageBoundSchema,type PolicyCoverageObservationRequest,type PolicyCoverageObservation,type PolicyCoverageBound} from '@veyviz/contracts/dist/policy-coverage-observation-v1';
+import {readKernelClockSample,captureClockBound,type KernelClockSample} from './capture-clock-sample';
+import {touchMeasurementTenant} from './measurement-tenant-fence';
+import {POLICY_COVERAGE_CURRENT_MODEL,POLICY_COVERAGE_JOURNAL_MODEL} from '../models/policy-coverage-observation.model';
+const MAX_GAP_MS=30000;
+const interval=PolicyCoverageBoundSchema;
+const StateSchema=z.object({version:z.literal(1),tenantId:z.string(),registryId:z.string(),sequence:z.number().int().positive(),observationId:z.string().uuid(),
+  observation:PolicyCoverageObservationSchema,bound:interval.nullable(),lastGood:interval.optional(),firstBad:interval.optional(),confirmedThrough:interval.optional(),
+  recovery:interval.optional(),unknownGap:interval.optional(),episodeId:z.string().uuid().optional(),previousHash:z.string().regex(/^[a-f0-9]{64}$/),cutHash:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
+export type PolicyCoverageState=z.infer<typeof StateSchema>;
+export interface PolicyCoverageObservationPort{observe(input:PolicyCoverageObservationRequest):Promise<PolicyCoverageObservation>}
+/** Stores observations only: neither a physical outage claim nor a policy duration evaluator. */
+export class PolicyCoverageObserver{
+  constructor(private readonly connection:Connection,private readonly port:PolicyCoverageObservationPort,
+    private readonly kernel:()=>Promise<KernelClockSample|null>=readKernelClockSample){}
+  private async indexes(){
+    const expected:[string,string,Record<string,number>][]=[[POLICY_COVERAGE_CURRENT_MODEL,'policy_coverage_current_scope_v1',{tenantId:1,registryId:1}],[POLICY_COVERAGE_JOURNAL_MODEL,'policy_coverage_journal_scope_sequence_v1',{tenantId:1,registryId:1,sequence:1}],[POLICY_COVERAGE_JOURNAL_MODEL,'policy_coverage_journal_identity_v1',{tenantId:1,observationId:1}]];
+    // Intentionally no caller session: Mongo index metadata commands are forbidden inside transactions.
+    for(const [name,index,keys]of expected){const indexes=await this.connection.model(name).collection.indexes();if(!indexes.some(value=>value.name===index&&value.unique===true&&hash(value.key)===hash(keys)&&!value.partialFilterExpression&&!value.sparse))throw new Error('policy_coverage_index_unavailable');}
+  }
+  async sample(raw:unknown){
+    const input=PolicyCoverageObservationRequestSchema.parse(raw);await this.indexes();
+    const before=await this.kernel();let observation:PolicyCoverageObservation;
+    try{observation=PolicyCoverageObservationSchema.parse(await this.port.observe(input));}catch{observation={version:1,tenantId:input.tenantId,registryId:input.registryId,state:'unknown',reason:'control_unavailable'};}
+    const after=await this.kernel();
+    if(observation.tenantId!==input.tenantId||observation.registryId!==input.registryId||observation.scope&&observation.scope.streamPolicyVersion!==input.expectedStreamPolicyVersion)throw new Error('policy_coverage_scope_mismatch');
+    // captureClockBound is reused only as a synchronous observation bracket, never as an AI frame receipt.
+    const captured=before?new Date(Number(BigInt(before.realtimeNs)/1000000n)).toISOString():'';
+    const bound=before&&after&&before.bootId===after.bootId?captureClockBound(before,after,captured):null;
+    const verified=bound&&before&&after?PolicyCoverageBoundSchema.parse({lowerAt:bound.lowerAt,upperAt:bound.upperAt,errorMs:bound.errorMs,bootId:before.bootId,monotonicNs:after.monotonicAfterNs}):null;
+    if(!verified)observation={version:1,tenantId:input.tenantId,registryId:input.registryId,state:'unknown',reason:'control_unavailable'};
+    const session=await this.connection.startSession();try{
+      const result=await session.withTransaction(async()=>{
+        await touchMeasurementTenant(this.connection,session,input.tenantId);
+        const current=this.connection.model(POLICY_COVERAGE_CURRENT_MODEL),journal=this.connection.model(POLICY_COVERAGE_JOURNAL_MODEL),scope={tenantId:input.tenantId,registryId:input.registryId};
+        const row=await current.findOne(scope).session(session).lean().exec(),old=row?StateSchema.parse(row.data):undefined;
+        const next=this.advance(input,observation,verified,old);
+        await journal.create([{...scope,sequence:next.sequence,observationId:next.observationId,data:next}],{session});
+        if(old){const changed=await current.updateOne({...scope,sequence:old.sequence},{$set:{sequence:next.sequence,data:next}},{session});if(changed.modifiedCount!==1)throw new Error('policy_coverage_cas_conflict');}
+        else await current.create([{...scope,sequence:next.sequence,data:next}],{session});
+        return {value:next};
+      },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
+      if(!result)throw new Error('policy_coverage_commit_unconfirmed');return result.value;
+    }finally{await session.endSession();}
+  }
+  private advance(input:PolicyCoverageObservationRequest,observation:PolicyCoverageObservation,bound:PolicyCoverageBound|null,old?:PolicyCoverageState):PolicyCoverageState{
+    if(old&&hash({...old,cutHash:undefined})!==old.cutHash)throw new Error('policy_coverage_cut_tampered');
+    const sameScope=old?.observation.scope&&observation.scope&&hash(old.observation.scope)===hash(observation.scope);
+    const continuous=!!(sameScope&&bound&&old?.bound&&bound.bootId===old.bound.bootId&&BigInt(bound.monotonicNs)>BigInt(old.bound.monotonicNs)&&
+      bound.lowerAt>=old.bound.lowerAt&&bound.upperAt-old.bound.lowerAt<=MAX_GAP_MS);
+    const next:Omit<PolicyCoverageState,'cutHash'>={version:1,tenantId:input.tenantId,registryId:input.registryId,sequence:(old?.sequence??0)+1,observationId:randomUUID(),observation,bound,previousHash:old?.cutHash??'0'.repeat(64)};
+    if(observation.state==='unknown'||!bound){if(bound)next.unknownGap=bound;}
+    else if(observation.state==='ready'){
+      next.lastGood=bound;if(old?.episodeId)next.recovery=bound;
+    }else{
+      // A gap/boot/current-config change cannot preserve an old loss onset or manufacture continuation.
+      if(continuous&&old?.observation.state==='not_ready'&&old.firstBad&&old.episodeId){next.lastGood=old.lastGood;next.firstBad=old.firstBad;next.confirmedThrough=bound;next.episodeId=old.episodeId;}
+      else if(continuous&&old?.observation.state==='ready'&&old.lastGood){next.lastGood=old.lastGood;next.firstBad=bound;next.confirmedThrough=bound;next.episodeId=randomUUID();}
+      else next.unknownGap=bound; // already absent at startup is not a newly observed loss.
+    }
+    return StateSchema.parse({...next,cutHash:hash({...next,cutHash:undefined})});
+  }
+  /** Retained journal read only; freshness/config/approval revalidation are mandatory before action. */
+  async current(input:PolicyCoverageObservationRequest,session?:ClientSession){
+    if(session&&!session.inTransaction())throw new Error('policy_coverage_transaction_required');await this.indexes();
+    const row=await this.connection.model(POLICY_COVERAGE_CURRENT_MODEL).findOne({tenantId:input.tenantId,registryId:input.registryId}).session(session??null).lean().exec();
+    if(!row)return null;const value=StateSchema.parse(row.data);if(hash({...value,cutHash:undefined})!==value.cutHash)throw new Error('policy_coverage_cut_tampered');
+    if(value.observation.scope?.streamPolicyVersion!==input.expectedStreamPolicyVersion)return null;
+    if(session)await touchMeasurementTenant(this.connection,session,input.tenantId);return value;
+  }
+}

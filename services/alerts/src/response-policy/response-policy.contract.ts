@@ -30,6 +30,7 @@ export const PolicyFactSchema = z.object({
   originalSeverity: z.enum(['low', 'medium', 'high', 'critical']),
   roots: z.array(ref).max(16), openingSourceId: ref, sourceRevision: ref,
   clockErrorMs: time, clockVerified: z.boolean(), simulation: z.boolean(),
+  display:z.object({eventName:z.string().min(1).max(200),locationName:z.string().max(200).optional(),value:z.number().finite().optional(),unit:z.string().max(80).optional(),receivedAt:time.optional()}).strict().optional(),
   predicateIndex: z.number().int().min(0).max(15).optional(), predicateTrue: z.boolean().optional(),
   checkpoint: z.object({ id: ref, hash: ref, streamGeneration: time, decisionThrough: time, runGeneration: time }).strict().optional(),
   taskPolicyRevision: ref.optional(), taskCycleId: ref.optional(),

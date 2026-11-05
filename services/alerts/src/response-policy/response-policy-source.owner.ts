@@ -1,0 +1,94 @@
+import {ConflictException,ForbiddenException} from '@nestjs/common';
+import type {Connection,Model,ClientSession} from 'mongoose';
+import {PolicySourceApprovalSchema,PolicySourceSaveRequestSchema,PolicySourceChoicesRequestSchema,type PolicySourceApproval} from '@veyviz/contracts/dist/response-policy-source-approval-v1';
+import {selectAlertTypeForScope} from '@veyviz/shared/dist/domain/alert-type-scope';
+import {AlertTypeEntity} from '../models/alert-type.model';
+import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
+import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,policyCatalogFenceScope,type ResponsePolicyRecord} from './response-policy.store';
+import {policyHash,ref,type PolicyTransaction,type ResponsePolicyV1} from './response-policy.contract';
+import type {ResponsePolicyTopologyScope} from './response-policy.topology-scope';
+import {touchActiveAlertsTenant} from '../notification-decisions/alerts-tenant-fence';
+import {AlertTriageGenerationEntity} from '../models/alert-triage.model';
+import {assertWorkspaceActive} from '../services/alerts-workspace.store';
+
+type Envelope=InternalMessage&{actorId?:string;actorType?:string;permissionId?:string;allowedCameraIds?:string[];body:unknown};
+type Provider={supports(kind:PolicySourceApproval['definition']['kind']):boolean};
+const partition=(tenantId:string)=>`i3-source-approval:${policyHash(tenantId)}`;
+export class ResponsePolicySourceOwner {
+  private readonly rows:Model<ResponsePolicyRecord<unknown>>;private readonly types:Model<AlertTypeEntity>;private readonly store:MongoResponsePolicyStore;
+  constructor(private readonly connection:Connection,private readonly topology:Pick<ResponsePolicyTopologyScope,'currentCameraContext'|'sourceLocationContext'>&Partial<Pick<ResponsePolicyTopologyScope,'bindExternalSources'>>,private readonly provider?:Provider){
+    this.rows=connection.model(RESPONSE_POLICY_MODEL);this.types=connection.model(AlertTypeEntity.name);this.store=new MongoResponsePolicyStore(connection);this.topology.bindExternalSources?.(this);
+  }
+  private actor(payload:Envelope,permission:'alerts.types.configure'|'alerts.response_policies.read'){
+    requireInternalServiceToken(payload);if(payload.actorType!=='user'||payload.permissionId!==permission||!Array.isArray(payload.allowedCameraIds)||payload.allowedCameraIds.length>1000)throw new ForbiddenException('response_policy_denied');
+    return {tenantId:ref.parse(payload.tenantId),actorId:ref.parse(payload.actorId),allowed:new Set(payload.allowedCameraIds.map(value=>ref.parse(value)))};
+  }
+  private async cuts(tenantId:string,definition:PolicySourceApproval['definition'],session?:ClientSession){
+    const contexts=await Promise.all([...definition.registryIds].sort().map(id=>this.topology.currentCameraContext(tenantId,id)));
+    if(contexts.some(camera=>!camera||camera.siteId!==definition.siteId))return null;
+    const rows=await this.types.find({tenantId,key:definition.typeKey}).sort({_id:1}).session(session??null).lean().exec();if(!rows.length)return null;
+    const selected=contexts.map(camera=>camera?selectAlertTypeForScope(rows,{cameraId:camera.registryId,siteId:camera.siteId,agentId:camera.agentId,zoneId:camera.zoneId,floorId:camera.floorId}):null);
+    if(selected.some(type=>!type||type.enabled===false||!!type.schedule))return null;
+    if(session)for(const type of selected){
+      const touched=await this.types.collection.updateOne({_id:type!._id,tenantId,key:definition.typeKey,enabled:{$ne:false}},{$inc:{i3SourceApprovalFence:1}},{session});
+      if(touched.matchedCount!==1)return null;
+    }
+    return {scopeHash:policyHash([contexts,definition.location]),typeHash:policyHash(selected.map(type=>({id:type!.id,key:type!.key,enabled:type!.enabled,scope:type!.scope,
+      policyOwner:type!.policyOwner,policyRevision:type!.policyRevision}))),contexts};
+  }
+  async save(payload:Envelope){
+    const actor=this.actor(payload,'alerts.types.configure'),request=PolicySourceSaveRequestSchema.parse(payload.body),definition=request.definition;
+    if(definition.registryIds.some(id=>!actor.allowed.has(id)))throw new ForbiddenException('response_policy_denied');
+    if(!await this.topology.sourceLocationContext(actor.tenantId,definition.location,definition.registryIds,actor.actorId,actor.allowed))throw new ForbiddenException('response_policy_source_scope_unavailable');
+    const cuts=await this.cuts(actor.tenantId,definition);if(!cuts)throw new ForbiddenException('response_policy_source_scope_unavailable');
+    return this.store.transaction(actor.tenantId,partition(actor.tenantId),async tx=>{
+      if(!tx.session)throw new Error('response_policy_unavailable');await touchActiveAlertsTenant(this.connection,tx.session,actor.tenantId);
+      const catalog=policyCatalogFenceScope(actor.tenantId);await this.rows.updateOne(catalog,{$inc:{fence:1},$setOnInsert:{data:{}}},{session:tx.session,upsert:true});
+      const receipt=await tx.get<{hash:string;value:PolicySourceApproval}>('source-command',request.commandId),digest=policyHash(request);
+      if(receipt){if(receipt.hash!==digest)throw new ConflictException('response_policy_command_conflict');return {data:receipt.value};}
+      const prior=await tx.get<PolicySourceApproval>('source-head',request.approvalId);
+      if((prior?.revision??0)!==request.expectedRevision)throw new ConflictException('response_policy_revision_conflict');
+      if(prior?.definition.registryIds.some(id=>!actor.allowed.has(id)))throw new ForbiddenException('response_policy_denied');
+      if(!await this.topology.sourceLocationContext(actor.tenantId,definition.location,definition.registryIds,actor.actorId,actor.allowed))throw new ForbiddenException('response_policy_source_scope_unavailable');
+      const fresh=await this.cuts(actor.tenantId,definition,tx.session);if(!fresh||fresh.scopeHash!==cuts.scopeHash||fresh.typeHash!==cuts.typeHash)throw new Error('response_policy_unavailable');
+      const revision=request.expectedRevision+1,sourceId=`approved-source:${policyHash([actor.tenantId,request.approvalId,revision,definition,cuts.scopeHash,cuts.typeHash])}`;
+      const value=PolicySourceApprovalSchema.parse({version:1,tenantId:actor.tenantId,approvalId:request.approvalId,revision,sourceId,definition,
+        scopeHash:cuts.scopeHash,typeHash:cuts.typeHash,approvedBy:actor.actorId,approvedAt:Date.now()});
+      await tx.append('source-revision',sourceId,value);await tx.put('source-head',request.approvalId,value);await tx.append('source-command',request.commandId,{hash:digest,value});return {data:value};
+    });
+  }
+  async current(tenantId:string,sourceId:string,allowed:ReadonlySet<string>,session?:PolicyTransaction['session']){
+    const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(session??null).lean().exec();
+    if(!workspace)return null;assertWorkspaceActive(workspace);
+    const row=await this.rows.findOne({tenantId,policyId:partition(tenantId),kind:'source-revision',key:sourceId}).session(session??null).lean().exec();
+    const parsed=PolicySourceApprovalSchema.safeParse(row?.data);if(!parsed.success)return null;const value=parsed.data;
+    if(value.tenantId!==tenantId||value.sourceId!==sourceId||!value.definition.enabled||value.definition.maintenance!=='none'||value.definition.registryIds.some(id=>!allowed.has(id)))return null;
+    const head=await this.rows.findOne({tenantId,policyId:partition(tenantId),kind:'source-head',key:value.approvalId}).session(session??null).lean().exec();
+    if(!head||policyHash(head.data)!==policyHash(value))return null;
+    if(session){const pinned=await this.rows.updateOne({_id:head._id,data:head.data},{$inc:{fence:1}},{session});if(pinned.matchedCount!==1)return null;}
+    const cuts=await this.cuts(tenantId,value.definition,session);return cuts?.scopeHash===value.scopeHash&&cuts.typeHash===value.typeHash?value:null;
+  }
+  async allows(policy:ResponsePolicyV1,allowed:ReadonlySet<string>,requireProvider:boolean,tx?:PolicyTransaction){
+    for(const selector of policy.selectors.filter(item=>item.kind==='external_alert')){
+      if(selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined)return false;
+      const current=await this.current(policy.tenantId,selector.sourceId,allowed,tx?.session);
+      if(!current||current.definition.siteId!==policy.location.siteId||policyHash(current.definition.location)!==policyHash(policy.location)||current.definition.domainClass!==selector.domainClass||
+        selector.registryIds.some(id=>!current.definition.registryIds.includes(id))||requireProvider&&!this.provider?.supports(current.definition.kind))return false;
+    }
+    return true;
+  }
+  async definition(tenantId:string,sourceId:string,allowed:ReadonlySet<string>){return (await this.current(tenantId,sourceId,allowed))?.definition??null;}
+  async choices(payload:Envelope){
+    const actor=this.actor(payload,'alerts.response_policies.read'),request=PolicySourceChoicesRequestSchema.parse(payload.body).registryId;
+    if(!actor.allowed.has(request))throw new ForbiddenException('response_policy_denied');
+    const rows=await this.rows.find({tenantId:actor.tenantId,policyId:partition(actor.tenantId),kind:'source-head','data.definition.registryIds':request}).limit(101).lean().exec();
+    if(rows.length>100)throw new Error('response_policy_unavailable');const choices=[];
+    for(const row of rows){const parsed=PolicySourceApprovalSchema.safeParse(row.data);if(!parsed.success)continue;
+      const current=await this.current(actor.tenantId,parsed.data.sourceId,actor.allowed);if(!current)continue;
+      if(!await this.topology.sourceLocationContext(actor.tenantId,current.definition.location,current.definition.registryIds,actor.actorId,actor.allowed))continue;
+      choices.push({sourceId:current.sourceId,sourceRevision:String(current.revision),name:current.definition.name,kind:current.definition.kind,
+        domainClass:current.definition.domainClass,siteId:current.definition.siteId,registryIds:current.definition.registryIds,location:current.definition.location,
+        providerAvailable:this.provider?.supports(current.definition.kind)===true});}
+    return {data:choices};
+  }
+}

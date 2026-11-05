@@ -9,6 +9,9 @@ jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/j
 let mockScope = 'scope-a'; let mockAllowed = true; let mockSite = 'site-a';
 const mockPush = jest.fn();
 jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
+jest.mock('next-auth/react', () => ({ useSession: () => ({ data: { tenant: 'tenant-a' } }) }));
+const mockReadEvent = jest.fn(); const mockReadCapabilities = jest.fn();
+jest.mock('@/lib/operations-ledger', () => ({ readLinkedIncidentEvent: (...args: unknown[]) => mockReadEvent(...args), readLinkedTaskCapabilities: (...args: unknown[]) => mockReadCapabilities(...args) }));
 jest.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { scope: mockScope }, loading: false, error: null }) }));
@@ -44,4 +47,19 @@ it('discards a late completion after account or site changes', async () => {
 it('rejects malformed results without navigating', async () => {
   fetchMock.mockResolvedValueOnce(response({ available: true, eventId: 'event-a', cameraId: 'extra' }));
   await render(); await click(); expect(mockPush).not.toHaveBeenCalled(); expect(container.textContent).toContain('unavailable');
+});
+
+it('shows owner task status and capabilities, and discards late status after authority changes', async () => {
+  fetchMock.mockResolvedValue(response({ available: true, eventId: 'event-a' }));
+  mockReadEvent.mockResolvedValueOnce({ task: { state: 'accepted', assigneeId: 'private-id' } });
+  mockReadCapabilities.mockResolvedValueOnce({ available: true, actions: [{ action: 'attend', evidenceRefs: {} }] });
+  await render();
+  await act(async () => { Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Show staff response status')!.click(); for (let i=0;i<8;i++) await Promise.resolve(); });
+  expect(container.textContent).toContain('Task state: accepted'); expect(container.textContent).toContain('Permitted actions: attend');
+  expect(container.textContent).toContain('Responsible person: Unavailable'); expect(container.textContent).not.toContain('private-id');
+  let finish!: (value: unknown) => void; mockReadEvent.mockImplementationOnce(() => new Promise(resolve => { finish=resolve; }));
+  mockReadCapabilities.mockResolvedValueOnce({ available: true, actions: [{ action: 'resolve', evidenceRefs: {} }] });
+  await act(async () => { Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Show staff response status')!.click(); for (let i=0;i<5;i++) await Promise.resolve(); });
+  mockScope='scope-b'; await render(); await act(async () => { finish({ task: { state: 'private-state' } }); for (let i=0;i<5;i++) await Promise.resolve(); });
+  expect(container.textContent).not.toContain('private-state');expect(container.textContent).not.toContain('resolve');
 });

@@ -1,3 +1,4 @@
+import {PolicyNotificationTypes} from './policy-notification-types';
 import {Injectable,Inject,Optional,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
 import {InjectConnection,InjectModel} from '@nestjs/mongoose';
@@ -47,7 +48,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   constructor(@InjectConnection() connection:Connection,routing:NotificationRoutingService,recipientAuthority:NotificationRecipientAuthority,
     outbox:DeliveryOutboxService,notification:NotificationService,
     @InjectModel(DeliveryJobEntity.name) jobs:Model<any>,
-    @Optional() @Inject('I4_CONFIGURED_PATH_QUALIFIED') configuredQualified?:boolean,@Optional() configuredOperations?:PreparedPolicyOperation){
+    @Optional() @Inject('I4_CONFIGURED_PATH_QUALIFIED') configuredQualified?:boolean,@Optional() configuredOperations?:PreparedPolicyOperation,@Optional() notificationTypes?:PolicyNotificationTypes){
     this.cutover=new SourceCutoverCoordinator(connection,notification);
     const store=new MongoNotificationDecisionStore(connection);let decisions:NotificationDecisionsService;
     this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)});
@@ -65,7 +66,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       this.nativeEvidence=new NativePolicyRuntimeEvidence(connection,this.preparedPolicy,this.source,this.policyWork,configuredOperations);
       configuredOperations.registerNativeTimerEvidenceOwner(this.nativeEvidence);
       this.preparedPolicy.installNativeOpeningOwner(this.nativeEvidence);
-      recipients=new PolicyNotificationRoutes(connection,routing,recipientAuthority,this.source,sourceRecipients);
+      recipients=new PolicyNotificationRoutes(connection,routing,recipientAuthority,this.source,sourceRecipients,notificationTypes);
       configured=new ConfiguredPolicyCut(connection,this.source,this.preparedPolicy,configuredOperations,recipients,this.nativeEvidence);
       const historical=new HistoricalConfiguredExecution(configured,configuredOperations);
       const configuredAuthority=new ConfiguredCurrentAuthority(configured,configuredOperations,authority,trigger=>store.transaction(trigger.tenantId,

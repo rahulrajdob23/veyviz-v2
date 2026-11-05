@@ -152,6 +152,18 @@ export function useAlertsWorkspace(filters: WorkspaceFilters, enabled: boolean, 
   }, [scope, owner, canRead, key, refreshToken, deny, filters.alertId, failureMessage, w, isCurrentOwner]);
 
   const refresh = useCallback(() => { setReadLiveRevision(Date.now()); setRefreshToken((value) => value + 1); setDetailRevision((value) => value + 1); }, []);
+  const seenStream=useRef<{owner:string;response:number;connection:number}>({owner:'',response:0,connection:0});
+  useEffect(()=>{
+    if(!canRealtime||streams.scope!==scope||!owner)return;
+    const response=streams.responseRevision??0,connection=streams.connectionRevision??0,previous=seenStream.current;
+    if(previous.owner!==owner){seenStream.current={owner,response,connection};return;}
+    if(response<=previous.response&&connection<=previous.connection)return;
+    seenStream.current={owner,response,connection};
+    // Fetch authoritative ordering, counts and selected detail together after commit
+    // or reconnect; a notification is never treated as a replacement Alert row.
+    const timer=window.setTimeout(()=>{if(isCurrentOwner(owner))refresh();},100);
+    return()=>window.clearTimeout(timer);
+  },[canRealtime,streams.scope,streams.responseRevision,streams.connectionRevision,scope,owner,isCurrentOwner,refresh]);
   useEffect(() => {
     const refreshVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     window.addEventListener('focus', refreshVisible);
@@ -174,9 +186,13 @@ export function useAlertsWorkspace(filters: WorkspaceFilters, enabled: boolean, 
       setState((previous) => previous?.owner === requestOwner && previous.key === key
         ? { ...previous, queue: { ...next, data: mergePage(previous.queue.data, next.data) } } : previous);
     } catch (failure) {
-      if (!controller.signal.aborted && isCurrentOwner(requestOwner) && revision === requestRevision.current) { deny(failure, requestOwner); setError(failureMessage(failure, 'moreUnavailable')); }
+      if (!controller.signal.aborted && isCurrentOwner(requestOwner) && revision === requestRevision.current) {
+        if (failure instanceof WorkspaceRequestError && failure.status === 409) {
+          establishedWindow.current = null; setState(null); refresh();
+        } else { deny(failure, requestOwner); setError(failureMessage(failure, 'moreUnavailable')); }
+      }
     } finally { if (!controller.signal.aborted && isCurrentOwner(requestOwner) && revision === requestRevision.current) setLoadingMore(false); }
-  }, [scope, canRead, current, key, loading, loadingMore, owner, deny, failureMessage, isCurrentOwner]);
+  }, [scope, canRead, current, key, loading, loadingMore, owner, deny, failureMessage, isCurrentOwner, refresh]);
 
   useEffect(() => {
     if (!canRead || !scope) return;

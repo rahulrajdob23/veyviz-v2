@@ -1,3 +1,4 @@
+import {ResponsePolicyResultProjection} from '../response-policy/response-policy-result-projection';
 import {Inject,Injectable,Optional,ServiceUnavailableException,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {InjectConnection} from '@nestjs/mongoose';
 import {Types,type Connection,type Model} from 'mongoose';
@@ -70,7 +71,8 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
         const authority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,authorizePolicy:async()=>false,
           assertCurrent:async(_tx,value)=>verified.includes(value)&&value.validUntil>Date.now()};
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
-          (inner,actionable)=>new PolicyActionableCapture(this.connection,owners.source).captureReminder(inner,actionable));
+          (inner,actionable)=>new PolicyActionableCapture(this.connection,owners.source).captureReminder(inner,actionable),
+          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts));
         await evaluator.runPreparedTimerInSession(tx,operation,verified,Date.now());
         if(evidence.clockProof.validUntil<=Date.now()||!await check(session))throw unavailable();
       }),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000}));
@@ -98,7 +100,8 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
         const authority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,authorizePolicy:async()=>false,
           assertCurrent:async(_tx,input)=>evidence.inputs.includes(input)&&input.validUntil>Date.now()&&await check()};
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
-          (inner,fact)=>owner.captureInSession(inner,evidence,fact));
+          (inner,fact)=>owner.captureInSession(inner,evidence,fact),
+          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts));
         await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,evidence.inputs,Date.now(),evidence.coverage));
         if(evidence.validUntil<=Date.now()||!await check())throw unavailable();
       });
@@ -119,7 +122,8 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
         const authority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,authorizePolicy:async()=>false,
           assertCurrent:async(_tx,input)=>evidence.inputs.includes(input)&&input.validUntil>Date.now()&&await check(session)};
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
-          (inner,fact)=>owner.captureInSession(inner,evidence,fact));
+          (inner,fact)=>owner.captureInSession(inner,evidence,fact),
+          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts));
         await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,evidence.inputs,Date.now(),evidence.coverage));
         if(evidence.validUntil<=Date.now()||!await check(session))throw unavailable();
       }),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000}));

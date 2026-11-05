@@ -24,7 +24,7 @@ export class MeasurementRuleReadbackController{
   }
   @MessagePattern({cmd:'analytics.rule-readback.checkpoint.v1'})
   checkpoint(@Payload() raw:unknown){return this.owner.readCheckpoint(this.request(raw,scope.extend({streamGeneration:positive.optional(),throughDecision:positive.optional()})
-    .strict().refine(value=>value.throughDecision===undefined||value.streamGeneration!==undefined))));}
+    .strict().refine(value=>value.throughDecision===undefined||value.streamGeneration!==undefined)));}
   @MessagePattern({cmd:'analytics.rule-readback.evidence.v1'})
   evidence(@Payload() raw:unknown){return this.owner.readEvidencePage(this.request(raw,page));}
   @MessagePattern({cmd:'analytics.rule-readback.sources.v1'})
