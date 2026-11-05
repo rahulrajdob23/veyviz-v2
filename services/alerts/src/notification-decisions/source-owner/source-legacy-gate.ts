@@ -15,6 +15,7 @@ export class SourceLegacyGate{
     if(workspace?.i4EverAdmitted!==true||!row)return false;
     const pending=PendingSourceControlSchema.safeParse(row.data);
     if(pending.success){
+      if(pending.data.attemptsPaused===true)return false;
       if(mode==='attempt')return true;
       if(mode==='enqueue'&&eventId){
         const admission=await records.findOne({...scope,kind:LEGACY_ADMISSION_KIND,key:eventId,'data.status':'pending'}).session(session).lean().exec() as any;

@@ -343,6 +343,32 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     else expect((await coordinator.pauseAndDrain(tenantId,'history-negative')).status).toBe('held');
     expect(await sourceRows()).toHaveLength(0);
   });
+  it('rejects a paused release replay of an earlier unpaused preparation',async()=>{
+    const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
+    await coordinator.prepare(tenantId,'original-mode');
+    const before=await records().findOne(controlScope()).lean();
+    await expect(coordinator.prepare(tenantId,'original-mode',true)).rejects.toThrow('source_cutover_release_mode_required');
+    await expect(coordinator.pauseAndDrain(tenantId,'original-mode',true)).rejects.toThrow('source_cutover_release_mode_required');
+    await expect(coordinator.complete(tenantId,'original-mode',true)).rejects.toThrow();
+    expect(await records().findOne(controlScope()).lean()).toEqual(before);
+  });
+  it('the real outbox default gate blocks paused enqueue, attempts and retries without a provider call',async()=>{
+    const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name),attempts=connection.model<DeliveryAttemptEntity>(DeliveryAttemptEntity.name);
+    const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
+    await coordinator.prepare(tenantId,'actual-outbox-pause',true);
+    const outbox=new DeliveryOutboxService(jobs,attempts),send=jest.fn(async()=>({providerMessageId:'never'}));
+    const input={tenantId,sourceDomain:'alerts',sourceId:'paused-source',recipient:'qa@example.invalid',channel:'email' as const,provider:'smtp',idempotencyKey:'paused-fixture',payload:{}};
+    try{
+      await expect(outbox.enqueueAndSend(input,{channel:'email',provider:'smtp',send})).rejects.toThrow('legacy_cutover_admission_held');
+      // A pre-existing persisted job must also be held by the independently installed attempt gate.
+      await outbox.enqueue(input,new Date(0));await outbox.processDueJobs();
+      expect(send).not.toHaveBeenCalled();expect(await attempts.countDocuments()).toBe(0);
+      await jobs.updateOne({tenantId,sourceId:'paused-source'},{$set:{status:'retry_dead',providerAcceptanceState:'not_started'}});
+      await outbox.retryForTenant({tenantId,sourceDomain:'alerts',sourceId:'paused-source'});
+      expect((await jobs.findOne({tenantId,sourceId:'paused-source'}).lean())?.status).toBe('retry_dead');expect(send).not.toHaveBeenCalled();
+    }finally{outbox.onModuleDestroy();}
+  });
+
   it('refuses no-send preparation before mutation while a retained legacy job is queued',async()=>{
     await transact(session=>seed(session,'queued-before-release',true,false));
     await connection.model(DeliveryJobEntity.name).collection.insertOne({tenantId,sourceDomain:'alerts',sourceId:'queued-before-release',status:'queued',providerAcceptanceState:'not_started'});

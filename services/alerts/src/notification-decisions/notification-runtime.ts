@@ -146,8 +146,8 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   releaseSourceCutover(tenantId:string,prepareId:string,phase:SourceReleasePhase){
     if(phase==='prepare')return this.cutover.prepare(tenantId,prepareId,true);
     if(phase==='baseline')return this.cutover.recordHistoricalBaseline(tenantId,prepareId);
-    if(phase==='drain')return this.cutover.pauseAndDrain(tenantId,prepareId);
-    return this.cutover.complete(tenantId,prepareId);
+    if(phase==='drain')return this.cutover.pauseAndDrain(tenantId,prepareId,true);
+    return this.cutover.complete(tenantId,prepareId,true);
   }
   nativeTimerEvidenceOwner(){return this.nativeEvidence;}
   healthEvaluationOwner(){return this.healthEvaluation;}

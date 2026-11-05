@@ -1,3 +1,4 @@
+import {SourceLegacyGate} from './source-legacy-gate';
 import type {ResponsePolicyRecord} from '../../response-policy/response-policy.store';
 import {ConflictException,ServiceUnavailableException} from '@nestjs/common';
 import {Types,type ClientSession,type Connection,type Model} from 'mongoose';
@@ -30,23 +31,8 @@ export class SourceCutoverCoordinator{
     }finally{await session.endSession();}
   }
   /** Both sender paths touch the same retained row as prepare/drain; no remote call in this transaction. */
-  async legacyAdmissionInSession(session:ClientSession,tenantValue:unknown,mode:'enqueue'|'attempt'|'retry',eventId?:string){
-    const tenantId=ref.parse(tenantValue);await touchActiveAlertsTenant(this.connection,session,tenantId);
-    const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(session).lean().exec();
-    const row=await this.records.findOne(this.key(tenantId)).session(session).lean().exec();
-    if(workspace?.i4EverAdmitted!==true&&!row)return true;
-    if(workspace?.i4EverAdmitted!==true||!row)return false;
-    const pending=PendingSourceControlSchema.safeParse(row.data);
-    if(pending.success){
-      if(pending.data.attemptsPaused===true)return false;
-      if(mode==='attempt')return true;
-      if(mode==='enqueue'&&eventId){
-        const admission=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:LEGACY_ADMISSION_KIND,key:eventId,'data.status':'pending'}).session(session).lean().exec();
-        return !!admission&&(admission.data?.immutable?.unlinked===true||Number.isSafeInteger(admission.data?.immutable?.revision)&&admission.data.immutable.revision<=pending.data.throughJournalRevision);
-      }
-      return false;
-    }
-    return false; // Active or malformed cutover cannot admit a legacy send.
+  legacyAdmissionInSession(session:ClientSession,tenantValue:unknown,mode:'enqueue'|'attempt'|'retry',eventId?:string){
+    return new SourceLegacyGate(this.connection).legacyAdmissionInSession(session,ref.parse(tenantValue),mode,eventId);
   }
   private async requireMarker(tenantId:string,session:ClientSession){
     const row=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(session).lean().exec();
@@ -64,8 +50,11 @@ export class SourceCutoverCoordinator{
       const generations=this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
       const workspace=await generations.findOne({tenantId}).session(session).lean().exec(),existing=await this.records.findOne(this.key(tenantId)).session(session).lean().exec();
       if(existing){const pending=PendingSourceControlSchema.safeParse(existing.data),active=SourceControlSchema.safeParse(existing.data);
-        if(workspace?.i4EverAdmitted===true&&pending.success&&pending.data.prepareId===prepareId)return pending.data;
+        if(workspace?.i4EverAdmitted===true&&pending.success&&pending.data.prepareId===prepareId){
+          if(pauseAttempts)this.requireReleaseMode(pending.data);return pending.data;
+        }
         if(workspace?.i4EverAdmitted===true&&active.success&&active.data.prepareId===prepareId){
+          if(pauseAttempts)await this.requireReleaseHistory(tenantId,prepareId,session);
           if(!await this.verifyActiveReceipt(tenantId,active.data,session))throw new ServiceUnavailableException('source_cutover_drain_unavailable');return active.data;
         }
         throw new ConflictException('source_cutover_already_admitted');}
@@ -151,6 +140,7 @@ export class SourceCutoverCoordinator{
       const touched=await this.records.updateOne({_id:control._id,data:control.data},{$inc:{fence:1}},{session});if(touched.matchedCount!==1)throw new ConflictException('source_cutover_control_changed');
       const progressScope={tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.historical-exclusion-progress',key:prepareId};
       const progress=await this.records.findOne(progressScope).session(session).lean().exec(),after=progress?.data?.after;
+      if(progress&&progress.data?.mode!=='paused_historical_v1')throw new ConflictException('source_cutover_baseline_progress_invalid');
       if(progress?.data?.complete===true)return {status:'complete' as const};
       if(after!==undefined&&!/^[a-f0-9]{24}$/.test(String(after)))throw new ServiceUnavailableException('source_cutover_baseline_progress_invalid');
       const through=pending.legacyAlertCut.through;
@@ -166,9 +156,16 @@ export class SourceCutoverCoordinator{
         else{const recordedAt=Date.now();await this.records.create([{...scope,data:{value,recordedAt,hash:ruleEpisodeHash([value,recordedAt])}}],{session});}
       }
       const complete=alerts.length<100,last=alerts.at(-1);
-      await this.records.updateOne(progressScope,{$set:{data:{...(last?{after:String(last._id)}:after?{after}:{}),complete}}},{upsert:true,session});
+      await this.records.updateOne(progressScope,{$set:{data:{mode:'paused_historical_v1',...(last?{after:String(last._id)}:after?{after}:{}),complete}}},{upsert:true,session});
       return {status:complete?'complete' as const:'more' as const};
     });
+  }
+  private requireReleaseMode(pending:z.infer<typeof PendingSourceControlSchema>){
+    if(pending.attemptsPaused!==true||!pending.legacyAlertCut)throw new ServiceUnavailableException('source_cutover_release_mode_required');
+  }
+  private async requireReleaseHistory(tenantId:string,prepareId:string,session:ClientSession){
+    const row=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.historical-exclusion-progress',key:prepareId}).session(session).lean().exec();
+    if(row?.data?.mode!=='paused_historical_v1'||row.data.complete!==true)throw new ServiceUnavailableException('source_cutover_release_mode_required');
   }
   private async assertIndex(){const indexes=await this.jobs.collection.indexes();
     if(!indexes.some(index=>index.name===LEGACY_CUTOVER_INDEX&&JSON.stringify(index.key)===JSON.stringify(LEGACY_CUTOVER_KEYS)))
@@ -233,12 +230,13 @@ export class SourceCutoverCoordinator{
     if(await this.jobs.exists({...base,status:{$nin:['queued','sending','sent','failed','retry_scheduled','retry_dead']}}).hint(LEGACY_CUTOVER_INDEX).session(session))return false;
     return true;
   }
-  async pauseAndDrain(tenantValue:unknown,prepareValue:unknown){
+  async pauseAndDrain(tenantValue:unknown,prepareValue:unknown,releaseMode=false){
     const tenantId=ref.parse(tenantValue),prepareId=ref.parse(prepareValue);await this.assertIndex();
     return this.transaction(tenantId,async session=>{
       await this.requireMarker(tenantId,session);
       const row=await this.records.findOne(this.key(tenantId)).session(session).lean().exec(),pending=PendingSourceControlSchema.safeParse(row?.data);
       if(!pending.success||pending.data.prepareId!==prepareId)throw new ServiceUnavailableException('source_cutover_pending_unavailable');
+      if(releaseMode){this.requireReleaseMode(pending.data);await this.requireReleaseHistory(tenantId,prepareId,session);}
       const inventory=await this.scanLegacyInventory(tenantId,row,pending.data,session);
       if(inventory.status==='held')return inventory;
       if(inventory.status==='more')return {status:'held' as const,reason:'source_cutover_inventory_in_progress'};
@@ -253,16 +251,18 @@ export class SourceCutoverCoordinator{
       await this.records.create([{...key,data:receipt}],{session});return {status:'drained' as const,receiptHash:ruleEpisodeHash(receipt)};
     });
   }
-  async complete(tenantValue:unknown,prepareValue:unknown){
+  async complete(tenantValue:unknown,prepareValue:unknown,releaseMode=false){
     const tenantId=ref.parse(tenantValue),prepareId=ref.parse(prepareValue);await this.assertIndex();
     return this.transaction(tenantId,async session=>{
       await this.requireMarker(tenantId,session);
       const row=await this.records.findOne(this.key(tenantId)).session(session).lean().exec(),active=SourceControlSchema.safeParse(row?.data);
       if(active.success&&active.data.prepareId===prepareId){
+        if(releaseMode)await this.requireReleaseHistory(tenantId,prepareId,session);
         const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(session).lean().exec();
         if(workspace?.i4EverAdmitted!==true||!await this.verifyActiveReceipt(tenantId,active.data,session))throw new ServiceUnavailableException('source_cutover_drain_unavailable');return active.data;
       }
       const pending=PendingSourceControlSchema.safeParse(row?.data);if(!row||!pending.success||pending.data.prepareId!==prepareId||!pending.data.scanComplete)throw new ServiceUnavailableException('source_cutover_pending_unavailable');
+      if(releaseMode){this.requireReleaseMode(pending.data);await this.requireReleaseHistory(tenantId,prepareId,session);}
       const drain=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_DRAIN_KIND,key:prepareId}).session(session).lean().exec();
       const receipt=SourceDrainReceiptSchema.safeParse(drain?.data);
       if(!receipt.success||receipt.data.tenantId!==tenantId||receipt.data.prepareId!==prepareId||receipt.data.writerGeneration!==pending.data.writerGeneration||
