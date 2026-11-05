@@ -141,6 +141,19 @@ describe('historical configured operation strategy — no provider effects',()=>
     });
     expect(await registered.assertInSession(tx,operation,f.decision.key,f.cut)).toBe(false);
   });
+  it('refuses a provider lease as historical admission proof while preserving its real current-cut check',async()=>{
+    const f=fixture(),authority=new ConfiguredCurrentAuthority(f.owner as never,f.operations as never,{} as OccurrenceAuthority,async()=>f.cut,f.strategy);
+    const registered=f.operations.registerHistoricalAdmissionOwner.mock.calls[0][0] as {
+      assertInSession(tx:NotificationTransaction,operation:unknown,key:string,cut:typeof f.cut):Promise<boolean>};
+    const prepared=await authority.prepareProviderCurrent(f.event,[{kind:'i3_actionable'}] as never),
+      operation=authority.prepareHistoricalProvider(prepared.token,f.binding,f.strategy).operation,tx={session:{} as ClientSession} as NotificationTransaction;
+    await authority.withProviderCurrent(prepared.token,operation,async()=>{
+      expect(await registered.assertInSession(tx,operation,f.decision.key,f.cut)).toBe(false);
+      expect(f.owner.assertCurrentInSession).not.toHaveBeenCalled();
+      expect(await authority.assertCutInSession(tx,f.cut)).toBe(true);
+      expect(f.owner.assertCurrentInSession).toHaveBeenCalledWith(tx,f.current,f.cut,expect.any(Function));
+    });
+  });
   it('holds historical recovery without the installed strategy and checks the minimal seal through the existing provider engine',async()=>{
     const f=fixture(),current=await f.strategy.prepareCurrent(f.cut,Date.now()),{operation,seal}=f.strategy.prepareProvider(current,f.binding);
     const connection={model:jest.fn(()=>({}))} as unknown as Connection;

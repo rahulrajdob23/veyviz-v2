@@ -10,9 +10,10 @@ import type {ConfiguredProviderBinding} from './configured-provider-execution';
 
 const hash=(cut:ClosedOccurrence)=>ruleEpisodeHash({trigger:cut.trigger,reasonCut:cut.reasonCut,reasons:cut.reasons});
 type Current=Awaited<ReturnType<ConfiguredPolicyCut['prepareCurrent']>>;
-type Admission={current:Current;cut:ClosedOccurrence;operation:RuleActionableOperationV1|RuleActionableCutOperationV1;pin:RuleActionablePinV1;decisionKey:string;
+type Admission={kind:'admission';current:Current;cut:ClosedOccurrence;operation:RuleActionableOperationV1|RuleActionableCutOperationV1;pin:RuleActionablePinV1;decisionKey:string;
   check?: (session:ClientSession)=>Promise<boolean>;session?:ClientSession;used:boolean};
-type CurrentLease=Pick<Admission,'current'|'cut'|'check'|'session'>;
+type ProviderLease={kind:'provider'}&Pick<Admission,'current'|'cut'|'check'|'session'>;
+type CurrentLease=Admission|ProviderLease;
 
 /** Current I3 readback is reconstructed by the real cut owner, using pre-read evidence only. */
 export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
@@ -23,7 +24,7 @@ export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
     private readonly historical?:HistoricalConfiguredExecution){
     if(historical)this.operations.registerHistoricalAdmissionOwner({assertInSession:async(tx,operation,decisionKey,cut)=>{
       const admission=this.active.get(hash(cut));
-      if(!admission?.used||!admission.check||!tx.session||admission.decisionKey!==decisionKey||
+      if(admission?.kind!=='admission'||!admission.used||!admission.check||!tx.session||admission.decisionKey!==decisionKey||
         ruleEpisodeHash(admission.operation)!==ruleEpisodeHash(operation)||ruleEpisodeHash(admission.cut)!==ruleEpisodeHash(cut)||
         (admission.session&&admission.session!==tx.session))return false;
       admission.session??=tx.session;
@@ -59,7 +60,7 @@ export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
     operation=RuleActionableOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
     await this.operations.enroll(operation,decision.key);
     }
-    try{const pin=await this.operations.acquire(operation),token={};this.admissions.set(token,{current,cut,operation,pin,decisionKey:decision.key,used:false});return token;}
+    try{const pin=await this.operations.acquire(operation),token={};this.admissions.set(token,{kind:'admission',current,cut,operation,pin,decisionKey:decision.key,used:false});return token;}
     catch(error){try{await this.operations.abort(operation);await this.operations.release(operation);}catch{/* Durable recovery owns an unconfirmed release. */}throw error;}
   }
   async prepareProviderCurrent(trigger:Trigger,references:ActionableReference[]){
@@ -77,7 +78,7 @@ export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
     const current=this.providerCurrents.get(token);if(!current)throw new Error('notification_provider_current_unavailable');this.providerCurrents.delete(token);
     const key=hash(current.cut);if(this.active.has(key))throw new Error('notification_provider_current_busy');
     try{return await this.owner.withCurrentEvidence(current,operation,async check=>{
-      this.active.set(key,{current,cut:current.cut,check});return work();
+      this.active.set(key,{kind:'provider',current,cut:current.cut,check});return work();
     });}finally{this.active.delete(key);this.currents.delete(key);}
   }
   async withAdmission<T>(token:object,work:()=>Promise<T>):Promise<T>{
