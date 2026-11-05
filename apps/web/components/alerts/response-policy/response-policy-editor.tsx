@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import {ResponsePolicyRouteChoices} from './response-policy-route-choices';
 import {StaffFollowUpChoices} from './staff-follow-up-choices';
 import type {StaffFollowUpChoices as StaffChoices} from './staff-follow-up-client';
+import type {PolicyRouteChoices} from './response-policy-routes-client';
 
 type Choice = { id: string; label: string };
 type SelectorBinding = { registryId: string; ruleRevisionId: string; predicateIndex: number; creatable: boolean };
@@ -85,6 +86,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
   const [recurrenceOffsets, setRecurrenceOffsets] = useState<string[]>(['', '', '', '']);
   const [explanation,setExplanation]=useState<HypotheticalExplanation|null>(null);
   const [routeAccess,setRouteAccess]=useState<Record<string,{key:string;refs:string[];ready:boolean}>>({});
+  const [typeAccess,setTypeAccess]=useState<Record<string,{key:string;types:NonNullable<PolicyRouteChoices['notificationTypes']>|null}>>({});
   const [staffAccess,setStaffAccess]=useState<{key:string;items:StaffChoices['items']}|null>(null);
   const staffContext=JSON.stringify({...draft,followUp:undefined});
   const routeContext=JSON.stringify({...draft,stages:draft.stages.map(stage=>({...stage,routeRefs:[]}))});
@@ -101,12 +103,14 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
       && item.registryIds.every((id) => allowed(cameras, id)));
   const hasAccess=(value:ResponsePolicyV1)=>hasScope(value)&&value.stages.every(item=>routeScope?
     routeAccess[item.id]?.key===routeContext&&routeAccess[item.id].ready&&item.routeRefs.every(ref=>routeAccess[item.id].refs.includes(ref)):item.routeRefs.every(id=>allowed(routes,id)));
+  const ownerTypeSets=draft.stages.map(stage=>typeAccess[stage.id]?.key===routeContext?typeAccess[stage.id].types:null);
+  const effectiveTypes=routeScope?(ownerTypeSets.every(Boolean)?ownerTypeSets[0]!.filter(type=>ownerTypeSets.every(items=>items!.some(item=>item.responseTypeKey===type.responseTypeKey))).map(type=>({id:type.responseTypeKey,label:type.label})):undefined):notificationTypes;
   const notificationsChanged=JSON.stringify(draft.notifications)!==JSON.stringify(policy.notifications);
   const followUpChanged=JSON.stringify(draft.followUp)!==JSON.stringify(policy.followUp);
   const selectedWorkflow=staffAccess?.key===staffContext?staffAccess.items.find(item=>item.workflowId===draft.followUp?.workflowId&&item.revision===draft.followUp?.taskPolicyRevision):undefined;
   const staffAuthorized=!followUpChanged||!draft.followUp||!!selectedWorkflow&&selectedWorkflow.principals.some(item=>item.id===draft.followUp?.ownerId)&&(!draft.followUp.backupId||selectedWorkflow.principals.some(item=>item.id===draft.followUp?.backupId));
-  const authorized = hasAccess(draft)&&staffAuthorized&&(!notificationsChanged||!draft.notifications||!!notificationTypes?.some(type=>type.id===draft.notifications?.responseTypeKey));
-  const explanationKey=JSON.stringify([draft,locations,sources,cameras,routes,routeScope,canEdit,authorized,pendingAction,notificationTypes,previewSource,previewSeverity,multiSources,multiOffsets,recurrenceCount,recurrenceOffsets]);
+  const authorized = hasAccess(draft)&&staffAuthorized&&(!notificationsChanged||!draft.notifications||!!effectiveTypes?.some(type=>type.id===draft.notifications?.responseTypeKey));
+  const explanationKey=JSON.stringify([draft,locations,sources,cameras,routes,routeScope,canEdit,authorized,pendingAction,effectiveTypes,previewSource,previewSeverity,multiSources,multiOffsets,recurrenceCount,recurrenceOffsets]);
   useEffect(()=>setExplanation(previous=>previous?.key===explanationKey?previous:null),[explanationKey]);
   if (!hasScope(policy)||!hasScope(draft)||(!routeScope&&(!hasAccess(policy)||!hasAccess(draft)))) return <p role="status">Policy details are unavailable for your current access.</p>;
   const exampleExplanations=()=>{
@@ -196,7 +200,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
           {item.condition.kind === 'recurrences' && number('Minimum recurrences', item.condition.minimum, (minimum) => stage(index, { condition: { kind: 'recurrences', selectorId: (item.condition as Extract<Stage['condition'], { kind: 'recurrences' }>).selectorId, minimum } }), 1)}
         </>}
         {routeScope?<ResponsePolicyRouteChoices scope={routeScope} policy={draft} stageId={item.id} canEdit={canEdit&&!pendingAction} selected={item.routeRefs}
-          onChange={routeRefs=>stage(index,{routeRefs})} onAvailability={(refs,ready)=>setRouteAccess(previous=>JSON.stringify(previous[item.id])===JSON.stringify({key:routeContext,refs,ready})?previous:{...previous,[item.id]:{key:routeContext,refs,ready}})}/>:
+          onChange={routeRefs=>stage(index,{routeRefs})} onNotificationTypes={types=>setTypeAccess(previous=>JSON.stringify(previous[item.id])===JSON.stringify({key:routeContext,types})?previous:{...previous,[item.id]:{key:routeContext,types}})} onAvailability={(refs,ready)=>setRouteAccess(previous=>JSON.stringify(previous[item.id])===JSON.stringify({key:routeContext,refs,ready})?previous:{...previous,[item.id]:{key:routeContext,refs,ready}})}/>:
           <label>Routes <select multiple value={item.routeRefs.filter((id) => allowed(routes, id))} onChange={(event) => stage(index, { routeRefs: multi(event) })}>{options(routes)}</select></label>}
         <TimeField label="Reminder interval (0 disables)" value={item.reminderMs??0} onChange={reminderMs=>stage(index,{reminderMs:reminderMs===0?undefined:reminderMs})}/>
         <button type="button" disabled={draft.stages.length === 1 || draft.stages.some((other) => other.requires.includes(item.id))}
@@ -214,18 +218,18 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
       <label>Acknowledgement <select value={draft.acknowledgement} onChange={(event) => change({ acknowledgement: event.target.value as ResponsePolicyV1['acknowledgement'] })}><option value="record_only">Record only</option><option value="stop_reminders">Stop reminders</option></select></label>
       <TimeField label="Cooldown" value={draft.cooldownMs} onChange={cooldownMs=>change({cooldownMs})}/>
       <fieldset><legend>Notifications</legend>
-        <label>Notification mode <select value={draft.notifications?.mode??'unchanged'} disabled={!notificationTypes?.length} onChange={event=>{
+        <label>Notification mode <select value={draft.notifications?.mode??'unchanged'} disabled={!effectiveTypes?.length} onChange={event=>{
           if(event.target.value==='unchanged'){change({notifications:undefined});setNotificationError('');return;}
           const responseTypeKey=notificationType;
-          if(!responseTypeKey||!notificationTypes?.some(type=>type.id===responseTypeKey)){setNotificationError('Choose an authorized alert type first.');return;}
+          if(!responseTypeKey||!effectiveTypes?.some(type=>type.id===responseTypeKey)){setNotificationError('Choose an authorized alert type first.');return;}
           setNotificationError('');
           change({notifications:{mode:event.target.value as NonNullable<ResponsePolicyV1['notifications']>['mode'],responseTypeKey,occasions:draft.notifications?.occasions??[]}});
         }}><option value="unchanged">Keep existing behavior</option><option value="alert_type_defaults">Alert type defaults</option><option value="override">Explicit policy override</option><option value="disabled">No notifications</option></select></label>
-        {!notificationTypes?.length?<p>Authorized alert-type choices and notification defaults are unavailable. Existing notification settings are preserved.</p>:<>
+        {!effectiveTypes?.length?<p>Authorized alert-type choices and notification defaults are unavailable. Existing notification settings are preserved.</p>:<>
           <label>Response alert type <select value={notificationType} onChange={event=>{
-            if(!canEdit||pendingAction||!notificationTypes.some(type=>type.id===event.target.value))return;setNotificationType(event.target.value);setNotificationError('');
+            if(!canEdit||pendingAction||!effectiveTypes.some(type=>type.id===event.target.value))return;setNotificationType(event.target.value);setNotificationError('');
             if(draft.notifications)change({notifications:{...draft.notifications,responseTypeKey:event.target.value}});
-          }}><option value="">Choose an authorized alert type</option>{notificationTypes.map(type=><option key={type.id} value={type.id}>{type.label}</option>)}</select></label>
+          }}><option value="">Choose an authorized alert type</option>{effectiveTypes.map(type=><option key={type.id} value={type.id}>{type.label}</option>)}</select></label>
           {(['initial','escalation','reminder','resolution'] as const).map(occasion=><label key={occasion}><input type="checkbox" disabled={!draft.notifications}
             checked={draft.notifications?.occasions.includes(occasion)??false} onChange={event=>{if(draft.notifications)change({notifications:{...draft.notifications,
               occasions:event.target.checked?[...draft.notifications.occasions,occasion]:draft.notifications.occasions.filter(value=>value!==occasion)}});}}/>{occasion[0].toUpperCase()+occasion.slice(1)}</label>)}
