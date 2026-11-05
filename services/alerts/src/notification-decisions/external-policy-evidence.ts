@@ -26,7 +26,7 @@ export class ExternalPolicyFactAdapter {
   constructor(private readonly connection:Connection,
     private readonly sources:Pick<MongoNotificationSourceOwner,'current'|'readCurrentInSession'>,
     private readonly owner:ExternalPolicyEvidenceOwner,private readonly clock:()=>number=Date.now){
-    this.records=connection.model(RESPONSE_POLICY_MODEL);this.alerts=connection.model(AlertEntity.name);this.journal=connection.model(AlertsIncidentJournalEntity.name);
+    this.records=connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL);this.alerts=connection.model<AlertEntity>(AlertEntity.name);this.journal=connection.model<AlertsIncidentJournalEntity>(AlertsIncidentJournalEntity.name);
   }
   private async snapshot(tenantId:string,reference:string,session?:ClientSession):Promise<SourceSnapshot|null>{
     const row=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_FACT_KIND,key:reference})

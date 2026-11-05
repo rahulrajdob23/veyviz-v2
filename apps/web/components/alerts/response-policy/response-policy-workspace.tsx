@@ -239,6 +239,9 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
         const stage = selected.stages.findIndex((item) => item.id === reason.stageId);
         return <li key={index}>{stage < 0 ? 'Policy' : `Stage ${stage + 1}`}: {reason.state} — {previewReason(reason.code)}</li>;
       })}</ul>}
+      {preview.mode === 'hypothetical' && preview.result.decisions.filter(decision => decision.hypothetical === true && decision.explanation &&
+        (draftRef.current ?? selected).stages.some(stage => stage.id === decision.stageId)).map((decision, index) =>
+        <p key={`explanation-${index}`}>{decision.explanation}</p>)}
     </section> : null} />}
   </section>;
 }

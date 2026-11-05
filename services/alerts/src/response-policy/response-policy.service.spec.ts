@@ -5,6 +5,24 @@ import { evaluateResponsePolicy, visibleCase } from './response-policy-evaluator
 import { T0, coverageProof, externalFact, fixture, milestone, milestoneFacts, policy } from './response-policy.test-fixtures';
 
 describe('I3 temporal response policy — policy-layer fixtures only', () => {
+  it('validates new and changed staff follow-up without blocking replay or legacy removal', async () => {
+    const f=fixture(), p={...policy(),state:'draft' as const,followUp:{workflow:'operations_ledger' as const,workflowId:'workflow',taskPolicyRevision:'1',ownerId:'staff',verificationRequired:true}};
+    const validate=jest.fn(async()=>true);f.authority.validateFollowUpChange=validate;
+    const saved=await f.service.savePolicy(p,0,'admin','staff-draft');expect(validate).toHaveBeenCalledTimes(1);
+    validate.mockResolvedValue(false);
+    await expect(f.service.savePolicy(p,0,'admin','staff-draft')).resolves.toEqual(saved);
+    const unchanged={...p,revision:2};await expect(f.service.savePolicy(unchanged,1,'admin','unchanged')).resolves.toBeDefined();
+    expect(validate).toHaveBeenCalledTimes(1);
+    await expect(f.service.savePolicy({...unchanged,revision:3,followUp:{...p.followUp,ownerId:'other'}},2,'admin','changed')).rejects.toThrow('response_policy_follow_up_unavailable');
+    expect(f.store.values('revision')).toHaveLength(2);
+    const {followUp,...removed}=unchanged;await expect(f.service.savePolicy({...removed,revision:3},2,'admin','removed')).resolves.toBeDefined();
+  });
+  it.each(['missing','denied'] as const)('fails closed for a new staff setting with %s current owner validation',async variant=>{
+    const f=fixture(),p={...policy(),state:'draft' as const,followUp:{workflow:'operations_ledger' as const,workflowId:'workflow',taskPolicyRevision:'1',ownerId:'staff',verificationRequired:true}};
+    if(variant==='denied')f.authority.validateFollowUpChange=jest.fn(async()=>false);
+    await expect(f.service.savePolicy(p,0,'admin','new-follow-up')).rejects.toThrow('response_policy_follow_up_unavailable');
+    expect(f.store.values('revision')).toHaveLength(0);expect(f.store.values('command')).toHaveLength(0);
+  });
   it('validates new publications but permits legacy drafts and matching command replay', async () => {
     const f = fixture(), published = policy();
     jest.mocked(f.authority.validatePublication!).mockResolvedValue(false);

@@ -517,7 +517,13 @@ it('sends ordered or reversed distinct hypothetical sources only within the curr
   const selectors: ResponsePolicyV1['selectors'] = ['a', 'b', 'c'].map((id, index) => ({ id, kind: 'rule', sourceId: `rule-${id}`, domainClass: 'operational', registryIds: ['camera'], ruleRevisions: [`rev-${id}`], predicateIndex: index }));
   const selected: ResponsePolicyV1 = { ...policy, maxSources: 2, selectors, stages: [{ ...policy.stages[0], condition: { kind: 'expression', version: 1, root: { kind: 'sequence', withinMs: 1000, children: [{ kind: 'occurrence', selectorId: 'a' }, { kind: 'any', children: [{ kind: 'occurrence', selectorId: 'b' }, { kind: 'occurrence', selectorId: 'c' }] }] } } }] };
   const available = { ...choices, sources: selectors.map((item, index) => ({ id: item.sourceId, label: `Rule ${index + 1}`, kind: 'rule' as const, domainClass: 'operational' as const, binding: { registryId: 'camera', ruleRevisionId: item.ruleRevisions![0], predicateIndex: index, creatable: true } })) };
-  const preview = (state: 'qualified' | 'not_matched') => ({ data: { state: {}, reasons: [{ stageId: 'stage', state, code: state, factIds: [] }], decisions: [], externalEffects: 0 as const, recipientCounts: { state: 'unavailable' as const, reason: 'I4_readonly_resolver_not_installed' as const } }, runtimeAvailable: false as const });
+  const explanation = 'Entry at the entrance was followed by the selected event after 400 milliseconds. Respond with High priority.';
+  const preview = (state: 'qualified' | 'not_matched') => ({ data: { state: {}, reasons: [{ stageId: 'stage', state, code: state, factIds: ['example-a', 'example-b'] }],
+    decisions: state === 'qualified' ? [
+      { stageId: 'stage', factIds: ['example-a', 'example-b'], reason: 'sequence_matched', kind: 'stage' as const, hypothetical: true as const, explanation },
+      { stageId: 'other-stage', factIds: [], reason: 'unrelated', kind: 'stage' as const, hypothetical: true as const, explanation: 'Unrelated stage explanation' },
+      { stageId: 'stage', factIds: [], reason: 'legacy', kind: 'stage' as const, explanation: 'Unmarked legacy explanation' },
+    ] : [], externalEffects: 0 as const, recipientCounts: { state: 'unavailable' as const, reason: 'I4_readonly_resolver_not_installed' as const } }, runtimeAvailable: false as const });
   jest.mocked(listPolicies).mockResolvedValue({ data: { policies: [selected], nextCursor: '' }, runtimeAvailable: false }); jest.mocked(readPolicy).mockResolvedValue({ data: selected, runtimeAvailable: false });
   jest.mocked(previewHypotheticalOccurrences).mockResolvedValueOnce(preview('qualified')).mockResolvedValueOnce(preview('not_matched'));
   await act(async () => root.render(<ResponsePolicyWorkspace choices={available} policyLabels={[{ id: 'policy', label: 'Queue response' }]} />));
@@ -531,7 +537,10 @@ it('sends ordered or reversed distinct hypothetical sources only within the curr
   await choose(['a', 'b']); await offset(1, '500'); await offset(2, '100'); await click();
   const first = jest.mocked(previewHypotheticalOccurrences).mock.calls[0]; expect(first[2].map(fact => fact.sourceId)).toEqual(['rule-a', 'rule-b']);
   expect(first[2][0].occurredAt).toBe(first[3] - 500); expect(first[2][1].occurredAt).toBe(first[3] - 100); expect(first[2][0].id).not.toBe(first[2][1].id); expect(host.textContent).toContain('qualified');
-  await offset(1, '100'); await offset(2, '500'); await click(); expect(host.textContent).toContain('not_matched');
+  expect(host.querySelector('[aria-label="Hypothetical preview"]')!.textContent).toContain(explanation);
+  expect(host.textContent).not.toContain('Unrelated stage explanation'); expect(host.textContent).not.toContain('Unmarked legacy explanation');
+  await offset(1, '100'); expect(host.textContent).not.toContain(explanation);
+  await offset(2, '500'); await click(); expect(host.textContent).toContain('not_matched'); expect(host.textContent).not.toContain(explanation);
   expect(jest.mocked(previewHypotheticalOccurrences).mock.calls[1][2][0].occurredAt).toBeGreaterThan(jest.mocked(previewHypotheticalOccurrences).mock.calls[1][2][1].occurredAt);
   await choose(['a', 'b', 'c']); await offset(3, '50'); await click(); expect(jest.mocked(previewHypotheticalOccurrences)).toHaveBeenCalledTimes(2);
   const foreign = document.createElement('option'); foreign.value = 'foreign'; foreign.textContent = 'foreign'; picker.appendChild(foreign); await choose(['a', 'foreign']); await offset(2, '50'); await click(); expect(jest.mocked(previewHypotheticalOccurrences)).toHaveBeenCalledTimes(2);
