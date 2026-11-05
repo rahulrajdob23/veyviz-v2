@@ -14,6 +14,7 @@ import { OperationsAlertTriageTenantFenceEntity, OperationsAlertTriageTenantFenc
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 const dbName = `veyviz_j3_visit_${randomUUID().replace(/-/g, '')}`;
+const oldBindingFlag=process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED;
 const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
 (uri ? describe : describe.skip)('manual guest desk — real Mongo owner commands', () => {
   let db: Connection, service: OperationsLedgerService, visits: Model<OperationsVisitEntity>, audits: Model<OperationsAuditLogEntity>;
@@ -38,9 +39,10 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
     await settings.create({ tenantId: 'tenant', enabled: true, enabledSiteIds: [], rulePacks: [], updatedBy: 'fixture' });
     await areas.collection.insertOne({ tenantId: 'tenant', siteId: 'site', id: 'area', name: 'Reception', enabled: true });
     await mappings.collection.insertOne({ id: 'mapping-one', tenantId: 'tenant', siteId: 'site', areaId: 'area', cameraId: 'camera', enabled: true });
-    delete process.env.INTERNAL_SERVICE_TOKEN_FILE; process.env.INTERNAL_SERVICE_TOKEN = 'fixture-token'; process.env.OPERATIONS_MANUAL_VISITS_ENABLED = 'true';
+    delete process.env.INTERNAL_SERVICE_TOKEN_FILE; process.env.INTERNAL_SERVICE_TOKEN = 'fixture-token'; process.env.OPERATIONS_MANUAL_VISITS_ENABLED = 'true'; process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED='true';
   }, 60000);
   afterAll(async () => {
+    if(oldBindingFlag===undefined)delete process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED;else process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED=oldBindingFlag;
     if (oldFlag === undefined) delete process.env.OPERATIONS_MANUAL_VISITS_ENABLED; else process.env.OPERATIONS_MANUAL_VISITS_ENABLED = oldFlag;
     if (oldToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = oldToken;
     if (oldTokenFile === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE; else process.env.INTERNAL_SERVICE_TOKEN_FILE = oldTokenFile;
@@ -155,6 +157,30 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
     expect(['admitted', 'denied']).toContain((await visits.findOne({ tenantId: 'tenant', id: created.id }).lean().exec())?.state);
   });
 
+  it('pins an explicitly selected camera and requires both old and new scope to move it',async()=>{
+    await mappings.collection.insertOne({id:'guest-second-camera',tenantId:'tenant',siteId:'site',areaId:'area',cameraId:'camera-b',enabled:true});
+    const common={actorId:'staff',actorRole:'guard',siteId:'site',areaId:'area'},base={tenantId:'tenant',internalToken:'fixture-token',allowedCameraIds:['camera','camera-b']};
+    const created=await service.handleCommand('operations.ledger.visits.create.v1',{...base,body:{...common,commandId:'bind-create',expectedVersion:0,visitRef:`v_${'e'.repeat(32)}`,hostRef:null,cameraRegistryId:'camera',expectedFrom:new Date(Date.now()-60000).toISOString(),expectedUntil:new Date(Date.now()+60000).toISOString()}}) as {id:string;version:number};
+    const list=async(allowedCameraIds:string[])=>(await service.handleCommand('operations.ledger.visits.list.v1',{...base,allowedCameraIds,body:{...common,limit:100}})) as OperationsVisitEntity[];
+    expect((await list(['camera'])).find(item=>item.id===created.id)?.cameraRegistryId).toBe('camera');
+    expect((await list(['camera-b'])).some(item=>item.id===created.id)).toBe(false);
+    const move={...base,body:{...common,visitId:created.id,commandId:'bind-move',expectedVersion:1,action:'bind_camera',cameraRegistryId:'camera-b'}};
+    await expect(service.handleCommand('operations.ledger.visits.transition.v1',{...move,allowedCameraIds:['camera-b']})).rejects.toThrow();
+    await expect(service.handleCommand('operations.ledger.visits.transition.v1',{...move,allowedCameraIds:['camera']})).rejects.toThrow();
+    const moved=await service.handleCommand('operations.ledger.visits.transition.v1',move) as {state:string;version:number};expect(moved).toMatchObject({state:'expected',version:2});
+    expect((await list(['camera'])).some(item=>item.id===created.id)).toBe(false);expect((await list(['camera-b'])).find(item=>item.id===created.id)?.cameraRegistryId).toBe('camera-b');
+    await expect(service.handleCommand('operations.ledger.visits.transition.v1',{...move,allowedCameraIds:['camera']})).rejects.toThrow();
+    await expect(service.handleCommand('operations.ledger.visits.transition.v1',{...move,body:{...move.body,commandId:'stale-move'}})).rejects.toThrow('VISIT_TRANSITION_CONFLICT');
+    await expect(service.handleCommand('operations.ledger.visits.transition.v1',{...base,tenantId:'foreign',body:{...move.body,commandId:'foreign'}})).rejects.toThrow();
+    process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED='false';
+    await expect(service.handleCommand('operations.ledger.visits.create.v1',{...base,body:{...common,commandId:'off-create',expectedVersion:0,visitRef:`v_${'f'.repeat(32)}`,hostRef:null,cameraRegistryId:'camera',expectedFrom:new Date(Date.now()-60000).toISOString(),expectedUntil:new Date(Date.now()+60000).toISOString()}})).rejects.toThrow('VISIT_CAMERA_BINDING_UNAVAILABLE');
+    await expect(service.handleCommand('operations.ledger.visits.transition.v1',{...base,body:{...move.body,expectedVersion:2,commandId:'off-move'}})).rejects.toThrow('VISIT_CAMERA_BINDING_UNAVAILABLE');
+    expect((await list(['camera-b'])).find(item=>item.id===created.id)?.cameraRegistryId).toBe('camera-b');
+    const arrived=await service.handleCommand('operations.ledger.visits.transition.v1',{...base,allowedCameraIds:['camera-b'],body:{...common,visitId:created.id,commandId:'bound-arrive',expectedVersion:2,action:'arrive'}}) as {state:string;version:number};
+    expect(arrived).toMatchObject({state:'arrived',version:3});expect((await visits.findOne({tenantId:'tenant',id:created.id}).lean().exec())?.cameraRegistryId).toBe('camera-b');
+    process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED='true';
+  });
+
   it('lists only current named mapped areas with explicit truncation and trusted scoped commands', async () => {
     await mappings.updateOne({ tenantId: 'tenant', areaId: 'area' }, { $set: { enabled: true } });
     await areas.collection.insertMany([
@@ -179,9 +205,9 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
     await expect(service.handleCommand('operations.ledger.visits.choices.v1', payload)).rejects.toThrow('MANUAL_VISITS_UNAVAILABLE');
     process.env.OPERATIONS_MANUAL_VISITS_ENABLED = 'true';
     await expect(service.handleCommand('operations.ledger.visits.choices.v1', payload)).resolves.toEqual({
-      choices: [{ siteId: 'site', areaId: 'area', label: 'Reception' }], hasMore: true });
+      choices: [{ siteId: 'site', areaId: 'area', label: 'Reception', cameraIds:['camera'] }], hasMore: true, cameraBindingAvailable:true });
     await expect(service.handleCommand('operations.ledger.visits.choices.v1', { ...payload, body: { ...payload.body, limit: 10 } })).resolves.toEqual({
-      choices: [{ siteId: 'site', areaId: 'area', label: 'Reception' }, { siteId: 'site', areaId: 'area-two', label: 'Gate' }], hasMore: false });
+      choices: [{ siteId: 'site', areaId: 'area', label: 'Reception', cameraIds:['camera'] }, { siteId: 'site', areaId: 'area-two', label: 'Gate', cameraIds:['camera'] }], hasMore: false, cameraBindingAvailable:true });
     await areas.updateOne({ tenantId: 'tenant', id: 'area-two' }, { $set: { name: '' } });
     await expect(service.handleCommand('operations.ledger.visits.choices.v1', { ...payload, body: { ...payload.body, limit: 10 } })).rejects.toThrow('MANUAL_VISITS_UNAVAILABLE');
   });

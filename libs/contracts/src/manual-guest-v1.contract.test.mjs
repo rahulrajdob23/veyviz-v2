@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ManualGuestCreateBodySchema as create, ManualGuestOwnerCreateBodySchema as owner,
-  ManualGuestTransitionBodySchema as transition, ManualGuestMutationResultSchema as result, ManualGuestChoicesBodySchema as choices, ManualGuestChoicesResultSchema as choiceResult } from '../dist/manual-guest-v1.js';
+  ManualGuestTransitionBodySchema as transition, ManualGuestMutationResultSchema as result, ManualGuestChoicesBodySchema as choices, ManualGuestChoicesResultSchema as choiceResult, ManualGuestExtendedChoicesResultSchema as extendedChoiceResult } from '../dist/manual-guest-v1.js';
 const valid = { siteId: 'site', areaId: 'area', commandId: 'command', expectedVersion: 0,
   visitRef: 'v_' + 'a'.repeat(32), hostRef: 'h_' + 'b'.repeat(32),
   expectedFrom: '2026-11-03T20:00:00.000Z', expectedUntil: '2026-11-04T02:00:00.000Z' };
 test('manual guest bodies bind opaque references and canonical windows without caller identity', () => {
   assert.deepEqual(create.parse(valid), valid);
   assert.deepEqual(create.parse({ ...valid, hostRef: null }), { ...valid, hostRef: null });
+  assert.deepEqual(create.parse({ ...valid, cameraRegistryId:'camera' }), { ...valid, cameraRegistryId:'camera' });
   const { hostRef: _hostRef, ...missingHost } = valid;
   assert.equal(create.safeParse(missingHost).success, false);
   assert.equal(create.safeParse({ ...valid, hostRef: 'invented-host' }).success, false);
@@ -20,6 +21,9 @@ test('manual guest transitions cannot declare automatic exit or carry private re
   const input = { siteId: 'site', areaId: 'area', visitId: 'visit:1', commandId: 'command', expectedVersion: 1, action: 'admit' };
   assert.deepEqual(transition.parse(input), input);
   assert.equal(transition.safeParse({ ...input, action: 'auto_depart' }).success, false);
+  assert.equal(transition.safeParse({ ...input, action:'bind_camera' }).success, false);
+  assert.equal(transition.safeParse({ ...input, cameraRegistryId:'camera' }).success, false);
+  assert.deepEqual(transition.parse({ ...input, action:'bind_camera',cameraRegistryId:'camera' }),{...input,action:'bind_camera',cameraRegistryId:'camera'});
   assert.equal(transition.safeParse({ ...input, expectedVersion: Number.MAX_SAFE_INTEGER + 1 }).success, false);
   const receipt = { id: 'visit:1', state: 'admitted', version: 3 };
   assert.deepEqual(result.parse(receipt), receipt);
@@ -33,6 +37,8 @@ test('manual guest choices expose only bounded named locations without caller id
   assert.equal(choices.safeParse({ ...query, limit: 101 }).success, false);
   const named = { choices: [{ siteId: 'site', areaId: 'Gate', label: 'Gate' }], hasMore: false };
   assert.deepEqual(choiceResult.parse(named), named);
+  const withCamera={choices:[{...named.choices[0],cameras:[{registryId:'camera',label:'Entrance',writable:true}]}],hasMore:false,cameraChoicesAvailable:true,cameraBindingAvailable:true};
+  assert.equal(choiceResult.safeParse(withCamera).success,false);assert.deepEqual(extendedChoiceResult.parse(withCamera),withCamera);
   assert.equal(choiceResult.safeParse({ ...named, choices: [{ ...named.choices[0], label: '' }] }).success, false);
   assert.equal(choiceResult.safeParse({ ...named, hostRef: 'private' }).success, false);
 });

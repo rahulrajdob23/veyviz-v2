@@ -6,6 +6,7 @@ export class OperationsVisitEntity {
   @Prop({ required: true }) tenantId!: string;
   @Prop({ required: true }) siteId!: string;
   @Prop({ required: true }) areaId!: string;
+  @Prop({ type: String }) cameraRegistryId?: string;
   @Prop({ required: true }) visitRef!: string;
   @Prop({ type: String, default: null }) hostRef!: string | null;
   @Prop({ required: true }) expectedFrom!: Date;

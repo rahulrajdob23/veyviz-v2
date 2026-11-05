@@ -18,7 +18,7 @@ beforeEach(() => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   jest.clearAllMocks(); currentScope = 'scope-a'; currentSite = 'site-a'; rights = ['operations.ledger_visits.read', 'operations.ledger_visits.write'];
   let sequence = 0; Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `00000000-0000-4000-8000-${String(++sequence).padStart(12, '0')}` });
-  jest.mocked(guestAreas).mockResolvedValue({ choices: [{ siteId: 'site-a', areaId: 'area-private', label: 'Reception' }], hasMore: true });
+  jest.mocked(guestAreas).mockResolvedValue({ choices: [{ siteId: 'site-a', areaId: 'area-private', label: 'Reception', cameras:[{registryId:'camera-private',label:'Entrance camera',writable:true}] }], hasMore: true, cameraChoicesAvailable:true,cameraBindingAvailable:true });
   jest.mocked(guestVisits).mockResolvedValue([]);
 });
 
@@ -40,6 +40,41 @@ it('creates a host-unassigned visit with a stable retry and never displays its p
   expect(jest.mocked(createGuest).mock.calls[0][1]).toMatchObject({ siteId: 'site-a', areaId: 'area-private', expectedVersion: 0, hostRef: null });
   expect(host.textContent).toContain('Host not assigned'); expect(host.textContent).not.toContain('area-private'); expect(host.textContent).not.toContain('visit:private');
   await act(async () => root.unmount());
+});
+
+it('creates and reopens a visit with an explicitly selected owner-labelled camera',async()=>{
+  const host=document.createElement('div'),root=createRoot(host);
+  jest.mocked(createGuest).mockImplementation(async()=>{jest.mocked(guestVisits).mockResolvedValue([{id:'visit:camera',tenantId:'tenant-a',siteId:'site-a',areaId:'area-private',visitRef:`v_${'a'.repeat(32)}`,hostRef:null,expectedFrom:'2026-11-04T09:00:00.000Z',expectedUntil:'2026-11-04T10:00:00.000Z',updatedAt:'2026-11-04T09:00:00.000Z',state:'expected',version:1,cameraRegistryId:'camera-private'}]);return {id:'visit:camera',state:'expected',version:1};});
+  await act(async()=>root.render(<ManualGuestDesk/>));const area=host.querySelector('select')!;
+  await act(async()=>{area.value='area-private';area.dispatchEvent(new Event('change',{bubbles:true}));});
+  const camera=Array.from(host.querySelectorAll('label')).find(label=>label.textContent?.startsWith('Camera (optional)'))!.querySelector('select')!;
+  await act(async()=>{camera.value='camera-private';camera.dispatchEvent(new Event('change',{bubbles:true}));});
+  const times=host.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]');
+  for(const [index,value] of ['2026-11-04T09:00','2026-11-04T10:00'].entries())await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(times[index],value);times[index].dispatchEvent(new Event('input',{bubbles:true}));});
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Record expected guest')!.click());
+  expect(jest.mocked(createGuest).mock.calls[0][1].cameraRegistryId).toBe('camera-private');expect(host.textContent).not.toContain('camera-private');expect(host.textContent).toContain('Camera: Entrance camera');
+  await act(async()=>root.unmount());
+});
+
+it('keeps legacy guest desk usable while owner camera binding is unavailable',async()=>{
+  jest.mocked(guestAreas).mockResolvedValue({choices:[{siteId:'site-a',areaId:'area-private',label:'Reception',cameras:[{registryId:'camera-private',label:'Entrance camera',writable:true}]}],hasMore:false,cameraChoicesAvailable:true,cameraBindingAvailable:false});
+  const host=document.createElement('div'),root=createRoot(host);await act(async()=>root.render(<ManualGuestDesk/>));const area=host.querySelector('select')!;
+  await act(async()=>{area.value='area-private';area.dispatchEvent(new Event('change',{bubbles:true}));});
+  expect(host.textContent).toContain('Camera binding is unavailable.');expect(host.textContent).not.toContain('Entrance camera');expect(host.textContent).toContain('Record expected guest');
+  await act(async()=>root.unmount());
+});
+
+it('changes an expected visit camera using its current version and the displayed owner choice',async()=>{
+  const visit={id:'visit:camera',tenantId:'tenant-a',siteId:'site-a',areaId:'area-private',visitRef:`v_${'a'.repeat(32)}`,hostRef:null,
+    expectedFrom:'2026-11-04T09:00:00.000Z',expectedUntil:'2026-11-04T10:00:00.000Z',updatedAt:'2026-11-04T09:00:00.000Z',state:'expected' as const,version:1};
+  jest.mocked(guestVisits).mockResolvedValue([visit]);jest.mocked(transitionGuest).mockResolvedValue({id:visit.id,state:'expected',version:2});
+  const host=document.createElement('div'),root=createRoot(host);await act(async()=>root.render(<ManualGuestDesk/>));
+  const area=host.querySelector('select')!;await act(async()=>{area.value='area-private';area.dispatchEvent(new Event('change',{bubbles:true}));});
+  const choice=Array.from(host.querySelectorAll('label')).find(label=>label.textContent?.startsWith('Change camera'))!.querySelector('select')!;
+  await act(async()=>{choice.value='camera-private';choice.dispatchEvent(new Event('change',{bubbles:true}));});
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save camera')!.click());
+  expect(jest.mocked(transitionGuest)).toHaveBeenCalledWith('scope-a',expect.objectContaining({visitId:visit.id,expectedVersion:1,action:'bind_camera',cameraRegistryId:'camera-private'}),expect.any(AbortSignal));
+  expect(host.textContent).not.toContain('camera-private');await act(async()=>root.unmount());
 });
 
 it('conceals a revoked scope and refreshes stale decisions without exposing visit identifiers', async () => {
@@ -67,7 +102,7 @@ it('records arrival, admission and departure using server versions and never inf
     state: 'expected' as 'expected' | 'arrived' | 'admitted' | 'denied' | 'departed', version: 1 };
   jest.mocked(guestVisits).mockImplementation(async () => [visit]);
   jest.mocked(transitionGuest).mockImplementation(async (_scope, body) => {
-    const state = ({ arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed' } as const)[body.action];
+    const state = ({ arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed', bind_camera:'expected' } as const)[body.action];
     visit = { ...visit, state, version: visit.version + 1 }; return { id: visit.id, state, version: visit.version };
   });
   const host = document.createElement('div'), root = createRoot(host);
@@ -95,11 +130,11 @@ it('keeps desk references and action targets stable when equal-window visits reo
   const area = host.querySelector('select')!;
   await act(async () => { area.value = 'area-private'; area.dispatchEvent(new Event('change', { bubbles: true })); });
   const row = (id: string) => Array.from(host.querySelectorAll('li')).find(item => item.textContent?.includes(`Desk reference: ${id}`))!;
-  await act(async () => row(first.id).querySelector('button')!.click());
+  await act(async () => Array.from(row(first.id).querySelectorAll('button')).find(item=>item.textContent==='Record arrival')!.click());
   expect(jest.mocked(transitionGuest).mock.calls[0][1].visitId).toBe(first.id);
   expect(Array.from(host.querySelectorAll('li')).map(item => item.textContent)).toEqual([
     expect.stringContaining('Desk reference: visit:second'), expect.stringContaining('Desk reference: visit:first')]);
-  await act(async () => row(second.id).querySelector('button')!.click());
+  await act(async () => Array.from(row(second.id).querySelectorAll('button')).find(item=>item.textContent==='Record arrival')!.click());
   expect(jest.mocked(transitionGuest).mock.calls[1][1].visitId).toBe(second.id);
   expect(host.textContent).not.toContain(common.visitRef); expect(host.textContent).not.toContain(common.hostRef);
   expect(host.textContent).not.toContain('area-private');

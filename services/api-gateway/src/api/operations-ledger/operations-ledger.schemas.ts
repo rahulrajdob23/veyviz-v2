@@ -8,7 +8,7 @@ export const OperationsLedgerTaskPolicyBodySchema = z.object({ commandId: z.stri
   expectedRevision: z.string().trim().min(1).max(200).nullable(), policy: OperationsLedgerTaskPolicySchema, workflowId: z.string().trim().min(1).max(200).optional(), name: z.string().trim().min(1).max(100).optional(), cameraIds: z.array(z.string().trim().min(1).max(200)).min(1).max(64).optional() }).strict().refine(body => body.workflowId ? Boolean(body.name && body.cameraIds?.length && new Set(body.cameraIds).size === body.cameraIds.length) : body.name === undefined && body.cameraIds === undefined);
 export type OperationsLedgerTaskPolicyBody = z.infer<typeof OperationsLedgerTaskPolicyBodySchema>;
 
-export const ManualGuestChoicesQuerySchema = ManualGuestChoicesBodySchema.extend({ limit: z.coerce.number().int().min(1).max(100) }).strict();
+export const ManualGuestChoicesQuerySchema = ManualGuestChoicesBodySchema.extend({ limit: z.coerce.number().int().min(1).max(100), includeCameras:z.literal('1').optional() }).strict();
 export type ManualGuestChoicesQuery = z.infer<typeof ManualGuestChoicesQuerySchema>;
 export const ManualGuestListQuerySchema = ManualGuestListBodySchema.extend({ limit: z.coerce.number().int().min(1).max(100) }).strict();
 export { ManualGuestCreateBodySchema, ManualGuestTransitionBodySchema };

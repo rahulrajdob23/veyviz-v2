@@ -2260,9 +2260,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     if (process.env.OPERATIONS_MANUAL_VISITS_ENABLED !== 'true') throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
     if (!Array.isArray(input.allowedCameraIds) || !input.allowedCameraIds.length) throw new ForbiddenException('Operations scope does not allow this area.');
     await this.getSettingsOrThrow(input.tenantId, input.siteId);
-    const rows = await this.mappingModel.aggregate<{ _id: string; areas: Array<{ id: string; name: string }> }>([
+    const rows = await this.mappingModel.aggregate<{ _id: string; cameraIds: string[]; areas: Array<{ id: string; name: string }> }>([
       { $match: { tenantId: input.tenantId, siteId: input.siteId, enabled: true, cameraId: { $in: input.allowedCameraIds } } },
-      { $group: { _id: '$areaId' } },
+      { $group: { _id: '$areaId', cameraIds: { $addToSet: '$cameraId' } } },
       { $lookup: { from: this.areaModel.collection.name, let: { areaId: '$_id' }, pipeline: [
         { $match: { tenantId: input.tenantId, siteId: input.siteId, enabled: true, $expr: { $eq: ['$id', '$$areaId'] } } },
         { $project: { _id: 0, id: 1, name: 1 } }, { $limit: 2 },
@@ -2270,10 +2270,10 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       { $match: { 'areas.0': { $exists: true } } }, { $sort: { _id: 1 } }, { $limit: input.limit + 1 },
     ]).option({ maxTimeMS: 5000 }).exec();
     if (rows.some(row => typeof row._id !== 'string' || !row._id.trim() || row._id !== row._id.trim() || row._id.length > 200 || row.areas.length !== 1 ||
-      row.areas[0].id !== row._id || typeof row.areas[0].name !== 'string' || !row.areas[0].name.trim() || row.areas[0].name.trim().length > 200))
+      row.areas[0].id !== row._id || !Array.isArray(row.cameraIds) || row.cameraIds.some(id=>typeof id!=='string'||!input.allowedCameraIds.includes(id)) || typeof row.areas[0].name !== 'string' || !row.areas[0].name.trim() || row.areas[0].name.trim().length > 200))
       throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
-    return { choices: rows.slice(0, input.limit).map(row => ({ siteId: input.siteId, areaId: row._id, label: row.areas[0].name.trim() })),
-      hasMore: rows.length > input.limit };
+    return { choices: rows.slice(0, input.limit).map(row => ({ siteId: input.siteId, areaId: row._id, label: row.areas[0].name.trim(), cameraIds:row.cameraIds.length>64?[]:[...row.cameraIds].sort() })),
+      hasMore: rows.length > input.limit, cameraBindingAvailable:process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED==='true' };
   }
 
   private async assertVisitArea(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[] }, session?: ClientSession) {
@@ -2282,6 +2282,11 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       cameraId: { $in: input.allowedCameraIds }, enabled: true });
     if (session) { area.session(session); mapping.session(session); }
     if (!await area.lean().exec() || !await mapping.lean().exec()) throw new ForbiddenException('Operations scope does not allow this area.');
+  }
+
+  private async visitAllowedCameras(input:{tenantId:string;siteId:string;areaId:string;allowedCameraIds:string[]},session?:ClientSession){
+    const query=this.mappingModel.find({tenantId:input.tenantId,siteId:input.siteId,areaId:input.areaId,enabled:true,cameraId:{$in:input.allowedCameraIds}}).select({cameraId:1,_id:0}).limit(5001);
+    if(session)query.session(session);const rows=await query.lean().exec();if(rows.length>5000)throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');return [...new Set(rows.map(row=>row.cameraId))];
   }
 
   private async visitScope(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[] }) {
@@ -2312,32 +2317,45 @@ export class OperationsLedgerDomainService implements OnModuleInit {
 
   async listVisits(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[]; limit: number }) {
     const visits = await this.visitScope(input);
-    return visits.find({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId })
-      .select({ _id: 0, id: 1, tenantId: 1, siteId: 1, areaId: 1, visitRef: 1, hostRef: 1,
+    const cameras=await this.visitAllowedCameras(input);
+    return visits.find({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId, $or:[{cameraRegistryId:{$exists:false}},{cameraRegistryId:{$in:cameras}}] })
+      .select({ _id: 0, id: 1, tenantId: 1, siteId: 1, areaId: 1, cameraRegistryId:1, visitRef: 1, hostRef: 1,
         expectedFrom: 1, expectedUntil: 1, state: 1, version: 1, updatedAt: 1 })
       .sort({ id: 1 }).limit(input.limit).lean().exec();
   }
 
   async writeVisit(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[]; actorId: string; actorRole: string;
-    commandId: string; expectedVersion: number; action: 'create' | 'arrive' | 'admit' | 'deny' | 'depart';
-    visitId?: string; visitRef?: string; hostRef?: string | null; expectedFrom?: string; expectedUntil?: string }) {
+    commandId: string; expectedVersion: number; action: 'create' | 'arrive' | 'admit' | 'deny' | 'depart' | 'bind_camera';
+    visitId?: string; visitRef?: string; hostRef?: string | null; expectedFrom?: string; expectedUntil?: string; cameraRegistryId?:string }) {
     const visits = await this.visitScope(input);
     const digest = createHash('sha256').update(JSON.stringify({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
       actorId: input.actorId, actorRole: input.actorRole, expectedVersion: input.expectedVersion, action: input.action,
-      visitId: input.visitId, visitRef: input.visitRef, hostRef: input.hostRef, expectedFrom: input.expectedFrom, expectedUntil: input.expectedUntil })).digest('hex');
+      visitId: input.visitId, visitRef: input.visitRef, hostRef: input.hostRef, expectedFrom: input.expectedFrom, expectedUntil: input.expectedUntil,
+      ...(input.cameraRegistryId===undefined?{}:{cameraRegistryId:input.cameraRegistryId}) })).digest('hex');
     return this.withActiveTenantFence(input.tenantId, async session => {
       await this.assertVisitArea(input, session);
+      const cameras=await this.visitAllowedCameras(input,session);
+      if(input.cameraRegistryId!==undefined&&!cameras.includes(input.cameraRegistryId))throw new ForbiddenException('Operations scope does not allow this camera.');
+      const visible={$or:[{cameraRegistryId:{$exists:false}},{cameraRegistryId:{$in:cameras}}]};
+      const pin=async(id:string)=>{const result=await this.mappingModel.collection.updateOne({tenantId:input.tenantId,siteId:input.siteId,areaId:input.areaId,cameraId:id,enabled:true},{$inc:{visitScopeFence:1}},{session});if(result.matchedCount!==1)throw new ForbiddenException('Operations scope does not allow this camera.');};
       const receipt = await this.auditModel.findOne({ tenantId: input.tenantId, commandId: input.commandId }).session(session).lean().exec();
       if (receipt) {
         if (receipt.commandDigest !== digest) throw new ConflictException('LEDGER_COMMAND_CONFLICT');
+        const existing=await visits.findOne({tenantId:input.tenantId,siteId:input.siteId,areaId:input.areaId,id:receipt.entityId,...visible}).session(session).lean().exec();
+        if(!existing)throw new ForbiddenException('Operations scope does not allow this visit.');
+        if(existing.cameraRegistryId)await pin(existing.cameraRegistryId);
         return receipt.commandOutcome;
       }
+      if(input.cameraRegistryId!==undefined&&process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED!=='true')throw new ServiceUnavailableException('VISIT_CAMERA_BINDING_UNAVAILABLE');
+      if(input.action!=='create'){const existing=await visits.findOne({tenantId:input.tenantId,siteId:input.siteId,areaId:input.areaId,id:input.visitId,...visible}).session(session).lean().exec();
+        if(!existing)throw new ConflictException('VISIT_TRANSITION_CONFLICT');if(existing.cameraRegistryId)await pin(existing.cameraRegistryId);}
+      if(input.cameraRegistryId!==undefined)await pin(input.cameraRegistryId);
       const now = new Date();
       let result: OperationsVisitEntity | null;
       if (input.action === 'create') {
         try {
           const created = await visits.create([{ id: `visit:${randomUUID()}`, tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
-            visitRef: input.visitRef, hostRef: input.hostRef, expectedFrom: new Date(input.expectedFrom!), expectedUntil: new Date(input.expectedUntil!),
+            visitRef: input.visitRef, hostRef: input.hostRef, ...(input.cameraRegistryId===undefined?{}:{cameraRegistryId:input.cameraRegistryId}), expectedFrom: new Date(input.expectedFrom!), expectedUntil: new Date(input.expectedUntil!),
             state: 'expected', version: 1, updatedAt: now }], { session });
           result = created[0].toObject();
         } catch (error) {
@@ -2348,12 +2366,12 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           throw error;
         }
       } else {
-        const allowed = { arrive: 'expected', admit: 'arrived', deny: 'arrived', depart: 'admitted' } as const;
-        const next = { arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed' } as const;
+        const allowed = { arrive: 'expected', admit: 'arrived', deny: 'arrived', depart: 'admitted', bind_camera:'expected' } as const;
+        const next = { arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed', bind_camera:'expected' } as const;
         const filter: Record<string, unknown> = { tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
-          id: input.visitId, version: input.expectedVersion, state: allowed[input.action] };
+          id: input.visitId, version: input.expectedVersion, state: allowed[input.action], ...visible };
         if (input.action === 'admit') { filter.expectedFrom = { $lte: now }; filter.expectedUntil = { $gte: now }; }
-        result = await visits.findOneAndUpdate(filter, { $set: { state: next[input.action], updatedAt: now }, $inc: { version: 1 } },
+        result = await visits.findOneAndUpdate(filter, { $set: { state: next[input.action], updatedAt: now, ...(input.action==='bind_camera'?{cameraRegistryId:input.cameraRegistryId}: {}) }, $inc: { version: 1 } },
           { new: true, session }).lean().exec();
         if (!result) throw new ConflictException('VISIT_TRANSITION_CONFLICT');
       }

@@ -5,7 +5,9 @@ jest.mock('./authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
 const response = (value: unknown) => ({ ok: true, json: async () => value }) as Response;
 
 it('requires exact site and tenant scope on choices and visit responses', async () => {
-  jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({ choices: [{ siteId: 'other', areaId: 'area', label: 'Gate' }], hasMore: false }));
+  jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({choices:[{siteId:'site',areaId:'area',label:'Gate',cameras:[{registryId:'camera',label:'Entrance',writable:true}]}],hasMore:false,cameraChoicesAvailable:true,cameraBindingAvailable:true}));
+  await expect(guestAreas('scope','site')).resolves.toMatchObject({choices:[{cameras:[{registryId:'camera',label:'Entrance',writable:true}]}]});
+  jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({ choices: [{ siteId: 'other', areaId: 'area', label: 'Gate',cameras:[] }], hasMore: false,cameraChoicesAvailable:false,cameraBindingAvailable:false }));
   await expect(guestAreas('scope', 'site')).rejects.toMatchObject({ status: 503 });
   jest.mocked(authenticatedFetch).mockResolvedValueOnce(response([{ id: 'visit:one', tenantId: 'other', siteId: 'site', areaId: 'area',
     visitRef: `v_${'a'.repeat(32)}`, hostRef: null, expectedFrom: '2026-11-04T09:00:00.000Z', expectedUntil: '2026-11-04T10:00:00.000Z',
@@ -34,4 +36,9 @@ it('rejects mutation receipts that do not match the requested operation', async 
   jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({ id: 'visit:other', state: 'arrived', version: 2 }));
   await expect(transitionGuest('scope', { siteId: 'site', areaId: 'area', visitId: 'visit:one', commandId: 'command',
     expectedVersion: 1, action: 'arrive' })).rejects.toMatchObject({ status: 503 });
+});
+
+it('falls back to strict legacy area choices only when an older Gateway rejects the opt-in query',async()=>{
+  jest.mocked(authenticatedFetch).mockResolvedValueOnce({ok:false,status:400,headers:new Headers()} as Response).mockResolvedValueOnce(response({choices:[{siteId:'site',areaId:'area',label:'Gate'}],hasMore:false}));
+  await expect(guestAreas('scope','site')).resolves.toEqual({choices:[{siteId:'site',areaId:'area',label:'Gate',cameras:[]}],hasMore:false,cameraChoicesAvailable:false,cameraBindingAvailable:false});
 });

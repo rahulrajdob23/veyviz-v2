@@ -29,11 +29,12 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
   const [areas, setAreas] = useState<Awaited<ReturnType<typeof guestAreas>> | null>(null), [areaId, setAreaId] = useState('');
   const [visits, setVisits] = useState<Visit[] | null>(null), [message, setMessage] = useState(''), [busy, setBusy] = useState(false);
   const [from, setFrom] = useState(''), [until, setUntil] = useState(''), [refresh, setRefresh] = useState(0);
+  const [cameraId,setCameraId]=useState(''),[cameraChanges,setCameraChanges]=useState<Record<string,string>>({});
   const [denied, setDenied] = useState(false);
   const active = useRef(0), pending = useRef<Attempt | null>(null), mutation = useRef<AbortController | null>(null);
   useEffect(() => {
     const controller = new AbortController(), generation = ++active.current;
-    setAreas(null); setAreaId(''); setVisits(null); setDenied(false); setMessage(''); pending.current = null;
+    setAreas(null); setAreaId(''); setCameraId(''); setCameraChanges({}); setVisits(null); setDenied(false); setMessage(''); pending.current = null;
     void guestAreas(scope, siteId, controller.signal).then(value => { if (!controller.signal.aborted && generation === active.current) setAreas(value); })
       .catch(error => { if (!controller.signal.aborted && generation === active.current) {
         if (error instanceof ManualGuestError && [401, 403].includes(error.status)) setDenied(true);
@@ -82,20 +83,22 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
       setMessage(t('Choose a valid expected time window.', 'اختر فترة متوقعة صحيحة.')); return;
     }
     const body: ManualGuestCreateBody = { siteId, areaId, expectedVersion: 0, commandId: crypto.randomUUID(),
-      visitRef: `v_${crypto.randomUUID().replace(/-/g, '')}`, hostRef: null, expectedFrom: new Date(startMs).toISOString(), expectedUntil: new Date(endMs).toISOString() };
+      visitRef: `v_${crypto.randomUUID().replace(/-/g, '')}`, hostRef: null, expectedFrom: new Date(startMs).toISOString(), expectedUntil: new Date(endMs).toISOString(), ...(cameraId?{cameraRegistryId:cameraId}:{}) };
     void send({ kind: 'create', body });
   };
   const action = (visit: Visit, operation: ManualGuestTransitionBody['action']) => void send({ kind: 'transition', body: {
     siteId, areaId, visitId: visit.id, expectedVersion: visit.version, action: operation, commandId: crypto.randomUUID() } });
+  const area=areas?.choices.find(item=>item.areaId===areaId),cameras=area?.cameras??[];
   return <section aria-label={t('Guest desk', 'مكتب الزوار')}>
     <h2>{t('Guest desk', 'مكتب الزوار')}</h2><p>{t('Manual staff-confirmed visits. New visits have no assigned host.', 'زيارات يثبتها الموظف يدوياً. الزيارات الجديدة بلا مضيف محدد.')}</p>
     {message && <p role="status">{message}</p>}
     {areas?.hasMore && <p>{t('More areas exist. Select a narrower site; this list is incomplete.', 'توجد مناطق أخرى. اختر موقعاً أضيق؛ القائمة غير مكتملة.')}</p>}
     {areas && <label>{t('Area', 'المنطقة')} <select value={areaId} disabled={busy || Boolean(pending.current)} onChange={event => {
-      mutation.current?.abort(); pending.current = null; setVisits(null); setMessage(''); setAreaId(event.target.value);
+      mutation.current?.abort(); pending.current = null; setVisits(null); setMessage(''); setCameraId('');setCameraChanges({}); setAreaId(event.target.value);
     }}><option value="">{t('Select area', 'اختر منطقة')}</option>{areas.choices.map(item => <option key={item.areaId} value={item.areaId}>{item.label}</option>)}</select></label>}
     {areaId && write && <fieldset disabled={busy || Boolean(pending.current)}><legend>{t('Expected guest', 'ضيف متوقع')}</legend>
       <p>{t('Host not assigned. Times use this device’s time zone.', 'لم يُحدد مضيف. الأوقات حسب المنطقة الزمنية للجهاز.')}</p>
+      {areas?.cameraChoicesAvailable&&areas.cameraBindingAvailable?<label>{t('Camera (optional)', 'الكاميرا (اختياري)')} <select value={cameraId} onChange={event=>setCameraId(event.target.value)}><option value="">{t('No camera selected','لم تُحدد كاميرا')}</option>{cameras.map(camera=><option key={camera.registryId} value={camera.registryId} disabled={!camera.writable}>{camera.label}</option>)}</select></label>:<p>{t('Camera binding is unavailable.','ربط الكاميرا غير متاح.')}</p>}
       <label>{t('Expected from', 'متوقع من')} <input type="datetime-local" value={from} onChange={event => setFrom(event.target.value)} /></label>
       <label>{t('Expected until', 'متوقع حتى')} <input type="datetime-local" value={until} onChange={event => setUntil(event.target.value)} /></label>
       <button type="button" onClick={start}>{t('Record expected guest', 'تسجيل ضيف متوقع')}</button></fieldset>}
@@ -107,7 +110,10 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
       <ul>{visits.map(visit => <li key={visit.id}><strong>{t('Desk reference', 'مرجع المكتب')}: {visit.id}</strong>
         {' · '}{t(({ expected: 'Expected', arrived: 'Arrived', admitted: 'Admitted', denied: 'Denied', departed: 'Departed' })[visit.state],
           ({ expected: 'متوقع', arrived: 'وصل', admitted: 'تم السماح', denied: 'مرفوض', departed: 'غادر' })[visit.state])}
+        {visit.cameraRegistryId&&<> {' · '}{t('Camera','الكاميرا')}: {cameras.find(camera=>camera.registryId===visit.cameraRegistryId)?.label??t('Unavailable','غير متاح')}</>}
         {' · '}{new Date(visit.expectedFrom).toLocaleString()} – {new Date(visit.expectedUntil).toLocaleString()}
+        {write&&visit.state==='expected'&&areas?.cameraChoicesAvailable&&areas.cameraBindingAvailable&&<span> <label>{t('Change camera','تغيير الكاميرا')} <select value={cameraChanges[visit.id]??''} disabled={busy||Boolean(pending.current)} onChange={event=>setCameraChanges(previous=>({...previous,[visit.id]:event.target.value}))}><option value="">{t('Select camera','اختر كاميرا')}</option>{cameras.map(camera=><option key={camera.registryId} value={camera.registryId} disabled={!camera.writable}>{camera.label}</option>)}</select></label>
+          <button type="button" disabled={busy||Boolean(pending.current)||!cameraChanges[visit.id]} onClick={()=>void send({kind:'transition',body:{siteId,areaId,visitId:visit.id,expectedVersion:visit.version,action:'bind_camera',cameraRegistryId:cameraChanges[visit.id],commandId:crypto.randomUUID()}})}>{t('Save camera','حفظ الكاميرا')}</button></span>}
         {write && <span>{(visit.state === 'expected' ? ['arrive'] : visit.state === 'arrived' ? ['admit', 'deny'] : visit.state === 'admitted' ? ['depart'] : []).map(operation =>
           <button key={operation} type="button" disabled={busy || Boolean(pending.current)} onClick={() => action(visit, operation as ManualGuestTransitionBody['action'])}>
             {({ arrive: t('Record arrival', 'تسجيل الوصول'), admit: t('Admit', 'السماح'), deny: t('Deny', 'رفض'), depart: t('Record departure', 'تسجيل المغادرة') } as Record<string, string>)[operation]}</button>)}</span>}</li>)}</ul></>}

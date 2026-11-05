@@ -8,7 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import type { RequestUser } from '../../auth/types';
 import { resolveTenantOperationsLedgerConfig } from '../../config/tenant-menu-config';
@@ -40,7 +40,7 @@ import type {
   OperationsLedgerScopeQuery,
 } from './operations-ledger.schemas';
 import { withInternalToken } from '../../common/internal-payload';
-import { ManualGuestChoicesResultSchema, ManualGuestCreateBodySchema, ManualGuestListBodySchema, ManualGuestTransitionBodySchema, ManualGuestVisitSchema, ManualGuestMutationResultSchema } from '@veyviz/contracts/dist/manual-guest-v1';
+import { ManualGuestChoicesResultSchema, ManualGuestExtendedChoicesResultSchema, ManualGuestOwnerChoicesResultSchema, ManualGuestCreateBodySchema, ManualGuestListBodySchema, ManualGuestTransitionBodySchema, ManualGuestVisitSchema, ManualGuestMutationResultSchema } from '@veyviz/contracts/dist/manual-guest-v1';
 import { ManualGuestChoicesQuerySchema } from './operations-ledger.schemas';
 import type { ManualGuestChoicesQuery, ManualGuestListQuery, ManualGuestCreateBody, ManualGuestTransitionBody } from './operations-ledger.schemas';
 import {
@@ -67,6 +67,7 @@ type ScopedInput = {
 @Injectable()
 export class OperationsLedgerService {
   private readonly analyticsClient: ClientProxy;
+  private visitTopologyClient?: ClientProxy;
 
   constructor(private readonly objectAuth: OperationsLedgerObjectAuth, @Optional() private readonly iam?: IamService,
     @Optional() private readonly permissionsResolver?: PermissionsResolverService) {
@@ -87,6 +88,8 @@ export class OperationsLedgerService {
       defaultPort: 7001,
     });
   }
+
+  onModuleDestroy(){this.visitTopologyClient?.close();this.analyticsClient.close();}
 
   private async sendVisit(cmd: InternalCommandName, payload: InternalMessage) {
     try {
@@ -113,13 +116,28 @@ export class OperationsLedgerService {
     const query = ManualGuestChoicesQuerySchema.parse(input.query);
     const { tenantId, allowedCameraIds, actorId, actorRole } = await this.visitScope(input, 'operations.ledger_visits.read');
     const result = await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsChoices,
-      { tenantId, allowedCameraIds, body: { ...query, actorId, actorRole } });
-    const parsed = ManualGuestChoicesResultSchema.safeParse(result);
+      { tenantId, allowedCameraIds, body: { siteId:query.siteId,limit:query.limit,actorId,actorRole } });
+    const parsed = ManualGuestOwnerChoicesResultSchema.safeParse(result);
     if (!parsed.success || parsed.data.choices.length > query.limit ||
         parsed.data.choices.some(choice => choice.siteId !== query.siteId) ||
         new Set(parsed.data.choices.map(choice => choice.areaId)).size !== parsed.data.choices.length)
       throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
-    return parsed.data;
+    if(query.includeCameras!=='1')return ManualGuestChoicesResultSchema.parse({choices:parsed.data.choices.map(({cameraIds:_cameraIds,...choice})=>choice),hasMore:parsed.data.hasMore});
+    const ids=[...new Set(parsed.data.choices.flatMap(choice=>(choice.cameraIds??[])))];
+    if(ids.some(id=>!allowedCameraIds.includes(id)))throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    let writeAllowed:ReadonlySet<string>=new Set();
+    try{const writable=await this.visitScope(input,'operations.ledger_visits.write');writeAllowed=new Set(writable.allowedCameraIds);}catch{/* Read-only callers retain area and camera labels. */}
+    let names=new Map<string,string>(),cameraChoicesAvailable=parsed.data.cameraBindingAvailable!==undefined&&ids.length<=64&&parsed.data.choices.every(choice=>(choice.cameraIds?.length??0)>0);
+    if(cameraChoicesAvailable&&ids.length)try{
+      this.visitTopologyClient??=createInternalTcpClient({hostEnvKeys:['TOPOLOGY_SERVICE_HOST','TOPOLOGY_HOST'],portEnvKeys:['TOPOLOGY_SERVICE_PORT','TOPOLOGY_PORT'],defaultHost:'topology-service'});
+      const entries=await Promise.all(ids.map(async id=>{
+        const value=await firstValueFrom(this.visitTopologyClient!.send<unknown>({cmd:'cameras.list'},withInternalToken({tenantId,query:{cameraRef:id,limit:2}})).pipe(timeout(5000)));
+        const response=z.object({data:z.array(z.object({id:z.string(),tenantId:z.string(),siteId:z.string(),name:z.string().trim().min(1).max(200),permitted:z.boolean().optional(),siteArchived:z.boolean().optional()}).passthrough()).length(1)}).passthrough().parse(value);
+        const camera=response.data[0];if(camera.id!==id||camera.tenantId!==tenantId||camera.siteId!==query.siteId||camera.permitted===false||camera.siteArchived===true)throw new Error('camera_scope_changed');
+        return [id,camera.name] as const;
+      }));names=new Map(entries);
+    }catch{cameraChoicesAvailable=false;names=new Map();}
+    return ManualGuestExtendedChoicesResultSchema.parse({choices:parsed.data.choices.map(({cameraIds,...choice})=>({...choice,cameras:cameraChoicesAvailable?(cameraIds??[]).map(registryId=>({registryId,label:names.get(registryId)!,writable:writeAllowed.has(registryId)})):[]})),hasMore:parsed.data.hasMore,cameraChoicesAvailable,cameraBindingAvailable:parsed.data.cameraBindingAvailable===true&&cameraChoicesAvailable});
   }
 
   async listVisits(input: ScopedInput & { query: ManualGuestListQuery }) {
@@ -128,7 +146,7 @@ export class OperationsLedgerService {
     const result = await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsList,
       { tenantId, allowedCameraIds, body: { ...query, actorId, actorRole } });
     const parsed = z.array(ManualGuestVisitSchema).max(query.limit).safeParse(result);
-    if (!parsed.success || parsed.data.some(visit => visit.tenantId !== tenantId || visit.siteId !== query.siteId || visit.areaId !== query.areaId)) throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    if (!parsed.success || parsed.data.some(visit => visit.tenantId !== tenantId || visit.siteId !== query.siteId || visit.areaId !== query.areaId || visit.cameraRegistryId!==undefined&&!allowedCameraIds.includes(visit.cameraRegistryId))) throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
     return parsed.data;
   }
 
@@ -149,7 +167,7 @@ export class OperationsLedgerService {
     const result = await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsTransition,
       { tenantId, allowedCameraIds, body: { ...body, actorId, actorRole } });
     const parsed = ManualGuestMutationResultSchema.safeParse(result);
-    const target = { arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed' } as const;
+    const target = { arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed', bind_camera:'expected' } as const;
     if (!parsed.success || parsed.data.id !== body.visitId || parsed.data.version !== body.expectedVersion + 1 ||
         parsed.data.state !== target[body.action]) throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
     return parsed.data;

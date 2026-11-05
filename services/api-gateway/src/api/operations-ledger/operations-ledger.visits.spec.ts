@@ -21,10 +21,16 @@ describe('manual guest Gateway facade',()=>{
   afterEach(()=>{ if(flag===undefined)delete process.env.OPERATIONS_MANUAL_VISITS_ENABLED;else process.env.OPERATIONS_MANUAL_VISITS_ENABLED=flag;
     if(token===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=token; jest.clearAllMocks(); });
   function fixture(cameras:string[]=['cam-a']){
-    const send=jest.fn().mockReturnValue(of(mutation)); createClient.mockReturnValue({send} as never);
+    const send=jest.fn().mockReturnValue(of(mutation)),topologySend=jest.fn().mockReturnValue(of({data:[{id:'cam-a',tenantId:'tenant-a',siteId:'site-a',name:'Entrance'}]}));
+    createClient.mockImplementation((options)=>({send:options.hostEnvKeys.includes('TOPOLOGY_SERVICE_HOST')?topologySend:send}) as never);
     const objectAuth={resolveAllowedCameraIds:jest.fn().mockResolvedValue(cameras)};
-    return {send,objectAuth,service:new OperationsLedgerService(objectAuth as never)};
+    return {send,topologySend,objectAuth,service:new OperationsLedgerService(objectAuth as never)};
   }
+  it('closes both owned clients when the Gateway facade stops',()=>{
+    const f=fixture(),ledger={close:jest.fn()},topology={close:jest.fn()};
+    Object.assign(f.service,{analyticsClient:ledger,visitTopologyClient:topology});f.service.onModuleDestroy();
+    expect(ledger.close).toHaveBeenCalledTimes(1);expect(topology.close).toHaveBeenCalledTimes(1);
+  });
   it('registers only the four protected routes and strict public schemas',()=>{
     for(const [handler,path,method,permission] of [
       ['listVisitChoices','visits/choices',RequestMethod.GET,'operations.ledger_visits.read'],
@@ -41,16 +47,16 @@ describe('manual guest Gateway facade',()=>{
   });
   it('loads named choices with only visit-read scope and trusted human authority',async()=>{
     const {service,send,objectAuth}=fixture();process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';
-    const result={choices:[{siteId:'site-a',areaId:'area-a',label:'Front desk'}],hasMore:false};
+    const result={choices:[{siteId:'site-a',areaId:'area-a',label:'Front desk',cameraIds:['cam-a']}],hasMore:false,cameraBindingAvailable:true};
     send.mockReturnValue(of(result));
-    await expect(service.listVisitChoices({tenantId:'tenant-a',user,query:{siteId:'site-a',limit:10}})).resolves.toEqual(result);
+    await expect(service.listVisitChoices({tenantId:'tenant-a',user,query:{siteId:'site-a',limit:10,includeCameras:'1'}})).resolves.toEqual({choices:[{siteId:'site-a',areaId:'area-a',label:'Front desk',cameras:[{registryId:'cam-a',label:'Entrance',writable:true}]}],hasMore:false,cameraChoicesAvailable:true,cameraBindingAvailable:true});
     expect(objectAuth.resolveAllowedCameraIds).toHaveBeenCalledWith(expect.objectContaining({permissionId:'operations.ledger_visits.read',requireExplicitCameraIds:true}));
     expect(send).toHaveBeenCalledWith({cmd:'operations.ledger.visits.choices.v1'},expect.objectContaining({tenantId:'tenant-a',allowedCameraIds:['cam-a'],internalToken:'fixture-token',body:{siteId:'site-a',limit:10,actorId:'operator',actorRole:'viewer'}}));
   });
   it('keeps an authoritative name even when it equals the area identity',async()=>{
     const {service,send}=fixture();process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';
-    const result={choices:[{siteId:'site-a',areaId:'area-a',label:'area-a'}],hasMore:false};send.mockReturnValue(of(result));
-    await expect(service.listVisitChoices({tenantId:'tenant-a',user,query:{siteId:'site-a',limit:10}})).resolves.toEqual(result);
+    const result={choices:[{siteId:'site-a',areaId:'area-a',label:'area-a',cameraIds:['cam-a']}],hasMore:false,cameraBindingAvailable:true};send.mockReturnValue(of(result));
+    await expect(service.listVisitChoices({tenantId:'tenant-a',user,query:{siteId:'site-a',limit:10}})).resolves.toMatchObject({choices:[{label:'area-a'}]});
   });
   it.each([
     ['foreign site',{choices:[{siteId:'site-b',areaId:'area-a',label:'Desk'}],hasMore:false}],
@@ -60,6 +66,29 @@ describe('manual guest Gateway facade',()=>{
   ])('refuses invalid choice reply: %s',async (_case,result)=>{
     const {service,send}=fixture();process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';send.mockReturnValue(of(result));
     await expect(service.listVisitChoices({tenantId:'tenant-a',user,query:{siteId:'site-a',limit:10}})).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+  it('preserves the strict old public area-only response even with a new owner',async()=>{
+    const {service,send,topologySend}=fixture();process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';
+    send.mockReturnValue(of({choices:[{siteId:'site-a',areaId:'area-a',label:'Desk',cameraIds:['cam-a']}],hasMore:false,cameraBindingAvailable:false}));
+    await expect(service.listVisitChoices({tenantId:'tenant-a',user,query:{siteId:'site-a',limit:10}})).resolves.toEqual({choices:[{siteId:'site-a',areaId:'area-a',label:'Desk'}],hasMore:false});
+    expect(topologySend).not.toHaveBeenCalled();
+  });
+  it('keeps the installed old owner area-only reply usable with camera binding unavailable',async()=>{
+    const {service,send,topologySend}=fixture();process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';
+    send.mockReturnValue(of({choices:[{siteId:'site-a',areaId:'area-a',label:'Desk'}],hasMore:false}));
+    await expect(service.listVisitChoices({tenantId:'tenant-a',user,query:{siteId:'site-a',limit:10,includeCameras:'1'}})).resolves.toEqual({choices:[{siteId:'site-a',areaId:'area-a',label:'Desk',cameras:[]}],hasMore:false,cameraChoicesAvailable:false,cameraBindingAvailable:false});
+    expect(topologySend).not.toHaveBeenCalled();
+  });
+  it('rejects an owner reply containing a camera outside the freshly resolved human scope',async()=>{
+    const {service,send,topologySend}=fixture();process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';
+    send.mockReturnValue(of({choices:[{siteId:'site-a',areaId:'area-a',label:'Desk',cameraIds:['foreign']}],hasMore:false}));
+    await expect(service.listVisitChoices({tenantId:'tenant-a',user,query:{siteId:'site-a',limit:10,includeCameras:'1'}})).rejects.toBeInstanceOf(ServiceUnavailableException);expect(topologySend).not.toHaveBeenCalled();
+  });
+  it('keeps legacy area access but withholds camera choices when Topology returns a foreign site',async()=>{
+    const {service,send,topologySend}=fixture();process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';
+    send.mockReturnValue(of({choices:[{siteId:'site-a',areaId:'area-a',label:'Desk',cameraIds:['cam-a']}],hasMore:false,cameraBindingAvailable:true}));
+    topologySend.mockReturnValue(of({data:[{id:'cam-a',tenantId:'tenant-a',siteId:'foreign',name:'Private'}]}));
+    await expect(service.listVisitChoices({tenantId:'tenant-a',user,query:{siteId:'site-a',limit:10,includeCameras:'1'}})).resolves.toEqual({choices:[{siteId:'site-a',areaId:'area-a',label:'Desk',cameras:[]}],hasMore:false,cameraChoicesAvailable:false,cameraBindingAvailable:false});
   });
   it('does not disclose choices after camera revocation or owner area denial',async()=>{
     const {service,send,objectAuth}=fixture();process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';

@@ -1,4 +1,4 @@
-import { ManualGuestChoicesResultSchema, ManualGuestVisitSchema, ManualGuestMutationResultSchema,
+import { ManualGuestChoicesResultSchema, ManualGuestExtendedChoicesResultSchema, ManualGuestVisitSchema, ManualGuestMutationResultSchema,
   ManualGuestCreateBodySchema, ManualGuestTransitionBodySchema, type ManualGuestCreateBody,
   type ManualGuestTransitionBody } from '@veyviz/contracts/dist/manual-guest-v1';
 import { authenticatedFetch } from './authenticated-fetch';
@@ -13,8 +13,14 @@ async function request(scope: string, path: string, init?: RequestInit) {
   return response.json();
 }
 export async function guestAreas(scope: string, siteId: string, signal?: AbortSignal) {
-  const query = new URLSearchParams({ siteId, limit: '100' });
-  const result = ManualGuestChoicesResultSchema.parse(await request(scope, `${base}/choices?${query}`, { signal }));
+  const query = new URLSearchParams({ siteId, limit: '100', includeCameras:'1' });
+  let result:ReturnType<typeof ManualGuestExtendedChoicesResultSchema.parse>;
+  try { result=ManualGuestExtendedChoicesResultSchema.parse(await request(scope, `${base}/choices?${query}`, { signal })); }
+  catch(error){
+    if(!(error instanceof ManualGuestError)||error.status!==400)throw error;
+    query.delete('includeCameras');const legacy=ManualGuestChoicesResultSchema.parse(await request(scope, `${base}/choices?${query}`, { signal }));
+    result={choices:legacy.choices.map(choice=>({...choice,cameras:[]})),hasMore:legacy.hasMore,cameraChoicesAvailable:false,cameraBindingAvailable:false};
+  }
   if (result.choices.some(item => item.siteId !== siteId)) throw new ManualGuestError(503);
   return result;
 }
@@ -33,7 +39,7 @@ export async function createGuest(scope: string, body: ManualGuestCreateBody, si
 export async function transitionGuest(scope: string, body: ManualGuestTransitionBody, signal?: AbortSignal) {
   const result = ManualGuestMutationResultSchema.parse(await request(scope, `${base}/actions`, { method: 'POST', signal,
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ManualGuestTransitionBodySchema.parse(body)) }));
-  const state = { arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed' } as const;
+  const state = { arrive: 'arrived', admit: 'admitted', deny: 'denied', depart: 'departed', bind_camera:'expected' } as const;
   if (result.id !== body.visitId || result.state !== state[body.action] || result.version !== body.expectedVersion + 1)
     throw new ManualGuestError(503);
   return result;
