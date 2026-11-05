@@ -1,6 +1,6 @@
 import { PolicyFactSchema, type CaseState } from './response-policy.contract';
-import { evaluateResponsePolicy } from './response-policy-evaluator';
-import { externalFact, policy, T0 } from './response-policy.test-fixtures';
+import { evaluateResponsePolicy, verifiedPolicyCoverage } from './response-policy-evaluator';
+import { coverageProof, externalFact, policy, T0 } from './response-policy.test-fixtures';
 const fact = () => ({ ...externalFact(), kind: 'ledger_overdue' as const, status: 'observed_occurrence' as const,
   taskPolicyRevision: 'r1', taskCycleId: 'cycle', firstSeenAt: T0, occurredAt: T0, clockVerified: true, clockErrorMs: 1,
   historicalOccurrence: { receiptKey: 'receipt', receiptHash: 'a'.repeat(64), deadlineAt: T0 - 1000, taskVersion: 3 } });
@@ -18,4 +18,10 @@ it('does not turn a point occurrence into continuous duration', () => {
     domainClass: value.domainClass, registryIds: [value.registryId] }];
   p.stages[0].condition = { kind: 'duration', selectorId: 'miss', minimumMs: 1000 };
   expect(evaluateResponsePolicy(p, state(value), T0 + 1000).decisions).toEqual([]);
+});
+
+it('rejects even an otherwise matching synthetic native coverage proof for a point', () => {
+  const value = { ...fact(), ruleRevisionId: 'revision', predicateIndex: 0, predicateTrue: true,
+    checkpoint: { id: 'checkpoint', hash: 'hash', streamGeneration: 1, decisionThrough: 1, runGeneration: 1 } };
+  expect(verifiedPolicyCoverage(policy(), value, coverageProof(value, T0), T0)).toBe(false);
 });
