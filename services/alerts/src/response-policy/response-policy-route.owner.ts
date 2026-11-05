@@ -57,7 +57,7 @@ export class ResponsePolicyRouteOwner{
   }
   async ledgerChoices(payload:Envelope){
     const scope=await this.context(payload,'alerts.response_policies.configure'),request=PolicyRouteChoicesRequestSchema.parse(payload.body),policy=request.policy;
-    const selected=await this.scoped(policy,request.stageId,scope,true),items=[];
+    const selected=await this.scoped(policy,request.stageId,scope,false),items=[];
     if(policy.selectors.length>=8)return PolicyLedgerChoicesResponseSchema.parse({data:{tenantId:scope.tenantId,policyId:policy.policyId,stageId:request.stageId,items}});
     const anchors=[...new Set(policy.selectors.filter(selector=>selector.kind==='rule').flatMap(selector=>selector.registryIds))];
     let probeId='ledger-choice-probe';while(policy.selectors.some(selector=>selector.id===probeId))probeId+='x';
