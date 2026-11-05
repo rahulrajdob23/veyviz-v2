@@ -109,8 +109,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const journal=new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never);
     store=new MongoResponsePolicyStore(connection);const authority=new NotificationActionableAuthority(undefined,undefined,{
       assertTriggerInSession:(tx,fact,trigger)=>source.assertTriggerInSession(tx,fact,trigger),assertCutInSession:async()=>false});
-    const notifications=new NotificationDecisionsService(new MongoNotificationDecisionStore(connection),authority);
-    source=new MongoNotificationSourceOwner(connection,routing,notifications);capture=new PolicyActionableCapture(connection,source);
+    const sourceNotifications=new NotificationDecisionsService(new MongoNotificationDecisionStore(connection),authority);
+    source=new MongoNotificationSourceOwner(connection,routing,sourceNotifications);capture=new PolicyActionableCapture(connection,source);
     const selected=policy();selected.location={kind:'drawing',id:'geometry',siteId:'site',revision:'geometry-rev'};
     selected.acknowledgement=acknowledgement;selected.stages[0].condition={kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
     selected.stages[0].routeRefs=[policyRouteRef(tenantId,selected.policyId,selected.stages[0].id,'recipient')];
@@ -143,7 +143,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const causalActionId=sourceHead.key,m=caseMilestone(),rule={ruleId:'crowd-rule',ruleRevisionId:'rule-rev',ruleHash:`sha256:${'c'.repeat(64)}`};
     const body={version:1 as const,actionId:'fixture-action',tenantId,registryId,sourceInstanceId:'source',frameEventId:'event-1',framePayloadHash:'a'.repeat(64),projectionSeq:1,projectionHash:'b'.repeat(64),calibrationVersion:1,
       assignment:{tenantId,registryId,assignmentId:'assignment',measurementBindingIds:['binding'],publisherId:'publisher',installationRef:'installation',sessionEpoch:1,sourceInstanceId:'source',workGeneration:1,state:'active' as const,expiresAt:new Date(Date.now()+3600000).toISOString()},
-      configuredAuthority:{contractVersion:'analytics.configured-rule-evaluation.v1' as const,capabilityVersion:1 as const,authorityRef:'fixture',expiresAt:new Date(Date.now()+3600000).toISOString()},
+      configuredAuthority:{contractVersion:'analytics.configured-rule-evaluation.v1' as const,capabilityVersion:1 as const,authorityRef:m.checkpoint.sources[0].configuredEvaluationAuthorityRef,expiresAt:new Date(Date.now()+3600000).toISOString()},
       bindings:[{measurementBindingId:'binding',authorityEventId:'authority-event',admitted:true,status:'current_applied' as const,workGeneration:1}],obligations:[rule],
       completions:[{...rule,decisionId:m.checkpoint.checkpointId,decisionHash:m.checkpoint.payloadHash,result:'true' as const,effectsHash:'e'.repeat(64)}],boundaryCompletions:[],effects:[{ruleId:rule.ruleId,decisionId:m.checkpoint.checkpointId,effectHash:'d'.repeat(64),operation:'open' as const}],policyEvaluation:'not_performed' as const};
     const projection=projectionFixture(),clock=clockFixture();body.projectionHash=digest(projection);clock.projectionHash=body.projectionHash;
@@ -251,7 +251,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const selected=(await rows().findOne({tenantId,policyId:'east-policy',kind:'actionable'}).lean().exec())!.data;
     expect(decision.payload.reasonIds).toContain(selected.id);
     await notifications.dispatch(trigger());
-    const job=await connection.model(DeliveryJobEntity.name).findOne({tenantId,sourceId:decision.key}).lean().exec();
+    const job=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findOne({tenantId,sourceId:decision.key}).lean().exec();
     expect(job).toMatchObject({status:'queued',providerAcceptanceState:'not_started',i4Reference:{decisionKey:decision.key,recipientId:'recipient',principalId:'principal'}});
     expect(job?.idempotencyKey).not.toBe(decision.key);expect(job?.payload).toMatchObject({subject:'Response policy notification'});
     expect(JSON.stringify(job?.payload)).not.toMatch(/https?:|snapshotUrl|mediaUrl|person_down/);
@@ -344,7 +344,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const reminder=(await rows().findOne({tenantId,kind:'actionable','data.kind':'reminder'}).lean().exec())!.data;
     const transitionId=`policy-reminder:${ruleEpisodeHash([tenantId,reminder.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,kind:'reminder' as const,transitionId,registryIds:[registryId]};
     expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
-    const job=await connection.model(DeliveryJobEntity.name).findOne({tenantId,'payload.notificationDecision.occurrenceId':occurrenceId(actual)}).lean().exec();
+    const job=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findOne({tenantId,'payload.notificationDecision.occurrenceId':occurrenceId(actual)}).lean().exec();
     expect(job?.payload).toMatchObject({subject:'Response policy reminder'});expect(job?.status).toBe('queued');
     await notifications.dispatch(trigger());expect(await connection.model(DeliveryJobEntity.name).countDocuments({status:'queued'})).toBe(2);
     expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);

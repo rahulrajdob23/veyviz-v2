@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {createConnection,type Connection} from 'mongoose';
-import {ruleActionableOperationHash,ruleActionableTerminalHash,RuleActionableTimerOperationV1Schema,type RuleActionableOwnedOperationV1,
+import {ruleActionableOperationHash,ruleActionableTerminalHash,RuleActionableTimerOperationV1Schema,RuleActionableStatusV1Schema,type RuleActionableOperationV1,type RuleActionableTimerOperationV1,
   type RuleActionableOwnedTerminalV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {MEASUREMENT_V2_DURABLE_MODELS} from '../models/measurement-v2.model';
 import {MeasurementRuleActionablePins} from './measurement-rule-actionable-pins';
@@ -15,7 +15,7 @@ import {firstScheduleEnd} from './measurement-v2-episode';
 const uri=process.env.ANALYTICS_V2_MONGO_URI;
 (uri?describe:describe.skip)('REAL Mongo current-head pin and native writer barrier',()=>{
   const dbName=`veyviz_rule_pin_${randomUUID().replaceAll('-','')}`;
-  let connection:Connection,owner:MeasurementRuleActionablePins,operation:RuleActionableOwnedOperationV1;
+  let connection:Connection,owner:MeasurementRuleActionablePins,operation:RuleActionableOperationV1|RuleActionableTimerOperationV1;
   let state:'open'|'committed'|'aborted',terminal:RuleActionableOwnedTerminalV1|undefined,statusReads:number;
   const model=(name:string)=>connection.model<Record<string,any>>(name);
   const authorize=async()=>Date.now()+5000;
@@ -42,7 +42,8 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
   beforeAll(async()=>{
     connection=await createConnection(uri!,{dbName}).asPromise();
     for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS)await connection.model(name,schema).createIndexes();
-    owner=new MeasurementRuleActionablePins(connection,async()=>{
+    owner=new MeasurementRuleActionablePins(connection,async scope=>{
+      RuleActionableStatusV1Schema.parse({...scope,internalToken:'fixture-status-token'});
       statusReads++;return {data:{operation,status:state,...(terminal?{terminal}:{})}};
     });
   });

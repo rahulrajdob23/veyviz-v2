@@ -14,7 +14,7 @@ import {projectionFixture} from '../../../analytics/src/services/__fixtures__/me
 import {CONFIGURED_EVALUATION_CONTRACT,type ConfiguredEvaluationAuthorityPort} from '../../../analytics/src/services/measurement-v2-configured-authority';
 import {readKernelClockSample} from '../../../analytics/src/services/capture-clock-sample';
 import {RuleEpisodeOpenSchema,ruleEpisodeHash} from '../dto/rule-episode.dto';
-import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema} from '../response-policy/response-policy.store';
+import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ResponsePolicyService} from '../response-policy/response-policy.service';
 import {evaluateResponsePolicy} from '../response-policy/response-policy-evaluator';
 import {policy} from '../response-policy/response-policy.test-fixtures';
@@ -154,7 +154,8 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     await new ResponsePolicyService(store,authority,undefined,undefined,()=>wall).savePolicy(p,0,'fixture-actor','publish');
     await new ResponsePolicyService(store,authority,undefined,undefined,()=>wall).acceptMilestone(p.policyId,opening.milestone,wall);
     const captured=jest.fn(async()=>undefined),run=async()=>{
-      const current=(await alerts.model(RESPONSE_POLICY_MODEL).findOne({tenantId:p.tenantId,policyId:p.policyId,kind:'case'}).lean()) as {data:CaseState};
+      const current=await alerts.model<ResponsePolicyRecord<CaseState>>(RESPONSE_POLICY_MODEL).findOne({tenantId:p.tenantId,policyId:p.policyId,kind:'case'}).lean().exec();
+      if(!current)throw new Error('native_policy_case_missing');
       const value=current.data;
       // Operation pin transport/SOURCE capture remain fixture ports; native evidence and the actual timer transaction are real.
       const operations={enrollTimer:async()=> 'open',acquire:async()=>({}),abort:async()=>undefined,release:async()=>undefined,advanceTimerSlot:async()=>undefined,

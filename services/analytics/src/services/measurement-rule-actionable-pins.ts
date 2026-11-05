@@ -37,7 +37,7 @@ export class MeasurementRuleActionablePins{
   private checked(raw:unknown){const operation=RuleActionableOwnedOperationV1Schema.parse(raw);
     if(ruleActionableOperationHash(operation)!==operation.inputHash)throw unavailable();return operation;}
   private async status(scope:{tenantId:string;operationId:string;inputHash:string}){
-    const parsed=RuleActionableStatusResultV1Schema.parse(await this.statusRead(scope)).data;
+    const parsed=RuleActionableStatusResultV1Schema.parse(await this.statusRead({tenantId:scope.tenantId,operationId:scope.operationId,inputHash:scope.inputHash})).data;
     if(!parsed)return null;
     const operation=this.checked(parsed.operation);
     if(operation.tenantId!==scope.tenantId||operation.operationId!==scope.operationId||operation.inputHash!==scope.inputHash||

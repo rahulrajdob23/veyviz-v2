@@ -2,6 +2,7 @@
 import React,{act} from 'react';
 import {createRoot} from 'react-dom/client';
 import type {ResponsePolicyV1} from '@veyviz/contracts/dist/response-policy-v1';
+import {PolicyRouteConfigurationSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
 import {ResponsePolicyRouteChoices} from './response-policy-route-choices';
 import {readPolicyRouteChoices,savePolicyRoute} from './response-policy-routes-client';
 jest.mock('react',()=>jest.requireActual(require.resolve('react',{paths:[require.resolve('react-dom')]})));
@@ -12,7 +13,7 @@ const policy:ResponsePolicyV1={schemaVersion:'responsePolicyV1',tenantId:'tenant
   location:{kind:'drawing',id:'drawing',siteId:'site',revision:'rev'},selectors:[{id:'source',kind:'rule',sourceId:'rule',domainClass:'operational',registryIds:['camera'],ruleRevisions:['rule-rev'],predicateIndex:0}],
   stages:[{id:'stage',severity:'high',requires:[],condition:{kind:'occurrence',selectorId:'source'},routeRefs:[]}],windowMs:1000,freshnessMs:1000,maxGapMs:500,maxClockErrorMs:0,allowedLatenessMs:1000,maxSources:1,
   crossClassReasons:[],clear:'manual',acknowledgement:'record_only',cooldownMs:0,inFlightRevision:'pinned_until_case_close',withdrawal:'suppress_actions_retain_case',staleEmergency:'history_only'};
-const configuration={recipientId:'recipient',enabled:true,consent:'opted_in' as const,registryIds:['camera'],typeKeys:['person_down'],severities:['high' as const],purposes:['operational' as const],quietHours:{timezone:'UTC',blocked:[]}};
+const configuration=PolicyRouteConfigurationSchema.parse({recipientId:'recipient',enabled:true,consent:'opted_in' as const,registryIds:['camera'],typeKeys:['person_down'],severities:['high' as const],purposes:['operational' as const],quietHours:{timezone:'UTC',blocked:[]}});
 const data=()=>({tenantId:'tenant',policyId:'policy',stageId:'stage',routingRevision:2,registryIds:['camera'],typeKeys:['person_down'],purposes:['operational' as const],
   recipients:[{recipientId:'recipient',label:'Security desk',channel:'email' as const}],routes:[{routeRef,revision:1,configuration}]});
 beforeEach(()=>jest.clearAllMocks());

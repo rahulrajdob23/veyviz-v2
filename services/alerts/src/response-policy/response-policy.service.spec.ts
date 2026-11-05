@@ -1,7 +1,8 @@
 import { RuleMilestoneV1Schema } from '@veyviz/contracts/dist/rule-milestone-v1';
 import { ActionableFact, CaseState, PolicyFact, ResponsePolicyV1Schema, policyHash } from './response-policy.contract';
+import {ResponsePolicyService} from './response-policy.service';
 import { evaluateResponsePolicy, visibleCase } from './response-policy-evaluator';
-import { T0, coverageProof, externalFact, fixture, milestone, policy } from './response-policy.test-fixtures';
+import { T0, coverageProof, externalFact, fixture, milestone, milestoneFacts, policy } from './response-policy.test-fixtures';
 
 describe('I3 temporal response policy — policy-layer fixtures only', () => {
   it('validates new publications but permits legacy drafts and matching command replay', async () => {
@@ -158,20 +159,22 @@ describe('I3 temporal response policy — policy-layer fixtures only', () => {
   });
 
   it('does not reactivate a withdrawn actionable fact when a later policy revision is published', async () => {
-    const f=fixture(true),p=policy(),now=T0+300_000;
-    await f.service.savePolicy(p,0,'admin','publish');
-    await f.service.acceptMilestone(p.policyId,milestone(),T0);
-    await f.service.acceptMilestone(p.policyId,milestone(2,now),now);
+    const f=fixture(true),p=policy(),now=T0+300_000,current=milestone(2,now);
+    f.authority.verifyCheckpoint=jest.fn(async()=>milestoneFacts(current,p));
+    const service=new ResponsePolicyService(f.store,f.authority,f.coverageOwner,{current:async()=>current.checkpoint},f.clock);
+    await service.savePolicy(p,0,'admin','publish');
+    await service.acceptMilestone(p.policyId,milestone(),T0);
+    await service.acceptMilestone(p.policyId,milestone(2,now),now);
     const original=f.store.values<ActionableFact>('actionable')[0];
     expect(original).toBeDefined();
-    expect(await f.service.currentActionable('tenant',p.policyId,original.id,now)).toEqual(original);
-    await f.service.withdraw('tenant',p.policyId,'admin',1);
-    expect(await f.service.currentActionable('tenant',p.policyId,original.id,now)).toBeNull();
-    await f.service.savePolicy({...p,revision:2},1,'admin','republish');
-    expect(await f.service.currentActionable('tenant',p.policyId,original.id,now)).toBeNull();
+    expect(await service.currentActionable('tenant',p.policyId,original.id,now)).toEqual(original);
+    await service.withdraw('tenant',p.policyId,'admin',1);
+    expect(await service.currentActionable('tenant',p.policyId,original.id,now)).toBeNull();
+    await service.savePolicy({...p,revision:2},1,'admin','republish');
+    expect(await service.currentActionable('tenant',p.policyId,original.id,now)).toBeNull();
     expect(f.store.values<ActionableFact>('actionable')).toEqual([original]);
     expect(f.store.values<CaseState>('case')[0].revision).toBe(1);
-    expect((await f.service.readCase('tenant',p.policyId,original.caseId,new Set(['camera-a'])))?.status).toBe('withdrawn');
+    expect((await service.readCase('tenant',p.policyId,original.caseId,new Set(['camera-a'])))?.status).toBe('withdrawn');
   });
 
   it('rolls receipt/checkpoint/case/actionable fact back together on commit failure, then retries once', async () => {
