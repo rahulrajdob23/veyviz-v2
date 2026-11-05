@@ -1796,7 +1796,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const actorId = 'operations-ledger-service';
           await this.auditModel.create([{ tenantId: input.tenantId, entityType: 'operations-ledger-task', entityId: event.id, action: overdue ? 'task.acceptance_overdue' : 'task.acceptance_reminder', actorId, actorRole: 'service', createdAt: now, commandId: idempotencyKey, commandDigest: idempotencyKey, commandOutcome: { eventId: event.id, taskCycleId: cycleId, version: event.version } }], { session });
           await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: event.id, eventType, sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: now,
-            envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [], taskCycleId: cycleId, taskVersion: event.version, acceptanceDueAt: dueAt, occurredAt: now, assigneeId: task.assigneeId, ...(typeof task.backupId === 'string' ? { backupId: task.backupId } : {}) } }], { session });
+            envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [], taskCycleId: cycleId, taskVersion: event.version, taskPolicyRevision: policy.revision, acceptanceDueAt: dueAt, occurredAt: now, assigneeId: task.assigneeId, ...(typeof task.backupId === 'string' ? { backupId: task.backupId } : {}) } }], { session });
           return true;
         }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
         if (changed) emitted += 1; else reconciliationPending = true;
@@ -1862,7 +1862,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: event.id, eventType,
             sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: now,
             envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [],
-              taskCycleId: cycleId, taskVersion: event.version, dueAt: event.task?.dueAt, occurredAt: now,
+              taskCycleId: cycleId, taskVersion: event.version, taskPolicyRevision: revision, dueAt: event.task?.dueAt, occurredAt: now,
               ...(typeof event.task?.assignedBy === 'string' ? { actorId: event.task.assignedBy } : {}) } }], { session });
           return true;
         }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
@@ -1936,7 +1936,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: event.id, eventType,
             sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: now,
             envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [],
-              taskCycleId: cycleId, taskVersion: event.version, dueAt: event.task?.dueAt, occurredAt: now,
+              taskCycleId: cycleId, taskVersion: event.version, taskPolicyRevision: revision, dueAt: event.task?.dueAt, occurredAt: now,
               ...(typeof event.task?.assignedBy === 'string' ? { actorId: event.task.assignedBy } : {}) } }], { session });
           return true;
         }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });

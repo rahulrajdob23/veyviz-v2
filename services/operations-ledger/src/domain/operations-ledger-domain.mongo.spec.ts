@@ -103,6 +103,7 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     const reassigned = await events.findOne({ tenantId: 'tenant', id: 'acceptance-event' }).lean();
     expect(reassigned?.task).toMatchObject({ state: 'assigned', assigneeId: 'new-primary', cycleId: 'new-assignment' });
     expect(reassigned?.task).not.toHaveProperty('primaryAssigneeId'); expect(reassigned?.task).not.toHaveProperty('backupId');
+    expect(await outbox.findOne({ tenantId: 'tenant', eventType: 'operations.ledger.task.acceptance-overdue.v1', eventId: 'acceptance-event' }).lean()).toMatchObject({ envelope: { taskPolicyRevision: 'r1', taskCycleId: assigned.taskCycleId, acceptanceDueAt: new Date(0), taskVersion: 3 } });
     await seed('accepted-on-time'); await events.updateOne({ tenantId: 'tenant', id: 'accepted-on-time' }, { $set: { registryId: 'camera', sourceEventIds: ['other-source'] } });
     await domain.assignStaffTask('tenant', { ...command, decisionId: 'on-time', sourceEventId: 'other-source' });
     await domain.taskAction({ tenantId: 'tenant', eventId: 'accepted-on-time', commandId: 'primary-accept', expectedVersion: 2, action: 'accept', actorId: 'primary', actorRole: 'supervisor', allowedCameraIds: ['camera'] });
@@ -394,6 +395,7 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(await events.countDocuments({ tenantId: 'tenant', id: /^old-/, version: 1, 'task.overdueAt': { $exists: false } })).toBe(3);
     expect(await events.findOne({ tenantId: 'tenant', id: 'current' }).lean().exec()).toMatchObject({ version: 2, task: { policyRevision: 'current' } });
     expect(await outbox.countDocuments({ tenantId: 'tenant', eventType: 'operations.ledger.action.overdue.v1', direction: 'outbound' })).toBe(1);
+    expect(await outbox.findOne({ tenantId: 'tenant', eventType: 'operations.ledger.action.overdue.v1', eventId: 'current' }).lean()).toMatchObject({ envelope: { taskPolicyRevision: 'current', taskCycleId: 'current-cycle', dueAt: new Date(1), taskVersion: 2 } });
     expect(await escalations.find({ tenantId: 'tenant', eventId: 'current' }).lean().exec()).toEqual([expect.objectContaining({ channel: 'role', target: 'role-supervisor', status: 'pending', reason: 'attendance_overdue' })]);
     expect(await domain.runDueTasks({ tenantId: 'tenant', limit: 2 })).toEqual({ scanned: 0, emitted: 0, reconciliationPending: true });
     expect(await outbox.countDocuments({ tenantId: 'tenant' })).toBe(1);

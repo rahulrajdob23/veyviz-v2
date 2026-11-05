@@ -1,3 +1,6 @@
+const mockDeadlineAppend = jest.fn(async () => undefined);
+const mockDeadlineInSession = jest.fn(async (_tenant: string, _scope: string, _session: unknown, work: (tx: unknown) => Promise<unknown>) => work({ append: mockDeadlineAppend }));
+jest.mock('../response-policy/response-policy.store', () => ({ MongoResponsePolicyStore: jest.fn().mockImplementation(() => ({ inSession: mockDeadlineInSession })) }));
 jest.mock('node:fs', () => ({ ...jest.requireActual('node:fs'), readFileSync: jest.fn(() => 'fixture-token') }));
 import { AlertsLedgerFactsService } from './alerts-ledger-facts.service';
 
@@ -22,6 +25,19 @@ function fixture() {
 
 }
 describe('Alerts Ledger fact owner receipt', () => {
+  it('retains a validated acceptance receipt inside the same owner transaction', async () => {
+    mockDeadlineAppend.mockClear(); mockDeadlineInSession.mockClear();
+    const f = fixture();
+    const deadline = { ...fact, eventType: 'operations.ledger.task.acceptance-overdue.v1', actorId: 'operations-ledger-service', action: 'overdue',
+      deadline: { kind: 'acceptance', taskPolicyRevision: 'r1', taskCycleId: 'cycle', deadlineAt: 5 } };
+    await expect(f.service.accept(deadline)).resolves.toMatchObject({ accepted: true, revision: 1 });
+    expect(mockDeadlineInSession).toHaveBeenCalledWith('tenant-a', expect.stringMatching(/^i3-ledger-deadline:/), f.session, expect.any(Function));
+    expect(mockDeadlineAppend).toHaveBeenCalledWith('i3.ledger-deadline-receipt', expect.any(String),
+      expect.objectContaining({ body: deadline, bodyHash: expect.any(String), journalRevision: 1, openingSeverity: 'high' }));
+    await expect(f.service.accept({ ...deadline, deadline: { ...deadline.deadline, deadlineAt: 11 } })).rejects.toThrow('INVALID_LEDGER_FACT');
+    await expect(f.service.accept({ ...deadline, actorId: 'human-a' })).rejects.toThrow('INVALID_LEDGER_FACT');
+  });
+
   it('accepts only its dedicated credential and rejects missing, shared or wrong tokens', () => {
     const f = fixture(); const previous = process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE;
     process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE = 'fixture';
