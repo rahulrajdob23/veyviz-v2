@@ -10,7 +10,7 @@ import { OperationsLedgerService } from '../operations-ledger/operations-ledger.
 
 const ref = z.string().trim().min(1).max(200);
 const directory = z.object({ data: z.array(z.object({ id: ref, sub: ref, enabled: z.boolean(), username: z.string().optional(), firstName: z.string().optional(), lastName: z.string().optional() }).passthrough()).max(50), degraded: z.boolean().optional() }).passthrough();
-const taskPolicy = z.object({ policy: z.object({ revision: ref, transitionRoles: z.object({ accept: z.array(ref).min(1).max(16), attend: z.array(ref).min(1).max(16) }).passthrough() }).passthrough(), workflow: z.object({ id: ref, cameraIds: z.array(ref).min(1).max(64) }).passthrough() }).passthrough();
+const taskPolicy = z.object({ policy: z.object({ revision: ref, transitionRoles: z.object({ accept: z.array(ref).min(1).max(16), attend: z.array(ref).min(1).max(16), resolve: z.array(ref).min(1).max(16) }).passthrough() }).passthrough(), workflow: z.object({ id: ref, cameraIds: z.array(ref).min(1).max(64) }).passthrough() }).passthrough();
 
 @Injectable()
 export class ResponsePolicyFollowUpChoicesService {
@@ -30,14 +30,14 @@ export class ResponsePolicyFollowUpChoicesService {
       this.iam.listUserPrincipals(tenantId, body.query, 50),
     ]);
     const parsedUsers = directory.safeParse(rawUsers);
-    if (!parsedUsers.success || parsedUsers.data.degraded) throw new ServiceUnavailableException('Staff choices unavailable');
+    if (!parsedUsers.success || parsedUsers.data.degraded || page.items.length * parsedUsers.data.data.length * cameras.length > 256) throw new ServiceUnavailableException('Staff choices unavailable; narrow the staff search');
     const items = [];
     for (const workflow of page.items) {
       if (cameras.some(id => !workflow.cameraIds.includes(id))) continue;
       const parsed = taskPolicy.safeParse(await this.ledger.taskPolicyRead({ ...input, workflowId: workflow.workflowId }));
       if (!parsed.success || parsed.data.workflow.id !== workflow.workflowId || parsed.data.policy.revision !== workflow.revision || cameras.some(id => !parsed.data.workflow.cameraIds.includes(id))) throw new ServiceUnavailableException('Staff choices unavailable');
       const roles = parsed.data.policy.transitionRoles;
-      const roleIds = [...new Set([...roles.accept, ...roles.attend])];
+      const roleIds = [...new Set([...roles.accept, ...roles.attend, ...roles.resolve])];
       if (roleIds.length > 16) continue;
       const principals = [];
       for (const principal of parsedUsers.data.data) {
@@ -48,7 +48,7 @@ export class ResponsePolicyFollowUpChoicesService {
             this.permissions.resolvePermissions(tenantId, 'user', principal.id, { cameraId }),
           ]);
           const available = expandPermissionAliases(permissions);
-          return available.has('operations.ledger.read') && available.has('operations.events.review') && roles.accept.some(role => matched.matchedRoleIds?.includes(role)) && roles.attend.some(role => matched.matchedRoleIds?.includes(role));
+          return available.has('operations.ledger.read') && available.has('operations.events.review') && [roles.accept, roles.attend, roles.resolve].every(actionRoles => actionRoles.some(role => matched.matchedRoleIds?.includes(role)));
         }));
         if (checks.every(Boolean)) principals.push({ id: principal.id, label: [principal.firstName, principal.lastName].filter(Boolean).join(' ') || principal.username || principal.id });
       }
