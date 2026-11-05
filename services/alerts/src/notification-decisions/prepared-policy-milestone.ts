@@ -248,7 +248,8 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
         return result.value;
       });}finally{await session.endSession();}
     }};
-    const coverage=this.nativeOpening&&nativeInputs?{current:async({fact}:{fact:Parameters<PolicyAuthority['assertCurrent']>[1]['fact']})=>this.nativeOpening!.openingCoverage(nativeInputs,fact)}:undefined;
+    const coverage=this.nativeOpening&&nativeInputs?{current:async({fact}:{fact:Parameters<PolicyAuthority['assertCurrent']>[1]['fact']})=>fact.status==='observed_interval'?
+      this.nativeOpening!.openingHealthCoverage(nativeInputs,fact):this.nativeOpening!.openingCoverage(nativeInputs,fact)}:undefined;
     const accept=async()=>RuleMilestoneReceiptV1Schema.parse(await new ResponsePolicyService(scoped,authority,coverage,undefined,Date.now,
       (tx,fact)=>new PolicyActionableCapture(this.connection,this.source).capture(tx,identity,fact),
       (tx,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(tx,policy,state,facts)).acceptMilestone(policyId,milestone));
