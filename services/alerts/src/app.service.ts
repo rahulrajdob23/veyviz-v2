@@ -1116,7 +1116,10 @@ export class AppService {
     tenantId: string,
     canonical?: TrustedRuleEpisode,
     source?: 'external',
+    healthAdmission?: (session: ClientSession, existing?: AlertEntity) => Promise<void>,
   ) {
+    if (healthAdmission && !this.notificationSourceCapture)
+      throw new ServiceUnavailableException('health_source_capture_required');
     if (canonical) {
       this.requireRuleEpisodePersistence();
       const committed = await this.alertModel
@@ -1467,6 +1470,13 @@ export class AppService {
       .lean()
       .exec()) as (AlertEntity & { _id?: { toString?: () => string } }) | null;
     if (existing) {
+      if (healthAdmission) {
+        await this.withMongoTransaction(async session => {
+          if (!session) throw new ServiceUnavailableException('health_source_transaction_required');
+          await healthAdmission(session, existing!);
+        });
+        return { id: existing.id, ...(existing.incidentId ? { incidentId: existing.incidentId } : {}) };
+      }
       if (canonical)
         return this.replayRuleEpisodeDetection(existing, canonical);
       existing = await this.fillMissingAlertMedia(
@@ -1592,6 +1602,10 @@ export class AppService {
     let sourceResult:{status:'captured';trigger:unknown}|{status:'legacy';admissionEventId?:string}|{status:'held';reason:string}|undefined;
     const persistAlertFacts = () =>
       this.withMongoTransaction(async (session) => {
+        if (healthAdmission) {
+          if (!session) throw new ServiceUnavailableException('health_source_transaction_required');
+          await healthAdmission(session);
+        }
         if (this.notificationSourceCapture && !session)
           throw new ServiceUnavailableException('notification_original_source_transaction_required');
         if (session && this.incidentChanges)
@@ -1629,6 +1643,8 @@ export class AppService {
         const source=this.notificationSourceCapture?(linked?await this.notificationSourceCapture.captureInSession(session!, {
           tenantId,eventId:alertId,incidentId:linked.id,groupOpened:linked.groupOpened===true,
         }):await this.notificationSourceCapture.captureUnlinkedInSession(session!,{tenantId,eventId:alertId})):undefined;
+        if (healthAdmission && source?.status !== 'captured')
+          throw new ServiceUnavailableException('health_source_capture_unavailable');
         if(source?.status==='held'&&source.reason!=='notification_test_replay'&&source.reason!=='notification_historical_count_projection')
           throw new ServiceUnavailableException('notification_source_cutover_unavailable');
         return {linked,source};
@@ -1651,6 +1667,13 @@ export class AppService {
           doc = new this.alertModel(doc.toObject());
           ({linked:incident,source:sourceResult}=await persistAlertFacts());
         } else {
+          if (healthAdmission) {
+            await this.withMongoTransaction(async session => {
+              if (!session) throw new ServiceUnavailableException('health_source_transaction_required');
+              await healthAdmission(session, duplicate!);
+            });
+            return { id: duplicate.id, ...(duplicate.incidentId ? { incidentId: duplicate.incidentId } : {}) };
+          }
           if (canonical)
             return this.replayRuleEpisodeDetection(duplicate, canonical);
           duplicate = await this.fillMissingAlertMedia(
@@ -2575,6 +2598,13 @@ export class AppService {
       ? this.incidentModel.updateMany(filter, update, { session })
       : this.incidentModel.updateMany(filter, update);
     await query.exec();
+  }
+
+  /** Module-only health owner port, called after its scoped incident CAS. */
+  async commitHealthStatusInSession(alert:AlertEntity,session:ClientSession,incidentFirstSeenAt:number) {
+    if(!session.inTransaction()||Reflect.get(session,'client')!==this.alertModel.db.getClient()||!alert.payload||typeof alert.payload!=='object'||
+      !Reflect.get(alert.payload,'policyCoverage'))throw new ServiceUnavailableException('health_source_transaction_required');
+    await this.commitIncidentStatus(alert,'closed',session,incidentFirstSeenAt);
   }
 
   private async commitIncidentStatus(alert: AlertEntity, status: 'active' | 'closed', session: ClientSession, incidentFirstSeenAt?: number) {
