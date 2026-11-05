@@ -10,9 +10,10 @@ type Read = (owner: Owner, command: string, tenantId: string, body: Record<strin
 const token = (file: string | undefined, fallback: string | undefined) => file?.trim() ? readFileSync(file.trim(), 'utf8').trim() : fallback?.trim();
 export async function readStaffOwner(owner: Owner, command: string, tenantId: string, body: Record<string, unknown>) {
   if (owner === 'iam' && process.env.IAM_SERVICE_TLS_ENABLED?.trim().toLowerCase() !== 'true') throw new Error('staff_authority_unavailable');
+  if (owner === 'ledger' && (process.env.OPERATIONS_LEDGER_SERVICE_TLS_ENABLED ?? process.env.OPERATIONS_LEDGER_TLS_ENABLED)?.trim().toLowerCase() !== 'true') throw new Error('staff_authority_unavailable');
   const internalToken = owner === 'iam' ? token(process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE, process.env.IAM_INTERNAL_SERVICE_TOKEN) : token(process.env.INTERNAL_SERVICE_TOKEN_FILE, process.env.INTERNAL_SERVICE_TOKEN);
   if (!internalToken) throw new Error('staff_authority_unavailable');
-  const client = createInternalTcpClient(owner === 'iam' ? { hostEnvKeys: ['IAM_SERVICE_HOST'], portEnvKeys: ['IAM_SERVICE_PORT'], tlsEnabledEnvKeys: ['IAM_SERVICE_TLS_ENABLED'], defaultHost: 'iam-service', defaultPort: 7013 } : { hostEnvKeys: ['OPERATIONS_LEDGER_SERVICE_HOST'], portEnvKeys: ['OPERATIONS_LEDGER_SERVICE_PORT'], defaultHost: 'operations-ledger-service', defaultPort: 7001 });
+  const client = createInternalTcpClient(owner === 'iam' ? { hostEnvKeys: ['IAM_SERVICE_HOST'], portEnvKeys: ['IAM_SERVICE_PORT'], tlsEnabledEnvKeys: ['IAM_SERVICE_TLS_ENABLED'], defaultHost: 'iam-service', defaultPort: 7013 } : { hostEnvKeys: ['OPERATIONS_LEDGER_SERVICE_HOST', 'OPERATIONS_LEDGER_HOST'], portEnvKeys: ['OPERATIONS_LEDGER_SERVICE_PORT', 'OPERATIONS_LEDGER_PORT'], tlsEnabledEnvKeys: ['OPERATIONS_LEDGER_SERVICE_TLS_ENABLED', 'OPERATIONS_LEDGER_TLS_ENABLED'], defaultHost: 'operations-ledger-service', defaultPort: 7001 });
   try { return await firstValueFrom(client.send({ cmd: command }, { tenantId, internalToken, body }).pipe(timeout(5000))); }
   finally { client.close(); }
 }
