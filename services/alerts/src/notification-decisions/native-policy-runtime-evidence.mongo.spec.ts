@@ -63,6 +63,18 @@ import {DeliveryAttemptEntity,DeliveryAttemptSchema} from '../models/delivery-at
 import {NotificationActionableAuthority as SourceAuthority} from './notification-actionable-authority';
 import {MongoSourceOnlyCut} from './source-owner/notification-source-only-cut';
 import {ResponsePolicyTopologyScope} from '../response-policy/response-policy.topology-scope';
+import {ResponsePolicyRuntimeAdmission} from '../response-policy/response-policy-runtime-admission';
+import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
+import {HealthHistoricalAuthority} from './health-historical-authority';
+import {HealthCoverageCreateOwner} from './health-coverage-create.owner';
+import {HealthCoverageEvidenceOwner} from './health-coverage-evidence.owner';
+import {HealthCoverageLifecycleOwner} from './health-coverage-lifecycle.owner';
+import {HealthSourceEvaluation} from './health-source-evaluation';
+import {HealthCoverageEvaluationDispatcher} from './health-coverage-evaluation-dispatcher';
+import {PolicyCoverageObserver} from '../../../analytics/src/services/policy-coverage-observer';
+import {PolicyCoverageImmutableReader} from '../../../analytics/src/services/policy-coverage-immutable-reader';
+import {PolicyCoverageDelivery} from '../../../analytics/src/services/policy-coverage-delivery';
+import {POLICY_COVERAGE_DELIVERY_MODEL,PolicyCoverageDeliverySchema} from '../../../analytics/src/models/policy-coverage-delivery.model';
 import {ConfiguredProviderExecution} from './configured-provider-execution';
 import {DeliveryProviderError} from '@veyviz/shared/dist/domain/delivery-outbox';
 import {ActionableFactSchema} from './notification-decisions.contract';
@@ -90,6 +102,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   let current:ConfiguredCurrentAuthority,notifications:NotificationDecisionsService,nativeOutbox:DeliveryOutboxService,nativeEvidence:NativePolicyRuntimeEvidence;
   let historical:HistoricalConfiguredExecution,materializer:AppService,providerOwner:ConfiguredProviderExecution;
   let topology:ResponsePolicyTopologyScope,decision:ConfiguredPolicyDecision,selected:ReturnType<typeof policy>,opening:Awaited<ReturnType<NativePolicyRuntimeWriterFixture['opening']>>;
+  let healthSources:ResponsePolicySourceOwner,healthAuthority:HealthHistoricalAuthority,healthCreate:HealthCoverageCreateOwner,healthEvidence:HealthCoverageEvidenceOwner,healthLifecycle:HealthCoverageLifecycleOwner,healthExecutor:HealthSourceEvaluation;
   let sourceOrigin:{policyId:string;key:string;causalActionId:string},allowed:string[],location:PolicyLocationV1,locationEnabled:boolean;
   const rows=()=>connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL),jobs=()=>connection.model<DeliveryJobEntity>(DeliveryJobEntity.name);
   const sourceScope=()=>({tenantId,policyId:sourceControlPolicyId(tenantId)});
@@ -183,6 +196,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     topology=new ResponsePolicyTopologyScope(routes);Reflect.set(topology,'client',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
   });
   async function topologyRead(cmd:string,input:any):Promise<unknown>{
+    if(cmd==='cameras.list'){
+      const projection=native.projections.get(input.query?.cameraRef);return {data:projection?[{id:projection.registryId,tenantId,cameraId:projection.cameraId,agentId:'floor-a',siteId:projection.siteId,name:projection.registryId,permitted:true}]:[]};
+    }
     if(cmd==='measurement-config-projection.read'){
       if(input.tenantId!==tenantId||!native.projections.has(input.registryId))throw new Error('fixture_projection_scope');
       // Actual persisted projection, not a replacement complete native page.
@@ -205,13 +221,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     }
     throw new Error(`fixture_unknown_topology_command:${cmd}`);
   }
-  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'){
+  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'){
     if(scenario){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
     selected=policy();selected.tenantId=tenantId;selected.effectiveFrom=start-1000;selected.freshnessMs=10000;
     selected.location={kind:'drawing',id:'geometry-a',siteId:'site-a',revision:'geometry-rev1'};
     selected.selectors=[{id:'crowd',kind:'rule',sourceId:'native-rule',domainClass:'operational',registryIds:[registryId],ruleRevisions:['native-rule-revision'],predicateIndex:0}];
     selected.stages[0].condition=mode==='duration'?{kind:'duration',selectorId:'crowd',minimumMs:2000}:{kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
-    if(scenario){selected.maxSources=4;selected.windowMs=120000;selected.freshnessMs=120000;
+    if(scenario&&scenario!=='health'){selected.maxSources=4;selected.windowMs=120000;selected.freshnessMs=120000;
       selected.selectors[0].registryIds=scenario==='recurrences'?[registryId,'resource-b']:[registryId];
       if(scenario==='recurrences')selected.stages[0].condition={kind:'recurrences',selectorId:'crowd',minimum:4};
       else{selected.stages[0].id='high';selected.stages[0].severity='high';selected.selectors.push({...selected.selectors[0],id:'other',registryIds:['resource-b']});
@@ -224,10 +240,24 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const hash=ruleEpisodeHash(body);location=PolicyLocationV1Schema.parse({...body,payloadHash:hash,revisionId:`policy-location-revision:${hash}`});
       selected.location={kind,id:location.locationId,siteId:location.siteId,revision:location.revisionId};
     }
+    if(scenario==='health'){
+      if(kind!=='named_location')throw new Error('fixture_health_named_location_required');
+      await connection.model(AlertTypeEntity.name).create({tenantId,key:'camera_health',label:'Camera health',category:'suspicious',defaultSeverity:'low',enabled:true});
+      healthSources=new ResponsePolicySourceOwner(connection,topology,{supports:kind=>kind==='coverage_observation'});
+      const approved=await healthSources.save({tenantId,internalToken:'fixture-token',actorId:'fixture-admin',actorType:'user',permissionId:'alerts.types.configure',allowedCameraIds:[...allowed],
+        body:{approvalId:'health-source',expectedRevision:0,commandId:'health-source-create',definition:{name:'Observed camera coverage',enabled:true,siteId:'site-a',registryIds:['resource-b'],location:selected.location,
+          kind:'coverage_observation',typeKey:'camera_health',domainClass:'health',maintenance:'none'}}});
+      selected.selectors.push({id:'health',kind:'external_alert',sourceId:approved.data.sourceId,domainClass:'health',registryIds:['resource-b']});
+      selected.windowMs=120000;selected.freshnessMs=120000;selected.allowedLatenessMs=120000;selected.maxGapMs=30000;selected.maxClockErrorMs=5000;
+      selected.crossClassReasons=[{classes:['operational','health'],reason:'authorized_corroboration'}];
+      delete selected.stages[0].reminderMs;
+      selected.stages[0].condition={kind:'expression',version:1,root:{kind:'event_delay',firstSelectorId:'crowd',secondSelectorId:'health',minDelayMs:1,maxDelayMs:30000,secondMinimumDurationMs:60000}};
+      healthAuthority=new HealthHistoricalAuthority(connection,healthSources,source,()=>now);Reflect.set(nativeEvidence,'health',healthAuthority);operations.registerNativeHealthEvidenceOwner(nativeEvidence);
+    }
     await routes.save(actor(true),{version:1,tenantId,policyId:selected.policyId,stageId:selected.stages[0].id,routeRef:selected.stages[0].routeRefs[0],recipientId:'recipient',principalId:'principal',
-      revision:1,consent:'opted_in',enabled:true,registryIds:[...allowed],typeKeys:['person_down'],severities:['low','medium','high','critical'],purposes:['operational'],quietHours:{timezone:'UTC',blocked:[]}},0);
+      revision:1,consent:'opted_in',enabled:true,registryIds:[...allowed],typeKeys:scenario==='health'?['person_down','camera_health']:['person_down'],severities:['low','medium','high','critical'],purposes:['operational'],quietHours:{timezone:'UTC',blocked:[]}},0);
     // Actual config authority/publication pins the complete owner-read named membership, before SOURCE enrollment.
-    await new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology).save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
+    await new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:undefined),scenario==='health'?healthSources:undefined).save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
     await native.fresh(20);opening=await native.opening();
     const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:'native-work-grant',expectedGeneration:0,fence:native.fence,
       commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
@@ -245,6 +275,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       signedUrlCache:new Map(),logger:{log:jest.fn(),warn:jest.fn(),verbose:jest.fn()}}) as AppService;
 
     materializer=app;const opened=await app.openRuleEpisode(opening.open),eventId=ruleEpisodeEventId(opening.open,'open');
+    if(scenario==='health'){
+      const reader=new PolicyCoverageImmutableReader(native.connection),client={send:({cmd}:{cmd:string},payload:any)=>{const {internalToken:_token,...body}=payload;
+        return from((cmd==='analytics.policy-coverage.immutable-interval.read.v1'?reader.read(body):reader.transition(body)).then(data=>({data})));},close:()=>undefined};
+      healthCreate=new HealthCoverageCreateOwner(connection,app,healthSources,source);healthEvidence=new HealthCoverageEvidenceOwner(connection,healthSources,source);
+      healthLifecycle=new HealthCoverageLifecycleOwner(connection,healthSources,source,journal,app);healthExecutor=new HealthSourceEvaluation(connection,nativeEvidence,operations,healthAuthority);
+      for(const healthOwner of [healthCreate,healthEvidence,healthLifecycle])Reflect.set(healthOwner,'analytics',client);
+    }
     expect(opened.data.incidentId).toBeTruthy();expect(notify).not.toHaveBeenCalled();
     expect(await connection.model(AlertEntity.name).countDocuments({tenantId,id:eventId,ruleEpisodeSourceEventId:opening.open.sourceEventId})).toBe(1);
     const transport={send:({cmd}:{cmd:string},input:unknown)=>from(native.read(cmd,input)),close:()=>undefined};
@@ -288,6 +325,36 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(!due)throw new Error('fixture_timer_due_missing');
     await new PreparedPolicyTimer(connection,{timerOwners:()=>({prepared,source})} as unknown as NotificationRuntime,operations,nativeEvidence).process(tenantId,selected.policyId,value.id,
       {caseVersion:value.version,timerGeneration:value.timerGeneration,dueAt:value.dueAt!,attemptGeneration:due.data.attemptGeneration});
+  }
+  /** Real Mongo owners and SOURCE capture; camera observations and provider are explicitly synthetic fixtures. */
+  async function healthStage(){
+    await setup('named_location','duration','health');
+    await (native.connection.models[POLICY_COVERAGE_DELIVERY_MODEL]??native.connection.model(POLICY_COVERAGE_DELIVERY_MODEL,PolicyCoverageDeliverySchema)).createIndexes();
+    const monitors=await healthSources.monitors({tenantId,internalToken:'fixture-token'}),monitor=monitors.data.find(value=>value.registryId==='resource-b');
+    if(!monitor)throw new Error('fixture_health_monitor_missing');
+    const epoch={sourceId:monitor.sourceId,sourceRevision:monitor.sourceRevision,monitorRevision:monitor.monitorRevision};
+    const scope={tenantId,registryId:'resource-b',siteId:'site-a',agentId:'floor-a',cameraId:native.projections.get('resource-b')!.cameraId,
+      streamPolicyVersion:1,streamPolicyHash:'b'.repeat(64),variant:'sd' as const,expectedPublishing:'continuous' as const};
+    let observed:'ready'|'not_ready'='ready';
+    const kernel=async()=>({version:1 as const,state:'synchronized' as const,bootId:'11111111-2222-4333-8444-555555555555',realtimeNs:String(BigInt(now)*1000000n),
+      monotonicBeforeNs:String(BigInt(now-start+1000)*1000000n),monotonicAfterNs:String(BigInt(now-start+1000)*1000000n+1000n),maxErrorUs:500,precisionUs:1,resolutionNs:1000 as const});
+    const observer=new PolicyCoverageObserver(native.connection,{observe:async()=>({version:1 as const,tenantId,registryId:'resource-b',state:observed,scope})},kernel);
+    const delivery=new PolicyCoverageDelivery(native.connection),outbox=new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),evaluation=new HealthCoverageEvaluationDispatcher(outbox,healthExecutor);
+    Reflect.set(delivery,'alerts',{send:({cmd}:{cmd:string},payload:any)=>{const {internalToken:_token,...body}=payload;
+      if(cmd==='alerts.response-policy.source-monitor.current.v1')return from(healthSources.monitors(payload));
+      if(cmd==='alerts.health.coverage.create.v1')return from(healthCreate.create(body));
+      if(cmd==='alerts.health.coverage.evidence.accept.v1')return from(healthEvidence.accept(body).then(data=>({data})));
+      if(cmd==='alerts.health.coverage.transition.accept.v1')return from(healthLifecycle.accept(body).then(data=>({data})));
+      throw new Error('fixture_health_delivery_command');},close:()=>undefined});
+    const sample=async(offset:number)=>{await native.fresh(offset-50);await observer.sample({version:1,tenantId,registryId:'resource-b',expectedStreamPolicyVersion:1},[epoch],[monitor]);
+      for(let n=0;n<4;n++)await delivery.tick();await evaluation.tick(new Date(now));};
+    await sample(1000);observed='not_ready';await sample(3000);
+    for(const offset of [13000,23000,33000,43000,53000,63000,73000])await sample(offset);
+    const stage=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);
+    expect(stage.registryIds.sort()).toEqual(['resource-a','resource-b']);expect(stage.incidentIds).toHaveLength(2);
+    const sourceAlert=await connection.model<AlertEntity>(AlertEntity.name).findOne({tenantId,cameraId:'resource-b',type:'camera_health'}).lean().exec();
+    expect(sourceAlert?.severity).toBe('low');expect(sourceAlert?.cameraId).toBe('resource-b');expect(await rows().countDocuments({tenantId,kind:'health-create-admission'})).toBe(1);
+    return {stage,monitor,delivery,evaluation};
   }
   async function duration(){await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);await timer();
     const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
@@ -533,4 +600,22 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const retained=await operations.status({tenantId,operationId:operation.operationId,inputHash:operation.inputHash});if(retained.data?.status==='open')await operations.abort(operation);await operations.release(operation);}
     expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe(0);expect(await jobs().countDocuments()).toBe(0);
   },180000);
+  it('does not silently drop a historical external contributor when no genuine health owner is installed',async()=>{
+    await setup();const current=await state(),nativeFact=current.facts[0];if(!nativeFact)throw new Error('fixture_native_fact_missing');
+    const health={...nativeFact,id:'health-fact',kind:'external_alert' as const,status:'observed_interval' as const,domainClass:'health' as const,
+      historicalCoverage:{openingObservationId:'opening',openingCutHash:'a'.repeat(64),terminalObservationId:'terminal',terminalCutHash:'b'.repeat(64),monitorRevision:'c'.repeat(64)}};
+    await expect(nativeEvidence.prepare({policy:selected,state:{...current,facts:[...current.facts,health]},now})).rejects.toThrow('native_policy_runtime_evidence_unavailable');
+  });
+  it.each(['normal','withdraw_before_begin','withdraw_after_begin'] as const)('joins real native and health SOURCE owners and respects %s dispatch ordering',async variant=>{
+    const {stage,monitor,delivery}=await healthStage();await queue(stage);
+    const suspend=async()=>{const approval=await healthSources.current(tenantId,monitor.sourceId,new Set(allowed));if(!approval)throw new Error('fixture_health_approval_missing');
+      await healthSources.save({tenantId,internalToken:'fixture-token',actorId:'fixture-admin',actorType:'user',permissionId:'alerts.types.configure',allowedCameraIds:[...allowed],
+        body:{approvalId:approval.approvalId,expectedRevision:approval.revision,commandId:`health-suppress-${variant}`,definition:{...approval.definition,maintenance:'suppress'}}});};
+    if(variant==='withdraw_before_begin')await suspend();
+    const send=provider(jest.fn(async()=>{if(variant==='withdraw_after_begin')await suspend();return {providerMessageId:'fixture-only-provider-id'};}));
+    await nativeOutbox.processDueJobs(new Date(now));
+    if(variant==='withdraw_before_begin'){expect(send).not.toHaveBeenCalled();expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);}
+    else {expect(send).toHaveBeenCalledTimes(1);expect(await jobs().countDocuments({status:'sent',providerAcceptanceState:'accepted'})).toBe(1);}
+    delivery.onModuleDestroy();
+  },240000);
 });
