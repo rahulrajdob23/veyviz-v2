@@ -116,7 +116,6 @@
     "iam.roles.migrate-legacy-permissions": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "iam.roles.seed-built-in": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "iam.roles.upsert": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
-    "iam.staff-enabled.read.v1": "Alerts ResponsePolicyFollowUpAuthorizer and Ledger assignment authority read only exact enabled staff IDs directly from authenticated IAM; unused Gateway wrapper removed, no human Gateway sender exists.",
     "iam.tenant.bootstrap-roles": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "iam.tenant.purge": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "iam.user-sessions.list": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",

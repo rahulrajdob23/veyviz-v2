@@ -146,7 +146,7 @@ export class SourceCutoverCoordinator{
       if(progress&&progress.data?.mode!=='paused_historical_v1')throw new ConflictException('source_cutover_baseline_progress_invalid');
       if(progress?.data?.complete===true)return {status:'complete' as const};
       if(after!==undefined&&!/^[a-f0-9]{24}$/.test(String(after)))throw new ServiceUnavailableException('source_cutover_baseline_progress_invalid');
-      const through=pending.legacyAlertCut.through;
+      const through=pending.legacyAlertCut?.through;if(through===undefined)throw new ServiceUnavailableException('source_cutover_release_baseline_required');
       const alerts=through?await this.alerts.find({tenantId,_id:{$lte:new Types.ObjectId(through),...(after?{$gt:new Types.ObjectId(String(after))}:{})}}).sort({_id:1}).hint(LEGACY_INVENTORY_INDEX).limit(100).session(session).lean().exec():[];
       for(const alert of alerts){
         if(alert.ruleEpisodeOperation==='observe'||alert.i4SourceCapture)continue;

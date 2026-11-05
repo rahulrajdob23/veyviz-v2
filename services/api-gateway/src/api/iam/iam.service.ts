@@ -1,3 +1,4 @@
+import {StaffEnabledReadBodySchema} from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { createHash } from 'node:crypto';
 import {
   BadRequestException,
@@ -74,6 +75,11 @@ export class IamService {
 
   listRoles(tenantId: string) {
     return this.sendIam('iam.roles.list', { tenantId });
+  }
+
+  readStaffEnabled(tenantId:string,ids:string[]){
+    const body=StaffEnabledReadBodySchema.parse({ids});
+    return this.sendIam('iam.staff-enabled.read.v1',{tenantId,body});
   }
 
   resolveTaskRoles(tenantId: string, body: { mode: 'active' | 'membership'; roleIds: string[]; principalId?: string; cameraId?: string; sourceIp?: string }) {
