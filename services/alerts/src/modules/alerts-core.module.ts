@@ -1,3 +1,11 @@
+import {HealthCoverageCreateController} from '../notification-decisions/health-coverage-create.controller';
+import {HealthCoverageCreateOwner} from '../notification-decisions/health-coverage-create.owner';
+import {HealthCoverageEvidenceController} from '../notification-decisions/health-coverage-evidence.controller';
+import {HealthCoverageEvidenceOwner} from '../notification-decisions/health-coverage-evidence.owner';
+import {HealthCoverageLifecycleController} from '../notification-decisions/health-coverage-lifecycle.controller';
+import {HealthCoverageLifecycleOwner} from '../notification-decisions/health-coverage-lifecycle.owner';
+import {HealthCoverageEvaluationDispatcher} from '../notification-decisions/health-coverage-evaluation-dispatcher';
+import {ResponsePolicyStaffOutboxDispatcher} from '../response-policy/response-policy-staff-outbox-dispatcher';
 import {configuredRuntimeQualified} from '../notification-decisions/configured-runtime-gate';
 import {ResponsePolicyResultProjection} from '../response-policy/response-policy-result-projection';
 import {ResponsePolicyChangeDispatcher} from '../services/response-policy-change-dispatcher';
@@ -55,6 +63,9 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    HealthCoverageCreateController,
+    HealthCoverageEvidenceController,
+    HealthCoverageLifecycleController,
     MetaDeliveryCallbackController,
     AlertsDomainController,
     AlertsHealthController,
@@ -66,6 +77,8 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
   ],
   providers: [
     {provide:'I4_CONFIGURED_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified()},
+    {provide:'I3_HEALTH_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_HEALTH_PATH_QUALIFIED)},
+    ResponsePolicyStaffOutboxDispatcher,
     AlertsLedgerFactsService,
     ResponsePolicyChangeDispatcher,
     AlertsWorkspaceStore,
@@ -104,8 +117,17 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:ResponsePolicyTopologyScope,useFactory:()=>new ResponsePolicyTopologyScope()},
     {provide:PolicyNotificationTypes,inject:[getConnectionToken(),ResponsePolicyTopologyScope],
       useFactory:(connection:Connection,topology:ResponsePolicyTopologyScope)=>new PolicyNotificationTypes(connection,topology)},
-    {provide:ResponsePolicySourceOwner,inject:[getConnectionToken(),ResponsePolicyTopologyScope],
-      useFactory:(connection:Connection,topology:ResponsePolicyTopologyScope)=>new ResponsePolicySourceOwner(connection,topology)},
+    {provide:ResponsePolicySourceOwner,inject:[getConnectionToken(),ResponsePolicyTopologyScope,'I4_CONFIGURED_PATH_QUALIFIED','I3_HEALTH_PATH_QUALIFIED'],
+      useFactory:(connection:Connection,topology:ResponsePolicyTopologyScope,configured:boolean,health:boolean)=>
+        new ResponsePolicySourceOwner(connection,topology,{supports:kind=>configured===true&&health===true&&kind==='coverage_observation'})},
+    {provide:HealthCoverageCreateOwner,inject:[getConnectionToken(),AppService,ResponsePolicySourceOwner,NotificationRuntime],
+      useFactory:(connection:Connection,app:AppService,approvals:ResponsePolicySourceOwner,runtime:NotificationRuntime)=>new HealthCoverageCreateOwner(connection,app,approvals,runtime.healthSourceOwner())},
+    {provide:HealthCoverageEvidenceOwner,inject:[getConnectionToken(),ResponsePolicySourceOwner,NotificationRuntime],
+      useFactory:(connection:Connection,approvals:ResponsePolicySourceOwner,runtime:NotificationRuntime)=>new HealthCoverageEvidenceOwner(connection,approvals,runtime.healthSourceOwner())},
+    {provide:HealthCoverageLifecycleOwner,inject:[getConnectionToken(),ResponsePolicySourceOwner,NotificationRuntime,AlertsIncidentJournalService,AppService],
+      useFactory:(connection:Connection,approvals:ResponsePolicySourceOwner,runtime:NotificationRuntime,journal:AlertsIncidentJournalService,app:AppService)=>new HealthCoverageLifecycleOwner(connection,approvals,runtime.healthSourceOwner(),journal,app)},
+    {provide:HealthCoverageEvaluationDispatcher,inject:[AlertsOutboxStore,NotificationRuntime],
+      useFactory:(outbox:AlertsOutboxStore,runtime:NotificationRuntime)=>new HealthCoverageEvaluationDispatcher(outbox,runtime.healthEvaluationOwner())},
     {provide:ResponsePolicyRuntimeAdmission,inject:[getConnectionToken(),{token:'I4_CONFIGURED_PATH_QUALIFIED',optional:true},ResponsePolicySourceOwner],
       useFactory:(connection:Connection,qualified:boolean|undefined,sources:ResponsePolicySourceOwner)=>new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources)},
     {provide:PolicyNotificationRoutes,inject:[getConnectionToken(),NotificationRoutingService,NotificationRecipientAuthority,NotificationRuntime,PolicyNotificationTypes,ResponsePolicyTopologyScope],

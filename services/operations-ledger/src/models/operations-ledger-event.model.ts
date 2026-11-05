@@ -129,4 +129,4 @@ OperationsLedgerEventSchema.index(
   { unique: true, sparse: true },
 );
 
-OperationsLedgerEventSchema.index({tenantId:1,'task.state':1,'task.nextAcceptanceCheckAt':1,id:1},{name:'ledger_task_acceptance_due_v1'});
+OperationsLedgerEventSchema.index({tenantId:1,'task.state':1,'task.nextAcceptanceCheckAt':1,id:1},{name:'operations_ledger_acceptance_due'});

@@ -1,3 +1,6 @@
+import {HealthHistoricalAuthority} from './health-historical-authority';
+import {HealthSourceEvaluation} from './health-source-evaluation';
+import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
 import {PolicyNotificationTypes} from './policy-notification-types';
 import {Injectable,Inject,Optional,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
@@ -45,10 +48,13 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly policyWork:AlertsWorkCurrentProjection;private readonly policyDecision:ConfiguredPolicyDecision;private readonly preparedPolicy:PreparedPolicyMilestone;
   private readonly providerExecution?:ConfiguredProviderExecution;
   private readonly nativeEvidence?:NativePolicyRuntimeEvidence;
+  private readonly healthEvidence?:HealthHistoricalAuthority;
+  private readonly healthEvaluation?:HealthSourceEvaluation;
   constructor(@InjectConnection() connection:Connection,routing:NotificationRoutingService,recipientAuthority:NotificationRecipientAuthority,
     outbox:DeliveryOutboxService,notification:NotificationService,
     @InjectModel(DeliveryJobEntity.name) jobs:Model<any>,
-    @Optional() @Inject('I4_CONFIGURED_PATH_QUALIFIED') configuredQualified?:boolean,@Optional() configuredOperations?:PreparedPolicyOperation,@Optional() notificationTypes?:PolicyNotificationTypes){
+    @Optional() @Inject('I4_CONFIGURED_PATH_QUALIFIED') configuredQualified?:boolean,@Optional() configuredOperations?:PreparedPolicyOperation,@Optional() notificationTypes?:PolicyNotificationTypes,
+    @Optional() healthApprovals?:ResponsePolicySourceOwner,@Optional() @Inject('I3_HEALTH_PATH_QUALIFIED') healthQualified?:boolean){
     this.cutover=new SourceCutoverCoordinator(connection,notification);
     const store=new MongoNotificationDecisionStore(connection);let decisions:NotificationDecisionsService;
     this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)});
@@ -60,11 +66,19 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     let recipients:RuntimeSourceRecipients|PolicyNotificationRoutes=sourceRecipients;
     let delivery:RuntimeSourceOutbox|RuntimeConfiguredOutbox=new RuntimeSourceOutbox(jobs,outbox,routing,this.source,notification);
     let configured:ConfiguredPolicyCut|undefined;
+    if(healthQualified===true){
+      if(configuredQualified!==true||!healthApprovals)throw new Error('notification_health_owner_unavailable');
+      this.healthEvidence=new HealthHistoricalAuthority(connection,healthApprovals,this.source);
+    }
     // Deployment qualification is default OFF; actual tenant cutover admission is separately required.
     if(configuredQualified===true){
       if(!configuredOperations)throw new Error('notification_configured_operation_owner_unavailable');
-      this.nativeEvidence=new NativePolicyRuntimeEvidence(connection,this.preparedPolicy,this.source,this.policyWork,configuredOperations);
+      this.nativeEvidence=new NativePolicyRuntimeEvidence(connection,this.preparedPolicy,this.source,this.policyWork,configuredOperations,this.healthEvidence);
       configuredOperations.registerNativeTimerEvidenceOwner(this.nativeEvidence);
+      if(this.healthEvidence){
+        configuredOperations.registerNativeHealthEvidenceOwner(this.nativeEvidence);
+        this.healthEvaluation=new HealthSourceEvaluation(connection,this.nativeEvidence,configuredOperations,this.healthEvidence);
+      }
       this.preparedPolicy.installNativeOpeningOwner(this.nativeEvidence);
       recipients=new PolicyNotificationRoutes(connection,routing,recipientAuthority,this.source,sourceRecipients,notificationTypes);
       configured=new ConfiguredPolicyCut(connection,this.source,this.preparedPolicy,configuredOperations,recipients,this.nativeEvidence);
@@ -129,6 +143,8 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     return {source:this.source,prepared:this.preparedPolicy};
   }
   nativeTimerEvidenceOwner(){return this.nativeEvidence;}
+  healthEvaluationOwner(){return this.healthEvaluation;}
+  healthSourceOwner():Pick<MongoNotificationSourceOwner,'readCurrentInSession'>{return this.source;}
   onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:3000,maxIdleIntervalMs:30000},async()=>{
     const turn=this.recoveryTurn++%(this.providerExecution?4:3);
     try{

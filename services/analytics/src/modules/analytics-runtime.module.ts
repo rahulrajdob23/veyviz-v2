@@ -1,3 +1,5 @@
+import {PolicyCoverageDelivery} from '../services/policy-coverage-delivery';
+import {PolicyCoverageImmutableController} from '../services/policy-coverage-immutable.controller';
 import {PolicyCoverageMonitor} from '../services/policy-coverage-monitor';
 import { RECORDED_CROSSING_ACTIVITY_READER } from '../operator-facts/recorded-crossing-activity';
 import { buildRecordedCrossingActivityReader } from '../operator-facts/topology-operator-fact-runtime';
@@ -50,6 +52,7 @@ import {MeasurementStreamAuthorityRuntimeClient} from '../measurement-stream/mea
 
 const ANALYTICS_RUNTIME_PROVIDERS = [
   PolicyCoverageMonitor,
+  PolicyCoverageDelivery,
   MeasurementStreamAuthorityRuntimeClient,
   MeasurementStreamRuntime,
   QueueIncidentProjectionService,
@@ -94,6 +97,7 @@ const SITE_ESTIMATE_HISTORY_READER_PROVIDER = {
 };
 
 @Module({
+  controllers:[PolicyCoverageImmutableController],
   // The episode collection is registered here rather than in the shared domain
   // list because only this module reads it, matching the LprModule pattern.
   imports: [
