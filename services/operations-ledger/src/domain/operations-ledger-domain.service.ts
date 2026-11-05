@@ -1619,6 +1619,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             const dueAt = new Date(now.getTime() + (policy.attendanceDueMs as number));
             if (!Number.isFinite(dueAt.getTime())) throw new BadRequestException('LEDGER_TASK_POLICY_INVALID');
             Object.assign(task, { assigneeId: input.action === 'assign' ? input.assigneeId : previous.assigneeId, assignedBy: input.actorId, policyRevision: policy.revision, ...(workflowId ? { workflowId } : {}), dueAt, cycleId: input.commandId, resolverId: undefined, overdueAt: undefined, acceptanceDueAt: undefined, nextAcceptanceCheckAt: undefined, acceptanceOverdueAt: undefined, acceptanceReminderMs: undefined, acceptanceReminderCount: undefined, ...this.acceptanceSchedule(policy, now) });
+            delete task.primaryAssigneeId;
             if (input.action === 'assign' || task.backupId === task.assigneeId) delete task.backupId;
           }
           if (input.action === 'accept') { if (previous.assigneeId !== input.actorId) { task.primaryAssigneeId = previous.assigneeId; task.assigneeId = input.actorId; } delete task.nextAcceptanceCheckAt; }

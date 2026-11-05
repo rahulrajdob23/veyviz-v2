@@ -99,6 +99,10 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(accepted?.task).toMatchObject({ state: 'accepted', assigneeId: 'backup', primaryAssigneeId: 'primary' });
     expect(accepted?.task).not.toHaveProperty('nextAcceptanceCheckAt');
     expect(await domain.runAcceptanceDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ emitted: 0 });
+    await domain.taskAction({ tenantId: 'tenant', eventId: 'acceptance-event', commandId: 'new-assignment', expectedVersion: 5, action: 'assign', actorId: 'supervisor', actorRole: 'supervisor', assigneeId: 'new-primary', allowedCameraIds: ['camera'] });
+    const reassigned = await events.findOne({ tenantId: 'tenant', id: 'acceptance-event' }).lean();
+    expect(reassigned?.task).toMatchObject({ state: 'assigned', assigneeId: 'new-primary', cycleId: 'new-assignment' });
+    expect(reassigned?.task).not.toHaveProperty('primaryAssigneeId'); expect(reassigned?.task).not.toHaveProperty('backupId');
     await seed('accepted-on-time'); await events.updateOne({ tenantId: 'tenant', id: 'accepted-on-time' }, { $set: { registryId: 'camera', sourceEventIds: ['other-source'] } });
     await domain.assignStaffTask('tenant', { ...command, decisionId: 'on-time', sourceEventId: 'other-source' });
     await domain.taskAction({ tenantId: 'tenant', eventId: 'accepted-on-time', commandId: 'primary-accept', expectedVersion: 2, action: 'accept', actorId: 'primary', actorRole: 'supervisor', allowedCameraIds: ['camera'] });
