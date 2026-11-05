@@ -14,6 +14,8 @@ export class ResponsePolicyRuntimeAdmission {
     private readonly sources?:Pick<ResponsePolicySourceOwner,'allows'>){}
   async current(tenantId:string,policy?:ResponsePolicyV1,tx?:PolicyTransaction,allowedCameraIds?:ReadonlySet<string>):Promise<boolean>{
     if(this.configuredPathQualified!==true)return false;
+    // Metadata preservation is not execution support. These owner bridges are not admitted yet.
+    if(policy?.followUp||policy?.notifications&&policy.notifications.mode!=='disabled'&&policy.notifications.occasions.includes('resolution'))return false;
     try{
       const rows=this.connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL),scope={tenantId,policyId:sourceControlPolicyId(tenantId)};
       if(tx){if(!tx.session?.inTransaction()||Reflect.get(tx.session,'client')!==this.connection.getClient())return false;

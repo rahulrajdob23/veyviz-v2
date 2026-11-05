@@ -13,3 +13,8 @@ export const PolicyCoverageBoundSchema=z.object({lowerAt:time,upperAt:time,error
 export type PolicyCoverageObservationRequest=z.infer<typeof PolicyCoverageObservationRequestSchema>;
 export type PolicyCoverageObservation=z.infer<typeof PolicyCoverageObservationSchema>;
 export type PolicyCoverageBound=z.infer<typeof PolicyCoverageBoundSchema>;
+
+export const PolicyCoverageMonitorSchema=z.object({version:z.literal(1),tenantId:ref,policyId:ref,policyRevision:z.number().int().positive().safe(),policyHash:hash,
+  sourceId:ref,sourceRevision:z.number().int().positive().safe(),sourceName:z.string().min(1).max(120),typeKey:ref,registryId:ref,siteId:ref,monitorRevision:hash}).strict();
+export const PolicyCoverageMonitorsResultSchema=z.object({data:z.array(PolicyCoverageMonitorSchema).max(64)}).strict();
+export type PolicyCoverageMonitor=z.infer<typeof PolicyCoverageMonitorSchema>;

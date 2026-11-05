@@ -1,3 +1,4 @@
+import {configuredRuntimeQualified} from './configured-runtime-gate';
 import {getConnectionToken} from '@nestjs/mongoose';
 import {AlertsCoreModule} from '../modules/alerts-core.module';
 import {PreparedPolicyTimer} from './prepared-policy-timer';
@@ -12,7 +13,14 @@ describe('native policy timer composition',()=>{
   it('registers the concrete timer behind the actual runtime owner, with installed activation off by default',()=>{
     expect(factory().inject).toEqual([getConnectionToken(),NotificationRuntime,PreparedPolicyOperation]);
     expect(factory().useFactory({}, {nativeTimerEvidenceOwner:()=>undefined}, {})).toBeUndefined();
-    expect(providers.some((value:any)=>value?.provide==='I4_CONFIGURED_PATH_QUALIFIED')).toBe(false);
+    expect(providers.some((value:any)=>value?.provide==='I4_CONFIGURED_PATH_QUALIFIED')).toBe(true);
+    expect(configuredRuntimeQualified('false')).toBe(false);
+  });
+  it('parses only an explicit deployment qualification and rejects malformed configuration',()=>{
+    const previous=process.env.I4_CONFIGURED_PATH_QUALIFIED;delete process.env.I4_CONFIGURED_PATH_QUALIFIED;
+    try{expect(configuredRuntimeQualified()).toBe(false);expect(configuredRuntimeQualified('true')).toBe(true);
+      for(const value of ['', 'TRUE', '1', ' true'])expect(()=>configuredRuntimeQualified(value)).toThrow('configured_runtime_qualification_configuration_invalid');
+    }finally{if(previous===undefined)delete process.env.I4_CONFIGURED_PATH_QUALIFIED;else process.env.I4_CONFIGURED_PATH_QUALIFIED=previous;}
   });
   it('supplies the identical privately composed evidence owner to the token and actual timer',()=>{
     const native={},connection={model:jest.fn(()=>({}))},runtime={nativeTimerEvidenceOwner:()=>native},operations={};

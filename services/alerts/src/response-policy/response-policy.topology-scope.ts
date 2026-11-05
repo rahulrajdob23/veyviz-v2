@@ -1,3 +1,4 @@
+import {PolicyLocationMembershipResultV1Schema,PolicyLocationV1Schema} from '@veyviz/contracts/dist/policy-location-v1';
 import { readFileSync } from 'node:fs';
 import type { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -5,7 +6,7 @@ import { z } from 'zod';
 import { MeasurementConfigProjectionV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
 import { DRAWING_PRESENTATION_LIST, DrawingPresentationResponseSchema } from '@veyviz/shared/dist/domain/drawing-presentation';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
-import {ref,type ResponsePolicyV1} from './response-policy.contract';
+import {ref,policyHash,type ResponsePolicyV1} from './response-policy.contract';
 import {POLICY_LOCATION_COMMANDS,PolicyLocationCurrentRequestV1Schema,PolicyLocationCurrentResultV1Schema,type PolicyLocationV1} from '@veyviz/contracts/dist/policy-location-v1';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 type Projection=z.infer<typeof MeasurementConfigProjectionV2Schema>;
@@ -186,7 +187,7 @@ export class ResponsePolicyTopologyScope {
   async allows(policy: ResponsePolicyV1, allowedCameraIds: ReadonlySet<string>, requirePurpose = false,actorRef?:string): Promise<boolean> {
     const ids=this.selectorIds(policy,allowedCameraIds,requirePurpose);if(!ids)return false;
     if(policy.selectors.some(selector=>selector.kind==='external_alert')&&(!this.externalSources||!await this.externalSources.allows(policy,allowedCameraIds,requirePurpose)))return false;
-    if(policy.stages.some(stage=>stage.routeRefs.length)&&(!this.routes||!await this.routes.allows(policy,allowedCameraIds,requirePurpose)))return false;
+    if((policy.notifications!==undefined||policy.stages.some(stage=>stage.routeRefs.length))&&(!this.routes||!await this.routes.allows(policy,allowedCameraIds,requirePurpose)))return false;
     if(policy.location.kind==='named_location')return !!await this.namedLocationSnapshot(policy,actorRef,allowedCameraIds,requirePurpose);
     if(policy.location.kind!=='drawing'||ids.length!==1||policy.selectors.some(selector=>selector.registryIds.length!==1))return false;
     const projection=await this.projection(policy.tenantId,policy.location.siteId,ids[0]);if(!projection)return false;
@@ -194,6 +195,22 @@ export class ResponsePolicyTopologyScope {
     if(geometries.length!==1||geometry.geometryRevisionId!==policy.location.revision||geometry.tenantId!==policy.tenantId||geometry.siteId!==policy.location.siteId||
       geometry.registryId!==ids[0]||geometry.cameraId!==projection.cameraId||geometry.calibrationVersion!==projection.calibrationVersion)return false;
     return policy.selectors.filter(selector=>selector.kind==='rule').every(selector=>{const rule=this.rule(projection,selector,requirePurpose);return !!rule&&rule.geometryId===geometry.geometryId&&projection.geometryRevisionIdByRuleId[rule.ruleId]===geometry.geometryRevisionId;});
+  }
+
+  /** Background current membership uses an actual stored published policy, never a human actor alias. */
+  async publishedSourceLocationCurrent(policy:ResponsePolicyV1,storedLocation?:unknown){
+    if(policy.location.kind==='named_location'){
+      const parsed=PolicyLocationV1Schema.safeParse(storedLocation);if(!parsed.success)return false;const location=parsed.data;
+      const proof=PolicyLocationMembershipResultV1Schema.safeParse(await this.read(POLICY_LOCATION_COMMANDS.verify,{purpose:'published_policy_membership',tenantId:policy.tenantId,
+        locationId:policy.location.id,siteId:policy.location.siteId,revisionId:policy.location.revision,policyId:policy.policyId,policyRevision:policy.revision,policyHash:policyHash(policy),members:location.members}));
+      const members=[...location.members].sort((a,b)=>a.registryId.localeCompare(b.registryId)||a.geometryId.localeCompare(b.geometryId));
+      const body={version:1 as const,tenantId:policy.tenantId,locationId:policy.location.id,revisionId:policy.location.revision,policyId:policy.policyId,policyRevision:policy.revision,policyHash:policyHash(policy),membersDigest:ruleEpisodeHash(members),quality:'current_at_owner_snapshot' as const};
+      return proof.success&&location.tenantId===policy.tenantId&&location.siteId===policy.location.siteId&&location.locationId===policy.location.id&&location.revisionId===policy.location.revision&&
+        policy.selectors.every(selector=>selector.registryIds.every(id=>location.members.some(member=>member.registryId===id)))&&ruleEpisodeHash(proof.data.data)===ruleEpisodeHash({...body,proofHash:ruleEpisodeHash(body)});
+    }
+    const ids=[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))];if(policy.location.kind!=='drawing'||ids.length!==1)return false;
+    const projection=await this.projection(policy.tenantId,policy.location.siteId,ids[0]);
+    return !!projection&&projection.geometries.some(geometry=>geometry.geometryId===policy.location.id&&geometry.geometryRevisionId===policy.location.revision&&geometry.calibrationVersion===projection.calibrationVersion);
   }
 
   async onModuleDestroy() { await this.client?.close(); }

@@ -60,7 +60,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     let recipients:RuntimeSourceRecipients|PolicyNotificationRoutes=sourceRecipients;
     let delivery:RuntimeSourceOutbox|RuntimeConfiguredOutbox=new RuntimeSourceOutbox(jobs,outbox,routing,this.source,notification);
     let configured:ConfiguredPolicyCut|undefined;
-    // No provider installs this qualification token in this change.
+    // Deployment qualification is default OFF; actual tenant cutover admission is separately required.
     if(configuredQualified===true){
       if(!configuredOperations)throw new Error('notification_configured_operation_owner_unavailable');
       this.nativeEvidence=new NativePolicyRuntimeEvidence(connection,this.preparedPolicy,this.source,this.policyWork,configuredOperations);

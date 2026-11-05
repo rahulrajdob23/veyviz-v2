@@ -1,3 +1,4 @@
+import {PolicyCoverageMonitor} from '../services/policy-coverage-monitor';
 import { RECORDED_CROSSING_ACTIVITY_READER } from '../operator-facts/recorded-crossing-activity';
 import { buildRecordedCrossingActivityReader } from '../operator-facts/topology-operator-fact-runtime';
 import { Module } from '@nestjs/common';
@@ -48,6 +49,7 @@ import { MeasurementStreamRuntime,MEASUREMENT_STREAM_AUTHORITY_PORTS } from '../
 import {MeasurementStreamAuthorityRuntimeClient} from '../measurement-stream/measurement-stream-authority-runtime-client';
 
 const ANALYTICS_RUNTIME_PROVIDERS = [
+  PolicyCoverageMonitor,
   MeasurementStreamAuthorityRuntimeClient,
   MeasurementStreamRuntime,
   QueueIncidentProjectionService,

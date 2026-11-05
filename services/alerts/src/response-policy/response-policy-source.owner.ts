@@ -1,3 +1,5 @@
+import {PolicyCoverageMonitorsResultSchema} from '@veyviz/contracts/dist/policy-coverage-observation-v1';
+import {ResponsePolicyV1Schema,policyWithdrawalCutoff,type Head} from './response-policy.contract';
 import {ConflictException,ForbiddenException} from '@nestjs/common';
 import type {Connection,Model,ClientSession} from 'mongoose';
 import {PolicySourceApprovalSchema,PolicySourceSaveRequestSchema,PolicySourceChoicesRequestSchema,type PolicySourceApproval} from '@veyviz/contracts/dist/response-policy-source-approval-v1';
@@ -16,7 +18,7 @@ type Provider={supports(kind:PolicySourceApproval['definition']['kind']):boolean
 const partition=(tenantId:string)=>`i3-source-approval:${policyHash(tenantId)}`;
 export class ResponsePolicySourceOwner {
   private readonly rows:Model<ResponsePolicyRecord<unknown>>;private readonly types:Model<AlertTypeEntity>;private readonly store:MongoResponsePolicyStore;
-  constructor(private readonly connection:Connection,private readonly topology:Pick<ResponsePolicyTopologyScope,'currentCameraContext'|'sourceLocationContext'>&Partial<Pick<ResponsePolicyTopologyScope,'bindExternalSources'>>,private readonly provider?:Provider){
+  constructor(private readonly connection:Connection,private readonly topology:Pick<ResponsePolicyTopologyScope,'currentCameraContext'|'sourceLocationContext'>&Partial<Pick<ResponsePolicyTopologyScope,'bindExternalSources'|'publishedSourceLocationCurrent'>>,private readonly provider?:Provider){
     this.rows=connection.model(RESPONSE_POLICY_MODEL);this.types=connection.model(AlertTypeEntity.name);this.store=new MongoResponsePolicyStore(connection);this.topology.bindExternalSources?.(this);
   }
   private actor(payload:Envelope,permission:'alerts.types.configure'|'alerts.response_policies.read'){
@@ -76,6 +78,27 @@ export class ResponsePolicySourceOwner {
         selector.registryIds.some(id=>!current.definition.registryIds.includes(id))||requireProvider&&!this.provider?.supports(current.definition.kind))return false;
     }
     return true;
+  }
+  async monitors(payload:InternalMessage){
+    requireInternalServiceToken(payload);const tenantId=ref.parse(payload.tenantId),data=[];
+    const heads=await this.rows.find({tenantId,kind:'head','data.enabled':true}).limit(101).readConcern('majority').lean().exec();if(heads.length>100)throw new Error('coverage_monitor_bound');
+    for(const row of heads){const head=row.data as Head;if(!Number.isSafeInteger(head.publishedRevision)||(head.publishedRevision??0)<=policyWithdrawalCutoff(head))continue;
+      const revision=await this.rows.findOne({tenantId,policyId:row.policyId,kind:'revision',key:String(head.publishedRevision)}).readConcern('majority').lean().exec();
+      const parsed=ResponsePolicyV1Schema.safeParse(revision?.data);if(!parsed.success||parsed.data.state!=='published')continue;const policy=parsed.data;
+      if(policy.tenantId!==tenantId||policy.policyId!==row.policyId||policy.revision!==head.publishedRevision)continue;
+      const membership=policy.location.kind==='named_location'?await this.rows.findOne({tenantId,policyId:policy.policyId,kind:'i3.location-membership',key:String(policy.revision)}).lean().exec():null;
+      if(policy.location.kind==='named_location'&&(membership?.data as {policyHash?:string}|undefined)?.policyHash!==policyHash(policy))continue;
+      if(!await this.topology.publishedSourceLocationCurrent?.(policy,(membership?.data as {location?:unknown}|undefined)?.location))continue;
+      const allowed=new Set(policy.selectors.flatMap(selector=>selector.registryIds));
+      for(const selector of policy.selectors.filter(value=>value.kind==='external_alert')){
+        const approval=await this.current(tenantId,selector.sourceId,allowed);if(!approval||approval.definition.kind!=='coverage_observation'||approval.definition.domainClass!=='health'||
+          policyHash(approval.definition.location)!==policyHash(policy.location)||selector.domainClass!=='health'||selector.registryIds.some(id=>!approval.definition.registryIds.includes(id)))continue;
+        for(const registryId of selector.registryIds)data.push({version:1 as const,tenantId,policyId:policy.policyId,policyRevision:policy.revision,policyHash:policyHash(policy),sourceId:approval.sourceId,
+          sourceRevision:approval.revision,sourceName:approval.definition.name,typeKey:approval.definition.typeKey,registryId,siteId:approval.definition.siteId,monitorRevision:policyHash(approval)});
+      }
+      const fresh=await this.rows.findOne({_id:row._id}).readConcern('majority').lean().exec();if(policyHash(fresh?.data)!==policyHash(row.data))throw new Error('coverage_monitor_policy_changed');
+    }
+    const unique=new Map(data.map(value=>[policyHash([value.tenantId,value.sourceId,value.registryId]),value]));return PolicyCoverageMonitorsResultSchema.parse({data:[...unique.values()]});
   }
   async definition(tenantId:string,sourceId:string,allowed:ReadonlySet<string>){return (await this.current(tenantId,sourceId,allowed))?.definition??null;}
   async choices(payload:Envelope){

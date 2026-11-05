@@ -10,7 +10,7 @@ const MAX_GAP_MS=30000;
 const interval=PolicyCoverageBoundSchema;
 const StateSchema=z.object({version:z.literal(1),tenantId:z.string(),registryId:z.string(),sequence:z.number().int().positive(),observationId:z.string().uuid(),
   observation:PolicyCoverageObservationSchema,bound:interval.nullable(),lastGood:interval.optional(),firstBad:interval.optional(),confirmedThrough:interval.optional(),
-  recovery:interval.optional(),unknownGap:interval.optional(),episodeId:z.string().uuid().optional(),previousHash:z.string().regex(/^[a-f0-9]{64}$/),cutHash:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
+  recovery:interval.optional(),unknownGap:interval.optional(),episodeId:z.string().uuid().optional(),openingObservationId:z.string().uuid().optional(),previousHash:z.string().regex(/^[a-f0-9]{64}$/),cutHash:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
 export type PolicyCoverageState=z.infer<typeof StateSchema>;
 export interface PolicyCoverageObservationPort{observe(input:PolicyCoverageObservationRequest):Promise<PolicyCoverageObservation>}
 /** Stores observations only: neither a physical outage claim nor a policy duration evaluator. */
@@ -27,7 +27,7 @@ export class PolicyCoverageObserver{
     const before=await this.kernel();let observation:PolicyCoverageObservation;
     try{observation=PolicyCoverageObservationSchema.parse(await this.port.observe(input));}catch{observation={version:1,tenantId:input.tenantId,registryId:input.registryId,state:'unknown',reason:'control_unavailable'};}
     const after=await this.kernel();
-    if(observation.tenantId!==input.tenantId||observation.registryId!==input.registryId||observation.scope&&observation.scope.streamPolicyVersion!==input.expectedStreamPolicyVersion)throw new Error('policy_coverage_scope_mismatch');
+    if(observation.tenantId!==input.tenantId||observation.registryId!==input.registryId||observation.state!=='unknown'&&observation.scope&&observation.scope.streamPolicyVersion!==input.expectedStreamPolicyVersion)throw new Error('policy_coverage_scope_mismatch');
     // captureClockBound is reused only as a synchronous observation bracket, never as an AI frame receipt.
     const captured=before?new Date(Number(BigInt(before.realtimeNs)/1000000n)).toISOString():'';
     const bound=before&&after&&before.bootId===after.bootId?captureClockBound(before,after,captured):null;
@@ -58,11 +58,22 @@ export class PolicyCoverageObserver{
       next.lastGood=bound;if(old?.episodeId)next.recovery=bound;
     }else{
       // A gap/boot/current-config change cannot preserve an old loss onset or manufacture continuation.
-      if(continuous&&old?.observation.state==='not_ready'&&old.firstBad&&old.episodeId){next.lastGood=old.lastGood;next.firstBad=old.firstBad;next.confirmedThrough=bound;next.episodeId=old.episodeId;}
-      else if(continuous&&old?.observation.state==='ready'&&old.lastGood){next.lastGood=old.lastGood;next.firstBad=bound;next.confirmedThrough=bound;next.episodeId=randomUUID();}
+      if(continuous&&old?.observation.state==='not_ready'&&old.firstBad&&old.episodeId){next.lastGood=old.lastGood;next.firstBad=old.firstBad;next.confirmedThrough=bound;next.episodeId=old.episodeId;next.openingObservationId=old.openingObservationId;}
+      else if(continuous&&old?.observation.state==='ready'&&old.lastGood){next.lastGood=old.lastGood;next.firstBad=bound;next.confirmedThrough=bound;next.episodeId=randomUUID();next.openingObservationId=next.observationId;}
       else next.unknownGap=bound; // already absent at startup is not a newly observed loss.
     }
     return StateSchema.parse({...next,cutHash:hash({...next,cutHash:undefined})});
+  }
+  async lastStreamVersion(tenantId:string,registryId:string){
+    const row=await this.connection.model(POLICY_COVERAGE_CURRENT_MODEL).findOne({tenantId,registryId}).readConcern('majority').lean().exec();
+    if(!row)return 1;const state=StateSchema.parse(row.data);if(hash({...state,cutHash:undefined})!==state.cutHash)throw new Error('policy_coverage_cut_tampered');
+    return state.observation.scope?.streamPolicyVersion??1;
+  }
+  async opening(state:PolicyCoverageState){
+    if(!state.episodeId||!state.openingObservationId)return null;
+    const row=await this.connection.model(POLICY_COVERAGE_JOURNAL_MODEL).findOne({tenantId:state.tenantId,registryId:state.registryId,observationId:state.openingObservationId}).readConcern('majority').lean().exec();
+    if(!row)return null;const opening=StateSchema.parse(row.data);
+    return opening.episodeId===state.episodeId&&opening.openingObservationId===opening.observationId&&opening.firstBad&&hash({...opening,cutHash:undefined})===opening.cutHash?opening:null;
   }
   /** Retained journal read only; freshness/config/approval revalidation are mandatory before action. */
   async current(input:PolicyCoverageObservationRequest,session?:ClientSession){

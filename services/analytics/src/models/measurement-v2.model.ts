@@ -1,3 +1,4 @@
+import {POLICY_COVERAGE_MODELS} from './policy-coverage-observation.model';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { MeasurementConfigProjectionV2 } from '@veyviz/shared/dist/domain/measurement-v2';
 import { Schema as MongoSchema } from 'mongoose';
@@ -141,6 +142,7 @@ MeasurementRuleActionableOperationSchema.index({tenantId:1,operationId:1},{uniqu
 MeasurementRuleActionableOperationSchema.set('autoIndex',false);
 
 export const MEASUREMENT_V2_DURABLE_MODELS=[
+  ...POLICY_COVERAGE_MODELS,
   {name:'MeasurementRuleActionableOperation',schema:MeasurementRuleActionableOperationSchema},
   {name:'MeasurementCaptureClock',schema:MeasurementCaptureClockSchema},
   {name:'MeasurementConfiguredAction',schema:MeasurementConfiguredActionSchema},
@@ -154,4 +156,4 @@ export const MEASUREMENT_V2_DURABLE_MODELS=[
   {name:'MeasurementDeadLetter',schema:MeasurementDeadLetterSchema},
   {name:'MeasurementWorkFence',schema:MeasurementWorkFenceSchema},
 ] as const;
-export const MEASUREMENT_V2_PURGE_KEYS={MeasurementRuleActionableOperation:'measurementRuleActionableOperations',MeasurementCaptureClock:'measurementCaptureClocks',MeasurementConfiguredAction:'measurementConfiguredActions',MeasurementRuleCheckpoint:'measurementRuleCheckpoints',MeasurementRuleDecision:'measurementRuleDecisions',MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;
+export const MEASUREMENT_V2_PURGE_KEYS={PolicyCoverageCurrent:'policyCoverageCurrent',PolicyCoverageJournal:'policyCoverageJournal',MeasurementRuleActionableOperation:'measurementRuleActionableOperations',MeasurementCaptureClock:'measurementCaptureClocks',MeasurementConfiguredAction:'measurementConfiguredActions',MeasurementRuleCheckpoint:'measurementRuleCheckpoints',MeasurementRuleDecision:'measurementRuleDecisions',MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;

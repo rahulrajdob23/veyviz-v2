@@ -299,7 +299,8 @@
     "watchlist.sync-config.get": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.sync-config.upsert": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.tenant.purge": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
-    "watchlist.update": "Baseline 2026-08-20 - recorded unaudited when this gate was created."
+    "watchlist.update": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
+    "alerts.response-policy.source-monitor.current.v1": "Analytics PolicyCoverageMonitor in services/analytics/src/services/policy-coverage-monitor.ts reads exact published/current approved camera monitors directly from Alerts under the internal owner token; no human Gateway sender exists."
   },
   "commandsWithNoHandler": {
     "dashboard.events": "Handled by AnalyticsCoreController as @MessagePattern({cmd: DASHBOARD_READ_MODEL_COMMANDS[2]}) - an indexed constant the inventory scanner cannot resolve.",

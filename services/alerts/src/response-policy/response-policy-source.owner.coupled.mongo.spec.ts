@@ -1,3 +1,4 @@
+import {policyHash} from './response-policy.contract';
 // Cloud-only real approval persistence/CAS/purge/type fences. Human envelope, Topology and qualification gate are explicit fixture boundaries.
 import {createConnection,type Connection} from 'mongoose';
 import {randomUUID} from 'node:crypto';
@@ -12,14 +13,14 @@ import {policy as policyFixture} from './response-policy.test-fixtures';
 import {PolicyLocationV1Schema} from '@veyviz/contracts/dist/policy-location-v1';
 const uri=(()=>{const value=process.env.ALERTS_INTEGRATION_MONGO_URI;if(!value||!process.env.BUILD_ID)throw new Error('owned_cloud_mongo_required');return value;})();
 describe('real explicit external-source approval and qualified native publication admission',()=>{
-  let connection:Connection,owner:ResponsePolicySourceOwner;
+  let connection:Connection,owner:ResponsePolicySourceOwner,currentMembership=true;
   const dbName=`i3_source_approval_${randomUUID().replaceAll('-','')}`,oldToken=process.env.INTERNAL_SERVICE_TOKEN,oldTokenFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
   const location={kind:'named_location' as const,id:'north-gate',siteId:'site-a',revision:'location-r1'};
   const definition=()=>({name:'Approved gate observation',enabled:true,siteId:'site-a',registryIds:['camera-a'],location,
     kind:'legacy_alert' as const,typeKey:'perimeter_breach',domainClass:'security' as const,maintenance:'none' as const});
   const body=()=>({approvalId:'gate-observer',expectedRevision:0,commandId:'approve-1',definition:definition()});
   const envelope=()=>({internalToken:'fixture-internal',tenantId:'tenant-a',actorId:'admin-a',actorType:'user',permissionId:'alerts.types.configure',allowedCameraIds:['camera-a','camera-b'],body:body()});
-  const topology={currentCameraContext:async(tenantId:string,registryId:string)=>tenantId==='tenant-a'&&['camera-a','camera-b'].includes(registryId)?{tenantId,registryId,siteId:'site-a',cameraId:`short-${registryId}`,agentId:'connector-a'}:null,
+  const topology={publishedSourceLocationCurrent:async()=>currentMembership,currentCameraContext:async(tenantId:string,registryId:string)=>tenantId==='tenant-a'&&['camera-a','camera-b'].includes(registryId)?{tenantId,registryId,siteId:'site-a',cameraId:`short-${registryId}`,agentId:'connector-a'}:null,
     sourceLocationContext:async()=>PolicyLocationV1Schema.parse({version:1,tenantId:'tenant-a',locationId:'north-gate',siteId:'site-a',name:'North gate',enabled:true,
       revision:1,revisionId:'location-r1',payloadHash:'a'.repeat(64),createdBy:'admin-a',createdAt:'2026-11-05T08:00:00Z',
       members:['camera-a','camera-b'].map(registryId=>({registryId,geometryId:`area-${registryId}`,geometryRevisionId:'geometry-r1',geometryHash:'geometry-hash',calibrationVersion:1}))})};
@@ -29,7 +30,7 @@ describe('real explicit external-source approval and qualified native publicatio
     await connection.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).createIndexes();
     owner=new ResponsePolicySourceOwner(connection,topology);process.env.INTERNAL_SERVICE_TOKEN='fixture-internal';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
   },30000);
-  beforeEach(async()=>{for(const model of Object.values(connection.models))await model.deleteMany({});
+  beforeEach(async()=>{currentMembership=true;for(const model of Object.values(connection.models))await model.deleteMany({});
     await connection.model(AlertTypeEntity.name).create({tenantId:'tenant-a',key:'perimeter_breach',label:'A label cannot grant source truth',category:'operational',enabled:true});});
   afterAll(async()=>{if(oldToken===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=oldToken;
     if(oldTokenFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldTokenFile;
@@ -67,7 +68,23 @@ describe('real explicit external-source approval and qualified native publicatio
     await connection.model(RESPONSE_POLICY_MODEL).create([{tenantId,policyId,kind:SOURCE_DRAIN_KIND,key:drain.prepareId,data:drain},{tenantId,policyId,kind:SOURCE_CONTROL_KIND,key:'head',data:control}]);
     await connection.model(AlertTriageGenerationEntity.name).updateOne({tenantId},{$set:{i4EverAdmitted:true,generation:0}},{upsert:true});
     const runtime=new ResponsePolicyRuntimeAdmission(connection,true);expect(await runtime.current(tenantId)).toBe(true);
+    const selected={...policyFixture(),tenantId};expect(await runtime.current(tenantId,{...selected,followUp:{workflow:'operations_ledger',taskPolicyRevision:'current-owner-revision',ownerId:'staff-a',verificationRequired:true}})).toBe(false);
+    expect(await runtime.current(tenantId,{...selected,notifications:{mode:'alert_type_defaults',responseTypeKey:'perimeter_breach',occasions:['resolution']}})).toBe(false);
     await new MongoResponsePolicyStore(connection).transaction(tenantId,'policy-a',async tx=>expect(await runtime.current(tenantId,undefined,tx)).toBe(true));
     await connection.model(RESPONSE_POLICY_MODEL).deleteOne({kind:SOURCE_DRAIN_KIND});expect(await runtime.current(tenantId)).toBe(false);
   });
+  it('enrolls only actual enabled published policy plus current approval and current owner membership',async()=>{
+    const request={...envelope(),body:{...body(),definition:{...definition(),kind:'coverage_observation' as const,domainClass:'health' as const}}};
+    const saved=await owner.save(request),p={...policyFixture(),tenantId:'tenant-a',location,selectors:[{id:'health',kind:'external_alert' as const,sourceId:saved.data.sourceId,domainClass:'health' as const,registryIds:['camera-a']}],
+      stages:[{id:'health',severity:'high' as const,requires:[],condition:{kind:'occurrence' as const,selectorId:'health'},routeRefs:[]}]};
+    // Publication installer/Topology snapshot are synthetic boundaries; actual immutable records/approval/current head queries are exercised.
+    const rows=connection.model(RESPONSE_POLICY_MODEL);await rows.create([{tenantId:p.tenantId,policyId:p.policyId,kind:'head',key:'head',data:{revision:1,publishedRevision:1,enabled:true}},
+      {tenantId:p.tenantId,policyId:p.policyId,kind:'revision',key:'1',data:p},
+      {tenantId:p.tenantId,policyId:p.policyId,kind:'i3.location-membership',key:'1',data:{policyHash:policyHash(p),location:{fixture:true}}}]);
+    expect((await owner.monitors({tenantId:p.tenantId,internalToken:'fixture-internal'})).data).toMatchObject([{sourceId:saved.data.sourceId,sourceRevision:1,registryId:'camera-a'}]);
+    currentMembership=false;expect((await owner.monitors({tenantId:p.tenantId,internalToken:'fixture-internal'})).data).toEqual([]);currentMembership=true;
+    await rows.updateOne({tenantId:p.tenantId,policyId:p.policyId,kind:'head'},{$set:{'data.enabled':false}});expect((await owner.monitors({tenantId:p.tenantId,internalToken:'fixture-internal'})).data).toEqual([]);
+    await rows.updateOne({tenantId:p.tenantId,policyId:p.policyId,kind:'head'},{$set:{'data.enabled':true,'data.withdrawnThroughRevision':1}});expect((await owner.monitors({tenantId:p.tenantId,internalToken:'fixture-internal'})).data).toEqual([]);
+  });
+
 });

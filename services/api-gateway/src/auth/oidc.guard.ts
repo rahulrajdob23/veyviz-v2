@@ -94,6 +94,7 @@ const PUBLIC_PATHS = new Set([
   '/api/reports/provider-delivery-callbacks/v1',
 ]);
 const INTERNAL_BYPASS_PATHS = new Set([
+  '/internal/policy-coverage/observe',
   // Reports authenticates this exact HTTPS bridge with x-internal-token; the handler still
   // enforces InternalServiceGuard because this path is reachable through public ingress.
   '/api/internal/reports/forensics/site-summary',
@@ -998,6 +999,7 @@ export class OidcGuard implements CanActivate {
   private isInternalBypassPath(url: string, method?: string): boolean {
     if (!url) return false;
     const path = url.split('?')[0]?.toLowerCase() ?? '';
+    if (path === '/internal/policy-coverage/observe') return method?.toUpperCase() === 'POST';
     if (path === '/api/internal/reports/generation-authority') return method?.toUpperCase() === 'POST';
     return INTERNAL_BYPASS_PATHS.has(path);
   }

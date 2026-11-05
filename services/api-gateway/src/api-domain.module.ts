@@ -1,3 +1,5 @@
+import {PolicyCoverageObservationController,PolicyCoverageObservationGuard} from './api/live/policy-coverage-observation.controller';
+import {PolicyCoverageObservationService} from './api/live/policy-coverage-observation.service';
 import {ResponsePolicySourcesController} from './api/alerts/response-policy-sources.controller';
 import { ReportGenerationAuthorityInternalController } from './api/reports/report-generation-authority.internal.controller';
 import { Module, Type } from '@nestjs/common';
@@ -184,6 +186,8 @@ const CORE_BUNDLE: RouteBundle = {
     DashboardService,
     RealtimeWsService,
     DashboardStatsAuthorizer,
+    PolicyCoverageObservationService,
+    PolicyCoverageObservationGuard,
     DashboardStatsSubscriptions,
     WsTicketService,
     LiveService,

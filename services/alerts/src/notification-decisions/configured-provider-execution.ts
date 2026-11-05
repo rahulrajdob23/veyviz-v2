@@ -82,7 +82,7 @@ export class ConfiguredProviderExecution{
   private async claim(raw:Job,session?:ClientSession){
     const query=this.jobs.findOne({_id:String(raw._id),tenantId:raw.tenantId,status:'sending',claimToken:raw.claimToken});
     if(session)query.session(session);
-    const job=await query.lean<any>().exec();
+    const job=await query.lean<Job|null>().exec();
     const reference=I4DeliveryReferenceSchema.parse(job?.i4Reference),payload=job?.payload?.notificationDecision;
     if(!job||!payload||payload.policyExecutionVersion!==1||job.sourceDomain!=='alerts'||job.sourceId!==reference.decisionKey||
       job.sourceDomain!==raw.sourceDomain||job.sourceId!==raw.sourceId||job.idempotencyKey!==raw.idempotencyKey||job.channel!==raw.channel||job.provider!==raw.provider||job.recipientHash!==raw.recipientHash||job.providerRequestKey!==raw.providerRequestKey||

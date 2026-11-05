@@ -1,3 +1,4 @@
+import {configuredRuntimeQualified} from '../notification-decisions/configured-runtime-gate';
 import {ResponsePolicyResultProjection} from '../response-policy/response-policy-result-projection';
 import {ResponsePolicyChangeDispatcher} from '../services/response-policy-change-dispatcher';
 import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
@@ -64,6 +65,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     ResponsePolicyRouteOwnerController,
   ],
   providers: [
+    {provide:'I4_CONFIGURED_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified()},
     AlertsLedgerFactsService,
     ResponsePolicyChangeDispatcher,
     AlertsWorkspaceStore,
