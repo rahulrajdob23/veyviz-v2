@@ -1,13 +1,13 @@
 import { businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import { z } from 'zod';
 import type { Connection } from 'mongoose';
-import { PolicyFactSchema, ResponsePolicyV1Schema, policyHash, policyWithdrawalCutoff, type Head } from '../response-policy/response-policy.contract';
+import { PolicyFactSchema, ResponsePolicyV1Schema, policyHash, policyWithdrawalCutoff, type Head, type CaseState } from '../response-policy/response-policy.contract';
 import { MongoResponsePolicyStore } from '../response-policy/response-policy.store';
 import { healthPolicyLocationInSession } from './health-policy-location';
 import { LedgerDeadlineReceiptReader } from './ledger-deadline-receipt-reader';
 
 const ref = z.string().min(1).max(200);
-const inputSchema = z.object({ tenantId: ref, policyId: ref, selectorId: ref, factId: ref }).strict();
+const inputSchema = z.object({ tenantId: ref, policyId: ref, selectorId: ref, factId: ref, caseId: ref }).strict();
 /** Registers a bounded past business transition; it never claims the task is currently overdue. */
 export class LedgerDeadlineHistoricalOwner {
   private readonly store: MongoResponsePolicyStore;
@@ -26,6 +26,16 @@ export class LedgerDeadlineHistoricalOwner {
       const selector = policy.selectors.find(item => item.id === input.selectorId && item.kind === 'ledger_overdue' &&
         item.sourceId === `ledger-deadline:${body.deadline.kind}` && item.domainClass === 'operational' && item.registryIds.includes(registryId));
       if (!selector || !await healthPolicyLocationInSession(tx, policy, registryId, read.siteId)) return null;
+      // A derived deadline must share the complete roots of the verified native opening.
+      // Read the owner's retained case in this same transaction; do not accept roots from the caller.
+      const state = await tx.get<CaseState>('case', input.caseId);
+      if (!state || state.status !== 'active' || state.tenantId !== input.tenantId || state.policyId !== input.policyId || state.revision !== policy.revision || !Array.isArray(state.facts)) return null;
+      const parents = state.facts.filter(f => f.kind === 'rule' && f.tenantId === input.tenantId && f.registryId === registryId &&
+        f.incidentId === body.incidentId && f.sourceId === body.opening.ruleId && f.episodeId === body.opening.episodeId &&
+        f.openingSourceId === read.original.eventId && f.clockVerified && !f.simulation && Array.isArray(f.roots) && f.roots.length > 0);
+      if (!parents.length) return null;
+      const roots = [...new Set([read.original.eventId, ...parents.flatMap(f => f.roots)])];
+      if (roots.length > 16 || roots.some(root => typeof root !== 'string' || !root)) return null;
       const proof = body.deadline.clockProof;
       const bound = proof && businessTransitionClockBound(proof.before, proof.after, body.occurredAt);
       if (!bound || bound.errorMs > policy.maxClockErrorMs) return null;
@@ -34,7 +44,7 @@ export class LedgerDeadlineHistoricalOwner {
         id: `ledger-deadline-fact:${key}`, sourceId: selector.sourceId, kind: 'ledger_overdue', tenantId: input.tenantId, registryId,
         incidentId: body.incidentId, episodeId: `ledger-task-cycle:${policyHash([body.eventId, body.deadline.taskCycleId, body.deadline.kind])}`,
         domainClass: 'operational', location: policy.location, qualifiedAtOpen: true, occurredAt: body.occurredAt, firstSeenAt: body.occurredAt,
-        status: 'observed_occurrence', originalSeverity: read.original.severity, roots: [read.original.eventId], openingSourceId: read.original.eventId,
+        status: 'observed_occurrence', originalSeverity: read.original.severity, roots, openingSourceId: read.original.eventId,
         sourceRevision: String(read.original.sourceRevision), clockErrorMs: bound.errorMs, clockVerified: true, simulation: false,
         taskPolicyRevision: body.deadline.taskPolicyRevision, taskCycleId: body.deadline.taskCycleId,
         historicalOccurrence: { receiptKey, receiptHash, deadlineAt: body.deadline.deadlineAt, taskVersion: body.taskVersion },
