@@ -10,3 +10,7 @@ export const StaffWorkflowReadPayloadSchema = z.object({ tenantId: id, internalT
 export const StaffWorkflowReadResultSchema = z.object({ revision: id, attendanceDueMs: z.number().int().positive().safe(), transitionRoles: z.object({
   accept: z.array(id).min(1).max(16), attend: z.array(id).min(1).max(16), resolve: z.array(id).min(1).max(16),
 }).strict() }).strict();
+export const StaffTaskAssignPayloadSchema = z.object({ tenantId: id, internalToken: z.string().min(1).max(4096), body: z.object({
+  decisionId: id, registryId: id, sourceEventId: id, workflowId: id, revision: id, ownerId: id,
+}).strict() }).strict();
+export const StaffTaskAssignResultSchema = z.object({ eventId: id, taskCycleId: id, version: z.number().int().nonnegative().safe() }).strict();

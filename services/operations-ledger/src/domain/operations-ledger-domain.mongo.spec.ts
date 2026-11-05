@@ -79,6 +79,30 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
       financialBasisStatus: 'unknown', priority: 'medium', version: 1, incidentLocked: false, ...(task ? { task } : {}) } as any);
   }
 
+  it('assigns a uniquely correlated staff task once and preserves human transitions', async () => {
+    await domain.writeTaskPolicy({ tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', commandId: 'create-workflow', expectedRevision: null, workflowId: 'north', name: 'North', cameraIds: ['camera'], allowedCameraIds: ['camera'], policy: { ...policy, revision: 'r1' } });
+    await seed('linked'); await events.updateOne({ tenantId: 'tenant', id: 'linked' }, { $set: { registryId: 'camera', sourceEventIds: ['source'] } });
+    const command = { decisionId: 'decision', registryId: 'camera', sourceEventId: 'source', workflowId: 'north', revision: 'r1', ownerId: 'staff' };
+    const assigned = await domain.assignStaffTask('tenant', command) as { eventId: string; taskCycleId: string; version: number };
+    expect(assigned).toMatchObject({ eventId: 'linked', version: 2 });
+    expect(await domain.assignStaffTask('tenant', command)).toEqual(assigned);
+    expect(await domain.assignStaffTask('tenant', { ...command, decisionId: 'linked-existing' })).toEqual(assigned);
+    expect(await outbox.countDocuments({ eventId: 'linked', eventType: 'operations.ledger.task.transition.v1' })).toBe(1);
+    await expect(domain.assignStaffTask('tenant', { ...command, ownerId: 'other' })).rejects.toThrow('LEDGER_COMMAND_CONFLICT');
+    await expect(domain.assignStaffTask('tenant', { ...command, decisionId: 'different-owner', ownerId: 'other' })).rejects.toThrow('LEDGER_TASK_ALREADY_EXISTS');
+    for (const [index, action] of (['accept', 'attend', 'resolve', 'verify'] as const).entries()) {
+      await domain.taskAction({ tenantId: 'tenant', eventId: 'linked', commandId: `human-${action}`, expectedVersion: 2 + index, action,
+        actorId: action === 'verify' ? 'verifier' : 'staff', actorRole: 'supervisor', allowedCameraIds: ['camera'],
+        ...(['resolve', 'verify'].includes(action) ? { evidenceRefs: { recordingId: 'recording' } } : {}) });
+    }
+    expect((await events.findOne({ tenantId: 'tenant', id: 'linked' }).lean())?.task?.state).toBe('verified');
+    await expect(domain.assignStaffTask('tenant', { ...command, decisionId: 'stale-revision', revision: 'stale' })).rejects.toThrow('LEDGER_TASK_POLICY_UNAVAILABLE');
+    await seed('ambiguous'); await events.updateOne({ tenantId: 'tenant', id: 'ambiguous' }, { $set: { registryId: 'camera', sourceEventIds: ['source'] } });
+    await expect(domain.assignStaffTask('tenant', { ...command, decisionId: 'another' })).rejects.toThrow('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+    await expect(domain.assignStaffTask('tenant', { ...command, decisionId: 'foreign-camera', registryId: 'other' })).rejects.toThrow('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+    await expect(domain.assignStaffTask('foreign', { ...command, decisionId: 'foreign' })).rejects.toThrow();
+  });
+
   it('freezes a named workflow per new task and preserves the legacy default', async () => {
     const north = { ...policy, revision: 'north-v1', attendanceDueMs: 2000, escalationRoleId: 'north-role', transitionRoles: Object.fromEntries(actions.map(action => [action, ['north-role']])) };
     const south = { ...policy, revision: 'south-v1', attendanceDueMs: 8000, escalationRoleId: 'south-role', transitionRoles: Object.fromEntries(actions.map(action => [action, ['south-role']])) };

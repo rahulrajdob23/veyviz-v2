@@ -8,7 +8,7 @@ import type { ResponsePolicyV1 } from './response-policy.contract';
 type Owner = 'iam' | 'ledger';
 type Read = (owner: Owner, command: string, tenantId: string, body: Record<string, unknown>) => Promise<unknown>;
 const token = (file: string | undefined, fallback: string | undefined) => file?.trim() ? readFileSync(file.trim(), 'utf8').trim() : fallback?.trim();
-async function readOwner(owner: Owner, command: string, tenantId: string, body: Record<string, unknown>) {
+export async function readStaffOwner(owner: Owner, command: string, tenantId: string, body: Record<string, unknown>) {
   if (owner === 'iam' && process.env.IAM_SERVICE_TLS_ENABLED?.trim().toLowerCase() !== 'true') throw new Error('staff_authority_unavailable');
   const internalToken = owner === 'iam' ? token(process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE, process.env.IAM_INTERNAL_SERVICE_TOKEN) : token(process.env.INTERNAL_SERVICE_TOKEN_FILE, process.env.INTERNAL_SERVICE_TOKEN);
   if (!internalToken) throw new Error('staff_authority_unavailable');
@@ -20,7 +20,7 @@ const membership = z.object({ activeRoleIds: z.array(z.string()), matchedRoleIds
 const permissions = z.object({ data: z.array(z.string()) }).passthrough();
 
 export class ResponsePolicyFollowUpAuthorizer {
-  constructor(private readonly read: Read = readOwner) {}
+  constructor(private readonly read: Read = readStaffOwner) {}
   async validate(policy: ResponsePolicyV1): Promise<boolean> {
     const followUp = policy.followUp;
     if (!followUp?.workflowId) return false;
