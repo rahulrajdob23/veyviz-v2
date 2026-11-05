@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import * as clock from '@veyviz/shared/dist/domain/kernel-clock-sample';
+import { OperationsLedgerOutboxEventEntity, OperationsLedgerOutboxEventSchema } from '../models/operations-ledger-outbox-event.model';
 import { RpcException } from '@nestjs/microservices';
 import { ManualGuestVisitSchema } from '@veyviz/contracts/dist/manual-guest-v1';
 import { createConnection, type Connection, type Model } from 'mongoose';
@@ -17,7 +19,7 @@ const dbName = `veyviz_j3_visit_${randomUUID().replace(/-/g, '')}`;
 const oldBindingFlag=process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED;
 const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
 (uri ? describe : describe.skip)('manual guest desk — real Mongo owner commands', () => {
-  let db: Connection, service: OperationsLedgerService, visits: Model<OperationsVisitEntity>, audits: Model<OperationsAuditLogEntity>;
+  let db: Connection, service: OperationsLedgerService, domain: OperationsLedgerDomainService, outbox: Model<OperationsLedgerOutboxEventEntity>, visits: Model<OperationsVisitEntity>, audits: Model<OperationsAuditLogEntity>;
   let mappings: Model<OperationsAreaCameraMappingEntity>;
   let areas: Model<OperationsAreaEntity>, settings: Model<OperationsLedgerSettingsEntity>;
   const oldFlag = process.env.OPERATIONS_MANUAL_VISITS_ENABLED, oldToken = process.env.INTERNAL_SERVICE_TOKEN,
@@ -26,15 +28,16 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
     if (!owned.test(dbName)) throw new Error('Refusing non-fixture database');
     db = await createConnection(uri!, { dbName, autoIndex: false, autoCreate: false }).asPromise();
     const events = db.model(OperationsLedgerEventEntity.name, OperationsLedgerEventSchema);
+    outbox = db.model(OperationsLedgerOutboxEventEntity.name, OperationsLedgerOutboxEventSchema);
     audits = db.model(OperationsAuditLogEntity.name, OperationsAuditLogSchema);
     visits = db.model(OperationsVisitEntity.name, OperationsVisitSchema);
     areas = db.model(OperationsAreaEntity.name, OperationsAreaSchema);
     mappings = db.model(OperationsAreaCameraMappingEntity.name, OperationsAreaCameraMappingSchema);
     settings = db.model(OperationsLedgerSettingsEntity.name, OperationsLedgerSettingsSchema);
     const fence = db.model(OperationsAlertTriageTenantFenceEntity.name, OperationsAlertTriageTenantFenceSchema);
-    for (const model of [events, audits, visits, areas, mappings, settings, fence]) { await model.createCollection(); await model.createIndexes(); }
-    const domain = Object.create(OperationsLedgerDomainService.prototype) as OperationsLedgerDomainService;
-    Object.assign(domain, { eventModel: events, auditModel: audits, areaModel: areas, mappingModel: mappings, settingsModel: settings });
+    for (const model of [events, audits, visits, areas, mappings, settings, fence, outbox]) { await model.createCollection(); await model.createIndexes(); }
+    domain = Object.create(OperationsLedgerDomainService.prototype) as OperationsLedgerDomainService;
+    Object.assign(domain, { eventModel: events, auditModel: audits, areaModel: areas, mappingModel: mappings, settingsModel: settings, outboxModel: outbox });
     service = new OperationsLedgerService(domain);
     await settings.create({ tenantId: 'tenant', enabled: true, enabledSiteIds: [], rulePacks: [], updatedBy: 'fixture' });
     await areas.collection.insertOne({ tenantId: 'tenant', siteId: 'site', id: 'area', name: 'Reception', enabled: true });
@@ -50,7 +53,7 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
       if (db?.db && owned.test(db.name)) {
         const names = (await db.db.listCollections({}, { nameOnly: true }).toArray()).map(item => item.name);
         const allowed = ['operations_ledger_events', 'operations_audit_logs', 'operations_visits', 'operations_areas',
-          'operations_area_camera_mappings', 'operations_ledger_settings', 'operations_alert_triage_tenant_fences'];
+          'operations_area_camera_mappings', 'operations_ledger_settings', 'operations_alert_triage_tenant_fences', 'operations_ledger_outbox_events'];
         if (names.some(name => !allowed.includes(name))) throw new Error('Unexpected fixture collection');
         for (const name of names) await db.db.dropCollection(name);
       }
@@ -244,4 +247,76 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
     }
     expect(await audits.countDocuments({})).toBe(auditBefore);
   });
+  it('requires an explicit qualified camera deadline, fulfills arrival, and records a proven missed cycle once', async () => {
+    const previous = process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED;
+    const sample = jest.spyOn(clock, 'readKernelClockSample');
+    const bootId = randomUUID(), baseNs = BigInt(Date.now()) * 1000000n, monoBase = process.hrtime.bigint();
+    const validSample = async () => { const mono = process.hrtime.bigint(); return { version: 1 as const, state: 'synchronized' as const, bootId, realtimeNs: (baseNs + mono - monoBase).toString(), monotonicBeforeNs: mono.toString(), monotonicAfterNs: mono.toString(), maxErrorUs: 10000, precisionUs: 1, resolutionNs: 1 as const }; };
+    try {
+      await areas.updateOne({ tenantId: 'tenant', id: 'area' }, { $set: { enabled: true } });
+      await mappings.updateOne({ tenantId: 'tenant', areaId: 'area', cameraId: 'camera' }, { $set: { enabled: true } });
+      const base = { tenantId: 'tenant', internalToken: 'fixture-token', allowedCameraIds: ['camera'] };
+      const common = { actorId: 'staff', actorRole: 'guard', siteId: 'site', areaId: 'area' };
+      const body = { ...common, visitRef: `v_${'9'.repeat(32)}`, hostRef: null, commandId: 'arrival-follow-up-create', expectedVersion: 0,
+        expectedFrom: new Date(Date.now() - 60000).toISOString(), expectedUntil: new Date(Date.now() + 60000).toISOString(),
+        cameraRegistryId: 'camera', arrivalFollowUp: { deadlineAt: new Date(Date.now() + 30000).toISOString() } };
+      delete process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED;
+      await expect(service.handleCommand('operations.ledger.visits.create.v1', { ...base, body })).rejects.toThrow('VISIT_FOLLOW_UP_UNAVAILABLE');
+      process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED = 'true';
+      const created = await service.handleCommand('operations.ledger.visits.create.v1', { ...base, body }) as { id: string; version: number };
+      const listed = await service.handleCommand('operations.ledger.visits.list.v1', { ...base, body: { ...common, limit: 100 } }) as OperationsVisitEntity[];
+      expect(ManualGuestVisitSchema.parse(JSON.parse(JSON.stringify(listed.find(v => v.id === created.id)))).arrivalFollowUp?.status).toBe('pending');
+      await expect(service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, visitId: created.id, action: 'bind_camera', cameraRegistryId: 'camera', expectedVersion: 1, commandId: 'follow-bind' } })).rejects.toThrow('VISIT_FOLLOW_UP_CAMERA_FIXED');
+      sample.mockResolvedValue(null);
+      await expect(service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, visitId: created.id, action: 'arrive', expectedVersion: 1, commandId: 'follow-arrive' } })).rejects.toThrow('VISIT_FOLLOW_UP_CLOCK_UNAVAILABLE');
+      expect((await visits.findOne({ id: created.id }).lean().exec())?.state).toBe('expected');
+      const boundary = new Date();
+      await visits.updateOne({ id: created.id }, { $set: { 'arrivalFollowUp.deadlineAt': boundary } });
+      sample.mockResolvedValue({ version: 1, state: 'synchronized', bootId, realtimeNs: (BigInt(boundary.getTime()) * 1000000n).toString(), monotonicBeforeNs: '1000000000', monotonicAfterNs: '1000000000', maxErrorUs: 10000, precisionUs: 1, resolutionNs: 1 });
+      await expect(service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, visitId: created.id, action: 'arrive', expectedVersion: 1, commandId: 'follow-arrive' } })).rejects.toThrow('VISIT_FOLLOW_UP_CLOCK_UNAVAILABLE');
+      expect((await visits.findOne({ id: created.id }).lean().exec())?.arrivalFollowUp?.status).toBe('pending');
+      await visits.updateOne({ id: created.id }, { $set: { 'arrivalFollowUp.deadlineAt': new Date(body.arrivalFollowUp.deadlineAt) } });
+      sample.mockImplementation(validSample);
+      await service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, visitId: created.id, action: 'arrive', expectedVersion: 1, commandId: 'follow-arrive' } });
+      expect((await visits.findOne({ id: created.id }).lean().exec())?.arrivalFollowUp?.status).toBe('fulfilled');
+      const missed = await service.handleCommand('operations.ledger.visits.create.v1', { ...base, body: { ...body, visitRef: `v_${'8'.repeat(32)}`, commandId: 'arrival-follow-up-missed' } }) as { id: string };
+      await visits.updateOne({ id: missed.id }, { $set: { 'arrivalFollowUp.deadlineAt': new Date(Date.now() - 60000) } });
+      await expect(service.handleCommand('operations.ledger.visits.transition.v1', { ...base, allowedCameraIds: ['other'], body: { ...common, visitId: missed.id, action: 'arrive', expectedVersion: 1, commandId: 'follow-wrong-camera' } })).rejects.toThrow();
+      expect(await outbox.countDocuments({ eventId: missed.id })).toBe(0);
+      sample.mockResolvedValue(null);
+      expect((await domain.runDueVisitFollowUps({ tenantId: 'tenant', limit: 10 })).emitted).toBe(0);
+      expect((await visits.findOne({ id: missed.id }).lean().exec())?.arrivalFollowUp?.status).toBe('pending');
+      sample.mockImplementation(validSample);
+      expect((await domain.runDueVisitFollowUps({ tenantId: 'tenant', limit: 10 })).emitted).toBe(1);
+      expect((await domain.runDueVisitFollowUps({ tenantId: 'tenant', limit: 10 })).emitted).toBe(0);
+      expect(await outbox.countDocuments({ tenantId: 'tenant', eventId: missed.id, eventType: 'operations.visit.arrival-deadline-missed.v1' })).toBe(1);
+      expect((await visits.findOne({ id: missed.id }).lean().exec())?.arrivalFollowUp?.status).toBe('missed');
+      await service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, visitId: missed.id, action: 'arrive', expectedVersion: 2, commandId: 'follow-arrive-late' } });
+      expect((await visits.findOne({ id: missed.id }).lean().exec())?.arrivalFollowUp?.status).toBe('missed');
+      expect(await audits.countDocuments({ tenantId: 'tenant', entityId: missed.id, action: 'visit.arrival_deadline_missed' })).toBe(1);
+      const late = await service.handleCommand('operations.ledger.visits.create.v1', { ...base, body: { ...body, visitRef: `v_${'7'.repeat(32)}`, commandId: 'arrival-follow-up-late' } }) as { id: string };
+      await visits.updateOne({ id: late.id }, { $set: { 'arrivalFollowUp.deadlineAt': new Date(Date.now() - 60000) } });
+      await service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, visitId: late.id, action: 'arrive', expectedVersion: 1, commandId: 'arrive-before-sweep' } });
+      const lateRow = await visits.findOne({ id: late.id }).lean().exec();
+      expect(lateRow?.state).toBe('arrived'); expect(lateRow?.arrivalFollowUp?.status).toBe('missed');
+      await domain.runDueVisitFollowUps({ tenantId: 'tenant', limit: 10 });
+      expect(await outbox.countDocuments({ eventId: late.id, eventType: 'operations.visit.arrival-deadline-missed.v1' })).toBe(1);
+      expect(await audits.countDocuments({ entityId: late.id, action: 'visit.arrival_deadline_missed' })).toBe(1);
+      const race = await service.handleCommand('operations.ledger.visits.create.v1', { ...base, body: { ...body, visitRef: `v_${'6'.repeat(32)}`, commandId: 'arrival-follow-up-race' } }) as { id: string };
+      await visits.updateOne({ id: race.id }, { $set: { 'arrivalFollowUp.deadlineAt': new Date(Date.now() - 60000) } });
+      await Promise.allSettled([
+        domain.runDueVisitFollowUps({ tenantId: 'tenant', limit: 10 }),
+        service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, visitId: race.id, action: 'arrive', expectedVersion: 1, commandId: 'race-arrive' } }),
+      ]);
+      let raced = await visits.findOne({ id: race.id }).lean().exec();
+      if (raced?.state === 'expected') {
+        await service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, visitId: race.id, action: 'arrive', expectedVersion: raced.version, commandId: 'race-arrive-retry' } });
+        raced = await visits.findOne({ id: race.id }).lean().exec();
+      }
+      expect(raced?.state).toBe('arrived'); expect(raced?.arrivalFollowUp?.status).toBe('missed');
+      expect(await outbox.countDocuments({ eventId: race.id, eventType: 'operations.visit.arrival-deadline-missed.v1' })).toBe(1);
+      expect(await audits.countDocuments({ entityId: race.id, action: 'visit.arrival_deadline_missed' })).toBe(1);
+    } finally { sample.mockRestore(); if (previous === undefined) delete process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED; else process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED = previous; }
+  });
+
 });

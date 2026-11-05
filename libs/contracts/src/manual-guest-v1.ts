@@ -10,8 +10,9 @@ const scope = { siteId: reference, areaId: reference };
 const actor = { actorId: reference, actorRole: reference };
 const create = z.object({ ...scope, commandId: reference, expectedVersion: z.literal(0),
   visitRef: z.string().regex(/^v_[a-f0-9]{32}$/), hostRef: z.string().regex(/^h_[a-f0-9]{32}$/).nullable(),
-  expectedFrom: instant, expectedUntil: instant, cameraRegistryId: reference.optional() }).strict();
-function windowValid(value: { expectedFrom: string; expectedUntil: string }, context: z.RefinementCtx) {
+  expectedFrom: instant, expectedUntil: instant, cameraRegistryId: reference.optional(), arrivalFollowUp: z.object({ deadlineAt: instant }).strict().optional() }).strict();
+function windowValid(value: { expectedFrom: string; expectedUntil: string; cameraRegistryId?: string; arrivalFollowUp?: { deadlineAt: string } }, context: z.RefinementCtx) {
+  if (value.arrivalFollowUp && !value.cameraRegistryId) context.addIssue({ code: 'custom', path: ['arrivalFollowUp'], message: 'Camera is required for arrival follow-up' });
   const duration = Date.parse(value.expectedUntil) - Date.parse(value.expectedFrom);
   if (duration <= 0 || duration > 366 * 86_400_000)
     context.addIssue({ code: 'custom', path: ['expectedUntil'], message: 'Visit window must be positive and at most 366 days' });
@@ -30,13 +31,13 @@ export const ManualGuestMutationResultSchema = z.object({ id: reference, state: 
   version: z.number().int().positive().safe() }).strict();
 export const ManualGuestVisitSchema = ManualGuestMutationResultSchema.extend({ tenantId: reference, ...scope,
   visitRef: create.shape.visitRef, hostRef: create.shape.hostRef, expectedFrom: instant, expectedUntil: instant,
-  updatedAt: instant, cameraRegistryId: reference.optional() }).strict();
+  updatedAt: instant, cameraRegistryId: reference.optional(), arrivalFollowUp: z.object({ deadlineAt: instant, status: z.enum(['pending', 'fulfilled', 'missed']), cycleId: reference, missedAt: instant.optional() }).strict().optional() }).strict();
 export type ManualGuestCreateBody = z.infer<typeof ManualGuestCreateBodySchema>;
 export type ManualGuestListBody = z.infer<typeof ManualGuestListBodySchema>;
 export type ManualGuestTransitionBody = z.infer<typeof ManualGuestTransitionBodySchema>;
 
 export const ManualGuestChoicesBodySchema = z.object({ siteId: reference, limit: z.number().int().min(1).max(100) }).strict();
 export const ManualGuestOwnerChoicesBodySchema = ManualGuestChoicesBodySchema.extend(actor).strict();
-export const ManualGuestOwnerChoicesResultSchema = z.object({choices:z.array(z.object({siteId:reference,areaId:reference,label:reference,cameraIds:z.array(reference).max(64).refine(ids=>new Set(ids).size===ids.length).optional()}).strict()).max(100),hasMore:z.boolean(),cameraBindingAvailable:z.boolean().optional()}).strict();
+export const ManualGuestOwnerChoicesResultSchema = z.object({choices:z.array(z.object({siteId:reference,areaId:reference,label:reference,cameraIds:z.array(reference).max(64).refine(ids=>new Set(ids).size===ids.length).optional()}).strict()).max(100),hasMore:z.boolean(),cameraBindingAvailable:z.boolean().optional(),arrivalFollowUpAvailable:z.boolean().optional()}).strict();
 export const ManualGuestChoicesResultSchema = z.object({ choices: z.array(z.object({siteId:reference,areaId:reference,label:reference}).strict()).max(100),hasMore:z.boolean() }).strict();
-export const ManualGuestExtendedChoicesResultSchema = z.object({choices:z.array(z.object({siteId:reference,areaId:reference,label:reference,cameras:z.array(z.object({registryId:reference,label:reference,writable:z.boolean()}).strict()).max(64).refine(items=>new Set(items.map(item=>item.registryId)).size===items.length)}).strict()).max(100),hasMore:z.boolean(),cameraChoicesAvailable:z.boolean(),cameraBindingAvailable:z.boolean()}).strict();
+export const ManualGuestExtendedChoicesResultSchema = z.object({choices:z.array(z.object({siteId:reference,areaId:reference,label:reference,cameras:z.array(z.object({registryId:reference,label:reference,writable:z.boolean()}).strict()).max(64).refine(items=>new Set(items.map(item=>item.registryId)).size===items.length)}).strict()).max(100),hasMore:z.boolean(),cameraChoicesAvailable:z.boolean(),cameraBindingAvailable:z.boolean(),arrivalFollowUpAvailable:z.boolean().optional()}).strict();

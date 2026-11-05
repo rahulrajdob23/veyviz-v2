@@ -2256,6 +2256,70 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     return rule;
   }
 
+  private async assertVisitArrivalIndex(visits: Model<OperationsVisitEntity>) {
+    const indexes = await visits.collection.indexes();
+    const key = { tenantId: 1, 'arrivalFollowUp.status': 1, 'arrivalFollowUp.deadlineAt': 1, id: 1 };
+    if (!indexes.some(index => index.name === 'visit_arrival_followup_due_v1' && JSON.stringify(index.key) === JSON.stringify(key) &&
+      !index.unique && !index.sparse && !index.partialFilterExpression && !index.collation && index.hidden !== true && index.expireAfterSeconds === undefined))
+      throw new ServiceUnavailableException('VISIT_FOLLOW_UP_UNAVAILABLE');
+  }
+
+  private async recordMissedVisitArrival(tenantId: string, visit: OperationsVisitEntity, follow: { cycleId: string; deadlineAt: Date }, camera: string,
+    occurredAt: Date, clockProof: { before: unknown; after: unknown }, session: ClientSession) {
+    const eventType = 'operations.visit.arrival-deadline-missed.v1';
+    const idempotencyKey = `visit-arrival:${createHash('sha256').update(JSON.stringify([tenantId, visit.id, follow.cycleId])).digest('hex')}`;
+    await this.auditModel.create([{ tenantId, entityType: 'operations-visit', entityId: visit.id, action: 'visit.arrival_deadline_missed', actorId: 'operations-ledger-service', actorRole: 'service', commandId: idempotencyKey, commandDigest: idempotencyKey, commandOutcome: { visitId: visit.id, cycleId: follow.cycleId, version: visit.version }, createdAt: occurredAt }], { session });
+    await this.outboxModel.create([{ id: idempotencyKey, tenantId, eventId: visit.id, eventType, sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: occurredAt, envelope: { eventType, tenantId, siteId: visit.siteId, areaId: visit.areaId, visitId: visit.id, registryId: camera, cycleId: follow.cycleId, visitVersion: visit.version, deadlineAt: follow.deadlineAt, occurredAt, clockProof } }], { session });
+  }
+
+  async runDueVisitFollowUps(input: { tenantId: string; limit: number }) {
+    if (process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED !== 'true' || process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED !== 'true') return { scanned: 0, emitted: 0 };
+    if (!input.tenantId?.trim() || !Number.isInteger(input.limit) || input.limit < 1 || input.limit > 100) throw new BadRequestException('INVALID_LEDGER_DUE_BATCH');
+    const visits = this.eventModel.db.model<OperationsVisitEntity>(OperationsVisitEntity.name);
+    if ([this.settingsModel.db, this.auditModel.db, this.outboxModel.db, this.mappingModel.db, this.areaModel.db].some(db => db !== visits.db)) throw new Error('ledger_models_require_same_mongo_connection');
+    await this.assertVisitArrivalIndex(visits);
+    const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).lean().exec();
+    if (!settings?.enabled) return { scanned: 0, emitted: 0 };
+    const cursor = settings.visitArrivalCursor, version = settings.visitArrivalCursorVersion ?? 0;
+    if (!Number.isSafeInteger(version) || version < 0 || cursor && (!(cursor.dueAt instanceof Date) || !(cursor.sweepAsOf instanceof Date) || !Number.isFinite(cursor.dueAt.getTime()) || !Number.isFinite(cursor.sweepAsOf.getTime()) || cursor.dueAt > cursor.sweepAsOf || typeof cursor.visitId !== 'string' || !cursor.visitId)) throw new Error('VISIT_ARRIVAL_CURSOR_INVALID');
+    const sweepAsOf = cursor?.sweepAsOf ?? new Date();
+    const filter: Record<string, unknown> = { tenantId: input.tenantId, state: 'expected', 'arrivalFollowUp.status': 'pending', 'arrivalFollowUp.deadlineAt': { $lte: sweepAsOf } };
+    if (cursor) filter.$or = [{ 'arrivalFollowUp.deadlineAt': { $gt: cursor.dueAt } }, { 'arrivalFollowUp.deadlineAt': cursor.dueAt, id: { $gt: cursor.visitId } }];
+    const due = await visits.find(filter).sort({ 'arrivalFollowUp.deadlineAt': 1, id: 1 }).limit(input.limit).maxTimeMS(10000).lean().exec();
+    if (!due.length && !cursor) return { scanned: 0, emitted: 0 };
+    let emitted = 0;
+    for (const candidate of due) {
+      const follow = candidate.arrivalFollowUp, camera = candidate.cameraRegistryId;
+      if (!follow || !(follow.deadlineAt instanceof Date) || !Number.isFinite(follow.deadlineAt.getTime()) || !follow.cycleId || !camera) continue;
+      const changed = await this.withActiveTenantFence(input.tenantId, async session => {
+        const current = await this.settingsModel.findOne({ tenantId: input.tenantId, enabled: true }).session(session).lean().exec();
+        if (!current) return false;
+        const area = await this.areaModel.collection.updateOne({ tenantId: input.tenantId, siteId: candidate.siteId, id: candidate.areaId, enabled: true }, { $inc: { visitScopeFence: 1 } }, { session });
+        if (area.matchedCount !== 1) return false;
+        const pinned = await this.mappingModel.collection.updateOne({ tenantId: input.tenantId, siteId: candidate.siteId, areaId: candidate.areaId, cameraId: camera, enabled: true }, { $inc: { visitScopeFence: 1 } }, { session });
+        if (pinned.matchedCount !== 1) return false;
+        const before = await readKernelClockSample(), occurredAt = new Date(), after = await readKernelClockSample();
+        const bound = before && after && businessTransitionClockBound(before, after, occurredAt.getTime());
+        if (!bound || bound.lowerAt < follow.deadlineAt.getTime()) return false;
+        const visit = await visits.findOneAndUpdate({ tenantId: input.tenantId, id: candidate.id, siteId: candidate.siteId, areaId: candidate.areaId, cameraRegistryId: camera, state: 'expected', version: candidate.version, 'arrivalFollowUp.status': 'pending', 'arrivalFollowUp.cycleId': follow.cycleId, 'arrivalFollowUp.deadlineAt': follow.deadlineAt },
+          { $set: { 'arrivalFollowUp.status': 'missed', 'arrivalFollowUp.missedAt': occurredAt, updatedAt: occurredAt }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
+        if (!visit) return false;
+        await this.recordMissedVisitArrival(input.tenantId, visit, follow, camera, occurredAt, { before, after }, session);
+        return true;
+      });
+      if (changed) emitted++;
+    }
+    const last = due[due.length - 1], lastDue = last?.arrivalFollowUp?.deadlineAt;
+    const nextCursor = due.length === input.limit && last && lastDue instanceof Date ? { dueAt: lastDue, visitId: last.id, sweepAsOf } : undefined;
+    const cursorFilter = settings.visitArrivalCursorVersion === undefined ? { visitArrivalCursorVersion: { $exists: false } } : { visitArrivalCursorVersion: version };
+    await this.withActiveTenantFence(input.tenantId, async session => {
+      const updated = await this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, ...cursorFilter }, { ...(nextCursor ? { $set: { visitArrivalCursor: nextCursor } } : { $unset: { visitArrivalCursor: 1 } }), $inc: { visitArrivalCursorVersion: 1 } }, { session });
+      if (updated.matchedCount !== 1) throw new ConflictException('VISIT_ARRIVAL_CURSOR_CONFLICT');
+      return true;
+    });
+    return { scanned: due.length, emitted };
+  }
+
   async visitChoices(input: { tenantId: string; siteId: string; allowedCameraIds: string[]; limit: number }) {
     if (process.env.OPERATIONS_MANUAL_VISITS_ENABLED !== 'true') throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
     if (!Array.isArray(input.allowedCameraIds) || !input.allowedCameraIds.length) throw new ForbiddenException('Operations scope does not allow this area.');
@@ -2272,8 +2336,11 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     if (rows.some(row => typeof row._id !== 'string' || !row._id.trim() || row._id !== row._id.trim() || row._id.length > 200 || row.areas.length !== 1 ||
       row.areas[0].id !== row._id || !Array.isArray(row.cameraIds) || row.cameraIds.some(id=>typeof id!=='string'||!input.allowedCameraIds.includes(id)) || typeof row.areas[0].name !== 'string' || !row.areas[0].name.trim() || row.areas[0].name.trim().length > 200))
       throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    let arrivalFollowUpAvailable = process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED === 'true' && process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED === 'true';
+    if (arrivalFollowUpAvailable) { try { await this.assertVisitArrivalIndex(this.eventModel.db.model<OperationsVisitEntity>(OperationsVisitEntity.name)); } catch { arrivalFollowUpAvailable = false; } }
     return { choices: rows.slice(0, input.limit).map(row => ({ siteId: input.siteId, areaId: row._id, label: row.areas[0].name.trim(), cameraIds:row.cameraIds.length>64?[]:[...row.cameraIds].sort() })),
-      hasMore: rows.length > input.limit, cameraBindingAvailable:process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED==='true' };
+      hasMore: rows.length > input.limit, cameraBindingAvailable:process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED==='true',
+      ...(arrivalFollowUpAvailable ? { arrivalFollowUpAvailable: true } : {}) };
   }
 
   private async assertVisitArea(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[] }, session?: ClientSession) {
@@ -2320,18 +2387,18 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     const cameras=await this.visitAllowedCameras(input);
     return visits.find({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId, $or:[{cameraRegistryId:{$exists:false}},{cameraRegistryId:{$in:cameras}}] })
       .select({ _id: 0, id: 1, tenantId: 1, siteId: 1, areaId: 1, cameraRegistryId:1, visitRef: 1, hostRef: 1,
-        expectedFrom: 1, expectedUntil: 1, state: 1, version: 1, updatedAt: 1 })
+        expectedFrom: 1, expectedUntil: 1, arrivalFollowUp: 1, state: 1, version: 1, updatedAt: 1 })
       .sort({ id: 1 }).limit(input.limit).lean().exec();
   }
 
   async writeVisit(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[]; actorId: string; actorRole: string;
     commandId: string; expectedVersion: number; action: 'create' | 'arrive' | 'admit' | 'deny' | 'depart' | 'bind_camera';
-    visitId?: string; visitRef?: string; hostRef?: string | null; expectedFrom?: string; expectedUntil?: string; cameraRegistryId?:string }) {
+    visitId?: string; visitRef?: string; hostRef?: string | null; expectedFrom?: string; expectedUntil?: string; cameraRegistryId?:string; arrivalFollowUp?: { deadlineAt: string } }) {
     const visits = await this.visitScope(input);
     const digest = createHash('sha256').update(JSON.stringify({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
       actorId: input.actorId, actorRole: input.actorRole, expectedVersion: input.expectedVersion, action: input.action,
       visitId: input.visitId, visitRef: input.visitRef, hostRef: input.hostRef, expectedFrom: input.expectedFrom, expectedUntil: input.expectedUntil,
-      ...(input.cameraRegistryId===undefined?{}:{cameraRegistryId:input.cameraRegistryId}) })).digest('hex');
+      ...(input.cameraRegistryId===undefined?{}:{cameraRegistryId:input.cameraRegistryId}), ...(input.arrivalFollowUp===undefined?{}:{arrivalFollowUp:input.arrivalFollowUp}) })).digest('hex');
     return this.withActiveTenantFence(input.tenantId, async session => {
       await this.assertVisitArea(input, session);
       const cameras=await this.visitAllowedCameras(input,session);
@@ -2347,8 +2414,12 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         return receipt.commandOutcome;
       }
       if(input.cameraRegistryId!==undefined&&process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED!=='true')throw new ServiceUnavailableException('VISIT_CAMERA_BINDING_UNAVAILABLE');
+      if(input.arrivalFollowUp && (input.action !== 'create' || !input.cameraRegistryId || process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED !== 'true')) throw new ServiceUnavailableException('VISIT_FOLLOW_UP_UNAVAILABLE');
+      if(input.arrivalFollowUp && (!Number.isFinite(Date.parse(input.arrivalFollowUp.deadlineAt)) || Date.parse(input.arrivalFollowUp.deadlineAt) <= Date.now())) throw new BadRequestException('INVALID_VISIT_FOLLOW_UP_DEADLINE');
+      if(input.arrivalFollowUp) await this.assertVisitArrivalIndex(visits);
       if(input.action!=='create'){const existing=await visits.findOne({tenantId:input.tenantId,siteId:input.siteId,areaId:input.areaId,id:input.visitId,...visible}).session(session).lean().exec();
-        if(!existing)throw new ConflictException('VISIT_TRANSITION_CONFLICT');if(existing.cameraRegistryId)await pin(existing.cameraRegistryId);}
+        if(!existing)throw new ConflictException('VISIT_TRANSITION_CONFLICT');if(existing.cameraRegistryId)await pin(existing.cameraRegistryId);
+        if(input.action==='bind_camera' && existing.arrivalFollowUp) throw new ConflictException('VISIT_FOLLOW_UP_CAMERA_FIXED');}
       if(input.cameraRegistryId!==undefined)await pin(input.cameraRegistryId);
       const now = new Date();
       let result: OperationsVisitEntity | null;
@@ -2356,6 +2427,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         try {
           const created = await visits.create([{ id: `visit:${randomUUID()}`, tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
             visitRef: input.visitRef, hostRef: input.hostRef, ...(input.cameraRegistryId===undefined?{}:{cameraRegistryId:input.cameraRegistryId}), expectedFrom: new Date(input.expectedFrom!), expectedUntil: new Date(input.expectedUntil!),
+            ...(input.arrivalFollowUp ? { arrivalFollowUp: { deadlineAt: new Date(input.arrivalFollowUp.deadlineAt), status: 'pending', cycleId: input.commandId } } : {}),
             state: 'expected', version: 1, updatedAt: now }], { session });
           result = created[0].toObject();
         } catch (error) {
@@ -2371,7 +2443,24 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         const filter: Record<string, unknown> = { tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
           id: input.visitId, version: input.expectedVersion, state: allowed[input.action], ...visible };
         if (input.action === 'admit') { filter.expectedFrom = { $lte: now }; filter.expectedUntil = { $gte: now }; }
-        result = await visits.findOneAndUpdate(filter, { $set: { state: next[input.action], updatedAt: now, ...(input.action==='bind_camera'?{cameraRegistryId:input.cameraRegistryId}: {}) }, $inc: { version: 1 } },
+        if (input.action === 'arrive') {
+          const current = await visits.findOne(filter).session(session).lean().exec();
+          if (!current) throw new ConflictException('VISIT_TRANSITION_CONFLICT');
+          const follow = current.arrivalFollowUp;
+          let late: { before: unknown; after: unknown; occurredAt: Date } | undefined;
+          let followUpdate: Record<string, unknown> = {};
+          if (follow?.status === 'pending') {
+            if (!current.cameraRegistryId || !(follow.deadlineAt instanceof Date) || !Number.isFinite(follow.deadlineAt.getTime()) || !follow.cycleId) throw new ServiceUnavailableException('VISIT_FOLLOW_UP_UNAVAILABLE');
+            const before = await readKernelClockSample(), occurredAt = new Date(), after = await readKernelClockSample();
+            const bound = before && after && businessTransitionClockBound(before, after, occurredAt.getTime());
+            if (!bound || bound.lowerAt < follow.deadlineAt.getTime() && bound.upperAt >= follow.deadlineAt.getTime()) throw new ServiceUnavailableException('VISIT_FOLLOW_UP_CLOCK_UNAVAILABLE');
+            filter['arrivalFollowUp.status'] = 'pending'; filter['arrivalFollowUp.cycleId'] = follow.cycleId; filter['arrivalFollowUp.deadlineAt'] = follow.deadlineAt;
+            if (bound.upperAt < follow.deadlineAt.getTime()) followUpdate = { 'arrivalFollowUp.status': 'fulfilled' };
+            else { late = { before, after, occurredAt }; followUpdate = { 'arrivalFollowUp.status': 'missed', 'arrivalFollowUp.missedAt': occurredAt }; }
+          }
+          result = await visits.findOneAndUpdate(filter, { $set: { state: 'arrived', updatedAt: now, ...followUpdate }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
+          if (result && late && follow && current.cameraRegistryId) await this.recordMissedVisitArrival(input.tenantId, result, follow, current.cameraRegistryId, late.occurredAt, { before: late.before, after: late.after }, session);
+        } else result = await visits.findOneAndUpdate(filter, { $set: { state: next[input.action], updatedAt: now, ...(input.action==='bind_camera'?{cameraRegistryId:input.cameraRegistryId}: {}) }, $inc: { version: 1 } },
           { new: true, session }).lean().exec();
         if (!result) throw new ConflictException('VISIT_TRANSITION_CONFLICT');
       }

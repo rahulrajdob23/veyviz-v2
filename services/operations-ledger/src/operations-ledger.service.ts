@@ -67,6 +67,10 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
         catch { this.logger.warn('Ledger due facts remain pending for an eligible tenant'); }
         try { await this.domain.runAcceptanceDueTasks({ tenantId, limit: 10 }); }
         catch { this.logger.warn('Ledger acceptance facts remain pending for an eligible tenant'); }
+        if (process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED === 'true') {
+          try { await this.domain.runDueVisitFollowUps({ tenantId, limit: 10 }); }
+          catch { this.logger.warn('Visit arrival facts remain pending for an eligible tenant'); }
+        }
       }
       if (tenants.length < 10) this.dueAfterTenantId = undefined;
     })().catch(() => { this.logger.warn('Ledger due tenant scan unavailable'); })

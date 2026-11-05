@@ -2,12 +2,14 @@ import {NotificationRuntime} from '../notification-decisions/notification-runtim
 import {ResponsePolicyTopologyScope} from './response-policy.topology-scope';
 import {ResponsePolicyRouteOwner} from './response-policy-route.owner';
 import {policy as fixture} from './response-policy.test-fixtures';
+import {RESPONSE_POLICY_MODEL} from './response-policy.store';
 
 it('reopens a genuine mounted capability with execution OFF and offers the second native-anchored deadline',async()=>{
   const oldToken=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE,oldGate=process.env.I3_LEDGER_PATH_QUALIFIED;
   process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;delete process.env.I3_LEDGER_PATH_QUALIFIED;
   try{
-    const connection={model:jest.fn(()=>({}))},outbox={registerI4AttemptGuard:jest.fn()};
+    const ownerModel = {};
+    const connection={models:{[RESPONSE_POLICY_MODEL]:ownerModel},model:jest.fn(()=>ownerModel)},outbox={registerI4AttemptGuard:jest.fn()};
     const runtime=new NotificationRuntime(connection as never,{} as never,{} as never,outbox as never,{} as never,{} as never);
     const topology=new ResponsePolicyTopologyScope(),capability=Reflect.get(runtime,'ledgerPolicyCapability').call(runtime);topology.bindLedgerSources(capability);
     const policy=fixture();policy.state='draft';policy.location={kind:'drawing',id:'drawing',siteId:'site',revision:'drawing-revision'};

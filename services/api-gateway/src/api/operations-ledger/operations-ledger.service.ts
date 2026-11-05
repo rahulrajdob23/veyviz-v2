@@ -137,7 +137,7 @@ export class OperationsLedgerService {
         return [id,camera.name] as const;
       }));names=new Map(entries);
     }catch{cameraChoicesAvailable=false;names=new Map();}
-    return ManualGuestExtendedChoicesResultSchema.parse({choices:parsed.data.choices.map(({cameraIds,...choice})=>({...choice,cameras:cameraChoicesAvailable?(cameraIds??[]).map(registryId=>({registryId,label:names.get(registryId)!,writable:writeAllowed.has(registryId)})):[]})),hasMore:parsed.data.hasMore,cameraChoicesAvailable,cameraBindingAvailable:parsed.data.cameraBindingAvailable===true&&cameraChoicesAvailable});
+    return ManualGuestExtendedChoicesResultSchema.parse({choices:parsed.data.choices.map(({cameraIds,...choice})=>({...choice,cameras:cameraChoicesAvailable?(cameraIds??[]).map(registryId=>({registryId,label:names.get(registryId)!,writable:writeAllowed.has(registryId)})):[]})),hasMore:parsed.data.hasMore,cameraChoicesAvailable,cameraBindingAvailable:parsed.data.cameraBindingAvailable===true&&cameraChoicesAvailable,...(parsed.data.arrivalFollowUpAvailable===true&&parsed.data.cameraBindingAvailable===true&&cameraChoicesAvailable?{arrivalFollowUpAvailable:true}:{})});
   }
 
   async listVisits(input: ScopedInput & { query: ManualGuestListQuery }) {

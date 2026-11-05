@@ -42,3 +42,12 @@ test('manual guest choices expose only bounded named locations without caller id
   assert.equal(choiceResult.safeParse({ ...named, choices: [{ ...named.choices[0], label: '' }] }).success, false);
   assert.equal(choiceResult.safeParse({ ...named, hostRef: 'private' }).success, false);
 });
+
+test('arrival follow-up is explicit, camera bound and additive', () => {
+  const follow = { deadlineAt: '2026-11-03T21:00:00.000Z' };
+  const input = { ...valid, cameraRegistryId: 'camera', arrivalFollowUp: follow };
+  assert.deepEqual(create.parse(input), input);
+  assert.equal(create.safeParse({ ...valid, arrivalFollowUp: follow }).success, false);
+  assert.equal(create.safeParse({ ...input, arrivalFollowUp: { ...follow, state: 'missed' } }).success, false);
+  assert.equal(choiceResult.safeParse({ choices: [], hasMore: false, arrivalFollowUpAvailable: true }).success, false);
+});

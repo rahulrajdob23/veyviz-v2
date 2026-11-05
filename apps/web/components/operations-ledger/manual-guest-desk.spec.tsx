@@ -157,3 +157,22 @@ it('discards an unresolved action when the authenticated scope changes', async (
   expect(host.textContent).not.toContain('Staff action recorded'); expect(host.textContent).not.toContain('visit:private');
   await act(async () => root.unmount());
 });
+
+it('records an explicitly configured camera arrival deadline and reopens its state', async () => {
+  jest.mocked(guestAreas).mockResolvedValue({ choices: [{ siteId: 'site-a', areaId: 'area-private', label: 'Reception', cameras: [{ registryId: 'camera-private', label: 'Entrance camera', writable: true }] }], hasMore: false, cameraChoicesAvailable: true, cameraBindingAvailable: true, arrivalFollowUpAvailable: true });
+  jest.mocked(createGuest).mockImplementation(async (_scope, body) => {
+    jest.mocked(guestVisits).mockResolvedValue([{ id: 'visit:follow', tenantId: 'tenant-a', siteId: 'site-a', areaId: 'area-private', visitRef: body.visitRef, hostRef: null, expectedFrom: body.expectedFrom, expectedUntil: body.expectedUntil, updatedAt: body.expectedFrom, state: 'expected', version: 1, cameraRegistryId: body.cameraRegistryId, arrivalFollowUp: { deadlineAt: body.arrivalFollowUp!.deadlineAt, status: 'pending', cycleId: body.commandId } }]);
+    return { id: 'visit:follow', state: 'expected', version: 1 };
+  });
+  const host = document.createElement('div'), root = createRoot(host);
+  await act(async () => root.render(<ManualGuestDesk />));
+  const area = host.querySelector('select')!; await act(async () => { area.value = 'area-private'; area.dispatchEvent(new Event('change', { bubbles: true })); });
+  const camera = Array.from(host.querySelectorAll('label')).find(label => label.textContent?.startsWith('Camera (optional)'))!.querySelector('select')!;
+  await act(async () => { camera.value = 'camera-private'; camera.dispatchEvent(new Event('change', { bubbles: true })); host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click(); });
+  const times = host.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]');
+  for (const [index, value] of ['2099-11-04T09:30', '2099-11-04T09:00', '2099-11-04T10:00'].entries()) await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(times[index], value); times[index].dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(async () => Array.from(host.querySelectorAll('button')).find(item => item.textContent === 'Record expected guest')!.click());
+  expect(jest.mocked(createGuest).mock.calls[0][1]).toMatchObject({ cameraRegistryId: 'camera-private', arrivalFollowUp: { deadlineAt: new Date('2099-11-04T09:30').toISOString() } });
+  expect(host.textContent).toContain('Arrival follow-up: Pending'); expect(host.textContent).not.toContain('Save camera');
+  await act(async () => root.unmount());
+});
