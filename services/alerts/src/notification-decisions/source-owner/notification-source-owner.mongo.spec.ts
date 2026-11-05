@@ -357,7 +357,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
     await transact(session=>seed(session,'paused-source',true,false));
     const outbox=new DeliveryOutboxService(jobs,attempts),send=jest.fn(async()=>({providerMessageId:'isolated-provider-receipt'}));
-    const input={tenantId,sourceDomain:'alerts' as const,sourceId:'paused-source',recipient:'qa@example.invalid',channel:'email' as const,provider:'smtp',idempotencyKey:'before-pause-fixture',payload:{}};
+    const input:import('../../services/delivery-outbox.service').EnqueueDeliveryJobInput={tenantId,sourceDomain:'alerts',sourceId:'paused-source',recipient:'qa@example.invalid',channel:'email' as const,provider:'smtp',idempotencyKey:'before-pause-fixture',payload:{}};
     try{
       await outbox.enqueueAndSend(input,{channel:'email',provider:'smtp',send});
       for(let i=0;i<200;i++){if((await jobs.findOne({tenantId,sourceId:'paused-source'}).lean())?.status==='sent')break;await new Promise(resolve=>setTimeout(resolve,10));}
