@@ -400,11 +400,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       monotonicBeforeNs:String(monotonic),monotonicAfterNs:String(monotonic+1000n),maxErrorUs:500,precisionUs:1,resolutionNs:1000 as const};};
     const observer=new PolicyCoverageObserver(native.connection,{observe:async()=>observed==='unknown'?({version:1 as const,tenantId,registryId:'resource-b',state:'unknown' as const,reason:'control_unavailable' as const}):({version:1 as const,tenantId,registryId:'resource-b',state:observed,scope})},kernel);
     const delivery=new PolicyCoverageDelivery(native.connection),outbox=new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),evaluation=new HealthCoverageEvaluationDispatcher(outbox,healthExecutor);
+    const transitions:Array<{policyId:string;source:{tenantId:string;registryId:string;eventId:string};transition:unknown}>=[];
     Reflect.set(delivery,'alerts',{send:({cmd}:{cmd:string},payload:any)=>{const {internalToken:_token,...body}=payload;
       if(cmd==='alerts.response-policy.source-monitor.current.v1')return from(healthSources.monitors(payload));
       if(cmd==='alerts.health.coverage.create.v1')return from(healthCreate.create(body));
       if(cmd==='alerts.health.coverage.evidence.accept.v1')return from(healthEvidence.accept(body).then(data=>({data})));
-      if(cmd==='alerts.health.coverage.transition.accept.v1')return from(healthLifecycle.accept(body).then(data=>({data})));
+      if(cmd==='alerts.health.coverage.transition.accept.v1'){transitions.push(structuredClone(body) as typeof transitions[number]);return from(healthLifecycle.accept(body).then(data=>({data})));}
       throw new Error('fixture_health_delivery_command');},close:()=>undefined});
     const sample=async(offset:number)=>{await native.fresh(offset-50);await observer.sample({version:1,tenantId,registryId:'resource-b',expectedStreamPolicyVersion:1},[epoch],[monitor]);
       for(let n=0;n<4;n++)await delivery.tick();await evaluation.tick(new Date(now));};
@@ -416,7 +417,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(stage){expect(stage.registryIds.sort()).toEqual(['resource-a','resource-b']);expect(stage.incidentIds).toHaveLength(2);}else expect(pendingLedger).toBe(true);
     const sourceAlert=await connection.model<AlertEntity>(AlertEntity.name).findOne({tenantId,cameraId:'resource-b',type:'camera_health'}).lean().exec();
     expect(sourceAlert?.severity).toBe('low');expect(sourceAlert?.cameraId).toBe('resource-b');expect(await rows().countDocuments({tenantId,kind:'health-create-admission'})).toBe(1);
-    return {stage:stage!,monitor,delivery,evaluation,sample,setObserved:(value:'ready'|'not_ready'|'unknown')=>{observed=value;}};
+    return {stage:stage!,monitor,delivery,evaluation,sample,transitions,setObserved:(value:'ready'|'not_ready'|'unknown')=>{observed=value;}};
   }
   /** Real SOURCE, Ledger task/overdue writer, authenticated receipt and native pin; IAM/kernel/work are explicit synthetic fixture boundaries. */
   async function ledgerStage(timerEnabled=false,preopened=false){
@@ -769,6 +770,31 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'health-evidence'})).toBeGreaterThan(0);
     await timer();expect(await rows().countDocuments({tenantId,kind:'actionable','data.kind':'reminder'})).toBe(1);
     delivery.onModuleDestroy();evaluation.onModuleDestroy();
+  },240000);
+  it('keeps unknown coverage historical and closes only its owned incident on actual ready, idempotently',async()=>{
+    const {delivery,evaluation,sample,setObserved,transitions}=await healthStage(true);
+    const alert=await connection.model<AlertEntity>(AlertEntity.name).findOne({tenantId,cameraId:'resource-b',type:'camera_health'}).lean().exec();
+    const before=await state(),security=before.facts.find(f=>f.kind==='rule');
+    if(!alert?.incidentId||!security?.incidentId||security.incidentId===alert.incidentId)throw new Error('fixture_distinct_incidents_missing');
+    const history=async()=>{const records=await rows().find({tenantId,policyId:selected.policyId,kind:'health-evidence'}).sort({key:1}).lean().exec();return records.map(record=>({key:record.key,data:record.data}));};
+    const frozen=await history();if(!frozen.length)throw new Error('fixture_health_history_missing');
+    setObserved('unknown');await sample(74000);await sample(75000);
+    expect(await connection.model<AlertIncidentEntity>(AlertIncidentEntity.name).findOne({tenantId,id:alert.incidentId}).lean().exec()).toMatchObject({status:'active'});
+    expect(await history()).toEqual(frozen);
+    setObserved('ready');await sample(76000);
+    const transition=transitions.at(-1);if(!transition)throw new Error('fixture_ready_delivery_missing');
+    const proof=await new PolicyCoverageImmutableReader(native.connection).transition(transition.transition);
+    if(!proof||proof.state!=='ready'||proof.observedUpperAt===undefined)throw new Error('fixture_ready_proof_missing');
+    expect(await connection.model<AlertIncidentEntity>(AlertIncidentEntity.name).findOne({tenantId,id:alert.incidentId}).lean().exec()).toMatchObject({status:'closed',closedAt:proof.observedUpperAt,closeReason:'condition_cleared'});
+    expect(await connection.model<AlertIncidentEntity>(AlertIncidentEntity.name).findOne({tenantId,id:security.incidentId}).lean().exec()).toMatchObject({status:'active'});
+    expect((await state()).status).toBe('active');expect(await history()).toEqual(frozen);
+    const journal=connection.model(AlertsIncidentJournalEntity.name),outbox=connection.model(ALERTS_OUTBOX_MODEL);
+    const counts={journal:await journal.countDocuments({tenantId}),outbox:await outbox.countDocuments({tenantId}),jobs:await jobs().countDocuments({tenantId})};
+    expect(await healthLifecycle.accept(transition)).toEqual({status:'duplicate'});
+    for(let i=0;i<4;i++)await delivery.tick();
+    const send=provider();await nativeOutbox.processDueJobs(new Date(now));
+    expect({journal:await journal.countDocuments({tenantId}),outbox:await outbox.countDocuments({tenantId}),jobs:await jobs().countDocuments({tenantId})}).toEqual(counts);
+    expect(send).not.toHaveBeenCalled();delivery.onModuleDestroy();evaluation.onModuleDestroy();
   },240000);
   it('holds a mixed health timer after actual source maintenance changes',async()=>{
     const {monitor,delivery,evaluation}=await healthStage(true);const approval=await healthSources.current(tenantId,monitor.sourceId,new Set(allowed));if(!approval)throw new Error('fixture_health_approval_missing');
