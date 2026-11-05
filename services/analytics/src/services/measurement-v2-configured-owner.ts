@@ -21,7 +21,7 @@ const currentWork = z.object({ data: z.object({ fence: MeasurementWorkFenceSchem
   authorityEventId: z.string().min(1).max(200), projectionSeq: z.number().int().positive().safe(),
   calibrationVersion: z.number().int().positive().safe() }).strict() }).strict();
 const hash = (value: unknown) => createHash('sha256').update(measurementWorkCanonical(value)).digest('hex');
-const unavailable = (): never => { throw new ConfiguredEvaluationUnavailable(); };
+function unavailable(): never { throw new ConfiguredEvaluationUnavailable(); }
 
 /** Derives execution authority from current owner grants; never creates a measurement assignment. */
 @Injectable()

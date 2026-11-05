@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { MediaReadinessService } from './media-readiness.ts';
+import { LiveProjectionService } from './live-projection.ts';
 
 describe('MediaReadinessService', () => {
   it('classifies ready MediaMTX paths into the canonical response', async () => {
@@ -78,6 +79,37 @@ describe('MediaReadinessService', () => {
         : new Response('unavailable', { status: 503 });
     }, { apiBase: 'https://mediamtx:9997' });
     assert.equal((await service.readiness(['missing'])).controlUnavailable, true);
+  });
+
+  it('treats a successful but truncated final page as unavailable', async () => {
+    const service = new MediaReadinessService(async () =>
+      new Response(JSON.stringify({ pageCount: 1, itemCount: 2, items: [{ name: 'other', ready: true }] })),
+    { apiBase: 'https://mediamtx:9997' });
+    assert.equal((await service.readiness(['missing'])).controlUnavailable, true);
+    const projected = await new LiveProjectionService(service).project(
+      { tenantId: 'tenant-a', ownerSubject: 'viewer-a', principalType: 'user' },
+      [{ agentId: 'agent-a', cameraId: 'camera-a', status: 'offline' }],
+    );
+    assert.equal(projected[0].readinessStatus, 'unavailable');
+  });
+
+  it('treats duplicated paths across pages as an unavailable scan', async () => {
+    const service = new MediaReadinessService(async () =>
+      new Response(JSON.stringify({ pageCount: 2, itemCount: 2, items: [{ name: 'same', ready: true }] })),
+    { apiBase: 'https://mediamtx:9997' });
+    assert.equal((await service.readiness(['missing'])).controlUnavailable, true);
+  });
+
+  it('may stop early when every requested path was found', async () => {
+    let calls = 0;
+    const service = new MediaReadinessService(async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ pageCount: 2, itemCount: 2, items: [{ name: 'wanted', ready: true }] }));
+    }, { apiBase: 'https://mediamtx:9997' });
+    const result = await service.readiness(['wanted']);
+    assert.deepEqual(result.readyPaths, ['wanted']);
+    assert.equal(result.controlUnavailable, false);
+    assert.equal(calls, 1);
   });
 
   it('marks a failed or bounded scan unknown', async () => {

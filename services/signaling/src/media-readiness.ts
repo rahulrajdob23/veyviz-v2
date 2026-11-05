@@ -93,6 +93,7 @@ export class MediaReadinessService {
     const deadline = Date.now() + this.timeoutMs;
     const payloads: MediaMtxPathListResponse[] = [];
     const remaining = requested ? new Set(requested) : null;
+    const seenPaths = new Set<string>();
     for (let page = 0; page < 20; page += 1) {
       let payload: MediaMtxPathListResponse | undefined;
       for (const base of this.apiBases) {
@@ -121,7 +122,8 @@ export class MediaReadinessService {
           const candidate = JSON.parse(new TextDecoder().decode(bytes)) as MediaMtxPathListResponse;
           if (!Array.isArray(candidate.items) || !Number.isSafeInteger(candidate.pageCount) ||
               (candidate.pageCount as number) < 0 || !Number.isSafeInteger(candidate.itemCount) ||
-              (candidate.itemCount as number) < 0 || candidate.items.length > 500) throw new Error('invalid page');
+              (candidate.itemCount as number) < 0 || candidate.items.length > 500 ||
+              (candidate.pageCount === 0 && candidate.itemCount !== 0)) throw new Error('invalid page');
           payload = candidate;
           break;
         } catch {
@@ -133,9 +135,19 @@ export class MediaReadinessService {
       if (!payload) break;
       if (payloads.length && (payload.pageCount !== payloads[0].pageCount ||
           payload.itemCount !== payloads[0].itemCount)) break;
+      const names = payload.items!.map((item) => normalizePath(item?.name));
+      if (names.some((name) => !name || seenPaths.has(name)) ||
+          new Set(names).size !== names.length) break;
+      for (const name of names) seenPaths.add(name);
+      if (seenPaths.size > (payload.itemCount as number)) break;
       payloads.push(payload);
-      for (const item of payload.items!) remaining?.delete(normalizePath(item?.name));
-      if ((remaining && remaining.size === 0) || page + 1 >= (payload.pageCount as number)) return payloads;
+      for (const name of names) remaining?.delete(name);
+      if (remaining && remaining.size === 0) return payloads;
+      if (page + 1 >= (payload.pageCount as number)) {
+        // A successful but truncated or inconsistent scan cannot establish absence.
+        if (seenPaths.size !== payload.itemCount) break;
+        return payloads;
+      }
     }
     throw new MediaReadinessError(503, 'MediaMTX control API unavailable', 'mediamtx_control_unavailable');
   }
