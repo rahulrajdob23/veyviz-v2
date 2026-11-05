@@ -148,7 +148,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
       const drain={version:1,tenantId:'tenant-a',prepareId:'fixture-prepare',writerGeneration:7,throughJournalRevision:0,quiescedAt:1};
       await model(RESPONSE_POLICY_MODEL).create([{tenantId:'tenant-a',policyId:sourceControlPolicyId('tenant-a'),kind:SOURCE_CONTROL_KIND,key:'head',
         data:{version:2,writerGeneration:7,throughJournalRevision:0,prepareId:'fixture-prepare',drainReceiptHash:ruleEpisodeHash(drain),status:'active'}},
-        {tenantId:'tenant-a',policyId:sourceControlPolicyId('tenant-a'),kind:'i4.cutover-drain',key:'fixture-prepare',data:drain}],{session:activation});
+        {tenantId:'tenant-a',policyId:sourceControlPolicyId('tenant-a'),kind:'i4.cutover-drain',key:'fixture-prepare',data:drain}],{session:activation,ordered:true});
     });}finally{await activation.endSession();}
     const store=new MongoNotificationDecisionStore(connection);let source!:MongoNotificationSourceOwner;
     const authority=new NotificationActionableAuthority(undefined,undefined,{assertTriggerInSession:(tx,fact,trigger)=>source.assertTriggerInSession(tx,fact,trigger),assertCutInSession:async()=>false});
@@ -337,7 +337,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
       const drain={version:1,tenantId,prepareId:'native-prepare',writerGeneration:7,throughJournalRevision:0,quiescedAt:1};
       await model(RESPONSE_POLICY_MODEL).create([{tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_CONTROL_KIND,key:'head',
         data:{version:2,writerGeneration:7,throughJournalRevision:0,prepareId:'native-prepare',drainReceiptHash:ruleEpisodeHash(drain),status:'active'}},
-        {tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.cutover-drain',key:'native-prepare',data:drain}],{session});
+        {tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.cutover-drain',key:'native-prepare',data:drain}],{session,ordered:true});
     });}finally{await session.endSession();}
     const jobs=model(DeliveryJobEntity.name),attempts=model(DeliveryAttemptEntity.name),outbox=new DeliveryOutboxService(jobs as never,attempts as never);
     const iam=new NotificationRecipientAuthority(routing);jest.spyOn(iam,'assess').mockResolvedValue('eligible'); // Fixture IAM boundary only.

@@ -19,15 +19,15 @@ const previousTokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
 describe('manual incident owner transaction with real Mongo', () => {
   let connection: Connection, owner: AppService, manual: ManualIncidentService;
   const send = jest.fn(); const notify = jest.fn();
-  const model = (name: string) => connection.model<any>(name);
+  const model = <T = any>(name: string) => connection.model<T>(name);
   const body = { commandId: 'command', registryId: 'camera-a', summary: 'Staff report', severity: 'high' as const };
   const request = { tenantId: 'tenant-a', internalToken: 'manual-fixture', actorId: 'person-a', actorType: 'user' as const, permissionId: 'alerts.alerts.write' as const, allowedCameraIds: ['camera-a'], body };
   function makeOwner() {
-    const incidents = model(AlertIncidentEntity.name), alerts = model(AlertEntity.name);
-    const workspace = new AlertsWorkspaceStore(model(AlertTriageGenerationEntity.name), incidents, model(AlertTriageReceiptEntity.name), model(AlertPreferenceEntity.name), model(AlertPreferenceReceiptEntity.name), model(ALERTS_OUTBOX_MODEL));
-    const changes = new AlertsIncidentChangesService(model(AlertsIncidentChangeEntity.name), model(AlertsIncidentChangeCursorEntity.name), alerts, incidents);
+    const incidents = model<AlertIncidentEntity>(AlertIncidentEntity.name), alerts = model<AlertEntity>(AlertEntity.name);
+    const workspace = new AlertsWorkspaceStore(model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name), incidents, model<AlertTriageReceiptEntity>(AlertTriageReceiptEntity.name), model<AlertPreferenceEntity>(AlertPreferenceEntity.name), model<AlertPreferenceReceiptEntity>(AlertPreferenceReceiptEntity.name), model(ALERTS_OUTBOX_MODEL));
+    const changes = new AlertsIncidentChangesService(model<AlertsIncidentChangeEntity>(AlertsIncidentChangeEntity.name), model<AlertsIncidentChangeCursorEntity>(AlertsIncidentChangeCursorEntity.name), alerts, incidents);
     return Object.assign(Object.create(AppService.prototype), { alertModel: alerts, incidentModel: incidents, manualWorkspace: workspace, incidentChanges: changes,
-      triageGenerationModel: model(AlertTriageGenerationEntity.name), topologyClient: { send }, notifier: { notify }, storage: { isEnabled: () => false }, redis: null,
+      triageGenerationModel: model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name), topologyClient: { send }, notifier: { notify }, storage: { isEnabled: () => false }, redis: null,
       signedUrlCache: new Map(), logger: { warn: jest.fn(), log: jest.fn(), verbose: jest.fn() } }) as AppService;
   }
   beforeAll(async () => {
@@ -54,7 +54,7 @@ describe('manual incident owner transaction with real Mongo', () => {
   it('commits one manual event and case, replays exact identity and refuses altered or foreign camera', async () => {
     const first = await manual.create(request); const replay = await manual.create(request); expect(replay).toEqual(first);
     expect(await model(AlertEntity.name).countDocuments({ tenantId: 'tenant-a' })).toBe(1);
-    expect(await model(AlertsIncidentChangeEntity.name).findOne({tenantId:'tenant-a',sourceEventId:first.eventId}).lean()).toMatchObject({queueOperation:'no_queue_change',queueBefore:null,queueAfter:null,after:{sourceKind:'manual',type:'manual_incident'}});
+    expect(await model<AlertsIncidentChangeEntity>(AlertsIncidentChangeEntity.name).findOne({tenantId:'tenant-a',sourceEventId:first.eventId}).lean()).toMatchObject({queueOperation:'no_queue_change',queueBefore:null,queueAfter:null,after:{sourceKind:'manual',type:'manual_incident'}});
     const snapshot = await (owner as any).incidentChanges.readSnapshotPage('tenant-a');
     expect(snapshot.detections).toEqual(expect.arrayContaining([expect.objectContaining({sourceEventId:first.eventId,sourceKind:'manual'})]));
     expect(snapshot.queueDetections).not.toEqual(expect.arrayContaining([expect.objectContaining({sourceEventId:first.eventId})]));
@@ -74,7 +74,7 @@ describe('manual incident owner transaction with real Mongo', () => {
     finally { failure.mockRestore(); }
     expect(await model(AlertEntity.name).countDocuments({tenantId:'tenant-a'})).toBe(0);
     expect(await model(AlertIncidentEntity.name).countDocuments({tenantId:'tenant-a'})).toBe(0);
-    expect(await model(AlertsIncidentChangeEntity.name).countDocuments({tenantId:'tenant-a'})).toBe(0);
+    expect(await model<AlertsIncidentChangeEntity>(AlertsIncidentChangeEntity.name).countDocuments({tenantId:'tenant-a'})).toBe(0);
     expect(notify).not.toHaveBeenCalled();
   });
   it('refuses a foreign or archived owner camera before writing', async () => {
@@ -88,7 +88,7 @@ describe('manual incident owner transaction with real Mongo', () => {
   it('commits concurrent retries once and rolls back after the real purge fence', async () => {
     const values = await Promise.all([manual.create(request), manual.create(request)]); expect(values[0]).toEqual(values[1]);
     expect(await model(AlertEntity.name).countDocuments({ tenantId: 'tenant-a' })).toBe(1);
-    await model(AlertTriageGenerationEntity.name).updateOne({ tenantId: 'tenant-a' }, { $set: { purgedAt: new Date() } });
+    await model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).updateOne({ tenantId: 'tenant-a' }, { $set: { purgedAt: new Date() } });
     await expect(manual.create({ ...request, body: { ...body, commandId: 'after-purge' } })).rejects.toThrow();
     expect(await model(AlertIncidentEntity.name).countDocuments({ tenantId: 'tenant-a' })).toBe(1);
   });

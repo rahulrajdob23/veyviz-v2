@@ -55,7 +55,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   const install=async(changes:Record<string,unknown>={})=>{const session=await connection.startSession();try{
     await session.withTransaction(async()=>{await touchActiveAlertsTenant(connection,session,tenantId);
       await connection.model(AlertTriageGenerationEntity.name).updateOne({tenantId},{$set:{i4EverAdmitted:true}},{session});
-      await records().create([{...controlScope(),data:control(changes)},{tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.cutover-drain',key:'fixture-prepare',data:drain(changes)}],{session});});
+      await records().create([{...controlScope(),data:control(changes)},{tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.cutover-drain',key:'fixture-prepare',data:drain(changes)}],{session,ordered:true});});
   }finally{await session.endSession();}};
   const transact=async<T>(work:(session:ClientSession)=>Promise<T>)=>{
     const session=await connection.startSession();
