@@ -30,7 +30,7 @@ export class ConfiguredPolicyCut{
   private readonly progress:ConfiguredPolicyProgress;
   private readonly issued=new WeakMap<object,{hash:string;used:boolean;session?:ClientSession}>();
   constructor(private readonly connection:Connection,private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>,
-    private readonly prepared:Pick<PreparedPolicyMilestone,'prepareTimerEvidence'|'withCutEvidence'|'sourceOpeningInSession'>,
+    private readonly prepared:Pick<PreparedPolicyMilestone,'prepareTimerEvidence'|'withCutEvidence'|'withDispatchEvidence'|'sourceOpeningInSession'>,
     private readonly operations:Pick<PreparedPolicyOperation,'enrollCut'|'acquire'|'withCutPin'|'consumeCutInSession'|'abort'|'release'|'advanceCutSlot'>,
     private readonly recipients?:RecipientOwner){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.policies=new MongoResponsePolicyStore(connection);
@@ -129,6 +129,32 @@ export class ConfiguredPolicyCut{
       const result=await new NotificationDecisionsService(this.notifications,authority,this.recipients).resolvePreparedInSession(tx,value.head,cut,recipients,now);
       if(result.status!=='resolved')throw unavailable();return result;
     });
+  }
+  async prepareCurrent(raw:unknown,now=Date.now()){
+    const cut=ClosedOccurrenceSchema.parse(raw),trigger=cut.trigger;
+    const head=await this.notifications.transaction(trigger.tenantId,occurrenceId(trigger),tx=>tx.get<RoutingHead>('i4.intent','head'));
+    const hash=(value:typeof cut)=>ruleEpisodeHash({trigger:value.trigger,reasonCut:value.reasonCut,reasons:value.reasons});
+    if(!head?.cut||head.status!=='resolved'||hash(head.cut)!==hash(cut))throw unavailable();
+    const original=await this.original(trigger,head),evidence=await this.prepared.prepareTimerEvidence(original.receipt,original.identity.decisionId);
+    const draft=await this.notifications.transaction(trigger.tenantId,occurrenceId(trigger),tx=>this.reconstruct(tx,head,evidence,original.source,async()=>true,now));
+    // A later attributed timer is a distinct occurrence; retain the sealed identity only after its exact original reasons are current again.
+    const currentCut={...draft.cut,authorityRef:cut.authorityRef,reasonCut:{...draft.cut.reasonCut,ownerRef:cut.reasonCut.ownerRef}};
+    if(hash(currentCut)!==hash(cut))throw unavailable();
+    const value={head,evidence,source:original.source,cut:currentCut,heads:draft.heads};
+    this.issued.set(value,{hash:ruleEpisodeHash(value),used:false});return value;
+  }
+  async withCurrentEvidence<T>(value:Awaited<ReturnType<ConfiguredPolicyCut['prepareCurrent']>>,operation:unknown,work:(check:(session:ClientSession)=>Promise<boolean>)=>Promise<T>){
+    const issued=this.issued.get(value);if(!issued||issued.used||issued.hash!==ruleEpisodeHash(value))throw unavailable();issued.used=true;
+    try{return await this.prepared.withDispatchEvidence(value.evidence,operation,work);}finally{this.issued.delete(value);}
+  }
+  async assertCurrentInSession(tx:NotificationTransaction,value:Awaited<ReturnType<ConfiguredPolicyCut['prepareCurrent']>>,cut:typeof value.cut,check:(session:ClientSession)=>Promise<boolean>){
+    const issued=this.issued.get(value);if(!issued?.used||issued.hash!==ruleEpisodeHash(value)||(issued.session&&issued.session!==tx.session))return false;issued.session??=tx.session;
+    const head=await tx.get<RoutingHead>('i4.intent','head'),retained=await tx.get<typeof cut>('i4.configured-cut','original');
+    const hash=(value:typeof cut)=>ruleEpisodeHash({trigger:value.trigger,reasonCut:value.reasonCut,reasons:value.reasons});
+    if(!head||head.status!=='resolved'||head.version!==value.head.version||!retained||hash(retained)!==hash(cut)||
+      ruleEpisodeHash(head.references)!==ruleEpisodeHash(value.head.references)||cut.validUntil<=Date.now()||!await check(tx.session))return false;
+    const actual=await this.reconstruct(tx,head,value.evidence,value.source,check,Date.now());
+    return hash({...actual.cut,authorityRef:cut.authorityRef,reasonCut:{...actual.cut.reasonCut,ownerRef:cut.reasonCut.ownerRef}})===hash(cut);
   }
   private async reconstruct(tx:NotificationTransaction,head:RoutingHead,evidence:Evidence,source:Source,check:(session:ClientSession)=>Promise<boolean>,now:number){
     const trigger=TriggerSchema.parse(head.trigger),tenantId=trigger.tenantId,session=tx.session,receipt=evidence.receipt,milestone=evidence.milestone;

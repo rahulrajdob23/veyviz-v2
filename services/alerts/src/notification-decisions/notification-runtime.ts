@@ -1,4 +1,4 @@
-import {Injectable,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
+import {Injectable,Inject,Optional,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
 import {InjectConnection,InjectModel} from '@nestjs/mongoose';
 import type {ClientSession,Connection,Model} from 'mongoose';
@@ -22,6 +22,11 @@ import {MongoNotificationSourceOwner} from './source-owner/notification-source-o
 import {MongoSourceOnlyCut} from './source-owner/notification-source-only-cut';
 import {RuntimeSourceRecipients} from './notification-runtime-recipient';
 import {RuntimeSourceOutbox} from './notification-runtime-outbox';
+import {RuntimeConfiguredOutbox} from './notification-configured-outbox';
+import {PolicyNotificationRoutes} from './policy-notification-routes';
+import {ConfiguredPolicyCut} from './configured-policy-cut';
+import {ConfiguredCurrentAuthority} from './configured-current-authority';
+import {PreparedPolicyOperation} from './prepared-policy-operation';
 import type {SourceCaptureInput} from './source-owner/notification-source-owner.contract';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {eligibleReasons,intentPayload,type NotificationDecision,type RoutingHead} from './notification-decisions.contract';
@@ -36,20 +41,32 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly policyWork:AlertsWorkCurrentProjection;private readonly policyDecision:ConfiguredPolicyDecision;private readonly preparedPolicy:PreparedPolicyMilestone;
   constructor(@InjectConnection() connection:Connection,routing:NotificationRoutingService,recipientAuthority:NotificationRecipientAuthority,
     outbox:DeliveryOutboxService,notification:NotificationService,
-    @InjectModel(DeliveryJobEntity.name) jobs:Model<any>){
+    @InjectModel(DeliveryJobEntity.name) jobs:Model<any>,
+    @Optional() @Inject('I4_CONFIGURED_PATH_QUALIFIED') configuredQualified?:boolean,@Optional() configuredOperations?:PreparedPolicyOperation){
     this.cutover=new SourceCutoverCoordinator(connection,notification);
     const store=new MongoNotificationDecisionStore(connection);let decisions:NotificationDecisionsService;
     this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)});
     const cut=new MongoSourceOnlyCut(connection,store,this.source);
-    const authority=new NotificationActionableAuthority(undefined,cut,cut,this.source);
-    const recipients=new RuntimeSourceRecipients(routing,recipientAuthority,this.source);
-    const delivery=new RuntimeSourceOutbox(jobs,outbox,routing,this.source,notification);
-    decisions=new NotificationDecisionsService(store,authority,recipients,delivery);this.decisions=decisions;
+    this.policyWork=new AlertsWorkCurrentProjection(connection);
+    this.preparedPolicy=new PreparedPolicyMilestone(connection,this.policyWork,this.source);
+    let authority:NotificationActionableAuthority|ConfiguredCurrentAuthority=new NotificationActionableAuthority(undefined,cut,cut,this.source);
+    const sourceRecipients=new RuntimeSourceRecipients(routing,recipientAuthority,this.source);
+    let recipients:RuntimeSourceRecipients|PolicyNotificationRoutes=sourceRecipients;
+    let delivery:RuntimeSourceOutbox|RuntimeConfiguredOutbox=new RuntimeSourceOutbox(jobs,outbox,routing,this.source,notification);
+    let configured:ConfiguredPolicyCut|undefined;
+    // No provider installs this qualification token in this change.
+    if(configuredQualified===true){
+      if(!configuredOperations)throw new Error('notification_configured_operation_owner_unavailable');
+      recipients=new PolicyNotificationRoutes(connection,routing,recipientAuthority,this.source,sourceRecipients);
+      configured=new ConfiguredPolicyCut(connection,this.source,this.preparedPolicy,configuredOperations,recipients);
+      authority=new ConfiguredCurrentAuthority(configured,configuredOperations,authority,trigger=>store.transaction(trigger.tenantId,
+        `notification-occurrence:${ruleEpisodeHash([trigger.tenantId,trigger.causalActionId])}`,async tx=>(await tx.get<RoutingHead>('i4.intent','head'))?.cut??null));
+      delivery=new RuntimeConfiguredOutbox(jobs,outbox,routing,this.source,notification,authority,recipients);
+    }
+    decisions=new NotificationDecisionsService(store,authority,recipients,delivery,configured);this.decisions=decisions;
     this.join=new ConfiguredActionJoin(connection,this.source);
     const pendingJoins=new MongoPendingConfiguredActionJoins(connection),pendingPolicies=new MongoPendingConfiguredPolicyDecisions(connection);
-    this.policyWork=new AlertsWorkCurrentProjection(connection);
     this.policyDecision=new ConfiguredPolicyDecision(connection,this.policyWork,this.source);
-    this.preparedPolicy=new PreparedPolicyMilestone(connection,this.policyWork,this.source);
     const policyRecovery=new ConfiguredPolicyRecovery(connection,this.policyDecision,this.preparedPolicy);
     this.recovery=new NotificationDecisionRecovery(decisions,new MongoPendingNotificationOccurrences(connection),{
       page:(after,limit)=>pendingJoins.page(after,limit),defer:item=>pendingJoins.defer(item),

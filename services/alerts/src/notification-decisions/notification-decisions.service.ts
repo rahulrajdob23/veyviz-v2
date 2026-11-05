@@ -159,15 +159,17 @@ export class NotificationDecisionsService{
       const authority={version:1 as const,occurrenceId:decision.occurrenceId,cutHash:decision.cutHash,
         ownerRef:cut.reasonCut.ownerRef,cutVersion:cut.reasonCut.version,through:cut.reasonCut.through,reasonDigest:cut.reasonCut.reasonDigest,
         authorityRef:cut.authorityRef,validUntil:cut.validUntil};
-      const admitted=await this.store.transaction(decision.tenantId,decision.occurrenceId,async tx=>{
+      const admission=()=>this.store.transaction(decision.tenantId,decision.occurrenceId,async tx=>{
         const current=await tx.get<NotificationDecision>('i4.decision',decision.key),intent=await tx.get<RoutingHead>('i4.intent','head');
         if(!current||intent?.status!=='resolved'||intent.cutHash!==decision.cutHash||current.status==='suppressed'||current.status==='unknown')return null;
         if(cut.validUntil<=Math.max(now,Date.now())||recipient.validUntil<=Math.max(now,Date.now()))return null;
         if(!await this.authority!.assertCutInSession(tx,cut)||!await this.recipients!.assertInSession(tx,cut,undefined,recipient))return null;
-        const receipt=await this.delivery!.enqueueIntentInSession!({decision:current,authority,cut,prepared},tx.session);
         await tx.put('i4.decision',decision.key,{...current,status:'admitting',reason:'notification_owner_admission_pending',revision:current.revision+1});
+        const receipt=await this.delivery!.enqueueIntentInSession!({decision:current,authority,cut,prepared},tx.session);
         return receipt;
       });
+      const guarded=this.delivery as NotificationDeliveryOutbox&{withPreparedAdmission?<T>(prepared:unknown,work:()=>Promise<T>):Promise<T>};
+      const admitted=await(guarded.withPreparedAdmission?guarded.withPreparedAdmission(prepared,admission):admission());
       if(admitted===null)return this.revoke(decision,'notification_current_dispatch_authority_unavailable');
       return await this.checkpoint(decision,admitted);
     }catch{

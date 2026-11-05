@@ -33,6 +33,7 @@ import {
 import { DeliveryOutboxService } from './services/delivery-outbox.service';
 import type { AlertDeliveryProviderAdapter } from './models/delivery-provider';
 import { NotificationRoutingService } from './services/notification-routing.service';
+import {policyNotificationText} from './notification-decisions/policy-notification-renderer';
 import {
   createNotificationDeliveryFailureMetric,
   notificationCorrelationId,
@@ -440,6 +441,17 @@ export class NotificationService {
       body:this.formatAlertText(view,'whatsapp'),presentation:this.deliveryPresentation(view)}};
   }
 
+  buildI4PolicyEmail(raw:unknown,to:string,locale?:OperatorLocale){
+    if(!this.mailer||!this.looksLikeEmail(to))throw new DeliveryProviderError('Notification recipient unavailable',{retryable:false});
+    const view=policyNotificationText(raw,locale);
+    return {from:this.emailConfig.from,to,subject:view.subject,text:view.text,html:`<p>${this.escapeHtml(view.text).replace(/\n/g,'<br>')}</p>`};
+  }
+  buildI4PolicyWhatsapp(raw:unknown,to:string,locale?:OperatorLocale){
+    const destination=this.normalizeTwilioWhatsappNumber(to);
+    if(!this.waConfig.enabled||!this.waConfig.accountSid||!this.waConfig.authToken||!this.waConfig.from||!destination||this.waConfig.provider!=='twilio')
+      throw new DeliveryProviderError('Approved notification reference format unavailable',{retryable:false});
+    return {provider:'twilio' as const,recipient:destination,payload:{from:this.waConfig.from,to:destination,body:policyNotificationText(raw,locale).text}};
+  }
   async notify(alert: TenantScopedAlertEvent) {
     const tasks: Promise<unknown>[] = [];
     const notifyOnSeverities = alert.notifications?.notifyOnSeverities;

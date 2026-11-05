@@ -47,7 +47,7 @@ export class RuntimeSourceOutbox implements NotificationDeliveryOutbox {
       {$set:{status:'retry_dead',failureReason:request.reason}}).exec();
     if(changed.matchedCount)return 'cancelled';return await this.jobs.exists(scope)?'already_started':'cancelled';
   }
-  private receipt(job:any,decisionKey:string){
+  protected receipt(job:any,decisionKey:string){
     const binding=job.payload?.notificationDecision;if(!binding||typeof binding!=='object')throw new Error('notification_job_binding_unavailable');
     const state=toCustomerDeliveryState(job),callback=state==='delivered'||state==='read'?
       {ownerRef:`delivery-callback:${decisionKey}`,callbackKeyId:job.providerCallbackKeyId,authenticated:true as const,state,occurredAt:new Date(job.providerCallbackAt).getTime()}:undefined;

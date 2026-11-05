@@ -22,6 +22,10 @@ import {ConfiguredPolicyProgress,PolicyProgressIdentitySchema} from './configure
 import {PolicyCandidateSnapshotSchema} from './source-owner/notification-policy-manifest';
 import {SOURCE_COMPLETION_KIND} from './source-owner/notification-source-owner.contract';
 import {ActionableFactSchema} from './notification-decisions.contract';
+import {hashDeliveryRecipient,deliveryStorageIdempotencyKey} from '@veyviz/shared/dist/domain/delivery-outbox-hash';
+import {NotificationRoutingService} from '../services/notification-routing.service';
+import {NotificationRoutingEntity} from '../models/notification-routing.model';
+import {AlertTypeEntity} from '../models/alert-type.model';
 
 const unavailable=()=>new ServiceUnavailableException('prepared_policy_operation_unavailable');
 type Retained={operation:RuleActionableOwnedOperationV1;state:'open'|'committed'|'aborted';terminal?:RuleActionableOwnedTerminalV1;releasePending?:boolean};
@@ -283,9 +287,18 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     await this.attempt(session,operation,decisionKey);
     const result=await work(),decision=await this.attempt(session,operation,decisionKey);
     if(pin.validUntil<=Date.now()||decision.status!=='admitting'||!this.connection.models[DeliveryJobEntity.name])throw unavailable();
+    if(!this.connection.models[NotificationRoutingEntity.name]||!this.connection.models[AlertTypeEntity.name])throw unavailable();
+    const routing=new NotificationRoutingService(this.connection.model(NotificationRoutingEntity.name) as never,this.connection.model(AlertTypeEntity.name) as never);
+    const book=await routing.readVersioned(operation.tenantId),recipients=book?.recipients.filter(item=>item.id===decision.recipientKey&&item.channel===decision.channel)??[];
+    const recipient=recipients[0];
+    if(!book||recipients.length!==1||recipient.i4Binding?.consent!=='opted_in'||recipient.i4Binding.principalId!==decision.recipient?.recipientRef||
+      book.routingRevision!==decision.recipient.revision||book.routingAuthorityRef!==decision.recipient.authorityRef||!await routing.assertVersionInSession(session,book))throw unavailable();
+    const recipientHash=hashDeliveryRecipient(decision.channel==='whatsapp'?recipient.contact.replace(/^whatsapp:/i,'').replace(/^\+/,''):recipient.contact);
+    const idempotencyKey=deliveryStorageIdempotencyKey({tenantId:operation.tenantId,sourceDomain:'alerts',sourceId:decisionKey,channel:decision.channel,recipientHash});
     const job=await this.connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findOne({tenantId:operation.tenantId,
-      sourceDomain:'alerts',sourceId:decisionKey,idempotencyKey:decisionKey,channel:decision.channel,status:'queued',
+      sourceDomain:'alerts',sourceId:decisionKey,idempotencyKey,recipientHash,channel:decision.channel,status:'queued',
       providerAcceptanceState:'not_started','i4Reference.decisionKey':decisionKey,
+      'i4Reference.recipientId':decision.recipientKey,'i4Reference.principalId':recipient.i4Binding.principalId,'i4Reference.routingRevision':book.routingRevision,
       'payload.notificationDecision.occurrenceId':decision.occurrenceId,'payload.notificationDecision.recipientKey':decision.recipientKey,
       'payload.notificationDecision.payloadHash':decision.payloadHash})
       .session(session).maxTimeMS(3000).lean().exec();
