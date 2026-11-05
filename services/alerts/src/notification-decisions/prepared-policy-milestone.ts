@@ -32,17 +32,18 @@ const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value))
 const plainObject=(value:unknown):Record<string,unknown>|null=>value instanceof Map?Object.fromEntries(value):
   value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:null;
 type Source={policyId:string;key:string;causalActionId:string};
+type NativeOpeningOwner=Pick<NativePolicyRuntimeEvidence,'openingInputs'|'withOpeningInputs'|'openingRetainedInput'|'openingContains'|'openingCoverage'|'runOpeningInSession'>;
 /** No sampled timestamp or frame receipt is a clock proof. These cache-only ports deliberately hold. */
 const unavailableAuthority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,
   assertCurrent:async()=>false,authorizePolicy:async()=>false};
 export class PreparedPolicyMilestone implements OnModuleDestroy{
-  private nativeOpening?:Pick<NativePolicyRuntimeEvidence,'openingInputs'|'withOpeningInputs'>;
+  private nativeOpening?:NativeOpeningOwner;
   private readonly timerEvidence=new WeakMap<object,string>();private readonly timerLeased=new WeakSet<object>();
   private client?:ClientProxy;private topology?:ClientProxy;private readonly records:Model<ResponsePolicyRecord>;private readonly alerts:Model<AlertEntity>;private readonly incidents:Model<AlertIncidentEntity>;private readonly store:MongoResponsePolicyStore;private readonly progress:ConfiguredPolicyProgress;
   constructor(private readonly connection:Connection,private readonly work:AlertsWorkCurrentProjection,private readonly source:MongoNotificationSourceOwner){
     this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.alerts=connection.model<AlertEntity>(AlertEntity.name);this.incidents=connection.model<AlertIncidentEntity>(AlertIncidentEntity.name);this.store=new MongoResponsePolicyStore(connection);this.progress=new ConfiguredPolicyProgress(connection);
   }
-  installNativeOpeningOwner(owner:Pick<NativePolicyRuntimeEvidence,'openingInputs'|'withOpeningInputs'>){
+  installNativeOpeningOwner(owner:NativeOpeningOwner){
     if(this.nativeOpening)throw new ServiceUnavailableException('prepared_policy_native_owner_already_installed');this.nativeOpening=owner;
   }
   /** Owner RPCs happen before the caller starts a Mongo transaction. */
@@ -55,6 +56,17 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
   /** Original retained evidence has no invented current assignment. The native set owner supplies current work for OPEN inputs. */
   async prepareRetainedNativeEvidence(receipt:ConfiguredActionReceipt,decisionId:string){
     return this.prepareEvidence(receipt,decisionId,undefined,'retained_native');
+  }
+  /** Private issued evidence for one native opening invocation, without inventing a delivery operation or pin. */
+  async withOpeningEvidence<T>(evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,
+    work:(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
+    const issued=this.timerEvidence.get(evidence);
+    if(!issued||issued!==ruleEpisodeHash(evidence)||this.timerLeased.has(evidence))throw new ServiceUnavailableException('prepared_policy_native_opening_unavailable');
+    this.timerLeased.add(evidence);let session:import('mongoose').ClientSession|undefined,active=true;
+    try{return await work(async actual=>{
+      if(!active||!actual.inTransaction()||session&&session!==actual||this.timerEvidence.get(evidence)!==issued||issued!==ruleEpisodeHash(evidence))return false;
+      session??=actual;return true;
+    });}finally{active=false;this.timerLeased.delete(evidence);this.timerEvidence.delete(evidence);}
   }
   private async prepareEvidence(receipt:ConfiguredActionReceipt,decisionId:string,beforeWork:((milestone:import('@veyviz/contracts/dist/rule-milestone-v1').RuleMilestoneV1)=>Promise<void>)|undefined,mode:'legacy'|'current_native'|'retained_native'){
     const completion=receipt.completions.find(item=>item.decisionId===decisionId);
@@ -200,7 +212,10 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
         ruleEpisodeHash(openingProof)===ruleEpisodeHash(originalOpening)?nativeInputs:null:
         openPolicyFacts(clockProof!,input,policy,openingProof.opening,openingProof.hash,openingProof.incidentId,openingProof.severity,openingProof.sourceRevision);
       return verified;
-    },assertCurrent:async(tx,input)=>!!verified?.includes(input)&&(!this.nativeOpening||!!selectedPolicy&&!!nativeCheck&&await nativeCheck(tx,selectedPolicy))};
+    },verifyRetainedFact:async(fact,policy)=>this.nativeOpening&&nativeInputs&&selectedPolicy&&policyHash(policy)===policyHash(selectedPolicy)?
+      this.nativeOpening.openingRetainedInput(nativeInputs,fact):null,
+      assertCurrent:async(tx,input)=>this.nativeOpening?!!nativeInputs&&!!selectedPolicy&&!!nativeCheck&&
+        this.nativeOpening.openingContains(nativeInputs,input)&&await nativeCheck(tx,selectedPolicy):!!verified?.includes(input)};
     const identity={tenantId:receipt.tenantId,registryId:receipt.registryId,causalActionId:source.causalActionId,policyId,actionId:receipt.actionId,receiptHash:receipt.receiptHash,decisionId,decisionHash:completion.decisionHash,milestoneId:milestone.milestoneId,milestoneHash:milestone.payloadHash};
     const scoped:PolicyStore={transaction:async(tenantId,selectedPolicy,callback)=>{
       if(tenantId!==receipt.tenantId||selectedPolicy!==policyId)throw new ServiceUnavailableException('prepared_policy_scope_conflict');
@@ -223,7 +238,8 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
         if(!parsed.success||ruleEpisodeHash([...new Set([...parsed.data.candidates.map(item=>item.policyId),...parsed.data.pinnedCases.map(item=>item.policyId)])].sort())!==ruleEpisodeHash(ids)||!ids.includes(policyId))throw new ServiceUnavailableException('prepared_policy_manifest_unavailable');
         await this.progress.assertManifest(tx,identity,parsed.data);
         verified=null;openingProof=await this.sourceOpeningInSession(tx,evidence,source);
-        return this.progress.run(tx,identity,parsed.data,callback);
+        return this.progress.run(tx,identity,parsed.data,inner=>this.nativeOpening&&nativeInputs?
+          this.nativeOpening.runOpeningInSession(inner,nativeInputs,callback):callback(inner));
           });
           return {value,active:session.inTransaction()};
         },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
@@ -231,7 +247,8 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
         return result.value;
       });}finally{await session.endSession();}
     }};
-    const accept=async()=>RuleMilestoneReceiptV1Schema.parse(await new ResponsePolicyService(scoped,authority,undefined,undefined,Date.now,
+    const coverage=this.nativeOpening&&nativeInputs?{current:async({fact}:{fact:Parameters<PolicyAuthority['assertCurrent']>[1]['fact']})=>this.nativeOpening!.openingCoverage(nativeInputs,fact)}:undefined;
+    const accept=async()=>RuleMilestoneReceiptV1Schema.parse(await new ResponsePolicyService(scoped,authority,coverage,undefined,Date.now,
       (tx,fact)=>new PolicyActionableCapture(this.connection,this.source).capture(tx,identity,fact)).acceptMilestone(policyId,milestone));
     if(this.nativeOpening){if(!nativeInputs)throw new ServiceUnavailableException('prepared_policy_native_opening_unavailable');
       return this.nativeOpening.withOpeningInputs(nativeInputs,check=>{nativeCheck=check;return accept();});}

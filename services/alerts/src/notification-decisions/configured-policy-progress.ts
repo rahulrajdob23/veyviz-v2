@@ -2,10 +2,12 @@ import {ServiceUnavailableException} from '@nestjs/common';
 import {z} from 'zod';
 import type {Connection,Model} from 'mongoose';
 import {RuleMilestoneReceiptV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
+import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {policyHash,ResponsePolicyV1Schema,type CaseState,type Head,type PolicyTransaction} from '../response-policy/response-policy.contract';
 import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {PolicyCandidateSnapshotSchema,snapshotPolicyCandidatesInSession,type PolicyCandidateSnapshot} from './source-owner/notification-policy-manifest';
-import {sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
+import {SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
 
 const ref=z.string().min(1).max(200),hash=z.string().regex(/^[a-f0-9]{64}$/);
 export const PolicyProgressIdentitySchema=z.object({tenantId:ref,registryId:ref,causalActionId:ref,policyId:ref,
@@ -15,7 +17,10 @@ const writeSchema=z.object({kind:z.enum(['case','trace','actionable']),key:ref,b
 const entryBody=z.object({version:z.literal(1),identity:PolicyProgressIdentitySchema,sequence:z.number().int().positive().max(1000),
   originalSnapshotHash:hash,beforeSnapshotHash:hash,afterSnapshotHash:hash,previousEntryHash:hash,
   policyRevision:z.number().int().positive(),caseId:ref.nullable(),receipt:RuleMilestoneReceiptV1Schema,
-  writes:z.array(writeSchema).max(512),disposition:z.enum(['evaluated','held'])}).strict();
+  writes:z.array(writeSchema).max(512),disposition:z.enum(['evaluated','held']),
+  observedBeforeSnapshot:PolicyCandidateSnapshotSchema.optional(),continuityFromSnapshot:PolicyCandidateSnapshotSchema.optional(),
+  caseContinuation:z.object({caseId:ref,policyRevision:z.number().int().positive().safe(),beforeVersion:z.number().int().positive().safe().nullable(),
+    afterVersion:z.number().int().positive().safe(),beforeCaseSetHash:hash,afterCaseSetHash:hash}).strict().optional()}).strict();
 const entrySchema=entryBody.extend({entryHash:hash}).strict();
 const headSchema=z.object({version:z.literal(1),identityHash:hash,originalSnapshotHash:hash,
   sequence:z.number().int().positive().max(1000),lastEntryHash:hash,snapshot:PolicyCandidateSnapshotSchema}).strict();
@@ -38,7 +43,7 @@ export class ConfiguredPolicyProgress{
     if(!row){if(policyHash(current)!==originalHash)throw new ServiceUnavailableException('prepared_policy_manifest_changed');return current;}
     const parsed=headSchema.safeParse(row.data);
     if(!parsed.success||parsed.data.identityHash!==chainIdentity(i)||parsed.data.originalSnapshotHash!==originalHash||
-      policyHash(parsed.data.snapshot)!==policyHash(current))throw unavailable();
+      !await this.currentSnapshot(tx,i,parsed.data.snapshot,current))throw unavailable();
     const entries=await this.rows.find({...scope,kind:'i4.policy-progress-entry','data.identity.causalActionId':i.causalActionId})
       .sort({'data.sequence':1}).limit(1001).session(tx.session).lean().exec();
     if(entries.length!==parsed.data.sequence)throw unavailable();
@@ -46,13 +51,104 @@ export class ConfiguredPolicyProgress{
     for(let index=0;index<entries.length;index++){
       const result=entrySchema.safeParse(entries[index].data);if(!result.success)throw unavailable();
       const {entryHash,...body}=result.data;
+      if(body.observedBeforeSnapshot||body.continuityFromSnapshot){
+        if(!body.observedBeforeSnapshot||!body.continuityFromSnapshot||!body.caseContinuation||policyHash(body.continuityFromSnapshot)!==body.beforeSnapshotHash||
+          body.observedBeforeSnapshot.caseHash!==body.caseContinuation.beforeCaseSetHash||[body.observedBeforeSnapshot,body.continuityFromSnapshot].some(snapshot=>
+            snapshot.tenantId!==i.tenantId||snapshot.causalActionId!==i.causalActionId||snapshot.registryId!==i.registryId))throw unavailable();
+      }
       if(body.sequence!==index+1||body.originalSnapshotHash!==originalHash||body.previousEntryHash!==previous||
         body.beforeSnapshotHash!==before||chainIdentity(body.identity)!==chainIdentity(i)||policyHash(body)!==entryHash||
         ![...original.candidates,...original.pinnedCases].some(value=>value.policyId===body.identity.policyId))throw unavailable();
       previous=entryHash;before=body.afterSnapshotHash;
     }
-    if(previous!==parsed.data.lastEntryHash||before!==policyHash(current))throw unavailable();
+    if(previous!==parsed.data.lastEntryHash||before!==policyHash(parsed.data.snapshot))throw unavailable();
+    if(entries.some(row=>row.data?.observedBeforeSnapshot)&&!await this.currentSnapshot(tx,i,parsed.data.snapshot,current,true))throw unavailable();
     return current;
+  }
+  /** Only owner-recorded evaluator writes can bridge the mutable case portion.
+   * Catalog/candidate identity remains exact; old entries have no such capability. */
+  private async currentSnapshot(tx:Pick<PolicyTransaction,'session'>,i:PolicyProgressIdentity,retained:PolicyCandidateSnapshot,current:PolicyCandidateSnapshot,validateRetainedGaps=false){
+    if(!validateRetainedGaps&&policyHash(retained)===policyHash(current))return true;
+    if(policyHash({...retained,caseHash:current.caseHash,pinnedCases:current.pinnedCases})!==policyHash(current))return false;
+    const rows=await this.rows.find({...this.scope(i),kind:'i4.policy-progress-entry','data.caseContinuation':{$exists:true}})
+      .limit(1001).session(tx.session!).lean().exec();
+    if(rows.length>1000)return false;
+    const edges=new Map<string,Array<z.infer<typeof entrySchema>>>(),validatedSources=new Set<string>(),validatedChains=new Map<string,number>();
+    const gaps:Array<{before:PolicyCandidateSnapshot;after:PolicyCandidateSnapshot}>=[],capturedSnapshots=new Map<string,PolicyCandidateSnapshot>();
+    for(const row of rows){
+      const parsed=entrySchema.safeParse(row.data);if(!parsed.success)return false;
+      const {entryHash,...body}=parsed.data,edge=body.caseContinuation!;
+      if(body.identity.tenantId!==i.tenantId||policyHash(body)!==entryHash||body.caseId!==edge.caseId||body.policyRevision!==edge.policyRevision||
+        edge.afterVersion!==(edge.beforeVersion??0)+1||body.writes.filter(write=>write.kind==='case'&&write.key===edge.caseId).length!==1||
+        body.writes.filter(write=>write.kind==='trace'&&write.key===`${edge.caseId}:${edge.afterVersion}`).length!==1)return false;
+      const captured=capturedSnapshots.get(body.identity.causalActionId),original=captured?null:await this.rows.findOne({...this.scope(i),kind:'i4.policy-candidates',key:body.identity.causalActionId}).session(tx.session!).lean().exec();
+      const snapshot=PolicyCandidateSnapshotSchema.safeParse(captured??original?.data);
+      if(!snapshot.success||snapshot.data.tenantId!==i.tenantId||snapshot.data.registryId!==body.identity.registryId||
+        snapshot.data.causalActionId!==body.identity.causalActionId||policyHash(snapshot.data)!==body.originalSnapshotHash||
+        ![...snapshot.data.candidates,...snapshot.data.pinnedCases].some(item=>item.policyId===body.identity.policyId&&item.revision===edge.policyRevision))return false;
+      capturedSnapshots.set(body.identity.causalActionId,snapshot.data);
+      const identity=body.identity,intakePolicy=`i4-configured-intake:${policyHash([i.tenantId,identity.registryId,identity.actionId])}`;
+      const provenance=policyHash({...identity,policyId:''});
+      if(!validatedSources.has(provenance)){
+      const intake=await this.rows.findOne({tenantId:i.tenantId,policyId:intakePolicy,kind:'i4.configured-action-intake',key:'receipt'}).session(tx.session!).lean().exec();
+      const receipt=ConfiguredActionReceiptSchema.safeParse(intake?.data?.receipt);
+      const completionRow=await this.rows.findOne({...this.scope(i),kind:SOURCE_COMPLETION_KIND,key:identity.causalActionId}).session(tx.session!).lean().exec();
+      const completion=SourceProducerCompletionSchema.safeParse(completionRow?.data);
+      const decision=await this.rows.findOne({tenantId:i.tenantId,policyId:intakePolicy,kind:'i4.configured-policy-decision',key:policyHash([identity.decisionId,identity.causalActionId])}).session(tx.session!).lean().exec();
+      if(!receipt.success||!completion.success||receipt.data.tenantId!==i.tenantId||receipt.data.registryId!==identity.registryId||
+        receipt.data.actionId!==identity.actionId||receipt.data.receiptHash!==identity.receiptHash||completion.data.tenantId!==i.tenantId||completion.data.causalActionId!==identity.causalActionId||
+        !receipt.data.completions.some(value=>value.decisionId===identity.decisionId&&value.decisionHash===identity.decisionHash&&value.result==='true')||
+        decision?.data?.actionId!==identity.actionId||decision.data.receiptHash!==identity.receiptHash||decision.data.causalActionId!==identity.causalActionId||decision.data.result!=='true')return false;
+      const joins=await this.rows.find({tenantId:i.tenantId,kind:'i4.configured-effect-pending','data.status':'joined',
+        'data.join.sourceCausalActionId':identity.causalActionId,'data.join.actionId':identity.actionId,'data.join.receiptHash':identity.receiptHash,
+        'data.candidate.decisionId':identity.decisionId}).limit(2).session(tx.session!).lean().exec();
+      if(joins.length!==1||joins[0].data.join.sourceCompletionHash!==ruleEpisodeHash(completion.data))return false;
+      validatedSources.add(provenance);}
+      const checked=validatedChains.get(identity.causalActionId);
+      if(checked!==undefined){if(body.sequence>checked)return false;}
+      else{
+      const head=await this.rows.findOne({...this.scope(i),kind:'i4.policy-progress-head',key:body.identity.causalActionId}).session(tx.session!).lean().exec();
+      const parsedHead=headSchema.safeParse(head?.data);
+      if(!parsedHead.success||parsedHead.data.identityHash!==chainIdentity(body.identity)||parsedHead.data.originalSnapshotHash!==body.originalSnapshotHash||body.sequence>parsedHead.data.sequence)return false;
+      // Validate the entire retained original chain, not just a syntactically valid edge.
+      const chain=await this.rows.find({...this.scope(i),kind:'i4.policy-progress-entry','data.identity.causalActionId':body.identity.causalActionId})
+        .sort({'data.sequence':1}).limit(1001).session(tx.session!).lean().exec();
+      if(chain.length!==parsedHead.data.sequence)return false;
+      let previous=body.originalSnapshotHash,before=previous;
+      for(let n=0;n<chain.length;n++){const item=entrySchema.safeParse(chain[n].data);if(!item.success)return false;
+        const {entryHash:next,...value}=item.data;
+        if(value.sequence!==n+1||chainIdentity(value.identity)!==chainIdentity(body.identity)||value.originalSnapshotHash!==body.originalSnapshotHash||
+          value.previousEntryHash!==previous||value.beforeSnapshotHash!==before||policyHash(value)!==next)return false;
+        if(value.observedBeforeSnapshot||value.continuityFromSnapshot){
+          const from=value.continuityFromSnapshot,to=value.observedBeforeSnapshot;
+          if(!from||!to||!value.caseContinuation||policyHash(from)!==value.beforeSnapshotHash||to.caseHash!==value.caseContinuation.beforeCaseSetHash||
+            [from,to].some(snapshot=>snapshot.tenantId!==value.identity.tenantId||snapshot.registryId!==value.identity.registryId||snapshot.causalActionId!==value.identity.causalActionId))return false;
+          gaps.push({before:from,after:to});
+        }
+        previous=next;before=value.afterSnapshotHash;
+      }
+      if(previous!==parsedHead.data.lastEntryHash||before!==policyHash(parsedHead.data.snapshot))return false;
+      validatedChains.set(identity.causalActionId,parsedHead.data.sequence);}
+      if(edge.beforeCaseSetHash!==edge.afterCaseSetHash)edges.set(edge.beforeCaseSetHash,[...(edges.get(edge.beforeCaseSetHash)??[]),parsed.data]);
+    }
+    const bridge=(retained:PolicyCandidateSnapshot,current:PolicyCandidateSnapshot)=>{
+    if(policyHash({...retained,caseHash:current.caseHash,pinnedCases:current.pinnedCases})!==policyHash(current))return false;
+    const changed=new Set<string>();let cursor=retained.caseHash;const seen=new Set<string>();
+    while(cursor!==current.caseHash){
+      if(seen.has(cursor)||seen.size>=1000)return false;seen.add(cursor);
+      const next=edges.get(cursor);if(!next?.length||new Set(next.map(item=>item.caseContinuation!.afterCaseSetHash)).size!==1)return false;
+      for(const item of next)changed.add(policyHash([item.identity.policyId,item.caseContinuation!.caseId,item.caseContinuation!.policyRevision]));
+      cursor=next[0].caseContinuation!.afterCaseSetHash;
+    }
+    // A changed pinned membership is allowed only for the exact owner-written case.
+    for(const item of [...retained.pinnedCases,...current.pinnedCases]){
+      const oldCase=retained.pinnedCases.find(value=>value.policyId===item.policyId&&value.caseId===item.caseId),newCase=current.pinnedCases.find(value=>value.policyId===item.policyId&&value.caseId===item.caseId);
+      if(oldCase&&newCase&&policyHash(oldCase)!==policyHash(newCase))return false;
+      const inOld=retained.pinnedCases.some(value=>policyHash(value)===policyHash(item)),inNew=current.pinnedCases.some(value=>policyHash(value)===policyHash(item));
+      if(inOld!==inNew&&!changed.has(policyHash([item.policyId,item.caseId,item.revision])))return false;
+    }
+    return true;};
+    return gaps.every(gap=>bridge(gap.before,gap.after))&&bridge(retained,current);
   }
   async resultInSession(tx:Pick<PolicyTransaction,'session'>,raw:PolicyProgressIdentity,original:PolicyCandidateSnapshot){
     const i=PolicyProgressIdentitySchema.parse(raw);
@@ -73,18 +169,20 @@ export class ConfiguredPolicyProgress{
   /** A timer extends its original evaluator chain; it never replaces the original result. */
   async continueTimer(tx:PolicyTransaction,identity:PolicyProgressIdentity,original:PolicyCandidateSnapshot,callback:(wrapped:PolicyTransaction)=>Promise<void>){
     const result=await this.resultInSession(tx,identity,original);
-    if(!result||result.disposition!=='evaluated'||!result.caseId)throw unavailable();
+    if(!result||result.receipt.data.status!=='accepted'||!result.caseId||
+      !result.writes.some(write=>write.kind==='case'&&write.key===result.caseId)||!result.writes.some(write=>write.kind==='trace'))throw unavailable();
     return this.record(tx,identity,original,async wrapped=>{await callback(wrapped);return result.receipt;},true);
   }
   private async record<T>(tx:PolicyTransaction,raw:PolicyProgressIdentity,original:PolicyCandidateSnapshot,callback:(wrapped:PolicyTransaction)=>Promise<T>,continuation:boolean):Promise<T>{
     const i=PolicyProgressIdentitySchema.parse(raw),before=await this.assertManifest(tx,i,original),session=tx.session!;
     const scope=this.scope(i),key=resultKey(i);
     const previous=await this.rows.findOne({...scope,kind:'i4.policy-progress-result',key}).session(session).lean().exec();
-    const changes=new Map<string,{kind:'case'|'trace'|'actionable';key:string;beforeHash:string;afterHash:string;data:unknown}>();
+    const changes=new Map<string,{kind:'case'|'trace'|'actionable';key:string;beforeHash:string;afterHash:string;data:unknown;beforeData:unknown}>();
     const record=async(kind:string,key:string,data:unknown)=>{
       if(kind!=='case'&&kind!=='trace'&&kind!=='actionable')return;
       const identity=policyHash([kind,key]),old=changes.get(identity);
-      changes.set(identity,{kind,key,beforeHash:old?.beforeHash??policyHash(await tx.get(kind,key)),afterHash:policyHash(data),data});
+      const beforeData=old?old.beforeData:await tx.get(kind,key);
+      changes.set(identity,{kind,key,beforeHash:old?.beforeHash??policyHash(beforeData),afterHash:policyHash(data),data,beforeData});
     };
     const wrapped:PolicyTransaction={...tx,
       put:async(kind,key,data)=>{await record(kind,key,data);await tx.put(kind,key,data);},
@@ -107,6 +205,9 @@ export class ConfiguredPolicyProgress{
     const caseWrites=writes.filter(value=>value.kind==='case');
     if(caseWrites.length>1)throw unavailable();
     const selected=caseWrites[0]?.data as CaseState|undefined;
+    const priorCase=caseWrites[0]?.beforeData as CaseState|null|undefined;
+    if(selected&&(!Number.isSafeInteger(selected.version)||selected.version!==(priorCase?.version??0)+1||priorCase&&
+      (priorCase.id!==selected.id||priorCase.tenantId!==i.tenantId||priorCase.policyId!==i.policyId||priorCase.revision!==selected.revision)))throw unavailable();
     const policyRevision=selected?.revision??selectedHead?.publishedRevision;
     if(!Number.isSafeInteger(policyRevision)||Number(policyRevision)<1)throw unavailable();
     if(selected&&(selected.tenantId!==i.tenantId||selected.policyId!==i.policyId||selected.id!==caseWrites[0].key))throw unavailable();
@@ -132,8 +233,11 @@ export class ConfiguredPolicyProgress{
     const sequence=(head?.sequence??0)+1;
     if(sequence>1000)throw new ServiceUnavailableException('prepared_policy_progress_bound_exceeded');
     const body=entryBody.parse({version:1,identity:i,sequence,originalSnapshotHash:policyHash(original),
-      beforeSnapshotHash:policyHash(before),afterSnapshotHash:policyHash(after),previousEntryHash:head?.lastEntryHash??policyHash(original),
-      policyRevision,caseId:selected?.id??null,receipt:parsed.data,writes:writes.map(({data,...write})=>write),disposition:evaluated?'evaluated':'held'});
+      beforeSnapshotHash:head?policyHash(head.snapshot):policyHash(before),afterSnapshotHash:policyHash(after),previousEntryHash:head?.lastEntryHash??policyHash(original),
+      ...(head&&policyHash(head.snapshot)!==policyHash(before)?{observedBeforeSnapshot:before,continuityFromSnapshot:head.snapshot}:{}),
+      policyRevision,caseId:selected?.id??null,receipt:parsed.data,writes:writes.map(({data,beforeData,...write})=>write),disposition:evaluated?'evaluated':'held',
+      ...(selected?{caseContinuation:{caseId:selected.id,policyRevision:selected.revision,beforeVersion:priorCase?.version??null,afterVersion:selected.version,
+        beforeCaseSetHash:before.caseHash,afterCaseSetHash:after.caseHash}}:{})});
     const entry=entrySchema.parse({...body,entryHash:policyHash(body)});
     if(Buffer.byteLength(JSON.stringify(entry))>512*1024)throw unavailable();
     await this.rows.create([{...scope,kind:'i4.policy-progress-entry',key:`${i.causalActionId}:${sequence}`,data:entry}],{session});
