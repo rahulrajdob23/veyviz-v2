@@ -1,7 +1,7 @@
 import {ServiceUnavailableException} from '@nestjs/common';
 import type {Connection,Model} from 'mongoose';
 import {z} from 'zod';
-import {ResponsePolicyResultV1Schema,RESPONSE_POLICY_CHANGED_EVENT,type ResponsePolicyResultV1} from '@veyviz/contracts/dist/response-policy-result-v1';
+import {ResponsePolicyResultV1Schema,RESPONSE_POLICY_CHANGED_EVENT,RESPONSE_POLICY_STAFF_EVENT,type ResponsePolicyResultV1} from '@veyviz/contracts/dist/response-policy-result-v1';
 import {formatResponsePolicyExplanation,type ResponseExplanationFact} from '@veyviz/contracts/dist/response-policy-explanation-v1';
 import {AlertIncidentEntity} from '../models/alert-incident.model';
 import {AlertEntity} from '../models/alert.model';
@@ -42,12 +42,14 @@ export class ResponsePolicyResultProjection{
         policyHash(await tx.get('actionable',actionable.id))!==policyHash(actionable)||!actionable.factIds.length||new Set(actionable.factIds).size!==actionable.factIds.length)throw unavailable();
       const already=await tx.get<ResponsePolicyResultV1>('response-result-decision',actionable.id);if(already){const old=ResponsePolicyResultV1Schema.parse(already);if(old.decisionId!==actionable.id||old.tenantId!==policy.tenantId||old.policyId!==policy.policyId||old.policyRevision!==policy.revision||old.caseId!==state.id||old.stageId!==actionable.stageId)throw unavailable();continue;}
       const selected:ResponseExplanationFact[]=[];
+      const staffAnchors:Array<{fact:ReturnType<typeof PolicyFactSchema.parse>;source:AlertEntity}>=[];
       for(const id of actionable.factIds){
         const fact=PolicyFactSchema.parse(await tx.get('verified-fact',id));
         if(fact.tenantId!==policy.tenantId||!state.facts.some(value=>value.id===id&&policyHash(value)===policyHash(fact)))throw unavailable();
         const incident=await this.incidents.findOne({tenantId:policy.tenantId,id:fact.incidentId,cameraId:fact.registryId}).session(session).lean().exec();if(!incident)throw unavailable();
         const source=await this.alerts.findOne({tenantId:policy.tenantId,cameraId:fact.registryId,incidentId:fact.incidentId,$or:[{id:fact.openingSourceId},{ruleEpisodeSourceEventId:fact.openingSourceId}]}).session(session).lean().exec();
         if(!source?.id||source.severity!==fact.originalSeverity)throw unavailable();
+        if(fact.kind==='rule')staffAnchors.push({fact,source});
         const display=displaySchema.safeParse(Reflect.get(fact,'display'));
         const label=display.success?display.data.eventName:source?.typeLabel?.trim()||incident.ruleName?.trim()||source?.type||incident.type;
         if(!label)throw unavailable();
@@ -65,6 +67,18 @@ export class ResponsePolicyResultProjection{
         ...(policy.staffInstruction?{staffInstruction:policy.staffInstruction}:{}),explanation:formatResponsePolicyExplanation(policy,actionable.stageId,selected,actionable.kind),registryIds,incidentIds,
         facts:selected.map(({sourceId:_source,episodeId:_episode,predicateIndex:_predicate,...fact})=>fact)});
       await tx.append('response-result-decision',actionable.id,view);await tx.append('response-result-history',actionable.id,view);
+      if(policy.followUp&&actionable.kind==='stage'){
+        if(staffAnchors.length!==1)throw new ServiceUnavailableException('response_policy_follow_up_source_unavailable');
+        const {fact,source}=staffAnchors[0];
+        if(fact.simulation||!fact.qualifiedAtOpen||source.lifecycle!=='rule_episode'||source.ruleId!==fact.sourceId||source.episodeId!==fact.episodeId||
+          !source.ruleEpisodeSourceEventId||![source.id,source.ruleEpisodeSourceEventId].includes(fact.openingSourceId))
+          throw new ServiceUnavailableException('response_policy_follow_up_source_unavailable');
+        const payload={version:1,tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,decisionId:actionable.id,caseId:state.id,
+          factId:fact.id,incidentId:fact.incidentId,registryId:fact.registryId,ruleId:fact.sourceId,episodeId:fact.episodeId,
+          sourceEventId:source.ruleEpisodeSourceEventId,openingAlertId:source.id};
+        await this.outbox.create([{tenantId:policy.tenantId,eventType:RESPONSE_POLICY_STAFF_EVENT,aggregateId:actionable.id,
+          idempotencyKey:`staff-follow-up:${policyHash([policy.tenantId,policy.policyId,actionable.id])}`,payload,status:'pending',attemptCount:0,nextAttemptAt:new Date()}],{session});
+      }
       for(const incidentId of incidentIds){const key=policyHash([incidentId,state.id,actionable.stageId]);
         await this.rows.updateOne({tenantId:policy.tenantId,policyId:policy.policyId,kind:'incident-response',key},{$set:{data:{incidentId,view}}},{upsert:true,session}).exec();changed(incidentId,registryIds);}
     }

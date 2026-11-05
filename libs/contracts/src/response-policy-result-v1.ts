@@ -27,3 +27,5 @@ export type ResponsePolicyResultV1=z.infer<typeof ResponsePolicyResultV1Schema>;
 export type ResponsePolicyResultFactV1=z.infer<typeof ResponsePolicyResultFactV1Schema>;
 
 export const RESPONSE_POLICY_CHANGED_EVENT='alerts.incident-response.changed.v1';
+
+export const RESPONSE_POLICY_STAFF_EVENT='alerts.response-policy.staff-follow-up.v1';
