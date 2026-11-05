@@ -14,9 +14,11 @@ import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {configuredDetectionPolicyId} from './configured-action-intake';
 
 const unavailable=()=>new ServiceUnavailableException('policy_actionable_capture_unavailable');
-export const policyFactLineage=(fact:PolicyFact)=>policyHash([fact.tenantId,fact.registryId,fact.sourceId,fact.kind,fact.episodeId,fact.incidentId,
+export const policyFactLineage=(fact:PolicyFact)=>{const lineage=[fact.tenantId,fact.registryId,fact.sourceId,fact.kind,fact.episodeId,fact.incidentId,
   fact.openingSourceId,fact.firstSeenAt,fact.sourceRevision,fact.ruleRevisionId,fact.predicateIndex,fact.domainClass,fact.location,
-  fact.originalSeverity,fact.qualifiedAtOpen,fact.predecessorEpisodeId??null]);
+  fact.originalSeverity,fact.qualifiedAtOpen,fact.predecessorEpisodeId??null];
+  return policyHash(fact.kind==='ledger_overdue'&&fact.status==='observed_occurrence'?[...lineage,fact.taskPolicyRevision,fact.taskCycleId,fact.historicalOccurrence]:lineage);
+};
 /** New checkpoint fact IDs may advance; a reminder must retain exactly the original stage's real occurrences. */
 export async function policyActionableLineageInSession(tx:PolicyTransaction,parent:ActionableFact,next:ActionableFact){
   if(!tx.session?.inTransaction()||parent.factIds.length!==next.factIds.length||new Set(next.factIds).size!==next.factIds.length)return false;

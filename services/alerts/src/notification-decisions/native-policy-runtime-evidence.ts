@@ -5,7 +5,7 @@ import {firstValueFrom,timeout} from 'rxjs';
 import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {CAPTURE_CLOCK_COMMANDS} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
 import {PolicyLocationV1Schema,PolicyLocationMembershipResultV1Schema,POLICY_LOCATION_COMMANDS,policyLocationFactLocation} from '@veyviz/contracts/dist/policy-location-v1';
-import {RuleActionableTimerOperationV1Schema,RuleActionableHealthOperationV1Schema,RuleActionableOwnedOperationV1Schema,ruleActionableOperationHash,type RuleActionableOwnedOperationV1,type RuleActionableHealthOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {RuleActionableTimerOperationV1Schema,RuleActionableHealthOperationV1Schema,RuleActionableLedgerOperationV1Schema,RuleActionableOwnedOperationV1Schema,ruleActionableOperationHash,type RuleActionableOwnedOperationV1,type RuleActionableHealthOperationV1,type RuleActionableLedgerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {RULE_IMMUTABLE_OCCURRENCE_READ} from '@veyviz/contracts/dist/measurement-rule-immutable-cut-v1';
 import type {RuleCheckpointV1} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {MeasurementPlanWorkInstallV2Schema} from '@veyviz/contracts/dist/measurement-plan-control-v1';
@@ -25,6 +25,7 @@ import {AlertsWorkCurrentProjection,workHeadKey} from './alerts-work-current-pro
 import {policyCatalogFenceScope} from '../response-policy/response-policy.store';
 import type {PreparedPolicyOperation} from './prepared-policy-operation';
 import {HealthHistoricalAuthority} from './health-historical-authority';
+import {LedgerHistoricalAuthority} from './ledger-historical-authority';
 
 const unavailable=()=>new Error('native_policy_runtime_evidence_unavailable');
 type OriginalEvidence=Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>;
@@ -37,7 +38,7 @@ const commands={checkpoint:'analytics.rule-readback.checkpoint.v1',evidence:'ana
 export const nativePolicyEvidenceFingerprint=(e:PreparedNativePolicyEvidenceSet)=>policyHash({...e,
   coverage:[...e.coverage.entries()].sort(([a],[b])=>a.localeCompare(b))});
 type Lease={fingerprint:string;originalsHash:string;policy:ResponsePolicyV1;state:CaseState;originals:Original[];works:WorkProof[];checkpoints:RuleCheckpointV1[];active:boolean;session?:ClientSession;
-  operationHash?:string;enrollmentSession?:ClientSession;locationHash?:string;healthInputs:VerifiedInput[];healthHash:string;incomingHealth?:VerifiedInput};
+  operationHash?:string;enrollmentSession?:ClientSession;locationHash?:string;healthInputs:VerifiedInput[];healthHash:string;incomingHealth?:VerifiedInput;incomingLedger?:VerifiedInput};
 type OpeningLease={hash:string;policy:ResponsePolicyV1;locationHash:string;works:WorkProof[];coverage:Map<string,CoverageProofV1>;evidence:OriginalEvidence;state:CaseState|null;
   retained?:PreparedNativePolicyEvidenceSet;refreshedHash?:string;resultHash?:string;active:boolean;session?:ClientSession;
   check?:(tx:PolicyTransaction,policy:ResponsePolicyV1)=>Promise<boolean>};
@@ -51,10 +52,15 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
   private readonly openings=new WeakMap<object,OpeningLease>();
   private readonly enrollment=new Map<string,{evidence:PreparedNativePolicyEvidenceSet;lease:Lease}>();
   private readonly healthEnrollment=new Map<string,{evidence:PreparedNativePolicyEvidenceSet;lease:Lease}>();
+  private readonly ledgerEnrollment=new Map<string,{evidence:PreparedNativePolicyEvidenceSet;lease:Lease}>();
   constructor(private readonly connection:Connection,private readonly prepared:PreparedPolicyMilestone,
     private readonly source:MongoNotificationSourceOwner,private readonly work:AlertsWorkCurrentProjection,private readonly operations:PreparedPolicyOperation,
-    private readonly health?:HealthHistoricalAuthority){
+    private readonly health?:HealthHistoricalAuthority,private readonly ledger?:LedgerHistoricalAuthority){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.store=new MongoResponsePolicyStore(connection);this.progress=new ConfiguredPolicyProgress(connection);
+  }
+  private async assertAuxiliary(tx:PolicyTransaction,input:VerifiedInput){
+    if(input.fact.kind==='ledger_overdue'&&input.fact.status==='observed_occurrence')return !!this.ledger&&await this.ledger.assertCurrent(tx,input);
+    return !!this.health&&await this.health.assertCurrent(tx,input);
   }
   private async nativeWorks(checkpoints:RuleCheckpointV1[]){
     const assignments=new Map<string,Parameters<AlertsWorkCurrentProjection['prepare']>[0]>();
@@ -152,7 +158,7 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
     if(receipt?.status!=='accepted'&&lease.retained&&state){
       const refreshed=structuredClone(state);
       refreshed.facts=state.facts.map(previous=>{
-        if(previous.kind==='external_alert'&&previous.status==='observed_interval')return structuredClone(previous);
+        if(previous.kind==='external_alert'&&previous.status==='observed_interval'||previous.kind==='ledger_overdue'&&previous.status==='observed_occurrence')return structuredClone(previous);
         const values=lease.retained!.inputs.filter(input=>factKey(input.fact)===factKey(previous));
         if(values.length!==1)throw unavailable();const next=values[0].fact,prior=previous.checkpoint,cut=next.checkpoint;
         if(policyFactLineage(previous)!==policyFactLineage(next)||!prior||!cut||cut.streamGeneration!==prior.streamGeneration||
@@ -185,7 +191,7 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
         !tx.session?.inTransaction()||(lease.session&&lease.session!==tx.session)||inputs.some(input=>input.validUntil<=Date.now()))return false;
       lease.session??=tx.session;
       for(const check of checks)if(!await check(tx.session))return false;
-      for(const input of retained?.healthInputs??[])if(!this.health||!await this.health.assertCurrent(tx,input))return false;
+      for(const input of retained?.healthInputs??[])if(!await this.assertAuxiliary(tx,input))return false;
       const head=await tx.get<any>('head','head'),published=await tx.get('revision',String(policy.revision)),state=await tx.latestCase(locationKey(policy.location));
       if(!head?.enabled||policy.revision<=policyWithdrawalCutoff(head)||policyHash(published)!==policyHash(policy)||
         ![policyHash(lease.state),lease.refreshedHash,lease.resultHash].includes(policyHash(state??null)))return false;
@@ -247,8 +253,10 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
       !state.facts.length||state.facts.length>policy.maxSources||!Number.isSafeInteger(now))throw unavailable();
     const originals:Original[]=[],parts:Awaited<ReturnType<NativePolicyEvidenceAdapter['prepare']>>[]=[],healthInputs:VerifiedInput[]=[];
     const nativeFacts=state.facts.filter(fact=>fact.kind==='rule'),healthFacts=state.facts.filter(fact=>fact.kind==='external_alert'&&fact.status==='observed_interval');
-    if(!nativeFacts.length||nativeFacts.length+healthFacts.length!==state.facts.length||healthFacts.length&&!this.health)throw unavailable();
+    const ledgerFacts=state.facts.filter(fact=>fact.kind==='ledger_overdue'&&fact.status==='observed_occurrence');
+    if(!nativeFacts.length||nativeFacts.length+healthFacts.length+ledgerFacts.length!==state.facts.length||healthFacts.length&&!this.health||ledgerFacts.length&&!this.ledger)throw unavailable();
     for(const fact of healthFacts){const input=await this.health!.verifyRetainedFact(fact,policy);if(!input)throw unavailable();healthInputs.push(input);}
+    for(const fact of ledgerFacts){const input=await this.ledger!.verifyRetainedFact(fact,policy);if(!input)throw unavailable();healthInputs.push(input);}
     const occurrences=[...new Map(nativeFacts.map(fact=>[policyHash([fact.registryId,fact.sourceId,fact.episodeId,fact.openingSourceId]),fact])).values()];
     for(const fact of occurrences){
       if(fact.kind!=='rule'||fact.tenantId!==policy.tenantId)throw unavailable();
@@ -285,7 +293,7 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
   }
   async healthProofsFor(evidence:PreparedNativePolicyEvidenceSet){
     const lease=this.issued.get(evidence),inputs=this.healthInputsFor(evidence);if(!lease)throw unavailable();
-    const result=new Map<string,PolicyCoverageProof>();for(const input of inputs){const proof=await this.health?.coverage(lease.policy,input.fact);if(!proof)throw unavailable();result.set(input.fact.id,proof);}return result;
+    const result=new Map<string,PolicyCoverageProof>();for(const input of inputs){if(input.fact.kind==='ledger_overdue'&&input.fact.status==='observed_occurrence')continue;const proof=await this.health?.coverage(lease.policy,input.fact);if(!proof)throw unavailable();result.set(input.fact.id,proof);}return result;
   }
   currentCheckpoint(evidence:PreparedNativePolicyEvidenceSet,request:{tenantId:string;registryId:string;ruleId:string;episodeId:string}){
     const lease=this.issued.get(evidence);if(!lease||lease.fingerprint!==nativePolicyEvidenceFingerprint(evidence)||evidence.validUntil<=Date.now())return null;
@@ -332,7 +340,32 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
       const state=await tx.get<CaseState>('case',operation.caseId),policy=await tx.get('revision',String(operation.policyRevision));
       if(policyHash(state)!==policyHash(lease.state)||policyHash(policy)!==evidence.policyHash||!await this.health!.assertOperation(tx,operation,lease.incomingHealth!))return false;
       for(const original of lease.originals)await this.checkOriginal(tx,original,lease.policy,lease.state);
-      for(const input of lease.healthInputs)if(!await this.health!.assertCurrent(tx,input))return false;return true;
+      for(const input of lease.healthInputs)if(!await this.assertAuxiliary(tx,input))return false;return true;
+    });
+  }
+  bindLedgerOperation(evidence:PreparedNativePolicyEvidenceSet,raw:RuleActionableLedgerOperationV1,input:VerifiedInput){
+    const operation=RuleActionableLedgerOperationV1Schema.parse(raw),lease=this.issued.get(evidence);
+    if(!this.ledger||!lease||lease.active||lease.operationHash||lease.fingerprint!==nativePolicyEvidenceFingerprint(evidence)||evidence.validUntil<=Date.now()||input.validUntil<=Date.now()||
+      operation.tenantId!==lease.policy.tenantId||operation.policyId!==lease.policy.policyId||operation.policyRevision!==lease.policy.revision||operation.policyHash!==evidence.policyHash||
+      operation.caseId!==lease.state.id||operation.caseVersion!==lease.state.version||operation.factSnapshotHash!==policyHash(lease.state.facts)||
+      operation.ledgerFactId!==input.fact.id||operation.ledgerFactHash!==policyHash(input.fact)||
+      policyHash([...operation.heads].map(policyHash).sort())!==policyHash([...evidence.currentHeads].map(policyHash).sort())||
+      policyHash((operation.immutableCuts??[]).map(policyHash).sort())!==policyHash(evidence.closedCuts.map(policyHash).sort()))throw unavailable();
+    for(const [key,value] of this.ledgerEnrollment)if(value.evidence.validUntil<=Date.now()||!value.lease.incomingLedger||value.lease.incomingLedger.validUntil<=Date.now())this.ledgerEnrollment.delete(key);
+    const key=policyHash([operation.tenantId,operation.operationId]);if(this.ledgerEnrollment.has(key)||this.ledgerEnrollment.size>=1024)throw unavailable();
+    lease.incomingLedger=input;lease.operationHash=policyHash(operation);this.ledgerEnrollment.set(key,{evidence,lease});
+  }
+  async assertLedgerInSession(session:ClientSession,operation:RuleActionableLedgerOperationV1,phase:'enroll'|'consume'){
+    const item=this.ledgerEnrollment.get(policyHash([operation.tenantId,operation.operationId]));if(!item)return false;const {evidence,lease}=item;
+    if(!this.ledger||!lease.incomingLedger||!session.inTransaction()||this.issued.get(evidence)!==lease||lease.operationHash!==policyHash(operation)||
+      lease.fingerprint!==nativePolicyEvidenceFingerprint(evidence)||evidence.validUntil<=Date.now()||lease.incomingLedger.validUntil<=Date.now())return false;
+    if(phase==='enroll'){if(lease.active||(lease.enrollmentSession&&lease.enrollmentSession!==session))return false;lease.enrollmentSession??=session;}
+    else if(!lease.active||(lease.session&&lease.session!==session))return false;
+    return this.store.inSession(operation.tenantId,operation.policyId,session,async tx=>{
+      const state=await tx.get<CaseState>('case',operation.caseId),policy=await tx.get('revision',String(operation.policyRevision));
+      if(policyHash(state)!==policyHash(lease.state)||policyHash(policy)!==evidence.policyHash||!await this.ledger!.assertOperation(tx,operation,lease.incomingLedger!))return false;
+      for(const original of lease.originals)await this.checkOriginal(tx,original,lease.policy,lease.state);
+      for(const input of lease.healthInputs)if(!await this.assertAuxiliary(tx,input))return false;return true;
     });
   }
   async assertInSession(session:ClientSession,operation:Parameters<NativePolicyTimerEvidenceOwner['withEvidence']>[1],phase:'enroll'|'consume'){
@@ -346,7 +379,7 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
       if(policyHash(state)!==policyHash(lease.state)||policyHash(policy)!==evidence.policyHash)return false;
       for(const original of lease.originals)await this.checkOriginal(tx,original,lease.policy,lease.state);
       if(lease.healthHash!==policyHash(lease.healthInputs))return false;
-      for(const input of lease.healthInputs)if(!this.health||!await this.health.assertCurrent(tx,input))return false;return true;
+      for(const input of lease.healthInputs)if(!await this.assertAuxiliary(tx,input))return false;return true;
     });
   }
   async withEvidence<T>(evidence:PreparedNativePolicyEvidenceSet,raw:Parameters<NativePolicyTimerEvidenceOwner['withEvidence']>[1],work:(check:(session:ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
@@ -363,6 +396,7 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
     if(!lease||lease.active||lease.fingerprint!==nativePolicyEvidenceFingerprint(evidence)||evidence.validUntil<=Date.now()||
       operation.tenantId!==lease.policy.tenantId||
       ('purpose' in operation&&operation.purpose==='health_source_evaluation'&&(!lease.incomingHealth||lease.operationHash!==policyHash(operation)))||
+      ('purpose' in operation&&operation.purpose==='ledger_source_evaluation'&&(!lease.incomingLedger||lease.operationHash!==policyHash(operation)))||
       evidence.currentHeads.some(head=>!operation.heads.some(actual=>policyHash(actual)===policyHash(head)))||
       evidence.closedCuts.some(cut=>!('immutableCuts' in operation?operation.immutableCuts??[]:[]).some(actual=>policyHash(actual)===policyHash(cut))))throw unavailable();
     lease.active=true;
@@ -378,14 +412,16 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
         }
         for(const original of lease.originals)await this.checkOriginal(tx,original,lease.policy,lease.state);
         if(lease.healthHash!==policyHash(lease.healthInputs))return false;
-        for(const input of lease.healthInputs)if(!this.health||!await this.health.assertCurrent(tx,input))return false;
-        if('purpose' in operation&&operation.purpose==='health_source_evaluation'&&(!this.health||!lease.incomingHealth||!await this.health.assertOperation(tx,operation,lease.incomingHealth)))return false;return true;
+        for(const input of lease.healthInputs)if(!await this.assertAuxiliary(tx,input))return false;
+        if('purpose' in operation&&operation.purpose==='health_source_evaluation'&&(!this.health||!lease.incomingHealth||!await this.health.assertOperation(tx,operation,lease.incomingHealth)))return false;
+        if('purpose' in operation&&operation.purpose==='ledger_source_evaluation'&&(!this.ledger||!lease.incomingLedger||!await this.ledger.assertOperation(tx,operation,lease.incomingLedger)))return false;return true;
       });
     }):index<lease.originals.length?this.prepared.withNativeEvidence(lease.originals[index].evidence,operation,check=>nest(index+1,[...checks,check])):
       this.work.withPreparedWork(lease.works[index-lease.originals.length],operation,check=>nest(index+1,[...checks,check]));
     try{return await nest(0,[]);}finally{lease.active=false;this.issued.delete(evidence);
       if('purpose' in operation&&operation.purpose==='policy_timer')this.enrollment.delete(policyHash([operation.tenantId,operation.operationId]));
-      if('purpose' in operation&&operation.purpose==='health_source_evaluation')this.healthEnrollment.delete(policyHash([operation.tenantId,operation.operationId]));}
+      if('purpose' in operation&&operation.purpose==='health_source_evaluation')this.healthEnrollment.delete(policyHash([operation.tenantId,operation.operationId]));
+      if('purpose' in operation&&operation.purpose==='ledger_source_evaluation')this.ledgerEnrollment.delete(policyHash([operation.tenantId,operation.operationId]));}
   }
   async runInSession<T>(tx:PolicyTransaction,evidence:PreparedNativePolicyEvidenceSet,work:(wrapped:PolicyTransaction)=>Promise<T>):Promise<T>{
     const lease=this.issued.get(evidence);if(!lease?.active||lease.session!==tx.session||lease.fingerprint!==nativePolicyEvidenceFingerprint(evidence))throw unavailable();
@@ -401,7 +437,22 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
     const state=await tx.get<CaseState>('case',lease.state.id);if(policyHash(state)!==policyHash(lease.state)||!state)throw unavailable();
     const refreshed=structuredClone(state);
     refreshed.facts=state.facts.map(previous=>{
-      if(previous.kind==='external_alert'&&previous.status==='observed_interval')return structuredClone(previous);
+      if(previous.kind==='external_alert'&&previous.status==='observed_interval'||previous.kind==='ledger_overdue'&&previous.status==='observed_occurrence')return structuredClone(previous);
+      const matches=evidence.inputs.filter(input=>factKey(input.fact)===factKey(previous));if(matches.length!==1)throw unavailable();
+      const next=matches[0].fact,prior=previous.checkpoint,cut=next.checkpoint;
+      if(policyFactLineage(previous)!==policyFactLineage(next)||!prior||!cut||cut.streamGeneration!==prior.streamGeneration||cut.decisionThrough<prior.decisionThrough||
+        next.occurredAt<previous.occurredAt||cut.decisionThrough===prior.decisionThrough&&policyHash(next)!==policyHash(previous)||previous.status==='closed'&&policyHash(next)!==policyHash(previous))throw unavailable();
+      return structuredClone(next);
+    });
+    for(const input of evidence.inputs)await tx.append('verified-fact',input.fact.id,input.fact);
+    if(policyHash(refreshed)!==policyHash(state))await tx.put('case',state.id,refreshed);
+  }
+  async refreshForLedgerInSession(tx:PolicyTransaction,evidence:PreparedNativePolicyEvidenceSet){
+    const lease=this.issued.get(evidence);if(!lease?.active||lease.session!==tx.session||!lease.incomingLedger||lease.fingerprint!==nativePolicyEvidenceFingerprint(evidence))throw unavailable();
+    const state=await tx.get<CaseState>('case',lease.state.id);if(policyHash(state)!==policyHash(lease.state)||!state)throw unavailable();
+    const refreshed=structuredClone(state);
+    refreshed.facts=state.facts.map(previous=>{
+      if(previous.kind==='external_alert'&&previous.status==='observed_interval'||previous.kind==='ledger_overdue'&&previous.status==='observed_occurrence')return structuredClone(previous);
       const matches=evidence.inputs.filter(input=>factKey(input.fact)===factKey(previous));if(matches.length!==1)throw unavailable();
       const next=matches[0].fact,prior=previous.checkpoint,cut=next.checkpoint;
       if(policyFactLineage(previous)!==policyFactLineage(next)||!prior||!cut||cut.streamGeneration!==prior.streamGeneration||cut.decisionThrough<prior.decisionThrough||
@@ -444,9 +495,16 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
     const originals=this.originalsForCut(evidence),selected:PolicyFact[]=[],contributors=new Map<string,Original>();
     for(const id of fact.factIds){
       const saved=PolicyFactSchema.parse(await tx.get('verified-fact',id));
-      if(saved.kind==='external_alert'&&saved.status==='observed_interval'){
-        const matching=[...lease.healthInputs,...(lease.incomingHealth?[lease.incomingHealth]:[])].filter(input=>input.fact.id===id&&policyHash(input.fact)===policyHash(saved));
-        if(matching.length!==1||!this.health||!await this.health.assertCurrent(tx,matching[0]))throw unavailable();selected.push(saved);continue;
+      if(saved.kind==='external_alert'&&saved.status==='observed_interval'||saved.kind==='ledger_overdue'&&saved.status==='observed_occurrence'){
+        const matching=[...lease.healthInputs,...(lease.incomingHealth?[lease.incomingHealth]:[]),...(lease.incomingLedger?[lease.incomingLedger]:[])].filter(input=>input.fact.id===id&&policyHash(input.fact)===policyHash(saved));
+        if(matching.length!==1||!await this.assertAuxiliary(tx,matching[0]))throw unavailable();
+        if(saved.kind==='ledger_overdue'){
+          const parents=evidence.inputs.filter(input=>input.fact.kind==='rule'&&input.fact.registryId===saved.registryId&&input.fact.incidentId===saved.incidentId&&input.fact.openingSourceId===saved.openingSourceId&&input.fact.sourceRevision===saved.sourceRevision&&input.fact.originalSeverity===saved.originalSeverity&&input.fact.roots.every(root=>saved.roots.includes(root)));
+          if(parents.length!==1)throw unavailable();const parent=parents[0].fact;
+          const linked=originals.filter(original=>original.identity.tenantId===fact.tenantId&&original.identity.policyId===fact.policyId&&original.identity.registryId===parent.registryId&&original.evidence.milestone.ruleId===parent.sourceId&&original.evidence.milestone.episodeId===parent.episodeId&&original.evidence.receipt.frameEventId===parent.openingSourceId);
+          if(linked.length!==1||!await this.prepared.sourceOpeningInSession(tx,linked[0].evidence,linked[0].source))throw unavailable();contributors.set(policyHash(linked[0].identity),linked[0]);
+        }
+        selected.push(saved);continue;
       }
       const inputs=evidence.inputs.filter(input=>input.fact.id===id&&policyHash(input.fact)===policyHash(saved));
       if(inputs.length!==1)throw unavailable();const input=inputs[0];
