@@ -19,7 +19,7 @@ const partition=(tenantId:string)=>`i3-source-approval:${policyHash(tenantId)}`;
 export class ResponsePolicySourceOwner {
   private readonly rows:Model<ResponsePolicyRecord<unknown>>;private readonly types:Model<AlertTypeEntity>;private readonly store:MongoResponsePolicyStore;
   constructor(private readonly connection:Connection,private readonly topology:Pick<ResponsePolicyTopologyScope,'currentCameraContext'|'sourceLocationContext'>&Partial<Pick<ResponsePolicyTopologyScope,'bindExternalSources'|'publishedSourceLocationCurrent'>>,private readonly provider?:Provider){
-    this.rows=connection.model(RESPONSE_POLICY_MODEL);this.types=connection.model(AlertTypeEntity.name);this.store=new MongoResponsePolicyStore(connection);this.topology.bindExternalSources?.(this);
+    this.rows=connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL);this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);this.store=new MongoResponsePolicyStore(connection);this.topology.bindExternalSources?.(this);
   }
   private actor(payload:Envelope,permission:'alerts.types.configure'|'alerts.response_policies.read'){
     requireInternalServiceToken(payload);if(payload.actorType!=='user'||payload.permissionId!==permission||!Array.isArray(payload.allowedCameraIds)||payload.allowedCameraIds.length>1000)throw new ForbiddenException('response_policy_denied');
