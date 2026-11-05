@@ -1,3 +1,4 @@
+import {touchActiveAlertsTenant} from '../notification-decisions/alerts-tenant-fence';
 import type {ClientSession,Connection} from 'mongoose';
 import {LedgerFactSchema} from '../services/alerts-ledger-facts.service';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from './response-policy.store';
@@ -14,6 +15,7 @@ export class ResponsePolicyTaskClosureOwner{
  }
  async resume(tenantId:string,factId:string,bodyHash:string){
   const session=await this.connection.startSession();try{await session.withTransaction(async()=>{
+   await touchActiveAlertsTenant(this.connection,session,tenantId);
    const scope=`i3-ledger-deadline:${policyHash(tenantId)}`;
    await this.store.inSession(tenantId,scope,session,async tx=>{
     const receipt=await tx.get<{body:unknown;bodyHash:string}>('i3.ledger-task-transition-receipt',policyHash(factId));
@@ -24,7 +26,7 @@ export class ResponsePolicyTaskClosureOwner{
  }
  async acceptInSession(session:ClientSession,raw:unknown){
   if(!session.inTransaction()||!isResolutionExecutionCapability(this.capability))throw new Error('response_policy_resolution_execution_unavailable');
-  const fact=LedgerFactSchema.parse(raw);if(fact.action!=='verify'||!fact.taskTransition)return;
+  const fact=LedgerFactSchema.parse(raw);await touchActiveAlertsTenant(this.connection,session,fact.tenantId);if(fact.action!=='verify'||!fact.taskTransition)return;
   const rows=await this.connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL).find({tenantId:fact.tenantId,kind:'staff-follow-up-attempt',
     'data.event.incidentId':fact.incidentId,'data.event.registryId':fact.registryId??fact.cameraId,'data.event.openingAlertId':fact.opening.openingAlertId,
     'data.event.sourceEventId':fact.opening.sourceEventId}).limit(65).session(session).lean().exec();
