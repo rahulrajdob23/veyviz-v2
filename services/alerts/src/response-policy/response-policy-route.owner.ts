@@ -1,8 +1,8 @@
 import type {PolicyNotificationTypes} from '../notification-decisions/policy-notification-types';
 import {ForbiddenException} from '@nestjs/common';
-import {PolicyRouteChoicesRequestSchema,PolicyRouteChoicesResponseSchema,PolicyRouteSaveRequestSchema,PolicyRouteSaveResponseSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
+import {PolicyRouteChoicesRequestSchema,PolicyRouteChoicesResponseSchema,PolicyRouteSaveRequestSchema,PolicyRouteSaveResponseSchema,PolicyDefaultRecipientsResponseSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
 import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
-import {ref,type ResponsePolicyV1} from './response-policy.contract';
+import {ref,policyHash,type ResponsePolicyV1} from './response-policy.contract';
 import type {ResponsePolicyTopologyScope} from './response-policy.topology-scope';
 import type {PolicyNotificationRoutes} from '../notification-decisions/policy-notification-routes';
 
@@ -53,6 +53,16 @@ export class ResponsePolicyRouteOwner{
     const severity=request.policy.stages.find(stage=>stage.id===request.stageId)!.severity;
     const notificationTypes=await this.types.choices(scope.tenantId,selected.registryIds,scope.allowedCameraIds,severity);
     return {...result,data:{...result.data,notificationTypes}};
+  }
+  async defaultRecipients(payload:Envelope){
+    const scope=await this.context(payload,'alerts.response_policies.configure'),request=PolicyRouteChoicesRequestSchema.parse(payload.body),policy=request.policy;
+    if(policy.notifications?.mode!=='alert_type_defaults'||!this.types)throw new ForbiddenException('response_policy_denied');
+    const selected=await this.scoped(policy,request.stageId,scope,true),stage=policy.stages.find(item=>item.id===request.stageId)!;
+    const defaults=await this.types.resolve(policy.tenantId,selected.registryIds,policy.notifications.responseTypeKey,stage.severity);if(!defaults)throw new Error('notification_policy_route_unavailable');
+    const data=await this.routes.defaultRecipientLabels(scope.tenantId,policy,request.stageId,defaults);
+    const after=await this.types.resolve(policy.tenantId,selected.registryIds,policy.notifications.responseTypeKey,stage.severity);
+    if(!after||policyHash(defaults)!==policyHash(after)||policyHash(await this.scoped(policy,request.stageId,scope,true))!==policyHash(selected))throw new Error('notification_policy_route_unavailable');
+    return PolicyDefaultRecipientsResponseSchema.parse({data:{tenantId:scope.tenantId,policyId:policy.policyId,stageId:stage.id,...data}});
   }
   async save(payload:Envelope){
     const scope=await this.context(payload,'alerts.response_policies.configure'),request=PolicyRouteSaveRequestSchema.parse(payload.body);

@@ -105,6 +105,26 @@ export class PolicyNotificationRoutes implements RecipientOwner{
     const after=await this.routing.readVersioned(tenantId);if(!after||after.routingRevision!==book.routingRevision||after.routingAuthorityRef!==book.routingAuthorityRef)throw unavailable();
     return {routingRevision:book.routingRevision,recipients,routes};
   }
+  async defaultRecipientLabels(tenantId:string,policy:ResponsePolicyV1,stageId:string,defaults:{email:string[];whatsapp:string[]}){
+    const current=async()=>this.policies.transaction(tenantId,policy.policyId,async tx=>{
+      const head=await tx.get<Head>('head','head'),raw=head&&await tx.get<unknown>('revision',String(head.revision));
+      return !!raw&&policyHash(ResponsePolicyV1Schema.parse(raw))===policyHash(policy);
+    });
+    if(!policy.stages.some(stage=>stage.id===stageId)||!await current())throw unavailable();const book=await this.routing.readVersioned(tenantId);
+    if(!book||book.recipients.length>100)throw unavailable();const registryIds=[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))].sort();
+    const recipients=[];
+    for(const [index,item] of book.recipients.entries()){
+      if(item.i4Binding?.consent!=='opted_in')continue;const targets=item.channel==='email'?defaults.email:defaults.whatsapp;
+      if(!targets.includes(normalizeRecipientContact(item.channel,item.contact)))continue;
+      const status=await this.iam.assessRecipient({tenantId,channel:item.channel,recipientHash:hashDeliveryRecipient(item.channel==='whatsapp'?item.contact.replace(/^whatsapp:/i,'').replace(/^\+/,''):item.contact),
+        recipientId:item.id,principalId:item.i4Binding.principalId,routingRevision:book.routingRevision,registryIds});
+      if(status==='unavailable')throw unavailable();if(status!=='eligible'||/@|https?:\/\/|\s/.test(item.id))continue;
+      const label=item.label.trim().slice(0,160),safe=!!label&&!/@|https?:\/\/|[+\d][\d\s().-]{5,}/i.test(label)&&label.toLowerCase()!==item.contact.toLowerCase();
+      recipients.push({recipientId:item.id,label:safe?label:`${item.channel==='email'?'Email':'WhatsApp'} recipient ${index+1}`,channel:item.channel});
+    }
+    const after=await this.routing.readVersioned(tenantId);if(!after||after.routingRevision!==book.routingRevision||after.routingAuthorityRef!==book.routingAuthorityRef||!await current())throw unavailable();
+    return {routingRevision:book.routingRevision,recipients};
+  }
   async choices(tenantId:string,policyId:string,stageId:string,allowedCameraIds:ReadonlySet<string>){
     const rows=await this.rows.find({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-route','data.policyId':policyId,'data.stageId':stageId}).sort({key:1}).limit(101).lean().exec();
     if(rows.length>100)throw unavailable();

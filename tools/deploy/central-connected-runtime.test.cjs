@@ -39,3 +39,13 @@ for(const [name,change,error]of [
  ['second repair',f=>{f.effects.push({phase:'compatible-floor-repair'});},'CENTRAL_PRIMARY_OUTCOME_UNRESOLVED'],
  ['insufficient reserve',f=>{f.a.expiresAt=new Date(f.now+22*60000).toISOString();},'CENTRAL_REPAIR_RESERVE_EXHAUSTED'],
 ])test('holds '+name+' without a repeated deployment',()=>{const f=repairFixture();change(f);assert.throws(()=>m.repairAdmission(f.a,f.plan,f.effects,f.state,f.now),new RegExp(error));});
+
+function permitFixture(){const now=Date.parse('2026-11-06T00:00:00Z'),a={baselineRevision:262,expiresAt:new Date(now+90*60000).toISOString()},policy={applicationSource:{revision:source}},permit={version:1,tenantId:'tenant',prepareId:'prepare',permitId:id,sourceRevision:source,baselineRevision:262,expiresAt:now+60000};m.sourcePermit(permit,a,policy,now);return{now,a,policy,permit};}
+test('checks the same strict SOURCE permit identity and scope before a floor release',()=>{permitFixture();});
+for(const [name,change,error]of [
+ ['unknown field',f=>{f.permit.success=true;},'CENTRAL_SOURCE_PERMIT_FIELDS_CHANGED'],
+ ['invalid identity',f=>{f.permit.tenantId=' tenant';},'CENTRAL_SOURCE_PERMIT_IDENTITY_CHANGED'],
+ ['wrong source',f=>{f.permit.sourceRevision='b'.repeat(40);},'CENTRAL_SOURCE_PERMIT_SCOPE_CHANGED'],
+ ['coerced expiry',f=>{f.permit.expiresAt=String(f.permit.expiresAt);},'CENTRAL_SOURCE_PERMIT_SCOPE_CHANGED'],
+ ['expired permit',f=>{f.permit.expiresAt=f.now;},'CENTRAL_SOURCE_PERMIT_SCOPE_CHANGED'],
+])test('refuses '+name+' from a valid strict permit',()=>{const f=permitFixture();change(f);assert.throws(()=>m.sourcePermit(f.permit,f.a,f.policy,f.now),new RegExp(error));});

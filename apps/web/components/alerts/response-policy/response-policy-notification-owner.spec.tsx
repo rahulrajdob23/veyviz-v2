@@ -4,10 +4,10 @@ import {TextEncoder} from 'node:util';
 import {createRoot} from 'react-dom/client';
 import type {ResponsePolicyV1} from '@veyviz/contracts/dist/response-policy-v1';
 import {ResponsePolicyEditor} from './response-policy-editor';
-import {readPolicyRouteChoices} from './response-policy-routes-client';
+import {readPolicyRouteChoices,readPolicyDefaultRecipients} from './response-policy-routes-client';
 jest.mock('react',()=>jest.requireActual(require.resolve('react',{paths:[require.resolve('react-dom')]})));
 jest.mock('react/jsx-runtime',()=>jest.requireActual(require.resolve('react/jsx-runtime',{paths:[require.resolve('react-dom')]})));
-jest.mock('./response-policy-routes-client',()=>({readPolicyRouteChoices:jest.fn(),savePolicyRoute:jest.fn()}));
+jest.mock('./response-policy-routes-client',()=>({readPolicyRouteChoices:jest.fn(),savePolicyRoute:jest.fn(),readPolicyDefaultRecipients:jest.fn()}));
 if (!globalThis.TextEncoder) Object.defineProperty(globalThis,'TextEncoder',{value:TextEncoder,configurable:true});
 
 it('uses owner type defaults and preserves empty legacy routes when configuring and reopening',async()=>{
@@ -18,6 +18,7 @@ it('uses owner type defaults and preserves empty legacy routes when configuring 
     clear:'manual',acknowledgement:'record_only',cooldownMs:0,inFlightRevision:'pinned_until_case_close',withdrawal:'suppress_actions_retain_case',staleEmergency:'history_only'};
   const defaults={responseTypeKey:'response',label:'Security response',defaultSeverity:'high' as const,defaults:{revision:'revision',hash:'a'.repeat(64),emailCount:2,whatsappCount:1,notifyOnSeverities:['high' as const,'critical' as const]}};
   jest.mocked(readPolicyRouteChoices).mockResolvedValue({data:{tenantId:'tenant',policyId:'policy',stageId:'stage',routingRevision:1,registryIds:['camera'],typeKeys:['source'],purposes:['operational'],recipients:[],routes:[],notificationTypes:[defaults]},runtimeAvailable:false});
+  jest.mocked(readPolicyDefaultRecipients).mockResolvedValue({data:{tenantId:'tenant',policyId:'policy',stageId:'stage',routingRevision:1,recipients:[{recipientId:'desk',label:'Security desk',channel:'email'}]}});
   const host=document.createElement('div'),root=createRoot(host),save=jest.fn();
   const props={locations:[{id:'location',label:'Entrance',location:policy.location}],sources:[{id:'rule',label:'Rule',kind:'rule' as const,domainClass:'operational' as const}],cameras:[{id:'camera',label:'Camera'}],routes:[],canEdit:true,routeScope:'scope',onSave:save};
   await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={policy}/>));
@@ -28,6 +29,6 @@ it('uses owner type defaults and preserves empty legacy routes when configuring 
   await act(async()=>Array.from(host.querySelectorAll('button')).find(button=>button.textContent==='Save policy')!.click());
   expect(save).toHaveBeenCalledWith(expect.objectContaining({notifications:{mode:'alert_type_defaults',responseTypeKey:'response',occasions:[]},stages:[expect.objectContaining({routeRefs:[]})]}));
   const saved=save.mock.calls[0][0] as ResponsePolicyV1;await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={saved}/>));
-  expect(host.textContent).toContain('Security response');expect(host.textContent).toContain('2 email and 1 WhatsApp recipients');
+  expect(host.textContent).toContain('Security response');expect(host.textContent).toContain('2 email and 1 WhatsApp recipients');expect(host.textContent).toContain('Security desk (email)');
   await act(async()=>root.unmount());
 });

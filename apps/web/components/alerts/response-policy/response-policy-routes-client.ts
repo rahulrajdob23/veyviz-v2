@@ -1,4 +1,4 @@
-import {PolicyRouteChoicesRequestSchema,PolicyRouteChoicesResponseSchema,PolicyRouteSaveRequestSchema,PolicyRouteSaveResponseSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
+import {PolicyRouteChoicesRequestSchema,PolicyRouteChoicesResponseSchema,PolicyRouteSaveRequestSchema,PolicyRouteSaveResponseSchema,PolicyDefaultRecipientsResponseSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
 import type {z} from 'zod';
 import {authenticatedFetch} from '@/lib/authenticated-fetch';
 import {PolicyRequestError} from './response-policy-client';
@@ -14,4 +14,8 @@ export function readPolicyRouteChoices(scope:string,body:z.infer<typeof PolicyRo
 }
 export function savePolicyRoute(scope:string,body:z.infer<typeof PolicyRouteSaveRequestSchema>,signal?:AbortSignal){
   return request(scope,'save',PolicyRouteSaveRequestSchema.parse(body),PolicyRouteSaveResponseSchema,signal);
+}
+
+export function readPolicyDefaultRecipients(scope:string,body:z.infer<typeof PolicyRouteChoicesRequestSchema>,signal?:AbortSignal){
+  return request(scope,'default-recipients',PolicyRouteChoicesRequestSchema.parse(body),PolicyDefaultRecipientsResponseSchema,signal);
 }

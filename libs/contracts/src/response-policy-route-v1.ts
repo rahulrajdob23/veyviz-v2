@@ -4,7 +4,7 @@ import {ResponsePolicyV1Schema,ref} from './response-policy-v1';
 const opaque=ref.refine(value=>!/@|https?:\/\/|\s/.test(value));
 const integer=z.number().int().nonnegative().safe(),unique=(values:string[])=>new Set(values).size===values.length;
 const routeRef=z.string().regex(/^i4-policy-route:[a-f0-9]{64}$/);
-export const POLICY_ROUTE_COMMANDS={choices:'alerts.response-policy.route-choices.v1',save:'alerts.response-policy.route-save.v1'} as const;
+export const POLICY_ROUTE_COMMANDS={choices:'alerts.response-policy.route-choices.v1',save:'alerts.response-policy.route-save.v1',defaultRecipients:'alerts.response-policy.default-recipients.v1'} as const;
 export const PolicyRouteQuietHoursSchema=z.object({timezone:z.string().min(1).max(100).refine(value=>{try{new Intl.DateTimeFormat('en',{timeZone:value});return true;}catch{return false;}}),
   blocked:z.array(z.object({day:integer.max(6),startMinute:integer.max(1439),endMinute:integer.min(1).max(1440)}).strict().refine(value=>value.startMinute<value.endMinute)).max(64)}).strict();
 export const PolicyRouteConfigurationSchema=z.object({recipientId:opaque,consent:z.enum(['opted_in','opted_out']),enabled:z.boolean(),registryIds:z.array(ref).min(1).max(64).refine(unique),
@@ -25,3 +25,5 @@ export const PolicyRouteChoicesResponseSchema=z.object({data:z.object({tenantId:
     defaults:z.object({revision:ref,hash:z.string().regex(/^[a-f0-9]{64}$/),emailCount:integer,whatsappCount:integer,notifyOnSeverities:z.array(z.enum(['low','medium','high','critical'])).max(4).refine(unique)}).strict()}).strict()).max(200).optional(),
   routes:z.array(z.object({routeRef,revision:integer.positive(),configuration:PolicyRouteConfigurationSchema}).strict()).max(100)}).strict(),runtimeAvailable:z.literal(false)}).strict();
 export const PolicyRouteSaveResponseSchema=z.object({data:z.object({routeRef,revision:integer.positive()}).strict(),runtimeAvailable:z.literal(false)}).strict();
+
+export const PolicyDefaultRecipientsResponseSchema=z.object({data:z.object({tenantId:ref,policyId:ref,stageId:ref,routingRevision:integer.positive(),recipients:z.array(z.object({recipientId:opaque,label:safeLabel,channel:z.enum(['email','whatsapp'])}).strict()).max(100)}).strict()}).strict();

@@ -32,8 +32,8 @@ def date(value):
 def valid_ref(value):return isinstance(value,str) and 0<len(value)<=200 and value==value.strip() and not any(ord(c)<32 or ord(c)==127 for c in value)
 def resolve_template(value,executor,application):
     if isinstance(value,str):
-        need(not any(token in value for token in ('$EXECUTOR_SOURCE','$APPLICATION_SOURCE')) or value in ('$EXECUTOR_SOURCE','$APPLICATION_SOURCE'),'CENTRAL_RUNNER_TOKEN_REFUSED')
-        return {'$EXECUTOR_SOURCE':executor,'$APPLICATION_SOURCE':application}.get(value,value)
+        need('$APPLICATION_SOURCE' not in value,'CENTRAL_RUNNER_TOKEN_REFUSED')
+        return value.replace('$EXECUTOR_SOURCE',executor)
     if isinstance(value,list):return [resolve_template(x,executor,application) for x in value]
     if type(value) is dict:return {k:resolve_template(v,executor,application) for k,v in value.items()}
     return value
