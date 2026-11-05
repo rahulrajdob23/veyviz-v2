@@ -1,5 +1,5 @@
 import { RuleMilestoneV1Schema } from '@veyviz/contracts/dist/rule-milestone-v1';
-import { CaseState, CoverageProofV1, PolicyFact, policyHash } from './response-policy.contract';
+import { CaseState, CoverageProofV1, PolicyFact, policyHash, ResponsePolicyV1Schema } from './response-policy.contract';
 import { evaluateResponsePolicy } from './response-policy-evaluator';
 import { T0, coverageProof, externalFact, fixture, milestone, milestoneFacts, policy } from './response-policy.test-fixtures';
 
@@ -9,6 +9,60 @@ function state(facts: PolicyFact[]): CaseState {
 }
 
 describe('I3 pure conditions and owner-proof fences', () => {
+
+  function delayedEvents() {
+    const p = policy(); p.freshnessMs = p.allowedLatenessMs = p.windowMs;
+    p.selectors = ['entry', 'loss'].map(id => ({ id, kind: 'external_alert' as const, sourceId: id,
+      domainClass: 'operational' as const, registryIds: ['camera-b'] }));
+    p.stages[0].condition = { kind: 'expression', version: 1, root: { kind: 'event_delay',
+      firstSelectorId: 'entry', secondSelectorId: 'loss', minDelayMs: 120000, maxDelayMs: 240000 } };
+    const fact = (id: string, at: number, patch: Partial<PolicyFact> = {}) => externalFact({
+      id, sourceId: id, episodeId: `episode-${id}`, roots: [`root-${id}`], firstSeenAt: at, occurredAt: at, ...patch });
+    return { p, fact };
+  }
+  it.each([[119999, false], [120000, true], [180000, true], [240000, true], [240001, false]] as const)(
+    'checks the two-event original-opening delay at %i ms', (delay, qualifies) => {
+      const { p, fact } = delayedEvents(); const input = state([fact('entry', T0), fact('loss', T0 + delay)]);
+      const result = evaluateResponsePolicy(p, input, T0 + delay);
+      expect(result.decisions).toHaveLength(qualifies ? 1 : 0);
+      if (qualifies) {
+        expect(result.decisions[0].factIds).toEqual(['entry', 'loss']);
+        expect(evaluateResponsePolicy(p, result.state, T0 + delay).decisions).toEqual([]);
+      } else expect(result.reasons[0].state).toBe('not_matched');
+    });
+  it.each([120000, 240000])('holds uncertain openings straddling the %i boundary', delay => {
+    const { p, fact } = delayedEvents();
+    const result = evaluateResponsePolicy(p, state([fact('entry', T0, { clockErrorMs: 1 }), fact('loss', T0 + delay)]), T0 + delay);
+    expect(result.decisions).toEqual([]); expect(result.reasons[0]).toMatchObject({ state: 'unknown', code: 'event_delay_unproven' });
+  });
+  it('does not move an early opening into the delay window with a later update or foreign evidence', () => {
+    const { p, fact } = delayedEvents(), entry = fact('entry', T0), loss = fact('loss', T0 + 30000, { occurredAt: T0 + 180000 });
+    expect(evaluateResponsePolicy(p, state([entry, loss]), T0 + 180000).decisions).toEqual([]);
+    const valid = fact('loss', T0 + 180000);
+    for (const changed of [{ ...valid, tenantId: 'other' }, { ...valid, registryId: 'other' },
+      { ...valid, simulation: true }, { ...valid, clockVerified: false }, { ...valid, episodeId: entry.episodeId, sourceId: entry.sourceId }])
+      expect(evaluateResponsePolicy(p, state([entry, changed]), T0 + 180000).decisions).toEqual([]);
+  });
+  it('persists the exact delay expression through the existing save/read owner API', async () => {
+    const { p } = delayedEvents(), f = fixture(); p.state = 'draft';
+    await f.service.savePolicy(p, 0, 'admin', 'delay-draft');
+    expect(await f.service.readPolicy(p.tenantId, p.policyId, 'admin')).toEqual(p);
+    expect(f.store.values('actionable')).toHaveLength(0);
+    await expect(f.service.savePolicy(p, 0, 'admin', 'delay-draft')).resolves.toMatchObject({ revision: 1 });
+  });
+  it('validates delay selectors and bounds without changing existing serialized policies', () => {
+    const { p } = delayedEvents(), legacy = policy();
+    expect(ResponsePolicyV1Schema.parse(legacy)).toEqual(legacy);
+    expect(ResponsePolicyV1Schema.parse(p)).toEqual(p);
+    for (const change of [{ minDelayMs: -1 }, { minDelayMs: 240001 }, { maxDelayMs: p.windowMs + 1 },
+      { firstSelectorId: 'missing' }, { secondSelectorId: 'entry' }, { minDelayMs: 0.5 }, { extra: true }]) {
+      const altered = structuredClone(p);
+      if (altered.stages[0].condition.kind !== 'expression') throw new Error('fixture');
+      Object.assign(altered.stages[0].condition.root, change);
+      expect(ResponsePolicyV1Schema.safeParse(altered).success).toBe(false);
+    }
+  });
+
   it('evaluates nested all/any and ordered sequence using distinct scoped evidence', () => {
     const p = policy();
     p.selectors = ['a', 'b', 'c', 'd'].map(id => ({ id, kind: 'external_alert' as const, sourceId: id,

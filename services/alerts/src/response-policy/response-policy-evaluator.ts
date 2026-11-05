@@ -129,6 +129,23 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
           if (!result.length) { unknown = true; code = 'source_unknown'; }
           return result;
         }
+        if (node.kind === 'event_delay') {
+          const eligible = (id: string) => candidates(id).filter(fact => fresh(fact) && fact.qualifiedAtOpen &&
+            fact.status !== 'unknown' && now - fact.firstSeenAt <= policy.allowedLatenessMs && boundedOpening(fact));
+          const first = eligible(node.firstSelectorId), second = eligible(node.secondSelectorId), result: Option[] = [];
+          if (!first.length || !second.length) { unknown = true; code = 'source_unknown'; }
+          for (const a of first) for (const b of second) {
+            if (!spend()) return [];
+            if (!compatible([a], [b])) continue;
+            // Later updates cannot move either original opening into the configured delay interval.
+            const lower = b.firstSeenAt - b.clockErrorMs - (a.firstSeenAt + a.clockErrorMs);
+            const upper = b.firstSeenAt + b.clockErrorMs - (a.firstSeenAt - a.clockErrorMs);
+            if (lower >= node.minDelayMs && upper <= node.maxDelayMs)
+              result.push(merge(point([a], a.firstSeenAt, a.clockErrorMs), point([b], b.firstSeenAt, b.clockErrorMs)));
+            else if (upper >= node.minDelayMs && lower <= node.maxDelayMs) { unknown = true; code = 'event_delay_unproven'; }
+          }
+          return result;
+        }
         if (node.kind === 'duration') {
           const facts = candidates(node.selectorId), result: Option[] = [];
           if (!facts.length) { unknown = true; code = 'source_unknown'; }

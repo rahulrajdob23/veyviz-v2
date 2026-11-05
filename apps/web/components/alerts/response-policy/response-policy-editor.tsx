@@ -207,12 +207,14 @@ function ExpressionEditor({ root, selectors, sources, windowMs, onChange }: { ro
           if (!group && (depth >= 4 || size + 2 > 31)) return;
           const children = group ? node.children : [leaf(), leaf()];
           set(kind === 'sequence' ? { kind, withinMs: Math.max(1, Math.min(windowMs || 1, 1000)), children } : { kind, children });
-        } else if (kind === 'duration') set({ kind, selectorId: first, minimumMs: 1 });
+        } else if (kind === 'event_delay') set({ kind, firstSelectorId: first, secondSelectorId: selectors[1]?.id ?? '',
+          minDelayMs: 0, maxDelayMs: Math.max(0, Math.min(windowMs, 1000)) });
+        else if (kind === 'duration') set({ kind, selectorId: first, minimumMs: 1 });
         else if (kind === 'recurrences') set({ kind, selectorId: first, minimum: 1 });
         else if (kind === 'corroboration') set({ kind, selectorIds: selectors.slice(0, 2).map((selector) => selector.id), ordered: false, independent: true, withinMs: 1 });
         else set(leaf());
       }}><option value="occurrence">Occurrence</option><option value="duration">Still present for duration</option><option value="recurrences">Distinct recurrences</option>
-        <option value="corroboration">Corroboration</option><option value="all" disabled={!group && (depth >= 4 || size + 2 > 31)}>All</option>
+        <option value="event_delay" disabled={selectors.length < 2}>Delay between events</option><option value="corroboration">Corroboration</option><option value="all" disabled={!group && (depth >= 4 || size + 2 > 31)}>All</option>
         <option value="any" disabled={!group && (depth >= 4 || size + 2 > 31)}>Any</option><option value="sequence" disabled={!group && (depth >= 4 || size + 2 > 31)}>Sequence</option></select></label>
       {group ? <>
         {node.kind === 'sequence' && <label>Condition {path} sequence window (ms)<input type="number" min={1} max={windowMs} value={node.withinMs}
@@ -223,6 +225,15 @@ function ExpressionEditor({ root, selectors, sources, windowMs, onChange }: { ro
             onClick={() => set({ ...node, children: node.children.filter((_item, at) => at !== index) })}>Remove</button></div>)}
         <button type="button" disabled={node.children.length >= 8 || size >= 31} aria-label={`Add condition to ${path}`}
           onClick={() => set({ ...node, children: [...node.children, leaf()] })}>Add condition</button>
+      </> : node.kind === 'event_delay' ? <>
+        <label>Condition {path} first event <select value={node.firstSelectorId} onChange={event => set({ ...node, firstSelectorId: event.target.value })}>
+          {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find(source => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
+        <label>Condition {path} second event <select value={node.secondSelectorId} onChange={event => set({ ...node, secondSelectorId: event.target.value })}>
+          {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find(source => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>
+        <label>Condition {path} minimum delay (ms)<input type="number" min={0} max={node.maxDelayMs} value={node.minDelayMs}
+          onChange={event => set({ ...node, minDelayMs: event.target.valueAsNumber })} /></label>
+        <label>Condition {path} maximum delay (ms)<input type="number" min={node.minDelayMs} max={windowMs} value={node.maxDelayMs}
+          onChange={event => set({ ...node, maxDelayMs: event.target.valueAsNumber })} /></label>
       </> : node.kind === 'corroboration' ? <>
         <label>Condition {path} sources <select multiple value={node.selectorIds} onChange={(event) => set({ ...node, selectorIds: Array.from(event.target.selectedOptions, option => option.value) })}>
           {selectors.map((selector, at) => <option key={selector.id} value={selector.id}>{sources.find((source) => matchesSource(source, selector))?.label ?? `Source ${at + 1}`}</option>)}</select></label>

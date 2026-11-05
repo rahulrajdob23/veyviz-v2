@@ -280,3 +280,31 @@ it('offers hypothetical sources only for the current classified camera binding',
   expect(onHypotheticalPreview).toHaveBeenCalledWith(selected, 'source-selector', 'high');
   await act(async () => root.unmount());
 });
+
+it('saves and reloads the exact original-opening delay interval in the drawing expression', async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const initial: ResponsePolicyV1 = { ...policy, windowMs: 600000, freshnessMs: 600000, allowedLatenessMs: 600000,
+    selectors: [...policy.selectors, { ...policy.selectors[0], id: 'loss-selector', sourceId: 'loss-rule' }],
+    stages: [{ ...policy.stages[0], routeRefs: [], condition: { kind: 'expression', version: 1,
+      root: { kind: 'occurrence', selectorId: 'source-selector' } } }] };
+  const sources = [...props.sources, { ...props.sources[0], id: 'loss-rule', label: 'Camera loss' }];
+  const host = document.createElement('div'), root = createRoot(host), save = jest.fn();
+  await act(async () => root.render(<ResponsePolicyEditor {...props} sources={sources} policy={initial} onSave={save} />));
+  const label = (name: string) => Array.from(host.querySelectorAll('label')).find(item => item.textContent?.startsWith(name))!;
+  await act(async () => { const select = label('Condition 1 type').querySelector('select')!;
+    select.value = 'event_delay'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  for (const [name, value] of [['minimum', '120000'], ['maximum', '240000']]) {
+    await act(async () => { const input = label(`Condition 1 ${name} delay`).querySelector('input')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true })); });
+  }
+  await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Save policy')!.click());
+  expect(save).toHaveBeenCalledTimes(1);
+  const saved: ResponsePolicyV1 = save.mock.calls[0][0];
+  expect(saved.stages[0].condition).toEqual({ kind: 'expression', version: 1, root: { kind: 'event_delay',
+    firstSelectorId: 'source-selector', secondSelectorId: 'loss-selector', minDelayMs: 120000, maxDelayMs: 240000 } });
+  await act(async () => root.render(<ResponsePolicyEditor {...props} sources={sources} policy={saved} onSave={save} />));
+  expect(label('Condition 1 minimum delay').querySelector('input')!.value).toBe('120000');
+  expect(label('Condition 1 maximum delay').querySelector('input')!.value).toBe('240000');
+  await act(async () => root.unmount());
+});

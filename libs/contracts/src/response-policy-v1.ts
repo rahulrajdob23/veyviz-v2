@@ -17,12 +17,14 @@ const flatCondition = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('corroboration'), selectorIds: z.array(ref).min(2).max(8),
     ordered: z.boolean(), independent: z.boolean(), withinMs: interval }).strict(),
 ]);
+const eventDelay = z.object({ kind: z.literal('event_delay'), firstSelectorId: ref, secondSelectorId: ref,
+  minDelayMs: time.max(86_400_000), maxDelayMs: time.max(86_400_000) }).strict();
 type FlatCondition = z.infer<typeof flatCondition>;
-export type ResponseConditionNode = FlatCondition |
+export type ResponseConditionNode = FlatCondition | z.infer<typeof eventDelay> |
   { kind: 'all' | 'any'; children: ResponseConditionNode[] } |
   { kind: 'sequence'; withinMs: number; children: ResponseConditionNode[] };
 const node: z.ZodType<ResponseConditionNode> = z.lazy(() => z.union([
-  flatCondition,
+  flatCondition, eventDelay,
   z.object({ kind: z.enum(['all', 'any']), children: z.array(node).min(2).max(8) }).strict(),
   z.object({ kind: z.literal('sequence'), withinMs: interval, children: z.array(node).min(2).max(8) }).strict(),
 ]));
@@ -70,7 +72,7 @@ export const ResponsePolicyV1Schema = z.object({
     policy.effectiveUntil !== undefined && policy.effectiveUntil <= policy.effectiveFrom)
     ctx.addIssue({ code: 'custom', message: 'invalid policy scope, time or duplicate selector' });
   for (const stage of policy.stages) {
-    const leaves: FlatCondition[] = [];
+    const leaves: Array<FlatCondition | z.infer<typeof eventDelay>> = [];
     const visit = (item: ResponseConditionNode) => {
       if ('children' in item) {
         if (item.kind === 'sequence' && item.withinMs > policy.windowMs)
@@ -80,7 +82,10 @@ export const ResponsePolicyV1Schema = z.object({
     };
     if (stage.condition.kind === 'expression') visit(stage.condition.root); else leaves.push(stage.condition);
     const invalidSelectors = leaves.some(leaf => {
-      const ids = leaf.kind === 'corroboration' ? leaf.selectorIds : [leaf.selectorId];
+      if (leaf.kind === 'event_delay' && (leaf.minDelayMs > leaf.maxDelayMs || leaf.maxDelayMs > policy.windowMs))
+        ctx.addIssue({ code: 'custom', message: 'event delay exceeds policy window or reverses bounds' });
+      const ids = leaf.kind === 'event_delay' ? [leaf.firstSelectorId, leaf.secondSelectorId]
+        : leaf.kind === 'corroboration' ? leaf.selectorIds : [leaf.selectorId];
       return new Set(ids).size !== ids.length || ids.some(id => !selectors.has(id));
     });
     if (stages.has(stage.id) || stage.requires.some(id => !stages.has(id)) || invalidSelectors)
