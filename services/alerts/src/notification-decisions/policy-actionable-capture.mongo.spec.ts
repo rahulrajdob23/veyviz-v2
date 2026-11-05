@@ -64,7 +64,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await transaction(async session=>{await touchActiveAlertsTenant(connection,session,tenantId);
       await connection.model(AlertTriageGenerationEntity.name).updateOne({tenantId},{$set:{i4EverAdmitted:true}},{session});
       await rows().create([{...sourceScope(),kind:SOURCE_CONTROL_KIND,key:'head',data:{version:2,writerGeneration:7,throughJournalRevision:0,
-        prepareId:'fixture-prepare',drainReceiptHash:ruleEpisodeHash(drain),status:'active'}},{...sourceScope(),kind:'i4.cutover-drain',key:'fixture-prepare',data:drain}],{session});});
+        prepareId:'fixture-prepare',drainReceiptHash:ruleEpisodeHash(drain),status:'active'}},{...sourceScope(),kind:'i4.cutover-drain',key:'fixture-prepare',data:drain}],{session,ordered:true});});
     await routing.setSettings(tenantId,{recipients:[]});
     const captured=await transaction(async session=>{
       await connection.model(AlertIncidentEntity.name).create([{id:incidentId,tenantId,cameraId:registryId,activeMatchKey:'fixture-group',status:'active',ruleId:'native-rule',type:'person_down',severity:'high',severityRank:3,firstSeenAt:T0,lastSeenAt:T0,detectionCount:1,alertTags:[],sourceEventIds:[eventId],latestEventId:eventId}],{session});
