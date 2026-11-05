@@ -47,6 +47,7 @@ export function verifiedHistoricalCoverage(policy:ResponsePolicyV1,fact:PolicyFa
     fact.clockVerified&&!fact.simulation;
 }
 export function verifiedPolicyCoverage(policy:ResponsePolicyV1,fact:PolicyFact,proof:PolicyCoverageProof,now:number){
+  if(fact.status==='observed_occurrence')return false;
   return proof.contractVersion==='alerts.response.historical-coverage-proof.v1'?verifiedHistoricalCoverage(policy,fact,proof,now):verifiedCoverage(policy,fact,proof,now);
 }
 

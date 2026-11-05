@@ -39,7 +39,7 @@ export const PolicyFactSchema = z.object({
   tenantId: ref, registryId: ref, incidentId: ref, episodeId: ref,
   predecessorEpisodeId: ref.optional(), ruleRevisionId: ref.optional(), domainClass, location,
   predecessorClosedAt: time.optional(), qualifiedAtOpen: z.boolean(),
-  occurredAt: time, firstSeenAt: time, status: z.enum(['active', 'closed', 'unknown', 'observed_interval']), historicalCoverage: HistoricalCoverageReferenceSchema.optional(), closedAt: time.optional(),
+  occurredAt: time, firstSeenAt: time, status: z.enum(['active', 'closed', 'unknown', 'observed_interval', 'observed_occurrence']), historicalCoverage: HistoricalCoverageReferenceSchema.optional(), closedAt: time.optional(),
   originalSeverity: z.enum(['low', 'medium', 'high', 'critical']),
   roots: z.array(ref).max(16), openingSourceId: ref, sourceRevision: ref,
   clockErrorMs: time, clockVerified: z.boolean(), simulation: z.boolean(),
@@ -47,10 +47,13 @@ export const PolicyFactSchema = z.object({
   predicateIndex: z.number().int().min(0).max(15).optional(), predicateTrue: z.boolean().optional(),
   checkpoint: z.object({ id: ref, hash: ref, streamGeneration: time, decisionThrough: time, runGeneration: time }).strict().optional(),
   taskPolicyRevision: ref.optional(), taskCycleId: ref.optional(),
+  historicalOccurrence: z.object({receiptKey: ref, receiptHash: z.string().regex(/^[a-f0-9]{64}$/), deadlineAt: time, taskVersion: time}).strict().optional(),
 }).strict().refine(fact => fact.firstSeenAt <= fact.occurredAt && (fact.closedAt === undefined || fact.closedAt >= fact.firstSeenAt) &&
   (fact.roots.length>0||fact.kind==='rule'&&fact.status==='unknown') &&
   (fact.kind !== 'ledger_overdue' || !!fact.taskPolicyRevision && !!fact.taskCycleId) &&
   (fact.status !== 'closed' || fact.closedAt !== undefined) &&
+  (fact.status !== 'observed_occurrence' || fact.kind==='ledger_overdue' && fact.historicalOccurrence!==undefined && fact.clockVerified && fact.closedAt===undefined && fact.firstSeenAt===fact.occurredAt && fact.historicalOccurrence.deadlineAt<=fact.occurredAt) &&
+  (fact.historicalOccurrence===undefined || fact.kind==='ledger_overdue' && fact.status==='observed_occurrence') &&
   (fact.status !== 'observed_interval' || fact.kind==='external_alert' && fact.historicalCoverage!==undefined) &&
   (fact.historicalCoverage===undefined || fact.kind==='external_alert' && ['observed_interval','closed'].includes(fact.status)));
 export type PolicyFact = z.infer<typeof PolicyFactSchema>;

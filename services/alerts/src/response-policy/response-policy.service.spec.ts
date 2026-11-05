@@ -42,7 +42,7 @@ describe('I3 temporal response policy — policy-layer fixtures only', () => {
       .rejects.toThrow('response_policy_unavailable');
     expect(missingVerifier.store.values('revision')).toHaveLength(0);
   });
-  it.each(['d4-source:owned-intake','i4-occurrence:owned-intent','i4-tenant:owned-source'])('reserves owner namespaces before any policy authorization or write: %s',async policyId=>{
+  it.each(['d4-source:owned-intake','i4-occurrence:owned-intent','i4-tenant:owned-source','i3-ledger-deadline:owned-receipt'])('reserves owner namespaces before any policy authorization or write: %s',async policyId=>{
     const f=fixture();
     await expect(f.service.savePolicy({...policy(),policyId},0,'admin','create')).rejects.toThrow('reserved_identifier');
     expect(f.authority.authorizePolicy).not.toHaveBeenCalled();expect(f.store.values('revision')).toHaveLength(0);

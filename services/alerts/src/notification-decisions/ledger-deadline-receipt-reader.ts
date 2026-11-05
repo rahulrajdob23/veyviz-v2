@@ -1,3 +1,4 @@
+import { KernelClockSampleSchema, businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { Connection } from 'mongoose';
@@ -18,8 +19,8 @@ const receiptBody = z.object({ tenantId: text, factId: text, incidentId: text, c
   eventType: z.enum(['operations.ledger.action.overdue.v1', 'operations.ledger.task.acceptance-overdue.v1']),
   actorId: text, occurredAt: time, action: z.literal('overdue'),
   evidenceRefs: z.object({ snapshotObjectId: z.string().trim().min(1).max(512).optional(), clipObjectId: z.string().trim().min(1).max(512).optional(), recordingId: z.string().trim().min(1).max(512).optional() }).strict(),
-  deadline: z.object({ kind: z.enum(['acceptance', 'attendance']), taskPolicyRevision: text, taskCycleId: text, deadlineAt: time }).strict(),
-}).strict().refine(body => body.deadline.deadlineAt <= body.occurredAt &&
+  deadline: z.object({ kind: z.enum(['acceptance', 'attendance']), taskPolicyRevision: text, taskCycleId: text, deadlineAt: time, clockProof: z.object({ before: KernelClockSampleSchema, after: KernelClockSampleSchema }).strict().optional() }).strict(),
+}).strict().refine(body => (!body.deadline.clockProof || !!businessTransitionClockBound(body.deadline.clockProof.before, body.deadline.clockProof.after, body.occurredAt)) && body.deadline.deadlineAt <= body.occurredAt &&
   (body.deadline.kind === 'acceptance' ? body.eventType === 'operations.ledger.task.acceptance-overdue.v1' && body.actorId === 'operations-ledger-service' : body.eventType === 'operations.ledger.action.overdue.v1'));
 const receipt = z.object({ version: z.literal(1), body: receiptBody, bodyHash: z.string().regex(/^[a-f0-9]{64}$/), journalRevision: time,
   openingSeverity: z.enum(['low', 'medium', 'high', 'critical']) }).strict();
@@ -51,6 +52,6 @@ export class LedgerDeadlineReceiptReader {
       cameraId: registryId, revision: value.journalRevision, sourceEventId: `ledger-fact:${createHash('sha256').update(factId).digest('hex')}`,
       type: body.eventType, occurredAt: body.occurredAt, severity: value.openingSeverity, ledgerFactDigest: digest }).session(session).lean().exec();
     if (!journal) return null;
-    return { receipt: value, reference, original };
+    return { receipt: value, reference, original, siteId: alert.siteId };
   }
 }

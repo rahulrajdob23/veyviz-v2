@@ -1,3 +1,4 @@
+import { KernelClockSampleSchema, businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -17,9 +18,10 @@ const factSchema = z.object({ tenantId: text, factId: text, incidentId: text, ca
   action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen', 'overdue']),
   evidenceRefs: z.object({ snapshotObjectId: evidence.optional(), clipObjectId: evidence.optional(), recordingId: evidence.optional() }).strict(),
   deadline: z.object({ kind: z.enum(['acceptance', 'attendance']), taskPolicyRevision: text, taskCycleId: text,
-    deadlineAt: z.number().int().nonnegative().safe() }).strict().optional(),
+    deadlineAt: z.number().int().nonnegative().safe(), clockProof: z.object({ before: KernelClockSampleSchema, after: KernelClockSampleSchema }).strict().optional() }).strict().optional(),
 }).strict().refine(f => f.eventType !== 'operations.ledger.task.acceptance-overdue.v1' ||
   (f.deadline?.kind === 'acceptance' && f.actorId === 'operations-ledger-service' && f.action === 'overdue'))
+  .refine(f => !f.deadline?.clockProof || !!businessTransitionClockBound(f.deadline.clockProof.before, f.deadline.clockProof.after, f.occurredAt))
   .refine(f => !f.deadline || f.action === 'overdue' && f.deadline.deadlineAt <= f.occurredAt &&
     (f.deadline.kind === 'acceptance' ? f.eventType === 'operations.ledger.task.acceptance-overdue.v1' : f.eventType === 'operations.ledger.action.overdue.v1'));
 

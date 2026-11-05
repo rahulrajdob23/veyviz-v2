@@ -1,3 +1,4 @@
+import { businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
@@ -81,10 +82,12 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
           typeof envelope.taskCycleId === 'string' && !!envelope.taskCycleId.trim() && Number.isSafeInteger(deadlineAt) &&
           Number.isSafeInteger(occurredAt) && deadlineAt! >= 0 && deadlineAt! <= occurredAt;
         if (acceptance && !hasDeadline) throw new Error('ledger_deadline_evidence_unavailable');
+        const clock = envelope.clockProof;
+        const clockProof = hasDeadline && clock && businessTransitionClockBound(clock.before, clock.after, occurredAt) ? clock : undefined;
         const value = { tenantId: row.tenantId, factId: row.idempotencyKey, incidentId: selected.incidentId,
           cameraId: envelope.cameraId, ...(envelope.registryId === undefined ? {} : { registryId }), opening, eventId: row.eventId, eventType: row.eventType,
           sourceEventIds: sourceIds, taskVersion: envelope.taskVersion, actorId, occurredAt,
-          ...(hasDeadline ? { deadline: { kind: deadlineType, taskPolicyRevision: envelope.taskPolicyRevision, taskCycleId: envelope.taskCycleId, deadlineAt } } : {}),
+          ...(hasDeadline ? { deadline: { kind: deadlineType, taskPolicyRevision: envelope.taskPolicyRevision, taskCycleId: envelope.taskCycleId, deadlineAt, ...(clockProof ? { clockProof } : {}) } } : {}),
           action: deadlineType ? 'overdue' : envelope.action,
           evidenceRefs: envelope.evidenceRefs ?? {} };
         const saved = await this.outbox.updateOne({ _id: row._id, status: 'processing', processingStartedAt: now,
