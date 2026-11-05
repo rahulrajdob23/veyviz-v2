@@ -48,8 +48,21 @@ const boundedNode = z.unknown().superRefine((input, ctx) => {
   }
 }).pipe(node);
 const condition = z.union([flatCondition, z.object({ kind: z.literal('expression'), version: z.literal(1), root: boundedNode }).strict()]);
+export const ResponsePolicyFollowUpSchema = z.object({
+  workflow: z.literal('operations_ledger'), taskPolicyRevision: ref, ownerId: ref, backupId: ref.optional(),
+  acceptanceDueMs: interval.optional(), attendanceDueMs: interval.optional(), reminderMs: interval.optional(),
+  verificationRequired: z.boolean(),
+}).strict().refine(value => !value.backupId || value.backupId !== value.ownerId, 'backup must differ from owner');
+export const ResponsePolicyNotificationsSchema = z.object({
+  mode: z.enum(['alert_type_defaults', 'override', 'disabled']), responseTypeKey: ref,
+  occasions: z.array(z.enum(['initial', 'escalation', 'reminder', 'resolution'])).min(1).max(4)
+    .refine(values => new Set(values).size === values.length, 'duplicate notification occasion'),
+}).strict();
+
 export const ResponsePolicyV1Schema = z.object({
   schemaVersion: z.literal('responsePolicyV1'), tenantId: ref, policyId: ref,
+  name: z.string().trim().min(1).max(120).optional(), staffInstruction: z.string().trim().max(2000).optional(),
+  notifications: ResponsePolicyNotificationsSchema.optional(), followUp: ResponsePolicyFollowUpSchema.optional(),
   revision: z.number().int().positive().safe(), state: z.enum(['draft', 'preview', 'published']),
   effectiveFrom: time, effectiveUntil: time.optional(), location,
   selectors: z.array(selector).min(1).max(8),
