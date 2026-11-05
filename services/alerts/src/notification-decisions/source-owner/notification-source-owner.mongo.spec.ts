@@ -139,9 +139,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   });
 
   it('aborts admitted original source writes if the genuine routing revision is absent',async()=>{
-    await install();await expect(transact(session=>seed(session,'event-opening'))).rejects.toMatchObject({status:503});
+    await install();const before=await records().find({}).sort({kind:1,key:1}).lean().exec();
+    expect(before).toHaveLength(2);
+    expect(before.find(row=>row.kind===SOURCE_CONTROL_KIND)).toMatchObject({...controlScope(),data:control()});
+    expect(before.find(row=>row.kind===SOURCE_DRAIN_KIND)).toMatchObject({tenantId,policyId:sourceControlPolicyId(tenantId),key:'fixture-prepare',data:drain()});
+    await expect(transact(session=>seed(session,'event-opening'))).rejects.toMatchObject({status:503});
     for(const model of [alerts(),incidents(),journals()])expect(await model.countDocuments()).toBe(0);
-    expect(await sourceRows()).toEqual([]);expect(await records().countDocuments()).toBe(1);
+    expect(await sourceRows()).toEqual([]);expect(await records().find({}).sort({kind:1,key:1}).lean().exec()).toEqual(before);
     expect((await records().findOne(controlScope()).lean().exec())?.fence).toBeUndefined();
   });
 
