@@ -270,6 +270,28 @@ function signal() {
     expect(await connection.model(AlertsIncidentJournalEntity.name).countDocuments({ tenantId: 'tenant-a', type: fact.eventType })).toBe(rows);
   }, 30000);
 
+  it('commits a verified occurrence and pending retry while its assignment is unavailable, but rolls back unexpected closure failures',async()=>{
+    // Original opening authentication is synthetic here; journal, tenant fence, receipt and outbox are real Mongo owners.
+    const opening={ruleId:'rule-a',episodeId:'episode-a',registryId:'cam-a',openingAlertId:'opening-a',sourceEventId:'source-a'};
+    const app={ruleEpisodeSharesConnection:()=>true,verifiedRuleEpisodeForTriage:async()=>({...opening,severity:'critical',siteId:'site-a'})};
+    const journal=new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name),connection.model(AlertsIncidentJournalCursorEntity.name));
+    const pending={acceptInSession:jest.fn(async()=>{throw new Error('response_policy_task_assignment_pending');})};
+    const service=new AlertsLedgerFactsService(app as never,journal,workspace,pending);
+    const fact={tenantId:'tenant-a',factId:'verified-awaiting-assignment',incidentId:'incident-a',cameraId:'cam-a',opening,eventId:'task-event-a',
+      sourceEventIds:['source-a'],taskVersion:5,eventType:'operations.ledger.task.transition.v1',actorId:'verifier-a',occurredAt:Date.now(),action:'verify',
+      evidenceRefs:{},taskTransition:{taskCycleId:'task-cycle-a',commandId:'verify-a'}};
+    const accepted=await service.accept(fact);expect(accepted.accepted).toBe(true);expect(await service.accept(fact)).toEqual(accepted);
+    expect(pending.acceptInSession).toHaveBeenCalledTimes(2);
+    expect(await outbox.countDocuments({tenantId:'tenant-a',eventType:'alerts.response-policy.ledger-verify.v1',status:'pending'})).toBe(1);
+    expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({tenantId:'tenant-a',kind:'i3.ledger-task-transition-receipt'})).toBe(1);
+    expect(await connection.model(AlertsIncidentJournalEntity.name).countDocuments({tenantId:'tenant-a',type:fact.eventType})).toBe(1);
+    pending.acceptInSession.mockRejectedValueOnce(new Error('closure-proof-corrupt'));
+    await expect(service.accept({...fact,factId:'other-verified-occurrence',eventId:'task-event-b',taskVersion:6})).rejects.toThrow('closure-proof-corrupt');
+    expect(await outbox.countDocuments({tenantId:'tenant-a',eventType:'alerts.response-policy.ledger-verify.v1'})).toBe(1);
+    expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({tenantId:'tenant-a',kind:'i3.ledger-task-transition-receipt'})).toBe(1);
+    expect(await connection.model(AlertsIncidentJournalEntity.name).countDocuments({tenantId:'tenant-a',type:fact.eventType})).toBe(1);
+  },30000);
+
   it('returns an earlier exact receipt before stale-version validation without duplicate audit or effects', async () => {
     const acknowledge = { ...command, targetStatus: 'acknowledged' as const, idempotencyKey: 'ack-once' };
     const original = await triage.transition(acknowledge);

@@ -98,7 +98,8 @@ export class AlertsLedgerFactsService {
           await connection.model(ALERTS_OUTBOX_MODEL).updateOne({tenantId:fact.tenantId,idempotencyKey:key},{$setOnInsert:{tenantId:fact.tenantId,
             eventType:'alerts.response-policy.ledger-verify.v1',aggregateId:fact.incidentId,idempotencyKey:key,payload:{tenantId:fact.tenantId,factId:fact.factId,bodyHash:policyHash(fact)},
             status:'pending',attemptCount:0,nextAttemptAt:new Date()}},{upsert:true,session});
-          if(this.taskClosure)await this.taskClosure.acceptInSession(session,fact);
+          if(this.taskClosure)try{await this.taskClosure.acceptInSession(session,fact);}
+          catch(error){if(!(error instanceof Error)||error.message!=='response_policy_task_assignment_pending')throw error;}
         }
         const revision = result.event.revision;
         return { accepted: true, tenantId: fact.tenantId, factId: fact.factId, incidentId: fact.incidentId, revision };
