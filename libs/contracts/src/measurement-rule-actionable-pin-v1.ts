@@ -34,7 +34,7 @@ export const RuleActionableTimerOperationV1Schema=z.object({version:z.literal(1)
   tenantId:ref,operationId:ref,inputHash:hash,policyId:ref,policyRevision:positive,policyHash:hash,caseId:ref,
   caseVersion:z.number().int().nonnegative().safe(),timerGeneration:z.number().int().nonnegative().safe(),
   attemptGeneration:z.number().int().nonnegative().safe(),
-  dueAt:z.number().int().nonnegative().safe(),factSnapshotHash:hash,
+  dueAt:z.number().int().nonnegative().safe(),factSnapshotHash:hash,auxiliaryProofHash:hash.optional(),
   heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
 export type RuleActionableTimerOperationV1=z.infer<typeof RuleActionableTimerOperationV1Schema>;
 export const RuleActionableCutOperationV1Schema=z.object({version:z.literal(1),purpose:z.literal('configured_cut'),

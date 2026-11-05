@@ -215,13 +215,15 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       policy.data.revision!==operation.policyRevision||policyHash(policy.data)!==operation.policyHash||
       !Array.isArray(state.facts)||policyHash(state.facts)!==operation.factSnapshotHash)throw unavailable();
     const facts=state.facts.map(fact=>PolicyFactSchema.parse(fact));
-    if(!facts.length||facts.some(fact=>fact.kind!=='rule'||!fact.checkpoint))throw unavailable();
-    const actual=facts.map(fact=>({tenantId:fact.tenantId,registryId:fact.registryId,ruleId:fact.sourceId,episodeId:fact.episodeId,
+    const nativeFacts=facts.filter(fact=>fact.kind==='rule'&&!!fact.checkpoint);
+    const auxiliary=facts.filter(fact=>fact.kind==='external_alert'&&fact.status==='observed_interval'||fact.kind==='ledger_overdue'&&fact.status==='observed_occurrence');
+    if(!nativeFacts.length||nativeFacts.length+auxiliary.length!==facts.length||Boolean(operation.auxiliaryProofHash)!==Boolean(auxiliary.length))throw unavailable();
+    const actual=nativeFacts.map(fact=>({tenantId:fact.tenantId,registryId:fact.registryId,ruleId:fact.sourceId,episodeId:fact.episodeId,
       streamGeneration:fact.checkpoint!.streamGeneration,decisionThrough:fact.checkpoint!.decisionThrough,
       checkpointId:fact.checkpoint!.id,checkpointHash:fact.checkpoint!.hash}));
     const unique=new Map(actual.map(value=>[ruleEpisodeHash(value),value]));
     const canonical=(values:unknown[])=>values.map(value=>ruleEpisodeHash(value)).sort();
-    if((facts.some(fact=>fact.status!=='active')||(operation.immutableCuts?.length??0)>0||ruleEpisodeHash(canonical([...unique.values()]))!==ruleEpisodeHash(canonical(operation.heads)))&&
+    if((auxiliary.length>0||nativeFacts.some(fact=>fact.status!=='active')||(operation.immutableCuts?.length??0)>0||ruleEpisodeHash(canonical([...unique.values()]))!==ruleEpisodeHash(canonical(operation.heads)))&&
       (!this.nativeTimerOwner||!await this.nativeTimerOwner.assertInSession(session,operation,phase)))throw unavailable();
     return {state,policy:policy.data};
   }

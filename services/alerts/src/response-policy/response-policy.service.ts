@@ -189,7 +189,7 @@ export class ResponsePolicyService {
 
   /** One pinned case, evaluated only from pre-read owner proofs in the caller transaction. */
   async runPreparedTimerInSession(tx:PolicyTransaction,operation:RuleActionableTimerOperationV1,inputs:VerifiedInput[],now:number,
-    nativeCoverage?:ReadonlyMap<string,CoverageProofV1>){
+    nativeCoverage?:ReadonlyMap<string,PolicyCoverageProof>){
     if(nativeCoverage)return this.runNativePreparedTimer(tx,operation,inputs,now,nativeCoverage);
     if(!tx.session?.inTransaction()||!Number.isSafeInteger(now)||now<operation.dueAt)throw new Error('response_policy_timer_unavailable');
     const head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',operation.caseId);
@@ -217,7 +217,7 @@ export class ResponsePolicyService {
   }
 
   private async runNativePreparedTimer(tx:PolicyTransaction,operation:RuleActionableTimerOperationV1,inputs:VerifiedInput[],now:number,
-    coverage:ReadonlyMap<string,CoverageProofV1>){
+    coverage:ReadonlyMap<string,PolicyCoverageProof>){
     if(!tx.session?.inTransaction()||!Number.isSafeInteger(now)||now<operation.dueAt)throw new Error('response_policy_timer_unavailable');
     const head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',operation.caseId);
     const policy=state&&await this.policy(tx,state.revision),effectiveNow=Math.max(now,this.clock());
@@ -229,6 +229,17 @@ export class ResponsePolicyService {
       new Set(inputs.map(value=>value.fact.id)).size!==inputs.length)throw new Error('response_policy_timer_unavailable');
     for(const input of inputs){
       const fact=PolicyFactSchema.parse(input.fact),previous=state.facts.find(value=>this.factKey(value)===this.factKey(fact));
+      if(fact.kind==='external_alert'&&fact.status==='observed_interval'||fact.kind==='ledger_overdue'&&fact.status==='observed_occurrence'){
+        if(!previous||policyHash(previous)!==policyHash(fact)||fact.tenantId!==operation.tenantId||fact.simulation||!fact.clockVerified||
+          fact.clockErrorMs>policy.maxClockErrorMs||input.validUntil<=effectiveNow||fact.occurredAt>effectiveNow||
+          !policy.selectors.some(selector=>selector.kind===fact.kind&&selector.sourceId===fact.sourceId&&selector.registryIds.includes(fact.registryId)&&selector.domainClass===fact.domainClass)||
+          !await this.authority.assertCurrent(tx,input))throw new Error('response_policy_timer_unavailable');
+        if(fact.kind==='external_alert'){
+          const proof=PolicyCoverageProofSchema.safeParse(coverage.get(fact.id));
+          if(!proof.success||proof.data.contractVersion!=='alerts.response.historical-coverage-proof.v1'||proof.data.factId!==fact.id||proof.data.factHash!==policyHash(fact))throw new Error('response_policy_timer_unavailable');
+        }else if(coverage.has(fact.id))throw new Error('response_policy_timer_unavailable');
+        await tx.append('verified-fact',fact.id,fact);continue;
+      }
       const cut=fact.checkpoint,prior=previous?.checkpoint;
       if(!previous||!cut||!prior||fact.kind!=='rule'||fact.tenantId!==operation.tenantId||fact.simulation||!fact.clockVerified||
         fact.clockErrorMs>policy.maxClockErrorMs||input.validUntil<=effectiveNow||fact.occurredAt>effectiveNow||
@@ -464,7 +475,7 @@ export class ResponsePolicyService {
   }
 
   private async evaluateAndCommit(tx: PolicyTransaction, policy: ResponsePolicyV1, state: CaseState, now: number, inputs: VerifiedInput[] = [], requireDeterminate = false,
-    preparedCoverage?:ReadonlyMap<string,CoverageProofV1>) {
+    preparedCoverage?:ReadonlyMap<string,PolicyCoverageProof>) {
     const evaluationState = structuredClone(state);
     const current: VerifiedInput[] = [];
     for (let index = 0; index < state.facts.length; index++) {
