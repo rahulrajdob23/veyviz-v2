@@ -44,6 +44,15 @@ import type {SourceCaptureInput} from './source-owner/notification-source-owner.
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {eligibleReasons,intentPayload,type NotificationDecision,type RoutingHead} from './notification-decisions.contract';
 
+export function ledgerPolicyScopeAllowed(policy:import('../response-policy/response-policy.contract').ResponsePolicyV1,allowed:ReadonlySet<string>){
+    const selectors=policy.selectors.filter(selector=>selector.kind==='ledger_overdue');
+    if(!selectors.length)return true;
+    if(selectors.some(selector=>!['ledger-deadline:acceptance','ledger-deadline:attendance'].includes(selector.sourceId)||selector.domainClass!=='operational'||
+      selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined||selector.registryIds.some(id=>!allowed.has(id)||
+        !policy.selectors.some(parent=>parent.kind==='rule'&&parent.registryIds.includes(id)))))return false;
+    return true;
+}
+
 /** SOURCE-only coordinator; I3 candidate sets deliberately remain held by the cut owner. */
 @Injectable()
 export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
@@ -61,11 +70,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly ledgerRegistration?:LedgerDeadlineHistoricalOwner;
   private readonly ledgerEvaluation?:LedgerSourceEvaluation;
   private readonly ledgerCapability:PolicyLedgerSourceScope={allows:async(policy,allowed,requireProvider)=>{
-    const selectors=policy.selectors.filter(selector=>selector.kind==='ledger_overdue');
-    if(!selectors.length)return true;
-    if(selectors.some(selector=>!['ledger-deadline:acceptance','ledger-deadline:attendance'].includes(selector.sourceId)||selector.domainClass!=='operational'||
-      selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined||selector.registryIds.some(id=>!allowed.has(id)||
-        !policy.selectors.some(parent=>parent.kind==='rule'&&parent.registryIds.includes(id)))))return false;
+    if(!ledgerPolicyScopeAllowed(policy,allowed))return false;
     return !requireProvider||process.env.I3_LEDGER_PATH_QUALIFIED==='true'&&!!this.ledgerReader&&!!this.ledgerEvidence&&!!this.ledgerRegistration&&!!this.ledgerEvaluation;
   }};
   constructor(@InjectConnection() connection:Connection,routing:NotificationRoutingService,recipientAuthority:NotificationRecipientAuthority,
@@ -102,7 +107,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       configuredOperations.registerNativeTimerEvidenceOwner(this.nativeEvidence);
       if(this.healthEvidence){
         configuredOperations.registerNativeHealthEvidenceOwner(this.nativeEvidence);
-        this.healthEvaluation=new HealthSourceEvaluation(connection,this.nativeEvidence,configuredOperations,this.healthEvidence,this.ledgerEvidence);
+        this.healthEvaluation=new HealthSourceEvaluation(connection,this.nativeEvidence,configuredOperations,this.healthEvidence);
       }
       if(this.ledgerEvidence){
         configuredOperations.registerNativeLedgerEvidenceOwner(this.nativeEvidence);
