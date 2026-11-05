@@ -32,7 +32,7 @@ export class LedgerDeadlineHistoricalOwner {
       if (!state || state.status !== 'active' || state.tenantId !== input.tenantId || state.policyId !== input.policyId || state.revision !== policy.revision || !Array.isArray(state.facts)) return null;
       const parents = state.facts.filter(f => f.kind === 'rule' && f.tenantId === input.tenantId && f.registryId === registryId &&
         f.incidentId === body.incidentId && f.sourceId === body.opening.ruleId && f.episodeId === body.opening.episodeId &&
-        f.openingSourceId === read.original.eventId && f.clockVerified && !f.simulation && Array.isArray(f.roots) && f.roots.length > 0);
+        f.openingSourceId === read.original.eventId && f.qualifiedAtOpen && f.status !== 'unknown' && f.clockVerified && !f.simulation && Array.isArray(f.roots) && f.roots.length > 0);
       if (!parents.length) return null;
       const roots = [...new Set([read.original.eventId, ...parents.flatMap(f => f.roots)])];
       if (roots.length > 16 || roots.some(root => typeof root !== 'string' || !root)) return null;
