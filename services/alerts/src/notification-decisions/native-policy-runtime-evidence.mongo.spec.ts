@@ -65,7 +65,7 @@ import {MongoSourceOnlyCut} from './source-owner/notification-source-only-cut';
 import {ResponsePolicyTopologyScope} from '../response-policy/response-policy.topology-scope';
 import {ConfiguredProviderExecution} from './configured-provider-execution';
 import {DeliveryProviderError} from '@veyviz/shared/dist/domain/delivery-outbox';
-import {DeliveryProviderError} from '@veyviz/shared/dist/domain/delivery-outbox';
+import {ActionableFactSchema} from './notification-decisions.contract';
 
 
 import {NativePolicyRuntimeWriterFixture} from './__fixtures__/native-policy-runtime.fixture';
@@ -290,7 +290,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       {caseVersion:value.version,timerGeneration:value.timerGeneration,dueAt:value.dueAt!,attemptGeneration:due.data.attemptGeneration});
   }
   async function duration(){await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);await timer();
-    const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();if(!row)throw new Error('fixture_stage_missing');return row.data;}
+    const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
   function trigger(fact:{id:string;kind:string;registryIds:string[]}){const transitionId=`policy-${fact.kind==='reminder'?'reminder':'stage'}:${ruleEpisodeHash([tenantId,fact.id])}`;
     return {version:1 as const,tenantId,causalActionId:transitionId,kind:fact.kind==='reminder'?'reminder' as const:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};}
   async function queue(fact:Parameters<typeof trigger>[0]){const actual=trigger(fact);expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
@@ -314,7 +314,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const origin=await rows().findOne({tenantId,kind:'i4.policy-actionable-origin',key:first.id}).lean().exec();expect(origin?.data.source).toEqual(sourceOrigin);
     const sourceBefore=await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND});
     await native.fresh(4020);await native.fresh(5020);await timer();
-    const reminder=(await rows().findOne({tenantId,kind:'actionable','data.kind':'reminder'}).lean().exec())?.data;if(!reminder)throw new Error('fixture_reminder_missing');
+    const reminder=ActionableFactSchema.parse((await rows().findOne({tenantId,kind:'actionable','data.kind':'reminder'}).lean().exec())?.data);
     expect(trigger(reminder).causalActionId).not.toBe(sourceOrigin.causalActionId);await queue(reminder);await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(2);
     expect(await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND})).toBe(sourceBefore);
     const cuts=await rows().find({tenantId,kind:'i4.configured-cut'}).lean().exec();expect(cuts).toHaveLength(2);
@@ -373,7 +373,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(physical?.data.operation.heads).toEqual([]);expect(physical?.data.operation.immutableCuts).toHaveLength(4);expect(physical?.data.state).toBe('committed');
     await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
     expect(await jobs().countDocuments()).toBe(1);expect(await rows().countDocuments({tenantId,kind:'i4.policy-progress-result'})).toBe(4);
-    const stage=(await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data;expect(stage.factIds).toHaveLength(4);expect(stage.incidentIds).toHaveLength(4);
+    const stage=ActionableFactSchema.parse((await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);expect(stage.factIds).toHaveLength(4);expect(stage.incidentIds).toHaveLength(4);
     expect(await native.model('MeasurementRuleCheckpoint').countDocuments({currentActionablePin:{$exists:true}})).toBe(0);
   },180000);
   it('retains the required other-SOURCE bridge after a genuine multi-original timer entry, even when its own head already equals current state',async()=>{
@@ -424,8 +424,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(Object.keys(physical!.data.providerExecution.cutSeal).sort()).toEqual(['bindingHash','cutHash','proofHash','version']);
     expect(physical!.data.terminal.decisionHash).toBeUndefined();
     const before=await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND});await timer();
-    const reminder=(await rows().findOne({tenantId,kind:'actionable','data.kind':'reminder'}).lean().exec())?.data;
-    if(!reminder)throw new Error('fixture_closed_reminder_missing');
+    const reminder=ActionableFactSchema.parse((await rows().findOne({tenantId,kind:'actionable','data.kind':'reminder'}).lean().exec())?.data);
     expect(reminder.factIds).not.toEqual((await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data.factIds);
     await queue(reminder);await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(2);
     await nativeOutbox.processDueJobs(new Date(now+60000));await providerOwner.recoverPage();expect(send).toHaveBeenCalledTimes(2);
@@ -448,7 +447,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   },180000);
   it('rejects a mutated Map coverage capability before native pin acquisition or any timer write',async()=>{
     await setup();await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);const currentState=await state(),evidence=await nativeEvidence.prepare({policy:selected,state:currentState,now});
-    expect(evidence.coverage.size).toBeGreaterThan(0);evidence.coverage.clear();
+    expect(evidence.coverage.size).toBeGreaterThan(0);Reflect.apply(Map.prototype.clear,evidence.coverage,[]);
     const body={version:1 as const,purpose:'policy_timer' as const,tenantId,operationId:'mutated-coverage',inputHash:'0'.repeat(64),policyId:selected.policyId,policyRevision:selected.revision,
       policyHash:policyHash(selected),caseId:currentState.id,caseVersion:currentState.version,timerGeneration:currentState.timerGeneration,dueAt:currentState.dueAt!,attemptGeneration:0,
       factSnapshotHash:policyHash(currentState.facts),heads:evidence.currentHeads},operation={...body,inputHash:ruleActionableOperationHash(body)};
