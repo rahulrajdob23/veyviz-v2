@@ -46,7 +46,7 @@ export class SourceCutoverCoordinator{
   }
   async prepare(tenantValue:unknown,prepareValue:unknown,pauseAttempts=false){
     const tenantId=ref.parse(tenantValue),prepareId=ref.parse(prepareValue);await this.assertIndex();
-    return this.transaction(tenantId,async session=>{
+    const result=await this.transaction(tenantId,async session=>{
       const generations=this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
       const workspace=await generations.findOne({tenantId}).session(session).lean().exec(),existing=await this.records.findOne(this.key(tenantId)).session(session).lean().exec();
       if(existing){const pending=PendingSourceControlSchema.safeParse(existing.data),active=SourceControlSchema.safeParse(existing.data);
@@ -59,7 +59,7 @@ export class SourceCutoverCoordinator{
         }
         throw new ConflictException('source_cutover_already_admitted');}
       if(workspace?.i4EverAdmitted===true)throw new ServiceUnavailableException('source_cutover_control_missing');
-      if(pauseAttempts&&!await this.quiescent(tenantId,session))throw new ServiceUnavailableException('source_cutover_legacy_not_quiescent');
+      if(pauseAttempts&&!await this.quiescent(tenantId,session))return null;
       const cursor=await this.connection.model<AlertsIncidentJournalCursorEntity>(AlertsIncidentJournalCursorEntity.name).findOne({tenantId}).session(session).lean().exec();
       if(!cursor&&await this.connection.model<AlertsIncidentJournalEntity>(AlertsIncidentJournalEntity.name).exists({tenantId}).session(session))
         throw new ServiceUnavailableException('source_cutover_watermark_unavailable');
@@ -70,6 +70,9 @@ export class SourceCutoverCoordinator{
       await generations.updateOne({tenantId},{$set:{i4EverAdmitted:true}},{session}).exec();
       await this.records.create([{...this.key(tenantId),data:pending}],{session});return pending;
     });
+    // Commit bounded terminal-job proofs even while SOURCE admission remains held.
+    if(!result)throw new ServiceUnavailableException('source_cutover_legacy_not_quiescent');
+    return result;
   }
   /** Verify real owner jobs or an explicit empty legacy plan; no caller-supplied success boolean. */
   async completeLegacyAdmission(tenantValue:unknown,eventValue:unknown){

@@ -23,6 +23,9 @@ export const INTERNAL_COMMANDS = [
   'alerts.acknowledge',
   'alerts.create',
   'alerts.detail',
+  'alerts.health.coverage.create.v1',
+  'alerts.health.coverage.evidence.accept.v1',
+  'alerts.health.coverage.transition.accept.v1',
   'alerts.incidents.camera_counts',
   'alerts.incidents.changes.page.v2',
   'alerts.incidents.changes.snapshot.page.v2',
@@ -46,6 +49,7 @@ export const INTERNAL_COMMANDS = [
   'alerts.notification-facts.ack',
   'alerts.notification-facts.claim',
   'alerts.notification-facts.fail',
+  'alerts.notification-source.release.v1',
   'alerts.notify',
   'alerts.outbox.failed',
   'alerts.outbox.health',
@@ -60,6 +64,7 @@ export const INTERNAL_COMMANDS = [
   'alerts.response-policy.route-save.v1',
   'alerts.response-policy.save.v1',
   'alerts.response-policy.source-approval.choices.v1',
+  'alerts.response-policy.source-approval.manage.v1',
   'alerts.response-policy.source-approval.save.v1',
   'alerts.response-policy.source-monitor.current.v1',
   'alerts.response-policy.withdraw.v1',
@@ -250,6 +255,7 @@ export const INTERNAL_COMMANDS = [
   'iam.roles.migrate-legacy-permissions',
   'iam.roles.seed-built-in',
   'iam.roles.upsert',
+  'iam.staff-enabled.read.v1',
   'iam.task-roles.resolve.v1',
   'iam.tenant.bootstrap-roles',
   'iam.tenant.purge',
@@ -369,6 +375,8 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.rule_instances.update',
   'operations.ledger.rule_templates',
   'operations.ledger.rules',
+  'operations.ledger.staff-task.assign.v1',
+  'operations.ledger.staff-workflow.read.v1',
   'operations.ledger.task-policy.list.v1',
   'operations.ledger.task-policy.read.v1',
   'operations.ledger.task-policy.write.v1',
@@ -633,6 +641,23 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
+    command: 'alerts.health.coverage.create.v1',
+    handlers: ['services/alerts/src/notification-decisions/health-coverage-create.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.health.coverage.evidence.accept.v1',
+    handlers: ['services/alerts/src/notification-decisions/health-coverage-evidence.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.health.coverage.transition.accept.v1',
+    handlers: [
+      'services/alerts/src/notification-decisions/health-coverage-lifecycle.controller.ts',
+    ],
+    gatewaySenders: [],
+  },
+  {
     command: 'alerts.incidents.camera_counts',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/live/live.service.ts'],
@@ -748,6 +773,13 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'alerts.notification-source.release.v1',
+    handlers: [
+      'services/alerts/src/notification-decisions/source-owner/source-cutover-release.controller.ts',
+    ],
+    gatewaySenders: [],
+  },
+  {
     command: 'alerts.notify',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
@@ -814,6 +846,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'alerts.response-policy.source-approval.choices.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy-source.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.source-approval.manage.v1',
     handlers: ['services/alerts/src/response-policy/response-policy-source.owner.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
@@ -1790,6 +1827,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'iam.staff-enabled.read.v1',
+    handlers: ['services/iam/src/iam.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'iam.task-roles.resolve.v1',
     handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/iam/iam.service.ts'],
@@ -2396,6 +2438,16 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'operations.ledger.rules',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.staff-task.assign.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.staff-workflow.read.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },

@@ -5,28 +5,29 @@ import {PolicyRouteConfigurationSchema} from '@veyviz/contracts/dist/response-po
 import {readPolicyRouteChoices,savePolicyRoute,type PolicyRouteChoices,type PolicyRouteConfiguration} from './response-policy-routes-client';
 
 type Props={scope:string;policy:ResponsePolicyV1;stageId:string;canEdit:boolean;selected:string[];onChange:(refs:string[])=>void;
-  onAvailability:(refs:string[],ready:boolean)=>void};
+  onAvailability:(refs:string[],ready:boolean)=>void;onNotificationTypes?:(types:NonNullable<PolicyRouteChoices['notificationTypes']>|null)=>void};
 const minute=(value:string)=>/^\d{2}:\d{2}$/.test(value)?Number(value.slice(0,2))*60+Number(value.slice(3)):NaN;
 const time=(value:number)=>`${String(Math.floor(value/60)).padStart(2,'0')}:${String(value%60).padStart(2,'0')}`;
-export function ResponsePolicyRouteChoices({scope,policy,stageId,canEdit,selected,onChange,onAvailability}:Props){
+export function ResponsePolicyRouteChoices({scope,policy,stageId,canEdit,selected,onChange,onAvailability,onNotificationTypes}:Props){
   const requestKey=JSON.stringify({...policy,stages:policy.stages.map(stage=>({...stage,routeRefs:[]}))});
   const [loaded,setLoaded]=useState<{key:string;data:PolicyRouteChoices}|null>(null),[refresh,setRefresh]=useState(0),[message,setMessage]=useState('');
   const [recipientId,setRecipientId]=useState(''),[configuration,setConfiguration]=useState<PolicyRouteConfiguration|null>(null),[busy,setBusy]=useState(false);
-  const availability=useRef(onAvailability);availability.current=onAvailability;
+  const availability=useRef(onAvailability);availability.current=onAvailability;const typeChoices=useRef(onNotificationTypes);typeChoices.current=onNotificationTypes;
   const authority=JSON.stringify([scope,requestKey,stageId]),version=useRef(authority),saving=useRef(false);
   version.current=authority;
   useEffect(()=>{
-    const controller=new AbortController(),key=authority;setLoaded(null);setConfiguration(null);setRecipientId('');setMessage('');setBusy(false);availability.current([],false);
+    const controller=new AbortController(),key=authority;setLoaded(null);setConfiguration(null);setRecipientId('');setMessage('');setBusy(false);availability.current([],false);typeChoices.current?.(null);
     void readPolicyRouteChoices(scope,{policy:JSON.parse(requestKey) as ResponsePolicyV1,stageId},controller.signal).then(result=>{
       if(controller.signal.aborted||version.current!==key)return;
       if(result.data.tenantId!==policy.tenantId||result.data.policyId!==policy.policyId||result.data.stageId!==stageId)throw new Error('Route scope changed');
-      setLoaded({key,data:result.data});
+      setLoaded({key,data:result.data});typeChoices.current?.(result.data.notificationTypes??null);
       const eligible=result.data.routes.filter(route=>route.configuration.enabled&&route.configuration.consent==='opted_in'&&result.data.recipients.some(recipient=>recipient.recipientId===route.configuration.recipientId)).map(route=>route.routeRef);
       availability.current(eligible,true);
-    }).catch(()=>{if(!controller.signal.aborted&&version.current===key){setMessage('Notification routes could not be loaded.');availability.current([],false);}});
+    }).catch(()=>{if(!controller.signal.aborted&&version.current===key){setMessage('Notification routes could not be loaded.');availability.current([],false);typeChoices.current?.(null);}});
     return()=>controller.abort();
   },[scope,requestKey,stageId,refresh,authority,policy.tenantId,policy.policyId]);
   const data=loaded?.key===authority?loaded.data:null;
+  const selectedType=data?.notificationTypes?.find(type=>type.responseTypeKey===policy.notifications?.responseTypeKey);
   const eligible=data?.routes.filter(route=>route.configuration.enabled&&route.configuration.consent==='opted_in'&&data.recipients.some(recipient=>recipient.recipientId===route.configuration.recipientId))??[];
   const choose=(id:string)=>{
     setRecipientId(id);setMessage('');if(!data||(!data.recipients.some(recipient=>recipient.recipientId===id)&&!data.routes.some(route=>route.configuration.recipientId===id))){setConfiguration(null);return;}
@@ -52,6 +53,9 @@ export function ResponsePolicyRouteChoices({scope,policy,stageId,canEdit,selecte
   };
   const multi=(event:React.ChangeEvent<HTMLSelectElement>)=>Array.from(event.target.selectedOptions,option=>option.value);
   return <section aria-label="Policy notification routes" className="space-y-2">
+    {policy.notifications?.mode==='alert_type_defaults'&&selectedType&&<p>Alert type {selectedType.label}: {selectedType.defaults.emailCount} email and {selectedType.defaults.whatsappCount} WhatsApp recipients; eligible severities: {selectedType.defaults.notifyOnSeverities.length?selectedType.defaults.notifyOnSeverities.join(', '):'none'}. These are current configured defaults.</p>}
+    {policy.notifications?.mode==='alert_type_defaults'&&data&&!selectedType&&<p>Current alert-type defaults are unavailable.</p>}
+    {policy.notifications?.mode==='override'&&<p>Selected policy routes are shown below. Delivery eligibility is checked when a decision is processed.</p>}
     <label>Routes <select multiple disabled={!canEdit||busy||!data} value={selected.filter(ref=>eligible.some(route=>route.routeRef===ref))}
       onChange={event=>onChange([...new Set(multi(event).filter(ref=>eligible.some(route=>route.routeRef===ref)))])}>{eligible.map(route=>{const recipient=data!.recipients.find(recipient=>recipient.recipientId===route.configuration.recipientId)!;
         return <option key={route.routeRef} value={route.routeRef}>{recipient.label} ({recipient.channel})</option>;})}</select></label>

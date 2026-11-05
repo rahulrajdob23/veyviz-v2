@@ -376,6 +376,34 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     }finally{outbox.onModuleDestroy();}
   },30000);
 
+
+  it.each([false,true])('commits ten terminal admission proofs before paused preparation retries (indeterminate tail=%s)',async indeterminate=>{
+    const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name),attempts=connection.model<DeliveryAttemptEntity>(DeliveryAttemptEntity.name);
+    const notification=new NotificationService(new ConfigService({ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture',SMTP_FROM:'alerts@example.invalid'}),{registerAdapter:()=>undefined} as never);
+    const coordinator=new SourceCutoverCoordinator(connection,notification);
+    for(let index=0;index<(indeterminate?11:10);index++){
+      const eventId=`batch-${String(index).padStart(2,'0')}`;
+      await transact(async session=>{await seed(session,eventId,index===0,false);
+        await alerts().updateOne({tenantId,id:eventId},{$set:{incidentNotification:true,notifications:{email:['qa@example.invalid']}}},{session});
+        expect(await owner.captureInSession(session,{tenantId,eventId,incidentId,groupOpened:index===0})).toMatchObject({status:'legacy',admissionEventId:eventId});});
+      const alert=await alerts().findOne({tenantId,id:eventId}).lean(),plan=notification.legacyDurablePlan(alert!);expect(plan).toHaveLength(1);
+      const target=plan![0];
+      const job=await jobs.create({tenantId,sourceDomain:'alerts',sourceId:eventId,recipientHash:target.recipientHash,recipientMasked:'qa@…invalid',recipientResolvedAt:new Date(),recipientLabel:'Isolated fixture',channel:target.channel,provider:target.provider,status:'sent',providerAcceptanceState:'accepted',idempotencyKey:eventId,payload:{},expiresAt:new Date(Date.now()+3600000)});
+      // The actual legacy-plan owner proves the valid job before the one negative mutation.
+      expect(await coordinator.completeLegacyAdmission(tenantId,eventId)).toEqual({status:'awaiting_jobs'});
+      if(indeterminate&&index===10)await jobs.updateOne({_id:job._id},{$set:{status:'retry_dead',providerAcceptanceState:'indeterminate'}});
+    }
+    const count=await jobs.countDocuments();expect(await records().countDocuments({kind:'i4.legacy-admission','data.status':'awaiting_jobs'})).toBe(count);
+    await expect(coordinator.prepare(tenantId,'bounded-progress',true)).rejects.toThrow('source_cutover_legacy_not_quiescent');
+    const completed=await records().find({kind:'i4.legacy-admission','data.status':'complete'}).lean();expect(completed).toHaveLength(10);
+    expect(completed.every(row=>/^[a-f0-9]{64}$/.test(String(Reflect.get(row.data as object,'jobProofHash'))))).toBe(true);
+    expect(await records().countDocuments({kind:SOURCE_CONTROL_KIND})).toBe(0);
+    expect((await connection.model(AlertTriageGenerationEntity.name).findOne({tenantId}).lean())?.i4EverAdmitted).not.toBe(true);
+    if(indeterminate){await expect(coordinator.prepare(tenantId,'bounded-progress',true)).rejects.toThrow('source_cutover_legacy_not_quiescent');expect(await records().countDocuments({kind:SOURCE_CONTROL_KIND})).toBe(0);expect(await records().countDocuments({kind:'i4.legacy-admission','data.status':'awaiting_jobs'})).toBe(1);}
+    else await expect(coordinator.prepare(tenantId,'bounded-progress',true)).resolves.toMatchObject({status:'pending',attemptsPaused:true});
+    expect(await jobs.countDocuments()).toBe(count);expect(await attempts.countDocuments()).toBe(0);expect(await sourceRows()).toHaveLength(0);
+  });
+
   it('refuses no-send preparation before mutation while a retained legacy job is queued',async()=>{
     await transact(session=>seed(session,'queued-before-release',true,false));
     await connection.model(DeliveryJobEntity.name).collection.insertOne({tenantId,sourceDomain:'alerts',sourceId:'queued-before-release',status:'queued',providerAcceptanceState:'not_started'});
