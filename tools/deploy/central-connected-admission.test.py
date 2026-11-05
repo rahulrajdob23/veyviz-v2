@@ -50,6 +50,7 @@ class CentralAdmissionTest(unittest.TestCase):
         self.assertEqual(module.verify_recipe('qualification',role,[actual],commit,'global',commit,commit),module.sha(module.canonical([{k:v for k,v in actual.items() if k!='status'}])))
         for changed in [dict(actual,allowFailure=True),dict(actual,args=['other'])]:
             with self.assertRaises(ValueError):module.verify_recipe('qualification',role,[changed],commit,'global',commit,commit)
-        with self.assertRaises(ValueError):module.resolve_template('prefix-$EXECUTOR_SOURCE',commit,commit)
+        self.assertEqual(module.resolve_template('prefix-$EXECUTOR_SOURCE',commit,commit),'prefix-'+commit)
+        with self.assertRaises(ValueError):module.resolve_template('$APPLICATION_SOURCE',commit,commit)
 
 if __name__=='__main__':unittest.main()
