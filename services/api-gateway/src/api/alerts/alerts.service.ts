@@ -311,6 +311,12 @@ export class AlertsService {
     const allowedCameraIds=await this.resolveAllowedCameraIds(tenantId,'alerts.types.configure',user,sourceIp);
     return this.workspaceRequest(this.alertsClient.send({cmd:'alerts.response-policy.source-approval.save.v1'},withInternalToken({tenantId:requireTenant(tenantId),actorId,actorType:'user',permissionId:'alerts.types.configure',allowedCameraIds:allowedCameraIds??[],body})));
   }
+  async manageResponsePolicySources(body: unknown, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const actorId=this.workspacePrincipal(tenantId,user);
+    if(!user?.roles.includes('admin'))throw new ForbiddenException('response_policy_denied');
+    const allowedCameraIds=await this.resolveAllowedCameraIds(tenantId,'alerts.types.configure',user,sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({cmd:'alerts.response-policy.source-approval.manage.v1'},withInternalToken({tenantId:requireTenant(tenantId),actorId,actorType:'user',permissionId:'alerts.types.configure',allowedCameraIds:allowedCameraIds??[],body})));
+  }
   async responsePolicySourceChoices(body: unknown, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const context=await this.responsePolicyContext(tenantId,'alerts.response_policies.read',user,sourceIp);
     return this.workspaceRequest(this.alertsClient.send({cmd:'alerts.response-policy.source-approval.choices.v1'},withInternalToken({...context,body})));

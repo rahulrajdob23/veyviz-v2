@@ -13,7 +13,7 @@ type SelectorBinding = { registryId: string; ruleRevisionId: string; predicateIn
 type Props = {
   policy: ResponsePolicyV1;
   locations: Array<Choice & { location: Location }>;
-  sources: Array<Choice & { kind: ResponsePolicyV1['selectors'][number]['kind']; domainClass: ResponsePolicyV1['selectors'][number]['domainClass']; binding?: SelectorBinding }>;
+  sources: Array<Choice & { kind: ResponsePolicyV1['selectors'][number]['kind']; domainClass: ResponsePolicyV1['selectors'][number]['domainClass']; binding?: SelectorBinding; externalRegistryIds?:string[]; providerAvailable?:boolean }>;
   cameras: Choice[];
   routes: Choice[];
   notificationTypes?:Choice[];
@@ -62,6 +62,7 @@ function TimeField({label,value,onChange,min=0,max=86400000}:{label:string;value
 }
 const matchesSource = (source: Props['sources'][number], item: ResponsePolicyV1['selectors'][number]) =>
   source.id === item.sourceId && source.kind === item.kind && source.domainClass === item.domainClass &&
+  (!source.externalRegistryIds || (item.kind==='external_alert' && item.ruleRevisions===undefined && item.predicateIndex===undefined && JSON.stringify([...item.registryIds].sort())===JSON.stringify([...source.externalRegistryIds].sort()))) &&
   (!source.binding || (item.registryIds.length === 1 && item.registryIds[0] === source.binding.registryId &&
     item.ruleRevisions?.length === 1 && item.ruleRevisions[0] === source.binding.ruleRevisionId && (item.predicateIndex ?? 0) === source.binding.predicateIndex));
 
@@ -87,9 +88,9 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
   const [staffAccess,setStaffAccess]=useState<{key:string;items:StaffChoices['items']}|null>(null);
   const staffContext=JSON.stringify({...draft,followUp:undefined});
   const routeContext=JSON.stringify({...draft,stages:draft.stages.map(stage=>({...stage,routeRefs:[]}))});
-  const sourceKey = (source: Props['sources'][number]) => JSON.stringify([source.id, source.kind, source.domainClass, source.binding]);
+  const sourceKey = (source: Props['sources'][number]) => JSON.stringify([source.id, source.kind, source.domainClass, source.binding,source.externalRegistryIds]);
   const memberBinding=(selector:ResponsePolicyV1['selectors'][number])=>draft.location.kind==='named_location'?sources.find(source=>matchesSource(source,selector))?.binding:undefined;
-  useEffect(() => { if (newSource && !sources.some((source) => source.binding?.creatable && sourceKey(source) === newSource)) setNewSource(''); }, [sources, newSource]);
+  useEffect(() => { if (newSource && !sources.some((source) => (source.binding?.creatable || source.externalRegistryIds&&source.providerAvailable) && sourceKey(source) === newSource)) setNewSource(''); }, [sources, newSource]);
   const change = (patch: Partial<ResponsePolicyV1>) => { if (!canEdit || pendingAction) return; const next = { ...draft, ...patch }; setDraft(next); onDraftChange?.(next); setInvalid(false); };
   const stage = (index: number, patch: Partial<Stage>) => change({ stages: draft.stages.map((item, at) => at === index ? { ...item, ...patch } : item) });
   const allowed = (choices: Choice[], id: string) => choices.some((item) => item.id === id);
@@ -154,21 +155,21 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
         <p>Source: {sources.find((source) => matchesSource(source, selector))?.label}</p>
         {sources.some((source) => matchesSource(source, selector) && source.binding && !source.binding.creatable) && <p>Classification required before publication.</p>}
         <p>Changing the source is unavailable.</p>
-        <label>Cameras <select multiple disabled={Boolean(memberBinding(selector))} value={selector.registryIds.filter((id) => allowed(cameras, id))}
-          onChange={(event) => {if(memberBinding(selector))return;change({ selectors: draft.selectors.map((item, at) => at === index ? { ...item, registryIds: multi(event) } : item) });}}>
+        <label>Cameras <select multiple disabled={Boolean(memberBinding(selector) || sources.find(source=>matchesSource(source,selector))?.externalRegistryIds)} value={selector.registryIds.filter((id) => allowed(cameras, id))}
+          onChange={(event) => {if(memberBinding(selector)||sources.find(source=>matchesSource(source,selector))?.externalRegistryIds)return;change({ selectors: draft.selectors.map((item, at) => at === index ? { ...item, registryIds: multi(event) } : item) });}}>
           {options(memberBinding(selector)?cameras.filter(camera=>camera.id===memberBinding(selector)?.registryId):cameras)}</select></label>
       </fieldset>)}
-      {sources.some((source) => source.binding?.creatable) && <div><label>Add source <select value={newSource} onChange={(event) => setNewSource(event.target.value)}>
-        <option value="">Select a classified source</option>{sources.map((source) => source.binding?.creatable &&
+      {sources.some((source) => source.binding?.creatable || source.externalRegistryIds&&source.providerAvailable) && <div><label>Add source <select value={newSource} onChange={(event) => setNewSource(event.target.value)}>
+        <option value="">Select a classified source</option>{sources.map((source) => (source.binding?.creatable || source.externalRegistryIds&&source.providerAvailable) &&
           <option key={sourceKey(source)} value={sourceKey(source)}>{source.label}</option>)}</select></label>
         {draft.selectors.length >= 8 && <p>At most eight sources can be selected.</p>}{sourceError && <p role="alert">{sourceError}</p>}
         <button type="button" disabled={draft.selectors.length >= 8} onClick={() => { const source = sources.find((item) => sourceKey(item) === newSource); const binding = source?.binding;
-          if (!newSource || !source || !binding?.creatable || !allowed(cameras, binding.registryId)) { setNewSource(''); return; }
+          if (!newSource || !source || !(binding?.creatable && allowed(cameras,binding.registryId) || source.externalRegistryIds && source.providerAvailable && source.externalRegistryIds.every(id=>allowed(cameras,id)))) { setNewSource(''); return; }
           if (draft.selectors.some((selector) => matchesSource(source, selector))) { setSourceError('This source is already selected.'); setNewSource(''); return; }
           setSourceError('');
           const id = `selector-${crypto.randomUUID()}`;
           change({ selectors: [...draft.selectors, { id, kind: source.kind, sourceId: source.id, domainClass: source.domainClass,
-            registryIds: [binding.registryId], ruleRevisions: [binding.ruleRevisionId], predicateIndex: binding.predicateIndex }] }); setNewSource(''); }}>Add source</button></div>}
+            ...(binding?{registryIds:[binding.registryId],ruleRevisions:[binding.ruleRevisionId],predicateIndex:binding.predicateIndex}:{registryIds:source.externalRegistryIds!}) }] }); setNewSource(''); }}>Add source</button></div>}
       {draft.stages.map((item, index) => <fieldset key={item.id} className="space-y-2"><legend>Stage {index + 1}</legend>
         <label>Severity <select value={item.severity} onChange={(event) => stage(index, { severity: event.target.value as Stage['severity'] })}>
           <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label>

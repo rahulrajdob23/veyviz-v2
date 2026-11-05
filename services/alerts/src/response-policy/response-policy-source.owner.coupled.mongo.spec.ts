@@ -46,6 +46,20 @@ describe('real explicit external-source approval and qualified native publicatio
     const request=envelope();if(changed==='actor')request.actorType='client';if(changed==='permission')request.permissionId='alerts.response_policies.configure';if(changed==='camera')request.allowedCameraIds=[];if(changed==='site')request.body.definition.siteId='foreign-site';
     await expect(owner.save(request)).rejects.toBeDefined();expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({kind:'source-revision'})).toBe(0);
   });
+  it('manages current health approval even when disabled or under maintenance, with scoped types and camera authority',async()=>{
+    const request={...envelope(),body:{...body(),definition:{...definition(),kind:'coverage_observation' as const,domainClass:'health' as const,enabled:false,maintenance:'suppress' as const}}};
+    const saved=await owner.save(request),query={...envelope(),body:{registryId:'camera-a'}};
+    const managed=await owner.manage(query);expect(managed.data.approvals).toEqual([saved.data]);
+    expect(managed.data.types).toEqual([{key:'perimeter_breach',label:'A label cannot grant source truth'}]);expect(managed.data.providerAvailable).toBe(false);
+    await connection.model(AlertTypeEntity.name).create({tenantId:'tenant-a',key:'perimeter_breach',label:'Disabled on second camera',category:'operational',enabled:false,scope:{cameraIds:['camera-b']}});
+    expect((await owner.manage({...query,body:{registryId:'camera-a',registryIds:['camera-a','camera-b']}})).data.types).toEqual([]);
+    await expect(owner.manage({...query,allowedCameraIds:['camera-a'],body:{registryId:'camera-a',registryIds:['camera-a','camera-b']}})).rejects.toBeDefined();
+    await connection.model(AlertTypeEntity.name).updateOne({key:'perimeter_breach'},{$set:{enabled:false}});
+    const held=await owner.manage(query);expect(held.data.approvals).toEqual([saved.data]);expect(held.data.types).toEqual([]);
+    await expect(owner.manage({...query,allowedCameraIds:[]})).rejects.toBeDefined();
+    await expect(owner.manage({...query,permissionId:'alerts.response_policies.read'})).rejects.toBeDefined();
+    await expect(owner.manage({...query,tenantId:'foreign'})).rejects.toBeDefined();
+  });
   it('requires all old and new members during revision changes',async()=>{
     await owner.save(envelope());const changed=envelope();changed.body.expectedRevision=1;changed.body.commandId='move-2';changed.body.definition.registryIds=['camera-b'];changed.allowedCameraIds=['camera-b'];
     await expect(owner.save(changed)).rejects.toBeDefined();expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({kind:'source-revision'})).toBe(1);
