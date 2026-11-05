@@ -86,13 +86,29 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
     if(policy.tenantId!==tenantId||policy.policyId!==policyId||policy.revision!==state.revision||!state.facts.length||state.facts.length>policy.maxSources)throw unavailable();
     const evidence=await owner.prepare({policy,state,now:Date.now()});
     if(evidence.policyHash!==policyHash(policy)||evidence.factSnapshotHash!==policyHash(state.facts)||evidence.validUntil<=Date.now()||
-      evidence.inputs.length!==state.facts.length||evidence.closedCuts.length)throw unavailable();
-    // Closed occurrence cuts need the new immutable-cut owner pin; an old active head cannot stand in for them.
+      evidence.inputs.length!==state.facts.length)throw unavailable();
+    if(evidence.closedCuts.length){
+      if(!owner.withImmutableTimer)throw unavailable();
+      return owner.withImmutableTimer({policy,state,evidence,attemptGeneration},async(tx,operation,check)=>{
+        if(!tx.session?.inTransaction())throw unavailable();
+        await touchActiveAlertsTenant(this.connection,tx.session,tenantId);
+        if(evidence.validUntil<=Date.now()||!await check()||
+          ruleEpisodeHash(operation.immutableCuts)!==ruleEpisodeHash(evidence.closedCuts)||ruleEpisodeHash(operation.heads)!==ruleEpisodeHash(evidence.currentHeads)||
+          operation.attemptGeneration!==attemptGeneration)throw unavailable();
+        const authority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,authorizePolicy:async()=>false,
+          assertCurrent:async(_tx,input)=>evidence.inputs.includes(input)&&input.validUntil>Date.now()&&await check()};
+        const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
+          (inner,fact)=>owner.captureInSession(inner,evidence,fact));
+        await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,evidence.inputs,Date.now(),evidence.coverage));
+        if(evidence.validUntil<=Date.now()||!await check())throw unavailable();
+      });
+    }
     const body={version:1 as const,purpose:'policy_timer' as const,tenantId,
       operationId:`policy-timer:${policyHash([tenantId,policyId,state.id,state.version,state.timerGeneration,attemptGeneration])}`,
       inputHash:'0'.repeat(64),policyId,policyRevision:state.revision,policyHash:policyHash(policy),caseId:state.id,caseVersion:state.version,
       timerGeneration:state.timerGeneration,dueAt:state.dueAt!,attemptGeneration,factSnapshotHash:policyHash(state.facts),heads:evidence.currentHeads};
     const operation=RuleActionableTimerOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
+    owner.bindOperation(evidence,operation);
     const enrolled=await this.operations.enrollTimer(operation);
     if(enrolled==='aborted'){await this.operations.release(operation);await this.operations.advanceTimerSlot(operation);return;}
     if(enrolled!=='open')throw unavailable();
@@ -104,7 +120,7 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
           assertCurrent:async(_tx,input)=>evidence.inputs.includes(input)&&input.validUntil>Date.now()&&await check(session)};
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
           (inner,fact)=>owner.captureInSession(inner,evidence,fact));
-        await evaluator.runPreparedTimerInSession(tx,operation,evidence.inputs,Date.now(),evidence.coverage);
+        await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,evidence.inputs,Date.now(),evidence.coverage));
         if(evidence.validUntil<=Date.now()||!await check(session))throw unavailable();
       }),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000}));
       if(!result)throw unavailable();committed=true;

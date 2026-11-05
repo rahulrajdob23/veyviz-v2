@@ -88,12 +88,13 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     });
   }
   acquireRuleActionablePin(operation:RuleActionableOwnedOperationV1){
-    return this.actionablePins().acquire(operation,(session,owned,heads)=>this.authorizeRuleActionablePin(session,owned,heads));
+    return this.actionablePins().acquire(operation,(session,owned,heads,history)=>this.authorizeRuleActionablePin(session,owned,heads,history));
   }
   releaseRuleActionablePin(input:{tenantId:string;operationId:string;inputHash:string;terminal:'committed'|'aborted'}){
     return this.actionablePins().release(input);
   }
-  private async authorizeRuleActionablePin(session:ClientSession,operation:RuleActionableOwnedOperationV1,heads:RuleCheckpointV1[]){
+  private async authorizeRuleActionablePin(session:ClientSession,operation:RuleActionableOwnedOperationV1,heads:RuleCheckpointV1[],
+    history:import('@veyviz/contracts/dist/measurement-rule-immutable-cut-v1').RuleImmutableOccurrenceEvidenceV1[]=[]){
       const authorizationTime=Date.now();
       let horizon=authorizationTime+5000;
     for(const checkpoint of heads){
@@ -143,6 +144,26 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         horizon=Math.min(horizon,Date.parse(assignment.expiresAt),Date.parse(source.configuredEvaluationExpiresAt),
           receipt.capturedAt+Math.min(rule.evaluationPolicy.maxAgeMs,binding.freshnessThresholdSeconds*1000));
       }
+    }
+    for(const evidence of history){
+      // Historical captures were authenticated from retained nonce/kernel/source records in this transaction.
+      // Requiring their old work assignment to remain active would erase genuine closed occurrences after restart.
+      const checkpoint=evidence.closing.checkpoint;
+      await this.touchMeasurementPlan(operation.tenantId,session);
+      const row=await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId:operation.tenantId,registryId:checkpoint.registryId}).session(session).lean();
+      if(!row)throw new ServiceUnavailableException('measurement_rule_actionable_configuration_unavailable');
+      const projection=validateMeasurementProjection(operation.tenantId,row.projection),rules=projection.rules.filter(rule=>rule.ruleId===checkpoint.ruleId&&
+        rule.ruleRevisionId===checkpoint.ruleRevisionId&&rule.ruleHash===checkpoint.ruleHash&&rule.active&&rule.enabled&&rule.reviewStatus==='approved'),rule=rules[0];
+      if(rules.length!==1||!rule.evaluationPolicy||!ruleScheduleActive(rule,authorizationTime)||projection.siteId!==checkpoint.siteId||
+        projection.projectionSeq!==checkpoint.geometry.projectionSeq||projection.calibrationVersion!==checkpoint.geometry.calibrationVersion)
+        throw new ServiceUnavailableException('measurement_rule_actionable_configuration_unavailable');
+      const geometry=projection.geometries.find(value=>value.geometryId===rule.geometryId);
+      if(!geometry||geometry.geometryId!==checkpoint.geometry.id||geometry.geometryRevisionId!==checkpoint.geometry.revisionId||
+        geometry.geometryHash!==checkpoint.geometry.hash||projection.geometryRevisionIdByRuleId[rule.ruleId]!==geometry.geometryRevisionId||
+        rule.measurementBindingIds.some(id=>!projection.bindings.some(binding=>binding.measurementBindingId===id&&binding.enabled&&
+          binding.geometryId===geometry.geometryId&&projection.geometryRevisionIdByMeasurementBindingId[id]===geometry.geometryRevisionId)))
+        throw new ServiceUnavailableException('measurement_rule_actionable_configuration_unavailable');
+      horizon=Math.min(horizon,firstScheduleEnd(rule,authorizationTime,horizon)??horizon);
     }
     return horizon;
   }

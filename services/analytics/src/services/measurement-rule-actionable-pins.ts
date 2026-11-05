@@ -1,4 +1,5 @@
 import {ServiceUnavailableException} from '@nestjs/common';
+import {z} from 'zod';
 import type {ClientSession,Connection} from 'mongoose';
 import {RuleActionableOwnedOperationV1Schema,RuleActionablePinV1Schema,RuleActionableStatusResultV1Schema,RuleActionableOwnedTerminalV1Schema,
   RuleActionableReleaseResultV1Schema,ruleActionableOperationHash,ruleActionablePinHash,ruleActionableTerminalHash,
@@ -7,11 +8,21 @@ import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
 import type {RuleCheckpointV1} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {verifiedRuleCheckpoint} from './measurement-v2-rule-checkpoint';
 import {touchMeasurementTenant} from './measurement-tenant-fence';
+import {RuleActionableHeadV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-head-v1';
+import type {RuleImmutableOccurrenceEvidenceV1} from '@veyviz/contracts/dist/measurement-rule-immutable-cut-v1';
+import {verifyNativeImmutableOccurrenceInSession} from './measurement-rule-immutable-cut';
 
 const unavailable=()=>new ServiceUnavailableException('measurement_rule_actionable_pin_unavailable');
 const marker=(pin:RuleActionablePinV1)=>({operationId:pin.operationId,inputHash:pin.inputHash,pinHash:pin.pinHash});
 type StatusRead=(scope:{tenantId:string;operationId:string;inputHash:string})=>Promise<unknown>;
-type Authorize=(session:ClientSession,operation:RuleActionableOwnedOperationV1,checkpoints:RuleCheckpointV1[])=>Promise<number>;
+type Authorize=(session:ClientSession,operation:RuleActionableOwnedOperationV1,checkpoints:RuleCheckpointV1[],history:RuleImmutableOccurrenceEvidenceV1[])=>Promise<number>;
+const WriterBarrierHeadSchema=RuleActionableHeadV1Schema.extend({episodeId:RuleActionableHeadV1Schema.shape.episodeId.optional()}).strict();
+type WriterBarrierHead=z.infer<typeof WriterBarrierHeadSchema>;
+const cuts=(operation:RuleActionableOwnedOperationV1)=>'immutableCuts' in operation?operation.immutableCuts??[]:[];
+const ruleKey=(head:{registryId:string;ruleId:string})=>JSON.stringify([head.registryId,head.ruleId]);
+const barrierIdentity=(checkpoint:RuleCheckpointV1):WriterBarrierHead=>WriterBarrierHeadSchema.parse({tenantId:checkpoint.tenantId,registryId:checkpoint.registryId,
+  ruleId:checkpoint.ruleId,...(checkpoint.episodeId?{episodeId:checkpoint.episodeId}:{}),streamGeneration:checkpoint.streamGeneration,
+  decisionThrough:checkpoint.decisionThrough,checkpointId:checkpoint.checkpointId,checkpointHash:checkpoint.payloadHash});
 
 /** Both native writers call this before producing effects in their existing transaction. */
 export async function fenceWritableRuleCheckpoint(connection:Connection,session:ClientSession,head:Record<string,any>){
@@ -36,6 +47,12 @@ export class MeasurementRuleActionablePins{
   }
   private checked(raw:unknown){const operation=RuleActionableOwnedOperationV1Schema.parse(raw);
     if(ruleActionableOperationHash(operation)!==operation.inputHash)throw unavailable();return operation;}
+  private writerBarriers(operation:RuleActionableOwnedOperationV1,row:Record<string,any>):WriterBarrierHead[]{
+    if(!cuts(operation).length){if(row.writerBarrierHeads!==undefined||row.writerBarrierHash!==undefined)throw unavailable();return [];}
+    const barriers=z.array(WriterBarrierHeadSchema).min(1).max(16).parse(row.writerBarrierHeads),keys=barriers.map(ruleKey),expected=[...new Set(cuts(operation).map(ruleKey))];
+    if(barriers.some(head=>head.tenantId!==operation.tenantId)||new Set(keys).size!==keys.length||keys.length!==expected.length||
+      expected.some(key=>!keys.includes(key))||row.writerBarrierHash!==ruleEpisodeHash([operation.inputHash,barriers]))throw unavailable();return barriers;
+  }
   private async status(scope:{tenantId:string;operationId:string;inputHash:string}){
     const parsed=RuleActionableStatusResultV1Schema.parse(await this.statusRead({tenantId:scope.tenantId,operationId:scope.operationId,inputHash:scope.inputHash})).data;
     if(!parsed)return null;
@@ -65,35 +82,53 @@ export class MeasurementRuleActionablePins{
       const retained=existing?RuleActionablePinV1Schema.parse(existing.pin):null;
       if(retained&&(retained.pinHash!==ruleActionablePinHash(retained)||retained.validUntil<=Date.now()||
         retained.tenantId!==operation.tenantId||retained.operationId!==operation.operationId||retained.inputHash!==operation.inputHash||
-        ruleEpisodeHash(retained.heads)!==ruleEpisodeHash(operation.heads)))throw unavailable();
-      const checkpoints:RuleCheckpointV1[]=[],rows:Record<string,any>[]=[];
-      for(const expected of operation.heads){
+        ruleEpisodeHash(retained.heads)!==ruleEpisodeHash(operation.heads)||ruleEpisodeHash(retained.immutableCuts??[])!==ruleEpisodeHash(cuts(operation))))throw unavailable();
+      const checkpoints:RuleCheckpointV1[]=[],rows=new Map<string,{row:Record<string,any>;identity:WriterBarrierHead}>();
+      const readHead=async(expected:{registryId:string;ruleId:string})=>{
         const head=await this.heads().findOne({tenantId:operation.tenantId,registryId:expected.registryId,ruleId:expected.ruleId}).session(session).lean().exec();
-        if(!head||head.active!==true)throw unavailable();
-        const checkpoint=verifiedRuleCheckpoint(head.checkpoint);
+        if(!head||head.active!==true)throw unavailable();const checkpoint=verifiedRuleCheckpoint(head.checkpoint);
+        if(checkpoint.tenantId!==operation.tenantId||checkpoint.registryId!==expected.registryId||checkpoint.ruleId!==expected.ruleId||
+          head.streamGeneration!==checkpoint.streamGeneration||head.decisionThrough!==checkpoint.decisionThrough||
+          (retained?ruleEpisodeHash(head.currentActionablePin)!==ruleEpisodeHash(marker(retained)):head.currentActionablePin!==undefined))throw unavailable();
+        return {head,checkpoint};
+      };
+      for(const expected of operation.heads){
+        const {head,checkpoint}=await readHead(expected);
         if(checkpoint.tenantId!==operation.tenantId||checkpoint.registryId!==expected.registryId||checkpoint.ruleId!==expected.ruleId||
           checkpoint.episodeId!==expected.episodeId||checkpoint.streamGeneration!==expected.streamGeneration||
           checkpoint.decisionThrough!==expected.decisionThrough||checkpoint.checkpointId!==expected.checkpointId||checkpoint.payloadHash!==expected.checkpointHash||
           head.streamGeneration!==checkpoint.streamGeneration||head.decisionThrough!==checkpoint.decisionThrough||
           (retained?ruleEpisodeHash(head.currentActionablePin)!==ruleEpisodeHash(marker(retained)):head.currentActionablePin!==undefined))throw unavailable();
-        rows.push(head);checkpoints.push(checkpoint);
+        rows.set(ruleKey(expected),{row:head,identity:barrierIdentity(checkpoint)});checkpoints.push(checkpoint);
       }
-      const horizon=await authorize(session,operation,checkpoints),issuedAt=Date.now();
+      const history:RuleImmutableOccurrenceEvidenceV1[]=[],writerBarrierHeads:WriterBarrierHead[]=[];
+      for(const cut of cuts(operation)){
+        const verified=(await verifyNativeImmutableOccurrenceInSession(this.connection,session,cut)).data;history.push(verified);
+        const {head,checkpoint}=await readHead(cut),identity=barrierIdentity(checkpoint);
+        // This is the genuine current rule writer barrier, never an active evidence head for the old episode.
+        if(checkpoint.ruleRevisionId!==verified.closing.checkpoint.ruleRevisionId||checkpoint.ruleHash!==verified.closing.checkpoint.ruleHash||
+          ruleEpisodeHash(checkpoint.geometry)!==ruleEpisodeHash(verified.closing.checkpoint.geometry))throw unavailable();
+        if(writerBarrierHeads.some(head=>ruleKey(head)===ruleKey(cut)))continue;
+        writerBarrierHeads.push(identity);rows.set(ruleKey(cut),{row:head,identity});
+      }
+      if(existing&&ruleEpisodeHash(this.writerBarriers(operation,existing))!==ruleEpisodeHash(writerBarrierHeads))throw unavailable();
+      const horizon=await authorize(session,operation,checkpoints,history),issuedAt=Date.now();
       if(!Number.isSafeInteger(horizon)||horizon<=issuedAt)throw unavailable();
       let pin=retained;
       if(!pin){const fields={version:1 as const,tenantId:operation.tenantId,operationId:operation.operationId,inputHash:operation.inputHash,
-        heads:operation.heads,issuedAt,validUntil:Math.min(issuedAt+5000,horizon),pinHash:'0'.repeat(64)};
+        heads:operation.heads,...(cuts(operation).length?{immutableCuts:cuts(operation)}:{}),issuedAt,validUntil:Math.min(issuedAt+5000,horizon),pinHash:'0'.repeat(64)};
         pin=RuleActionablePinV1Schema.parse({...fields,pinHash:ruleActionablePinHash(fields)});}
       if(pin.validUntil<=Date.now()||pin.validUntil>horizon)throw unavailable();
-      for(let index=0;index<rows.length;index++){
-        const head=rows[index],expected=operation.heads[index];
+      for(const {row:head,identity:expected} of rows.values()){
         const held=await this.heads().updateOne({_id:head._id,tenantId:operation.tenantId,registryId:expected.registryId,ruleId:expected.ruleId,
           streamGeneration:expected.streamGeneration,decisionThrough:expected.decisionThrough,
+          'checkpoint.checkpointId':expected.checkpointId,'checkpoint.payloadHash':expected.checkpointHash,
           ...(retained?{currentActionablePin:marker(retained)}:{currentActionablePin:{$exists:false}})},
           {$set:{currentActionablePin:marker(pin)},$inc:{writerUseFence:1}},{session}).exec();
         if(held.matchedCount!==1)throw unavailable();
       }
-      if(!existing)await this.operations().create([{...scope,inputHash:operation.inputHash,operation,state:'active',pin}],{session});
+      if(!existing)await this.operations().create([{...scope,inputHash:operation.inputHash,operation,state:'active',pin,
+        ...(writerBarrierHeads.length?{writerBarrierHeads,writerBarrierHash:ruleEpisodeHash([operation.inputHash,writerBarrierHeads])}:{})}],{session});
       return {data:pin};
     });
   }
@@ -132,10 +167,16 @@ export class MeasurementRuleActionablePins{
       if(existing){
         const pin=RuleActionablePinV1Schema.parse(existing.pin);
         if(ruleActionablePinHash(pin)!==pin.pinHash||pin.tenantId!==input.tenantId||pin.operationId!==input.operationId||
-          pin.inputHash!==input.inputHash||ruleEpisodeHash(pin.heads)!==ruleEpisodeHash(operation.heads))throw unavailable();
-        for(const head of operation.heads){
+          pin.inputHash!==input.inputHash||ruleEpisodeHash(pin.heads)!==ruleEpisodeHash(operation.heads)||
+          ruleEpisodeHash(pin.immutableCuts??[])!==ruleEpisodeHash(cuts(operation)))throw unavailable();
+        const held=new Map<string,WriterBarrierHead>();
+        for(const head of [...operation.heads,...this.writerBarriers(operation,existing)]){
+          const prior=held.get(ruleKey(head));if(prior&&ruleEpisodeHash(prior)!==ruleEpisodeHash(head))throw unavailable();held.set(ruleKey(head),head);
+        }
+        for(const head of held.values()){
           const cleared=await this.heads().updateOne({tenantId:input.tenantId,registryId:head.registryId,ruleId:head.ruleId,
-            streamGeneration:head.streamGeneration,decisionThrough:head.decisionThrough,currentActionablePin:marker(pin)},
+            streamGeneration:head.streamGeneration,decisionThrough:head.decisionThrough,
+            'checkpoint.checkpointId':head.checkpointId,'checkpoint.payloadHash':head.checkpointHash,currentActionablePin:marker(pin)},
             {$unset:{currentActionablePin:1},$inc:{writerUseFence:1}},{session}).exec();
           if(cleared.matchedCount!==1)throw unavailable();
         }

@@ -135,6 +135,7 @@ MeasurementCaptureClockSchema.index({tenantId:1,nonceHash:1},{unique:true,name:'
 export const MeasurementRuleActionableOperationSchema=ownerSchema('measurement_rule_actionable_operations',{
   operationId:requiredString,inputHash:requiredString,operation:{type:Object,required:true},
   state:{type:String,required:true,enum:['active','committed','aborted']},pin:Object,terminal:Object,
+  writerBarrierHeads:{type:[Object],default:undefined},writerBarrierHash:String,
 });
 MeasurementRuleActionableOperationSchema.index({tenantId:1,operationId:1},{unique:true,name:'measurement_rule_actionable_operation_v1'});
 MeasurementRuleActionableOperationSchema.set('autoIndex',false);

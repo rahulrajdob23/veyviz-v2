@@ -1,8 +1,8 @@
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
-import {MeasurementConfigProjectionV2Schema} from '@veyviz/shared/dist/domain/measurement-v2';
+import {DrawingRuleRevisionV2Schema,MeasurementConfigProjectionV2Schema} from '@veyviz/shared/dist/domain/measurement-v2';
 import {CaptureClockReceiptSchema,type CaptureClockReceipt} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
-import {verifyImmutableOccurrenceCut,type RuleImmutableOccurrenceCutV1} from '@veyviz/contracts/dist/measurement-rule-immutable-cut-v1';
+import {RuleImmutableOccurrenceReadResultV1Schema,verifyImmutableOccurrenceCut,type RuleImmutableOccurrenceCutV1,type RuleImmutableOccurrenceReadV1} from '@veyviz/contracts/dist/measurement-rule-immutable-cut-v1';
 import type {RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import type {ClientSession} from 'mongoose';
 import {RuleCheckpointV1Schema,RuleMilestoneV1Schema,type RuleCheckpointV1,type RuleMilestoneV1} from '@veyviz/contracts/dist/rule-milestone-v1';
@@ -21,23 +21,34 @@ type Scope={tenantId:string;registryId:string;ruleId:string;episodeId:string;str
 type Page=Scope&{snapshotToken:string;after:number;limit:number};
 /** These ports are existing owner readbacks, never data supplied by a milestone sender. */
 export interface NativePolicyEvidencePorts{
-  readCheckpoint(scope:Pick<Scope,'tenantId'|'registryId'|'ruleId'|'episodeId'>):Promise<unknown>;
+  readCheckpoint(scope:Pick<Scope,'tenantId'|'registryId'|'ruleId'|'episodeId'>&{streamGeneration?:number}):Promise<unknown>;
   readEvidencePage(scope:Page):Promise<unknown>;
   readCountCut(scope:Page&{countCutId:string}):Promise<unknown>;
   readMilestones(scope:Page):Promise<unknown>;
   readSources(scope:Scope&{checkpointId:string}):Promise<unknown>;
   readCaptureClockReceipt(scope:{tenantId:string;registryId:string;publisherId:string;eventId:string;framePayloadHash:string}):Promise<unknown>;
+  readImmutableOccurrence?(scope:Omit<RuleImmutableOccurrenceReadV1,'internalToken'>):Promise<unknown>;
+  /** Trusted composition port: verify the actual published policy and complete current owner membership.
+   * The returned mapping is a snapshot, never an action lease or a substitute for SOURCE/work/purge fences. */
+  resolveNamedLocation?(input:{policy:ResponsePolicyV1;checkpoint:RuleCheckpointV1}):Promise<ResponsePolicyV1['location']|null>;
 }
 export type NativePolicyOpening={milestone:RuleMilestoneV1;payload:unknown;payloadHash:string;incidentId:string;
   severity:'low'|'medium'|'high'|'critical';sourceRevision:number};
 export const NATIVE_POLICY_TIMER_EVIDENCE='NATIVE_POLICY_TIMER_EVIDENCE';
 export type PreparedNativePolicyEvidenceSet={policyHash:string;factSnapshotHash:string;inputs:VerifiedInput[];
   coverage:ReadonlyMap<string,CoverageProofV1>;currentHeads:RuleActionableTimerOperationV1['heads'];closedCuts:RuleImmutableOccurrenceCutV1[];validUntil:number};
+export type NativeImmutableTimerOperation=RuleActionableTimerOperationV1&{immutableCuts:RuleImmutableOccurrenceCutV1[]};
 export interface NativePolicyTimerEvidenceOwner{
   prepare(input:{policy:ResponsePolicyV1;state:CaseState;now:number}):Promise<PreparedNativePolicyEvidenceSet>;
+  /** Bind only privately issued evidence to the exact current-head operation before enrollment. */
+  bindOperation(evidence:PreparedNativePolicyEvidenceSet,operation:RuleActionableTimerOperationV1):void;
   withEvidence<T>(evidence:PreparedNativePolicyEvidenceSet,operation:RuleActionableTimerOperationV1,
     work:(check:(session:ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>;
   captureInSession(tx:PolicyTransaction,evidence:PreparedNativePolicyEvidenceSet,fact:ActionableFact):Promise<unknown>;
+  runInSession<T>(tx:PolicyTransaction,evidence:PreparedNativePolicyEvidenceSet,
+    work:(wrapped:PolicyTransaction)=>Promise<T>):Promise<T>;
+  withImmutableTimer?<T>(input:{policy:ResponsePolicyV1;state:CaseState;evidence:PreparedNativePolicyEvidenceSet;attemptGeneration:number},
+    work:(tx:PolicyTransaction,operation:NativeImmutableTimerOperation,check:()=>Promise<boolean>)=>Promise<T>):Promise<T>;
 }
 const envelope=z.object({data:z.object({}).passthrough()}).passthrough();
 const data=(raw:unknown)=>envelope.parse(raw).data;
@@ -61,12 +72,14 @@ export class NativePolicyEvidenceAdapter{
       !opening.checkpoint.sources.some(source=>source.eventId===payload.sourceEventId)||!Number.isSafeInteger(original.sourceRevision)||original.sourceRevision<1)
       throw unavailable();
     const scope={tenantId:opening.tenantId,registryId:opening.registryId,ruleId:opening.ruleId,episodeId:opening.episodeId};
-    const head=data(await this.ports.readCheckpoint(scope));
+    const head=data(await this.ports.readCheckpoint({...scope,streamGeneration:opening.streamGeneration}));
     if(quality(head)!=='complete'||typeof head.snapshotToken!=='string')throw unavailable();
     let latest=checkpoint(head.checkpoint);const start=opening.checkpoint.decisionThrough;
     if(latest.tenantId!==scope.tenantId||latest.registryId!==scope.registryId||latest.ruleId!==scope.ruleId||latest.episodeId!==scope.episodeId||
-      latest.streamGeneration!==opening.streamGeneration||latest.decisionThrough<start||latest.decisionThrough-start>=16384||
+      latest.streamGeneration!==opening.streamGeneration||latest.decisionThrough<start||
       head.throughDecision!==latest.decisionThrough||head.throughOperation!==latest.milestoneThrough)throw unavailable();
+    if(latest.episodeState==='closed'&&this.ports.readImmutableOccurrence)return this.prepareClosed(policy,original,opening);
+    if(latest.decisionThrough-start>=16384)throw unavailable();
     const pinned={...scope,streamGeneration:latest.streamGeneration,throughDecision:latest.decisionThrough,snapshotToken:head.snapshotToken,limit:100};
     const history:RuleCheckpointV1[]=[];
     let after=start-1;
@@ -120,7 +133,6 @@ export class NativePolicyEvidenceAdapter{
     if(!rule||!geometry||projection.tenantId!==scope.tenantId||projection.registryId!==scope.registryId||projection.siteId!==latest.siteId||
       projection.projectionSeq!==latest.geometry.projectionSeq||projection.calibrationVersion!==latest.geometry.calibrationVersion||
       projection.geometryRevisionIdByRuleId[rule.ruleId]!==geometry.geometryRevisionId||rule.geometryId!==geometry.geometryId||
-      policy.location.kind!=='drawing'||policy.location.id!==geometry.geometryId||policy.location.revision!==geometry.geometryRevisionId||policy.location.siteId!==projection.siteId||
       payload.measurementBindingIds.length!==rule.measurementBindingIds.length||payload.measurementBindingIds.some(id=>!rule.measurementBindingIds.includes(id)))throw unavailable();
     const clocks=new Map<string,CaptureClockReceipt>();
     let validUntil=Number.MAX_SAFE_INTEGER;
@@ -147,6 +159,7 @@ export class NativePolicyEvidenceAdapter{
         validUntil=Math.min(validUntil,Date.parse(source.configuredEvaluationExpiresAt));
       }
     }
+    await this.verifyLocation(policy,latest);
     const verifiedAt=this.clock();validUntil=Math.min(validUntil,verifiedAt+5000);
     if(validUntil<=verifiedAt)throw unavailable();
     const clockFor=(source:RuleCheckpointV1['sources'][number])=>clocks.get(nativeEvidenceHash([source.publisherId,source.eventId,source.payloadHash]))!;
@@ -200,5 +213,57 @@ export class NativePolicyEvidenceAdapter{
     return {inputs,coverage,checkpoint:latest,validUntil,
       currentHeads:closed.length?[]:[cut],closedCuts:closed.length?[verifyImmutableOccurrenceCut({...cut,openingCheckpointHash:opening.checkpoint.payloadHash,
         closingMilestoneHash:closed[0].payloadHash},opening,closed[0])]:[]};
+  }
+
+  private async prepareClosed(policy:ResponsePolicyV1,original:NativePolicyOpening,opening:RuleMilestoneV1){
+    const scope={tenantId:opening.tenantId,registryId:opening.registryId,ruleId:opening.ruleId,episodeId:opening.episodeId,
+      streamGeneration:opening.streamGeneration,openingCheckpointHash:opening.checkpoint.payloadHash};
+    const evidence=RuleImmutableOccurrenceReadResultV1Schema.parse(await this.ports.readImmutableOccurrence!(scope)).data;
+    const {evidenceHash,...body}=evidence,cut=verifyImmutableOccurrenceCut(evidence.cut,evidence.opening,evidence.closing);
+    const rule=DrawingRuleRevisionV2Schema.parse(evidence.ruleSnapshot),closed=evidence.closing,checkpoint=closed.checkpoint;
+    if(ruleEpisodeHash(body)!==evidenceHash||evidence.opening.payloadHash!==opening.payloadHash||
+      ruleEpisodeHash(evidence.openingPayload)!==original.payloadHash||cut.tenantId!==policy.tenantId||
+      cut.tenantId!==scope.tenantId||cut.registryId!==scope.registryId||cut.ruleId!==scope.ruleId||cut.episodeId!==scope.episodeId||cut.streamGeneration!==scope.streamGeneration||
+      cut.openingCheckpointHash!==scope.openingCheckpointHash||rule.tenantId!==scope.tenantId||rule.registryId!==scope.registryId||rule.ruleId!==scope.ruleId||
+      rule.ruleRevisionId!==checkpoint.ruleRevisionId||rule.ruleHash!==checkpoint.ruleHash||
+      evidence.retainedDecisions!==checkpoint.decisionThrough-opening.checkpoint.decisionThrough+1||evidence.qualifyingDecisions!==checkpoint.counts.qualifyingDecisionThrough)throw unavailable();
+    for(const source of [...opening.checkpoint.sources,...checkpoint.sources]){
+      const captures=evidence.captures.filter(value=>nativeEvidenceHash(value.reference)===nativeEvidenceHash(source));
+      if(captures.length!==1)throw unavailable();const receipt=captures[0].receipt;
+      if(receipt.tenantId!==scope.tenantId||receipt.registryId!==scope.registryId||receipt.publisherId!==source.publisherId||receipt.eventId!==source.eventId||
+        receipt.framePayloadHash!==source.payloadHash||receipt.capturedAt!==Date.parse(source.occurredAt)||receipt.projectionSeq!==checkpoint.geometry.projectionSeq||
+        receipt.calibrationVersion!==checkpoint.geometry.calibrationVersion)throw unavailable();
+    }
+    await this.verifyLocation(policy,checkpoint);
+    const now=this.clock(),validUntil=now+5000,inputs:VerifiedInput[]=[];
+    const errorMs=Math.max(...evidence.captures.map(value=>value.receipt.errorMs));
+    for(const predicate of checkpoint.predicates){
+      const native=rule.condition.predicates[predicate.index],atOpen=opening.checkpoint.predicates[predicate.index];
+      if(!native?.purpose||native.predicate!==predicate.predicate||!policy.selectors.some(selector=>selector.kind==='rule'&&selector.sourceId===scope.ruleId&&
+        selector.registryIds.includes(scope.registryId)&&selector.domainClass===native.purpose&&(!selector.ruleRevisions||selector.ruleRevisions.includes(rule.ruleRevisionId))&&
+        (selector.predicateIndex===undefined||selector.predicateIndex===predicate.index)))continue;
+      const fact=PolicyFactSchema.parse({id:`policy-fact:${policyHash([checkpoint.checkpointId,predicate.index])}`,sourceId:scope.ruleId,kind:'rule',
+        tenantId:scope.tenantId,registryId:scope.registryId,episodeId:scope.episodeId,incidentId:original.incidentId,ruleRevisionId:rule.ruleRevisionId,
+        domainClass:native.purpose,location:policy.location,qualifiedAtOpen:atOpen.result==='true',occurredAt:Date.parse(checkpoint.occurredAt),
+        firstSeenAt:Date.parse(evidence.openingPayload.openedAt),status:'closed',closedAt:Date.parse(closed.close!.closedAt),originalSeverity:original.severity,
+        roots:[...new Set(checkpoint.sources.map(source=>source.eventId))],openingSourceId:evidence.openingPayload.sourceEventId,sourceRevision:String(original.sourceRevision),
+        clockErrorMs:errorMs,clockVerified:true,simulation:false,predicateIndex:predicate.index,predicateTrue:predicate.result==='true',
+        ...(opening.checkpoint.predecessorEpisodeId?{predecessorEpisodeId:opening.checkpoint.predecessorEpisodeId}:{}),
+        checkpoint:{id:checkpoint.checkpointId,hash:checkpoint.payloadHash,streamGeneration:checkpoint.streamGeneration,decisionThrough:checkpoint.decisionThrough,runGeneration:predicate.run.generation}});
+      inputs.push({fact,authorityRef:policyHash([evidenceHash,original.payloadHash]),validUntil});
+    }
+    if(!inputs.length)throw unavailable();
+    return {inputs,coverage:new Map<string,CoverageProofV1>(),checkpoint,validUntil,currentHeads:[],closedCuts:[cut]};
+  }
+  private async verifyLocation(policy:ResponsePolicyV1,checkpoint:RuleCheckpointV1){
+    const location=policy.location;
+    if(location.siteId!==checkpoint.siteId)throw unavailable();
+    if(location.kind==='drawing'){
+      if(location.id!==checkpoint.geometry.id||location.revision!==checkpoint.geometry.revisionId)throw unavailable();
+      return;
+    }
+    if(location.kind!=='named_location'||!this.ports.resolveNamedLocation)throw unavailable();
+    const mapped=await this.ports.resolveNamedLocation({policy,checkpoint});
+    if(!mapped||nativeEvidenceHash(mapped)!==nativeEvidenceHash(location))throw unavailable();
   }
 }

@@ -1,5 +1,8 @@
 import {z} from 'zod';
 import {ruleEpisodeHash} from './rule-episode-v1';
+import {RuleActionableHeadV1Schema} from './measurement-rule-actionable-head-v1';
+import {RuleImmutableOccurrenceCutV1Schema} from './measurement-rule-immutable-cut-v1';
+export {RuleActionableHeadV1Schema} from './measurement-rule-actionable-head-v1';
 
 const ref=z.string().min(1).max(200).refine(value=>value===value.trim()&&!/[\u0000-\u001f\u007f]/u.test(value));
 const hash=z.string().regex(/^[a-f0-9]{64}$/);
@@ -11,8 +14,14 @@ export const RULE_ACTIONABLE_PIN_COMMANDS={
   release:'analytics.measurements.rule-actionable.pin.release.v1',
   status:'alerts.rule-actionable.operation.status.v1',
 } as const;
-export const RuleActionableHeadV1Schema=z.object({tenantId:ref,registryId:ref,ruleId:ref,episodeId:ref,
-  streamGeneration:positive,decisionThrough:positive,checkpointId:ref,checkpointHash:hash}).strict();
+const immutableCuts=z.array(RuleImmutableOccurrenceCutV1Schema).min(1).max(16).optional();
+const evidenceSet=(value:{tenantId:string;heads:z.infer<typeof RuleActionableHeadV1Schema>[];immutableCuts?:z.infer<typeof RuleImmutableOccurrenceCutV1Schema>[]},ctx:z.RefinementCtx)=>{
+  const cuts=value.immutableCuts??[],headKeys=value.heads.map(head=>JSON.stringify([head.registryId,head.ruleId])),
+    cutKeys=cuts.map(cut=>JSON.stringify([cut.tenantId,cut.registryId,cut.ruleId,cut.episodeId,cut.streamGeneration]));
+  if(value.heads.length+cuts.length<1||value.heads.length+cuts.length>16||value.heads.some(head=>head.tenantId!==value.tenantId)||
+    cuts.some(cut=>cut.tenantId!==value.tenantId)||new Set(headKeys).size!==headKeys.length||new Set(cutKeys).size!==cutKeys.length)
+    ctx.addIssue({code:'custom',message:'evidence must be bounded, unique and tenant-bound'});
+};
 export const RuleActionableOperationV1Schema=z.object({version:z.literal(1),tenantId:ref,operationId:ref,inputHash:hash,
   sourceCausalActionId:ref,policyId:ref,caseId:ref,notificationAttemptHash:hash,
   heads:z.array(RuleActionableHeadV1Schema).min(1).max(16)}).strict().superRefine((value,ctx)=>{
@@ -26,21 +35,13 @@ export const RuleActionableTimerOperationV1Schema=z.object({version:z.literal(1)
   caseVersion:z.number().int().nonnegative().safe(),timerGeneration:z.number().int().nonnegative().safe(),
   attemptGeneration:z.number().int().nonnegative().safe(),
   dueAt:z.number().int().nonnegative().safe(),factSnapshotHash:hash,
-  heads:z.array(RuleActionableHeadV1Schema).min(1).max(16)}).strict().superRefine((value,ctx)=>{
-  const keys=value.heads.map(head=>JSON.stringify([head.registryId,head.ruleId]));
-  if(value.heads.some(head=>head.tenantId!==value.tenantId)||new Set(keys).size!==keys.length)
-    ctx.addIssue({code:'custom',message:'heads must be unique and tenant-bound'});
-});
+  heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
 export type RuleActionableTimerOperationV1=z.infer<typeof RuleActionableTimerOperationV1Schema>;
 export const RuleActionableCutOperationV1Schema=z.object({version:z.literal(1),purpose:z.literal('configured_cut'),
   tenantId:ref,operationId:ref,inputHash:hash,occurrenceId:ref,sourceCausalActionId:ref,triggerHash:hash,
   sourceCompletionHash:hash,candidateSetHash:hash,progressSetHash:hash,actionableSetHash:hash,
   attemptGeneration:z.number().int().nonnegative().safe(),
-  heads:z.array(RuleActionableHeadV1Schema).min(1).max(16)}).strict().superRefine((value,ctx)=>{
-  const keys=value.heads.map(head=>JSON.stringify([head.registryId,head.ruleId]));
-  if(value.heads.some(head=>head.tenantId!==value.tenantId)||new Set(keys).size!==keys.length)
-    ctx.addIssue({code:'custom',message:'heads must be unique and tenant-bound'});
-});
+  heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
 export type RuleActionableCutOperationV1=z.infer<typeof RuleActionableCutOperationV1Schema>;
 export const RuleActionableOwnedOperationV1Schema=z.union([RuleActionableOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema]);
 export type RuleActionableOwnedOperationV1=z.infer<typeof RuleActionableOwnedOperationV1Schema>;
@@ -51,11 +52,9 @@ export const ruleActionableOperationHash=(operation:RuleActionableOwnedOperation
 export const RuleActionableAcquireV1Schema=z.object({tenantId:ref,internalToken:token,operation:RuleActionableOwnedOperationV1Schema}).strict()
   .refine(value=>value.tenantId===value.operation.tenantId,'tenant mismatch');
 export const RuleActionablePinV1Schema=z.object({version:z.literal(1),tenantId:ref,operationId:ref,inputHash:hash,
-  heads:z.array(RuleActionableHeadV1Schema).min(1).max(16),issuedAt:z.number().int().nonnegative().safe(),
+  heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts,issuedAt:z.number().int().nonnegative().safe(),
   validUntil:z.number().int().positive().safe(),pinHash:hash}).strict().superRefine((value,ctx)=>{
-  const keys=value.heads.map(head=>JSON.stringify([head.registryId,head.ruleId]));
-  if(value.heads.some(head=>head.tenantId!==value.tenantId)||new Set(keys).size!==keys.length)
-    ctx.addIssue({code:'custom',message:'heads must be unique and tenant-bound'});
+  evidenceSet(value,ctx);
   if(value.validUntil<=value.issuedAt)ctx.addIssue({code:'custom',message:'invalid owner proof interval'});
 });
 export type RuleActionablePinV1=z.infer<typeof RuleActionablePinV1Schema>;

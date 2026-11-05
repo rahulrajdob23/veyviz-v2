@@ -18,7 +18,7 @@ import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchem
 import {ResponsePolicyService} from '../response-policy/response-policy.service';
 import {evaluateResponsePolicy} from '../response-policy/response-policy-evaluator';
 import {policy} from '../response-policy/response-policy.test-fixtures';
-import {locationKey,policyHash,type CaseState,type PolicyAuthority,type VerifiedInput} from '../response-policy/response-policy.contract';
+import {locationKey,policyHash,type CaseState,type PolicyAuthority,type PolicyTransaction,type VerifiedInput} from '../response-policy/response-policy.contract';
 import {NativePolicyEvidenceAdapter,type NativePolicyEvidencePorts,type NativePolicyOpening} from './native-policy-evidence';
 import {PreparedPolicyTimer} from './prepared-policy-timer';
 import type {PreparedPolicyOperation} from './prepared-policy-operation';
@@ -144,6 +144,24 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     expect(row?.checkpoint.condition.result).toBe('unknown');expect(await model('RuleEpisode').countDocuments({active:true})).toBe(0);
   });
 
+  it('maps genuine native source geometry only through the exact named-location composition port and retains floor holds',async()=>{
+    await configure();await fresh('crowd',20,12);const opening=await original(),p=selected();
+    p.location={kind:'named_location',id:'east-exit',siteId:'site-a',revision:'owner-location-revision'};
+    // The owner RPC/membership proof is tested in Topology; only this trusted composition boundary is synthetic here.
+    const resolveNamedLocation=jest.fn(async(input:Parameters<NonNullable<NativePolicyEvidencePorts['resolveNamedLocation']>>[0])=>{
+      expect(input.checkpoint).toMatchObject({tenantId:'tenant-a',registryId:'resource-a',siteId:'site-a',
+        geometry:{id:'geometry-a',revisionId:'geometry-rev1',calibrationVersion:1}});return input.policy.location;
+    });
+    const evidence=await new NativePolicyEvidenceAdapter({...ports(),resolveNamedLocation},()=>wall).prepare(p,projection,opening);
+    expect(evidence.inputs[0].fact.location).toEqual(p.location);expect(resolveNamedLocation).toHaveBeenCalledTimes(1);
+    await expect(new NativePolicyEvidenceAdapter(ports(),()=>wall).prepare(p,projection,opening)).rejects.toThrow('native_policy_evidence_unavailable');
+    for(const result of [null,{...p.location,id:'wrong-location'},{...p.location,revision:'stale-revision'},{...p.location,siteId:'foreign-site'}])
+      await expect(new NativePolicyEvidenceAdapter({...ports(),resolveNamedLocation:async()=>result},()=>wall).prepare(p,projection,opening)).rejects.toThrow('native_policy_evidence_unavailable');
+    resolveNamedLocation.mockClear();
+    await expect(new NativePolicyEvidenceAdapter({...ports(),resolveNamedLocation},()=>wall).prepare({...p,location:{...p.location,kind:'floor'}},projection,opening)).rejects.toThrow('native_policy_evidence_unavailable');
+    expect(resolveNamedLocation).not.toHaveBeenCalled();
+  });
+
   it('persists one low incident across 300 real native samples and owner restart, then reaches configured timed Medium without counting samples as recurrences',async()=>{
     await configure();await fresh('crowd',20,12);const opening=await original(),p=selected();
     const store=new MongoResponsePolicyStore(alerts),adapter=()=>new NativePolicyEvidenceAdapter(ports(),()=>wall);
@@ -153,7 +171,7 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
       assertCurrent:async(_tx,input)=>prepared.inputs.includes(input)&&input.validUntil>wall};
     await new ResponsePolicyService(store,authority,undefined,undefined,()=>wall).savePolicy(p,0,'fixture-actor','publish');
     await new ResponsePolicyService(store,authority,undefined,undefined,()=>wall).acceptMilestone(p.policyId,opening.milestone,wall);
-    const captured=jest.fn(async()=>undefined),run=async()=>{
+    const captured=jest.fn(async()=>undefined),wrappedTransactions:PolicyTransaction[]=[],run=async()=>{
       const current=await alerts.model<ResponsePolicyRecord<CaseState>>(RESPONSE_POLICY_MODEL).findOne({tenantId:p.tenantId,policyId:p.policyId,kind:'case'}).lean().exec();
       if(!current)throw new Error('native_policy_case_missing');
       const value=current.data;
@@ -162,7 +180,9 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
         consumeTimerInSession:async(session:import('mongoose').ClientSession,_operation:unknown,_pin:unknown,work:(tx:import('../response-policy/response-policy.contract').PolicyTransaction)=>Promise<unknown>)=>
           store.inSession(p.tenantId,p.policyId,session,async tx=>{await work(tx);return {evaluated:true};})};
       const owner={prepare:async()=>({policyHash:policyHash(p),factSnapshotHash:policyHash(value.facts),...prepared}),
+        bindOperation:()=>undefined, // Private native enrollment authorization is the runtime owner's separate fixture boundary.
         withEvidence:async<T>(_evidence:unknown,_operation:unknown,work:(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>Promise<T>)=>work(async()=>true),
+        runInSession:async<T>(tx:PolicyTransaction,_evidence:unknown,work:(wrapped:PolicyTransaction)=>Promise<T>)=>{wrappedTransactions.push(tx);return work(tx);},
         captureInSession:captured};
       await new PreparedPolicyTimer(alerts,{} as NotificationRuntime,operations as unknown as PreparedPolicyOperation,owner).process(p.tenantId,p.policyId,value.id,
         {caseVersion:value.version,timerGeneration:value.timerGeneration,dueAt:value.dueAt!,attemptGeneration:0});
@@ -174,7 +194,7 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     prepared=await adapter().prepare(p,projection,opening);await run();
     const cases=await alerts.model(RESPONSE_POLICY_MODEL).find({kind:'case'}).lean(),actions=await alerts.model(RESPONSE_POLICY_MODEL).find({kind:'actionable'}).lean();
     expect(cases).toHaveLength(1);expect((cases[0] as any).data.facts).toHaveLength(1);expect(actions).toHaveLength(1);expect((actions[0] as any).data.severity).toBe('medium');
-    expect(captured).toHaveBeenCalledTimes(1);
+    expect(captured).toHaveBeenCalledTimes(1);expect(wrappedTransactions).toHaveLength(2);
     expect((cases[0] as any).data.facts[0].originalSeverity).toBe('low');expect(prepared.checkpoint.counts.qualifyingDecisionThrough).toBe(300);
     const recurrence={...p,stages:[{...p.stages[0],condition:{kind:'recurrences' as const,selectorId:'crowd',minimum:4}}]};
     expect(evaluateResponsePolicy(recurrence,state(prepared.inputs.map(input=>input.fact)),wall).decisions).toEqual([]);
