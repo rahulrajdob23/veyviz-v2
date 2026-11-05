@@ -2,7 +2,7 @@ import {PolicyCoverageMonitorsResultSchema} from '@veyviz/contracts/dist/policy-
 import {ResponsePolicyV1Schema,policyWithdrawalCutoff,type Head} from './response-policy.contract';
 import {ConflictException,ForbiddenException} from '@nestjs/common';
 import type {Connection,Model,ClientSession} from 'mongoose';
-import {PolicySourceApprovalSchema,PolicySourceSaveRequestSchema,PolicySourceChoicesRequestSchema,type PolicySourceApproval} from '@veyviz/contracts/dist/response-policy-source-approval-v1';
+import {PolicySourceApprovalSchema,PolicySourceSaveRequestSchema,PolicySourceChoicesRequestSchema,PolicySourceManageRequestSchema,PolicySourceManageResultSchema,type PolicySourceApproval} from '@veyviz/contracts/dist/response-policy-source-approval-v1';
 import {selectAlertTypeForScope} from '@veyviz/shared/dist/domain/alert-type-scope';
 import {AlertTypeEntity} from '../models/alert-type.model';
 import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
@@ -101,6 +101,30 @@ export class ResponsePolicySourceOwner {
     const unique=new Map(data.map(value=>[policyHash([value.tenantId,value.sourceId,value.registryId]),value]));return PolicyCoverageMonitorsResultSchema.parse({data:[...unique.values()]});
   }
   async definition(tenantId:string,sourceId:string,allowed:ReadonlySet<string>){return (await this.current(tenantId,sourceId,allowed))?.definition??null;}
+  async manage(payload:Envelope){
+    const actor=this.actor(payload,'alerts.types.configure'),request=PolicySourceManageRequestSchema.parse(payload.body),registryId=request.registryId;
+    const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId:actor.tenantId}).lean().exec();
+    if(workspace)assertWorkspaceActive(workspace);
+    const ids=request.registryIds??[registryId];if(ids.some(id=>!actor.allowed.has(id)))throw new ForbiddenException('response_policy_denied');
+    const contexts=await Promise.all(ids.map(id=>this.topology.currentCameraContext(actor.tenantId,id)));
+    const camera=contexts.find(value=>value?.registryId===registryId);
+    if(!camera||contexts.some(value=>!value||value.siteId!==camera.siteId))throw new ForbiddenException('response_policy_denied');
+    const rows=await this.rows.find({tenantId:actor.tenantId,policyId:partition(actor.tenantId),kind:'source-head','data.definition.registryIds':registryId}).limit(101).lean().exec();
+    if(rows.length>100)throw new Error('response_policy_unavailable');
+    const approvals:PolicySourceApproval[]=[];
+    for(const row of rows){const parsed=PolicySourceApprovalSchema.safeParse(row.data);if(!parsed.success)throw new Error('response_policy_unavailable');
+      const value=parsed.data;if(value.tenantId!==actor.tenantId||value.definition.registryIds.some(id=>!actor.allowed.has(id)))continue;
+      if(await this.topology.sourceLocationContext(actor.tenantId,value.definition.location,value.definition.registryIds,actor.actorId,actor.allowed))approvals.push(value);
+    }
+    const candidates=await this.types.find({tenantId:actor.tenantId}).sort({_id:1}).limit(1001).lean().exec();
+    if(candidates.length>1000)throw new Error('response_policy_unavailable');
+    const types=[...new Set(candidates.map(value=>value.key))].flatMap(key=>{
+      const selected=selectAlertTypeForScope(candidates.filter(value=>value.key===key),{cameraId:camera.registryId,siteId:camera.siteId,agentId:camera.agentId,zoneId:camera.zoneId,floorId:camera.floorId});
+      const allEligible=contexts.every(value=>{if(!value)return false;const match=selectAlertTypeForScope(candidates.filter(row=>row.key===key),{cameraId:value.registryId,siteId:value.siteId,agentId:value.agentId,zoneId:value.zoneId,floorId:value.floorId});return Boolean(match&&match.enabled!==false&&!match.schedule);});
+      return allEligible&&selected&&selected.label?.trim()?[{key,label:selected.label.trim()}]:[];
+    });
+    return PolicySourceManageResultSchema.parse({data:{approvals,types,providerAvailable:this.provider?.supports('coverage_observation')===true}});
+  }
   async choices(payload:Envelope){
     const actor=this.actor(payload,'alerts.response_policies.read'),request=PolicySourceChoicesRequestSchema.parse(payload.body).registryId;
     if(!actor.allowed.has(request))throw new ForbiddenException('response_policy_denied');

@@ -34,3 +34,12 @@ it('retains an unclassified existing selector without offering it as a new class
   expect(namedLocationDraftChoices(snapshot)).toHaveLength(1);
   expect(describeNamedLocationPolicy(snapshot,policy)?.choices.sources).toEqual(expect.arrayContaining([expect.objectContaining({id:'rule-b',binding:expect.objectContaining({registryId:'b',creatable:false})})]));
 });
+
+it('reopens a coverage source only when every member catalog confirms its exact owner location and scope',()=>{
+  const snapshot=locationEditorSnapshot(),policy=locationEditorPolicy();
+  const source={sourceId:'coverage',sourceRevision:'1',name:'Camera health',kind:'coverage_observation' as const,domainClass:'health' as const,siteId:'site',registryIds:['a','b'],location:policy.location,providerAvailable:true};
+  snapshot.catalogs.forEach(catalog=>{catalog.externalSources=[source];});
+  policy.selectors.push({id:'health',kind:'external_alert',sourceId:'coverage',domainClass:'health',registryIds:['a','b']});
+  expect(describeNamedLocationPolicy(snapshot,policy)?.choices.sources).toEqual(expect.arrayContaining([expect.objectContaining({id:'coverage',externalRegistryIds:['a','b'],providerAvailable:true})]));
+  snapshot.catalogs[1].externalSources=[];expect(describeNamedLocationPolicy(snapshot,policy)).toBeNull();
+});

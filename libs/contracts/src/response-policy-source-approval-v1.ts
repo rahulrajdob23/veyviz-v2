@@ -14,3 +14,6 @@ export const PolicySourceApprovalSchema=z.object({version:z.literal(1),tenantId:
   definition:PolicySourceDefinitionSchema,scopeHash:z.string().regex(/^[a-f0-9]{64}$/),typeHash:z.string().regex(/^[a-f0-9]{64}$/),
   approvedBy:ref,approvedAt:z.number().int().nonnegative().safe()}).strict();
 export type PolicySourceApproval=z.infer<typeof PolicySourceApprovalSchema>;
+
+export const PolicySourceManageRequestSchema=z.object({registryId:ref,registryIds:ids.optional()}).strict().refine(value=>!value.registryIds||value.registryIds.includes(value.registryId));
+export const PolicySourceManageResultSchema=z.object({data:z.object({approvals:z.array(PolicySourceApprovalSchema).max(100),types:z.array(z.object({key:ref,label:z.string().trim().min(1).max(120)}).strict()).max(1000),providerAvailable:z.boolean()}).strict()}).strict();

@@ -4,7 +4,7 @@ import type {ResponsePolicyEditor} from './response-policy-editor';
 import type {VerifiedPolicyLocationChoice} from './response-policy-location-choices';
 
 type Choices=Pick<ComponentProps<typeof ResponsePolicyEditor>,'locations'|'sources'|'cameras'|'routes'|'notificationTypes'>;
-const key=(value:Choices['sources'][number])=>JSON.stringify([value.id,value.kind,value.domainClass,value.binding]);
+const key=(value:Choices['sources'][number])=>JSON.stringify([value.id,value.kind,value.domainClass,value.binding,value.externalRegistryIds]);
 function sourcesForLocation(snapshot:VerifiedPolicyLocationChoice){
   const {location,catalogs}=snapshot;if(!location.enabled||new Set(catalogs.map(item=>item.camera.registryId)).size!==catalogs.length)return null;
   const ids=[...new Set(location.members.map(member=>member.registryId))];if(ids.length!==catalogs.length)return null;
@@ -25,6 +25,13 @@ function sourcesForLocation(snapshot:VerifiedPolicyLocationChoice){
       }
     }
   }
+  const reference={kind:'named_location',id:location.locationId,siteId:location.siteId,revision:location.revisionId};
+  for(const candidate of catalogs[0]?.externalSources??[]){
+    if(candidate.kind!=='coverage_observation'||candidate.domainClass!=='health'||JSON.stringify(candidate.location)!==JSON.stringify(reference)||
+      candidate.registryIds.some(id=>!ids.includes(id)))continue;
+    if(!candidate.registryIds.every(id=>catalogs.find(item=>item.camera.registryId===id)?.externalSources?.some(item=>JSON.stringify(item)===JSON.stringify(candidate))))continue;
+    sources.push({id:candidate.sourceId,label:candidate.name,kind:'external_alert',domainClass:'health',externalRegistryIds:candidate.registryIds,providerAvailable:candidate.providerAvailable});
+  }
   return new Set(sources.map(key)).size===sources.length?{sources,cameras}:null;
 }
 export function namedLocationDraftChoices(snapshot:VerifiedPolicyLocationChoice){
@@ -40,6 +47,7 @@ export function describeNamedLocationPolicy(snapshot:VerifiedPolicyLocationChoic
     policy.location.siteId!==location.siteId||policy.location.revision!==location.revisionId||policy.stages.some(stage=>stage.routeRefs.some(ref=>!/^i4-policy-route:[a-f0-9]{64}$/.test(ref))))return null;
   const sources=[...available.sources];
   for(const selector of policy.selectors){
+    if(selector.kind==='external_alert'){if(!sources.some(source=>source.kind==='external_alert'&&source.id===selector.sourceId&&source.domainClass===selector.domainClass&&source.externalRegistryIds&&JSON.stringify([...source.externalRegistryIds].sort())===JSON.stringify([...selector.registryIds].sort())&&selector.ruleRevisions===undefined&&selector.predicateIndex===undefined))return null;continue;}
     if(selector.kind!=='rule'||selector.registryIds.length!==1||selector.ruleRevisions?.length!==1)return null;
     const catalog=snapshot.catalogs.find(item=>item.camera.registryId===selector.registryIds[0]);if(!catalog)return null;
     const members=location.members.filter(member=>member.registryId===selector.registryIds[0]);
