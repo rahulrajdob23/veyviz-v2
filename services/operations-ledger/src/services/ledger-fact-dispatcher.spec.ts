@@ -9,7 +9,7 @@ import { LedgerFactDispatcher } from './ledger-fact-dispatcher';
 const opening = { ruleId: 'rule-a', episodeId: 'episode-a', registryId: 'camera-a', openingAlertId: 'alert-a', sourceEventId: 'source-a' };
 function fixture(candidates: any[], current: any = candidates[0]) {
   const now = new Date(10);
-  const row = { _id: 'row', tenantId: 'tenant-a', eventId: 'event-a', eventType: 'operations.ledger.task.transition.v1', idempotencyKey: 'fact-a',
+  const row = { _id: 'row', sourceService: 'operations-ledger', tenantId: 'tenant-a', eventId: 'event-a', eventType: 'operations.ledger.task.transition.v1', idempotencyKey: 'fact-a',
     envelope: { tenantId: 'tenant-a', eventId: 'event-a', eventType: 'operations.ledger.task.transition.v1', cameraId: 'camera-a', sourceEventIds: ['source-a'], actorId: 'human-a', taskVersion: 2, action: 'resolve', occurredAt: 10, evidenceRefs: {} } };
   const fence = { findOneAndUpdate: jest.fn(() => ({ lean() { return this; }, exec: async () => ({}) })) };
   const db = { model: () => fence, startSession: async () => ({ withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => undefined }) };
@@ -31,6 +31,30 @@ function fixture(candidates: any[], current: any = candidates[0]) {
 }
 const candidate = { _id: 'projection', tenantId: 'tenant-a', incidentId: 'incident-a', cameraId: 'camera-a', payloadDigest: 'digest', event: { opening } };
 describe('Ledger fact projection lookup', () => {
+  it('reserves the actual acceptance deadline with its cycle and policy revision', async () => {
+    const f = fixture([candidate]);
+    f.row.eventType = 'operations.ledger.task.acceptance-overdue.v1';
+    Object.assign(f.row.envelope, { eventType: f.row.eventType, actorId: undefined, taskCycleId: 'cycle', taskPolicyRevision: 'r1', acceptanceDueAt: new Date(5) });
+    expect(await f.service.dispatchOne(f.now)).toBe(true);
+    expect(f.send).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ body: expect.objectContaining({
+      actorId: 'operations-ledger-service', action: 'overdue', deadline: { kind: 'acceptance', taskCycleId: 'cycle', taskPolicyRevision: 'r1', deadlineAt: 5 } }) }));
+  });
+  it('rejects a foreign owner and a missing transition time', async () => {
+    for (const bad of ['owner', 'time']) {
+      const f = fixture([candidate]); f.row.eventType = 'operations.ledger.task.acceptance-overdue.v1';
+      Object.assign(f.row.envelope, { eventType: f.row.eventType, actorId: undefined, taskCycleId: 'cycle', taskPolicyRevision: 'r1', acceptanceDueAt: new Date(0) });
+      if (bad === 'owner') f.row.sourceService = 'foreign'; else f.row.envelope.occurredAt = null as never;
+      expect(await f.service.dispatchOne(f.now)).toBe(false); expect(f.send).not.toHaveBeenCalled();
+    }
+  });
+  it('holds acceptance when the actual deadline or revision is absent or later than transition', async () => {
+    for (const fields of [{ acceptanceDueAt: null, taskPolicyRevision: 'r1' }, { acceptanceDueAt: new Date(11), taskPolicyRevision: 'r1' }, { acceptanceDueAt: new Date(5) }]) {
+      const f = fixture([candidate]); f.row.eventType = 'operations.ledger.task.acceptance-overdue.v1';
+      Object.assign(f.row.envelope, { eventType: f.row.eventType, actorId: undefined, taskCycleId: 'cycle', ...fields });
+      expect(await f.service.dispatchOne(f.now)).toBe(false); expect(f.send).not.toHaveBeenCalled();
+    }
+  });
+
   it('joins by canonical registry while preserving the original physical camera ID', async () => {
     const f = fixture([candidate]);
     Object.assign(f.row.envelope, { cameraId: 'display-camera-a', registryId: 'camera-a' });

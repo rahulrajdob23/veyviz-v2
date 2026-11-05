@@ -1,3 +1,4 @@
+import { businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
@@ -10,7 +11,7 @@ import { OperationsLedgerOutboxEventEntity } from '../models/operations-ledger-o
 import { OperationsAlertTriageTransitionEntity } from '../models/operations-alert-triage-transition.model';
 import { OperationsAlertTriageTenantFenceEntity } from '../models/operations-alert-triage-tenant-fence.model';
 
-const TYPES = ['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1'];
+const TYPES = ['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1', 'operations.ledger.task.acceptance-overdue.v1'];
 @Injectable()
 export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(LedgerFactDispatcher.name);
@@ -45,7 +46,10 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
       if (!envelope || envelope.tenantId !== row.tenantId || envelope.eventId !== row.eventId || envelope.eventType !== row.eventType)
         throw new Error('ledger_fact_owner_row_mismatch');
       const sourceIds = Array.isArray(envelope.sourceEventIds) ? envelope.sourceEventIds : [];
-      if (!sourceIds.length || sourceIds.length > 100 || sourceIds.some((id: unknown) => typeof id !== 'string' || !id || id.length > 200) || !envelope.cameraId || !envelope.actorId) throw new Error('ledger_fact_link_unavailable');
+      const acceptance = row.eventType === 'operations.ledger.task.acceptance-overdue.v1';
+      if (acceptance && row.sourceService !== 'operations-ledger') throw new Error('ledger_fact_owner_row_mismatch');
+      const actorId = acceptance ? 'operations-ledger-service' : envelope.actorId;
+      if (!sourceIds.length || sourceIds.length > 100 || sourceIds.some((id: unknown) => typeof id !== 'string' || !id || id.length > 200) || !envelope.cameraId || !actorId) throw new Error('ledger_fact_link_unavailable');
       const registryId = envelope.registryId === undefined ? envelope.cameraId : envelope.registryId;
       if (typeof registryId !== 'string' || !registryId.trim() || registryId !== registryId.trim() || registryId.length > 200) throw new Error('ledger_fact_link_unavailable');
       const tokenFile = process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE?.trim();
@@ -70,10 +74,21 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
           ...openingFields.map(field => ({ [`event.opening.${field}`]: { $ne: opening[field] } })),
         ] }).session(session).maxTimeMS(5000).lean().exec();
         if (conflict) throw new Error('ledger_fact_link_unavailable');
+        const deadlineType = acceptance ? 'acceptance' : row.eventType === 'operations.ledger.action.overdue.v1' ? 'attendance' : undefined;
+        const rawDeadline = acceptance ? envelope.acceptanceDueAt : envelope.dueAt;
+        const deadlineAt = deadlineType && rawDeadline != null ? new Date(rawDeadline).getTime() : undefined;
+        const occurredAt = envelope.occurredAt == null ? NaN : new Date(envelope.occurredAt).getTime();
+        const hasDeadline = !!deadlineType && typeof envelope.taskPolicyRevision === 'string' && !!envelope.taskPolicyRevision.trim() &&
+          typeof envelope.taskCycleId === 'string' && !!envelope.taskCycleId.trim() && Number.isSafeInteger(deadlineAt) &&
+          Number.isSafeInteger(occurredAt) && deadlineAt! >= 0 && deadlineAt! <= occurredAt;
+        if (acceptance && !hasDeadline) throw new Error('ledger_deadline_evidence_unavailable');
+        const clock = envelope.clockProof;
+        const clockProof = hasDeadline && clock && businessTransitionClockBound(clock.before, clock.after, occurredAt) ? clock : undefined;
         const value = { tenantId: row.tenantId, factId: row.idempotencyKey, incidentId: selected.incidentId,
           cameraId: envelope.cameraId, ...(envelope.registryId === undefined ? {} : { registryId }), opening, eventId: row.eventId, eventType: row.eventType,
-          sourceEventIds: sourceIds, taskVersion: envelope.taskVersion, actorId: envelope.actorId, occurredAt: new Date(envelope.occurredAt).getTime(),
-          action: row.eventType === 'operations.ledger.action.overdue.v1' ? 'overdue' : envelope.action,
+          sourceEventIds: sourceIds, taskVersion: envelope.taskVersion, actorId, occurredAt,
+          ...(hasDeadline ? { deadline: { kind: deadlineType, taskPolicyRevision: envelope.taskPolicyRevision, taskCycleId: envelope.taskCycleId, deadlineAt, ...(clockProof ? { clockProof } : {}) } } : {}),
+          action: deadlineType ? 'overdue' : envelope.action,
           evidenceRefs: envelope.evidenceRefs ?? {} };
         const saved = await this.outbox.updateOne({ _id: row._id, status: 'processing', processingStartedAt: now,
           ledgerFactDelivery: { $exists: false } }, { $set: { ledgerFactDelivery: { state: 'reserved', body: value } } }, { session });

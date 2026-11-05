@@ -616,7 +616,7 @@ export class ResponsePolicyService {
   }
   private scope(tenantId: string, policyId: string) {
     ref.parse(tenantId); ref.parse(policyId);
-    if(['d4-source:','i4-occurrence:','i4-tenant:'].some(prefix=>policyId.startsWith(prefix)))throw new Error('response_policy_reserved_identifier');
+    if(['d4-source:','i4-occurrence:','i4-tenant:','i3-ledger-deadline:'].some(prefix=>policyId.startsWith(prefix)))throw new Error('response_policy_reserved_identifier');
   }
   private async ownerRead<T>(read: () => Promise<T>, freshnessMs: number): Promise<T | null> {
     let timer: ReturnType<typeof setTimeout> | undefined;

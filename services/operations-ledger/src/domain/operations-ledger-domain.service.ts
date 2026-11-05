@@ -1,3 +1,4 @@
+import { readKernelClockSample, businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import {
   BadRequestException,
   ConflictException,
@@ -13,7 +14,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { InjectModel } from '@nestjs/mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// symbol off it loads all 46 modules â€” roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import {
   OperationsRulePackIdSchema,
@@ -1785,18 +1786,24 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const fenced = workflowId && workflow ? await this.workflows.updateOne({ tenantId: input.tenantId, workflowId, 'policy.revision': policy.revision, cameraIds: this.taskCameraId(candidate) }, { $inc: { policyFence: 1 } }, { session }) :
             await this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, 'taskPolicy.revision': policy.revision }, { $inc: { taskPolicyFence: 1 } }, { session });
           if (fenced.matchedCount !== 1) return false;
+          const clockBefore = await readKernelClockSample();
+          const transitionAt = new Date();
+          if (transitionAt < dueAt) return false;
           const count = overdue ? 0 : (task.acceptanceReminderCount as number) + 1;
-          const update: Record<string, unknown> = { ...(overdue ? { 'task.acceptanceOverdueAt': now } : { 'task.acceptanceReminderCount': count }), i5Managed: true };
-          if (policy.reminderMs !== undefined) update['task.nextAcceptanceCheckAt'] = new Date(now.getTime() + policy.reminderMs);
+          const update: Record<string, unknown> = { ...(overdue ? { 'task.acceptanceOverdueAt': transitionAt } : { 'task.acceptanceReminderCount': count }), i5Managed: true };
+          if (policy.reminderMs !== undefined) update['task.nextAcceptanceCheckAt'] = new Date(transitionAt.getTime() + policy.reminderMs);
           const event = await this.eventModel.findOneAndUpdate({ tenantId: input.tenantId, id: candidate.id, version: candidate.version, 'task.state': 'assigned', 'task.cycleId': cycleId, 'task.nextAcceptanceCheckAt': next },
             { $set: update, ...(policy.reminderMs === undefined ? { $unset: { 'task.nextAcceptanceCheckAt': 1 } } : {}), $inc: { version: 1 } }, { new: true, session }).lean().exec();
           if (!event) return false;
+          const clockAfter = await readKernelClockSample();
+          const clockProof = clockBefore && clockAfter && businessTransitionClockBound(clockBefore, clockAfter, transitionAt.getTime())
+            ? { before: clockBefore, after: clockAfter } : undefined;
           const eventType = overdue ? 'operations.ledger.task.acceptance-overdue.v1' : 'operations.ledger.task.acceptance-reminder.v1';
           const idempotencyKey = `acceptance:${createHash('sha256').update(JSON.stringify([input.tenantId, event.id, cycleId, overdue ? 'overdue' : count])).digest('hex')}`;
           const actorId = 'operations-ledger-service';
-          await this.auditModel.create([{ tenantId: input.tenantId, entityType: 'operations-ledger-task', entityId: event.id, action: overdue ? 'task.acceptance_overdue' : 'task.acceptance_reminder', actorId, actorRole: 'service', createdAt: now, commandId: idempotencyKey, commandDigest: idempotencyKey, commandOutcome: { eventId: event.id, taskCycleId: cycleId, version: event.version } }], { session });
-          await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: event.id, eventType, sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: now,
-            envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [], taskCycleId: cycleId, taskVersion: event.version, acceptanceDueAt: dueAt, occurredAt: now, assigneeId: task.assigneeId, ...(typeof task.backupId === 'string' ? { backupId: task.backupId } : {}) } }], { session });
+          await this.auditModel.create([{ tenantId: input.tenantId, entityType: 'operations-ledger-task', entityId: event.id, action: overdue ? 'task.acceptance_overdue' : 'task.acceptance_reminder', actorId, actorRole: 'service', createdAt: transitionAt, commandId: idempotencyKey, commandDigest: idempotencyKey, commandOutcome: { eventId: event.id, taskCycleId: cycleId, version: event.version } }], { session });
+          await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: event.id, eventType, sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: transitionAt,
+            envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [], taskCycleId: cycleId, taskVersion: event.version, taskPolicyRevision: policy.revision, acceptanceDueAt: dueAt, occurredAt: transitionAt, ...(clockProof ? { clockProof } : {}), assigneeId: task.assigneeId, ...(typeof task.backupId === 'string' ? { backupId: task.backupId } : {}) } }], { session });
           return true;
         }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
         if (changed) emitted += 1; else reconciliationPending = true;
@@ -1851,18 +1858,24 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const fence = await this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, 'taskPolicy.revision': revision },
             { $inc: { taskPolicyFence: 1 } }, { session });
           if (fence.matchedCount !== 1) return 'policy_changed';
+          const clockBefore = await readKernelClockSample();
+          const transitionAt = new Date();
+          if (!(candidate.task?.dueAt instanceof Date) || transitionAt < candidate.task.dueAt) return false;
           const event = await this.eventModel.findOneAndUpdate({ tenantId: input.tenantId, id: candidate.id, version: candidate.version,
             'task.workflowId': { $exists: false }, 'task.cycleId': cycleId, 'task.state': { $in: ['assigned', 'accepted'] }, 'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } },
-          { $set: { 'task.overdueAt': now, i5Managed: true }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
+          { $set: { 'task.overdueAt': transitionAt, i5Managed: true }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
           if (!event) return false;
+          const clockAfter = await readKernelClockSample();
+          const clockProof = clockBefore && clockAfter && businessTransitionClockBound(clockBefore, clockAfter, transitionAt.getTime())
+            ? { before: clockBefore, after: clockAfter } : undefined;
           await this.escalationModel.create([{ id: idempotencyKey, tenantId: input.tenantId, siteId: event.siteId,
             eventId: event.id, channel: 'role', target: current!.taskPolicy!.escalationRoleId,
-            status: 'pending', reason: 'attendance_overdue', createdAt: now }], { session });
+            status: 'pending', reason: 'attendance_overdue', createdAt: transitionAt }], { session });
           const eventType = 'operations.ledger.action.overdue.v1';
           await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: event.id, eventType,
-            sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: now,
+            sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: transitionAt,
             envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [],
-              taskCycleId: cycleId, taskVersion: event.version, dueAt: event.task?.dueAt, occurredAt: now,
+              taskCycleId: cycleId, taskVersion: event.version, taskPolicyRevision: revision, dueAt: event.task?.dueAt, occurredAt: transitionAt, ...(clockProof ? { clockProof } : {}),
               ...(typeof event.task?.assignedBy === 'string' ? { actorId: event.task.assignedBy } : {}) } }], { session });
           return true;
         }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
@@ -1925,18 +1938,24 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             ? await this.workflows.updateOne({ tenantId: input.tenantId, workflowId, 'policy.revision': revision, cameraIds: this.taskCameraId(candidate) }, { $inc: { policyFence: 1 } }, { session })
             : await this.settingsModel.updateOne({ tenantId: input.tenantId, enabled: true, 'taskPolicy.revision': revision }, { $inc: { taskPolicyFence: 1 } }, { session });
           if (fence.matchedCount !== 1) return 'policy_changed';
+          const clockBefore = await readKernelClockSample();
+          const transitionAt = new Date();
+          if (!(candidate.task?.dueAt instanceof Date) || transitionAt < candidate.task.dueAt) return false;
           const event = await this.eventModel.findOneAndUpdate({ tenantId: input.tenantId, id: candidate.id, cameraId: candidate.cameraId, version: candidate.version,
             ...(workflowId ? { 'task.workflowId': workflowId } : { 'task.workflowId': { $exists: false } }), 'task.cycleId': cycleId, 'task.state': { $in: ['assigned', 'accepted'] }, 'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } },
-          { $set: { 'task.overdueAt': now, i5Managed: true }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
+          { $set: { 'task.overdueAt': transitionAt, i5Managed: true }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
           if (!event) return false;
+          const clockAfter = await readKernelClockSample();
+          const clockProof = clockBefore && clockAfter && businessTransitionClockBound(clockBefore, clockAfter, transitionAt.getTime())
+            ? { before: clockBefore, after: clockAfter } : undefined;
           await this.escalationModel.create([{ id: idempotencyKey, tenantId: input.tenantId, siteId: event.siteId,
             eventId: event.id, channel: 'role', target: chosen.escalationRoleId, ...(workflowId ? { workflowId } : {}),
-            status: 'pending', reason: 'attendance_overdue', createdAt: now }], { session });
+            status: 'pending', reason: 'attendance_overdue', createdAt: transitionAt }], { session });
           const eventType = 'operations.ledger.action.overdue.v1';
           await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: event.id, eventType,
-            sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: now,
+            sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: transitionAt,
             envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [],
-              taskCycleId: cycleId, taskVersion: event.version, dueAt: event.task?.dueAt, occurredAt: now,
+              taskCycleId: cycleId, taskVersion: event.version, taskPolicyRevision: revision, dueAt: event.task?.dueAt, occurredAt: transitionAt, ...(clockProof ? { clockProof } : {}),
               ...(typeof event.task?.assignedBy === 'string' ? { actorId: event.task.assignedBy } : {}) } }], { session });
           return true;
         }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });

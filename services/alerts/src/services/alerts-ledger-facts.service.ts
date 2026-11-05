@@ -1,3 +1,4 @@
+import { KernelClockSampleSchema, businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -5,16 +6,25 @@ import { z } from 'zod';
 import { AppService } from '../app.service';
 import { AlertsIncidentJournalService } from './alerts-incident-journal.service';
 import { AlertsWorkspaceStore } from './alerts-workspace.store';
+import { MongoResponsePolicyStore } from '../response-policy/response-policy.store';
+import { policyHash } from '../response-policy/response-policy.contract';
 
 const text = z.string().trim().min(1).max(200);
 const evidence = z.string().trim().min(1).max(512);
 const factSchema = z.object({ tenantId: text, factId: text, incidentId: text, cameraId: text, registryId: text.optional(),
   opening: z.object({ ruleId: text, episodeId: text, registryId: text, openingAlertId: text, sourceEventId: text }).strict(),
-  eventId: text, sourceEventIds: z.array(text).min(1).max(100), taskVersion: z.number().int().nonnegative().safe(), eventType: z.enum(['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1']),
+  eventId: text, sourceEventIds: z.array(text).min(1).max(100), taskVersion: z.number().int().nonnegative().safe(), eventType: z.enum(['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1', 'operations.ledger.task.acceptance-overdue.v1']),
   actorId: text, occurredAt: z.number().int().nonnegative().safe(),
   action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen', 'overdue']),
   evidenceRefs: z.object({ snapshotObjectId: evidence.optional(), clipObjectId: evidence.optional(), recordingId: evidence.optional() }).strict(),
-}).strict();
+  deadline: z.object({ kind: z.enum(['acceptance', 'attendance']), taskPolicyRevision: text, taskCycleId: text,
+    deadlineAt: z.number().int().nonnegative().safe(), clockProof: z.object({ before: KernelClockSampleSchema, after: KernelClockSampleSchema }).strict().optional() }).strict().optional(),
+}).strict().refine(f => f.eventType !== 'operations.ledger.task.acceptance-overdue.v1' ||
+  (f.deadline?.kind === 'acceptance' && f.actorId === 'operations-ledger-service' && f.action === 'overdue'))
+  .refine(f => !f.deadline?.clockProof || !!businessTransitionClockBound(f.deadline.clockProof.before, f.deadline.clockProof.after, f.occurredAt))
+  .refine(f => !f.deadline || f.action === 'overdue' && f.deadline.deadlineAt <= f.occurredAt &&
+    (f.deadline.kind === 'acceptance' ? f.eventType === 'operations.ledger.task.acceptance-overdue.v1' : f.eventType === 'operations.ledger.action.overdue.v1'));
+
 
 @Injectable()
 export class AlertsLedgerFactsService {
@@ -53,6 +63,15 @@ export class AlertsLedgerFactsService {
           severity: verified.severity, actorId: fact.actorId, action: fact.action, ledgerFactDigest: digest, evidenceRefs: fact.evidenceRefs }, session);
         if (result.event.ledgerFactDigest !== digest || result.event.incidentId !== fact.incidentId || result.event.cameraId !== registryId)
           throw new ConflictException('LEDGER_FACT_JOURNAL_CONFLICT');
+        if (fact.deadline) {
+          const store = new MongoResponsePolicyStore(connection);
+          const receiptScope = `i3-ledger-deadline:${policyHash(fact.tenantId)}`;
+          await store.inSession(fact.tenantId, receiptScope, session, async tx => {
+            await tx.append('i3.ledger-deadline-receipt', policyHash(fact.factId),
+              { version: 1, body: fact, bodyHash: policyHash(fact), journalRevision: result.event.revision,
+                openingSeverity: verified.severity });
+          });
+        }
         const revision = result.event.revision;
         return { accepted: true, tenantId: fact.tenantId, factId: fact.factId, incidentId: fact.incidentId, revision };
       });
