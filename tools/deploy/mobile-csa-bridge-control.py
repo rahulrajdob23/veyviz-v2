@@ -2200,7 +2200,8 @@ def validate(inputs, admission, repo, now, run=command):
     if central:
         import importlib.util
         path = repo / 'tools/deploy/central-connected-admission.py'
-        require(path.is_file() and not path.is_symlink(), 'CENTRAL_ADMISSION_HELPER_REQUIRED')
+        require(path.is_file() and not path.is_symlink() and is_hash(inputs.get('sourceRevision'), 40), 'CENTRAL_ADMISSION_HELPER_REQUIRED')
+        require(run(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip() == inputs['sourceRevision'] and digest(path.read_bytes()) == digest(run(['git', '-C', str(repo), 'show', inputs['sourceRevision'] + ':tools/deploy/central-connected-admission.py'])), 'CENTRAL_ADMISSION_HELPER_SOURCE_CHANGED')
         spec = importlib.util.spec_from_file_location('central_connected_admission', path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
