@@ -36,9 +36,11 @@ export class LedgerSourceEvaluation{
   const operation=await this.store.transaction(tenantId,policyId,async tx=>{
    const current=await tx.get<CaseState>('case',snapshot.state.id),slot=await tx.get<{attemptGeneration:number;operation?:RuleActionableLedgerOperationV1}>('ledger-evaluation-slot',prepared.fact.id);
    if(policyHash(current)!==policyHash(snapshot.state)||slot?.operation)throw unavailable();const attemptGeneration=slot?.attemptGeneration??0;
+   const proofs=this.native.ledgerLineageProofsFor(native,prepared),pointProof=proofs.get(prepared.fact.id);if(!pointProof)throw unavailable();
+   const lineageProofHash=policyHash([...proofs.entries()].sort(([a],[b])=>a.localeCompare(b)));
    const body={version:1 as const,purpose:'ledger_source_evaluation' as const,tenantId,operationId:`ledger-evaluation:${policyHash([tenantId,policyId,snapshot.state.id,snapshot.state.version,key,attemptGeneration])}`,
     inputHash:'0'.repeat(64),policyId,policyRevision:snapshot.policy.revision,policyHash:policyHash(snapshot.policy),caseId:snapshot.state.id,caseVersion:snapshot.state.version,
-    factSnapshotHash:policyHash(snapshot.state.facts),attemptGeneration,...binding,heads:native.currentHeads,...(native.closedCuts.length?{immutableCuts:native.closedCuts}:{})};
+    factSnapshotHash:policyHash(snapshot.state.facts),attemptGeneration,...binding,nativeCurrentParentFactId:pointProof.currentParentId,nativeCurrentParentFactHash:pointProof.currentParentHash,lineageProofHash,heads:native.currentHeads,...(native.closedCuts.length?{immutableCuts:native.closedCuts}:{})};
    const value=RuleActionableLedgerOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
    await tx.put('ledger-evaluation-slot',prepared.fact.id,{attemptGeneration,inputHash:value.inputHash,operation:value});return value;
   });
@@ -62,7 +64,8 @@ export class LedgerSourceEvaluation{
        this.health?.coverage(policy,fact):native.coverage.get(fact.id)};
      const checkpoint={current:async(request:{tenantId:string;registryId:string;ruleId:string;episodeId:string})=>this.native.currentCheckpoint(native,request)};
      const service=new ResponsePolicyService(store,authority,coverage,checkpoint,Date.now,(inner,fact)=>this.native.captureInSession(inner,native,fact),
-       (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts));
+       (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
+       async inner=>this.native.effectiveLedgerRootsInSession(inner,native,prepared));
      return service.consumeExternalFact(tenantId,policyId,`ledger-evidence:${key}`);
     }));
     if(!await check(session))throw unavailable();return {saved,active:session.inTransaction()};

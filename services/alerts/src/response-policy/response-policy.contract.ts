@@ -57,6 +57,11 @@ export const PolicyFactSchema = z.object({
   (fact.status !== 'observed_interval' || fact.kind==='external_alert' && fact.historicalCoverage!==undefined) &&
   (fact.historicalCoverage===undefined || fact.kind==='external_alert' && ['observed_interval','closed'].includes(fact.status)));
 export type PolicyFact = z.infer<typeof PolicyFactSchema>;
+export const LedgerEffectiveRootsProofSchema=z.object({factId:ref,factHash:z.string().regex(/^[a-f0-9]{64}$/),
+  originalParentId:ref,originalParentHash:z.string().regex(/^[a-f0-9]{64}$/),currentParentId:ref,currentParentHash:z.string().regex(/^[a-f0-9]{64}$/),
+  roots:z.array(ref).min(1).max(16)}).strict().refine(value=>new Set(value.roots).size===value.roots.length);
+export type LedgerEffectiveRootsProof=z.infer<typeof LedgerEffectiveRootsProofSchema>;
+
 export type Reason = { stageId: string; state: 'qualified' | 'unknown' | 'not_matched'; code: string; factIds: string[] };
 export type ActionableFact = { id: string; tenantId: string; policyId: string; policyRevision: number;
   caseId: string; stageId: string; severity: string; occurredAt: number; factIds: string[]; incidentIds: string[];

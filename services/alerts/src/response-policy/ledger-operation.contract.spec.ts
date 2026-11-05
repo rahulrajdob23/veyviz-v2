@@ -4,7 +4,7 @@ const example=()=>{
  const body={version:1 as const,purpose:'ledger_source_evaluation' as const,tenantId:'tenant',operationId:'ledger-evaluation',inputHash:'0'.repeat(64),
   policyId:'policy',policyRevision:1,policyHash:hash,caseId:'case',caseVersion:1,factSnapshotHash:hash,attemptGeneration:0,
   sourceCausalActionId:'health-source-action',sourceReferenceId:'health-source',sourceReferenceHash:hash,sourceCompletionHash:hash,
-  sourceEventId:'health-event',registryId:'camera-b',ledgerFactId:'ledger-fact',ledgerFactHash:hash,ledgerReceiptKey:hash,ledgerReceiptHash:hash,nativeParentFactId:'native-parent',nativeParentFactHash:hash,
+  sourceEventId:'health-event',registryId:'camera-b',ledgerFactId:'ledger-fact',ledgerFactHash:hash,ledgerReceiptKey:hash,ledgerReceiptHash:hash,nativeParentFactId:'native-parent',nativeParentFactHash:hash,nativeCurrentParentFactId:'native-current',nativeCurrentParentFactHash:hash,lineageProofHash:hash,
   heads:[{tenantId:'tenant',registryId:'camera-a',ruleId:'entry',episodeId:'entry-episode',streamGeneration:1,decisionThrough:1,checkpointId:'entry-cut',checkpointHash:hash}]};
  return RuleActionableLedgerOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
 };
@@ -23,7 +23,7 @@ describe('ledger source evaluation operation contract',()=>{
   expect(RuleActionableLedgerOperationV1Schema.safeParse(bad).success).toBe(false);
  });
  it('includes source, health evidence and case coordinates in the operation hash',()=>{
-  const operation=example();for(const field of ['sourceReferenceHash','ledgerFactHash','ledgerReceiptHash','nativeParentFactHash','factSnapshotHash'] as const)
+  const operation=example();for(const field of ['sourceReferenceHash','ledgerFactHash','ledgerReceiptHash','nativeParentFactHash','nativeCurrentParentFactHash','lineageProofHash','factSnapshotHash'] as const)
    expect(ruleActionableOperationHash({...operation,[field]:'b'.repeat(64)})).not.toBe(operation.inputHash);
  });
 });

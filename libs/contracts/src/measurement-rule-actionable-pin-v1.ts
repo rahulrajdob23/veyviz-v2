@@ -48,7 +48,7 @@ export const RuleActionableHealthOperationV1Schema=z.object({version:z.literal(1
   caseId:ref,caseVersion:z.number().int().nonnegative().safe(),factSnapshotHash:hash,
   attemptGeneration:z.number().int().nonnegative().safe(),sourceCausalActionId:ref,
   sourceReferenceId:ref,sourceReferenceHash:hash,sourceCompletionHash:hash,sourceApprovalHash:hash,
-  sourceEventId:ref,registryId:ref,healthFactId:ref,healthFactHash:hash,healthProofHash:hash,
+  sourceEventId:ref,registryId:ref,healthFactId:ref,healthFactHash:hash,healthProofHash:hash,auxiliaryLineageHash:hash.optional(),
   heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
 export type RuleActionableHealthOperationV1=z.infer<typeof RuleActionableHealthOperationV1Schema>;
 export const RuleActionableLedgerOperationV1Schema=z.object({version:z.literal(1),purpose:z.literal('ledger_source_evaluation'),
@@ -57,6 +57,7 @@ export const RuleActionableLedgerOperationV1Schema=z.object({version:z.literal(1
   attemptGeneration:z.number().int().nonnegative().safe(),sourceCausalActionId:ref,sourceReferenceId:ref,sourceReferenceHash:hash,
   sourceCompletionHash:hash,sourceEventId:ref,registryId:ref,ledgerFactId:ref,ledgerFactHash:hash,
   ledgerReceiptKey:hash,ledgerReceiptHash:hash,nativeParentFactId:ref,nativeParentFactHash:hash,
+  nativeCurrentParentFactId:ref,nativeCurrentParentFactHash:hash,lineageProofHash:hash,
   heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
 export type RuleActionableLedgerOperationV1=z.infer<typeof RuleActionableLedgerOperationV1Schema>;
 export const RuleActionableOwnedOperationV1Schema=z.union([RuleActionableOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableHealthOperationV1Schema,RuleActionableLedgerOperationV1Schema]);

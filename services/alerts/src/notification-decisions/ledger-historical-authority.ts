@@ -2,17 +2,18 @@ import type { Connection } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
-import { PolicyFactSchema, ResponsePolicyV1Schema, policyHash, policyWithdrawalCutoff, type CaseState, type Head, type PolicyTransaction, type ResponsePolicyV1, type VerifiedInput } from '../response-policy/response-policy.contract';
+import { PolicyFactSchema, ResponsePolicyV1Schema, policyHash, policyWithdrawalCutoff, type CaseState, type Head, type PolicyTransaction, type ResponsePolicyV1, type VerifiedInput, type PolicyFact, type LedgerEffectiveRootsProof } from '../response-policy/response-policy.contract';
 import { MongoResponsePolicyStore, RESPONSE_POLICY_MODEL, type ResponsePolicyRecord } from '../response-policy/response-policy.store';
 import { ActionableReferenceSchema } from './notification-decisions.contract';
 import { LedgerDeadlineReceiptReader } from './ledger-deadline-receipt-reader';
 import { healthPolicyLocationInSession } from './health-policy-location';
+import { policyFactLineage } from './policy-actionable-capture';
 import { SOURCE_FACT_KIND, SOURCE_COMPLETION_KIND, SourceFactRecordSchema, SourceProducerCompletionSchema, sourceControlPolicyId } from './source-owner/notification-source-owner.contract';
 const ref = z.string().min(1).max(200), hash = z.string().regex(/^[a-f0-9]{64}$/);
 const recordSchema = z.object({ version: z.literal(1), reference: ActionableReferenceSchema, receiptFactId: ref, caseId: ref,
   parentFactId: ref, parentFactHash: hash, receiptHash: hash, fact: PolicyFactSchema }).strict();
 type RecordValue = z.infer<typeof recordSchema>;
-type Lease = { policy: ResponsePolicyV1; key: string; record: RecordValue; inputHash: string; validUntil: number };
+type Lease = { policy: ResponsePolicyV1; key: string; record: RecordValue; originalParent: PolicyFact; inputHash: string; validUntil: number };
 /** A local authorization to use an immutable past miss; no remote current-task lease is asserted. */
 export class LedgerHistoricalAuthority {
   private readonly store: MongoResponsePolicyStore;
@@ -37,20 +38,24 @@ export class LedgerHistoricalAuthority {
         fact.openingSourceId !== retained.original.eventId || fact.sourceRevision !== String(retained.original.sourceRevision) || fact.originalSeverity !== retained.original.severity ||
         fact.incidentId !== body.incidentId || fact.registryId !== (body.registryId ?? body.cameraId)) return null;
     const state = await tx.get<CaseState>('case', value.caseId); if (!state || state.status !== 'active' || state.tenantId !== policy.tenantId || state.policyId !== policy.policyId || state.revision !== policy.revision) return null;
-    const parents = state.facts.filter(parent => parent.id === value.parentFactId && policyHash(parent) === value.parentFactHash && parent.kind === 'rule' && parent.qualifiedAtOpen && parent.status !== 'unknown' && parent.clockVerified && !parent.simulation &&
-      parent.registryId === fact.registryId && parent.incidentId === fact.incidentId && parent.openingSourceId === fact.openingSourceId && parent.sourceRevision === fact.sourceRevision && parent.originalSeverity === fact.originalSeverity &&
-      parent.sourceId === body.opening.ruleId && parent.episodeId === body.opening.episodeId && parent.roots.length > 0 && parent.roots.every(root => fact.roots.includes(root)));
-    if (parents.length !== 1 || !fact.roots.includes(fact.openingSourceId)) return null;
-    return value;
+    const originalParsed=PolicyFactSchema.safeParse(await tx.get('verified-fact',value.parentFactId));
+    if(!originalParsed.success||policyHash(originalParsed.data)!==value.parentFactHash)return null;
+    const original=originalParsed.data;
+    const parents=state.facts.filter(parent=>parent.kind==='rule'&&parent.qualifiedAtOpen&&parent.status!=='unknown'&&parent.clockVerified&&!parent.simulation&&
+      parent.registryId===fact.registryId&&parent.incidentId===fact.incidentId&&parent.openingSourceId===fact.openingSourceId&&parent.sourceRevision===fact.sourceRevision&&parent.originalSeverity===fact.originalSeverity&&
+      parent.sourceId===body.opening.ruleId&&parent.episodeId===body.opening.episodeId&&policyFactLineage(parent)===policyFactLineage(original));
+    if(parents.length!==1||!this.monotonic(original,parents[0])||!fact.roots.includes(fact.openingSourceId)||original.roots.some(root=>!fact.roots.includes(root)))return null;
+    return {value,original};
   }
   async prepareKey(rawPolicy: unknown, key: string) {
     if (process.env.I3_LEDGER_PATH_QUALIFIED !== 'true' || !/^[a-f0-9]{64}$/.test(key)) return null;
     const policy = ResponsePolicyV1Schema.parse(rawPolicy);
-    const value = await this.store.transaction(policy.tenantId, policy.policyId, tx => this.check(tx, policy, key)); if (!value) return null;
+    const checked = await this.store.transaction(policy.tenantId, policy.policyId, tx => this.check(tx, policy, key)); if (!checked) return null;
+    const {value,original}=checked;
     const now = this.clock(); for (const [id, lease] of this.issued) if (lease.validUntil <= now) this.issued.delete(id);
     if (this.issued.size >= 4096) return null;
     const validUntil = now + 5000, input: VerifiedInput = { fact: value.fact, authorityRef: `ledger-historical:${randomUUID()}`, validUntil };
-    this.issued.set(input.authorityRef, { policy: structuredClone(policy), key, record: structuredClone(value), inputHash: policyHash(input), validUntil }); return input;
+    this.issued.set(input.authorityRef, { policy: structuredClone(policy), key, record: structuredClone(value), originalParent: structuredClone(original), inputHash: policyHash(input), validUntil }); return input;
   }
   async verifyExternal(reference: string, policy: ResponsePolicyV1) {
     return reference.startsWith('ledger-evidence:') ? this.prepareKey(policy, reference.slice('ledger-evidence:'.length)) : null;
@@ -63,7 +68,22 @@ export class LedgerHistoricalAuthority {
   async assertCurrent(tx: PolicyTransaction, input: VerifiedInput) {
     if (process.env.I3_LEDGER_PATH_QUALIFIED !== 'true') return false;
     const lease = this.issued.get(input.authorityRef); if (!lease || lease.inputHash !== policyHash(input) || input.validUntil <= this.clock()) return false;
-    const value = await this.check(tx, lease.policy, lease.key, lease.record); return !!value && policyHash(value.fact) === policyHash(input.fact);
+    const value = await this.check(tx, lease.policy, lease.key, lease.record); return !!value && policyHash(value.value.fact) === policyHash(input.fact);
+  }
+  private monotonic(original:PolicyFact,current:PolicyFact){
+    const prior=original.checkpoint,next=current.checkpoint;
+    return !!prior&&!!next&&current.qualifiedAtOpen&&current.status!=='unknown'&&current.clockVerified&&!current.simulation&&
+      policyFactLineage(original)===policyFactLineage(current)&&next.streamGeneration===prior.streamGeneration&&next.decisionThrough>=prior.decisionThrough&&
+      current.occurredAt>=original.occurredAt&&(next.decisionThrough!==prior.decisionThrough||policyHash(current)===policyHash(original))&&
+      (original.status!=='closed'||policyHash(current)===policyHash(original));
+  }
+  lineageProof(input:VerifiedInput,currentInputs:VerifiedInput[]):LedgerEffectiveRootsProof|null{
+    const lease=this.issued.get(input.authorityRef);if(!lease||lease.inputHash!==policyHash(input)||input.validUntil<=this.clock())return null;
+    const parents=currentInputs.filter(value=>value.validUntil>this.clock()&&value.fact.kind==='rule'&&this.monotonic(lease.originalParent,value.fact));
+    if(parents.length!==1)return null;const current=parents[0].fact,roots=[...new Set([...input.fact.roots,...current.roots])].sort();
+    if(!roots.length||roots.length>16)return null;
+    return {factId:input.fact.id,factHash:policyHash(input.fact),originalParentId:lease.originalParent.id,originalParentHash:policyHash(lease.originalParent),
+      currentParentId:current.id,currentParentHash:policyHash(current),roots};
   }
   async operationBinding(input: VerifiedInput, session: NonNullable<PolicyTransaction['session']>) {
     const lease = this.issued.get(input.authorityRef); if (!lease || lease.inputHash !== policyHash(input) || input.validUntil <= this.clock()) return null;

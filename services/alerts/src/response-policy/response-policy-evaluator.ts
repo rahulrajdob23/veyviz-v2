@@ -1,4 +1,4 @@
-import { CaseState, CoverageProofV1, PolicyCoverageProof, ExternalHistoricalCoverageProof, PolicyFact, Reason, ResponsePolicyV1, locationKey, policyHash } from './response-policy.contract';
+import { CaseState, CoverageProofV1, PolicyCoverageProof, ExternalHistoricalCoverageProof, PolicyFact, LedgerEffectiveRootsProof, LedgerEffectiveRootsProofSchema, Reason, ResponsePolicyV1, locationKey, policyHash } from './response-policy.contract';
 
 export function durationSelectors(condition: ResponsePolicyV1['stages'][number]['condition']): string[] {
   if (condition.kind === 'duration') return [condition.selectorId];
@@ -52,7 +52,7 @@ export function verifiedPolicyCoverage(policy:ResponsePolicyV1,fact:PolicyFact,p
 }
 
 export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseState, now: number,
-  coverage: ReadonlyMap<string, PolicyCoverageProof> = new Map()) {
+  coverage: ReadonlyMap<string, PolicyCoverageProof> = new Map(), effectiveRoots: ReadonlyMap<string, LedgerEffectiveRootsProof> = new Map()) {
   const state: CaseState = structuredClone(original);
   const reasons: Reason[] = [];
   const decisions: Array<{ stageId: string; factIds: string[]; reason: string; kind: 'stage' | 'reminder' }> = [];
@@ -70,6 +70,13 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
     }
     let selected: PolicyFact[] = [], code = 'no_qualifying_evidence';
     let unknown = false;
+    const rootsFor=(fact:PolicyFact)=>{
+      if(fact.kind!=='ledger_overdue'||fact.status!=='observed_occurrence')return fact.roots;
+      const proof=LedgerEffectiveRootsProofSchema.safeParse(effectiveRoots.get(fact.id));
+      if(!proof.success||proof.data.factId!==fact.id||proof.data.factHash!==policyHash(fact)||fact.roots.some(root=>!proof.data.roots.includes(root))){unknown=true;return null;}
+      return proof.data.roots;
+    };
+    const sharedRoots=(a:PolicyFact,b:PolicyFact)=>{const left=rootsFor(a),right=rootsFor(b);return !left||!right||left.some(root=>right.includes(root));};
     const condition = stage.condition;
     if (condition.kind === 'duration') {
       const facts = candidates(condition.selectorId);
@@ -103,7 +110,7 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
           if (chosen.some(prior => prior.id === fact.id ||
             Math.abs(prior.occurredAt - fact.occurredAt) > condition.withinMs ||
             condition.ordered && prior.occurredAt > fact.occurredAt ||
-            condition.independent && (prior.registryId === fact.registryId || prior.roots.some(root => fact.roots.includes(root))) ||
+            condition.independent && (prior.registryId === fact.registryId || sharedRoots(prior,fact)) ||
             prior.domainClass !== fact.domainClass && !policy.crossClassReasons.some(rule =>
               rule.classes.includes(prior.domainClass) && rule.classes.includes(fact.domainClass)))) continue;
           if (stage.requires.some(id => state.stages[id].at > fact.occurredAt)) continue;
@@ -217,7 +224,7 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
             for (const fact of candidates(node.selectorIds[index]).filter(fact => fresh(fact) && fact.qualifiedAtOpen && fact.status !== 'unknown' && boundedOpening(fact))) {
               if (chosen.some(prior => prior.id === fact.id || occurrence(prior) === occurrence(fact) || Math.abs(prior.occurredAt - fact.occurredAt) > node.withinMs ||
                 node.ordered && prior.occurredAt > fact.occurredAt ||
-                node.independent && (prior.registryId === fact.registryId || prior.roots.some(root => fact.roots.includes(root))) ||
+                node.independent && (prior.registryId === fact.registryId || sharedRoots(prior,fact)) ||
                 prior.domainClass !== fact.domainClass && !policy.crossClassReasons.some(rule => rule.classes.includes(prior.domainClass) && rule.classes.includes(fact.domainClass)))) continue;
               if (stage.requires.some(id => state.stages[id].at > fact.occurredAt)) continue;
               choose(index + 1, [...chosen, fact]); if (exhausted) break;
