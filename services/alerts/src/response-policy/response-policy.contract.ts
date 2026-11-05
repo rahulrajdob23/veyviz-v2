@@ -63,9 +63,10 @@ export const LedgerEffectiveRootsProofSchema=z.object({factId:ref,factHash:z.str
 export type LedgerEffectiveRootsProof=z.infer<typeof LedgerEffectiveRootsProofSchema>;
 
 export type Reason = { stageId: string; state: 'qualified' | 'unknown' | 'not_matched'; code: string; factIds: string[] };
+export type ResolutionClosureProof = { beforeCaseVersion:number; caseVersion:number; resultCaseHash:string; closedAt:number; closureKind:'human'|'automatic'|'ledger'; closureId:string; closureHash:string; parentActionableId:string; parentActionableHash:string };
 export type ActionableFact = { id: string; tenantId: string; policyId: string; policyRevision: number;
   caseId: string; stageId: string; severity: string; occurredAt: number; factIds: string[]; incidentIds: string[];
-  registryIds: string[]; routeRefs: string[]; reason: string; kind: 'stage' | 'reminder' };
+  registryIds: string[]; routeRefs: string[]; reason: string; kind: 'stage' | 'reminder' | 'resolution'; resolution?:ResolutionClosureProof };
 export type CaseState = { id: string; policyId: string; revision: number; tenantId: string; locationKey: string;
   openedAt: number; updatedAt: number; status: 'active' | 'closed' | 'withdrawn'; version: number;
   facts: PolicyFact[]; stages: Record<string, { at: number; factIds: string[]; lastReminderAt: number }>;

@@ -1,3 +1,4 @@
+import {LedgerTaskTransitionIdentitySchema} from '@veyviz/contracts/dist/ledger-task-transition-v1';
 import { businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -84,11 +85,14 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
         if (acceptance && !hasDeadline) throw new Error('ledger_deadline_evidence_unavailable');
         const clock = envelope.clockProof;
         const clockProof = hasDeadline && clock && businessTransitionClockBound(clock.before, clock.after, occurredAt) ? clock : undefined;
+        const transition=deadlineType?undefined:LedgerTaskTransitionIdentitySchema.safeParse({taskCycleId:envelope.taskCycleId,commandId:envelope.commandId});
+        if(!deadlineType&&envelope.action==='verify'&&row.sourceService!=='operations-ledger')throw new Error('ledger_fact_owner_row_mismatch');
+        const taskTransition=transition?.success&&row.sourceService==='operations-ledger'?transition.data:undefined;
         const value = { tenantId: row.tenantId, factId: row.idempotencyKey, incidentId: selected.incidentId,
           cameraId: envelope.cameraId, ...(envelope.registryId === undefined ? {} : { registryId }), opening, eventId: row.eventId, eventType: row.eventType,
           sourceEventIds: sourceIds, taskVersion: envelope.taskVersion, actorId, occurredAt,
           ...(hasDeadline ? { deadline: { kind: deadlineType, taskPolicyRevision: envelope.taskPolicyRevision, taskCycleId: envelope.taskCycleId, deadlineAt, ...(clockProof ? { clockProof } : {}) } } : {}),
-          action: deadlineType ? 'overdue' : envelope.action,
+          ...(taskTransition?{taskTransition}:{}),action: deadlineType ? 'overdue' : envelope.action,
           evidenceRefs: envelope.evidenceRefs ?? {} };
         const saved = await this.outbox.updateOne({ _id: row._id, status: 'processing', processingStartedAt: now,
           ledgerFactDelivery: { $exists: false } }, { $set: { ledgerFactDelivery: { state: 'reserved', body: value } } }, { session });

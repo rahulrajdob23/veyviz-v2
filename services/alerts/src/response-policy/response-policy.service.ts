@@ -1,3 +1,4 @@
+import {isResolutionExecutionCapability,type ResolutionExecutionCapability} from '../notification-decisions/policy-resolution-capability';
 import {formatResponsePolicyExplanation} from '@veyviz/contracts/dist/response-policy-explanation-v1';
 import type {RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import { RuleCheckpointV1Schema, RuleMilestoneV1Schema, RuleMilestoneReceiptV1Schema, type RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
@@ -14,7 +15,8 @@ export class ResponsePolicyService {
     private readonly clock: () => number = Date.now,
     private readonly captureActionable?: (tx: PolicyTransaction, fact: ActionableFact) => Promise<unknown>,
     private readonly projectResult?: (tx: PolicyTransaction, policy: ResponsePolicyV1, state: CaseState, actionables: ActionableFact[]) => Promise<void>,
-    private readonly effectiveRoots?: (tx: PolicyTransaction, policy: ResponsePolicyV1, facts: PolicyFact[]) => Promise<ReadonlyMap<string,LedgerEffectiveRootsProof>>) {}
+    private readonly effectiveRoots?: (tx: PolicyTransaction, policy: ResponsePolicyV1, facts: PolicyFact[]) => Promise<ReadonlyMap<string,LedgerEffectiveRootsProof>>,
+    private readonly resolutionCapability?:ResolutionExecutionCapability) {}
 
   async savePolicy(raw: unknown, expectedRevision: number, actorRef: string, commandId: string) {
     const policy = ResponsePolicyV1Schema.parse(raw);
@@ -41,7 +43,7 @@ export class ResponsePolicyService {
       if (policy.followUp && policyHash(policy.followUp) !== policyHash(current?.followUp ?? null) &&
         (!this.authority.validateFollowUpChange || !await this.authority.validateFollowUpChange(tx, actorRef, policy)))
         throw new Error('response_policy_follow_up_unavailable');
-      if(policy.state==='published'&&policy.notifications?.mode!=='disabled'&&policy.notifications?.occasions.includes('resolution'))
+      if(policy.state==='published'&&policy.notifications?.mode!=='disabled'&&policy.notifications?.occasions.includes('resolution')&&!isResolutionExecutionCapability(this.resolutionCapability))
         throw new Error('response_policy_resolution_execution_unavailable');
       if (policy.state === 'published' && (!this.authority.validatePublication ||
         !await this.authority.validatePublication(tx, actorRef, policy)))
@@ -275,14 +277,22 @@ export class ResponsePolicyService {
       const old = await tx.get<{ hash: string; version: number }>('command', commandId);
       if (old) { if (old.hash !== digest) throw new Error('response_policy_command_conflict'); return old; }
       if (state.version !== expectedVersion) throw new Error('response_policy_case_conflict');
+      if(action==='resolve'&&policy.followUp?.verificationRequired)throw new Error('response_policy_task_verification_unavailable');
+      const before=structuredClone(state);
       state.acknowledged = true;
       if (action === 'resolve') { state.status = 'closed'; state.closedAt = now; state.dueAt = undefined; }
       state.timerGeneration++; state.version++; state.updatedAt = now;
       await tx.put('case', caseId, state);
-      await this.projectResult?.(tx, policy, state, []);
+      const audit={ caseId, actorRef, action, at: now, version: state.version };
+      await tx.append('human-audit', commandId, audit);
       const result = { hash: digest, version: state.version };
       await tx.append('command', commandId, result);
-      await tx.append('human-audit', commandId, { caseId, actorRef, action, at: now, version: state.version });
+      const resolutionFacts:ActionableFact[]=[];
+      if(action==='resolve'&&before.status==='active'&&policy.notifications?.mode!=='disabled'&&policy.notifications?.occasions.includes('resolution')&&!policy.followUp?.verificationRequired){
+        if(!isResolutionExecutionCapability(this.resolutionCapability))throw new Error('response_policy_resolution_execution_unavailable');
+        resolutionFacts.push(await this.resolutionCapability.captureInSession(tx,policy,before,state,commandId,audit));
+      }
+      await this.projectResult?.(tx, policy, state, resolutionFacts);
       return result;
     });
   }
@@ -308,6 +318,11 @@ export class ResponsePolicyService {
       if (!head?.enabled || !fact) return null;
       const state = await tx.get<CaseState>('case', fact.caseId);
       const policy = state && await this.policy(tx, state.revision);
+      if(fact.kind==='resolution'){
+        if(!state||!policy||state.revision<=policyWithdrawalCutoff(head)||now<policy.effectiveFrom||
+          policy.effectiveUntil!==undefined&&now>=policy.effectiveUntil||Math.max(now,this.clock())<fact.occurredAt||Math.max(now,this.clock())-fact.occurredAt>policy.allowedLatenessMs||
+          !isResolutionExecutionCapability(this.resolutionCapability)||!await this.resolutionCapability.currentInSession(tx,fact))return null;return fact;
+      }
       if (!state || state.status !== 'active' || state.revision <= policyWithdrawalCutoff(head) || !policy || !state.stages[fact.stageId] ||
         now < policy.effectiveFrom || policy.effectiveUntil !== undefined && now >= policy.effectiveUntil ||
         now - fact.occurredAt > policy.allowedLatenessMs) return null;
@@ -493,6 +508,7 @@ export class ResponsePolicyService {
       result.reasons.filter(reason=>reason.stageId===stage.id&&['qualified','not_matched'].includes(reason.state)).length!==1)))
       throw new Error('response_policy_timer_evidence_unknown');
     result.state.facts = state.facts;
+    if(state.status==='active'&&result.state.status==='closed'&&policy.followUp?.verificationRequired)throw new Error('response_policy_task_verification_unavailable');
     for (const cut of current) if (!await this.authority.assertCurrent(tx, cut) || cut.validUntil <= Math.max(now, this.clock()))
       throw new Error('response_policy_authority_changed');
     const appended: ActionableFact[] = [];
@@ -509,9 +525,14 @@ export class ResponsePolicyService {
       await tx.append('actionable', fact.id, fact);
       appended.push(fact);
     }
-    await tx.append('trace', `${state.id}:${result.state.version}`, { at: now, reasons: result.reasons });
+    const traceId=`${state.id}:${result.state.version}`,trace={at:now,reasons:result.reasons};
+    await tx.append('trace', traceId, trace);
     await tx.put('case', state.id, result.state);
     if (this.captureActionable) for (const fact of appended) await this.captureActionable(tx, fact);
+    if(state.status==='active'&&result.state.status==='closed'&&policy.notifications?.mode!=='disabled'&&policy.notifications?.occasions.includes('resolution')){
+      if(!isResolutionExecutionCapability(this.resolutionCapability))throw new Error('response_policy_resolution_execution_unavailable');
+      appended.push(await this.resolutionCapability.captureAutomaticInSession(tx,policy,state,result.state,traceId,trace));
+    }
     await this.projectResult?.(tx, policy, result.state, appended);
   }
 
