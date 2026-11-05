@@ -3,7 +3,7 @@ import {locationEditorSnapshot,locationEditorPolicy} from './__fixtures__/policy
 
 it('offers each classified rule at its own exact member camera and reopens the owner location revision',()=>{
   const snapshot=locationEditorSnapshot(),policy=locationEditorPolicy(),choices=namedLocationDraftChoices(snapshot);
-  expect(choices).toHaveLength(2);expect(choices.map(choice=>choice.selector)).toEqual(policy.selectors.map(({id,...selector})=>selector));
+  expect(choices).toHaveLength(2);expect(choices[0].label).toContain('Occupancy: at least 2');expect(choices.map(choice=>choice.selector)).toEqual(policy.selectors.map(({id,...selector})=>selector));
   expect(choices.every(choice=>JSON.stringify(choice.location)===JSON.stringify(policy.location))).toBe(true);
   const detail=describeNamedLocationPolicy(snapshot,policy)!;
   expect(detail.choices.cameras.map(item=>item.id)).toEqual(['a','b']);expect(detail.choices.locations).toEqual([{id:'named-selected',label:'East Exit',location:policy.location}]);

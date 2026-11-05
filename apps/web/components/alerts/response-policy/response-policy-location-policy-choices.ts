@@ -2,6 +2,7 @@ import type {ComponentProps} from 'react';
 import type {ResponsePolicyV1} from '@veyviz/contracts/dist/response-policy-v1';
 import type {ResponsePolicyEditor} from './response-policy-editor';
 import type {VerifiedPolicyLocationChoice} from './response-policy-location-choices';
+import {describeRulePredicate} from './response-policy-predicate-description';
 
 type Choices=Pick<ComponentProps<typeof ResponsePolicyEditor>,'locations'|'sources'|'cameras'|'routes'|'notificationTypes'>;
 const key=(value:Choices['sources'][number])=>JSON.stringify([value.id,value.kind,value.domainClass,value.binding,value.externalRegistryIds]);
@@ -20,7 +21,7 @@ function sourcesForLocation(snapshot:VerifiedPolicyLocationChoice){
       if(ruleGeometries.has(identity)||new Set(rule.predicates.map(item=>item.predicateIndex)).size!==rule.predicates.length)return null;ruleGeometries.set(identity,member.geometryId);
       for(const predicate of rule.predicates){
       const purpose=predicate.predicate.purpose;if(!purpose)continue;
-      sources.push({id:rule.ruleId,label:`${catalog.camera.name} · ${drawing.name} · ${rule.name} · ${predicate.predicate.predicate} ${predicate.predicateIndex+1}`,
+      sources.push({id:rule.ruleId,label:`${catalog.camera.name} · ${drawing.name} · ${rule.name} · ${describeRulePredicate(predicate.predicate)}`,
         kind:'rule',domainClass:purpose,binding:{registryId:member.registryId,ruleRevisionId:rule.ruleRevisionId,predicateIndex:predicate.predicateIndex,creatable:true}});
       }
     }
@@ -60,7 +61,7 @@ export function describeNamedLocationPolicy(snapshot:VerifiedPolicyLocationChoic
     if(predicates.length!==1)return null;const predicate=predicates[0];
     if(!sources.some(source=>source.id===selector.sourceId&&source.domainClass===selector.domainClass&&source.binding?.registryId===selector.registryIds[0]&&
       source.binding.ruleRevisionId===selector.ruleRevisions![0]&&source.binding.predicateIndex===(selector.predicateIndex??0)))
-      sources.push({id:selector.sourceId,label:`${catalog.camera.name} · ${drawing.name} · ${rule.name}`,kind:'rule',domainClass:selector.domainClass,
+      sources.push({id:selector.sourceId,label:`${catalog.camera.name} · ${drawing.name} · ${rule.name} · ${describeRulePredicate(predicate.predicate)}`,kind:'rule',domainClass:selector.domainClass,
         binding:{registryId:catalog.camera.registryId,ruleRevisionId:rule.ruleRevisionId,predicateIndex:predicate.predicateIndex,creatable:predicate.predicate.purpose===selector.domainClass}});
   }
   const choices:Choices={locations:[{id:'named-selected',label:location.name,location:policy.location}],sources,cameras:available.cameras,routes:[]};

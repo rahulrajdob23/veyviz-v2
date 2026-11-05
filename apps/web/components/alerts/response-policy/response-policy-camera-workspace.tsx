@@ -12,6 +12,7 @@ import { ResponsePolicyWorkspace } from './response-policy-workspace';
 import {ResponsePolicyLocationChoices,type VerifiedPolicyLocationChoice} from './response-policy-location-choices';
 import {ResponsePolicySourceConfiguration} from './response-policy-source-configuration';
 import {describeNamedLocationPolicy,namedLocationDraftChoices} from './response-policy-location-policy-choices';
+import {describeRulePredicate} from './response-policy-predicate-description';
 
 function conditionSummary(condition: ResponsePolicyV1['stages'][number]['condition']) {
   if (condition.kind === 'duration') return `Duration ≥ ${condition.minimumMs} ms`;
@@ -36,7 +37,7 @@ export function describeCameraPolicy(catalog: ResponsePolicyCatalog, policy: Res
       .map((item) => JSON.stringify([item.ruleId, item.ruleRevisionId])).sort();
     const label = peers.length > 1 ? `${rule.name} (${peers.indexOf(JSON.stringify([rule.ruleId, rule.ruleRevisionId])) + 1})` : rule.name;
     const predicate = rule.predicates.find((item) => item.predicateIndex === (selector.predicateIndex ?? 0))!;
-    return { id: selector.sourceId, label, kind: selector.kind, domainClass: selector.domainClass,
+    return { id: selector.sourceId, label: `${label} · ${describeRulePredicate(predicate.predicate)}`, kind: selector.kind, domainClass: selector.domainClass,
       binding: { registryId: catalog.camera.registryId, ruleRevisionId: rule.ruleRevisionId, predicateIndex: predicate.predicateIndex,
         creatable: predicate.predicate.purpose === selector.domainClass } };
   });
@@ -46,7 +47,7 @@ export function describeCameraPolicy(catalog: ResponsePolicyCatalog, policy: Res
     const purpose = item.predicate.purpose;
     if (!purpose || sources.some((source) => source.id === rule.ruleId && source.domainClass === purpose &&
       source.binding.ruleRevisionId === rule.ruleRevisionId && source.binding.predicateIndex === item.predicateIndex)) continue;
-    sources.push({ id: rule.ruleId, label: `${rule.name} · ${item.predicate.predicate} ${item.predicateIndex + 1}`,
+    sources.push({ id: rule.ruleId, label: `${rule.name} · ${describeRulePredicate(item.predicate)}`,
       kind: 'rule', domainClass: purpose, binding: { registryId: catalog.camera.registryId, ruleRevisionId: rule.ruleRevisionId,
         predicateIndex: item.predicateIndex, creatable: true } });
   }
@@ -57,7 +58,7 @@ export function describeCameraPolicy(catalog: ResponsePolicyCatalog, policy: Res
 
 export function classifiedDraftChoices(catalog: ResponsePolicyCatalog) {
   return catalog.drawings.flatMap(drawing => drawing.rules.flatMap(rule => rule.predicates.flatMap(item => item.predicate.purpose ? [{
-    label: `${drawing.name} · ${rule.name} · ${item.predicate.predicate} ${item.predicateIndex + 1} · ${item.predicate.purpose}`,
+    label: `${drawing.name} · ${rule.name} · ${describeRulePredicate(item.predicate)} · ${item.predicate.purpose}`,
     location: { kind: 'drawing' as const, id: drawing.geometryId, revision: drawing.geometryRevisionId, siteId: catalog.camera.siteId },
     selector: { kind: 'rule' as const, sourceId: rule.ruleId, domainClass: item.predicate.purpose,
       registryIds: [catalog.camera.registryId], ruleRevisions: [rule.ruleRevisionId], predicateIndex: item.predicateIndex },
