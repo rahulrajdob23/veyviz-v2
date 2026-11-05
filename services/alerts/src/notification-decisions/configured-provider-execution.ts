@@ -165,11 +165,11 @@ export class ConfiguredProviderExecution{
     const attempt=await this.attempts.findOne({tenantId:binding.tenantId,deliveryJobId:binding.jobId,attemptNumber:binding.attemptNumber,claimToken:binding.claimToken,
       providerRequestKey:binding.providerRequestKey,sourceId:binding.decisionKey,recipientHash:binding.recipientHash}).session(session).lean().exec();
     const authenticated=job.providerCallbackAuthenticated===true&&typeof job.providerCallbackKeyId==='string'&&job.providerCallbackKeyId.length>0&&
-      Number.isFinite(new Date(job.providerCallbackAt).getTime());
+      job.providerCallbackAt != null&&Number.isFinite(new Date(job.providerCallbackAt).getTime());
     if(job.status==='sent'&&job.providerAcceptanceState==='accepted'&&((attempt?.status==='sent'&&attempt.providerAcceptanceState==='accepted')||
-      (authenticated&&['accepted','delivered','read'].includes(job.providerCallbackState))))return 'accepted';
+      (authenticated&&['accepted','delivered','read'].includes(job.providerCallbackState??''))))return 'accepted';
     if(!returned)return null;
-    if(physicalInvoked===false&&['retry_scheduled','retry_dead'].includes(job.status)&&['not_started','rejected'].includes(job.providerAcceptanceState))return 'not_invoked';
+    if(physicalInvoked===false&&['retry_scheduled','retry_dead'].includes(job.status)&&['not_started','rejected'].includes(job.providerAcceptanceState??''))return 'not_invoked';
     if(['retry_scheduled','retry_dead'].includes(job.status)&&job.providerAcceptanceState==='indeterminate'&&attempt?.status==='failed'&&attempt.providerAcceptanceState==='indeterminate')return 'indeterminate';
     if(['retry_scheduled','retry_dead'].includes(job.status)&&job.providerAcceptanceState==='rejected'&&attempt?.status==='failed'&&attempt.providerAcceptanceState==='rejected')return 'rejected';
     if(!attempt&&binding.expiresAt>Date.now()&&['retry_scheduled','retry_dead'].includes(job.status)&&job.providerAcceptanceState==='not_started')return 'not_invoked';
@@ -211,7 +211,7 @@ export class ConfiguredProviderExecution{
         ruleActionableTerminalHash(operation,data.terminal)!==data.terminal?.terminalHash)throw unavailable();
       const binding=bindingSchema.parse(data.providerExecution.binding),job=await this.jobs.findOne({_id:binding.jobId,tenantId:binding.tenantId}).session(session).lean().exec();
       this.assertBinding(operation,binding,data.providerExecution.cutSeal);this.assertTerminal(operation,binding,data.providerExecution.cutSeal,data.terminal);
-      const authenticated=job?.providerCallbackAuthenticated===true&&typeof job.providerCallbackKeyId==='string'&&job.providerCallbackKeyId.length>0&&Number.isFinite(new Date(job.providerCallbackAt).getTime());
+      const authenticated=job?.providerCallbackAuthenticated===true&&typeof job.providerCallbackKeyId==='string'&&job.providerCallbackKeyId.length>0&&job.providerCallbackAt != null&&Number.isFinite(new Date(job.providerCallbackAt).getTime());
       if(!authenticated||await this.outcome(session,operation,binding,false)!=='accepted'){
         await this.rows.updateOne(scope,{$set:{'data.nextAttemptAt':Date.now()+30000,'data.providerExecution.reason':job?'i4_provider_effect_unconfirmed':'i4_provider_owner_record_expired'}},{session}).exec();return false;
       }

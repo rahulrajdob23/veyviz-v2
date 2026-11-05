@@ -21,8 +21,8 @@ export class ResponsePolicyResultProjection{
   private readonly alerts:Model<AlertEntity>;private readonly generations:Model<AlertTriageGenerationEntity>;
   private readonly outbox:Model<AlertsWorkflowOutboxEntity>;
   constructor(connection:Connection){
-    this.rows=connection.model(RESPONSE_POLICY_MODEL);this.incidents=connection.model(AlertIncidentEntity.name);
-    this.alerts=connection.model(AlertEntity.name);this.generations=connection.model(AlertTriageGenerationEntity.name);this.outbox=connection.model(ALERTS_OUTBOX_MODEL);
+    this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.incidents=connection.model<AlertIncidentEntity>(AlertIncidentEntity.name);
+    this.alerts=connection.model<AlertEntity>(AlertEntity.name);this.generations=connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);this.outbox=connection.model<AlertsWorkflowOutboxEntity>(ALERTS_OUTBOX_MODEL);
     if([this.rows,this.incidents,this.alerts,this.generations,this.outbox].some(model=>model.db!==connection))throw unavailable();
   }
   async record(tx:PolicyTransaction,policy:ResponsePolicyV1,state:CaseState,actionables:ActionableFact[]){

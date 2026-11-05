@@ -8,7 +8,7 @@ const severities=['low','medium','high','critical'] as const;
 type Severity=typeof severities[number];
 export class PolicyNotificationTypes {
   private readonly types:Model<AlertTypeEntity>;
-  constructor(connection:Connection,private readonly topology:Pick<ResponsePolicyTopologyScope,'currentCameraContext'>){this.types=connection.model(AlertTypeEntity.name);}
+  constructor(connection:Connection,private readonly topology:Pick<ResponsePolicyTopologyScope,'currentCameraContext'>){this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);}
   async resolve(tenantId:string,registryIds:string[],typeKey:string,severity:Severity,session?:ClientSession){
     if(!registryIds.length||new Set(registryIds).size!==registryIds.length||registryIds.length>64)return null;
     const contexts=await Promise.all([...registryIds].sort().map(id=>this.topology.currentCameraContext(tenantId,id)));if(contexts.some(value=>!value))return null;
