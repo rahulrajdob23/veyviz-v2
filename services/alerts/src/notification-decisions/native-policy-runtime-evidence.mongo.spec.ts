@@ -796,6 +796,28 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect({journal:await journal.countDocuments({tenantId}),outbox:await outbox.countDocuments({tenantId}),jobs:await jobs().countDocuments({tenantId})}).toEqual(counts);
     expect(send).not.toHaveBeenCalled();delivery.onModuleDestroy();evaluation.onModuleDestroy();
   },240000);
+  it('rolls health closure and transition history back together, then commits one exact retry',async()=>{
+    const {delivery,evaluation,sample,setObserved,transitions}=await healthStage(true);
+    const alert=await connection.model<AlertEntity>(AlertEntity.name).findOne({tenantId,cameraId:'resource-b',type:'camera_health'}).lean().exec();
+    if(!alert?.incidentId)throw new Error('fixture_health_source_missing');
+    setObserved('unknown');await sample(74000);
+    const journal=Reflect.get(healthLifecycle,'journal') as AlertsIncidentJournalService,append=journal.appendInSession.bind(journal);
+    const count=async()=>({journal:await connection.model(AlertsIncidentJournalEntity.name).countDocuments({tenantId}),
+      outbox:await connection.model(ALERTS_OUTBOX_MODEL).countDocuments({tenantId}),receipts:await rows().countDocuments({tenantId,kind:'health-lifecycle-transition'})});
+    const before=await count(),fail=jest.spyOn(journal,'appendInSession').mockImplementation(async(...args)=>{await append(...args);throw new Error('fixture_after_health_close_and_journal');});
+    try{setObserved('ready');await sample(76000);
+      expect(await connection.model<AlertIncidentEntity>(AlertIncidentEntity.name).findOne({tenantId,id:alert.incidentId}).lean().exec()).toMatchObject({status:'active'});
+      expect(await count()).toEqual(before);
+    }finally{fail.mockRestore();}
+    const transition=transitions.at(-1);if(!transition)throw new Error('fixture_ready_delivery_missing');
+    const proof=await new PolicyCoverageImmutableReader(native.connection).transition(transition.transition);
+    if(!proof||proof.state!=='ready'||proof.observedUpperAt===undefined)throw new Error('fixture_ready_proof_missing');
+    expect(await healthLifecycle.accept(transition)).toEqual({status:'applied'});
+    expect(await connection.model<AlertIncidentEntity>(AlertIncidentEntity.name).findOne({tenantId,id:alert.incidentId}).lean().exec()).toMatchObject({status:'closed',closedAt:proof.observedUpperAt});
+    const committed=await count();expect(committed.receipts).toBe(before.receipts+1);expect(await healthLifecycle.accept(transition)).toEqual({status:'duplicate'});expect(await count()).toEqual(committed);
+    expect((await connection.model<AlertEntity>(AlertEntity.name).findOne({tenantId,id:alert.id}).lean().exec())?.incidentJournalRevision).toBe(alert.incidentJournalRevision);
+    delivery.onModuleDestroy();evaluation.onModuleDestroy();
+  },240000);
   it('holds a mixed health timer after actual source maintenance changes',async()=>{
     const {monitor,delivery,evaluation}=await healthStage(true);const approval=await healthSources.current(tenantId,monitor.sourceId,new Set(allowed));if(!approval)throw new Error('fixture_health_approval_missing');
     await healthSources.save({tenantId,internalToken:'fixture-token',actorId:'fixture-admin',actorType:'user',permissionId:'alerts.types.configure',allowedCameraIds:[...allowed],
