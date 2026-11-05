@@ -22,6 +22,20 @@ const permissions = z.object({ data: z.array(z.string()) }).passthrough();
 
 export class ResponsePolicyFollowUpAuthorizer {
   constructor(private readonly read: Read = readStaffOwner) {}
+  async validateConfigurator(policy: ResponsePolicyV1, actorId: string): Promise<boolean> {
+    const registryIds = [...new Set(policy.selectors.flatMap(selector => selector.registryIds))];
+    if (!actorId || !registryIds.length || registryIds.length > 64) return false;
+    try {
+      const enabled = StaffEnabledReadResultSchema.safeParse(await this.read('iam', 'iam.staff-enabled.read.v1', policy.tenantId, { ids: [actorId] }));
+      const global = permissions.safeParse(await this.read('iam', 'iam.permissions.resolve', policy.tenantId, { principalType: 'user', principalId: actorId }));
+      if (!enabled.success || !enabled.data.available || enabled.data.items.length !== 1 || enabled.data.items[0].id !== actorId || !enabled.data.items[0].enabled || !global.success || !global.data.data.includes('iam.bindings.read') || !global.data.data.includes('operations.rules.write')) return false;
+      for (const cameraId of registryIds) {
+        const scoped = permissions.safeParse(await this.read('iam', 'iam.permissions.resolve', policy.tenantId, { principalType: 'user', principalId: actorId, context: { cameraId } }));
+        if (!scoped.success || !scoped.data.data.includes('alerts.response_policies.configure')) return false;
+      }
+      return true;
+    } catch { return false; }
+  }
   async validate(policy: ResponsePolicyV1): Promise<boolean> {
     const followUp = policy.followUp;
     if (!followUp?.workflowId) return false;

@@ -1,6 +1,8 @@
 import {PolicyCoverageObservationController,PolicyCoverageObservationGuard} from './api/live/policy-coverage-observation.controller';
 import {PolicyCoverageObservationService} from './api/live/policy-coverage-observation.service';
 import {ResponsePolicySourcesController} from './api/alerts/response-policy-sources.controller';
+import {ResponsePolicyFollowUpController} from './api/alerts/response-policy-follow-up.controller';
+import {ResponsePolicyFollowUpChoicesService} from './api/alerts/response-policy-follow-up.service';
 import { ReportGenerationAuthorityInternalController } from './api/reports/report-generation-authority.internal.controller';
 import { Module, Type } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -217,6 +219,7 @@ const ALERTS_BUNDLE: RouteBundle = {
     MetaWebhookController,
     ResponsePolicyController,
     ResponsePolicySourcesController,
+    ResponsePolicyFollowUpController,
     AlertsController,
     AlertTypesController,
     MediaController,
@@ -224,6 +227,10 @@ const ALERTS_BUNDLE: RouteBundle = {
   ],
   providers: [
     AlertsService,
+    ResponsePolicyFollowUpChoicesService,
+    OperationsLedgerApiService,
+    OperationsLedgerObjectAuth,
+    IamService,
     AlertTypesService,
     // pack-14 §2.1: deleting an alert type an active drawing rule stands on is a 409, and only
     // Topology knows the rules. Registered here as well as in the topology bundle so an

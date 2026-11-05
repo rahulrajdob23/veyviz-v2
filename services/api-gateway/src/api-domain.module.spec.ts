@@ -85,13 +85,14 @@ describe('ApiDomainModule route wiring', () => {
       expect.arrayContaining([
         'HealthController',
         'ResponsePolicyController',
+        'ResponsePolicyFollowUpController',
         'AlertsController',
         'MediaController',
       ]),
     );
     expect(controllerNames.indexOf('ResponsePolicyController')).toBeLessThan(controllerNames.indexOf('AlertsController'));
     expect(providerNames).toEqual(
-      expect.arrayContaining(['MediaService', 'StorageService']),
+      expect.arrayContaining(['MediaService', 'StorageService', 'ResponsePolicyFollowUpChoicesService', 'OperationsLedgerService', 'OperationsLedgerObjectAuth', 'IamService']),
     );
     expect(buildMobileLivePreviewTicketProviders(['alerts'])).toEqual([]);
   });
