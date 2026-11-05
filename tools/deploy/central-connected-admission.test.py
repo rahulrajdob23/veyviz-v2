@@ -4,6 +4,7 @@ import importlib.util
 import io
 from pathlib import Path
 import tarfile
+import tempfile
 import unittest
 
 HERE=Path(__file__).resolve().parent
@@ -28,6 +29,15 @@ class CentralAdmissionTest(unittest.TestCase):
         bridge=importlib.util.module_from_spec(bridge_spec);bridge_spec.loader.exec_module(bridge)
         with self.assertRaises(Exception):bridge.validate({'centralConnectedOnly':False},{'kind':'central-connected-cloud-submission-v1'},HERE,None)
         with self.assertRaises(Exception):bridge.validate({'centralConnectedOnly':True},{'kind':'unrelated'},HERE,None)
+    def test_bridge_refuses_modified_helper_before_import(self):
+        bridge_spec=importlib.util.spec_from_file_location('central_bridge_preimport',HERE/'mobile-csa-bridge-control.py')
+        bridge=importlib.util.module_from_spec(bridge_spec);bridge_spec.loader.exec_module(bridge)
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);helper=root/'tools/deploy/central-connected-admission.py';helper.parent.mkdir(parents=True);marker=root/'executed';helper.write_text("open("+repr(str(marker))+",'w').write('bad')")
+            revision='a'*40
+            def run(args):return (revision+'\n').encode() if 'rev-parse' in args else b'trusted helper bytes'
+            with self.assertRaises(Exception):bridge.validate({'centralConnectedOnly':True,'sourceRevision':revision},{'kind':'central-connected-cloud-submission-v1'},root,None,run)
+            self.assertFalse(marker.exists())
     def test_exact_archive_member(self):
         body=b'control';module.verify_archive(archive([('tools/a',body,'file')]),member('tools/a',body))
     def test_rejects_changed_missing_extra_duplicate_traversal_and_symlink(self):
