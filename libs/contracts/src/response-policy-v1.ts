@@ -18,7 +18,7 @@ const flatCondition = z.discriminatedUnion('kind', [
     ordered: z.boolean(), independent: z.boolean(), withinMs: interval }).strict(),
 ]);
 const eventDelay = z.object({ kind: z.literal('event_delay'), firstSelectorId: ref, secondSelectorId: ref,
-  minDelayMs: time.max(86_400_000), maxDelayMs: time.max(86_400_000) }).strict();
+  minDelayMs: time.max(86_400_000), maxDelayMs: time.max(86_400_000), secondMinimumDurationMs: interval.optional() }).strict();
 type FlatCondition = z.infer<typeof flatCondition>;
 export type ResponseConditionNode = FlatCondition | z.infer<typeof eventDelay> |
   { kind: 'all' | 'any'; children: ResponseConditionNode[] } |
@@ -97,6 +97,8 @@ export const ResponsePolicyV1Schema = z.object({
     const invalidSelectors = leaves.some(leaf => {
       if (leaf.kind === 'event_delay' && (leaf.minDelayMs > leaf.maxDelayMs || leaf.maxDelayMs > policy.windowMs))
         ctx.addIssue({ code: 'custom', message: 'event delay exceeds policy window or reverses bounds' });
+      if (leaf.kind === 'event_delay' && leaf.secondMinimumDurationMs !== undefined && leaf.maxDelayMs + leaf.secondMinimumDurationMs > policy.windowMs)
+        ctx.addIssue({ code: 'custom', message: 'event delay and confirmed duration exceed policy window' });
       const ids = leaf.kind === 'event_delay' ? [leaf.firstSelectorId, leaf.secondSelectorId]
         : leaf.kind === 'corroboration' ? leaf.selectorIds : [leaf.selectorId];
       return new Set(ids).size !== ids.length || ids.some(id => !selectors.has(id));

@@ -21,12 +21,25 @@ export const CoverageProofV1Schema = z.object({
 }).strict().refine(proof => proof.positiveSince <= proof.confirmedThrough && proof.verifiedAt < proof.validUntil);
 export type CoverageProofV1 = z.infer<typeof CoverageProofV1Schema>;
 
+export const HistoricalCoverageReferenceSchema=z.object({openingObservationId:ref,openingCutHash:z.string().regex(/^[a-f0-9]{64}$/),
+  terminalObservationId:ref,terminalCutHash:z.string().regex(/^[a-f0-9]{64}$/),monitorRevision:ref}).strict();
+// Immutable observed evidence is distinct from current native coverage and carries no remote lease.
+export const ExternalHistoricalCoverageProofSchema=HistoricalCoverageReferenceSchema.extend({
+  contractVersion:z.literal('alerts.response.historical-coverage-proof.v1'),quality:z.literal('immutable_observed_interval'),
+  tenantId:ref,registryId:ref,factId:ref,factHash:z.string().regex(/^[a-f0-9]{64}$/),
+  positiveSince:time,confirmedThrough:time,maxGapMs:time,clockErrorMs:time,
+}).strict().refine(proof=>proof.positiveSince<=proof.confirmedThrough);
+export type ExternalHistoricalCoverageProof=z.infer<typeof ExternalHistoricalCoverageProofSchema>;
+export const PolicyCoverageProofSchema=z.union([CoverageProofV1Schema,ExternalHistoricalCoverageProofSchema]);
+export type PolicyCoverageProof=z.infer<typeof PolicyCoverageProofSchema>;
+
+
 export const PolicyFactSchema = z.object({
   id: ref, sourceId: ref, kind: z.enum(['rule', 'external_alert', 'ledger_overdue']),
   tenantId: ref, registryId: ref, incidentId: ref, episodeId: ref,
   predecessorEpisodeId: ref.optional(), ruleRevisionId: ref.optional(), domainClass, location,
   predecessorClosedAt: time.optional(), qualifiedAtOpen: z.boolean(),
-  occurredAt: time, firstSeenAt: time, status: z.enum(['active', 'closed', 'unknown']), closedAt: time.optional(),
+  occurredAt: time, firstSeenAt: time, status: z.enum(['active', 'closed', 'unknown', 'observed_interval']), historicalCoverage: HistoricalCoverageReferenceSchema.optional(), closedAt: time.optional(),
   originalSeverity: z.enum(['low', 'medium', 'high', 'critical']),
   roots: z.array(ref).max(16), openingSourceId: ref, sourceRevision: ref,
   clockErrorMs: time, clockVerified: z.boolean(), simulation: z.boolean(),
@@ -37,7 +50,9 @@ export const PolicyFactSchema = z.object({
 }).strict().refine(fact => fact.firstSeenAt <= fact.occurredAt && (fact.closedAt === undefined || fact.closedAt >= fact.firstSeenAt) &&
   (fact.roots.length>0||fact.kind==='rule'&&fact.status==='unknown') &&
   (fact.kind !== 'ledger_overdue' || !!fact.taskPolicyRevision && !!fact.taskCycleId) &&
-  (fact.status !== 'closed' || fact.closedAt !== undefined));
+  (fact.status !== 'closed' || fact.closedAt !== undefined) &&
+  (fact.status !== 'observed_interval' || fact.kind==='external_alert' && fact.historicalCoverage!==undefined) &&
+  (fact.historicalCoverage===undefined || fact.kind==='external_alert' && ['observed_interval','closed'].includes(fact.status)));
 export type PolicyFact = z.infer<typeof PolicyFactSchema>;
 export type Reason = { stageId: string; state: 'qualified' | 'unknown' | 'not_matched'; code: string; factIds: string[] };
 export type ActionableFact = { id: string; tenantId: string; policyId: string; policyRevision: number;

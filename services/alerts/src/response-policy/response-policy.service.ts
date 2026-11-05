@@ -2,7 +2,7 @@ import {formatResponsePolicyExplanation} from '@veyviz/contracts/dist/response-p
 import type {RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import { RuleCheckpointV1Schema, RuleMilestoneV1Schema, RuleMilestoneReceiptV1Schema, type RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 import {
-  ActionableFact, CaseState, Checkpoint, CheckpointOwner, CoverageOwner, CoverageProofV1, CoverageProofV1Schema,
+  ActionableFact, CaseState, Checkpoint, CheckpointOwner, CoverageOwner, CoverageProofV1, CoverageProofV1Schema, PolicyCoverageProof, PolicyCoverageProofSchema,
   Head, InputReceipt, OccurrenceCase, PolicyAuthority, PolicyFact, PolicyFactSchema, PolicyStore, PolicyTransaction,
   ResponsePolicyV1, ResponsePolicyV1Schema, VerifiedInput, locationKey, policyHash, ref, policyWithdrawalCutoff,
 } from './response-policy.contract';
@@ -498,14 +498,14 @@ export class ResponsePolicyService {
   }
 
   private async coverage(policy: ResponsePolicyV1, facts: PolicyFact[], now: number) {
-    const result = new Map<string, CoverageProofV1>();
+    const result = new Map<string, PolicyCoverageProof>();
     if (!this.coverageOwner) return result;
     for (const fact of facts) {
       if (!policy.stages.some(stage => {
         return durationSelectors(stage.condition).some(id => policy.selectors.some(selector => selector.id === id && selector.sourceId === fact.sourceId));
       })) continue;
       try {
-        const proof = CoverageProofV1Schema.parse(await this.ownerRead(() => this.coverageOwner!.current({ policy, fact, now }), policy.freshnessMs));
+        const proof = PolicyCoverageProofSchema.parse(await this.ownerRead(() => this.coverageOwner!.current({ policy, fact, now }), policy.freshnessMs));
         result.set(fact.id, proof);
       } catch { /* Missing current coverage remains unknown; sampled D4 points are not a fallback. */ }
     }
