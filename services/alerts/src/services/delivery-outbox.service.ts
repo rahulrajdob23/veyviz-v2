@@ -101,6 +101,14 @@ export type ResendDeliveryJobInput = {
 
 type DeliveryJobRecord = DeliveryJobEntity & { _id?: unknown };
 
+/** Private owner wrapper around the actual claimed-job call and its outcome persistence. */
+export interface I4ProviderExecutionOwner {
+  execute(job: DeliveryJobEntity & { _id?: unknown }, invoke: () => Promise<void>): Promise<'invoked' | 'held' | 'reconcile'>;
+  reconcile(job: DeliveryJobEntity & { _id?: unknown }): Promise<void>;
+  beforeProviderCall(job: DeliveryJobEntity & { _id?: unknown }): void;
+}
+
+
 type DurableAdapter = AlertDeliveryProviderAdapter<Record<string, unknown>> & {
   supportsProviderIdempotency?: boolean;
   sendWithIdempotencyKey?: (
@@ -220,6 +228,9 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private i4AttemptGuard?: (job:DeliveryJobRecord)=>Promise<'eligible'|'denied'|'unavailable'>;
+  private i4ProviderExecutionOwner?: I4ProviderExecutionOwner;
+  registerI4ProviderExecutionOwner(owner: I4ProviderExecutionOwner) { this.i4ProviderExecutionOwner = owner; }
+
   registerI4AttemptGuard(guard:(job:DeliveryJobRecord)=>Promise<'eligible'|'denied'|'unavailable'>){this.i4AttemptGuard=guard;}
 
   /** Owner-only durable admission: never starts a provider send. Tagged jobs remain held until the composite guard is installed. */
@@ -521,7 +532,11 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         'delivery job not found for tenant and provider message',
       );
     }
-    return this.toDeliveryProof(this.toPlain(updated));
+    const retained = this.toPlain(updated);
+    if ((retained as DeliveryJobRecord & {i4Execution?: unknown}).i4Execution !== undefined && this.i4ProviderExecutionOwner) {
+      try { await this.i4ProviderExecutionOwner.reconcile(retained); } catch { /* Retained owner callback truth is unchanged; execution recovery keeps the unresolved lease. */ }
+    }
+    return this.toDeliveryProof(retained);
   }
 
   async recordMetaProviderCallbacks(inputs: MetaDeliveryStatus[]) {
@@ -642,7 +657,19 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         while (processed < this.workerBatchSize) {
           const job = await this.claimDueJob(registration, now);
           if (!job) break;
-          await this.sendClaimedJob(job, registration, now);
+          const binding = job.payload?.notificationDecision;
+          const configured = !!binding && typeof binding === 'object' && !Array.isArray(binding) &&
+            Object.prototype.hasOwnProperty.call(binding, 'policyExecutionVersion');
+          const marked = (job as DeliveryJobRecord & { i4Execution?: unknown }).i4Execution !== undefined;
+          if (configured || marked) {
+            if (!configured || (binding as { policyExecutionVersion?: unknown }).policyExecutionVersion !== 1 || !this.i4ProviderExecutionOwner) {
+              if (!marked) await this.releaseClaimBeforeSend(job, now, 'notification_provider_execution_owner_unavailable');
+            } else {
+              // The owner invokes this exact callback once, outside Mongo, and keeps its native evidence lease through owner persistence.
+              const outcome = await this.i4ProviderExecutionOwner.execute(job, () => this.sendClaimedJob(job, registration, now));
+              if (outcome === 'held') await this.releaseClaimBeforeSend(job, now, 'notification_provider_execution_held');
+            }
+          } else await this.sendClaimedJob(job, registration, now);
           processed += 1;
         }
         if (processed >= this.workerBatchSize) break;
@@ -804,6 +831,10 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
           channel: registration.adapter.channel,
           provider: registration.adapter.provider,
           status: { $in: ['queued', 'retry_scheduled'] },
+          $and: [
+            {$or: [{'payload.notificationDecision.policyExecutionVersion': {$ne: 1}}, {providerAcceptanceState: {$ne: 'indeterminate'}}]},
+            {$or: [{i4Execution: {$exists: false}}, {'i4Execution.state': 'returned', 'i4Execution.outcome': {$in: ['rejected', 'not_invoked']}}]},
+          ],
           retryAfter: { $lte: now },
           payload: { $exists: true },
         },
@@ -879,6 +910,13 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
 
     let providerMessageId: string | undefined;
     try {
+      const policyBinding = job.payload?.notificationDecision;
+      if ((!!policyBinding && typeof policyBinding === 'object' && !Array.isArray(policyBinding) &&
+          (policyBinding as {policyExecutionVersion?: unknown}).policyExecutionVersion === 1) ||
+          (job as DeliveryJobRecord & {i4Execution?: unknown}).i4Execution !== undefined) {
+        if (!this.i4ProviderExecutionOwner) throw new DeliveryProviderError('Configured provider execution unavailable', {retryable: true});
+        this.i4ProviderExecutionOwner.beforeProviderCall(job);
+      }
       const result =
         registration.supportsProviderIdempotency &&
         registration.adapter.sendWithIdempotencyKey
@@ -1106,6 +1144,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             channel: registration.adapter.channel,
             provider: registration.adapter.provider,
             status: 'sending',
+            // Every marked state belongs to the execution owner; expiry cannot prove no provider effect.
+            i4Execution: { $exists: false },
             claimExpiresAt: { $lte: now },
           },
           {
