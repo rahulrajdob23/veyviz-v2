@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useLocale } from 'next-intl';
 import type { ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
@@ -9,6 +9,8 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { hasAccess } from '@/lib/access-control';
 import { readPolicyCatalog, type ResponsePolicyCatalog } from './response-policy-client';
 import { ResponsePolicyWorkspace } from './response-policy-workspace';
+import {ResponsePolicyLocationChoices,type VerifiedPolicyLocationChoice} from './response-policy-location-choices';
+import {describeNamedLocationPolicy,namedLocationDraftChoices} from './response-policy-location-policy-choices';
 
 function conditionSummary(condition: ResponsePolicyV1['stages'][number]['condition']) {
   if (condition.kind === 'duration') return `Duration ≥ ${condition.minimumMs} ms`;
@@ -67,22 +69,30 @@ export function ResponsePolicyCameraWorkspace({ registryId, available = true, se
   const { access, loading, error } = useEffectiveAccess();
   const allowed = Boolean(available && scope && registryId && !loading && !error && access?.roles?.some((role) => role === 'admin' || role === 'viewer') &&
     hasAccess(access, { any: ['alerts.response_policies.read'] }));
+  const canEdit=allowed&&hasAccess(access,{any:['alerts.response_policies.configure']});
   if (!scope || !registryId) return null;
   if (selectedGeometryId !== undefined && (!selectedGeometryId || !geometryConfirmed || !Number.isSafeInteger(selectedCalibrationVersion) || !selectedCalibrationVersion || selectedCalibrationVersion < 1)) return <p role="status">{!allowed
     ? (locale.startsWith('ar') ? 'سياسات الاستجابة غير متاحة.' : 'Response policies are unavailable.')
     : !selectedGeometryId ? (locale.startsWith('ar') ? 'اختر شكلاً منشوراً.' : 'Select a published drawing to view its response policies.')
       : (locale.startsWith('ar') ? 'انشر تغييرات الرسم قبل عرض سياسات الاستجابة.' : 'Publish the selected drawing changes before viewing its response policies.')}</p>;
-  return <CameraCatalog key={JSON.stringify([scope, registryId, tenantId, selectedGeometryId, selectedCalibrationVersion])} scope={scope} tenantId={tenantId} registryId={registryId} allowed={allowed}
+  return <CameraCatalog key={JSON.stringify([scope, registryId, tenantId, selectedGeometryId, selectedCalibrationVersion])} scope={scope} tenantId={tenantId} registryId={registryId} allowed={allowed} canEdit={canEdit}
     selectedGeometryId={selectedGeometryId ?? undefined} selectedCalibrationVersion={selectedCalibrationVersion} locale={locale} authority={JSON.stringify([access, loading, Boolean(error)])} />;
 }
 
-function CameraCatalog({ scope, tenantId, registryId, allowed, authority, selectedGeometryId, selectedCalibrationVersion, locale }: { scope: string; tenantId?: string; registryId: string; allowed: boolean; authority: string; selectedGeometryId?: string; selectedCalibrationVersion?: number | null; locale: string }) {
+function CameraCatalog({ scope, tenantId, registryId, allowed, canEdit,authority, selectedGeometryId, selectedCalibrationVersion, locale }: { scope: string; tenantId?: string; registryId: string; allowed: boolean;canEdit:boolean; authority: string; selectedGeometryId?: string; selectedCalibrationVersion?: number | null; locale: string }) {
   const [catalog, setCatalog] = useState<{ authority: string; data: ResponsePolicyCatalog } | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const current = useRef({ authority, epoch: 0 });
   if (current.current.authority !== authority) current.current = { authority, epoch: current.current.epoch + 1 };
   const version = JSON.stringify([authority, current.current.epoch]);
+  const [named,setNamed]=useState<{key:string;data:VerifiedPolicyLocationChoice|null}|null>(null);
+  const [locationRefs,setLocationRefs]=useState<{authority:string;items:ResponsePolicyV1['location'][]}|null>(null);
+  const policyLocations=useCallback((locations:ResponsePolicyV1['location'][])=>{
+    const values=[...new Map(locations.filter(item=>item.kind==='named_location').map(item=>[JSON.stringify(item),item])).values()];
+    setLocationRefs(previous=>previous?.authority===version&&JSON.stringify(previous.items)===JSON.stringify(values)?previous:{authority:version,items:values});
+  },[version]);
+  const references=locationRefs?.authority===version?locationRefs.items:[];
   useEffect(() => {
     const controller = new AbortController();
     setCatalog(null); setFailed(false);
@@ -98,12 +108,18 @@ function CameraCatalog({ scope, tenantId, registryId, allowed, authority, select
     return () => controller.abort();
   }, [scope, registryId, allowed, version, retry, selectedGeometryId, selectedCalibrationVersion]);
   const available = allowed && catalog?.authority === version ? catalog.data : null;
-  const createChoices = available ? classifiedDraftChoices(available) : [];
+  const namedKey=JSON.stringify([version,available]),verifiedNamed=allowed&&available&&named&&named.key===namedKey&&named.data&&named.data.location.tenantId===tenantId?named.data:null;
+  const selectNamed=useCallback((data:VerifiedPolicyLocationChoice|null)=>setNamed({key:namedKey,data}),[namedKey]);
+  const createChoices = available ? [...classifiedDraftChoices(available),...(verifiedNamed?namedLocationDraftChoices(verifiedNamed):[])] : [];
   return <>
     {allowed && failed && <div role="status">{locale.startsWith('ar') ? 'خيارات سياسة الاستجابة غير متاحة.' : 'Response policy choices are unavailable.'} <button type="button" onClick={() => setRetry((value) => value + 1)}>{locale.startsWith('ar') ? 'إعادة المحاولة' : 'Retry'}</button></div>}
     {allowed && !failed && !available && <p role="status">Loading response policy choices…</p>}
+    {available&&tenantId&&(canEdit||references.length>0)&&<ResponsePolicyLocationChoices key={namedKey} scope={scope} tenantId={tenantId} siteId={available.camera.siteId}
+      anchorCatalog={available} authority={namedKey} canEdit={canEdit} references={references} onSelection={selectNamed}/>}
     <ResponsePolicyWorkspace key={JSON.stringify([scope, registryId, tenantId, version, available])} enabled={allowed}
       routeConfiguration
-      tenantId={tenantId} createChoices={createChoices} describePolicy={(policy) => available ? describeCameraPolicy(available, policy) : null} />
+      onPolicyLocations={policyLocations} selectedLocation={verifiedNamed?{kind:'named_location',id:verifiedNamed.location.locationId,siteId:verifiedNamed.location.siteId,revision:verifiedNamed.location.revisionId}:undefined}
+      tenantId={tenantId} createChoices={createChoices} describePolicy={(policy) => available ? policy.location.kind==='named_location'?
+        verifiedNamed?describeNamedLocationPolicy(verifiedNamed,policy):null:describeCameraPolicy(available, policy) : null} />
   </>;
 }

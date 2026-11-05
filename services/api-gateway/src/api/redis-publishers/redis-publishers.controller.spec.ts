@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
+import {ROLES_KEY} from '../../auth/roles.decorator';
 import { RedisPublishersController } from './redis-publishers.controller';
 import { RedisPublishersService } from './redis-publishers.service';
 
@@ -32,6 +33,15 @@ describe('RedisPublishersController', () => {
     );
 
     expect(permissions).toEqual(['topology.service_identity.configure']);
+    expect(Reflect.getMetadata(ROLES_KEY,RedisPublishersController.prototype.create)).toEqual(['admin']);
+  });
+
+  it('refuses an association create without an authenticated actor before forwarding',async()=>{
+    const module=await Test.createTestingModule({controllers:[RedisPublishersController],providers:[{provide:RedisPublishersService,useValue:service}]}).compile();
+    const app=module.createNestApplication();await app.init();
+    try{await request(app.getHttpServer()).post('/api/redis-publishers').send({publisherId:'broker-a',displayName:'Broker',allowedStreams:['analytics:measurements:v2'],
+      measurementServiceClientId:'different-did-client'}).expect(401);expect(service.create).not.toHaveBeenCalled();}
+    finally{await app.close();}
   });
 
   it('passes tenant, actor, and body to the create bridge', () => {

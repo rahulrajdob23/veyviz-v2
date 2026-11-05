@@ -53,6 +53,7 @@ import { cn } from '@/lib/utils';
 type RedisCopy = (key: string, values?: Record<string, string | number>) => string;
 
 type RedisPublisherFormState = {
+  measurementServiceClientId:string;
   publisherId: string;
   displayName: string;
   vendor: string;
@@ -73,6 +74,7 @@ type OneTimeSecretState = {
 
 function emptyForm(): RedisPublisherFormState {
   return {
+    measurementServiceClientId:'',
     publisherId: '',
     displayName: '',
     vendor: '',
@@ -164,6 +166,7 @@ function toCreateInput(form: RedisPublisherFormState, redisDb: number): RedisPub
     contactEmail: form.contactEmail.trim() || undefined,
     environment: form.environment.trim() || undefined,
     allowedStreams: form.allowedStreams,
+    measurementServiceClientId:form.allowedStreams.includes('analytics:measurements:v2')?form.measurementServiceClientId.trim()||undefined:undefined,
     redisDb,
     expiresAt: form.expiresAt.trim() || undefined,
   };
@@ -306,6 +309,9 @@ export function RedisPublisherOpsScreen() {
     if (!form.allowedStreams.length) {
       toast({ title: tRedis('toasts.streamRequired'), variant: 'destructive' });
       return;
+    }
+    if(form.allowedStreams.includes('analytics:measurements:v2')&&!form.measurementServiceClientId.trim()){
+      toast({title:tRedis('toasts.measurementClientRequired'),variant:'destructive'});return;
     }
     const redisDb = parseRedisPublisherRedisDb(form.redisDb);
     if (redisDb === null) {
@@ -736,6 +742,7 @@ function RedisPublisherCard({
           />
           <Field label={tRedis('fields.redisDb')} value={String(publisher.redisDb)} />
           <Field label={tRedis('fields.username')} value={publisher.username} breakAll />
+          {publisher.measurementServiceClientId&&<Field label={tRedis('create.measurementServiceClientId')} value={publisher.measurementServiceClientId} breakAll />}
           <Field
             label={tRedis('fields.status')}
             value={formatRedisPublisherStatus(publisher.status)}
@@ -997,6 +1004,12 @@ function CreatePublisherDialog({
                 <Input id="redisDb" type="number" min={0} max={0} value={form.redisDb} readOnly />
                 <p className="text-muted-foreground text-xs">{tRedis('create.redisDbHelp')}</p>
               </div>
+              {form.allowedStreams.includes('analytics:measurements:v2')&&<div className="space-y-2">
+                <Label htmlFor="measurementServiceClientId">{tRedis('create.measurementServiceClientId')}</Label>
+                <Input id="measurementServiceClientId" value={form.measurementServiceClientId}
+                  onChange={event=>onChange({...form,measurementServiceClientId:event.target.value})}/>
+                <p className="text-muted-foreground text-xs">{tRedis('create.measurementServiceClientHelp')}</p>
+              </div>}
               <div className="space-y-2">
                 <Label htmlFor="expiresAt">{tRedis('create.expiresAt')}</Label>
                 <Input

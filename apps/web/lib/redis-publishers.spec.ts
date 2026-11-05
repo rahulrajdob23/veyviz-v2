@@ -54,6 +54,7 @@ describe('redis publisher helpers', () => {
           username: 'redis_vendor_ai_prod_writer',
           allowedStreams: ['analytics:lnpr'],
           passwordSha256Hex: 'should-not-surface',
+          measurementServiceClientId:'different-did-client',
         },
         oneTimePassword: 'plain-once',
       },
@@ -61,6 +62,7 @@ describe('redis publisher helpers', () => {
 
     expect(hasOneTimePassword(result)).toBe(true);
     expect(result?.oneTimePassword).toBe('plain-once');
+    expect(result?.publisher.measurementServiceClientId).toBe('different-did-client');
     expect(JSON.stringify(result?.publisher)).not.toContain('passwordSha256Hex');
   });
 

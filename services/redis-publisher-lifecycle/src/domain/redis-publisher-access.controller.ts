@@ -2,6 +2,7 @@ import { BadRequestException, Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { requireInternalServiceToken } from '../auth/internal-auth';
 import { RedisPublisherAccessService } from '../services/redis-publisher-access.service';
+import {REDIS_MEASUREMENT_ROUTE_RESOLVE,RedisMeasurementRouteRequestV1Schema} from '@veyviz/contracts/dist/redis-measurement-route-v1';
 
 type RedisPublisherMessage = {
   tenantId?: string;
@@ -14,6 +15,12 @@ type RedisPublisherMessage = {
 @Controller()
 export class RedisPublisherAccessDomainController {
   constructor(private readonly redisPublishers: RedisPublisherAccessService) {}
+
+  @MessagePattern({cmd:REDIS_MEASUREMENT_ROUTE_RESOLVE})
+  measurementRoute(@Payload() raw:unknown){
+    const request=RedisMeasurementRouteRequestV1Schema.parse(raw);requireInternalServiceToken(request,'redis measurement route');
+    const {internalToken:_token,...scope}=request;return this.redisPublishers.resolveMeasurementRoute(scope);
+  }
 
   @MessagePattern({ cmd: 'redis-publisher-access.list' })
   list(@Payload() payload: RedisPublisherMessage) {

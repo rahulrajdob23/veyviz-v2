@@ -12,6 +12,7 @@ type Choices = Pick<ComponentProps<typeof ResponsePolicyEditor>, 'locations' | '
 type CreateChoice = { label: string; location: ResponsePolicyV1['location']; selector: Omit<ResponsePolicyV1['selectors'][number], 'id'> };
 type Props = { enabled?: boolean; choices?: Choices; policyLabels?: Array<{ id: string; label: string }>;
   tenantId?: string; createChoices?: CreateChoice[];routeConfiguration?:boolean;
+  onPolicyLocations?:(locations:ResponsePolicyV1['location'][])=>void;selectedLocation?:ResponsePolicyV1['location'];
   describePolicy?: (policy: ResponsePolicyV1) => { label: string; choices: Choices } | null };
 type Attempt = { serialized: string; expectedRevision: number; commandId: string; policy: ResponsePolicyV1; action: 'draft' | 'published'; uncertain: boolean };
 
@@ -38,7 +39,7 @@ export function ResponsePolicyWorkspace(props: Props) {
   return <PolicyWorkspace key={scope} {...props} scope={scope} authority={authority} canRead={!loading && !error && canRead} canEdit={!loading && !error && canEdit} />;
 }
 
-function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLabels, describePolicy, tenantId, createChoices = [],routeConfiguration }: Props & { scope: string; authority: string;canRead: boolean; canEdit: boolean }) {
+function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLabels, describePolicy, tenantId, createChoices = [],routeConfiguration,onPolicyLocations,selectedLocation }: Props & { scope: string; authority: string;canRead: boolean; canEdit: boolean }) {
   const [policies, setPolicies] = useState<ResponsePolicyV1[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadedAuthority, setLoadedAuthority] = useState('');
@@ -61,14 +62,15 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
   const attempt = useRef<Attempt | null>(null);
   const draftRef = useRef<ResponsePolicyV1 | null>(null);
   const inflight = useRef(false);
+  const locationListener=useRef(onPolicyLocations);locationListener.current=onPolicyLocations;
   useEffect(() => {
     const controller = new AbortController(); const generation = ++lifetime.current;
     previewAbort.current?.abort(); previewAbort.current = null; setPreview(null); setConflictCurrent(null);
     inflight.current = false; setBusy(false);
-    if (!canRead) { setPolicies(null); return () => { controller.abort(); lifetime.current++; }; }
+    if (!canRead) { setPolicies(null);locationListener.current?.([]); return () => { controller.abort(); lifetime.current++; }; }
     setMessage('');
     void listPolicies(scope, controller.signal).then((result) => {
-      if (generation === lifetime.current) { setPolicies(result.data.policies); setHasMore(Boolean(result.data.nextCursor)); setLoadedAuthority(authorityVersion); }
+      if (generation === lifetime.current) { setPolicies(result.data.policies); setHasMore(Boolean(result.data.nextCursor)); setLoadedAuthority(authorityVersion);locationListener.current?.(result.data.policies.map(item=>item.location)); }
     }).catch((error) => {
       if (controller.signal.aborted || generation !== lifetime.current) return;
       if (error instanceof PolicyRequestError && [401, 403].includes(error.status)) { setDenied(true); setPolicies(null); }
@@ -172,7 +174,7 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
   const visiblePolicies = loadedAuthority === authorityVersion ? policies : null;
   const conflict = conflictCurrent?.authority === authorityVersion && visiblePolicies ? conflictCurrent.policy : null;
   const described = visiblePolicies?.map((policy) => ({ policy, detail: describePolicy?.(policy) ?? null })) ?? [];
-  const selectedDetail = selected && describePolicy ? describePolicy(selected) : null;
+  const selectedDetail = selected && describePolicy ? describePolicy(draftRef.current??selected) : null;
   const editorChoices = describePolicy ? selectedDetail?.choices : choices;
   const startCreate = () => {
     const choice = createChoices.find(item => JSON.stringify(item) === createChoice);
@@ -218,6 +220,13 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
       setCreating(false); attempt.current = null; draftRef.current = null; setConflictCurrent(null); setPreview(null);
       setMessage('Saved configuration loaded. Policy execution is unavailable.');
     }}>Reload saved version (discard this draft)</button>}
+    {selected&&selectedLocation&&JSON.stringify((draftRef.current??selected).location)!==JSON.stringify(selectedLocation)&&<div>
+      <p>Use the selected owner revision only when it includes this policy's existing sources.</p>
+      <button type="button" disabled={!canEdit||busy||Boolean(attempt.current)||Boolean(conflict)||!describePolicy?.({...(draftRef.current??selected),location:selectedLocation})}
+        onClick={()=>{if(!canEdit||busy||attempt.current||conflict)return;const next={...(draftRef.current??selected),location:selectedLocation};
+          if(!describePolicy?.(next))return;draftRef.current=next;setSelected({...selected});previewAbort.current?.abort();setPreview(null);setMessage('Selected location applied to this draft. Save the configuration to keep it.');}}
+      >Use selected named location</button>
+    </div>}
     {selected && editorChoices && visiblePolicies && !creating && <p>Configuration status: {selected.state === 'published' ? 'Published' : selected.state === 'preview' ? 'Preview' : 'Draft'}</p>}
     {selected && editorChoices && (creating || visiblePolicies?.some((item) => item.policyId === selected.policyId &&
       (item.revision === selected.revision || item.revision === attempt.current?.policy.revision))) && <ResponsePolicyEditor

@@ -1342,6 +1342,9 @@ alertsRuntime:
   whatsappProvider: meta
   attachImage: 'true'
 
+mongodbIndexMigrations:
+  policyLocationIndexes: true
+
 forensicsIntegration:
   callbackClientIdsByTenantJson: '{"gated-community":"n100-local-ai-gated-community"}'
   evidencePolicyBindingsJson: '{"gated-community":{"bucket":"veyviz-staging-forensics","policyId":"standard-30d","retentionDays":30,"bindingRef":"user-approved-forensics-upload-20261015"}}'

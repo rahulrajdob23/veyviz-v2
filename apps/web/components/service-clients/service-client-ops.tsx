@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { CopyButton } from '@/components/CopyButton';
+import { ServiceClientCsrExchange } from './service-client-csr-exchange';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -2219,6 +2220,7 @@ function BootstrapDialog({
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-800 dark:text-emerald-200">
               {t('bootstrap.copyOnceNotice')}
             </div>
+            {client && <ServiceClientCsrExchange key={`${client.clientId}/${bundle.expiresAt}`} bundle={bundle} client={client} />}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <Label>{t('bootstrap.codeLabel')}</Label>

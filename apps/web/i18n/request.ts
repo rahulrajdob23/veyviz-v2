@@ -14,6 +14,7 @@ import { REPORTS_MESSAGES } from '@/i18n/messages/reports';
 import { ANALYTICS_MESSAGES } from '@/i18n/messages/analytics';
 import { SETTINGS_MESSAGES } from '@/i18n/messages/settings';
 import { SERVICE_CLIENT_SCOPE_MESSAGES } from '@/i18n/messages/service-client-scope';
+import { SERVICE_CLIENT_CSR_MESSAGES } from '@/i18n/messages/service-client-csr';
 import { ALERTS_WORKSPACE_MESSAGES } from '@/i18n/messages/alerts-workspace';
 
 const LOCALE_HEADER_NAMES = ['x-app-locale', 'x-locale', 'x-next-intl-locale'] as const;
@@ -58,6 +59,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
   const messages = [
     SETTINGS_MESSAGES[locale],
     SERVICE_CLIENT_SCOPE_MESSAGES[locale],
+    SERVICE_CLIENT_CSR_MESSAGES[locale],
     ALERTS_WORKSPACE_MESSAGES[locale],
     IAM_MESSAGES[locale],
     INVENTORY_MESSAGES[locale],

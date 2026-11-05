@@ -816,6 +816,7 @@ mongodb:
 #   - Indexes not named here are never touched. This is not syncIndexes().
 mongodbIndexMigrations:
   enabled: true
+  policyLocationIndexes: false
   hookWeight: -5
   backoffLimit: 1
   # A stale lock can be claimed after 15 minutes. Leave time for that claim and

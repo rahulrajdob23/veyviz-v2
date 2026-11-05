@@ -3,9 +3,11 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes,randomUUID } from 'crypto';
 import { readFile } from 'fs/promises';
 import Redis from 'ioredis';
 import type { Model } from 'mongoose';
@@ -30,8 +32,11 @@ import {
   RedisPublisherRotatePasswordResponse,
   RedisPublisherRuntimeRegistry,
 } from '@veyviz/shared/dist/domain/redis-publisher';
-import { RedisPublisherAccessEntity } from '../models/redis-publisher-access.model';
+import { RedisPublisherAccessEntity,readRedisMeasurementAssociation } from '../models/redis-publisher-access.model';
 import { PolicyAuditClient } from './policy-audit.client';
+import {MeasurementServiceClient} from './measurement-service-client';
+import {RedisMeasurementAssociationV1Schema,RedisMeasurementSourceV1Schema,RedisMeasurementRouteResultV1Schema} from '@veyviz/contracts/dist/redis-measurement-route-v1';
+import {MEASUREMENT_V2_REDIS_STREAM} from '@veyviz/shared/dist/domain/redis-publisher';
 
 type RedisPublisherRecord = RedisPublisherAccessEntity & {
   createdAt?: Date;
@@ -92,6 +97,7 @@ export class RedisPublisherAccessService {
     @InjectModel(RedisPublisherAccessEntity.name)
     private readonly model: Model<RedisPublisherAccessEntity>,
     private readonly audit: PolicyAuditClient,
+    @Optional() private readonly measurementClients?:MeasurementServiceClient,
   ) {}
 
   async list(tenantId: string) {
@@ -120,6 +126,17 @@ export class RedisPublisherAccessService {
       throw new ConflictException('redis publisher already exists');
     }
 
+    const allowedStreams=this.normalizeAllowedStreams(body.allowedStreams),producerGeneration=`gen_${randomBytes(16).toString('hex')}`;
+    if(body.measurementAssociation!==undefined)throw new BadRequestException('measurement association is assigned by the owner');
+    let measurementAssociation:RedisPublisherAccessEntity['measurementAssociation'];
+    if(body.measurementServiceClientId!==undefined){
+      if(!actorId?.trim()||actorId==='system'||!allowedStreams.includes(MEASUREMENT_V2_REDIS_STREAM))throw new BadRequestException('measurement association requires a named actor and measurement stream');
+      const serviceClientId=this.requireNonEmptyString(body.measurementServiceClientId,'measurementServiceClientId');
+      if(!this.measurementClients)throw new ServiceUnavailableException('measurement_service_client_unavailable');
+      measurementAssociation=RedisMeasurementAssociationV1Schema.parse({version:1,associationId:`redis-measurement:${randomUUID()}`,serviceClientId,producerGeneration});
+      await this.measurementClients.requireTenantClient(resolvedTenantId,serviceClientId);
+    }
+
     const oneTimePassword = this.generatePassword();
     const passwordSha256Hex = this.hashRedisPassword(oneTimePassword);
     const now = new Date();
@@ -133,9 +150,10 @@ export class RedisPublisherAccessService {
       environment: this.optionalString(body.environment),
       status: 'active',
       username: this.toRedisUsername(resolvedTenantId, publisherId),
-      producerGeneration: `gen_${randomBytes(16).toString('hex')}`,
+      producerGeneration,
+      ...(measurementAssociation?{measurementAssociation}:{}),
       passwordSha256Hex,
-      allowedStreams: this.normalizeAllowedStreams(body.allowedStreams),
+      allowedStreams,
       allowedCommands: DEFAULT_COMMANDS,
       keySchema: DEFAULT_KEY_SCHEMA,
       redisDb: this.normalizeRedisDb(body.redisDb),
@@ -161,6 +179,19 @@ export class RedisPublisherAccessService {
       }
       throw error;
     }
+  }
+
+  async resolveMeasurementRoute(raw:unknown){
+    const source=RedisMeasurementSourceV1Schema.parse(raw),row=await this.requirePublisher(source.tenantId,source.publisherId);
+    const association=RedisMeasurementAssociationV1Schema.safeParse(row.measurementAssociation);
+    const expiry=row.expiresAt,invalidExpiry=expiry!==undefined&&expiry!==null&&!Number.isFinite(expiry instanceof Date?expiry.getTime():Date.parse(String(expiry)));
+    if(row.status!=='active'||this.isExpired(row.expiresAt)||invalidExpiry||
+      this.readKeySchema(row)!=='v2'||row.producerGeneration===undefined||!association.success||
+      this.readProducerGeneration(row)!==source.producerGeneration||association.data.producerGeneration!==source.producerGeneration||
+      !this.normalizeAllowedStreams(row.allowedStreams).includes(MEASUREMENT_V2_REDIS_STREAM)||
+      this.toPublisherStreamKey(row,MEASUREMENT_V2_REDIS_STREAM)!==source.sourceStreamKey)throw new ServiceUnavailableException('issued_broker_mapping_unavailable');
+    return RedisMeasurementRouteResultV1Schema.parse({data:{tenantId:row.tenantId,publisherId:association.data.serviceClientId,brokerPublisherId:row.publisherId,
+      producerGeneration:source.producerGeneration,sourceStreamKey:source.sourceStreamKey,credentialRef:association.data.associationId}});
   }
 
   async rotatePassword(
@@ -538,6 +569,7 @@ export class RedisPublisherAccessService {
       tenantId: row.tenantId,
       publisherId: row.publisherId,
       displayName: row.displayName,
+      ...(row.measurementAssociation?{measurementServiceClientId:readRedisMeasurementAssociation(row.measurementAssociation).serviceClientId}:{}),
       vendor: row.vendor,
       owner: row.owner,
       contactEmail: row.contactEmail,

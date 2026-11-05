@@ -22,6 +22,7 @@ export const RedisPublisherCreateSchema = z.object({
   allowedStreams: z.array(RedisPublisherAllowedStreamSchema).min(1),
   redisDb: z.number().int().min(0).optional(),
   expiresAt: z.string().datetime().optional(),
+  measurementServiceClientId:z.string().trim().min(1).max(200).optional(),
 });
 
 export type RedisPublisherCreateInput = z.infer<

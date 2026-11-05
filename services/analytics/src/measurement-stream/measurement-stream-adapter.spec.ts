@@ -53,3 +53,17 @@ it('composes strict nested schemas and only records malformed content through th
   expect(DurableMeasurementOutcomeSchema.safeParse({ version: 1, disposition: 'committed',
     receipt: { eventId: 'wrong', result: 'accepted', forgedAuthority: true } }).success).toBe(false);
 });
+
+it('accepts the actual current-work response without inventing a stream variant', async () => {
+  const fixture = transportFixture('camera-a');
+  const { streamVariant: _streamVariant, ...current } = fixture.authority;
+  const authority = new MeasurementStreamAuthority({ ...fixture.ports, resolveCurrentWork: async () => current });
+  const frame=MeasurementBrokerEnvelopeSchema.parse({version:1,frame:fixture.frame,workClaim:fixture.workClaim}).frame;
+  const resolved = await authority.currentWork(fixture.route, frame, fixture.workClaim);
+  expect(resolved).not.toHaveProperty('streamVariant'); expect(resolved.fence).toEqual(fixture.fence);
+  const submitDurable = jest.fn(async () => ({ version: 1 as const, disposition: 'committed' as const,
+    receipt: { eventId: fixture.frame.eventId, result: 'accepted' as const } }));
+  expect((await new MeasurementStreamAdapter({ submitDurable, recordTransportRejection: jest.fn() }, authority)
+    .accept(fixture.fields(), '2000-0')).disposition).toBe('committed');
+  expect(submitDurable).toHaveBeenCalledWith('tenant-a', 'worker-a', fixture.frame, fixture.fence);
+});

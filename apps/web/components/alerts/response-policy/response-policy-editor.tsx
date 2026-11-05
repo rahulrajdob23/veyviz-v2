@@ -51,6 +51,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, routeScope,ca
   const [routeAccess,setRouteAccess]=useState<Record<string,{key:string;refs:string[];ready:boolean}>>({});
   const routeContext=JSON.stringify({...draft,stages:draft.stages.map(stage=>({...stage,routeRefs:[]}))});
   const sourceKey = (source: Props['sources'][number]) => JSON.stringify([source.id, source.kind, source.domainClass, source.binding]);
+  const memberBinding=(selector:ResponsePolicyV1['selectors'][number])=>draft.location.kind==='named_location'?sources.find(source=>matchesSource(source,selector))?.binding:undefined;
   useEffect(() => { if (newSource && !sources.some((source) => source.binding?.creatable && sourceKey(source) === newSource)) setNewSource(''); }, [sources, newSource]);
   const change = (patch: Partial<ResponsePolicyV1>) => { if (!canEdit || pendingAction) return; const next = { ...draft, ...patch }; setDraft(next); onDraftChange?.(next); setInvalid(false); };
   const stage = (index: number, patch: Partial<Stage>) => change({ stages: draft.stages.map((item, at) => at === index ? { ...item, ...patch } : item) });
@@ -90,7 +91,9 @@ function PolicyForm({ policy, locations, sources, cameras, routes, routeScope,ca
         <p>Source: {sources.find((source) => matchesSource(source, selector))?.label}</p>
         {sources.some((source) => matchesSource(source, selector) && source.binding && !source.binding.creatable) && <p>Classification required before publication.</p>}
         <p>Changing the source is unavailable.</p>
-        <label>Cameras <select multiple value={selector.registryIds.filter((id) => allowed(cameras, id))} onChange={(event) => change({ selectors: draft.selectors.map((item, at) => at === index ? { ...item, registryIds: multi(event) } : item) })}>{options(cameras)}</select></label>
+        <label>Cameras <select multiple disabled={Boolean(memberBinding(selector))} value={selector.registryIds.filter((id) => allowed(cameras, id))}
+          onChange={(event) => {if(memberBinding(selector))return;change({ selectors: draft.selectors.map((item, at) => at === index ? { ...item, registryIds: multi(event) } : item) });}}>
+          {options(memberBinding(selector)?cameras.filter(camera=>camera.id===memberBinding(selector)?.registryId):cameras)}</select></label>
       </fieldset>)}
       {sources.some((source) => source.binding?.creatable) && <div><label>Add source <select value={newSource} onChange={(event) => setNewSource(event.target.value)}>
         <option value="">Select a classified source</option>{sources.map((source) => source.binding?.creatable &&

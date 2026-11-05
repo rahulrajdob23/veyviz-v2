@@ -9229,7 +9229,7 @@ function randomRuntimeSecretNamesBlock() {
     -1,
     `${TENANT_CELL_MAIN_TF} no longer declares random_runtime_secret_names`,
   );
-  const end = text.indexOf(']), local.keycloak_realm_bootstrap_secret_names)', start);
+  const end = text.indexOf(']), local.keycloak_realm_bootstrap_secret_names', start);
   assert.notEqual(end, -1, `${TENANT_CELL_MAIN_TF}: random_runtime_secret_names does not close`);
   // Scoped to the list on purpose. main.tf carries operator_owned_runtime_secret_names too, and
   // a validation forbids the two intersecting, so a whole-file search would accept a secret that

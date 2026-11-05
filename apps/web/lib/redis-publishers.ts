@@ -3,6 +3,7 @@ import { REDIS_PUBLISHER_ALLOWED_STREAMS, REDIS_PUBLISHER_DEFAULT_COMMANDS } fro
 export type RedisPublisherStatus = 'active' | 'revoked' | string;
 
 export type RedisPublisherSummary = {
+  measurementServiceClientId?:string;
   tenantId?: string;
   publisherId: string;
   displayName: string;
@@ -27,6 +28,7 @@ export type RedisPublisherSummary = {
 };
 
 export type RedisPublisherCreateInput = {
+  measurementServiceClientId?:string;
   publisherId: string;
   displayName: string;
   vendor?: string;
@@ -221,6 +223,7 @@ export function normalizeRedisPublisherDetail(value: unknown): RedisPublisherSum
     tenantId: asString(obj.tenantId) || undefined,
     publisherId,
     displayName: asString(obj.displayName) || publisherId,
+    ...(asString(obj.measurementServiceClientId)?{measurementServiceClientId:asString(obj.measurementServiceClientId)}:{}),
     vendor: asString(obj.vendor) || undefined,
     owner: asString(obj.owner) || undefined,
     contactEmail: asString(obj.contactEmail) || undefined,

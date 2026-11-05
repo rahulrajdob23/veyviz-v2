@@ -512,6 +512,8 @@ data:
   REDIS_PUBLISHER_LIFECYCLE_HOST: 0.0.0.0
   REDIS_PUBLISHER_LIFECYCLE_PORT: "7013"
   REDIS_PUBLISHER_LIFECYCLE_MONGO_DB: {{ $lifecycle.databaseName | default "veyviz_redis_publisher_lifecycle" | quote }}
+  DEVICE_IDENTITY_SERVICE_HOST: device-identity-service
+  DEVICE_IDENTITY_SERVICE_PORT: "7012"
   INTERNAL_SERVICE_TLS_ENABLED: "true"
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
   INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
@@ -547,6 +549,8 @@ spec:
         path: "INTERNAL_SERVICE_TOKEN"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-redis-publisher-lifecycle-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -599,6 +603,8 @@ spec:
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
             - name: REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
             - name: NODE_EXTRA_CA_CERTS
               value: /run/internal-http-pki/node-extra-ca-bundle.crt
           envFrom:
@@ -687,6 +693,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: redis-publisher-bridge
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: analytics-service
       ports:
         - port: 7013
           protocol: TCP
@@ -720,6 +729,13 @@ spec:
               app.kubernetes.io/name: redis-publisher-gateway
       ports:
         - port: 6379
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+      ports:
+        - port: 7012
           protocol: TCP
 {{- end }}
 {{- if or $iam.enabled $lifecycle.enabled }}

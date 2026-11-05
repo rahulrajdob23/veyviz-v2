@@ -44,9 +44,11 @@ import { ExactCrossingMachineIntakeService } from '../operator-first/exact-cross
 import { QueueIncidentProjectionService } from '../queue-provenance/queue-projection.service';
 import { QueueIncidentDetectionEntity, QueueIncidentDetectionSchema, QueueIncidentCursorEntity, QueueIncidentCursorSchema } from '../queue-provenance/queue-projection.model';
 
-import { MeasurementStreamRuntime } from '../measurement-stream/measurement-stream-runtime';
+import { MeasurementStreamRuntime,MEASUREMENT_STREAM_AUTHORITY_PORTS } from '../measurement-stream/measurement-stream-runtime';
+import {MeasurementStreamAuthorityRuntimeClient} from '../measurement-stream/measurement-stream-authority-runtime-client';
 
 const ANALYTICS_RUNTIME_PROVIDERS = [
+  MeasurementStreamAuthorityRuntimeClient,
   MeasurementStreamRuntime,
   QueueIncidentProjectionService,
   RealtimeWsService,
@@ -116,6 +118,7 @@ const SITE_ESTIMATE_HISTORY_READER_PROVIDER = {
   ],
   providers: [
     ...ANALYTICS_RUNTIME_PROVIDERS,
+    {provide:MEASUREMENT_STREAM_AUTHORITY_PORTS,useExisting:MeasurementStreamAuthorityRuntimeClient},
     { provide: CONFIGURED_EVALUATION_AUTHORITY, useExisting: MeasurementConfiguredEvaluationOwner },
     TopologyOperatorFactConfigurationOwner,
     OPERATOR_FACT_READER_PROVIDER,

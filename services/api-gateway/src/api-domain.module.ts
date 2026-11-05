@@ -84,6 +84,8 @@ import { TopologySyncController } from './api/topology/topology-sync.controller'
 import { TopologySyncService } from './api/topology/topology-sync.service';
 import { SupervisionConfigurationController } from './api/topology/supervision-configuration.controller';
 import { SupervisionConfigurationService } from './api/topology/supervision-configuration.service';
+import { PolicyLocationGatewayController } from './api/topology/policy-location.controller';
+import { PolicyLocationGatewayService } from './api/topology/policy-location.service';
 import { CameraCalibrationsController } from './api/topology/camera-calibrations.controller';
 import { CameraCalibrationsService } from './api/topology/camera-calibrations.service';
 import { CameraCalibrationFramesController } from './api/topology/camera-calibration-frames.controller';
@@ -247,6 +249,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     IntegrationsController,
     TopologySyncController,
     SupervisionConfigurationController,
+    PolicyLocationGatewayController,
     CameraCalibrationsController,
     CameraCalibrationFramesController,
     CameraCalibrationReadinessController,
@@ -278,6 +281,7 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
     RedisPublishersService,
     TopologySyncService,
     SupervisionConfigurationService,
+    PolicyLocationGatewayService,
     CameraCalibrationsService,
     CameraCalibrationFramesService,
     CameraCalibrationReadinessService,

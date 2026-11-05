@@ -33,6 +33,8 @@ const TENANT_FILTERED_COLLECTIONS = [
   'supervisionConfigurationHeads',
   'supervisionConfigurationRevisions',
   'cameraCalibrationFrames',
+  'policyLocationHeads',
+  'policyLocationRevisions',
 ];
 
 /**
@@ -107,6 +109,8 @@ function buildService({
     models[15] as never,
     models[16] as never,
     models[17] as never,
+    models[18] as never,
+    models[19] as never,
   );
   return { service, models, syncCounters, runtimeConfig };
 }

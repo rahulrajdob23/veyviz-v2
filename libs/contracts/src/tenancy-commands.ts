@@ -1311,6 +1311,8 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'sites',
     'supervisionConfigurationHeads',
     'supervisionConfigurationRevisions',
+    'policyLocationHeads',
+    'policyLocationRevisions',
     'site_operator_fact_configurations',
     'zones',
     'cameraCalibrations',

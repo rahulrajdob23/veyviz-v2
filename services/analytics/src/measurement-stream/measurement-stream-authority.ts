@@ -16,7 +16,7 @@ export class MeasurementAuthorityUnavailable extends Error {
 }
 export type MeasurementStreamAuthorityPorts = {
   resolveIssuedRoute(source: BrokerSource): Promise<IssuedMeasurementRoute | undefined>;
-  resolveCurrentWork(route: IssuedMeasurementRoute, registryId: string, claim: MeasurementWorkClaim): Promise<MeasurementWorkReadinessAuthority>;
+  resolveCurrentWork(route: IssuedMeasurementRoute, registryId: string, claim: MeasurementWorkClaim): Promise<Omit<MeasurementWorkReadinessAuthority, 'streamVariant'>>;
 };
 
 export class MeasurementStreamAuthority {
@@ -33,7 +33,7 @@ export class MeasurementStreamAuthority {
 
   async currentWork(route: IssuedMeasurementRoute, frame: CanonicalCameraMeasurementFrameV2, claim: MeasurementWorkClaim) {
     if (!this.ports) throw new MeasurementAuthorityUnavailable('measurement_authority_unavailable');
-    const authority = MeasurementWorkReadinessAuthoritySchema.parse(await this.ports.resolveCurrentWork(route, frame.registryId, claim));
+    const authority = MeasurementWorkReadinessAuthoritySchema.partial({streamVariant:true}).parse(await this.ports.resolveCurrentWork(route, frame.registryId, claim));
     const fence = authority.fence;
     if ((frame.tenantId !== undefined && frame.tenantId !== route.tenantId) || fence.tenantId !== route.tenantId ||
       fence.publisherId !== route.publisherId || fence.registryId !== frame.registryId || fence.state !== 'active' ||

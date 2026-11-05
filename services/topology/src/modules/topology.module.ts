@@ -3,6 +3,7 @@ import { SupervisionConfigurationHead, SupervisionConfigurationHeadSchema, Super
 import { SupervisionConfigurationService } from '../services/supervision-configuration.service';
 import { SupervisionConfigurationController } from '../domains/topology/supervision-configuration.controller';
 import { Module } from '@nestjs/common';
+import { PolicyLocationModule } from './policy-location.module';
 import { TaxonomyFenceService } from '../services/taxonomy-fence.service';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
 import { TopologyDomainController } from '../domains/topology/topology.controller';
@@ -41,6 +42,7 @@ import { SiteOperatorFactConfigurationController } from '../domains/topology/sit
     PolicyAuditBoundaryModule,
     RuntimeConfigBoundaryModule,
     SiteOperatorFactConfigurationModule,
+    PolicyLocationModule,
   ],
   controllers: [
     TopologyDomainController,

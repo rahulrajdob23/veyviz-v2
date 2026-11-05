@@ -2,6 +2,17 @@
 {{- $authPhase := $auth.phase | default "disabled" -}}
 {{- $plan := .Values.mongodbIndexMigrations | default dict -}}
 {{- $authorities := $plan.authorities | default list -}}
+{{- if hasKey $plan "policyLocationIndexes" -}}
+{{- if not (kindIs "bool" $plan.policyLocationIndexes) -}}{{- fail "mongodbIndexMigrations.policyLocationIndexes must be boolean" -}}{{- end -}}
+{{- if $plan.policyLocationIndexes -}}
+{{- $headIndex := dict "name" "policy_location_head_v1" "key" (list (list "tenantId" 1) (list "locationId" 1)) "options" (dict "unique" true) -}}
+{{- $revisionIndex := dict "name" "policy_location_revision_v1" "key" (list (list "tenantId" 1) (list "locationId" 1) (list "revision" 1)) "options" (dict "unique" true) -}}
+{{- $commandIndex := dict "name" "policy_location_command_v1" "key" (list (list "tenantId" 1) (list "commandId" 1)) "options" (dict "unique" true) -}}
+{{- $collections := list (dict "name" "topology_policy_location_heads" "indexes" (list $headIndex)) (dict "name" "topology_policy_location_revisions" "indexes" (list $revisionIndex $commandIndex)) -}}
+{{- $migration := dict "id" "20261105-topology-policy-locations-v1" "addOnly" true "collections" $collections -}}
+{{- $authorities = append $authorities (dict "name" "topology-policy-locations" "secretPath" "TOPOLOGY_URI" "migrations" (list $migration)) -}}
+{{- end -}}
+{{- end -}}
 {{- $retireI1 := false -}}
 {{- if hasKey $plan "i1RetireLegacyActiveIndex" -}}
 {{- if not (kindIs "bool" $plan.i1RetireLegacyActiveIndex) -}}{{- fail "mongodbIndexMigrations.i1RetireLegacyActiveIndex must be boolean" -}}{{- end -}}

@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   Req,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -43,6 +44,8 @@ export class RedisPublishersController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
   ) {
+    if(body.measurementServiceClientId&&(!req.user?.sub?.trim()||req.user.principalType&&req.user.principalType!=='user'||
+      req.user.tenantId!==undefined&&req.user.tenantId!==tenantId))throw new UnauthorizedException('An authenticated tenant administrator is required');
     return this.redisPublishers.create(tenantId, body, req.user?.sub);
   }
 

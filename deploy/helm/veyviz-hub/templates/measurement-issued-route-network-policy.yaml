@@ -1,0 +1,24 @@
+{{- if and .Values.runtimeBundle.enabled .Values.redisPublisherLifecycleService.enabled (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "analytics")) "true") }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: measurement-issued-route-did-ingress
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: device-identity-service
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: analytics-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis-publisher-lifecycle-service
+      ports:
+        - port: 7012
+          protocol: TCP
+{{- end }}

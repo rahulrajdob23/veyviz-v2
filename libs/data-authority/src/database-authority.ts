@@ -165,6 +165,8 @@ export const SERVICE_DATABASE_AUTHORITIES = [
       'sites',
       'supervisionConfigurationHeads',
       'supervisionConfigurationRevisions',
+      'policyLocationHeads',
+      'policyLocationRevisions',
       'site_operator_fact_configurations',
       'zones',
       'cameraCalibrations',

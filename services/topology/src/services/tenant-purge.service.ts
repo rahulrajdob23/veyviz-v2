@@ -1,4 +1,5 @@
 import { SupervisionConfigurationHead, SupervisionConfigurationRevision } from '../models/supervision-configuration.model';
+import { POLICY_LOCATION_HEAD, POLICY_LOCATION_REVISION } from '../models/policy-location.model';
 import { CameraCalibrationAssignmentReadinessEntity } from '../models/camera-calibration-readiness.model';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -80,6 +81,8 @@ const PURGED_COLLECTIONS = [
   'supervisionConfigurationHeads',
   'supervisionConfigurationRevisions',
   'cameraCalibrationFrames',
+  'policyLocationHeads',
+  'policyLocationRevisions',
 ] as const;
 
 /** Filtered on `_id`, not on `tenantId` — see the header. */
@@ -130,6 +133,8 @@ export class TenantPurgeService {
     @InjectModel(SupervisionConfigurationHead.name) private readonly supervisionHeads: Model<SupervisionConfigurationHead> = undefined!,
     @InjectModel(SupervisionConfigurationRevision.name) private readonly supervisionRevisions: Model<SupervisionConfigurationRevision> = undefined!,
     @InjectModel(CameraCalibrationFrameEntity.name) private readonly calibrationFrames: Model<CameraCalibrationFrameEntity> = undefined!,
+    @InjectModel(POLICY_LOCATION_HEAD) private readonly policyLocationHeads: Model<any> = undefined!,
+    @InjectModel(POLICY_LOCATION_REVISION) private readonly policyLocationRevisions: Model<any> = undefined!,
   ) {}
 
   /**
@@ -223,6 +228,8 @@ export class TenantPurgeService {
       this.supervisionHeads,
       this.supervisionRevisions,
       this.calibrationFrames,
+      this.policyLocationHeads,
+      this.policyLocationRevisions,
     ] as unknown as Model<unknown>[];
     if (models.length !== PURGED_COLLECTIONS.length) {
       throw new Error('topology purge collection list and model list disagree');

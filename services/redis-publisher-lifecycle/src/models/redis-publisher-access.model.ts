@@ -1,4 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import {RedisMeasurementAssociationV1Schema,type RedisMeasurementAssociationV1} from '@veyviz/contracts/dist/redis-measurement-route-v1';
+import {Schema as MongoSchema} from 'mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -10,6 +12,14 @@ import {
   RedisPublisherAllowedStream,
   RedisPublisherStatus,
 } from '@veyviz/shared/dist/domain/redis-publisher';
+
+const MeasurementAssociationSchema=new MongoSchema({version:{type:Number,enum:[1],required:true,immutable:true},
+  associationId:{type:String,required:true,immutable:true},serviceClientId:{type:String,required:true,immutable:true},
+  producerGeneration:{type:String,required:true,immutable:true}},{_id:false,versionKey:false,strict:'throw'});
+export function readRedisMeasurementAssociation(value:unknown){
+  const plain=value&&typeof value==='object'&&'toObject' in value&&typeof value.toObject==='function'?value.toObject():value;
+  return RedisMeasurementAssociationV1Schema.parse(plain);
+}
 
 @Schema({
   collection: 'redis_publisher_access',
@@ -47,6 +57,11 @@ export class RedisPublisherAccessEntity {
   /** Missing legacy values are derived at read time; never mint a new value on hydration. */
   @Prop({ immutable: true, maxlength: 128, match: REDIS_PUBLISHER_GENERATION_PATTERN })
   producerGeneration?: string;
+
+  @Prop({type:MeasurementAssociationSchema,immutable:true,default:undefined,validate:(value:unknown)=>{
+    if(value===undefined)return true;try{readRedisMeasurementAssociation(value);return true;}catch{return false;}
+  }})
+  measurementAssociation?: RedisMeasurementAssociationV1;
 
   @Prop({ required: true })
   passwordSha256Hex!: string;
