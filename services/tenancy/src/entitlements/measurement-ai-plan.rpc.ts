@@ -15,7 +15,7 @@ import { MeasurementPlanIntentReadSchema, MeasurementPlanIntentReadResponseSchem
 export class MeasurementAIPlanRpc {
   constructor(private readonly plans: MeasurementAIPlanService, @Optional() private readonly intents?: MeasurementPlanIntentService) {}
 
-  async readIntent(input: unknown) {
+  async readIntent(input: unknown): Promise<ReturnType<typeof MeasurementPlanIntentReadResponseSchema.parse>> {
     const message = input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
     requireInternalServiceToken(message as InternalMessage);
     refusePlatformScope({ tenantId: message.tenantId });

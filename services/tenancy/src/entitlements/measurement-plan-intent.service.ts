@@ -146,7 +146,7 @@ export class MeasurementPlanIntentService {
   }
  }
  /** Current only: an immutable older operation receipt is never a current owner authorization. */
- async readIntent(input:unknown){
+ async readIntent(input:unknown):Promise<ReturnType<typeof MeasurementPlanIntentReadResponseSchema.parse>>{
   this.markerRequired();
   const request=MeasurementPlanIntentReadSchema.parse(input),row=await this.tenant(request.tenantId),state=this.current(row.measurementPlanControl);
   if(!state||state.desired.fence.tenantId!==request.tenantId||state.desired.authorityEventId!==request.authorityEventId)throw unavailable();
@@ -157,7 +157,7 @@ export class MeasurementPlanIntentService {
   return MeasurementPlanIntentReadResponseSchema.parse({data:desired});
  }
  /** Issue once and wait for the exact completed writer ACK. Ineligible enable leaves AI closed. */
- async ensure(tenantId:string,operationId:string,actorId:string,target:'enabled'|'disabled'){
+ async ensure(tenantId:string,operationId:string,actorId:string,target:'enabled'|'disabled'):Promise<{state:'legacy'}|{state:'not_eligible'}|{state:'acknowledged';install:MeasurementPlanControlInstall;ack:unknown}>{
   const required=this.markerRequired(),row=await this.tenant(tenantId);let prior=this.current(row.measurementPlanControl);
   const held=this.hold(row.measurementAIHold);
   if(target==='enabled'&&held&&(held.state!=='release_pending'||held.releaseOperationId!==operationId))throw unavailable();

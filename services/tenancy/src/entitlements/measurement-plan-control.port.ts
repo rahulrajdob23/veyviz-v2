@@ -40,14 +40,14 @@ export class RpcMeasurementPlanControlPort implements MeasurementPlanControlPort
     }
   }
 
-  async accept(input: MeasurementPlanControlInstall) {
+  async accept(input: MeasurementPlanControlInstall): Promise<ReturnType<typeof MeasurementPlanControlAcceptedReceiptSchema.parse>> {
     const request = MeasurementPlanControlInstallSchema.parse(input);
     const receipt = MeasurementPlanControlAcceptedReceiptSchema.parse(await this.send(MEASUREMENT_PLAN_COMMANDS.accept, request));
     if (measurementWorkCanonical(receipt.install) !== measurementWorkCanonical(request)) throw new Error('Plan acceptance receipt scope mismatch');
     return receipt;
   }
 
-  async receipt(input: MeasurementPlanControlInstall) {
+  async receipt(input: MeasurementPlanControlInstall): Promise<ReturnType<typeof MeasurementPlanControlReceiptReadResponseSchema.parse>> {
     const request = MeasurementPlanControlInstallSchema.parse(input);
     const response = MeasurementPlanControlReceiptReadResponseSchema.parse(await this.send(MEASUREMENT_PLAN_COMMANDS.readAcceptance, request));
     if (response.data && measurementWorkCanonical(response.data.install) !== measurementWorkCanonical(request))
@@ -55,7 +55,7 @@ export class RpcMeasurementPlanControlPort implements MeasurementPlanControlPort
     return response;
   }
 
-  async current(input: { tenantId: string }) {
+  async current(input: { tenantId: string }): Promise<ReturnType<typeof MeasurementPlanControlCurrentResponseSchema.parse>> {
     const request = MeasurementPlanControlCurrentRequestSchema.parse(input);
     const response = MeasurementPlanControlCurrentResponseSchema.parse(await this.send(MEASUREMENT_PLAN_COMMANDS.current, request));
     if (response.data && response.data.fence.tenantId !== request.tenantId) throw new Error('Plan acknowledgement scope mismatch');
