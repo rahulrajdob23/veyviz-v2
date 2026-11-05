@@ -58,6 +58,7 @@ export const INTERNAL_COMMANDS = [
   'alerts.response-policy.cameras.v1',
   'alerts.response-policy.catalog.v1',
   'alerts.response-policy.default-recipients.v1',
+  'alerts.response-policy.ledger-choices.v1',
   'alerts.response-policy.list.v1',
   'alerts.response-policy.preview.v1',
   'alerts.response-policy.read.v1',
@@ -817,6 +818,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'alerts.response-policy.default-recipients.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy-route.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.ledger-choices.v1',
     handlers: ['services/alerts/src/response-policy/response-policy-route.owner.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
