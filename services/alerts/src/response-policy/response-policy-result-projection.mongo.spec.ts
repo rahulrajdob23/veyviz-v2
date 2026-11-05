@@ -1,12 +1,12 @@
 import {randomUUID} from 'node:crypto';
 import {createConnection,type Connection} from 'mongoose';
 import {ResponsePolicyResultProjection} from './response-policy-result-projection';
-import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema} from './response-policy.store';
+import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,type ResponsePolicyRecord} from './response-policy.store';
 import {AlertIncidentEntity,AlertIncidentSchema} from '../models/alert-incident.model';
 import {AlertEntity,AlertSchema} from '../models/alert.model';
 import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../models/alert-triage.model';
 import {ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema} from '../workflow/alerts-outbox.store';
-import {RESPONSE_POLICY_CHANGED_EVENT} from '@veyviz/contracts/dist/response-policy-result-v1';
+import {RESPONSE_POLICY_CHANGED_EVENT,ResponsePolicyResultV1Schema} from '@veyviz/contracts/dist/response-policy-result-v1';
 import {externalFact,policy,T0} from './response-policy.test-fixtures';
 import type {ActionableFact,CaseState,PolicyTransaction} from './response-policy.contract';
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
@@ -35,9 +35,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
  }
  async function committed(e:ReturnType<typeof example>,tx:PolicyTransaction){await tx.put('revision',String(e.p.revision),e.p);await tx.put('case',e.state.id,e.state);await tx.append('verified-fact',e.fact.id,e.fact);await tx.append('actionable',e.action.id,e.action);await projection.record(tx,e.p,e.state,[e.action]);}
  it('commits one immutable decision/view and durable notice without rewriting original evidence or resending on replay',async()=>{const e=example();await seed(e);
-  await store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx));const rows=connection.model(RESPONSE_POLICY_MODEL),outbox=connection.model(ALERTS_OUTBOX_MODEL);
-  const saved=await rows.findOne({kind:'incident-response'}).lean();expect(saved!.data.view).toMatchObject({decisionId:'decision',severity:'critical',policyName:'Rear-door response',staffInstruction:'Inspect the entrance'});
-  expect(saved!.data.view.explanation).toContain('Unauthorized entry');expect(saved!.data.view.facts[0]).toMatchObject({originalSeverity:'medium',eventId:'event-b',receivedAt:T0+20});
+  await store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx));const rows=connection.model<ResponsePolicyRecord<{incidentId:string;view:unknown}>>(RESPONSE_POLICY_MODEL),outbox=connection.model(ALERTS_OUTBOX_MODEL);
+  const saved=await rows.findOne({kind:'incident-response'}).lean();const view=ResponsePolicyResultV1Schema.parse(saved?.data.view);expect(view).toMatchObject({decisionId:'decision',severity:'critical',policyName:'Rear-door response',staffInstruction:'Inspect the entrance'});
+  expect(view.explanation).toContain('Unauthorized entry');expect(view.facts[0]).toMatchObject({originalSeverity:'medium',eventId:'event-b',receivedAt:T0+20});
   expect(await connection.model(AlertIncidentEntity.name).findOne({id:'incident-b'}).lean()).toMatchObject({severity:'medium',summary:'Original entry'});
   await store.transaction(e.p.tenantId,e.p.policyId,tx=>projection.record(tx,e.p,e.state,[e.action]));
   expect(await outbox.countDocuments({eventType:RESPONSE_POLICY_CHANGED_EVENT})).toBe(1);expect(await rows.countDocuments({kind:'response-result-decision'})).toBe(1);
