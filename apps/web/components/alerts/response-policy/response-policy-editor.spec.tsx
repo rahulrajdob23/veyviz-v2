@@ -309,6 +309,27 @@ it('saves and reloads the exact original-opening delay interval in the drawing e
   await act(async () => root.unmount());
 });
 
+it('saves and reopens a five-minute delay with a sixty-second second condition', async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const initial: ResponsePolicyV1 = { ...policy, windowMs: 600000, freshnessMs: 600000, allowedLatenessMs: 600000,
+    selectors: [...policy.selectors, { ...policy.selectors[0], id: 'loss-selector', sourceId: 'loss-rule' }],
+    stages: [{ ...policy.stages[0], routeRefs: [], condition: { kind: 'expression', version: 1, root: { kind: 'occurrence', selectorId: 'source-selector' } } }] };
+  const sources = [...props.sources, { ...props.sources[0], id: 'loss-rule', label: 'Camera loss' }], host = document.createElement('div'), root = createRoot(host), save = jest.fn();
+  await act(async () => root.render(<ResponsePolicyEditor {...props} sources={sources} policy={initial} onSave={save} />));
+  const label = (name: string) => Array.from(host.querySelectorAll('label')).find(item => item.textContent?.startsWith(name))!;
+  await act(async () => { const select = label('Condition 1 type').querySelector('select')!; select.value = 'event_delay'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  await act(async () => label('Require the second condition to last').querySelector('input')!.click());
+  await act(async () => { const input = label('Condition 1 second condition lasts at least').querySelector('input')!; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '60'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Save policy')!.click());
+  expect(save).toHaveBeenCalledTimes(1);
+  const saved: ResponsePolicyV1 = save.mock.calls[0][0];
+  expect(saved.stages[0].condition).toMatchObject({ root: { kind: 'event_delay', maxDelayMs: 300000, secondMinimumDurationMs: 60000 } });
+  await act(async () => root.render(<ResponsePolicyEditor {...props} sources={sources} policy={saved} onSave={save} />));
+  expect(label('Condition 1 second condition lasts at least').querySelector('input')!.value).toBe('1');
+  expect(label('Condition 1 second condition lasts at least unit').querySelector('select')!.value).toBe('minutes');
+  await act(async () => root.unmount());
+});
+
 it('converts customer time units exactly and refuses fractional milliseconds instead of rounding',()=>{
   for(const milliseconds of [0,1,3,17,100,1001,60000,120001,300000,86400000]){
     const seconds=policyTimeDecimal(milliseconds,'seconds');expect(seconds).not.toBeNull();expect(policyMillisecondsFromInput(seconds!,'seconds')).toBe(milliseconds);
