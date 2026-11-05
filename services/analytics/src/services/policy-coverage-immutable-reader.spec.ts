@@ -43,3 +43,33 @@ describe('immutable coverage interval',()=>{
   }
  });
 });
+
+function recoveryFixture(change?:string){
+ const f=fixture(),base={version:1,tenantId:'tenant',registryId:'camera'},unknown=(at:number)=>({...base,state:'unknown',reason:'control_unavailable'});
+ const bodies:any[]=[{...base,sequence:4,observationId:'44444444-4444-4444-8444-444444444444',observation:unknown(130),bound:bound(130),unknownGap:bound(130),approvalEpochs:[approvalEpoch]},
+  {...base,sequence:5,observationId:'55555555-5555-4555-8555-555555555555',observation:unknown(200),bound:bound(200),unknownGap:bound(200),approvalEpochs:[approvalEpoch]},
+  {...base,sequence:6,observationId:'66666666-6666-4666-8666-666666666666',observation:{...base,state:'ready',scope},bound:bound(50000),lastGood:bound(50000),approvalEpochs:[approvalEpoch]}];
+ if(change==='epoch')bodies[1].approvalEpochs=[{...approvalEpoch,sourceRevision:2}];
+ if(change==='scope')bodies[2].observation.scope={...scope,registryId:'other'};
+ if(change==='intervening_loss')bodies[1].observation={...base,state:'not_ready',scope};
+ if(change==='clock_reversal')bodies[2].bound=bodies[2].lastGood=bound(150);
+ if(change==='reboot')bodies[2].bound=bodies[2].lastGood={...bound(50000),bootId:'77777777-7777-4777-8777-777777777777'};
+ const suffix:any[]=[];let previous=f.end.cutHash;
+ for(const body of bodies){const value=seal({...body,previousHash:previous});suffix.push(row(value));previous=value.cutHash;}
+ const next=suffix[2].data;
+ if(change==='hash')suffix[1].data.cutHash='f'.repeat(64);
+ if(change==='missing')suffix.splice(1,1);
+ f.model.find.mockImplementationOnce(()=>query(suffix));
+ f.model.findOne.mockImplementationOnce(()=>query(row(f.end))).mockImplementationOnce(()=>query(row(next)));
+ return {f,request:{...f.request,transitionObservationId:next.observationId,transitionCutHash:next.cutHash}};
+}
+describe('discrete recovery after unknown evidence',()=>{
+ it('keeps the positive offline interval frozen and witnesses later ready without inventing continuity',async()=>{
+  const {f,request}=recoveryFixture(),proof=await f.reader.transition(request);
+  expect(proof).toMatchObject({state:'ready',sequence:6,observedLowerAt:50000,observedUpperAt:50001,interval:{confirmedThrough:120,positiveSince:111}});
+ });
+ it.each(['missing','hash','epoch','scope','intervening_loss','clock_reversal','reboot'])('holds %s starting from a valid suffix',async change=>{
+  const valid=recoveryFixture();expect((await valid.f.reader.transition(valid.request))?.state).toBe('ready');
+  const invalid=recoveryFixture(change);expect(await invalid.f.reader.transition(invalid.request)).toBeNull();
+ });
+});

@@ -54,8 +54,12 @@ export class HealthCoverageLifecycleOwner{
    const allowed=new Set(revision.data.selectors.flatMap(v=>v.registryIds)),approval=await this.approvals.current(source.tenantId,c.sourceId,allowed,tx.session);
    if(!approval||!await healthPolicyLocationInSession(tx,revision.data,source.registryId,interval.scope.siteId)||approval.revision!==c.sourceRevision||policyHash(approval)!==c.monitorRevision||approval.approvedAt>interval.onsetLowerAt||approval.definition.kind!=='coverage_observation'||
      approval.definition.typeKey!==fact.typeKey||approval.definition.siteId!==interval.scope.siteId||policyHash(approval.definition.location)!==policyHash(revision.data.location))return null;
-   const key=policyHash([reference.id,interval.episodeId]),prior=await tx.get<{sequence:number;transitionHash:string}>('health-lifecycle',key);
-   if(prior)return prior.sequence===proof.sequence&&prior.transitionHash===proof.transitionCutHash?{status:'duplicate' as const}:null;
+   const key=policyHash([reference.id,interval.episodeId]),receiptKey=policyHash([key,proof.sequence]);
+   const receipt=await tx.get<{sequence:number;transitionHash:string}>('health-lifecycle-transition',receiptKey);
+   if(receipt)return receipt.sequence===proof.sequence&&receipt.transitionHash===proof.transitionCutHash?{status:'duplicate' as const}:null;
+   const prior=await tx.get<{sequence:number;transitionHash:string;state?:'ready'|'unknown'}>('health-lifecycle',key);
+   if(prior?.sequence===proof.sequence)return prior.transitionHash===proof.transitionCutHash?{status:'duplicate' as const}:null;
+   if(prior&&(proof.sequence<prior.sequence||prior.state==='ready'))return null;
    const incident=await this.connection.model<AlertIncidentEntity>(AlertIncidentEntity.name).findOne({tenantId:source.tenantId,id:fact.incidentId,cameraId:source.registryId,type:fact.typeKey}).session(tx.session).lean().exec();
    if(!incident||incident.detectionCount!==1||incident.sourceEventIds.length!==1||incident.sourceEventIds[0]!==fact.eventId)return null;
    if(proof.state==='ready'){
@@ -69,7 +73,8 @@ export class HealthCoverageLifecycleOwner{
     type:fact.typeKey,severity:fact.severity,action:proof.state==='ready'?'coverage_recovered':'coverage_unknown_after_last_confirmed',evidenceRefs:{transitionCutHash:proof.transitionCutHash,openingCutHash:interval.openingCutHash}},tx.session);
    await this.connection.model(ALERTS_OUTBOX_MODEL).create([{tenantId:source.tenantId,eventType:'alerts.health.coverage.transition.v1',aggregateId:fact.incidentId,idempotencyKey:eventId,
     payload:{incidentId:fact.incidentId,registryId:source.registryId,state:proof.state,transitionCutHash:proof.transitionCutHash},status:'pending',attemptCount:0,nextAttemptAt:new Date()}],{session:tx.session});
-   await tx.put('health-lifecycle',key,{sequence:proof.sequence,transitionHash:proof.transitionCutHash});return {status:'applied' as const};
+   const transition={sequence:proof.sequence,transitionHash:proof.transitionCutHash,state:proof.state};
+   await tx.append('health-lifecycle-transition',receiptKey,transition);await tx.put('health-lifecycle',key,transition);return {status:'applied' as const};
   });
  }
  onModuleDestroy(){this.analytics.close();}

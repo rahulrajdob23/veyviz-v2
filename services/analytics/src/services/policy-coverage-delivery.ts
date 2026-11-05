@@ -13,7 +13,7 @@ import {POLICY_COVERAGE_JOURNAL_MODEL} from '../models/policy-coverage-observati
 import {StateSchema} from './policy-coverage-observer';
 const digest=z.string().regex(/^[a-f0-9]{64}$/);
 const dataSchema=z.object({status:z.enum(['opening_pending','evidence_pending','watching','finished','held']),monitor:PolicyCoverageMonitorSchema,
- openingObservationId:z.string().uuid(),openingCutHash:digest,scopeHash:digest,sourceTs:z.number().int().nonnegative().safe()}).strict();
+ openingObservationId:z.string().uuid(),openingCutHash:digest,scopeHash:digest,sourceTs:z.number().int().nonnegative().safe(),transitionSequence:z.number().int().positive().safe().optional()}).strict();
 const token=()=>{const file=process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim(),value=(file?readFileSync(file,'utf8'):process.env.INTERNAL_SERVICE_TOKEN)?.trim();if(!value)throw new Error('coverage_delivery_token_missing');return value;};
 type Delivery={tenantId:string;registryId:string;sourceId:string;episodeId:string;sequence:number;nextAttemptAt:Date;data:unknown};
 /** Delivery is replayable from the owner journal and each remote write uses a deterministic identity. */
@@ -62,15 +62,19 @@ export class PolicyCoverageDelivery implements OnModuleInit,OnModuleDestroy{
    const ack=reply&&typeof reply==='object'?Reflect.get(reply,'data'):null;if(!ack||typeof ack!=='object'||!['applied','duplicate'].includes(String(Reflect.get(ack,'status'))))return;
    await deliveries.updateOne(scope,{$set:{'data.status':'watching'}});return;
   }
-  const nextRow=await journal.findOne({tenantId:row.tenantId,registryId:row.registryId,sequence:row.sequence+1}).readConcern('majority').lean().exec();
-  const next=StateSchema.safeParse(nextRow?.data);if(!nextRow||!next.success||next.data.sequence!==nextRow.sequence||next.data.observationId!==nextRow.observationId||next.data.previousHash!==terminal.data.cutHash||hash({...next.data,cutHash:undefined})!==next.data.cutHash)return;
+  const nextRow=await journal.findOne({tenantId:row.tenantId,registryId:row.registryId,sequence:(d.transitionSequence??row.sequence)+1}).readConcern('majority').lean().exec();
+  const cursorRow=d.transitionSequence===undefined?terminalRow:await journal.findOne({tenantId:row.tenantId,registryId:row.registryId,sequence:d.transitionSequence}).readConcern('majority').lean().exec();
+  const cursor=StateSchema.safeParse(cursorRow?.data),next=StateSchema.safeParse(nextRow?.data);
+  if(!cursorRow||!cursor.success||cursor.data.sequence!==(d.transitionSequence??row.sequence)||cursor.data.observationId!==cursorRow.observationId||hash({...cursor.data,cutHash:undefined})!==cursor.data.cutHash||
+    !nextRow||!next.success||next.data.sequence!==cursor.data.sequence+1||next.data.sequence!==nextRow.sequence||next.data.observationId!==nextRow.observationId||next.data.previousHash!==cursor.data.cutHash||hash({...next.data,cutHash:undefined})!==next.data.cutHash)return;
   if(next.data.observation.state==='not_ready'){
+   if(d.transitionSequence!==undefined)return; // A different loss after unknown cannot extend the original interval.
    if(next.data.episodeId!==row.episodeId||!next.data.approvalEpochs?.some(value=>hash(value)===hash(approvalEpoch)))return;
    await deliveries.updateOne(scope,{$set:{sequence:next.data.sequence,'data.status':'evidence_pending'}});return;
   }
   const reply:unknown=await firstValueFrom(this.alerts.send({cmd:'alerts.health.coverage.transition.accept.v1'},{policyId:m.policyId,source,transition:{...interval,transitionObservationId:next.data.observationId,transitionCutHash:next.data.cutHash},internalToken:token()}).pipe(timeout(5000)));
   const ack=reply&&typeof reply==='object'?Reflect.get(reply,'data'):null;if(!ack||typeof ack!=='object'||!['applied','duplicate'].includes(String(Reflect.get(ack,'status'))))return;
-  await deliveries.updateOne(scope,{$set:{'data.status':'finished'}});
+  await deliveries.updateOne(scope,{$set:next.data.observation.state==='ready'?{'data.status':'finished'}:{'data.status':'watching','data.transitionSequence':next.data.sequence}});
  }
  onModuleInit(){if(process.env.I3_HEALTH_PATH_QUALIFIED==='true')this.poller=startAdaptivePoller({activeIntervalMs:1000,maxIdleIntervalMs:10000},()=>this.tick());}
  onModuleDestroy(){this.poller?.stop();this.alerts.close();}

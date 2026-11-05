@@ -20,13 +20,30 @@ export class PolicyCoverageImmutableReader{
   const row=await model.findOne({...scope,observationId:transitionObservationId}).readConcern('majority').lean().exec();
   const prior=StateSchema.safeParse(terminal?.data),next=StateSchema.safeParse(row?.data);
   if(!terminal||!row||!prior.success||!next.success||!envelope(terminal,prior.data)||!envelope(row,next.data)||prior.data.cutHash!==request.terminalCutHash||
-    next.data.cutHash!==transitionCutHash||hash({...next.data,cutHash:undefined})!==next.data.cutHash||next.data.sequence!==prior.data.sequence+1||
-    next.data.previousHash!==prior.data.cutHash||next.data.tenantId!==request.tenantId||next.data.registryId!==request.registryId||
+    next.data.cutHash!==transitionCutHash||next.data.sequence<=prior.data.sequence||next.data.sequence-prior.data.sequence>300||
     !['ready','unknown'].includes(next.data.observation.state))return null;
+  // Unknown observations end duration evidence; a later ready is a discrete witnessed recovery only.
+  const suffix=next.data.sequence===prior.data.sequence+1?[row]:await model.find({...scope,sequence:{$gt:prior.data.sequence,$lte:next.data.sequence}})
+    .sort({sequence:1}).limit(301).readConcern('majority').lean().exec();
+  if(suffix.length!==next.data.sequence-prior.data.sequence||!prior.data.bound)return null;
+  let previous=prior.data,lastBound=prior.data.bound;
+  for(let index=0;index<suffix.length;index++){
+    const entry=suffix[index],parsed=StateSchema.safeParse(entry.data);if(!parsed.success||!envelope(entry,parsed.data))return null;
+    const value=parsed.data;
+    if(value.tenantId!==request.tenantId||value.registryId!==request.registryId||value.sequence!==previous.sequence+1||value.previousHash!==previous.cutHash||
+      hash({...value,cutHash:undefined})!==value.cutHash||!value.approvalEpochs?.some(epoch=>hash(epoch)===hash(request.approvalEpoch))||
+      (value.observation.scope&&hash(value.observation.scope)!==hash(interval.scope))||
+      (index<suffix.length-1&&value.observation.state!=='unknown')||!['ready','unknown'].includes(value.observation.state))return null;
+    if(value.bound){
+      if(value.bound.bootId!==lastBound.bootId||BigInt(value.bound.monotonicNs)<=BigInt(lastBound.monotonicNs)||value.bound.lowerAt<lastBound.upperAt)return null;
+      lastBound=value.bound;
+    }
+    previous=value;
+  }
+  if(previous.observationId!==transitionObservationId||previous.cutHash!==transitionCutHash)return null;
   if(next.data.observation.state==='unknown')return PolicyCoverageTransitionSchema.parse({interval,transitionObservationId,transitionCutHash,sequence:next.data.sequence,state:'unknown'});
-  if(!next.data.approvalEpochs?.some(epoch=>hash(epoch)===hash(request.approvalEpoch))||!next.data.bound||!next.data.recovery||hash(next.data.bound)!==hash(next.data.recovery)||hash(next.data.observation.scope)!==hash(interval.scope)||
-    !prior.data.bound||next.data.bound.bootId!==prior.data.bound.bootId||BigInt(next.data.bound.monotonicNs)<=BigInt(prior.data.bound.monotonicNs)||
-    next.data.bound.lowerAt<prior.data.bound.lowerAt||next.data.bound.upperAt-prior.data.bound.lowerAt>30000)return null;
+  if(!next.data.bound||!next.data.lastGood||hash(next.data.bound)!==hash(next.data.lastGood)||hash(next.data.observation.scope)!==hash(interval.scope)||
+    (suffix.length===1&&(!next.data.recovery||hash(next.data.bound)!==hash(next.data.recovery)||next.data.bound.upperAt-prior.data.bound.lowerAt>30000)))return null;
   return PolicyCoverageTransitionSchema.parse({interval,transitionObservationId,transitionCutHash,sequence:next.data.sequence,state:'ready',
     observedLowerAt:next.data.bound.lowerAt,observedUpperAt:next.data.bound.upperAt});
  }

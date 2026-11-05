@@ -7,7 +7,7 @@ import type {RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measur
 import type {ClientSession} from 'mongoose';
 import {RuleCheckpointV1Schema,RuleMilestoneV1Schema,type RuleCheckpointV1,type RuleMilestoneV1} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {RuleEpisodeOpenSchema,ruleEpisodeHash} from '../dto/rule-episode.dto';
-import {CoverageProofV1Schema,PolicyFactSchema,policyHash,type ActionableFact,type CaseState,type CoverageProofV1,type PolicyTransaction,type ResponsePolicyV1,type VerifiedInput} from '../response-policy/response-policy.contract';
+import {CoverageProofV1Schema,PolicyFactSchema,policyHash,type ActionableFact,type CaseState,type CoverageProofV1,type PolicyCoverageProof,type LedgerEffectiveRootsProof,type PolicyTransaction,type ResponsePolicyV1,type VerifiedInput} from '../response-policy/response-policy.contract';
 
 const canonical=(value:unknown):string=>Array.isArray(value)?`[${value.map(canonical).join(',')}]`:value&&typeof value==='object'?
   `{${Object.keys(value).sort().map(key=>`${JSON.stringify(key)}:${canonical((value as Record<string,unknown>)[key])}`).join(',')}}`:JSON.stringify(value)??'null';
@@ -39,6 +39,8 @@ export type PreparedNativePolicyEvidenceSet={policyHash:string;factSnapshotHash:
   coverage:ReadonlyMap<string,CoverageProofV1>;currentHeads:RuleActionableTimerOperationV1['heads'];closedCuts:RuleImmutableOccurrenceCutV1[];validUntil:number};
 export type NativeImmutableTimerOperation=RuleActionableTimerOperationV1&{immutableCuts:RuleImmutableOccurrenceCutV1[]};
 export interface NativePolicyTimerEvidenceOwner{
+  prepareTimerAuxiliary?(evidence:PreparedNativePolicyEvidenceSet):Promise<{inputs:VerifiedInput[];coverage:Map<string,PolicyCoverageProof>;lineage:Map<string,LedgerEffectiveRootsProof>;proofHash?:string}>;
+  effectiveLedgerRootsInSession?(tx:PolicyTransaction,evidence:PreparedNativePolicyEvidenceSet):Promise<Map<string,LedgerEffectiveRootsProof>>;
   prepare(input:{policy:ResponsePolicyV1;state:CaseState;now:number}):Promise<PreparedNativePolicyEvidenceSet>;
   /** Bind only privately issued evidence to the exact current-head operation before enrollment. */
   bindOperation(evidence:PreparedNativePolicyEvidenceSet,operation:RuleActionableTimerOperationV1):void;

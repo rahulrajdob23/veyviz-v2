@@ -7,7 +7,7 @@ import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-
 import {RuleActionableTimerOperationV1Schema,ruleActionableOperationHash} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ResponsePolicyService} from '../response-policy/response-policy.service';
-import {ResponsePolicyV1Schema,policyHash,type CaseState,type PolicyAuthority} from '../response-policy/response-policy.contract';
+import {ResponsePolicyV1Schema,policyHash,type CaseState,type PolicyAuthority,type PolicyCoverageProof,type LedgerEffectiveRootsProof} from '../response-policy/response-policy.contract';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {I4_PENDING_INDEX,I4_PENDING_INDEX_KEYS,I4_PENDING_INDEX_PARTIAL} from './notification-pending-owner';
 import {PolicyProgressIdentitySchema} from './configured-policy-progress';
@@ -87,8 +87,14 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
     const policy=ResponsePolicyV1Schema.parse(row?.data);
     if(policy.tenantId!==tenantId||policy.policyId!==policyId||policy.revision!==state.revision||!state.facts.length||state.facts.length>policy.maxSources)throw unavailable();
     const evidence=await owner.prepare({policy,state,now:Date.now()});
+    const auxiliary=owner.prepareTimerAuxiliary?await owner.prepareTimerAuxiliary(evidence):{inputs:[],coverage:new Map<string,PolicyCoverageProof>(),lineage:new Map<string,LedgerEffectiveRootsProof>(),proofHash:undefined};
+    const allInputs=[...evidence.inputs,...auxiliary.inputs],allCoverage=new Map<string,PolicyCoverageProof>([...evidence.coverage,...auxiliary.coverage]);
+    const auxiliaryBody={inputs:auxiliary.inputs.map(input=>[input.fact.id,policyHash(input.fact)]).sort(([a],[b])=>a.localeCompare(b)),
+      coverage:[...auxiliary.coverage].map(([id,proof])=>[id,policyHash(proof)]).sort(([a],[b])=>a.localeCompare(b)),
+      lineage:[...auxiliary.lineage].map(([id,proof])=>[id,policyHash(proof)]).sort(([a],[b])=>a.localeCompare(b))};
+    if(auxiliary.proofHash!==(auxiliary.inputs.length?policyHash(auxiliaryBody):undefined))throw unavailable();
     if(evidence.policyHash!==policyHash(policy)||evidence.factSnapshotHash!==policyHash(state.facts)||evidence.validUntil<=Date.now()||
-      evidence.inputs.length!==state.facts.length)throw unavailable();
+      allInputs.length!==state.facts.length||new Set(allInputs.map(input=>input.fact.id)).size!==allInputs.length||Boolean(auxiliary.proofHash)!==Boolean(auxiliary.inputs.length))throw unavailable();
     if(evidence.closedCuts.length){
       if(!owner.withImmutableTimer)throw unavailable();
       return owner.withImmutableTimer({policy,state,evidence,attemptGeneration},async(tx,operation,check)=>{
@@ -98,18 +104,19 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
           ruleEpisodeHash(operation.immutableCuts)!==ruleEpisodeHash(evidence.closedCuts)||ruleEpisodeHash(operation.heads)!==ruleEpisodeHash(evidence.currentHeads)||
           operation.attemptGeneration!==attemptGeneration)throw unavailable();
         const authority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,authorizePolicy:async()=>false,
-          assertCurrent:async(_tx,input)=>evidence.inputs.includes(input)&&input.validUntil>Date.now()&&await check()};
+          assertCurrent:async(_tx,input)=>allInputs.includes(input)&&input.validUntil>Date.now()&&await check()};
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
           (inner,fact)=>owner.captureInSession(inner,evidence,fact),
-          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts));
-        await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,evidence.inputs,Date.now(),evidence.coverage));
+          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
+          owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined);
+        await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,allInputs,Date.now(),allCoverage));
         if(evidence.validUntil<=Date.now()||!await check())throw unavailable();
       });
     }
     const body={version:1 as const,purpose:'policy_timer' as const,tenantId,
       operationId:`policy-timer:${policyHash([tenantId,policyId,state.id,state.version,state.timerGeneration,attemptGeneration])}`,
       inputHash:'0'.repeat(64),policyId,policyRevision:state.revision,policyHash:policyHash(policy),caseId:state.id,caseVersion:state.version,
-      timerGeneration:state.timerGeneration,dueAt:state.dueAt!,attemptGeneration,factSnapshotHash:policyHash(state.facts),heads:evidence.currentHeads};
+      timerGeneration:state.timerGeneration,dueAt:state.dueAt!,attemptGeneration,factSnapshotHash:policyHash(state.facts),...(auxiliary.proofHash?{auxiliaryProofHash:auxiliary.proofHash}:{}),heads:evidence.currentHeads};
     const operation=RuleActionableTimerOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
     owner.bindOperation(evidence,operation);
     const enrolled=await this.operations.enrollTimer(operation);
@@ -120,11 +127,12 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
       const result=await owner.withEvidence(evidence,operation,check=>session.withTransaction(async()=>this.operations.consumeTimerInSession(session,operation,pin,async tx=>{
         if(evidence.validUntil<=Date.now()||!await check(session))throw unavailable();
         const authority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,authorizePolicy:async()=>false,
-          assertCurrent:async(_tx,input)=>evidence.inputs.includes(input)&&input.validUntil>Date.now()&&await check(session)};
+          assertCurrent:async(_tx,input)=>allInputs.includes(input)&&input.validUntil>Date.now()&&await check(session)};
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
           (inner,fact)=>owner.captureInSession(inner,evidence,fact),
-          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts));
-        await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,evidence.inputs,Date.now(),evidence.coverage));
+          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
+          owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined);
+        await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,allInputs,Date.now(),allCoverage));
         if(evidence.validUntil<=Date.now()||!await check(session))throw unavailable();
       }),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000}));
       if(!result)throw unavailable();committed=true;

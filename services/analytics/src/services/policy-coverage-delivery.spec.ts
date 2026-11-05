@@ -28,3 +28,30 @@ describe('coverage opening delivery',()=>{
   }finally{if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
  });
 });
+
+it('keeps an immutable offline anchor while unknown acknowledgements advance a separate durable cursor',async()=>{
+ const old=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+ try{
+  const owner=Object.create(PolicyCoverageDelivery.prototype),scope={tenantId:'tenant-a',registryId:'camera-a',siteId:'site-a',agentId:'agent',cameraId:'camera',streamPolicyVersion:1,streamPolicyHash:'a'.repeat(64),variant:'sd',expectedPublishing:'continuous'};
+  const base={version:1,tenantId:'tenant-a',registryId:'camera-a'},bound={lowerAt:2000,upperAt:2001,errorMs:1,bootId:episode,monotonicNs:'2000'};
+  const states:any[]=[];let previous='0'.repeat(64);
+  for(const [sequence,state] of [[2,'not_ready'],[3,'unknown'],[4,'unknown'],[5,'ready']] as const){
+   const body={...base,sequence,observationId:`${sequence}${sequence}${sequence}${sequence}${sequence}${sequence}${sequence}${sequence}-2222-4222-8222-222222222222`,
+    observation:{...base,state,...(state==='unknown'?{reason:'control_unavailable'}:{scope})},bound,
+    ...(state==='not_ready'?{firstBad:bound,confirmedThrough:bound,episodeId:episode,openingObservationId:opening}:{}),previousHash:previous};
+   const data={...body,cutHash:hash({...body,cutHash:undefined})};states.push({sequence,observationId:data.observationId,data});previous=data.cutHash;
+  }
+  const openingState=states[0],row:any={_id:'owned-row',tenantId:'tenant-a',registryId:'camera-a',sourceId:monitor.sourceId,episodeId:episode,sequence:2,
+   data:{status:'watching',monitor,openingObservationId:opening,openingCutHash:openingState.data.cutHash,scopeHash:hash(scope),sourceTs:2000}};
+  const query=(value:unknown)=>({readConcern(){return this;},lean(){return this;},exec:async()=>value});
+  const updates=jest.fn(async(filter:any,update:any)=>{expect(filter.data).toEqual(row.data);for(const [key,value]of Object.entries(update.$set)){if(key.startsWith('data.'))row.data[key.slice(5)]=value;else row[key]=value;}return {modifiedCount:1};});
+  const requests:any[]=[];let loseReply=true;const send=jest.fn((_pattern:any,input:any)=>{requests.push(input);if(loseReply){loseReply=false;return of({data:null});}return of({data:{status:'applied'}});});
+  Reflect.set(owner,'alerts',{send});Reflect.set(owner,'connection',{model:(name:string)=>name==='PolicyCoverageDelivery'?{updateOne:updates}:{findOne:(filter:any)=>query(states.find(v=>v.sequence===filter.sequence))}});
+  const deliver=()=>Reflect.get(owner,'deliver').call(owner,structuredClone(row));
+  await deliver();expect(updates).not.toHaveBeenCalled();await deliver();expect(requests[1]).toEqual(requests[0]);
+  expect(row).toMatchObject({sequence:2,data:{status:'watching',transitionSequence:3}});
+  await deliver();expect(row).toMatchObject({sequence:2,data:{status:'watching',transitionSequence:4}});
+  await deliver();expect(row).toMatchObject({sequence:2,data:{status:'finished'}});
+  expect(requests).toHaveLength(4);for(const request of requests)expect(request.transition).toMatchObject({terminalObservationId:openingState.observationId,terminalCutHash:openingState.data.cutHash});
+ }finally{if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
+});
