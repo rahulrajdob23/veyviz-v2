@@ -105,14 +105,15 @@ function CameraCatalog({ scope, tenantId, registryId, allowed, canEdit,canManage
       const drawings = selectedGeometryId === undefined ? result.data.drawings : result.data.drawings.filter(item => item.geometryId === selectedGeometryId);
       // An owner projection must identify one current revision; never choose among ambiguous mappings.
       if (selectedGeometryId !== undefined && (drawings.length !== 1 || drawings[0].calibrationVersion !== selectedCalibrationVersion)) { setFailed(true); return; }
-      setCatalog({ authority: version, data: { ...result.data, drawings } });
+      setCatalog({ authority: version, data: result.data });
     }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [scope, registryId, allowed, version, retry, selectedGeometryId, selectedCalibrationVersion]);
   const available = allowed && catalog?.authority === version ? catalog.data : null;
+  const drawingAvailable=available&&selectedGeometryId!==undefined?{...available,drawings:available.drawings.filter(item=>item.geometryId===selectedGeometryId)}:available;
   const namedKey=JSON.stringify([version,available]),verifiedNamed=allowed&&available&&named&&named.key===namedKey&&named.data&&named.data.location.tenantId===tenantId?named.data:null;
   const selectNamed=useCallback((data:VerifiedPolicyLocationChoice|null)=>setNamed({key:namedKey,data}),[namedKey]);
-  const createChoices = available ? [...classifiedDraftChoices(available),...(verifiedNamed?namedLocationDraftChoices(verifiedNamed):[])] : [];
+  const createChoices = drawingAvailable ? [...classifiedDraftChoices(drawingAvailable),...(verifiedNamed?namedLocationDraftChoices(verifiedNamed):[])] : [];
   return <>
     {allowed && failed && <div role="status">{locale.startsWith('ar') ? 'خيارات سياسة الاستجابة غير متاحة.' : 'Response policy choices are unavailable.'} <button type="button" onClick={() => setRetry((value) => value + 1)}>{locale.startsWith('ar') ? 'إعادة المحاولة' : 'Retry'}</button></div>}
     {allowed && !failed && !available && <p role="status">Loading response policy choices…</p>}
@@ -123,6 +124,6 @@ function CameraCatalog({ scope, tenantId, registryId, allowed, canEdit,canManage
       routeConfiguration
       onPolicyLocations={policyLocations} selectedLocation={verifiedNamed?{kind:'named_location',id:verifiedNamed.location.locationId,siteId:verifiedNamed.location.siteId,revision:verifiedNamed.location.revisionId}:undefined}
       tenantId={tenantId} createChoices={createChoices} describePolicy={(policy) => available ? policy.location.kind==='named_location'?
-        verifiedNamed?describeNamedLocationPolicy(verifiedNamed,policy):null:describeCameraPolicy(available, policy) : null} />
+        verifiedNamed?describeNamedLocationPolicy(verifiedNamed,policy):null:describeCameraPolicy(drawingAvailable!, policy) : null} />
   </>;
 }

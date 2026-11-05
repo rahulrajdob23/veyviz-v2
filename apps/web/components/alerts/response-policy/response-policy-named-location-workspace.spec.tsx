@@ -165,3 +165,23 @@ it('requires an explicit correction to the same policy after a named owner revis
   expect(host.querySelector('[aria-label="Response policy editor"]')).not.toBeNull();expect(control('Location').textContent).toContain('East Exit updated');
   expect(policies[0].location.id).toBe(oldLocation.locationId);
 });
+
+it('reopens the same named policy from Drawing and Alerts when one camera has two member drawings',async()=>{
+  policies=[locationEditorPolicy()];const original=jest.mocked(authenticatedFetch).getMockImplementation()!;
+  const anchor=locationEditorCatalog('a'),extra=clone(anchor.drawings[0]);extra.geometryId='drawing-a-extra';extra.geometryRevisionId='drawing-a-extra-rev';extra.geometryHash='extra-hash';extra.name='Second area';
+  extra.rules[0].ruleId='rule-extra';extra.rules[0].ruleRevisionId='rule-extra-rev';anchor.drawings.push(extra);
+  location.members.push({registryId:'a',geometryId:extra.geometryId,geometryRevisionId:extra.geometryRevisionId,geometryHash:extra.geometryHash,calibrationVersion:extra.calibrationVersion});
+  jest.mocked(authenticatedFetch).mockImplementation((scope,path,init)=>{
+    if(String(path)==='/web-api/alerts/response-policies/catalog'&&JSON.parse(String(init?.body)).registryId==='a')return Promise.resolve(reply({data:anchor,runtimeAvailable:false}));
+    return original(scope,path,init);
+  });
+  await render();await selectExisting();await reopen();expect(host.textContent).toContain('Configuration status: Draft');
+  const firstRead=calls().filter(item=>item.path.endsWith('/response-policies/read')).at(-1)!.body.policyId;
+  await act(async()=>root.unmount());root=createRoot(host);
+  await act(async()=>{root.render(<ResponsePolicyCameraWorkspace registryId="a"/>);await Promise.resolve();});
+  await selectExisting();await reopen();expect(host.textContent).toContain('Configuration status: Draft');
+  const reads=calls().filter(item=>item.path.endsWith('/response-policies/read'));expect(reads.at(-1)!.body.policyId).toBe(firstRead);expect(firstRead).toBe(policies[0].policyId);
+  await input('SOP name','Shared response');await click('Save draft');expect(policies[0]).toMatchObject({policyId:firstRead,revision:2,name:'Shared response',state:'draft'});
+  await click('Publish configuration');expect(policies[0]).toMatchObject({policyId:firstRead,revision:3,name:'Shared response',state:'published'});
+  expect(calls().filter(item=>item.path==='/web-api/alerts/response-policies'&&item.body).map(item=>item.body.policy.policyId)).toEqual([firstRead,firstRead]);
+});
