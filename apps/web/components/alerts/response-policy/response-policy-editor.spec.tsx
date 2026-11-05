@@ -318,6 +318,7 @@ it('saves and reopens a five-minute delay with a sixty-second second condition',
   await act(async () => root.render(<ResponsePolicyEditor {...props} sources={sources} policy={initial} onSave={save} />));
   const label = (name: string) => Array.from(host.querySelectorAll('label')).find(item => item.textContent?.startsWith(name))!;
   await act(async () => { const select = label('Condition 1 type').querySelector('select')!; select.value = 'event_delay'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  await act(async () => { const input = label('Condition 1 maximum delay').querySelector('input')!; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '5'); input.dispatchEvent(new Event('input', { bubbles: true })); });
   await act(async () => label('Require the second condition to last').querySelector('input')!.click());
   await act(async () => { const input = label('Condition 1 second condition lasts at least').querySelector('input')!; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '60'); input.dispatchEvent(new Event('input', { bubbles: true })); });
   await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Save policy')!.click());
