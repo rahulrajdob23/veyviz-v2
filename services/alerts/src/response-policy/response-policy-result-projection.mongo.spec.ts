@@ -6,7 +6,7 @@ import {AlertIncidentEntity,AlertIncidentSchema} from '../models/alert-incident.
 import {AlertEntity,AlertSchema} from '../models/alert.model';
 import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../models/alert-triage.model';
 import {ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema} from '../workflow/alerts-outbox.store';
-import {RESPONSE_POLICY_CHANGED_EVENT,ResponsePolicyResultV1Schema} from '@veyviz/contracts/dist/response-policy-result-v1';
+import {RESPONSE_POLICY_CHANGED_EVENT,RESPONSE_POLICY_STAFF_EVENT,ResponsePolicyResultV1Schema} from '@veyviz/contracts/dist/response-policy-result-v1';
 import {externalFact,policy,T0} from './response-policy.test-fixtures';
 import type {ActionableFact,CaseState,PolicyTransaction} from './response-policy.contract';
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
@@ -51,6 +51,20 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
  it('requires actual same-tenant incident camera membership and retained immutable actionable coordinates',async()=>{const e=example();await seed(e);e.fact.registryId='foreign-camera';
   await expect(store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx))).rejects.toThrow('response_result_projection_unavailable');
   expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(0);
+ });
+ it('enqueues one real native staff opening and rolls it back with the decision',async()=>{
+  const e=example();e.p.followUp={workflow:'operations_ledger',workflowId:'workflow',taskPolicyRevision:'1',ownerId:'staff',verificationRequired:true};
+  e.fact.kind='rule';e.state.facts=[e.fact];await seed(e);
+  await expect(store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx))).rejects.toThrow('response_policy_follow_up_source_unavailable');
+  expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(0);
+  await connection.model(AlertEntity.name).updateOne({id:'event-b'},{$set:{lifecycle:'rule_episode',ruleId:e.fact.sourceId,episodeId:e.fact.episodeId}});
+  await expect(store.transaction(e.p.tenantId,e.p.policyId,async tx=>{await committed(e,tx);throw new Error('abort-staff');})).rejects.toThrow('abort-staff');
+  expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(0);
+  await store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx));
+  const outbox=connection.model(ALERTS_OUTBOX_MODEL);expect(await outbox.findOne({eventType:RESPONSE_POLICY_STAFF_EVENT}).lean()).toMatchObject({aggregateId:e.action.id,
+    payload:{decisionId:e.action.id,sourceEventId:'source-coordinate-b',openingAlertId:'event-b',registryId:'camera-b'}});
+  await store.transaction(e.p.tenantId,e.p.policyId,tx=>projection.record(tx,e.p,e.state,[e.action]));
+  expect(await outbox.countDocuments({eventType:RESPONSE_POLICY_STAFF_EVENT})).toBe(1);
  });
  it('records explicit case resolution while retaining the original explanation history',async()=>{const e=example();await seed(e);await store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx));
   e.state={...e.state,status:'closed',version:2,closedAt:T0+100};await store.transaction(e.p.tenantId,e.p.policyId,async tx=>{await tx.put('case',e.state.id,e.state);await projection.record(tx,e.p,e.state,[]);});
