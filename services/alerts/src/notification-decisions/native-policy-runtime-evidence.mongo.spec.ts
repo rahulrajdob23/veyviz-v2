@@ -128,7 +128,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   let topology:ResponsePolicyTopologyScope,decision:ConfiguredPolicyDecision,selected:ReturnType<typeof policy>,opening:Awaited<ReturnType<NativePolicyRuntimeWriterFixture['opening']>>;
   let healthSources:ResponsePolicySourceOwner,healthAuthority:HealthHistoricalAuthority,healthCreate:HealthCoverageCreateOwner,healthEvidence:HealthCoverageEvidenceOwner,healthLifecycle:HealthCoverageLifecycleOwner,healthExecutor:HealthSourceEvaluation;
   let sourceOrigin:{policyId:string;key:string;causalActionId:string},allowed:string[],location:PolicyLocationV1,locationEnabled:boolean;
-  let healthTimerEnabled=false,ledgerTimerEnabled=false;
+  let healthTimerEnabled=false,ledgerTimerEnabled=false,threeEnabled=false;
   let workFixture:any,ledgerRuntime:NotificationRuntime|undefined,ledgerConnection:Connection|undefined,ledgerDbName:string|undefined,kernelSpy:jest.SpyInstance|undefined,tokenDir:string|undefined,ledgerPolicyOwner:ResponsePolicyOwner|undefined;
   const rows=()=>connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL),jobs=()=>connection.model<DeliveryJobEntity>(DeliveryJobEntity.name);
   const sourceScope=()=>({tenantId,policyId:sourceControlPolicyId(tenantId)});
@@ -156,7 +156,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
 
   });
   beforeEach(async()=>{
-    healthTimerEnabled=false;ledgerTimerEnabled=false;
+    healthTimerEnabled=false;ledgerTimerEnabled=false;threeEnabled=false;
     for(const model of Object.values(connection.models))await model.deleteMany({});
     start=Date.now()-1000;now=start+50;wall=jest.spyOn(Date,'now').mockImplementation(()=>now);jest.mocked(readKernelClockSample).mockReset();
     process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
@@ -249,6 +249,25 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     }
     throw new Error(`fixture_unknown_topology_command:${cmd}`);
   }
+  function mountLedgerRuntime(healthApprovals?:ResponsePolicySourceOwner){
+      process.env.I3_LEDGER_PATH_QUALIFIED='true';
+      const renderer=Object.assign(Object.create(NotificationService.prototype),{mailer:{},emailConfig:{from:'fixture@example.invalid'},waConfig:{enabled:false}}) as NotificationService;
+      operations=new PreparedPolicyOperation(connection);
+      ledgerRuntime=new NotificationRuntime(connection,routing,iam,nativeOutbox,renderer,jobs() as never,true,operations,undefined,healthApprovals,!!healthApprovals,true);
+      Reflect.set(operations,'client',{send:({cmd}:{cmd:string},input:any)=>from(Promise.resolve(cmd===RULE_ACTIONABLE_PIN_COMMANDS.acquire?
+        native.writer.acquireRuleActionablePin(input.operation):native.writer.releaseRuleActionablePin(input))),close:()=>undefined});
+      source=Reflect.get(ledgerRuntime,'source');prepared=Reflect.get(ledgerRuntime,'preparedPolicy');decision=Reflect.get(ledgerRuntime,'policyDecision');nativeEvidence=ledgerRuntime.nativeTimerEvidenceOwner()!;
+      const work=Reflect.get(ledgerRuntime,'policyWork');for(const name of ['prepare','assertWorkInSession','withPreparedWork'])Reflect.set(work,name,Reflect.get(workFixture,name));
+      const analytics={send:({cmd}:{cmd:string},input:unknown)=>from(native.read(cmd,input)),close:()=>undefined};
+      const projection={send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined};
+      Reflect.set(prepared,'client',analytics);Reflect.set(prepared,'topology',projection);Reflect.set(decision,'client',analytics);
+      Reflect.set(nativeEvidence,'analytics',analytics);Reflect.set(nativeEvidence,'topology',projection);
+      Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:any)=>from(operations.status(input)),close:()=>undefined});
+      providerOwner=Reflect.get(ledgerRuntime,'providerExecution');current=Reflect.get(providerOwner,'current');owner=Reflect.get(current,'owner');
+      historical=Reflect.get(providerOwner,'historical');routes=Reflect.get(providerOwner,'recipients');notifications=Reflect.get(ledgerRuntime,'decisions');
+      topology=new ResponsePolicyTopologyScope(routes);topology.bindLedgerSources((ledgerRuntime as any).ledgerPolicyCapability());if(healthApprovals)topology.bindExternalSources(healthApprovals);
+      Reflect.set(topology,'client',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
+  }
   async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'){
     if(scenario&&scenario!=='ledger'){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
     selected=policy();selected.tenantId=tenantId;selected.effectiveFrom=start-1000;selected.freshnessMs=10000;
@@ -261,21 +280,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       else{selected.stages[0].id='high';selected.stages[0].severity='high';selected.selectors.push({...selected.selectors[0],id:'other',registryIds:['resource-b']});
         selected.stages[0].condition={kind:'corroboration',selectorIds:['crowd','other'],ordered:true,independent:true,withinMs:120000};}}
     if(scenario==='ledger'){
-      process.env.I3_LEDGER_PATH_QUALIFIED='true';
-      const renderer=Object.assign(Object.create(NotificationService.prototype),{mailer:{},emailConfig:{from:'fixture@example.invalid'},waConfig:{enabled:false}}) as NotificationService;
-      operations=new PreparedPolicyOperation(connection);
-      ledgerRuntime=new NotificationRuntime(connection,routing,iam,nativeOutbox,renderer,jobs() as never,true,operations,undefined,undefined,false,true);
-      source=Reflect.get(ledgerRuntime,'source');prepared=Reflect.get(ledgerRuntime,'preparedPolicy');decision=Reflect.get(ledgerRuntime,'policyDecision');nativeEvidence=ledgerRuntime.nativeTimerEvidenceOwner()!;
-      const work=Reflect.get(ledgerRuntime,'policyWork');for(const name of ['prepare','assertWorkInSession','withPreparedWork'])Reflect.set(work,name,Reflect.get(workFixture,name));
-      const analytics={send:({cmd}:{cmd:string},input:unknown)=>from(native.read(cmd,input)),close:()=>undefined};
-      const projection={send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined};
-      Reflect.set(prepared,'client',analytics);Reflect.set(prepared,'topology',projection);Reflect.set(decision,'client',analytics);
-      Reflect.set(nativeEvidence,'analytics',analytics);Reflect.set(nativeEvidence,'topology',projection);
-      Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:any)=>from(operations.status(input)),close:()=>undefined});
-      providerOwner=Reflect.get(ledgerRuntime,'providerExecution');current=Reflect.get(providerOwner,'current');owner=Reflect.get(current,'owner');
-      historical=Reflect.get(providerOwner,'historical');routes=Reflect.get(providerOwner,'recipients');notifications=Reflect.get(ledgerRuntime,'decisions');
-      topology=new ResponsePolicyTopologyScope(routes);topology.bindLedgerSources((ledgerRuntime as any).ledgerPolicyCapability());
-      Reflect.set(topology,'client',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
+      mountLedgerRuntime();
       selected.selectors.push({id:'miss',kind:'ledger_overdue',sourceId:'ledger-deadline:acceptance',domainClass:'operational',registryIds:[registryId]});
       selected.windowMs=120000;selected.freshnessMs=120000;selected.allowedLatenessMs=120000;selected.maxClockErrorMs=5000;if(ledgerTimerEnabled)selected.stages[0].reminderMs=1000;else delete selected.stages[0].reminderMs;
       selected.stages[0].condition={kind:'expression',version:1,root:{kind:'all',children:[{kind:'occurrence',selectorId:'crowd'},{kind:'occurrence',selectorId:'miss'}]}};
@@ -300,13 +305,17 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       selected.crossClassReasons=[{classes:['operational','health'],reason:'authorized_corroboration'}];
       if(healthTimerEnabled)selected.stages[0].reminderMs=1000;else delete selected.stages[0].reminderMs;
       selected.stages[0].condition={kind:'expression',version:1,root:{kind:'event_delay',firstSelectorId:'crowd',secondSelectorId:'health',minDelayMs:1,maxDelayMs:30000,secondMinimumDurationMs:60000}};
-      healthAuthority=new HealthHistoricalAuthority(connection,healthSources,source,()=>now);Reflect.set(nativeEvidence,'health',healthAuthority);operations.registerNativeHealthEvidenceOwner(nativeEvidence);
+      if(threeEnabled){
+        mountLedgerRuntime(healthSources);healthAuthority=Reflect.get(ledgerRuntime!,'healthEvidence');
+        selected.selectors.push({id:'miss',kind:'ledger_overdue',sourceId:'ledger-deadline:acceptance',domainClass:'operational',registryIds:[registryId]});
+        selected.stages[0].condition={kind:'expression',version:1,root:{kind:'all',children:[{kind:'event_delay',firstSelectorId:'crowd',secondSelectorId:'health',minDelayMs:1,maxDelayMs:30000,secondMinimumDurationMs:60000},{kind:'occurrence',selectorId:'miss'}]}};
+      }else{healthAuthority=new HealthHistoricalAuthority(connection,healthSources,source,()=>now);Reflect.set(nativeEvidence,'health',healthAuthority);operations.registerNativeHealthEvidenceOwner(nativeEvidence);}
     }
     await routes.save(actor(true),{version:1,tenantId,policyId:selected.policyId,stageId:selected.stages[0].id,routeRef:selected.stages[0].routeRefs[0],recipientId:'recipient',principalId:'principal',
       revision:1,consent:'opted_in',enabled:true,registryIds:[...allowed],typeKeys:scenario==='health'?['person_down','camera_health']:['person_down'],severities:['low','medium','high','critical'],purposes:['operational'],quietHours:{timezone:'UTC',blocked:[]}},0);
     // Actual config authority/publication pins the complete owner-read named membership, before SOURCE enrollment.
-    const publication=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:undefined,false,scenario==='ledger'?(ledgerRuntime as any).ledgerPolicyCapability():undefined),scenario==='health'?healthSources:undefined);
-    if(scenario==='ledger')ledgerPolicyOwner=publication;
+    const publication=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:undefined,false,(scenario==='ledger'||threeEnabled)?(ledgerRuntime as any).ledgerPolicyCapability():undefined),scenario==='health'?healthSources:undefined);
+    if(scenario==='ledger'||threeEnabled)ledgerPolicyOwner=publication;
     await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
     await native.fresh(20);opening=await native.opening();
     const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:'native-work-grant',expectedGeneration:0,fence:native.fence,
@@ -329,7 +338,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const reader=new PolicyCoverageImmutableReader(native.connection),client={send:({cmd}:{cmd:string},payload:any)=>{const {internalToken:_token,...body}=payload;
         return from((cmd==='analytics.policy-coverage.immutable-interval.read.v1'?reader.read(body):reader.transition(body)).then(data=>({data})));},close:()=>undefined};
       healthCreate=new HealthCoverageCreateOwner(connection,app,healthSources,source);healthEvidence=new HealthCoverageEvidenceOwner(connection,healthSources,source);
-      healthLifecycle=new HealthCoverageLifecycleOwner(connection,healthSources,source,journal,app);healthExecutor=new HealthSourceEvaluation(connection,nativeEvidence,operations,healthAuthority);
+      healthLifecycle=new HealthCoverageLifecycleOwner(connection,healthSources,source,journal,app);healthExecutor=threeEnabled?ledgerRuntime!.healthEvaluationOwner()!:new HealthSourceEvaluation(connection,nativeEvidence,operations,healthAuthority);
       for(const healthOwner of [healthCreate,healthEvidence,healthLifecycle])Reflect.set(healthOwner,'analytics',client);
     }
     expect(opened.data.incidentId).toBeTruthy();expect(notify).not.toHaveBeenCalled();
@@ -377,8 +386,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       {caseVersion:value.version,timerGeneration:value.timerGeneration,dueAt:value.dueAt!,attemptGeneration:due.data.attemptGeneration});
   }
   /** Real Mongo owners and SOURCE capture; camera observations and provider are explicitly synthetic fixtures. */
-  async function healthStage(timerEnabled=false){
-    healthTimerEnabled=timerEnabled;process.env.I3_HEALTH_PATH_QUALIFIED='true';
+  async function healthStage(timerEnabled=false,pendingLedger=false){
+    threeEnabled=pendingLedger;healthTimerEnabled=timerEnabled;ledgerTimerEnabled=timerEnabled;process.env.I3_HEALTH_PATH_QUALIFIED='true';
     await setup('named_location','duration','health');
     await (native.connection.models[POLICY_COVERAGE_DELIVERY_MODEL]??native.connection.model(POLICY_COVERAGE_DELIVERY_MODEL,PolicyCoverageDeliverySchema)).createIndexes();
     const monitors=await healthSources.monitors({tenantId,internalToken:'fixture-token'}),monitor=monitors.data.find(value=>value.registryId==='resource-b');
@@ -401,15 +410,17 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       for(let n=0;n<4;n++)await delivery.tick();await evaluation.tick(new Date(now));};
     await sample(1000);observed='not_ready';await sample(3000);
     for(const offset of [13000,23000,33000,43000,53000,63000,73000])await sample(offset);
-    const stage=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);
-    expect(stage.registryIds.sort()).toEqual(['resource-a','resource-b']);expect(stage.incidentIds).toHaveLength(2);
+    const stageRow=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec();
+    if(!stageRow&&!pendingLedger)throw new Error('fixture_health_stage_missing');
+    const stage=stageRow?ActionableFactSchema.parse(stageRow.data):undefined;
+    if(stage){expect(stage.registryIds.sort()).toEqual(['resource-a','resource-b']);expect(stage.incidentIds).toHaveLength(2);}else expect(pendingLedger).toBe(true);
     const sourceAlert=await connection.model<AlertEntity>(AlertEntity.name).findOne({tenantId,cameraId:'resource-b',type:'camera_health'}).lean().exec();
     expect(sourceAlert?.severity).toBe('low');expect(sourceAlert?.cameraId).toBe('resource-b');expect(await rows().countDocuments({tenantId,kind:'health-create-admission'})).toBe(1);
-    return {stage,monitor,delivery,evaluation,sample,setObserved:(value:'ready'|'not_ready'|'unknown')=>{observed=value;}};
+    return {stage:stage!,monitor,delivery,evaluation,sample,setObserved:(value:'ready'|'not_ready'|'unknown')=>{observed=value;}};
   }
   /** Real SOURCE, Ledger task/overdue writer, authenticated receipt and native pin; IAM/kernel/work are explicit synthetic fixture boundaries. */
-  async function ledgerStage(timerEnabled=false){
-    ledgerTimerEnabled=timerEnabled;await setup('named_location','duration','ledger');
+  async function ledgerStage(timerEnabled=false,preopened=false){
+    if(!preopened){ledgerTimerEnabled=timerEnabled;await setup('named_location','duration','ledger');}
     if(!ledgerRuntime)throw new Error('fixture_ledger_runtime_missing');
     const ports=(ledgerRuntime as any).ledgerSourceOwners();if(!ports.reader||!ports.registrar||!ports.evaluation)throw new Error('fixture_ledger_owner_missing');
     ledgerDbName=`i3_ledger_join_${randomUUID().replaceAll('-','')}`;ledgerConnection=await createConnection(uri!,{dbName:ledgerDbName}).asPromise();
@@ -464,7 +475,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await registration.tick(new Date(new Date().getTime()+1000))).toBe(true);
     const stored=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.ledger-historical-evidence'}).lean().exec();if(!stored)throw new Error('fixture_ledger_registration_missing');
     const originalPoint=stored.data.fact,originalParentHash=stored.data.parentFactHash;
-    const n1=await native.fresh(1020);now=Math.max(now,new Date().getTime()+1000);const evaluation=new LedgerDeadlineEvaluationDispatcher(new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),ports.evaluation);
+    const n1=await native.fresh(preopened?74000:1020);now=Math.max(now,new Date().getTime()+1000);const evaluation=new LedgerDeadlineEvaluationDispatcher(new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),ports.evaluation);
     expect(await evaluation.tick(new Date(new Date().getTime()+1000))).toBe(true);
     const stage=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);
     const ledgerOperation=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'ledger_source_evaluation'}).lean().exec();
@@ -474,7 +485,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(proof?.roots).toContain(frameId);expect(proof?.roots).toContain(n1);expect(proof?.currentParentHash).toBe(ledgerOperation?.data.operation.nativeCurrentParentFactHash);
     const independent={...selected,stages:[{...selected.stages[0],condition:{kind:'corroboration' as const,selectorIds:['crowd','miss'],ordered:false,independent:true,withinMs:120000}}]};
     expect(evaluateResponsePolicy(independent,{...retained,stages:{}},now,new Map(),proofs).decisions).toEqual([]);
-    const n2=await native.fresh(2020);now=Math.max(now,new Date().getTime()+1500);
+    const n2=await native.fresh(preopened?75000:2020);now=Math.max(now,new Date().getTime()+1500);
     const advanced=await nativeEvidence.prepare({policy:selected,state:await state(),now});
     expect(nativeEvidence.ledgerLineageProofsFor(advanced).get(originalPoint.id)?.roots).toContain(n2);
     const realAuthority=Reflect.get(ledgerRuntime,'ledgerEvidence') as import('./ledger-historical-authority').LedgerHistoricalAuthority;
@@ -484,7 +495,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect((await registration.tick(new Date(new Date().getTime()+31000)))).toBe(false);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'i3.ledger-historical-evidence'})).toBe(1);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'verified-fact','data.kind':'ledger_overdue'})).toBe(1);
-    return {stage,evaluation};
+    return {stage,evaluation,n2};
   }
   async function duration(){await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);await timer();
     const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
@@ -766,6 +777,27 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const due=(await state()).dueAt;if(!due)throw new Error('fixture_mixed_health_due_missing');await native.fresh(74000);now=Math.max(now,due+1);
     await expect(timer()).rejects.toBeDefined();expect(await rows().countDocuments({tenantId,kind:'actionable','data.kind':'reminder'})).toBe(0);
     expect(await jobs().countDocuments()).toBe(0);delivery.onModuleDestroy();evaluation.onModuleDestroy();
+  },240000);
+  it('retains immutable health coverage and the private Ledger roots through one real mixed timer',async()=>{
+    const health=await healthStage(true,true);const {stage,evaluation,n2}=await ledgerStage(true,true);
+    const retained=await state(),due=retained.dueAt;if(!due)throw new Error('fixture_three_due_missing');
+    const historicalHealth=retained.facts.find(f=>f.kind==='external_alert'&&f.status==='observed_interval');
+    const historicalLedger=retained.facts.find(f=>f.kind==='ledger_overdue'&&f.status==='observed_occurrence');
+    if(!historicalHealth||!historicalLedger)throw new Error('fixture_three_history_missing');
+    expect(stage.factIds).toEqual(expect.arrayContaining([historicalHealth.id,historicalLedger.id]));
+    const proofSet=await nativeEvidence.prepare({policy:selected,state:retained,now});
+    const healthProof=(await nativeEvidence.healthProofsFor(proofSet)).get(historicalHealth.id);
+    expect(healthProof).toMatchObject({quality:'immutable_observed_interval',factId:historicalHealth.id});
+    const roots=nativeEvidence.ledgerLineageProofsFor(proofSet).get(historicalLedger.id);
+    expect(roots?.roots).toContain(opening.open.sourceEventId);expect(roots?.roots).toContain(n2);
+    await native.fresh(76000);now=Math.max(now,due+1);await timer();
+    const reminder=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'reminder'}).lean().exec())?.data);
+    expect(reminder.factIds).toEqual(expect.arrayContaining([historicalHealth.id,historicalLedger.id]));
+    const operation=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'policy_timer','data.state':'committed'}).lean().exec();
+    expect(operation?.data.operation.auxiliaryProofHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'verified-fact','data.kind':'ledger_overdue'})).toBe(1);
+    await queue(reminder);const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
+    health.delivery.onModuleDestroy();health.evaluation.onModuleDestroy();evaluation.onModuleDestroy();
   },240000);
   it('retains the immutable Ledger point and its private lineage through a genuine native timer',async()=>{
     const {stage,evaluation}=await ledgerStage(true);const due=(await state()).dueAt;if(!due)throw new Error('fixture_mixed_ledger_due_missing');
