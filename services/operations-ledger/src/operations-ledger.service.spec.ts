@@ -4,7 +4,7 @@ import { OperationsLedgerService } from './operations-ledger.service';
 const payload = { tenantId: 'tenant-a', internalToken: 'fixture-token', eventId: 'event-a', allowedCameraIds: ['cam-a'],
   body: { status: 'reviewing', actorId: 'supervisor-a', actorRole: 'supervisor', commandId: 'command-a', expectedVersion: 0 } };
 function fixture() {
-  const domain = { reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(), taskCapabilities: jest.fn(), readTaskPolicy: jest.fn(), writeTaskPolicy: jest.fn(),
+  const domain = { reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(), taskCapabilities: jest.fn(), readTaskPolicy: jest.fn(), readStaffWorkflow: jest.fn(), writeTaskPolicy: jest.fn(),
     listDueTaskTenants: jest.fn().mockResolvedValue([]), runDueTasks: jest.fn().mockResolvedValue({ scanned: 10, emitted: 10 }),
     replayOperationsLedgerOutbox: jest.fn() };
   return { domain, service: new OperationsLedgerService(domain as never) };
@@ -18,6 +18,15 @@ describe('I5 internal mutations and due scheduler', () => {
     const f = fixture();
     expect(() => f.service.handleCommand('operations.ledger.events.review.v2', { ...payload, internalToken: 'wrong' })).toThrow(RpcException);
     expect(f.domain.reviewEvent).not.toHaveBeenCalled();
+  });
+  it('authenticates and strictly bounds the staff workflow owner read', async () => {
+    const f = fixture(), body = { workflowId: 'north', revision: 'r1', registryIds: ['cam-a'] };
+    f.domain.readStaffWorkflow.mockResolvedValue({ revision: 'r1', attendanceDueMs: 1000, transitionRoles: { accept: ['role'], attend: ['role'], resolve: ['role'] } });
+    await expect(f.service.handleCommand('operations.ledger.staff-workflow.read.v1', { tenantId: 'tenant-a', internalToken: 'fixture-token', body })).resolves.toMatchObject({ revision: 'r1' });
+    expect(f.domain.readStaffWorkflow).toHaveBeenCalledWith('tenant-a', body);
+    expect(() => f.service.handleCommand('operations.ledger.staff-workflow.read.v1', { tenantId: 'tenant-a', internalToken: 'wrong', body })).toThrow();
+    expect(() => f.service.handleCommand('operations.ledger.staff-workflow.read.v1', { tenantId: 'tenant-a', internalToken: 'fixture-token', body: { ...body, actorRole: 'admin' } })).toThrow();
+    expect(f.domain.readStaffWorkflow).toHaveBeenCalledTimes(1);
   });
   it('requires explicit camera scope and authenticated actor for task capability reads', () => {
     const f = fixture(), read = { ...payload, body: { actorId: 'supervisor-a', actorRole: 'supervisor' } };

@@ -6,9 +6,10 @@ import {
 
 describe('operations ledger extraction contract', () => {
   it('declares the complete owner command surface', () => {
-    expect(OPERATIONS_LEDGER_COMMANDS).toHaveLength(37);
+    expect(OPERATIONS_LEDGER_COMMANDS).toHaveLength(38);
     expect(OPERATIONS_LEDGER_COMMANDS).toEqual(expect.arrayContaining([
       'operations.ledger.task-policy.list.v1',
+      'operations.ledger.staff-workflow.read.v1',
       'operations.ledger.events.review.v2', 'operations.ledger.exceptions.decision.v2', 'operations.ledger.tasks.action.v1', 'operations.ledger.tasks.capabilities.v1', 'operations.ledger.task-policy.read.v1', 'operations.ledger.task-policy.write.v1',
       'operations.ledger.visits.create.v1', 'operations.ledger.visits.list.v1', 'operations.ledger.visits.transition.v1', 'operations.ledger.visits.choices.v1',
     ]));
@@ -33,7 +34,7 @@ describe('operations ledger extraction contract', () => {
       ownerService: 'operations-ledger-service',
       privateDb: 'veyviz_operations_ledger',
       appUser: 'veyviz_operations_ledger_app',
-      commandCount: 37,
+      commandCount: 38,
       analyticsCompatibilityPreserved: false,
       productionReady: true,
     });
