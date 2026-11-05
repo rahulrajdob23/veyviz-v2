@@ -574,7 +574,7 @@ function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
     for (const match of source.matchAll(literal)) commands.push(match[2]);
   }
   if (normalized.endsWith('services/api-gateway/src/api/iam/iam.service.ts')) {
-    const pattern = /\bthis\.sendIam(?:<[^>]+>)?\s*\(\s*(['"])(iam\.task-roles\.resolve\.v1)\1\s*,/g;
+    const pattern = /\bthis\.sendIam(?:<[^>]+>)?\s*\(\s*(['"])(iam\.(?:task-roles\.resolve|staff-enabled\.read)\.v1)\1\s*,/g;
     for (const match of source.matchAll(pattern)) commands.push(match[2]);
   }
   // Only these four manual-visit calls use the validated Ledger sender.

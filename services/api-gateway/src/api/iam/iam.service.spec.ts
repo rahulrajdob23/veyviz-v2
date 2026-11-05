@@ -1,3 +1,4 @@
+import {ZodError} from 'zod';
 jest.mock('@nestjs/microservices', () => ({
   ClientProxyFactory: { create: jest.fn(() => ({ send: jest.fn() })) },
   Transport: { TCP: 'TCP' },
@@ -44,7 +45,7 @@ describe('IamService owner routing contract', () => {
     const {service,iam}=clients();iam.send.mockReturnValue(of({available:true,items:[{id:'staff-a',enabled:true}]}));
     await expect(service.readStaffEnabled('tenant-a',['staff-a'])).resolves.toEqual({available:true,items:[{id:'staff-a',enabled:true}]});
     expect(iam.send).toHaveBeenCalledWith({cmd:'iam.staff-enabled.read.v1'},{tenantId:'tenant-a',body:{ids:['staff-a']},internalToken:'iam-token'});
-    iam.send.mockClear();for(const ids of [[],['staff-a','staff-a'],['staff-a','staff-b','staff-c']])expect(()=>service.readStaffEnabled('tenant-a',ids)).toThrow();
+    iam.send.mockClear();for(const ids of [[],['staff-a','staff-a'],['staff-a','staff-b','staff-c']])expect(()=>service.readStaffEnabled('tenant-a',ids)).toThrow(ZodError);
     expect(iam.send).not.toHaveBeenCalled();
   });
 

@@ -2195,6 +2195,18 @@ def validate_i5_two_phase_request(request, admission):
 
 
 def validate(inputs, admission, repo, now, run=command):
+    central = admission.get('kind') == 'central-connected-cloud-submission-v1'
+    require(central == (inputs.get('centralConnectedOnly') is True), 'CENTRAL_EXPLICIT_MODE_REQUIRED')
+    if central:
+        import importlib.util
+        path = repo / 'tools/deploy/central-connected-admission.py'
+        require(path.is_file() and not path.is_symlink() and is_hash(inputs.get('sourceRevision'), 40), 'CENTRAL_ADMISSION_HELPER_REQUIRED')
+        require(run(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip() == inputs['sourceRevision'] and digest(path.read_bytes()) == digest(run(['git', '-C', str(repo), 'show', inputs['sourceRevision'] + ':tools/deploy/central-connected-admission.py'])), 'CENTRAL_ADMISSION_HELPER_SOURCE_CHANGED')
+        spec = importlib.util.spec_from_file_location('central_connected_admission', path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.validate_central(inputs, admission, repo, now, run, GCLOUD, WRAPPER, DISPATCHER, CONTROL)
+        return
     if admission.get('kind') == I5_ORIGINAL17_KIND:
         validate_i5_original17(inputs, admission, repo, now, run)
         return
@@ -2320,15 +2332,15 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(is_hash(inputs['admissionSha256']) and digest(admission_bytes) == inputs['admissionSha256'], 'BRIDGE_ADMISSION_BYTES_CHANGED')
     admission = json.loads(admission_bytes)
     validate(inputs, admission, repo, now(), run)
-    # Preview verifies local admission/source only: no GCS fetch, token or Cloud POST.
+    # Central preview includes read-only provider and immutable source checks.
     if not inputs['execute']:
-        return {'preview': True, 'requestFetched': False, 'submitted': False, 'runtimeEffectsExecutedLocally': 0}
+        return {'preview': True, 'requestFetched': admission['kind'] == 'central-connected-cloud-submission-v1', 'submitted': False, 'runtimeEffectsExecutedLocally': 0}
     require(run([GCLOUD, 'auth', 'list', '--filter=status:ACTIVE', '--format=value(account)']).decode().strip() == inputs['caller'], 'BRIDGE_ACTIVE_CALLER_CHANGED')
     request_bytes = run([GCLOUD, 'storage', 'cat', inputs['uri'] + '#' + inputs['generation']])
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('7200s' if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND] else workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] == OPERATOR_IMAGE_KIND else '1080s' if admission['kind'] == ANALYTICS_ONLY_KIND or admission['kind'] == WEB_IMAGE_KIND and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('7200s' if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND] else workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] in [OPERATOR_IMAGE_KIND, 'central-connected-cloud-submission-v1'] else '1080s' if admission['kind'] == ANALYTICS_ONLY_KIND or admission['kind'] == WEB_IMAGE_KIND and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     if admission['kind'] == I5_ORIGINAL17_KIND:
         validate_i5_original17_request(request, admission, repo)
     if admission['kind'] == I5_TWO_PHASE_KIND:
@@ -2345,6 +2357,8 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     # Exact reviewed request bytes are posted unchanged; there is no plan/step renderer.
     correction = admission['kind'] in ['mobile-runtime-controller-metadata-correction-cloud-submission-177-five-v1', 'mobile-finite-hub-correction-cloud-submission-177-five-v1']
     stem = 'canonical-runtime-controller-metadata-correction-submission' if correction else 'canonical-bridge-submission'
+    if admission['kind'] == 'central-connected-cloud-submission-v1':
+        stem = 'canonical-central-connected-floor-submission'
     if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND]:
         stem = 'canonical-i5-' + fresh_json(fresh_bytes(admission['capsulePlan']))['phase'] + '-submission'
     if phase:
@@ -2406,7 +2420,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(allow_abbrev=False)
     for name in ['uri', 'generation', 'sha256', 'admissionPath', 'admissionSha256', 'sourceRevision', 'caller', 'parentPid', 'execute']:
         parser.add_argument('--' + name, required=True)
+    parser.add_argument('--centralConnectedOnly', choices=['true', 'false'], default='false')
     args = vars(parser.parse_args())
+    args['centralConnectedOnly'] = args['centralConnectedOnly'] == 'true'
     try:
         require(os.environ.get('VEYVIZ_MOBILE_CSA_CANONICAL_PARENT') == args['parentPid'] + ':' + WRAPPER, 'BRIDGE_CANONICAL_CALLER_REQUIRED')
         require(args['execute'] in ['true', 'false'], 'BRIDGE_EXECUTE_FLAG_REFUSED')

@@ -479,6 +479,7 @@ test('records actual Ledger queue, generic IAM and tenantId-first entitlement ca
     }`,
     'iam/iam.service.ts': `class Iam {
       roles() { return this.sendIam<{ activeRoleIds: string[]; matchedRoleIds?: string[] }>('iam.task-roles.resolve.v1', { tenantId, body }); }
+      enabled() { return this.sendIam('iam.staff-enabled.read.v1', {tenantId,body}); }
       wrong() { return this.other('iam.task-roles.future.v1', payload); }
     }`,
     'service-clients/service-clients.service.ts': `import {sendNestTcpInternalRpc} from '@veyviz/internal-rpc';
@@ -490,7 +491,7 @@ test('records actual Ledger queue, generic IAM and tenantId-first entitlement ca
   const inventory = await buildArchitectureInventory(repoRoot);
   const calls = inventory.gatewayClientSends.filter(item => Object.keys(files).some(name => item.file.endsWith(name)));
   assert.deepEqual(calls.map(item => item.command), [
-    'iam.task-roles.resolve.v1', 'operations.ledger.role-queue.ack.v1', 'operations.ledger.role-queue.list.v1',
+    'iam.staff-enabled.read.v1', 'iam.task-roles.resolve.v1', 'operations.ledger.role-queue.ack.v1', 'operations.ledger.role-queue.list.v1',
     'operations.ledger.task-policy.read.v1', 'tenancy.measurement-ai-plan.read-current.v1',
   ]);
 });
@@ -498,8 +499,8 @@ test('records actual Ledger queue, generic IAM and tenantId-first entitlement ca
 test('does not promote unused or wrong-helper authority references or unrelated files', async () => {
   const repoRoot = await makeFixtureRepo();
   await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/iam/iam.service.ts'), `
-    const unused = 'iam.task-roles.resolve.v1';
-    class Iam { wrong() { return this.other('iam.task-roles.resolve.v1', payload); } }
+    const unused = 'iam.task-roles.resolve.v1';const unusedStaff='iam.staff-enabled.read.v1';
+    class Iam { wrong() { return this.other('iam.task-roles.resolve.v1', payload); } wrongStaff(){return this.other('iam.staff-enabled.read.v1',payload);} }
   `);
   await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'), `
     const unused = 'operations.ledger.role-queue.list.v1';
@@ -510,12 +511,12 @@ test('does not promote unused or wrong-helper authority references or unrelated 
     function wrong() { return anotherRpc(client, {tenantId, command: 'tenancy.measurement-ai-plan.read-current.v1'}); }
   `);
   await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/other/other.service.ts'), `
-    class Other { roles() { return this.sendIam('iam.task-roles.resolve.v1', payload); }
+    class Other { enabled(){return this.sendIam('iam.staff-enabled.read.v1',payload);} roles() { return this.sendIam('iam.task-roles.resolve.v1', payload); }
       queue() { return this.send('operations.ledger.role-queue.list.v1', payload); } }
     function read() { return sendNestTcpInternalRpc(client, {tenantId, command: 'tenancy.measurement-ai-plan.read-current.v1'}); }
   `);
   const inventory = await buildArchitectureInventory(repoRoot);
-  const commands = new Set(['iam.task-roles.resolve.v1', 'operations.ledger.role-queue.ack.v1',
+  const commands = new Set(['iam.staff-enabled.read.v1','iam.task-roles.resolve.v1', 'operations.ledger.role-queue.ack.v1',
     'operations.ledger.role-queue.list.v1', 'tenancy.measurement-ai-plan.read-current.v1']);
   assert.deepEqual(inventory.gatewayClientSends.filter(item => commands.has(item.command)), []);
 });

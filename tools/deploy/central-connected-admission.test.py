@@ -1,0 +1,45 @@
+"""Cloud-only tamper checks for the central release admission boundary."""
+import hashlib
+import importlib.util
+import io
+from pathlib import Path
+import tarfile
+import unittest
+
+HERE=Path(__file__).resolve().parent
+spec=importlib.util.spec_from_file_location('central_admission',HERE/'central-connected-admission.py')
+module=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+def archive(items):
+    out=io.BytesIO()
+    with tarfile.open(fileobj=out,mode='w:gz') as tf:
+        for name,data,kind in items:
+            info=tarfile.TarInfo(name)
+            if kind=='file':info.size=len(data);tf.addfile(info,io.BytesIO(data))
+            else:info.type=tarfile.SYMTYPE;info.linkname='outside';tf.addfile(info)
+    return out.getvalue()
+
+def member(name,data):return {name:{'path':name,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)}}
+
+class CentralAdmissionTest(unittest.TestCase):
+    def test_bridge_requires_explicit_matching_central_mode(self):
+        bridge_spec=importlib.util.spec_from_file_location('central_bridge',HERE/'mobile-csa-bridge-control.py')
+        bridge=importlib.util.module_from_spec(bridge_spec);bridge_spec.loader.exec_module(bridge)
+        with self.assertRaises(Exception):bridge.validate({'centralConnectedOnly':False},{'kind':'central-connected-cloud-submission-v1'},HERE,None)
+        with self.assertRaises(Exception):bridge.validate({'centralConnectedOnly':True},{'kind':'unrelated'},HERE,None)
+    def test_exact_archive_member(self):
+        body=b'control';module.verify_archive(archive([('tools/a',body,'file')]),member('tools/a',body))
+    def test_rejects_changed_missing_extra_duplicate_traversal_and_symlink(self):
+        body=b'control';members=member('tools/a',body)
+        cases=[archive([('tools/a',b'changed','file')]),archive([]),archive([('tools/a',body,'file'),('extra',b'x','file')]),archive([('tools/a',body,'file'),('tools/a',body,'file')]),archive([('../tools/a',body,'file')]),archive([('tools/a',b'','link')])]
+        for raw in cases:
+            with self.subTest(raw=hashlib.sha256(raw).hexdigest()),self.assertRaises(ValueError):module.verify_archive(raw,members)
+    def test_runner_recipe_has_exact_template_and_closed_fields(self):
+        commit='a'*40;step={'id':'verify','name':'node@sha256:'+'b'*64,'args':['$EXECUTOR_SOURCE']};role={'sourceRevision':'$EXECUTOR_SOURCE','region':'global','stepIds':['verify'],'steps':[step]};actual={'id':'verify','name':step['name'],'args':[commit],'status':'SUCCESS'}
+        self.assertEqual(module.verify_recipe('qualification',role,[actual],commit,'global',commit,commit),module.sha(module.canonical([{k:v for k,v in actual.items() if k!='status'}])))
+        for changed in [dict(actual,allowFailure=True),dict(actual,args=['other'])]:
+            with self.assertRaises(ValueError):module.verify_recipe('qualification',role,[changed],commit,'global',commit,commit)
+        with self.assertRaises(ValueError):module.resolve_template('prefix-$EXECUTOR_SOURCE',commit,commit)
+
+if __name__=='__main__':unittest.main()
