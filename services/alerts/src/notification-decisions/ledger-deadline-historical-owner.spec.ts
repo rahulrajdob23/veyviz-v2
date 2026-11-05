@@ -9,6 +9,7 @@ const sample = (at: number, delta: number) => ({ version: 1, state: 'synchronize
   monotonicBeforeNs: String(BigInt(1000 + delta) * 1000000n), monotonicAfterNs: String(BigInt(1000 + delta) * 1000000n + 1000n), maxErrorUs: 500, precisionUs: 1, resolutionNs: 1000 });
 function fixture() {
   const p = policy(); p.selectors = [{ id: 'miss', kind: 'ledger_overdue', sourceId: 'ledger-deadline:acceptance', domainClass: 'operational', registryIds: ['camera-b'] }];
+  p.stages[0].condition = { kind: 'occurrence', selectorId: 'miss' };
   const body = { tenantId: p.tenantId, factId: 'fact', incidentId: 'incident', cameraId: 'camera-b', eventId: 'event', opening: { ruleId: 'rule', episodeId: 'episode' }, taskVersion: 3,
     occurredAt: T0, deadline: { kind: 'acceptance', taskPolicyRevision: 'r1', taskCycleId: 'cycle', deadlineAt: T0 - 1000,
       clockProof: { before: sample(T0, -10), after: sample(T0, 10) } } };
