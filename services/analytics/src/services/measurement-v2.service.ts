@@ -31,7 +31,7 @@ import {CaptureClockChallengeRequestSchema,CaptureClockChallengeSchema,FreshAssi
 import {MeasurementCaptureClock} from './measurement-capture-clock';
 import {readKernelClockSample,type KernelClockSample} from './capture-clock-sample';
 import {MeasurementRuleActionablePins} from './measurement-rule-actionable-pins';
-import {RULE_ACTIONABLE_PIN_COMMANDS,RuleActionableStatusV1Schema,type RuleActionableOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {RULE_ACTIONABLE_PIN_COMMANDS,RuleActionableStatusV1Schema,type RuleActionableOwnedOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import type {RuleCheckpointV1} from '@veyviz/contracts/dist/rule-milestone-v1';
 import type {ClientProxy} from '@nestjs/microservices';
 import {firstValueFrom,timeout} from 'rxjs';
@@ -87,13 +87,13 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         RuleActionableStatusV1Schema.parse({...scope,internalToken:token})).pipe(timeout(5000)));
     });
   }
-  acquireRuleActionablePin(operation:RuleActionableOperationV1){
+  acquireRuleActionablePin(operation:RuleActionableOwnedOperationV1){
     return this.actionablePins().acquire(operation,(session,owned,heads)=>this.authorizeRuleActionablePin(session,owned,heads));
   }
   releaseRuleActionablePin(input:{tenantId:string;operationId:string;inputHash:string;terminal:'committed'|'aborted'}){
     return this.actionablePins().release(input);
   }
-  private async authorizeRuleActionablePin(session:ClientSession,operation:RuleActionableOperationV1,heads:RuleCheckpointV1[]){
+  private async authorizeRuleActionablePin(session:ClientSession,operation:RuleActionableOwnedOperationV1,heads:RuleCheckpointV1[]){
       const authorizationTime=Date.now();
       let horizon=authorizationTime+5000;
     for(const checkpoint of heads){

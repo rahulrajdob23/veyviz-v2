@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { useCameras, useSites } from './use-mock-data';
+import { useCameras, useLiveCameraPage, useSites } from './use-mock-data';
 import { deleteKv, getKv, setKv } from '@/lib/pwa/indexed-db';
 import { AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
 
@@ -12,7 +12,8 @@ jest.mock('react/jsx-runtime', () =>
   jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })),
 );
 jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
-jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+let mockSearch = '';
+jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(mockSearch) }));
 jest.mock('@/hooks/use-effective-access', () => ({
   useEffectiveAccess: () => ({ loading: false, access: { permissions: [], scopedPermissions: [] } }),
 }));
@@ -76,6 +77,13 @@ function CamerasProbe() {
   observe(read.cameras.map((camera) => camera.id), read);
   return null;
 }
+let livePage: ReturnType<typeof useLiveCameraPage>;
+let linkedCamera = '';
+function LivePageProbe() {
+  livePage = useLiveCameraPage({ requiredSiteId: siteId, linkedCameraId: linkedCamera });
+  renders.push(livePage.cameras.map(camera => camera.id));
+  return null;
+}
 const render = async (kind: Kind) => {
   renders = [];
   await act(async () => { root.render(React.createElement(kind === 'cached sites' ? SitesProbe : CamerasProbe)); });
@@ -99,6 +107,8 @@ beforeEach(() => {
   requests = [];
   badgeRequests = [];
   counts = [];
+  linkedCamera = '';
+  mockSearch = '';
   renders = [];
   global.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((resolve) => {
     // Intentionally ignore abort: late-response protection must also work with an uncooperative transport.
@@ -109,6 +119,85 @@ beforeEach(() => {
     });
   }));
   root = createRoot(document.createElement('div'));
+});
+
+it('discards the first 1000 rows before loading the next authorized page and refetches when going back', async () => {
+  await act(async () => { root.render(<LivePageProbe />); });
+  const first = Array.from({ length: 1000 }, (_, i) => ({ id: `camera-${i}`, cameraId: `camera-${i}`, name: 'Camera', site: siteId }));
+  await act(async () => { requests[0].resolve({ ok: true, status: 200, json: async () => ({ data: first, nextCursor: 'next' }) } as Response); });
+  expect(livePage.cameras).toHaveLength(1000);
+  await act(async () => { livePage.next(); });
+  expect(livePage.cameras).toEqual([]);
+  expect(livePage.loading).toBe(true);
+  await act(async () => { requests[1].resolve(response('camera-1000')); });
+  expect(livePage.cameras.map(camera => camera.id)).toEqual(['camera-1000']);
+  await act(async () => { livePage.previous(); });
+  expect(livePage.cameras).toEqual([]);
+  expect(requests[2].url).not.toContain('cursor=');
+});
+
+it('does not publish scanned earlier pages while searching for an authorized deep-linked camera', async () => {
+  linkedCamera = 'target';
+  await act(async () => { root.render(<LivePageProbe />); });
+  await act(async () => { requests[0].resolve({ ok: true, status: 200, json: async () => ({ data: [{ id: 'first', cameraId: 'first', name: 'First', site: siteId }], nextCursor: 'next' }) } as Response); });
+  expect(livePage.cameras).toEqual([]);
+  expect(requests[1].url).toContain('cursor=next');
+  await act(async () => { requests[1].resolve(response('target')); });
+  expect(livePage.cameras.map(camera => camera.id)).toEqual(['target']);
+});
+
+it('keeps old page rows hidden when continuation is denied and when the session changes', async () => {
+  await act(async () => { root.render(<LivePageProbe />); });
+  await act(async () => { requests[0].resolve({ ok: true, status: 200, json: async () => ({ data: [{ id: 'first', cameraId: 'first', name: 'First', site: siteId }], nextCursor: 'next' }) } as Response); });
+  await act(async () => { livePage.next(); });
+  expect(livePage.cameras).toEqual([]);
+  await act(async () => { requests[1].resolve(response('denied', 403)); });
+  expect(livePage.cameras).toEqual([]);
+  expect(livePage.error).toContain('403');
+  mockSession = { ...mockSession!, subject: 'actor-b' };
+  renders = [];
+  await act(async () => { root.render(<LivePageProbe />); });
+  expect(renders[0]).toEqual([]);
+  expect(livePage.cameras).toEqual([]);
+});
+
+it('removes a camera absent from the fresh scoped badge-page response', async () => {
+  await act(async () => { root.render(<LivePageProbe />); });
+  await act(async () => { requests[0].resolve(response('first')); });
+  expect(livePage.cameras.map(camera => camera.id)).toEqual(['first']);
+  await act(async () => { badgeRequests[0].resolve({ ok: true, status: 200, json: async () => ({ data: [] }) } as Response); });
+  expect(livePage.cameras).toEqual([]);
+});
+
+it('restarts from the first page after a rejected continuation', async () => {
+  await act(async () => { root.render(<LivePageProbe />); });
+  await act(async () => { requests[0].resolve({ ok: true, status: 200, json: async () => ({ data: [{ id: 'first', cameraId: 'first', name: 'First', site: siteId }], nextCursor: 'old' }) } as Response); });
+  await act(async () => { livePage.next(); });
+  await act(async () => { requests[1].resolve(response('rejected', 400)); });
+  expect(livePage.cameras).toEqual([]);
+  await act(async () => { livePage.retry(); });
+  expect(requests[2].url).not.toContain('cursor=');
+  expect(livePage.cameras).toEqual([]);
+});
+
+it('masks the current page immediately when its required site changes', async () => {
+  await act(async () => { root.render(<LivePageProbe />); });
+  await act(async () => { requests[0].resolve(response('first')); });
+  expect(livePage.cameras.map(camera => camera.id)).toEqual(['first']);
+  siteId = 'site-other';
+  renders = [];
+  await act(async () => { root.render(<LivePageProbe />); });
+  expect(renders[0]).toEqual([]);
+  expect(livePage.cameras).toEqual([]);
+  expect(new URL(requests[1].url, window.location.origin).searchParams.get('siteId')).toBe('site-other');
+});
+
+it('does not override a conflicting selected site with a configured site', async () => {
+  mockSearch = 'siteId=other-site';
+  await act(async () => { root.render(<LivePageProbe />); });
+  expect(requests).toHaveLength(0);
+  expect(livePage.cameras).toEqual([]);
+  expect(livePage.loading).toBe(false);
 });
 
 afterEach(async () => {

@@ -23,7 +23,7 @@ import type {
 import { dashboardConfig } from '@/lib/config/dashboard-config';
 import { resolveReadableAlertSummary } from '@/lib/ai-rule-alert-summary';
 import { normalizeId } from '@/lib/normalize-id';
-import { fetchLiveCameraPages, type LiveCamera } from '@/lib/live-camera';
+import { fetchLiveCameraPage, fetchLiveCameraPages, type LiveCamera } from '@/lib/live-camera';
 import { useLocale } from 'next-intl';
 import { isTestReplay, unavailableLabel } from '@veyviz/shared/dist/domain/operator-presentation';
 import { humanizeCameraLabel, humanizeLocationLabel } from '@/lib/location-label';
@@ -419,6 +419,118 @@ function useDataLoader<T>(
     }),
     [state.data, state.dataKey, state.loading, state.error, fetchData, updateData, lastRead, dataKey, refreshKey, refreshing, scope],
   );
+}
+
+type LivePageState = {
+  key: string; cursors: Array<string | undefined>; index: number;
+  cameras: LiveCamera[]; nextCursor?: string; loading: boolean; error: string | null;
+};
+
+/** Live wall only: retain cursor metadata, never camera rows from a previous page. */
+export function useLiveCameraPage(options: { linkedCameraId?: string; allowedCameraIds?: readonly string[]; requiredSiteId?: string } = {}) {
+  const scope = useAuthenticatedScope();
+  const { siteId } = useGlobalSiteScope();
+  const allowedKey = options.allowedCameraIds === undefined ? '' : JSON.stringify([...options.allowedCameraIds].sort());
+  const link = options.linkedCameraId?.trim() ?? '';
+  const key = JSON.stringify([scope, siteId, link, allowedKey, options.requiredSiteId ?? '']);
+  const currentKey = React.useRef(key); currentKey.current = key;
+  const sequence = React.useRef(0);
+  const inflight = React.useRef<AbortController | null>(null);
+  const [state, setState] = React.useState<LivePageState>({
+    key, cursors: [undefined], index: 0, cameras: [], loading: true, error: null,
+  });
+  const load = React.useCallback(async (cursors: Array<string | undefined>, index: number, search: string) => {
+    inflight.current?.abort();
+    const controller = new AbortController(); inflight.current = controller;
+    const serial = ++sequence.current;
+    const timer = setTimeout(() => controller.abort(), 30_000);
+    const current = () => serial === sequence.current && currentKey.current === key && !controller.signal.aborted;
+    setState({ key, cursors, index, cameras: [], loading: true, error: null });
+    if (!scope) { clearTimeout(timer); return; }
+    if (allowedKey === '[]') {
+      clearTimeout(timer);
+      setState({ key, cursors: [undefined], index: 0, cameras: [], loading: false, error: null });
+      return;
+    }
+    if (options.requiredSiteId && siteId && siteId !== 'all' && siteId !== options.requiredSiteId) {
+      clearTimeout(timer);
+      setState({ key, cursors: [undefined], index: 0, cameras: [], loading: false, error: null });
+      return;
+    }
+    REQUEST_SCOPES.set(controller.signal, scope);
+    const params = new URLSearchParams();
+    const requestSiteId = options.requiredSiteId || (siteId && siteId !== 'all' ? siteId : undefined);
+    if (requestSiteId) params.set('siteId', requestSiteId);
+    const query = params.toString();
+    const base = resolveApiUrl(`/api/live/cameras${query ? `?${query}` : ''}`);
+    const allowed = allowedKey ? new Set<string>(JSON.parse(allowedKey)) : null;
+    const seen = new Set(cursors.filter((value): value is string => Boolean(value)));
+    let path = [...cursors]; let pageIndex = index;
+    try {
+      for (;;) {
+        const page = await fetchLiveCameraPage<LiveCamera>(base,
+          (url) => fetchJson(url, { cache: 'no-store', signal: controller.signal }), path[pageIndex], false, controller.signal);
+        if (!current()) return;
+        if (page.nextCursor && seen.has(page.nextCursor)) throw new Error('Invalid camera page cursor');
+        const cameras = page.data.map(normalizeLiveCamera);
+        const found = !search || cameras.some(camera =>
+          (normalizeId(camera.id) === normalizeId(search) || normalizeId(camera.cameraId) === normalizeId(search)) &&
+          (allowed === null || allowed.has(camera.id)) &&
+          (!options.requiredSiteId || ((camera as LiveCamera & { siteId?: string }).siteId ?? camera.site) === options.requiredSiteId));
+        if (found) {
+          setState({ key, cursors: path, index: pageIndex, cameras, nextCursor: page.nextCursor, loading: false, error: null });
+          const cursor = path[pageIndex];
+          const countTimer = setTimeout(() => controller.abort(), 10_000);
+          const clearCountTimer = () => clearTimeout(countTimer);
+          controller.signal.addEventListener('abort', clearCountTimer, { once: true });
+          void fetchLiveCameraPage<LiveCamera>(base,
+            (url) => fetchJson(url, { cache: 'no-store', signal: controller.signal }), cursor, true, controller.signal)
+            .then((countsPage) => {
+              if (!current()) return;
+              const counts = new Map(countsPage.data.map(camera => [camera.id, camera.activeIncidentCountToday ?? null]));
+              setState(previous => previous.key !== key || previous.index !== pageIndex ? previous : {
+                ...previous, cameras: previous.cameras.filter(camera => counts.has(camera.id))
+                  .map(camera => ({ ...camera, activeIncidentCountToday: counts.get(camera.id) ?? null })),
+              });
+            }).catch((error: unknown) => {
+              if (!current()) return;
+              if ([401, 403].includes(fetchErrorStatus(error) ?? 0))
+                setState(previous => previous.key === key ? { ...previous, cameras: [], nextCursor: undefined,
+                  error: error instanceof Error ? error.message : 'Camera access unavailable' } : previous);
+            }).finally(() => {
+              clearCountTimer();
+              controller.signal.removeEventListener('abort', clearCountTimer);
+            });
+          return;
+        }
+        if (!page.nextCursor) throw new Error('Requested camera is unavailable');
+        if (path.length >= 1000) throw new Error('Invalid camera page cursor');
+        seen.add(page.nextCursor); path = [...path, page.nextCursor]; pageIndex += 1;
+      }
+    } catch (error) {
+      if (serial !== sequence.current || currentKey.current !== key) return;
+      setState({ key, cursors: path, index: pageIndex, cameras: [], loading: false,
+        error: controller.signal.aborted ? 'Camera page timed out' : error instanceof Error ? error.message : 'Camera page unavailable' });
+    } finally { clearTimeout(timer); }
+  }, [scope, siteId, key, allowedKey, options.requiredSiteId]);
+  React.useEffect(() => {
+    void load([undefined], 0, link);
+    return () => { sequence.current += 1; inflight.current?.abort(); };
+  }, [key, load, link]);
+  const visible = state.key === key ? state : { key, cursors: [undefined], index: 0, cameras: [], loading: true, error: null };
+  const next = () => {
+    if (visible.loading || !visible.nextCursor || visible.cursors.length >= 1000 || visible.cursors.includes(visible.nextCursor)) return;
+    void load([...visible.cursors.slice(0, visible.index + 1), visible.nextCursor], visible.index + 1, '');
+  };
+  const previous = () => {
+    if (visible.loading || visible.index === 0) return;
+    void load(visible.cursors.slice(0, visible.index), visible.index - 1, '');
+  };
+  const pageLimitReached = Boolean(visible.nextCursor) && visible.cursors.length >= 1000;
+  const retry = () => { if (!visible.loading) void load([undefined], 0, link); };
+  return { ...visible, next, previous, retry, pageLimitReached,
+    canNext: !visible.loading && Boolean(visible.nextCursor) && !pageLimitReached,
+    canPrevious: !visible.loading && visible.index > 0 };
 }
 
 export function useCameras(options?: {

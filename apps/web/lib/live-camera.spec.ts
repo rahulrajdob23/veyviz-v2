@@ -1,6 +1,22 @@
-import { fetchLiveCameraPages } from './live-camera';
+import { fetchLiveCameraPage, fetchLiveCameraPages } from './live-camera';
 
 describe('live camera pagination', () => {
+  it('reads one page without retaining earlier rows and refuses non-progressing or legacy continuations', async () => {
+    const fetchPage = jest.fn().mockResolvedValueOnce({ data: [{ id: 'one' }], nextCursor: 'next' })
+      .mockResolvedValueOnce({ data: [{ id: 'two' }] });
+    expect(await fetchLiveCameraPage('/cameras', fetchPage)).toEqual({ data: [{ id: 'one' }], nextCursor: 'next' });
+    expect(await fetchLiveCameraPage('/cameras', fetchPage, 'next')).toEqual({ data: [{ id: 'two' }] });
+    await expect(fetchLiveCameraPage('/cameras', async () => ({ data: [], nextCursor: 'same' }), 'same')).rejects.toThrow('cursor');
+    await expect(fetchLiveCameraPage('/cameras', async () => [{ id: 'old' }])).rejects.toThrow('pagination');
+    await expect(fetchLiveCameraPage('/cameras', async () => [{ id: 'old' }], 'next')).rejects.toThrow('pagination');
+    await expect(fetchLiveCameraPage('/cameras', async () => ({ data: Array(1001).fill({ id: 'x' }) }))).rejects.toThrow('page');
+  });
+  it('stops waiting for a page after cancellation even if the transport does not settle', async () => {
+    const controller = new AbortController();
+    const pending = fetchLiveCameraPage('/cameras', () => new Promise(() => {}), undefined, false, controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  });
   it('follows empty pages and returns more than 1000 authorized rows', async () => {
     const first = Array.from({ length: 1000 }, (_, i) => ({ id: String(i) }));
     const fetchPage = jest.fn().mockResolvedValueOnce({ data: first, nextCursor: 'a' })

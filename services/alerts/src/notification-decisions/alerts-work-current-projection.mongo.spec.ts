@@ -184,4 +184,36 @@ const hash=(value:unknown)=>createHash('sha256').update(measurementWorkCanonical
     await connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).updateOne({tenantId:fence.tenantId},{$set:{purgedAt:new Date()}},{upsert:true});
     const afterPurge=await service.prepare(fence);expect(await inTransaction(session=>service.assertWorkInSession(session,afterPurge))).toBe(false);
   });
+  it('binds a retryable work preflight to one invocation and one actual Mongo session',async()=>{
+    await install();const proof=await service.prepare(fence),identity={tenantId:fence.tenantId,operationId:'timer-fixture'};
+    const holder=await connection.startSession(),consumer=await connection.startSession(),other=await connection.startSession();
+    const target={...scope(),kind:'i4.work-head',key:workHeadKey(fence.registryId,'binding-a')};
+    const original=model().updateOne.bind(model());let conflict=false,attempts=0,savedCheck:((session:typeof consumer)=>Promise<boolean>)|undefined;
+    const spy=jest.spyOn(model(),'updateOne').mockImplementation(((...args:unknown[])=>{
+      const query=Reflect.apply(original,model(),args),execute=query.exec.bind(query);
+      query.exec=async(...rest:unknown[])=>{try{return await Reflect.apply(execute,query,rest);}catch(error){
+        const failure=error as {code?:number;hasErrorLabel?:(name:string)=>boolean};
+        if(!conflict&&failure.code===112&&failure.hasErrorLabel?.('TransientTransactionError')){conflict=true;await holder.commitTransaction();}
+        throw error;
+      }};return query;
+    }) as never);
+    try{
+      holder.startTransaction({readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+      await model().updateOne(target,{$inc:{fence:1}},{session:holder}).exec();
+      await service.withPreparedWork(proof,identity,async check=>{
+        savedCheck=check;
+        await expect(service.withPreparedWork(proof,identity,async()=>undefined)).rejects.toThrow('notification_fresh_work_preflight_required');
+        await expect(inTransaction(session=>service.assertWorkInSession(session,proof))).rejects.toThrow('notification_fresh_work_preflight_required');
+        await consumer.withTransaction(async()=>{attempts++;expect(await check(consumer)).toBe(true);});
+        other.startTransaction({readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+        await expect(check(other)).rejects.toThrow('notification_fresh_work_preflight_required');
+        await expect(service.withPreparedWork({...proof},identity,async()=>undefined)).rejects.toThrow('notification_fresh_work_preflight_required');
+      });
+      expect(conflict).toBe(true);expect(attempts).toBeGreaterThan(1);
+      await expect(inTransaction(session=>savedCheck!(session))).rejects.toThrow('notification_fresh_work_preflight_required');
+      await expect(inTransaction(session=>service.assertWorkInSession(session,proof))).rejects.toThrow('notification_fresh_work_preflight_required');
+    }finally{spy.mockRestore();if(holder.inTransaction())await holder.abortTransaction();if(consumer.inTransaction())await consumer.abortTransaction();
+      if(other.inTransaction())await other.abortTransaction();await holder.endSession();await consumer.endSession();await other.endSession();}
+  });
+
 });

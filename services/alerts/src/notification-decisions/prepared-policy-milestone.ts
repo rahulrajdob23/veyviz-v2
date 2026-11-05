@@ -1,3 +1,4 @@
+import {RuleActionableTimerOperationV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import type {ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -18,6 +19,7 @@ import {ResponsePolicyV1Schema,locationKey,policyHash,type Head,type PolicyAutho
 import {ruleEpisodeHash,ruleEpisodeEventId,RuleEpisodeOpenSchema} from '../dto/rule-episode.dto';
 import {prepareOpenClock,openPolicyFacts} from './open-policy-clock';
 import {ConfiguredPolicyProgress} from './configured-policy-progress';
+import {PolicyActionableCapture} from './policy-actionable-capture';
 import {touchActiveAlertsTenant} from './alerts-tenant-fence';
 import {AlertsWorkCurrentProjection} from './alerts-work-current-projection';
 import {PolicyCandidateSnapshotSchema} from './source-owner/notification-policy-manifest';
@@ -32,22 +34,15 @@ type Source={policyId:string;key:string;causalActionId:string};
 const unavailableAuthority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,
   assertCurrent:async()=>false,authorizePolicy:async()=>false};
 export class PreparedPolicyMilestone implements OnModuleDestroy{
+  private readonly timerEvidence=new WeakMap<object,string>();private readonly timerLeased=new WeakSet<object>();
   private client?:ClientProxy;private topology?:ClientProxy;private readonly records:Model<ResponsePolicyRecord>;private readonly alerts:Model<AlertEntity>;private readonly incidents:Model<AlertIncidentEntity>;private readonly store:MongoResponsePolicyStore;private readonly progress:ConfiguredPolicyProgress;
   constructor(private readonly connection:Connection,private readonly work:AlertsWorkCurrentProjection,private readonly source:MongoNotificationSourceOwner){
     this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.alerts=connection.model<AlertEntity>(AlertEntity.name);this.incidents=connection.model<AlertIncidentEntity>(AlertIncidentEntity.name);this.store=new MongoResponsePolicyStore(connection);this.progress=new ConfiguredPolicyProgress(connection);
   }
-  async policyIds(tenantId:string,registryId:string,causalActionId:string){
-    const row=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-candidates',key:causalActionId}).readConcern('majority').lean().exec();
-    const parsed=PolicyCandidateSnapshotSchema.safeParse(row?.data);
-    if(!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.registryId!==registryId||parsed.data.causalActionId!==causalActionId)
-      throw new ServiceUnavailableException('prepared_policy_manifest_unavailable');
-    return [...new Set([...parsed.data.candidates.map(item=>item.policyId),...parsed.data.pinnedCases.map(item=>item.policyId)])].sort();
-  }
-  async run(receipt:ConfiguredActionReceipt,decisionId:string,source:Source,policyId:string){
+  /** Owner RPCs happen before the caller starts a Mongo transaction. */
+  async prepareTimerEvidence(receipt:ConfiguredActionReceipt,decisionId:string,beforeWork?:(milestone:import('@veyviz/contracts/dist/rule-milestone-v1').RuleMilestoneV1)=>Promise<void>){
     const completion=receipt.completions.find(item=>item.decisionId===decisionId);
     if(!completion||completion.result!=='true')throw new ServiceUnavailableException('prepared_policy_positive_unavailable');
-    const ids=await this.policyIds(receipt.tenantId,receipt.registryId,source.causalActionId);
-    if(!ids.includes(policyId))throw new ServiceUnavailableException('prepared_policy_not_enrolled');
     const file=process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim(),token=(file?readFileSync(file,'utf8'):process.env.INTERNAL_SERVICE_TOKEN)?.trim();
     if(!token)throw new ServiceUnavailableException('prepared_policy_owner_unavailable');
     this.client??=createInternalTcpClient({hostEnvKeys:['ANALYTICS_SERVICE_HOST','ANALYTICS_HOST'],portEnvKeys:['ANALYTICS_SERVICE_PORT','ANALYTICS_PORT'],defaultHost:'analytics-service',defaultPort:7001});
@@ -68,8 +63,47 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
       ]);
       clockProof=prepareOpenClock(receipt,milestone,projection?.data,clocks.map(value=>value?.data),Date.now());
     }catch{/* Missing proof remains held; never substitute local time. */}
-    const fingerprint=await this.store.transaction(receipt.tenantId,policyId,tx=>this.fingerprint(tx,milestone));
+    if(beforeWork)await beforeWork(milestone);
     const proof=await this.work.prepare(receipt.assignment);
+    const evidence={receipt,decisionId,milestone,clockProof,proof};
+    this.timerEvidence.set(evidence,ruleEpisodeHash(evidence));return evidence;
+  }
+  /** Lease one preflight to one logical transaction; SOURCE/policy checks remain separate. */
+  async withTimerEvidence<T>(evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,operation:unknown,
+    work:(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
+    const issued=this.timerEvidence.get(evidence),timer=RuleActionableTimerOperationV1Schema.safeParse(operation);
+    if(!issued||issued!==ruleEpisodeHash(evidence)||this.timerLeased.has(evidence)||!evidence.clockProof||evidence.clockProof.validUntil<=Date.now()||
+      !timer.success||timer.data.tenantId!==evidence.receipt.tenantId||timer.data.heads.length!==1||
+      timer.data.heads[0].registryId!==evidence.receipt.registryId||timer.data.heads[0].ruleId!==evidence.milestone.ruleId||
+      timer.data.heads[0].episodeId!==evidence.milestone.episodeId||timer.data.heads[0].checkpointId!==evidence.milestone.checkpoint.checkpointId||
+      timer.data.heads[0].checkpointHash!==evidence.milestone.checkpoint.payloadHash||
+      timer.data.heads[0].streamGeneration!==evidence.milestone.streamGeneration||
+      timer.data.heads[0].decisionThrough!==evidence.milestone.checkpoint.decisionThrough)
+      throw new ServiceUnavailableException('prepared_policy_timer_evidence_unavailable');
+    this.timerLeased.add(evidence);
+    try{return await this.work.withPreparedWork(evidence.proof,timer.data,async check=>work(async session=>{
+      if(this.timerEvidence.get(evidence)!==issued||issued!==ruleEpisodeHash(evidence)||!evidence.clockProof||
+        evidence.clockProof.validUntil<=Date.now())throw new ServiceUnavailableException('prepared_policy_timer_evidence_unavailable');
+      return check(session);
+    }));}finally{this.timerLeased.delete(evidence);this.timerEvidence.delete(evidence);}
+  }
+  async policyIds(tenantId:string,registryId:string,causalActionId:string){
+    const row=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-candidates',key:causalActionId}).readConcern('majority').lean().exec();
+    const parsed=PolicyCandidateSnapshotSchema.safeParse(row?.data);
+    if(!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.registryId!==registryId||parsed.data.causalActionId!==causalActionId)
+      throw new ServiceUnavailableException('prepared_policy_manifest_unavailable');
+    return [...new Set([...parsed.data.candidates.map(item=>item.policyId),...parsed.data.pinnedCases.map(item=>item.policyId)])].sort();
+  }
+  async run(receipt:ConfiguredActionReceipt,decisionId:string,source:Source,policyId:string){
+    const completion=receipt.completions.find(item=>item.decisionId===decisionId);
+    if(!completion||completion.result!=='true')throw new ServiceUnavailableException('prepared_policy_positive_unavailable');
+    const ids=await this.policyIds(receipt.tenantId,receipt.registryId,source.causalActionId);
+    if(!ids.includes(policyId))throw new ServiceUnavailableException('prepared_policy_not_enrolled');
+    let fingerprint='';
+    const evidence=await this.prepareTimerEvidence(receipt,decisionId,async milestone=>{
+      fingerprint=await this.store.transaction(receipt.tenantId,policyId,tx=>this.fingerprint(tx,milestone));
+    });
+    const {milestone,clockProof,proof}=evidence;
     let openingProof:{opening:unknown;hash:string;incidentId:string;severity:'low'|'medium'|'high'|'critical';sourceRevision:number}|null=null;
     let verified:Parameters<PolicyAuthority['assertCurrent']>[1][]|null=null;
     const authority:PolicyAuthority={...unavailableAuthority,verifyMilestone:async(input,policy)=>{
@@ -80,10 +114,13 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
     const identity={tenantId:receipt.tenantId,registryId:receipt.registryId,causalActionId:source.causalActionId,policyId,actionId:receipt.actionId,receiptHash:receipt.receiptHash,decisionId,decisionHash:completion.decisionHash,milestoneId:milestone.milestoneId,milestoneHash:milestone.payloadHash};
     const scoped:PolicyStore={transaction:async(tenantId,selectedPolicy,callback)=>{
       if(tenantId!==receipt.tenantId||selectedPolicy!==policyId)throw new ServiceUnavailableException('prepared_policy_scope_conflict');
-      return this.store.transaction(tenantId,selectedPolicy,async tx=>{
+      const session=await this.connection.startSession();
+      try{return await this.work.withPreparedWork(proof,identity,async check=>{
+        const result=await session.withTransaction(async()=>{
+          const value=await this.store.inSession(tenantId,selectedPolicy,session,async tx=>{
         if(!tx.session)throw new ServiceUnavailableException('prepared_policy_session_unavailable');
         await touchActiveAlertsTenant(this.connection,tx.session,tenantId);
-        if(!await this.work.assertWorkInSession(tx.session,proof))throw new ServiceUnavailableException('prepared_policy_current_authority_unavailable');
+        if(!await check(session))throw new ServiceUnavailableException('prepared_policy_current_authority_unavailable');
         if(await this.fingerprint(tx,milestone)!==fingerprint)throw new ServiceUnavailableException('prepared_policy_snapshot_changed');
         const configScope=policyCatalogFenceScope(tenantId);
         const config=await this.records.findOne({tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:receipt.registryId}).session(tx.session).lean().exec();
@@ -95,6 +132,25 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
         const parsed=PolicyCandidateSnapshotSchema.safeParse(original?.data);
         if(!parsed.success||ruleEpisodeHash([...new Set([...parsed.data.candidates.map(item=>item.policyId),...parsed.data.pinnedCases.map(item=>item.policyId)])].sort())!==ruleEpisodeHash(ids)||!ids.includes(policyId))throw new ServiceUnavailableException('prepared_policy_manifest_unavailable');
         await this.progress.assertManifest(tx,identity,parsed.data);
+        verified=null;openingProof=await this.sourceOpeningInSession(tx,evidence,source);
+        return this.progress.run(tx,identity,parsed.data,callback);
+          });
+          return {value,active:session.inTransaction()};
+        },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
+        if(!result?.active)throw new ServiceUnavailableException('prepared_policy_commit_unconfirmed');
+        return result.value;
+      });}finally{await session.endSession();}
+    }};
+    return RuleMilestoneReceiptV1Schema.parse(await new ResponsePolicyService(scoped,authority,undefined,undefined,Date.now,
+      (tx,fact)=>new PolicyActionableCapture(this.connection,this.source).capture(tx,identity,fact)).acceptMilestone(policyId,milestone));
+  }
+  /** Rechecks the original SOURCE join and current local owner rows in the caller session. */
+  async sourceOpeningInSession(tx:PolicyTransaction,evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,source:Source){
+    if(!tx.session||!tx.session.inTransaction())throw new ServiceUnavailableException('prepared_policy_session_unavailable');
+    const {receipt,decisionId,milestone,clockProof}=evidence,tenantId=receipt.tenantId;
+    const completion=receipt.completions.find(item=>item.decisionId===decisionId);
+    if(!completion||completion.result!=='true')throw new ServiceUnavailableException('prepared_policy_positive_unavailable');
+    const configScope=policyCatalogFenceScope(tenantId),scope={tenantId,policyId:sourceControlPolicyId(tenantId)};
         if(receipt.commercialAuthority){
           const plan=await this.records.findOne({tenantId,policyId:configScope.policyId,kind:'i4.plan-head',key:'head'}).session(tx.session).lean().exec();
           const currentPlan={version:1,planGeneration:plan?.data?.fence?.planGeneration,authorityEventId:plan?.data?.authorityEventId,payloadHash:plan?.data?.payloadHash};
@@ -119,7 +175,7 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
         const fenced=await this.alerts.updateOne({tenantId,id:fact.eventId,cameraId:receipt.registryId,incidentId:fact.incidentId,incidentJournalRevision:fact.sourceRevision},
           {$inc:{notificationSelectionUseFence:1}},{session:tx.session}).exec();
         if(fenced.matchedCount!==1)throw new ServiceUnavailableException('prepared_policy_source_unavailable');
-        verified=null;openingProof=null;
+        let openingProof:{opening:unknown;hash:string;incidentId:string;severity:'low'|'medium'|'high'|'critical';sourceRevision:number}|null=null;
         if(clockProof&&joined.data.candidate?.operation==='open'){
           const candidate=joined.data.candidate;
           const alert=await this.alerts.findOne({tenantId,id:fact.eventId,cameraId:receipt.registryId,incidentId:fact.incidentId,
@@ -139,10 +195,7 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
               openingProof={opening:parsedOpening.data,hash:candidate.legacyPayloadHash,incidentId:fact.incidentId,severity:fact.severity,sourceRevision:fact.sourceRevision};
           }
         }
-        return this.progress.run(tx,identity,parsed.data,callback);
-      });
-    }};
-    return RuleMilestoneReceiptV1Schema.parse(await new ResponsePolicyService(scoped,authority).acceptMilestone(policyId,milestone));
+    return openingProof;
   }
   private async fingerprint(tx:PolicyTransaction,milestone:{registryId:string;ruleId:string;episodeId:string;streamGeneration:number;milestoneId:string}){
     const head=await tx.get<Head>('head','head');if(!head?.enabled||!head.publishedRevision)throw new ServiceUnavailableException('prepared_policy_unavailable');

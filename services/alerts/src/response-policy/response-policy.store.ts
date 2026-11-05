@@ -1,4 +1,4 @@
-import { Schema, type Connection, type Model } from 'mongoose';
+import { Schema, type ClientSession, type Connection, type Model } from 'mongoose';
 import { CaseState, PolicyStore, PolicyTransaction, policyHash, ref } from './response-policy.contract';
 import type { RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 
@@ -40,12 +40,9 @@ export class MongoResponsePolicyStore implements PolicyStore {
   private readonly model: Model<RecordRow>;
   constructor(connection: Connection) { this.model = connection.model<RecordRow>(RESPONSE_POLICY_MODEL); }
 
-  async transaction<T>(tenantId: string, policyId: string, work: (tx: PolicyTransaction) => Promise<T>): Promise<T> {
-    await this.model.init();
-    for (let attempt = 0; attempt < 3; attempt++) {
-    const session = await this.model.db.startSession();
-    try {
-      const result = await session.withTransaction(async () => {
+  /** Executes the same owner fences in an existing Mongo transaction. */
+  async inSession<T>(tenantId:string,policyId:string,session:ClientSession,work:(tx:PolicyTransaction)=>Promise<T>):Promise<T>{
+    if(!session.inTransaction())throw new Error('response_policy_transaction_required');
         const scope = { tenantId, policyId };
         await this.model.updateOne(policyCatalogFenceScope(tenantId),
           {$inc:{fence:1},$setOnInsert:{data:{}}},{upsert:true,session}).exec();
@@ -60,6 +57,29 @@ export class MongoResponsePolicyStore implements PolicyStore {
           },
           put: async (kind, key, data) => {
             if (Buffer.byteLength(JSON.stringify(data)) > 512 * 1024) throw new Error('response_policy_record_too_large');
+            if (kind === 'case') {
+              if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('response_policy_case_invalid');
+              const state = data as Partial<CaseState>;
+              if (state.id !== key || state.tenantId !== tenantId || state.policyId !== policyId ||
+                !ref.safeParse(tenantId).success || !ref.safeParse(policyId).success || !ref.safeParse(key).success || !['active','closed','withdrawn'].includes(state.status ?? '') ||
+                !Number.isSafeInteger(state.revision) || (state.revision ?? 0) < 1 ||
+                !Number.isSafeInteger(state.version) || (state.version ?? -1) < 0 ||
+                !Number.isSafeInteger(state.timerGeneration) || (state.timerGeneration ?? -1) < 0 ||
+                (state.dueAt !== undefined && (!Number.isSafeInteger(state.dueAt) || state.dueAt < 0)))
+                throw new Error('response_policy_case_invalid');
+              const dueScope={...scope,kind:'i3.timer-due',key};
+              const pending=state.status==='active' && state.dueAt!==undefined;
+              const old=await this.model.findOne(dueScope).session(session).lean().exec();
+              const previous=old?.data as {caseVersion?:unknown;timerGeneration?:unknown;dueAt?:unknown;attemptGeneration?:unknown}|undefined;
+              const same=!!previous&&previous.caseVersion===state.version&&previous.timerGeneration===state.timerGeneration&&previous.dueAt===state.dueAt;
+              if(same&&(!Number.isSafeInteger(previous!.attemptGeneration)||Number(previous!.attemptGeneration)<0))
+                throw new Error('response_policy_timer_slot_unavailable');
+              const attemptGeneration=same?previous!.attemptGeneration as number:0;
+              const obligation={version:1,tenantId,policyId,caseId:key,caseVersion:state.version,
+                timerGeneration:state.timerGeneration,attemptGeneration,status:pending?'pending':'complete',
+                ...(pending?{dueAt:state.dueAt,nextAttemptAt:state.dueAt}:{})};
+              await this.model.updateOne(dueScope,{$set:{data:obligation}},{upsert:true,session}).exec();
+            }
             await this.model.updateOne({ ...scope, kind, key }, { $set: { data } }, { upsert: true, session, ignoreUndefined: true }).exec();
           },
           append: async (kind, key, data) => {
@@ -95,7 +115,16 @@ export class MongoResponsePolicyStore implements PolicyStore {
             return values;
           },
         };
-        const value = await work(tx);
+        return work(tx);
+  }
+
+  async transaction<T>(tenantId: string, policyId: string, work: (tx: PolicyTransaction) => Promise<T>): Promise<T> {
+    await this.model.init();
+    for (let attempt = 0; attempt < 3; attempt++) {
+    const session = await this.model.db.startSession();
+    try {
+      const result = await session.withTransaction(async () => {
+        const value = await this.inSession(tenantId, policyId, session, work);
         return { value, completedInTransaction: session.inTransaction() };
       }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10_000 });
       if (result === undefined) throw new Error('response_policy_transaction_unconfirmed');

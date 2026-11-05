@@ -58,6 +58,7 @@ export const INTERNAL_COMMANDS = [
   'alerts.response-policy.read.v1',
   'alerts.response-policy.save.v1',
   'alerts.response-policy.withdraw.v1',
+  'alerts.rule-actionable.operation.status.v1',
   'alerts.rule-episode.close',
   'alerts.rule-episode.observe',
   'alerts.rule-episode.open',
@@ -97,6 +98,9 @@ export const INTERNAL_COMMANDS = [
   'analytics.lpr_visit_sessions.visitor_log',
   'analytics.lpr_visit_summary',
   'analytics.measurement-capabilities.read',
+  'analytics.measurement-capture.challenge.v1',
+  'analytics.measurement-capture.receipt.read.v1',
+  'analytics.measurement-capture.submit-assigned.v1',
   'analytics.measurement-config.project',
   'analytics.measurement-frame.submit',
   'analytics.measurement-frame.submit-assigned.v1',
@@ -108,6 +112,8 @@ export const INTERNAL_COMMANDS = [
   'analytics.measurements.configured-action.effect.read.v1',
   'analytics.measurements.configured-action.milestone.read.v1',
   'analytics.measurements.configured-action.read.v1',
+  'analytics.measurements.rule-actionable.pin.acquire.v1',
+  'analytics.measurements.rule-actionable.pin.release.v1',
   'analytics.operator_facts.correct',
   'analytics.operator_facts.correction_context',
   'analytics.operator_facts.current',
@@ -461,6 +467,8 @@ export const INTERNAL_COMMANDS = [
   'tenancy.tenant.retry',
   'tenancy.tenant.suspend',
   'topology.ai-sync.report',
+  'topology.floors.create.v1',
+  'topology.floors.read.v1',
   'topology.iam-camera-references.list',
   'topology.operator_facts.configuration',
   'topology.operator_facts.configuration.admin.get',
@@ -784,6 +792,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
+    command: 'alerts.rule-actionable.operation.status.v1',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'alerts.rule-episode.close',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
@@ -982,6 +995,21 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'analytics.measurement-capture.challenge.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
+  },
+  {
+    command: 'analytics.measurement-capture.receipt.read.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.measurement-capture.submit-assigned.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/topology/ai-rule-measurements.service.ts'],
+  },
+  {
     command: 'analytics.measurement-config.project',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
@@ -1033,6 +1061,16 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'analytics.measurements.configured-action.read.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.measurements.rule-actionable.pin.acquire.v1',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.measurements.rule-actionable.pin.release.v1',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: [],
   },
@@ -2864,6 +2902,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'topology.ai-sync.report',
     handlers: ['services/topology/src/domains/topology/ai-sync-report.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/topology/ai-sync.service.ts'],
+  },
+  {
+    command: 'topology.floors.create.v1',
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
+  },
+  {
+    command: 'topology.floors.read.v1',
+    handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
   },
   {
     command: 'topology.iam-camera-references.list',

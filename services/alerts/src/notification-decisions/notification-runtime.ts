@@ -92,6 +92,11 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       }catch{return 'unavailable';}
     });
   }
+  /** Internal owner ports for the policy timer; never serialized or exposed by RPC. */
+  timerOwners():{source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>;
+    prepared:Pick<PreparedPolicyMilestone,'prepareTimerEvidence'|'withTimerEvidence'|'sourceOpeningInSession'>}{
+    return {source:this.source,prepared:this.preparedPolicy};
+  }
   onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:3000,maxIdleIntervalMs:30000},async()=>{
     const turn=this.recoveryTurn++%3;
     try{

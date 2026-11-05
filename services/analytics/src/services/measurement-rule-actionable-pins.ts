@@ -1,8 +1,8 @@
 import {ServiceUnavailableException} from '@nestjs/common';
 import type {ClientSession,Connection} from 'mongoose';
-import {RuleActionableOperationV1Schema,RuleActionablePinV1Schema,RuleActionableStatusResultV1Schema,RuleActionableTerminalV1Schema,
+import {RuleActionableOwnedOperationV1Schema,RuleActionablePinV1Schema,RuleActionableStatusResultV1Schema,RuleActionableOwnedTerminalV1Schema,
   RuleActionableReleaseResultV1Schema,ruleActionableOperationHash,ruleActionablePinHash,ruleActionableTerminalHash,
-  type RuleActionableOperationV1,type RuleActionablePinV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+  type RuleActionableOwnedOperationV1,type RuleActionablePinV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
 import type {RuleCheckpointV1} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {verifiedRuleCheckpoint} from './measurement-v2-rule-checkpoint';
@@ -11,7 +11,7 @@ import {touchMeasurementTenant} from './measurement-tenant-fence';
 const unavailable=()=>new ServiceUnavailableException('measurement_rule_actionable_pin_unavailable');
 const marker=(pin:RuleActionablePinV1)=>({operationId:pin.operationId,inputHash:pin.inputHash,pinHash:pin.pinHash});
 type StatusRead=(scope:{tenantId:string;operationId:string;inputHash:string})=>Promise<unknown>;
-type Authorize=(session:ClientSession,operation:RuleActionableOperationV1,checkpoints:RuleCheckpointV1[])=>Promise<number>;
+type Authorize=(session:ClientSession,operation:RuleActionableOwnedOperationV1,checkpoints:RuleCheckpointV1[])=>Promise<number>;
 
 /** Both native writers call this before producing effects in their existing transaction. */
 export async function fenceWritableRuleCheckpoint(connection:Connection,session:ClientSession,head:Record<string,any>){
@@ -34,7 +34,7 @@ export class MeasurementRuleActionablePins{
       JSON.stringify(index.key)===JSON.stringify({tenantId:1,operationId:1})))
       throw new ServiceUnavailableException('measurement_rule_actionable_pin_index_unavailable');
   }
-  private checked(raw:unknown){const operation=RuleActionableOperationV1Schema.parse(raw);
+  private checked(raw:unknown){const operation=RuleActionableOwnedOperationV1Schema.parse(raw);
     if(ruleActionableOperationHash(operation)!==operation.inputHash)throw unavailable();return operation;}
   private async status(scope:{tenantId:string;operationId:string;inputHash:string}){
     const parsed=RuleActionableStatusResultV1Schema.parse(await this.statusRead(scope)).data;
@@ -105,7 +105,8 @@ export class MeasurementRuleActionablePins{
     const scope={tenantId:input.tenantId,operationId:input.operationId};
     const retained=await this.operations().findOne(scope).readConcern('majority').lean().exec();
     if(retained&&retained.state!=='active'){
-      const operation=this.checked(retained.operation),terminal=RuleActionableTerminalV1Schema.parse(retained.terminal);
+      const operation=this.checked(retained.operation),terminal=RuleActionableOwnedTerminalV1Schema.parse(retained.terminal);
+      RuleActionableStatusResultV1Schema.parse({data:{operation,status:retained.state,terminal}});
       if(operation.tenantId!==input.tenantId||operation.operationId!==input.operationId||operation.inputHash!==input.inputHash||
         retained.inputHash!==input.inputHash||retained.state!==input.terminal||terminal.status!==input.terminal||
         ruleActionableTerminalHash(operation,terminal)!==terminal.terminalHash)throw unavailable();

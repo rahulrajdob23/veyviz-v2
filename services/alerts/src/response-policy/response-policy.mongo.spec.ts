@@ -4,7 +4,9 @@ import { createConnection, type Connection } from 'mongoose';
 import { ActionableFact, CaseState, Head, OccurrenceCase, PolicyFact } from './response-policy.contract';
 import { MongoResponsePolicyCatalog, MongoResponsePolicyStore, RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema, policyCatalogFenceScope } from './response-policy.store';
 import { ResponsePolicyService } from './response-policy.service';
-import { T0, externalFact, fixture, milestone, policy } from './response-policy.test-fixtures';
+import { T0, externalFact, fixture, milestone, milestoneFacts, policy } from './response-policy.test-fixtures';
+import {ruleActionableOperationHash,type RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {policyHash} from './response-policy.contract';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: string; data: unknown; fence?: number };
@@ -230,4 +232,66 @@ type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: 
     await service.consumeExternalFact('tenant', p.policyId, fact.id, T0);
     for (const kind of ['case', 'occurrence_case', 'actionable', 'external-receipt']) expect(await model.countDocuments({ kind })).toBe(1);
   });
+  it('maintains an indexed timer obligation atomically with every due case write', async () => {
+    const f=fixture(),service=new ResponsePolicyService(store,f.authority,undefined,undefined,f.clock),selected=policy();
+    selected.stages[0].condition={kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
+    await service.savePolicy(selected,0,'admin','publish');await service.acceptMilestone(selected.policyId,milestone(),T0);
+    const model=connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
+    const cases=await model.find({tenantId:'tenant',policyId:selected.policyId,kind:'case'}).lean().exec();
+    expect(cases).toHaveLength(1);const state=cases[0].data as CaseState;
+    const scope={tenantId:'tenant',policyId:selected.policyId,kind:'i3.timer-due',key:state.id};
+    const first=await model.findOne(scope).lean().exec();
+    expect(first?.data).toMatchObject({caseId:state.id,caseVersion:state.version,timerGeneration:state.timerGeneration,attemptGeneration:0,status:'pending',dueAt:state.dueAt,nextAttemptAt:state.dueAt});
+    await expect(store.transaction('tenant',selected.policyId,async tx=>{
+      await tx.put('case',state.id,{...state,version:state.version+1,timerGeneration:state.timerGeneration+1,dueAt:T0+5000});
+      throw new Error('fixture_abort');
+    })).rejects.toThrow('fixture_abort');
+    expect((await model.findOne(scope).lean().exec())?.data).toEqual(first?.data);
+    await store.transaction('tenant',selected.policyId,tx=>tx.put('case',state.id,{...state,version:state.version+1,timerGeneration:state.timerGeneration+1,dueAt:T0+5000}));
+    expect((await model.findOne(scope).lean().exec())?.data).toMatchObject({caseVersion:state.version+1,timerGeneration:state.timerGeneration+1,nextAttemptAt:T0+5000});
+    await store.transaction('tenant',selected.policyId,tx=>tx.put('case',state.id,{...state,version:state.version+2,timerGeneration:state.timerGeneration+2,status:'closed',dueAt:undefined}));
+    const closed=(await model.findOne(scope).lean().exec())?.data as Record<string,unknown>;
+    expect(closed.status).toBe('complete');expect(closed.nextAttemptAt).toBeUndefined();
+    await expect(store.transaction('tenant',selected.policyId,tx=>tx.put('case',state.id,{...state,tenantId:'foreign'}))).rejects.toThrow('response_policy_case_invalid');
+    expect((await model.findOne(scope).lean().exec())?.data).toEqual(closed);
+  });
+
+  it('uses the caller session for both owner fences and case obligation writes',async()=>{
+    const session=await connection.startSession(),model=connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL);
+    try{
+      await expect(store.inSession('tenant','east-policy',session,async()=>undefined)).rejects.toThrow('response_policy_transaction_required');
+      session.startTransaction({readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+      await store.inSession('tenant','east-policy',session,tx=>tx.put('case','case-a',{id:'case-a',tenantId:'tenant',policyId:'east-policy',revision:1,
+        status:'active',version:1,timerGeneration:1,dueAt:T0,facts:[],stages:{},registryIds:[],acknowledged:false,locationKey:'location',openedAt:T0,updatedAt:T0}));
+      expect(await model.countDocuments({tenantId:'tenant',policyId:'east-policy',kind:'i3.timer-due'}).session(session)).toBe(1);
+      await session.abortTransaction();
+      expect(await model.countDocuments({tenantId:'tenant',policyId:'east-policy',kind:'i3.timer-due'})).toBe(0);
+      expect(await model.countDocuments(policyCatalogFenceScope('tenant'))).toBe(0);
+    }finally{if(session.inTransaction())await session.abortTransaction();await session.endSession();}
+  });
+
+  it('evaluates one exact prepared due case without checkpoint or retained-fact RPC inside its transaction',async()=>{
+    const f=fixture(),selected=policy();selected.stages[0].condition={kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
+    await new ResponsePolicyService(store,f.authority,undefined,undefined,f.clock).savePolicy(selected,0,'admin','publish');
+    await new ResponsePolicyService(store,f.authority,undefined,undefined,f.clock).acceptMilestone(selected.policyId,milestone(),T0);
+    const model=connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL),row=await model.findOne({tenantId:'tenant',policyId:selected.policyId,kind:'case'}).lean().exec();
+    const state=row!.data as CaseState,proof=milestoneFacts(milestone(),selected),cut=proof[0].fact.checkpoint!;
+    const partial={version:1 as const,purpose:'policy_timer' as const,tenantId:'tenant',operationId:'timer-fixture',inputHash:'0'.repeat(64),
+      policyId:selected.policyId,policyRevision:1,policyHash:policyHash(selected),caseId:state.id,caseVersion:state.version,
+      timerGeneration:state.timerGeneration,dueAt:state.dueAt!,attemptGeneration:0,factSnapshotHash:policyHash(state.facts),heads:[{tenantId:'tenant',registryId:'camera-a',ruleId:'crowd-rule',
+        episodeId:proof[0].fact.episodeId,streamGeneration:cut.streamGeneration,decisionThrough:cut.decisionThrough,checkpointId:cut.id,checkpointHash:cut.hash}]};
+    const operation:RuleActionableTimerOperationV1={...partial,inputHash:ruleActionableOperationHash(partial)};
+    const authority={...f.authority,verifyRetainedFact:async()=>{throw new Error('unexpected_owner_rpc');}};
+    const prepared=new ResponsePolicyService(store,authority,undefined,undefined,()=>T0+1000);
+    await expect(store.transaction('tenant',selected.policyId,tx=>prepared.runPreparedTimerInSession(tx,operation,proof,T0+selected.freshnessMs+1)))
+      .rejects.toThrow('response_policy_timer_unavailable');
+    expect((await model.findOne({tenantId:'tenant',policyId:selected.policyId,kind:'case',key:state.id}).lean().exec())?.data).toEqual(state);
+    const session=await connection.startSession();try{
+      await session.withTransaction(async()=>store.inSession('tenant',selected.policyId,session,tx=>prepared.runPreparedTimerInSession(tx,operation,proof,T0+1000)));
+    }finally{await session.endSession();}
+    const reminder=await model.findOne({tenantId:'tenant',policyId:selected.policyId,kind:'actionable','data.kind':'reminder'}).lean().exec();
+    expect((reminder?.data as ActionableFact).occurredAt).toBe(T0+1000);
+    await expect(store.transaction('tenant',selected.policyId,tx=>prepared.runPreparedTimerInSession(tx,operation,proof,T0+1000))).rejects.toThrow('response_policy_timer_unavailable');
+  });
+
 });

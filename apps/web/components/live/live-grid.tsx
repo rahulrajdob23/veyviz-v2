@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { LiveCamera } from '@/lib/live-camera';
-import { useAgents, useCameras, useZonesRegistry } from '@/hooks/use-mock-data';
+import { useAgents, useLiveCameraPage, useZonesRegistry } from '@/hooks/use-mock-data';
 import { useLiveGridStore, type StreamQuality } from '@/store/live-grid';
 import { CameraCard } from '@/components/atoms/camera-card';
 import { useResizeObserver } from '@/hooks/use-resize-observer';
@@ -52,8 +52,11 @@ const COMPACT_CARD_MIN_WIDTH = 280;
 const GAP = 24;
 const UNASSIGNED_AGENT_ID = '__unassigned__';
 
-export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraIds?: readonly string[]; requiredSiteId?: string } = {}) {
-  const { cameras: authorizedCameras, loading, error } = useCameras();
+export function LiveGrid({ allowedCameraIds, requiredSiteId, renderCurrentPage }: { allowedCameraIds?: readonly string[]; requiredSiteId?: string; renderCurrentPage?: (cameras: readonly LiveCamera[]) => ReactNode } = {}) {
+  const searchParams = useSearchParams();
+  const linkedCameraId = searchParams?.get('cameraId')?.trim() ?? '';
+  const page = useLiveCameraPage({ allowedCameraIds, requiredSiteId, linkedCameraId });
+  const { cameras: authorizedCameras, loading, error } = page;
   // Configuration references are canonical registry IDs; an empty set intentionally shows nothing.
   const allowedKey = allowedCameraIds === undefined ? undefined : JSON.stringify([...allowedCameraIds].sort());
   const allowed = useMemo(() => allowedKey === undefined ? null : new Set<string>(JSON.parse(allowedKey)), [allowedKey]);
@@ -90,8 +93,6 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
   }, [networkScope, networkConfiguration, allowed, cameras.length]);
   const t = useTranslations('live.grid');
   const locale = useLocale();
-  const searchParams = useSearchParams();
-  const linkedCameraId = searchParams?.get('cameraId')?.trim() ?? '';
   const linkedCamera = useMemo(
     () =>
       cameras.find(
@@ -375,10 +376,21 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
       setFullscreenCamera(linkedCamera.id);
     }
   }, [fullscreenCameraId, linkedCamera, linkedCameraId, loading, setFullscreenCamera]);
+  const hdRequestGenerationRef = useRef(new Map<string, number>());
+  const hdRequestSequenceRef = useRef(0);
+  const beginHdRequest = (cameraId: string) => {
+    const generation = ++hdRequestSequenceRef.current;
+    hdRequestGenerationRef.current.set(cameraId, generation);
+    return generation;
+  };
+  const invalidateHdRequest = useCallback((cameraId: string) => {
+    hdRequestGenerationRef.current.delete(cameraId);
+  }, []);
   const activeHdCameraIdsRef = useRef<Set<string>>(new Set());
   const activeHdTargetsRef = useRef(new Map<string, { agentId?: string; cameraId: string }>());
   const viewportVisibleCameraIdsRef = useRef<Set<string>>(new Set());
   const [hdErrorsByCamera, setHdErrorsByCamera] = useState<Record<string, string>>({});
+  const viewerHdLeaseRef = useRef<ReturnType<typeof useViewerHdLease> | null>(null);
   const handleViewerHdLeaseLost = useCallback(
     (event: ViewerHdLeaseLostEvent) => {
       const camera = cameras.find(
@@ -388,6 +400,8 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
       if (!camera) {
         return;
       }
+      invalidateHdRequest(camera.id);
+      void viewerHdLeaseRef.current?.stop('camera_changed', { agentId: event.agentId, cameraId: event.cameraId }).catch(() => false);
       activeHdCameraIdsRef.current.delete(camera.id);
       activeHdTargetsRef.current.delete(camera.id);
       setCameraQuality(camera.id, 'sd');
@@ -399,6 +413,7 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
     [cameras, setCameraQuality, t],
   );
   const viewerHdLease = useViewerHdLease({ onLeaseLost: handleViewerHdLeaseLost });
+  viewerHdLeaseRef.current = viewerHdLease;
 
   const handleCameraQualityChange = useCallback(
     async (
@@ -414,11 +429,13 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
         return nextErrors;
       });
       if (next === 'hd') {
+        const generation = beginHdRequest(camera.id);
         const target = { agentId: camera.agentId?.trim(), cameraId: resolveHdCameraId(camera) };
         activeHdTargetsRef.current.set(camera.id, target);
         activeHdCameraIdsRef.current.add(camera.id);
         try {
           const started = await viewerHdLease.start(target, reason);
+          if (hdRequestGenerationRef.current.get(camera.id) !== generation) return false;
           if (!started) {
             throw new Error(t('hdUnavailable'));
           }
@@ -433,6 +450,8 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
           setCameraQuality(camera.id, 'hd');
           return true;
         } catch (error) {
+          if (hdRequestGenerationRef.current.get(camera.id) !== generation) return false;
+          invalidateHdRequest(camera.id);
           activeHdCameraIdsRef.current.delete(camera.id);
           activeHdTargetsRef.current.delete(camera.id);
           setCameraQuality(camera.id, 'sd');
@@ -446,6 +465,7 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
           return false;
         }
       } else {
+        const generation = beginHdRequest(camera.id);
         if (activeHdCameraIdsRef.current.has(camera.id)) {
           activeHdCameraIdsRef.current.delete(camera.id);
           activeHdTargetsRef.current.delete(camera.id);
@@ -456,6 +476,8 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
             })
             .catch(() => false);
         }
+        if (hdRequestGenerationRef.current.get(camera.id) !== generation) return false;
+        invalidateHdRequest(camera.id);
         setCameraQuality(camera.id, 'sd');
         return true;
       }
@@ -473,6 +495,7 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
       if (!activeHdCameraIdsRef.current.has(camera.id)) {
         return;
       }
+      invalidateHdRequest(camera.id);
       activeHdCameraIdsRef.current.delete(camera.id);
       activeHdTargetsRef.current.delete(camera.id);
       setCameraQuality(camera.id, 'sd');
@@ -488,6 +511,7 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
 
   const handleCameraHdPlaybackFailure = useCallback(
     async (camera: LiveCamera) => {
+      invalidateHdRequest(camera.id);
       activeHdCameraIdsRef.current.delete(camera.id);
       activeHdTargetsRef.current.delete(camera.id);
       setCameraQuality(camera.id, 'sd');
@@ -511,6 +535,7 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
       Boolean(camera) && activeHdCameraIdsRef.current.has(camera?.id ?? '');
     if (camera && (fullscreenOwnsActiveHd || (qualityByCamera[camera.id] ?? 'sd') === 'hd')) {
       if (activeHdCameraIdsRef.current.has(camera.id)) {
+        invalidateHdRequest(camera.id);
         activeHdCameraIdsRef.current.delete(camera.id);
         activeHdTargetsRef.current.delete(camera.id);
         void viewerHdLease.stop('fullscreen_closed', {
@@ -530,6 +555,25 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
     viewerHdLease,
   ]);
 
+  const changePage = (direction: 'next' | 'previous') => {
+    if (direction === 'next' ? !page.canNext : !page.canPrevious) return;
+    currentAllowed.current.clear();
+    hdRequestGenerationRef.current.clear();
+    setFullscreenCamera(null);
+    for (const [cameraId, target] of activeHdTargetsRef.current) {
+      invalidateHdRequest(cameraId);
+      setCameraQuality(cameraId, 'sd');
+      void viewerHdLease.stop('camera_changed', target).catch(() => false);
+    }
+    activeHdTargetsRef.current.clear();
+    activeHdCameraIdsRef.current.clear();
+    setFocusedIndex(0);
+    setAgentFilter('all');
+    setZoneFilter('all');
+    setCollapsedSites(new Set());
+    if (direction === 'next') page.next(); else page.previous();
+  };
+
   useEffect(() => {
     if (
       fullscreenCameraId &&
@@ -543,6 +587,7 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
   useEffect(() => {
     const activeHdCameraIds = activeHdCameraIdsRef.current;
     return () => {
+      hdRequestGenerationRef.current.clear();
       activeHdCameraIds.clear();
       activeHdTargetsRef.current.clear();
       resetLiveGrid();
@@ -551,11 +596,15 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
 
   useEffect(() => {
     const visibleCameraIds = new Set(filteredCameras.map((camera) => camera.id));
+    for (const cameraId of hdRequestGenerationRef.current.keys()) {
+      if (!visibleCameraIds.has(cameraId)) invalidateHdRequest(cameraId);
+    }
     for (const activeHdCameraId of Array.from(activeHdCameraIdsRef.current)) {
       if (visibleCameraIds.has(activeHdCameraId)) {
         continue;
       }
       const target = activeHdTargetsRef.current.get(activeHdCameraId);
+      invalidateHdRequest(activeHdCameraId);
       activeHdCameraIdsRef.current.delete(activeHdCameraId);
       activeHdTargetsRef.current.delete(activeHdCameraId);
       setCameraQuality(activeHdCameraId, 'sd');
@@ -667,6 +716,19 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
   return (
     <div ref={shellRef} className="relative flex h-full flex-col" data-live-grid="true">
       {errorBanner}
+      {!error && renderCurrentPage?.(filteredCameras)}
+      <div className="mb-3 flex items-center gap-3 text-sm" aria-label={locale.startsWith('ar') ? 'صفحات الكاميرات' : 'Camera pages'}>
+        <Button type="button" variant="outline" disabled={!page.canPrevious} onClick={() => changePage('previous')}>
+          {locale.startsWith('ar') ? 'السابق' : 'Previous'}
+        </Button>
+        <span>{locale.startsWith('ar') ? `الصفحة ${page.index + 1} · ${cameras.length} كاميرا في هذه الصفحة` : `Page ${page.index + 1} · ${cameras.length} cameras on this page`}</span>
+        <span>{locale.startsWith('ar') ? 'تطبق المرشحات على هذه الصفحة.' : 'Filters apply to this page.'}</span>
+        <Button type="button" variant="outline" disabled={!page.canNext} onClick={() => changePage('next')}>
+          {locale.startsWith('ar') ? 'التالي' : 'Next'}
+        </Button>
+        {error && <Button type="button" variant="outline" onClick={page.retry}>{locale.startsWith('ar') ? 'البدء من الصفحة الأولى' : 'Restart from first page'}</Button>}
+        {page.pageLimitReached && <span role="status">{locale.startsWith('ar') ? 'تعذر عرض المزيد من الصفحات.' : 'More pages cannot be displayed.'}</span>}
+      </div>
       <section className="mb-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <div className="space-y-2">
           <Label className="text-muted-foreground text-xs uppercase">{t('floorAgent')}</Label>
@@ -714,7 +776,9 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId }: { allowedCameraId
       >
         {noMatches ? (
           <div className="text-muted-foreground grid h-full place-items-center text-sm">
-            {t('noMatches')}
+            {locale.startsWith('ar')
+              ? 'لا توجد كاميرات مطابقة في هذه الصفحة.'
+              : 'No cameras match on this page.'}
           </div>
         ) : (
           <div style={{ height: totalSize, position: 'relative' }}>

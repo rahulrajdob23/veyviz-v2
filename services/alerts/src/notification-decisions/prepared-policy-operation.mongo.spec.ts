@@ -9,6 +9,8 @@ import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {decisionKey,occurrenceId,occurrencePolicyId,TriggerSchema} from './notification-decisions.contract';
 import {PreparedPolicyOperation} from './prepared-policy-operation';
 import {I4_PENDING_INDEX,I4_PENDING_INDEX_KEYS,I4_PENDING_INDEX_PARTIAL} from './notification-pending-owner';
+import {policy,milestone,milestoneFacts,T0} from '../response-policy/response-policy.test-fixtures';
+import {policyHash} from '../response-policy/response-policy.contract';
 
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
 (uri?describe:describe.skip)('prepared actionable operation — Mongo transaction and synthetic pin owner',()=>{
@@ -129,4 +131,39 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
       expect((await records().collection.indexes()).some(index=>index.name===I4_PENDING_INDEX)).toBe(false);
     }finally{await records().collection.createIndex(I4_PENDING_INDEX_KEYS,{name:I4_PENDING_INDEX,partialFilterExpression:I4_PENDING_INDEX_PARTIAL});}
   });
+  it('enrolls only the exact active due timer case and never accepts a changed snapshot',async()=>{
+    const selected=policy(),fact=milestoneFacts(milestone(),selected)[0].fact,dueAt=Date.now()-1000;
+    const state={id:'case-timer',tenantId:'tenant',policyId:selected.policyId,revision:1,version:2,timerGeneration:3,
+      status:'active',dueAt,facts:[fact]};
+    await records().create([{tenantId:'tenant',policyId:selected.policyId,kind:'head',key:'head',data:{revision:1,publishedRevision:1,enabled:true}},
+      {tenantId:'tenant',policyId:selected.policyId,kind:'revision',key:'1',data:selected},
+      {tenantId:'tenant',policyId:selected.policyId,kind:'case',key:state.id,data:state},
+      {tenantId:'tenant',policyId:selected.policyId,kind:'i3.timer-due',key:state.id,data:{version:1,tenantId:'tenant',policyId:selected.policyId,
+        caseId:state.id,caseVersion:2,timerGeneration:3,dueAt,attemptGeneration:0,status:'pending',nextAttemptAt:dueAt}}]);
+    const cut=fact.checkpoint!,heads=[{tenantId:fact.tenantId,registryId:fact.registryId,ruleId:fact.sourceId,episodeId:fact.episodeId,
+      streamGeneration:cut.streamGeneration,decisionThrough:cut.decisionThrough,checkpointId:cut.id,checkpointHash:cut.hash}];
+    const partial={version:1 as const,purpose:'policy_timer' as const,tenantId:'tenant',operationId:'timer-1',inputHash:'0'.repeat(64),
+      policyId:selected.policyId,policyRevision:1,policyHash:policyHash(selected),caseId:state.id,caseVersion:2,timerGeneration:3,dueAt,attemptGeneration:0,
+      factSnapshotHash:policyHash(state.facts),heads};
+    const operation={...partial,inputHash:ruleActionableOperationHash(partial)};
+    const dueScope={tenantId:'tenant',policyId:selected.policyId,kind:'i3.timer-due',key:state.id};
+    await records().updateOne(dueScope,{$unset:{'data.attemptGeneration':1}});
+    await expect(owner.enrollTimer(operation)).rejects.toThrow('prepared_policy_operation_unavailable');
+    await records().updateOne(dueScope,{$set:{'data.attemptGeneration':0}});
+    expect(await owner.enrollTimer(operation)).toBe('open');
+    expect((await owner.status(operation)).data?.operation).toEqual(operation);
+    const foreign={...partial,tenantId:'foreign',operationId:'timer-foreign',heads:heads.map(value=>({...value,tenantId:'foreign'}))};
+    await expect(owner.enrollTimer({...foreign,inputHash:ruleActionableOperationHash(foreign)})).rejects.toThrow('prepared_policy_operation_unavailable');
+    await records().updateOne({tenantId:'tenant',policyId:selected.policyId,kind:'case',key:state.id},{$inc:{'data.timerGeneration':1}});
+    const changed={...partial,operationId:'timer-2'};const invalid={...changed,inputHash:ruleActionableOperationHash(changed)};
+    await expect(owner.enrollTimer(invalid)).rejects.toThrow('prepared_policy_operation_unavailable');
+    expect((await owner.status(invalid)).data).toBeNull();
+    await owner.abort(operation);
+    installOwner(jest.fn(()=>of({data:{version:1,tenantId:operation.tenantId,operationId:operation.operationId,inputHash:operation.inputHash,terminal:'aborted'}})));
+    await owner.release(operation);
+    await expect(owner.advanceTimerSlot(operation)).rejects.toThrow('prepared_policy_operation_unavailable');
+    expect((await owner.status(operation)).data?.status).toBe('aborted');
+    expect(await records().countDocuments({tenantId:'tenant',kind:'i4.actionable-operation','data.releasePending':true})).toBe(0);
+  });
+
 });

@@ -1,3 +1,4 @@
+import type {RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import { RuleCheckpointV1Schema, RuleMilestoneV1Schema, RuleMilestoneReceiptV1Schema, type RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 import {
   ActionableFact, CaseState, Checkpoint, CheckpointOwner, CoverageOwner, CoverageProofV1, CoverageProofV1Schema,
@@ -9,7 +10,8 @@ import { durationSelectors, evaluateResponsePolicy, visibleCase } from './respon
 export class ResponsePolicyService {
   constructor(private readonly store: PolicyStore, private readonly authority: PolicyAuthority,
     private readonly coverageOwner?: CoverageOwner, private readonly checkpointOwner?: CheckpointOwner,
-    private readonly clock: () => number = Date.now) {}
+    private readonly clock: () => number = Date.now,
+    private readonly captureActionable?: (tx: PolicyTransaction, fact: ActionableFact) => Promise<unknown>) {}
 
   async savePolicy(raw: unknown, expectedRevision: number, actorRef: string, commandId: string) {
     const policy = ResponsePolicyV1Schema.parse(raw);
@@ -172,6 +174,33 @@ export class ResponsePolicyService {
       }
       return { processed: due.length, held, cancelled };
     });
+  }
+
+  /** One pinned case, evaluated only from pre-read owner proofs in the caller transaction. */
+  async runPreparedTimerInSession(tx:PolicyTransaction,operation:RuleActionableTimerOperationV1,inputs:VerifiedInput[],now:number){
+    if(!tx.session?.inTransaction()||!Number.isSafeInteger(now)||now<operation.dueAt)throw new Error('response_policy_timer_unavailable');
+    const head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',operation.caseId);
+    const policy=state&&await this.policy(tx,state.revision);
+    if(!head?.enabled||!state||state.id!==operation.caseId||state.tenantId!==operation.tenantId||state.policyId!==operation.policyId||
+      state.status!=='active'||state.revision!==operation.policyRevision||state.revision<=policyWithdrawalCutoff(head)||
+      state.version!==operation.caseVersion||state.timerGeneration!==operation.timerGeneration||state.dueAt!==operation.dueAt||
+      !policy||policyHash(policy)!==operation.policyHash||policyHash(state.facts)!==operation.factSnapshotHash||
+      policy.selectors.length!==1||policy.stages.length!==1||policy.stages[0].condition.kind!=='occurrence'||inputs.length!==state.facts.length)
+      throw new Error('response_policy_timer_unavailable');
+    for(const fact of state.facts){
+      const matches=inputs.filter(input=>input.fact.id===fact.id);
+      const effectiveNow=Math.max(now,this.clock()),selector=policy.selectors[0];
+      if(matches.length!==1||policyHash(matches[0].fact)!==policyHash(fact)||matches[0].validUntil<=effectiveNow||
+        fact.tenantId!==operation.tenantId||locationKey(fact.location)!==locationKey(policy.location)||fact.location.revision!==policy.location.revision||
+        selector.kind!==fact.kind||selector.sourceId!==fact.sourceId||!selector.registryIds.includes(fact.registryId)||selector.domainClass!==fact.domainClass||
+        (selector.ruleRevisions!==undefined&&!selector.ruleRevisions.includes(fact.ruleRevisionId??''))||
+        (selector.predicateIndex!==undefined&&selector.predicateIndex!==fact.predicateIndex)||
+        fact.status!=='active'||fact.kind!=='rule'||!fact.predicateTrue||!fact.qualifiedAtOpen||fact.simulation||!fact.clockVerified||
+        fact.clockErrorMs>policy.maxClockErrorMs||fact.occurredAt>effectiveNow||fact.firstSeenAt>effectiveNow||effectiveNow-fact.occurredAt>Math.min(policy.windowMs,policy.freshnessMs,policy.allowedLatenessMs)||
+        effectiveNow-fact.firstSeenAt>policy.allowedLatenessMs||!await this.authority.assertCurrent(tx,matches[0]))
+        throw new Error('response_policy_timer_unavailable');
+    }
+    await this.evaluateAndCommit(tx,policy,state,now,inputs,true);
   }
 
   async humanAction(tenantId: string, policyId: string, caseId: string, actorRef: string,
@@ -377,7 +406,7 @@ export class ResponsePolicyService {
     return undefined;
   }
 
-  private async evaluateAndCommit(tx: PolicyTransaction, policy: ResponsePolicyV1, state: CaseState, now: number, inputs: VerifiedInput[] = []) {
+  private async evaluateAndCommit(tx: PolicyTransaction, policy: ResponsePolicyV1, state: CaseState, now: number, inputs: VerifiedInput[] = [], requireDeterminate = false) {
     const evaluationState = structuredClone(state);
     const current: VerifiedInput[] = [];
     for (let index = 0; index < state.facts.length; index++) {
@@ -390,23 +419,29 @@ export class ResponsePolicyService {
     }
     const coverage = await this.coverage(policy, evaluationState.facts, now);
     const result = evaluateResponsePolicy(policy, evaluationState, Math.max(now, this.clock()), coverage);
+    if(requireDeterminate && (result.reasons.length!==policy.stages.length||policy.stages.some(stage=>
+      result.reasons.filter(reason=>reason.stageId===stage.id&&['qualified','not_matched'].includes(reason.state)).length!==1)))
+      throw new Error('response_policy_timer_evidence_unknown');
     result.state.facts = state.facts;
     for (const cut of current) if (!await this.authority.assertCurrent(tx, cut) || cut.validUntil <= Math.max(now, this.clock()))
       throw new Error('response_policy_authority_changed');
+    const appended: ActionableFact[] = [];
     for (const decision of result.decisions) {
       const stage = policy.stages.find(item => item.id === decision.stageId)!;
       const facts = result.state.facts.filter(fact => decision.factIds.includes(fact.id));
       const reminder = decision.kind === 'reminder' ? result.state.stages[stage.id].lastReminderAt : null;
       const fact: ActionableFact = { id: `response-occurrence:${policyHash([state.id, stage.id, reminder])}`,
         tenantId: state.tenantId, policyId: state.policyId, policyRevision: state.revision, caseId: state.id,
-        stageId: stage.id, severity: stage.severity, occurredAt: result.state.stages[stage.id].at,
+        stageId: stage.id, severity: stage.severity, occurredAt: reminder ?? result.state.stages[stage.id].at,
         factIds: decision.factIds, incidentIds: [...new Set(facts.map(item => item.incidentId))],
         registryIds: [...new Set(facts.map(item => item.registryId))], routeRefs: stage.routeRefs,
         reason: decision.reason, kind: decision.kind };
       await tx.append('actionable', fact.id, fact);
+      appended.push(fact);
     }
     await tx.append('trace', `${state.id}:${result.state.version}`, { at: now, reasons: result.reasons });
     await tx.put('case', state.id, result.state);
+    if (this.captureActionable) for (const fact of appended) await this.captureActionable(tx, fact);
   }
 
   private async coverage(policy: ResponsePolicyV1, facts: PolicyFact[], now: number) {

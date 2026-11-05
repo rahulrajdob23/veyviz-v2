@@ -26,7 +26,7 @@ type Prepared=z.infer<typeof currentWork>['data'];
 /** Exact owner preflight occurs outside Mongo; the local projection fences are checked again in the caller's transaction. */
 @Injectable()
 export class AlertsWorkCurrentProjection implements OnModuleDestroy{
-  private client?:ClientProxy;private analyticsClient?:ClientProxy;private readonly records:Model<Row>;private readonly prepared=new WeakMap<object,string>();
+  private client?:ClientProxy;private analyticsClient?:ClientProxy;private readonly records:Model<Row>;private readonly prepared=new WeakMap<object,string>();private readonly leased=new WeakSet<object>();
   constructor(@InjectConnection() private readonly connection:Connection){this.records=connection.model<Row>(RESPONSE_POLICY_MODEL);}
   private async ownerIntent(kind:'work'|'plan',install:{authorityEventId:string;payloadHash:string;fence:{tenantId:string;registryId?:string;assignmentId?:string}}){
     const file=process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE?.trim();
@@ -267,8 +267,25 @@ export class AlertsWorkCurrentProjection implements OnModuleDestroy{
     this.prepared.set(current,digest(current));return current;
   }
   async assertWorkInSession(session:ClientSession,proof:Prepared):Promise<boolean>{
+    if(proof&&this.leased.has(proof))throw new ServiceUnavailableException('notification_fresh_work_preflight_required');
     const issued=proof&&this.prepared.get(proof);if(proof)this.prepared.delete(proof);
     if(!proof||!issued||issued!==digest(proof)||!session.inTransaction())throw new ServiceUnavailableException('notification_fresh_work_preflight_required');
+    return this.checkWorkInSession(session,proof);
+  }
+  async withPreparedWork<T>(proof:Prepared,operationIdentity:unknown,work:(checkInSession:(session:ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
+    const issued=proof&&this.prepared.get(proof),operationHash=ruleEpisodeHash(operationIdentity);
+    if(!proof||!issued||issued!==digest(proof)||this.leased.has(proof)||!operationIdentity)
+      throw new ServiceUnavailableException('notification_fresh_work_preflight_required');
+    this.leased.add(proof);let bound:ClientSession|undefined,active=true;
+    const check=async(session:ClientSession)=>{
+      if(!active||!this.leased.has(proof)||this.prepared.get(proof)!==issued||digest(proof)!==issued||
+        ruleEpisodeHash(operationIdentity)!==operationHash||!session.inTransaction()||(bound&&bound!==session))
+        throw new ServiceUnavailableException('notification_fresh_work_preflight_required');
+      bound??=session;return this.checkWorkInSession(session,proof);
+    };
+    try{return await work(check);}finally{active=false;this.leased.delete(proof);this.prepared.delete(proof);}
+  }
+  private async checkWorkInSession(session:ClientSession,proof:Prepared):Promise<boolean>{
     try{
       const parsed=currentWork.safeParse({data:proof});if(!parsed.success)return false;
       const {fence,authorityEventId,projectionSeq,calibrationVersion}=parsed.data.data;

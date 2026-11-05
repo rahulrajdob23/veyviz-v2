@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {createConnection,type Connection} from 'mongoose';
-import {ruleActionableOperationHash,ruleActionableTerminalHash,type RuleActionableOperationV1,
-  type RuleActionableTerminalV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {ruleActionableOperationHash,ruleActionableTerminalHash,RuleActionableTimerOperationV1Schema,type RuleActionableOwnedOperationV1,
+  type RuleActionableOwnedTerminalV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {MEASUREMENT_V2_DURABLE_MODELS} from '../models/measurement-v2.model';
 import {MeasurementRuleActionablePins} from './measurement-rule-actionable-pins';
 import {recordRuleBoundary} from './measurement-v2-rule-boundaries';
@@ -15,8 +15,8 @@ import {firstScheduleEnd} from './measurement-v2-episode';
 const uri=process.env.ANALYTICS_V2_MONGO_URI;
 (uri?describe:describe.skip)('REAL Mongo current-head pin and native writer barrier',()=>{
   const dbName=`veyviz_rule_pin_${randomUUID().replaceAll('-','')}`;
-  let connection:Connection,owner:MeasurementRuleActionablePins,operation:RuleActionableOperationV1;
-  let state:'open'|'committed'|'aborted',terminal:RuleActionableTerminalV1|undefined,statusReads:number;
+  let connection:Connection,owner:MeasurementRuleActionablePins,operation:RuleActionableOwnedOperationV1;
+  let state:'open'|'committed'|'aborted',terminal:RuleActionableOwnedTerminalV1|undefined,statusReads:number;
   const model=(name:string)=>connection.model<Record<string,any>>(name);
   const authorize=async()=>Date.now()+5000;
   async function closeNative(){
@@ -31,8 +31,9 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
   }
   function finish(next:'committed'|'aborted'){
     state=next;
-    const body:RuleActionableTerminalV1=next==='committed'
-      ?{status:next,decisionHash:'b'.repeat(64),terminalHash:'0'.repeat(64)}
+    const body:RuleActionableOwnedTerminalV1=next==='committed'
+      ?'purpose' in operation?{status:next,evaluationHash:'b'.repeat(64),terminalHash:'0'.repeat(64)}
+        :{status:next,decisionHash:'b'.repeat(64),terminalHash:'0'.repeat(64)}
       :{status:next,abortHash:'c'.repeat(64),terminalHash:'0'.repeat(64)};
     terminal={...body,terminalHash:ruleActionableTerminalHash(operation,body)};
   }
@@ -136,5 +137,34 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
       if(variant==='missing')expect(retained).toBeUndefined();else expect(retained?.partialFilterExpression).toEqual({state:'active'});
     }finally{if(variant==='partial')await model('MeasurementRuleActionableOperation').collection.dropIndex('measurement_rule_actionable_operation_v1');
       await model('MeasurementRuleActionableOperation').createIndexes();}
+  });
+  function timerOperation(){
+    const timer=RuleActionableTimerOperationV1Schema.parse({version:1,purpose:'policy_timer',tenantId:operation.tenantId,
+      operationId:randomUUID(),inputHash:'0'.repeat(64),policyId:operation.policyId,policyRevision:1,policyHash:'a'.repeat(64),
+      caseId:operation.caseId,caseVersion:1,timerGeneration:2,attemptGeneration:0,dueAt:Date.now()-1,factSnapshotHash:'c'.repeat(64),heads:operation.heads});
+    return {...timer,inputHash:ruleActionableOperationHash(timer)};
+  }
+  it('pins and releases a policy timer using an evaluation terminal without a fabricated dispatch decision',async()=>{
+    operation=timerOperation();await owner.acquire(operation,authorize);
+    await expect(closeNative()).rejects.toThrow('measurement_rule_checkpoint_pinned_or_changed');
+    finish('committed');await release();await closeNative();
+    const row=await model('MeasurementRuleActionableOperation').findOne({operationId:operation.operationId}).lean();
+    expect(row).toMatchObject({state:'committed',operation:{purpose:'policy_timer'},terminal:{status:'committed',evaluationHash:'b'.repeat(64)}});
+    expect(row?.terminal).not.toHaveProperty('decisionHash');expect(row?.operation).not.toHaveProperty('notificationAttemptHash');
+  });
+  it('rejects a dispatch terminal substituted for a valid cached timer terminal',async()=>{
+    operation=timerOperation();await owner.acquire(operation,authorize);finish('committed');await release();
+    const wrong={status:'committed' as const,decisionHash:'d'.repeat(64),terminalHash:'0'.repeat(64)};
+    await model('MeasurementRuleActionableOperation').updateOne({operationId:operation.operationId},
+      {$set:{terminal:{...wrong,terminalHash:ruleActionableTerminalHash(operation,wrong)}}});
+    await expect(release()).rejects.toThrow('terminal purpose mismatch');
+  });
+  it('rejects dispatch-only fields on an otherwise valid timer operation before owner authorization',async()=>{
+    operation=timerOperation();await owner.acquire(operation,authorize);finish('aborted');await release();
+    const reads=statusReads;
+    for(const extra of [{notificationAttemptHash:'a'.repeat(64)},{sourceCausalActionId:'pretend-source'}]){
+      await expect(owner.acquire({...operation,...extra},authorize)).rejects.toThrow();
+      expect(statusReads).toBe(reads);
+    }
   });
 });
