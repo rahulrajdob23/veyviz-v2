@@ -18,7 +18,7 @@ export class ResponsePolicyFollowUpChoicesService {
   constructor(private readonly ledger: OperationsLedgerService, private readonly iam: IamService, private readonly permissions: PermissionsResolverService) {}
 
   async validate(policy: ResponsePolicyV1, tenantId: string, user?: RequestUser, sourceIp?: string): Promise<boolean> {
-    const followUp = policy.followUp as (NonNullable<ResponsePolicyV1['followUp']> & { workflowId?: string }) | undefined;
+    const followUp = policy.followUp;
     if (!followUp?.workflowId || policy.tenantId !== tenantId || !user?.roles?.includes('admin') || user.principalType && user.principalType !== 'user') return false;
     try {
       const actorIds = getPrincipalIds(user);
