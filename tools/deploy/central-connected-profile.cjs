@@ -42,9 +42,7 @@ function validatePolicy(policy,expectedSha){
  assert(Array.isArray(policy.resourceDeltas)&&policy.resourceDeltas.length<=26,'CENTRAL_RESOURCE_DELTA_BOUND');const seen=new Set();
  for(const row of policy.resourceDeltas){
   exact(row,['part','kind','name','beforeSha256','afterSha256','after'],'CENTRAL_RESOURCE_DELTA_FIELDS');const id=row.part+'/'+row.kind+'/'+row.name;assert(RESOURCE_IDS.has(id)&&!seen.has(id),'CENTRAL_RESOURCE_IDENTITY_REFUSED');seen.add(id);hash(row.afterSha256);
-  assert(row.beforeSha256===null||/^[a-f0-9]{64}$/.test(row.beforeSha256),'CENTRAL_RESOURCE_PREIMAGE_REQUIRED');assert(row.beforeSha256!==null||['manifest/NetworkPolicy/measurement-issued-route-did-ingress','manifest/NetworkPolicy/policy-coverage-analytics-gateway-egress','manifest/NetworkPolicy/policy-coverage-gateway-ingress-from-analytics'].includes(id),
- 'manifest/NetworkPolicy/policy-coverage-analytics-gateway-egress',
- 'manifest/NetworkPolicy/policy-coverage-gateway-ingress-from-analytics','CENTRAL_UNREVIEWED_RESOURCE_CREATION');
+  assert(row.beforeSha256===null||/^[a-f0-9]{64}$/.test(row.beforeSha256),'CENTRAL_RESOURCE_PREIMAGE_REQUIRED');assert(row.beforeSha256!==null||['manifest/NetworkPolicy/measurement-issued-route-did-ingress','manifest/NetworkPolicy/policy-coverage-analytics-gateway-egress','manifest/NetworkPolicy/policy-coverage-gateway-ingress-from-analytics'].includes(id),'CENTRAL_UNREVIEWED_RESOURCE_CREATION');
   assert.equal(identity(row.part,row.after),id,'CENTRAL_RESOURCE_AFTER_IDENTITY_CHANGED');assert.equal(row.after.metadata.namespace||'veyviz-staging','veyviz-staging','CENTRAL_NAMESPACE_CHANGED');assert.equal(sha(canonical(row.after)),row.afterSha256,'CENTRAL_RESOURCE_AFTER_BYTES_CHANGED');
   if(row.kind==='Deployment')for(const slot of SLOTS.filter(s=>s.name===row.name)){const selected=row.after.spec?.template?.spec?.containers?.filter(c=>c.name===slot.container);assert(selected&&selected.length===1,'CENTRAL_CONFIG_CONTAINER_REQUIRED');assert.equal(selected[0].image,'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'+slot.service+'@'+policy.images[slot.service].fromDigest,'CENTRAL_CONFIG_DELTA_MUST_RETAIN_FROM_IMAGE');}
  }
