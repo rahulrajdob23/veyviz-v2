@@ -23,10 +23,10 @@ describe('native policy timer composition',()=>{
     }finally{if(previous===undefined)delete process.env.I4_CONFIGURED_PATH_QUALIFIED;else process.env.I4_CONFIGURED_PATH_QUALIFIED=previous;}
   });
   it('supplies the identical privately composed evidence owner to the token and actual timer',()=>{
-    const native={},connection={model:jest.fn(()=>({}))},runtime={nativeTimerEvidenceOwner:()=>native},operations={};
+    const native={},resolution={},connection={model:jest.fn(()=>({}))},runtime={nativeTimerEvidenceOwner:()=>native,resolutionExecutionCapability:()=>resolution},operations={};
     const token=providers.find((value:any)=>value?.provide===NATIVE_POLICY_TIMER_EVIDENCE) as {useFactory:(runtime:unknown)=>unknown};
     expect(token.useFactory(runtime)).toBe(native);const timer=factory().useFactory(connection,runtime,operations);
-    expect(timer).toBeInstanceOf(PreparedPolicyTimer);expect(Reflect.get(timer!,'nativeEvidence')).toBe(native);
+    expect(timer).toBeInstanceOf(PreparedPolicyTimer);expect(Reflect.get(timer!,'nativeEvidence')).toBe(native);expect(Reflect.get(timer!,'resolutionCapability')).toBe(resolution);
     // No onModuleInit is called here: this source test performs no timer, RPC or provider effects.
     expect(connection.model).toHaveBeenCalledTimes(1);
   });
