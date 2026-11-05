@@ -7,7 +7,11 @@ const ref=z.string().min(1).max(200).refine(value=>value===value.trim()&&!/[\u00
 const integer=z.number().int().nonnegative().safe(),hash=z.string().regex(/^[a-f0-9]{64}$/),refs=z.array(ref).max(64);
 export const ActionableFactSchema:z.ZodType<ActionableFact>=z.object({id:ref,tenantId:ref,policyId:ref,policyRevision:integer.positive(),caseId:ref,stageId:ref,
   severity:z.enum(['low','medium','high','critical']),occurredAt:integer,factIds:refs.min(1),incidentIds:refs.min(1),registryIds:refs.min(1),routeRefs:z.array(ref).max(8),
-  reason:ref,kind:z.enum(['stage','reminder'])}).strict();
+  reason:ref,kind:z.enum(['stage','reminder','resolution']),resolution:z.object({beforeCaseVersion:integer.positive(),caseVersion:integer.positive(),resultCaseHash:hash,closedAt:integer,closureKind:z.enum(['human','automatic','ledger']),
+    closureId:ref,closureHash:hash,parentActionableId:ref,parentActionableHash:hash}).strict().optional()}).strict().superRefine((value,ctx)=>{
+  if((value.kind==='resolution')!==!!value.resolution||value.resolution&&value.occurredAt!==value.resolution.closedAt)
+    ctx.addIssue({code:'custom',message:'resolution must bind its exact closure'});
+});
 export const SourceActionableV1Schema=z.object({contractVersion:z.literal('alerts.source-actionable.v1'),id:ref,tenantId:ref,registryId:ref,eventId:ref,
   incidentId:ref,typeKey:ref,severity:z.enum(['low','medium','high','critical']),occurredAt:integer,edge:z.enum(['group_open','exact_type']),
   causalActionId:ref,sourceRevision:integer.positive(),routingAuthorityRef:ref,routingRevision:integer.positive()}).strict();

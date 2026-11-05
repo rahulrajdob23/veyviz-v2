@@ -558,6 +558,15 @@ export class AlertsOutboxStore {
       .exec();
   }
 
+  /** Return an expected prerequisite wait to pending without consuming the error budget. */
+  async deferClaim(event:ClaimedAlertsWorkflowEvent,now=new Date()) {
+    const tenantId=this.requireTenant(event.tenantId);
+    if(!event.claimToken||!Number.isSafeInteger(event.attemptCount)||event.attemptCount<1||!Number.isFinite(now.getTime()))
+      throw new Error('alerts_outbox_defer_invalid');
+    return this.outboxModel.updateOne({_id:event._id,tenantId,status:'claimed',claimToken:event.claimToken,attemptCount:event.attemptCount},
+      {$set:{status:'pending',nextAttemptAt:new Date(now.getTime()+30000)},$inc:{attemptCount:-1},$unset:{claimToken:'',claimedAt:'',claimExpiresAt:''}});
+  }
+
   async markFailed(
     event: ClaimedAlertsWorkflowEvent,
     error: Error,

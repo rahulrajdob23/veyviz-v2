@@ -1,3 +1,4 @@
+import {isResolutionExecutionCapability,type ResolutionExecutionCapability} from '../notification-decisions/policy-resolution-capability';
 import type {PolicyLedgerSourceScope} from './response-policy.topology-scope';
 import type {Connection} from 'mongoose';
 import {AlertTriageGenerationEntity} from '../models/alert-triage.model';
@@ -12,7 +13,7 @@ import type {ResponsePolicySourceOwner} from './response-policy-source.owner';
 /** Share the actual I4_CONFIGURED_PATH_QUALIFIED module gate; request payloads cannot qualify runtime. */
 export class ResponsePolicyRuntimeAdmission {
   constructor(private readonly connection:Connection,private readonly configuredPathQualified:boolean,
-    private readonly sources?:Pick<ResponsePolicySourceOwner,'allows'>,private readonly staffPathQualified=false,private readonly ledgerSources?:PolicyLedgerSourceScope){}
+    private readonly sources?:Pick<ResponsePolicySourceOwner,'allows'>,private readonly staffPathQualified=false,private readonly ledgerSources?:PolicyLedgerSourceScope,private readonly resolutionCapability?:ResolutionExecutionCapability){}
   async current(tenantId:string,policy?:ResponsePolicyV1,tx?:PolicyTransaction,allowedCameraIds?:ReadonlySet<string>):Promise<boolean>{
     return this.currentCut(tenantId,policy,tx,allowedCameraIds);
   }
@@ -23,7 +24,7 @@ export class ResponsePolicyRuntimeAdmission {
   private async currentCut(tenantId:string,policy:ResponsePolicyV1|undefined,tx:PolicyTransaction|undefined,allowedCameraIds:ReadonlySet<string>|undefined):Promise<boolean>{
     if(this.configuredPathQualified!==true)return false;
     // A qualified staff bridge still requires the same tenant SOURCE and scope fences.
-    if(policy?.followUp&&this.staffPathQualified!==true||policy?.notifications&&policy.notifications.mode!=='disabled'&&policy.notifications.occasions.includes('resolution'))return false;
+    if(policy?.followUp&&this.staffPathQualified!==true||policy?.notifications&&policy.notifications.mode!=='disabled'&&policy.notifications.occasions.includes('resolution')&&!isResolutionExecutionCapability(this.resolutionCapability))return false;
     try{
       const rows=this.connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL),scope={tenantId,policyId:sourceControlPolicyId(tenantId)};
       if(tx){if(!tx.session?.inTransaction()||Reflect.get(tx.session,'client')!==this.connection.getClient())return false;

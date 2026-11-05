@@ -1,3 +1,4 @@
+import {ResponsePolicyTaskClosureOwner} from '../response-policy/response-policy-task-closure.owner';
 // Run only in the Cloud Build isolated replica-set fixture, never against staging/customer Mongo.
 import { randomUUID } from 'node:crypto';
 import { createConnection, type ClientSession, type Connection, type Model } from 'mongoose';
@@ -418,6 +419,38 @@ function signal() {
     expect(await incidents.findOne({ tenantId: 'tenant-a', id: 'incident-a' }).lean()).toEqual(expectedIncident);
     expect(await Promise.all(Object.values(connection.models).map(model => model.find({ tenantId: 'tenant-b' }).sort({ _id: 1 }).lean().exec()))).toEqual(foreignBefore);
   });
+
+  it('purges resolution, task proof and pending work without resurrecting a stale resumed owner',async()=>{
+    const kinds=['i4.resolution-closure','i4.ledger-closure-evidence','ledger-case-closure','i3.ledger-task-transition-receipt',
+      'i3.ledger-task-transition-head','staff-follow-up-attempt','staff-follow-up-receipt','actionable','case','trace','human-audit',
+      'i4.policy-actionable-origin','i4.intent','i4.configured-cut','i4.decision'];
+    const rows=connection.model(RESPONSE_POLICY_MODEL);
+    await rows.create(['tenant-a','tenant-b'].flatMap(tenantId=>kinds.map((kind,index)=>({tenantId,policyId:`policy-${tenantId}`,kind,key:`key-${index}`,
+      data:{tenantId,privateProof:`proof-${tenantId}-${index}`}}))));
+    await outbox.create(['tenant-a','tenant-b'].map(tenantId=>({tenantId,eventType:'alerts.response-policy.ledger-verify.v1',aggregateId:`incident-${tenantId}`,
+      idempotencyKey:`verify-${tenantId}`,payload:{tenantId,factId:`fact-${tenantId}`,bodyHash:'a'.repeat(64)},status:'pending',nextAttemptAt:new Date(Date.now()+(tenantId==='tenant-a'?-1000:1000))})));
+    await outbox.create({tenantId:'tenant-a',eventType:'alerts.response-policy.ledger-verify.v1',aggregateId:'incident-a',idempotencyKey:'verify-a-pending',
+      payload:{tenantId:'tenant-a',factId:'pending-a',bodyHash:'b'.repeat(64)},status:'pending',nextAttemptAt:new Date(Date.now()+60000)});
+    const outboxOwner=new AlertsOutboxStore(outbox),claimed=await outboxOwner.claimDueByEventType('alerts.response-policy.ledger-verify.v1',1,new Date());
+    expect(claimed).toHaveLength(1);expect(claimed[0].tenantId).toBe('tenant-a');
+    const foreignRows=await rows.find({tenantId:'tenant-b'}).sort({kind:1}).lean().exec(),foreignOutbox=await outbox.find({tenantId:'tenant-b'}).lean().exec();
+    const alerts=connection.model<AlertEntity>(AlertEntity.name),types=connection.model<AlertTypeEntity>(AlertTypeEntity.name),typeDocuments=connection.model<AlertTypeDocument>(AlertTypeEntity.name);
+    const taxonomy=new TaxonomyOperationService(connection.model<TaxonomyOperationEntity>(TaxonomyOperationEntity.name),typeDocuments);
+    const changes=new AlertsIncidentChangesService(connection.model<AlertsIncidentChangeEntity>(AlertsIncidentChangeEntity.name),connection.model<AlertsIncidentChangeCursorEntity>(AlertsIncidentChangeCursorEntity.name),alerts);
+    const domain=new AlertsDomainService({} as never,new AlertTypesService(typeDocuments,taxonomy),{} as never,{} as never,{} as never,undefined,new AlertsOutboxStore(outbox),alerts,types,changes,triage,prefs,workspace);
+    Object.assign(domain,{preparedPolicyOperation:new PreparedPolicyOperation(connection)});
+    const owner=new ResponsePolicyTaskClosureOwner(connection,{} as never),ready=signal(),resume=signal(),start=connection.startSession.bind(connection);
+    const session=jest.spyOn(connection,'startSession').mockImplementationOnce(async()=>{ready.resolve();await resume.promise;return start();});
+    const stale=owner.resume('tenant-a','fact-tenant-a','a'.repeat(64)),rejected=expect(stale).rejects.toThrow('Alerts workspace has been purged');await ready.promise;
+    try{const result=await domain.purgeTenant({internalToken:'synthetic-alerts-workspace-fixture',tenantId:'tenant-a',purgeId:'resolution-purge'});expect(result.ok).toBe(true);}
+    finally{resume.resolve();session.mockRestore();}
+    await rejected;
+    expect(await rows.countDocuments({tenantId:'tenant-a'})).toBe(0);expect(await outbox.countDocuments({tenantId:'tenant-a'})).toBe(0);
+    expect((await outboxOwner.deferClaim(claimed[0],new Date())).matchedCount).toBe(0);expect(await outbox.countDocuments({tenantId:'tenant-a'})).toBe(0);
+    expect(await rows.find({tenantId:'tenant-b'}).sort({kind:1}).lean().exec()).toEqual(foreignRows);
+    expect(await outbox.find({tenantId:'tenant-b'}).lean().exec()).toEqual(foreignOutbox);
+    expect(await generations.findOne({tenantId:'tenant-a'}).lean().exec()).toMatchObject({purgedAt:expect.any(Date)});
+  },120000);
 
   it('blocks an already authorized triage request resumed after a purge commits', async () => {
     const ready = signal(), resume = signal();

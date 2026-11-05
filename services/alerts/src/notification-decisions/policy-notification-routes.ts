@@ -1,3 +1,4 @@
+import {resolutionCurrentInSession} from './policy-resolution-capture';
 import type {PolicyNotificationTypes} from './policy-notification-types';
 import {responsePolicyOccasion} from './policy-notification-occasions';
 import {normalizeRecipientContact} from '@veyviz/shared/dist/domain/notification-recipient';
@@ -36,7 +37,7 @@ type Proof={until:number;cutHash:string;contextsHash:string;sourceCut?:ClosedOcc
 export class PolicyNotificationRoutes implements RecipientOwner{
   private readonly rows:Model<ResponsePolicyRecord>;private readonly policies:MongoResponsePolicyStore;
   private readonly proofs=new Map<string,Proof>();
-  constructor(connection:Connection,private readonly routing:NotificationRoutingService,private readonly iam:NotificationRecipientAuthority,
+  constructor(private readonly connection:Connection,private readonly routing:NotificationRoutingService,private readonly iam:NotificationRecipientAuthority,
     private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>,private readonly sourceRecipients?:RecipientOwner,private readonly typeDefaults?:PolicyNotificationTypes){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.policies=new MongoResponsePolicyStore(connection);
   }
@@ -142,7 +143,7 @@ export class PolicyNotificationRoutes implements RecipientOwner{
       const work=async(tx:PolicyTransaction)=>{
         const current=ActionableFactSchema.parse(await tx.get('actionable',fact.id)),head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',fact.caseId);
         const policy=ResponsePolicyV1Schema.parse(await tx.get('revision',String(fact.policyRevision))),stage=policy.stages.find(stage=>stage.id===fact.stageId);
-        if(ruleEpisodeHash(current)!==ruleEpisodeHash(fact)||fact.tenantId!==cut.trigger.tenantId||!head?.enabled||!state||state.status!=='active'||
+        if(ruleEpisodeHash(current)!==ruleEpisodeHash(fact)||fact.tenantId!==cut.trigger.tenantId||!head?.enabled||!state||(fact.kind==='resolution'?!await resolutionCurrentInSession(tx,fact,this.connection):state.status!=='active')||
           state.tenantId!==fact.tenantId||state.policyId!==fact.policyId||state.id!==fact.caseId||policy.tenantId!==fact.tenantId||policy.policyId!==fact.policyId||policy.revision!==fact.policyRevision||
           state.revision!==fact.policyRevision||state.revision<=policyWithdrawalCutoff(head)||!stage||
           ruleEpisodeHash(stage.routeRefs)!==ruleEpisodeHash(fact.routeRefs)||!state.stages[fact.stageId])throw unavailable();

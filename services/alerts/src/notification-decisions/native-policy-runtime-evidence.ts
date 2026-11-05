@@ -1,3 +1,4 @@
+import {resolutionCurrentInSession} from './policy-resolution-capture';
 import {readFileSync} from 'node:fs';
 import type {ClientProxy} from '@nestjs/microservices';
 import type {ClientSession,Connection,Model} from 'mongoose';
@@ -37,7 +38,7 @@ const commands={checkpoint:'analytics.rule-readback.checkpoint.v1',evidence:'ana
 /** Include Map entries explicitly. Object hashing alone silently omits coverage. */
 export const nativePolicyEvidenceFingerprint=(e:PreparedNativePolicyEvidenceSet)=>policyHash({...e,
   coverage:[...e.coverage.entries()].sort(([a],[b])=>a.localeCompare(b))});
-type Lease={fingerprint:string;originalsHash:string;policy:ResponsePolicyV1;state:CaseState;originals:Original[];works:WorkProof[];checkpoints:RuleCheckpointV1[];active:boolean;session?:ClientSession;
+type Lease={resolution?:ActionableFact;fingerprint:string;originalsHash:string;policy:ResponsePolicyV1;state:CaseState;originals:Original[];works:WorkProof[];checkpoints:RuleCheckpointV1[];active:boolean;session?:ClientSession;
   operationHash?:string;enrollmentSession?:ClientSession;locationHash?:string;healthInputs:VerifiedInput[];healthHash:string;timerAuxiliary?:{proofHash?:string;inputsHash:string;coverageHash:string;lineageHash:string};incomingHealth?:VerifiedInput;incomingLedger?:VerifiedInput};
 type OpeningLease={hash:string;policy:ResponsePolicyV1;locationHash:string;works:WorkProof[];coverage:Map<string,CoverageProofV1>;evidence:OriginalEvidence;state:CaseState|null;
   retained?:PreparedNativePolicyEvidenceSet;refreshedHash?:string;resultHash?:string;active:boolean;session?:ClientSession;
@@ -256,9 +257,11 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
     const opening=await this.prepared.sourceOpeningInSession(tx,evidence,source);
     if(!opening)throw unavailable();return opening;
   }
-  async prepare({policy,state,now}:{policy:ResponsePolicyV1;state:CaseState;now:number}):Promise<PreparedNativePolicyEvidenceSet>{
+  async prepare({policy,state,now,resolution}:{policy:ResponsePolicyV1;state:CaseState;now:number;resolution?:ActionableFact}):Promise<PreparedNativePolicyEvidenceSet>{
     policy=ResponsePolicyV1Schema.parse(policy);
-    if(state.tenantId!==policy.tenantId||state.policyId!==policy.policyId||state.revision!==policy.revision||state.status!=='active'||
+    if(resolution){if(state.status!=='closed'||resolution.caseId!==state.id||resolution.tenantId!==state.tenantId||resolution.policyId!==state.policyId||
+      !await this.store.transaction(policy.tenantId,policy.policyId,tx=>resolutionCurrentInSession(tx,resolution,this.connection)))throw unavailable();}
+    if(state.tenantId!==policy.tenantId||state.policyId!==policy.policyId||state.revision!==policy.revision||(state.status!=='active'&&!resolution)||
       !state.facts.length||state.facts.length>policy.maxSources||!Number.isSafeInteger(now))throw unavailable();
     const originals:Original[]=[],parts:Awaited<ReturnType<NativePolicyEvidenceAdapter['prepare']>>[]=[],healthInputs:VerifiedInput[]=[];
     const nativeFacts=state.facts.filter(fact=>fact.kind==='rule'),healthFacts=state.facts.filter(fact=>fact.kind==='external_alert'&&fact.status==='observed_interval');
@@ -293,7 +296,7 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
     const locationRow=policy.location.kind==='named_location'?await this.rows.findOne({tenantId:policy.tenantId,policyId:policy.policyId,kind:'i3.location-membership',key:String(policy.revision)}).readConcern('majority').lean().exec():null;
     // CLOSED evidence retains its actual owner proof; historical assignments are not current work authority.
     const works=await this.nativeWorks(parts.filter(part=>part.closedCuts.length===0).map(part=>part.checkpoint));
-    this.issued.set(value,{fingerprint:nativePolicyEvidenceFingerprint(value),originalsHash:policyHash(originals),policy:structuredClone(policy),state:structuredClone(state),originals,works,
+    this.issued.set(value,{...(resolution?{resolution:structuredClone(resolution)}:{}),fingerprint:nativePolicyEvidenceFingerprint(value),originalsHash:policyHash(originals),policy:structuredClone(policy),state:structuredClone(state),originals,works,
       checkpoints:parts.map(part=>structuredClone(part.checkpoint)),healthInputs,healthHash:policyHash(healthInputs),active:false,...(locationRow?{locationHash:policyHash(locationRow.data)}:{})});return value;
   }
   healthInputsFor(evidence:PreparedNativePolicyEvidenceSet){const lease=this.issued.get(evidence);
@@ -449,6 +452,7 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
       return this.store.inSession(operation.tenantId,lease.policy.policyId,session,async tx=>{
         const head=await tx.get<any>('head','head'),policy=await tx.get('revision',String(lease.policy.revision));
         if(!head?.enabled||lease.policy.revision<=policyWithdrawalCutoff(head)||policyHash(policy)!==evidence.policyHash)return false;
+        if(lease.resolution&&!await resolutionCurrentInSession(tx,lease.resolution,this.connection))return false;
         if(lease.policy.location.kind==='named_location'){
           const location=await tx.get('i3.location-membership',String(lease.policy.revision));if(!lease.locationHash||policyHash(location)!==lease.locationHash)return false;
         }

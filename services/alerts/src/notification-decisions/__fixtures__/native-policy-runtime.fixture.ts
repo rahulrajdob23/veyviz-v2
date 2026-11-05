@@ -3,8 +3,10 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {createConnection,type Connection} from 'mongoose';
 import {measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
-import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
-import {CAPTURE_CLOCK_COMMANDS} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
+import {ConfiguredActionReceiptSchema,ConfiguredActionReadSchema,ConfiguredActionDecisionReadSchema,ConfiguredActionEffectReadSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
+import {ConfiguredActionMilestoneReadSchema} from '@veyviz/contracts/dist/configured-action-milestone-v1';
+import {requireInternalServiceToken} from '../../../../analytics/src/domains/internal-auth';
+import {CAPTURE_CLOCK_COMMANDS,CaptureClockReceiptReadSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
 import {MeasurementConfigProjectionV2Schema,type MeasurementConfigProjectionV2} from '@veyviz/shared/dist/domain/measurement-v2';
 import {MeasurementV2Service} from '../../../../analytics/src/services/measurement-v2.service';
 import {MeasurementConfigProjectionService} from '../../../../analytics/src/services/measurement-config-projection.service';
@@ -117,11 +119,16 @@ export class NativePolicyRuntimeWriterFixture {
   // Fail closed on unknown commands; no synthetic complete-page response is possible.
   async read(cmd:string,input:any):Promise<unknown>{
     switch(cmd){
-      case 'analytics.measurements.configured-action.read.v1':return this.writer.readConfiguredAction(input);
-      case 'analytics.measurements.configured-action.decision.read.v1':return this.writer.readConfiguredActionDecision(input);
-      case 'analytics.measurements.configured-action.effect.read.v1':return this.writer.readConfiguredActionEffect(input);
-      case 'analytics.measurements.configured-action.milestone.read.v1':return this.writer.readConfiguredActionMilestone(input);
-      case CAPTURE_CLOCK_COMMANDS.read:return this.writer.readCaptureClockReceipt(input);
+      case 'analytics.measurements.configured-action.read.v1':{const parsed=ConfiguredActionReadSchema.parse(input);requireInternalServiceToken(parsed,'analytics configured action read');
+        const {internalToken:_token,...scope}=parsed;return this.writer.readConfiguredAction(scope);}
+      case 'analytics.measurements.configured-action.decision.read.v1':{const parsed=ConfiguredActionDecisionReadSchema.parse(input);requireInternalServiceToken(parsed,'analytics configured action decision read');
+        const {internalToken:_token,...scope}=parsed;return this.writer.readConfiguredActionDecision(scope);}
+      case 'analytics.measurements.configured-action.effect.read.v1':{const parsed=ConfiguredActionEffectReadSchema.parse(input);requireInternalServiceToken(parsed,'analytics configured action effect read');
+        const {internalToken:_token,...scope}=parsed;return this.writer.readConfiguredActionEffect(scope);}
+      case 'analytics.measurements.configured-action.milestone.read.v1':{const parsed=ConfiguredActionMilestoneReadSchema.parse(input);requireInternalServiceToken(parsed,'analytics configured action milestone read');
+        const {internalToken:_token,...scope}=parsed;return this.writer.readConfiguredActionMilestone(scope);}
+      case CAPTURE_CLOCK_COMMANDS.read:{const parsed=CaptureClockReceiptReadSchema.parse(input);requireInternalServiceToken(parsed,'analytics capture clock receipt');
+        const {internalToken:_token,...scope}=parsed;return this.writer.readCaptureClockReceipt(scope);}
       case 'analytics.rule-readback.checkpoint.v1':return this.rpc.checkpoint(input);
       case 'analytics.rule-readback.evidence.v1':return this.rpc.evidence(input);
       case 'analytics.rule-readback.sources.v1':return this.rpc.sources(input);

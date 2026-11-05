@@ -31,6 +31,14 @@ function fixture(candidates: any[], current: any = candidates[0]) {
 }
 const candidate = { _id: 'projection', tenantId: 'tenant-a', incidentId: 'incident-a', cameraId: 'camera-a', payloadDigest: 'digest', event: { opening } };
 describe('Ledger fact projection lookup', () => {
+  it('carries the real committed verify cycle and rejects a foreign source owner',async()=>{
+    const f=fixture([candidate]);Object.assign(f.row.envelope,{action:'verify',taskCycleId:'cycle',commandId:'verify-command'});
+    expect(await f.service.dispatchOne(f.now)).toBe(true);
+    expect(f.send).toHaveBeenCalledWith(expect.anything(),expect.objectContaining({body:expect.objectContaining({action:'verify',taskVersion:2,taskTransition:{taskCycleId:'cycle',commandId:'verify-command'}})}));
+    const foreign=fixture([candidate]);foreign.row.sourceService='foreign';Object.assign(foreign.row.envelope,{action:'verify',taskCycleId:'cycle',commandId:'verify-command'});
+    expect(await foreign.service.dispatchOne(foreign.now)).toBe(false);expect(foreign.send).not.toHaveBeenCalled();
+  });
+
   it('reserves the actual acceptance deadline with its cycle and policy revision', async () => {
     const f = fixture([candidate]);
     f.row.eventType = 'operations.ledger.task.acceptance-overdue.v1';

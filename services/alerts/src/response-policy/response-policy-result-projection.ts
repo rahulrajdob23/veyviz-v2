@@ -39,6 +39,7 @@ export class ResponsePolicyResultProjection{
         await this.rows.updateOne({_id:row._id,tenantId:policy.tenantId},{$set:{'data.view':next}},{session}).exec();
         await tx.append('response-result-history',policyHash([view.decisionId,state.version,state.status]),next);changed(row.data.incidentId as string,view.registryIds);}
     }else for(const actionable of actionables){
+      if(actionable.kind==='resolution')throw unavailable();
       if(actionable.tenantId!==policy.tenantId||actionable.policyId!==policy.policyId||actionable.policyRevision!==policy.revision||actionable.caseId!==state.id||
         policyHash(await tx.get('actionable',actionable.id))!==policyHash(actionable)||!actionable.factIds.length||new Set(actionable.factIds).size!==actionable.factIds.length)throw unavailable();
       const already=await tx.get<ResponsePolicyResultV1>('response-result-decision',actionable.id);if(already){const old=ResponsePolicyResultV1Schema.parse(already);if(old.decisionId!==actionable.id||old.tenantId!==policy.tenantId||old.policyId!==policy.policyId||old.policyRevision!==policy.revision||old.caseId!==state.id||old.stageId!==actionable.stageId)throw unavailable();continue;}

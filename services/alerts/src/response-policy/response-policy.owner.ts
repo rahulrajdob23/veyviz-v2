@@ -1,3 +1,4 @@
+import type {ResolutionExecutionCapability} from '../notification-decisions/policy-resolution-capability';
 import type {ResponsePolicyRuntimeAdmission} from './response-policy-runtime-admission';
 import type {ResponsePolicySourceOwner} from './response-policy-source.owner';
 import { ForbiddenException } from '@nestjs/common';
@@ -14,7 +15,7 @@ type PolicyRequest = InternalMessage & { actorId?: string; actorType?: string; p
 export class ResponsePolicyOwner {
   constructor(private readonly store: PolicyStore, private readonly policyCatalog: MongoResponsePolicyCatalog,
     private readonly topology: ResponsePolicyTopologyScope,private readonly runtime?:ResponsePolicyRuntimeAdmission,private readonly sources?:ResponsePolicySourceOwner,
-    private readonly projectResult?:(tx:PolicyTransaction,policy:ResponsePolicyV1,state:CaseState,actionables:ActionableFact[])=>Promise<void>) {}
+    private readonly projectResult?:(tx:PolicyTransaction,policy:ResponsePolicyV1,state:CaseState,actionables:ActionableFact[])=>Promise<void>,private readonly resolutionCapability?:ResolutionExecutionCapability) {}
 
   private actor(payload: PolicyRequest, permissionId: 'alerts.response_policies.read' | 'alerts.response_policies.configure') {
     requireInternalServiceToken(payload);
@@ -28,7 +29,7 @@ export class ResponsePolicyOwner {
   }
 
   private service(scope: { tenantId: string; actorRef: string; allowedCameraIds: ReadonlySet<string> }) {
-    return new ResponsePolicyService(this.store, new ResponsePolicyConfigAuthority(scope, this.topology,this.runtime),undefined,undefined,Date.now,undefined,this.projectResult);
+    return new ResponsePolicyService(this.store, new ResponsePolicyConfigAuthority(scope, this.topology,this.runtime),undefined,undefined,Date.now,undefined,this.projectResult,undefined,this.resolutionCapability);
   }
 
   async list(payload: PolicyRequest & { cursor?: string; limit?: number }) {

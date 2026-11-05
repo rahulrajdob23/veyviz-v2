@@ -1,3 +1,5 @@
+import {ResponsePolicyTaskClosureOwner} from '../response-policy/response-policy-task-closure.owner';
+import {ResponsePolicyTaskClosureDispatcher} from '../response-policy/response-policy-task-closure.dispatcher';
 import {LedgerDeadlineRegistrationDispatcher} from '../notification-decisions/ledger-deadline-registration-dispatcher';
 import {LedgerDeadlineEvaluationDispatcher} from '../notification-decisions/ledger-deadline-evaluation-dispatcher';
 import {SourceCutoverReleaseController} from '../notification-decisions/source-owner/source-cutover-release.controller';
@@ -84,6 +86,10 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:'I3_HEALTH_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_HEALTH_PATH_QUALIFIED)},
     {provide:'I3_LEDGER_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_LEDGER_PATH_QUALIFIED)},
     ResponsePolicyStaffOutboxDispatcher,
+    {provide:'I4_TASK_CLOSURE_OWNER',inject:[getConnectionToken(),NotificationRuntime],
+      useFactory:(connection:Connection,runtime:NotificationRuntime)=>{const capability=runtime.resolutionExecutionCapability();return capability?new ResponsePolicyTaskClosureOwner(connection,capability):undefined;}},
+    {provide:ResponsePolicyTaskClosureDispatcher,inject:[AlertsOutboxStore,{token:'I4_TASK_CLOSURE_OWNER',optional:true}],
+      useFactory:(outbox:AlertsOutboxStore,owner:ResponsePolicyTaskClosureOwner|undefined)=>new ResponsePolicyTaskClosureDispatcher(outbox,owner)},
     AlertsLedgerFactsService,
     ResponsePolicyChangeDispatcher,
     AlertsWorkspaceStore,
@@ -112,7 +118,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:NATIVE_POLICY_TIMER_EVIDENCE,inject:[NotificationRuntime],useFactory:(runtime:NotificationRuntime)=>runtime.nativeTimerEvidenceOwner()},
     {provide:PreparedPolicyTimer,inject:[getConnectionToken(),NotificationRuntime,PreparedPolicyOperation],
       useFactory:(connection:Connection,runtime:NotificationRuntime,operations:PreparedPolicyOperation)=>{
-        const native=runtime.nativeTimerEvidenceOwner();return native?new PreparedPolicyTimer(connection,runtime,operations,native):undefined;
+        const native=runtime.nativeTimerEvidenceOwner();return native?new PreparedPolicyTimer(connection,runtime,operations,native,runtime.resolutionExecutionCapability()):undefined;
       }},
     AlertsMediaOwnerService,
     AlertsWatchlistProjectionDispatcher,
@@ -140,7 +146,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:ResponsePolicyRuntimeAdmission,inject:[getConnectionToken(),{token:'I4_CONFIGURED_PATH_QUALIFIED',optional:true},ResponsePolicySourceOwner,ResponsePolicyTopologyScope,NotificationRuntime],
       useFactory:(connection:Connection,qualified:boolean|undefined,sources:ResponsePolicySourceOwner,topology:ResponsePolicyTopologyScope,runtime:NotificationRuntime)=>{
         const ledger=runtime.ledgerPolicyCapability();topology.bindLedgerSources(ledger);
-        return new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED),ledger);
+        return new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED),ledger,runtime.resolutionExecutionCapability());
       }},
     {provide:PolicyNotificationRoutes,inject:[getConnectionToken(),NotificationRoutingService,NotificationRecipientAuthority,NotificationRuntime,PolicyNotificationTypes,ResponsePolicyTopologyScope],
       useFactory:(connection:Connection,routing:NotificationRoutingService,iam:NotificationRecipientAuthority,runtime:NotificationRuntime,types:PolicyNotificationTypes,topology:ResponsePolicyTopologyScope)=>{
@@ -150,10 +156,10 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
       useFactory:(routes:PolicyNotificationRoutes,topology:ResponsePolicyTopologyScope,types:PolicyNotificationTypes)=>new ResponsePolicyRouteOwner(routes,topology,types)},
     {
       provide: ResponsePolicyOwner,
-      inject: [getConnectionToken(), ResponsePolicyTopologyScope,ResponsePolicyRuntimeAdmission,ResponsePolicySourceOwner],
-      useFactory: (connection: Connection, topology: ResponsePolicyTopologyScope,runtime:ResponsePolicyRuntimeAdmission,sources:ResponsePolicySourceOwner) =>
+      inject: [getConnectionToken(), ResponsePolicyTopologyScope,ResponsePolicyRuntimeAdmission,ResponsePolicySourceOwner,NotificationRuntime],
+      useFactory: (connection: Connection, topology: ResponsePolicyTopologyScope,runtime:ResponsePolicyRuntimeAdmission,sources:ResponsePolicySourceOwner,notificationRuntime:NotificationRuntime) =>
         new ResponsePolicyOwner(new MongoResponsePolicyStore(connection), new MongoResponsePolicyCatalog(connection), topology,runtime,sources,
-          (tx,policy,state,actionables)=>new ResponsePolicyResultProjection(connection).record(tx,policy,state,actionables)),
+          (tx,policy,state,actionables)=>new ResponsePolicyResultProjection(connection).record(tx,policy,state,actionables),notificationRuntime.resolutionExecutionCapability()),
     },
   ],
 })

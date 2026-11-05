@@ -1,3 +1,5 @@
+import {PolicyResolutionCapture} from './policy-resolution-capture';
+import {bindResolutionExecution,type ResolutionExecutionCapability} from './policy-resolution-capability';
 import {LedgerDeadlineReceiptReader} from './ledger-deadline-receipt-reader';
 import {LedgerHistoricalAuthority} from './ledger-historical-authority';
 import {LedgerDeadlineHistoricalOwner} from './ledger-deadline-historical-owner';
@@ -62,6 +64,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private cursor:string|null=null;private joinCursor:string|null=null;private policyCursor:string|null=null;private recoveryTurn=0;
   private readonly policyWork:AlertsWorkCurrentProjection;private readonly policyDecision:ConfiguredPolicyDecision;private readonly preparedPolicy:PreparedPolicyMilestone;
   private readonly providerExecution?:ConfiguredProviderExecution;
+  private readonly resolutionCapability?:ResolutionExecutionCapability;
   private readonly nativeEvidence?:NativePolicyRuntimeEvidence;
   private readonly healthEvidence?:HealthHistoricalAuthority;
   private readonly healthEvaluation?:HealthSourceEvaluation;
@@ -123,6 +126,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       delivery=new RuntimeConfiguredOutbox(jobs,outbox,routing,this.source,notification,configuredAuthority,recipients);
       this.providerExecution=new ConfiguredProviderExecution(connection,configuredAuthority,recipients,routing,configuredOperations,historical);
       outbox.registerI4ProviderExecutionOwner(this.providerExecution);
+      this.resolutionCapability=bindResolutionExecution(new PolicyResolutionCapture(connection,this.source),configured,this.providerExecution);
     }
     decisions=new NotificationDecisionsService(store,authority,recipients,delivery,configured);this.decisions=decisions;
     this.join=new ConfiguredActionJoin(connection,this.source);
@@ -183,6 +187,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     return this.cutover.complete(tenantId,prepareId,true);
   }
   nativeTimerEvidenceOwner(){return this.nativeEvidence;}
+  resolutionExecutionCapability(){return this.resolutionCapability;}
   ledgerSourceOwners(){return {reader:this.ledgerReader,registrar:this.ledgerRegistration,evaluation:this.ledgerEvaluation};}
   ledgerPolicyCapability(){return this.ledgerCapability;}
   healthEvaluationOwner(){return this.healthEvaluation;}

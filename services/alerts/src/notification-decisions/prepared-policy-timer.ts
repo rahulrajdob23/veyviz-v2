@@ -1,3 +1,4 @@
+import type {ResolutionExecutionCapability} from './policy-resolution-capability';
 import {ResponsePolicyResultProjection} from '../response-policy/response-policy-result-projection';
 import {Inject,Injectable,Optional,ServiceUnavailableException,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {InjectConnection} from '@nestjs/mongoose';
@@ -24,7 +25,8 @@ const unavailable=()=>new ServiceUnavailableException('prepared_policy_timer_una
 export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
   private readonly rows:Model<ResponsePolicyRecord>;private poller?:AdaptivePoller;private cursor:{time:number;id:string}|null=null;
   constructor(@InjectConnection() private readonly connection:Connection,private readonly runtime:NotificationRuntime,private readonly operations:PreparedPolicyOperation,
-    @Optional() @Inject(NATIVE_POLICY_TIMER_EVIDENCE) private readonly nativeEvidence?:NativePolicyTimerEvidenceOwner){
+    @Optional() @Inject(NATIVE_POLICY_TIMER_EVIDENCE) private readonly nativeEvidence?:NativePolicyTimerEvidenceOwner,
+    @Optional() @Inject('I4_RESOLUTION_EXECUTION_CAPABILITY') private readonly resolutionCapability?:ResolutionExecutionCapability){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);
   }
   async process(tenantId:string,policyId:string,caseId:string,expected:{caseVersion:number;timerGeneration:number;dueAt:number;attemptGeneration:number}){
@@ -72,7 +74,7 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
           assertCurrent:async(_tx,value)=>verified.includes(value)&&value.validUntil>Date.now()};
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
           (inner,actionable)=>new PolicyActionableCapture(this.connection,owners.source).captureReminder(inner,actionable),
-          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts));
+          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),undefined,this.resolutionCapability);
         await evaluator.runPreparedTimerInSession(tx,operation,verified,Date.now());
         if(evidence.clockProof.validUntil<=Date.now()||!await check(session))throw unavailable();
       }),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000}));
@@ -108,7 +110,7 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
           (inner,fact)=>owner.captureInSession(inner,evidence,fact),
           (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
-          owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined);
+          owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined,this.resolutionCapability);
         await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,allInputs,Date.now(),allCoverage));
         if(evidence.validUntil<=Date.now()||!await check())throw unavailable();
       });
@@ -131,7 +133,7 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
           (inner,fact)=>owner.captureInSession(inner,evidence,fact),
           (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
-          owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined);
+          owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined,this.resolutionCapability);
         await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,allInputs,Date.now(),allCoverage));
         if(evidence.validUntil<=Date.now()||!await check(session))throw unavailable();
       }),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000}));

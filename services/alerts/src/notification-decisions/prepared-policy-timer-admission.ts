@@ -15,7 +15,7 @@ export class PreparedPolicyTimerAdmission implements OnModuleInit,OnModuleDestro
   constructor(@InjectConnection() connection:Connection,runtime:NotificationRuntime,operation:PreparedPolicyOperation){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);
     // This timer is not separately registered as a provider: there is exactly one poller.
-    this.timer=new PreparedPolicyTimer(connection,runtime,operation);
+    this.timer=new PreparedPolicyTimer(connection,runtime,operation,runtime.nativeTimerEvidenceOwner(),runtime.resolutionExecutionCapability());
   }
   async runOnce(){
     try{
