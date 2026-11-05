@@ -30,6 +30,11 @@ describe('Ledger historical registration', () => {
     expect(mockTx.append).toHaveBeenCalledWith('i3.ledger-historical-evidence', expect.any(String), expect.objectContaining({ fact: expect.objectContaining({
       status: 'observed_occurrence', roots: ['source', 'native-checkpoint-root'], taskCycleId: 'cycle', clockVerified: true, originalSeverity: 'high' }) }));
   });
+  it('holds when the conservative clock interval straddles the deadline', async () => {
+    const f = fixture(); f.read.receipt.body.deadline.deadlineAt = T0 - 1;
+    await expect(f.owner.register({ tenantId: f.p.tenantId, policyId: f.p.policyId, selectorId: 'miss', factId: 'fact', caseId: 'case' })).resolves.toBeNull();
+    expect(mockTx.append).not.toHaveBeenCalled();
+  });
   it('holds missing clock and a withdrawn policy', async () => {
     const f = fixture(); (f.read.receipt.body.deadline as any).clockProof = undefined;
     await expect(f.owner.register({ tenantId: f.p.tenantId, policyId: f.p.policyId, selectorId: 'miss', factId: 'fact', caseId: 'case' })).resolves.toBeNull();
