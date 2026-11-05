@@ -250,6 +250,17 @@ export class KeycloakAdminService {
    */
   private held?: { key: string; token: string; expiresAt: number };
 
+  async readStaffEnabled(tenantId: string, ids: string[]): Promise<{ available: false } | { available: true; items: Array<{ id: string; enabled: boolean }> }> {
+    const config = this.getConfig();
+    if (!config) return { available: false };
+    try {
+      const token = await this.getAccessToken(config);
+      const users = await Promise.all(ids.map(id => this.fetchUser(config, tenantId, id, token)));
+      if (users.some((user, index) => !user || user.id !== ids[index] || typeof user.enabled !== 'boolean')) return { available: false };
+      return { available: true, items: users.map((user, index) => ({ id: ids[index], enabled: user!.enabled as boolean })) };
+    } catch { return { available: false }; }
+  }
+
   async listUsers(tenantId: string, query?: string, limit?: number) {
     const resolvedLimit = Number.isFinite(limit)
       ? Math.max(1, Math.min(50, Math.floor(limit as number)))

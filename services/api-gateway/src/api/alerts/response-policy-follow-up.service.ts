@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { z } from 'zod';
 import type { ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
+import { StaffEnabledReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import type { RequestUser } from '../../auth/types';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { expandPermissionAliases } from '../../auth/permission-aliases';
@@ -15,6 +16,41 @@ const taskPolicy = z.object({ policy: z.object({ revision: ref, transitionRoles:
 @Injectable()
 export class ResponsePolicyFollowUpChoicesService {
   constructor(private readonly ledger: OperationsLedgerService, private readonly iam: IamService, private readonly permissions: PermissionsResolverService) {}
+
+  async validate(policy: ResponsePolicyV1, tenantId: string, user?: RequestUser, sourceIp?: string): Promise<boolean> {
+    const followUp = policy.followUp as (NonNullable<ResponsePolicyV1['followUp']> & { workflowId?: string }) | undefined;
+    if (!followUp?.workflowId || policy.tenantId !== tenantId || !user?.roles?.includes('admin') || user.principalType && user.principalType !== 'user') return false;
+    try {
+      const actorIds = getPrincipalIds(user);
+      const grants = await Promise.all(actorIds.map(id => this.permissions.resolvePermissions(tenantId, 'user', id, sourceIp ? { sourceIp } : undefined, user.jti)));
+      if (!grants.some(value => expandPermissionAliases(value).has('iam.bindings.read'))) return false;
+      const cameras = [...new Set(policy.selectors.flatMap(selector => selector.registryIds))];
+      const scope = await resolvePrincipalCameraScope(this.permissions, tenantId, 'alerts.response_policies.configure', user, sourceIp);
+      if (!cameras.length || !scope || cameras.some(id => !scope.includes(id))) return false;
+      const input = { tenantId, user, sourceIp, workflowId: followUp.workflowId };
+      const selected = taskPolicy.safeParse(await this.ledger.taskPolicyRead(input));
+      if (!selected.success || selected.data.workflow.id !== followUp.workflowId || selected.data.policy.revision !== followUp.taskPolicyRevision || cameras.some(id => !selected.data.workflow.cameraIds.includes(id))) return false;
+      const ids = [followUp.ownerId, ...(followUp.backupId ? [followUp.backupId] : [])];
+      if (new Set(ids).size !== ids.length) return false;
+      const enabled = StaffEnabledReadResultSchema.safeParse(await this.iam.readStaffEnabled(tenantId, ids));
+      if (!enabled.success || !enabled.data.available) return false;
+      const enabledItems = enabled.data.items;
+      if (enabledItems.length !== ids.length || ids.some(id => !enabledItems.some(item => item.id === id && item.enabled))) return false;
+      const roles = selected.data.policy.transitionRoles, roleIds = [...new Set([...roles.accept, ...roles.attend, ...roles.resolve])];
+      if (!roleIds.length || roleIds.length > 16) return false;
+      for (const principalId of ids) for (const cameraId of cameras) {
+        const [matched, permissions] = await Promise.all([
+          this.iam.resolveTaskRoles(tenantId, { mode: 'membership', roleIds, principalId, cameraId }),
+          this.permissions.resolvePermissions(tenantId, 'user', principalId, { cameraId }),
+        ]);
+        const available = expandPermissionAliases(permissions);
+        if (!available.has('operations.ledger.read') || !available.has('operations.events.review') || ![roles.accept, roles.attend, roles.resolve].every(actionRoles => actionRoles.some(role => matched.matchedRoleIds?.includes(role)))) return false;
+      }
+      const fresh = taskPolicy.safeParse(await this.ledger.taskPolicyRead(input));
+      const freshScope = await resolvePrincipalCameraScope(this.permissions, tenantId, 'alerts.response_policies.configure', user, sourceIp);
+      return fresh.success && JSON.stringify(fresh.data) === JSON.stringify(selected.data) && !!freshScope && cameras.every(id => freshScope.includes(id));
+    } catch { return false; }
+  }
 
   async list(body: { policy: ResponsePolicyV1; cursor?: string; query?: string }, tenantId: string, user?: RequestUser, sourceIp?: string) {
     if (!tenantId || body.policy.tenantId !== tenantId || !user?.roles?.includes('admin') || user.principalType && user.principalType !== 'user') throw new ForbiddenException('Staff choices unavailable');
