@@ -59,6 +59,9 @@ export const INTERNAL_COMMANDS = [
   'alerts.response-policy.route-choices.v1',
   'alerts.response-policy.route-save.v1',
   'alerts.response-policy.save.v1',
+  'alerts.response-policy.source-approval.choices.v1',
+  'alerts.response-policy.source-approval.save.v1',
+  'alerts.response-policy.source-monitor.current.v1',
   'alerts.response-policy.withdraw.v1',
   'alerts.rule-actionable.operation.status.v1',
   'alerts.rule-episode.close',
@@ -810,6 +813,21 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
+    command: 'alerts.response-policy.source-approval.choices.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy-source.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.source-approval.save.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy-source.owner.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.response-policy.source-monitor.current.v1',
+    handlers: ['services/alerts/src/response-policy/response-policy-source.owner.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'alerts.response-policy.withdraw.v1',
     handlers: ['services/alerts/src/response-policy/response-policy.owner.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
@@ -1262,7 +1280,10 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'cameras.list',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
-    gatewaySenders: ['services/api-gateway/src/api/cameras/cameras.service.ts'],
+    gatewaySenders: [
+      'services/api-gateway/src/api/cameras/cameras.service.ts',
+      'services/api-gateway/src/api/live/policy-coverage-observation.service.ts',
+    ],
   },
   {
     command: 'cameras.live-reference.resolve',
