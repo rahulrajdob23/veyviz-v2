@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import React,{act} from 'react';
+import {TextEncoder} from 'node:util';
 import {createRoot} from 'react-dom/client';
 import type {ResponsePolicyV1} from '@veyviz/contracts/dist/response-policy-v1';
 import {ResponsePolicyEditor} from './response-policy-editor';
@@ -7,6 +8,8 @@ import {readPolicyRouteChoices} from './response-policy-routes-client';
 jest.mock('react',()=>jest.requireActual(require.resolve('react',{paths:[require.resolve('react-dom')]})));
 jest.mock('react/jsx-runtime',()=>jest.requireActual(require.resolve('react/jsx-runtime',{paths:[require.resolve('react-dom')]})));
 jest.mock('./response-policy-routes-client',()=>({readPolicyRouteChoices:jest.fn(),savePolicyRoute:jest.fn()}));
+if (!globalThis.TextEncoder) Object.defineProperty(globalThis,'TextEncoder',{value:TextEncoder,configurable:true});
+
 it('uses owner type defaults and preserves empty legacy routes when configuring and reopening',async()=>{
   (globalThis as typeof globalThis&{IS_REACT_ACT_ENVIRONMENT:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
   const policy:ResponsePolicyV1={schemaVersion:'responsePolicyV1',tenantId:'tenant',policyId:'policy',revision:1,state:'draft',effectiveFrom:0,

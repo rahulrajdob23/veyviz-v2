@@ -3,7 +3,7 @@ import type {RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measur
 import { RuleCheckpointV1Schema, RuleMilestoneV1Schema, RuleMilestoneReceiptV1Schema, type RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 import {
   ActionableFact, CaseState, Checkpoint, CheckpointOwner, CoverageOwner, CoverageProofV1, CoverageProofV1Schema, PolicyCoverageProof, PolicyCoverageProofSchema,
-  Head, InputReceipt, OccurrenceCase, PolicyAuthority, PolicyFact, PolicyFactSchema, PolicyStore, PolicyTransaction,
+  Head, InputReceipt, OccurrenceCase, PolicyAuthority, PolicyFact, PolicyFactSchema, PolicyStore, PolicyTransaction, LedgerEffectiveRootsProof,
   ResponsePolicyV1, ResponsePolicyV1Schema, VerifiedInput, locationKey, policyHash, ref, policyWithdrawalCutoff,
 } from './response-policy.contract';
 import { durationSelectors, evaluateResponsePolicy, visibleCase } from './response-policy-evaluator';
@@ -13,7 +13,8 @@ export class ResponsePolicyService {
     private readonly coverageOwner?: CoverageOwner, private readonly checkpointOwner?: CheckpointOwner,
     private readonly clock: () => number = Date.now,
     private readonly captureActionable?: (tx: PolicyTransaction, fact: ActionableFact) => Promise<unknown>,
-    private readonly projectResult?: (tx: PolicyTransaction, policy: ResponsePolicyV1, state: CaseState, actionables: ActionableFact[]) => Promise<void>) {}
+    private readonly projectResult?: (tx: PolicyTransaction, policy: ResponsePolicyV1, state: CaseState, actionables: ActionableFact[]) => Promise<void>,
+    private readonly effectiveRoots?: (tx: PolicyTransaction, policy: ResponsePolicyV1, facts: PolicyFact[]) => Promise<ReadonlyMap<string,LedgerEffectiveRootsProof>>) {}
 
   async savePolicy(raw: unknown, expectedRevision: number, actorRef: string, commandId: string) {
     const policy = ResponsePolicyV1Schema.parse(raw);
@@ -475,7 +476,8 @@ export class ResponsePolicyService {
       else current.push(cut);
     }
     const coverage = preparedCoverage??await this.coverage(policy, evaluationState.facts, now);
-    const result = evaluateResponsePolicy(policy, evaluationState, Math.max(now, this.clock()), coverage);
+    const roots=await this.effectiveRoots?.(tx,policy,evaluationState.facts)??new Map<string,LedgerEffectiveRootsProof>();
+    const result = evaluateResponsePolicy(policy, evaluationState, Math.max(now, this.clock()), coverage, roots);
     if(requireDeterminate && (result.reasons.length!==policy.stages.length||policy.stages.some(stage=>
       result.reasons.filter(reason=>reason.stageId===stage.id&&['qualified','not_matched'].includes(reason.state)).length!==1)))
       throw new Error('response_policy_timer_evidence_unknown');

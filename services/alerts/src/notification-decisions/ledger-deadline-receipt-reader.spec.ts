@@ -9,8 +9,8 @@ function fixture() {
     eventId: 'event', sourceEventIds: ['source'], taskVersion: 3, eventType: 'operations.ledger.task.acceptance-overdue.v1',
     actorId: 'operations-ledger-service', occurredAt: 10, action: 'overdue', evidenceRefs: {},
     deadline: { kind: 'acceptance', taskPolicyRevision: 'r1', taskCycleId: 'cycle', deadlineAt: 5 } };
-  const source = { contractVersion: 'alerts.source-actionable.v1', id: sourceFactId('tenant', 'camera', 'source', 'exact_type'), tenantId: 'tenant', registryId: 'camera',
-    eventId: 'source', incidentId: 'incident', typeKey: 'intrusion', severity: 'high', occurredAt: 1, edge: 'exact_type', causalActionId: 'action',
+  const source = { contractVersion: 'alerts.source-actionable.v1', id: sourceFactId('tenant', 'camera', 'alert', 'exact_type'), tenantId: 'tenant', registryId: 'camera',
+    eventId: 'alert', incidentId: 'incident', typeKey: 'intrusion', severity: 'high', occurredAt: 1, edge: 'exact_type', causalActionId: 'action',
     sourceRevision: 2, routingAuthorityRef: 'routing', routingRevision: 1 };
   const receipt: any = { version: 1, body, bodyHash: policyHash(body), journalRevision: 3, openingSeverity: 'high' };
   const sourceRecord = { version: 1, fact: source, factHash: ruleEpisodeHash(source), cutover: { controlRecordId: 'control', controlHash: 'a'.repeat(64), writerGeneration: 1, throughJournalRevision: 1 } };
@@ -29,6 +29,10 @@ describe('Ledger historical receipt reader', () => {
     await expect(f.reader.read(f.tx, 'tenant', 'fact')).resolves.toMatchObject({ receipt: { body: { deadline: { taskCycleId: 'cycle', taskPolicyRevision: 'r1' } } } });
     expect(f.sources.readCurrentInSession).toHaveBeenCalledTimes(1);
     expect(f.journal.findOne).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant', incidentId: 'incident', cameraId: 'camera', revision: 3 }));
+  });
+  it('rejects a SOURCE that substitutes the native frame ID for the Alerts opening event', async () => {
+    const f=fixture(); f.sources.readCurrentInSession.mockResolvedValueOnce({tenantId:'tenant',registryId:'camera',incidentId:'incident',eventId:'source',severity:'high',edge:'exact_type'} as never);
+    await expect(f.reader.read(f.tx,'tenant','fact')).resolves.toBeNull();
   });
   it('holds tampered, foreign or impossible receipts before reading SOURCE', async () => {
     for (const mutation of ['hash', 'tenant', 'deadline']) {

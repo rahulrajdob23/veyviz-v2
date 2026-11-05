@@ -33,7 +33,7 @@ const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value))
 const plainObject=(value:unknown):Record<string,unknown>|null=>value instanceof Map?Object.fromEntries(value):
   value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:null;
 type Source={policyId:string;key:string;causalActionId:string};
-type NativeOpeningOwner=Pick<NativePolicyRuntimeEvidence,'openingInputs'|'withOpeningInputs'|'openingRetainedInput'|'openingContains'|'openingCoverage'|'runOpeningInSession'>;
+type NativeOpeningOwner=Pick<NativePolicyRuntimeEvidence,'openingInputs'|'withOpeningInputs'|'openingRetainedInput'|'openingContains'|'openingCoverage'|'runOpeningInSession'>&Partial<Pick<NativePolicyRuntimeEvidence,'openingHealthCoverage'|'openingEffectiveLedgerRootsInSession'>>;
 /** No sampled timestamp or frame receipt is a clock proof. These cache-only ports deliberately hold. */
 const unavailableAuthority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,
   assertCurrent:async()=>false,authorizePolicy:async()=>false};
@@ -249,10 +249,11 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
       });}finally{await session.endSession();}
     }};
     const coverage=this.nativeOpening&&nativeInputs?{current:async({fact}:{fact:Parameters<PolicyAuthority['assertCurrent']>[1]['fact']})=>fact.status==='observed_interval'?
-      this.nativeOpening!.openingHealthCoverage(nativeInputs,fact):this.nativeOpening!.openingCoverage(nativeInputs,fact)}:undefined;
+      this.nativeOpening!.openingHealthCoverage?.(nativeInputs,fact):this.nativeOpening!.openingCoverage(nativeInputs,fact)}:undefined;
     const accept=async()=>RuleMilestoneReceiptV1Schema.parse(await new ResponsePolicyService(scoped,authority,coverage,undefined,Date.now,
       (tx,fact)=>new PolicyActionableCapture(this.connection,this.source).capture(tx,identity,fact),
-      (tx,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(tx,policy,state,facts)).acceptMilestone(policyId,milestone));
+      (tx,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(tx,policy,state,facts),
+      this.nativeOpening?.openingEffectiveLedgerRootsInSession&&nativeInputs?async tx=>this.nativeOpening!.openingEffectiveLedgerRootsInSession!(tx,nativeInputs):undefined).acceptMilestone(policyId,milestone));
     if(this.nativeOpening){if(!nativeInputs)throw new ServiceUnavailableException('prepared_policy_native_opening_unavailable');
       return this.nativeOpening.withOpeningInputs(nativeInputs,check=>{nativeCheck=check;return accept();});}
     return accept();

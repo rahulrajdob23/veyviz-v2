@@ -1,3 +1,4 @@
+import type {PolicyLedgerSourceScope} from './response-policy.topology-scope';
 import type {Connection} from 'mongoose';
 import {AlertTriageGenerationEntity} from '../models/alert-triage.model';
 import {assertWorkspaceActive} from '../services/alerts-workspace.store';
@@ -11,7 +12,7 @@ import type {ResponsePolicySourceOwner} from './response-policy-source.owner';
 /** Share the actual I4_CONFIGURED_PATH_QUALIFIED module gate; request payloads cannot qualify runtime. */
 export class ResponsePolicyRuntimeAdmission {
   constructor(private readonly connection:Connection,private readonly configuredPathQualified:boolean,
-    private readonly sources?:Pick<ResponsePolicySourceOwner,'allows'>,private readonly staffPathQualified=false){}
+    private readonly sources?:Pick<ResponsePolicySourceOwner,'allows'>,private readonly staffPathQualified=false,private readonly ledgerSources?:PolicyLedgerSourceScope){}
   async current(tenantId:string,policy?:ResponsePolicyV1,tx?:PolicyTransaction,allowedCameraIds?:ReadonlySet<string>):Promise<boolean>{
     return this.currentCut(tenantId,policy,tx,allowedCameraIds);
   }
@@ -35,8 +36,9 @@ export class ResponsePolicyRuntimeAdmission {
       const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(tx?.session??null).lean().exec();
       if(!workspace||workspace.i4EverAdmitted!==true)return false;assertWorkspaceActive(workspace);
       if(tx){const touched=await rows.updateOne({_id:row._id,data:row.data},{$inc:{fence:1}},{session:tx.session});if(touched.matchedCount!==1)return false;}
-      if(policy){if(policy.tenantId!==tenantId||policy.selectors.some(selector=>selector.kind==='ledger_overdue'))return false;
+      if(policy){if(policy.tenantId!==tenantId)return false;
         const ids=allowedCameraIds??new Set(policy.selectors.flatMap(selector=>selector.registryIds));
+        if(policy.selectors.some(selector=>selector.kind==='ledger_overdue')&&(!this.ledgerSources||!await this.ledgerSources.allows(policy,ids,true)))return false;
         if(policy.selectors.some(selector=>selector.kind==='external_alert')&&(!this.sources||!await this.sources.allows(policy,ids,true,tx)))return false;}
       return true;
     }catch{return false;}

@@ -70,6 +70,11 @@ export class AlertsLedgerFactsService {
             await tx.append('i3.ledger-deadline-receipt', policyHash(fact.factId),
               { version: 1, body: fact, bodyHash: policyHash(fact), journalRevision: result.event.revision,
                 openingSeverity: verified.severity });
+            const key = policyHash(fact.factId), prior = await tx.get<{tenantId?:unknown;factId?:unknown;bodyHash?:unknown}>('i3.ledger-registration', key);
+            if (prior) {
+              if (prior.tenantId !== fact.tenantId || prior.factId !== fact.factId || prior.bodyHash !== policyHash(fact)) throw new ConflictException('LEDGER_FACT_REGISTRATION_CONFLICT');
+            } else await tx.append('i3.ledger-registration', key, {version:1,tenantId:fact.tenantId,factId:fact.factId,
+              bodyHash:policyHash(fact),status:'pending',nextAttemptAt:fact.occurredAt});
           });
         }
         const revision = result.event.revision;

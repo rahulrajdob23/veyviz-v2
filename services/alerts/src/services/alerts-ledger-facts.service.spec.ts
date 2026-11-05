@@ -1,5 +1,5 @@
 const mockDeadlineAppend = jest.fn(async () => undefined);
-const mockDeadlineInSession = jest.fn(async (_tenant: string, _scope: string, _session: unknown, work: (tx: unknown) => Promise<unknown>) => work({ append: mockDeadlineAppend }));
+const mockDeadlineInSession = jest.fn(async (_tenant: string, _scope: string, _session: unknown, work: (tx: unknown) => Promise<unknown>) => work({ append: mockDeadlineAppend, get: async () => null }));
 jest.mock('../response-policy/response-policy.store', () => ({ MongoResponsePolicyStore: jest.fn().mockImplementation(() => ({ inSession: mockDeadlineInSession })) }));
 jest.mock('node:fs', () => ({ ...jest.requireActual('node:fs'), readFileSync: jest.fn(() => 'fixture-token') }));
 import { AlertsLedgerFactsService } from './alerts-ledger-facts.service';

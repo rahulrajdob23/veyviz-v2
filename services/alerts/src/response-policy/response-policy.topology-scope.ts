@@ -14,10 +14,13 @@ type Projection=z.infer<typeof MeasurementConfigProjectionV2Schema>;
 const CameraMetadata = z.object({ id: z.string(), tenantId: z.string(), siteId: z.string(), cameraId: z.string(),
   name: z.string().trim().min(1) }).passthrough();
 
+export interface PolicyLedgerSourceScope {allows(policy:ResponsePolicyV1,allowed:ReadonlySet<string>,requireProvider:boolean):Promise<boolean>;}
 export interface PolicyExternalSourceScope { allows(policy:ResponsePolicyV1,allowed:ReadonlySet<string>,requireProvider:boolean):Promise<boolean>; definition?(tenantId:string,sourceId:string,allowed:ReadonlySet<string>):Promise<{typeKey:string;domainClass:ResponsePolicyV1['selectors'][number]['domainClass']}|null>; }
 export class ResponsePolicyTopologyScope {
   private client?: ClientProxy;
   private externalSources?:PolicyExternalSourceScope;
+  private ledgerSources?:PolicyLedgerSourceScope;
+  bindLedgerSources(owner:PolicyLedgerSourceScope){if(this.ledgerSources&&this.ledgerSources!==owner)throw new Error('response_policy_ledger_owner_already_bound');this.ledgerSources=owner;}
   bindExternalSources(owner:PolicyExternalSourceScope){if(this.externalSources&&this.externalSources!==owner)throw new Error('response_policy_source_owner_already_bound');this.externalSources=owner;}
   constructor(private routes?:{allows(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requireActive?:boolean):Promise<boolean>}){}
 
@@ -122,7 +125,7 @@ export class ResponsePolicyTopologyScope {
   private selectorIds(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requirePurpose:boolean){
     if(policy.selectors.some(selector=>!selector.registryIds.length||new Set(selector.registryIds).size!==selector.registryIds.length||
       (selector.kind==='rule'?((requirePurpose&&selector.predicateIndex===undefined)||selector.ruleRevisions?.length!==1):
-      selector.kind!=='external_alert'||selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined)))return null;
+      !['external_alert','ledger_overdue'].includes(selector.kind)||selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined)))return null;
     const ids=[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))].sort();
     return ids.length>0&&ids.length<=64&&ids.every(id=>allowedCameraIds.has(id))?ids:null;
   }
@@ -165,6 +168,7 @@ export class ResponsePolicyTopologyScope {
   }
   async namedLocationSnapshot(policy:ResponsePolicyV1,actorRef:string|undefined,allowedCameraIds:ReadonlySet<string>,requirePurpose=true):Promise<PolicyLocationV1|null>{
     if(policy.location.kind!=='named_location'||!ref.safeParse(actorRef).success||!this.selectorIds(policy,allowedCameraIds,requirePurpose))return null;
+    if(policy.selectors.some(selector=>selector.kind==='ledger_overdue')&&(!this.ledgerSources||!await this.ledgerSources.allows(policy,allowedCameraIds,requirePurpose)))return null;
     if(policy.selectors.some(selector=>selector.kind==='external_alert')&&(!this.externalSources||!await this.externalSources.allows(policy,allowedCameraIds,requirePurpose)))return null;
     const location=await this.currentLocation(policy,actorRef!,allowedCameraIds);if(!location)return null;
     if(policy.selectors.some(selector=>selector.registryIds.some(id=>!location.members.some(member=>member.registryId===id))))return null;
@@ -186,6 +190,7 @@ export class ResponsePolicyTopologyScope {
   }
   async allows(policy: ResponsePolicyV1, allowedCameraIds: ReadonlySet<string>, requirePurpose = false,actorRef?:string): Promise<boolean> {
     const ids=this.selectorIds(policy,allowedCameraIds,requirePurpose);if(!ids)return false;
+    if(policy.selectors.some(selector=>selector.kind==='ledger_overdue')&&(!this.ledgerSources||!await this.ledgerSources.allows(policy,allowedCameraIds,requirePurpose)))return false;
     if(policy.selectors.some(selector=>selector.kind==='external_alert')&&(!this.externalSources||!await this.externalSources.allows(policy,allowedCameraIds,requirePurpose)))return false;
     if((policy.notifications!==undefined||policy.stages.some(stage=>stage.routeRefs.length))&&(!this.routes||!await this.routes.allows(policy,allowedCameraIds,requirePurpose)))return false;
     if(policy.location.kind==='named_location')return !!await this.namedLocationSnapshot(policy,actorRef,allowedCameraIds,requirePurpose);

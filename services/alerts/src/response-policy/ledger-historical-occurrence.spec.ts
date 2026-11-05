@@ -1,4 +1,4 @@
-import { PolicyFactSchema, type CaseState } from './response-policy.contract';
+import { PolicyFactSchema, policyHash, type CaseState } from './response-policy.contract';
 import { evaluateResponsePolicy, verifiedPolicyCoverage } from './response-policy-evaluator';
 import { coverageProof, externalFact, policy, T0 } from './response-policy.test-fixtures';
 const fact = () => ({ ...externalFact(), kind: 'ledger_overdue' as const, status: 'observed_occurrence' as const,
@@ -24,4 +24,17 @@ it('rejects even an otherwise matching synthetic native coverage proof for a poi
   const value = { ...fact(), ruleRevisionId: 'revision', predicateIndex: 0, predicateTrue: true,
     checkpoint: { id: 'checkpoint', hash: 'hash', streamGeneration: 1, decisionThrough: 1, runGeneration: 1 } };
   expect(verifiedPolicyCoverage(policy(), value, coverageProof(value, T0), T0)).toBe(false);
+});
+
+it('requires privately supplied current parent roots for independent corroboration', () => {
+  const point=fact(), other=externalFact({id:'other',sourceId:'other',registryId:'camera-a',roots:['new-shared-root']}),p=policy();
+  p.selectors=[{id:'miss',kind:'ledger_overdue',sourceId:point.sourceId,domainClass:point.domainClass,registryIds:[point.registryId]},
+    {id:'other',kind:'external_alert',sourceId:'other',domainClass:other.domainClass,registryIds:['camera-a']}];
+  p.stages[0].condition={kind:'corroboration',selectorIds:['miss','other'],ordered:false,independent:true,withinMs:10000};
+  const both={...state(point),facts:[point,other],registryIds:[point.registryId,other.registryId]};
+  const proof={factId:point.id,factHash:policyHash(point),originalParentId:'parent-n',originalParentHash:'a'.repeat(64),currentParentId:'parent-n1',currentParentHash:'b'.repeat(64),roots:[...point.roots,'new-shared-root']};
+  expect(evaluateResponsePolicy(p,both,T0+1).decisions).toEqual([]);
+  expect(evaluateResponsePolicy(p,both,T0+1,new Map(),new Map([[point.id,proof]])).decisions).toEqual([]);
+  expect(evaluateResponsePolicy(p,{...both,facts:[point,{...other,roots:['truly-separate']}]},T0+1,new Map(),new Map([[point.id,proof]])).decisions).toHaveLength(1);
+  expect(evaluateResponsePolicy(p,both,T0+1,new Map(),new Map([[point.id,{...proof,factHash:'c'.repeat(64)}]])).decisions).toEqual([]);
 });

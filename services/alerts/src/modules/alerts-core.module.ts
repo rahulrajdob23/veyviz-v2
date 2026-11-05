@@ -1,3 +1,5 @@
+import {LedgerDeadlineRegistrationDispatcher} from '../notification-decisions/ledger-deadline-registration-dispatcher';
+import {LedgerDeadlineEvaluationDispatcher} from '../notification-decisions/ledger-deadline-evaluation-dispatcher';
 import {SourceCutoverReleaseController} from '../notification-decisions/source-owner/source-cutover-release.controller';
 import {HealthCoverageCreateController} from '../notification-decisions/health-coverage-create.controller';
 import {HealthCoverageCreateOwner} from '../notification-decisions/health-coverage-create.owner';
@@ -80,6 +82,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
   providers: [
     {provide:'I4_CONFIGURED_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified()},
     {provide:'I3_HEALTH_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_HEALTH_PATH_QUALIFIED)},
+    {provide:'I3_LEDGER_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_LEDGER_PATH_QUALIFIED)},
     ResponsePolicyStaffOutboxDispatcher,
     AlertsLedgerFactsService,
     ResponsePolicyChangeDispatcher,
@@ -130,8 +133,15 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
       useFactory:(connection:Connection,approvals:ResponsePolicySourceOwner,runtime:NotificationRuntime,journal:AlertsIncidentJournalService,app:AppService)=>new HealthCoverageLifecycleOwner(connection,approvals,runtime.healthSourceOwner(),journal,app)},
     {provide:HealthCoverageEvaluationDispatcher,inject:[AlertsOutboxStore,NotificationRuntime],
       useFactory:(outbox:AlertsOutboxStore,runtime:NotificationRuntime)=>new HealthCoverageEvaluationDispatcher(outbox,runtime.healthEvaluationOwner())},
-    {provide:ResponsePolicyRuntimeAdmission,inject:[getConnectionToken(),{token:'I4_CONFIGURED_PATH_QUALIFIED',optional:true},ResponsePolicySourceOwner],
-      useFactory:(connection:Connection,qualified:boolean|undefined,sources:ResponsePolicySourceOwner)=>new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED))},
+    {provide:LedgerDeadlineRegistrationDispatcher,inject:[getConnectionToken(),NotificationRuntime],
+      useFactory:(connection:Connection,runtime:NotificationRuntime)=>{const owners=runtime.ledgerSourceOwners();return new LedgerDeadlineRegistrationDispatcher(connection,owners.reader,owners.registrar);}},
+    {provide:LedgerDeadlineEvaluationDispatcher,inject:[AlertsOutboxStore,NotificationRuntime],
+      useFactory:(outbox:AlertsOutboxStore,runtime:NotificationRuntime)=>new LedgerDeadlineEvaluationDispatcher(outbox,runtime.ledgerSourceOwners().evaluation)},
+    {provide:ResponsePolicyRuntimeAdmission,inject:[getConnectionToken(),{token:'I4_CONFIGURED_PATH_QUALIFIED',optional:true},ResponsePolicySourceOwner,ResponsePolicyTopologyScope,NotificationRuntime],
+      useFactory:(connection:Connection,qualified:boolean|undefined,sources:ResponsePolicySourceOwner,topology:ResponsePolicyTopologyScope,runtime:NotificationRuntime)=>{
+        const ledger=runtime.ledgerPolicyCapability();topology.bindLedgerSources(ledger);
+        return new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED),ledger);
+      }},
     {provide:PolicyNotificationRoutes,inject:[getConnectionToken(),NotificationRoutingService,NotificationRecipientAuthority,NotificationRuntime,PolicyNotificationTypes,ResponsePolicyTopologyScope],
       useFactory:(connection:Connection,routing:NotificationRoutingService,iam:NotificationRecipientAuthority,runtime:NotificationRuntime,types:PolicyNotificationTypes,topology:ResponsePolicyTopologyScope)=>{
         const routes=new PolicyNotificationRoutes(connection,routing,iam,runtime.timerOwners().source,undefined,types);topology.bindNotificationRoutes(routes);return routes;

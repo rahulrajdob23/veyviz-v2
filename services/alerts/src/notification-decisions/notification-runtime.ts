@@ -1,3 +1,8 @@
+import {LedgerDeadlineReceiptReader} from './ledger-deadline-receipt-reader';
+import {LedgerHistoricalAuthority} from './ledger-historical-authority';
+import {LedgerDeadlineHistoricalOwner} from './ledger-deadline-historical-owner';
+import {LedgerSourceEvaluation} from './ledger-source-evaluation';
+import type {PolicyLedgerSourceScope} from '../response-policy/response-policy.topology-scope';
 import type {SourceReleasePhase} from './source-owner/source-cutover-release.contract';
 import {HealthHistoricalAuthority} from './health-historical-authority';
 import {HealthSourceEvaluation} from './health-source-evaluation';
@@ -51,11 +56,24 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly nativeEvidence?:NativePolicyRuntimeEvidence;
   private readonly healthEvidence?:HealthHistoricalAuthority;
   private readonly healthEvaluation?:HealthSourceEvaluation;
+  private readonly ledgerReader?:LedgerDeadlineReceiptReader;
+  private readonly ledgerEvidence?:LedgerHistoricalAuthority;
+  private readonly ledgerRegistration?:LedgerDeadlineHistoricalOwner;
+  private readonly ledgerEvaluation?:LedgerSourceEvaluation;
+  private readonly ledgerCapability:PolicyLedgerSourceScope={allows:async(policy,allowed,requireProvider)=>{
+    const selectors=policy.selectors.filter(selector=>selector.kind==='ledger_overdue');
+    if(!selectors.length)return true;
+    if(selectors.some(selector=>!['ledger-deadline:acceptance','ledger-deadline:attendance'].includes(selector.sourceId)||selector.domainClass!=='operational'||
+      selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined||selector.registryIds.some(id=>!allowed.has(id)||
+        !policy.selectors.some(parent=>parent.kind==='rule'&&parent.registryIds.includes(id)))))return false;
+    return !requireProvider||process.env.I3_LEDGER_PATH_QUALIFIED==='true'&&!!this.ledgerReader&&!!this.ledgerEvidence&&!!this.ledgerRegistration&&!!this.ledgerEvaluation;
+  }};
   constructor(@InjectConnection() connection:Connection,routing:NotificationRoutingService,recipientAuthority:NotificationRecipientAuthority,
     outbox:DeliveryOutboxService,notification:NotificationService,
     @InjectModel(DeliveryJobEntity.name) jobs:Model<any>,
     @Optional() @Inject('I4_CONFIGURED_PATH_QUALIFIED') configuredQualified?:boolean,@Optional() configuredOperations?:PreparedPolicyOperation,@Optional() notificationTypes?:PolicyNotificationTypes,
-    @Optional() healthApprovals?:ResponsePolicySourceOwner,@Optional() @Inject('I3_HEALTH_PATH_QUALIFIED') healthQualified?:boolean){
+    @Optional() healthApprovals?:ResponsePolicySourceOwner,@Optional() @Inject('I3_HEALTH_PATH_QUALIFIED') healthQualified?:boolean,
+    @Optional() @Inject('I3_LEDGER_PATH_QUALIFIED') ledgerQualified?:boolean){
     this.cutover=new SourceCutoverCoordinator(connection,notification);
     const store=new MongoNotificationDecisionStore(connection);let decisions:NotificationDecisionsService;
     this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)});
@@ -71,14 +89,24 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       if(configuredQualified!==true||!healthApprovals)throw new Error('notification_health_owner_unavailable');
       this.healthEvidence=new HealthHistoricalAuthority(connection,healthApprovals,this.source);
     }
+    if(ledgerQualified===true){
+      if(configuredQualified!==true)throw new Error('notification_ledger_owner_unavailable');
+      this.ledgerReader=new LedgerDeadlineReceiptReader(connection,this.source);
+      this.ledgerEvidence=new LedgerHistoricalAuthority(connection,this.ledgerReader);
+      this.ledgerRegistration=new LedgerDeadlineHistoricalOwner(connection,this.ledgerReader);
+    }
     // Deployment qualification is default OFF; actual tenant cutover admission is separately required.
     if(configuredQualified===true){
       if(!configuredOperations)throw new Error('notification_configured_operation_owner_unavailable');
-      this.nativeEvidence=new NativePolicyRuntimeEvidence(connection,this.preparedPolicy,this.source,this.policyWork,configuredOperations,this.healthEvidence);
+      this.nativeEvidence=new NativePolicyRuntimeEvidence(connection,this.preparedPolicy,this.source,this.policyWork,configuredOperations,this.healthEvidence,this.ledgerEvidence);
       configuredOperations.registerNativeTimerEvidenceOwner(this.nativeEvidence);
       if(this.healthEvidence){
         configuredOperations.registerNativeHealthEvidenceOwner(this.nativeEvidence);
-        this.healthEvaluation=new HealthSourceEvaluation(connection,this.nativeEvidence,configuredOperations,this.healthEvidence);
+        this.healthEvaluation=new HealthSourceEvaluation(connection,this.nativeEvidence,configuredOperations,this.healthEvidence,this.ledgerEvidence);
+      }
+      if(this.ledgerEvidence){
+        configuredOperations.registerNativeLedgerEvidenceOwner(this.nativeEvidence);
+        this.ledgerEvaluation=new LedgerSourceEvaluation(connection,this.nativeEvidence,configuredOperations,this.ledgerEvidence,this.healthEvidence);
       }
       this.preparedPolicy.installNativeOpeningOwner(this.nativeEvidence);
       recipients=new PolicyNotificationRoutes(connection,routing,recipientAuthority,this.source,sourceRecipients,notificationTypes);
@@ -150,6 +178,8 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     return this.cutover.complete(tenantId,prepareId,true);
   }
   nativeTimerEvidenceOwner(){return this.nativeEvidence;}
+  ledgerSourceOwners(){return {reader:this.ledgerReader,registrar:this.ledgerRegistration,evaluation:this.ledgerEvaluation};}
+  ledgerPolicyCapability(){return this.ledgerCapability;}
   healthEvaluationOwner(){return this.healthEvaluation;}
   healthSourceOwner():Pick<MongoNotificationSourceOwner,'readCurrentInSession'>{return this.source;}
   onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:3000,maxIdleIntervalMs:30000},async()=>{

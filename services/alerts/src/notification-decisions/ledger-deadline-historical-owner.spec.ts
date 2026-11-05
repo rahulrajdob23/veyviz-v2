@@ -10,16 +10,16 @@ const sample = (at: number, delta: number) => ({ version: 1, state: 'synchronize
 function fixture() {
   const p = policy(); p.selectors = [{ id: 'miss', kind: 'ledger_overdue', sourceId: 'ledger-deadline:acceptance', domainClass: 'operational', registryIds: ['camera-b'] }];
   p.stages[0].condition = { kind: 'occurrence', selectorId: 'miss' };
-  const body = { tenantId: p.tenantId, factId: 'fact', incidentId: 'incident', cameraId: 'camera-b', eventId: 'event', opening: { ruleId: 'rule', episodeId: 'episode' }, taskVersion: 3,
+  const body = { tenantId: p.tenantId, factId: 'fact', incidentId: 'incident', cameraId: 'camera-b', eventId: 'event', opening: { ruleId: 'rule', episodeId: 'episode', openingAlertId: 'alert', sourceEventId: 'source' }, taskVersion: 3,
     occurredAt: T0, deadline: { kind: 'acceptance', taskPolicyRevision: 'r1', taskCycleId: 'cycle', deadlineAt: T0 - 1000,
       clockProof: { before: sample(T0, -10), after: sample(T0, 10) } } };
-  const read = { receipt: { body }, siteId: p.location.siteId, reference: { id: 'source' }, original: { eventId: 'source', severity: 'high', sourceRevision: 1 } };
+  const read = { receipt: { body }, siteId: p.location.siteId, reference: { id: 'source' }, original: { eventId: 'alert', severity: 'high', sourceRevision: 1 } };
   const reader = { read: jest.fn(async () => read) };
-  const native = { kind: 'rule', tenantId: p.tenantId, registryId: 'camera-b', incidentId: 'incident', sourceId: 'rule', episodeId: 'episode',
+  const native = { id: 'native', kind: 'rule', tenantId: p.tenantId, registryId: 'camera-b', incidentId: 'incident', sourceId: 'rule', episodeId: 'episode',
     openingSourceId: 'source', sourceRevision: '1', originalSeverity: 'high', status: 'active', qualifiedAtOpen: true, clockVerified: true, simulation: false, roots: ['native-checkpoint-root'] };
-  mockTx.get.mockReset().mockImplementation(async (kind: string) => kind === 'head' ? { enabled: true, publishedRevision: p.revision } : kind === 'revision' ? p : kind === 'case' ? { status: 'active', tenantId: p.tenantId, policyId: p.policyId, revision: p.revision, facts: [native] } : null);
+  mockTx.get.mockReset().mockImplementation(async (kind: string) => kind === 'head' ? { enabled: true, publishedRevision: p.revision } : kind === 'revision' ? p : kind === 'case' ? { id: 'case', status: 'active', tenantId: p.tenantId, policyId: p.policyId, revision: p.revision, facts: [native] } : null);
   mockTx.append.mockReset();
-  return { owner: new LedgerDeadlineHistoricalOwner({} as never, reader as never), reader, read, p };
+  return { owner: new LedgerDeadlineHistoricalOwner({ model: () => ({ create: jest.fn(async () => []) }) } as never, reader as never), reader, read, p };
 }
 describe('Ledger historical registration', () => {
   const old = process.env.I3_LEDGER_PATH_QUALIFIED;
