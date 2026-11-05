@@ -61,6 +61,12 @@ const hash=(value:unknown)=>createHash('sha256').update(measurementWorkCanonical
     const wrongPayload={...workBase,authorityEventId:'wrong-renew',expectedGeneration:1,fence:{...workBase.fence,publisherId:'other-publisher',expiresAt:new Date(Date.parse(fence.expiresAt)+120000).toISOString()}};
     const wrong={...wrongPayload,payloadHash:hash(wrongPayload)};replies.set(wrong.authorityEventId,{kind:'work',install:wrong,disposition:'current_pending'});
     await expect(service.installWork(wrong)).rejects.toThrow('notification_work_renewal_conflict');
+    const {payloadHash:_workHash,...oldWork}=work;
+    // Keep the valid enabled plan so this mutation reaches the missing work-generation guard.
+    const laterPayload={...oldWork,authorityEventId:'work-with-missing-baseline',expectedGeneration:4,fence:{...oldWork.fence,workGeneration:5,measurementBindingIds:['binding-b']}};
+    const later={...laterPayload,payloadHash:hash(laterPayload)};replies.set(later.authorityEventId,{kind:'work',install:later,disposition:'current_acknowledged'});
+    await expect(service.installWork(later)).rejects.toThrow('notification_work_generation_conflict');
+    expect(await model().countDocuments({...scope(),kind:'i4.work-head',key:workHeadKey(fence.registryId,'binding-b')})).toBe(0);
     const {payloadHash:_prior,...prior}=plan;
     const nextPayload={...prior,authorityEventId:'plan-next',expectedGeneration:1,fence:{...prior.fence,planGeneration:2,state:'disabled',decision:{...prior.fence.decision,status:'ineligible',reason:'plan_excludes_ai'}}};
     const next={...nextPayload,payloadHash:hash(nextPayload)};replies.set(next.authorityEventId,{kind:'plan',install:next,disposition:'current_pending'});
@@ -69,11 +75,6 @@ const hash=(value:unknown)=>createHash('sha256').update(measurementWorkCanonical
     await expect(service.installPlanControl(plan)).resolves.toMatchObject({data:{authorityEventId:plan.authorityEventId}});
     expect(send).toHaveBeenCalledTimes(callsBeforeReplay);
     expect((await model().findOne({...scope(),kind:'i4.plan-head',key:'head'}).lean().exec())?.data).toEqual(next);
-    const {payloadHash:_workHash,...oldWork}=work;
-    const laterPayload={...oldWork,authorityEventId:'work-with-missing-baseline',expectedGeneration:4,commercialAuthority:{version:1,planGeneration:2,authorityEventId:next.authorityEventId,payloadHash:next.payloadHash},fence:{...oldWork.fence,workGeneration:5,measurementBindingIds:['binding-b']}};
-    const later={...laterPayload,payloadHash:hash(laterPayload)};replies.set(later.authorityEventId,{kind:'work',install:later,disposition:'current_acknowledged'});
-    await expect(service.installWork(later)).rejects.toThrow('notification_work_generation_conflict');
-    expect(await model().countDocuments({...scope(),kind:'i4.work-head',key:workHeadKey(fence.registryId,'binding-b')})).toBe(0);
     const planHead=await model().findOne({...scope(),kind:'i4.plan-head',key:'head'}).lean().exec();
     await model().deleteOne({...scope(),kind:'i4.plan-head',key:'head'});
     await expect(service.installPlanControl(plan)).rejects.toThrow('notification_replay_head_unavailable');
