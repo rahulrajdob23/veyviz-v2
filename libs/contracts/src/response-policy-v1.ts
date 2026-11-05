@@ -49,7 +49,7 @@ const boundedNode = z.unknown().superRefine((input, ctx) => {
 }).pipe(node);
 const condition = z.union([flatCondition, z.object({ kind: z.literal('expression'), version: z.literal(1), root: boundedNode }).strict()]);
 export const ResponsePolicyFollowUpSchema = z.object({
-  workflow: z.literal('operations_ledger'), taskPolicyRevision: ref, ownerId: ref, backupId: ref.optional(),
+  workflow: z.literal('operations_ledger'), workflowId: ref.optional(), taskPolicyRevision: ref, ownerId: ref, backupId: ref.optional(),
   acceptanceDueMs: interval.optional(), attendanceDueMs: interval.optional(), reminderMs: interval.optional(),
   verificationRequired: z.boolean(),
 }).strict().refine(value => !value.backupId || value.backupId !== value.ownerId, 'backup must differ from owner');

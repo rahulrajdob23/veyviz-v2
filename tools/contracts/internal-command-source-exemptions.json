@@ -25,6 +25,7 @@
     "alerts.notify": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "alerts.outbox.failed": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "alerts.outbox.health": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
+    "alerts.response-policy.source-monitor.current.v1": "Analytics PolicyCoverageMonitor in services/analytics/src/services/policy-coverage-monitor.ts reads exact published/current approved camera monitors directly from Alerts under the internal owner token; no human Gateway sender exists.",
     "alerts.rule-actionable.operation.status.v1": "Analytics MeasurementV2Service reads the durable Alerts operation through the authenticated Alerts owner before acquiring or releasing an exact current-head pin; no API Gateway sender exists.",
     "alerts.rule-episode.close": "Analytics MeasurementV2OutboxService sends the durable episode closure directly to the Alerts owner; no human Gateway route exists.",
     "alerts.rule-episode.observe": "Analytics MeasurementV2OutboxService sends the durable episode observation directly to the Alerts owner; no human Gateway route exists.",
@@ -299,8 +300,7 @@
     "watchlist.sync-config.get": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.sync-config.upsert": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.tenant.purge": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
-    "watchlist.update": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
-    "alerts.response-policy.source-monitor.current.v1": "Analytics PolicyCoverageMonitor in services/analytics/src/services/policy-coverage-monitor.ts reads exact published/current approved camera monitors directly from Alerts under the internal owner token; no human Gateway sender exists."
+    "watchlist.update": "Baseline 2026-08-20 - recorded unaudited when this gate was created."
   },
   "commandsWithNoHandler": {
     "dashboard.events": "Handled by AnalyticsCoreController as @MessagePattern({cmd: DASHBOARD_READ_MODEL_COMMANDS[2]}) - an indexed constant the inventory scanner cannot resolve.",

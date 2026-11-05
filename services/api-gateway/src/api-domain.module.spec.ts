@@ -188,4 +188,17 @@ describe('ApiDomainModule route wiring', () => {
     expect(buildRouteBundle(['alerts']).controllers.map(item => item.name)).not.toContain('SupervisionConfigurationController');
   });
 
+  it('registers authenticated camera coverage observation in core and excludes alerts-only', async () => {
+    process.env.API_GATEWAY_ROUTE_GROUPS = 'core';
+    process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
+    jest.resetModules();
+    const { buildRouteBundle } = await import('./api-domain.module');
+    const core = buildRouteBundle(['core']);
+    expect(core.controllers.map(item => item.name)).toContain('PolicyCoverageObservationController');
+    expect(core.providers.map(item => item.name)).toEqual(expect.arrayContaining([
+      'PolicyCoverageObservationService', 'PolicyCoverageObservationGuard', 'LiveControlClient',
+    ]));
+    expect(buildRouteBundle(['alerts']).controllers.map(item => item.name)).not.toContain('PolicyCoverageObservationController');
+  });
+
 });

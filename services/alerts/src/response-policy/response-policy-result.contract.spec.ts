@@ -7,6 +7,11 @@ describe('connected policy metadata and committed response scope',()=>{
     const legacy=policy(),parsed=ResponsePolicyV1Schema.parse(legacy);
     expect(parsed).toEqual(legacy);expect(policyHash(parsed)).toBe(policyHash(legacy));
     expect(parsed.notifications).toBeUndefined();expect(parsed.followUp).toBeUndefined();
+    const followUp={workflow:'operations_ledger',taskPolicyRevision:'task-v1',ownerId:'staff-a',verificationRequired:true};
+    expect(ResponsePolicyV1Schema.parse({...legacy,followUp}).followUp).toEqual(followUp);
+    expect(ResponsePolicyV1Schema.parse({...legacy,followUp:{...followUp,workflowId:'rear-door-workflow'}}).followUp).toEqual({...followUp,workflowId:'rear-door-workflow'});
+    expect(ResponsePolicyV1Schema.safeParse({...legacy,followUp:{...followUp,workflowId:''}}).success).toBe(false);
+
     expect(ResponsePolicyV1Schema.parse({...legacy,name:'Rear-door response',staffInstruction:'Inspect the entrance',
       notifications:{mode:'alert_type_defaults',responseTypeKey:'entry',occasions:['escalation']},
       followUp:{workflow:'operations_ledger',taskPolicyRevision:'task-v1',ownerId:'staff-a',backupId:'staff-b',acceptanceDueMs:60000,verificationRequired:true}})).toMatchObject({name:'Rear-door response'});

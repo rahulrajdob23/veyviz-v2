@@ -19,7 +19,7 @@ it('uses the existing authenticated BFF and strictly checks the owner envelopes'
   expect((await readPolicy('scope', policy.policyId)).data).toEqual(policy);
   await savePolicy('scope', { ...policy, revision: 2 }, 1, 'command');
   expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies', expect.objectContaining({ method: 'POST', body: JSON.stringify({ policy: { ...policy, revision: 2 }, expectedRevision: 1, commandId: 'command' }) }));
-  fetch.mockResolvedValueOnce(response({ data: policy, runtimeAvailable: true }));
+  fetch.mockResolvedValueOnce(response({ data: policy, runtimeAvailable: "true" }));
   await expect(readPolicy('scope', policy.policyId)).rejects.toThrow();
   fetch.mockResolvedValueOnce(response({}, 403));
   await expect(listPolicies('scope')).rejects.toMatchObject({ status: 403 });
@@ -30,7 +30,7 @@ it('requests a scoped camera catalog and rejects nonmatching runtime envelopes',
   fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: false }));
   expect((await readPolicyCatalog('scope', 'camera')).data).toEqual(data);
   expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies/catalog', expect.objectContaining({ method: 'POST', body: JSON.stringify({ registryId: 'camera' }) }));
-  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: true }));
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: "true" }));
   await expect(readPolicyCatalog('scope', 'camera')).rejects.toThrow();
 });
 
@@ -93,7 +93,7 @@ it('sends exactly one synthetic occurrence to the existing preview and rejects e
   expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies/preview', expect.objectContaining({ method: 'POST', body: JSON.stringify({ policy, facts: [fact], now: 123 }) }));
   fetch.mockResolvedValueOnce(response({ data: { ...data, externalEffects: 1 }, runtimeAvailable: false }));
   await expect(previewHypotheticalOccurrence('scope', policy, fact, 123)).rejects.toThrow();
-  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: true }));
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: "true" }));
   await expect(previewHypotheticalOccurrence('scope', policy, fact, 123)).rejects.toThrow();
 });
 
@@ -122,4 +122,21 @@ it('accepts strict owner catalog and hypothetical preview additions while reject
  const data={state:{},reasons:[],decisions:[decision],hypothetical:true,externalEffects:0,recipientCounts:{state:'unavailable',reason:'I4_readonly_resolver_not_installed'}};
  fetch.mockResolvedValueOnce(response({data,runtimeAvailable:false}));expect((await previewPolicyWithoutEvents('scope',policy,123)).data).toEqual(data);
  for(const bad of [{...data,hypothetical:false},{...data,decisions:[{...decision,explanation:''}]},{...data,decisions:[{...decision,hypothetical:false}]},{...data,externalEffects:1}]){fetch.mockResolvedValueOnce(response({data:bad,runtimeAvailable:false}));await expect(previewPolicyWithoutEvents('scope',policy,123)).rejects.toThrow();}
+});
+
+it('accepts the owner runtime capability without granting access or allowing effects', async () => {
+ const catalog={camera:{registryId:'camera',name:'Entrance',siteId:'site'},drawings:[],externalSources:[]};
+ const preview={state:{},reasons:[],decisions:[],hypothetical:true,externalEffects:0,recipientCounts:{state:'unavailable',reason:'I4_readonly_resolver_not_installed'}};
+ fetch.mockResolvedValueOnce(response({data:{policies:[policy],nextCursor:''},runtimeAvailable:true}))
+  .mockResolvedValueOnce(response({data:policy,runtimeAvailable:true}))
+  .mockResolvedValueOnce(response({data:catalog,runtimeAvailable:true}))
+  .mockResolvedValueOnce(response({data:{items:[],nextCursor:null},runtimeAvailable:true}))
+  .mockResolvedValueOnce(response({data:{hash:'hash',revision:2},runtimeAvailable:true}))
+  .mockResolvedValueOnce(response({data:preview,runtimeAvailable:true}));
+ expect((await listPolicies('scope')).runtimeAvailable).toBe(true);expect((await readPolicy('scope',policy.policyId)).runtimeAvailable).toBe(true);
+ expect((await readPolicyCatalog('scope','camera')).runtimeAvailable).toBe(true);expect((await listPolicyCameras('scope',null)).runtimeAvailable).toBe(true);
+ expect((await savePolicy('scope',policy,1,'command')).runtimeAvailable).toBe(true);expect((await previewPolicyWithoutEvents('scope',policy,123)).runtimeAvailable).toBe(true);
+ fetch.mockResolvedValueOnce(response({data:policy,runtimeAvailable:true},403));await expect(readPolicy('scope',policy.policyId)).rejects.toMatchObject({status:403});
+ fetch.mockResolvedValueOnce(response({data:{...preview,externalEffects:1},runtimeAvailable:true}));await expect(previewPolicyWithoutEvents('scope',policy,123)).rejects.toThrow();
+ fetch.mockResolvedValueOnce(response({data:policy,runtimeAvailable:'true'}));await expect(readPolicy('scope',policy.policyId)).rejects.toThrow();
 });
