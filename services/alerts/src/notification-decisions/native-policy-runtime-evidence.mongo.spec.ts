@@ -414,7 +414,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const l=ledgerConnection;for(const [name,schema] of [[OperationsLedgerEventEntity.name,OperationsLedgerEventSchema],[OperationsLedgerOutboxEventEntity.name,OperationsLedgerOutboxEventSchema],
       [OperationsLedgerSettingsEntity.name,OperationsLedgerSettingsSchema],[OperationsAuditLogEntity.name,OperationsAuditLogSchema],[OperationsEscalationEntity.name,OperationsEscalationSchema],
       [OperationsTaskWorkflowEntity.name,OperationsTaskWorkflowSchema],[OperationsAlertTriageTenantFenceEntity.name,OperationsAlertTriageTenantFenceSchema],
-      [OperationsAlertTriageTransitionEntity.name,OperationsAlertTriageTransitionSchema]] as const)await l.model(name,schema).createIndexes();
+      [OperationsAlertTriageTransitionEntity.name,OperationsAlertTriageTransitionSchema]] as const)await l.model(name,schema as never).createIndexes();
     const events=l.model<any>(OperationsLedgerEventEntity.name),outbox=l.model<any>(OperationsLedgerOutboxEventEntity.name),settings=l.model<any>(OperationsLedgerSettingsEntity.name),
       audits=l.model<any>(OperationsAuditLogEntity.name),escalations=l.model<any>(OperationsEscalationEntity.name),workflows=l.model<any>(OperationsTaskWorkflowEntity.name),
       fences=l.model<any>(OperationsAlertTriageTenantFenceEntity.name),projections=l.model<any>(OperationsAlertTriageTransitionEntity.name);
@@ -427,6 +427,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await triage.transition({tenantId,incidentId:incident,actorId:'fixture-operator',allowedCameraIds:[registryId],targetStatus:'acknowledged',expectedVersion:0,idempotencyKey:'ledger-triage'});
     const triageReceipt=await connection.model<any>(AlertTriageReceiptEntity.name).findOne({tenantId,idempotencyKey:'ledger-triage'}).lean().exec();
     if(!triageReceipt?.event?.opening)throw new Error('fixture_real_triage_missing');
+    expect(triageReceipt.event.opening.openingAlertId).toBe(ruleEpisodeEventId(opening.open,'open'));
+    expect(triageReceipt.event.opening.sourceEventId).toBe(opening.open.sourceEventId);
+    expect(triageReceipt.event.opening.openingAlertId).not.toBe(triageReceipt.event.opening.sourceEventId);
     const projection=new AlertsTriageProjectionService(projections as never,fences as never,new OperationsLedgerService({} as never));
     await projection.project({tenantId,internalToken:'fixture-token',body:triageReceipt.event});
     const actions=['assign','accept','attend','resolve','verify','reopen'];
@@ -437,6 +440,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       escalationModel:escalations,workflows,escalationRoleActive:jest.fn().mockResolvedValue(true),staffAssigneesEligible:jest.fn().mockResolvedValue(true)}) as OperationsLedgerDomainService;
     await domain.writeTaskPolicy({tenantId,actorId:'fixture-admin',actorRole:'supervisor',commandId:'ledger-policy',expectedRevision:null,workflowId:'north',name:'North',cameraIds:[registryId],allowedCameraIds:[registryId],policy:taskPolicy});
     const frameId=opening.open.sourceEventId;
+    const originalSnapshot=PolicyCandidateSnapshotSchema.parse((await rows().findOne({...sourceScope(),kind:'i4.policy-candidates',key:sourceOrigin.causalActionId}).lean().exec())?.data);
+    expect(originalSnapshot.candidates).toEqual(expect.arrayContaining([expect.objectContaining({policyId:selected.policyId,revision:selected.revision,policyHash:policyHash(selected)})]));
     await events.collection.insertOne({id:'ledger-event',idempotencyKey:'seed-ledger-event',tenantId,siteId:'site-a',areaId:'area',registryId,cameraId:registryId,
       sourceEventIds:[frameId],ruleId:'native-rule',rulePackId:'pack',title:'Synthetic upstream event',plainLanguageIssue:'fixture',limitation:'fixture',status:'open',
       occurredAt:new Date(),evidenceHealth:{},evidenceRefs:{},financialBasisStatus:'unknown',priority:'medium',version:1,incidentLocked:false} as any);
@@ -467,6 +472,10 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(proof?.roots).toContain(frameId);expect(proof?.roots).toContain(n1);expect(proof?.currentParentHash).toBe(ledgerOperation?.data.operation.nativeCurrentParentFactHash);
     const independent={...selected,stages:[{...selected.stages[0],condition:{kind:'corroboration' as const,selectorIds:['crowd','miss'],ordered:false,independent:true,withinMs:120000}}]};
     expect(evaluateResponsePolicy(independent,{...retained,stages:{}},now,new Map(),proofs).decisions).toEqual([]);
+    const n2=await native.fresh(2020);now=Math.max(now,new Date().getTime()+1500);
+    const advanced=await nativeEvidence.prepare({policy:selected,state:await state(),now});
+    expect(nativeEvidence.ledgerLineageProofsFor(advanced).get(originalPoint.id)?.roots).toContain(n2);
+    expect(await ports.evaluation.execute(tenantId,selected.policyId,stored.key)).toMatchObject({status:'duplicate'});
     expect((await registration.tick(new Date(new Date().getTime()+31000)))).toBe(false);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'i3.ledger-historical-evidence'})).toBe(1);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'verified-fact','data.kind':'ledger_overdue'})).toBe(1);
