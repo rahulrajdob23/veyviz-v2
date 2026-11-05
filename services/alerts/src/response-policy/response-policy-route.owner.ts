@@ -1,6 +1,6 @@
 import type {PolicyNotificationTypes} from '../notification-decisions/policy-notification-types';
 import {ForbiddenException} from '@nestjs/common';
-import {PolicyRouteChoicesRequestSchema,PolicyRouteChoicesResponseSchema,PolicyRouteSaveRequestSchema,PolicyRouteSaveResponseSchema,PolicyDefaultRecipientsResponseSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
+import {PolicyRouteChoicesRequestSchema,PolicyRouteChoicesResponseSchema,PolicyRouteSaveRequestSchema,PolicyRouteSaveResponseSchema,PolicyDefaultRecipientsResponseSchema,PolicyLedgerChoicesResponseSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
 import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
 import {ref,policyHash,type ResponsePolicyV1} from './response-policy.contract';
 import type {ResponsePolicyTopologyScope} from './response-policy.topology-scope';
@@ -28,6 +28,7 @@ export class ResponsePolicyRouteOwner{
         if(selector.kind==='external_alert'){const approved=await this.topology.currentSourceDefinition(policy,selector.sourceId,scope.allowedCameraIds);
           if(!approved||approved.domainClass!==selector.domainClass)throw new Error('notification_policy_route_unavailable');
           typeKeys.add(approved.typeKey);purposes.add(approved.domainClass);continue;}
+        if(selector.kind==='ledger_overdue'){if(selector.domainClass!=='operational'||!['ledger-deadline:acceptance','ledger-deadline:attendance'].includes(selector.sourceId)||!policy.selectors.some(parent=>parent.kind==='rule'&&parent.registryIds.includes(registryId)))throw new Error('notification_policy_route_unavailable');purposes.add('operational');continue;}
         if(selector.kind!=='rule')throw new Error('notification_policy_route_unavailable');
         const matches=catalog.drawings.filter(drawing=>location?location.members.some(member=>member.registryId===registryId&&member.geometryId===drawing.geometryId&&member.geometryRevisionId===drawing.geometryRevisionId&&member.geometryHash===drawing.geometryHash&&member.calibrationVersion===drawing.calibrationVersion):
           drawing.geometryId===policy.location.id&&drawing.geometryRevisionId===policy.location.revision)
@@ -53,6 +54,25 @@ export class ResponsePolicyRouteOwner{
     const severity=request.policy.stages.find(stage=>stage.id===request.stageId)!.severity;
     const notificationTypes=await this.types.choices(scope.tenantId,selected.registryIds,scope.allowedCameraIds,severity);
     return {...result,data:{...result.data,notificationTypes}};
+  }
+  async ledgerChoices(payload:Envelope){
+    const scope=await this.context(payload,'alerts.response_policies.configure'),request=PolicyRouteChoicesRequestSchema.parse(payload.body),policy=request.policy;
+    const selected=await this.scoped(policy,request.stageId,scope,true),items=[];
+    if(policy.selectors.length>=8)return PolicyLedgerChoicesResponseSchema.parse({data:{tenantId:scope.tenantId,policyId:policy.policyId,stageId:request.stageId,items}});
+    const anchors=[...new Set(policy.selectors.filter(selector=>selector.kind==='rule').flatMap(selector=>selector.registryIds))];
+    let probeId='ledger-choice-probe';while(policy.selectors.some(selector=>selector.id===probeId))probeId+='x';
+    for(const registryId of anchors){
+      if(!scope.allowedCameraIds.has(registryId)||!selected.registryIds.includes(registryId))throw new ForbiddenException('response_policy_denied');
+      const catalog=await this.topology.catalog(scope.tenantId,registryId);
+      for(const [sourceId,description] of [['ledger-deadline:acceptance','Missed acceptance'],['ledger-deadline:attendance','Missed attendance']] as const){
+        if(policy.selectors.some(selector=>selector.kind==='ledger_overdue'&&selector.sourceId===sourceId&&selector.registryIds.includes(registryId)))continue;
+        const candidate={...policy,selectors:[...policy.selectors,{id:probeId,kind:'ledger_overdue' as const,sourceId,domainClass:'operational' as const,registryIds:[registryId]}],stages:policy.stages.map(stage=>({...stage,routeRefs:[]}))};
+        if(!await this.topology.allows(candidate,scope.allowedCameraIds,false,scope.actorRef))continue;
+        const providerAvailable=await this.topology.allows(candidate,scope.allowedCameraIds,true,scope.actorRef);
+        items.push({sourceId,registryId,label:`${description} · ${catalog.camera.name}`,providerAvailable});
+      }
+    }
+    return PolicyLedgerChoicesResponseSchema.parse({data:{tenantId:scope.tenantId,policyId:policy.policyId,stageId:request.stageId,items}});
   }
   async defaultRecipients(payload:Envelope){
     const scope=await this.context(payload,'alerts.response_policies.configure'),request=PolicyRouteChoicesRequestSchema.parse(payload.body),policy=request.policy;

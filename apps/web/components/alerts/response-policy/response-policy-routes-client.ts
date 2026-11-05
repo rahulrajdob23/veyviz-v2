@@ -1,4 +1,4 @@
-import {PolicyRouteChoicesRequestSchema,PolicyRouteChoicesResponseSchema,PolicyRouteSaveRequestSchema,PolicyRouteSaveResponseSchema,PolicyDefaultRecipientsResponseSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
+import {PolicyRouteChoicesRequestSchema,PolicyRouteChoicesResponseSchema,PolicyRouteSaveRequestSchema,PolicyRouteSaveResponseSchema,PolicyDefaultRecipientsResponseSchema,PolicyLedgerChoicesResponseSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
 import type {z} from 'zod';
 import {authenticatedFetch} from '@/lib/authenticated-fetch';
 import {PolicyRequestError} from './response-policy-client';
@@ -18,4 +18,8 @@ export function savePolicyRoute(scope:string,body:z.infer<typeof PolicyRouteSave
 
 export function readPolicyDefaultRecipients(scope:string,body:z.infer<typeof PolicyRouteChoicesRequestSchema>,signal?:AbortSignal){
   return request(scope,'default-recipients',PolicyRouteChoicesRequestSchema.parse(body),PolicyDefaultRecipientsResponseSchema,signal);
+}
+
+export function readPolicyLedgerChoices(scope:string,body:z.infer<typeof PolicyRouteChoicesRequestSchema>,signal?:AbortSignal){
+  return request(scope,'ledger-choices',PolicyRouteChoicesRequestSchema.parse(body),PolicyLedgerChoicesResponseSchema,signal);
 }

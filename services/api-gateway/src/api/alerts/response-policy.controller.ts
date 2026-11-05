@@ -33,6 +33,12 @@ export class ResponsePolicyController {
   routeChoices(@Body(new ZodValidationPipe(PolicyRouteChoicesRequestSchema)) body:z.infer<typeof PolicyRouteChoicesRequestSchema>,@Tenant() tenantId:string,@Req() req:UserRequest){
     return this.alerts.responsePolicyRouteChoices(body,tenantId,req.user,sourceIp(req));
   }
+  @Post('routes/ledger-choices')
+  @Roles('admin')
+  @RequirePermission('alerts.response_policies.configure')
+  ledgerChoices(@Body(new ZodValidationPipe(PolicyRouteChoicesRequestSchema)) body:z.infer<typeof PolicyRouteChoicesRequestSchema>,@Tenant() tenantId:string,@Req() req:UserRequest){
+    return this.alerts.responsePolicyLedgerChoices(body,tenantId,req.user,sourceIp(req));
+  }
   @Post('routes/default-recipients')
   @Roles('admin')
   @RequirePermission('alerts.response_policies.configure')

@@ -43,3 +43,10 @@ it('reopens a coverage source only when every member catalog confirms its exact 
   expect(describeNamedLocationPolicy(snapshot,policy)?.choices.sources).toEqual(expect.arrayContaining([expect.objectContaining({id:'coverage',externalRegistryIds:['a','b'],providerAvailable:true})]));
   snapshot.catalogs[1].externalSources=[];expect(describeNamedLocationPolicy(snapshot,policy)).toBeNull();
 });
+
+it('reopens a ledger deadline only for the same actual native camera anchor',()=>{
+  const snapshot=locationEditorSnapshot(),policy=locationEditorPolicy();
+  policy.selectors.push({id:'deadline',kind:'ledger_overdue',sourceId:'ledger-deadline:acceptance',domainClass:'operational',registryIds:['a']});
+  expect(describeNamedLocationPolicy(snapshot,policy)?.choices.sources).toEqual(expect.arrayContaining([expect.objectContaining({id:'ledger-deadline:acceptance',ledgerRegistryIds:['a']})]));
+  policy.selectors[2].registryIds=['foreign'];expect(describeNamedLocationPolicy(snapshot,policy)).toBeNull();
+});

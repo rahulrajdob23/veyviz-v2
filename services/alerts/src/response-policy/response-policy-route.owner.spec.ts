@@ -39,6 +39,19 @@ describe('policy route owner envelope and contract',()=>{
     expect(PolicyRouteSaveRequestSchema.safeParse({...request.body,configuration:{...configuration,principalId:'spoof'}}).success).toBe(false);
     expect(PolicyRouteChoicesResponseSchema.safeParse({data:{recipients:[{recipientId:'email-contact@example.invalid',label:'contact@example.invalid',channel:'email'}]},runtimeAvailable:false}).success).toBe(false);
   });
+  it('offers only native-anchored deadline cameras through the mounted capability',async()=>{
+    const {owner,topology}=setup(),request=envelope(true);
+    topology.catalog.mockResolvedValue({...await topology.catalog(),camera:{registryId:'camera-a',siteId:'site',name:'Entrance'}} as never);
+    (topology.allows as jest.Mock).mockImplementation(async(candidate:{selectors:Array<{kind:string;registryIds:string[]}>},allowed:ReadonlySet<string>,qualified:boolean)=>{const ledger=candidate.selectors.find(selector=>selector.kind==='ledger_overdue');return !ledger||Boolean(allowed.has('camera-a')&&ledger.registryIds[0]==='camera-a'&&!qualified);});
+    const result=await owner.ledgerChoices(request);expect(result.data.items).toEqual([
+      {sourceId:'ledger-deadline:acceptance',registryId:'camera-a',label:'Missed acceptance · Entrance',providerAvailable:false},
+      {sourceId:'ledger-deadline:attendance',registryId:'camera-a',label:'Missed attendance · Entrance',providerAvailable:false}]);
+    await expect(owner.ledgerChoices({...request,allowedCameraIds:[]})).rejects.toBeDefined();
+    const anchored=selected();anchored.selectors.push({id:'miss',kind:'ledger_overdue',sourceId:'ledger-deadline:acceptance',domainClass:'operational',registryIds:['camera-a']});
+    (topology.allows as jest.Mock).mockResolvedValue(true);
+    expect((await owner.choices({...envelope(),body:{policy:anchored,stageId:'medium'}})).data.typeKeys).toEqual(['person_down']);
+    anchored.selectors[1].registryIds=['foreign'];await expect(owner.choices({...envelope(),allowedCameraIds:['camera-a','foreign'],body:{policy:anchored,stageId:'medium'}})).rejects.toThrow('notification_policy_route_unavailable');
+  });
   it('restricts default-recipient lookup to the current configured policy scope',async()=>{
     const {routes,topology}=setup(),defaults={email:['desk@example.invalid'],whatsapp:[],hash:'hash'},types={resolve:jest.fn(async()=>defaults)};
     const read=jest.fn(async()=>({routingRevision:2,recipients:[{recipientId:'recipient',label:'Security desk',channel:'email'}]}));
