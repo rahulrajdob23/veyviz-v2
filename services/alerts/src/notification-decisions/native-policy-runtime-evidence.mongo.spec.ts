@@ -888,7 +888,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const actual={version:1 as const,tenantId,causalActionId:transitionId,kind:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};
     expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
     if(variant==='withdraw_before_begin')await ledgerPolicyOwner.withdraw({...actor(true),policyId:selected.policyId,expectedRevision:selected.revision});
-    if(variant==='revoke_before_begin')await routing.setI4Binding(tenantId,{recipientId:'recipient',principalId:'principal',consent:'not_opted_in',subscriptions:{groupOpen:false,eventTypes:[]},expectedRevision:2,commandId:'fixture-revoke'},'fixture-admin');
+    if(variant==='revoke_before_begin')await routing.setI4Binding(tenantId,{recipientId:'recipient',principalId:'principal',consent:'opted_out',subscriptions:{groupOpen:false,eventTypes:[]},expectedRevision:2,commandId:'fixture-revoke'},'fixture-admin');
     const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(variant==='send'?1:0);
   },240000);
   it('keeps unknown coverage historical and closes only its owned incident on actual ready, idempotently',async()=>{

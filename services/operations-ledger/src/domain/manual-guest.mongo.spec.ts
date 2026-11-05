@@ -163,7 +163,7 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
   it('pins an explicitly selected camera and requires both old and new scope to move it',async()=>{
     await mappings.collection.insertOne({id:'guest-second-camera',tenantId:'tenant',siteId:'site',areaId:'area',cameraId:'camera-b',enabled:true});
     const common={actorId:'staff',actorRole:'guard',siteId:'site',areaId:'area'},base={tenantId:'tenant',internalToken:'fixture-token',allowedCameraIds:['camera','camera-b']};
-    const created=await service.handleCommand('operations.ledger.visits.create.v1',{...base,body:{...common,commandId:'bind-create',expectedVersion:0,visitRef:`v_${'e'.repeat(32)}`,hostRef:null,cameraRegistryId:'camera',expectedFrom:new Date(Date.now()-60000).toISOString(),expectedUntil:new Date(Date.now()+60000).toISOString()}}) as {id:string;version:number};
+    const created=await service.handleCommand('operations.ledger.visits.create.v1',{...base,body:{...common,commandId:'bind-create',expectedVersion:0,visitRef:`v_${randomUUID().replace(/-/g, '')}`,hostRef:null,cameraRegistryId:'camera',expectedFrom:new Date(Date.now()-60000).toISOString(),expectedUntil:new Date(Date.now()+60000).toISOString()}}) as {id:string;version:number};
     const list=async(allowedCameraIds:string[])=>(await service.handleCommand('operations.ledger.visits.list.v1',{...base,allowedCameraIds,body:{...common,limit:100}})) as OperationsVisitEntity[];
     expect((await list(['camera'])).find(item=>item.id===created.id)?.cameraRegistryId).toBe('camera');
     expect((await list(['camera-b'])).some(item=>item.id===created.id)).toBe(false);

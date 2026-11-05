@@ -331,23 +331,42 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(await physicalRows()).toHaveLength(2);
   });
   it('retains one private logical lease and one provider request across an actual Mongo authorization write conflict',async()=>{
-    await queued();const {send}=provider(),holder=await connection.startSession(),generations=connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
-    const originalUpdate=generations.findOneAndUpdate.bind(generations),originalLease=Reflect.get(current,'withProviderCurrent');let conflict=false,checks=0;
+    await queued();const {execution,send}=provider(),holder=await connection.startSession(),generations=connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
+    const originalUpdate=generations.findOneAndUpdate.bind(generations),originalLease=Reflect.get(current,'withProviderCurrent');let conflict=false,checks=0,phase='outside';
+    const phases:Record<string,{entered:number;succeeded:number;failed:number;errors:unknown[]}>={},conflicts:Record<string,number>={},preparedBeforeLease:number[]=[],restores:Array<()=>void>=[];
+    const safeError=(error:unknown)=>{const e=error as {code?:unknown;message?:unknown;hasErrorLabel?:(label:string)=>boolean};
+      const allowed=['notification_provider_execution_unavailable','notification_provider_current_unavailable','notification_current_dispatch_changed','prepared_policy_operation_unavailable'];
+      return {code:typeof e?.code==='number'?e.code:null,category:typeof e?.message==='string'&&allowed.includes(e.message)?e.message:'other',transient:e?.hasErrorLabel?.('TransientTransactionError')===true,unknownCommit:e?.hasErrorLabel?.('UnknownTransactionCommitResult')===true};};
+    for(const name of ['prepare','begin']){const original=Reflect.get(execution,name);phases[name]={entered:0,succeeded:0,failed:0,errors:[]};
+      Reflect.set(execution,name,async(...args:unknown[])=>{const prior=phase;phase=name;phases[name].entered++;
+        try{const result=await Reflect.apply(original,execution,args);phases[name].succeeded++;return result;}
+        catch(error){phases[name].failed++;phases[name].errors.push(safeError(error));throw error;}finally{phase=prior;}});
+      restores.push(()=>{Reflect.set(execution,name,original);});}
+    const originalBefore=execution.beforeProviderCall.bind(execution);phases.beforeProviderCall={entered:0,succeeded:0,failed:0,errors:[]};
+    const beforeSpy=jest.spyOn(execution,'beforeProviderCall').mockImplementation(raw=>{const prior=phase;phase='beforeProviderCall';phases.beforeProviderCall.entered++;
+      try{originalBefore(raw);phases.beforeProviderCall.succeeded++;}catch(error){phases.beforeProviderCall.failed++;phases.beforeProviderCall.errors.push(safeError(error));throw error;}finally{phase=prior;}});
+    const acquire=jest.spyOn(operations,'acquire');
     const spy=jest.spyOn(generations,'findOneAndUpdate').mockImplementation(((...args:unknown[])=>{
       const query=Reflect.apply(originalUpdate,generations,args),execute=query.exec.bind(query);query.exec=async(...execArgs:unknown[])=>{
         checks++;try{return await Reflect.apply(execute,query,execArgs);}catch(error){const failure=error as {code?:number;hasErrorLabel?:(label:string)=>boolean};
-          if(!conflict&&failure.code===112&&failure.hasErrorLabel?.('TransientTransactionError')){conflict=true;await holder.commitTransaction();}throw error;
+          if(failure.code===112&&failure.hasErrorLabel?.('TransientTransactionError')){conflicts[phase]=(conflicts[phase]??0)+1;
+            if(!conflict){conflict=true;await holder.commitTransaction();}}throw error;
         }};return query;
     }) as never);
+    phases.leaseCallback={entered:0,succeeded:0,failed:0,errors:[]};
     Reflect.set(current,'withProviderCurrent',async(token:object,operation:unknown,work:()=>Promise<unknown>)=>Reflect.apply(originalLease,current,[token,operation,async()=>{
-      holder.startTransaction({readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
-      await generations.updateOne({tenantId},{$inc:{concurrencyVersion:1}},{session:holder});return work();
+      const prior=phase;phase='leaseCallback';phases.leaseCallback.entered++;
+      try{preparedBeforeLease.push((await physicalRows()).filter(row=>row.data.providerExecution?.phase==='prepared').length);
+        holder.startTransaction({readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+        await generations.updateOne({tenantId},{$inc:{concurrencyVersion:1}},{session:holder});const result=await work();phases.leaseCallback.succeeded++;return result;
+      }catch(error){phases.leaseCallback.failed++;phases.leaseCallback.errors.push(safeError(error));throw error;}finally{phase=prior;}
     }]));
     try{await nativeOutbox.processDueJobs(new Date());expect(conflict).toBe(true);expect(checks).toBeGreaterThan(1);
-      if(send.mock.calls.length!==1){const jobs=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).find({tenantId}).lean().exec(),operations=await physicalRows();
-        console.log('fixture_conflict_diagnostic',JSON.stringify({jobs:jobs.map(job=>({status:job.status,attemptCount:job.attemptCount,providerAcceptanceState:job.providerAcceptanceState,executionState:job.i4Execution?.state,executionOutcome:job.i4Execution?.outcome})),operations:operations.map(row=>({state:row.data?.state,status:row.data?.status,phase:row.data?.providerExecution?.phase,outcome:row.data?.providerExecution?.outcome,releasePending:row.data?.releasePending})),attempts:await connection.model(DeliveryAttemptEntity.name).countDocuments({tenantId})}));}
-      expect(send).toHaveBeenCalledTimes(1);}
-    finally{spy.mockRestore();Reflect.set(current,'withProviderCurrent',originalLease);if(holder.inTransaction())await holder.abortTransaction();await holder.endSession();}
+      expect(conflicts.begin).toBe(1);expect(preparedBeforeLease).toEqual([1]);expect(acquire).toHaveBeenCalledTimes(1);expect(send).toHaveBeenCalledTimes(1);
+    }catch(error){const jobs=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).find({tenantId}).lean().exec(),all=await rows().find({tenantId,kind:'i4.actionable-operation'}).lean().exec(),groups:Record<string,number>={};
+      for(const row of all){const key=JSON.stringify({state:row.data?.state,providerExecution:row.data?.providerExecution!==undefined});groups[key]=(groups[key]??0)+1;}
+      console.log('fixture_conflict_phase_diagnostic',JSON.stringify({phases,conflicts,preparedBeforeLease,acquisitions:acquire.mock.calls.length,holderInTransaction:holder.inTransaction(),jobs:jobs.map(job=>({status:job.status,attemptCount:job.attemptCount,providerAcceptanceState:job.providerAcceptanceState,failureReason:['i4_provider_execution_unavailable','i4_provider_authority_unavailable'].includes(String(Reflect.get(job,'failureReason')))?Reflect.get(job,'failureReason'):'other'})),operationGroups:groups,attempts:await connection.model(DeliveryAttemptEntity.name).countDocuments({tenantId})}));throw error;
+    }finally{spy.mockRestore();beforeSpy.mockRestore();acquire.mockRestore();for(const restore of restores)restore();Reflect.set(current,'withProviderCurrent',originalLease);if(holder.inTransaction())await holder.abortTransaction();await holder.endSession();}
   },30000);
   it('never expiry-aborts a live execution; cold owner and ordinary stale recovery cannot resend or purge it',async()=>{
     const job=await queued();let entered!:()=>void,leave!:()=>void;const started=new Promise<void>(resolve=>{entered=resolve;}),gate=new Promise<void>(resolve=>{leave=resolve;});
