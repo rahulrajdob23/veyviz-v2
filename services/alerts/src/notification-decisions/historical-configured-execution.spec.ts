@@ -2,6 +2,7 @@
 import {ruleActionableOperationHash,ruleActionablePinHash,ruleActionableTerminalHash,type RuleActionablePinV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import type {ClientSession,Connection} from 'mongoose';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+import {RESPONSE_POLICY_MODEL} from '../response-policy/response-policy.store';
 import {HistoricalConfiguredExecution} from './historical-configured-execution';
 import {ConfiguredCurrentAuthority} from './configured-current-authority';
 import {ConfiguredProviderExecution,type ConfiguredProviderBinding} from './configured-provider-execution';
@@ -168,7 +169,7 @@ describe('historical configured operation strategy — no provider effects',()=>
   });
   it('holds historical recovery without the installed strategy and checks the minimal seal through the existing provider engine',async()=>{
     const f=fixture(),current=await f.strategy.prepareCurrent(f.cut,Date.now()),{operation,seal}=f.strategy.prepareProvider(current,f.binding);
-    const connection={model:jest.fn(()=>({}))} as unknown as Connection;
+    const connection={models:{[RESPONSE_POLICY_MODEL]:{}},model:jest.fn(()=>({}))} as unknown as Connection;
     const legacy=new ConfiguredProviderExecution(connection,{} as never,{} as never,{} as never,{} as PreparedPolicyOperation);
     const historical=new ConfiguredProviderExecution(connection,{} as never,{} as never,{} as never,{} as PreparedPolicyOperation,f.strategy);
     expect(()=>Reflect.get(legacy,'operation').call(legacy,operation)).toThrow();
@@ -181,7 +182,7 @@ describe('historical configured operation strategy — no provider effects',()=>
   });
   it('keeps an indeterminate historical provider marker in reconciliation without invoking another request',async()=>{
     const f=fixture(),issued=await f.strategy.prepareCurrent(f.cut,Date.now()),{operation}=f.strategy.prepareProvider(issued,f.binding);
-    const model=jest.fn(()=>({})),engine=new ConfiguredProviderExecution({model} as unknown as Connection,{} as never,{} as never,{} as never,{} as PreparedPolicyOperation,f.strategy),invoke=jest.fn(async()=>undefined);
+    const model=jest.fn(()=>({})),engine=new ConfiguredProviderExecution({models:{[RESPONSE_POLICY_MODEL]:{}},model} as unknown as Connection,{} as never,{} as never,{} as never,{} as PreparedPolicyOperation,f.strategy),invoke=jest.fn(async()=>undefined);
     const job={_id:f.binding.jobId,tenantId:f.binding.tenantId,claimToken:'later-claim',i4Execution:{version:1,operationId:operation.operationId,inputHash:operation.inputHash,
       claimToken:f.binding.claimToken,state:'returned',outcome:'indeterminate'}};
     expect(await engine.execute(job as never,invoke)).toBe('reconcile');expect(invoke).not.toHaveBeenCalled();
@@ -189,7 +190,7 @@ describe('historical configured operation strategy — no provider effects',()=>
   it('keeps the existing synchronous once-only provider permit with a historical operation',async()=>{
     const f=fixture(),payload={notificationDecision:{payloadHash:f.decision.payloadHash}},binding={...f.binding,jobPayloadHash:ruleEpisodeHash(payload)},
       issued=await f.strategy.prepareCurrent(f.cut,Date.now()),{operation,seal}=f.strategy.prepareProvider(issued,binding);
-    const engine=new ConfiguredProviderExecution({model:jest.fn(()=>({}))} as unknown as Connection,{} as never,{} as never,{} as never,{} as PreparedPolicyOperation,f.strategy);
+    const engine=new ConfiguredProviderExecution({models:{[RESPONSE_POLICY_MODEL]:{}},model:jest.fn(()=>({}))} as unknown as Connection,{} as never,{} as never,{} as never,{} as PreparedPolicyOperation,f.strategy);
     const raw={_id:binding.jobId,tenantId:binding.tenantId,claimToken:binding.claimToken,providerRequestKey:binding.providerRequestKey,payload};
     // Fixture boundary: emulate the private active capability after begin; this unit test does not exercise that Mongo transaction.
     const cap={operation,binding,cutSeal:seal,current:{cut:f.cut},recipient:recipient(),pin:{validUntil:Date.now()+5000},used:true,began:true,returned:false,physicalInvoked:false};

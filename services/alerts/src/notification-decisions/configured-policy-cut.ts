@@ -260,10 +260,11 @@ export class ConfiguredPolicyCut{
   }
   private async reconstructOriginal(tx:NotificationTransaction,head:RoutingHead,evidence:Evidence,source:Source,check:(session:ClientSession)=>Promise<boolean>,now:number,nativeSets?:Record<string,PreparedNativePolicyEvidenceSet>,resolution?:import('../response-policy/response-policy.contract').ActionableFact){
     const trigger=TriggerSchema.parse(head.trigger),tenantId=trigger.tenantId,session=tx.session,receipt=evidence.receipt,milestone=evidence.milestone;
+    const issuedRegistryIds=nativeSets&&this.native?new Set(Object.values(nativeSets).flatMap(set=>[...set.inputs,...this.native!.healthInputsFor(set),...this.native!.visitInputsFor(set),...this.native!.predicateInputsFor(set)].filter(input=>input.fact.tenantId===tenantId).map(input=>input.fact.registryId))):undefined;
     if(!session.inTransaction()||(!nativeSets&&(!evidence.clockProof||evidence.clockProof.validUntil<=Math.max(now,Date.now())))||
       receipt.tenantId!==tenantId||(trigger.kind==='source_event'||!nativeSets?
         trigger.registryIds.length!==1||trigger.registryIds[0]!==receipt.registryId:
-        !trigger.registryIds.includes(receipt.registryId)||trigger.registryIds.some(id=>!Object.values(nativeSets).some(set=>set.inputs.some(input=>input.fact.registryId===id))))||
+        !trigger.registryIds.includes(receipt.registryId)||trigger.registryIds.some(id=>!issuedRegistryIds?.has(id)))||
       (trigger.kind==='source_event'&&source.causalActionId!==trigger.causalActionId)||!await check(session))throw unavailable();
     const scope={tenantId,policyId:sourceControlPolicyId(tenantId)};
     const get=async(kind:string,key:string)=>this.rows.findOne({...scope,kind,key}).session(session).lean().exec();

@@ -71,6 +71,7 @@ import {ruleEpisodeEventId,RuleEpisodeOpenSchema} from '../dto/rule-episode.dto'
 import {from,of} from 'rxjs';
 import {RuleMilestoneV1Schema,type RuleMilestoneV1} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {ConfiguredPolicyCut} from './configured-policy-cut';
+import type {PreparedNativePolicyEvidenceSet} from './native-policy-evidence';
 import {HistoricalConfiguredExecution} from './historical-configured-execution';
 import {PreparedPolicyMilestone} from './prepared-policy-milestone';
 import {openPolicyFacts,prepareOpenClock} from './open-policy-clock';
@@ -151,7 +152,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
     driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
   }
-  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health',value:unknown){
+  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve',value:unknown){
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC!=='true')return;
     const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
     if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
@@ -999,7 +1000,21 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(!action)throw new Error('fixture_predicate_actionable_missing');const stage=ActionableFactSchema.parse(action.data);
     expect(stage.factIds).toContain(points[0].id);await counts.reconcile(scope);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(1);
-    await queue(stage,'dispatch');const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
+    await queue(stage,'dispatch');const send=provider(),providerErrors:Array<{method:string;name:string;message:string;stack?:string}>=[];
+    const providerDescriptors=new Map<string,PropertyDescriptor|undefined>();
+    if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true')for(const method of ['prepare','begin']){
+      const original=Reflect.get(providerOwner,method);if(typeof original!=='function')throw new Error('fixture_provider_probe_unavailable');
+      providerDescriptors.set(method,Object.getOwnPropertyDescriptor(providerOwner,method));Reflect.set(providerOwner,method,async(...args:unknown[])=>{try{return await Reflect.apply(original,providerOwner,args);}catch(error){
+        if(providerErrors.length<8)providerErrors.push(error instanceof Error?{method,name:error.name,message:error.message,stack:error.stack}:{method,name:'non_error',message:''});throw error;}});
+    }
+    try{await nativeOutbox.processDueJobs(new Date(now));}finally{for(const [method,descriptor] of providerDescriptors){if(descriptor)Object.defineProperty(providerOwner,method,descriptor);else Reflect.deleteProperty(providerOwner,method);}}
+    if(send.mock.calls.length!==1&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'){
+      const observed=await jobs().find({tenantId}).limit(16).lean().exec();
+      const operations=await rows().find({tenantId,kind:'i4.actionable-operation'}).limit(32).lean().exec();
+      capturePrivateFixtureDiagnostic('provider',{kind:'predicate-provider-refusal-v1',errors:providerErrors,jobs:observed.map(row=>({status:row.status,lastError:Reflect.get(row,'lastError'),execution:Reflect.get(row,'i4Execution')})),
+        operations:operations.map(row=>({key:row.key,data:row.data}))});
+    }
+    expect(send).toHaveBeenCalledTimes(1);
   },240000);
   it('retains an unknown predicate transition and later admits one proved transition in the same episode',async()=>{
     await closeNative();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);await useOwnedDriverSessions(native.connection,native.name,/^i4_runtime_native_[a-f0-9]{32}$/);
@@ -1045,7 +1060,15 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const send=jest.fn(async()=>({providerMessageId:'fixture-only-provider-id'}));let installed=false;
     const deliveryCounts=async()=>({calls:send.mock.calls.length,jobs:await jobs().countDocuments({tenantId})});
     const deliver=async(raw:unknown)=>{const fact=ActionableFactSchema.parse(raw),actual=trigger(fact);
-      expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+      const configured=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'?Reflect.get(notifications,'configured'):undefined;
+      let descriptor:PropertyDescriptor|undefined,reason:unknown;
+      if(configured){const original=Reflect.get(configured,'resolve');if(typeof original!=='function')throw new Error('fixture_visit_resolve_probe_unavailable');
+        descriptor=Object.getOwnPropertyDescriptor(configured,'resolve');Reflect.set(configured,'resolve',async(...args:unknown[])=>{try{return await Reflect.apply(original,configured,args);}catch(error){reason=error;throw error;}});}
+      let resolved:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
+      try{resolved=await notifications.resolve(actual);}finally{if(configured){if(descriptor)Object.defineProperty(configured,'resolve',descriptor);else Reflect.deleteProperty(configured,'resolve');}}
+      if(resolved.status!=='resolved')capturePrivateFixtureDiagnostic('visit-resolve',{kind:'visit-resolve-rejection-v1',resolution:resolved,
+        exceptionClass:reason instanceof Error?reason.name:'non_error',message:reason instanceof Error?reason.message:String(reason),stack:reason instanceof Error?reason.stack:undefined});
+      expect(resolved.status).toBe('resolved');await notifications.dispatch(actual);
       if(!installed){provider(send);installed=true;}await nativeOutbox.processDueJobs(new Date(now));return deliveryCounts();};
     return {tenantId,policy:selected,binding:choices.items[0].binding,connection,app:materializer,source,bindings:visitBindings,native:nativeEvidence,
       operations,visitAuthority,reader:visitReader!,now:()=>now,advance:async(ms:number)=>{const target=Math.max(now+ms,new Date().getTime()+100);await native.fresh(Math.max(0,target-start),12,visitNativeRegistry);},deliver,deliveryCounts};
@@ -1196,6 +1219,29 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await queue(reminder,'health-resolve');const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
     delivery.onModuleDestroy();evaluation.onModuleDestroy();
   },240000);
+  it('holds a foreign trigger camera absent from genuine issued health and native facts',async()=>{
+    const {stage,delivery,evaluation}=await healthStage();const actual=trigger(stage);
+    expect(actual.registryIds.slice().sort()).toEqual(['resource-a','resource-b']);
+    const scope={tenantId,policyId:occurrencePolicyId(occurrenceId(actual)),kind:'i4.intent',key:'head'};
+    const original=await rows().findOne(scope).lean().exec();if(!original)throw new Error('fixture_health_intent_missing');
+    const changed={...actual,registryIds:[...actual.registryIds,'foreign-camera']};
+    const method=Reflect.get(owner,'reconstructOriginal'),descriptor=Object.getOwnPropertyDescriptor(owner,'reconstructOriginal');let reached=false;
+    if(typeof method!=='function')throw new Error('fixture_cut_owner_probe_missing');
+    Reflect.set(owner,'reconstructOriginal',async(...args:unknown[])=>{
+      const head=args[1] as {trigger?:{registryIds?:string[]}},sets=args[6] as Record<string,PreparedNativePolicyEvidenceSet>|undefined;
+      if(head?.trigger?.registryIds?.includes('foreign-camera')&&sets){
+        const all=Object.values(sets).flatMap(set=>[...set.inputs,...nativeEvidence.healthInputsFor(set)]);
+        reached=all.some(input=>input.fact.tenantId===tenantId&&input.fact.registryId==='resource-a')&&all.some(input=>input.fact.tenantId===tenantId&&input.fact.registryId==='resource-b')&&all.every(input=>input.fact.registryId!=='foreign-camera');
+      }
+      return Reflect.apply(method,owner,args);
+    });
+    await rows().updateOne(scope,{$set:{'data.trigger':changed}});
+    try{expect((await notifications.resolve(changed)).status).toBe('held');expect(reached).toBe(true);expect(await jobs().countDocuments({tenantId})).toBe(0);}
+    finally{if(descriptor)Object.defineProperty(owner,'reconstructOriginal',descriptor);else Reflect.deleteProperty(owner,'reconstructOriginal');await rows().updateOne(scope,{$set:{data:original.data}});}
+    expect((await notifications.resolve(actual)).status).toBe('resolved');expect(await jobs().countDocuments({tenantId})).toBe(0);
+    delivery.onModuleDestroy();evaluation.onModuleDestroy();
+  },240000);
+
   it('revokes a genuine health continuation after callback failure and rejects a foreign session',async()=>{
     const result=await healthStage(false,false,'throw_once');expect(result.faultCount).toBe(1);expect(result.foreignChecked).toBe(true);expect(result.stage).toBeTruthy();
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'external-receipt','data.status':'accepted'})).toBeGreaterThan(0);
