@@ -12,10 +12,11 @@ function recipe(step){
  for(const key of Object.keys(step))assert([...fields,'status','timing','pullTiming','exitCode','allowFailure','allowExitCodes'].includes(key),'CENTRAL_UNBOUND_STEP_FIELD');
  return Object.fromEntries(fields.filter(key=>Object.hasOwn(step,key)).map(key=>[key,clone(step[key])]));
 }
-function resolveRunner(contract,kind,executorSource){
+function resolveRunner(contract,kind,executorSource,input){
+ profile.prerequisiteInput(input);
  assert(contract.kind==='central-prerequisite-runner-contract-v1'&&contract.sourceRevision==='$EXECUTOR_SOURCE'&&/^[a-f0-9]{40}$/.test(executorSource),'CENTRAL_REVIEWED_RUNNER_CONTRACT_REQUIRED');
  const runner=contract.roles?.[kind];assert(runner,'CENTRAL_REVIEWED_RUNNER_REQUIRED');exact(runner,['sourceRevision','region','stepIds','steps'],'CENTRAL_RUNNER_FIELDS_CHANGED');
- const resolve=value=>typeof value==='string'?value.replaceAll('$EXECUTOR_SOURCE',executorSource):Array.isArray(value)?value.map(resolve):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([key,child])=>[key,resolve(child)])):value;
+ const resolve=value=>typeof value==='string'?value.replaceAll('$EXECUTOR_SOURCE',executorSource).replaceAll('$INPUT_URI',input.uri).replaceAll('$INPUT_GENERATION',input.generation).replaceAll('$INPUT_SHA256',input.sha256):Array.isArray(value)?value.map(resolve):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([key,child])=>[key,resolve(child)])):value;
  const result=resolve(runner);assert(Array.isArray(result.steps)&&result.steps.length>0,'CENTRAL_REVIEWED_RUNNER_STEPS_REQUIRED');same(result.steps.map(step=>recipe(step).id),result.stepIds,'CENTRAL_RUNNER_STEP_IDS_CHANGED');return result;
 }
 function providerRecord(value,member,runner){
@@ -28,7 +29,7 @@ function providerRecord(value,member,runner){
  return value;
 }
 function verifyMember(kind,member,runnerContract,read,run,executorSource){
- const runner=resolveRunner(runnerContract,kind,executorSource);assert.equal(member.region,runner.region,'CENTRAL_PROVIDER_REGION_CHANGED');
+ const runner=resolveRunner(runnerContract,kind,executorSource,member.input);assert.equal(member.region,runner.region,'CENTRAL_PROVIDER_REGION_CHANGED');
  const expectedName=`projects/veyviz-staging/locations/${member.region}/builds/${member.providerId}`;assert.equal(member.providerResourceName,expectedName,'CENTRAL_PROVIDER_RESOURCE_CHANGED');
  const local=original(read(`central-${kind}-provider.original.json`),member.providerSha256,'CENTRAL_PROVIDER_ORIGINAL_BYTES_CHANGED');providerRecord(local,member,runner);
  const live=JSON.parse(run('gcloud',['builds','describe',member.providerId,'--region='+member.region,'--project=veyviz-staging','--format=json']));providerRecord(live,member,runner);same(live,local,'CENTRAL_LIVE_PROVIDER_ORIGINAL_CHANGED');
@@ -36,7 +37,7 @@ function verifyMember(kind,member,runnerContract,read,run,executorSource){
  const bytes=read(`central-${kind}-readback.original.json`),body=original(bytes,member.readbackSha256,'CENTRAL_READBACK_ORIGINAL_BYTES_CHANGED');
  const actual=run('gcloud',['storage','cat',member.readbackUri+'#'+member.readbackGeneration,'--project=veyviz-staging']);assert.equal(sha(Buffer.from(actual)),member.readbackSha256,'CENTRAL_GENERATION_READBACK_CHANGED');
  assert(body.providerId===member.providerId&&body.sourceRevision===member.sourceRevision&&body.complete===true&&body.productAcceptance===false,'CENTRAL_READBACK_PROVIDER_JOIN_CHANGED');
- return {provider:local,body,providerId:member.providerId,providerSha256:member.providerSha256,readbackSha256:member.readbackSha256};
+ return {provider:local,body,input:member.input,providerId:member.providerId,providerSha256:member.providerSha256,readbackSha256:member.readbackSha256};
 }
 function sourcePermit(permit,a,policy,now=Date.now()){
  exact(permit,['version','tenantId','prepareId','permitId','sourceRevision','baselineRevision','expiresAt'],'CENTRAL_SOURCE_PERMIT_FIELDS_CHANGED');
@@ -44,7 +45,15 @@ function sourcePermit(permit,a,policy,now=Date.now()){
  assert(permit.version===1&&ref(permit.tenantId)&&ref(permit.prepareId)&&typeof permit.permitId==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(permit.permitId),'CENTRAL_SOURCE_PERMIT_IDENTITY_CHANGED');
  assert(permit.sourceRevision===policy.applicationSource.revision&&Number.isSafeInteger(permit.baselineRevision)&&permit.baselineRevision>0&&permit.baselineRevision===a.baselineRevision&&Number.isSafeInteger(permit.expiresAt)&&permit.expiresAt<=Date.parse(a.expiresAt)&&permit.expiresAt>now,'CENTRAL_SOURCE_PERMIT_SCOPE_CHANGED');return permit;
 }
+function readbackBinding(result,policy){
+ const input=profile.prerequisiteInput(result.input),body=result.body;
+ assert.equal(input.policySha256,sha(canonical(policy)),'CENTRAL_INPUT_POLICY_CHANGED');
+ assert.equal(input.baselineSha256,sha(canonical(policy.baseline)),'CENTRAL_INPUT_BASELINE_CHANGED');assert.equal(input.baselineRevision,policy.baseline.revision,'CENTRAL_INPUT_BASELINE_CHANGED');
+ for(const [field,expected] of [['inputClosureSha256',input.sha256],['operationSha256',input.operationSha256],['policySha256',input.policySha256],['leaseSha256',input.leaseSha256]])assert.equal(body[field],expected,'CENTRAL_READBACK_'+field.toUpperCase()+'_CHANGED');
+ same(body.source,policy.applicationSource,'CENTRAL_READBACK_SOURCE_CHANGED');same(body.baseline,policy.baseline,'CENTRAL_READBACK_BASELINE_CHANGED');return result;
+}
 function prerequisiteResult(kind,result,policy){
+ readbackBinding(result,policy);
  const expected=kind==='iam'?policy.prerequisites.iamAdditions:policy.prerequisites.indexes;
  same(result.body.intent,expected,'CENTRAL_READBACK_INTENT_CHANGED');
  assert.equal(result.body.kind,'central-connected-'+kind+'-readback-v1','CENTRAL_READBACK_KIND_CHANGED');
@@ -66,7 +75,8 @@ function actualIamBindings(readback,snapshot,policy){
   const rows=readback.bindings.filter(row=>row.secret===wanted.secret&&row.workload===wanted.workload);assert.equal(rows.length,1,'CENTRAL_IAM_WORKLOAD_BINDING_REQUIRED');assert.equal(rows[0].member,'serviceAccount:'+gsa,'CENTRAL_IAM_ACTUAL_MEMBER_CHANGED');
  }
 }
-function recoveryResult(result,plan,policy){
+function recoveryResult(result,plan,policy,qualification){
+ readbackBinding(result,policy);assert(qualification&&typeof qualification==='object','CENTRAL_RECOVERY_QUALIFICATION_REQUIRED');same(result.body.qualification,qualification,'CENTRAL_RECOVERY_QUALIFICATION_CHANGED');
  exact(plan.repair,['maxAttempts','timeoutMinutes','postproofReserveMs','retentionReserveMs'],'CENTRAL_REPAIR_ALLOWANCE_REQUIRED');assert(plan.repair.maxAttempts===1&&plan.repair.timeoutMinutes===15&&plan.repair.postproofReserveMs>=300000&&plan.repair.retentionReserveMs>=180000,'CENTRAL_REPAIR_ALLOWANCE_CHANGED');for(const hash of [plan.chartSha256,plan.valuesSha256])assert(/^[a-f0-9]{64}$/.test(hash),'CENTRAL_RECOVERY_BYTES_REQUIRED');
  assert.equal(result.body.kind,'central-connected-compatible-floor-preflight-v1','CENTRAL_COMPATIBLE_RECOVERY_KIND_REQUIRED');
  for(const claim of ['healthy','recovered','runtimeVerified','healthyCompatibleFloor'])assert(!Object.hasOwn(result.body,claim),'CENTRAL_PREINSTALL_RUNTIME_CLAIM_REFUSED');
@@ -128,7 +138,7 @@ function mainCentral(helpers){
   sourcePermit(permit,a,policy);
   const runners=original(fs.readFileSync(path.join(__dirname,'central-prerequisite-runners.json')),a.central.runnerContractSha256,'CENTRAL_RUNNER_CONTRACT_BYTES_CHANGED');const executorSource=run('git',['rev-parse','HEAD']).trim();assert.equal(executorSource,policy.applicationSource.revision,'CENTRAL_EXECUTOR_SOURCE_CHANGED');
   helpers.scopedRuntimeQualification(read('operator-checks.original.json'),a);for(const service of profile.SERVICES)helpers.operatorQualifiedBuild(read('qualified-build.'+service+'.original.json'),a,service);
-  const verified={},members={};for(const kind of ['iam','indexes']){members[kind]=verifyMember(kind,a.central.prerequisiteMembers[kind],runners,read,run,executorSource);verified[kind]=prerequisiteResult(kind,members[kind],policy);}recoveryResult(verifyMember('recovery',a.central.recoveryQualification,runners,read,run,executorSource),recovery,policy);
+  const verified={},members={};for(const kind of ['iam','indexes']){members[kind]=verifyMember(kind,a.central.prerequisiteMembers[kind],runners,read,run,executorSource);verified[kind]=prerequisiteResult(kind,members[kind],policy);}recoveryResult(verifyMember('recovery',a.central.recoveryQualification,runners,read,run,executorSource),recovery,policy,a.qualification);
   const verify=proof=>{const kind=['iam','indexes'].find(name=>verified[name].providerId===proof.providerId);assert(kind,'CENTRAL_UNKNOWN_PREREQUISITE_PROVIDER');return verified[kind];};
   assert.match(run('helm',['version','--short']),/^v4\.1\.4(?:\+|\s|$)/,'CENTRAL_HELM_VERSION_REFUSED');run('gcloud',['container','clusters','get-credentials','veyviz-staging-gke-asia-south1','--location=asia-south1-b','--project=veyviz-staging','--quiet']);
   stage='BASELINE';const before=capture('before');baseline(before,a);actualIamBindings(members.iam.body,before.runtime,policy);helpers.operatorControllers(before.runtime,a,null);const names=profile.SLOTS.map(slot=>slot.name);helpers.workloads(before.runtime,names);floorEnvironment(before.runtime,a);
@@ -162,4 +172,4 @@ function mainCentral(helpers){
 
  finally{save('outcome.json',{complete:success,healthyCompatibleFloor:success||recovered,recovered,stage,mutationStarted:effects.length>0,effects,productAcceptance:false});try{assert(admission?.retention,'CENTRAL_RETENTION_BINDING_REQUIRED');const request=out+'/seal-request.json',sealed=ROOT+'/central-originals.sealed.json';fs.writeFileSync(request,JSON.stringify({roots:[out],publicKey:{path:ROOT+'/retention-public.pem',sha256:admission.retention.publicKeySha256},buildId:process.env.BUILD_ID,attempt:'stg133-20261010-'+process.env.BUILD_ID})+'\n',{flag:'wx',mode:0o600});run('node',[ROOT+'/tools/deploy/cloud-runtime/seal-runtime-originals.mjs',request,sealed]);run('gcloud',['storage','cp',sealed,'gs://veyviz-staging-release-evidence/release-evidence/central-connected-floor/'+process.env.BUILD_ID+'/originals.sealed.json','--if-generation-match=0','--project=veyviz-staging','--quiet']);}catch{success=false;}console.log(JSON.stringify({kind:'central-connected-floor-outcome-v1',complete:success,healthyCompatibleFloor:success||recovered,recovered,stage,mutationStarted:effects.length>0,productAcceptance:false}));process.exitCode=success?0:2;}
 }
-module.exports={FLOOR_FLAGS,recipe,resolveRunner,repairAdmission,repairOwnedState,providerRecord,verifyMember,sourcePermit,prerequisiteResult,actualIamBindings,recoveryResult,floorConfiguration,runtimeComparison,mainCentral};
+module.exports={FLOOR_FLAGS,recipe,resolveRunner,repairAdmission,repairOwnedState,providerRecord,verifyMember,sourcePermit,readbackBinding,prerequisiteResult,actualIamBindings,recoveryResult,floorConfiguration,runtimeComparison,mainCentral};

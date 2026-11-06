@@ -25,6 +25,9 @@ import type {PreparedPolicyOperation} from '../../../alerts/src/notification-dec
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema} from '../../../alerts/src/response-policy/response-policy.store';
 import {ResponsePolicyService} from '../../../alerts/src/response-policy/response-policy.service';
 import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../../../alerts/src/models/alert-triage.model';
+import {AlertIncidentEntity,AlertIncidentSchema} from '../../../alerts/src/models/alert-incident.model';
+import {AlertEntity,AlertSchema} from '../../../alerts/src/models/alert.model';
+import {ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema} from '../../../alerts/src/workflow/alerts-outbox.store';
 import {policy} from '../../../alerts/src/response-policy/response-policy.test-fixtures';
 import {locationKey,PolicyFactSchema,policyHash,type CaseState,type PolicyAuthority} from '../../../alerts/src/response-policy/response-policy.contract';
 import {evaluateResponsePolicy} from '../../../alerts/src/response-policy/response-policy-evaluator';
@@ -77,7 +80,7 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
           ...(combined?[{predicate:'queue_depth',purpose:'operational',comparison:'gte',value:5}]:[])]},
         evaluationPolicy:{version:1,mode:'configured_affected_rules',maxAgeMs:10000,maxSkewMs:3000}}],geometryRevisionIdByRuleId:{'native-rule':'geometry-rev1'}});
     await projector.project('tenant-a',projection);
-    fence={tenantId:'tenant-a',registryId:'resource-a',assignmentId:'native-assignment',measurementBindingIds:combined?['queue','crowd']:['crowd'],
+    fence={tenantId:'tenant-a',registryId:'resource-a',assignmentId:'native-assignment',measurementBindingIds:combined?['crowd','queue']:['crowd'],
       publisherId:'native-publisher',installationRef:'native-install',sessionEpoch:1,sourceInstanceId:'native-source',workGeneration:1,state:'active',
       expiresAt:new Date(start+1800000).toISOString()};
     const grant={authorityEventId:'native-grant',expectedGeneration:0,fence};
@@ -89,7 +92,7 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     sampleClock.mockResolvedValueOnce(sample(offset-10)).mockResolvedValueOnce(sample(offset+10));
     const challenge=await writer.issueCaptureChallenge('tenant-a',fence.publisherId,{version:1,eventId,registryId:'resource-a',measurementBindingIds:fence.measurementBindingIds},fence);
     const at=new Date(start+offset).toISOString(),frame={schemaVersion:2,eventId,sourceInstanceId:fence.sourceInstanceId,sequence,occurredAt:at,emittedAt:at,
-      registryId:'resource-a',calibrationVersion:1,projectionSeq:1,deliveryMode:'live',ruleTargets:[],observations:fence.measurementBindingIds.map(id=>{
+      registryId:'resource-a',calibrationVersion:1,projectionSeq:1,deliveryMode:'live',ruleTargets:[],observations:[...fence.measurementBindingIds].reverse().map(id=>{
         const binding=projection.bindings.find(value=>value.measurementBindingId===id)!;
         return {geometryId:binding.geometryId,measurementBindingId:id,bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,objectClass:'person',
           ...(id==='crowd'?{measurementKind:'occupancy',occupancy:positive?12:0}:{measurementKind:'queue_depth',queueDepth:positive?6:0})};})};
@@ -118,6 +121,8 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     alerts=await createConnection(process.env.ALERTS_INTEGRATION_MONGO_URI??uri,{dbName:alertsName}).asPromise();
     await alerts.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).init();
     await alerts.model(AlertTriageGenerationEntity.name,AlertTriageGenerationSchema).init();
+    await alerts.model(AlertIncidentEntity.name,AlertIncidentSchema).init();await alerts.model(AlertEntity.name,AlertSchema).init();
+    await alerts.model(ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema).init();
     await connection.model(MeasurementConfigHandoffReceiptEntity.name,MeasurementConfigHandoffReceiptSchema).createIndexes();
     for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS)await connection.model(name,schema).createIndexes();
     projector=new MeasurementConfigProjectionService(config);await projector.onModuleInit();handoff=await configuredHandoffOwnerFixture(uri,projector);
@@ -182,6 +187,11 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     const authority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,assertCurrent:async()=>false,authorizePolicy:async()=>true,validatePublication:async()=>true};
     const store=new MongoResponsePolicyStore(alerts);await new ResponsePolicyService(store,authority).savePolicy(p,0,'fixture-actor','publish');
     await store.transaction(p.tenantId,p.policyId,tx=>tx.put('case',state.id,state));
+    // Alerts SOURCE is the declared fixture boundary; projection still reads the real same-owner records.
+    for(const fact of facts){
+      await alerts.model(AlertIncidentEntity.name).collection.insertOne({id:fact.incidentId,tenantId:p.tenantId,cameraId:fact.registryId,type:'native-rule',ruleName:'Occupancy rule',severity:fact.originalSeverity,status:'resolved'});
+      await alerts.model(AlertEntity.name).collection.insertOne({id:`fixture-alert:${fact.id}`,ruleEpisodeSourceEventId:fact.openingSourceId,tenantId:p.tenantId,cameraId:fact.registryId,incidentId:fact.incidentId,type:'native-rule',typeLabel:'Occupancy rule',severity:fact.originalSeverity,ts:fact.firstSeenAt});
+    }
     const restored=new MongoResponsePolicyStore(alerts),saved=await restored.transaction(p.tenantId,p.policyId,tx=>tx.get<CaseState>('case',state.id));
     expect(saved).toEqual(state);const captures=jest.fn(async()=>undefined);
     const owner:NativePolicyTimerEvidenceOwner={prepare:async()=>({policyHash:policyHash(p),factSnapshotHash:policyHash(state.facts),inputs:evidence.flatMap(value=>value.inputs),
@@ -338,7 +348,7 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     await projectionRow.updateOne({tenantId:'tenant-a',registryId:'resource-a'},{$set:{'projection.rules.0.enabled':false}});
     await expect(writer.acquireRuleActionablePin(operation)).rejects.toThrow('measurement_rule_actionable_configuration_unavailable');
     await projectionRow.updateOne({tenantId:'tenant-a',registryId:'resource-a'},{$set:{projection}});
-    await projectionRow.updateOne({tenantId:'tenant-a',registryId:'resource-a'},{$set:{'projection.geometries.0.geometryHash':'changed-native-geometry'}});
+    await projectionRow.updateOne({tenantId:'tenant-a',registryId:'resource-a'},{$set:{'projection.geometries.0.geometryHash':'0'.repeat(64)}});
     await expect(writer.acquireRuleActionablePin(operation)).rejects.toThrow('measurement_rule_actionable_configuration_unavailable');
     await projectionRow.updateOne({tenantId:'tenant-a',registryId:'resource-a'},{$set:{projection}});
     const openingSource=saved[3].data.opening.checkpoint.sources[0];await model('MeasurementCaptureClock').deleteOne({tenantId:'tenant-a',eventId:openingSource.eventId});
