@@ -74,3 +74,17 @@ for(const options of [null,[],'invalid',{env:['UNREVIEWED_ENV=1']},{secretEnv:['
 test('accepts empty build-wide environment without weakening exact step inputs',()=>{const f=fixture();f.provider.options={env:[],secretEnv:[],automapSubstitutions:false,logging:'CLOUD_LOGGING_ONLY'};m.providerRecord(f.provider,f.member,f.runner);});
 
 test('official provider identity resolves only the declared BUILD_ID environment',()=>{const f=fixture();assert.equal(f.runner.steps[0].env[0],'BUILD_ID='+id);f.provider.steps[0].env[0]='BUILD_ID=22222222-2222-4222-8222-222222222222';assert.throws(()=>m.providerRecord(f.provider,f.member,f.runner),/CENTRAL_REVIEWED_RUNNER_STEPS_CHANGED/);});
+
+test('only current Ledger-owned pods are excluded from unrelated-pod comparison',()=>{
+ const admission={controllerUids:{'Deployment/operations-ledger-service':'ledger-uid'}};const snapshot={items:[{kind:'Deployment',metadata:{name:'operations-ledger-service',uid:'ledger-uid'}},{kind:'ReplicaSet',metadata:{uid:'ledger-rs',ownerReferences:[{kind:'Deployment',uid:'ledger-uid',controller:true}]}},{kind:'Pod',metadata:{name:'ledger',ownerReferences:[{kind:'ReplicaSet',uid:'ledger-rs',controller:true}]}},{kind:'Pod',metadata:{name:'unrelated',ownerReferences:[{kind:'ReplicaSet',uid:'foreign-rs',controller:true}]}},{kind:'Pod',metadata:{name:'spoof',ownerReferences:[{kind:'ReplicaSet',uid:'ledger-rs',controller:false}]}}]};
+ assert.deepEqual(m.withoutLedgerPods(snapshot,admission).items.filter(x=>x.kind==='Pod').map(x=>x.metadata.name),['unrelated','spoof']);
+ const wrong=JSON.parse(JSON.stringify(snapshot));wrong.items[0].metadata.uid='foreign';assert.throws(()=>m.withoutLedgerPods(wrong,admission),/CENTRAL_LEDGER_CONTROLLER_CHANGED/);assert.throws(()=>m.withoutLedgerPods(snapshot,{controllerUids:{}}),/CENTRAL_LEDGER_CONTROLLER_UID_REQUIRED/);
+});
+
+test('repair accepts only the derived Ledger floor template and refuses final or foreign templates',()=>{
+ const a={slots:clone(profile.SLOTS),images:Object.fromEntries(profile.SERVICES.map(x=>[x,{toDigest:'sha256:'+'2'.repeat(64)}])),controllerUids:{'Deployment/operations-ledger-service':'ledger-uid'}};
+ const items=profile.SLOTS.map(slot=>({kind:'Deployment',metadata:{name:slot.name,uid:slot.name},spec:{template:{spec:{containers:[{name:slot.container,image:'old'}]}}}}));
+ const ledger={kind:'Deployment',metadata:{name:'operations-ledger-service',uid:'ledger-uid'},spec:{template:{metadata:{annotations:{gate:'old'}},spec:{containers:[{name:'operations-ledger-service',image:'ledger-unchanged'}]}}}};items.push(ledger);const before={items},floor=clone(ledger);floor.spec.template.metadata.annotations.gate='floor';const policy={resourceDeltas:[{part:'manifest',kind:'Deployment',name:'operations-ledger-service',beforeSha256:'a'.repeat(64),after:floor}]};
+ const actual=clone(before);actual.items.at(-1).spec.template=clone(floor.spec.template);const helpers={operatorControllers:()=>[],protectedObjects:()=>[],scopedRuntimeUnrelatedPods:()=>[]};m.repairOwnedState(before,actual,a,policy,helpers);
+ actual.items.at(-1).spec.template.metadata.annotations.gate='final';assert.throws(()=>m.repairOwnedState(before,actual,a,policy,helpers),/CENTRAL_REPAIR_UNREVIEWED_TEMPLATE/);
+});

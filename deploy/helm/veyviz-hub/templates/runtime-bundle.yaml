@@ -1,5 +1,9 @@
 {{- if and .Values.runtimeBundle.enabled (or (not .Values.runtimeBundle.profile) (eq .Values.runtimeBundle.profile "default")) }}
 {{- $i5FactVersion := "" -}}{{- if include "veyviz-hub.i5Admission" . -}}{{- $i5FactVersion = toString (index .Values "i5LedgerFactSecretVersion") -}}{{- end -}}
+{{- $visitGates := .Values.runtimePlaceholders | default dict -}}
+{{- range $name := list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" -}}
+{{- if hasKey $visitGates $name -}}{{- if not (has (index $visitGates $name) (list "false" "true")) -}}{{ fail "Visit qualification gates must be true/false strings" }}{{- end -}}{{- end -}}
+{{- end -}}
 {{- $measurementV2 := .Values.measurementV2 | default dict -}}
 {{- $measurementV2Enabled := $measurementV2.ingestEnabled | default false -}}
 {{- $measurementV2CountOnly := $measurementV2.countOnlyEnabled | default false -}}
@@ -685,6 +689,7 @@ data:
   MONGO_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-host") | quote }}
   MONGO_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-port") | quote }}
   MONGO_TLS_MODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-tls-mode") | quote }}
+  I3_VISIT_PATH_QUALIFIED: {{ index $visitGates "i3-visit-path-qualified" | default "false" | quote }}
   NOTIFICATION_DELIVERY_RETENTION_DAYS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "notification-delivery-retention-days") | quote }}
   OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
@@ -1672,6 +1677,9 @@ data:
   ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
 {{- end }}
   HOST: 0.0.0.0
+  OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED: {{ index $visitGates "operations-visit-follow-up-qualified" | default "false" | quote }}
+  OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED: {{ index $visitGates "operations-visit-camera-binding-qualified" | default "false" | quote }}
+  OPERATIONS_VISIT_POLICY_LINK_QUALIFIED: {{ index $visitGates "operations-visit-policy-link-qualified" | default "false" | quote }}
   OPERATIONS_LEDGER_AUTHORITY_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-authority-enabled") | quote }}
   OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
   OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-bootstrap-enabled") | quote }}
@@ -9546,6 +9554,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-operations-ledger-config: sha256:31b230967b028d55b5a072bb034bf29b0e2dd82ac11f5d30741c96c37f1a06d7
+        checksum.veyviz.com/visit-policy-gates: '{{ printf "%s|%s|%s" (index $visitGates "operations-visit-follow-up-qualified" | default "false") (index $visitGates "operations-visit-camera-binding-qualified" | default "false") (index $visitGates "operations-visit-policy-link-qualified" | default "false") | sha256sum }}'
         checksum.veyviz.com/alerts-triage-ledger-transport: '{{ printf "sha256:%s" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | sha256sum) }}'
         checksum.veyviz.com/secretproviderclass-operations-ledger-service-secr-c3e43df3d931: sha256:0501f4d7b0a5d33f3926938a31a137769f899b50846f2065650dcca82e1080ac
       labels:

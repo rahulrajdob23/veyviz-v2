@@ -777,6 +777,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   },240000);
   it('uses actual Count and SOURCE owners for a later ANY predicate and sends one pinned sequence stage',async()=>{
     await native.close();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);
+    process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
     Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
     await setup('drawing','occurrence','predicate');const later=RuleMilestoneV1Schema.parse(predicateLater),scope=countScope(later);
     const before=await state(),counts=fixtureMountedCounts!.counts;
@@ -806,6 +807,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   },240000);
   it('retains an unknown predicate transition and later admits one proved transition in the same episode',async()=>{
     await native.close();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);
+    process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
     Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
     await setup('drawing','occurrence','predicate_unknown');const scope=countScope(RuleMilestoneV1Schema.parse(predicateLater));
     const counts=fixtureMountedCounts!.counts,child=Reflect.get(counts,'policy') as MeasurementRuleCountsPolicyChild;
@@ -836,6 +838,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   registerVisitNativeCases({setup:async variant=>{
     await native.close();start=new Date().getTime()-4000;now=start+50;
     native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!);
+    process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
     Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
     visitVariant=variant;await setup('named_location','occurrence','visit');
     if(!visitSources||!visitBindings||!visitAuthority||!visitCapability||!materializer)throw new Error('fixture_visit_owner_missing');

@@ -13,6 +13,8 @@ const RESOURCE_IDS=new Set([
  ...CONFIG_OWNERS.map(n=>'manifest/SecretProviderClass/'+n+'-secret-manager'),
  'manifest/NetworkPolicy/measurement-issued-route-did-ingress',
  'manifest/NetworkPolicy/policy-coverage-analytics-gateway-egress',
+ 'manifest/Deployment/operations-ledger-service',
+ 'manifest/ConfigMap/operations-ledger-config',
  'manifest/NetworkPolicy/policy-coverage-gateway-ingress-from-analytics',
  'manifest/NetworkPolicy/device-identity-service-boundary',
  'manifest/NetworkPolicy/redis-publisher-lifecycle-service-boundary',
@@ -20,6 +22,7 @@ const RESOURCE_IDS=new Set([
 ]);
 const TEMPLATE_NAMES=new Set(['templates/runtime-bundle.yaml','templates/runtime-bundle-cost-cell.yaml','templates/extracted-owner-services.yaml','templates/measurement-issued-route-network-policy.yaml','templates/policy-coverage-observation-network-policy.yaml','templates/mongodb-index-migrations.yaml']);
 const VALUE_PATHS=new Set(['/mongodbIndexMigrations/policyLocationIndexes','/mongodbIndexMigrations/policyCoverageIndexes','/mongodbIndexMigrations/sourceCutoverIndexes','/mongodbIndexMigrations/visitArrivalIndexes']);
+const VISIT_VALUE_PATHS=Object.freeze(['/runtimePlaceholders/i3-visit-path-qualified','/runtimePlaceholders/operations-visit-follow-up-qualified','/runtimePlaceholders/operations-visit-camera-binding-qualified','/runtimePlaceholders/operations-visit-policy-link-qualified']);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
@@ -39,7 +42,7 @@ function validatePolicy(policy,expectedSha){
   for(const k of ['fromDigest','toDigest'])assert(/^sha256:[a-f0-9]{64}$/.test(pin[k]),'CENTRAL_IMAGE_DIGEST_REQUIRED');assert.notEqual(pin.fromDigest,pin.toDigest,'CENTRAL_IMAGE_DELTA_REQUIRED');
   assert(/^[a-f0-9]{40}$/.test(pin.imageSourceRevision)&&/^[a-f0-9-]{36}$/.test(pin.qualifiedBuildId),'CENTRAL_IMAGE_PROVIDER_REQUIRED');hash(pin.qualifiedBuildSha256);same(pin.qualifiedStepIds,['verify-release-provenance','buildx',service],'CENTRAL_IMAGE_RECIPE_CHANGED');same(pin.qualifiedImageServices,[service],'CENTRAL_SINGLE_IMAGE_PROVIDER_REQUIRED');
  }
- assert(Array.isArray(policy.resourceDeltas)&&policy.resourceDeltas.length<=26,'CENTRAL_RESOURCE_DELTA_BOUND');const seen=new Set();
+ assert(Array.isArray(policy.resourceDeltas)&&policy.resourceDeltas.length<=28,'CENTRAL_RESOURCE_DELTA_BOUND');const seen=new Set();
  for(const row of policy.resourceDeltas){
   exact(row,['part','kind','name','beforeSha256','afterSha256','after'],'CENTRAL_RESOURCE_DELTA_FIELDS');const id=row.part+'/'+row.kind+'/'+row.name;assert(RESOURCE_IDS.has(id)&&!seen.has(id),'CENTRAL_RESOURCE_IDENTITY_REFUSED');seen.add(id);hash(row.afterSha256);
   assert(row.beforeSha256===null||/^[a-f0-9]{64}$/.test(row.beforeSha256),'CENTRAL_RESOURCE_PREIMAGE_REQUIRED');assert(row.beforeSha256!==null||['manifest/NetworkPolicy/measurement-issued-route-did-ingress','manifest/NetworkPolicy/policy-coverage-analytics-gateway-egress','manifest/NetworkPolicy/policy-coverage-gateway-ingress-from-analytics'].includes(id),'CENTRAL_UNREVIEWED_RESOURCE_CREATION');
@@ -48,8 +51,18 @@ function validatePolicy(policy,expectedSha){
  }
  assert(Array.isArray(policy.templateDeltas)&&policy.templateDeltas.length<=6,'CENTRAL_TEMPLATE_DELTA_BOUND');const templates=new Set();
  for(const row of policy.templateDeltas){exact(row,['name','beforeSha256','afterSha256','sourceSha256','data'],'CENTRAL_TEMPLATE_FIELDS_CHANGED');assert(TEMPLATE_NAMES.has(row.name)&&!templates.has(row.name),'CENTRAL_TEMPLATE_IDENTITY_REFUSED');templates.add(row.name);for(const k of ['afterSha256','sourceSha256'])hash(row[k]);assert(row.beforeSha256===null||/^[a-f0-9]{64}$/.test(row.beforeSha256),'CENTRAL_TEMPLATE_PREIMAGE_REQUIRED');assert(row.beforeSha256!==null||['templates/measurement-issued-route-network-policy.yaml','templates/policy-coverage-observation-network-policy.yaml'].includes(row.name),'CENTRAL_TEMPLATE_CREATION_REFUSED');const bytes=Buffer.from(row.data,'base64');assert.equal(bytes.toString('base64'),row.data,'CENTRAL_TEMPLATE_BASE64_REFUSED');assert.equal(sha(bytes),row.afterSha256,'CENTRAL_TEMPLATE_BYTES_CHANGED');assert.equal(row.afterSha256,row.sourceSha256,'CENTRAL_COMMITTED_TEMPLATE_REQUIRED');}
- assert(Array.isArray(policy.valueDeltas)&&policy.valueDeltas.length===4,'CENTRAL_VALUES_DELTA_BOUND');same(policy.valueDeltas.map(x=>x.path).sort(),[...VALUE_PATHS].sort(),'CENTRAL_EXACT_VALUE_PATHS_REQUIRED');for(const row of policy.valueDeltas){exact(row,['path','before','after'],'CENTRAL_VALUE_FIELDS_CHANGED');assert(VALUE_PATHS.has(row.path),'CENTRAL_VALUE_PATH_REFUSED');assert([null,false].includes(row.before)&&row.after===true,'CENTRAL_NAMED_LOCATION_INDEX_ENABLE_REQUIRED');}
+ assert(Array.isArray(policy.valueDeltas)&&policy.valueDeltas.length===8,'CENTRAL_VALUES_DELTA_BOUND');same(policy.valueDeltas.map(x=>x.path).sort(),[...VALUE_PATHS,...VISIT_VALUE_PATHS].sort(),'CENTRAL_EXACT_VALUE_PATHS_REQUIRED');for(const row of policy.valueDeltas){exact(row,['path','before','after'],'CENTRAL_VALUE_FIELDS_CHANGED');if(VALUE_PATHS.has(row.path))assert([null,false].includes(row.before)&&row.after===true,'CENTRAL_NAMED_LOCATION_INDEX_ENABLE_REQUIRED');else {assert(VISIT_VALUE_PATHS.includes(row.path),'CENTRAL_VALUE_PATH_REFUSED');assert([null,'false'].includes(row.before)&&row.after==='true','CENTRAL_VISIT_QUALIFIED_ENABLE_REQUIRED');}}
  same(policy.prerequisites,{iamAdditions:IAM_ADDITIONS,indexes:INDEXES},'CENTRAL_EXACT_PREREQUISITE_INTENT_REQUIRED');return policy;
+}
+function visitFloorValues(finalValues){
+ const out=clone(finalValues);assert(out.runtimePlaceholders&&typeof out.runtimePlaceholders==='object','CENTRAL_VISIT_VALUES_REQUIRED');
+ for(const path of VISIT_VALUE_PATHS){const key=path.split('/').at(-1);assert.equal(out.runtimePlaceholders[key],'true','CENTRAL_VISIT_FINAL_REQUIRED');out.runtimePlaceholders[key]='false';}return out;
+}
+function visitFloorPolicy(policy){
+ const floor=clone(policy);for(const [name,flags] of [['alerts-service-config',['I3_VISIT_PATH_QUALIFIED']],['operations-ledger-config',['OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED','OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED','OPERATIONS_VISIT_POLICY_LINK_QUALIFIED']]]){
+  const rows=floor.resourceDeltas.filter(row=>row.part==='manifest'&&row.kind==='ConfigMap'&&row.name===name);assert.equal(rows.length,1,'CENTRAL_VISIT_CONFIG_ROW_REQUIRED');for(const flag of flags){assert.equal(rows[0].after.data?.[flag],'true','CENTRAL_VISIT_FINAL_CONFIG_REQUIRED');rows[0].after.data[flag]='false';}rows[0].afterSha256=sha(canonical(rows[0].after));
+ }
+ const deployment=floor.resourceDeltas.filter(row=>row.part==='manifest'&&row.kind==='Deployment'&&row.name==='operations-ledger-service');assert.equal(deployment.length,1,'CENTRAL_VISIT_DEPLOYMENT_ROW_REQUIRED');const annotations=deployment[0].after.spec?.template?.metadata?.annotations;assert(annotations,'CENTRAL_VISIT_DEPLOYMENT_ANNOTATIONS_REQUIRED');assert.equal(annotations['checksum.veyviz.com/visit-policy-gates'],sha('true|true|true'),'CENTRAL_VISIT_FINAL_CHECKSUM_CHANGED');annotations['checksum.veyviz.com/visit-policy-gates']=sha('false|false|false');deployment[0].afterSha256=sha(canonical(deployment[0].after));return floor;
 }
 function prerequisiteInput(input){
  exact(input,['uri','generation','sha256','operationSha256','policySha256','baselineSha256','baselineRevision','leaseSha256'],'CENTRAL_INPUT_FIELDS_REQUIRED');
@@ -81,7 +94,7 @@ function compareParts(before,after,a,policy,phase='toDigest'){
 }
 function candidateValues(before,a,policy){
  const out=clone(before);for(const service of SERVICES){assert.equal(out.images[service].digest,a.images[service].fromDigest,'CENTRAL_VALUES_FROM_IMAGE_CHANGED');out.images[service].digest=a.images[service].toDigest;}
- for(const row of policy.valueDeltas){const key=row.path.split('/').at(-1),old=out.mongodbIndexMigrations?.[key];assert.equal(old===undefined?null:old,row.before,'CENTRAL_VALUES_PREIMAGE_CHANGED');out.mongodbIndexMigrations={...out.mongodbIndexMigrations,[key]:true};}return out;
+ for(const row of policy.valueDeltas){const [,group,key]=row.path.split('/'),old=out[group]?.[key];assert.equal(old===undefined?null:old,row.before,'CENTRAL_VALUES_PREIMAGE_CHANGED');out[group]={...out[group],[key]:row.after};}return out;
 }
 function candidateChart(before,policy){
  const out=clone(before);for(const row of policy.templateDeltas){const found=out.templates.filter(x=>x.name===row.name);assert.equal(found.length,row.beforeSha256===null?0:1,'CENTRAL_CHART_TEMPLATE_INVENTORY_CHANGED');if(found.length){assert.equal(sha(Buffer.from(found[0].data,'base64')),row.beforeSha256,'CENTRAL_CHART_TEMPLATE_PREIMAGE_CHANGED');found[0].data=row.data;}else out.templates.push({name:row.name,data:row.data});}return out;
@@ -133,4 +146,4 @@ function prerequisiteProof(proof,policy,verifyOriginal){
 function dispatchGate(a,policy,expectedSha,proof,effects,verifyOriginal,now=Date.now()){
  admission(a,policy,expectedSha,now);prerequisiteProof(proof,policy,verifyOriginal);assert.equal(effects.length,0,'CENTRAL_SINGLE_DISPATCH_REQUIRED');assert(Date.parse(a.expiresAt)-now>=4290000,'INSUFFICIENT_HELM_ROLLBACK_POSTPROOF_WINDOW');
 }
-module.exports={SERVICES,SLOTS,IAM_ADDITIONS,INDEXES,canonical,sha,validatePolicy,prerequisiteInput,admission,configurationParts,compareParts,candidateValues,candidateChart,deriveConfigurationRows,expectedRuntime,networkPolicies,prerequisiteProof,dispatchGate};
+module.exports={visitFloorValues,visitFloorPolicy,VISIT_VALUE_PATHS,SERVICES,SLOTS,IAM_ADDITIONS,INDEXES,canonical,sha,validatePolicy,prerequisiteInput,admission,configurationParts,compareParts,candidateValues,candidateChart,deriveConfigurationRows,expectedRuntime,networkPolicies,prerequisiteProof,dispatchGate};
