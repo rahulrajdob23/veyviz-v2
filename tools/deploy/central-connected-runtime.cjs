@@ -4,7 +4,7 @@ const profile=require('./central-connected-profile.cjs');
 const {canonical,sha}=profile,clone=x=>JSON.parse(JSON.stringify(x));
 const same=(a,b,code)=>assert.equal(canonical(a),canonical(b),code);
 const ROOT='/workspace',REPOSITORY='projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2';
-const FLOOR_FLAGS=['I4_CONFIGURED_PATH_QUALIFIED','I3_HEALTH_PATH_QUALIFIED','I3_LEDGER_PATH_QUALIFIED','RESPONSE_POLICY_STAFF_DISPATCH_ENABLED'];
+const FLOOR_FLAGS=['I4_CONFIGURED_PATH_QUALIFIED','I3_HEALTH_PATH_QUALIFIED','I3_LEDGER_PATH_QUALIFIED','RESPONSE_POLICY_STAFF_DISPATCH_ENABLED','D4_COUNT_PATH_QUALIFIED'];
 function exact(value,keys,code){assert(value&&typeof value==='object'&&!Array.isArray(value),code);same(Object.keys(value).sort(),keys.slice().sort(),code);}
 function original(raw,hash,code){assert.equal(sha(raw),hash,code);return JSON.parse(raw);}
 function recipe(step){

@@ -53,3 +53,10 @@ for(const [name,change,error]of [
  ['coerced expiry',f=>{f.permit.expiresAt=String(f.permit.expiresAt);},'CENTRAL_SOURCE_PERMIT_SCOPE_CHANGED'],
  ['expired permit',f=>{f.permit.expiresAt=f.now;},'CENTRAL_SOURCE_PERMIT_SCOPE_CHANGED'],
 ])test('refuses '+name+' from a valid strict permit',()=>{const f=permitFixture();change(f);assert.throws(()=>m.sourcePermit(f.permit,f.a,f.policy,f.now),new RegExp(error));});
+
+for(const location of ['literal','configmap'])test('keeps count writers OFF in '+location+' before exact reader admission',()=>{
+ const config={kind:'ConfigMap',metadata:{name:'alerts-config'},data:{D4_COUNT_PATH_QUALIFIED:'false'}},container={name:'alerts-service',env:[{name:'D4_COUNT_PATH_QUALIFIED',value:'false'}],envFrom:[{configMapRef:{name:'alerts-config'}}]},parts={manifest:[config,{kind:'Deployment',metadata:{name:'alerts-service'},spec:{template:{spec:{containers:[container]}}}}]};
+ m.floorConfiguration(parts);assert(m.FLOOR_FLAGS.includes('D4_COUNT_PATH_QUALIFIED'));
+ if(location==='literal')container.env[0].value='true';else config.data.D4_COUNT_PATH_QUALIFIED='true';
+ assert.throws(()=>m.floorConfiguration(parts),new RegExp(location==='literal'?'CENTRAL_FLOOR_LITERAL_OFF_REQUIRED':'CENTRAL_FLOOR_CONFIG_OFF_REQUIRED'));
+});
