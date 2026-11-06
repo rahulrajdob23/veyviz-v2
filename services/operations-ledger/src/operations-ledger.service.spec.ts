@@ -5,8 +5,8 @@ const payload = { tenantId: 'tenant-a', internalToken: 'fixture-token', eventId:
   body: { status: 'reviewing', actorId: 'supervisor-a', actorRole: 'supervisor', commandId: 'command-a', expectedVersion: 0 } };
 function fixture() {
   const domain = { reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(), taskCapabilities: jest.fn(), readTaskPolicy: jest.fn(), readStaffWorkflow: jest.fn(), assignStaffTask: jest.fn(), writeTaskPolicy: jest.fn(),
-    listDueTaskTenants: jest.fn().mockResolvedValue([]), runDueTasks: jest.fn().mockResolvedValue({ scanned: 10, emitted: 10 }), runAcceptanceDueTasks: jest.fn().mockResolvedValue({ scanned: 0, emitted: 0 }),
-    replayOperationsLedgerOutbox: jest.fn() };
+    listDueTenants: jest.fn().mockResolvedValue([]), runDueTasks: jest.fn().mockResolvedValue({ scanned: 10, emitted: 10 }), runAcceptanceDueTasks: jest.fn().mockResolvedValue({ scanned: 0, emitted: 0 }),
+    runDueVisitFollowUps: jest.fn().mockResolvedValue({ scanned: 0, emitted: 0 }), replayOperationsLedgerOutbox: jest.fn() };
   return { domain, service: new OperationsLedgerService(domain as never) };
 }
 describe('I5 internal mutations and due scheduler', () => {
@@ -91,35 +91,52 @@ describe('I5 internal mutations and due scheduler', () => {
   });
   it('bounds total catch-up at 100 rows and advances fairly even when a tenant fails', async () => {
     const f = fixture(), tenants = Array.from({ length: 10 }, (_, i) => `tenant-${i}`);
-    f.domain.listDueTaskTenants.mockResolvedValueOnce(tenants).mockResolvedValueOnce([]);
+    f.domain.listDueTenants.mockResolvedValueOnce(tenants.map(tenantId => ({ tenantId, taskEligible: true, visitEligible: false }))).mockResolvedValueOnce([]);
     f.domain.runDueTasks.mockRejectedValueOnce(new Error('tenant owner unavailable'));
     await (f.service as any).runDueBatch();
     expect(f.domain.runDueTasks).toHaveBeenCalledTimes(10);
     expect(f.domain.runAcceptanceDueTasks).toHaveBeenCalledTimes(10);
     expect(f.domain.runDueTasks.mock.calls.every(([input]) => input.limit === 10)).toBe(true);
     await (f.service as any).runDueBatch();
-    expect(f.domain.listDueTaskTenants).toHaveBeenLastCalledWith({ afterTenantId: 'tenant-9', limit: 10 });
+    expect(f.domain.listDueTenants).toHaveBeenLastCalledWith({ afterTenantId: 'tenant-9', limit: 10 });
     expect(f.domain.replayOperationsLedgerOutbox).not.toHaveBeenCalled();
     await f.service.onModuleDestroy();
+  });
+  it('runs Visit-only and task-only tenants through their own owners in one ordered page', async () => {
+    const f = fixture(), previous = process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED;
+    process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED = 'true';
+    try {
+      f.domain.listDueTenants.mockResolvedValue([{ tenantId: 'task', taskEligible: true, visitEligible: false },
+        { tenantId: 'visit', taskEligible: false, visitEligible: true }]);
+      await (f.service as unknown as { runDueBatch(): Promise<void> }).runDueBatch();
+      expect(f.domain.runDueTasks).toHaveBeenCalledTimes(1);
+      expect(f.domain.runDueTasks).toHaveBeenCalledWith({ tenantId: 'task', limit: 10 });
+      expect(f.domain.runAcceptanceDueTasks).toHaveBeenCalledTimes(1);
+      expect(f.domain.runDueVisitFollowUps).toHaveBeenCalledTimes(1);
+      expect(f.domain.runDueVisitFollowUps).toHaveBeenCalledWith({ tenantId: 'visit', limit: 10 });
+    } finally {
+      await f.service.onModuleDestroy();
+      if (previous === undefined) delete process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED; else process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED = previous;
+    }
   });
   it('does not overlap ticks and stops admitting tenants during shutdown', async () => {
     const f = fixture(); let release!: () => void, started!: () => void;
     const held = new Promise<void>(resolve => { release = resolve; }), entered = new Promise<void>(resolve => { started = resolve; });
-    f.domain.listDueTaskTenants.mockResolvedValue(['tenant-a', 'tenant-b']);
+    f.domain.listDueTenants.mockResolvedValue(['tenant-a', 'tenant-b'].map(tenantId => ({ tenantId, taskEligible: true, visitEligible: false })));
     f.domain.runDueTasks.mockImplementationOnce(async () => { started(); await held; return { scanned: 1, emitted: 1 }; });
     const first = (f.service as any).runDueBatch(); await entered;
     const second = (f.service as any).runDueBatch();
-    expect(f.domain.listDueTaskTenants).toHaveBeenCalledTimes(1);
+    expect(f.domain.listDueTenants).toHaveBeenCalledTimes(1);
     const shutdown = f.service.onModuleDestroy(); release(); await Promise.all([first, second, shutdown]);
     expect(f.domain.runDueTasks).toHaveBeenCalledTimes(1);
-    await (f.service as any).runDueBatch(); expect(f.domain.listDueTaskTenants).toHaveBeenCalledTimes(1);
+    await (f.service as any).runDueBatch(); expect(f.domain.listDueTenants).toHaveBeenCalledTimes(1);
   });
   it('uses one unreferenced lifecycle timer and removes it on shutdown', async () => {
     jest.useFakeTimers(); const f = fixture();
     f.service.onModuleInit(); f.service.onModuleInit();
     jest.advanceTimersByTime(5000); await (f.service as any).dueRun;
-    expect(f.domain.listDueTaskTenants).toHaveBeenCalledTimes(1);
+    expect(f.domain.listDueTenants).toHaveBeenCalledTimes(1);
     await f.service.onModuleDestroy(); jest.advanceTimersByTime(10_000);
-    expect(f.domain.listDueTaskTenants).toHaveBeenCalledTimes(1);
+    expect(f.domain.listDueTenants).toHaveBeenCalledTimes(1);
   });
 });

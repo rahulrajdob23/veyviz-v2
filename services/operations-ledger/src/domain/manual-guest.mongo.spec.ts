@@ -359,4 +359,56 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
     }
   });
 
+  it('normal poller emits a Visit-only tenant deadline once without a task policy or workflow', async () => {
+    const previous = process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED;
+    const sample = jest.spyOn(clock, 'readKernelClockSample');
+    const bootId = randomUUID(), baseNs = BigInt(Date.now()) * 1000000n, monoBase = process.hrtime.bigint();
+    sample.mockImplementation(async () => {
+      const mono = process.hrtime.bigint();
+      return { version: 1, state: 'synchronized', bootId, realtimeNs: (baseNs + mono - monoBase).toString(),
+        monotonicBeforeNs: mono.toString(), monotonicAfterNs: mono.toString(), maxErrorUs: 10000, precisionUs: 1, resolutionNs: 1 };
+    });
+    const poller = new OperationsLedgerService(domain), tenants = ['scheduler-due', 'scheduler-future', 'scheduler-disabled'];
+    const scan = jest.spyOn(domain, 'listDueTenants');
+    const ids: string[] = [];
+    try {
+      process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED = 'true';
+      await visits.collection.createIndex({ tenantId: 1, 'arrivalFollowUp.status': 1, 'arrivalFollowUp.deadlineAt': 1, id: 1 }, { name: 'visit_arrival_followup_due_v1' });
+      for (const [index, tenantId] of tenants.entries()) {
+        await settings.create({ tenantId, enabled: true, enabledSiteIds: [], rulePacks: [], updatedBy: 'fixture' });
+        await areas.collection.insertOne({ tenantId, siteId: 'site', id: 'area', name: 'Reception', enabled: true });
+        await mappings.collection.insertOne({ id: `scheduler-mapping-${index}`, tenantId, siteId: 'site', areaId: 'area', cameraId: 'camera', enabled: true });
+        const created = await service.handleCommand('operations.ledger.visits.create.v1', { tenantId, internalToken: 'fixture-token', allowedCameraIds: ['camera'],
+          body: { actorId: 'staff', actorRole: 'guard', siteId: 'site', areaId: 'area', visitRef: `v_${randomUUID().replace(/-/g, '')}`, hostRef: null,
+            commandId: `scheduler-create-${index}`, expectedVersion: 0, cameraRegistryId: 'camera',
+            expectedFrom: new Date(Date.now() - 60000).toISOString(), expectedUntil: new Date(Date.now() + 120000).toISOString(),
+            arrivalFollowUp: { deadlineAt: new Date(Date.now() + 60000).toISOString() } } }) as { id: string };
+        ids.push(created.id);
+        if (index !== 1) await visits.updateOne({ tenantId, id: created.id }, { $set: { 'arrivalFollowUp.deadlineAt': new Date(Date.now() - 60000) } });
+      }
+      await settings.updateOne({ tenantId: tenants[2] }, { $set: { enabled: false } });
+      expect(await settings.countDocuments({ tenantId: { $in: tenants }, 'taskPolicy.revision': { $exists: true } })).toBe(0);
+      expect(await db.db!.collection('operations_task_workflows').countDocuments({ tenantId: { $in: tenants } })).toBe(0);
+      expect((await domain.listDueTenants({ limit: 100 })).filter(row => tenants.includes(row.tenantId))).toEqual([
+        { tenantId: tenants[0], taskEligible: false, visitEligible: true },
+      ]);
+      process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED = 'false';
+      expect((await domain.listDueTenants({ limit: 100 })).filter(row => tenants.includes(row.tenantId))).toEqual([]);
+      process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED = 'true';
+      scan.mockClear();poller.onModuleInit();
+      const until = Date.now() + 16000;
+      while (scan.mock.calls.length < 2 && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 100));
+      await poller.onModuleDestroy();
+      expect(scan.mock.calls.length).toBeGreaterThanOrEqual(2);
+      expect(await outbox.countDocuments({ tenantId: tenants[0], eventId: ids[0], eventType: 'operations.visit.arrival-deadline-missed.v1' })).toBe(1);
+      expect(await audits.countDocuments({ tenantId: tenants[0], entityId: ids[0], action: 'visit.arrival_deadline_missed' })).toBe(1);
+      expect(await outbox.countDocuments({ tenantId: { $in: tenants.slice(1) }, eventType: 'operations.visit.arrival-deadline-missed.v1' })).toBe(0);
+      expect(await audits.countDocuments({ tenantId: { $in: tenants.slice(1) }, action: 'visit.arrival_deadline_missed' })).toBe(0);
+      expect(await visits.findOne({ tenantId: tenants[0], id: ids[0] }).lean().exec()).toMatchObject({ arrivalFollowUp: { status: 'missed' } });
+    } finally {
+      await poller.onModuleDestroy();scan.mockRestore();sample.mockRestore();
+      if (previous === undefined) delete process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED; else process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED = previous;
+    }
+  }, 30000);
+
 });

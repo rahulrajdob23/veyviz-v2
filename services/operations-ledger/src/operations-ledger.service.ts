@@ -68,18 +68,20 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
   private runDueBatch(): Promise<void> {
     if (this.dueRun) return this.dueRun;
     if (this.stopped) return Promise.resolve();
-    // Each sweep examines at most ten tasks for each of ten eligible tenants per tick.
+    // One ordered tenant page bounds both task and Visit work without excluding Visit-only customers.
     this.dueRun = (async () => {
-      const tenants = await this.domain.listDueTaskTenants({ afterTenantId: this.dueAfterTenantId, limit: 10 });
+      const tenants = await this.domain.listDueTenants({ afterTenantId: this.dueAfterTenantId, limit: 10 });
       if (tenants.length > 10) throw new Error('LEDGER_DUE_TENANT_BOUND_EXCEEDED');
-      for (const tenantId of tenants) {
+      for (const { tenantId, taskEligible, visitEligible } of tenants) {
         if (this.stopped) return;
         this.dueAfterTenantId = tenantId;
-        try { await this.domain.runDueTasks({ tenantId, limit: 10 }); }
-        catch { this.logger.warn('Ledger due facts remain pending for an eligible tenant'); }
-        try { await this.domain.runAcceptanceDueTasks({ tenantId, limit: 10 }); }
-        catch { this.logger.warn('Ledger acceptance facts remain pending for an eligible tenant'); }
-        if (process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED === 'true') {
+        if (taskEligible) {
+          try { await this.domain.runDueTasks({ tenantId, limit: 10 }); }
+          catch { this.logger.warn('Ledger due facts remain pending for an eligible tenant'); }
+          try { await this.domain.runAcceptanceDueTasks({ tenantId, limit: 10 }); }
+          catch { this.logger.warn('Ledger acceptance facts remain pending for an eligible tenant'); }
+        }
+        if (visitEligible && process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED === 'true') {
           try { await this.domain.runDueVisitFollowUps({ tenantId, limit: 10 }); }
           catch { this.logger.warn('Visit arrival facts remain pending for an eligible tenant'); }
         }

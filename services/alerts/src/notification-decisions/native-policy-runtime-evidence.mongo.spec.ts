@@ -76,6 +76,7 @@ import {openPolicyFacts,prepareOpenClock} from './open-policy-clock';
 import {policyCatalogFenceScope} from '../response-policy/response-policy.store';
 import type {ConfiguredActionReceipt} from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {PolicyNotificationRoutes,policyRouteRef,type PolicyNotificationRoute} from './policy-notification-routes';
+import {PolicyNotificationTypes} from './policy-notification-types';
 import {NotificationRecipientAuthority} from './notification-recipient-authority';
 import {RuntimeSourceRecipients} from './notification-runtime-recipient';
 import {ConfiguredCurrentAuthority} from './configured-current-authority';
@@ -279,7 +280,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       process.env.I3_LEDGER_PATH_QUALIFIED='true';
       const renderer=Object.assign(Object.create(NotificationService.prototype),{mailer:{},emailConfig:{from:'fixture@example.invalid'},waConfig:{enabled:false}}) as NotificationService;
       operations=new PreparedPolicyOperation(connection);
-      ledgerRuntime=new NotificationRuntime(connection,routing,iam,nativeOutbox,renderer,jobs() as never,true,operations,undefined,healthApprovals,!!healthApprovals,true);
+      const types=new PolicyNotificationTypes(connection,topology);
+      ledgerRuntime=new NotificationRuntime(connection,routing,iam,nativeOutbox,renderer,jobs() as never,true,operations,types,healthApprovals,!!healthApprovals,true);
       Reflect.set(operations,'client',{send:({cmd}:{cmd:string},input:any)=>from(Promise.resolve(cmd===RULE_ACTIONABLE_PIN_COMMANDS.acquire?
         native.writer.acquireRuleActionablePin(input.operation):native.writer.releaseRuleActionablePin(input))),close:()=>undefined});
       source=Reflect.get(ledgerRuntime,'source');prepared=Reflect.get(ledgerRuntime,'preparedPolicy');decision=Reflect.get(ledgerRuntime,'policyDecision');nativeEvidence=ledgerRuntime.nativeTimerEvidenceOwner()!;

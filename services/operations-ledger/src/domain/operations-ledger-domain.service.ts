@@ -1651,22 +1651,33 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     throw new Error('ledger_command_retry_exhausted');
   }
 
-  async listDueTaskTenants(input: { afterTenantId?: string; limit: number }) {
+  async listDueTenants(input: { afterTenantId?: string; limit: number }) {
     if (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 100 ||
         (input.afterTenantId !== undefined && (typeof input.afterTenantId !== 'string' || !input.afterTenantId.trim()))) {
       throw new BadRequestException('INVALID_LEDGER_DUE_BATCH');
     }
     const filter: Record<string, unknown> = { enabled: true };
     if (input.afterTenantId) filter.tenantId = { $gt: input.afterTenantId };
+    const visitEnabled = process.env.OPERATIONS_MANUAL_VISITS_ENABLED === 'true' &&
+      process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED === 'true' && process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED === 'true';
     const rows = await this.settingsModel.aggregate([
       { $match: filter },
       { $lookup: { from: 'operations_task_workflows', let: { owner: '$tenantId' }, pipeline: [
         { $match: { $expr: { $eq: ['$tenantId', '$$owner'] } } }, { $limit: 1 }, { $project: { _id: 1 } },
       ], as: 'namedWorkflow' } },
-      { $match: { $or: [{ 'taskPolicy.revision': { $type: 'string', $regex: /^(?=.{1,200}$).*\S.*$/ } }, { 'namedWorkflow.0': { $exists: true } }] } },
-      { $sort: { tenantId: 1 } }, { $limit: input.limit }, { $project: { tenantId: 1 } },
+      ...(visitEnabled ? [{ $lookup: { from: 'operations_visits', let: { owner: '$tenantId' }, pipeline: [
+        { $match: { $expr: { $eq: ['$tenantId', '$$owner'] }, state: 'expected', cameraRegistryId: { $type: 'string', $ne: '' },
+          'arrivalFollowUp.status': 'pending', 'arrivalFollowUp.deadlineAt': { $lte: new Date() } } },
+        { $limit: 1 }, { $project: { _id: 1 } },
+      ], as: 'dueVisit' } }] : []),
+      { $set: { taskEligible: { $or: [
+        { $regexMatch: { input: { $cond: [{ $eq: [{ $type: '$taskPolicy.revision' }, 'string'] }, '$taskPolicy.revision', ''] }, regex: /^(?=.{1,200}$).*\S.*$/ } },
+        { $gt: [{ $size: '$namedWorkflow' }, 0] },
+      ] }, visitEligible: visitEnabled ? { $gt: [{ $size: '$dueVisit' }, 0] } : false } },
+      { $match: { $or: [{ taskEligible: true }, { visitEligible: true }] } },
+      { $sort: { tenantId: 1 } }, { $limit: input.limit }, { $project: { _id: 0, tenantId: 1, taskEligible: 1, visitEligible: 1 } },
     ]).option({ maxTimeMS: 10000 }).exec();
-    return rows.map(row => row.tenantId as string);
+    return rows.map(row => ({ tenantId: row.tenantId as string, taskEligible: row.taskEligible === true, visitEligible: row.visitEligible === true }));
   }
 
   async listRoleEscalations(input: { tenantId: string; roleId: string; allowedCameraIds: string[]; workflowId?: string }) {
