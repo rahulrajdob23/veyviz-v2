@@ -212,6 +212,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   let iam:NotificationRecipientAuthority,prepared:PreparedPolicyMilestone,operations:PreparedPolicyOperation,owner:ConfiguredPolicyCut;
   let current:ConfiguredCurrentAuthority,notifications:NotificationDecisionsService,nativeOutbox:DeliveryOutboxService,nativeEvidence:NativePolicyRuntimeEvidence;
   let historical:HistoricalConfiguredExecution,materializer:AppService,providerOwner:ConfiguredProviderExecution;
+  let enqueueTimeSpy:jest.SpyInstance|undefined,fixtureEnqueueAt:number|undefined;
   let topology:ResponsePolicyTopologyScope,decision:ConfiguredPolicyDecision,selected:ReturnType<typeof policy>,opening:Awaited<ReturnType<NativePolicyRuntimeWriterFixture['opening']>>;
   let healthSources:ResponsePolicySourceOwner,healthAuthority:HealthHistoricalAuthority,healthCreate:HealthCoverageCreateOwner,healthEvidence:HealthCoverageEvidenceOwner,healthLifecycle:HealthCoverageLifecycleOwner,healthExecutor:HealthSourceEvaluation;
   let sourceOrigin:{policyId:string;key:string;causalActionId:string},allowed:string[],location:PolicyLocationV1,locationEnabled:boolean;
@@ -315,6 +316,11 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const decisionStore=new MongoNotificationDecisionStore(connection),sourceCut=new MongoSourceOnlyCut(connection,decisionStore,source);
     current=new ConfiguredCurrentAuthority(owner,operations,new SourceAuthority(undefined,sourceCut,sourceCut,source),actual=>decisionStore.transaction(actual.tenantId,occurrenceId(actual),async tx=>(await tx.get<any>('i4.intent','head'))?.cut??null),historical);
     nativeOutbox=new DeliveryOutboxService(connection.model(DeliveryJobEntity.name) as never,connection.model(DeliveryAttemptEntity.name) as never);
+    // The fixture controls Date.now; new Date() alone would use the unrelated real wall clock.
+    fixtureEnqueueAt=undefined;const enqueue=nativeOutbox.enqueueI4IntentInSession.bind(nativeOutbox);
+    enqueueTimeSpy=jest.spyOn(nativeOutbox,'enqueueI4IntentInSession').mockImplementation((input,reference,session,provided)=>{
+      const chosen=provided??new Date(Date.now());fixtureEnqueueAt=chosen.getTime();return enqueue(input,reference,session,chosen);
+    });
     Reflect.set(nativeOutbox,'requestDrain',()=>undefined);
     const renderer=Object.assign(Object.create(NotificationService.prototype),{mailer:{},emailConfig:{from:'fixture@example.invalid'},waConfig:{enabled:false}}) as NotificationService;
     const delivery=new RuntimeConfiguredOutbox(connection.model(DeliveryJobEntity.name),nativeOutbox,routing,source,renderer,current,routes);
@@ -803,7 +809,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   afterEach(async()=>{
     wall?.mockRestore();
     visitReader?.onModuleDestroy();visitReader=undefined;visitSources=undefined;visitBindings=undefined;visitAuthority=undefined;visitCapability=undefined;delete process.env.I3_VISIT_PATH_QUALIFIED;fixtureMountedCounts?.analytics.onModuleDestroy();fixtureMountedCounts=undefined;fixturePredicateRuntime=undefined;kernelSpy?.mockRestore();kernelSpy=undefined;if(ledgerConnection){if(ledgerConnection.name!==ledgerDbName||!/^i3_ledger_join_[a-f0-9]{32}$/.test(ledgerConnection.name))throw new Error('foreign ledger cleanup refused');try{await ledgerConnection.getClient().db(ledgerDbName!).dropDatabase();}finally{driverSessionSpies.get(ledgerConnection)?.mockRestore();driverSessionSpies.delete(ledgerConnection);await ledgerConnection.close();ledgerConnection=undefined;}}if(tokenDir){if(!tokenDir.startsWith(join(tmpdir(),'i3-ledger-token-')))throw new Error('foreign token cleanup refused');unlinkSync(join(tokenDir,'token'));rmdirSync(tokenDir);tokenDir=undefined;}ledgerRuntime?.onModuleDestroy();ledgerRuntime=undefined;
-    nativeOutbox?.onModuleDestroy();operations?.onModuleDestroy();prepared?.onModuleDestroy();decision?.onModuleDestroy();iam?.onModuleDestroy();nativeEvidence?.onModuleDestroy();await topology?.onModuleDestroy();
+    enqueueTimeSpy?.mockRestore();enqueueTimeSpy=undefined;nativeOutbox?.onModuleDestroy();operations?.onModuleDestroy();prepared?.onModuleDestroy();decision?.onModuleDestroy();iam?.onModuleDestroy();nativeEvidence?.onModuleDestroy();await topology?.onModuleDestroy();
     try{await closeNative();}finally{wall?.mockRestore();}
   });
   afterAll(async()=>{process.env=previous;jest.mocked(readKernelClockSample).mockReset();
@@ -1002,6 +1008,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(1);
     await queue(stage,'dispatch');
     const queued=await jobs().findOne({tenantId,status:'queued'}).lean().exec();if(!queued)throw new Error('fixture_queued_job_missing');
+    expect(fixtureEnqueueAt).toBeDefined();expect(queued.retryAfter?.getTime()).toBe(fixtureEnqueueAt);expect(queued.retryAfter!.getTime()).toBeLessThanOrEqual(now);
     const send=provider(),providerErrors:Array<{method:string;name:string;message:string;stack?:string}>=[];
     const registrations=[...(Reflect.get(nativeOutbox,'adapters') as Map<unknown,{adapter:{channel:string;provider:string}}>).values()];
     const rawExecution=Reflect.get(queued,'i4Execution'),rawPayload=Reflect.get(queued,'payload'),binding=rawPayload&&typeof rawPayload==='object'?Reflect.get(rawPayload,'notificationDecision'):undefined;
@@ -1079,7 +1086,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       if(resolved.status!=='resolved')capturePrivateFixtureDiagnostic('visit-resolve',{kind:'visit-resolve-rejection-v1',resolution:resolved,
         exceptionClass:reason instanceof Error?reason.name:'non_error',message:reason instanceof Error?reason.message:String(reason),stack:reason instanceof Error?reason.stack:undefined});
       expect(resolved.status).toBe('resolved');await notifications.dispatch(actual);
-      if(!installed){provider(send);installed=true;}await nativeOutbox.processDueJobs(new Date(now));return deliveryCounts();};
+      if(!installed){const queued=await jobs().findOne({tenantId,status:'queued'}).lean().exec();if(!queued)throw new Error('fixture_visit_queued_missing');
+        expect(fixtureEnqueueAt).toBeDefined();expect(queued.retryAfter?.getTime()).toBe(fixtureEnqueueAt);expect(queued.retryAfter!.getTime()).toBeLessThanOrEqual(now);
+        provider(send);installed=true;}await nativeOutbox.processDueJobs(new Date(now));return deliveryCounts();};
     return {tenantId,policy:selected,binding:choices.items[0].binding,connection,app:materializer,source,bindings:visitBindings,native:nativeEvidence,
       operations,visitAuthority,reader:visitReader!,now:()=>now,advance:async(ms:number)=>{const target=Math.max(now+ms,new Date().getTime()+100);await native.fresh(Math.max(0,target-start),12,visitNativeRegistry);},deliver,deliveryCounts};
   }});
