@@ -255,6 +255,16 @@ const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArra
 const actual=require('./tools/deploy/i5-original17/i5-successor-image-verifier.cjs').verify({requestBytes:fs.readFileSync(base+'/request.json'),requestSha256:expected.requestSha256,provider,proofBytes:fs.readFileSync(base+'/proof.json'),proofSha256:expected.proofSha256,proofGeneration:expected.proofGeneration,sourceRevision:expected.sourceRevision,sourceTree:expected.sourceTree});assert.equal(canonical(actual),canonical(expected));assert.equal(crypto.createHash('sha256').update(canonical(actual)).digest('hex'),'7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb');
 fs.writeFileSync('/workspace/results/successor-image-binding.json',canonical(actual)+'\n',{flag:'wx',mode:384});
 NODE
+test "$$(cat /workspace/results/unit.status)" = 0
+base=/run/veyviz-private/i5-successor-image-$$BUILD_ID
+cp "$$base/request.json" "$$base/image-build-request.original.json"
+cp "$$base/proof.json" "$$base/image-defaults.safe.json"
+I5_SUCCESSOR_FIXTURES="$$base" python3 - <<'PY' >>"$$diag/tests.log" 2>&1
+import importlib.util,pathlib,unittest
+p=pathlib.Path('tools/deploy/mobile-csa-bridge-control.test.py');spec=importlib.util.spec_from_file_location('i5_current_successor',p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+r=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(m.I5QualifiedSuccessorBindingTests))
+assert r.wasSuccessful() and r.testsRun==4 and not r.skipped
+PY
 ) > "$$diag/verify.log" 2>&1
 rc=$$?; printf %s "$$rc" > /workspace/results/successor-image-proof.status; exit 0"""
     anchor_name='write-strict-phase-proof' if phase else 'complete262-native-derivation-and-request-validation'
