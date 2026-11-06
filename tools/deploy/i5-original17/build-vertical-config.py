@@ -1,6 +1,29 @@
 # Deterministic source-check packet factory. No Cloud calls or staging effects.
 import base64,copy,hashlib,importlib.util,json,pathlib,re
 
+def _owned_mongo_cleanup_script():
+    return r"""set +e
+rc=0
+[[ "$$BUILD_ID" =~ ^[a-f0-9-]{36}$$ ]] || rc=1
+ids=$$(docker ps -aq --filter 'name=^/ledger-floor-owned-mongo$$') || rc=1
+if test "$$rc" = 0 && test -n "$$ids"; then
+  if ! [[ "$$ids" =~ ^[a-f0-9]{12,64}$$ ]]; then rc=1
+  else
+    owner=$$(docker inspect -f '{{ index .Config.Labels "ledger.qualification.build" }}' "$$ids") || rc=1
+    if test "$$rc" = 0 && test "$$owner" = "$$BUILD_ID"; then
+      docker logs "$$ids" >/workspace/results/mongo-final.log 2>&1 || rc=1
+      docker rm -f "$$ids" >/workspace/results/mongo-cleanup.log 2>&1 || rc=1
+    else rc=1; fi
+  fi
+elif test "$$rc" = 0; then printf '%s\n' ABSENT >/workspace/results/mongo-cleanup.log; fi
+remaining=$$(docker ps -aq --filter "label=ledger.qualification.build=$$BUILD_ID") || rc=1
+test -z "$$remaining" || rc=1
+printf %s "$$rc" >/workspace/results/cleanup.status; exit 0"""
+
+def _fixture_admission(assembled,recipe,executor_source_revision):
+    if not re.fullmatch(r'[a-f0-9]{40}',executor_source_revision):raise ValueError('I5_FIXTURE_EXECUTOR_SOURCE_CHANGED')
+    return {'kind':'qualified-i5-original17-ledger-floor-v2','source':assembled['source'],'buildServiceAccount':assembled['serviceAccount'],'recipe':recipe,'executorSourceRevision':executor_source_revision}
+
 def _representative_module():
     spec=importlib.util.spec_from_file_location('i5_closed_representative259',pathlib.Path(__file__).with_name('representative259.py'))
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
@@ -78,11 +101,13 @@ def _build_representative_qualification_request(admission, inputs):
     printf '%s  %s\n' "$$I5_REQUEST_SHA" /workspace/inputs/release-request.json | sha256sum --check --strict
     cp /workspace/inputs/release-request.json /workspace/results/assembled-fixture.json
     python3 - <<'PY'
-    import hashlib,json,pathlib
+    import hashlib,importlib.util,json,os,pathlib,subprocess
     def pin(p): return {'path':str(p),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
     root=pathlib.Path('/workspace');recipe={'baseline':pin(root/'results/baseline-fixture.json'),'scope':pin(root/'results/scope.json'),'originalRequest':pin(root/'inputs/original.json')}
-    assembled=json.loads((root/'inputs/release-request.json').read_bytes())
-    (root/'results/fixture-admission.json').write_text(json.dumps({'kind':'qualified-i5-original17-ledger-floor-v2','source':assembled['source'],'buildServiceAccount':assembled['serviceAccount'],'recipe':recipe}))
+    assembled=json.loads((root/'inputs/release-request.json').read_bytes());revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if revision!=os.environ['I5_FIXTURE_EXECUTOR_SOURCE_REVISION']:raise ValueError('I5_FIXTURE_EXECUTOR_SOURCE_CHANGED')
+    path=root/'tools/deploy/i5-original17/build-vertical-config.py';spec=importlib.util.spec_from_file_location('i5_fixture_factory',path);factory=importlib.util.module_from_spec(spec);spec.loader.exec_module(factory)
+    (root/'results/fixture-admission.json').write_text(json.dumps(factory._fixture_admission(assembled,recipe,revision)))
     PY
 python3 tools/deploy/i5-original17/check-original17-assembly.py /workspace/inputs/original.json /workspace/results/assembled-fixture.json
 I5_ASSEMBLED_REQUEST=/workspace/results/assembled-fixture.json python3 tools/deploy/i5-original17/check-original17-assembly.test.py > /workspace/results/assembly-negative.log 2>&1
@@ -103,12 +128,7 @@ I5_SCOPE_FIXTURE=/workspace/results/scope.json I5_JOB_FIXTURE=/workspace/results
     race = r"""set +e
     ( set -e; test "$$(cat /workspace/results/mongo.status)" = 0; export MONGO_FIXTURE_NAME=ledger-floor-owned-mongo; bash tools/deploy/i5-original17/run-disposable-mongo-race.sh ) >/workspace/results/race.log 2>&1
     printf %s "$$?" >/workspace/results/race.status; exit 0"""
-    cleanup = r"""set +e
-    docker logs ledger-floor-owned-mongo >/workspace/results/mongo-final.log 2>&1
-    docker rm -f ledger-floor-owned-mongo >/workspace/results/mongo-cleanup.log 2>&1
-    rc=$$?
-    test -z "$$(docker ps -aq --filter label=ledger.qualification.build=$$BUILD_ID)" || rc=1
-    printf %s "$$rc" >/workspace/results/cleanup.status; exit 0"""
+    cleanup = _owned_mongo_cleanup_script()
     projection = r"""set +e
     ( set -e; test "$$(cat /workspace/results/deps.status)" = 0; node --test tools/deploy/i5-original17/fixture-projection.test.cjs; python3 tools/deploy/i5-original17/representative259.test.py; python3 tools/deploy/i5-original17/representative259.py ) >/workspace/results/fixture-projection.log 2>&1
     printf %s "$$?" >/workspace/results/fixture-projection.status; exit 0"""
@@ -140,7 +160,7 @@ I5_SCOPE_FIXTURE=/workspace/results/scope.json I5_JOB_FIXTURE=/workspace/results
     result['steps'] += [
      {'id':'fixture-projection','name':node,'entrypoint':'bash','args':['-c',projection]},
      {'id':'qualification-helper-tests','name':node,'entrypoint':'bash','args':['-c',helper]},
-     {'id':'unit-and-carrier-fixtures','name':node,'entrypoint':'bash','args':['-c',unit],'env':['I5_BASELINE_B64='+base64.b64encode(baseline_raw).decode(),'I5_SCOPE_SHA='+scope_pin['sha256'],'I5_REQUEST_SHA='+inputs['sha256'],'I5_PROSPECTIVE_NONCE='+baseline['reservationNonce'],'I5_QUALIFICATION_PLAN_B64='+base64.b64encode(qplan_raw).decode()]},
+     {'id':'unit-and-carrier-fixtures','name':node,'entrypoint':'bash','args':['-c',unit],'env':['I5_BASELINE_B64='+base64.b64encode(baseline_raw).decode(),'I5_SCOPE_SHA='+scope_pin['sha256'],'I5_REQUEST_SHA='+inputs['sha256'],'I5_PROSPECTIVE_NONCE='+baseline['reservationNonce'],'I5_QUALIFICATION_PLAN_B64='+base64.b64encode(qplan_raw).decode(),'I5_FIXTURE_EXECUTOR_SOURCE_REVISION='+inputs['sourceRevision']]},
      {'id':'start-disposable-mongo','name':docker,'entrypoint':'bash','args':['-c',mongo],'env':['BUILD_ID=${BUILD_ID}']},
      {'id':'real-mongo-jest','name':node,'entrypoint':'bash','args':['-c',jest],'env':['BUILD_ID=${BUILD_ID}'],'waitFor':['start-disposable-mongo']},
      {'id':'real-mongo-native-runner','name':docker,'entrypoint':'bash','args':['-c',race],'env':['BUILD_ID=${BUILD_ID}'],'waitFor':['start-disposable-mongo']},
@@ -218,10 +238,15 @@ printf '%s  %s\n' ccbd849ccfaaa56e4559467fe09e6f5f86b8d77c5cbd778f38440c9b87231f
 printf %s "$$?" > /workspace/results/successor-image-fetch.status; exit 0"""
     verify=r"""set +e
 printf 1 > /workspace/results/successor-image-proof.status
+[[ "$$BUILD_ID" =~ ^[a-f0-9-]{36}$$ ]] || exit 0
+diag=/run/veyviz-private/capture-proof-$$BUILD_ID-successor-diagnostics
+if test -e "$$diag" || test -L "$$diag"; then exit 0; fi
+umask 077; mkdir -m 700 "$$diag" || exit 0
+printf %s "$$BUILD_ID" > "$$diag/owner" || exit 0
 ( set -e; test "$$(cat /workspace/results/successor-image-fetch.status)" = 0
-node --test --test-reporter=tap tools/deploy/i5-original17/i5-successor-image-verifier.test.cjs tools/deploy/i5-original17/i5-ledger-image-binding.test.cjs > /run/veyviz-private/i5-successor-image-$$BUILD_ID.tests.log 2>&1
-grep -Eq '^# tests [1-9][0-9]*$$' /run/veyviz-private/i5-successor-image-$$BUILD_ID.tests.log
-grep -Fx '# skipped 0' /run/veyviz-private/i5-successor-image-$$BUILD_ID.tests.log >/dev/null
+node --test --test-reporter=tap tools/deploy/i5-original17/i5-successor-image-verifier.test.cjs tools/deploy/i5-original17/i5-ledger-image-binding.test.cjs > "$$diag/tests.log" 2>&1
+grep -Eq '^# tests [1-9][0-9]*$$' "$$diag/tests.log"
+grep -Fx '# skipped 0' "$$diag/tests.log" >/dev/null
 node - <<'NODE'
 const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const base='/run/veyviz-private/i5-successor-image-'+process.env.BUILD_ID,expected=JSON.parse(Buffer.from(process.env.I5_SELECTED_BINDING_B64,'base64'));
@@ -230,13 +255,38 @@ const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArra
 const actual=require('./tools/deploy/i5-original17/i5-successor-image-verifier.cjs').verify({requestBytes:fs.readFileSync(base+'/request.json'),requestSha256:expected.requestSha256,provider,proofBytes:fs.readFileSync(base+'/proof.json'),proofSha256:expected.proofSha256,proofGeneration:expected.proofGeneration,sourceRevision:expected.sourceRevision,sourceTree:expected.sourceTree});assert.equal(canonical(actual),canonical(expected));assert.equal(crypto.createHash('sha256').update(canonical(actual)).digest('hex'),'7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb');
 fs.writeFileSync('/workspace/results/successor-image-binding.json',canonical(actual)+'\n',{flag:'wx',mode:384});
 NODE
-) > /run/veyviz-private/i5-successor-image-$$BUILD_ID.verify.log 2>&1
+) > "$$diag/verify.log" 2>&1
 rc=$$?; printf %s "$$rc" > /workspace/results/successor-image-proof.status; exit 0"""
     anchor_name='write-strict-phase-proof' if phase else 'complete262-native-derivation-and-request-validation'
     anchor=next(i for i,item in enumerate(request['steps']) if item['id']==anchor_name)
     volume=[{'name':'veyviz-private','path':'/run/veyviz-private'}]
     request['steps'].insert(anchor,{'id':'fetch-official-successor-image','name':cloud,'entrypoint':'bash','args':['-c',fetch],'env':['BUILD_ID=${BUILD_ID}'],'volumes':volume})
     request['steps'].insert(anchor+1,{'id':'bind-official-successor-image','name':node,'entrypoint':'bash','args':['-c',verify],'env':['BUILD_ID=${BUILD_ID}','I5_SELECTED_BINDING_B64='+payload,'I5_SELECTED_PROVIDER_CANONICAL_SHA='+provider_canonical_sha],'volumes':volume})
+    diagnostic_key=r"""set +e
+printf 1 >/workspace/results/successor-diagnostic-key.status
+( set -e; gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/stg133-20261010-r01/cloud-inputs/b4c1bc8a-b065-4d10-9a69-59683d59777f/assets/160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c.bin' /workspace/successor-diagnostic-public.pem --project=veyviz-staging --quiet; printf '%s  %s\n' 160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c /workspace/successor-diagnostic-public.pem | sha256sum --check --strict ) >/dev/null 2>&1
+printf %s "$$?" >/workspace/results/successor-diagnostic-key.status; exit 0"""
+    diagnostic_seal=r"""set +e
+printf 1 >/workspace/results/successor-diagnostic-seal.status
+( set -e; [[ "$$BUILD_ID" =~ ^[a-f0-9-]{36}$$ ]]; test "$$(cat /workspace/results/successor-diagnostic-key.status)" = 0; diag=/run/veyviz-private/capture-proof-$$BUILD_ID-successor-diagnostics; test -d "$$diag" && test ! -L "$$diag" && test -f "$$diag/owner" && test ! -L "$$diag/owner" && test "$$(cat "$$diag/owner")" = "$$BUILD_ID"
+node - <<'NODE'
+const fs=require('node:fs'),id=process.env.BUILD_ID;fs.writeFileSync('/workspace/successor-diagnostic-seal-input.json',JSON.stringify({roots:['/run/veyviz-private/capture-proof-'+id+'-successor-diagnostics'],publicKey:{path:'/workspace/successor-diagnostic-public.pem',sha256:'160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c'},buildId:id,attempt:'stg133-20261010-'+id})+'\n',{flag:'wx',mode:0o600});
+NODE
+node tools/deploy/cloud-runtime/seal-runtime-originals.mjs /workspace/successor-diagnostic-seal-input.json /workspace/results/successor-diagnostics.sealed.json >/dev/null
+) >/dev/null 2>&1
+printf %s "$$?" >/workspace/results/successor-diagnostic-seal.status; exit 0"""
+    diagnostic_retain=r"""set +e
+printf 1 >/workspace/results/successor-diagnostic-retain.status
+( set -e; [[ "$$BUILD_ID" =~ ^[a-f0-9-]{36}$$ ]]; test "$$(cat /workspace/results/successor-diagnostic-seal.status)" = 0; gcloud storage cp --if-generation-match=0 /workspace/results/successor-diagnostics.sealed.json "gs://veyviz-staging-release-evidence/release-evidence/i5-original17-source-qualification/$$BUILD_ID/pre-cleanup/successor-diagnostics.sealed.json" --project=veyviz-staging --quiet ) >/dev/null 2>&1
+printf %s "$$?" >/workspace/results/successor-diagnostic-retain.status; exit 0"""
+    diagnostic_cleanup=r"""set +e
+printf 1 >/workspace/results/successor-diagnostic-cleanup.status
+( set -e; [[ "$$BUILD_ID" =~ ^[a-f0-9-]{36}$$ ]]; test "$$(cat /workspace/results/successor-diagnostic-retain.status)" = 0; node - <<'NODE'
+const fs=require('node:fs'),id=process.env.BUILD_ID,p='/run/veyviz-private/capture-proof-'+id+'-successor-diagnostics',a=require('node:assert/strict');const dir=fs.lstatSync(p),owner=fs.lstatSync(p+'/owner');a(dir.isDirectory()&&!dir.isSymbolicLink()&&owner.isFile()&&!owner.isSymbolicLink());a.equal(fs.readFileSync(p+'/owner','utf8'),id);for(const n of fs.readdirSync(p)){a(['owner','tests.log','verify.log'].includes(n));const f=p+'/'+n,st=fs.lstatSync(f);a(st.isFile()&&!st.isSymbolicLink());fs.unlinkSync(f)}fs.rmdirSync(p);a(!fs.existsSync(p));
+NODE
+) >/dev/null 2>&1
+printf %s "$$?" >/workspace/results/successor-diagnostic-cleanup.status; exit 0"""
+    request['steps'][anchor+2:anchor+2]=[{'id':'fetch-successor-diagnostic-key','name':cloud,'entrypoint':'bash','args':['-c',diagnostic_key],'env':['BUILD_ID=${BUILD_ID}'],'volumes':volume},{'id':'seal-successor-diagnostics','name':node,'entrypoint':'bash','args':['-c',diagnostic_seal],'env':['BUILD_ID=${BUILD_ID}'],'volumes':volume},{'id':'retain-successor-diagnostics','name':cloud,'entrypoint':'bash','args':['-c',diagnostic_retain],'env':['BUILD_ID=${BUILD_ID}'],'volumes':volume},{'id':'cleanup-successor-diagnostics','name':node,'entrypoint':'bash','args':['-c',diagnostic_cleanup],'env':['BUILD_ID=${BUILD_ID}'],'volumes':volume}]
     marker=r"""set +e
 printf 1 > /workspace/results/successor-image-marker.status
 ( set -e; test "$$(cat /workspace/results/successor-image-proof.status)" = 0
@@ -252,7 +302,7 @@ printf %s "$$rc" > /workspace/results/successor-image-marker.status; exit 0"""
     anchor=next(i for i,item in enumerate(request['steps']) if item['id']=='retain-originals')
     request['steps'].insert(anchor,{'id':'mark-verified-successor-image','name':node,'entrypoint':'bash','args':['-c',marker],'env':['BUILD_ID=${BUILD_ID}','I5_SELECTED_PROOF_NAME='+('phase-proof.json' if phase else 'proof.json')],'volumes':volume})
     for step in request['steps']:
-        if step['id']=='require-complete-source-proof':step['args'][-1]+='; test "$$(cat /workspace/results/successor-image-fetch.status)" = 0; test "$$(cat /workspace/results/successor-image-proof.status)" = 0; test "$$(cat /workspace/results/successor-image-marker.status)" = 0'
+        if step['id']=='require-complete-source-proof':step['args'][-1]+='; test "$$(cat /workspace/results/successor-image-fetch.status)" = 0; test "$$(cat /workspace/results/successor-image-proof.status)" = 0; test "$$(cat /workspace/results/successor-image-marker.status)" = 0'; step['args'][-1]+='; for name in successor-diagnostic-key successor-diagnostic-seal successor-diagnostic-retain successor-diagnostic-cleanup; do test "$$(cat /workspace/results/$$name.status)" = 0; done'
     if not phase:
         selected=r'''set +e
 printf 1 > /workspace/results/selected-source.status
@@ -376,7 +426,7 @@ def build_qualification_request(admission, inputs):
     actual_capture='set -euo pipefail\numask 077\ngcloud storage cp '+repr(actual261.CAPTURE_URI+'#'+actual261.CAPTURE_GENERATION)+' /workspace/inputs/actual261.capture.json --project=veyviz-staging --quiet\nprintf \'%s  %s\\n\' '+actual261.CAPTURE_SHA256+' /workspace/inputs/actual261.capture.json | sha256sum --check --strict\ngcloud builds describe '+actual261.BUILD_ID+' --project=veyviz-staging --region=asia-south1 --format=json > /workspace/inputs/actual261.provider.json'
     fetch_anchor=next(i for i,s in enumerate(request['steps']) if s['id']=='fetch-pinned-inputs')+1
     request['steps'].insert(fetch_anchor,{'id':'fetch-retained-actual261-capture-proof','name':'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0','entrypoint':'bash','args':['-ceu',actual_capture]})
-    actual_env=['BUILD_ID=${BUILD_ID}','I5_ACTUAL_REQUEST_SHA='+inputs['sha256']]
+    actual_env=['BUILD_ID=${BUILD_ID}','I5_ACTUAL_REQUEST_SHA='+inputs['sha256'],'I5_FIXTURE_EXECUTOR_SOURCE_REVISION='+inputs['sourceRevision']]
     for key,raw in [('BASELINE',baseline_raw),('SCOPE',actual_scope),('PLAN',actual_plan)]:
         encoded=base64.b64encode(raw).decode()
         if len(encoded)>9000:raise ValueError('I5_ACTUAL_FLOOR_INPUT_TOO_LARGE')
@@ -387,12 +437,17 @@ def build_qualification_request(admission, inputs):
     test "$$(cat /workspace/results/unit.status)" = 0
     umask 077; mkdir -p /workspace/inputs/actual-floor
     python3 - <<'PY'
-    import base64,hashlib,json,os,pathlib
+    import base64,hashlib,importlib.util,json,os,pathlib,subprocess
     folder=pathlib.Path('/workspace/inputs/actual-floor');pins={}
     for key,name in [('BASELINE','baseline.json'),('SCOPE','scope.json'),('PLAN','qualification-plan.json')]:
         raw=base64.b64decode(os.environ['I5_ACTUAL_'+key+'_B64'],validate=True);assert hashlib.sha256(raw).hexdigest()==os.environ['I5_ACTUAL_'+key+'_SHA'];path=folder/name;path.write_bytes(raw);pins[key]={'path':str(path),'sha256':hashlib.sha256(raw).hexdigest()}
     original=pathlib.Path('/workspace/inputs/original.json');plan=json.loads((folder/'qualification-plan.json').read_bytes())
-    admission={'kind':'qualified-i5-original17-ledger-floor-v2','source':plan['source'],'buildServiceAccount':'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com','recipe':{'baseline':pins['BASELINE'],'scope':pins['SCOPE'],'originalRequest':{'path':str(original),'sha256':hashlib.sha256(original.read_bytes()).hexdigest()}}}
+    revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if revision!=os.environ['I5_FIXTURE_EXECUTOR_SOURCE_REVISION']:raise ValueError('I5_FIXTURE_EXECUTOR_SOURCE_CHANGED')
+    path=pathlib.Path('/workspace/tools/deploy/i5-original17/build-vertical-config.py');spec=importlib.util.spec_from_file_location('i5_actual_fixture_factory',path);factory=importlib.util.module_from_spec(spec);spec.loader.exec_module(factory)
+    source={'source':plan['source'],'serviceAccount':'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'}
+    recipe={'baseline':pins['BASELINE'],'scope':pins['SCOPE'],'originalRequest':{'path':str(original),'sha256':hashlib.sha256(original.read_bytes()).hexdigest()}}
+    admission=factory._fixture_admission(source,recipe,revision)
     (folder/'request-admission.json').write_text(json.dumps(admission))
     PY
     python3 tools/deploy/i5-original17/actual-floor-qualification.test.py > /run/veyviz-private/actual-floor-$$BUILD_ID.log 2>&1

@@ -26,7 +26,9 @@ const headSchema=z.object({version:z.literal(1),identityHash:hash,originalSnapsh
   sequence:z.number().int().positive().max(1000),lastEntryHash:hash,snapshot:PolicyCandidateSnapshotSchema}).strict();
 const chainIdentity=(i:PolicyProgressIdentity)=>policyHash([i.tenantId,i.registryId,i.causalActionId,i.actionId,i.receiptHash]);
 const resultKey=(i:PolicyProgressIdentity)=>policyHash(i);
-const unavailable=()=>new ServiceUnavailableException('prepared_policy_progress_unavailable');
+type ManifestDiagnosticReason='head_schema'|'chain_identity'|'original_snapshot'|'current_snapshot';
+const unavailable=(reason?:ManifestDiagnosticReason)=>{const error=new ServiceUnavailableException('prepared_policy_progress_unavailable');
+  if(reason)Object.defineProperty(error,'progressDiagnosticReason',{value:reason,enumerable:false});return error;};
 
 /** Attributes evaluator writes; this journal never seals a notification reason cut. */
 export class ConfiguredPolicyProgress{
@@ -42,8 +44,10 @@ export class ConfiguredPolicyProgress{
     const current=await snapshotPolicyCandidatesInSession(this.rows,tx.session,i.tenantId,i.registryId,i.causalActionId);
     if(!row){if(policyHash(current)!==originalHash)throw new ServiceUnavailableException('prepared_policy_manifest_changed');return current;}
     const parsed=headSchema.safeParse(row.data);
-    if(!parsed.success||parsed.data.identityHash!==chainIdentity(i)||parsed.data.originalSnapshotHash!==originalHash||
-      !await this.currentSnapshot(tx,i,parsed.data.snapshot,current))throw unavailable();
+    if(!parsed.success)throw unavailable('head_schema');
+    if(parsed.data.identityHash!==chainIdentity(i))throw unavailable('chain_identity');
+    if(parsed.data.originalSnapshotHash!==originalHash)throw unavailable('original_snapshot');
+    if(!await this.currentSnapshot(tx,i,parsed.data.snapshot,current))throw unavailable('current_snapshot');
     const entries=await this.rows.find({...scope,kind:'i4.policy-progress-entry','data.identity.causalActionId':i.causalActionId})
       .sort({'data.sequence':1}).limit(1001).session(tx.session).lean().exec();
     if(entries.length!==parsed.data.sequence)throw unavailable();

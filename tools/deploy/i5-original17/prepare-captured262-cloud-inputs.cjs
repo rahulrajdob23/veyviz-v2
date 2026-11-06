@@ -34,6 +34,7 @@ try{
   const actual=JSON.parse(fs.readFileSync(base+'/gateway-image-provider.actual.json'));
   assert.deepEqual(canon(original),canon(actual),'I5_CAPTURED262_OFFICIAL_IMAGE_PROVIDER_CHANGED');
   stage='CONTROL_INPUTS';fs.mkdirSync(out,{recursive:true,mode:0o700});
+  stage='CONTROL_INPUT_HASH';
   const pins={};
   for(const [key,name] of [['BASELINE','baseline.json'],['SCOPE','scope.json'],['PLAN','qualification-plan.json']]){
     const raw=Buffer.from(process.env['I5_ACTUAL_'+key+'_B64'],'base64');
@@ -41,10 +42,14 @@ try{
     fs.writeFileSync(out+'/'+name,raw,{flag:'wx',mode:0o600});pins[key]={path:out+'/'+name,sha256:sha(raw)};
   }
   const originalRequest='/workspace/inputs/original.json',plan=JSON.parse(fs.readFileSync(out+'/qualification-plan.json'));
-  const admission={kind:'qualified-i5-original17-ledger-floor-v2',source:plan.source,
+  stage='EXECUTOR_SOURCE';
+  const executorSourceRevision=require('node:child_process').execFileSync('git',['-C','/workspace','rev-parse','--verify','HEAD^{commit}'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  assert(/^[a-f0-9]{40}$/.test(executorSourceRevision),'I5_CAPTURED262_EXECUTOR_SOURCE_REFUSED');
+  const admission={kind:'qualified-i5-original17-ledger-floor-v2',source:plan.source,executorSourceRevision,
     buildServiceAccount:'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com',
     recipe:{baseline:pins.BASELINE,scope:pins.SCOPE,qualificationPlan:pins.PLAN,
       originalRequest:{path:originalRequest,sha256:sha(fs.readFileSync(originalRequest))}}};
+  stage='SUCCESSOR_PROOF';
   if(process.env.I5_SELECTED_MODE==='qualified_successor'){
     assert.equal(fs.readFileSync('/workspace/results/successor-image-proof.status','utf8').trim(),'0','I5_CAPTURED262_SUCCESSOR_UNVERIFIED');
     const bindingPath='/workspace/results/successor-image-binding.json',requestPath='/run/veyviz-private/i5-successor-image-'+process.env.BUILD_ID+'/request.json';
@@ -54,6 +59,7 @@ try{
     const descriptor={binding:{path:bindingPath,sha256:sha(bindingRaw)},request:{path:requestPath,sha256:sha(requestRaw)},requestNative:{uri:'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-build-request.original.json',generation:'1793957825203113',sha256:sha(requestRaw)}};
     admission.imageBinding=descriptor;admission.recipe.imageBinding=descriptor;
   }else assert(!process.env.I5_SELECTED_MODE,'I5_CAPTURED262_SUCCESSOR_MODE_REFUSED');
+  stage='ADMISSION_WRITE';
   fs.writeFileSync(out+'/request-admission.json',JSON.stringify(admission),{flag:'wx',mode:0o600});
   const records={};
   for(const [key,name] of [['sealed','sealed.json'],['objectMetadata','object-metadata.json'],['captureProvider','capture-provider.json'],['captureRequest','capture-request.json'],['gatewayProvider','gateway-provider.json'],['gatewayProof','gateway-proof.json'],['gatewayImageProvider','gateway-image-provider.original.json']]){

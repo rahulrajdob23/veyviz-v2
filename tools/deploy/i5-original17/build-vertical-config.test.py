@@ -2,6 +2,9 @@
 import copy
 import importlib.util
 import json
+import os
+import subprocess
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -36,6 +39,30 @@ class SelectedRecipeTests(unittest.TestCase):
         for value in ['selected-source.status','selected-seal','selected-retain','selected-cleanup']:self.assertIn(value,final)
         seal=next(s for s in result['steps'] if s['id']=='seal-selected-originals')['args'][-1]
         self.assertIn('seal-runtime-originals.mjs',seal);self.assertIn('selected-carrier-fixture',seal)
+        diag=['bind-official-successor-image','fetch-successor-diagnostic-key','seal-successor-diagnostics','retain-successor-diagnostics','cleanup-successor-diagnostics','complete262-native-derivation-and-request-validation']
+        self.assertEqual([x for x in ids if x in diag],diag)
+        for value in ['successor-diagnostic-key','successor-diagnostic-seal','successor-diagnostic-retain','successor-diagnostic-cleanup']:self.assertIn(value,final)
+        with tempfile.TemporaryDirectory() as temp:
+            d=Path(temp);docker=d/'docker';removed=d/'removed';docker.write_text("""#!/bin/bash
+case "$1" in
+ ps) if [[ "$*" == *name=* ]]; then test "$MODE" = absent || echo abcdef012345; elif test "$MODE" = owned && test ! -e "$REMOVED"; then echo abcdef012345; fi;;
+ inspect) if test "$MODE" = foreign; then echo another-build; else echo "$BUILD_ID"; fi;;
+ logs) echo fixture;;
+ rm) printf '%s' "$3" > "$REMOVED";;
+ *) exit 1;;
+esac
+""");docker.chmod(0o700)
+            script=FACTORY._owned_mongo_cleanup_script().replace('$$','$').replace('/workspace/results/',str(d)+'/')
+            env={**os.environ,'PATH':str(d)+os.pathsep+os.environ['PATH'],'BUILD_ID':'11111111-1111-4111-8111-111111111111','REMOVED':str(removed)}
+            for mode,expected in [('owned','0'),('foreign','1'),('absent','0')]:
+                removed.unlink(missing_ok=True);env['MODE']=mode
+                result=subprocess.run(['bash','-c',script],env=env,capture_output=True,timeout=10)
+                self.assertEqual(result.returncode,0);self.assertEqual((d/'cleanup.status').read_text(),expected)
+                self.assertEqual(removed.exists(),mode=='owned')
+                if mode=='owned':self.assertEqual(removed.read_text(),'abcdef012345')
+        assembled={'source':{'connectedRepository':{'revision':'a'*40}},'serviceAccount':'fixture'};recipe={'baseline':'fixture'}
+        fixture=FACTORY._fixture_admission(assembled,recipe,'b'*40);self.assertEqual(fixture['executorSourceRevision'],'b'*40);self.assertEqual(fixture['recipe'],recipe);self.assertNotEqual(fixture['source']['connectedRepository']['revision'],fixture['executorSourceRevision'])
+        with self.assertRaisesRegex(ValueError,'^I5_FIXTURE_EXECUTOR_SOURCE_CHANGED$'):FACTORY._fixture_admission(assembled,recipe,'bad')
     def test_changed_descriptor_and_provider_pin_refuse_after_valid_case(self):
         self.build()
         bad=copy.deepcopy(self.admission);bad['recipe']['imageBinding']={'binding':'changed'}

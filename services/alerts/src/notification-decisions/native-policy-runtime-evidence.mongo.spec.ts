@@ -153,10 +153,26 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   }
   // The recovery loop intentionally swallows failures; public diagnostics contain only fixed codes and paths.
   async function diagnosePredicateOwner(child:MeasurementRuleCountsPolicyChild,scope:Parameters<MeasurementRuleCountsPolicyChild['reconcileOwned']>[0],which:'any'|'retry'){
+    const enabled=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true';
+    const manifest=ConfiguredPolicyProgress.prototype.assertManifest,refresh=NativePolicyRuntimeEvidence.prototype.refreshForPredicateInSession;
+    type ManifestArgs=Parameters<ConfiguredPolicyProgress['assertManifest']>;
+    const seen:Array<{owner:ConfiguredPolicyProgress;args:ManifestArgs}>=[],observations:Array<{phase:'before'|'after';outcome:string;reason:string}>=[];
+    const reason=(error:unknown)=>{const value=error&&typeof error==='object'?Reflect.get(error,'progressDiagnosticReason'):undefined;
+      return typeof value==='string'&&['head_schema','chain_identity','original_snapshot','current_snapshot'].includes(value)?value:'other';};
+    const manifestSpy=enabled?jest.spyOn(ConfiguredPolicyProgress.prototype,'assertManifest').mockImplementation(async function(this:ConfiguredPolicyProgress,...args:ManifestArgs){
+      if(seen.length===64)seen.shift();seen.push({owner:this,args});return manifest.apply(this,args);
+    }):undefined;
+    const refreshSpy=enabled?jest.spyOn(NativePolicyRuntimeEvidence.prototype,'refreshForPredicateInSession').mockImplementation(async function(this:NativePolicyRuntimeEvidence,tx,evidence){
+      const owner=Reflect.get(this,'progress');const candidate=seen.filter(item=>item.owner===owner&&item.args[0].session===tx.session).at(-1);
+      const probe=async(phase:'before'|'after')=>{if(!candidate){observations.push({phase,outcome:'missing_context',reason:'other'});return;}
+        try{await manifest.apply(candidate.owner,candidate.args);observations.push({phase,outcome:'accepted',reason:'none'});}
+        catch(error){observations.push({phase,outcome:'refused',reason:reason(error)});}};
+      await probe('before');try{return await refresh.call(this,tx,evidence);}finally{await probe('after');}
+    }):undefined;
     try{await child.reconcileOwned(scope);}catch(error){
       const names=['Error','MissingSchemaError','ZodError','ServiceUnavailableException','ConflictException','ForbiddenException','GoneException','TypeError','MongoServerError','MongooseError'];
-      const codes=['native_policy_runtime_evidence_unavailable','predicate_source_evaluation_unavailable','predicate_count_trigger_unavailable','count_policy_child_unavailable','prepared_policy_operation_unavailable','response_policy_denied','response_result_projection_unavailable','response_policy_follow_up_source_unavailable','alerts_workspace_unavailable','ALERTS_WORKSPACE_PURGED','ALERTS_WORKSPACE_RETRY_EXHAUSTED','measurement_rule_actionable_source_unavailable','configured_action_receipt_unavailable','measurement_immutable_occurrence_unavailable'];
-      const owned=['response-policy/response-policy-result-projection.ts','response-policy/response-policy.service.ts','services/alerts-workspace.store.ts','notification-decisions/predicate-source-evaluation.ts','notification-decisions/prepared-policy-operation.ts','notification-decisions/native-policy-runtime-evidence.ts','measurement-rule-counts/predicate-count-trigger.ts','measurement-rule-counts/measurement-rule-counts-policy-child.ts'];
+      const codes=['native_policy_runtime_evidence_unavailable','predicate_source_evaluation_unavailable','predicate_count_trigger_unavailable','count_policy_child_unavailable','prepared_policy_operation_unavailable','response_policy_denied','response_result_projection_unavailable','response_policy_follow_up_source_unavailable','alerts_workspace_unavailable','ALERTS_WORKSPACE_PURGED','ALERTS_WORKSPACE_RETRY_EXHAUSTED','measurement_rule_actionable_source_unavailable','configured_action_receipt_unavailable','measurement_immutable_occurrence_unavailable','prepared_policy_progress_unavailable'];
+      const owned=['response-policy/response-policy-result-projection.ts','response-policy/response-policy.service.ts','services/alerts-workspace.store.ts','notification-decisions/predicate-source-evaluation.ts','notification-decisions/configured-policy-progress.ts','notification-decisions/prepared-policy-operation.ts','notification-decisions/native-policy-runtime-evidence.ts','measurement-rule-counts/predicate-count-trigger.ts','measurement-rule-counts/measurement-rule-counts-policy-child.ts'];
       const methods=['verifyOpening','preparePredicateCandidates','discover','execute','registerPredicateInSession','enrollPredicate','acquire','consumePredicateInSession','assertPredicateDiscoveryInSession','reconcileOpening'];
       const name=error instanceof Error?error.name:'',message=error instanceof Error?error.message:'',stack=error instanceof Error?error.stack??'':'';
       if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'){
@@ -165,7 +181,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
           if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('invalid_owner');
           const directory=lstatSync(root),owner=lstatSync(marker);
           if(!directory.isDirectory()||directory.isSymbolicLink()||realpathSync(root)!==root||!owner.isFile()||owner.isSymbolicLink()||readFileSync(marker,'utf8')!==id)throw new Error('invalid_scope');
-          const raw=JSON.stringify({name,message,stack})+'\n';if(Buffer.byteLength(raw)>1024*1024)throw new Error('oversize');
+          const raw=JSON.stringify({name,message,stack,progressReason:reason(error),manifestObservations:observations})+'\n';if(Buffer.byteLength(raw)>1024*1024)throw new Error('oversize');
           writeFileSync(root+'/'+which+'.json',raw,{flag:'wx',mode:0o600});
         }catch{throw new Error('fixture_predicate_private_capture_unavailable');}
       }
@@ -173,7 +189,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const code=codes.find(value=>message===value||embedded===value)??'other',safeName=names.includes(name)?name:'other';
       let frame='none';for(const line of stack.split('\n')){for(const path of owned){const i=line.indexOf(path);if(i<0)continue;const match=/^:(\d{1,6}):\d{1,6}(?:\)|$)/.exec(line.slice(i+path.length));if(match){frame=path+':'+match[1];break;}}if(frame!=='none')break;}
       const frames=methods.filter(value=>stack.includes(value));throw new Error(`fixture_predicate_owned_failure:${code}:${safeName}:${frame}:${frames.join(',')||'none'}`);
-    }
+    }finally{refreshSpy?.mockRestore();manifestSpy?.mockRestore();}
   }
   async function closeNative(){
     if(!native?.connection)return;const conn=native.connection,name=native.name;
