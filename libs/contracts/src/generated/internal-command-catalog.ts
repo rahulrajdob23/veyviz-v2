@@ -521,6 +521,7 @@ export const INTERNAL_COMMANDS = [
   'watchlist.ingest_alert_match',
   'watchlist.list',
   'watchlist.match_threshold.resolve',
+  'watchlist.match.receipt.read.v1',
   'watchlist.policy.get',
   'watchlist.policy.update',
   'watchlist.projection.health',
@@ -3220,6 +3221,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'watchlist.match_threshold.resolve',
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'watchlist.match.receipt.read.v1',
     handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
   },
