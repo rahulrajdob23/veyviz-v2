@@ -63,6 +63,7 @@
       "services/analytics",
       "services/analytics/Dockerfile",
       "services/analytics/package.json",
+      "services/analytics/src/native/capture-clock-sample.c",
       "tsconfig.base.json"
     ],
     "api-gateway": [
@@ -227,6 +228,7 @@
       "patches",
       "pnpm-lock.yaml",
       "pnpm-workspace.yaml",
+      "services/analytics/src/native/capture-clock-sample.c",
       "services/operations-ledger",
       "services/operations-ledger/Dockerfile",
       "services/operations-ledger/package.json",
