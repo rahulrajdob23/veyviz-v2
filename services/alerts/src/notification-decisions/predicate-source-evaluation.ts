@@ -108,7 +108,7 @@ export class PredicateSourceEvaluation{
     if(!await check(session))throw unavailable();
     const saved=await this.operations.consumePredicateInSession(session,operation,pin,tx=>this.native.runInSession(tx,native,async wrapped=>{
      await this.native.refreshForPredicateInSession(wrapped,native);
-     const inputs=[...native.inputs,...this.native.healthInputsFor(native),...this.native.predicateInputsFor(native),issued.input];
+     const inputs=[...native.inputs,...this.native.healthInputsFor(native),...this.native.visitInputsFor(native),...this.native.predicateInputsFor(native),issued.input];
      const authority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,authorizePolicy:async()=>false,
       verifyRetainedFact:async fact=>inputs.find(value=>policyHash(value.fact)===policyHash(fact))??null,
       assertCurrent:async(actual,input:VerifiedInput)=>actual.session===session&&inputs.some(value=>policyHash(value)===policyHash(input))&&await check(session)};

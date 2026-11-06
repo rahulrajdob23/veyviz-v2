@@ -50,3 +50,22 @@ it('reopens a ledger deadline only for the same actual native camera anchor',()=
   expect(describeNamedLocationPolicy(snapshot,policy)?.choices.sources).toEqual(expect.arrayContaining([expect.objectContaining({id:'ledger-deadline:acceptance',ledgerRegistryIds:['a']})]));
   policy.selectors[2].registryIds=['foreign'];expect(describeNamedLocationPolicy(snapshot,policy)).toBeNull();
 });
+
+it('exposes only the exact owner-approved visitor source and preserves its real availability',()=>{
+  const snapshot=locationEditorSnapshot(),policy=locationEditorPolicy();
+  const source={sourceId:'visitor',sourceRevision:'1',name:'Late visitor',kind:'visit_state' as const,domainClass:'operational' as const,siteId:'site',registryIds:['a','b'],location:policy.location,providerAvailable:false};
+  snapshot.catalogs.forEach(catalog=>{catalog.externalSources=[source];});
+  policy.selectors.push({id:'visitor',kind:'external_alert',sourceId:'visitor',domainClass:'operational',registryIds:['a','b']});
+  expect(describeNamedLocationPolicy(snapshot,policy)?.choices.sources).toEqual(expect.arrayContaining([expect.objectContaining({id:'visitor',externalRegistryIds:['a','b'],externalKind:'visit_state',providerAvailable:false})]));
+  snapshot.catalogs[1].externalSources=[];expect(describeNamedLocationPolicy(snapshot,policy)).toBeNull();
+});
+
+it('reopens a health input scoped only to a non-anchor member camera',()=>{
+  const snapshot=locationEditorSnapshot(),policy=locationEditorPolicy();
+  const source={sourceId:'coverage-b',sourceRevision:'1',name:'Back camera health',kind:'coverage_observation' as const,domainClass:'health' as const,siteId:'site',registryIds:['b'],location:policy.location,providerAvailable:true};
+  snapshot.catalogs[0].externalSources=[];snapshot.catalogs[1].externalSources=[source];
+  policy.selectors.push({id:'health-b',kind:'external_alert',sourceId:'coverage-b',domainClass:'health',registryIds:['b']});
+  expect(describeNamedLocationPolicy(snapshot,policy)?.choices.sources).toEqual(expect.arrayContaining([expect.objectContaining({id:'coverage-b',externalRegistryIds:['b']})]));
+  snapshot.catalogs[1].externalSources=[];expect(describeNamedLocationPolicy(snapshot,policy)).toBeNull();
+  snapshot.catalogs[1].externalSources=[source];snapshot.catalogs[0].externalSources=[{...source,name:'Conflicting owner read'}];expect(describeNamedLocationPolicy(snapshot,policy)).toBeNull();
+});

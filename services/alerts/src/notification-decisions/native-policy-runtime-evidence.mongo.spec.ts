@@ -1,3 +1,8 @@
+import {registerVisitNativeCases} from './visit-follow-up.native.cases';
+import {VisitFollowUpBindingOwner} from './visit-follow-up-binding.owner';
+import {VisitFollowUpReceiptReader} from './visit-follow-up-receipt.reader';
+import {VisitHistoricalAuthority} from './visit-historical-authority';
+import {bindVisitRuntime,type VisitRuntimeCapability} from './visit-runtime-capability';
 import {createMountedCountOwners,hasMountedPredicateOwner,type MountedCountOwners} from '../measurement-rule-counts/measurement-rule-counts-mounted';
 import {CountReaderAdmissionSchema,CountReaderCompatibilityOwner,type CountReaderReleaseAuthority} from '../response-policy/count-reader-compatibility.owner';
 import {PredicateSourceEvaluation} from './predicate-source-evaluation';
@@ -146,6 +151,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   let sourceOrigin:{policyId:string;key:string;causalActionId:string},allowed:string[],location:PolicyLocationV1,locationEnabled:boolean;
   let healthTimerEnabled=false,ledgerTimerEnabled=false,threeEnabled=false;
   let resolutionCapability:ResolutionExecutionCapability|undefined,staffResolutionMode=false;
+  let visitSources:ResponsePolicySourceOwner|undefined,visitBindings:VisitFollowUpBindingOwner|undefined,visitReader:VisitFollowUpReceiptReader|undefined,visitAuthority:VisitHistoricalAuthority|undefined,visitCapability:VisitRuntimeCapability|undefined;
+  let visitVariant:'both_selected'|'only_visit_selected'|'unrelated_native'|'case_cas'='both_selected',visitNativeRegistry='resource-a';
   let predicateLater:unknown;let predicateMilestones:RuleMilestoneV1[]=[];
   let fixturePredicateRuntime:NotificationRuntime|undefined,fixtureMountedCounts:MountedCountOwners|undefined;
   let workFixture:any,ledgerRuntime:NotificationRuntime|undefined,ledgerConnection:Connection|undefined,ledgerDbName:string|undefined,kernelSpy:jest.SpyInstance|undefined,tokenDir:string|undefined,ledgerPolicyOwner:ResponsePolicyOwner|undefined;
@@ -287,13 +294,15 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       topology=new ResponsePolicyTopologyScope(routes);topology.bindLedgerSources((ledgerRuntime as any).ledgerPolicyCapability());if(healthApprovals)topology.bindExternalSources(healthApprovals);
       Reflect.set(topology,'client',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
   }
-  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'|'predicate'|'predicate_unknown'){
+  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'|'predicate'|'predicate_unknown'|'visit'){
     if(scenario&&scenario!=='ledger'&&scenario!=='resolution'&&scenario!=='predicate'&&scenario!=='predicate_unknown'){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
+    if(scenario==='visit'&&visitVariant==='unrelated_native'){await native.addRegistry('resource-c');allowed=[registryId,'resource-b','resource-c'];}
+    visitNativeRegistry=scenario==='visit'&&visitVariant==='unrelated_native'?'resource-c':registryId;
     selected=policy();selected.tenantId=tenantId;selected.effectiveFrom=start-1000;selected.freshnessMs=10000;
     selected.location={kind:'drawing',id:'geometry-a',siteId:'site-a',revision:'geometry-rev1'};
     selected.selectors=[{id:'crowd',kind:'rule',sourceId:'native-rule',domainClass:'operational',registryIds:[registryId],ruleRevisions:['native-rule-revision'],predicateIndex:0}];
     selected.stages[0].condition=mode==='duration'?{kind:'duration',selectorId:'crowd',minimumMs:2000}:{kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
-    if(scenario&&scenario!=='health'&&scenario!=='ledger'&&scenario!=='resolution'&&scenario!=='predicate'&&scenario!=='predicate_unknown'){selected.maxSources=4;selected.windowMs=120000;selected.freshnessMs=120000;
+    if(scenario&&scenario!=='health'&&scenario!=='ledger'&&scenario!=='resolution'&&scenario!=='predicate'&&scenario!=='predicate_unknown'&&scenario!=='visit'){selected.maxSources=4;selected.windowMs=120000;selected.freshnessMs=120000;
       selected.selectors[0].registryIds=scenario==='recurrences'?[registryId,'resource-b']:[registryId];
       if(scenario==='recurrences')selected.stages[0].condition={kind:'recurrences',selectorId:'crowd',minimum:4};
       else{selected.stages[0].id='high';selected.stages[0].severity='high';selected.selectors.push({...selected.selectors[0],id:'other',registryIds:['resource-b']});
@@ -349,8 +358,6 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       signedUrlCache:new Map(),logger:{log:jest.fn(),warn:jest.fn(),verbose:jest.fn()}}) as AppService;
 
     materializer=app;
-    await routes.save(actor(true),{version:1,tenantId,policyId:selected.policyId,stageId:selected.stages[0].id,routeRef:selected.stages[0].routeRefs[0],recipientId:'recipient',principalId:'principal',
-      revision:1,consent:'opted_in',enabled:true,registryIds:[...allowed],typeKeys:scenario==='health'?['person_down','camera_health']:['person_down'],severities:['low','medium','high','critical'],purposes:scenario==='health'?['operational','health']:['operational'],quietHours:{timezone:'UTC',blocked:[]}},0);
     // Module-composition fixture boundary: the real Count owners and scanner use the same native singleton.
     const fixturePredicate=new PredicateSourceEvaluation(connection,nativeEvidence,operations);
     operations.registerNativePredicateEvidenceOwner(nativeEvidence);
@@ -374,17 +381,37 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(!fixtureMountedCounts||!hasMountedPredicateOwner(fixturePredicateRuntime))throw new Error('fixture_predicate_mount_unavailable');
     const countReadback=new MeasurementRuleReadbackController(native.connection);
     Reflect.set(fixtureMountedCounts.analytics,'client',{send:({cmd}:{cmd:string},input:unknown)=>from(cmd==='analytics.rule-readback.effects.v1'?countReadback.effects(input):native.read(cmd,input)),close:()=>undefined});
+    if(scenario==='visit'){
+      process.env.I3_VISIT_PATH_QUALIFIED='true';
+      if(kind!=='named_location')throw new Error('fixture_visit_named_location_required');
+      await connection.model(AlertTypeEntity.name).create({tenantId,key:'visit-missed',label:'Missed visit',category:'operational',defaultSeverity:'low',enabled:true});
+      visitSources=new ResponsePolicySourceOwner(connection,topology);
+      visitBindings=new VisitFollowUpBindingOwner(connection,visitSources,()=>visitCapability);
+      visitReader=new VisitFollowUpReceiptReader(connection,source);visitAuthority=new VisitHistoricalAuthority(connection,visitReader,visitBindings,()=>now);
+      nativeEvidence.installVisitAuthority(visitAuthority);operations.registerNativeVisitEvidenceOwner(nativeEvidence);
+      visitCapability=bindVisitRuntime(nativeEvidence,operations,visitAuthority);
+      visitSources.bindVisitRuntime({visitSourceCapability:()=>visitCapability} as unknown as NotificationRuntime);
+      const approved=await visitSources.save({tenantId,internalToken:'fixture-token',actorId:'fixture-admin',actorType:'user',permissionId:'alerts.types.configure',allowedCameraIds:[...allowed],
+        body:{approvalId:'visit-source',expectedRevision:0,commandId:'visit-source-create',definition:{name:'Missed visit',enabled:true,siteId:'site-a',registryIds:['resource-b'],location:selected.location,
+          kind:'visit_state',typeKey:'visit-missed',domainClass:'operational',maintenance:'none'}}});
+      selected.maxSources=4;selected.windowMs=120000;selected.freshnessMs=120000;selected.allowedLatenessMs=120000;selected.maxClockErrorMs=5000;
+      selected.selectors.push({id:'visit',kind:'external_alert',sourceId:approved.data.sourceId,domainClass:'operational',registryIds:['resource-b']});
+      if(visitVariant==='unrelated_native')selected.selectors.push({...selected.selectors[0],id:'unrelated',registryIds:['resource-c']});
+      selected.stages[0].condition=visitVariant!=='only_visit_selected'?{kind:'expression',version:1,root:{kind:'all',children:[{kind:'occurrence',selectorId:'crowd'},{kind:'occurrence',selectorId:'visit'}]}}:{kind:'occurrence',selectorId:'visit'};
+    }
+    await routes.save(actor(true),{version:1,tenantId,policyId:selected.policyId,stageId:selected.stages[0].id,routeRef:selected.stages[0].routeRefs[0],recipientId:'recipient',principalId:'principal',
+      revision:1,consent:'opted_in',enabled:true,registryIds:[...allowed],typeKeys:scenario==='health'?['person_down','camera_health']:scenario==='visit'?['person_down','visit-missed']:['person_down'],severities:['low','medium','high','critical'],purposes:scenario==='health'?['operational','health']:['operational'],quietHours:{timezone:'UTC',blocked:[]}},0);
     // Actual config authority/publication pins the complete owner-read named membership, before SOURCE enrollment.
-    const publication=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:undefined,staffResolutionMode,(scenario==='ledger'||threeEnabled)?(ledgerRuntime as any).ledgerPolicyCapability():undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)),scenario==='health'?healthSources:undefined,undefined,resolutionCapability);
+    const publication=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:scenario==='visit'?visitSources:undefined,staffResolutionMode,(scenario==='ledger'||threeEnabled)?(ledgerRuntime as any).ledgerPolicyCapability():undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)),scenario==='health'?healthSources:scenario==='visit'?visitSources:undefined,undefined,resolutionCapability);
     if(scenario==='ledger'||threeEnabled||scenario==='resolution')ledgerPolicyOwner=publication;
     await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
     if((scenario==='predicate'||scenario==='predicate_unknown')){await native.freshBinding('crowd',20,0);await native.freshBinding('queue',1020,6);}
-    else await native.fresh(20);opening=await native.opening();
-    const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:'native-work-grant',expectedGeneration:0,fence:native.fence,
+    else await native.fresh(20,12,visitNativeRegistry);opening=await native.opening(undefined,visitNativeRegistry);
+    const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:'native-work-grant',expectedGeneration:0,fence:native.fences.get(visitNativeRegistry)!,
       commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
-    await rows().create([{tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:registryId,
-      data:{tenantId,registryId,phase:'final',state:'enabled',projectionSeq:1,calibrationVersion:1,payloadHash:opening.receipt.projectionHash}},
-      {tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(registryId,'crowd'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}},
+    await rows().create([{tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:visitNativeRegistry,
+      data:{tenantId,registryId:visitNativeRegistry,phase:'final',state:'enabled',projectionSeq:1,calibrationVersion:1,payloadHash:opening.receipt.projectionHash}},
+      {tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(visitNativeRegistry,'crowd'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}},
       ...((scenario==='predicate'||scenario==='predicate_unknown')?[{tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(registryId,'queue'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}}]:[])]);
 
     if((scenario==='predicate'||scenario==='predicate_unknown')){
@@ -416,7 +443,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const intake=new ConfiguredActionIntake(connection),join=new ConfiguredActionJoin(connection,source);
     Reflect.set(intake,'client',transport);Reflect.set(join,'client',transport);
     try{await intake.accept(opening.receipt);
-      const candidate=await rows().findOne({tenantId,policyId:configuredDetectionPolicyId(tenantId,registryId,eventId),kind:'i4.configured-effect-pending'}).lean().exec();
+      const candidate=await rows().findOne({tenantId,policyId:configuredDetectionPolicyId(tenantId,visitNativeRegistry,eventId),kind:'i4.configured-effect-pending'}).lean().exec();
       if(!candidate)throw new Error('fixture_candidate_missing');expect(await join.reconcile(tenantId,candidate.policyId,candidate.key)).toBe('joined');
       const joined=await rows().findById(candidate._id).lean().exec();sourceOrigin={policyId:candidate.policyId,key:candidate.key,causalActionId:joined!.data.join.sourceCausalActionId};
     }finally{intake.onModuleDestroy();join.onModuleDestroy();}
@@ -594,7 +621,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});return send;
   }
   afterEach(async()=>{
-    fixtureMountedCounts?.analytics.onModuleDestroy();fixtureMountedCounts=undefined;fixturePredicateRuntime=undefined;kernelSpy?.mockRestore();kernelSpy=undefined;if(ledgerConnection){if(ledgerConnection.name!==ledgerDbName||!/^i3_ledger_join_[a-f0-9]{32}$/.test(ledgerConnection.name))throw new Error('foreign ledger cleanup refused');await ledgerConnection.dropDatabase();await ledgerConnection.close();ledgerConnection=undefined;}if(tokenDir){if(!tokenDir.startsWith(join(tmpdir(),'i3-ledger-token-')))throw new Error('foreign token cleanup refused');unlinkSync(join(tokenDir,'token'));rmdirSync(tokenDir);tokenDir=undefined;}ledgerRuntime?.onModuleDestroy();ledgerRuntime=undefined;
+    visitReader?.onModuleDestroy();visitReader=undefined;visitSources=undefined;visitBindings=undefined;visitAuthority=undefined;visitCapability=undefined;delete process.env.I3_VISIT_PATH_QUALIFIED;fixtureMountedCounts?.analytics.onModuleDestroy();fixtureMountedCounts=undefined;fixturePredicateRuntime=undefined;kernelSpy?.mockRestore();kernelSpy=undefined;if(ledgerConnection){if(ledgerConnection.name!==ledgerDbName||!/^i3_ledger_join_[a-f0-9]{32}$/.test(ledgerConnection.name))throw new Error('foreign ledger cleanup refused');await ledgerConnection.dropDatabase();await ledgerConnection.close();ledgerConnection=undefined;}if(tokenDir){if(!tokenDir.startsWith(join(tmpdir(),'i3-ledger-token-')))throw new Error('foreign token cleanup refused');unlinkSync(join(tokenDir,'token'));rmdirSync(tokenDir);tokenDir=undefined;}ledgerRuntime?.onModuleDestroy();ledgerRuntime=undefined;
     nativeOutbox?.onModuleDestroy();operations?.onModuleDestroy();prepared?.onModuleDestroy();decision?.onModuleDestroy();iam?.onModuleDestroy();nativeEvidence?.onModuleDestroy();await topology?.onModuleDestroy();
     try{await native?.close();}finally{wall?.mockRestore();}
   });
@@ -805,6 +832,23 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       await rows().updateOne({_id:Reflect.get(proved,'_id')},{$set:{data:saved}});
     }
   },240000);
+  registerVisitNativeCases({setup:async variant=>{
+    await native.close();start=new Date().getTime()-4000;now=start+50;
+    native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!);
+    Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
+    visitVariant=variant;await setup('named_location','occurrence','visit');
+    if(!visitSources||!visitBindings||!visitAuthority||!visitCapability||!materializer)throw new Error('fixture_visit_owner_missing');
+    const choices=await visitBindings.choices({tenantId,internalToken:'fixture-token',actorId:'fixture-admin',actorType:'user',permissionId:'alerts.response_policies.read',
+      allowedCameraIds:[...allowed],siteId:'site-a',registryId:'resource-b'});
+    if(!choices.available||choices.items.length!==1)throw new Error('fixture_visit_binding_missing');
+    const send=jest.fn(async()=>({providerMessageId:'fixture-only-provider-id'}));let installed=false;
+    const deliveryCounts=async()=>({calls:send.mock.calls.length,jobs:await jobs().countDocuments({tenantId})});
+    const deliver=async(raw:unknown)=>{const fact=ActionableFactSchema.parse(raw),actual=trigger(fact);
+      expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+      if(!installed){provider(send);installed=true;}await nativeOutbox.processDueJobs(new Date(now));return deliveryCounts();};
+    return {tenantId,policy:selected,binding:choices.items[0].binding,connection,app:materializer,source,bindings:visitBindings,native:nativeEvidence,
+      operations,visitAuthority,reader:visitReader!,now:()=>now,advance:async(ms:number)=>{const target=Math.max(now+ms,new Date().getTime()+100);await native.fresh(Math.max(0,target-start),12,visitNativeRegistry);},deliver,deliveryCounts};
+  }});
   async function closedOccurrence(kind:'drawing'|'named_location'='drawing'){
     await setup(kind,'occurrence');const closed=await native.closeEpisode(1020);await materializer.closeRuleEpisode(closed.close);
     const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,

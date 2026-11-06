@@ -54,7 +54,7 @@ export class LedgerSourceEvaluation{
     if(!await check(session))throw unavailable();
     const saved=await this.operations.consumeLedgerInSession(session,operation,pin,tx=>this.native.runInSession(tx,native,async wrapped=>{
      await this.native.refreshForLedgerInSession(wrapped,native);
-     const inputs=[...native.inputs,...this.native.healthInputsFor(native),...this.native.predicateInputsFor(native)],authority:PolicyAuthority={verifyMilestone:async()=>null,
+     const inputs=[...native.inputs,...this.native.healthInputsFor(native),...this.native.visitInputsFor(native),...this.native.predicateInputsFor(native)],authority:PolicyAuthority={verifyMilestone:async()=>null,
       verifyExternal:async(reference,policy)=>reference===`ledger-evidence:${key}`&&policyHash(policy)===policyHash(snapshot.policy)?prepared:null,
       verifyRetainedFact:async(fact,policy)=>policyHash(policy)===policyHash(snapshot.policy)?inputs.find(value=>policyHash(value.fact)===policyHash(fact))??null:null,
       verifyCheckpoint:async checkpoint=>inputs.filter(value=>value.fact.kind==='rule'&&value.fact.checkpoint?.id===checkpoint.checkpointId),

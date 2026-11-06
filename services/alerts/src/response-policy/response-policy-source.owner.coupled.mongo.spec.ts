@@ -1,3 +1,4 @@
+import {bindVisitRuntime} from '../notification-decisions/visit-runtime-capability';
 import {policyHash} from './response-policy.contract';
 // Cloud-only real approval persistence/CAS/purge/type fences. Human envelope, Topology and qualification gate are explicit fixture boundaries.
 import {createConnection,type Connection} from 'mongoose';
@@ -59,6 +60,49 @@ describe('real explicit external-source approval and qualified native publicatio
     await expect(owner.manage({...query,allowedCameraIds:[]})).rejects.toBeDefined();
     await expect(owner.manage({...query,permissionId:'alerts.response_policies.read'})).rejects.toBeDefined();
     await expect(owner.manage({...query,tenantId:'foreign'})).rejects.toBeDefined();
+  });
+  it('admits a cross-camera Visit selector only with an issued current runtime capability and all contributor cameras',async()=>{
+    const previous=process.env.I3_VISIT_PATH_QUALIFIED;
+    try{
+      process.env.I3_VISIT_PATH_QUALIFIED='true';
+      const request={...envelope(),body:{...body(),definition:{...definition(),registryIds:['camera-b'],kind:'visit_state' as const,domainClass:'operational' as const}}};
+      const saved=await owner.save(request);
+      const selected={...policyFixture(),tenantId:'tenant-a',location,selectors:[...policyFixture().selectors,{id:'visit',kind:'external_alert' as const,sourceId:saved.data.sourceId,domainClass:'operational' as const,registryIds:['camera-b']}]};
+      selected.stages[0].condition={kind:'expression',version:1,root:{kind:'all',children:[{kind:'occurrence',selectorId:'crowd'},{kind:'occurrence',selectorId:'visit'}]}};
+      const allowed=new Set(['camera-a','camera-b']);
+      expect(await owner.allows(selected,allowed,false)).toBe(true);
+      expect(await owner.allows(selected,allowed,true)).toBe(false);
+      const choiceRequest={...envelope(),permissionId:'alerts.response_policies.read',body:{registryId:'camera-b'}};
+      expect((await owner.choices(choiceRequest)).data[0].providerAvailable).toBe(false);
+      const forgedOwner=new ResponsePolicySourceOwner(connection,topology);forgedOwner.bindVisitRuntime({visitSourceCapability:()=>({supportsVisitSource:()=>true})} as never);
+      expect(await forgedOwner.allows(selected,allowed,true)).toBe(false);
+      const authority={},native={visitAuthorityInstalled:(value:unknown)=>value===authority,bindVisitOperation:()=>{},visitInputsFor:()=>{},refreshForVisitInSession:()=>{},assertVisitInSession:()=>{},predicateInputsFor:()=>{},predicateProofHashFor:()=>{},predicateProofsInSession:()=>{}},operations={nativeVisitOwner:native,nativeVisitOwnerIs(value:unknown){return this.nativeVisitOwner===value;},enrollVisit:()=>{},acquire:()=>{},consumeVisitInSession:()=>{},advanceVisitSlot:()=>{},clearUnenrolledVisitSlot:()=>{}};
+      const capability=bindVisitRuntime(native as never,operations as never,authority as never);
+      const runtime={visitSourceCapability:()=>capability};owner.bindVisitRuntime(runtime as never);
+      expect(await owner.allows(selected,allowed,true)).toBe(true);
+      expect((await owner.choices(choiceRequest)).data[0].providerAvailable).toBe(true);
+      expect(await owner.allows(selected,new Set(['camera-b']),true)).toBe(false);
+      const unsafe=structuredClone(selected);unsafe.stages[0].condition={kind:'expression',version:1,root:{kind:'any',children:[{kind:'occurrence',selectorId:'crowd'},{kind:'occurrence',selectorId:'visit'}]}};
+      expect(await owner.allows(unsafe,allowed,false)).toBe(true);expect(await owner.allows(unsafe,allowed,true)).toBe(false);
+      unsafe.stages[0].condition={kind:'occurrence',selectorId:'visit'};expect(await owner.allows(unsafe,allowed,false)).toBe(true);expect(await owner.allows(unsafe,allowed,true)).toBe(false);
+      expect(await owner.allows({...selected,selectors:selected.selectors.filter(item=>item.kind!=='rule')},allowed,true)).toBe(false);
+      process.env.I3_VISIT_PATH_QUALIFIED='false';expect(await owner.allows(selected,allowed,true)).toBe(false);
+      process.env.I3_VISIT_PATH_QUALIFIED='true';
+      const changed={...request,body:{...request.body,expectedRevision:1,commandId:'visit-revised'}};await owner.save(changed);
+      expect(await owner.allows(selected,allowed,true)).toBe(false);
+    }finally{if(previous===undefined)delete process.env.I3_VISIT_PATH_QUALIFIED;else process.env.I3_VISIT_PATH_QUALIFIED=previous;}
+  });
+  it('saves a camera-B-only health source and admits it after maintenance clears with full policy scope',async()=>{
+    const healthOwner=new ResponsePolicySourceOwner(connection,topology,{supports:kind=>kind==='coverage_observation'});
+    const request={...envelope(),body:{...body(),definition:{...definition(),registryIds:['camera-b'],kind:'coverage_observation' as const,domainClass:'health' as const,maintenance:'suppress' as const}}};
+    const held=await healthOwner.save(request),allowed=new Set(['camera-a','camera-b']);
+    expect(await healthOwner.current('tenant-a',held.data.sourceId,allowed)).toBeNull();
+    const enabled=await healthOwner.save({...request,body:{...request.body,expectedRevision:1,commandId:'health-active',definition:{...request.body.definition,maintenance:'none'}}});
+    expect(enabled.data.definition.registryIds).toEqual(['camera-b']);expect(enabled.data.definition.location).toEqual(location);
+    expect((await healthOwner.manage({...envelope(),body:{registryId:'camera-b',registryIds:['camera-b']}})).data.approvals).toEqual([enabled.data]);
+    expect(await healthOwner.current('tenant-a',held.data.sourceId,allowed)).toBeNull();expect(await healthOwner.current('tenant-a',enabled.data.sourceId,allowed)).not.toBeNull();
+    const selected={...policyFixture(),tenantId:'tenant-a',location,selectors:[...policyFixture().selectors,{id:'health',kind:'external_alert' as const,sourceId:enabled.data.sourceId,domainClass:'health' as const,registryIds:['camera-b']}]};
+    expect(await healthOwner.allows(selected,allowed,true)).toBe(true);expect(await healthOwner.allows(selected,new Set(['camera-a']),true)).toBe(false);
   });
   it('requires all old and new members during revision changes',async()=>{
     await owner.save(envelope());const changed=envelope();changed.body.expectedRevision=1;changed.body.commandId='move-2';changed.body.definition.registryIds=['camera-b'];changed.allowedCameraIds=['camera-b'];

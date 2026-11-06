@@ -485,3 +485,10 @@ describe('connector policy application', () => {
     ).toBe('failed');
   });
 });
+
+it('passes the observed version and rejects a conflicting SD update before readback', async () => {
+  const fetcher = jest.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => ({ok:false,status:409}));
+  await expect(updateCameraAiHdPolicy({cameraResourceId:'camera-1',enabled:true,sdMode:'always',expectedVersion:7,fetcher:fetcher as unknown as typeof fetch})).rejects.toThrow('(409)');
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({aiHdEnabled:true,sdMode:'always',expectedVersion:7});
+});

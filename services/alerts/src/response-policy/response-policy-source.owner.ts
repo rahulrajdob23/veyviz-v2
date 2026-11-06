@@ -1,3 +1,6 @@
+import {visitPublicationSupported} from '@veyviz/contracts/dist/visit-publication-guard-v1';
+import type {NotificationRuntime} from '../notification-decisions/notification-runtime';
+import {isVisitRuntimeCapability} from '../notification-decisions/visit-runtime-capability';
 import {PolicyCoverageMonitorsResultSchema} from '@veyviz/contracts/dist/policy-coverage-observation-v1';
 import {ResponsePolicyV1Schema,policyWithdrawalCutoff,type Head} from './response-policy.contract';
 import {ConflictException,ForbiddenException} from '@nestjs/common';
@@ -17,6 +20,9 @@ type Envelope=InternalMessage&{actorId?:string;actorType?:string;permissionId?:s
 type Provider={supports(kind:PolicySourceApproval['definition']['kind']):boolean};
 const partition=(tenantId:string)=>`i3-source-approval:${policyHash(tenantId)}`;
 export class ResponsePolicySourceOwner {
+  private visitRuntime?:NotificationRuntime;
+  bindVisitRuntime(runtime:NotificationRuntime){if(this.visitRuntime&&this.visitRuntime!==runtime)throw new Error('visit_runtime_owner_conflict');this.visitRuntime=runtime;}
+  private supports(kind:PolicySourceApproval['definition']['kind']){if(kind!=='visit_state')return this.provider?.supports(kind)===true;const capability=this.visitRuntime?.visitSourceCapability();return isVisitRuntimeCapability(capability)&&capability.supportsVisitSource();}
   private readonly rows:Model<ResponsePolicyRecord<unknown>>;private readonly types:Model<AlertTypeEntity>;private readonly store:MongoResponsePolicyStore;
   constructor(private readonly connection:Connection,private readonly topology:Pick<ResponsePolicyTopologyScope,'currentCameraContext'|'sourceLocationContext'>&Partial<Pick<ResponsePolicyTopologyScope,'bindExternalSources'|'publishedSourceLocationCurrent'>>,private readonly provider?:Provider){
     this.rows=connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL);this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);this.store=new MongoResponsePolicyStore(connection);this.topology.bindExternalSources?.(this);
@@ -71,13 +77,15 @@ export class ResponsePolicySourceOwner {
     const cuts=await this.cuts(tenantId,value.definition,session);return cuts?.scopeHash===value.scopeHash&&cuts.typeHash===value.typeHash?value:null;
   }
   async allows(policy:ResponsePolicyV1,allowed:ReadonlySet<string>,requireProvider:boolean,tx?:PolicyTransaction){
+    const visits=new Set<string>();
     for(const selector of policy.selectors.filter(item=>item.kind==='external_alert')){
       if(selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined)return false;
       const current=await this.current(policy.tenantId,selector.sourceId,allowed,tx?.session);
+      if(current?.definition.kind==='visit_state')visits.add(selector.id);
       if(!current||current.definition.siteId!==policy.location.siteId||policyHash(current.definition.location)!==policyHash(policy.location)||current.definition.domainClass!==selector.domainClass||
-        selector.registryIds.some(id=>!current.definition.registryIds.includes(id))||requireProvider&&!this.provider?.supports(current.definition.kind))return false;
+        selector.registryIds.some(id=>!current.definition.registryIds.includes(id))||requireProvider&&(!this.supports(current.definition.kind)||(current.definition.kind==='visit_state'&&(!policy.selectors.some(anchor=>anchor.kind==='rule')||policy.selectors.some(item=>item.registryIds.some(id=>!allowed.has(id)))))))return false;
     }
-    return true;
+    return !requireProvider||visitPublicationSupported(policy,visits);
   }
   async monitors(payload:InternalMessage){
     requireInternalServiceToken(payload);const tenantId=ref.parse(payload.tenantId),data=[];
@@ -123,7 +131,7 @@ export class ResponsePolicySourceOwner {
       const allEligible=contexts.every(value=>{if(!value)return false;const match=selectAlertTypeForScope(candidates.filter(row=>row.key===key),{cameraId:value.registryId,siteId:value.siteId,agentId:value.agentId,zoneId:value.zoneId,floorId:value.floorId});return Boolean(match&&match.enabled!==false&&!match.schedule);});
       return allEligible&&selected&&selected.label?.trim()?[{key,label:selected.label.trim()}]:[];
     });
-    return PolicySourceManageResultSchema.parse({data:{approvals,types,providerAvailable:this.provider?.supports('coverage_observation')===true}});
+    return PolicySourceManageResultSchema.parse({data:{approvals,types,providerAvailable:this.supports('coverage_observation')}});
   }
   async choices(payload:Envelope){
     const actor=this.actor(payload,'alerts.response_policies.read'),request=PolicySourceChoicesRequestSchema.parse(payload.body).registryId;
@@ -135,7 +143,7 @@ export class ResponsePolicySourceOwner {
       if(!await this.topology.sourceLocationContext(actor.tenantId,current.definition.location,current.definition.registryIds,actor.actorId,actor.allowed))continue;
       choices.push({sourceId:current.sourceId,sourceRevision:String(current.revision),name:current.definition.name,kind:current.definition.kind,
         domainClass:current.definition.domainClass,siteId:current.definition.siteId,registryIds:current.definition.registryIds,location:current.definition.location,
-        providerAvailable:this.provider?.supports(current.definition.kind)===true});}
+        providerAvailable:this.supports(current.definition.kind)});}
     return {data:choices};
   }
 }

@@ -36,6 +36,12 @@ export class OperationsLedgerCommandController {
     return this.delegate('operations.ledger.events', payload);
   }
 
+  @MessagePattern({ cmd: 'operations.ledger.visit-follow-up.binding.read.v1' })
+  readVisitFollowUpBinding(@Payload() payload:unknown) { return this.operationsLedger.readVisitFollowUpBinding(payload); }
+
+  @MessagePattern({ cmd: 'operations.ledger.visit-follow-up.receipt.read.v1' })
+  readVisitFollowUpReceipt(@Payload() payload:unknown) { return this.operationsLedger.readVisitFollowUpReceipt(payload); }
+
   @MessagePattern({ cmd: 'operations.ledger.visits.create.v1' })
   createVisit(@Payload() payload: unknown) { return this.delegate('operations.ledger.visits.create.v1', payload); }
 

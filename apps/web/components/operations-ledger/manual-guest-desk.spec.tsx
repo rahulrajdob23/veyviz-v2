@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ManualGuestDesk } from './manual-guest-desk';
-import { createGuest, guestAreas, guestVisits, ManualGuestError, transitionGuest } from '@/lib/manual-guest';
+import { createGuest, guestAreas, guestFollowUpChoices, guestFollowUpLabel, guestVisits, ManualGuestError, transitionGuest } from '@/lib/manual-guest';
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
@@ -12,7 +12,7 @@ jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { roles: ['viewer'], permissions: rights, scopedPermissions: [] }, loading: false, error: null }) }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: { tenant: 'tenant-a' } }) }));
 jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
-jest.mock('@/lib/manual-guest', () => ({ ...jest.requireActual('@/lib/manual-guest'), guestAreas: jest.fn(), guestVisits: jest.fn(), createGuest: jest.fn(), transitionGuest: jest.fn() }));
+jest.mock('@/lib/manual-guest', () => ({ ...jest.requireActual('@/lib/manual-guest'), guestAreas: jest.fn(), guestFollowUpChoices: jest.fn(), guestFollowUpLabel: jest.fn(), guestVisits: jest.fn(), createGuest: jest.fn(), transitionGuest: jest.fn() }));
 
 beforeEach(() => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -20,6 +20,8 @@ beforeEach(() => {
   let sequence = 0; Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `00000000-0000-4000-8000-${String(++sequence).padStart(12, '0')}` });
   jest.mocked(guestAreas).mockResolvedValue({ choices: [{ siteId: 'site-a', areaId: 'area-private', label: 'Reception', cameras:[{registryId:'camera-private',label:'Entrance camera',writable:true}] }], hasMore: true, cameraChoicesAvailable:true,cameraBindingAvailable:true });
   jest.mocked(guestVisits).mockResolvedValue([]);
+  jest.mocked(guestFollowUpChoices).mockResolvedValue({available:false,items:[],limited:false});
+  jest.mocked(guestFollowUpLabel).mockResolvedValue({label:'Late guest · Visitor response'});
 });
 
 it('creates a host-unassigned visit with a stable retry and never displays its private references', async () => {
@@ -175,4 +177,33 @@ it('records an explicitly configured camera arrival deadline and reopens its sta
   expect(jest.mocked(createGuest).mock.calls[0][1]).toMatchObject({ cameraRegistryId: 'camera-private', arrivalFollowUp: { deadlineAt: new Date('2099-11-04T09:30').toISOString() } });
   expect(host.textContent).toContain('Arrival follow-up: Pending'); expect(host.textContent).not.toContain('Save camera');
   await act(async () => root.unmount());
+});
+
+it('binds an explicitly selected approved response source to the visit deadline',async()=>{
+ const binding={sourceId:'source',sourceRevision:1,sourceApprovalHash:'b'.repeat(64),policyId:'policy',policyRevision:1,policyHash:'a'.repeat(64),label:'Late guest · Visitor response',location:{kind:'camera' as const,id:'camera-private',siteId:'site-a',revision:'r'},typeKey:'visit-missed',registryId:'camera-private',registryIds:['camera-private'],siteId:'site-a'};
+ jest.mocked(guestAreas).mockResolvedValue({choices:[{siteId:'site-a',areaId:'area-private',label:'Reception',cameras:[{registryId:'camera-private',label:'Entrance camera',writable:true}]}],hasMore:false,cameraChoicesAvailable:true,cameraBindingAvailable:true,arrivalFollowUpAvailable:true});
+ jest.mocked(guestFollowUpChoices).mockResolvedValue({available:true,items:[{binding,label:'Late guest · Visitor response'}],limited:false});
+ jest.mocked(createGuest).mockResolvedValue({id:'visit:one',state:'expected',version:1});
+ const host=document.createElement('div'),root=createRoot(host);await act(async()=>root.render(<ManualGuestDesk/>));
+ const area=host.querySelector('select')!;await act(async()=>{area.value='area-private';area.dispatchEvent(new Event('change',{bubbles:true}));});
+ const camera=Array.from(host.querySelectorAll('label')).find(label=>label.textContent?.startsWith('Camera (optional)'))!.querySelector('select')!;
+ await act(async()=>{camera.value='camera-private';camera.dispatchEvent(new Event('change',{bubbles:true}));host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();await Promise.resolve();});
+ const source=Array.from(host.querySelectorAll('label')).find(label=>label.textContent?.startsWith('Response source'))!.querySelector('select')!;
+ expect(source.textContent).toContain('Late guest · Visitor response');expect(host.textContent).not.toContain('sourceRevision');
+ await act(async()=>{source.value=JSON.stringify(binding);source.dispatchEvent(new Event('change',{bubbles:true}));});
+ const times=host.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]');
+ for(const [index,value] of ['2099-11-04T09:30','2099-11-04T09:00','2099-11-04T10:00'].entries())await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(times[index],value);times[index].dispatchEvent(new Event('input',{bubbles:true}));});
+ await act(async()=>Array.from(host.querySelectorAll('button')).find(button=>button.textContent==='Record expected guest')!.click());
+ expect(jest.mocked(createGuest)).toHaveBeenCalledWith('scope-a',expect.objectContaining({arrivalFollowUp:expect.objectContaining({binding})}),expect.any(AbortSignal));
+ await act(async()=>root.unmount());
+});
+
+it('reopens the saved source label only through the scoped owner read',async()=>{
+ jest.mocked(guestVisits).mockResolvedValue([{id:'visit:one',tenantId:'tenant-a',siteId:'site-a',areaId:'area-private',visitRef:`v_${'a'.repeat(32)}`,hostRef:null,expectedFrom:'2026-11-04T09:00:00.000Z',expectedUntil:'2026-11-04T10:00:00.000Z',updatedAt:'2026-11-04T09:00:00.000Z',state:'expected',version:1,cameraRegistryId:'camera-private',arrivalFollowUp:{deadlineAt:'2026-11-04T09:30:00.000Z',status:'pending',cycleId:'cycle',responseSourceConfigured:true}}]);
+ const host=document.createElement('div'),root=createRoot(host);await act(async()=>root.render(<ManualGuestDesk/>));
+ const area=host.querySelector('select')!;await act(async()=>{area.value='area-private';area.dispatchEvent(new Event('change',{bubbles:true}));});
+ expect(host.textContent).toContain('Response source configured');expect(host.textContent).not.toContain('Late guest · Visitor response');
+ await act(async()=>{Array.from(host.querySelectorAll('button')).find(button=>button.textContent==='Show response source')!.click();await Promise.resolve();});
+ expect(jest.mocked(guestFollowUpLabel)).toHaveBeenCalledWith('scope-a','site-a','area-private','visit:one',expect.any(AbortSignal));
+ expect(host.textContent).toContain('Late guest · Visitor response');await act(async()=>root.unmount());
 });

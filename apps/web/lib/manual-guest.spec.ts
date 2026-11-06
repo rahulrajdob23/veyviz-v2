@@ -1,4 +1,4 @@
-import { createGuest, guestAreas, guestVisits, transitionGuest } from './manual-guest';
+import { createGuest, guestAreas, guestFollowUpChoices, guestFollowUpLabel, guestVisits, transitionGuest } from './manual-guest';
 import { authenticatedFetch } from './authenticated-fetch';
 
 jest.mock('./authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
@@ -41,4 +41,14 @@ it('rejects mutation receipts that do not match the requested operation', async 
 it('falls back to strict legacy area choices only when an older Gateway rejects the opt-in query',async()=>{
   jest.mocked(authenticatedFetch).mockResolvedValueOnce({ok:false,status:400,headers:new Headers()} as Response).mockResolvedValueOnce(response({choices:[{siteId:'site',areaId:'area',label:'Gate'}],hasMore:false}));
   await expect(guestAreas('scope','site')).resolves.toEqual({choices:[{siteId:'site',areaId:'area',label:'Gate',cameras:[]}],hasMore:false,cameraChoicesAvailable:false,cameraBindingAvailable:false});
+});
+
+it('accepts only current camera source choices and an exact scoped saved label',async()=>{
+ const binding={sourceId:'source',sourceRevision:1,sourceApprovalHash:'b'.repeat(64),policyId:'policy',policyRevision:1,policyHash:'a'.repeat(64),label:'Visitor response',location:{kind:'camera',id:'camera',siteId:'site',revision:'r'},typeKey:'visit-missed',registryId:'camera',registryIds:['camera'],siteId:'site'};
+ jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({available:true,items:[{binding,label:'Visitor response'}],limited:false}));
+ await expect(guestFollowUpChoices('scope','site','camera')).resolves.toMatchObject({items:[{label:'Visitor response'}]});
+ jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({available:true,items:[{binding,label:'Visitor response'}],limited:false}));
+ await expect(guestFollowUpChoices('scope','site','other')).rejects.toMatchObject({status:503});
+ jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({label:'Visitor response'}));
+ await expect(guestFollowUpLabel('scope','site','area','visit')).resolves.toEqual({label:'Visitor response'});
 });

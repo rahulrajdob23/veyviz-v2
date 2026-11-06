@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import {VisitFollowUpBindingSchema} from './visit-follow-up-v1';
 
 const reference = z.string().trim().min(1).max(200);
 const version = z.number().int().nonnegative().safe();
@@ -10,7 +11,7 @@ const scope = { siteId: reference, areaId: reference };
 const actor = { actorId: reference, actorRole: reference };
 const create = z.object({ ...scope, commandId: reference, expectedVersion: z.literal(0),
   visitRef: z.string().regex(/^v_[a-f0-9]{32}$/), hostRef: z.string().regex(/^h_[a-f0-9]{32}$/).nullable(),
-  expectedFrom: instant, expectedUntil: instant, cameraRegistryId: reference.optional(), arrivalFollowUp: z.object({ deadlineAt: instant }).strict().optional() }).strict();
+  expectedFrom: instant, expectedUntil: instant, cameraRegistryId: reference.optional(), arrivalFollowUp: z.object({ deadlineAt: instant, binding: VisitFollowUpBindingSchema.optional() }).strict().optional() }).strict();
 function windowValid(value: { expectedFrom: string; expectedUntil: string; cameraRegistryId?: string; arrivalFollowUp?: { deadlineAt: string } }, context: z.RefinementCtx) {
   if (value.arrivalFollowUp && !value.cameraRegistryId) context.addIssue({ code: 'custom', path: ['arrivalFollowUp'], message: 'Camera is required for arrival follow-up' });
   const duration = Date.parse(value.expectedUntil) - Date.parse(value.expectedFrom);
@@ -31,7 +32,7 @@ export const ManualGuestMutationResultSchema = z.object({ id: reference, state: 
   version: z.number().int().positive().safe() }).strict();
 export const ManualGuestVisitSchema = ManualGuestMutationResultSchema.extend({ tenantId: reference, ...scope,
   visitRef: create.shape.visitRef, hostRef: create.shape.hostRef, expectedFrom: instant, expectedUntil: instant,
-  updatedAt: instant, cameraRegistryId: reference.optional(), arrivalFollowUp: z.object({ deadlineAt: instant, status: z.enum(['pending', 'fulfilled', 'missed']), cycleId: reference, missedAt: instant.optional() }).strict().optional() }).strict();
+  updatedAt: instant, cameraRegistryId: reference.optional(), arrivalFollowUp: z.object({ deadlineAt: instant, status: z.enum(['pending', 'fulfilled', 'missed']), cycleId: reference, missedAt: instant.optional(), responseSourceConfigured: z.literal(true).optional() }).strict().optional() }).strict();
 export type ManualGuestCreateBody = z.infer<typeof ManualGuestCreateBodySchema>;
 export type ManualGuestListBody = z.infer<typeof ManualGuestListBodySchema>;
 export type ManualGuestTransitionBody = z.infer<typeof ManualGuestTransitionBodySchema>;

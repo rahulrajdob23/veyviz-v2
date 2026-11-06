@@ -554,6 +554,7 @@ function AuthorizedInventoryPage({
     enabled: boolean,
     directFeed?: Extract<DirectFeedAuthorization, { ok: true }>,
     sdMode?: 'always' | 'on_demand',
+    expectedVersion?: number,
   ) => {
     // Optimistic update. Delivery mode is never claimed optimistically: it is applied only
     // from the authoritative readback, because a direct feed has no fallback.
@@ -571,6 +572,7 @@ function AuthorizedInventoryPage({
         fetcher: fetch,
         directFeed,
         sdMode,
+        expectedVersion,
       });
       setCameras((prev) =>
         prev.map((item) =>
@@ -617,6 +619,7 @@ function AuthorizedInventoryPage({
             : c,
         ),
       );
+      if (expectedVersion !== undefined) await refetchCameras().catch(() => undefined);
       console.error('Failed to update AI HD', error);
       toast({
         title: directFeed ? copy.cameras.directFeedUpdateFailed : copy.analytics.aiHdToggleFailed,
@@ -947,13 +950,14 @@ function AuthorizedInventoryPage({
                                         : undefined
                                     }
                                     onSaveSdMode={
-                                      canWriteCameraPolicy
+                                      canWriteCameraPolicy && typeof camera.streamPolicy?.aiHdEnabled === 'boolean' && Number.isSafeInteger(camera.streamPolicy?.version) && (camera.streamPolicy?.version ?? 0) >= 1
                                         ? (mode) =>
                                             handleToggleAiHd(
                                               camera,
                                               camera.streamPolicy?.aiHdEnabled === true,
                                               undefined,
                                               mode,
+                                              camera.streamPolicy?.version,
                                             )
                                         : undefined
                                     }
@@ -992,13 +996,14 @@ function AuthorizedInventoryPage({
                                         : undefined
                                     }
                                     onSaveSdMode={
-                                      canWriteCameraPolicy
+                                      canWriteCameraPolicy && typeof camera.streamPolicy?.aiHdEnabled === 'boolean' && Number.isSafeInteger(camera.streamPolicy?.version) && (camera.streamPolicy?.version ?? 0) >= 1
                                         ? (mode) =>
                                             handleToggleAiHd(
                                               camera,
                                               camera.streamPolicy?.aiHdEnabled === true,
                                               undefined,
                                               mode,
+                                              camera.streamPolicy?.version,
                                             )
                                         : undefined
                                     }
@@ -1033,7 +1038,7 @@ function AuthorizedInventoryPage({
                         onEdit={canWriteCameraPolicy ? () => setEditingCamera(camera) : undefined}
                         onDelete={canDeleteCameras ? () => handleDeleteCamera(camera.id) : undefined}
                         onToggleAiHd={canWriteCameraPolicy ? (enabled) => handleToggleAiHd(camera, enabled) : undefined}
-                        onSaveSdMode={canWriteCameraPolicy ? (mode) => handleToggleAiHd(camera, camera.streamPolicy?.aiHdEnabled === true, undefined, mode) : undefined}
+                        onSaveSdMode={canWriteCameraPolicy && typeof camera.streamPolicy?.aiHdEnabled === 'boolean' && Number.isSafeInteger(camera.streamPolicy?.version) && (camera.streamPolicy?.version ?? 0) >= 1 ? (mode) => handleToggleAiHd(camera, camera.streamPolicy?.aiHdEnabled === true, undefined, mode, camera.streamPolicy?.version) : undefined}
                         onSaveAiHdDelivery={canWriteCameraPolicy ? (authorization) => handleToggleAiHd(camera, true, authorization) : undefined}
                       />
                     ))}
@@ -2702,7 +2707,7 @@ function CameraRow({
               <select
                 aria-label={copy.cameras.sdMode}
                 className="border-border bg-background rounded border p-1"
-                value={camera.streamPolicy?.sdMode ?? 'always'}
+                value={camera.streamPolicy?.sdMode === 'always' || camera.streamPolicy?.sdMode === 'on_demand' ? camera.streamPolicy.sdMode : ''}
                 disabled={!onSaveSdMode || sdModePending}
                 onChange={async (event) => {
                   if (!onSaveSdMode) return;
@@ -2717,9 +2722,18 @@ function CameraRow({
                   }
                 }}
               >
+                <option value="" disabled>{copy.cameras.sdUnknown}</option>
                 <option value="on_demand">{copy.cameras.sdOnDemand}</option>
                 <option value="always">{copy.cameras.sdAlways}</option>
               </select>
+                {camera.streamPolicy?.sdMode === 'always' && (camera.streamPolicy.sdEnabled !== true || camera.streamPolicy.sdCloudEnabled === false) && (
+                  <button type="button" disabled={!onSaveSdMode || sdModePending} onClick={async () => {
+                    if (!onSaveSdMode) return;
+                    setSdModePending(true);
+                    try { await onSaveSdMode('always'); } catch { /* Handler displays the failure. */ }
+                    finally { setSdModePending(false); }
+                  }}>{copy.cameras.sdReapply}</button>
+                )}
               <Badge variant="outline" role="status">
                 {policyApplication === 'applied'
                   ? copy.cameras.policyApplied

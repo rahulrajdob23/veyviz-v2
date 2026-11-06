@@ -1,3 +1,4 @@
+import {MongoModule} from '../config/mongo.module';
 import {ConfiguredCountReaderReleaseAuthority} from '../response-policy/count-reader-release.authority';
 import {CountReaderReleaseController,D4_COUNT_READER_OWNER} from '../response-policy/count-reader-release.controller';
 import {MeasurementRuleCountsService} from '../measurement-rule-counts/measurement-rule-counts.service';
@@ -179,5 +180,6 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
           (tx,policy,state,actionables)=>new ResponsePolicyResultProjection(connection).record(tx,policy,state,actionables),notificationRuntime.resolutionExecutionCapability()),
     },
   ],
+  exports:[MongoModule,AppService,ResponsePolicySourceOwner,AlertsOutboxStore,NotificationRuntime,PreparedPolicyOperation],
 })
 export class AlertsCoreModule {}

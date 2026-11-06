@@ -720,6 +720,8 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     rebuild: 'lpr.visit_sessions.rebuild',
   },
   operationsLedger: {
+    visitFollowUpBindingRead: 'operations.ledger.visit-follow-up.binding.read.v1',
+    visitFollowUpReceiptRead: 'operations.ledger.visit-follow-up.receipt.read.v1',
     visitsChoices: 'operations.ledger.visits.choices.v1',
     visitsCreate: 'operations.ledger.visits.create.v1',
     visitsList: 'operations.ledger.visits.list.v1',
@@ -762,6 +764,9 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     upload: 'reports.upload',
   },
   alerts: {
+    visitFollowUpBindingRead: 'alerts.visit-follow-up.binding.read.v1',
+    visitFollowUpBindingChoices: 'alerts.visit-follow-up.binding.choices.v1',
+    visitFollowUpCreate: 'alerts.visit-follow-up.create.v1',
     create: 'alerts.create',
     manualIncidentCreate: 'alerts.incidents.manual.create.v1',
     detail: ALERTS_OBJECT_INTERNAL_COMMANDS.detail,

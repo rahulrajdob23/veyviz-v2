@@ -69,6 +69,20 @@ export class OperationsLedgerController {
     return this.operationsLedger.listVisitChoices({ tenantId, user: req.user, sourceIp: this.sourceIp(req), query });
   }
 
+  @Get('visits/follow-up-choices')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger_visits.write')
+  visitFollowUpChoices(@Tenant() tenantId:string,@Req() req:Request & {user?:RequestUser},@Query('siteId') siteId:string,@Query('registryId') registryId:string){
+    return this.operationsLedger.visitFollowUpChoices({tenantId,user:req.user,sourceIp:this.sourceIp(req),siteId,registryId});
+  }
+
+  @Get('visits/:id/follow-up-binding')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger_visits.write')
+  visitFollowUpBinding(@Tenant() tenantId:string,@Req() req:Request & {user?:RequestUser},@Param('id') visitId:string,@Query('siteId') siteId:string,@Query('areaId') areaId:string){
+    return this.operationsLedger.visitFollowUpBinding({tenantId,user:req.user,sourceIp:this.sourceIp(req),visitId,siteId,areaId});
+  }
+
   @Get('visits')
   @Roles('admin', 'viewer')
   @RequirePermission('operations.ledger_visits.read')

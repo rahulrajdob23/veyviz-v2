@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { VisitFollowUpChoicesResultSchema,VisitFollowUpBindingResultSchema,VisitFollowUpLabelResultSchema } from '@veyviz/contracts/dist/visit-follow-up-v1';
 import { StaffEnabledReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import {
   ForbiddenException,
@@ -69,6 +70,7 @@ type ScopedInput = {
 export class OperationsLedgerService {
   private readonly analyticsClient: ClientProxy;
   private visitTopologyClient?: ClientProxy;
+  private visitAlertsClient?: ClientProxy;
 
   constructor(private readonly objectAuth: OperationsLedgerObjectAuth, @Optional() private readonly iam?: IamService,
     @Optional() private readonly permissionsResolver?: PermissionsResolverService) {
@@ -90,7 +92,7 @@ export class OperationsLedgerService {
     });
   }
 
-  onModuleDestroy(){this.visitTopologyClient?.close();this.analyticsClient.close();}
+  onModuleDestroy(){this.visitTopologyClient?.close();this.visitAlertsClient?.close();this.analyticsClient.close();}
 
   private async sendVisit(cmd: InternalCommandName, payload: InternalMessage) {
     try {
@@ -111,6 +113,32 @@ export class OperationsLedgerService {
     if (!Array.isArray(allowedCameraIds) || !allowedCameraIds.length || allowedCameraIds.length > 500)
       throw new ForbiddenException('Visit camera scope is unavailable.');
     return { tenantId, allowedCameraIds, actorId, actorRole };
+  }
+
+  async visitFollowUpBinding(input:ScopedInput & {siteId:string;areaId:string;visitId:string}){
+    const ref=z.string().trim().min(1).max(200),siteId=ref.parse(input.siteId),areaId=ref.parse(input.areaId),visitId=ref.parse(input.visitId);
+    const visit=await this.visitScope(input,'operations.ledger_visits.write'),policy=await this.scope(input,'alerts.response_policies.read',true);
+    if(!Array.isArray(policy.allowedCameraIds))throw new ForbiddenException('Visit response source is unavailable.');
+    const raw=await firstValueFrom(this.analyticsClient.send({cmd:API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitFollowUpBindingRead},withInternalToken({tenantId:visit.tenantId,allowedCameraIds:visit.allowedCameraIds,body:{siteId,areaId,visitId,actorId:visit.actorId,actorRole:visit.actorRole}})).pipe(timeout(5000)));
+    const parsed=VisitFollowUpBindingResultSchema.parse(raw),binding=parsed.data;
+    if(!binding||binding.siteId!==siteId||!visit.allowedCameraIds.includes(binding.registryId)||binding.registryIds.some(id=>!policy.allowedCameraIds!.includes(id)))throw new ForbiddenException('Visit response source is unavailable.');
+    const freshVisit=await this.visitScope(input,'operations.ledger_visits.write'),freshPolicy=await this.scope(input,'alerts.response_policies.read',true);
+    if(!Array.isArray(freshPolicy.allowedCameraIds)||!freshVisit.allowedCameraIds.includes(binding.registryId)||binding.registryIds.some(id=>!freshPolicy.allowedCameraIds!.includes(id)))throw new ForbiddenException('Visit response source is unavailable.');
+    return VisitFollowUpLabelResultSchema.parse({label:binding.label});
+  }
+
+  async visitFollowUpChoices(input:ScopedInput & {siteId:string;registryId:string}){
+    const ref=z.string().trim().min(1).max(200),siteId=ref.parse(input.siteId),registryId=ref.parse(input.registryId);
+    const visit=await this.visitScope(input,'operations.ledger_visits.write'),policy=await this.scope(input,'alerts.response_policies.read',true);
+    if(!Array.isArray(policy.allowedCameraIds)||!visit.allowedCameraIds.includes(registryId)||!policy.allowedCameraIds.includes(registryId)||process.env.ALERTS_SERVICE_TLS_ENABLED?.trim().toLowerCase()!=='true')throw new ForbiddenException('Visit response choices are unavailable.');
+    const actor=this.actor(input.user),allowed=policy.allowedCameraIds;
+    this.visitAlertsClient??=createInternalTcpClient({hostEnvKeys:['ALERTS_SERVICE_HOST'],portEnvKeys:['ALERTS_SERVICE_PORT'],tlsEnabledEnvKeys:['ALERTS_SERVICE_TLS_ENABLED'],defaultHost:'alerts-service',defaultPort:7001});
+    const raw=await firstValueFrom(this.visitAlertsClient.send({cmd:API_GATEWAY_INTERNAL_COMMANDS.alerts.visitFollowUpBindingChoices},withInternalToken({tenantId:visit.tenantId,actorId:actor.actorId,actorType:'user',permissionId:'alerts.response_policies.read',allowedCameraIds:allowed,siteId,registryId})).pipe(timeout(5000)));
+    const parsed=VisitFollowUpChoicesResultSchema.parse(raw);
+    if(parsed.items.some(item=>item.binding.siteId!==siteId||item.binding.registryId!==registryId||item.binding.registryIds.some(id=>!allowed.includes(id))))throw new ServiceUnavailableException('Visit response choices are unavailable.');
+    const freshVisit=await this.visitScope(input,'operations.ledger_visits.write'),freshPolicy=await this.scope(input,'alerts.response_policies.read',true);
+    if(!Array.isArray(freshPolicy.allowedCameraIds)||!freshVisit.allowedCameraIds.includes(registryId)||JSON.stringify([...freshPolicy.allowedCameraIds].sort())!==JSON.stringify([...allowed].sort()))throw new ForbiddenException('Visit response choices are unavailable.');
+    return parsed;
   }
 
   async listVisitChoices(input: ScopedInput & { query: ManualGuestChoicesQuery }) {
@@ -154,6 +182,10 @@ export class OperationsLedgerService {
   async createVisit(input: ScopedInput & { body: ManualGuestCreateBody }) {
     const body = ManualGuestCreateBodySchema.parse(input.body);
     const { tenantId, allowedCameraIds, actorId, actorRole } = await this.visitScope(input, 'operations.ledger_visits.write');
+    if(body.arrivalFollowUp?.binding){
+      const policy=await this.scope(input,'alerts.response_policies.read',true),binding=body.arrivalFollowUp.binding;
+      if(!Array.isArray(policy.allowedCameraIds)||binding.registryId!==body.cameraRegistryId||binding.siteId!==body.siteId||binding.registryIds.some(id=>!policy.allowedCameraIds!.includes(id)))throw new ForbiddenException('Visit response choices are unavailable.');
+    }
     const result = await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsCreate,
       { tenantId, allowedCameraIds, body: { ...body, actorId, actorRole } });
     const parsed = ManualGuestMutationResultSchema.safeParse(result);

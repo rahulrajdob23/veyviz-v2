@@ -1,5 +1,7 @@
 export const OPERATIONS_LEDGER_COMMANDS = [
   'operations.ledger.events',
+  'operations.ledger.visit-follow-up.binding.read.v1',
+  'operations.ledger.visit-follow-up.receipt.read.v1',
   'operations.ledger.visits.choices.v1',
   'operations.ledger.visits.create.v1',
   'operations.ledger.visits.list.v1',

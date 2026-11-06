@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type {VisitFollowUpBinding} from '@veyviz/contracts/dist/visit-follow-up-v1';
 
 @Schema({ collection: 'operations_visits', versionKey: false, autoIndex: false, autoCreate: false })
 export class OperationsVisitEntity {
@@ -11,7 +12,7 @@ export class OperationsVisitEntity {
   @Prop({ type: String, default: null }) hostRef!: string | null;
   @Prop({ required: true }) expectedFrom!: Date;
   @Prop({ required: true }) expectedUntil!: Date;
-  @Prop({ type: Object }) arrivalFollowUp?: { deadlineAt: Date; status: 'pending' | 'fulfilled' | 'missed'; cycleId: string; missedAt?: Date };
+  @Prop({ type: Object }) arrivalFollowUp?: { deadlineAt: Date; status: 'pending' | 'fulfilled' | 'missed'; cycleId: string; missedAt?: Date; binding?: VisitFollowUpBinding };
   @Prop({ required: true }) state!: 'expected' | 'arrived' | 'admitted' | 'denied' | 'departed';
   @Prop({ required: true }) version!: number;
   @Prop({ required: true }) updatedAt!: Date;

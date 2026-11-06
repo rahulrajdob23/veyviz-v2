@@ -1,3 +1,6 @@
+import {hasMountedPredicateOwner} from '../measurement-rule-counts/measurement-rule-counts-mounted';
+import {bindVisitRuntime,type VisitRuntimeCapability} from './visit-runtime-capability';
+import type {VisitHistoricalAuthority} from './visit-historical-authority';
 import {PolicyResolutionCapture} from './policy-resolution-capture';
 import {bindResolutionExecution,type ResolutionExecutionCapability} from './policy-resolution-capability';
 import {LedgerDeadlineReceiptReader} from './ledger-deadline-receipt-reader';
@@ -68,6 +71,9 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly providerExecution?:ConfiguredProviderExecution;
   private readonly resolutionCapability?:ResolutionExecutionCapability;
   private readonly nativeEvidence?:NativePolicyRuntimeEvidence;
+  private readonly visitOperations?:PreparedPolicyOperation;
+  private visitAuthority?:VisitHistoricalAuthority;
+  private visitCapability?:VisitRuntimeCapability;
   private readonly healthEvidence?:HealthHistoricalAuthority;
   private readonly healthEvaluation?:HealthSourceEvaluation;
   private readonly predicateEvaluation?:PredicateSourceEvaluation;
@@ -90,6 +96,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     const store=new MongoNotificationDecisionStore(connection);let decisions:NotificationDecisionsService;
     this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)});
     const cut=new MongoSourceOnlyCut(connection,store,this.source);
+    this.visitOperations=configuredOperations;
     this.policyWork=new AlertsWorkCurrentProjection(connection);
     this.preparedPolicy=new PreparedPolicyMilestone(connection,this.policyWork,this.source);
     let authority:NotificationActionableAuthority|ConfiguredCurrentAuthority=new NotificationActionableAuthority(undefined,cut,cut,this.source);
@@ -196,6 +203,17 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   }
   countOwnerPorts(){return this.nativeEvidence?{work:this.policyWork,recovery:this.configuredPolicyRecovery}:undefined;}
   nativeTimerEvidenceOwner(){return this.nativeEvidence;}
+  installVisitSourceOwner(authority:VisitHistoricalAuthority,operations:PreparedPolicyOperation):VisitRuntimeCapability|undefined {
+    if(process.env.I3_VISIT_PATH_QUALIFIED!=='true'||!this.nativeEvidence||this.visitOperations!==operations||!hasMountedPredicateOwner(this))return undefined;
+    if(this.visitAuthority){if(this.visitAuthority!==authority)throw new Error('visit_runtime_owner_conflict');return this.visitCapability;}
+    // The owner rejects any existing registration before the native authority is touched.
+    operations.registerNativeVisitEvidenceOwner(this.nativeEvidence);
+    this.nativeEvidence.installVisitAuthority(authority);
+    const capability=bindVisitRuntime(this.nativeEvidence,operations,authority);
+    this.visitAuthority=authority;this.visitCapability=capability;return capability;
+  }
+  visitSourceCapability(){return this.visitCapability;}
+  visitHistoricalOwners(){return {health:this.healthEvidence,ledger:this.ledgerEvidence};}
   resolutionExecutionCapability(){return this.resolutionCapability;}
   ledgerSourceOwners(){return {reader:this.ledgerReader,registrar:this.ledgerRegistration,evaluation:this.ledgerEvaluation};}
   ledgerPolicyCapability(){return this.ledgerCapability;}

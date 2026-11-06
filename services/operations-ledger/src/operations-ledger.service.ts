@@ -1,3 +1,4 @@
+import {VisitFollowUpReceiptReadSchema,VisitFollowUpReceiptResultSchema,VisitFollowUpSavedBindingReadSchema,VisitFollowUpBindingResultSchema} from '@veyviz/contracts/dist/visit-follow-up-v1';
 import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from '@veyviz/contracts/dist/manual-guest-v1';
 import { StaffWorkflowReadPayloadSchema, StaffWorkflowReadResultSchema, StaffTaskAssignPayloadSchema, StaffTaskAssignResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
@@ -51,6 +52,17 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
     this.stopped = true;
     if (this.dueTimer) clearInterval(this.dueTimer);
     await this.dueRun;
+  }
+
+  async readVisitFollowUpBinding(payload:unknown) {
+    const parsed=VisitFollowUpSavedBindingReadSchema.parse(payload);this.requireAuthorizedPayload(parsed);
+    return VisitFollowUpBindingResultSchema.parse(await this.domain.readVisitFollowUpBinding({tenantId:parsed.tenantId,allowedCameraIds:parsed.allowedCameraIds,...parsed.body}));
+  }
+
+  async readVisitFollowUpReceipt(payload:unknown) {
+    const parsed=VisitFollowUpReceiptReadSchema.parse(payload);
+    this.requireAuthorizedPayload(parsed);
+    return VisitFollowUpReceiptResultSchema.parse(await this.domain.readVisitFollowUpReceipt(parsed.tenantId,parsed.factId));
   }
 
   private runDueBatch(): Promise<void> {

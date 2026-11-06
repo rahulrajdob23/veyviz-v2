@@ -319,4 +319,44 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
     } finally { sample.mockRestore(); if (previous === undefined) delete process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED; else process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED = previous; }
   });
 
+  it('retains and authenticates a bound missed receipt with tenant and cycle checks', async () => {
+    const oldFollow=process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED,oldLink=process.env.OPERATIONS_VISIT_POLICY_LINK_QUALIFIED;
+    const sample=jest.spyOn(clock,'readKernelClockSample'),bindingRead=jest.spyOn(domain as any,'visitBindingCurrent').mockResolvedValue(true);
+    const bootId=randomUUID(),baseNs=BigInt(Date.now())*1000000n,monoBase=process.hrtime.bigint();
+    sample.mockImplementation(async()=>{const mono=process.hrtime.bigint();return {version:1,state:'synchronized',bootId,realtimeNs:(baseNs+mono-monoBase).toString(),monotonicBeforeNs:mono.toString(),monotonicAfterNs:mono.toString(),maxErrorUs:10000,precisionUs:1,resolutionNs:1};});
+    try{
+      process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED='true';process.env.OPERATIONS_VISIT_POLICY_LINK_QUALIFIED='true';
+      const binding={sourceId:'source',sourceRevision:1,sourceApprovalHash:'b'.repeat(64),policyId:'policy',policyRevision:2,policyHash:'a'.repeat(64),label:'Visitor response',location:{kind:'camera',id:'camera',siteId:'site',revision:'r'},typeKey:'visit-missed',registryId:'camera',registryIds:['camera'],siteId:'site'};
+      const base={tenantId:'tenant',internalToken:'fixture-token',allowedCameraIds:['camera']}, common={actorId:'staff',actorRole:'guard',siteId:'site',areaId:'area'};
+      const body={...common,visitRef:`v_${randomUUID().replace(/-/g,'')}`,hostRef:null,commandId:'bound-visit-create',expectedVersion:0,cameraRegistryId:'camera',
+        expectedFrom:new Date(Date.now()-60000).toISOString(),expectedUntil:new Date(Date.now()+60000).toISOString(),arrivalFollowUp:{deadlineAt:new Date(Date.now()+30000).toISOString(),binding}};
+      const created=await service.handleCommand('operations.ledger.visits.create.v1',{...base,body}) as {id:string};
+      expect(bindingRead).toHaveBeenCalledWith('tenant',binding);
+      const publicRows=await service.handleCommand('operations.ledger.visits.list.v1',{...base,body:{...common,limit:100}}) as Array<{id:string;arrivalFollowUp?:{responseSourceConfigured?:boolean}}>;
+      const publicVisit=publicRows.find(item=>item.id===created.id);expect(publicVisit?.arrivalFollowUp?.responseSourceConfigured).toBe(true);
+      expect(JSON.stringify(publicVisit)).not.toContain('policyHash');expect(JSON.stringify(publicVisit)).not.toContain('Visitor response');
+      const savedRead={tenantId:'tenant',internalToken:'fixture-token',allowedCameraIds:['camera'],body:{...common,visitId:created.id}};
+      expect(await service.readVisitFollowUpBinding(savedRead)).toEqual({data:binding});
+      bindingRead.mockResolvedValue(false);expect(await service.readVisitFollowUpBinding(savedRead)).toEqual({data:binding});
+      await expect(service.readVisitFollowUpBinding({...savedRead,allowedCameraIds:['other']})).rejects.toThrow();
+      await visits.updateOne({id:created.id},{$set:{'arrivalFollowUp.deadlineAt':new Date(Date.now()-60000)}});
+      expect((await domain.runDueVisitFollowUps({tenantId:'tenant',limit:10})).emitted).toBe(1);
+      const row=await outbox.findOne({tenantId:'tenant',eventId:created.id,eventType:'operations.visit.arrival-deadline-missed.v1'}).lean().exec();
+      const request={tenantId:'tenant',factId:row!.idempotencyKey,internalToken:'fixture-token'};
+      const result=await service.readVisitFollowUpReceipt(request);
+      expect(result.data).toMatchObject({tenantId:'tenant',visitId:created.id,cycleId:body.commandId,visitVersion:2,binding});
+      expect(await service.readVisitFollowUpReceipt(request)).toEqual(result);
+      expect(await service.readVisitFollowUpReceipt({...request,tenantId:'tenant-two'})).toEqual({data:null});
+      await expect(service.readVisitFollowUpReceipt({...request,internalToken:'wrong'})).rejects.toThrow();
+      await visits.updateOne({id:created.id},{$set:{areaId:'different-area'}});
+      expect(await service.readVisitFollowUpReceipt(request)).toEqual({data:null});
+      await visits.updateOne({id:created.id},{$set:{areaId:'area','arrivalFollowUp.cycleId':'different'}});
+      expect(await service.readVisitFollowUpReceipt(request)).toEqual({data:null});
+    }finally{
+      bindingRead.mockRestore();sample.mockRestore();
+      if(oldFollow===undefined)delete process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED;else process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED=oldFollow;
+      if(oldLink===undefined)delete process.env.OPERATIONS_VISIT_POLICY_LINK_QUALIFIED;else process.env.OPERATIONS_VISIT_POLICY_LINK_QUALIFIED=oldLink;
+    }
+  });
+
 });

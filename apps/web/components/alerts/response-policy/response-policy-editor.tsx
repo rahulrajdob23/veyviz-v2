@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ResponsePolicyV1Schema, type Location, type ResponsePolicyV1, type ResponseConditionNode } from '@veyviz/contracts/dist/response-policy-v1';
+import {visitPublicationSupported} from '@veyviz/contracts/dist/visit-publication-guard-v1';
 import {formatResponsePolicyExplanation,type ResponseExplanationFact} from '@veyviz/contracts/dist/response-policy-explanation-v1';
 import { Button } from '@/components/ui/button';
 import {ResponsePolicyRouteChoices} from './response-policy-route-choices';
@@ -15,7 +16,7 @@ type SelectorBinding = { registryId: string; ruleRevisionId: string; predicateIn
 type Props = {
   policy: ResponsePolicyV1;
   locations: Array<Choice & { location: Location }>;
-  sources: Array<Choice & { kind: ResponsePolicyV1['selectors'][number]['kind']; domainClass: ResponsePolicyV1['selectors'][number]['domainClass']; binding?: SelectorBinding; externalRegistryIds?:string[]; ledgerRegistryIds?:string[]; providerAvailable?:boolean }>;
+  sources: Array<Choice & { kind: ResponsePolicyV1['selectors'][number]['kind']; domainClass: ResponsePolicyV1['selectors'][number]['domainClass']; binding?: SelectorBinding; externalRegistryIds?:string[]; externalKind?:'visit_state'|'coverage_observation'; ledgerRegistryIds?:string[]; providerAvailable?:boolean }>;
   cameras: Choice[];
   routes: Choice[];
   notificationTypes?:Choice[];
@@ -133,13 +134,15 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
       try{return [{id:item.id,index,text:formatResponsePolicyExplanation(draft,item.id,facts)}];}catch{return [];}
     });
   };
+  const visitSelectors=new Set(draft.selectors.filter(selector=>sources.some(source=>source.externalKind==='visit_state'&&matchesSource(source,selector))).map(selector=>selector.id));
+  const visitPublishable=visitPublicationSupported(draft,visitSelectors);
   const exampleMessages=exampleExplanations();
   const options = (choices: Choice[]) => choices.map((item) => <option key={item.id} value={item.id}>{item.label}</option>);
   const multi = (event: React.ChangeEvent<HTMLSelectElement>) => Array.from(event.target.selectedOptions, (option) => option.value);
   const number = (label: string, value: number, update: (value: number) => void, min = 0) => <label>{label}
     <input type="number" min={min} value={value} onChange={(event) => update(event.target.valueAsNumber)} /></label>;
   const submit = (action: 'draft' | 'published') => {
-    if (!canEdit || (pendingAction && pendingAction !== action) || (action === 'published' && !onPublish)) return;
+    if (!canEdit || (pendingAction && pendingAction !== action) || (action === 'published' && (!onPublish||!visitPublishable))) return;
     const result = ResponsePolicyV1Schema.safeParse(draft);
     if (!result.success || !authorized) { setInvalid(true); return; }
     if (action === 'published') onPublish?.(result.data); else onSave(result.data);
@@ -262,7 +265,8 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
       </fieldset>
       <Button type="button" disabled={!authorized||pendingAction === 'published'} onClick={() => submit('draft')}>{saveLabel}</Button>
       {draft.selectors.some(selector=>selector.kind==='ledger_overdue')&&!ledgerPublicationAvailable&&<p>Save this draft and check current Ledger execution capability before publishing.</p>}
-      {onPublish && <Button type="button" disabled={!authorized||pendingAction === 'draft'||draft.selectors.some(selector=>selector.kind==='ledger_overdue')&&!ledgerPublicationAvailable} onClick={() => submit('published')}>Publish configuration</Button>}
+      {!visitPublishable&&<p role="status">To publish, every visitor condition must also select a rule. Visitor events cannot use a duration.</p>}
+      {onPublish && <Button type="button" disabled={!authorized||!visitPublishable||pendingAction === 'draft'||draft.selectors.some(selector=>selector.kind==='ledger_overdue')&&!ledgerPublicationAvailable} onClick={() => submit('published')}>Publish configuration</Button>}
     </fieldset>
     {onPreview && <button type="button" disabled={Boolean(pendingAction)} onClick={() => { if (pendingAction) return; const result = ResponsePolicyV1Schema.safeParse(draft);
       if (!result.success || !authorized) { setInvalid(true); return; } setExplanation(null);onPreview(result.data); }}>Preview without input</button>}

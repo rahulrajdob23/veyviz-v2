@@ -305,7 +305,13 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     await expect(domain.taskAction({ tenantId: 'tenant', eventId: 'closed-named', commandId: 'old-role-reopen', expectedVersion: 1, action: 'reopen', actorId: 'worker', actorRole: 'old-role', allowedCameraIds: ['camera'] })).rejects.toThrow('LEDGER_TASK_ACTION_FORBIDDEN');
     const reopened = await domain.taskAction({ tenantId: 'tenant', eventId: 'closed-named', commandId: 'new-role-reopen', expectedVersion: 1, action: 'reopen', actorId: 'worker', actorRole: 'new-role', allowedCameraIds: ['camera'] });
     expect(reopened?.task).toMatchObject({ state: 'assigned', workflowId: 'named', policyRevision: 'named-v2', cycleId: 'new-role-reopen' });
-    expect(new Date(reopened!.task!.dueAt as Date).getTime() - new Date(reopened!.lastUpdatedAt!).getTime()).toBe(9000);
+    const task:unknown=reopened?.task,updated:unknown=reopened?.lastUpdatedAt;
+    if(!task||typeof task!=='object')throw new Error('Reopened task unavailable');
+    const deadline:unknown=Reflect.get(task,'dueAt');
+    if(!(deadline instanceof Date))throw new Error('Reopened task deadline unavailable');
+    if(!(updated instanceof Date)&&typeof updated!=='string'&&typeof updated!=='number')throw new Error('Reopened task update time unavailable');
+    const updatedMs=updated instanceof Date?updated.getTime():new Date(updated).getTime();
+    expect(deadline.getTime()-updatedMs).toBe(9000);
   });
   it('keeps legacy reviews available only on unmanaged events and fences new ownership atomically', async () => {
     await seed('managed'); await seed('unmanaged');

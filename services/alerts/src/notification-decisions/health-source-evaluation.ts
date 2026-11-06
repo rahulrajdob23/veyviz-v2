@@ -52,7 +52,7 @@ export class HealthSourceEvaluation{
     if(!await check(session))throw unavailable();
     const saved=await this.operations.consumeHealthInSession(session,operation,pin,tx=>this.native.runInSession(tx,native,async wrapped=>{
      await this.native.refreshForHealthInSession(wrapped,native);
-     const inputs=[...native.inputs,...this.native.healthInputsFor(native),...this.native.predicateInputsFor(native)],authority:PolicyAuthority={verifyMilestone:async()=>null,
+     const inputs=[...native.inputs,...this.native.healthInputsFor(native),...this.native.visitInputsFor(native),...this.native.predicateInputsFor(native)],authority:PolicyAuthority={verifyMilestone:async()=>null,
       verifyExternal:(reference,policy)=>this.health.verifyExternal(reference,policy),verifyRetainedFact:async(fact,policy)=>fact.status==='observed_interval'?
        this.health.verifyRetainedFact(fact,policy):inputs.find(value=>policyHash(value.fact)===policyHash(fact))??null,
       verifyCheckpoint:async checkpoint=>inputs.filter(value=>value.fact.kind==='rule'&&value.fact.checkpoint?.id===checkpoint.checkpointId),

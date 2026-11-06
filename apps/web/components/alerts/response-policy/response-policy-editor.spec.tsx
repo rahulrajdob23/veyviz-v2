@@ -488,3 +488,16 @@ it('discards explanation names after catalog changes and refuses unavailable cat
   await act(async()=>root.render(render([])));expect(host.textContent).toContain('Policy details are unavailable for your current access.');
   expect(host.textContent).not.toContain('Queue threshold');expect(preview).toHaveBeenCalledTimes(1);await act(async()=>root.unmount());
 });
+
+it('explains unsupported visitor branches while preserving draft save',async()=>{
+  (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
+  const visit={id:'visit-selector',kind:'external_alert' as const,sourceId:'visit-source',domainClass:'operational' as const,registryIds:['camera']};
+  const draft:ResponsePolicyV1={...policy,maxSources:2,selectors:[...policy.selectors,visit],stages:[{...policy.stages[0],condition:{kind:'expression',version:1,root:{kind:'any',children:[{kind:'occurrence',selectorId:'source-selector'},{kind:'occurrence',selectorId:'visit-selector'}]}}}]};
+  const sources=[...props.sources,{id:'visit-source',label:'Visitor follow-up',kind:'external_alert' as const,domainClass:'operational' as const,externalRegistryIds:['camera'],externalKind:'visit_state' as const,providerAvailable:true}];
+  const host=document.createElement('div'),root=createRoot(host),save=jest.fn(),publish=jest.fn();
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={draft} sources={sources} onSave={save} onPublish={publish}/>));
+  const button=(label:string)=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent===label)!;
+  expect(host.textContent).toContain('every visitor condition must also select a rule');expect(button('Publish configuration').disabled).toBe(true);
+  await act(async()=>button('Save policy').click());expect(save).toHaveBeenCalledWith(draft);expect(publish).not.toHaveBeenCalled();
+  await act(async()=>root.unmount());
+});

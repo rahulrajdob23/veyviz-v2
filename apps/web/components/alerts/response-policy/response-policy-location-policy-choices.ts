@@ -27,11 +27,13 @@ function sourcesForLocation(snapshot:VerifiedPolicyLocationChoice){
     }
   }
   const reference={kind:'named_location',id:location.locationId,siteId:location.siteId,revision:location.revisionId};
-  for(const candidate of catalogs[0]?.externalSources??[]){
-    if(candidate.kind!=='coverage_observation'||candidate.domainClass!=='health'||JSON.stringify(candidate.location)!==JSON.stringify(reference)||
+  const external=new Map<string,NonNullable<(typeof catalogs)[number]['externalSources']>[number]>();
+  for(const catalog of catalogs)for(const candidate of catalog.externalSources??[]){const previous=external.get(candidate.sourceId);if(previous&&JSON.stringify(previous)!==JSON.stringify(candidate))return null;external.set(candidate.sourceId,candidate);}
+  for(const candidate of external.values()){
+    if(!((candidate.kind==='coverage_observation'&&candidate.domainClass==='health')||(candidate.kind==='visit_state'&&candidate.domainClass==='operational'))||JSON.stringify(candidate.location)!==JSON.stringify(reference)||
       candidate.registryIds.some(id=>!ids.includes(id)))continue;
     if(!candidate.registryIds.every(id=>catalogs.find(item=>item.camera.registryId===id)?.externalSources?.some(item=>JSON.stringify(item)===JSON.stringify(candidate))))continue;
-    sources.push({id:candidate.sourceId,label:candidate.name,kind:'external_alert',domainClass:'health',externalRegistryIds:candidate.registryIds,providerAvailable:candidate.providerAvailable});
+    sources.push({id:candidate.sourceId,label:candidate.name,kind:'external_alert',domainClass:candidate.domainClass,externalRegistryIds:candidate.registryIds,externalKind:candidate.kind==='visit_state'?'visit_state':'coverage_observation',providerAvailable:candidate.providerAvailable});
   }
   return new Set(sources.map(key)).size===sources.length?{sources,cameras}:null;
 }

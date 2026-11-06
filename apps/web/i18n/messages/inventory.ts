@@ -267,6 +267,8 @@ const INVENTORY_COPY = {
       policyFailed: 'Application failed',
       policyUnknown: 'Application status unavailable',
       sdMode: 'SD mode',
+      sdUnknown: 'Mode unavailable',
+      sdReapply: 'Reapply always-on mode',
       sdOnDemand: 'On demand',
       sdAlways: 'Always on',
       aiHdUpdated: 'Camera stream policy updated',
@@ -620,6 +622,8 @@ const INVENTORY_COPY = {
       policyFailed: 'فشل التطبيق',
       policyUnknown: 'حالة التطبيق غير متاحة',
       sdMode: '\u0648\u0636\u0639 SD',
+      sdUnknown: '\u0627\u0644\u0648\u0636\u0639 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
+      sdReapply: '\u0625\u0639\u0627\u062f\u0629 \u062a\u0637\u0628\u064a\u0642 \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u062f\u0627\u0626\u0645',
       sdOnDemand: '\u0639\u0646\u062f \u0627\u0644\u0637\u0644\u0628',
       sdAlways: '\u062a\u0634\u063a\u064a\u0644 \u062f\u0627\u0626\u0645',
       aiHdUpdated:

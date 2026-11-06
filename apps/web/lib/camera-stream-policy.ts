@@ -184,11 +184,12 @@ export async function updateCameraAiHdPolicy(options: {
   cameraResourceId: string;
   enabled: boolean;
   sdMode?: 'always' | 'on_demand';
+  expectedVersion?: number;
   fetcher: typeof fetch;
   /** Omitted by the plain AI HD toggle so the owner keeps the stored delivery mode. */
   directFeed?: Extract<DirectFeedAuthorization, { ok: true }>;
 }): Promise<CameraStreamPolicyReadback> {
-  const { cameraResourceId, enabled, fetcher, directFeed, sdMode } = options;
+  const { cameraResourceId, enabled, fetcher, directFeed, sdMode, expectedVersion } = options;
   const response = await fetcher(
     `/web-api/cameras/${encodeURIComponent(cameraResourceId)}/stream-policy`,
     {
@@ -197,6 +198,7 @@ export async function updateCameraAiHdPolicy(options: {
       body: JSON.stringify({
         aiHdEnabled: enabled,
         ...(sdMode ? { sdMode } : {}),
+        ...(expectedVersion !== undefined ? { expectedVersion } : {}),
         ...(directFeed ? { aiHdDelivery: directFeed.delivery } : {}),
         ...(directFeed?.delivery === 'direct' ? { aiHdAllowedClients: directFeed.clients } : {}),
       }),

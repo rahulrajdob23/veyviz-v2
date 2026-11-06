@@ -35,6 +35,14 @@
 {{- $authorities = append $authorities (dict "name" "ledger-acceptance-due" "secretPath" "OPERATIONS_LEDGER_URI" "migrations" (list $migration)) -}}
 {{- end -}}
 {{- end -}}
+{{- if hasKey $plan "visitArrivalIndexes" -}}
+{{- if not (kindIs "bool" $plan.visitArrivalIndexes) -}}{{- fail "mongodbIndexMigrations.visitArrivalIndexes must be boolean" -}}{{- end -}}
+{{- if $plan.visitArrivalIndexes -}}
+{{- $index := dict "name" "visit_arrival_followup_due_v1" "key" (list (list "tenantId" 1) (list "arrivalFollowUp.status" 1) (list "arrivalFollowUp.deadlineAt" 1) (list "id" 1)) "options" (dict) -}}
+{{- $migration := dict "id" "20261106-ledger-visit-arrival-due-v1" "addOnly" true "collections" (list (dict "name" "operations_visits" "indexes" (list $index))) -}}
+{{- $authorities = append $authorities (dict "name" "ledger-visit-arrival-due" "secretPath" "OPERATIONS_LEDGER_URI" "migrations" (list $migration)) -}}
+{{- end -}}
+{{- end -}}
 {{- if hasKey $plan "sourceCutoverIndexes" -}}
 {{- if not (kindIs "bool" $plan.sourceCutoverIndexes) -}}{{- fail "mongodbIndexMigrations.sourceCutoverIndexes must be boolean" -}}{{- end -}}
 {{- if $plan.sourceCutoverIndexes -}}

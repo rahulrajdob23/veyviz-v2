@@ -31,9 +31,11 @@ describe('manual guest Gateway facade',()=>{
     Object.assign(f.service,{analyticsClient:ledger,visitTopologyClient:topology});f.service.onModuleDestroy();
     expect(ledger.close).toHaveBeenCalledTimes(1);expect(topology.close).toHaveBeenCalledTimes(1);
   });
-  it('registers only the four protected routes and strict public schemas',()=>{
+  it('registers protected routes and strict public schemas',()=>{
     for(const [handler,path,method,permission] of [
       ['listVisitChoices','visits/choices',RequestMethod.GET,'operations.ledger_visits.read'],
+      ['visitFollowUpChoices','visits/follow-up-choices',RequestMethod.GET,'operations.ledger_visits.write'],
+      ['visitFollowUpBinding','visits/:id/follow-up-binding',RequestMethod.GET,'operations.ledger_visits.write'],
       ['listVisits','visits',RequestMethod.GET,'operations.ledger_visits.read'],
       ['createVisit','visits',RequestMethod.POST,'operations.ledger_visits.write'],
       ['transitionVisit','visits/actions',RequestMethod.POST,'operations.ledger_visits.write'],
@@ -45,6 +47,32 @@ describe('manual guest Gateway facade',()=>{
     expect(ManualGuestCreateBodySchema.safeParse({...body,actorId:'forged'}).success).toBe(false);
     expect(ManualGuestTransitionBodySchema.safeParse({siteId:'site-a',areaId:'area-a',visitId:'a/?#',commandId:'c',expectedVersion:1,action:'arrive',actorRole:'forged'}).success).toBe(false);
   });
+  it('returns only scoped owner-approved visit policy choices and enforces policy scope on create',async()=>{
+    const oldTls=process.env.ALERTS_SERVICE_TLS_ENABLED;
+    try{
+      process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';process.env.ALERTS_SERVICE_TLS_ENABLED='true';
+      const binding={sourceId:'source',sourceRevision:1,sourceApprovalHash:'b'.repeat(64),policyId:'policy',policyRevision:1,policyHash:'a'.repeat(64),label:'Visitor response',location:{kind:'camera' as const,id:'cam-a',siteId:'site-a',revision:'r'},typeKey:'visit-missed',registryId:'cam-a',registryIds:['cam-a','cam-b'],siteId:'site-a'};
+      const send=jest.fn().mockReturnValue(of(mutation)),alertsSend=jest.fn().mockReturnValue(of({available:true,items:[{binding,label:'Visitor response'}],limited:false}));
+      createClient.mockImplementation(options=>({send:options.hostEnvKeys.includes('ALERTS_SERVICE_HOST')?alertsSend:send}) as never);
+      const objectAuth={resolveAllowedCameraIds:jest.fn().mockResolvedValue(['cam-a','cam-b'])},service=new OperationsLedgerService(objectAuth as never);
+      expect(await service.visitFollowUpChoices({tenantId:'tenant-a',user,siteId:'site-a',registryId:'cam-a'})).toMatchObject({items:[{binding,label:'Visitor response'}]});
+      const bound={...body,cameraRegistryId:'cam-a',arrivalFollowUp:{deadlineAt:'2099-11-04T10:30:00.000Z',binding}};
+      expect(await service.createVisit({tenantId:'tenant-a',user,body:bound})).toEqual(mutation);
+      objectAuth.resolveAllowedCameraIds.mockImplementation(async(input)=>input.permissionId==='alerts.response_policies.read'?['cam-a']:['cam-a','cam-b']);
+      await expect(service.createVisit({tenantId:'tenant-a',user,body:bound})).rejects.toBeInstanceOf(ForbiddenException);
+      expect(send.mock.calls.filter(([cmd])=>cmd.cmd==='operations.ledger.visits.create.v1')).toHaveLength(1);
+    }finally{if(oldTls===undefined)delete process.env.ALERTS_SERVICE_TLS_ENABLED;else process.env.ALERTS_SERVICE_TLS_ENABLED=oldTls;}
+  });
+
+  it('reopens only the saved label with current visit and full policy camera scope',async()=>{
+    const {service,send,objectAuth}=fixture(['cam-a','cam-b']);process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';
+    const binding={sourceId:'private-source',sourceRevision:1,sourceApprovalHash:'b'.repeat(64),policyId:'private-policy',policyRevision:1,policyHash:'a'.repeat(64),label:'Saved visitor response',location:{kind:'camera',id:'cam-a',siteId:'site-a',revision:'r'},typeKey:'visit-missed',registryId:'cam-a',registryIds:['cam-a','cam-b'],siteId:'site-a'};
+    send.mockReturnValue(of({data:binding}));const input={tenantId:'tenant-a',user,siteId:'site-a',areaId:'area-a',visitId:'visit:one'};
+    expect(await service.visitFollowUpBinding(input)).toEqual({label:'Saved visitor response'});
+    objectAuth.resolveAllowedCameraIds.mockImplementation(async(input)=>input.permissionId==='alerts.response_policies.read'?['cam-a']:['cam-a','cam-b']);
+    await expect(service.visitFollowUpBinding(input)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
   it('loads named choices with only visit-read scope and trusted human authority',async()=>{
     const {service,send,objectAuth}=fixture();process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';
     const result={choices:[{siteId:'site-a',areaId:'area-a',label:'Front desk',cameraIds:['cam-a']}],hasMore:false,cameraBindingAvailable:true};

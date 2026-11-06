@@ -1,6 +1,7 @@
 import { ManualGuestChoicesResultSchema, ManualGuestExtendedChoicesResultSchema, ManualGuestVisitSchema, ManualGuestMutationResultSchema,
   ManualGuestCreateBodySchema, ManualGuestTransitionBodySchema, type ManualGuestCreateBody,
   type ManualGuestTransitionBody } from '@veyviz/contracts/dist/manual-guest-v1';
+import {VisitFollowUpChoicesResultSchema,VisitFollowUpLabelResultSchema} from '@veyviz/contracts/dist/visit-follow-up-v1';
 import { authenticatedFetch } from './authenticated-fetch';
 import { AUTHENTICATED_SCOPE_HEADER } from './authenticated-scope';
 
@@ -23,6 +24,16 @@ export async function guestAreas(scope: string, siteId: string, signal?: AbortSi
   }
   if (result.choices.some(item => item.siteId !== siteId)) throw new ManualGuestError(503);
   return result;
+}
+export async function guestFollowUpChoices(scope:string,siteId:string,registryId:string,signal?:AbortSignal){
+  const query=new URLSearchParams({siteId,registryId});
+  const result=VisitFollowUpChoicesResultSchema.parse(await request(scope,`${base}/follow-up-choices?${query}`,{signal}));
+  if(result.items.some(item=>item.binding.siteId!==siteId||item.binding.registryId!==registryId))throw new ManualGuestError(503);
+  return result;
+}
+export async function guestFollowUpLabel(scope:string,siteId:string,areaId:string,visitId:string,signal?:AbortSignal){
+  const query=new URLSearchParams({siteId,areaId});
+  return VisitFollowUpLabelResultSchema.parse(await request(scope,`${base}/${encodeURIComponent(visitId)}/follow-up-binding?${query}`,{signal}));
 }
 export async function guestVisits(scope: string, tenantId: string, siteId: string, areaId: string, signal?: AbortSignal) {
   const query = new URLSearchParams({ siteId, areaId, limit: '100' });
