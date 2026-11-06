@@ -38,13 +38,13 @@ print(JSON.stringify({runId:run,producerBuildId:build,databases,oldAndShortPrefi
 const CLAIM=JS+String.raw`
 const source=process.env.I5_RESTORE_DATABASE;assert(names.includes(source));const name=target(source),list=inventory();assert.equal(list.ok,1);assert(!list.databases.some(x=>x.name===name),'I5_RESTORE_TARGET_EXISTS');
 const destination=db.getSiblingDB(name);assert.equal(destination.createCollection(marker).ok,1);
-assert.deepEqual(destination.getCollectionNames(),[marker],'I5_RESTORE_TARGET_COLLISION');
+const created=destination.getCollectionNames();assert(Array.isArray(created)&&created.length===1&&created[0]===marker,'I5_RESTORE_TARGET_COLLISION');
 const inserted=destination.getCollection(marker).insertOne({_id:run,producerBuildId:build,sourceDatabase:source});assert(inserted.acknowledged);
 `;
 const VERIFY=JS+String.raw`
 const source=process.env.I5_RESTORE_DATABASE;assert(names.includes(source));const expected=JSON.parse(fs.readFileSync('/backup/i5-current/source.json','utf8')).databases.find(x=>x.sourceDatabase===source),destination=db.getSiblingDB(target(source));
 assert(expected);assert.equal(destination.getCollection(marker).countDocuments({_id:run,producerBuildId:build,sourceDatabase:source}),1,'I5_RESTORE_OWNERSHIP_CHANGED');
-const restored=destination.getCollectionNames().filter(x=>x!==marker).sort();assert.deepEqual(restored,expected.collections,'I5_RESTORE_COLLECTIONS_CHANGED');
+const restored=destination.getCollectionNames().filter(x=>x!==marker).sort();assert(Array.isArray(restored)&&Array.isArray(expected.collections)&&restored.length===expected.collections.length&&restored.every((name,index)=>typeof name==='string'&&name===expected.collections[index]),'I5_RESTORE_COLLECTIONS_CHANGED');
 print(JSON.stringify({sourceDatabase:source,restoreDatabase:target(source),sourceCollections:expected.sourceCollections,restoredCollections:restored.length}));
 `;
 const CLEANUP=JS+String.raw`
@@ -53,7 +53,7 @@ for(const source of names){const name=target(source),list=inventory();assert.equ
  assert.equal(destination.getCollection(marker).countDocuments({_id:run,producerBuildId:build,sourceDatabase:source}),1,'I5_RESTORE_OWNERSHIP_CHANGED');
  assert(destination.getCollectionNames().every(x=>x===marker||entry.collections.includes(x)),'I5_RESTORE_FOREIGN_COLLECTION');
  assert.equal(destination.dropDatabase().ok,1,'I5_RESTORE_DROP_FAILED');}
-const list=inventory();assert.equal(list.ok,1);const all=list.databases.map(x=>x.name),remaining=all.filter(x=>names.some(n=>x===target(n)));assert.deepEqual(remaining,[]);
+const list=inventory();assert.equal(list.ok,1);const all=list.databases.map(x=>x.name),remaining=all.filter(x=>names.some(n=>x===target(n)));assert.equal(remaining.length,0);
 const old=['veyviz_prod_analytics_i1_restore_20261102r01_','veyviz_prod_alerts_i1_restore_20261102r01_','veyviz_prod_analytics_i1r01_','veyviz_prod_alerts_i1r01_'];assert(!all.some(x=>old.some(prefix=>x.startsWith(prefix))),'I5_OLD_RESTORE_NAMESPACE_PRESENT');
 print(JSON.stringify({runId:run,producerBuildId:build,remainingRestoreSmokeDbs:remaining,exactOwnedTargetsVerified:true,oldAndShortPrefixAbsenceVerified:true}));
 `;
