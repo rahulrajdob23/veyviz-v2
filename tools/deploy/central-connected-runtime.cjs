@@ -54,7 +54,7 @@ function readbackBinding(result,policy){
  const input=profile.prerequisiteInput(result.input),body=result.body;
  assert.equal(input.policySha256,sha(canonical(policy)),'CENTRAL_INPUT_POLICY_CHANGED');
  assert.equal(input.baselineSha256,sha(canonical(policy.baseline)),'CENTRAL_INPUT_BASELINE_CHANGED');assert.equal(input.baselineRevision,policy.baseline.revision,'CENTRAL_INPUT_BASELINE_CHANGED');
- for(const [field,expected] of [['inputClosureSha256',input.sha256],['operationSha256',input.operationSha256],['policySha256',input.policySha256],['leaseSha256',input.leaseSha256]])assert.equal(body[field],expected,'CENTRAL_READBACK_'+field.toUpperCase()+'_CHANGED');
+ for(const [field,expected] of [['inputClosureSha256',input.sha256],['operationSha256',input.operationSha256],['policySha256',input.policySha256],['baselineSha256',input.baselineSha256],['leaseSha256',input.leaseSha256]])assert.equal(body[field],expected,'CENTRAL_READBACK_'+field.toUpperCase()+'_CHANGED');
  same(body.source,policy.applicationSource,'CENTRAL_READBACK_SOURCE_CHANGED');same(body.baseline,policy.baseline,'CENTRAL_READBACK_BASELINE_CHANGED');return result;
 }
 function prerequisiteResult(kind,result,policy){
