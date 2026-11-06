@@ -1,3 +1,4 @@
+import {errorMonitor} from 'node:events';
 import {RuleMilestoneV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {mapPredicateTransition} from './predicate-transition-mapping';
 // Cloud-only real D4 writer/readback, capture receipt persistence, policy store and evaluator.
@@ -33,6 +34,7 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
   const previousEnv={...process.env};let analytics:Connection,alerts:Connection,writer:MeasurementV2Service,projector:MeasurementConfigProjectionService;
   let handoff:Awaited<ReturnType<typeof configuredHandoffOwnerFixture>>,projection:MeasurementConfigProjectionV2,readback:MeasurementRuleReadback;
   let start:number,wall:number,dateClock:jest.SpyInstance;
+  let analyticsState='unknown',analyticsReason='none';
   const fences=new Map<string,MeasurementWorkFence>(),sequences=new Map<string,number>();
   const model=(name:string)=>analytics.model<Record<string,any>>(name);
   const proof=(id:string)=>({contractVersion:CONFIGURED_EVALUATION_CONTRACT,capabilityVersion:1 as const,authorityRef:`fixture-${id}`,
@@ -74,11 +76,14 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
         {$set:{configuredEvaluationContract:CONFIGURED_EVALUATION_CONTRACT,configuredEvaluationAuthorityRef:`fixture-${id}`}});
     }
   }
-  async function fresh(id:string,offset:number,value:number){
+  async function fresh(id:string,offset:number,value:number,sampleIndex?:number){
     wall=start+offset+50;const fence=fences.get(id)!,binding=projection.bindings.find(row=>row.measurementBindingId===id)!;
     const eventId=`${id}-${randomUUID()}`,sequence=(sequences.get(id)??0)+1;sequences.set(id,sequence);
     sampleClock.mockResolvedValueOnce(sample(offset-10)).mockResolvedValueOnce(sample(offset+10));
-    const challenge=await writer.issueCaptureChallenge('tenant-a',fence.publisherId,{version:1,eventId,registryId:'resource-a',measurementBindingIds:[id]},fence);
+    const challenge=await writer.issueCaptureChallenge('tenant-a',fence.publisherId,{version:1,eventId,registryId:'resource-a',measurementBindingIds:[id]},fence).catch(error=>{
+      if(sampleIndex!==undefined)console.error(JSON.stringify({diagnostic:'native_fixture_connection',sampleIndex,readyState:analytics.readyState,state:analyticsState,reasonCode:analyticsReason}));
+      throw error;
+    });
     const at=new Date(start+offset).toISOString(),frame={schemaVersion:2,eventId,sourceInstanceId:fence.sourceInstanceId,sequence,occurredAt:at,emittedAt:at,
       registryId:'resource-a',calibrationVersion:1,projectionSeq:1,deliveryMode:'live',ruleTargets:[],observations:[{geometryId:binding.geometryId,
         measurementBindingId:id,bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,objectClass:'person',
@@ -99,7 +104,11 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     locationKey:locationKey(p.location),openedAt:start,updatedAt:wall,status:'active',version:1,facts,registryIds:['resource-a'],stages:{},acknowledged:false,timerGeneration:1,dueAt:wall};}
   beforeAll(async()=>{
     if(!uri||!process.env.BUILD_ID)throw new Error('owned_cloud_mongo_required');
-    analytics=await createConnection(uri,{dbName:analyticsName}).asPromise();alerts=await createConnection(process.env.ALERTS_INTEGRATION_MONGO_URI??uri,{dbName:alertsName}).asPromise();
+    analytics=await createConnection(uri,{dbName:analyticsName}).asPromise();
+    analytics.on('connected',()=>{analyticsState='connected';});analytics.on('disconnected',()=>{analyticsState='disconnected';});
+    analytics.on(errorMonitor,(error:unknown)=>{analyticsState='error';const code=error&&typeof error==='object'?Reflect.get(error,'code'):undefined;
+      analyticsReason=typeof code==='string'&&['ECONNRESET','ECONNREFUSED','ETIMEDOUT','ENOTFOUND'].includes(code)?code:typeof code==='number'?'MONGO_NUMERIC':'OTHER';});
+    alerts=await createConnection(process.env.ALERTS_INTEGRATION_MONGO_URI??uri,{dbName:alertsName}).asPromise();
     const config=analytics.model(MeasurementConfigProjectionEntity.name,MeasurementConfigProjectionSchema);
     await analytics.model(MeasurementConfigHandoffReceiptEntity.name,MeasurementConfigHandoffReceiptSchema).createIndexes();
     for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS)await analytics.model(name,schema).createIndexes();
@@ -108,7 +117,7 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
   });
   beforeEach(async()=>{
     for(const connection of [analytics,alerts])for(const collection of Object.values(connection.collections))await collection.deleteMany({});
-    await handoff.reset();start=Date.now()-1000;wall=start+50;dateClock=jest.spyOn(Date,'now').mockImplementation(()=>wall);sampleClock.mockReset();fences.clear();sequences.clear();
+    await handoff.reset();analyticsState=analytics.readyState===1?'connected':'unavailable';analyticsReason='none';start=Date.now()-1000;wall=start+50;dateClock=jest.spyOn(Date,'now').mockImplementation(()=>wall);sampleClock.mockReset();fences.clear();sequences.clear();
     process.env.MEASUREMENT_V2_INGEST_ENABLED='true';process.env.MEASUREMENT_V2_RULE_ENGINE_MODE='active';process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED='true';
     process.env.MEASUREMENT_V2_TENANT_ALLOWLIST='tenant-a';delete process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
     writer=new MeasurementV2Service(analytics,issuer);readback=new MeasurementRuleReadback(analytics);
@@ -220,10 +229,10 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
       await new PreparedPolicyTimer(alerts,{} as NotificationRuntime,operations as unknown as PreparedPolicyOperation,owner).process(p.tenantId,p.policyId,value.id,
         {caseVersion:value.version,timerGeneration:value.timerGeneration,dueAt:value.dueAt!,attemptGeneration:0});
     };
-    for(let index=1;index<150;index++)await fresh('crowd',20+Math.round(index*480000/299),12);
+    for(let index=1;index<150;index++)await fresh('crowd',20+Math.round(index*480000/299),12,index);
     writer=new MeasurementV2Service(analytics,issuer);readback=new MeasurementRuleReadback(analytics);prepared=await adapter().prepare(p,projection,opening);
     await run();expect(await alerts.model(RESPONSE_POLICY_MODEL).countDocuments({kind:'actionable'})).toBe(0);
-    for(let index=150;index<300;index++)await fresh('crowd',20+Math.round(index*480000/299),12);
+    for(let index=150;index<300;index++)await fresh('crowd',20+Math.round(index*480000/299),12,index);
     prepared=await adapter().prepare(p,projection,opening);await run();
     const cases=await alerts.model(RESPONSE_POLICY_MODEL).find({kind:'case'}).lean(),actions=await alerts.model(RESPONSE_POLICY_MODEL).find({kind:'actionable'}).lean();
     expect(cases).toHaveLength(1);expect((cases[0] as any).data.facts).toHaveLength(1);expect(actions).toHaveLength(1);expect((actions[0] as any).data.severity).toBe('medium');
