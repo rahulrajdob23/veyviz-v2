@@ -1009,7 +1009,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       channelMatch:registrations.some(item=>item.adapter.channel===queued.channel),providerMatch:registrations.some(item=>item.adapter.channel===queued.channel&&item.adapter.provider===queued.provider),
       payloadPresent:rawPayload!==undefined,statusEligible:['queued','retry_scheduled'].includes(queued.status),retryDue:queued.retryAfter instanceof Date&&queued.retryAfter.getTime()<=now,
       acceptanceEligible:Reflect.get(binding&&typeof binding==='object'?binding:{},'policyExecutionVersion')!==1||Reflect.get(queued,'providerAcceptanceState')!=='indeterminate',
-      executionEligible:rawExecution===undefined||!!rawExecution&&typeof rawExecution==='object'&&Reflect.get(rawExecution,'state')==='returned'&&['rejected','not_invoked'].includes(Reflect.get(rawExecution,'outcome'))};
+      executionEligible:rawExecution===undefined||!!rawExecution&&typeof rawExecution==='object'&&Reflect.get(rawExecution,'state')==='returned'&&(Reflect.get(rawExecution,'outcome')==='rejected'||Reflect.get(rawExecution,'outcome')==='not_invoked')};
     const providerDescriptors=new Map<string,PropertyDescriptor|undefined>();
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true')for(const method of ['prepare','begin']){
       const original=Reflect.get(providerOwner,method);if(typeof original!=='function')throw new Error('fixture_provider_probe_unavailable');

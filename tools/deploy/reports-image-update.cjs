@@ -285,7 +285,8 @@ function scopedRuntimePublicReceipt(receipt){
  return {kind:'scoped-runtime-update-outcome-v1',complete:receipt.complete===true,stage:stages.includes(receipt.stage)?receipt.stage:'SCOPED_RUNTIME_UPDATE_REFUSED',mutationStarted:receipt.mutationStarted===true,helmUpgradesDispatched:Number.isSafeInteger(receipt.helmUpgradesDispatched)?receipt.helmUpgradesDispatched:0,exitCode:receipt.exitCode===0?0:2,...(receipt.complete===true?{}:{failureCode:scopedRuntimeFailure()}),...(receipt.retentionFailed?{retentionFailed:true}:{})};
 }
 function scopedRuntimeUnrelatedPods(snapshot,a,baseline){
- const allowedNames=analyticsWebMode(a)?['web']:dashboardRuntimeMode(a)?DASHBOARD_RUNTIME_DEPLOYMENTS:[...new Set(currentApplicationSlots(a).map(slot=>slot.name))];
+ const central=a.kind==='central-connected-update-v1';if(central)same(a.slots,require('./central-connected-profile.cjs').SLOTS,'CENTRAL_EXACT_SLOTS_CHANGED');
+ const allowedNames=central?[...new Set(a.slots.map(slot=>slot.name))]:analyticsWebMode(a)?['web']:dashboardRuntimeMode(a)?DASHBOARD_RUNTIME_DEPLOYMENTS:[...new Set(currentApplicationSlots(a).map(slot=>slot.name))];
  const allowed=new Set(Object.entries(a.controllerUids).filter(([id])=>allowedNames.some(name=>id==='Deployment/'+name)).map(([,uid])=>uid));
  const replicaOwners=new Map(snapshot.items.filter(row=>row.kind==='ReplicaSet').map(row=>[row.metadata.uid,row.metadata.ownerReferences?.find(owner=>owner.kind==='Deployment')?.uid]));
  const rows=snapshot.items.filter(row=>row.kind==='Pod'&&!row.metadata.deletionTimestamp&&!row.metadata.ownerReferences?.some(owner=>allowed.has(owner.uid)||allowed.has(replicaOwners.get(owner.uid)))).map(row=>({name:row.metadata.name,uid:row.metadata.uid,containers:row.spec.containers.map(container=>[container.name,container.image]),restarts:(row.status?.containerStatuses??[]).map(container=>[container.name,container.restartCount]).sort()})).sort((a,b)=>a.name.localeCompare(b.name));

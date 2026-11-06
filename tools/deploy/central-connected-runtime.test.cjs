@@ -109,3 +109,42 @@ test('captures the actual SOURCE-active Count C and binds canonical private body
 test('a failed post-SOURCE Count C read never triggers a Helm recovery effect',()=>{assert.equal(m.shouldAttemptRecovery('COUNT_C_CAPTURE',[{phase:'qualified-final'}],{}),false);assert.equal(m.shouldAttemptRecovery('SOURCE_RELEASE',[{phase:'qualified-final'}],{}),true);assert.equal(m.shouldAttemptRecovery('SOURCE_RELEASE',[],{}),false);});
 
 test('binds private volume declarations in the same complete runner recipe',()=>{const f=fixture();f.runner.steps[0].volumes=[{name:'owned-private',path:'/run/veyviz-private'}];f.provider.steps[0].volumes=clone(f.runner.steps[0].volumes);f.member.stepScriptSha256=hash(f.runner.steps);m.providerRecord(f.provider,f.member,f.runner);f.provider.steps[0].volumes[0].name='foreign';assert.throws(()=>m.providerRecord(f.provider,f.member,f.runner),/CENTRAL_REVIEWED_RUNNER_STEPS_CHANGED/);});
+
+
+// Exercise the shared post-upgrade helper, including its separate Ledger ownership filter.
+const sharedRelease=require('./reports-image-update.cjs');
+function centralPodFixture(){
+ const names=[...new Set(profile.SLOTS.map(slot=>slot.name)),'operations-ledger-service'];
+ const admission={kind:'central-connected-update-v1',slots:clone(profile.SLOTS),controllerUids:Object.fromEntries([...names,'reports-service'].map(name=>['Deployment/'+name,'deployment-'+name]))};
+ const snapshot=version=>({items:[...names,'reports-service'].flatMap(name=>{
+  const owned=name!=='reports-service',suffix=owned?version:'retained',uid='deployment-'+name,rs='rs-'+name+'-'+suffix;
+  return [{kind:'Deployment',metadata:{name,uid},spec:{replicas:1}},
+   {kind:'ReplicaSet',metadata:{name:rs,uid:rs,ownerReferences:[{kind:'Deployment',uid,controller:true}]},spec:{template:{spec:{containers:[{name,image:'image-'+suffix}]}}}},
+   {kind:'Pod',metadata:{name:name+'-pod-'+suffix,uid:'pod-'+name+'-'+suffix,ownerReferences:[{kind:'ReplicaSet',uid:rs,controller:true}]},spec:{containers:[{name,image:'image-'+suffix}]},status:{containerStatuses:[{name,restartCount:0}]}}];
+ })});
+ const before=snapshot('before'),after=snapshot('after');
+ const compare=(state,prior)=>sharedRelease.scopedRuntimeUnrelatedPods(m.withoutLedgerPods(state,admission),admission,prior&&m.withoutLedgerPods(prior,admission));
+ assert.deepEqual(compare(before).map(row=>row.name),['reports-service-pod-retained']);
+ assert.deepEqual(compare(after,before),compare(before));
+ return {admission,before,after,compare};
+}
+test('central postproof accepts all eleven owned pod replacements through the actual shared helper',()=>{centralPodFixture();});
+test('central postproof rejects replacement of an unrelated Reports pod from a valid rollout',()=>{
+ const f=centralPodFixture(),pod=f.after.items.find(row=>row.kind==='Pod'&&row.metadata.name==='reports-service-pod-retained');pod.metadata.uid='replaced-reports';
+ assert.throws(()=>f.compare(f.after,f.before),/SCOPED_UNRELATED_EXISTING_POD_CHANGED/);
+});
+test('central postproof rejects an unrelated Reports container restart from a valid rollout',()=>{
+ const f=centralPodFixture(),pod=f.after.items.find(row=>row.kind==='Pod'&&row.metadata.name==='reports-service-pod-retained');pod.status.containerStatuses[0].restartCount=1;
+ assert.throws(()=>f.compare(f.after,f.before),/SCOPED_UNRELATED_EXISTING_POD_CHANGED/);
+});
+test('central pod ownership never accepts a same-name pod under a foreign controller uid',()=>{
+ const f=centralPodFixture(),pod=f.after.items.find(row=>row.kind==='Pod'&&row.metadata.name==='alerts-service-pod-after');
+ f.after.items.push({kind:'ReplicaSet',metadata:{name:'foreign-rs',uid:'foreign-rs',ownerReferences:[{kind:'Deployment',uid:'foreign-deployment',controller:true}]},spec:{template:{}}});
+ pod.metadata.ownerReferences=[{kind:'ReplicaSet',uid:'foreign-rs',controller:true}];
+ assert(f.compare(f.after).some(row=>row.name===pod.metadata.name));
+ assert.throws(()=>f.compare(f.after,f.before),/SCOPED_SCALEOUT_PREEXISTING_REPLICASET_REQUIRED/);
+});
+test('central postproof refuses an altered slot inventory before excluding any pods',()=>{
+ const f=centralPodFixture();f.admission.slots[0].name='reports-service';
+ assert.throws(()=>f.compare(f.after,f.before),/CENTRAL_EXACT_SLOTS_CHANGED/);
+});
