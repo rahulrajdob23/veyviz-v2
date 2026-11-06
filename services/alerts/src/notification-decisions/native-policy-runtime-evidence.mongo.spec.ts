@@ -813,7 +813,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       timerGeneration:value.timerGeneration,dueAt:value.dueAt,attemptGeneration:0});
     now=Math.max(now,due.data.dueAt);
   }
-  async function duration(){await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);await timer();
+  async function duration(scheduleBeforeFinal=false){await native.fresh(1020);await native.fresh(2020);
+    if(scheduleBeforeFinal)await advanceToPersistedTimerDue(await state());
+    await native.fresh(scheduleBeforeFinal?Math.max(3020,now-start):3020);await timer();
     const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
   function trigger(fact:{id:string;kind:string;registryIds:string[]}){const transitionId=`policy-${fact.kind==='reminder'?'reminder':'stage'}:${ruleEpisodeHash([tenantId,fact.id])}`;
     return {version:1 as const,tenantId,causalActionId:transitionId,kind:fact.kind==='reminder'?'reminder' as const:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};}
@@ -1384,7 +1386,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       await events.collection.insertOne({id:'staff-ledger-event',idempotencyKey:'seed-staff-ledger-event',tenantId,siteId:'site-a',areaId:'area',registryId,cameraId:registryId,
         sourceEventIds:[opening.open.sourceEventId],ruleId:'native-rule',rulePackId:'pack',title:'Synthetic upstream event',plainLanguageIssue:'fixture',limitation:'fixture',status:'open',occurredAt:new Date(),
         evidenceHealth:{},evidenceRefs:{recordingId:'recording'},financialBasisStatus:'unknown',priority:'medium',version:1,incidentLocked:false} as any);
-      const stage=await duration();await new Promise(resolve=>setTimeout(resolve,Math.max(0,now-new Date().getTime()+5)));
+      const stage=await duration(true);await new Promise(resolve=>setTimeout(resolve,Math.max(0,now-new Date().getTime()+5)));
       const runtime=new ResponsePolicyRuntimeAdmission(connection,true,undefined,true,undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)),alertsOutbox=new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never);
       const staff=new ResponsePolicyStaffOutboxDispatcher(alertsOutbox,materializer,connection,runtime);
       Reflect.set(Reflect.get(staff,'dispatcher'),'send',async(_owner:unknown,_command:unknown,tenant:string,body:any)=>domain.assignStaffTask(tenant,body));
@@ -1442,8 +1444,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       });
       restoreResolutionProbe=()=>{if(descriptor)Object.defineProperty(native.writer,'authorizeRuleActionablePin',descriptor);else Reflect.deleteProperty(native.writer,'authorizeRuleActionablePin');};
     }
-    const initial=await duration();
-    resolutionPhase='close_episode';const closed=await native.closeEpisode(4020);await materializer.closeRuleEpisode(closed.close);
+    const initial=await duration(true);
+    resolutionPhase='close_episode';const closed=await native.closeEpisode(Math.max(4020,now-start+1));await materializer.closeRuleEpisode(closed.close);
     resolutionPhase='closure_timer';await timer();const pending=await state();expect(pending.status).toBe('active');
     const closedAt=new Date(closed.close.closedAt).getTime();now=Math.max(now,closedAt+selected.windowMs+1);await timer();
     const result=await state();expect(result.status).toBe('closed');
@@ -1457,7 +1459,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
   },240000);
   it.each(['send','withdraw_before_begin','revoke_before_begin'] as const)('commits a direct owner resolution and respects %s',async variant=>{
-    await setup('named_location','duration','resolution');const initial=await duration();if(!resolutionCapability||!ledgerPolicyOwner)throw new Error('fixture_resolution_owner_missing');
+    await setup('named_location','duration','resolution');const initial=await duration(true);if(!resolutionCapability||!ledgerPolicyOwner)throw new Error('fixture_resolution_owner_missing');
     const projection=new ResponsePolicyResultProjection(connection),authority=new ResponsePolicyConfigAuthority({tenantId,actorRef:'fixture-admin',allowedCameraIds:new Set(allowed)},topology,
       new ResponsePolicyRuntimeAdmission(connection,true,undefined,false,undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)));
     const service=new ResponsePolicyService(store,authority,undefined,undefined,()=>now,undefined,projection.record.bind(projection),undefined,resolutionCapability);
