@@ -22,6 +22,14 @@ describe('native policy timer composition',()=>{
       for(const value of ['', 'TRUE', '1', ' true'])expect(()=>configuredRuntimeQualified(value)).toThrow('configured_runtime_qualification_configuration_invalid');
     }finally{if(previous===undefined)delete process.env.I4_CONFIGURED_PATH_QUALIFIED;else process.env.I4_CONFIGURED_PATH_QUALIFIED=previous;}
   });
+  it('never inherits global I4 qualification for an absent independent feature gate',()=>{
+    const names=['I4_CONFIGURED_PATH_QUALIFIED','I3_HEALTH_PATH_QUALIFIED','I3_LEDGER_PATH_QUALIFIED','I3_PREDICATE_PATH_QUALIFIED','D4_COUNT_PATH_QUALIFIED'];
+    const before=names.map(name=>process.env[name]);try{
+      process.env.I4_CONFIGURED_PATH_QUALIFIED='true';for(const name of names.slice(1))delete process.env[name];
+      expect(configuredRuntimeQualified(undefined)).toBe(false);
+      for(const token of names){const selected=providers.find((value:any)=>value?.provide===token) as {useFactory:()=>boolean};expect(selected.useFactory()).toBe(token==='I4_CONFIGURED_PATH_QUALIFIED');}
+    }finally{names.forEach((name,index)=>{if(before[index]===undefined)delete process.env[name];else process.env[name]=before[index];});}
+  });
   it('supplies the identical privately composed evidence owner to the token and actual timer',()=>{
     const native={},resolution={},connection={model:jest.fn(()=>({}))},runtime={nativeTimerEvidenceOwner:()=>native,resolutionExecutionCapability:()=>resolution},operations={};
     const token=providers.find((value:any)=>value?.provide===NATIVE_POLICY_TIMER_EVIDENCE) as {useFactory:(runtime:unknown)=>unknown};

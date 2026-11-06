@@ -20,7 +20,7 @@ describe('actual Ledger policy owner composition',()=>{
   expect(evaluation).toBeInstanceOf(LedgerDeadlineEvaluationDispatcher);expect(await evaluation.tick()).toBe(false);expect(outbox.claimDueByEventType).not.toHaveBeenCalled();
  });
  it('supplies the identical actual runtime capability to topology publication and runtime admission',()=>{
-  const capability={allows:jest.fn()},topology={bindLedgerSources:jest.fn()},runtime={ledgerPolicyCapability:()=>capability};
+  const capability={allows:jest.fn()},topology={bindLedgerSources:jest.fn()},runtime={ledgerPolicyCapability:()=>capability,resolutionExecutionCapability:()=>undefined,predicateEvaluationOwner:()=>undefined};
   const admission=factory(ResponsePolicyRuntimeAdmission).useFactory!({},false,{},topology,runtime);
   expect(topology.bindLedgerSources).toHaveBeenCalledWith(capability);expect(Reflect.get(admission,'ledgerSources')).toBe(capability);
  });

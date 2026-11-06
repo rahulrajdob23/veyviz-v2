@@ -98,7 +98,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
       useFactory:(owners:MountedCountOwners|undefined)=>owners?.counts},
     {provide:MountedCountRecovery,inject:[{token:'D4_COUNT_OWNERS',optional:true}],
       useFactory:(owners:MountedCountOwners|undefined)=>new MountedCountRecovery(owners)},
-    {provide:'I4_CONFIGURED_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified()},
+    {provide:'I4_CONFIGURED_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I4_CONFIGURED_PATH_QUALIFIED)},
     {provide:'I3_HEALTH_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_HEALTH_PATH_QUALIFIED)},
     {provide:'I3_LEDGER_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_LEDGER_PATH_QUALIFIED)},
     {provide:'I3_PREDICATE_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_PREDICATE_PATH_QUALIFIED??'false')},
