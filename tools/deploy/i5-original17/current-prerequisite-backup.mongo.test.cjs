@@ -48,7 +48,7 @@ test('disposable Mongo executes exact two-db dump and restore with simulated pin
 test('pre-existing exact target is held without deleting its data',{timeout:120000},()=>{
  assertOwner();const run='i5-prerequisite-'+crypto.randomBytes(16).toString('hex'),target='veyviz_prod_alerts_i5_'+run.slice(-32),out=fixture(run);
  try{shell(script(out,'mongodump'),run);resetWork();mongo(`db.getSiblingDB("${target}").foreign.insertOne({_id:1})`);assert.throws(()=>shell(script(out,'mongodump'),run),/FIXTURE_DOCKER_COMMAND_FAILED/);assert.equal(mongo(`print(db.getSiblingDB("${target}").foreign.countDocuments())`),'1');}
- finally{assertOwner();mongo(`assert.eq(db.getSiblingDB("${target}").dropDatabase().ok,1)`);resetWork();}
+ finally{assertOwner();mongo(`require('assert/strict').equal(db.getSiblingDB("${target}").dropDatabase().ok,1)`);resetWork();}
 });
 test('changed owner marker prevents cleanup and preserves the target',{timeout:120000},()=>{
  assertOwner();const run='i5-prerequisite-'+crypto.randomBytes(16).toString('hex'),target='veyviz_prod_alerts_i5_'+run.slice(-32),out=fixture(run);
@@ -59,7 +59,7 @@ test('changed owner marker prevents cleanup and preserves the target',{timeout:1
   mongo(`db.getSiblingDB("${target}")._veyviz_i5_restore_owner.updateOne({_id:"${run}"},{$set:{producerBuildId:"foreign"}})`);
   assert.throws(()=>shell(prefix+'mongo --file "$WORK/cleanup.js"\n',run),/FIXTURE_DOCKER_COMMAND_FAILED/);
   assert.equal(mongo(`print(db.getSiblingDB("${target}")._veyviz_i5_restore_owner.countDocuments({_id:"${run}",producerBuildId:"foreign"}))`),'1');
- }finally{assertOwner();mongo(`assert.eq(db.getSiblingDB("${target}").dropDatabase().ok,1)`);resetWork();}
+ }finally{assertOwner();mongo(`require('assert/strict').equal(db.getSiblingDB("${target}").dropDatabase().ok,1)`);resetWork();}
 });
 test('simulated downloaded archives reject traversal, links, duplicate paths and special entries before extraction',{timeout:300000},()=>{
  assertOwner();const run='i5-prerequisite-'+crypto.randomBytes(16).toString('hex'),out=fixture(run);
@@ -79,10 +79,10 @@ test('simulated downloaded archives reject traversal, links, duplicate paths and
 test('historical restore prefix is read-only refused and never deleted',{timeout:120000},()=>{
  assertOwner();const run='i5-prerequisite-'+crypto.randomBytes(16).toString('hex'),old='veyviz_prod_alerts_i1r01_fixture',out=fixture(run);
  try{shell(script(out,'mongodump'),run);resetWork();mongo(`db.getSiblingDB("${old}").foreign.insertOne({_id:1})`);assert.throws(()=>shell(script(out,'mongodump'),run),/FIXTURE_DOCKER_COMMAND_FAILED/);assert.equal(mongo(`print(db.getSiblingDB("${old}").foreign.countDocuments())`),'1');}
- finally{assertOwner();mongo(`assert.eq(db.getSiblingDB("${old}").dropDatabase().ok,1)`);resetWork();}
+ finally{assertOwner();mongo(`require('assert/strict').equal(db.getSiblingDB("${old}").dropDatabase().ok,1)`);resetWork();}
 });
 test('fixture removes only its three synthetic source databases',{timeout:120000},()=>{
  assertOwner();const expected=['fixture_unrelated','veyviz_prod_alerts','veyviz_prod_analytics'];assert.deepEqual(names().filter(x=>!['admin','config','local'].includes(x)).sort(),expected);
- for(const name of expected){assertOwner();mongo(`assert.eq(db.getSiblingDB("${name}").dropDatabase().ok,1)`);}
+ for(const name of expected){assertOwner();mongo(`require('assert/strict').equal(db.getSiblingDB("${name}").dropDatabase().ok,1)`);}
  assert.deepEqual(names().filter(x=>!['admin','config','local'].includes(x)),[]);
 });
