@@ -42,7 +42,9 @@
 {{- $alerts := dict "name" "i4_legacy_alert_inventory_v1" "key" (list (list "tenantId" 1) (list "_id" 1)) "options" (dict) -}}
 {{- $collections := list (dict "name" "notification_delivery_jobs" "indexes" (list $jobs)) (dict "name" "alerts" "indexes" (list $alerts)) -}}
 {{- $migration := dict "id" "20261106-alerts-source-cutover-v1" "addOnly" true "collections" $collections -}}
-{{- $authorities = append $authorities (dict "name" "alerts-source-cutover" "secretPath" "ALERTS_URI" "migrations" (list $migration)) -}}
+{{- $countIndex := dict "name" "response_policy_count_pending_due_v1" "key" (list (list "data.dueAt" 1) (list "_id" 1)) "options" (dict "partialFilterExpression" (dict "kind" "count_progress" "key" "head" "data.status" "pending")) -}}
+{{- $countMigration := dict "id" "20261106-alerts-count-pending-v1" "addOnly" true "collections" (list (dict "name" "alerts_response_policy_records" "indexes" (list $countIndex))) -}}
+{{- $authorities = append $authorities (dict "name" "alerts-source-cutover" "secretPath" "ALERTS_URI" "migrations" (list $migration $countMigration)) -}}
 {{- end -}}
 {{- end -}}
 {{- $retireI1 := false -}}

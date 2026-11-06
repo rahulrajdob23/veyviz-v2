@@ -15,7 +15,7 @@ const encode=(dueAt:number,id:string)=>Buffer.from(JSON.stringify({dueAt,id})).t
 export class MongoCountPendingScopes implements CountPendingScopes{
   private readonly rows:Model<ResponsePolicyRecord>;
   constructor(connection:Connection,private readonly clock:()=>number=Date.now){this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
-  private async assertIndex(){
+  async assertReady(){
     const indexes=await this.rows.collection.listIndexes().toArray();
     const index=indexes.find(item=>item.name==='response_policy_count_pending_due_v1');
     if(!index||JSON.stringify(index.key)!==JSON.stringify({'data.dueAt':1,_id:1})||
@@ -25,7 +25,7 @@ export class MongoCountPendingScopes implements CountPendingScopes{
   }
   async page(after:string|null,limit:32){
     if(limit!==32)throw new Error('count_pending_scope_limit_invalid');
-    await this.assertIndex();
+    await this.assertReady();
     const now=this.clock();if(!Number.isSafeInteger(now)||now<0)throw new Error('count_pending_scope_clock_invalid');
     const cursor=after===null?null:decode(after),filter:Record<string,unknown>={kind:'count_progress',key:'head','data.status':'pending',
       'data.dueAt':{$type:'number',$gte:0,$lte:now},_id:{$type:'objectId'}};

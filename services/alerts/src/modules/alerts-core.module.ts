@@ -1,3 +1,8 @@
+import {ConfiguredCountReaderReleaseAuthority} from '../response-policy/count-reader-release.authority';
+import {CountReaderReleaseController,D4_COUNT_READER_OWNER} from '../response-policy/count-reader-release.controller';
+import {MeasurementRuleCountsService} from '../measurement-rule-counts/measurement-rule-counts.service';
+import {createMountedCountOwners,MountedCountRecovery,type MountedCountOwners} from '../measurement-rule-counts/measurement-rule-counts-mounted';
+import {CountReaderCompatibilityOwner} from '../response-policy/count-reader-compatibility.owner';
 import {ResponsePolicyTaskClosureOwner} from '../response-policy/response-policy-task-closure.owner';
 import {ResponsePolicyTaskClosureDispatcher} from '../response-policy/response-policy-task-closure.dispatcher';
 import {LedgerDeadlineRegistrationDispatcher} from '../notification-decisions/ledger-deadline-registration-dispatcher';
@@ -68,6 +73,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    CountReaderReleaseController,
     SourceCutoverReleaseController,
     HealthCoverageCreateController,
     HealthCoverageEvidenceController,
@@ -82,6 +88,16 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     ResponsePolicyRouteOwnerController,
   ],
   providers: [
+    {provide:ConfiguredCountReaderReleaseAuthority,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new ConfiguredCountReaderReleaseAuthority(connection)},
+    {provide:D4_COUNT_READER_OWNER,inject:[getConnectionToken(),ConfiguredCountReaderReleaseAuthority],useFactory:(connection:Connection,authority:ConfiguredCountReaderReleaseAuthority)=>new CountReaderCompatibilityOwner(connection,authority)},
+    {provide:'D4_COUNT_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.D4_COUNT_PATH_QUALIFIED??'false')},
+    {provide:'D4_COUNT_OWNERS',inject:[getConnectionToken(),AppService,NotificationRuntime,{token:'D4_COUNT_READER_OWNER',optional:true},'D4_COUNT_PATH_QUALIFIED'],
+      useFactory:(connection:Connection,app:AppService,runtime:NotificationRuntime,readiness:CountReaderCompatibilityOwner|undefined,qualified:boolean)=>
+        createMountedCountOwners(connection,app,runtime,readiness,qualified)},
+    {provide:MeasurementRuleCountsService,inject:[{token:'D4_COUNT_OWNERS',optional:true}],
+      useFactory:(owners:MountedCountOwners|undefined)=>owners?.counts},
+    {provide:MountedCountRecovery,inject:[{token:'D4_COUNT_OWNERS',optional:true}],
+      useFactory:(owners:MountedCountOwners|undefined)=>new MountedCountRecovery(owners)},
     {provide:'I4_CONFIGURED_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified()},
     {provide:'I3_HEALTH_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_HEALTH_PATH_QUALIFIED)},
     {provide:'I3_LEDGER_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_LEDGER_PATH_QUALIFIED)},

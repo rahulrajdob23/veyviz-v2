@@ -63,6 +63,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly recovery:NotificationDecisionRecovery;private readonly join:ConfiguredActionJoin;private readonly cutover:SourceCutoverCoordinator;private poller?:AdaptivePoller;
   private cursor:string|null=null;private joinCursor:string|null=null;private policyCursor:string|null=null;private recoveryTurn=0;
   private readonly policyWork:AlertsWorkCurrentProjection;private readonly policyDecision:ConfiguredPolicyDecision;private readonly preparedPolicy:PreparedPolicyMilestone;
+  private readonly configuredPolicyRecovery:ConfiguredPolicyRecovery;
   private readonly providerExecution?:ConfiguredProviderExecution;
   private readonly resolutionCapability?:ResolutionExecutionCapability;
   private readonly nativeEvidence?:NativePolicyRuntimeEvidence;
@@ -132,7 +133,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     this.join=new ConfiguredActionJoin(connection,this.source);
     const pendingJoins=new MongoPendingConfiguredActionJoins(connection),pendingPolicies=new MongoPendingConfiguredPolicyDecisions(connection);
     this.policyDecision=new ConfiguredPolicyDecision(connection,this.policyWork,this.source);
-    const policyRecovery=new ConfiguredPolicyRecovery(connection,this.policyDecision,this.preparedPolicy);
+    const policyRecovery=new ConfiguredPolicyRecovery(connection,this.policyDecision,this.preparedPolicy);this.configuredPolicyRecovery=policyRecovery;
     this.recovery=new NotificationDecisionRecovery(decisions,new MongoPendingNotificationOccurrences(connection),{
       page:(after,limit)=>pendingJoins.page(after,limit),defer:item=>pendingJoins.defer(item),
       reconcile:item=>this.join.reconcile(item.tenantId,item.policyId,item.key),
@@ -186,6 +187,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     if(phase==='drain')return this.cutover.pauseAndDrain(tenantId,prepareId,true);
     return this.cutover.complete(tenantId,prepareId,true);
   }
+  countOwnerPorts(){return this.nativeEvidence?{work:this.policyWork,recovery:this.configuredPolicyRecovery}:undefined;}
   nativeTimerEvidenceOwner(){return this.nativeEvidence;}
   resolutionExecutionCapability(){return this.resolutionCapability;}
   ledgerSourceOwners(){return {reader:this.ledgerReader,registrar:this.ledgerRegistration,evaluation:this.ledgerEvaluation};}

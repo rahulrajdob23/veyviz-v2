@@ -6,6 +6,7 @@ import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchem
 import {ConfiguredPolicyRecovery} from '../notification-decisions/configured-policy-recovery';
 import {MeasurementRuleCountsPolicyChild} from './measurement-rule-counts-policy-child';
 import {MongoCountPendingScopes} from './measurement-rule-counts-pending-scopes';
+import {createMountedCountOwners} from './measurement-rule-counts-mounted';
 import {MeasurementRuleCountsService} from './measurement-rule-counts.service';
 import {countScope,scopeKey,type CountAuthority} from './measurement-rule-counts.contract';
 import {decision,fixtureScope,milestone} from './measurement-rule-counts.test-fixtures';
@@ -52,5 +53,16 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await rows.collection.dropIndex('response_policy_count_pending_due_v1');
     try{await expect(scanner.page(null,32)).rejects.toThrow('count_pending_scope_index_unavailable');}
     finally{await rows.createIndexes();}
+  });
+  it('does not recreate a count head when a stale scan races a tenant tombstone',async()=>{
+    const tenantId='purged-count-scan',scope={...fixtureScope,tenantId};
+    await connection.model(AlertTriageGenerationEntity.name).create({tenantId,purgedAt:new Date()});
+    // Factory wiring is the test boundary; no materialization or remote owner is invoked.
+    const runtime={countOwnerPorts:()=>({work:{},recovery:{}})},app={measurementRuleCountMaterializer:()=>({})};
+    const owners=await createMountedCountOwners(connection,app as never,runtime as never,{} as never,true);
+    if(!owners)throw new Error('fixture_count_mount_unavailable');
+    try{await expect(owners.counts.reconcile(scope)).rejects.toThrow();
+      expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({tenantId,policyId:scopeKey(scope),kind:'count_progress'})).toBe(0);
+    }finally{owners.analytics.onModuleDestroy();}
   });
 });
