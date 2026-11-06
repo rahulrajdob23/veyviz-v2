@@ -5,7 +5,7 @@ const canon=value=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.is
 const hash=value=>crypto.createHash('sha256').update(canon(value)).digest('hex');
 const REF=/^[A-Za-z0-9][A-Za-z0-9._:-]{0,179}$/;
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-const PHASES=new Set(['prepare','baseline','drain','complete']);
+const PHASES=new Set(['prepare','baseline','drain','complete','status']);
 function validatePermit(permit,binding,now=Date.now()){
  assert(permit&&typeof permit==='object'&&!Array.isArray(permit),'SOURCE_PERMIT_REQUIRED');
  assert.deepEqual(Object.keys(permit).sort(),['baselineRevision','expiresAt','permitId','prepareId','sourceRevision','tenantId','version'].sort(),'SOURCE_PERMIT_FIELDS');
@@ -23,12 +23,23 @@ function verifyPod(pod,binding,replicaSet){
 }
 // Fixed script, fixed command. TLS and CA are mandatory; never print token or RPC error.
 const POD_SCRIPT=String.raw`const fs=require('node:fs'),{ClientProxyFactory,Transport}=require('@nestjs/microservices'),{firstValueFrom,timeout}=require('rxjs');
-(async()=>{const {request:r,permit}=JSON.parse(process.argv[1]);const installed=JSON.parse(process.env.I4_SOURCE_CUTOVER_PERMIT||'null');if(!installed||Object.keys(permit).some(k=>installed[k]!==permit[k])||Object.keys(installed).length!==Object.keys(permit).length)throw Error();if(!['prepare','baseline','drain','complete'].includes(r.phase))throw Error();
+(async()=>{const {request:r,permit}=JSON.parse(process.argv[1]);const installed=JSON.parse(process.env.I4_SOURCE_CUTOVER_PERMIT||'null');if(!installed||Object.keys(permit).some(k=>installed[k]!==permit[k])||Object.keys(installed).length!==Object.keys(permit).length)throw Error();if(!['prepare','baseline','drain','complete','status'].includes(r.phase))throw Error();
 if((process.env.ALERTS_SERVICE_TLS_ENABLED||process.env.ALERTS_TLS_ENABLED||process.env.INTERNAL_SERVICE_TLS_ENABLED||'').toLowerCase()!=='true')throw Error();
 const token=process.env.INTERNAL_SERVICE_TOKEN_FILE?fs.readFileSync(process.env.INTERNAL_SERVICE_TOKEN_FILE,'utf8').trim():(process.env.INTERNAL_SERVICE_TOKEN||'').trim();if(!token)throw Error();
 const ca=fs.readFileSync('/run/internal-http-pki/node-extra-ca-bundle.crt');const c=ClientProxyFactory.create({transport:Transport.TCP,options:{host:'127.0.0.1',port:7001,tlsOptions:{ca,servername:'alerts-service',minVersion:'TLSv1.2',rejectUnauthorized:true}}});
 try{const result=await firstValueFrom(c.send({cmd:'alerts.notification-source.release.v1'},{...r,internalToken:token}).pipe(timeout(20000)));process.stdout.write(JSON.stringify(result));}finally{c.close();}})().catch(()=>{process.stderr.write('SOURCE_RPC_FAILED');process.exitCode=1;});`;
 function request(permit,phase){assert(PHASES.has(phase),'SOURCE_PHASE_REFUSED');return {version:1,tenantId:permit.tenantId,prepareId:permit.prepareId,permitId:permit.permitId,phase};}
+function statusResult(result,permit){
+ const data=result?.data;assert(data&&typeof data==='object'&&!Array.isArray(data),'SOURCE_STATUS_REQUIRED');
+ const keys=expected=>assert.deepEqual(Object.keys(data).sort(),expected.slice().sort(),'SOURCE_STATUS_FIELDS');
+ if(data.status==='legacy_available'){keys(['status']);return data;}
+ if(data.status==='recovery_held'){keys(['status','reason']);assert(['workspace_unavailable','control_unavailable','scope_mismatch','pending_paused','pending_unpaused','receipt_unavailable','history_unavailable'].includes(data.reason),'SOURCE_STATUS_REASON');return data;}
+ keys(['status','prepareId','writerGeneration','throughJournalRevision','drainReceiptHash']);assert(data.status==='active'&&data.prepareId===permit.prepareId&&Number.isSafeInteger(data.writerGeneration)&&data.writerGeneration>0&&Number.isSafeInteger(data.throughJournalRevision)&&data.throughJournalRevision>=0&&/^[a-f0-9]{64}$/.test(data.drainReceiptHash||''),'SOURCE_STATUS_ACTIVE_INVALID');return data;
+}
+async function observe({permit,binding,lease,readPod,readReplicaSet,rpc,now=Date.now}){
+ validatePermit(permit,binding,now());assert(lease?.exclusive===true&&lease.owner==='Root'&&Date.parse(lease.expiresAt)===binding.leaseExpiresAt,'SOURCE_LEASE_CHANGED');verifyPod(await readPod(),binding,await readReplicaSet());
+ return statusResult(await rpc(POD_SCRIPT,{request:request(permit,'status'),permit}),permit);
+}
 async function execute({permit,binding,lease,readPod,readReplicaSet,rpc,record,now=Date.now,maxPages=100}){
  validatePermit(permit,binding,now());assert(Number.isSafeInteger(maxPages)&&maxPages>0&&maxPages<=100,'SOURCE_PAGE_BOUND');assert(Number.isSafeInteger(binding.recoveryReserveMs)&&binding.recoveryReserveMs>=4290000,'SOURCE_RECOVERY_RESERVE_REQUIRED');assert(lease?.exclusive===true&&lease.owner==='Root'&&Date.parse(lease.expiresAt)===binding.leaseExpiresAt,'SOURCE_LEASE_CHANGED');
  const phaseResults=[];let prepare,drainHash;
@@ -46,4 +57,4 @@ async function execute({permit,binding,lease,readPod,readReplicaSet,rpc,record,n
  }
  throw new Error('SOURCE_COMPLETE_UNCONFIRMED');
 }
-module.exports={validatePermit,verifyPod,POD_SCRIPT,request,execute};
+module.exports={validatePermit,verifyPod,POD_SCRIPT,request,statusResult,observe,execute};

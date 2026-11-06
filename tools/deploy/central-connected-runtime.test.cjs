@@ -89,4 +89,7 @@ test('repair accepts only the derived Ledger floor template and refuses final or
  actual.items.at(-1).spec.template.metadata.annotations.gate='final';assert.throws(()=>m.repairOwnedState(before,actual,a,policy,helpers),/CENTRAL_REPAIR_UNREVIEWED_TEMPLATE/);
 });
 
-test('a proved OFF floor never reports healthy recovery after any SOURCE attempt',()=>{assert.deepEqual(m.recoveryDisposition(false,true),{healthyCompatibleFloor:true,sourceHeld:false});assert.deepEqual(m.recoveryDisposition(true,true),{healthyCompatibleFloor:false,sourceHeld:true});assert.equal(m.recoveryDisposition(false,false).healthyCompatibleFloor,false);});
+test('a proved OFF floor requires a current owner legacy status for healthy recovery',()=>{
+ for(const attempted of [false,true]){assert.deepEqual(m.recoveryDisposition(attempted,true,{status:'legacy_available'}),{healthyCompatibleFloor:true,sourceHeld:false});for(const status of [undefined,{status:'recovery_held',reason:'pending_paused'},{status:'active',drainReceiptHash:'c'.repeat(64)}])assert.deepEqual(m.recoveryDisposition(attempted,true,status),{healthyCompatibleFloor:false,sourceHeld:true});}
+ assert.equal(m.recoveryDisposition(false,false,{status:'legacy_available'}).healthyCompatibleFloor,false);
+});
