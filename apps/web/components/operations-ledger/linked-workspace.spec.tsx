@@ -117,7 +117,7 @@ it('conceals eligible staff immediately when the linked authorization scope chan
  let finish!: (value: {items:Array<{id:string;label:string}>;limited:boolean}) => void;
  jest.mocked(readLinkedIncidentEvent).mockResolvedValue(event);
  jest.mocked(readLinkedTaskCapabilities).mockResolvedValue({ available:true, actions:[{action:'assign',evidenceRefs:{}}] });
- jest.mocked(readOperationsTaskAssignees).mockResolvedValueOnce({ items:[{id:'staff-a',label:'Private Name'}],limited:false }).mockImplementationOnce(() => new Promise(resolve => { finish=resolve; }));
+ jest.mocked(readOperationsTaskAssignees).mockImplementation((_id,_query,_signal,scope)=>scope==='scope-a' ? Promise.resolve({items:[{id:'staff-a',label:'Private Name'}],limited:false}) : new Promise(resolve=>{finish=resolve;}));
  await render(); await act(async()=>{await Promise.resolve();await Promise.resolve();}); expect(host.textContent).toContain('Private Name');
  await render({ ...linked, scope:'scope-b' }); expect(host.textContent).not.toContain('Private Name');
  await act(async()=>{finish({items:[{id:'staff-b',label:'New Name'}],limited:false});await Promise.resolve();});
