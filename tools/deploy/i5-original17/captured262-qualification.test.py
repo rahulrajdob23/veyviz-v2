@@ -320,7 +320,8 @@ stage='DERIVED_WRITE';fs.writeFileSync(process.argv[5],JSON.stringify(result),{f
     def test_authentic_complete262_and_native_yaml_use_real_assembler_and_validator(self):
         binding = self.valid()
         if self.image_binding is not None:
-            original=copy.deepcopy(self.derived)
+            original=self.derived
+            self.derived=copy.deepcopy(original)
             try:
                 self.derived['scope']['pairOverlaySha256']='0'*64
                 with self.assertRaisesRegex(ValueError,'I5_CAPTURED262_DERIVED_INPUT_CHANGED'):

@@ -86,6 +86,39 @@ it('creates a selector from an exact classified owner choice and discards a stal
   await act(async () => root.unmount());
 });
 
+it('removes an unused added source, saves it and reopens without the removed source',async()=>{
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT=true;
+  const host=document.createElement('div'),root=createRoot(host),save=jest.fn();
+  const candidate={id:'rule-two',label:'Exit rule',kind:'rule' as const,domainClass:'operational' as const,
+    binding:{registryId:'camera',ruleRevisionId:'rev-two',predicateIndex:2,creatable:true}};
+  const sources=[...props.sources,candidate];
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} sources={sources} onSave={save}/>));
+  const button=(name:string)=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent===name)!;
+  const select=Array.from(host.querySelectorAll('label')).find(item=>item.textContent?.startsWith('Add source'))!.querySelector('select')!;
+  await act(async()=>{select.value=select.options[1].value;select.dispatchEvent(new Event('change',{bubbles:true}));});
+  await act(async()=>button('Add source').click());
+  expect(button('Remove source 1').disabled).toBe(true);expect(button('Remove source 2').disabled).toBe(false);
+  await act(async()=>button('Remove source 2').click());
+  expect(host.textContent).not.toContain('Source 2');
+  await act(async()=>button('Save policy').click());
+  expect(save).toHaveBeenCalledTimes(1);const saved=save.mock.calls[0][0] as ResponsePolicyV1;
+  expect(saved.selectors).toEqual(policy.selectors);
+  await act(async()=>root.unmount());const reopened=createRoot(host);
+  await act(async()=>reopened.render(<ResponsePolicyEditor {...props} policy={saved} sources={sources}/>));
+  expect(host.textContent).not.toContain('Source 2');expect(Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Remove source 1')?.disabled).toBe(true);
+  await act(async()=>reopened.unmount());
+});
+
+it('keeps sources referenced inside nested conditions until the conditions change',async()=>{
+  const second={id:'second',kind:'rule' as const,sourceId:'rule-two',domainClass:'operational' as const,registryIds:['camera']};
+  const initial:ResponsePolicyV1={...policy,selectors:[...policy.selectors,second],stages:[{...policy.stages[0],condition:{kind:'expression',version:1,root:{kind:'all',children:[{kind:'occurrence',selectorId:'source-selector'},{kind:'occurrence',selectorId:'second'}]}}}]};
+  const host=document.createElement('div'),root=createRoot(host);
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={initial} sources={[...props.sources,{id:'rule-two',label:'Exit rule',kind:'rule',domainClass:'operational'}]}/>));
+  const button=Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Remove source 2');
+  expect(button?.disabled).toBe(true);expect(host.textContent).toContain('Remove this source from the conditions before deleting it.');
+  await act(async()=>root.unmount());
+});
+
 it('prevents adding a ninth selector', async () => {
   const host = document.createElement('div'), root = createRoot(host);
   const selectors = Array.from({ length: 8 }, (_, i) => ({ ...policy.selectors[0], id: `source-${i}` }));
