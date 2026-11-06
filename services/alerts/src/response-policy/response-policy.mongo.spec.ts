@@ -296,6 +296,29 @@ type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: 
     }finally{if(session.inTransaction())await session.abortTransaction();await session.endSession();}
   });
 
+  it('rejects a stale active native fact at the window boundary while retaining a valid controlled owner lease',async()=>{
+    const f=fixture(),selected=policy();selected.windowMs=10000;selected.stages[0].condition={kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
+    await new ResponsePolicyService(store,f.authority,undefined,undefined,f.clock).savePolicy(selected,0,'admin','publish');
+    await new ResponsePolicyService(store,f.authority,undefined,undefined,f.clock).acceptMilestone(selected.policyId,milestone(),T0);
+    const model=connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL),row=await model.findOne({tenantId:'tenant',policyId:selected.policyId,kind:'case'}).lean().exec();
+    const state=row!.data as CaseState,proof=milestoneFacts(milestone(),selected),fact=proof[0].fact,cut=fact.checkpoint!,staleAt=fact.occurredAt+selected.windowMs+1;
+    const partial={version:1 as const,purpose:'policy_timer' as const,tenantId:'tenant',operationId:'timer-active-window-fixture',inputHash:'0'.repeat(64),
+      policyId:selected.policyId,policyRevision:1,policyHash:policyHash(selected),caseId:state.id,caseVersion:state.version,
+      timerGeneration:state.timerGeneration,dueAt:state.dueAt!,attemptGeneration:0,factSnapshotHash:policyHash(state.facts),heads:[{tenantId:'tenant',registryId:'camera-a',ruleId:'crowd-rule',
+        episodeId:fact.episodeId,streamGeneration:cut.streamGeneration,decisionThrough:cut.decisionThrough,checkpointId:cut.id,checkpointHash:cut.hash}]};
+    const operation:RuleActionableTimerOperationV1={...partial,inputHash:ruleActionableOperationHash(partial)};
+    const prepared=new ResponsePolicyService(store,f.authority,undefined,undefined,()=>T0+1000);let validReached=false;
+    expect(fact.status).toBe('active');expect(proof[0].validUntil).toBeGreaterThan(staleAt);expect(staleAt).toBeGreaterThan(operation.dueAt);
+    await expect(store.transaction('tenant',selected.policyId,async tx=>{await prepared.runPreparedTimerInSession(tx,operation,proof,T0+1000,new Map());validReached=true;throw new Error('fixture_valid_rollback');})).rejects.toThrow('fixture_valid_rollback');
+    expect(validReached).toBe(true);expect((await model.findById(row!._id).lean().exec())?.data).toEqual(state);
+    jest.mocked(f.authority.assertCurrent).mockClear();
+    await expect(store.transaction('tenant',selected.policyId,tx=>prepared.runPreparedTimerInSession(tx,operation,proof,staleAt,new Map()))).rejects.toThrow('response_policy_timer_unavailable');
+    expect(f.authority.assertCurrent).not.toHaveBeenCalled();expect((await model.findById(row!._id).lean().exec())?.data).toEqual(state);
+    await store.transaction('tenant',selected.policyId,tx=>prepared.runPreparedTimerInSession(tx,operation,proof,T0+1000,new Map()));
+    expect(await model.countDocuments({tenantId:'tenant',policyId:selected.policyId,kind:'actionable','data.kind':'reminder'})).toBe(1);
+    await expect(store.transaction('tenant',selected.policyId,tx=>prepared.runPreparedTimerInSession(tx,operation,proof,T0+1000,new Map()))).rejects.toThrow('response_policy_timer_unavailable');
+  });
+
   it('evaluates one exact prepared due case without checkpoint or retained-fact RPC inside its transaction',async()=>{
     const f=fixture(),selected=policy();selected.stages[0].condition={kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
     await new ResponsePolicyService(store,f.authority,undefined,undefined,f.clock).savePolicy(selected,0,'admin','publish');
