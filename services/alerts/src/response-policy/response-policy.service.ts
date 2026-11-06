@@ -266,9 +266,14 @@ export class ResponsePolicyService {
         await tx.append('verified-fact',fact.id,fact);continue;
       }
       const cut=fact.checkpoint,prior=previous?.checkpoint;
+      // A completed native occurrence is historical evidence for the delayed automatic close.
+      const immutableClosed=policy.clear==='all_closed_after_window'&&previous?.status==='closed'&&fact.status==='closed'&&!!cut&&
+        (operation.immutableCuts??[]).some(value=>value.tenantId===fact.tenantId&&value.registryId===fact.registryId&&value.ruleId===fact.sourceId&&
+          value.episodeId===fact.episodeId&&value.streamGeneration===cut.streamGeneration&&value.decisionThrough===cut.decisionThrough&&
+          value.checkpointId===cut.id&&value.checkpointHash===cut.hash);
       if(!previous||!cut||!prior||fact.kind!=='rule'||fact.tenantId!==operation.tenantId||fact.simulation||!fact.clockVerified||
         fact.clockErrorMs>policy.maxClockErrorMs||input.validUntil<=effectiveNow||fact.occurredAt>effectiveNow||
-        effectiveNow-fact.occurredAt>policy.windowMs||fact.occurredAt<previous.occurredAt||
+        (effectiveNow-fact.occurredAt>policy.windowMs&&!immutableClosed)||fact.occurredAt<previous.occurredAt||
         this.occurrenceIdentity(fact)!==this.occurrenceIdentity(previous)||fact.originalSeverity!==previous.originalSeverity||
         fact.qualifiedAtOpen!==previous.qualifiedAtOpen||fact.predecessorEpisodeId!==previous.predecessorEpisodeId||
         cut.streamGeneration!==prior.streamGeneration||cut.decisionThrough<prior.decisionThrough||

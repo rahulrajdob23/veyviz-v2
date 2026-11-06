@@ -1532,6 +1532,43 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'})).toBe(1);
   },240000);
 
+  it('accepts only its exact immutable closing cut for a delayed native resolution',async()=>{
+    await setup('named_location','duration','resolution');await duration(true);
+    const closed=await native.closeEpisode(Math.max(4020,now-start+1));await materializer.closeRuleEpisode(closed.close);
+    await timer();const pending=await state();expect(pending.status).toBe('active');
+    const due=pending.dueAt,slot=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.timer-due',key:pending.id}).lean().exec();
+    if(typeof due!=='number'||!slot)throw new Error('fixture_timer_due_missing');
+    const expected={caseVersion:pending.version,timerGeneration:pending.timerGeneration,dueAt:due,attemptGeneration:slot.data.attemptGeneration};
+    now=Math.max(now,new Date(closed.close.closedAt).getTime()+selected.windowMs+1);
+    const proto=ResponsePolicyService.prototype,method=Reflect.get(proto,'runNativePreparedTimer'),descriptor=Object.getOwnPropertyDescriptor(proto,'runNativePreparedTimer');
+    if(typeof method!=='function')throw new Error('fixture_timer_probe_missing');let checked=false;
+    Reflect.set(proto,'runNativePreparedTimer',async function(this:unknown,...args:unknown[]){
+      const operation=args[1] as any,inputs=args[2] as Array<any>,cut=operation.immutableCuts?.[0],fact=inputs[0]?.fact;
+      if(!cut||fact?.status!=='closed')throw new Error('fixture_immutable_timer_missing');
+      const stale={...fact,status:'active'};delete stale.closedAt;
+      const faults=[{operation:{...operation,immutableCuts:[]},inputs},
+        {operation:{...operation,immutableCuts:[{...cut,checkpointHash:'0'.repeat(64)}]},inputs},
+        {operation,inputs:[{...inputs[0],fact:{...fact,checkpoint:{...fact.checkpoint,hash:'0'.repeat(64)}}}]},
+        {operation,inputs:[{...inputs[0],fact:{...fact,tenantId:'foreign-tenant'}}]},
+        {operation,inputs:[{...inputs[0],fact:{...fact,registryId:'foreign-camera'}}]},
+        {operation,inputs:[{...inputs[0],fact:stale}]}];
+      const tx=args[0] as import('../response-policy/response-policy.contract').PolicyTransaction;
+      for(const fault of faults){
+        await expect(Reflect.apply(method,this,[tx,fault.operation,fault.inputs,...args.slice(3)])).rejects.toThrow('response_policy_timer_unavailable');
+        expect((await tx.get<CaseState>('case',pending.id))?.status).toBe('active');
+        expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'}).session(tx.session!)).toBe(0);
+      }
+      checked=true;return Reflect.apply(method,this,args);
+    });
+    try{await timer();}finally{if(descriptor)Object.defineProperty(proto,'runNativePreparedTimer',descriptor);else Reflect.deleteProperty(proto,'runNativePreparedTimer');}
+    expect(checked).toBe(true);expect((await state()).status).toBe('closed');
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'})).toBe(1);
+    const owner=new PreparedPolicyTimer(connection,{timerOwners:()=>({prepared,source})} as unknown as NotificationRuntime,operations,nativeEvidence,resolutionCapability);
+    await expect(owner.process(tenantId,selected.policyId,pending.id,expected)).rejects.toThrow('prepared_policy_timer_unavailable');
+    await expect(owner.process('foreign-tenant',selected.policyId,pending.id,expected)).rejects.toThrow('prepared_policy_timer_unavailable');
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'})).toBe(1);
+  },240000);
+
   it('automatically closes from a real closed native checkpoint and sends one resolution',async()=>{
     let resolutionPhase:'initial_duration'|'close_episode'|'closure_timer'|'resolution_resolve'|'resolution_dispatch'='initial_duration';
     await setup('named_location','duration','resolution');
