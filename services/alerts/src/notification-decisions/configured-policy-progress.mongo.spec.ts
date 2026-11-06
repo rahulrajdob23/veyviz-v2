@@ -99,6 +99,71 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
       if(!current)throw new Error('fixture_case_missing');await tx.put('case',current.id,{...current,version:current.version+1});});
     await expect(store.transaction('tenant','second-policy',tx=>progress.assertManifest(tx,identity('second-policy'),original))).rejects.toThrow('prepared_policy_progress_unavailable');
   });
+  // This authorizer is a structural test boundary, not proof of a Native predicate lease.
+  it('accepts a structurally valid pending frame with the matching tracked trace',async()=>{
+    await service().acceptMilestone('east-policy',input,T0);
+    const beforeActionable=await rows().countDocuments({tenantId:'tenant',kind:'actionable'});
+    const authorize=jest.fn(async()=>true);
+    await expect(store.transaction('tenant','east-policy',tx=>progress.continueTimer(tx,identity(),original,async wrapped=>{
+      const current=await wrapped.latestCase(locationKey(policy().location));
+      if(!current)throw new Error('fixture_case_missing');
+      const trace=await wrapped.get('trace',`${current.id}:${current.version}`);
+      if(!trace)throw new Error('fixture_trace_missing');
+      await wrapped.put('case',current.id,{...current,version:current.version+1});
+      await wrapped.append('trace',`${current.id}:${current.version+1}`,trace);
+      await expect(progress.assertManifest(wrapped,identity(),original)).resolves.toBeTruthy();
+      expect(authorize).toHaveBeenCalledTimes(1);
+      throw new Error('fixture_rollback_after_valid_frame');
+    },authorize))).rejects.toThrow('fixture_rollback_after_valid_frame');
+    expect(await rows().countDocuments({tenantId:'tenant',kind:'actionable'})).toBe(beforeActionable);
+  });
+  it.each(['untracked-other-case','tracked-row-bypass','foreign-chain','missing-trace','wrong-trace'] as const)(
+    'refuses %s during a pending continuation without leaking a new action',async mode=>{
+      await service().acceptMilestone('east-policy',input,T0);
+      await expect(store.transaction('tenant','east-policy',tx=>progress.assertManifest(tx,identity(),original))).resolves.toBeTruthy();
+      const beforeActionable=await rows().countDocuments({tenantId:'tenant',kind:'actionable'});
+      const beforeEntries=await rows().countDocuments({...scope,kind:'i4.policy-progress-entry'});
+      const structuralAuthorizer=jest.fn(async()=>true);
+      await expect(store.transaction('tenant','east-policy',tx=>progress.continueTimer(tx,identity(),original,async wrapped=>{
+        const current=await wrapped.latestCase(locationKey(policy().location));
+        if(!current)throw new Error('fixture_case_missing');
+        const trace=await wrapped.get('trace',`${current.id}:${current.version}`);
+        if(!trace)throw new Error('fixture_trace_missing');
+        await wrapped.put('case',current.id,{...current,version:current.version+1});
+        if(mode!=='missing-trace')await wrapped.append('trace',`${current.id}:${current.version+(mode==='wrong-trace'?2:1)}`,trace);
+        if(mode==='untracked-other-case')await tx.put('case','foreign-case',{...current,id:'foreign-case',version:1});
+        if(mode==='tracked-row-bypass')await tx.put('case',current.id,{...current,version:current.version+2});
+        await progress.assertManifest(wrapped,mode==='foreign-chain'?{...identity(),causalActionId:'foreign-causal'}:identity(),original);
+      },structuralAuthorizer))).rejects.toThrow('prepared_policy_progress_unavailable');
+      expect(await rows().countDocuments({tenantId:'tenant',kind:'actionable'})).toBe(beforeActionable);
+      expect(await rows().countDocuments({...scope,kind:'i4.policy-progress-entry'})).toBe(beforeEntries);
+    });
+  it('revokes the pending frame after rollback even when the same session starts a new transaction',async()=>{
+    await service().acceptMilestone('east-policy',input,T0);
+    const beforeActionable=await rows().countDocuments({tenantId:'tenant',kind:'actionable'});
+    const authorize=jest.fn(async()=>true),session=await connection.startSession();
+    try{
+      await expect(session.withTransaction(()=>store.inSession('tenant','east-policy',session,tx=>
+        progress.continueTimer(tx,identity(),original,async wrapped=>{
+          const current=await wrapped.latestCase(locationKey(policy().location));if(!current)throw new Error('fixture_case_missing');
+          const trace=await wrapped.get('trace',`${current.id}:${current.version}`);if(!trace)throw new Error('fixture_trace_missing');
+          await wrapped.put('case',current.id,{...current,version:current.version+1});
+          await wrapped.append('trace',`${current.id}:${current.version+1}`,trace);
+          await expect(progress.assertManifest(wrapped,identity(),original)).resolves.toBeTruthy();
+          throw new Error('fixture_rollback_after_valid_frame');
+        },authorize)))).rejects.toThrow('fixture_rollback_after_valid_frame');
+      expect(authorize).toHaveBeenCalledTimes(1);
+      await expect(session.withTransaction(()=>store.inSession('tenant','east-policy',session,async tx=>{
+        const current=await tx.latestCase(locationKey(policy().location));if(!current)throw new Error('fixture_case_missing');
+        const trace=await tx.get('trace',`${current.id}:${current.version}`);if(!trace)throw new Error('fixture_trace_missing');
+        await tx.put('case',current.id,{...current,version:current.version+1});
+        await tx.append('trace',`${current.id}:${current.version+1}`,trace);
+        await progress.assertManifest(tx,identity(),original);
+      }))).rejects.toThrow('prepared_policy_progress_unavailable');
+      expect(authorize).toHaveBeenCalledTimes(1);
+    }finally{await session.endSession();}
+    expect(await rows().countDocuments({tenantId:'tenant',kind:'actionable'})).toBe(beforeActionable);
+  });
   it('rejects actual withdrawal or a changed atomic entry after a valid baseline',async()=>{
     await service().acceptMilestone('east-policy',input,T0);
     await expect(store.transaction('tenant','east-policy',tx=>progress.assertManifest(tx,identity(),original))).resolves.toBeTruthy();

@@ -1,6 +1,6 @@
 import {ServiceUnavailableException} from '@nestjs/common';
 import {z} from 'zod';
-import type {Connection,Model} from 'mongoose';
+import type {ClientSession,Connection,Model} from 'mongoose';
 import {RuleMilestoneReceiptV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
@@ -30,9 +30,15 @@ type ManifestDiagnosticReason='head_schema'|'chain_identity'|'original_snapshot'
 const unavailable=(reason?:ManifestDiagnosticReason)=>{const error=new ServiceUnavailableException('prepared_policy_progress_unavailable');
   if(reason)Object.defineProperty(error,'progressDiagnosticReason',{value:reason,enumerable:false});return error;};
 
+type TrackedChange={kind:'case'|'trace'|'actionable';key:string;beforeHash:string;afterHash:string;data:unknown;beforeData:unknown};
+type PredicateContinuationAuthorization=(input:{tx:PolicyTransaction;identity:PolicyProgressIdentity;beforeCase:CaseState;afterCase:CaseState})=>Promise<boolean>;
+type PendingContinuation={identityHash:string;policyId:string;originalHash:string;before:PolicyCandidateSnapshot;tx:PolicyTransaction;
+  changes:Map<string,TrackedChange>;authorize:PredicateContinuationAuthorization};
+
 /** Attributes evaluator writes; this journal never seals a notification reason cut. */
 export class ConfiguredPolicyProgress{
   private readonly rows:Model<ResponsePolicyRecord>;
+  private readonly pending=new WeakMap<ClientSession,PendingContinuation[]>();
   constructor(connection:Connection){this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
   private scope(i:PolicyProgressIdentity){return {tenantId:i.tenantId,policyId:sourceControlPolicyId(i.tenantId)};}
   async assertManifest(tx:Pick<PolicyTransaction,'session'>,raw:PolicyProgressIdentity,rawOriginal:PolicyCandidateSnapshot){
@@ -47,7 +53,11 @@ export class ConfiguredPolicyProgress{
     if(!parsed.success)throw unavailable('head_schema');
     if(parsed.data.identityHash!==chainIdentity(i))throw unavailable('chain_identity');
     if(parsed.data.originalSnapshotHash!==originalHash)throw unavailable('original_snapshot');
-    if(!await this.currentSnapshot(tx,i,parsed.data.snapshot,current))throw unavailable('current_snapshot');
+    let verifiedCurrent=current;
+    if(!await this.currentSnapshot(tx,i,parsed.data.snapshot,current)){
+      const pending=await this.pendingSnapshot(tx,i,originalHash,parsed.data.snapshot,current);
+      if(!pending)throw unavailable('current_snapshot');verifiedCurrent=pending;
+    }
     const entries=await this.rows.find({...scope,kind:'i4.policy-progress-entry','data.identity.causalActionId':i.causalActionId})
       .sort({'data.sequence':1}).limit(1001).session(tx.session).lean().exec();
     if(entries.length!==parsed.data.sequence)throw unavailable();
@@ -66,8 +76,28 @@ export class ConfiguredPolicyProgress{
       previous=entryHash;before=body.afterSnapshotHash;
     }
     if(previous!==parsed.data.lastEntryHash||before!==policyHash(parsed.data.snapshot))throw unavailable();
-    if(entries.some(row=>row.data?.observedBeforeSnapshot)&&!await this.currentSnapshot(tx,i,parsed.data.snapshot,current,true))throw unavailable();
+    if(entries.some(row=>row.data?.observedBeforeSnapshot)&&!await this.currentSnapshot(tx,i,parsed.data.snapshot,verifiedCurrent,true))throw unavailable();
     return current;
+  }
+  private async pendingSnapshot(tx:Pick<PolicyTransaction,'session'>,i:PolicyProgressIdentity,originalHash:string,retained:PolicyCandidateSnapshot,current:PolicyCandidateSnapshot){
+    const session=tx.session;if(!session?.inTransaction())return null;
+    const candidates=(this.pending.get(session)??[]).filter(frame=>frame.identityHash===chainIdentity(i)&&frame.policyId===i.policyId&&frame.originalHash===originalHash);
+    if(candidates.length!==1)return null;const frame=candidates[0],before=frame.before;
+    if(!await this.currentSnapshot(tx,i,retained,before)||policyHash({...before,caseHash:current.caseHash})!==policyHash(current))return null;
+    const writes=[...frame.changes.values()].filter(value=>value.kind==='case'&&value.beforeHash!==value.afterHash);
+    if(writes.length!==1)return null;const write=writes[0],prior=write.beforeData as CaseState|null,after=write.data as CaseState|null;
+    if(!prior||!after||prior.id!==write.key||after.id!==write.key||prior.tenantId!==i.tenantId||after.tenantId!==i.tenantId||
+      prior.policyId!==i.policyId||after.policyId!==i.policyId||prior.revision!==after.revision||policyHash(prior)!==write.beforeHash||policyHash(after)!==write.afterHash||
+      policyHash(await frame.tx.get('case',write.key))!==write.afterHash)return null;
+    if(after.version===prior.version+1){const trace=[...frame.changes.values()].filter(value=>value.kind==='trace'&&value.beforeHash!==value.afterHash);
+      if(trace.length!==1||trace[0].key!==`${after.id}:${after.version}`||policyHash(await frame.tx.get('trace',trace[0].key))!==trace[0].afterHash)return null;
+    }else if(after.version!==prior.version)return null;
+    const rows=await this.rows.find({tenantId:i.tenantId,kind:'case'}).sort({policyId:1,key:1}).limit(1001).session(session).lean().exec();
+    if(rows.length>1000||rows.filter(row=>row.policyId===i.policyId&&row.key===write.key).length!==1||
+      policyHash(rows.map(row=>[row.policyId,row.key,row.data]))!==current.caseHash)return null;
+    const rewound=rows.map(row=>[row.policyId,row.key,row.policyId===i.policyId&&row.key===write.key?prior:row.data]);
+    if(policyHash(rewound)!==before.caseHash||!await frame.authorize({tx:frame.tx,identity:i,beforeCase:prior,afterCase:after}))return null;
+    return before;
   }
   /** Only owner-recorded evaluator writes can bridge the mutable case portion.
    * Catalog/candidate identity remains exact; old entries have no such capability. */
@@ -171,27 +201,30 @@ export class ConfiguredPolicyProgress{
     return this.record(tx,raw,original,callback,false);
   }
   /** A timer extends its original evaluator chain; it never replaces the original result. */
-  async continueTimer(tx:PolicyTransaction,identity:PolicyProgressIdentity,original:PolicyCandidateSnapshot,callback:(wrapped:PolicyTransaction)=>Promise<void>){
+  async continueTimer(tx:PolicyTransaction,identity:PolicyProgressIdentity,original:PolicyCandidateSnapshot,callback:(wrapped:PolicyTransaction)=>Promise<void>,authorize?:PredicateContinuationAuthorization){
     const result=await this.resultInSession(tx,identity,original);
     if(!result||result.receipt.data.status!=='accepted'||!result.caseId||
       !result.writes.some(write=>write.kind==='case'&&write.key===result.caseId)||!result.writes.some(write=>write.kind==='trace'))throw unavailable();
-    return this.record(tx,identity,original,async wrapped=>{await callback(wrapped);return result.receipt;},true);
+    return this.record(tx,identity,original,async wrapped=>{await callback(wrapped);return result.receipt;},true,authorize);
   }
-  private async record<T>(tx:PolicyTransaction,raw:PolicyProgressIdentity,original:PolicyCandidateSnapshot,callback:(wrapped:PolicyTransaction)=>Promise<T>,continuation:boolean):Promise<T>{
+  private async record<T>(tx:PolicyTransaction,raw:PolicyProgressIdentity,original:PolicyCandidateSnapshot,callback:(wrapped:PolicyTransaction)=>Promise<T>,continuation:boolean,authorize?:PredicateContinuationAuthorization):Promise<T>{
     const i=PolicyProgressIdentitySchema.parse(raw),before=await this.assertManifest(tx,i,original),session=tx.session!;
     const scope=this.scope(i),key=resultKey(i);
     const previous=await this.rows.findOne({...scope,kind:'i4.policy-progress-result',key}).session(session).lean().exec();
-    const changes=new Map<string,{kind:'case'|'trace'|'actionable';key:string;beforeHash:string;afterHash:string;data:unknown;beforeData:unknown}>();
+    const changes=new Map<string,TrackedChange>();
     const record=async(kind:string,key:string,data:unknown)=>{
       if(kind!=='case'&&kind!=='trace'&&kind!=='actionable')return;
       const identity=policyHash([kind,key]),old=changes.get(identity);
-      const beforeData=old?old.beforeData:await tx.get(kind,key);
-      changes.set(identity,{kind,key,beforeHash:old?.beforeHash??policyHash(beforeData),afterHash:policyHash(data),data,beforeData});
+      const beforeData=old?old.beforeData:structuredClone(await tx.get(kind,key)),afterData=structuredClone(data);
+      changes.set(identity,{kind,key,beforeHash:old?.beforeHash??policyHash(beforeData),afterHash:policyHash(afterData),data:afterData,beforeData});
     };
     const wrapped:PolicyTransaction={...tx,
       put:async(kind,key,data)=>{await record(kind,key,data);await tx.put(kind,key,data);},
       append:async(kind,key,data)=>{await record(kind,key,data);await tx.append(kind,key,data);}};
-    const result=await callback(wrapped),parsed=RuleMilestoneReceiptV1Schema.safeParse(result);
+    const frames=this.pending.get(session)??[],frame=authorize?{identityHash:chainIdentity(i),policyId:i.policyId,originalHash:policyHash(original),before,tx:wrapped,changes,authorize}:undefined;
+    if(frame){frames.push(frame);this.pending.set(session,frames);}
+    let result:T;try{result=await callback(wrapped);}finally{if(frame){const index=frames.indexOf(frame);if(index>=0)frames.splice(index,1);if(!frames.length)this.pending.delete(session);}}
+    const parsed=RuleMilestoneReceiptV1Schema.safeParse(result);
     if(!parsed.success||parsed.data.data.tenantId!==i.tenantId||parsed.data.data.registryId!==i.registryId||
       parsed.data.data.milestoneId!==i.milestoneId||parsed.data.data.payloadHash!==i.milestoneHash)throw unavailable();
     const after=await snapshotPolicyCandidatesInSession(this.rows,session,i.tenantId,i.registryId,i.causalActionId);
