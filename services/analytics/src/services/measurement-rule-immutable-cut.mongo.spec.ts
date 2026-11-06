@@ -136,6 +136,20 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
       if(owned){try{if(owned.name!==name||!pattern.test(name))throw new Error('fixture_cleanup_scope');await owned.dropDatabase();}finally{await owned.close();}}
     })]);const failed=results.find(result=>result.status==='rejected');if(failed?.status==='rejected')throw failed.reason;});
 
+  it('retains authentic rule-only admission when Dashboard and history are disabled, and refuses mismatched retained binding proof',async()=>{
+    await configure();await fresh(20);const opening=await original();await fresh(2020,false);
+    expect(projection.bindings.every(value=>!value.currentAnalyticsEnabled&&!value.historyAnalyticsEnabled)).toBe(true);
+    const source=opening.milestone.checkpoint.sources[0],inbox=await model('MeasurementInbox').findOne({tenantId:'tenant-a',eventId:source.eventId,publisherId:source.publisherId}).lean();
+    expect(inbox!.bindingOutcomes).toEqual(expect.arrayContaining([expect.objectContaining({measurementBindingId:source.measurementBindingId,status:'not_applied',workGeneration:source.workGeneration})]));
+    const action=await model('MeasurementConfiguredAction').findOne({actionId:inbox!.configuredActionId,receiptHash:inbox!.configuredActionHash}).lean();
+    expect(action!.receipt.bindings).toEqual(expect.arrayContaining([expect.objectContaining({measurementBindingId:source.measurementBindingId,admitted:true,status:'not_applied',workGeneration:source.workGeneration,authorityEventId:source.workAuthorityEventId})]));
+    expect((await reader.read(request(opening))).data.evidence.cut.episodeId).toBe(opening.milestone.episodeId);
+    await model('MeasurementInbox').updateOne({_id:inbox!._id},{$set:{'bindingOutcomes.0.status':'history_only'}});
+    await expect(reader.read(request(opening))).rejects.toThrow('measurement_immutable_occurrence_unavailable');
+    await model('MeasurementInbox').updateOne({_id:inbox!._id},{$set:{bindingOutcomes:inbox!.bindingOutcomes}});
+    expect((await reader.read(request(opening))).data.evidence.cut.episodeId).toBe(opening.milestone.episodeId);
+  });
+
   it('counts four genuinely closed native episodes after owner restart and work revocation through the authenticated immutable-history transport',async()=>{
     await configure();const openings:NativePolicyOpening[]=[];
     for(let index=0;index<4;index++){await fresh(20+index*4000);openings.push(await original());await fresh(2020+index*4000,false);}

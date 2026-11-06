@@ -9,6 +9,19 @@ import { measurementPayloadHash } from './measurement-v2-episode';
 export const CONFIGURED_ACTION_PROTOCOL = 'configured_action_v1';
 type Row = Record<string, any>;
 
+/** Call only with a verified sealed action: rule admission is independent of Dashboard/history display. */
+export function configuredRuleBindingAdmitted(receipt:ConfiguredActionReceipt,outcomes:unknown,scope:{tenantId:string;registryId:string},
+  source:{eventId:string;payloadHash:string;measurementBindingId:string;workGeneration:number;workAuthorityEventId:string}){
+  if(receipt.tenantId!==scope.tenantId||receipt.registryId!==scope.registryId||receipt.frameEventId!==source.eventId||receipt.framePayloadHash!==source.payloadHash||!Array.isArray(outcomes))return false;
+  const bindings=receipt.bindings.filter(value=>value.measurementBindingId===source.measurementBindingId),
+    matches=outcomes.filter((value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Reflect.get(value,'measurementBindingId')===source.measurementBindingId);
+  if(bindings.length!==1||matches.length!==1)return false;
+  const binding=bindings[0],outcome=matches[0];
+  return binding.admitted&&['current_applied','history_only','not_applied'].includes(binding.status)&&binding.reason===undefined&&outcome.reason===undefined&&
+    binding.workGeneration===source.workGeneration&&binding.authorityEventId===source.workAuthorityEventId&&
+    outcome.status===binding.status&&outcome.workGeneration===source.workGeneration;
+}
+
 /** Called before evaluation, inside the fenced frame transaction. */
 export async function enrollConfiguredAction(input: { connection:Connection; session:ClientSession; projection:Row; frame:Row; payloadHash:string;
   assignment:Row; configured:Row; workRows:Row[]; freshBindings:ReadonlySet<string>; bindingOutcomes:Row[] }) {

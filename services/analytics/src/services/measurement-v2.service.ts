@@ -1,7 +1,7 @@
 import {RuleMilestoneV1Schema,RULE_MILESTONE_COMMAND} from '@veyviz/contracts/dist/rule-milestone-v1';
 import { verifiedRuleCheckpoint } from './measurement-v2-rule-checkpoint';
 import { verifiedRuleEffects } from './measurement-v2-rule-effects';
-import { enrollConfiguredAction, sealConfiguredAction, verifyConfiguredAction, verifyRetainedConfiguredAction } from './measurement-v2-configured-action';
+import { enrollConfiguredAction, sealConfiguredAction, configuredRuleBindingAdmitted, verifyConfiguredAction, verifyRetainedConfiguredAction } from './measurement-v2-configured-action';
 import {Inject,Injectable,Logger,Optional,ServiceUnavailableException,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {InjectConnection} from '@nestjs/mongoose';
 import type {Connection,ClientSession} from 'mongoose';
@@ -117,8 +117,11 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         const inbox=await this.model('MeasurementInbox').findOne({tenantId:operation.tenantId,eventId:source.eventId,
           publisherId:source.publisherId,payloadHash:source.payloadHash}).session(session).lean();
         const clock=await this.model('MeasurementCaptureClock').findOne({tenantId:operation.tenantId,eventId:source.eventId}).session(session).lean();
-        if(!inbox?.captureClockReceipt||inbox.outcome?.result!=='accepted'||!clock||!Array.isArray(inbox.bindingOutcomes)||
-            !inbox.bindingOutcomes.some((value:{measurementBindingId?:string;status?:string})=>value.measurementBindingId===source.measurementBindingId&&value.status==='current_applied'))
+        const action=inbox?.configuredActionId&&await this.model('MeasurementConfiguredAction').findOne({tenantId:operation.tenantId,registryId:checkpoint.registryId,
+          actionId:inbox.configuredActionId,receiptHash:inbox.configuredActionHash}).session(session).lean();
+        const accepted=action?verifyConfiguredAction(action.receipt):null;
+        if(!inbox?.captureClockReceipt||inbox.outcome?.result!=='accepted'||!clock||!accepted||
+          !configuredRuleBindingAdmitted(accepted,inbox.bindingOutcomes,{tenantId:operation.tenantId,registryId:checkpoint.registryId},source))
           throw new ServiceUnavailableException('measurement_rule_actionable_source_unavailable');
         const frame=CanonicalCameraMeasurementFrameV2Schema.parse(inbox.frame),challenge=CaptureClockChallengeSchema.parse(clock.challenge);
         if(frame.registryId!==checkpoint.registryId||challenge.registryId!==checkpoint.registryId||

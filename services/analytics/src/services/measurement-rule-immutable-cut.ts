@@ -12,7 +12,7 @@ import {MeasurementCaptureClock} from './measurement-capture-clock';
 import {measurementPayloadHash} from './measurement-v2-episode';
 import {CONFIGURED_EVALUATION_PROTOCOL,verifiedRuleCheckpoint} from './measurement-v2-rule-checkpoint';
 import {verifiedRuleEffects} from './measurement-v2-rule-effects';
-import {verifyConfiguredAction} from './measurement-v2-configured-action';
+import {verifyConfiguredAction,configuredRuleBindingAdmitted} from './measurement-v2-configured-action';
 
 const unavailable=()=>new ServiceUnavailableException('measurement_immutable_occurrence_unavailable');
 type Request=Omit<RuleImmutableOccurrenceReadV1,'internalToken'>;
@@ -90,7 +90,7 @@ export async function readNativeImmutableOccurrenceInSession(connection:Connecti
       if(inbox.outcome?.result!=='accepted'||!inbox.captureClockReceipt||measurementPayloadHash(inbox.captureClockReceipt)!==measurementPayloadHash(receipt)||
         measurementPayloadHash({tenantId:request.tenantId,publisherId:source.publisherId,body:frame})!==source.payloadHash||
         frame.registryId!==request.registryId||frame.sourceInstanceId!==source.sourceInstanceId||frame.sequence!==source.sequence||frame.occurredAt!==source.occurredAt||
-        !Array.isArray(inbox.bindingOutcomes)||!inbox.bindingOutcomes.some((value:{measurementBindingId?:string;status?:string})=>value.measurementBindingId===source.measurementBindingId&&value.status==='current_applied')||
+        !configuredRuleBindingAdmitted(accepted,inbox.bindingOutcomes,request,source)||
         !frame.observations.some(value=>value.measurementBindingId===source.measurementBindingId&&value.bindingRevisionId===source.bindingRevisionId&&value.bindingHash===source.bindingHash&&value.geometryId===source.geometryId)||
         receipt.tenantId!==request.tenantId||receipt.registryId!==request.registryId||receipt.publisherId!==source.publisherId||receipt.eventId!==source.eventId||
         receipt.framePayloadHash!==source.payloadHash||receipt.capturedAt!==Date.parse(source.occurredAt)||receipt.projectionSeq!==checkpoint.geometry.projectionSeq||
@@ -101,9 +101,7 @@ export async function readNativeImmutableOccurrenceInSession(connection:Connecti
         accepted.sourceInstanceId!==source.sourceInstanceId||accepted.assignment.publisherId!==source.publisherId||accepted.actionId!==inbox.configuredActionId||
         accepted.receiptHash!==inbox.configuredActionHash||accepted.projectionHash!==receipt.projectionHash||accepted.projectionSeq!==receipt.projectionSeq||
         accepted.calibrationVersion!==receipt.calibrationVersion||measurementPayloadHash(accepted.assignment)!==measurementPayloadHash(challenge.fence)||
-        accepted.configuredAuthority.authorityRef!==source.configuredEvaluationAuthorityRef||accepted.configuredAuthority.expiresAt!==source.configuredEvaluationExpiresAt||
-        !accepted.bindings.some(value=>value.measurementBindingId===source.measurementBindingId&&value.admitted&&value.status==='current_applied'&&
-          value.workGeneration===source.workGeneration&&value.authorityEventId===source.workAuthorityEventId))throw unavailable();
+        accepted.configuredAuthority.authorityRef!==source.configuredEvaluationAuthorityRef||accepted.configuredAuthority.expiresAt!==source.configuredEvaluationExpiresAt)throw unavailable();
       captures.push({reference:source,receipt});
     }
     return effects.bundleHash;
