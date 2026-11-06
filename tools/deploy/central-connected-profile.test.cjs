@@ -68,3 +68,28 @@ test('Visit floor derives only approved gate changes from exact final config row
  const floor=m.visitFloorPolicy(f.policy);for(const row of floor.resourceDeltas.filter(x=>x.name.endsWith('service-config')||x.name==='operations-ledger-config'))for(const [k,v] of Object.entries(row.after.data||{}))if(k.includes('VISIT'))assert.equal(v,'false');assert.equal(f.policy.resourceDeltas.find(x=>x.name==='operations-ledger-config').after.data.OPERATIONS_VISIT_POLICY_LINK_QUALIFIED,'true');
  f.policy.resourceDeltas.find(x=>x.name==='operations-ledger-config').after.data.OPERATIONS_VISIT_POLICY_LINK_QUALIFIED='invalid';assert.throws(()=>m.visitFloorPolicy(f.policy),/CENTRAL_VISIT_FINAL_CONFIG_REQUIRED/);
 });
+
+
+function postLedgerFixture(){
+ const f=fixture();f.policy.baseline.revision=265;f.policy.baseline.valuesSha256='d'.repeat(64);
+ const row=f.policy.valueDeltas.find(x=>x.path==='/connectedRelease/i4-source-cutover-permit'),permit=JSON.parse(row.after);permit.baselineRevision=265;row.after=JSON.stringify(permit);
+ f.expectedSha=hash(f.policy);f.a.central.policySha256=f.expectedSha;f.a.baselineRevision=265;f.a.baseline=Object.fromEntries(Object.entries(f.policy.baseline).filter(([k])=>k!=='revision'));
+ for(const member of [...Object.values(f.a.central.prerequisiteMembers),f.a.central.recoveryQualification])Object.assign(member.input,{policySha256:f.expectedSha,baselineRevision:265,baselineSha256:hash(f.policy.baseline)});
+ valid(f);return f;
+}
+test('fresh post-Ledger baseline passes only with coherently rebound policy and admission',()=>{postLedgerFixture();});
+for(const revision of [0,-1,1.5,Number.MAX_SAFE_INTEGER+1,'265',null])test('rejects malformed central baseline revision '+String(revision),()=>{
+ const f=postLedgerFixture();f.policy.baseline.revision=revision;assert.throws(()=>m.validatePolicy(f.policy,hash(f.policy)),/CENTRAL_BASELINE_REVISION_REQUIRED/);
+});
+test('fresh baseline refuses old admission revision and old values hash separately',()=>{
+ const f=postLedgerFixture();f.a.baselineRevision=262;assert.throws(()=>m.admission(f.a,f.policy,f.expectedSha,f.now),/CENTRAL_BASELINE_CHANGED/);
+ const g=postLedgerFixture();g.a.baseline.valuesSha256='7'.repeat(64);assert.throws(()=>m.admission(g.a,g.policy,g.expectedSha,g.now),/CENTRAL_BASELINE_HASHES_CHANGED/);
+});
+test('fresh baseline refuses the old source permit revision even with a reviewed new policy hash',()=>{
+ const f=postLedgerFixture(),row=f.policy.valueDeltas.find(x=>x.path==='/connectedRelease/i4-source-cutover-permit'),permit=JSON.parse(row.after);permit.baselineRevision=262;row.after=JSON.stringify(permit);
+ assert.throws(()=>m.validatePolicy(f.policy,hash(f.policy)),/CENTRAL_SOURCE_PERMIT_BINDING/);
+});
+for(const role of ['iam','indexes','recovery'])for(const [field,value] of [['baselineRevision',262],['baselineSha256',hash(fixture().policy.baseline)]])test('fresh baseline refuses old '+role+' '+field+' from a valid admission',()=>{
+ const f=postLedgerFixture(),member=role==='recovery'?f.a.central.recoveryQualification:f.a.central.prerequisiteMembers[role];member.input[field]=value;
+ assert.throws(()=>m.admission(f.a,f.policy,f.expectedSha,f.now),/CENTRAL_INPUT_BASELINE_CHANGED/);
+});

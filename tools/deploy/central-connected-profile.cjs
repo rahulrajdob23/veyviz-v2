@@ -35,7 +35,7 @@ function validatePolicy(policy,expectedSha){
  exact(policy,['kind','applicationSource','baseline','images','resourceDeltas','templateDeltas','valueDeltas','prerequisites'],'CENTRAL_DELTA_FIELDS_CHANGED');
  assert.equal(policy.kind,'central-connected-private-delta-v1','CENTRAL_DELTA_KIND_CHANGED');
  exact(policy.applicationSource,['revision','tree'],'CENTRAL_APPLICATION_SOURCE_CHANGED');for(const h of Object.values(policy.applicationSource))assert(/^[a-f0-9]{40}$/.test(h),'CENTRAL_APPLICATION_SOURCE_CHANGED');
- exact(policy.baseline,['revision','valuesSha256','manifestSha256','hooksSha256','chartSha256'],'CENTRAL_BASELINE_FIELDS_CHANGED');assert.equal(policy.baseline.revision,262,'CENTRAL_CAPTURED_BASELINE_262_REQUIRED');for(const [k,h]of Object.entries(policy.baseline))if(k!=='revision')hash(h);
+ exact(policy.baseline,['revision','valuesSha256','manifestSha256','hooksSha256','chartSha256'],'CENTRAL_BASELINE_FIELDS_CHANGED');assert(Number.isSafeInteger(policy.baseline.revision)&&policy.baseline.revision>0,'CENTRAL_BASELINE_REVISION_REQUIRED');for(const [k,h]of Object.entries(policy.baseline))if(k!=='revision')hash(h);
  same(Object.keys(policy.images).sort(),SERVICES.slice().sort(),'CENTRAL_EXACT_TEN_IMAGES_REQUIRED');
  for(const [service,pin]of Object.entries(policy.images)){
   exact(pin,['fromDigest','toDigest','imageSourceRevision','qualifiedBuildId','qualifiedBuildSha256','qualifiedStepIds','qualifiedImageServices'],'CENTRAL_IMAGE_FIELDS_CHANGED');
