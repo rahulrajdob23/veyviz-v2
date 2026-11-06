@@ -488,7 +488,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
     if((scenario==='predicate'||scenario==='predicate_unknown')){await native.freshBinding('crowd',20,0);await native.freshBinding('queue',1020,6);}
     else await native.fresh(20,12,visitNativeRegistry);opening=await native.opening(undefined,visitNativeRegistry);
-    const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:'native-work-grant',expectedGeneration:0,fence:native.fences.get(visitNativeRegistry)!,
+    const openingAuthorities=[...new Set(opening.milestone.checkpoint.sources.map(source=>source.workAuthorityEventId))];
+    if(openingAuthorities.length!==1||!openingAuthorities[0])throw new Error('fixture_opening_work_authority_missing');
+    const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:openingAuthorities[0],expectedGeneration:0,fence:native.fences.get(visitNativeRegistry)!,
       commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
     await rows().create([{tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:visitNativeRegistry,
       data:{tenantId,registryId:visitNativeRegistry,phase:'final',state:'enabled',projectionSeq:1,calibrationVersion:1,payloadHash:opening.receipt.projectionHash}},

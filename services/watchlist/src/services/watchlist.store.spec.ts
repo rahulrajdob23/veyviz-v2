@@ -608,6 +608,8 @@ describe('WatchlistStore sync views', () => {
     const personId = 'person-atomic';
     const claimTokens = new Map<string, string>();
     const matchRows: string[] = [];
+    const decisions = new Map<string, string>();
+    const projectedIds = new Set<string>();
     const lpush = jest.fn((key: string, value: string) => {
       matchRows.unshift(value);
       return 1;
@@ -635,6 +637,7 @@ describe('WatchlistStore sync views', () => {
           });
         }
         if (key.includes('match-projection-claim:')) return claimTokens.get(key) ?? null;
+        if (key.includes('match-decision:')) return decisions.get(key) ?? null;
         return null;
       }),
       set: jest.fn(async (key: string, value: string, ...args: unknown[]) => {
@@ -646,10 +649,18 @@ describe('WatchlistStore sync views', () => {
         return 'OK';
       }),
       del: jest.fn(async (key: string) => (claimTokens.delete(key) ? 1 : 0)),
-      eval: jest.fn(async (_script: string, _keyCount: number, key: string, token: string) => {
-        if (claimTokens.get(key) !== token) {
-          return 0;
+      eval: jest.fn(async (_script: string, keyCount: number, ...args: string[]) => {
+        if (keyCount === 3) {
+          const [listKey, , decisionKey, alertId, payload, , marker] = args;
+          if (decisions.has(decisionKey)) return 0;
+          lpush(listKey, payload);
+          projectedIds.add(alertId);
+          decisions.set(decisionKey, marker);
+          return 1;
         }
+        if (keyCount === 2) return 1; // last-seen CAS, outside the match projection
+        const [key, token] = args;
+        if (claimTokens.get(key) !== token) return 0;
         claimTokens.delete(key);
         return 1;
       }),
@@ -685,6 +696,10 @@ describe('WatchlistStore sync views', () => {
       ),
     ).toBe(true);
     expect(lpush).toHaveBeenCalledTimes(1);
+    expect(matchRows).toHaveLength(1);
+    expect(JSON.parse(matchRows[0])).toMatchObject({ id: input.alertId, personId, cameraResourceId: input.cameraResourceId });
+    expect([...projectedIds]).toEqual([input.alertId]);
+    expect(decisions.size).toBe(1);
   });
 
   it('does not let a stale projection owner delete a replacement claim', async () => {

@@ -103,4 +103,30 @@ const mongo=process.env.WATCHLIST_INTEGRATION_MONGO_URI,redisUri=process.env.WAT
   }
  },120000);
 
+ it('concurrent identical ingests retain one immutable match and one Redis projection',async()=>{
+  const id=randomUUID().replaceAll('-',''),dbName=`i3_watchlist_${id}`,tenant=`i3_watchlist_${id}`;
+  const db=await createConnection(mongo!,{dbName,autoIndex:false,autoCreate:false}).asPromise(),redis=new Redis(redisUri!);
+  const prefix=`tenant:${tenant}:watchlist:`,personKey=prefix+'person:person-1';
+  const input:WatchlistAlertMatchIngest={alertId:'alert-1',watchlistPersonId:'person-1',cameraResourceId:'camera-a',occurredAt:'2026-10-01T00:00:00.000Z',matchScore:0.8,thresholdApplied:0.7,thresholdSource:'person',decision:'matched',profileRevision:3,matcherVersion:'fixture-v1',evidenceState:'none'};
+  const person={id:'person-1',name:'fixture',riskLevel:'high',enabled:true,similarityThreshold:0.7,photoCount:0,attachments:[],createdAt:'2026-01-01T00:00:00.000Z'};
+  try{
+   const matches=db.model(WatchlistMatchEntity.name,WatchlistMatchSchema),people=db.model(WatchlistPersonEntity.name,WatchlistPersonSchema);
+   await matches.createIndexes();await people.createIndexes();await people.create({tenantId:tenant,personId:person.id,person,faces:[]});await redis.set(personKey,JSON.stringify(person));
+   const store=new WatchlistStore(people,matches);Object.assign(store,{redis,ready:true});jest.spyOn(store,'getPolicy').mockResolvedValue(undefined);
+   const results=await Promise.all([store.ingestAlertMatch(tenant,input),store.ingestAlertMatch(tenant,input)]);
+   expect(results.filter(x=>x==='projected')).toHaveLength(1);
+   expect(results.some(x=>x==='projection_in_progress'||x==='already_projected')).toBe(true);
+   expect(await matches.countDocuments({tenantId:tenant,matchId:input.alertId})).toBe(1);
+   const row=await matches.findOne({tenantId:tenant,matchId:input.alertId}).lean().exec();expect(row?.match).toMatchObject({id:input.alertId,personId:person.id,cameraResourceId:input.cameraResourceId,ts:input.occurredAt});
+   expect((await redis.lrange(prefix+'matches',0,-1)).map(value=>JSON.parse(value))).toEqual([row!.match]);
+   expect(await redis.smembers(prefix+'match-projection-ids')).toEqual([input.alertId]);
+   expect(await store.ingestAlertMatch(tenant,input)).toBe('already_projected');
+   expect((await matches.findOne({tenantId:tenant,matchId:input.alertId}).lean().exec())?.match).toEqual(row!.match);
+   expect(await redis.llen(prefix+'matches')).toBe(1);
+  }finally{
+   if(!/^i3_watchlist_[a-f0-9]{32}$/.test(dbName)||db.name!==dbName||tenant!==dbName)throw new Error('fixture_cleanup_scope');
+   try{for(const key of await redis.keys(`tenant:${tenant}:watchlist:*`))await redis.del(key);await db.getClient().db(dbName).dropDatabase();}finally{await redis.quit();await db.close();}
+  }
+ },120000);
+
 });
