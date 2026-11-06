@@ -608,6 +608,40 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await new PreparedPolicyTimer(connection,{timerOwners:()=>({prepared,source})} as unknown as NotificationRuntime,operations,nativeEvidence,resolutionCapability).process(tenantId,selected.policyId,value.id,
       {caseVersion:value.version,timerGeneration:value.timerGeneration,dueAt:value.dueAt!,attemptGeneration:due.data.attemptGeneration});
   }
+  async function timerWithWitness(diagnose:boolean){
+    const prototype=ResponsePolicyService.prototype,method=Reflect.get(prototype,'runNativePreparedTimer'),descriptor=Object.getOwnPropertyDescriptor(prototype,'runNativePreparedTimer');
+    const install=(owner:object,key:string,value:unknown)=>{try{return Reflect.set(owner,key,value);}catch{return false;}};
+    const restore=(owner:object,key:string,old:PropertyDescriptor|undefined)=>{try{if(old)Object.defineProperty(owner,key,old);else Reflect.deleteProperty(owner,key);}catch{/* Do not replace the timer result. */}};
+    let timerProbeInstalled=false;
+    if(diagnose&&typeof method==='function')timerProbeInstalled=install(prototype,'runNativePreparedTimer',async function(this:unknown,...args:unknown[]){
+      const tx=args[0] as import('../response-policy/response-policy.contract').PolicyTransaction,operation=args[1] as any,inputs=args[2] as Array<any>,requestedAt=args[3] as number;
+      const receiver=this as object,clock=Reflect.get(receiver,'clock'),clockDescriptor=Object.getOwnPropertyDescriptor(receiver,'clock');let observedClock:unknown;
+      const clockInstalled=typeof clock==='function'&&install(receiver,'clock',function(this:unknown,...inner:unknown[]){const result=Reflect.apply(clock,this,inner);observedClock=result;return result;});
+      const authority=Reflect.get(receiver,'authority'),original=authority&&Reflect.get(authority,'assertCurrent'),originalDescriptor=authority&&Object.getOwnPropertyDescriptor(authority,'assertCurrent');let authorityResult:unknown='not_called';
+      const authorityInstalled=!!authority&&typeof original==='function'&&install(authority,'assertCurrent',async function(this:unknown,...inner:unknown[]){try{const value=await Reflect.apply(original,this,inner);authorityResult=value===true;return value;}catch(error){authorityResult='threw';throw error;}});
+      try{return await Reflect.apply(method,this,args);}catch(error){
+        let witness:unknown={probeUnavailable:true};
+        if(clockInstalled&&typeof observedClock==='number')try{
+          const effectiveAt=Math.max(requestedAt,observedClock);
+        const state=await tx.get<any>('case',operation.caseId),policy=state&&await tx.get<any>('revision',String(state.revision)),fact=inputs[0]?.fact;
+        const factKey=Reflect.get(this as object,'factKey'),identity=Reflect.get(this as object,'occurrenceIdentity');
+        const previous=state?.facts?.find((value:any)=>Reflect.apply(factKey,this,[value])===Reflect.apply(factKey,this,[fact]));
+        const cut=fact?.checkpoint,prior=previous?.checkpoint,selector=policy?.selectors?.some((value:any)=>value.kind===fact?.kind&&value.sourceId===fact?.sourceId&&value.registryIds.includes(fact?.registryId)&&value.domainClass===fact?.domainClass&&(!value.ruleRevisions||value.ruleRevisions.includes(fact?.ruleRevisionId))&&(value.predicateIndex===undefined||value.predicateIndex===fact?.predicateIndex));
+        witness={previousPresent:!!previous,cutPresent:!!cut,priorPresent:!!prior,rule:fact?.kind==='rule',tenant:fact?.tenantId===operation.tenantId,
+          live:!fact?.simulation&&fact?.clockVerified===true,clock:fact?.clockErrorMs<=policy?.maxClockErrorMs,lease:inputs[0]?.validUntil>effectiveAt,
+          time:fact?.occurredAt<=effectiveAt,window:effectiveAt-fact?.occurredAt<=policy?.windowMs,monotonic:fact?.occurredAt>=previous?.occurredAt,
+          identity:!!previous&&Reflect.apply(identity,this,[fact])===Reflect.apply(identity,this,[previous]),severity:fact?.originalSeverity===previous?.originalSeverity,
+          qualified:fact?.qualifiedAtOpen===previous?.qualifiedAtOpen,predecessor:fact?.predecessorEpisodeId===previous?.predecessorEpisodeId,
+          generation:cut?.streamGeneration===prior?.streamGeneration,sequence:cut?.decisionThrough>=prior?.decisionThrough,
+          equalCheckpoint:cut?.decisionThrough!==prior?.decisionThrough||policyHash(fact)===policyHash(previous),closed:previous?.status!=='closed'||policyHash(fact)===policyHash(previous),
+          selector:!!selector,head:fact?.status==='closed'||operation.heads.some((value:any)=>value.tenantId===fact?.tenantId&&value.registryId===fact?.registryId&&value.ruleId===fact?.sourceId&&value.episodeId===fact?.episodeId&&value.streamGeneration===cut?.streamGeneration&&value.decisionThrough===cut?.decisionThrough&&value.checkpointId===cut?.id&&value.checkpointHash===cut?.hash)};
+        }catch{/* Preserve the real timer error. */}
+        try{capturePrivateFixtureDiagnostic('duration-timer',{kind:'duration-timer-guard-v1',witness,clockObserved:clockInstalled&&typeof observedClock==='number',authorityResult:authorityInstalled?authorityResult:'probe_unavailable'});}catch{/* Preserve the real timer error. */}throw error;
+      }finally{if(authorityInstalled)restore(authority,'assertCurrent',originalDescriptor);if(clockInstalled)restore(receiver,'clock',clockDescriptor);}
+    });
+    try{await timer();}catch(error){if(diagnose&&!timerProbeInstalled)try{capturePrivateFixtureDiagnostic('duration-timer',{kind:'duration-timer-guard-v1',probeUnavailable:true});}catch{}throw error;}
+    finally{if(timerProbeInstalled)restore(prototype,'runNativePreparedTimer',descriptor);}
+  }
   /** Real Mongo owners and SOURCE capture; camera observations and provider are explicitly synthetic fixtures. */
   async function healthStage(timerEnabled=false,pendingLedger=false,fault?:'revoked_approval'|'wrong_input'|'wrong_operation'|'throw_once'){
     threeEnabled=pendingLedger;healthTimerEnabled=timerEnabled;ledgerTimerEnabled=timerEnabled;process.env.I3_HEALTH_PATH_QUALIFIED='true';
@@ -794,7 +828,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(proof?.roots).toContain(frameId);expect(proof?.roots).toContain(n1);expect(proof?.currentParentHash).toBe(ledgerOperation?.data.operation.nativeCurrentParentFactHash);
     const independent={...selected,stages:[{...selected.stages[0],condition:{kind:'corroboration' as const,selectorIds:['crowd','miss'],ordered:false,independent:true,withinMs:120000}}]};
     expect(evaluateResponsePolicy(independent,{...retained,stages:{}},now,new Map(),proofs).decisions).toEqual([]);
-    const n2=await native.fresh(preopened?75000:2020);now=Math.max(now,new Date().getTime()+1500);
+    // Set the fixture clock boundary before the real capture so the current pin does not age during setup.
+    const n2Offset=Math.max(preopened?75000:2020,new Date().getTime()+1500-start);
+    const n2=await native.fresh(n2Offset);
     const advanced=await nativeEvidence.prepare({policy:selected,state:await state(),now});
     expect(nativeEvidence.ledgerLineageProofsFor(advanced).get(originalPoint.id)?.roots).toContain(n2);
     const realAuthority=Reflect.get(ledgerRuntime,'ledgerEvidence') as import('./ledger-historical-authority').LedgerHistoricalAuthority;
@@ -825,38 +861,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       await advanceToPersistedTimerDue(await state());
     }
     finalOffset=scheduleBeforeFinal?Math.max(3020,now-start):3020;await native.fresh(finalOffset);
-    const prototype=ResponsePolicyService.prototype,method=Reflect.get(prototype,'runNativePreparedTimer'),descriptor=Object.getOwnPropertyDescriptor(prototype,'runNativePreparedTimer');
-    const install=(owner:object,key:string,value:unknown)=>{try{return Reflect.set(owner,key,value);}catch{return false;}};
-    const restore=(owner:object,key:string,old:PropertyDescriptor|undefined)=>{try{if(old)Object.defineProperty(owner,key,old);else Reflect.deleteProperty(owner,key);}catch{/* Do not replace the timer result. */}};
-    let timerProbeInstalled=false;
-    if(diagnose&&typeof method==='function')timerProbeInstalled=install(prototype,'runNativePreparedTimer',async function(this:unknown,...args:unknown[]){
-      const tx=args[0] as import('../response-policy/response-policy.contract').PolicyTransaction,operation=args[1] as any,inputs=args[2] as Array<any>,requestedAt=args[3] as number;
-      const receiver=this as object,clock=Reflect.get(receiver,'clock'),clockDescriptor=Object.getOwnPropertyDescriptor(receiver,'clock');let observedClock:unknown;
-      const clockInstalled=typeof clock==='function'&&install(receiver,'clock',function(this:unknown,...inner:unknown[]){const result=Reflect.apply(clock,this,inner);observedClock=result;return result;});
-      const authority=Reflect.get(receiver,'authority'),original=authority&&Reflect.get(authority,'assertCurrent'),originalDescriptor=authority&&Object.getOwnPropertyDescriptor(authority,'assertCurrent');let authorityResult:unknown='not_called';
-      const authorityInstalled=!!authority&&typeof original==='function'&&install(authority,'assertCurrent',async function(this:unknown,...inner:unknown[]){try{const value=await Reflect.apply(original,this,inner);authorityResult=value===true;return value;}catch(error){authorityResult='threw';throw error;}});
-      try{return await Reflect.apply(method,this,args);}catch(error){
-        let witness:unknown={probeUnavailable:true};
-        if(clockInstalled&&typeof observedClock==='number')try{
-          const effectiveAt=Math.max(requestedAt,observedClock);
-        const state=await tx.get<any>('case',operation.caseId),policy=state&&await tx.get<any>('revision',String(state.revision)),fact=inputs[0]?.fact;
-        const factKey=Reflect.get(this as object,'factKey'),identity=Reflect.get(this as object,'occurrenceIdentity');
-        const previous=state?.facts?.find((value:any)=>Reflect.apply(factKey,this,[value])===Reflect.apply(factKey,this,[fact]));
-        const cut=fact?.checkpoint,prior=previous?.checkpoint,selector=policy?.selectors?.some((value:any)=>value.kind===fact?.kind&&value.sourceId===fact?.sourceId&&value.registryIds.includes(fact?.registryId)&&value.domainClass===fact?.domainClass&&(!value.ruleRevisions||value.ruleRevisions.includes(fact?.ruleRevisionId))&&(value.predicateIndex===undefined||value.predicateIndex===fact?.predicateIndex));
-        witness={previousPresent:!!previous,cutPresent:!!cut,priorPresent:!!prior,rule:fact?.kind==='rule',tenant:fact?.tenantId===operation.tenantId,
-          live:!fact?.simulation&&fact?.clockVerified===true,clock:fact?.clockErrorMs<=policy?.maxClockErrorMs,lease:inputs[0]?.validUntil>effectiveAt,
-          time:fact?.occurredAt<=effectiveAt,window:effectiveAt-fact?.occurredAt<=policy?.windowMs,monotonic:fact?.occurredAt>=previous?.occurredAt,
-          identity:!!previous&&Reflect.apply(identity,this,[fact])===Reflect.apply(identity,this,[previous]),severity:fact?.originalSeverity===previous?.originalSeverity,
-          qualified:fact?.qualifiedAtOpen===previous?.qualifiedAtOpen,predecessor:fact?.predecessorEpisodeId===previous?.predecessorEpisodeId,
-          generation:cut?.streamGeneration===prior?.streamGeneration,sequence:cut?.decisionThrough>=prior?.decisionThrough,
-          equalCheckpoint:cut?.decisionThrough!==prior?.decisionThrough||policyHash(fact)===policyHash(previous),closed:previous?.status!=='closed'||policyHash(fact)===policyHash(previous),
-          selector:!!selector,head:fact?.status==='closed'||operation.heads.some((value:any)=>value.tenantId===fact?.tenantId&&value.registryId===fact?.registryId&&value.ruleId===fact?.sourceId&&value.episodeId===fact?.episodeId&&value.streamGeneration===cut?.streamGeneration&&value.decisionThrough===cut?.decisionThrough&&value.checkpointId===cut?.id&&value.checkpointHash===cut?.hash)};
-        }catch{/* Preserve the real timer error. */}
-        try{capturePrivateFixtureDiagnostic('duration-timer',{kind:'duration-timer-guard-v1',witness,clockObserved:clockInstalled&&typeof observedClock==='number',authorityResult:authorityInstalled?authorityResult:'probe_unavailable'});}catch{/* Preserve the real timer error. */}throw error;
-      }finally{if(authorityInstalled)restore(authority,'assertCurrent',originalDescriptor);if(clockInstalled)restore(receiver,'clock',clockDescriptor);}
-    });
-    try{await timer();}catch(error){if(diagnose&&!timerProbeInstalled)try{capturePrivateFixtureDiagnostic('duration-timer',{kind:'duration-timer-guard-v1',probeUnavailable:true});}catch{}throw error;}
-    finally{if(timerProbeInstalled)restore(prototype,'runNativePreparedTimer',descriptor);}
+    await timerWithWitness(diagnose);
     const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();
     if(!row&&diagnose)try{
       const current=await state(),after=await native.model('MeasurementRuleCheckpoint').findOne({tenantId,registryId,ruleId:'native-rule'}).lean().exec() as any;
@@ -1557,7 +1562,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const initial=await duration(true);
     resolutionPhase='close_episode';const closed=await native.closeEpisode(Math.max(4020,now-start+1));await materializer.closeRuleEpisode(closed.close);
     resolutionPhase='closure_timer';await timer();const pending=await state();expect(pending.status).toBe('active');
-    const closedAt=new Date(closed.close.closedAt).getTime();now=Math.max(now,closedAt+selected.windowMs+1);await timer();
+    const closedAt=new Date(closed.close.closedAt).getTime();now=Math.max(now,closedAt+selected.windowMs+1);await timerWithWitness(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true');
     const result=await state();expect(result.status).toBe('closed');
     const row=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'}).lean().exec();
     if(!row)throw new Error('fixture_automatic_resolution_missing');const fact=ActionableFactSchema.parse(row.data);
