@@ -359,7 +359,7 @@ NODE
    test -f "$$src" && test ! -L "$$src"; if test -e "$$dst"; then test -f "$$dst" && test ! -L "$$dst" && cmp -s "$$src" "$$dst"; else cp -n "$$src" "$$dst"; fi
  done
  mkdir /workspace/results/selected-carrier
- I5_PHASE_PREVIEW_FIXTURE=1 node tools/deploy/i5-original17/carrier-execution-fixture.cjs "$$base/selected-request.json" "$$base/selected-projection" /workspace/results/selected-carrier/carrier.json /workspace/results/race-auto.native.log "$$base/selected-admission.json"
+ NODE_PATH=/workspace/node_modules I5_PHASE_PREVIEW_FIXTURE=1 node tools/deploy/i5-original17/carrier-execution-fixture.cjs "$$base/selected-request.json" "$$base/selected-projection" /workspace/results/selected-carrier/carrier.json /workspace/results/race-auto.native.log "$$base/selected-admission.json"
  node - <<'NODE'
 const a=require('node:assert/strict'),fs=require('node:fs');const p=JSON.parse(fs.readFileSync('/workspace/results/i5-phase-preview.json'));a.deepEqual(p,{kind:'i5-phase-preview-source-fixture-v1',passed:true,cases:['floor','drain','active','floor-wrong-digest','drain-wrong-digest','drain-unauthorized','active-wrong-digest'],sourceFixtureOnly:true,runtimeAcceptance:false});const c=JSON.parse(fs.readFileSync('/workspace/results/selected-carrier/carrier.json'));a.equal(c.passed,true);a.equal(c.caseCount,18);a.equal(c.failedCount,0);const n=JSON.parse(fs.readFileSync('/workspace/results/selected-assembly-negative.json'));a.equal(n.testsRun,17);a.equal(n.passed,true);a.equal(n.skipped,0);
 NODE
