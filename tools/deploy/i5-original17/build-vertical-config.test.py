@@ -1,5 +1,6 @@
 """Cloud-only checks of selected qualification recipe composition; no provider calls."""
 import copy
+import base64
 import importlib.util
 import json
 import os
@@ -23,13 +24,16 @@ class SelectedRecipeTests(unittest.TestCase):
         self.admission={'imageBinding':self.descriptor,'recipe':{'imageBinding':self.descriptor,'scope':'scope-pin','qualificationPlan':'plan-pin'}}
         self.provider=json.dumps({'id':self.binding['providerId']}).encode()
         self.owner=SimpleNamespace(pinned=lambda pin:self.provider if isinstance(pin,dict) else self.values[pin],selected_image_descriptor=lambda descriptor,scope:None)
-        self.request={'steps':[{'id':'complete262-native-derivation-and-request-validation'},{'id':'complete262-remove-private-inputs'},{'id':'retain-originals'},{'id':'require-complete-source-proof','args':['-ceu','true']}]}
+        self.request={'steps':[{'id':'unit-and-carrier-fixtures','env':[]},{'id':'complete262-native-derivation-and-request-validation'},{'id':'complete262-remove-private-inputs'},{'id':'retain-originals'},{'id':'require-complete-source-proof','args':['-ceu','true']}]}
     def build(self,admission=None):
         loader=SimpleNamespace(exec_module=lambda module:None)
         with patch.object(FACTORY.importlib.util,'spec_from_file_location',return_value=SimpleNamespace(loader=loader)),patch.object(FACTORY.importlib.util,'module_from_spec',return_value=self.owner):
             return FACTORY._attach_successor_image_proof(copy.deepcopy(self.request),admission or self.admission)
     def test_selected_stages_precede_private_removal_and_gate_final(self):
         result=self.build();ids=[s['id'] for s in result['steps']]
+        selected=lambda identity:next(value.split('=',1)[1] for step in result['steps'] if step['id']==identity for value in step.get('env',[]) if value.startswith('I5_SELECTED_BINDING_B64='))
+        self.assertEqual(selected('unit-and-carrier-fixtures'),selected('bind-official-successor-image'))
+        self.assertEqual(json.loads(base64.b64decode(selected('unit-and-carrier-fixtures'))),self.binding)
         required=['fetch-official-successor-image','bind-official-successor-image','complete262-native-derivation-and-request-validation','selected-source-oracles','seal-selected-originals','retain-selected-originals','cleanup-selected-originals','complete262-remove-private-inputs']
         self.assertEqual([x for x in ids if x in required],required)
         source=next(s for s in result['steps'] if s['id']=='selected-source-oracles')['args'][-1]
