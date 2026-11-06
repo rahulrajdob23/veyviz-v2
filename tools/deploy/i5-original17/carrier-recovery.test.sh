@@ -81,6 +81,8 @@ PYPHASE
   test "$(cat "$p/recovery-rollback.status")" = owner-zero-unproved; ! grep -q '^rollback ' /workspace/u1-proof-public/recovery-fixture-helm.calls
   : > /workspace/u1-proof-public/recovery-fixture-helm.calls; printf 1 > "$p/upgrade.status"; deadline 2700
   FIXTURE_IMAGE="$target" run_case; test "$(cat "$p/recovery-rollback.status")" = helm-automatic-recovery-only; ! grep -q '^rollback ' /workspace/u1-proof-public/recovery-fixture-helm.calls
+  : > /workspace/u1-proof-public/recovery-fixture-helm.calls; printf unknown > "$p/upgrade.status"; deadline 2700
+  FIXTURE_IMAGE="$target" run_case; test "$(cat "$p/recovery-rollback.status")" = helm-automatic-recovery-only; ! grep -q '^rollback ' /workspace/u1-proof-public/recovery-fixture-helm.calls
  done
 fi
 printf 'carrier-recovery-fixture: PASS\n'

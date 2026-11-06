@@ -11,7 +11,18 @@ assert floor['kind']=='i5-compatible-floor-install-closure-v1' and floor['ledger
 oldProof=floor['ledgerPredecessors'];assert oldProof['termination']['oldUidsAbsent'] is True and oldProof['termination']['streamStayedOpen'] is True and oldProof['termination']['currentOwnersComplete'] is True
 for entry in oldProof['entries']:assert sorted(entry['containerIds'])==oldProof['termination']['observedTermination'][entry['uid']]
 assert drain['kind']=='i5-original17-alerts-drain-closure-v1' and drain['passed'] is True and drain['recovered'] is False and drain['originalFloorSha256']==os.environ['I5_FLOOR_MEMBER_SHA256']
-assert baseline['revision']==drain['afterRevision'] and baseline['alertsNonce']==drain['nonce'] and baseline['ledgerDigest']=='sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee'
+# Retained closure bytes are authenticated by the caller before their pinned hashes reach this process.
+selected='b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7'
+legacy='sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee'
+if 'imageBinding' in floor or 'imageBindingSha256' in floor or 'imageBinding' in drain or 'imageBindingSha256' in drain:
+ binding=floor.get('imageBinding');assert isinstance(binding,dict) and drain.get('imageBinding')==binding, 'I5_ACTIVE_BINDING_MISSING_OR_CHANGED'
+ assert floor.get('imageBindingSha256')==drain.get('imageBindingSha256')==selected, 'I5_ACTIVE_BINDING_HASH_CHANGED'
+ canonical=json.dumps(binding,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode('utf-8')
+ assert hashlib.sha256(canonical).hexdigest()==selected, 'I5_ACTIVE_BINDING_FOREIGN'
+ expectedFloor=binding['floorDigest'];assert floor.get('ledgerDigest')==expectedFloor, 'I5_ACTIVE_FLOOR_DIGEST_CHANGED'
+else:
+ expectedFloor=legacy
+assert baseline['revision']==drain['afterRevision'] and baseline['alertsNonce']==drain['nonce'] and baseline['ledgerDigest']==expectedFloor, 'I5_ACTIVE_BASELINE_CHANGED'
 now=stamp();assert 0<=now-baseline['capturedAt']<=885000
 for k in ('values','manifest','hooks','chart','workloads','history'):
  item=baseline[k];assert hashlib.sha256(item['raw'].encode()).hexdigest()==item['sha256']

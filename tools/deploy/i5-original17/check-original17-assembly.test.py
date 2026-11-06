@@ -175,4 +175,3 @@ if __name__ == '__main__':
     ok=result.wasSuccessful() and result.testsRun==(17 if successor else 14) and not result.skipped
     pathlib.Path('/workspace/results/assembly-negative.json').write_text(json.dumps({'kind':'i5-original17-assembly-negative-source-v1','testsRun':result.testsRun,'passed':ok,'skipped':len(result.skipped),'validBaselineBeforeEveryNegative':True,'sourceFixtureOnly':True,'runtimeAcceptance':False})+'\n')
     sys.exit(0 if ok else 1)
-
