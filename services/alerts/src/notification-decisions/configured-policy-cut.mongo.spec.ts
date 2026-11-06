@@ -180,7 +180,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   afterEach(()=>{operations?.onModuleDestroy();prepared?.onModuleDestroy();wall.mockRestore();});
   afterAll(async()=>{if(priorToken===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=priorToken;
     if(priorFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=priorFile;
-    if(connection){try{if(connection.name!==dbName||!/^i4_configured_cut_[a-f0-9]{32}$/.test(dbName))throw new Error('fixture_cleanup_scope');await connection.dropDatabase();}finally{await connection.close();}}});
+    if(connection){try{if(connection.name!==dbName||!/^i4_configured_cut_[a-f0-9]{32}$/.test(dbName)||!connection.db||connection.db.databaseName!==dbName)throw new Error('fixture_cleanup_scope');
+      await connection.db.dropDatabase();}finally{await connection.close();}}});
   function service(policyId='east-policy'){const progress=new ConfiguredPolicyProgress(connection),base=fixture().authority,selectedIdentity={...identity,policyId},
     testAuthority={...base,verifyMilestone:async(input:ReturnType<typeof milestone>,selected:ReturnType<typeof policy>)=>
       openPolicyFacts(clockProof,input,selected,open,ruleEpisodeHash(open),incidentId,'high',1)};

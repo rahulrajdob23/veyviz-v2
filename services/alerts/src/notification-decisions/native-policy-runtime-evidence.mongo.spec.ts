@@ -154,7 +154,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
     driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
   }
-  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration'|'ledger-resolve'|'duration-timer'|'resolution-resolve',value:unknown){
+  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration'|'ledger-resolve'|'duration-timer'|'resolution-resolve'|'staff-resolution-resolve'|'direct-resolution-resolve',value:unknown){
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC!=='true')return;
     const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
     if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
@@ -877,6 +877,50 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
   function trigger(fact:{id:string;kind:string;registryIds:string[]}){const transitionId=`policy-${fact.kind==='reminder'?'reminder':'stage'}:${ruleEpisodeHash([tenantId,fact.id])}`;
     return {version:1 as const,tenantId,causalActionId:transitionId,kind:fact.kind==='reminder'?'reminder' as const:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};}
+  async function resolveWithWitness(actual:Parameters<NotificationDecisionsService['resolve']>[0],name:'resolution-resolve'|'staff-resolution-resolve'|'direct-resolution-resolve'){
+    const probing=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true',configured=probing?Reflect.get(notifications,'configured'):undefined;
+    const phaseErrors:Array<{phase:string;error:unknown}>=[],restores:Array<()=>void>=[];
+    const safeError=(value:unknown,depth=0):unknown=>{
+      if(value===null)return {type:'null'};const type=typeof value;
+      if(type==='string')return {type,value:(value as string).slice(0,8192)};
+      if(type==='number'||type==='boolean'||type==='undefined')return {type,...(type==='undefined'?{}:{value})};
+      if(type!=='object'&&type!=='function')return {type};if(depth>=2)return {type:'depth_limit'};
+      const result:Record<string,unknown>={type};
+      for(const key of ['name','code','status','statusCode','message','stack','cause','response']){
+        let field:PropertyDescriptor|undefined;try{field=Object.getOwnPropertyDescriptor(value as object,key);}catch{result[key]={descriptorUnavailable:true};continue;}
+        if(!field)continue;if(!('value' in field)){result[key]={accessor:true};continue;}const v:unknown=field.value;
+        if(key==='cause'||key==='response')result[key]=safeError(v,depth+1);
+        else if(typeof v==='string')result[key]=v.slice(0,key==='stack'?8192:1024);
+        else if(typeof v==='number'&&Number.isFinite(v)||typeof v==='boolean'||v===null)result[key]=v;
+      }return result;
+    };
+    let serializerSelfCheck=true;
+    if(probing){let calls=0;const hostile:Record<string,unknown>={code:'fixture-code'};
+      Object.defineProperty(hostile,'message',{get(){calls++;throw new Error('fixture_getter_invoked');}});
+      hostile.toString=()=>{calls++;throw new Error('fixture_stringify_invoked');};hostile.cause=hostile;
+      const sample=safeError(hostile) as {type?:unknown;code?:unknown;message?:{accessor?:unknown};cause?:{cause?:{type?:unknown}}};
+      const primitive=safeError('fixture-primitive') as {type?:unknown;value?:unknown};
+      serializerSelfCheck=calls===0&&sample.type==='object'&&sample.code==='fixture-code'&&sample.message?.accessor===true&&sample.cause?.cause?.type==='depth_limit'&&
+        primitive.type==='string'&&primitive.value==='fixture-primitive';
+    }
+    let configuredInvoked=false,probeUnavailable=probing&&!configured;
+    if(configured){const recipients=Reflect.get(configured,'recipients');
+      for(const [owner,method,phase] of [[configured,'resolve','resolve'],[configured,'prepare','prepare'],[recipients,'resolve','recipient'],[configured,'consume','consume']] as const){
+        if(!owner){probeUnavailable=true;continue;}const original=Reflect.get(owner,method);if(typeof original!=='function'){probeUnavailable=true;continue;}
+        const descriptor=Object.getOwnPropertyDescriptor(owner,method);let installed=false;
+        try{installed=Reflect.set(owner,method,async function(this:unknown,...args:unknown[]){
+          if(phase==='resolve')configuredInvoked=true;try{return await Reflect.apply(original,this,args);}catch(error){
+            if(phaseErrors.length<4)phaseErrors.push({phase,error:safeError(error)});throw error;}});}catch{/* Leave the real owner unmodified. */}
+        if(!installed){probeUnavailable=true;continue;}
+        restores.push(()=>{try{if(descriptor)Object.defineProperty(owner,method,descriptor);else Reflect.deleteProperty(owner,method);}catch{/* Do not replace the real result. */}});
+      }
+    }
+    let resolved:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
+    try{resolved=await notifications.resolve(actual);}finally{for(const restore of restores.reverse())restore();}
+    if(resolved.status!=='resolved'&&probing)try{capturePrivateFixtureDiagnostic(name,{kind:`${name}-rejection-v1`,configuredInvoked,probeUnavailable,serializerSelfCheck,resolution:resolved,phaseErrors});}catch{/* Preserve original assertion. */}
+    if(probing)expect(serializerSelfCheck).toBe(true);
+    return resolved;
+  }
   async function queue(fact:Parameters<typeof trigger>[0],diagnostic?:'dispatch'|'health-resolve'|'ledger-resolve'){const actual=trigger(fact);
     const probing=(diagnostic==='health-resolve'||diagnostic==='ledger-resolve')&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true';
     const configured=probing?Reflect.get(notifications,'configured'):undefined;
@@ -1503,7 +1547,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const resolution=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'}).lean().exec())?.data);
       expect(resolution.resolution).toMatchObject({closureKind:'ledger',parentActionableId:stage.id});
       const transitionId=`policy-resolution:${ruleEpisodeHash([tenantId,resolution.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,kind:'scheduled_transition' as const,transitionId,registryIds:resolution.registryIds};
-      expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+      const resolved=variant==='verify'?await resolveWithWitness(actual,'staff-resolution-resolve'):await notifications.resolve(actual);
+      expect(resolved.status).toBe('resolved');await notifications.dispatch(actual);
       if(variant==='reopen_before_begin'){await domain.taskAction({tenantId,eventId:'staff-ledger-event',commandId:'staff-reopen',expectedVersion:6,action:'reopen',actorId:'fixture-staff',actorRole:'supervisor',allowedCameraIds:[registryId]});
         now=Math.max(now,new Date().getTime());for(let n=0;n<4;n++)await sender.dispatchOne(new Date(now+1000));}
       const send=jest.fn(async()=>({providerMessageId:'fixture-only-provider-id'}));nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});
@@ -1611,47 +1656,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const transitionId=`policy-resolution:${ruleEpisodeHash([tenantId,fact.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,
       kind:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};
     resolutionPhase='resolution_resolve';
-    const probing=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true',configured=probing?Reflect.get(notifications,'configured'):undefined;
-    const phaseErrors:Array<{phase:string;error:unknown}>=[],restores:Array<()=>void>=[];
-    const safeError=(value:unknown,depth=0):unknown=>{
-      if(value===null)return {type:'null'};const type=typeof value;
-      if(type==='string')return {type,value:(value as string).slice(0,8192)};
-      if(type==='number'||type==='boolean'||type==='undefined')return {type,...(type==='undefined'?{}:{value})};
-      if(type!=='object'&&type!=='function')return {type};if(depth>=2)return {type:'depth_limit'};
-      const result:Record<string,unknown>={type};
-      for(const key of ['name','code','status','statusCode','message','stack','cause','response']){
-        let field:PropertyDescriptor|undefined;try{field=Object.getOwnPropertyDescriptor(value as object,key);}catch{result[key]={descriptorUnavailable:true};continue;}
-        if(!field)continue;if(!('value' in field)){result[key]={accessor:true};continue;}const v:unknown=field.value;
-        if(key==='cause'||key==='response')result[key]=safeError(v,depth+1);
-        else if(typeof v==='string')result[key]=v.slice(0,key==='stack'?8192:1024);
-        else if(typeof v==='number'&&Number.isFinite(v)||typeof v==='boolean'||v===null)result[key]=v;
-      }return result;
-    };
-    let serializerSelfCheck=true;
-    if(probing){let calls=0;const hostile:Record<string,unknown>={code:'fixture-code'};
-      Object.defineProperty(hostile,'message',{get(){calls++;throw new Error('fixture_getter_invoked');}});
-      hostile.toString=()=>{calls++;throw new Error('fixture_stringify_invoked');};hostile.cause=hostile;
-      const sample=safeError(hostile) as {type?:unknown;code?:unknown;message?:{accessor?:unknown};cause?:{cause?:{type?:unknown}}};
-      const primitive=safeError('fixture-primitive') as {type?:unknown;value?:unknown};
-      serializerSelfCheck=calls===0&&sample.type==='object'&&sample.code==='fixture-code'&&sample.message?.accessor===true&&sample.cause?.cause?.type==='depth_limit'&&
-        primitive.type==='string'&&primitive.value==='fixture-primitive';
-    }
-    let configuredInvoked=false,probeUnavailable=probing&&!configured;
-    if(configured){const recipients=Reflect.get(configured,'recipients');
-      for(const [owner,method,phase] of [[configured,'resolve','resolve'],[configured,'prepare','prepare'],[recipients,'resolve','recipient'],[configured,'consume','consume']] as const){
-        if(!owner){probeUnavailable=true;continue;}const original=Reflect.get(owner,method);if(typeof original!=='function'){probeUnavailable=true;continue;}
-        const descriptor=Object.getOwnPropertyDescriptor(owner,method);let installed=false;
-        try{installed=Reflect.set(owner,method,async function(this:unknown,...args:unknown[]){
-          if(phase==='resolve')configuredInvoked=true;try{return await Reflect.apply(original,this,args);}catch(error){
-            if(phaseErrors.length<4)phaseErrors.push({phase,error:safeError(error)});throw error;}});}catch{/* Leave the real owner unmodified. */}
-        if(!installed){probeUnavailable=true;continue;}
-        restores.push(()=>{try{if(descriptor)Object.defineProperty(owner,method,descriptor);else Reflect.deleteProperty(owner,method);}catch{/* Do not replace the real result. */}});
-      }
-    }
-    let resolved:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
-    try{resolved=await notifications.resolve(actual);}finally{for(const restore of restores.reverse())restore();}
-    if(resolved.status!=='resolved'&&probing)try{capturePrivateFixtureDiagnostic('resolution-resolve',{kind:'resolution-resolve-rejection-v1',configuredInvoked,probeUnavailable,serializerSelfCheck,resolution:resolved,phaseErrors});}catch{/* Preserve original assertion. */}
-    if(probing)expect(serializerSelfCheck).toBe(true);
+    const resolved=await resolveWithWitness(actual,'resolution-resolve');
     expect(resolved.status).toBe('resolved');resolutionPhase='resolution_dispatch';await notifications.dispatch(actual);
     const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
     await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
@@ -1668,7 +1673,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'})).toBe(1);
     const transitionId=`policy-resolution:${ruleEpisodeHash([tenantId,fact.id])}`;
     const actual={version:1 as const,tenantId,causalActionId:transitionId,kind:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};
-    expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+    const resolved=variant==='send'?await resolveWithWitness(actual,'direct-resolution-resolve'):await notifications.resolve(actual);
+    expect(resolved.status).toBe('resolved');await notifications.dispatch(actual);
     if(variant==='withdraw_before_begin')await ledgerPolicyOwner.withdraw({...actor(true),policyId:selected.policyId,expectedRevision:selected.revision});
     if(variant==='revoke_before_begin')await routing.setI4Binding(tenantId,{recipientId:'recipient',principalId:'principal',consent:'opted_out',subscriptions:{groupOpen:false,eventTypes:[]},expectedRevision:2,commandId:'fixture-revoke'},'fixture-admin');
     const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(variant==='send'?1:0);
