@@ -58,7 +58,7 @@ import {configuredDetectionPolicyId} from './configured-action-intake';
 import {PolicyActionableCapture} from './policy-actionable-capture';
 import {PreparedPolicyOperation} from './prepared-policy-operation';
 import {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
-import {SOURCE_CONTROL_KIND,SOURCE_COMPLETION_KIND,sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
+import {SOURCE_CONTROL_KIND,SOURCE_COMPLETION_KIND,SOURCE_DRAIN_KIND,SourceDrainReceiptSchema,sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
 import {AppService} from '../app.service';
 import {CameraEntity,CameraSchema} from '../models/camera.model';
 import {ZoneEntity,ZoneSchema} from '../models/zone.model';
@@ -150,6 +150,15 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const client=connection.getClient();const ping=await client.db(name).command({ping:1,maxTimeMS:2000});
     if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
     driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
+  }
+  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health',value:unknown){
+    if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC!=='true')return;
+    const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
+    if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
+    const directory=lstatSync(root),owner=lstatSync(marker);
+    if(!directory.isDirectory()||directory.isSymbolicLink()||realpathSync(root)!==root||!owner.isFile()||owner.isSymbolicLink()||readFileSync(marker,'utf8')!==id)throw new Error('fixture_private_capture_unavailable');
+    const raw=JSON.stringify(value)+'\n';if(Buffer.byteLength(raw)>1024*1024)throw new Error('fixture_private_capture_unavailable');
+    writeFileSync(root+'/'+name+'.json',raw,{flag:'wx',mode:0o600});
   }
   // The recovery loop intentionally swallows failures; public diagnostics contain only fixed codes and paths.
   async function diagnosePredicateOwner(child:MeasurementRuleCountsPolicyChild,scope:Parameters<MeasurementRuleCountsPolicyChild['reconcileOwned']>[0],which:'any'|'retry'){
@@ -429,7 +438,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const readiness=new CountReaderCompatibilityOwner(connection,release),digest=`sha256:${'a'.repeat(64)}`,hash='b'.repeat(64);
     const cohortBody={sourceRevision:'1'.repeat(40),helmRevision:1,images:{'alerts-service':digest,'analytics-service':digest,'topology-service':digest,'api-gateway':digest,
       web:digest,'redis-publisher-lifecycle-service':digest,'device-identity-service':digest,signaling:digest,'tenancy-service':digest,'iam-service':digest},chartDigest:digest,valuesHash:hash};
-    const cohort={cohortId:ruleEpisodeHash(cohortBody),...cohortBody},drain={version:1,tenantId,prepareId:'fixture-prepare',writerGeneration:7,throughJournalRevision:0,quiescedAt:start-1000};
+    const cohort={cohortId:ruleEpisodeHash(cohortBody),...cohortBody};
+    const drainRow=await rows().findOne({...sourceScope(),kind:SOURCE_DRAIN_KIND,key:'fixture-prepare'}).lean().exec();
+    const drain=SourceDrainReceiptSchema.parse(drainRow?.data);
     const body={version:1,tenantId,admissionId:'fixture-count-reader',generation:1,mode:'canonical_detection_rows_v1',cohort,
       qualification:{ref:'fixture-read-qualification',hash},installedSmoke:{ref:'fixture-installed-smoke',hash},
       source:{prepareId:drain.prepareId,writerGeneration:drain.writerGeneration,throughJournalRevision:drain.throughJournalRevision,drainReceiptHash:ruleEpisodeHash(drain)},issuedAt:start};
@@ -594,6 +605,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       monotonicBeforeNs:String(monotonic),monotonicAfterNs:String(monotonic+1000n),maxErrorUs:500,precisionUs:1,resolutionNs:1000 as const};};
     const observer=new PolicyCoverageObserver(native.connection,{observe:async()=>observed==='unknown'?({version:1 as const,tenantId,registryId:'resource-b',state:'unknown' as const,reason:'control_unavailable' as const}):({version:1 as const,tenantId,registryId:'resource-b',state:observed,scope})},kernel);
     const delivery=new PolicyCoverageDelivery(native.connection),outbox=new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),evaluation=new HealthCoverageEvaluationDispatcher(outbox,healthExecutor);
+    const diagnostics:Array<{phase:string;outcome:string;name?:string;message?:string;stack?:string}>=[],diagnose=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true';
+    const captureError=(phase:string,error:unknown)=>{if(diagnostics.length>=32)return;diagnostics.push(error instanceof Error?
+      {phase,outcome:'threw',name:error.name,message:error.message,stack:error.stack}:{phase,outcome:'threw',name:'non_error'});};
+    const rawDeliver=Reflect.get(delivery,'deliver');if(diagnose&&typeof rawDeliver!=='function')throw new Error('fixture_health_diagnostic_unavailable');
+    if(diagnose)Reflect.set(delivery,'deliver',async(row:unknown)=>{try{return await Reflect.apply(rawDeliver,delivery,[row]);}catch(error){captureError('delivery',error);throw error;}});
+    const rawExecute=healthExecutor.execute.bind(healthExecutor),executeSpy=diagnose?jest.spyOn(healthExecutor,'execute').mockImplementation(async(...args)=>{
+      try{const result=await rawExecute(...args);if(diagnostics.length<32)diagnostics.push({phase:'evaluation',outcome:result.status});return result;}
+      catch(error){captureError('evaluation',error);throw error;}}):undefined;
     const transitions:Array<{policyId:string;source:{tenantId:string;registryId:string;eventId:string};transition:unknown}>=[];
     Reflect.set(delivery,'alerts',{send:({cmd}:{cmd:string},payload:any)=>{const {internalToken:_token,...body}=payload;
       if(cmd==='alerts.response-policy.source-monitor.current.v1')return from(healthSources.monitors(payload));
@@ -609,10 +628,17 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const sample=async(offset:number)=>{await native.fresh(offset-50);await observer.sample({version:1,tenantId,registryId:'resource-b',expectedStreamPolicyVersion:1},[epoch],[monitor]);
       for(let n=0;n<4;n++)await delivery.tick();await evaluation.tick(new Date(now));
       if(observed==='ready')await drainDelivery();};
-    await sample(1000);observed='not_ready';await sample(3000);
-    for(const offset of [13000,23000,33000,43000,53000,63000,73000])await sample(offset);
+    try{await sample(1000);observed='not_ready';await sample(3000);
+      for(const offset of [13000,23000,33000,43000,53000,63000,73000])await sample(offset);
+    }finally{executeSpy?.mockRestore();if(diagnose)Reflect.set(delivery,'deliver',rawDeliver);}
     const stageRow=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec();
-    if(!stageRow&&!pendingLedger)throw new Error('fixture_health_stage_missing');
+    if(!stageRow&&!pendingLedger){if(diagnose){
+      const deliveries=await native.connection.model<{data:{status?:string};sequence:number;nextAttemptAt:Date}>(POLICY_COVERAGE_DELIVERY_MODEL).find({tenantId,registryId:'resource-b'}).limit(32).lean().exec();
+      const pending=await connection.model<{eventType:string;status:string;attemptCount:number;lastError?:string}>(ALERTS_OUTBOX_MODEL).find({tenantId,eventType:'alerts.health.coverage.evaluate.v1'}).limit(32).lean().exec();
+      const evidence=await rows().find({tenantId,policyId:selected.policyId,kind:{$in:['health-evidence','external-receipt','health-evaluation-slot']}}).limit(64).lean().exec();
+      capturePrivateFixtureDiagnostic('health',{diagnostics,deliveries:deliveries.map(row=>({status:row.data?.status,sequence:row.sequence,nextAttemptAt:row.nextAttemptAt})),
+        outbox:pending.map(row=>({status:row.status,attemptCount:row.attemptCount,lastError:row.lastError})),evidence:evidence.map(row=>({kind:row.kind,status:row.data?.status}))});
+    }throw new Error('fixture_health_stage_missing');}
     const stage=stageRow?ActionableFactSchema.parse(stageRow.data):undefined;
     if(stage){expect(stage.registryIds.sort()).toEqual(['resource-a','resource-b']);expect(stage.incidentIds).toHaveLength(2);}else expect(pendingLedger).toBe(true);
     const sourceAlert=await connection.model<AlertEntity>(AlertEntity.name).findOne({tenantId,cameraId:'resource-b',type:'camera_health'}).lean().exec();
@@ -707,8 +733,11 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
   function trigger(fact:{id:string;kind:string;registryIds:string[]}){const transitionId=`policy-${fact.kind==='reminder'?'reminder':'stage'}:${ruleEpisodeHash([tenantId,fact.id])}`;
     return {version:1 as const,tenantId,causalActionId:transitionId,kind:fact.kind==='reminder'?'reminder' as const:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};}
-  async function queue(fact:Parameters<typeof trigger>[0]){const actual=trigger(fact);expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
-    const job=await jobs().findOne({tenantId,status:'queued'}).sort({_id:-1}).lean().exec();if(!job)throw new Error('fixture_queued_job_missing');return job;}
+  async function queue(fact:Parameters<typeof trigger>[0],diagnostic?:'dispatch'){const actual=trigger(fact);expect((await notifications.resolve(actual)).status).toBe('resolved');const dispatched=await notifications.dispatch(actual);
+    const job=await jobs().findOne({tenantId,status:'queued'}).sort({_id:-1}).lean().exec();if(!job){if(diagnostic){const scope={tenantId,policyId:occurrencePolicyId(occurrenceId(actual))};
+      const decisions=await rows().find({...scope,kind:'i4.decision'}).lean().exec(),routes=await rows().find({...scope,kind:'i4.route'}).lean().exec();
+      capturePrivateFixtureDiagnostic(diagnostic,{dispatch:dispatched,decisions:decisions.map(row=>({status:row.data?.status,reason:row.data?.reason})),routes:routes.map(row=>({status:row.data?.status}))});}
+      throw new Error('fixture_queued_job_missing');}return job;}
   function provider(send=jest.fn(async()=>({providerMessageId:'fixture-only-provider-id'}))){
     const execution=new ConfiguredProviderExecution(connection,current,routes,routing,operations,historical);providerOwner=execution;
     nativeOutbox.registerI4ProviderExecutionOwner(execution);nativeOutbox.registerI4AttemptGuard(job=>execution.assess(job));
@@ -818,8 +847,16 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       if(gate==='removed_member')locationEnabled=false;
       if(gate==='current_work')await rows().updateOne({tenantId,kind:'i4.work-head',key:workHeadKey(registryId,'crowd')},{$set:{'data.fence.state':'revoked'}});
       if(gate==='foreign_camera')allowed=['resource-b'];
+      const permissionReads=gate==='foreign_camera'?jest.spyOn(iam,'assessRecipient'):undefined;
       const actual={version:1 as const,tenantId:gate==='foreign_tenant'?'foreign-tenant':tenantId,causalActionId:second.origin.causalActionId,kind:'source_event' as const,triggerEventId:second.eventId,registryIds:['resource-b']};
-      expect((await notifications.resolve(actual)).status).toBe('held');const send=provider();await nativeOutbox.processDueJobs(new Date());expect(send).not.toHaveBeenCalled();expect(await jobs().countDocuments()).toBe(0);
+      const result=await notifications.resolve(actual);
+      if(gate==='foreign_camera'){
+        expect(result.status).toBe('resolved');expect(permissionReads?.mock.calls.some(([request])=>request.registryIds.includes(registryId)&&request.registryIds.includes('resource-b'))).toBe(true);
+        const scope={tenantId,policyId:occurrencePolicyId(occurrenceId(actual))},decisions=await rows().find({...scope,kind:'i4.decision'}).lean().exec();
+        expect(decisions.some(row=>row.data?.status==='suppressed'&&row.data?.reason==='notification_no_visible_eligible_reason'&&row.data?.recipient?.scopeEligible===false)).toBe(true);
+        expect(await rows().countDocuments({...scope,kind:'i4.route'})).toBe(0);await notifications.dispatch(actual);
+      }else expect(result.status).toBe('held');
+      const send=provider();await nativeOutbox.processDueJobs(new Date());expect(send).not.toHaveBeenCalled();expect(await jobs().countDocuments()).toBe(0);
     },180000);
   it('retains actual count milestones until the original delayed SOURCE joins the configured owner',async()=>{
     await setup('named_location','occurrence','cross_camera');
@@ -906,7 +943,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(!action)throw new Error('fixture_predicate_actionable_missing');const stage=ActionableFactSchema.parse(action.data);
     expect(stage.factIds).toContain(points[0].id);await counts.reconcile(scope);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(1);
-    await queue(stage);const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
+    await queue(stage,'dispatch');const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
   },240000);
   it('retains an unknown predicate transition and later admits one proved transition in the same episode',async()=>{
     await closeNative();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);await useOwnedDriverSessions(native.connection,native.name,/^i4_runtime_native_[a-f0-9]{32}$/);
