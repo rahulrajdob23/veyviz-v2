@@ -134,6 +134,7 @@ export class ConfiguredProviderExecution{
     catch(error){try{await this.operations.abort(operation);await this.operations.release(operation);}catch{/* Durable recovery retains authentic release responsibility. */}throw error;}
   }
   private async begin(raw:Job,cap:Prepared){
+    await this.operations.revalidateExistingPin(cap.operation,cap.pin);
     await this.transaction(cap.binding.tenantId,session=>this.store.inSession(cap.binding.tenantId,cap.binding.occurrenceId,session,async tx=>{
       if(cap.session&&cap.session!==session)throw unavailable();cap.session??=session;
       const row=await this.rows.findOne(this.scope(cap.operation)).session(session).lean().exec(),actual=await this.claim(raw,session);

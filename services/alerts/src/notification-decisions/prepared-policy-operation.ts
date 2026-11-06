@@ -464,6 +464,15 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       pin.issuedAt>now||pin.validUntil<=now)throw unavailable();
     this.issued.set(pin,{operationHash:ruleEpisodeHash(operation),pinHash:ruleEpisodeHash(pin)});return pin;
   }
+  /** Revalidate the already-issued pin outside Mongo; never issue or substitute a new capability. */
+  async revalidateExistingPin(raw:unknown,pin:RuleActionablePinV1){
+    const operation=this.checked(raw),issued=this.issued.get(pin),now=Date.now();
+    if(!issued||issued.operationHash!==ruleEpisodeHash(operation)||issued.pinHash!==ruleEpisodeHash(pin)||pin.validUntil<=now||
+      ruleActionablePinHash(pin)!==pin.pinHash)throw unavailable();
+    const request={tenantId:operation.tenantId,internalToken:this.token(),operation,expectedExistingPinHash:pin.pinHash};
+    const response=RuleActionableAcquireResultV1Schema.parse(await firstValueFrom(this.owner().send({cmd:RULE_ACTIONABLE_PIN_COMMANDS.acquire},request).pipe(timeout(5000))));
+    if(ruleEpisodeHash(response.data)!==ruleEpisodeHash(pin)||pin.validUntil<=Date.now())throw unavailable();
+  }
   /** Commit one health-triggered evaluation and its genuine native pin terminal atomically. */
   async consumeHealthInSession(session:ClientSession,raw:unknown,pin:RuleActionablePinV1,work:(tx:PolicyTransaction)=>Promise<{status:string}>) {
     const operation=RuleActionableHealthOperationV1Schema.parse(this.checked(raw)),issued=this.issued.get(pin);

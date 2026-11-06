@@ -70,7 +70,8 @@ export class MeasurementRuleActionablePins{
       if(!result?.active)throw unavailable();return result.value;
     }finally{await session.endSession();}
   }
-  async acquire(raw:unknown,authorize:Authorize){
+  async acquire(raw:unknown,authorize:Authorize,expectedExistingPinHash?:string){
+    if(expectedExistingPinHash!==undefined&&!/^[a-f0-9]{64}$/.test(expectedExistingPinHash))throw unavailable();
     await this.requireIndex();
     const operation=this.checked(raw),scope={tenantId:operation.tenantId,operationId:operation.operationId};
     // An OPEN read is preparation, not consumption. A concurrent abort is checked locally by Alerts.
@@ -80,6 +81,7 @@ export class MeasurementRuleActionablePins{
       const existing=await this.operations().findOne(scope).session(session).lean().exec();
       if(existing&&(existing.inputHash!==operation.inputHash||ruleEpisodeHash(existing.operation)!==ruleEpisodeHash(operation)||existing.state!=='active'))throw unavailable();
       const retained=existing?RuleActionablePinV1Schema.parse(existing.pin):null;
+      if(expectedExistingPinHash!==undefined&&(!retained||retained.pinHash!==expectedExistingPinHash))throw unavailable();
       if(retained&&(retained.pinHash!==ruleActionablePinHash(retained)||retained.validUntil<=Date.now()||
         retained.tenantId!==operation.tenantId||retained.operationId!==operation.operationId||retained.inputHash!==operation.inputHash||
         ruleEpisodeHash(retained.heads)!==ruleEpisodeHash(operation.heads)||ruleEpisodeHash(retained.immutableCuts??[])!==ruleEpisodeHash(cuts(operation))))throw unavailable();

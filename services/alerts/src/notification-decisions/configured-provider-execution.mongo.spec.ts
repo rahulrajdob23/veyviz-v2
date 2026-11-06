@@ -41,7 +41,7 @@ import {AlertsIncidentChangeEntity,AlertsIncidentChangeSchema,AlertsIncidentChan
 import {AlertsOutboxStore,ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema} from '../workflow/alerts-outbox.store';
 import {AlertTypesService} from '../services/alert-types.service';
 import {ruleEpisodeEventId,RuleEpisodeOpenSchema} from '../dto/rule-episode.dto';
-import {of} from 'rxjs';
+import {of,throwError,map} from 'rxjs';
 import {RuleMilestoneV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {ConfiguredPolicyCut} from './configured-policy-cut';
 import {PreparedPolicyMilestone} from './prepared-policy-milestone';
@@ -192,11 +192,15 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     Reflect.set(prepared,'client',{send:({cmd}:{cmd:string})=>of({data:cmd==='analytics.measurements.configured-action.milestone.read.v1'?m:clock}),close:()=>undefined});
     Reflect.set(prepared,'topology',{send:()=>of({data:projection}),close:()=>undefined});
     operations=new PreparedPolicyOperation(connection);
+    const retainedPins=new Map<string,unknown>();
     Reflect.set(operations,'client',{send:({cmd}:{cmd:string},payload:any)=>{
-      if(cmd===RULE_ACTIONABLE_PIN_COMMANDS.release)return of({data:{version:1,tenantId:payload.tenantId,operationId:payload.operationId,inputHash:payload.inputHash,terminal:payload.terminal}});
-      const operation=payload.operation,issuedAt=Date.now(),pin={version:1 as const,tenantId,operationId:operation.operationId,inputHash:operation.inputHash,
-        heads:operation.heads,issuedAt,validUntil:issuedAt+60000,pinHash:'0'.repeat(64)};
-      return of({data:{...pin,pinHash:ruleActionablePinHash(pin)}});
+      if(cmd===RULE_ACTIONABLE_PIN_COMMANDS.release){retainedPins.delete(payload.operationId);return of({data:{version:1,tenantId:payload.tenantId,operationId:payload.operationId,inputHash:payload.inputHash,terminal:payload.terminal}});}
+      const operation=payload.operation,prior=retainedPins.get(operation.operationId);
+      if(payload.expectedExistingPinHash!==undefined&&(!prior||Reflect.get(prior as object,'pinHash')!==payload.expectedExistingPinHash))return throwError(()=>new Error('fixture_existing_pin_missing'));
+      if(prior)return of({data:prior});
+      const issuedAt=Date.now(),pin={version:1 as const,tenantId,operationId:operation.operationId,inputHash:operation.inputHash,
+        heads:operation.heads,issuedAt,validUntil:issuedAt+60000,pinHash:'0'.repeat(64)},issued={...pin,pinHash:ruleActionablePinHash(pin)};
+      retainedPins.set(operation.operationId,issued);return of({data:issued});
     },close:()=>undefined});
     owner=new ConfiguredPolicyCut(connection,source,prepared,operations);
     iam=new NotificationRecipientAuthority(routing);allowed=[registryId];
@@ -265,10 +269,10 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     connection.model(AlertTriageReceiptEntity.name) as never,connection.model(AlertPreferenceEntity.name) as never,connection.model(AlertPreferenceReceiptEntity.name) as never,
     connection.model(ALERTS_OUTBOX_MODEL) as never);}
   it('uses fresh current evidence and one actual guarded adapter request, then commits the authentic physical terminal',async()=>{
-    const job=await queued(),spy=jest.spyOn(prepared,'prepareTimerEvidence'),{send}=provider();spy.mockClear();
+    const job=await queued(),spy=jest.spyOn(prepared,'prepareTimerEvidence'),revalidated=jest.spyOn(operations,'revalidateExistingPin'),{send}=provider();spy.mockClear();
     await nativeOutbox.processDueJobs(new Date());
     const saved=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findById(job._id).lean().exec(),physical=await physicalRows();
-    expect(send).toHaveBeenCalledTimes(1);expect(spy).toHaveBeenCalledTimes(1);expect(saved).toMatchObject({status:'sent',providerAcceptanceState:'accepted',i4Execution:{state:'returned',outcome:'accepted'}});
+    expect(send).toHaveBeenCalledTimes(1);expect(spy).toHaveBeenCalledTimes(1);expect(revalidated).toHaveBeenCalledTimes(1);expect(saved).toMatchObject({status:'sent',providerAcceptanceState:'accepted',i4Execution:{state:'returned',outcome:'accepted'}});
     expect(saved?.expiresAt).toEqual(job.expiresAt);expect(physical).toHaveLength(1);
     expect(physical[0].data).toMatchObject({state:'committed',releasePending:false,providerExecution:{phase:'returned',outcome:'accepted'}});
     expect(physical[0].data.providerExecution.binding.jobId).toBe(String(job._id));
@@ -276,6 +280,20 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(JSON.stringify(physical)).not.toMatch(/qa-only@example|fixture@example|https?:|snapshotUrl/);
     await nativeOutbox.processDueJobs(new Date(Date.now()+3600000));expect(send).toHaveBeenCalledTimes(1);
     await transaction(session=>operations.requireDrained(session,tenantId));spy.mockRestore();
+  });
+  it.each(['unknown','different_pin'] as const)('holds before provider begin when retained-pin verification is %s',async fault=>{
+    const job=await queued(),{send}=provider(),client=Reflect.get(operations,'client'),original=Reflect.get(client,'send'),descriptor=Object.getOwnPropertyDescriptor(client,'send');let acquires=0;
+    Reflect.set(client,'send',(pattern:{cmd:string},payload:unknown)=>{
+      if(pattern.cmd===RULE_ACTIONABLE_PIN_COMMANDS.acquire&&++acquires===2){
+        if(fault==='unknown')return throwError(()=>new Error('fixture_unknown_pin_reply'));
+        return Reflect.apply(original,client,[pattern,payload]).pipe(map((response:any)=>{const pin={...response.data,issuedAt:response.data.issuedAt+1};return {data:{...pin,pinHash:ruleActionablePinHash(pin)}};}));
+      }
+      return Reflect.apply(original,client,[pattern,payload]);
+    });
+    try{await nativeOutbox.processDueJobs(new Date());}finally{if(descriptor)Object.defineProperty(client,'send',descriptor);else Reflect.deleteProperty(client,'send');}
+    expect(acquires).toBe(2);expect(send).not.toHaveBeenCalled();
+    expect(await connection.model(DeliveryAttemptEntity.name).countDocuments({tenantId,deliveryJobId:String(job._id)})).toBe(0);
+    const after=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findById(job._id).lean().exec();expect(Reflect.get(after??{},'i4Execution')).toBeUndefined();
   });
   it.each([null, [], {policyExecutionVersion:1,recipientKey:'recipient',occurrenceId:'occurrence',payloadHash:'invalid'}])('holds a malformed configured payload without a physical request: %j',async malformed=>{
     const job=await queued();

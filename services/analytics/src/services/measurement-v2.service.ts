@@ -87,8 +87,8 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         RuleActionableStatusV1Schema.parse({...scope,internalToken:token})).pipe(timeout(5000)));
     });
   }
-  acquireRuleActionablePin(operation:RuleActionableOwnedOperationV1){
-    return this.actionablePins().acquire(operation,(session,owned,heads,history)=>this.authorizeRuleActionablePin(session,owned,heads,history));
+  acquireRuleActionablePin(operation:RuleActionableOwnedOperationV1,expectedExistingPinHash?:string){
+    return this.actionablePins().acquire(operation,(session,owned,heads,history)=>this.authorizeRuleActionablePin(session,owned,heads,history),expectedExistingPinHash);
   }
   releaseRuleActionablePin(input:{tenantId:string;operationId:string;inputHash:string;terminal:'committed'|'aborted'}){
     return this.actionablePins().release(input);

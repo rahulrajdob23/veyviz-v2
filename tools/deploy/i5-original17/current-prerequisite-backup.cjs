@@ -121,7 +121,7 @@ cleanup() { mongo --file "$WORK/cleanup.js" > "$WORK/cleanup.json"; }
 trap 'rc=$?; trap - EXIT; cleanup || rc=1; exit "$rc"' EXIT
 for SOURCE in veyviz_prod_alerts veyviz_prod_analytics; do
   export I5_RESTORE_DATABASE="$SOURCE"
-  TARGET="${SOURCE}_i5_${I5_RUN_ID#i5-prerequisite-}"
+  TARGET="$SOURCE"_i5_"${'${I5_RUN_ID#i5-prerequisite-}'}"
   mongo --file "$WORK/claim.js"
   restore --dir="$WORK/downloaded" --stopOnError --numParallelCollections=1 --numInsertionWorkersPerCollection=1 --nsInclude="$SOURCE.*" --nsFrom="$SOURCE.*" --nsTo="$TARGET.*"
   mongo --file "$WORK/verify.js" > "$WORK/$SOURCE.restore.json"

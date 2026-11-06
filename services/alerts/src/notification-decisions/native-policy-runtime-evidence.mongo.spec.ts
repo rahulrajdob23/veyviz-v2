@@ -283,7 +283,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     operations=new PreparedPolicyOperation(connection);
     Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
     Reflect.set(operations,'client',{send:({cmd}:{cmd:string},input:any)=>from(Promise.resolve(cmd===RULE_ACTIONABLE_PIN_COMMANDS.acquire?
-      native.writer.acquireRuleActionablePin(input.operation):native.writer.releaseRuleActionablePin(input))),close:()=>undefined});
+      native.writer.acquireRuleActionablePin(input.operation,input.expectedExistingPinHash):native.writer.releaseRuleActionablePin(input))),close:()=>undefined});
     const configScope=policyCatalogFenceScope(tenantId);
     // The work assignment is real at Analytics; DID current/commercial projection is the explicit fixture boundary.
     // Its exact local fence is durable and repeated in the caller session, including retries and revocation.
@@ -362,7 +362,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const types=new PolicyNotificationTypes(connection,topology);
       ledgerRuntime=new NotificationRuntime(connection,routing,iam,nativeOutbox,renderer,jobs() as never,true,operations,types,healthApprovals,!!healthApprovals,true);
       Reflect.set(operations,'client',{send:({cmd}:{cmd:string},input:any)=>from(Promise.resolve(cmd===RULE_ACTIONABLE_PIN_COMMANDS.acquire?
-        native.writer.acquireRuleActionablePin(input.operation):native.writer.releaseRuleActionablePin(input))),close:()=>undefined});
+        native.writer.acquireRuleActionablePin(input.operation,input.expectedExistingPinHash):native.writer.releaseRuleActionablePin(input))),close:()=>undefined});
       source=Reflect.get(ledgerRuntime,'source');prepared=Reflect.get(ledgerRuntime,'preparedPolicy');decision=Reflect.get(ledgerRuntime,'policyDecision');nativeEvidence=ledgerRuntime.nativeTimerEvidenceOwner()!;
       const work=Reflect.get(ledgerRuntime,'policyWork');for(const name of ['prepare','assertWorkInSession','withPreparedWork'])Reflect.set(work,name,Reflect.get(workFixture,name));
       const analytics={send:({cmd}:{cmd:string},input:unknown)=>from(native.read(cmd,input)),close:()=>undefined};

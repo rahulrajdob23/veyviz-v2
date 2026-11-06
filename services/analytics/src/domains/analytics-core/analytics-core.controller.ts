@@ -40,7 +40,7 @@ export class AnalyticsCoreController {
   acquireRuleActionablePin(@Payload() input:unknown){
     const payload=RuleActionableAcquireV1Schema.parse(input);requireInternalServiceToken(payload,'analytics rule actionable pin');
     if(!this.measurementV2)throw new ServiceUnavailableException('Measurement owner unavailable');
-    return this.measurementV2.acquireRuleActionablePin(payload.operation);
+    return this.measurementV2.acquireRuleActionablePin(payload.operation,payload.expectedExistingPinHash);
   }
   @MessagePattern({cmd:RULE_ACTIONABLE_PIN_COMMANDS.release})
   @UseFilters(HttpRpcExceptionFilter)
