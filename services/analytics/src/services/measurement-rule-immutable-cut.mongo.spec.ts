@@ -189,8 +189,8 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     await store.transaction(p.tenantId,p.policyId,tx=>tx.put('case',state.id,state));
     // Alerts SOURCE is the declared fixture boundary; projection still reads the real same-owner records.
     for(const fact of facts){
-      await alerts.model(AlertIncidentEntity.name).collection.insertOne({id:fact.incidentId,tenantId:p.tenantId,cameraId:fact.registryId,type:'native-rule',ruleName:'Occupancy rule',severity:fact.originalSeverity,status:'resolved'});
-      await alerts.model(AlertEntity.name).collection.insertOne({id:`fixture-alert:${fact.id}`,ruleEpisodeSourceEventId:fact.openingSourceId,tenantId:p.tenantId,cameraId:fact.registryId,incidentId:fact.incidentId,type:'native-rule',typeLabel:'Occupancy rule',severity:fact.originalSeverity,ts:fact.firstSeenAt});
+      await alerts.model(AlertIncidentEntity.name).collection.insertOne({id:fact.incidentId,tenantId:p.tenantId,cameraId:fact.registryId,type:'native-rule',ruleName:'Occupancy rule',severity:fact.originalSeverity,status:'closed'});
+      await alerts.model(AlertEntity.name).collection.insertOne({id:`fixture-alert:${fact.id}`,dedupeKey:`fixture-dedupe:${fact.id}`,ruleEpisodeSourceEventId:fact.openingSourceId,tenantId:p.tenantId,cameraId:fact.registryId,incidentId:fact.incidentId,type:'native-rule',typeLabel:'Occupancy rule',severity:fact.originalSeverity,ts:fact.firstSeenAt});
     }
     const restored=new MongoResponsePolicyStore(alerts),saved=await restored.transaction(p.tenantId,p.policyId,tx=>tx.get<CaseState>('case',state.id));
     expect(saved).toEqual(state);const captures=jest.fn(async()=>undefined);
@@ -348,7 +348,9 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     await projectionRow.updateOne({tenantId:'tenant-a',registryId:'resource-a'},{$set:{'projection.rules.0.enabled':false}});
     await expect(writer.acquireRuleActionablePin(operation)).rejects.toThrow('measurement_rule_actionable_configuration_unavailable');
     await projectionRow.updateOne({tenantId:'tenant-a',registryId:'resource-a'},{$set:{projection}});
-    await projectionRow.updateOne({tenantId:'tenant-a',registryId:'resource-a'},{$set:{'projection.geometries.0.geometryHash':'0'.repeat(64)}});
+    const changedGeometry='sha256:'+'0'.repeat(64);expect(changedGeometry).not.toBe(projection.geometries[0].geometryHash);
+    const changedProjection=MeasurementConfigProjectionV2Schema.parse({...projection,geometries:projection.geometries.map((geometry,index)=>index===0?{...geometry,geometryHash:changedGeometry}:geometry)});
+    await projectionRow.updateOne({tenantId:'tenant-a',registryId:'resource-a'},{$set:{projection:changedProjection}});
     await expect(writer.acquireRuleActionablePin(operation)).rejects.toThrow('measurement_rule_actionable_configuration_unavailable');
     await projectionRow.updateOne({tenantId:'tenant-a',registryId:'resource-a'},{$set:{projection}});
     const openingSource=saved[3].data.opening.checkpoint.sources[0];await model('MeasurementCaptureClock').deleteOne({tenantId:'tenant-a',eventId:openingSource.eventId});

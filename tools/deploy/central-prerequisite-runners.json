@@ -1,0 +1,81 @@
+{
+  "kind": "central-prerequisite-runner-contract-v1",
+  "sourceRevision": "$EXECUTOR_SOURCE",
+  "roles": {
+    "iam": {
+      "sourceRevision": "$EXECUTOR_SOURCE",
+      "region": "asia-south1",
+      "stepIds": [
+        "central-prerequisite-iam"
+      ],
+      "steps": [
+        {
+          "id": "central-prerequisite-iam",
+          "name": "gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae",
+          "entrypoint": "bash",
+          "args": [
+            "tools/deploy/central-prerequisite-runner.sh",
+            "iam",
+            "$INPUT_URI",
+            "$INPUT_GENERATION",
+            "$INPUT_SHA256"
+          ],
+          "timeout": "2400s",
+          "env": [
+            "BUILD_ID=$BUILD_ID"
+          ]
+        }
+      ]
+    },
+    "indexes": {
+      "sourceRevision": "$EXECUTOR_SOURCE",
+      "region": "asia-south1",
+      "stepIds": [
+        "central-prerequisite-indexes"
+      ],
+      "steps": [
+        {
+          "id": "central-prerequisite-indexes",
+          "name": "gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae",
+          "entrypoint": "bash",
+          "args": [
+            "tools/deploy/central-prerequisite-runner.sh",
+            "indexes",
+            "$INPUT_URI",
+            "$INPUT_GENERATION",
+            "$INPUT_SHA256"
+          ],
+          "timeout": "2400s",
+          "env": [
+            "BUILD_ID=$BUILD_ID"
+          ]
+        }
+      ]
+    },
+    "recovery": {
+      "sourceRevision": "$EXECUTOR_SOURCE",
+      "region": "asia-south1",
+      "stepIds": [
+        "central-prerequisite-recovery"
+      ],
+      "steps": [
+        {
+          "id": "central-prerequisite-recovery",
+          "name": "gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae",
+          "entrypoint": "bash",
+          "args": [
+            "tools/deploy/central-prerequisite-runner.sh",
+            "recovery",
+            "$INPUT_URI",
+            "$INPUT_GENERATION",
+            "$INPUT_SHA256"
+          ],
+          "timeout": "2400s",
+          "env": [
+            "BUILD_ID=$BUILD_ID"
+          ]
+        }
+      ]
+    }
+  }
+}

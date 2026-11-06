@@ -1,4 +1,5 @@
-import {PredicateCountTrigger} from '../measurement-rule-counts/predicate-count-trigger';
+import {createMountedCountOwners,hasMountedPredicateOwner,type MountedCountOwners} from '../measurement-rule-counts/measurement-rule-counts-mounted';
+import {CountReaderAdmissionSchema,CountReaderCompatibilityOwner,type CountReaderReleaseAuthority} from '../response-policy/count-reader-compatibility.owner';
 import {PredicateSourceEvaluation} from './predicate-source-evaluation';
 import {MeasurementRuleCountsPolicyChild} from '../measurement-rule-counts/measurement-rule-counts-policy-child';
 import {MeasurementRuleCountsService} from '../measurement-rule-counts/measurement-rule-counts.service';
@@ -133,7 +134,7 @@ import type {CaseState} from '../response-policy/response-policy.contract';
 
 jest.mock('../../../analytics/src/services/capture-clock-sample',()=>({...jest.requireActual('../../../analytics/src/services/capture-clock-sample'),readKernelClockSample:jest.fn()}));
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANALYTICS_V2_MONGO_URI;
-(uri&&analyticsUri?describe:describe.skip)('native current runtime evidence â€” coupled owner transactions, Cloud only',()=>{
+(uri&&analyticsUri?describe:describe.skip)('native current runtime evidence — coupled owner transactions, Cloud only',()=>{
   const dbName=`i4_runtime_alerts_${randomUUID().replaceAll('-','')}`,tenantId='tenant-a',registryId='resource-a',previous={...process.env};
   let connection:Connection,native:NativePolicyRuntimeWriterFixture,wall:jest.SpyInstance,start:number,now:number;
   let source:MongoNotificationSourceOwner,store:MongoResponsePolicyStore,routing:NotificationRoutingService,routes:PolicyNotificationRoutes;
@@ -146,6 +147,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   let healthTimerEnabled=false,ledgerTimerEnabled=false,threeEnabled=false;
   let resolutionCapability:ResolutionExecutionCapability|undefined,staffResolutionMode=false;
   let predicateLater:unknown;let predicateMilestones:RuleMilestoneV1[]=[];
+  let fixturePredicateRuntime:NotificationRuntime|undefined,fixtureMountedCounts:MountedCountOwners|undefined;
   let workFixture:any,ledgerRuntime:NotificationRuntime|undefined,ledgerConnection:Connection|undefined,ledgerDbName:string|undefined,kernelSpy:jest.SpyInstance|undefined,tokenDir:string|undefined,ledgerPolicyOwner:ResponsePolicyOwner|undefined;
   const rows=()=>connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL),jobs=()=>connection.model<DeliveryJobEntity>(DeliveryJobEntity.name);
   const sourceScope=()=>({tenantId,policyId:sourceControlPolicyId(tenantId)});
@@ -336,20 +338,6 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         selected.stages[0].condition={kind:'expression',version:1,root:{kind:'all',children:[{kind:'event_delay',firstSelectorId:'crowd',secondSelectorId:'health',minDelayMs:1,maxDelayMs:30000,secondMinimumDurationMs:60000},{kind:'occurrence',selectorId:'miss'}]}};
       }else{healthAuthority=new HealthHistoricalAuthority(connection,healthSources,source,()=>now);Reflect.set(nativeEvidence,'health',healthAuthority);operations.registerNativeHealthEvidenceOwner(nativeEvidence);}
     }
-    await routes.save(actor(true),{version:1,tenantId,policyId:selected.policyId,stageId:selected.stages[0].id,routeRef:selected.stages[0].routeRefs[0],recipientId:'recipient',principalId:'principal',
-      revision:1,consent:'opted_in',enabled:true,registryIds:[...allowed],typeKeys:scenario==='health'?['person_down','camera_health']:['person_down'],severities:['low','medium','high','critical'],purposes:scenario==='health'?['operational','health']:['operational'],quietHours:{timezone:'UTC',blocked:[]}},0);
-    // Actual config authority/publication pins the complete owner-read named membership, before SOURCE enrollment.
-    const publication=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:undefined,staffResolutionMode,(scenario==='ledger'||threeEnabled)?(ledgerRuntime as any).ledgerPolicyCapability():undefined,resolutionCapability),scenario==='health'?healthSources:undefined,undefined,resolutionCapability);
-    if(scenario==='ledger'||threeEnabled||scenario==='resolution')ledgerPolicyOwner=publication;
-    await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
-    if((scenario==='predicate'||scenario==='predicate_unknown')){await native.freshBinding('crowd',20,0);await native.freshBinding('queue',1020,6);}
-    else await native.fresh(20);opening=await native.opening();
-    const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:'native-work-grant',expectedGeneration:0,fence:native.fence,
-      commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
-    await rows().create([{tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:registryId,
-      data:{tenantId,registryId,phase:'final',state:'enabled',projectionSeq:1,calibrationVersion:1,payloadHash:opening.receipt.projectionHash}},
-      {tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(registryId,'crowd'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}},
-      ...((scenario==='predicate'||scenario==='predicate_unknown')?[{tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(registryId,'queue'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}}]:[])]);
     const journal=new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never);
     const model=(name:string)=>connection.model<Record<string,any>>(name),notify=jest.fn();
     const app=Object.assign(Object.create(AppService.prototype),{alertModel:model(AlertEntity.name),incidentModel:model(AlertIncidentEntity.name),
@@ -361,6 +349,44 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       signedUrlCache:new Map(),logger:{log:jest.fn(),warn:jest.fn(),verbose:jest.fn()}}) as AppService;
 
     materializer=app;
+    await routes.save(actor(true),{version:1,tenantId,policyId:selected.policyId,stageId:selected.stages[0].id,routeRef:selected.stages[0].routeRefs[0],recipientId:'recipient',principalId:'principal',
+      revision:1,consent:'opted_in',enabled:true,registryIds:[...allowed],typeKeys:scenario==='health'?['person_down','camera_health']:['person_down'],severities:['low','medium','high','critical'],purposes:scenario==='health'?['operational','health']:['operational'],quietHours:{timezone:'UTC',blocked:[]}},0);
+    // Module-composition fixture boundary: the real Count owners and scanner use the same native singleton.
+    const fixturePredicate=new PredicateSourceEvaluation(connection,nativeEvidence,operations);
+    operations.registerNativePredicateEvidenceOwner(nativeEvidence);
+    const recovery=new ConfiguredPolicyRecovery(connection,decision,prepared);
+    fixturePredicateRuntime={countOwnerPorts:()=>({work:workFixture,recovery}),predicateEvaluationOwner:()=>fixturePredicate} as unknown as NotificationRuntime;
+    const issued=new WeakSet<object>();
+    // Only the release permit/provider proof is a fixture boundary. The compatibility owner and its Mongo writes are real.
+    const release:CountReaderReleaseAuthority={prepare:async()=>{const value={};issued.add(value);return value;},
+      withPrepared:async(proof,work)=>{if(!proof||typeof proof!=='object'||!issued.has(proof))throw new Error('fixture_count_release_capability');return work();},
+      assertInSession:async(session,proof)=>session.inTransaction()&&!!proof&&typeof proof==='object'&&issued.has(proof),
+      currentCohortInSession:async(session,_tenant,actual)=>session.inTransaction()&&ruleEpisodeHash(actual)===ruleEpisodeHash(cohort)};
+    const readiness=new CountReaderCompatibilityOwner(connection,release),digest=`sha256:${'a'.repeat(64)}`,hash='b'.repeat(64);
+    const cohortBody={sourceRevision:'1'.repeat(40),helmRevision:1,images:{'alerts-service':digest,'analytics-service':digest,'topology-service':digest,'api-gateway':digest,
+      web:digest,'redis-publisher-lifecycle-service':digest,'device-identity-service':digest,signaling:digest,'tenancy-service':digest,'iam-service':digest},chartDigest:digest,valuesHash:hash};
+    const cohort={cohortId:ruleEpisodeHash(cohortBody),...cohortBody},drain={version:1,tenantId,prepareId:'fixture-prepare',writerGeneration:7,throughJournalRevision:0,quiescedAt:start-1000};
+    const body={version:1,tenantId,admissionId:'fixture-count-reader',generation:1,mode:'canonical_detection_rows_v1',cohort,
+      qualification:{ref:'fixture-read-qualification',hash},installedSmoke:{ref:'fixture-installed-smoke',hash},
+      source:{prepareId:drain.prepareId,writerGeneration:drain.writerGeneration,throughJournalRevision:drain.throughJournalRevision,drainReceiptHash:ruleEpisodeHash(drain)},issuedAt:start};
+    await readiness.admit(CountReaderAdmissionSchema.parse({...body,bodyHash:ruleEpisodeHash(body)}),{});
+    fixtureMountedCounts=await createMountedCountOwners(connection,app,fixturePredicateRuntime,readiness,true,fixturePredicate);
+    if(!fixtureMountedCounts||!hasMountedPredicateOwner(fixturePredicateRuntime))throw new Error('fixture_predicate_mount_unavailable');
+    const countReadback=new MeasurementRuleReadbackController(native.connection);
+    Reflect.set(fixtureMountedCounts.analytics,'client',{send:({cmd}:{cmd:string},input:unknown)=>from(cmd==='analytics.rule-readback.effects.v1'?countReadback.effects(input):native.read(cmd,input)),close:()=>undefined});
+    // Actual config authority/publication pins the complete owner-read named membership, before SOURCE enrollment.
+    const publication=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:undefined,staffResolutionMode,(scenario==='ledger'||threeEnabled)?(ledgerRuntime as any).ledgerPolicyCapability():undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)),scenario==='health'?healthSources:undefined,undefined,resolutionCapability);
+    if(scenario==='ledger'||threeEnabled||scenario==='resolution')ledgerPolicyOwner=publication;
+    await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
+    if((scenario==='predicate'||scenario==='predicate_unknown')){await native.freshBinding('crowd',20,0);await native.freshBinding('queue',1020,6);}
+    else await native.fresh(20);opening=await native.opening();
+    const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:'native-work-grant',expectedGeneration:0,fence:native.fence,
+      commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
+    await rows().create([{tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:registryId,
+      data:{tenantId,registryId,phase:'final',state:'enabled',projectionSeq:1,calibrationVersion:1,payloadHash:opening.receipt.projectionHash}},
+      {tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(registryId,'crowd'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}},
+      ...((scenario==='predicate'||scenario==='predicate_unknown')?[{tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(registryId,'queue'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}}]:[])]);
+
     if((scenario==='predicate'||scenario==='predicate_unknown')){
       if(scenario==='predicate_unknown'){
         await native.freshBinding('queue',4050,6);await native.freshBinding('crowd',4550,12);
@@ -370,15 +396,11 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         'payload.episodeId':opening.milestone.episodeId,'payload.operationSequence':{$gt:1}}).sort({'payload.operationSequence':1}).lean().exec();
       predicateMilestones=laterRows.map((row:any)=>RuleMilestoneV1Schema.parse(row.payload));
       if(!predicateMilestones.length)throw new Error('fixture_predicate_milestone_missing');predicateLater=predicateMilestones.at(-1);
-      const child=new MeasurementRuleCountsPolicyChild(connection,store,new ConfiguredPolicyRecovery(connection,decision,prepared));
-      const authority=new MeasurementRuleCountsAnalyticsOwner(connection,workFixture as never),rpc=new MeasurementRuleReadbackController(native.connection);
-      Reflect.set(authority,'client',{send:({cmd}:{cmd:string},input:unknown)=>from(cmd==='analytics.rule-readback.effects.v1'?rpc.effects(input):native.read(cmd,input)),close:()=>undefined});
-      const counts=new MeasurementRuleCountsService(store,authority,authority,undefined,child),scope=countScope(opening.milestone);
-      try{await counts.accept(opening.milestone,{});for(const item of predicateMilestones)await counts.accept(item,{});
-        for(let attempt=0;attempt<predicateMilestones.length+1;attempt++)await counts.reconcile(scope);
-        expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','head'))).toMatchObject({through:predicateMilestones.length+1,pending:true});
-        expect(await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND})).toBe(0);
-      }finally{authority.onModuleDestroy();}
+      const counts=fixtureMountedCounts!.counts,scope=countScope(opening.milestone);
+      await counts.accept(opening.milestone,{});for(const item of predicateMilestones)await counts.accept(item,{});
+      for(let attempt=0;attempt<predicateMilestones.length+1;attempt++)await counts.reconcile(scope);
+      expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','head'))).toMatchObject({through:predicateMilestones.length+1,pending:true});
+      expect(await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND})).toBe(0);
     }
     const opened=await app.openRuleEpisode(opening.open),eventId=ruleEpisodeEventId(opening.open,'open');
     if(scenario==='health'){
@@ -572,7 +594,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});return send;
   }
   afterEach(async()=>{
-    kernelSpy?.mockRestore();kernelSpy=undefined;if(ledgerConnection){if(ledgerConnection.name!==ledgerDbName||!/^i3_ledger_join_[a-f0-9]{32}$/.test(ledgerConnection.name))throw new Error('foreign ledger cleanup refused');await ledgerConnection.dropDatabase();await ledgerConnection.close();ledgerConnection=undefined;}if(tokenDir){if(!tokenDir.startsWith(join(tmpdir(),'i3-ledger-token-')))throw new Error('foreign token cleanup refused');unlinkSync(join(tokenDir,'token'));rmdirSync(tokenDir);tokenDir=undefined;}ledgerRuntime?.onModuleDestroy();ledgerRuntime=undefined;
+    fixtureMountedCounts?.analytics.onModuleDestroy();fixtureMountedCounts=undefined;fixturePredicateRuntime=undefined;kernelSpy?.mockRestore();kernelSpy=undefined;if(ledgerConnection){if(ledgerConnection.name!==ledgerDbName||!/^i3_ledger_join_[a-f0-9]{32}$/.test(ledgerConnection.name))throw new Error('foreign ledger cleanup refused');await ledgerConnection.dropDatabase();await ledgerConnection.close();ledgerConnection=undefined;}if(tokenDir){if(!tokenDir.startsWith(join(tmpdir(),'i3-ledger-token-')))throw new Error('foreign token cleanup refused');unlinkSync(join(tokenDir,'token'));rmdirSync(tokenDir);tokenDir=undefined;}ledgerRuntime?.onModuleDestroy();ledgerRuntime=undefined;
     nativeOutbox?.onModuleDestroy();operations?.onModuleDestroy();prepared?.onModuleDestroy();decision?.onModuleDestroy();iam?.onModuleDestroy();nativeEvidence?.onModuleDestroy();await topology?.onModuleDestroy();
     try{await native?.close();}finally{wall?.mockRestore();}
   });
@@ -729,12 +751,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await native.close();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);
     Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
     await setup('drawing','occurrence','predicate');const later=RuleMilestoneV1Schema.parse(predicateLater),scope=countScope(later);
-    operations.registerNativePredicateEvidenceOwner(nativeEvidence);
-    const executor=new PredicateSourceEvaluation(connection,nativeEvidence,operations),before=await state();
-    const child=new MeasurementRuleCountsPolicyChild(connection,store,new ConfiguredPolicyRecovery(connection,decision,prepared),new PredicateCountTrigger(connection,store,executor));
-    const authority=new MeasurementRuleCountsAnalyticsOwner(connection,workFixture as never),rpc=new MeasurementRuleReadbackController(native.connection);
-    Reflect.set(authority,'client',{send:({cmd}:{cmd:string},input:unknown)=>from(cmd==='analytics.rule-readback.effects.v1'?rpc.effects(input):native.read(cmd,input)),close:()=>undefined});
-    const counts=new MeasurementRuleCountsService(store,authority,authority,undefined,child);
+    const before=await state(),counts=fixtureMountedCounts!.counts;
+    const child=Reflect.get(counts,'policy') as MeasurementRuleCountsPolicyChild;if(!child)throw new Error('fixture_mounted_child_missing');
     expect(before.facts.filter(fact=>fact.registryId===registryId)).toHaveLength(2);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(0);
     expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','predicate-trigger'))).toBeNull();
@@ -754,7 +772,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(points).toHaveLength(1);expect(points[0].episodeId).toBe(opening.milestone.episodeId);expect(points[0].openingSourceId).toBe(opening.open.sourceEventId);
     const action=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec();
     if(!action)throw new Error('fixture_predicate_actionable_missing');const stage=ActionableFactSchema.parse(action.data);
-    expect(stage.factIds).toContain(points[0].id);await counts.reconcile(scope);authority.onModuleDestroy();
+    expect(stage.factIds).toContain(points[0].id);await counts.reconcile(scope);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(1);
     await queue(stage);const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
   },240000);
@@ -762,13 +780,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await native.close();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);
     Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
     await setup('drawing','occurrence','predicate_unknown');const scope=countScope(RuleMilestoneV1Schema.parse(predicateLater));
-    operations.registerNativePredicateEvidenceOwner(nativeEvidence);
-    const executor=new PredicateSourceEvaluation(connection,nativeEvidence,operations),child=new MeasurementRuleCountsPolicyChild(connection,store,
-      new ConfiguredPolicyRecovery(connection,decision,prepared),new PredicateCountTrigger(connection,store,executor));
-    const authority=new MeasurementRuleCountsAnalyticsOwner(connection,workFixture as never),rpc=new MeasurementRuleReadbackController(native.connection);
-    Reflect.set(authority,'client',{send:({cmd}:{cmd:string},input:unknown)=>from(cmd==='analytics.rule-readback.effects.v1'?rpc.effects(input):native.read(cmd,input)),close:()=>undefined});
-    const counts=new MeasurementRuleCountsService(store,authority,authority,undefined,child);
-    try{
+    const counts=fixtureMountedCounts!.counts,child=Reflect.get(counts,'policy') as MeasurementRuleCountsPolicyChild;
+    if(!child)throw new Error('fixture_mounted_child_missing');
+    {
       const last=RuleMilestoneV1Schema.parse(predicateLater),savedInput=await store.transaction(tenantId,scopeKey(scope),tx=>tx.get<{hash:string;milestone:RuleMilestoneV1}>('milestone_input',last.milestoneId));
       if(!savedInput)throw new Error('fixture_predicate_input_missing');
       await store.transaction(tenantId,scopeKey(scope),tx=>tx.put('milestone_input',last.milestoneId,{...savedInput,hash:'f'.repeat(64)}));
@@ -789,7 +803,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const saved=structuredClone(proved.data);await rows().updateOne({_id:Reflect.get(proved,'_id')},{$set:{'data.evidenceHash':'f'.repeat(64)}});
       await expect(child.reconcileOwned(scope)).rejects.toThrow();
       await rows().updateOne({_id:Reflect.get(proved,'_id')},{$set:{data:saved}});
-    }finally{authority.onModuleDestroy();}
+    }
   },240000);
   async function closedOccurrence(kind:'drawing'|'named_location'='drawing'){
     await setup(kind,'occurrence');const closed=await native.closeEpisode(1020);await materializer.closeRuleEpisode(closed.close);
@@ -985,7 +999,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         sourceEventIds:[opening.open.sourceEventId],ruleId:'native-rule',rulePackId:'pack',title:'Synthetic upstream event',plainLanguageIssue:'fixture',limitation:'fixture',status:'open',occurredAt:new Date(),
         evidenceHealth:{},evidenceRefs:{recordingId:'recording'},financialBasisStatus:'unknown',priority:'medium',version:1,incidentLocked:false} as any);
       const stage=await duration();await new Promise(resolve=>setTimeout(resolve,Math.max(0,now-new Date().getTime()+5)));
-      const runtime=new ResponsePolicyRuntimeAdmission(connection,true,undefined,true,undefined,resolutionCapability),alertsOutbox=new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never);
+      const runtime=new ResponsePolicyRuntimeAdmission(connection,true,undefined,true,undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)),alertsOutbox=new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never);
       const staff=new ResponsePolicyStaffOutboxDispatcher(alertsOutbox,materializer,connection,runtime);
       Reflect.set(Reflect.get(staff,'dispatcher'),'send',async(_owner:unknown,_command:unknown,tenant:string,body:any)=>domain.assignStaffTask(tenant,body));
       expect((await staff.dispatchDue()).publishedCount).toBe(1);
@@ -1033,7 +1047,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   it.each(['send','withdraw_before_begin','revoke_before_begin'] as const)('commits a direct owner resolution and respects %s',async variant=>{
     await setup('named_location','duration','resolution');const initial=await duration();if(!resolutionCapability||!ledgerPolicyOwner)throw new Error('fixture_resolution_owner_missing');
     const projection=new ResponsePolicyResultProjection(connection),authority=new ResponsePolicyConfigAuthority({tenantId,actorRef:'fixture-admin',allowedCameraIds:new Set(allowed)},topology,
-      new ResponsePolicyRuntimeAdmission(connection,true,undefined,false,undefined,resolutionCapability));
+      new ResponsePolicyRuntimeAdmission(connection,true,undefined,false,undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)));
     const service=new ResponsePolicyService(store,authority,undefined,undefined,()=>now,undefined,projection.record.bind(projection),undefined,resolutionCapability);
     const before=await state(),command='resolve-fixture';await service.humanAction(tenantId,selected.policyId,before.id,'fixture-admin','resolve',before.version,command,now);
     await service.humanAction(tenantId,selected.policyId,before.id,'fixture-admin','resolve',before.version,command,now);

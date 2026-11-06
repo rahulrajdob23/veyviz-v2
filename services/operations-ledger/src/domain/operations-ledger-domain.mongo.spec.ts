@@ -209,8 +209,9 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     const d = await domain.taskAction({ ...base, eventId: 'default-event', commandId: 'assign-default', actorRole: 'supervisor' });
     expect(n?.task).toMatchObject({ workflowId: 'north', policyRevision: 'north-v1' }); expect(q?.task).toMatchObject({ workflowId: 'south', policyRevision: 'south-v1' }); expect(d?.task).not.toHaveProperty('workflowId');
     const dueAt=(task:unknown)=>{if(!task||typeof task!=='object')throw new Error('Task unavailable');const value=Reflect.get(task,'dueAt');if(!(value instanceof Date))throw new Error('Task deadline unavailable');return value.getTime();};
-    expect(dueAt(n!.task) - new Date(n!.lastUpdatedAt!).getTime()).toBe(2000);
-    expect(dueAt(q!.task) - new Date(q!.lastUpdatedAt!).getTime()).toBe(8000);
+    const updatedAt=(value:unknown)=>{if(value instanceof Date)return value.getTime();if(typeof value==='string'||typeof value==='number')return new Date(value).getTime();throw new Error('Task update time unavailable');};
+    expect(dueAt(n!.task) - updatedAt(n!.lastUpdatedAt)).toBe(2000);
+    expect(dueAt(q!.task) - updatedAt(q!.lastUpdatedAt)).toBe(8000);
     expect(await domain.taskCapabilities({ tenantId: 'tenant', eventId: 'north-event', actorId: 'worker', actorRole: 'north-role', allowedCameraIds: ['camera'] })).toMatchObject({ available: true, policyRevision: 'north-v1' });
     expect(await domain.readTaskPolicy('tenant', 'north', ['camera'], 'north-event')).toEqual({ policy: north });
     await expect(domain.readTaskPolicy('tenant', 'north', ['other-camera'], 'north-event')).rejects.toThrow('LEDGER_TASK_POLICY_UNAVAILABLE');

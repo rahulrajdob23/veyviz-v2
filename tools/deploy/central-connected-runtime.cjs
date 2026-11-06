@@ -12,15 +12,19 @@ function recipe(step){
  for(const key of Object.keys(step))assert([...fields,'status','timing','pullTiming','exitCode','allowFailure','allowExitCodes'].includes(key),'CENTRAL_UNBOUND_STEP_FIELD');
  return Object.fromEntries(fields.filter(key=>Object.hasOwn(step,key)).map(key=>[key,clone(step[key])]));
 }
-function resolveRunner(contract,kind,executorSource,input){
+function resolveRunner(contract,kind,executorSource,input,providerId){
+ assert(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(providerId),'CENTRAL_PROVIDER_IDENTITY_REQUIRED');
  profile.prerequisiteInput(input);
  assert(contract.kind==='central-prerequisite-runner-contract-v1'&&contract.sourceRevision==='$EXECUTOR_SOURCE'&&/^[a-f0-9]{40}$/.test(executorSource),'CENTRAL_REVIEWED_RUNNER_CONTRACT_REQUIRED');
  const runner=contract.roles?.[kind];assert(runner,'CENTRAL_REVIEWED_RUNNER_REQUIRED');exact(runner,['sourceRevision','region','stepIds','steps'],'CENTRAL_RUNNER_FIELDS_CHANGED');
- const resolve=value=>typeof value==='string'?value.replaceAll('$EXECUTOR_SOURCE',executorSource).replaceAll('$INPUT_URI',input.uri).replaceAll('$INPUT_GENERATION',input.generation).replaceAll('$INPUT_SHA256',input.sha256):Array.isArray(value)?value.map(resolve):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([key,child])=>[key,resolve(child)])):value;
+ const resolve=value=>{
+  if(typeof value==='string')return value==='BUILD_ID=$BUILD_ID'?'BUILD_ID='+providerId:value.replaceAll('$EXECUTOR_SOURCE',executorSource).replaceAll('$INPUT_URI',input.uri).replaceAll('$INPUT_GENERATION',input.generation).replaceAll('$INPUT_SHA256',input.sha256);
+  return Array.isArray(value)?value.map(resolve):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([key,child])=>[key,resolve(child)])):value;
+ };
  const result=resolve(runner);assert(Array.isArray(result.steps)&&result.steps.length>0,'CENTRAL_REVIEWED_RUNNER_STEPS_REQUIRED');same(result.steps.map(step=>recipe(step).id),result.stepIds,'CENTRAL_RUNNER_STEP_IDS_CHANGED');return result;
 }
 function providerRecord(value,member,runner){
- const options=value.options??{};for(const key of ['env','secretEnv'])assert(options[key]===undefined||Array.isArray(options[key])&&options[key].length===0,'CENTRAL_PROVIDER_GLOBAL_ENV_REFUSED');assert(options.automapSubstitutions===undefined||options.automapSubstitutions===false,'CENTRAL_PROVIDER_GLOBAL_ENV_REFUSED');
+ const options=Object.hasOwn(value,'options')?value.options:{};assert(options&&typeof options==='object'&&!Array.isArray(options),'CENTRAL_PROVIDER_GLOBAL_ENV_REFUSED');for(const key of ['env','secretEnv'])assert(options[key]===undefined||Array.isArray(options[key])&&options[key].length===0,'CENTRAL_PROVIDER_GLOBAL_ENV_REFUSED');assert(options.automapSubstitutions===undefined||options.automapSubstitutions===false,'CENTRAL_PROVIDER_GLOBAL_ENV_REFUSED');
  for(const key of ['synthetic','syntheticMerged','merged','mergedFrom','mergedFromBuilds','reconstructed','reconstructedReceipt'])assert(!Object.hasOwn(value,key),'CENTRAL_SYNTHETIC_PROVIDER_REFUSED');
  assert(value.id===member.providerId&&value.projectId==='veyviz-staging'&&value.status==='SUCCESS','CENTRAL_OFFICIAL_PROVIDER_REQUIRED');
  assert.equal(value.source?.connectedRepository?.repository,REPOSITORY,'CENTRAL_PROVIDER_REPOSITORY_CHANGED');assert.equal(value.source.connectedRepository.revision,member.sourceRevision,'CENTRAL_PROVIDER_SOURCE_CHANGED');
@@ -30,7 +34,7 @@ function providerRecord(value,member,runner){
  return value;
 }
 function verifyMember(kind,member,runnerContract,read,run,executorSource){
- const runner=resolveRunner(runnerContract,kind,executorSource,member.input);assert.equal(member.region,runner.region,'CENTRAL_PROVIDER_REGION_CHANGED');
+ const runner=resolveRunner(runnerContract,kind,executorSource,member.input,member.providerId);assert.equal(member.region,runner.region,'CENTRAL_PROVIDER_REGION_CHANGED');
  const expectedName=`projects/veyviz-staging/locations/${member.region}/builds/${member.providerId}`;assert.equal(member.providerResourceName,expectedName,'CENTRAL_PROVIDER_RESOURCE_CHANGED');
  const local=original(read(`central-${kind}-provider.original.json`),member.providerSha256,'CENTRAL_PROVIDER_ORIGINAL_BYTES_CHANGED');providerRecord(local,member,runner);
  const live=JSON.parse(run('gcloud',['builds','describe',member.providerId,'--region='+member.region,'--project=veyviz-staging','--format=json']));providerRecord(live,member,runner);same(live,local,'CENTRAL_LIVE_PROVIDER_ORIGINAL_CHANGED');
