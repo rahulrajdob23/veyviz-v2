@@ -42,7 +42,7 @@ import {NotificationRoutingService} from '../services/notification-routing.servi
 import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,MongoResponsePolicyStore,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ResponsePolicyService} from '../response-policy/response-policy.service';
 import {fixture,policy,milestone,milestoneFacts,T0} from '../response-policy/response-policy.test-fixtures';
-import {policyHash,locationKey,type PolicyStore} from '../response-policy/response-policy.contract';
+import {policyHash,locationKey,policyWithdrawalCutoff,ResponsePolicyV1Schema,type Head,type PolicyStore} from '../response-policy/response-policy.contract';
 import {evaluateResponsePolicy} from '../response-policy/response-policy-evaluator';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {MongoNotificationDecisionStore} from './notification-decisions.store';
@@ -152,7 +152,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
     driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
   }
-  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve',value:unknown){
+  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon',value:unknown){
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC!=='true')return;
     const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
     if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
@@ -212,6 +212,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   let iam:NotificationRecipientAuthority,prepared:PreparedPolicyMilestone,operations:PreparedPolicyOperation,owner:ConfiguredPolicyCut;
   let current:ConfiguredCurrentAuthority,notifications:NotificationDecisionsService,nativeOutbox:DeliveryOutboxService,nativeEvidence:NativePolicyRuntimeEvidence;
   let historical:HistoricalConfiguredExecution,materializer:AppService,providerOwner:ConfiguredProviderExecution;
+  let restoreResolutionProbe:(()=>void)|undefined;
   let enqueueTimeSpy:jest.SpyInstance|undefined,fixtureEnqueueAt:number|undefined;
   let topology:ResponsePolicyTopologyScope,decision:ConfiguredPolicyDecision,selected:ReturnType<typeof policy>,opening:Awaited<ReturnType<NativePolicyRuntimeWriterFixture['opening']>>;
   let healthSources:ResponsePolicySourceOwner,healthAuthority:HealthHistoricalAuthority,healthCreate:HealthCoverageCreateOwner,healthEvidence:HealthCoverageEvidenceOwner,healthLifecycle:HealthCoverageLifecycleOwner,healthExecutor:HealthSourceEvaluation;
@@ -754,8 +755,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const stored=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.ledger-historical-evidence'}).lean().exec();if(!stored)throw new Error('fixture_ledger_registration_missing');
     const originalPoint=stored.data.fact,originalParentHash=stored.data.parentFactHash;
     const n1=await native.fresh(preopened?74000:1020);now=Math.max(now,new Date().getTime()+1000);const evaluation=new LedgerDeadlineEvaluationDispatcher(new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),ports.evaluation);
-    expect(await evaluation.tick(new Date(new Date().getTime()+1000))).toBe(true);
-    const stage=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);
+    const actualExecute=ports.evaluation.execute.bind(ports.evaluation);let ledgerFailure:'operation_unavailable'|'native_unavailable'|'evaluation_unavailable'|'other'|'held'|undefined,ledgerFrame:'evaluation'|'native'|'operation'|'none'='none',ledgerPhase:'snapshot'|'duplicate'|'prepare'|'slot'|'pin'|'consume'|'other'='other';
+    const ledgerProbe=jest.spyOn(ports.evaluation,'execute').mockImplementation(async(...args)=>{try{const result=await actualExecute(...args);if(result.status!=='accepted'&&result.status!=='duplicate')ledgerFailure='held';return result;}
+      catch(error){const message=error instanceof Error?error.message:'';ledgerFailure=message.includes('prepared_policy_operation_unavailable')?'operation_unavailable':message.includes('native_policy_runtime_evidence_unavailable')?'native_unavailable':message.includes('ledger_source_evaluation_unavailable')?'evaluation_unavailable':'other';const stack=error instanceof Error?error.stack??'':'';ledgerFrame=stack.includes('ledger-source-evaluation.ts')?'evaluation':stack.includes('native-policy-runtime-evidence.ts')?'native':stack.includes('prepared-policy-operation.ts')?'operation':'none';const found=stack.match(/ledger-source-evaluation\.ts:(\d+):/);const line=found?Number(found[1]):0;ledgerPhase=line>=19&&line<=25?'snapshot':line>=26&&line<=29?'duplicate':line>=30&&line<=32?'prepare':line>=33&&line<=48?'slot':line>=49&&line<=53?'pin':line>=54&&line<=75?'consume':'other';throw error;}});
+    try{expect(await evaluation.tick(new Date(new Date().getTime()+1000))).toBe(true);}finally{ledgerProbe.mockRestore();}
+    const stageRecord=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec();
+    if(!stageRecord)try{capturePrivateFixtureDiagnostic('ledger-evaluation',{kind:'ledger-evaluation-refusal-v1',code:ledgerFailure??'no_result',frame:ledgerFrame,phase:ledgerPhase});}catch{/* Preserve the actual missing-stage assertion. */}
+    const stage=ActionableFactSchema.parse(stageRecord?.data);
     const ledgerOperation=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'ledger_source_evaluation'}).lean().exec();
     expect(ledgerOperation?.data.operation.nativeParentFactHash).toBe(originalParentHash);
     expect(ledgerOperation?.data.operation.nativeCurrentParentFactHash).not.toBe(originalParentHash);
@@ -811,7 +817,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   afterEach(async()=>{
     wall?.mockRestore();
     visitReader?.onModuleDestroy();visitReader=undefined;visitSources=undefined;visitBindings=undefined;visitAuthority=undefined;visitCapability=undefined;delete process.env.I3_VISIT_PATH_QUALIFIED;fixtureMountedCounts?.analytics.onModuleDestroy();fixtureMountedCounts=undefined;fixturePredicateRuntime=undefined;kernelSpy?.mockRestore();kernelSpy=undefined;if(ledgerConnection){if(ledgerConnection.name!==ledgerDbName||!/^i3_ledger_join_[a-f0-9]{32}$/.test(ledgerConnection.name))throw new Error('foreign ledger cleanup refused');try{await ledgerConnection.getClient().db(ledgerDbName!).dropDatabase();}finally{driverSessionSpies.get(ledgerConnection)?.mockRestore();driverSessionSpies.delete(ledgerConnection);await ledgerConnection.close();ledgerConnection=undefined;}}if(tokenDir){if(!tokenDir.startsWith(join(tmpdir(),'i3-ledger-token-')))throw new Error('foreign token cleanup refused');unlinkSync(join(tokenDir,'token'));rmdirSync(tokenDir);tokenDir=undefined;}ledgerRuntime?.onModuleDestroy();ledgerRuntime=undefined;
-    enqueueTimeSpy?.mockRestore();enqueueTimeSpy=undefined;nativeOutbox?.onModuleDestroy();operations?.onModuleDestroy();prepared?.onModuleDestroy();decision?.onModuleDestroy();iam?.onModuleDestroy();nativeEvidence?.onModuleDestroy();await topology?.onModuleDestroy();
+    restoreResolutionProbe?.();restoreResolutionProbe=undefined;enqueueTimeSpy?.mockRestore();enqueueTimeSpy=undefined;nativeOutbox?.onModuleDestroy();operations?.onModuleDestroy();prepared?.onModuleDestroy();decision?.onModuleDestroy();iam?.onModuleDestroy();nativeEvidence?.onModuleDestroy();await topology?.onModuleDestroy();
     try{await closeNative();}finally{wall?.mockRestore();}
   });
   afterAll(async()=>{process.env=previous;jest.mocked(readKernelClockSample).mockReset();
@@ -1152,7 +1158,18 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const body={version:1 as const,purpose:'policy_timer' as const,tenantId,operationId:'native-real-N-to-N1',inputHash:'0'.repeat(64),policyId:selected.policyId,policyRevision:selected.revision,
       policyHash:policyHash(selected),caseId:before.id,caseVersion:before.version,timerGeneration:before.timerGeneration,dueAt:before.dueAt!,attemptGeneration:0,
       factSnapshotHash:oldSnapshot,heads:evidence.currentHeads},operation={...body,inputHash:ruleActionableOperationHash(body)};
-    nativeEvidence.bindOperation(evidence,operation);expect(await operations.enrollTimer(operation)).toBe('open');expect(await state()).toEqual(before);
+    nativeEvidence.bindOperation(evidence,operation);
+    try{expect(await operations.enrollTimer(operation)).toBe('open');}catch(error){try{
+      const due=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.timer-due',key:before.id}).lean().exec();
+      const head=await rows().findOne({tenantId,policyId:selected.policyId,kind:'head',key:'head'}).lean().exec();
+      const revision=await rows().findOne({tenantId,policyId:selected.policyId,kind:'revision',key:String(operation.policyRevision)}).lean().exec(),parsedPolicy=ResponsePolicyV1Schema.safeParse(revision?.data);
+      const current=await state();capturePrivateFixtureDiagnostic('timer-case',{kind:'timer-enroll-guard-v1',headEnabled:head?.data?.enabled===true,
+        active:current.status==='active',caseIdentity:current.id===operation.caseId&&current.tenantId===operation.tenantId&&current.policyId===operation.policyId,caseRevision:current.revision===operation.policyRevision&&current.revision>policyWithdrawalCutoff(head?.data as Head|undefined),policyValid:parsedPolicy.success&&policyHash(parsedPolicy.data)===operation.policyHash,caseVersion:current.version===operation.caseVersion,
+        generation:current.timerGeneration===operation.timerGeneration,dueMatches:current.dueAt===operation.dueAt,dueReached:operation.dueAt<=Date.now(),
+        dueExists:!!due,duePending:due?.data?.status==='pending',dueScope:due?.data?.tenantId===operation.tenantId&&due?.data?.policyId===operation.policyId&&due?.data?.caseId===operation.caseId,
+        dueCaseVersion:due?.data?.caseVersion===operation.caseVersion,dueGeneration:due?.data?.timerGeneration===operation.timerGeneration,
+        dueTime:due?.data?.dueAt===operation.dueAt,dueAttempt:due?.data?.attemptGeneration===operation.attemptGeneration,factSnapshot:policyHash(current.facts)===operation.factSnapshotHash});}catch{/* Preserve the actual enrollment failure. */}throw error;
+    }expect(await state()).toEqual(before);
     const pin=await operations.acquire(operation);expect(pin.heads).toEqual([latest]);expect(operation.factSnapshotHash).toBe(oldSnapshot);expect(await state()).toEqual(before);
     expect(await native.model('MeasurementRuleCheckpoint').findOne({tenantId,registryId,ruleId:'native-rule'}).lean().exec())
       .toMatchObject({currentActionablePin:{operationId:operation.operationId,inputHash:operation.inputHash}});
@@ -1194,7 +1211,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await setup();await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);const before=await state();
     const progressBefore=await rows().find({tenantId,kind:'i4.policy-progress-result'}).lean().exec(),capture=nativeEvidence.captureInSession.bind(nativeEvidence);
     const fail=jest.spyOn(nativeEvidence,'captureInSession').mockImplementationOnce(async(...args)=>{await capture(...args);throw new Error('fixture_after_real_capture');});
-    await expect(timer()).rejects.toThrow('fixture_after_real_capture');fail.mockRestore();
+    let slotCaptured=false;const captureSlot=(phase:'release'|'advance',error:unknown)=>{if(slotCaptured)return;slotCaptured=true;
+      const message=error instanceof Error?error.message:'';try{capturePrivateFixtureDiagnostic('timer-slot',{kind:'timer-slot-refusal-v1',phase,code:message.includes('prepared_policy_operation_unavailable')?'operation_unavailable':'other'});}catch{/* Preserve the original owner failure. */}};
+    const release=operations.release.bind(operations),advance=operations.advanceTimerSlot.bind(operations);
+    const releaseSpy=jest.spyOn(operations,'release').mockImplementationOnce(async operation=>{try{return await release(operation);}catch(error){captureSlot('release',error);throw error;}});
+    const advanceSpy=jest.spyOn(operations,'advanceTimerSlot').mockImplementationOnce(async operation=>{
+      try{return await advance(operation);}catch(error){captureSlot('advance',error);throw error;}});
+    try{await expect(timer()).rejects.toThrow('fixture_after_real_capture');}finally{fail.mockRestore();advanceSpy.mockRestore();releaseSpy.mockRestore();}
     expect(await state()).toEqual(before);expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe(0);expect(await jobs().countDocuments()).toBe(0);
     expect(await rows().find({tenantId,kind:'i4.policy-progress-result'}).lean().exec()).toEqual(progressBefore);
     const failed=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'policy_timer'}).lean().exec();
@@ -1357,7 +1380,29 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     }finally{validateSpy.mockRestore();configSpy.mockRestore();}
   },300000);
   it('automatically closes from a real closed native checkpoint and sends one resolution',async()=>{
-    await setup('named_location','duration','resolution');const initial=await duration();
+    await setup('named_location','duration','resolution');
+    if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'){
+      const method=Reflect.get(native.writer,'authorizeRuleActionablePin'),descriptor=Object.getOwnPropertyDescriptor(native.writer,'authorizeRuleActionablePin');
+      if(typeof method!=='function')throw new Error('fixture_resolution_probe_unavailable');
+      Reflect.set(native.writer,'authorizeRuleActionablePin',async(...args:unknown[])=>{
+        const horizon=await Reflect.apply(method,native.writer,args),at=Date.now();
+        if(typeof horizon==='number'&&horizon<=at){try{
+          const session=args[0] as ClientSession,operation=args[1] as {tenantId:string},heads=args[2] as Array<any>,history=args[3] as unknown[];
+          const bounds:Array<{assignmentExpired:boolean;configuredExpired:boolean;captureExpired:boolean;unknown:boolean}>=[];
+          for(const checkpoint of heads){const row=await native.model('MeasurementConfigProjection').findOne({tenantId:operation.tenantId,registryId:checkpoint.registryId}).session(session).lean().exec() as any;
+            const rule=row?.projection?.rules?.find((value:any)=>value.ruleId===checkpoint.ruleId&&value.ruleRevisionId===checkpoint.ruleRevisionId);
+            for(const source of checkpoint.sources){const fence=await native.model('MeasurementWorkFence').findOne({kind:'binding',tenantId:operation.tenantId,registryId:checkpoint.registryId,measurementBindingId:source.measurementBindingId}).session(session).lean().exec() as any;
+              const binding=row?.projection?.bindings?.find((value:any)=>value.measurementBindingId===source.measurementBindingId),assignment=Date.parse(fence?.expiresAt),configured=Date.parse(source.configuredEvaluationExpiresAt),capture=Date.parse(source.occurredAt),age=rule?.evaluationPolicy?.maxAgeMs,freshness=binding?.freshnessThresholdSeconds;
+              bounds.push({assignmentExpired:Number.isFinite(assignment)&&assignment<=at,configuredExpired:Number.isFinite(configured)&&configured<=at,
+                captureExpired:Number.isFinite(capture)&&Number.isFinite(age)&&Number.isFinite(freshness)&&capture+Math.min(age,freshness*1000)<=at,
+                unknown:![assignment,configured,capture,age,freshness].every(Number.isFinite)});
+            }}
+          capturePrivateFixtureDiagnostic('resolution-horizon',{kind:'resolution-pin-horizon-v1',horizonExpired:true,activeHeads:heads.length,historicalCuts:history?.length??0,bounds});
+        }catch{try{capturePrivateFixtureDiagnostic('resolution-horizon',{kind:'resolution-pin-horizon-v1',probeUnavailable:true});}catch{/* Preserve the actual authorizer result. */}}}return horizon;
+      });
+      restoreResolutionProbe=()=>{if(descriptor)Object.defineProperty(native.writer,'authorizeRuleActionablePin',descriptor);else Reflect.deleteProperty(native.writer,'authorizeRuleActionablePin');};
+    }
+    const initial=await duration();
     const closed=await native.closeEpisode(4020);await materializer.closeRuleEpisode(closed.close);
     await timer();const pending=await state();expect(pending.status).toBe('active');
     const closedAt=new Date(closed.close.closedAt).getTime();now=Math.max(now,closedAt+selected.windowMs+1);await timer();
