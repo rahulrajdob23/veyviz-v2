@@ -74,6 +74,9 @@ def _build_representative_qualification_request(admission, inputs):
     mkdir -p /workspace/ledger-fixture
     cp /workspace/results/projected259/manifest.before.yaml /workspace/ledger-fixture/manifest.before.yaml
     cp /workspace/results/projected259/hooks.before.yaml /workspace/ledger-fixture/hooks.before.yaml
+test ! -e /workspace/ledger-fixture/stored-release.projected.json && test ! -L /workspace/ledger-fixture/stored-release.projected.json
+printf '%s  %s\n' 4f91b18750692edba2efcdd0ea2362bd262af21c98601e2fa5dd8c4a2a1b6067 /workspace/results/projected259/stored-release.before.private.json | sha256sum --check --strict
+cp -n /workspace/results/projected259/stored-release.before.private.json /workspace/ledger-fixture/stored-release.projected.json
     proof="/run/veyviz-private/capture-proof-$$BUILD_ID"; mkdir -p "$$proof"
     cp /workspace/i5-ledger-fixtures/provider.json "$$proof/ledger-provider.original.json"
     cp /workspace/i5-ledger-fixtures/source.tar.gz "$$proof/ledger-source.tar.gz"
