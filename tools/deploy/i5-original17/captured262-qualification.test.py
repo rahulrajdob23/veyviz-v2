@@ -96,12 +96,12 @@ class Complete262Tests(unittest.TestCase):
 stage='INPUT_MEMBER_READ';
 const raw={};for(const name of JSON.parse(process.argv[1]))raw[name]=fs.readFileSync(process.argv[2]+'/'+name);
 stage='CANONICAL_NATIVE_YAML_AND_SCOPE';
-const result=deriveCapturedInputsFromNativeYaml(raw,fs.readFileSync(process.argv[3]),process.argv[4]);
+const result=deriveCapturedInputsFromNativeYaml(raw,fs.readFileSync(process.argv[3]),process.argv[4],JSON.parse(process.argv[6]));
 stage='DERIVED_WRITE';fs.writeFileSync(process.argv[5],JSON.stringify(result),{flag:'wx',mode:0o600});
 }catch(error){const classes=new Set(['AssertionError','TypeError','SyntaxError','Error']);fs.writeFileSync('/workspace/results/complete262-derivation-diagnostic.json',JSON.stringify({kind:'i5-complete262-derivation-failure-v1',stage,exceptionClass:classes.has(error.name)?error.name:'UNKNOWN',moduleMissing:error.code==='MODULE_NOT_FOUND'}));process.exitCode=1;}'''
         cls.derived_path = cls.folder / 'canonical-derived.private.json'
         subprocess.run(['node','-e',driver,json.dumps(sorted(PROFILE.CAPTURE.MEMBERS)),str(cls.folder / 'members'),
-                        recipe['originalRequest']['path'], cls.baseline['reservationNonce'],str(cls.derived_path)],
+                        recipe['originalRequest']['path'], cls.baseline['reservationNonce'],str(cls.derived_path),json.dumps(cls.image_binding)],
                        cwd=ROOT,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         cls.derived = json.loads(cls.derived_path.read_bytes())
 
@@ -314,6 +314,14 @@ stage='DERIVED_WRITE';fs.writeFileSync(process.argv[5],JSON.stringify(result),{f
 
     def test_authentic_complete262_and_native_yaml_use_real_assembler_and_validator(self):
         binding = self.valid()
+        if self.image_binding is not None:
+            original=copy.deepcopy(self.derived)
+            try:
+                self.derived['scope']['pairOverlaySha256']='0'*64
+                with self.assertRaisesRegex(ValueError,'I5_CAPTURED262_DERIVED_INPUT_CHANGED'):
+                    self.valid()
+            finally:
+                self.derived=original
         Path('/workspace/results/complete262-binding.json').write_text(json.dumps(binding)+'\n')
 
     def test_independently_assembled259_refuses_same_complete262_recipe(self):

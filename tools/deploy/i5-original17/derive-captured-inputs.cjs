@@ -16,18 +16,18 @@ function deriveBaseline(raw,nonce){
   for(const key of ['analyticsDigest','alertsDigest','webDigest'])assert(/^sha256:[a-f0-9]{64}$/.test(b[key]));assert(/^[a-f0-9]{40}$/.test(b.analyticsSource));
   return b;
 }
-function deriveCapturedInputs(raw,parsedHooks,originalRequest,nonce){
+function deriveCapturedInputs(raw,parsedHooks,originalRequest,nonce,imageBinding=null){
   const binding=JSON.parse(raw['complete-capture-binding.json']);
   for(const row of binding.members){assert(Buffer.isBuffer(raw[row.name]));assert.equal(raw[row.name].length,row.bytes);assert.equal(sha(raw[row.name]),row.sha256);}
   const baseline=deriveBaseline(raw,nonce);assert(Array.isArray(parsedHooks)&&parsedHooks.every(x=>x&&typeof x==='object'));
-  const result=deriveScope(baseline,parsedHooks,originalRequest,nonce);
+  const result=deriveScope(baseline,parsedHooks,originalRequest,nonce,null,undefined,imageBinding);
   result.scope.captured262BaselineIdentity={kind:'i5-complete262-baseline-identity-v1',captureBuildId:'73f4f0e4-3df6-42b2-ac11-6a9b512974db',captureSha256:'2628e1a35d5a4a2b2e448bead4df4c7c5a1593305ed8c9f5a8e8f4ed176539ee',captureGeneration:'1793806133994126',gatewayRuntimeProofSha256:'1116c727fe14908195319127e2824f330850500c95fac683919b4149099b87f3'};
   return {baseline,scope:result.scope,indexJob:result.indexJob};
 }
-function deriveCapturedInputsFromNativeYaml(raw,originalRequest,nonce){
+function deriveCapturedInputsFromNativeYaml(raw,originalRequest,nonce,imageBinding=null){
   const yaml=require('js-yaml');
   const hooks=yaml.loadAll(raw['hooks.before.yaml'].toString('utf8')).filter(Boolean);
-  return deriveCapturedInputs(raw,hooks,originalRequest,nonce);
+  return deriveCapturedInputs(raw,hooks,originalRequest,nonce,imageBinding);
 }
 if(require.main===module){
   const config=JSON.parse(fs.readFileSync(process.argv[2])),raw={};

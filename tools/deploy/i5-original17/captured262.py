@@ -111,8 +111,7 @@ def validate_fixture(directory, envelope_raw, object_metadata, capture_provider,
             'I5_CAPTURED262_CANONICAL_DERIVATION_REQUIRED')
     expected_scope=dict(derived['scope'])
     if image_binding is not None:
-        require('imageBinding' not in expected_scope and 'imageBindingSha256' not in expected_scope,'I5_CAPTURED262_DERIVED_INPUT_CHANGED')
-        expected_scope.update(imageBinding=image_binding,imageBindingSha256=CAPTURE.canonical_sha(image_binding))
+        require(expected_scope.get('imageBinding') == image_binding and expected_scope.get('imageBindingSha256') == CAPTURE.canonical_sha(image_binding),'I5_CAPTURED262_DERIVED_INPUT_CHANGED')
     require(derived['baseline'] == baseline and expected_scope == scope,
             'I5_CAPTURED262_DERIVED_INPUT_CHANGED')
     require(scope.get('captured262BaselineIdentity')==baseline_identity(),

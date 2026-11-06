@@ -15,7 +15,8 @@ export type HistoricalExecutionSeal=z.infer<typeof sealSchema>;
 const unavailable=()=>new Error('historical_configured_execution_unavailable');
 const proof=(operation:RuleActionableCutOperationV1)=>({sourceCausalActionId:operation.sourceCausalActionId,sourceCompletionHash:operation.sourceCompletionHash,
   candidateSetHash:operation.candidateSetHash,progressSetHash:operation.progressSetHash,actionableSetHash:operation.actionableSetHash,
-  triggerHash:operation.triggerHash,occurrenceId:operation.occurrenceId,heads:operation.heads,immutableCuts:operation.immutableCuts});
+  triggerHash:operation.triggerHash,occurrenceId:operation.occurrenceId,heads:operation.heads,immutableCuts:operation.immutableCuts,
+  ...(operation.predicateProofHash?{predicateProofHash:operation.predicateProofHash}:{})});
 const providerId=(binding:ConfiguredProviderBinding,cutHash:string)=>`configured-provider-cut:${ruleEpisodeHash([binding,cutHash])}`;
 
 /** Operation strategy only. The existing admission/provider engine retains all effect and recovery control. */

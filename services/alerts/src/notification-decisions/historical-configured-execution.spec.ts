@@ -39,6 +39,18 @@ function fixture(){
 }
 
 describe('historical configured operation strategy — no provider effects',()=>{
+  it('binds the retained predicate proof through admission and provider recovery',async()=>{
+    const f=fixture();f.current.proof.predicateProofHash=sha('b');
+    const issued=await f.strategy.prepareCurrent(f.cut,Date.now());
+    const admission=await f.strategy.prepareAdmission(issued,f.decision,f.cut);
+    expect(admission.predicateProofHash).toBe(sha('b'));
+    const {operation,seal}=f.strategy.prepareProvider(issued,f.binding);
+    expect(operation.predicateProofHash).toBe(sha('b'));
+    expect(f.strategy.assertProvider(operation,f.binding,seal)).toEqual(seal);
+    const changed={...operation,predicateProofHash:sha('c')};
+    changed.inputHash=ruleActionableOperationHash(changed);
+    expect(()=>f.strategy.assertProvider(changed,f.binding,seal)).toThrow('historical_configured_execution_unavailable');
+  });
   it('requires a private real-owner issuance even for a syntactically valid complete-looking current',async()=>{
     const f=fixture();expect(()=>f.strategy.prepareProvider(f.current,f.binding)).toThrow('historical_configured_execution_unavailable');
     const issued=await f.strategy.prepareCurrent(f.cut,Date.now());expect(f.owner.prepareCurrent).toHaveBeenCalledWith(f.cut,expect.any(Number));

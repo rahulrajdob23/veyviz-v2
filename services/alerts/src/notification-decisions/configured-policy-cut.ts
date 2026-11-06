@@ -197,9 +197,11 @@ export class ConfiguredPolicyCut{
     // A later attributed timer is a distinct occurrence; retain the sealed identity only after its exact original reasons are current again.
     const currentCut={...draft.cut,authorityRef:cut.authorityRef,reasonCut:{...draft.cut.reasonCut,ownerRef:cut.reasonCut.ownerRef}};
     if(hash(currentCut)!==hash(cut))throw unavailable();
+    const predicateProofHash=nativeSets&&this.native?this.native.predicateAggregateFor(Object.values(nativeSets)).hash:undefined;
     const value={head,evidence,source:original.source,cut:currentCut,heads:draft.heads,immutableCuts:draft.immutableCuts,
       proof:{sourceCausalActionId:original.identity.causalActionId,sourceCompletionHash:draft.sourceCompletionHash,
-        candidateSetHash:draft.candidateSetHash,progressSetHash:draft.progressSetHash,actionableSetHash:draft.actionableSetHash},nativeSets};
+        candidateSetHash:draft.candidateSetHash,progressSetHash:draft.progressSetHash,actionableSetHash:draft.actionableSetHash,
+        ...(predicateProofHash?{predicateProofHash}:{})},nativeSets};
     this.issued.set(value,{hash:this.fingerprint(value),used:false});return value;
   }
   async withCurrentEvidence<T>(value:Awaited<ReturnType<ConfiguredPolicyCut['prepareCurrent']>>,operation:unknown,work:(check:(session:ClientSession)=>Promise<boolean>)=>Promise<T>){
