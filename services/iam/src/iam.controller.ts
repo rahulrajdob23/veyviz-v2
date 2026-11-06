@@ -1,3 +1,4 @@
+import { StaffLabelReadBodySchema } from '@veyviz/contracts/dist/staff-label-read-v1';
 import { BadRequestException, Controller } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -610,6 +611,12 @@ export class IamController {
       this.optionalString(body.query),
       this.optionalNumber(body.limit),
     );
+  }
+
+  @MessagePattern({ cmd: 'iam.staff-labels.read.v1' })
+  staffLabels(@Payload() payload: IamCommandEnvelope) {
+    this.authorize(payload);
+    return this.keycloak.readStaffLabels(this.requiredString(payload.tenantId, 'tenantId'), StaffLabelReadBodySchema.parse(payload.body).ids);
   }
 
   @MessagePattern({ cmd: 'iam.staff-enabled.read.v1' })

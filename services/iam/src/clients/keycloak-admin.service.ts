@@ -250,6 +250,22 @@ export class KeycloakAdminService {
    */
   private held?: { key: string; token: string; expiresAt: number };
 
+  async readStaffLabels(tenantId: string, ids: string[]): Promise<{ available: false } | { available: true; items: Array<{ id: string; label: string }> }> {
+    if (!tenantId.trim() || ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length || ids.some(id => !id.trim() || id !== id.trim() || id.length > 200)) return { available: false };
+    const config = this.getConfig(); if (!config) return { available: false };
+    try {
+      const token = await this.getAccessToken(config), users = await Promise.all(ids.map(id => this.fetchUser(config, tenantId, id, token)));
+      const items = users.map((user, index) => {
+        if (!user || user.id !== ids[index] || user.enabled !== true) return null;
+        const names = [user.firstName, user.lastName].filter((name): name is string => typeof name === 'string' && !!name.trim()).map(name => name.trim());
+        const label = names.join(' ') || (typeof user.username === 'string' ? user.username.trim() : '');
+        return label && label !== ids[index] && !label.includes('@') && label.length <= 200 && !/[\u0000-\u001f\u007f]/.test(label) ? { id: ids[index], label } : null;
+      });
+      if (items.some(item => !item)) return { available: false };
+      return { available: true, items: items.filter((item): item is { id: string; label: string } => item !== null) };
+    } catch { return { available: false }; }
+  }
+
   async readStaffEnabled(tenantId: string, ids: string[]): Promise<{ available: false } | { available: true; items: Array<{ id: string; enabled: boolean }> }> {
     if (!tenantId.trim() || ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length || ids.some(id => typeof id !== 'string' || !id.trim() || id !== id.trim() || id.length > 200)) return { available: false };
     const config = this.getConfig();

@@ -28,6 +28,7 @@ describe('IamController owner boundary', () => {
   };
   const keycloak = {
     readStaffEnabled: jest.fn(),
+    readStaffLabels: jest.fn(),
     listUsers: jest.fn(),
     discoverTenantsByUserEmail: jest.fn(),
     resolveUserDisplayName: jest.fn(),
@@ -84,6 +85,15 @@ describe('IamController owner boundary', () => {
     expect(() => controller.taskRoles({ tenantId: 'tenant-a', internalToken: 'wrong', body })).toThrow();
     expect(() => controller.taskRoles({ tenantId: 'tenant-a', internalToken: 'internal-token', body: { ...body, cameraId: '' } })).toThrow();
     expect(iam.resolveTaskRoles).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts exact staff labels only through authenticated bounded tenant reads', () => {
+    const controller = new IamController(iam as never, revocations as never, cameraReferences as never, keycloak as never, keycloakProvisioner as never);
+    controller.staffLabels({ tenantId:'tenant-a',internalToken:'internal-token',body:{ids:['one','two']} });
+    expect(keycloak.readStaffLabels).toHaveBeenCalledWith('tenant-a',['one','two']);
+    expect(() => controller.staffLabels({tenantId:'tenant-a',internalToken:'wrong',body:{ids:['one']}})).toThrow();
+    expect(() => controller.staffLabels({tenantId:'tenant-a',internalToken:'internal-token',body:{ids:['one','two','three']}})).toThrow();
+    expect(keycloak.readStaffLabels).toHaveBeenCalledTimes(1);
   });
 
   it('restricts exact staff status reads to the trusted tenant envelope and two IDs', () => {

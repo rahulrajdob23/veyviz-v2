@@ -13,6 +13,27 @@ const mockedCreateInternalTcpClient =
   >;
 
 describe('OperationsLedgerService', () => {
+  it('shows only exact assigned staff labels to an authorized event reader and refuses stale or foreign labels', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const event = { id: 'event-a', tenantId: 'tenant-a', cameraId: 'display-a', registryId: 'cam-a', version: 2, task: { assigneeId: 'person-a', backupId: 'person-b' } };
+    const send = jest.fn().mockReturnValue(of(event)); mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-a']) };
+    const iam = { readStaffLabels: jest.fn().mockResolvedValue({ available: true, items: [{ id: 'person-a', label: 'Alex' }, { id: 'person-b', label: 'Blair' }] }) };
+    const service = new OperationsLedgerService(objectAuth as never, iam as never);
+    const input = { tenantId: 'tenant-a', exceptionId: 'event-a', user: { sub: 'reader', tenantId: 'tenant-a', roles: ['viewer'], permissions: ['operations.ledger.read'], raw: {} } };
+    await expect(service.getException(input)).resolves.toMatchObject({ taskLabels: [{ id: 'person-a', label: 'Alex' }, { id: 'person-b', label: 'Blair' }] });
+    expect(iam.readStaffLabels).toHaveBeenCalledWith('tenant-a', ['person-a', 'person-b']);
+    iam.readStaffLabels.mockResolvedValueOnce({ available: true, items: [{ id: 'foreign', label: 'Foreign' }, { id: 'person-b', label: 'Blair' }] });
+    expect(await service.getException(input)).not.toHaveProperty('taskLabels');
+    send.mockReturnValueOnce(of(event)).mockReturnValueOnce(of({ ...event, version: 3 }));
+    await expect(service.getException(input)).rejects.toThrow('Task labels are unavailable');
+    send.mockReturnValueOnce(of(event)).mockReturnValueOnce(of({ ...event, registryId: 'foreign' }));
+    await expect(service.getException(input)).rejects.toThrow('Task labels are unavailable');
+    send.mockReturnValueOnce(of(event)).mockReturnValueOnce(of({ ...event, tenantId: 'foreign' }));
+    await expect(service.getException(input)).rejects.toThrow('Task labels are unavailable');
+    iam.readStaffLabels.mockResolvedValueOnce({ available: false });
+    expect(await service.getException(input)).not.toHaveProperty('taskLabels');
+  });
   it('requires fresh tenant-wide permission and active tenant roles for policy changes', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
     const send = jest.fn().mockReturnValue(of({ policy: null }));

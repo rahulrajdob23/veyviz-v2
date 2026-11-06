@@ -40,6 +40,13 @@ describe('IamService owner routing contract', () => {
     };
   }
 
+  it('routes exact staff labels through the IAM owner credential', async () => {
+    const {service,iam}=clients();iam.send.mockReturnValue(of({available:true,items:[{id:'one',label:'Alex'}]}));
+    await expect(service.readStaffLabels('tenant-a',['one'])).resolves.toEqual({available:true,items:[{id:'one',label:'Alex'}]});
+    expect(iam.send).toHaveBeenCalledWith({cmd:'iam.staff-labels.read.v1'},expect.objectContaining({tenantId:'tenant-a',body:{ids:['one']},internalToken:'internal-token'}));
+    for(const ids of [[],['one','one'],['one','two','three']])expect(()=>service.readStaffLabels('tenant-a',ids)).toThrow(ZodError);
+  });
+
   it('reads at most two exact staff states through the IAM owner credential',async()=>{
     process.env.INTERNAL_SERVICE_TOKEN='generic-token';process.env.IAM_INTERNAL_SERVICE_TOKEN='iam-token';
     const {service,iam}=clients();iam.send.mockReturnValue(of({available:true,items:[{id:'staff-a',enabled:true}]}));

@@ -37,6 +37,20 @@ describe('KeycloakAdminService owner behavior', () => {
     (global.fetch as jest.Mock).mockImplementationOnce(() => response({ access_token: token }));
   }
 
+  it('returns only enabled exact tenant staff labels and holds disabled or foreign identities', async () => {
+    mockToken(); (global.fetch as jest.Mock).mockImplementationOnce(() => response({ id:'one',enabled:true,firstName:'Alex',lastName:'Smith',email:'private@example.test' })).mockImplementationOnce(() => response({id:'two',enabled:true,username:'Blair'}));
+    await expect(new KeycloakAdminService().readStaffLabels('tenant-a',['one','two'])).resolves.toEqual({available:true,items:[{id:'one',label:'Alex Smith'},{id:'two',label:'Blair'}]});
+    expect(String((global.fetch as jest.Mock).mock.calls[1][0])).toContain('/realms/tenant-a/');
+    mockToken(); (global.fetch as jest.Mock).mockImplementationOnce(() => response({id:'one',enabled:false,firstName:'Alex'}));
+    await expect(new KeycloakAdminService().readStaffLabels('tenant-a',['one'])).resolves.toEqual({available:false});
+    mockToken(); (global.fetch as jest.Mock).mockImplementationOnce(() => response({id:'foreign',enabled:true,firstName:'Alex'}));
+    await expect(new KeycloakAdminService().readStaffLabels('tenant-b',['one'])).resolves.toEqual({available:false});
+    mockToken(); (global.fetch as jest.Mock).mockImplementationOnce(() => response({}, 404));
+    await expect(new KeycloakAdminService().readStaffLabels('tenant-a',['one'])).resolves.toEqual({available:false});
+    mockToken(); (global.fetch as jest.Mock).mockImplementationOnce(() => response({id:'one',enabled:true,username:'private@example.test'}));
+    await expect(new KeycloakAdminService().readStaffLabels('tenant-a',['one'])).resolves.toEqual({available:false});
+  });
+
   it('reads only enabled state from the selected tenant and fails closed for missing users', async () => {
     await expect(new KeycloakAdminService().readStaffEnabled('tenant-a', ['one', 'two', 'three'])).resolves.toEqual({ available: false });
     expect(global.fetch).not.toHaveBeenCalled();

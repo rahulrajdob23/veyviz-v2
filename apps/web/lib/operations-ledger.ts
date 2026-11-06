@@ -59,9 +59,11 @@ export type OperationsLedgerEvent = {
   limitation: string;
   status: string;
   version?: number;
+  taskLabels?: Array<{ id: string; label: string }>;
   task?: { state?: string; assigneeId?: string; backupId?: string; dueAt?: string; overdueAt?: string; acceptanceDueAt?: string; acceptanceOverdueAt?: string; acceptanceReminderMs?: number };
   occurredAt: string;
   cameraId: string;
+  registryId?: string;
   lineId?: string;
   polygonId?: string;
   calibrationVersion?: number;
@@ -202,7 +204,11 @@ function queryString(query: Record<string, string | undefined>) {
 const linkedEventSchema = z.object({ id: z.string().min(1), tenantId: z.string().min(1), siteId: z.string().min(1),
   areaId: z.string().min(1), ruleId: z.string().min(1).optional(), rulePackId: z.string().min(1), cameraId: z.string().min(1),
   title: z.string(), plainLanguageIssue: z.string(), limitation: z.string(), status: z.string(), occurredAt: z.string(),
-  version: z.number().int().nonnegative().optional(), i5Managed: z.boolean().optional() }).passthrough();
+  version: z.number().int().nonnegative().optional(), i5Managed: z.boolean().optional(),
+  taskLabels: z.array(z.object({ id: z.string().min(1).max(200), label: z.string().trim().min(1).max(200) }).strict()).max(2).optional() }).passthrough();
+export async function readOperationsException(id: string, signal: AbortSignal): Promise<OperationsLedgerEvent> {
+  return linkedEventSchema.parse(await requestJson<unknown>(`/web-api/operations-ledger/exceptions/${encodeURIComponent(id)}`, { signal })) as OperationsLedgerEvent;
+}
 export async function readLinkedIncidentEvent(scope: string, id: string, tenant: string, siteId: string, signal: AbortSignal): Promise<OperationsLedgerEvent> {
   const response = await authenticatedFetch(scope, `/web-api/operations-ledger/exceptions/${encodeURIComponent(id)}`, { cache: 'no-store', signal });
   if (!response.ok) throw new Error('Staff response unavailable');

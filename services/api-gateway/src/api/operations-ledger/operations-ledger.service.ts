@@ -1,3 +1,4 @@
+import { StaffLabelReadResultSchema } from '@veyviz/contracts/dist/staff-label-read-v1';
 import { z } from 'zod';
 import { VisitFollowUpChoicesResultSchema,VisitFollowUpBindingResultSchema,VisitFollowUpLabelResultSchema } from '@veyviz/contracts/dist/visit-follow-up-v1';
 import { StaffEnabledReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
@@ -250,15 +251,27 @@ export class OperationsLedgerService {
       exceptionId: string;
     },
   ) {
-    const { tenantId, allowedCameraIds } = await this.scope(
-      input,
-      'operations.ledger.read',
-    );
-    return this.send('operations.ledger.exceptions.get', {
-      tenantId,
-      exceptionId: input.exceptionId,
-      allowedCameraIds,
-    });
+    const read = async () => {
+      const { tenantId, allowedCameraIds } = await this.scope(input, 'operations.ledger.read');
+      return this.send('operations.ledger.exceptions.get', { tenantId, exceptionId: input.exceptionId, allowedCameraIds });
+    };
+    const original = await read();
+    const record = z.record(z.unknown()).safeParse(original);
+    if (!record.success) return original;
+    const { taskLabels: _untrustedLabels, ...raw } = record.data;
+    const eventSchema = z.object({ id: z.string(), tenantId: z.string(), cameraId: z.string(), registryId: z.string().optional(), version: z.number().int().nonnegative().safe(), task: z.object({ assigneeId: z.string().optional(), backupId: z.string().optional() }).passthrough().optional() }).passthrough();
+    const parsed = eventSchema.safeParse(raw);
+    if (!parsed.success || parsed.data.id !== input.exceptionId || parsed.data.tenantId !== input.tenantId || !this.iam) return raw;
+    const event = parsed.data, ids = [...new Set([event.task?.assigneeId, event.task?.backupId].filter((id): id is string => !!id))];
+    if (!ids.length || ids.length > 2) return raw;
+    let labels: unknown; try { labels = await this.iam.readStaffLabels(event.tenantId, ids); } catch { return raw; }
+    const result = StaffLabelReadResultSchema.safeParse(labels);
+    if (!result.success || !result.data.available || result.data.items.length !== ids.length || new Set(result.data.items.map(item => item.id)).size !== ids.length || result.data.items.some(item => !ids.includes(item.id))) return raw;
+    const fresh = eventSchema.safeParse(await read());
+    if (!fresh.success || fresh.data.id !== event.id || fresh.data.tenantId !== event.tenantId || fresh.data.version !== event.version || (fresh.data.registryId ?? fresh.data.cameraId) !== (event.registryId ?? event.cameraId) || fresh.data.task?.assigneeId !== event.task?.assigneeId || fresh.data.task?.backupId !== event.task?.backupId) throw new ForbiddenException('Task labels are unavailable.');
+    const { taskLabels: _freshUntrustedLabels, ...freshEvent } = fresh.data;
+    return { ...freshEvent, taskLabels: result.data.items };
+
   }
 
   async reviewEvent(

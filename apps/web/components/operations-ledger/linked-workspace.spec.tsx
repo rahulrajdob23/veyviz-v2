@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { OperationsLedgerWorkspace } from './operations-ledger-workspace';
-import { OperationsLedgerRequestError, readLinkedIncidentEvent, readLinkedTaskCapabilities, readOperationsTaskAssignees, sendLinkedOperationsTask } from '@/lib/operations-ledger';
+import { OperationsLedgerRequestError, readLinkedIncidentEvent, readLinkedTaskCapabilities, readOperationsTaskAssignees, readOperationsException, readOperationsTaskCapabilities, listOperationsExceptions, sendLinkedOperationsTask } from '@/lib/operations-ledger';
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
 jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
@@ -15,7 +15,7 @@ jest.mock('@/components/ui/sheet', () => ({ Sheet: ({ open, children }: { open: 
 jest.mock('@/components/ui/tabs', () => ({ Tabs: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, TabsList: () => null, TabsTrigger: () => null, TabsContent: () => null }));
 jest.mock('@/lib/operations-ledger', () => {
  const actual = jest.requireActual('@/lib/operations-ledger'); const empty = () => Promise.resolve([]);
- return { ...actual, readLinkedIncidentEvent: jest.fn(), readLinkedTaskCapabilities: jest.fn(), readOperationsTaskAssignees: jest.fn(), sendLinkedOperationsTask: jest.fn(),
+ return { ...actual, readLinkedIncidentEvent: jest.fn(), readLinkedTaskCapabilities: jest.fn(), readOperationsTaskAssignees: jest.fn(), readOperationsException: jest.fn(), readOperationsTaskCapabilities: jest.fn(), sendLinkedOperationsTask: jest.fn(),
   listOperationsExceptions: jest.fn(empty), listOperationsAreas: jest.fn(empty), listOperationsRuleTemplates: jest.fn(empty), listOperationsRuleInstances: jest.fn(empty),
   listOperationsContexts: jest.fn(empty), listOperationsCameraCapabilities: jest.fn(empty), listOperationsAreaCameraMappings: jest.fn(empty), listOperationsEvidenceHealth: jest.fn(empty) };
 });
@@ -122,4 +122,33 @@ it('conceals eligible staff immediately when the linked authorization scope chan
  await render({ ...linked, scope:'scope-b' }); expect(host.textContent).not.toContain('Private Name');
  await act(async()=>{finish({items:[{id:'staff-b',label:'New Name'}],limited:false});await Promise.resolve();});
  expect(host.textContent).toContain('New Name'); expect(host.textContent).not.toContain('Private Name');
+});
+
+it('shows event-owned responsible labels to non-assigners independently of the assignee search', async () => {
+ jest.mocked(readLinkedIncidentEvent).mockResolvedValue({ ...event, task:{state:'assigned',assigneeId:'owner',backupId:'backup'}, taskLabels:[{id:'owner',label:'Owner Name'},{id:'backup',label:'Backup Name'}] });
+ jest.mocked(readLinkedTaskCapabilities).mockResolvedValue({available:true,actions:[{action:'accept',evidenceRefs:{}}]});
+ await render(); await act(async()=>{await Promise.resolve();await Promise.resolve();});
+ expect(host.textContent).toContain('Owner Name');expect(host.textContent).toContain('Backup Name');expect(readOperationsTaskAssignees).not.toHaveBeenCalled();
+});
+it('retains event-owned responsible labels when the assignment search changes', async () => {
+ jest.mocked(readLinkedIncidentEvent).mockResolvedValue({ ...event, task:{state:'assigned',assigneeId:'private-owner'},taskLabels:[{id:'private-owner',label:'Owner Name'}] });
+ jest.mocked(readLinkedTaskCapabilities).mockResolvedValue({available:true,actions:[{action:'assign',evidenceRefs:{}}]});
+ jest.mocked(readOperationsTaskAssignees).mockResolvedValue({items:[{id:'other',label:'Other Name'}],limited:false});
+ await render(); await act(async()=>{await Promise.resolve();await Promise.resolve();});
+ const search=Array.from(host.querySelectorAll('label')).find(label=>label.textContent?.startsWith('Find staff'))!.querySelector('input')!;
+ await act(async()=>{const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!;setter.call(search,'Other');search.dispatchEvent(new Event('input',{bubbles:true}));});
+ await act(async()=>{Array.from(host.querySelectorAll('button')).find(button=>button.textContent==='Search staff')!.click();await Promise.resolve();});
+ expect(host.textContent).toContain('Owner Name');expect(host.textContent).not.toContain('private-owner');
+});
+
+it('shows owner-read names in the ordinary queue detail only for the same event snapshot', async () => {
+ const row={...event,task:{state:'assigned',assigneeId:'private-owner'}};
+ jest.mocked(listOperationsExceptions).mockResolvedValue([row]);
+ jest.mocked(readOperationsTaskCapabilities).mockResolvedValue({available:true,actions:[{action:'accept',evidenceRefs:{}}]});
+ jest.mocked(readOperationsException).mockResolvedValue({...row,taskLabels:[{id:'private-owner',label:'Owner Name'}]});
+ await act(async()=>{root.render(<OperationsLedgerWorkspace />);for(let i=0;i<8;i++)await Promise.resolve();});
+ const button=Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Review');expect(button).toBeDefined();
+ await act(async()=>{button!.click();for(let i=0;i<8;i++)await Promise.resolve();});
+ expect(readOperationsException).toHaveBeenCalledWith('event-a',expect.any(AbortSignal));
+ expect(host.textContent).toContain('Owner Name');expect(host.textContent).not.toContain('private-owner');
 });

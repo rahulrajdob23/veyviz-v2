@@ -1,3 +1,4 @@
+import { StaffLabelReadBodySchema } from '@veyviz/contracts/dist/staff-label-read-v1';
 import {StaffEnabledReadBodySchema} from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { createHash } from 'node:crypto';
 import {
@@ -75,6 +76,10 @@ export class IamService {
 
   listRoles(tenantId: string) {
     return this.sendIam('iam.roles.list', { tenantId });
+  }
+
+  readStaffLabels(tenantId: string, ids: string[]) {
+    return this.sendIam('iam.staff-labels.read.v1', { tenantId, body: StaffLabelReadBodySchema.parse({ ids }) });
   }
 
   readStaffEnabled(tenantId:string,ids:string[]){

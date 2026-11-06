@@ -61,6 +61,7 @@ import {
   readOperationsTaskCapabilities,
   readOperationsTaskAssignees,
   readLinkedIncidentEvent,
+  readOperationsException,
   readLinkedTaskCapabilities,
   readPendingOperationsTask,
   readOperationsTaskPolicy,
@@ -2055,6 +2056,18 @@ function ExceptionDetailSheet({
   pendingTask: ReturnType<typeof readPendingOperationsTask>;
   onTask: (action: OperationsTaskAction, assigneeId: string, evidenceRefs: Record<string, string>, retry?: boolean) => Promise<void>;
 }) {
+  const [readbackLabels, setReadbackLabels] = React.useState<{ key: string; labels: NonNullable<OperationsLedgerEvent['taskLabels']> } | null>(null);
+  const readbackKey = JSON.stringify([event?.id, event?.tenantId, event?.registryId ?? event?.cameraId, event?.version, event?.task?.assigneeId, event?.task?.backupId]);
+  React.useEffect(() => {
+    const controller = new AbortController(); setReadbackLabels(null);
+    if (open && !taskScope && event && Number.isSafeInteger(event.version)) {
+      void readOperationsException(event.id, controller.signal).then(current => {
+        if (!controller.signal.aborted && current.id === event.id && current.tenantId === event.tenantId && (current.registryId ?? current.cameraId) === (event.registryId ?? event.cameraId) && current.version === event.version && current.task?.assigneeId === event.task?.assigneeId && current.task?.backupId === event.task?.backupId && current.taskLabels) setReadbackLabels({ key: readbackKey, labels: current.taskLabels });
+      }).catch(() => {});
+    }
+    return () => controller.abort();
+  }, [open, taskScope, readbackKey]);
+  const taskLabels = taskScope ? event?.taskLabels : readbackLabels?.key === readbackKey ? readbackLabels.labels : undefined;
   const [assigneeId, setAssigneeId] = React.useState('');
   const [assigneeSearch, setAssigneeSearch] = React.useState(''), [assigneeQuery, setAssigneeQuery] = React.useState('');
   const [assigneeResult, setAssigneeResult] = React.useState<{ key: string; data: Awaited<ReturnType<typeof readOperationsTaskAssignees>> } | null>(null), [assigneeError, setAssigneeError] = React.useState(false);
@@ -2120,8 +2133,8 @@ function ExceptionDetailSheet({
             </div>
             <DetailSection title="Task" icon={UserCheck}>
               <Fact label="State" value={event.task?.state ?? 'Unassigned'} />
-              {event.task?.assigneeId && <Fact label="Assignee" value={assignees?.items.find(item => item.id === event.task?.assigneeId)?.label ?? 'Staff name unavailable'} />}
-              {event.task?.backupId && <Fact label="Backup" value={assignees?.items.find(item => item.id === event.task?.backupId)?.label ?? 'Staff name unavailable'} />}
+              {event.task?.assigneeId && <Fact label="Assignee" value={taskLabels?.find(item => item.id === event.task?.assigneeId)?.label ?? 'Staff name unavailable'} />}
+              {event.task?.backupId && <Fact label="Backup" value={taskLabels?.find(item => item.id === event.task?.backupId)?.label ?? 'Staff name unavailable'} />}
               {event.task?.acceptanceDueAt && <Fact label="Acceptance due" value={formatDateTime(event.task.acceptanceDueAt)} />}
               {event.task?.acceptanceOverdueAt && <Fact label="Acceptance overdue since" value={formatDateTime(event.task.acceptanceOverdueAt)} />}
               {typeof event.task?.acceptanceReminderMs === 'number' && Number.isSafeInteger(event.task.acceptanceReminderMs) && event.task.acceptanceReminderMs > 0 && <Fact label="Acceptance reminder interval" value={`${event.task.acceptanceReminderMs / 1000} seconds`} />}
