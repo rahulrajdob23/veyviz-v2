@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { OperationsLedgerWorkspace } from './operations-ledger-workspace';
-import { OperationsLedgerRequestError, readLinkedIncidentEvent, readLinkedTaskCapabilities, sendLinkedOperationsTask } from '@/lib/operations-ledger';
+import { OperationsLedgerRequestError, readLinkedIncidentEvent, readLinkedTaskCapabilities, readOperationsTaskAssignees, sendLinkedOperationsTask } from '@/lib/operations-ledger';
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
 jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
@@ -15,7 +15,7 @@ jest.mock('@/components/ui/sheet', () => ({ Sheet: ({ open, children }: { open: 
 jest.mock('@/components/ui/tabs', () => ({ Tabs: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, TabsList: () => null, TabsTrigger: () => null, TabsContent: () => null }));
 jest.mock('@/lib/operations-ledger', () => {
  const actual = jest.requireActual('@/lib/operations-ledger'); const empty = () => Promise.resolve([]);
- return { ...actual, readLinkedIncidentEvent: jest.fn(), readLinkedTaskCapabilities: jest.fn(), sendLinkedOperationsTask: jest.fn(),
+ return { ...actual, readLinkedIncidentEvent: jest.fn(), readLinkedTaskCapabilities: jest.fn(), readOperationsTaskAssignees: jest.fn(), sendLinkedOperationsTask: jest.fn(),
   listOperationsExceptions: jest.fn(empty), listOperationsAreas: jest.fn(empty), listOperationsRuleTemplates: jest.fn(empty), listOperationsRuleInstances: jest.fn(empty),
   listOperationsContexts: jest.fn(empty), listOperationsCameraCapabilities: jest.fn(empty), listOperationsAreaCameraMappings: jest.fn(empty), listOperationsEvidenceHealth: jest.fn(empty) };
 });
@@ -86,4 +86,40 @@ it('removes stale detail when the owner denies the post-conflict scoped reread',
  expect(host.textContent).toContain('Staff response is unavailable');
  expect(host.textContent).not.toContain('Private staff response');
  expect(Array.from(host.querySelectorAll('button')).some(button => button.textContent==='accept')).toBe(false);
+});
+
+it('assigns only a current named eligible staff choice and holds assignment when choices fail', async () => {
+ Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable:true, value:() => '00000000-0000-4000-8000-000000000001' });
+ jest.mocked(readLinkedIncidentEvent).mockResolvedValue(event);
+ jest.mocked(readLinkedTaskCapabilities).mockResolvedValue({ available:true, actions:[{action:'assign',evidenceRefs:{}}] });
+ jest.mocked(readOperationsTaskAssignees).mockResolvedValueOnce({ items:[{id:'private-worker-id',label:'Worker Name'}],limited:false }).mockRejectedValueOnce(new Error('unavailable'));
+ jest.mocked(sendLinkedOperationsTask).mockResolvedValue({ ...event, version:2, task:{state:'assigned'} } as never);
+ await render(); await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+ expect(host.textContent).toContain('Worker Name'); expect(host.textContent).not.toContain('private-worker-id'); expect(host.textContent).not.toContain('Assignee ID');
+ const assign=Array.from(host.querySelectorAll('button')).find(button=>button.textContent==='assign')!;expect(assign.disabled).toBe(true);
+ const select=Array.from(host.querySelectorAll('label')).find(label=>label.textContent?.startsWith('Assignee'))!.querySelector('select')!;
+ await act(async()=>{select.value='private-worker-id';select.dispatchEvent(new Event('change',{bubbles:true}));});
+ expect(assign.disabled).toBe(false);await act(async()=>{assign.click();for(let i=0;i<8;i++)await Promise.resolve();});
+ expect(jest.mocked(sendLinkedOperationsTask)).toHaveBeenCalledWith('scope-a','event-a',expect.objectContaining({action:'assign',assigneeId:'private-worker-id',expectedVersion:1}));
+ expect(host.textContent).toContain('Eligible staff choices are unavailable.');
+ expect(Array.from(host.querySelectorAll('button')).find(button=>button.textContent==='assign')?.disabled).toBe(true);
+});
+
+it('reads back the real acceptance deadline, overdue state, reminder and backup without exposing identifiers as names', async () => {
+ jest.mocked(readLinkedIncidentEvent).mockResolvedValue({ ...event, task: { state:'assigned', assigneeId:'private-owner', backupId:'private-backup', acceptanceDueAt:'2026-11-04T00:01:00.000Z', acceptanceOverdueAt:'2026-11-04T00:02:00.000Z', acceptanceReminderMs:1500 } });
+ jest.mocked(readLinkedTaskCapabilities).mockResolvedValue({ available:true, actions:[] });
+ await render(); await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+ expect(host.textContent).toContain('Acceptance due'); expect(host.textContent).toContain('Acceptance overdue since'); expect(host.textContent).toContain('Acceptance reminder interval'); expect(host.textContent).toContain('1.5 seconds');
+ expect(host.textContent).toContain('Backup'); expect(host.textContent).toContain('Staff name unavailable'); expect(host.textContent).not.toContain('private-owner'); expect(host.textContent).not.toContain('private-backup');
+});
+
+it('conceals eligible staff immediately when the linked authorization scope changes', async () => {
+ let finish!: (value: {items:Array<{id:string;label:string}>;limited:boolean}) => void;
+ jest.mocked(readLinkedIncidentEvent).mockResolvedValue(event);
+ jest.mocked(readLinkedTaskCapabilities).mockResolvedValue({ available:true, actions:[{action:'assign',evidenceRefs:{}}] });
+ jest.mocked(readOperationsTaskAssignees).mockResolvedValueOnce({ items:[{id:'staff-a',label:'Private Name'}],limited:false }).mockImplementationOnce(() => new Promise(resolve => { finish=resolve; }));
+ await render(); await act(async()=>{await Promise.resolve();await Promise.resolve();}); expect(host.textContent).toContain('Private Name');
+ await render({ ...linked, scope:'scope-b' }); expect(host.textContent).not.toContain('Private Name');
+ await act(async()=>{finish({items:[{id:'staff-b',label:'New Name'}],limited:false});await Promise.resolve();});
+ expect(host.textContent).toContain('New Name'); expect(host.textContent).not.toContain('Private Name');
 });

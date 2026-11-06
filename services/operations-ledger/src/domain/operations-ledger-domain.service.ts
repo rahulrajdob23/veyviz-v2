@@ -1609,6 +1609,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             throw new ForbiddenException(transitionError);
           }
           if (input.action === 'assign' && !input.assigneeId?.trim()) throw new BadRequestException('LEDGER_TASK_ASSIGNEE_REQUIRED');
+          if (input.action === 'assign' && !await this.staffAssigneesEligible(input.tenantId, [input.assigneeId!], this.taskCameraId(event)!, policy)) throw new ForbiddenException('LEDGER_TASK_ASSIGNEE_UNAVAILABLE');
           const refs = input.evidenceRefs ?? {};
           const entries = Object.entries(refs);
           if ((input.action === 'resolve' || input.action === 'verify') && entries.length === 0) throw new BadRequestException('LEDGER_TASK_EVIDENCE_REQUIRED');

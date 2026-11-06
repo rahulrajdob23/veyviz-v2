@@ -13,7 +13,7 @@ describe('internal native readback transport boundary',()=>{
   it('mounts the exact owner transport without enabling configured execution',()=>{
     expect(Reflect.getMetadata('imports',AnalyticsCoreModule)).toContain(MeasurementRuleReadbackModule);
     expect(Reflect.getMetadata('controllers',MeasurementRuleReadbackModule)).toContain(MeasurementRuleReadbackController);
-    expect(Object.values(NATIVE_RULE_READ_COMMANDS)).toHaveLength(5);
+    expect(Object.values(NATIVE_RULE_READ_COMMANDS)).toHaveLength(6);
   });
   it.each(['checkpoint','evidence','sources','count','milestones'] as const)('authenticates before calling %s owner',name=>{
     const method={checkpoint:'readCheckpoint',evidence:'readEvidencePage',sources:'readSources',count:'readCountCut',milestones:'readMilestones'}[name] as keyof MeasurementRuleReadback;
@@ -40,6 +40,17 @@ describe('internal native readback transport boundary',()=>{
     await controller.checkpoint({...scope,streamGeneration:1,throughDecision:2,internalToken:'readback-fixture-token'});
     expect(spy).toHaveBeenNthCalledWith(1,{...scope,streamGeneration:1});expect(spy).toHaveBeenNthCalledWith(2,{...scope,streamGeneration:1,throughDecision:2});
     expect(()=>controller.checkpoint({...scope,throughDecision:2,internalToken:'readback-fixture-token'})).toThrow();expect(spy).toHaveBeenCalledTimes(2);
+  });
+  it('authenticates and bounds original effects before handing the exact query to its owner',async()=>{
+    const request={...scope,streamGeneration:1,throughDecision:2,episodeFirstDecision:1,afterDecision:0,limit:20,
+      anchorHash:'a'.repeat(64),countCutId:'count-cut'};
+    const spy=jest.spyOn(MeasurementRuleReadback.prototype,'readEffectsPage').mockResolvedValue({data:{quality:{status:'unknown'}}} as never);
+    const controller=new MeasurementRuleReadbackController({} as never);
+    expect(()=>controller.effects({...request,internalToken:'foreign'})).toThrow('invalid internal token');
+    expect(()=>controller.effects({...request,limit:21,internalToken:'readback-fixture-token'})).toThrow();
+    expect(()=>controller.effects({...request,scopeOverride:'foreign',internalToken:'readback-fixture-token'})).toThrow();
+    expect(spy).not.toHaveBeenCalled();
+    await controller.effects({...request,internalToken:'readback-fixture-token'});expect(spy).toHaveBeenCalledWith(request);
   });
   it('never relabels an unknown foreign scope as complete',async()=>{
     // Actual owner handles a missing foreign model/read as unknown; transport preserves it unchanged.

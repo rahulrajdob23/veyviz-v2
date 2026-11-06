@@ -58,6 +58,8 @@ export interface CountStore{transaction<T>(tenantId:string,policyId:string,work:
 export interface CountAuthority{
   verify(input:RuleMilestoneV1,context:unknown):Promise<unknown>;
   assertInSession(tx:CountTransaction,proof:CountIntakeProof):Promise<boolean>;
+  withCurrent?<T>(proof:CountIntakeProof,work:()=>Promise<T>):Promise<T>;
+  verifyMaterialization?(milestone:RuleMilestoneV1):Promise<unknown>;
 }
 export const CountIntakeProofSchema=z.object({version:z.literal(1),...CountScopeSchema.shape,milestoneId:ref,payloadHash:hash,
   authorityRef:ref,validUntil:integer.positive()}).strict();
@@ -65,7 +67,8 @@ export type CountIntakeProof=z.infer<typeof CountIntakeProofSchema>;
 /** Only an authenticated owner adapter implements this. There is no current effect reader. */
 export interface CountEffectOwner{page(request:CountScope&{episodeFirstDecision:number;throughDecision:number;afterDecision:number;limit:20;anchorHash:string;countCutId:string;snapshotToken?:string}):Promise<unknown>;}
 export interface CountMaterializer{applyInSession(input:VerifiedCountEffect,session:ClientSession):Promise<{detectionId?:string;incidentId?:string;created:boolean;effectHash:string}>;}
-export interface CountPolicyChild{acceptCommitted(input:{intakeId:string;intakeHash:string;scope:CountScope;milestone:RuleMilestoneV1}):Promise<unknown>;}
+export interface CountPolicyChild{acceptCommitted(input:{intakeId:string;intakeHash:string;scope:CountScope;milestone:RuleMilestoneV1}):Promise<unknown>;
+  reconcileOwned?(scope:CountScope):Promise<unknown>;}
 export const PolicyChildReceiptSchema=z.object({version:z.literal(1),intakeId:ref,intakeHash:hash,...CountScopeSchema.shape,
   owned:z.literal(true),receiptId:ref}).strict();
 export type IntakeRow={milestone:RuleMilestoneV1;hash:string};

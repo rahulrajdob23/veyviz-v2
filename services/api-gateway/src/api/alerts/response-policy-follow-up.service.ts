@@ -79,6 +79,8 @@ export class ResponsePolicyFollowUpChoicesService {
       const principals = [];
       for (const principal of parsedUsers.data.data) {
         if (!principal.enabled || principal.id !== principal.sub) continue;
+        const label = [principal.firstName, principal.lastName].filter(Boolean).join(' ').trim() || principal.username?.trim() || '';
+        if (!label || label === principal.id || label.length > 200) continue;
         const checks = await Promise.all(cameras.map(async cameraId => {
           const [matched, permissions] = await Promise.all([
             this.iam.resolveTaskRoles(tenantId, { mode: 'membership', roleIds, principalId: principal.id, cameraId }),
@@ -87,7 +89,7 @@ export class ResponsePolicyFollowUpChoicesService {
           const available = expandPermissionAliases(permissions);
           return available.has('operations.ledger.read') && available.has('operations.events.review') && [roles.accept, roles.attend, roles.resolve].every(actionRoles => actionRoles.some(role => matched.matchedRoleIds?.includes(role)));
         }));
-        if (checks.every(Boolean)) principals.push({ id: principal.id, label: [principal.firstName, principal.lastName].filter(Boolean).join(' ') || principal.username || principal.id });
+        if (checks.every(Boolean)) principals.push({ id: principal.id, label });
       }
       const freshPolicy = taskPolicy.safeParse(await this.ledger.taskPolicyRead({ ...input, workflowId: workflow.workflowId }));
       if (!freshPolicy.success || freshPolicy.data.workflow.id !== workflow.workflowId || freshPolicy.data.policy.revision !== workflow.revision || JSON.stringify(freshPolicy.data) !== JSON.stringify(parsed.data)) throw new ServiceUnavailableException('Staff choices unavailable');

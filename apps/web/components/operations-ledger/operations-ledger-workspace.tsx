@@ -59,6 +59,7 @@ import {
   prepareOperationsTask,
   prepareOperationsTaskPolicy,
   readOperationsTaskCapabilities,
+  readOperationsTaskAssignees,
   readLinkedIncidentEvent,
   readLinkedTaskCapabilities,
   readPendingOperationsTask,
@@ -703,6 +704,7 @@ export function OperationsLedgerWorkspace({ linkedEvent }: { linkedEvent?: { id:
 
       {linkedEvent && linkedError && <p role="alert">{locale.startsWith('ar') ? 'سياق الاستجابة غير متاح.' : 'Staff response is unavailable.'}</p>}
       <ExceptionDetailSheet
+        key={JSON.stringify([linkedEvent?.scope, access, selectedException?.id])}
         open={detailOpen}
         manualReview={Boolean(linkedEvent)}
         onOpenChange={setDetailOpen}
@@ -714,6 +716,7 @@ export function OperationsLedgerWorkspace({ linkedEvent }: { linkedEvent?: { id:
         canReview={canReviewEvents}
         canDecide={canReviewEvents && !linkedEvent && !selectedException?.i5Managed}
         taskCapabilities={taskCapabilities}
+        taskScope={linkedEvent?.scope}
         taskLoading={taskLoading}
         pendingTask={pendingTask}
         onTask={applyTask}
@@ -2031,6 +2034,7 @@ function ExceptionDetailSheet({
   canReview,
   canDecide,
   taskCapabilities,
+  taskScope,
   taskLoading,
   pendingTask,
   onTask,
@@ -2046,11 +2050,23 @@ function ExceptionDetailSheet({
   canReview: boolean;
   canDecide: boolean;
   taskCapabilities: OperationsTaskCapabilities | null;
+  taskScope?: string;
   taskLoading: boolean;
   pendingTask: ReturnType<typeof readPendingOperationsTask>;
   onTask: (action: OperationsTaskAction, assigneeId: string, evidenceRefs: Record<string, string>, retry?: boolean) => Promise<void>;
 }) {
   const [assigneeId, setAssigneeId] = React.useState('');
+  const [assigneeSearch, setAssigneeSearch] = React.useState(''), [assigneeQuery, setAssigneeQuery] = React.useState('');
+  const [assigneeResult, setAssigneeResult] = React.useState<{ key: string; data: Awaited<ReturnType<typeof readOperationsTaskAssignees>> } | null>(null), [assigneeError, setAssigneeError] = React.useState(false);
+  const assigneeKey = JSON.stringify([taskScope, event?.id, event?.version, assigneeQuery, open, canReview, taskCapabilities]);
+  const assignees = assigneeResult?.key === assigneeKey ? assigneeResult.data : null;
+  React.useEffect(() => {
+    const controller = new AbortController(); setAssigneeResult(null); setAssigneeId(''); setAssigneeError(false);
+    if (open && canReview && event && taskCapabilities?.available && taskCapabilities.actions.some(item => item.action === 'assign')) {
+      void readOperationsTaskAssignees(event.id, assigneeQuery, controller.signal, taskScope).then(value => { if (!controller.signal.aborted) setAssigneeResult({ key: assigneeKey, data: value }); }).catch(() => { if (!controller.signal.aborted) setAssigneeError(true); });
+    }
+    return () => controller.abort();
+  }, [open, canReview, event?.id, event?.version, taskScope, taskCapabilities, assigneeQuery, assigneeKey]);
   const locale = useLocale();
   const { term, areaDisplayName, cameraDisplayName } = useLedgerLabels();
   return (
@@ -2104,18 +2120,26 @@ function ExceptionDetailSheet({
             </div>
             <DetailSection title="Task" icon={UserCheck}>
               <Fact label="State" value={event.task?.state ?? 'Unassigned'} />
-              {event.task?.assigneeId && <Fact label="Assignee" value={event.task.assigneeId} />}
+              {event.task?.assigneeId && <Fact label="Assignee" value={assignees?.items.find(item => item.id === event.task?.assigneeId)?.label ?? 'Staff name unavailable'} />}
+              {event.task?.backupId && <Fact label="Backup" value={assignees?.items.find(item => item.id === event.task?.backupId)?.label ?? 'Staff name unavailable'} />}
+              {event.task?.acceptanceDueAt && <Fact label="Acceptance due" value={formatDateTime(event.task.acceptanceDueAt)} />}
+              {event.task?.acceptanceOverdueAt && <Fact label="Acceptance overdue since" value={formatDateTime(event.task.acceptanceOverdueAt)} />}
+              {typeof event.task?.acceptanceReminderMs === 'number' && Number.isSafeInteger(event.task.acceptanceReminderMs) && event.task.acceptanceReminderMs > 0 && <Fact label="Acceptance reminder interval" value={`${event.task.acceptanceReminderMs / 1000} seconds`} />}
               {event.task?.dueAt && <Fact label="Attendance due" value={formatDateTime(event.task.dueAt)} />}
               {event.task?.overdueAt && <Fact label="Attendance overdue since" value={formatDateTime(event.task.overdueAt)} />}
               {canReview && pendingTask && <Button variant="outline" disabled={taskLoading} onClick={() => void onTask(pendingTask.action, '', {}, true)}>Retry pending {pendingTask.action}</Button>}
               {canReview && !taskCapabilities && <p>Checking available task actions…</p>}
               {canReview && taskCapabilities && !taskCapabilities.available && <p>Task actions are unavailable.</p>}
               {canReview && taskCapabilities?.available && <div className="mt-2 grid gap-2">
-                {taskCapabilities.actions.some(item => item.action === 'assign') && <label>Assignee ID
-                  <input className="ml-2 rounded border bg-transparent px-2 py-1" value={assigneeId} onChange={event => setAssigneeId(event.target.value)} />
-                </label>}
+                {taskCapabilities.actions.some(item => item.action === 'assign') && <>
+                  <label>Find staff <input maxLength={100} value={assigneeSearch} onChange={event => setAssigneeSearch(event.target.value)} /></label>
+                  <Button variant="outline" onClick={() => setAssigneeQuery(assigneeSearch.trim())}>Search staff</Button>
+                  <label>Assignee <select value={assigneeId} disabled={!assignees} onChange={event => setAssigneeId(event.target.value)}><option value="">Choose staff</option>{assignees?.items.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+                  {assignees?.limited && <p>Staff results are limited. Search by name.</p>}
+                  {assigneeError && <p>Eligible staff choices are unavailable.</p>}
+                </>}
                 <div className="flex flex-wrap gap-2">{taskCapabilities.actions.map(item => <Button key={item.action} variant="outline"
-                  disabled={taskLoading || (item.action === 'assign' && !assigneeId.trim()) ||
+                  disabled={taskLoading || (item.action === 'assign' && !assignees?.items.some(person => person.id === assigneeId)) ||
                     (['resolve', 'verify'].includes(item.action) && !Object.keys(item.evidenceRefs).length)}
                   onClick={() => void onTask(item.action, assigneeId, item.evidenceRefs)}>{item.action}</Button>)}</div>
                 {taskCapabilities.actions.some(item => ['resolve', 'verify'].includes(item.action) && !Object.keys(item.evidenceRefs).length) &&

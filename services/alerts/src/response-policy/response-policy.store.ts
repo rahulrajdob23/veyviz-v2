@@ -18,6 +18,8 @@ export const ResponsePolicyRecordSchema = new Schema<RecordRow>({
 }, { collection: RESPONSE_POLICY_COLLECTION, versionKey: false });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, key: 1 }, { unique: true, name: 'response_policy_record_identity' });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.status': 1, 'data.dueAt': 1, key: 1 }, { name: 'response_policy_due' });
+ResponsePolicyRecordSchema.index({ 'data.dueAt': 1, _id: 1 }, { name: 'response_policy_count_pending_due_v1',
+  partialFilterExpression: { kind: 'count_progress', key: 'head', 'data.status': 'pending' } });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.locationKey': 1, 'data.openedAt': -1 }, { name: 'response_policy_case_location' });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.status': 1, key: 1 }, { name: 'response_policy_held' });
 

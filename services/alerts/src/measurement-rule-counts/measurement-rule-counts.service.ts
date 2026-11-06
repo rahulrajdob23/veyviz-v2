@@ -23,7 +23,7 @@ export class MeasurementRuleCountsService{
       throw unavailable('count_intake_authority_unavailable');
     let duplicate=false;
     try{
-      await this.transaction(scope,async tx=>{
+      const commit=()=>this.transaction(scope,async tx=>{
         if(!tx.session||!await this.authority!.assertInSession(tx,proof))throw unavailable('count_intake_current_authority_unavailable');
         const existing=await tx.get<IntakeRow>('milestone_input',milestone.milestoneId);
         if(existing){this.sameInput(existing,milestone);duplicate=true;return;}
@@ -38,6 +38,7 @@ export class MeasurementRuleCountsService{
         await tx.put('count_progress','head',{...head,highestReceived:Math.max(head.highestReceived,milestone.operationSequence)});
         await this.advance(tx,scope);
       });
+      if(this.authority.withCurrent)await this.authority.withCurrent(proof,commit);else await commit();
     }catch(error){
       if(error instanceof ConflictException||error instanceof ServiceUnavailableException)throw error;
       // A lost commit reply is decided only by fresh exact input + both-obligation readback below.
@@ -61,10 +62,12 @@ export class MeasurementRuleCountsService{
       };
       return {count:await read(head.countMilestoneThrough+1),policy:await read(head.policyThrough+1)};
     });
-    if(!next.count&&!next.policy)return {status:'idle' as const};
+    if(!next.count&&!next.policy){if(this.policy?.reconcileOwned)try{await this.policy.reconcileOwned(scope);}catch{/* The owned obligation remains pending for recovery. */}
+      return {status:'idle' as const};}
     // Independent children: policy coverage/transport cannot suppress verified count progress.
     if(next.count)await this.reconcileCount(scope,next.count);
     if(next.policy)await this.reconcilePolicy(scope,next.policy);
+    if(this.policy?.reconcileOwned)try{await this.policy.reconcileOwned(scope);}catch{/* The owned obligation remains pending for recovery. */}
     await this.transaction(scope,tx=>this.advance(tx,scope));
     return this.receipt(scope,(next.count??next.policy)!,true);
   }
@@ -96,7 +99,10 @@ export class MeasurementRuleCountsService{
       }
     }
     head.appliedThrough=Math.min(head.countMilestoneThrough,head.policyThrough);
-    await tx.put('count_progress','head',{...head,scope,status:head.appliedThrough<head.highestReceived?'pending':'complete',dueAt:Date.now()});return head;
+    const child=await tx.get<{pending?:boolean}>('policy_child','head');
+    const childPending=child?.pending===true;
+    await tx.put('count_progress','head',{...head,scope,status:head.appliedThrough<head.highestReceived||childPending?'pending':'complete',
+      dueAt:Date.now()+(childPending&&head.appliedThrough>=head.highestReceived?30000:0)});return head;
   }
   private async receipt(scope:CountScope,milestone:RuleMilestoneV1,duplicate:boolean){
     // The supplied store's real Mongo transaction commits majority, including this exact readback fence.
@@ -138,8 +144,12 @@ export class MeasurementRuleCountsService{
       if(!verified.length&&before.head.lastDecisionHash!==cp.payloadHash)throw new Error('count_page_terminal_anchor_unavailable');
       if((page.next===null)!==(sequence===cp.decisionThrough)||page.next!==null&&page.next!==sequence||
         (page.quality.status==='complete')!==(page.next===null)||(!verified.length&&sequence<cp.decisionThrough))throw new Error('count_page_incomplete');
-      await this.transaction(scope,async tx=>{
+      const materialProof=this.authority?.verifyMaterialization?CountIntakeProofSchema.parse(await this.authority.verifyMaterialization(milestone)):undefined;
+      if(materialProof&&(ownerHash(countScope(materialProof))!==ownerHash(scope)||materialProof.milestoneId!==milestone.milestoneId||
+        materialProof.payloadHash!==milestone.payloadHash||materialProof.validUntil<=Date.now()||!this.authority?.withCurrent))throw unavailable('count_materialization_authority_unavailable');
+      const commit=()=>this.transaction(scope,async tx=>{
         if(!tx.session)throw unavailable('count_materialization_session_unavailable');
+        if(materialProof&&!await this.authority!.assertInSession(tx,materialProof))throw unavailable('count_materialization_authority_unavailable');
         const head=await tx.get<CountHead>('count_progress','head')??emptyHead();
         if(head.decisionThrough!==before.head.decisionThrough||head.qualifyingThrough!==before.head.qualifyingThrough)return;
         const progress=await tx.get<CountProgress>('count_progress',milestone.milestoneId);if(progress?.status==='complete')return;
@@ -161,6 +171,7 @@ export class MeasurementRuleCountsService{
           lastDecisionHash:verified.at(-1)?.checkpoint.payloadHash??head.lastDecisionHash});
         await tx.put('count_progress',milestone.milestoneId,{status:page.next===null?'complete':'pending',decisionThrough:sequence,snapshotToken:page.snapshotToken} satisfies CountProgress);
       });
+      if(materialProof)await this.authority!.withCurrent!(materialProof,commit);else await commit();
     }catch{await this.reason(scope,milestone.milestoneId,'count_progress','count_effect_readback_or_commit_unconfirmed');}
   }
   private async reconcilePolicy(scope:CountScope,milestone:RuleMilestoneV1){

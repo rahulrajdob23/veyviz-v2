@@ -59,7 +59,7 @@ export type OperationsLedgerEvent = {
   limitation: string;
   status: string;
   version?: number;
-  task?: { state?: string; assigneeId?: string; dueAt?: string; overdueAt?: string };
+  task?: { state?: string; assigneeId?: string; backupId?: string; dueAt?: string; overdueAt?: string; acceptanceDueAt?: string; acceptanceOverdueAt?: string; acceptanceReminderMs?: number };
   occurredAt: string;
   cameraId: string;
   lineId?: string;
@@ -216,6 +216,15 @@ export async function readLinkedTaskCapabilities(scope: string, id: string, sign
   return z.object({ available: z.boolean(), policyRevision: z.string().optional(), workflowId: z.string().min(1).max(200).refine(value => value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value)).optional(), actions: z.array(z.object({
     action: z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']), evidenceRefs: z.record(z.string()),
   }).strict()) }).strict().parse(await response.json());
+}
+
+const taskAssigneesSchema = z.object({ items: z.array(z.object({ id: z.string().trim().min(1).max(200), label: z.string().trim().min(1).max(200) }).strict()).max(50), limited: z.boolean() }).strict();
+export async function readOperationsTaskAssignees(id: string, query: string, signal: AbortSignal, scope?: string) {
+  const url = `/web-api/operations-ledger/v1/events/${encodeURIComponent(id)}/task-assignees${queryString({ query: query.trim() || undefined })}`;
+  if (!scope) return taskAssigneesSchema.parse(await requestJson<unknown>(url, { signal }));
+  const response = await authenticatedFetch(scope, url, { cache: 'no-store', signal });
+  if (!response.ok) throw new OperationsLedgerRequestError(response.status);
+  return taskAssigneesSchema.parse(await response.json());
 }
 
 export function listOperationsExceptions(query: {

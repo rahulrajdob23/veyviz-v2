@@ -162,6 +162,41 @@ describe('OperationsLedgerService', () => {
     await expect(service.roleQueue({ tenantId: 'tenant-a', workflowId: 'north', user })).rejects.toThrow('Task authorization is unavailable');
   });
 
+  it('lists current eligible named assignees and preserves authorized owner receipt replay', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const policy = { revision: 'r1', escalationRoleId: 'role', transitionRoles: { assign: ['role'], accept: ['role'], attend: ['role'], resolve: ['role'] } };
+    let eventVersion = 3, assignable = true;
+    const send = jest.fn().mockImplementation(({ cmd }) => of(cmd === 'operations.ledger.exceptions.get' ? { cameraId: 'display', registryId: 'cam-a', version: eventVersion } : cmd === 'operations.ledger.task-policy.read.v1' ? { policy } : cmd === 'operations.ledger.tasks.capabilities.v1' ? { available: true, policyRevision: 'r1', actions: assignable ? [{ action: 'assign', evidenceRefs: {} }] : [] } : { id: 'event-a' }));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-a']) };
+    const iam = { listUserPrincipals: jest.fn().mockResolvedValue({ data: [{ id: 'worker', sub: 'worker', enabled: true, firstName: 'Worker' }, { id: 'disabled', sub: 'disabled', enabled: false, username: 'Disabled' }, { id: 'unnamed', sub: 'unnamed', enabled: true }] }),
+      readStaffEnabled: jest.fn().mockImplementation(async (_tenant, ids) => ({ available: true, items: ids.map((id: string) => ({ id, enabled: id === 'worker' })) })),
+      resolveTaskRoles: jest.fn().mockResolvedValue({ matchedRoleIds: ['role'] }) };
+    const resolver = { resolvePermissions: jest.fn().mockResolvedValue(['operations.ledger.read', 'operations.events.review']) };
+    const service = new OperationsLedgerService(objectAuth as never, iam as never, resolver as never);
+    const user = { sub: 'supervisor', tenantId: 'tenant-a', roles: ['viewer'], permissions: ['operations.events.review'], raw: {} };
+    const input = { tenantId: 'tenant-a', eventId: 'event-a', user };
+    expect(await service.taskAssignees(input)).toEqual({ items: [{ id: 'worker', label: 'Worker' }], limited: false });
+    expect(iam.listUserPrincipals).toHaveBeenCalledWith('tenant-a', undefined, 50);
+    iam.listUserPrincipals.mockResolvedValueOnce({ data: Array.from({ length: 50 }, (_, index) => index === 0 ? { id: 'worker', sub: 'worker', enabled: true, firstName: 'Worker' } : { id: `unnamed-${index}`, sub: `unnamed-${index}`, enabled: true }) });
+    expect(await service.taskAssignees({ ...input, query: 'Worker' })).toEqual({ items: [{ id: 'worker', label: 'Worker' }], limited: true });
+    const command = { ...input, body: { action: 'assign' as const, commandId: 'task', expectedVersion: 3, assigneeId: 'worker' } };
+    await service.taskAction(command);
+    expect(send).toHaveBeenCalledWith({ cmd: 'operations.ledger.tasks.action.v1' }, expect.objectContaining({ body: expect.objectContaining({ assigneeId: 'worker' }) }));
+    eventVersion = 4; await service.taskAction(command); // A committed command may be replayed after its reply was lost.
+    expect(send.mock.calls.filter(([value]) => value.cmd === 'operations.ledger.tasks.action.v1')).toHaveLength(2);
+    policy.transitionRoles.assign.push('other-role'); let actorReads = 0;
+    iam.resolveTaskRoles.mockImplementation(async (_tenant, body) => ({ matchedRoleIds: body.principalId === 'supervisor' && ++actorReads > 1 ? ['other-role'] : ['role'] }));
+    await expect(service.taskAction(command)).rejects.toThrow('Task authorization is unavailable');
+    expect(send.mock.calls.filter(([value]) => value.cmd === 'operations.ledger.tasks.action.v1')).toHaveLength(2);
+    iam.resolveTaskRoles.mockResolvedValue({ matchedRoleIds: ['role'] });
+    assignable = false; const directoryReads = iam.listUserPrincipals.mock.calls.length;
+    await expect(service.taskAssignees(input)).rejects.toThrow('Task authorization is unavailable');
+    expect(iam.listUserPrincipals).toHaveBeenCalledTimes(directoryReads);
+    iam.resolveTaskRoles.mockResolvedValue({ matchedRoleIds: [] });
+    await expect(service.taskAssignees(input)).rejects.toThrow('Task authorization is unavailable');
+  });
+
   it('uses the same scope permission and trusted actor for the task-action command', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
     const send = jest.fn().mockImplementation(({ cmd }) => of(cmd === 'operations.ledger.exceptions.get' ? { cameraId: 'cam-a' } :

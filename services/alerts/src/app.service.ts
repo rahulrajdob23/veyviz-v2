@@ -89,6 +89,8 @@ import { createAlertI18n } from './i18n/alert-i18n';
 import { createInternalTcpClient } from './common/internal-tcp-client';
 import { queueIncidentDetectionFacts } from './queue-provenance';
 import {countScope,verifyMaterializerInput,ownerHash,type CountMaterializer,type VerifiedCountEffect,type CountScope} from './measurement-rule-counts/measurement-rule-counts.contract';
+import {sourceControlPolicyId} from './notification-decisions/source-owner/notification-source-owner.contract';
+import {RESPONSE_POLICY_MODEL} from './response-policy/response-policy.store';
 import { AlertsOutboxStore } from './workflow/alerts-outbox.store';
 import { AlertsIncidentJournalService } from './services/alerts-incident-journal.service';
 import {
@@ -996,6 +998,33 @@ export class AppService {
       if(existing.cameraId!==scope.registryId||existing.ruleEpisodeOperation!==effect.operation||existing.ruleEpisodePayloadHash!==effect.legacyPayloadHash||
         existing.ruleEpisodeSourceEventId!==input.sourceEventId||!existing.incidentId||!incident||incident.id!==existing.incidentId)
         throw new ConflictException('count_detection_identity_conflict');
+      if(effect.operation!=='open'&&incident.sourceAssociationMode!=='canonical_detection_rows_v1')
+        throw new ConflictException('count_legacy_bridge_unavailable');
+      if(effect.operation==='open'&&incident.sourceAssociationMode!=='canonical_detection_rows_v1'){
+        // Only an exact original opening replay may bridge this one legacy episode. Readiness was
+        // fenced above; unrelated incidents, ambiguous associations and incomplete lists remain held.
+        const opening=await this.ruleEpisodeOpening(scope,true,session);
+        if(!opening||opening.id!==id||opening.incidentId!==incident.id||incident.ruleEpisodeOpenHash!==effect.legacyPayloadHash||
+          !Array.isArray(incident.sourceEventIds)||!Number.isSafeInteger(incident.detectionCount)||incident.detectionCount<1||incident.detectionCount>1024)
+          throw new ConflictException('count_legacy_bridge_unavailable');
+        const associations=await this.alertModel.find({tenantId:scope.tenantId,incidentId:incident.id,cameraId:scope.registryId})
+          .select({id:1,ts:1}).sort({ts:1,_id:1}).limit(1025).session(session).lean().exec();
+        const ids=associations.map(row=>row.id??row._id.toString()),retained=incident.sourceEventIds;
+        if(ids.length!==incident.detectionCount||ids.length!==retained.length||new Set(ids).size!==ids.length||
+          ids.some((value,index)=>value!==retained[index])||!ids.includes(id)||associations[0]?.ts!==incident.firstSeenAt||
+          associations.at(-1)?.ts!==incident.lastSeenAt)throw new ConflictException('count_legacy_bridge_unavailable');
+        const records=this.alertModel.db.models[RESPONSE_POLICY_MODEL] as Model<Record<string,any>>|undefined;
+        if(!records)throw new ServiceUnavailableException('count_legacy_bridge_unavailable');
+        const bridge={version:1,tenantId:scope.tenantId,registryId:scope.registryId,ruleId:scope.ruleId,episodeId:scope.episodeId,
+          incidentId:incident.id,openingId:id,openingHash:effect.legacyPayloadHash,associationHash:ownerHash(ids),detectionCount:ids.length};
+        const key={tenantId:scope.tenantId,policyId:sourceControlPolicyId(scope.tenantId),kind:'d4.count-association-bridge',key:ownerHash([scope,incident.id])};
+        const prior=await records.findOne(key).session(session).lean().exec();
+        if(prior&&ownerHash(prior.data)!==ownerHash(bridge))throw new ConflictException('count_legacy_bridge_conflict');
+        if(!prior)await records.create([{...key,data:bridge}],{session});
+        const changed=await model.updateOne({_id:incident._id,sourceAssociationMode:{$exists:false},sourceEventIds:retained,
+          detectionCount:incident.detectionCount,ruleEpisodeOpenHash:effect.legacyPayloadHash},{$set:{sourceAssociationMode:'canonical_detection_rows_v1'}},{session}).exec();
+        if(changed.matchedCount!==1)throw new ConflictException('count_legacy_bridge_conflict');
+      }
       // An earlier unknown row is retained verbatim. Exact proof is attached to child progress, never borrowed from a later reading.
       return {created:false,detectionId:id,incidentId:existing.incidentId,effectHash:effect.effectHash};
     }

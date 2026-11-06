@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { StaffEnabledReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import {
   ForbiddenException,
   ServiceUnavailableException,
@@ -348,6 +349,11 @@ export class OperationsLedgerService {
     if (scope.unavailable) throw new ForbiddenException('Task policy is unavailable.');
     const role = scope.roles.find(value => scope.policy.transitionRoles[input.body.action]?.includes(value));
     if (!role) throw new ForbiddenException('Current task role is required.');
+    if (input.body.action === 'assign') {
+      if (!Number.isSafeInteger(scope.eventVersion) || !input.body.assigneeId) throw new ForbiddenException('Task authorization is unavailable.');
+      const fresh = await this.taskRoles(input, input.eventId, input.body.workflowId);
+      if (!fresh || fresh.unavailable || fresh.cameraId !== scope.cameraId || fresh.eventVersion !== scope.eventVersion || fresh.policy.revision !== scope.policy.revision || fresh.workflowId !== scope.workflowId || !fresh.roles.includes(role) || !fresh.policy.transitionRoles.assign?.includes(role)) throw new ForbiddenException('Task authorization is unavailable.');
+    }
     return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction, {
       tenantId: scope.tenantId, eventId: input.eventId, allowedCameraIds: scope.allowedCameraIds,
       body: { ...input.body, ...scope.actor, actorRole: role },
@@ -380,7 +386,7 @@ export class OperationsLedgerService {
     const actor = this.actor(input.user);
     if (!this.iam || !Array.isArray(allowedCameraIds)) throw new ForbiddenException('Task authorization is unavailable.');
     const event = await this.send('operations.ledger.exceptions.get',
-      { tenantId, exceptionId: eventId, allowedCameraIds }) as { cameraId?: unknown; registryId?: unknown; task?: { workflowId?: unknown; state?: unknown } } | null;
+      { tenantId, exceptionId: eventId, allowedCameraIds }) as { cameraId?: unknown; registryId?: unknown; version?: unknown; task?: { workflowId?: unknown; state?: unknown } } | null;
     const cameraId = event?.registryId === undefined ? event?.cameraId : event.registryId;
     if (!event || typeof cameraId !== 'string' || !cameraId.trim() || cameraId !== cameraId.trim() || !allowedCameraIds.includes(cameraId)) return null;
     const frozen = typeof event.task?.workflowId === 'string' ? event.task.workflowId : undefined;
@@ -394,7 +400,42 @@ export class OperationsLedgerService {
     const matches = await Promise.all(getPrincipalIds(input.user).map(principalId => this.iam!.resolveTaskRoles(tenantId,
       { mode: 'membership', roleIds, principalId, cameraId, sourceIp: input.sourceIp })));
     const roles = [...new Set(matches.flatMap(value => value.matchedRoleIds ?? []))].filter(id => roleIds.includes(id));
-    return { unavailable: false as const, tenantId, allowedCameraIds, actor, policy, roles, workflowId };
+    return { unavailable: false as const, tenantId, allowedCameraIds, actor, policy, roles, workflowId, cameraId, eventVersion: event.version };
+  }
+
+  private async eligibleTaskAssignee(scope: { tenantId: string; cameraId: string; policy: OperationsLedgerTaskPolicyBody['policy'] }, principalId: string) {
+    if (!this.iam || !this.permissionsResolver || !principalId || principalId.trim() !== principalId || principalId.length > 200) return false;
+    try {
+      const roles = scope.policy.transitionRoles, roleIds = [...new Set([...(roles.accept ?? []), ...(roles.attend ?? []), ...(roles.resolve ?? [])])];
+      if (!roleIds.length || roleIds.length > 16) return false;
+      const [enabledRaw, matched, permissions] = await Promise.all([
+        this.iam.readStaffEnabled(scope.tenantId, [principalId]),
+        this.iam.resolveTaskRoles(scope.tenantId, { mode: 'membership', roleIds, principalId, cameraId: scope.cameraId }),
+        this.permissionsResolver.resolvePermissions(scope.tenantId, 'user', principalId, { cameraId: scope.cameraId }),
+      ]);
+      const enabled = StaffEnabledReadResultSchema.safeParse(enabledRaw);
+      return enabled.success && enabled.data.available && enabled.data.items.length === 1 && enabled.data.items[0].id === principalId && enabled.data.items[0].enabled &&
+        permissions.includes('operations.ledger.read') && permissions.includes('operations.events.review') &&
+        [roles.accept, roles.attend, roles.resolve].every(actionRoles => Array.isArray(actionRoles) && actionRoles.some(role => matched.matchedRoleIds?.includes(role)));
+    } catch { return false; }
+  }
+
+  async taskAssignees(input: ScopedInput & { eventId: string; query?: string; workflowId?: string }) {
+    const query = z.string().trim().max(100).optional().parse(input.query);
+    const scope = await this.taskRoles(input, input.eventId, input.workflowId);
+    if (!scope || scope.unavailable || typeof scope.eventVersion !== 'number' || !Number.isSafeInteger(scope.eventVersion) || scope.eventVersion < 0 || !scope.roles.some(role => scope.policy.transitionRoles.assign?.includes(role)) || !this.iam) throw new ForbiddenException('Task authorization is unavailable.');
+    const capability = await this.taskCapabilities(input);
+    if (!capability?.available || capability.policyRevision !== scope.policy.revision || capability.workflowId !== scope.workflowId || !capability.actions.some(item => item.action === 'assign')) throw new ForbiddenException('Task authorization is unavailable.');
+    const directory = z.object({ data: z.array(z.object({ id: z.string().trim().min(1).max(200), sub: z.string().trim().min(1).max(200), enabled: z.boolean(), username: z.string().optional(), firstName: z.string().optional(), lastName: z.string().optional() }).passthrough()).max(50), degraded: z.boolean().optional() }).passthrough().safeParse(await this.iam.listUserPrincipals(scope.tenantId, query, 50));
+    if (!directory.success || directory.data.degraded) throw new ServiceUnavailableException('Task assignee choices are unavailable.');
+    if (new Set(directory.data.data.map(user => user.id)).size !== directory.data.data.length) throw new ServiceUnavailableException('Task assignee choices are unavailable.');
+    const candidates = directory.data.data.filter(user => user.enabled && user.id === user.sub).map(user => ({ id: user.id, label: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.username?.trim() || '' })).filter(user => user.label && user.label.length <= 200 && user.label !== user.id);
+    const checks = await Promise.all(candidates.map(async user => await this.eligibleTaskAssignee(scope, user.id) ? user : null));
+    const fresh = await this.taskRoles(input, input.eventId, input.workflowId);
+    if (!fresh || fresh.unavailable || fresh.cameraId !== scope.cameraId || fresh.eventVersion !== scope.eventVersion || fresh.policy.revision !== scope.policy.revision || fresh.workflowId !== scope.workflowId || !fresh.roles.some(role => fresh.policy.transitionRoles.assign?.includes(role))) throw new ForbiddenException('Task authorization is unavailable.');
+    const freshCapability = await this.taskCapabilities(input);
+    if (!freshCapability?.available || freshCapability.policyRevision !== scope.policy.revision || freshCapability.workflowId !== scope.workflowId || !freshCapability.actions.some(item => item.action === 'assign')) throw new ForbiddenException('Task authorization is unavailable.');
+    return { items: checks.filter((value): value is { id: string; label: string } => value !== null), limited: directory.data.data.length === 50 };
   }
 
   private async taskPolicyActor(input: ScopedInput) {

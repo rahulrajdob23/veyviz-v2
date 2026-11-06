@@ -1,3 +1,9 @@
+import {MeasurementRuleCountsPolicyChild} from '../measurement-rule-counts/measurement-rule-counts-policy-child';
+import {MeasurementRuleCountsService} from '../measurement-rule-counts/measurement-rule-counts.service';
+import {countScope,scopeKey} from '../measurement-rule-counts/measurement-rule-counts.contract';
+import {MeasurementRuleCountsAnalyticsOwner} from '../measurement-rule-counts/measurement-rule-counts-analytics.owner';
+import {MeasurementRuleReadbackController} from '../../../analytics/src/services/measurement-rule-readback.controller';
+import {ConfiguredPolicyRecovery} from './configured-policy-recovery';
 import {ResponsePolicyTaskClosureOwner} from '../response-policy/response-policy-task-closure.owner';
 import {ResponsePolicyStaffOutboxDispatcher} from '../response-policy/response-policy-staff-outbox-dispatcher';
 import {ResponsePolicyFollowUpAuthorizer} from '../response-policy/response-policy-follow-up-authorizer';
@@ -635,6 +641,55 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const actual={version:1 as const,tenantId:gate==='foreign_tenant'?'foreign-tenant':tenantId,causalActionId:second.origin.causalActionId,kind:'source_event' as const,triggerEventId:second.eventId,registryIds:['resource-b']};
       expect((await notifications.resolve(actual)).status).toBe('held');const send=provider();await nativeOutbox.processDueJobs(new Date());expect(send).not.toHaveBeenCalled();expect(await jobs().countDocuments()).toBe(0);
     },180000);
+  it('retains actual count milestones until the original delayed SOURCE joins the configured owner',async()=>{
+    await setup('named_location','occurrence','cross_camera');
+    const event=await native.fresh(1020,12,'resource-b'),opened=await native.opening(event,'resource-b'),fence=native.fences.get('resource-b')!;
+    const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:'work-grant-resource-b',expectedGeneration:0,fence,
+      commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
+    await rows().create([{tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:'resource-b',
+      data:{tenantId,registryId:'resource-b',phase:'final',state:'enabled',projectionSeq:1,calibrationVersion:1,payloadHash:opened.receipt.projectionHash}},
+      {tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey('resource-b','crowd'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}}]);
+    const eventId=ruleEpisodeEventId(opened.open,'open'),transport={send:({cmd}:{cmd:string},input:unknown)=>from(native.read(cmd,input)),close:()=>undefined};
+    const intake=new ConfiguredActionIntake(connection),join=new ConfiguredActionJoin(connection,source);
+    Reflect.set(intake,'client',transport);Reflect.set(join,'client',transport);
+    const recovery=new ConfiguredPolicyRecovery(connection,decision,prepared),child=new MeasurementRuleCountsPolicyChild(connection,store,recovery);
+    // Real Analytics readbacks and capture receipts; configured issuer, kernel and current-work fixture remain explicit existing boundaries.
+    const authority=new MeasurementRuleCountsAnalyticsOwner(connection,workFixture as never),rpc=new MeasurementRuleReadbackController(native.connection);
+    Reflect.set(authority,'client',{send:({cmd}:{cmd:string},input:unknown)=>from(cmd==='analytics.rule-readback.effects.v1'?rpc.effects(input):native.read(cmd,input)),close:()=>undefined});
+    const counts=new MeasurementRuleCountsService(store,authority,authority,undefined,child);
+    try{
+      await intake.accept(opened.receipt);
+      const candidate=await rows().findOne({tenantId,policyId:configuredDetectionPolicyId(tenantId,'resource-b',eventId),kind:'i4.configured-effect-pending'}).lean().exec();
+      if(!candidate)throw new Error('fixture_count_candidate_missing');
+      const opening=RuleMilestoneV1Schema.parse(opened.milestone),scope=countScope(opening);
+      await native.fresh(2020,13,'resource-b');
+      const laterRow=await native.model('AnalyticsBusinessOutbox').findOne({protocol:'rule_milestone_v1',registryId:'resource-b',
+        'payload.episodeId':scope.episodeId,'payload.operationSequence':2}).lean().exec();
+      const later=RuleMilestoneV1Schema.parse(laterRow?.payload);
+      const page=await authority.page({...scope,throughDecision:opening.checkpoint.decisionThrough,episodeFirstDecision:opening.checkpoint.decisionThrough,
+        afterDecision:opening.checkpoint.decisionThrough-1,limit:20,anchorHash:opening.checkpoint.payloadHash,countCutId:opening.checkpoint.counts.countCutId});
+      expect(page.items).toHaveLength(1);
+      await expect(authority.verify({...opening,registryId:'foreign-camera'},{})).rejects.toThrow();
+      await expect(authority.page({...scope,tenantId:'foreign-tenant',throughDecision:opening.checkpoint.decisionThrough,episodeFirstDecision:opening.checkpoint.decisionThrough,
+        afterDecision:opening.checkpoint.decisionThrough-1,limit:20,anchorHash:opening.checkpoint.payloadHash,countCutId:opening.checkpoint.counts.countCutId})).rejects.toThrow();
+      await counts.accept(opening,{});await counts.accept(later,{});
+      await expect(child.acceptCommitted({scope:{...scope,registryId:'foreign-camera'},intakeId:opening.milestoneId,intakeHash:opening.payloadHash,milestone:opening})).rejects.toThrow();
+      await counts.reconcile(scope);await counts.reconcile(scope);
+      expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','head'))).toMatchObject({through:2,pending:true});
+      expect(await child.reconcileOpening(scope)).toMatchObject({status:'held',reason:'original_source_join_unavailable'});
+      expect((await state()).facts.filter(fact=>fact.registryId==='resource-b')).toHaveLength(0);
+      expect((await materializer.openRuleEpisode(opened.open)).data.incidentId).toBeTruthy();
+      expect(await join.reconcile(tenantId,candidate.policyId,candidate.key)).toBe('joined');
+      const workKey={tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey('resource-b','crowd')};
+      await rows().updateOne(workKey,{$set:{'data.fence.state':'withdrawn'}});
+      try{await child.reconcileOpening(scope);}catch{/* A withdrawn current-work fixture must hold. */}
+      expect((await state()).facts.filter(fact=>fact.registryId==='resource-b')).toHaveLength(0);
+      await rows().updateOne(workKey,{$set:{data:{...grant,payloadHash:ruleEpisodeHash(grant)}}});
+      for(let attempt=0;attempt<12&&(await state()).facts.every(fact=>fact.registryId!=='resource-b');attempt++)await child.reconcileOpening(scope);
+      expect((await state()).facts.filter(fact=>fact.registryId==='resource-b')).toHaveLength(1);
+      await child.reconcileOpening(scope);expect((await state()).facts.filter(fact=>fact.registryId==='resource-b')).toHaveLength(1);
+    }finally{authority.onModuleDestroy();intake.onModuleDestroy();join.onModuleDestroy();}
+  },240000);
   async function closedOccurrence(kind:'drawing'|'named_location'='drawing'){
     await setup(kind,'occurrence');const closed=await native.closeEpisode(1020);await materializer.closeRuleEpisode(closed.close);
     const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,

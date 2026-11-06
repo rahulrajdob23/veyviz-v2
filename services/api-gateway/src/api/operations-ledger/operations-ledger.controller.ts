@@ -243,6 +243,13 @@ export class OperationsLedgerController {
     return this.operationsLedger.taskCapabilities({ tenantId, eventId, workflowId, user: req.user, sourceIp: this.sourceIp(req) });
   }
 
+  @Get('v1/events/:id/task-assignees')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.events.review')
+  taskAssignees(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }, @Param('id') eventId: string, @Query('query') query?: string, @Query('workflowId') workflowId?: string) {
+    return this.operationsLedger.taskAssignees({ tenantId, eventId, query, workflowId, user: req.user, sourceIp: this.sourceIp(req) });
+  }
+
   @Post('v1/task-policies/list')
   @Roles('admin')
   @RequirePermission('operations.rules.write')

@@ -129,6 +129,47 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(await model(AlertsIncidentJournalEntity.name).countDocuments()).toBe(3);
   });
 
+  it('bridges only an exact legacy association replay without changing incident history or duplicating notifications',async()=>{
+    const item=decision(1,'open','true',1),leaf=milestone(item,1,'opened');
+    const verified=materializerInputs(verifyDecision(item,fixtureScope))[0];
+    const session=await connection.startSession();
+    try{await session.withTransaction(async()=>materializer.applyInSession(verified,session));}finally{await session.endSession();}
+    const incident=await model(AlertIncidentEntity.name).findOne({}).lean();if(!incident)throw new Error('fixture_incident_missing');
+    // Isolate the retained pre-bridge representation; source rows and original opening remain real owner writes.
+    await model(AlertIncidentEntity.name).updateOne({_id:incident._id},{$unset:{sourceAssociationMode:1}});
+    const before=await model(AlertIncidentEntity.name).findOne({_id:incident._id}).lean(),journals=await model(AlertsIncidentJournalEntity.name).countDocuments(),outbox=await model(ALERTS_OUTBOX_MODEL).countDocuments();
+    const replay=await connection.startSession();try{await replay.withTransaction(async()=>{
+      const result=await materializer.applyInSession(verified,replay);expect(result).toMatchObject({created:false,incidentId:incident.id});
+    });}finally{await replay.endSession();}
+    const after=await model(AlertIncidentEntity.name).findOne({_id:incident._id}).lean();
+    expect(after).toMatchObject({sourceAssociationMode:'canonical_detection_rows_v1',id:before!.id,detectionCount:before!.detectionCount,sourceEventIds:before!.sourceEventIds});
+    expect(await model(RESPONSE_POLICY_MODEL).countDocuments({tenantId:fixtureScope.tenantId,kind:'d4.count-association-bridge'})).toBe(1);
+    expect(await model(AlertsIncidentJournalEntity.name).countDocuments()).toBe(journals);expect(await model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(outbox);
+    const duplicate=await connection.startSession();try{await duplicate.withTransaction(async()=>materializer.applyInSession(verified,duplicate));}finally{await duplicate.endSession();}
+    expect(await model(RESPONSE_POLICY_MODEL).countDocuments({kind:'d4.count-association-bridge'})).toBe(1);
+    expect((owner as any).notifier.notify).not.toHaveBeenCalled();
+  });
+  it('holds an existing observe replay until the opening bridge has committed',async()=>{
+    const items=[decision(1,'open','true',1),decision(2,'observe','true',2)];
+    milestone(items[0],1,'opened');milestone(items[1],2,'evidence');
+    const inputs=items.map(item=>materializerInputs(verifyDecision(item,fixtureScope))[0]);
+    const session=await connection.startSession();try{await session.withTransaction(async()=>{
+      for(const input of inputs)await materializer.applyInSession(input,session);
+    });}finally{await session.endSession();}
+    await model(AlertIncidentEntity.name).updateOne({},{$unset:{sourceAssociationMode:1}});
+    const replay=await connection.startSession();try{await expect(replay.withTransaction(async()=>materializer.applyInSession(inputs[1],replay))).rejects.toThrow('count_legacy_bridge_unavailable');}
+    finally{await replay.endSession();}
+    expect(await model(RESPONSE_POLICY_MODEL).countDocuments({kind:'d4.count-association-bridge'})).toBe(0);
+  });
+  it('holds an ambiguous legacy association without writing a bridge',async()=>{
+    const item=decision(1,'open','true',1);milestone(item,1,'opened');const verified=materializerInputs(verifyDecision(item,fixtureScope))[0];
+    const session=await connection.startSession();try{await session.withTransaction(async()=>materializer.applyInSession(verified,session));}finally{await session.endSession();}
+    await model(AlertIncidentEntity.name).updateOne({},{$unset:{sourceAssociationMode:1},$set:{detectionCount:2}});
+    const replay=await connection.startSession();try{await expect(replay.withTransaction(async()=>materializer.applyInSession(verified,replay))).rejects.toThrow('count_legacy_bridge_unavailable');}
+    finally{await replay.endSession();}
+    expect(await model(RESPONSE_POLICY_MODEL).countDocuments({kind:'d4.count-association-bridge'})).toBe(0);
+    expect((await model(AlertIncidentEntity.name).findOne({}).lean())?.sourceAssociationMode).toBeUndefined();
+  });
   it('requires the actual same owner session and default-holds missing read-compatibility even with an otherwise valid effect',async()=>{
     const item=decision(1,'open','true',1),leaf=milestone(item,1,'opened');
     const service=new MeasurementRuleCountsService(store,authority,{page:async()=>page(leaf,[item],0)},owner.measurementRuleCountMaterializer());

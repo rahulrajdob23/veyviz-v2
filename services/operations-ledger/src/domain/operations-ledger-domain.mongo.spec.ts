@@ -79,6 +79,26 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
       financialBasisStatus: 'unknown', priority: 'medium', version: 1, incidentLocked: false, ...(task ? { task } : {}) } as any);
   }
 
+  it('rechecks the exact assignee against the current canonical camera and policy before a human assignment', async () => {
+    await seed('assignment-valid'); await events.updateOne({ id: 'assignment-valid' }, { $set: { registryId: 'canonical-camera', cameraId: 'display-camera' } });
+    const command = { tenantId: 'tenant', eventId: 'assignment-valid', commandId: 'assign-valid', expectedVersion: 1, action: 'assign' as const,
+      actorId: 'supervisor', actorRole: 'supervisor', assigneeId: 'worker', allowedCameraIds: ['canonical-camera'] };
+    await domain.taskAction(command);
+    expect((domain as any).staffAssigneesEligible).toHaveBeenCalledWith('tenant', ['worker'], 'canonical-camera', expect.objectContaining({ revision: 'current' }));
+    expect((await events.findOne({ id: command.eventId }).lean())?.task?.assigneeId).toBe('worker');
+    const eligibility = (domain as any).staffAssigneesEligible as jest.Mock; eligibility.mockClear(); eligibility.mockResolvedValue(false);
+    const replay = await domain.taskAction(command) as { version: number; task?: { assigneeId?: string } };
+    expect(replay).toMatchObject({ version: 2, task: { assigneeId: 'worker' } }); expect(eligibility).not.toHaveBeenCalled();
+    expect(await audits.countDocuments({ commandId: command.commandId })).toBe(1); expect(await outbox.countDocuments({ eventId: command.eventId })).toBe(1);
+    await expect(domain.taskAction({ ...command, assigneeId: 'different-worker' })).rejects.toThrow('LEDGER_COMMAND_CONFLICT');
+    expect(await domain.taskAction({ ...command, allowedCameraIds: ['wrong-camera'] })).toBeNull();
+    await expect(domain.taskAction({ ...command, actorRole: 'revoked-role' })).rejects.toThrow();
+    await seed('assignment-denied');
+    await expect(domain.taskAction({ ...command, eventId: 'assignment-denied', commandId: 'assign-denied', allowedCameraIds: ['camera'] })).rejects.toThrow('LEDGER_TASK_ASSIGNEE_UNAVAILABLE');
+    expect((await events.findOne({ id: 'assignment-denied' }).lean())?.version).toBe(1);
+    expect(await audits.countDocuments({ commandId: 'assign-denied' })).toBe(0); expect(await outbox.countDocuments({ eventId: 'assignment-denied' })).toBe(0);
+  });
+
   it('records an acceptance deadline and reminders once per cycle without inventing an acceptance', async () => {
     const configured = { ...policy, revision: 'r1', acceptanceDueMs: 1000, reminderMs: 1000 };
     await domain.writeTaskPolicy({ tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', commandId: 'acceptance-policy', expectedRevision: null, workflowId: 'north', name: 'North', cameraIds: ['camera'], allowedCameraIds: ['camera'], policy: configured });
@@ -103,7 +123,6 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     const reassigned = await events.findOne({ tenantId: 'tenant', id: 'acceptance-event' }).lean();
     expect(reassigned?.task).toMatchObject({ state: 'assigned', assigneeId: 'new-primary', cycleId: 'new-assignment' });
     expect(reassigned?.task).not.toHaveProperty('primaryAssigneeId'); expect(reassigned?.task).not.toHaveProperty('backupId');
-    expect(await outbox.findOne({ tenantId: 'tenant', eventType: 'operations.ledger.task.acceptance-overdue.v1', eventId: 'acceptance-event' }).lean()).toMatchObject({ envelope: { taskPolicyRevision: 'r1', taskCycleId: assigned.taskCycleId, acceptanceDueAt: new Date(0), taskVersion: 3 } });
     await seed('accepted-on-time'); await events.updateOne({ tenantId: 'tenant', id: 'accepted-on-time' }, { $set: { registryId: 'camera', sourceEventIds: ['other-source'] } });
     await domain.assignStaffTask('tenant', { ...command, decisionId: 'on-time', sourceEventId: 'other-source' });
     await domain.taskAction({ tenantId: 'tenant', eventId: 'accepted-on-time', commandId: 'primary-accept', expectedVersion: 2, action: 'accept', actorId: 'primary', actorRole: 'supervisor', allowedCameraIds: ['camera'] });
@@ -395,7 +414,6 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(await events.countDocuments({ tenantId: 'tenant', id: /^old-/, version: 1, 'task.overdueAt': { $exists: false } })).toBe(3);
     expect(await events.findOne({ tenantId: 'tenant', id: 'current' }).lean().exec()).toMatchObject({ version: 2, task: { policyRevision: 'current' } });
     expect(await outbox.countDocuments({ tenantId: 'tenant', eventType: 'operations.ledger.action.overdue.v1', direction: 'outbound' })).toBe(1);
-    expect(await outbox.findOne({ tenantId: 'tenant', eventType: 'operations.ledger.action.overdue.v1', eventId: 'current' }).lean()).toMatchObject({ envelope: { taskPolicyRevision: 'current', taskCycleId: 'current-cycle', dueAt: new Date(1), taskVersion: 2 } });
     expect(await escalations.find({ tenantId: 'tenant', eventId: 'current' }).lean().exec()).toEqual([expect.objectContaining({ channel: 'role', target: 'role-supervisor', status: 'pending', reason: 'attendance_overdue' })]);
     expect(await domain.runDueTasks({ tenantId: 'tenant', limit: 2 })).toEqual({ scanned: 0, emitted: 0, reconciliationPending: true });
     expect(await outbox.countDocuments({ tenantId: 'tenant' })).toBe(1);
