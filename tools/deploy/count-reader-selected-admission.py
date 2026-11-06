@@ -9,7 +9,7 @@ BUILDER='gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a
 REPOSITORY='projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
 SERVICE_ACCOUNT='projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
 STAGES=('probe','install','admit','revoke','finalize')
-REQUIRED=('tools/deploy/count-reader-selected-runtime.cjs','tools/deploy/count-reader-selected-runtime.test.cjs','tools/deploy/count-reader-continuity.cjs','tools/deploy/count-reader-continuity.test.cjs','tools/deploy/count-reader-installed-probe.cjs','tools/deploy/count-reader-installed-probe.test.cjs','tools/deploy/central-source-cutover.cjs','tools/deploy/central-connected-runtime.cjs','tools/deploy/central-connected-profile.cjs','tools/deploy/reports-image-update.cjs','tools/deploy/cloud-runtime/install-toolchain.sh','tools/deploy/cloud-runtime/seal-runtime-originals.mjs','tools/deploy/count-reader-selected-admission.py','tools/deploy/count-reader-selected-admission.test.py')
+REQUIRED=('tools/deploy/count-reader-selected-runtime.cjs','tools/deploy/count-reader-selected-runtime.test.cjs','tools/deploy/count-reader-continuity.cjs','tools/deploy/count-reader-continuity.test.cjs','tools/deploy/count-reader-installed-probe.cjs','tools/deploy/count-reader-installed-probe.test.cjs','tools/deploy/central-source-cutover.cjs','tools/deploy/central-connected-runtime.cjs','tools/deploy/central-connected-profile.cjs','tools/deploy/reports-image-update.cjs','tools/deploy/cloud-runtime/install-toolchain.sh','tools/deploy/cloud-runtime/seal-runtime-originals.mjs','tools/deploy/count-reader-selected-admission.py','tools/deploy/count-reader-selected-admission.test.py','tools/deploy/count-reader-selected-bridge.test.py')
 SCRIPT='''set -euo pipefail
 umask 077
 test -d .git
@@ -55,7 +55,9 @@ test "$node_rc" = 0 || exit 1
 mkdir -m 700 "$root/python" || exit 1
 python3 tools/deploy/count-reader-selected-admission.test.py > "$root/python/output.log" 2>&1
 python_rc=$?
-if ! grep -Fx 'OK' "$root/python/output.log" >/dev/null; then python_rc=1; fi
+python3 tools/deploy/count-reader-selected-bridge.test.py > "$root/python/bridge-output.log" 2>&1
+bridge_rc=$?
+if test "$bridge_rc" != 0 || ! grep -Fx 'OK' "$root/python/output.log" >/dev/null || ! grep -Fx 'OK' "$root/python/bridge-output.log" >/dev/null; then python_rc=1; fi
 printf '%s\\n' "$python_rc" > "$root/python/status" || exit 1
 seal python || exit 1
 test "$python_rc" = 0

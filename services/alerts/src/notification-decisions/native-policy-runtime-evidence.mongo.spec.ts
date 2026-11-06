@@ -151,6 +151,17 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
     driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
   }
+  // Recovery intentionally swallows failures. On an unmet oracle only, expose fixed owner codes
+  // and known method names; do not print documents, transport errors or arbitrary messages.
+  async function diagnosePredicateOwner(child:MeasurementRuleCountsPolicyChild,scope:Parameters<MeasurementRuleCountsPolicyChild['reconcileOwned']>[0]){
+    try{await child.reconcileOwned(scope);}catch(error){
+      const codes=['native_policy_runtime_evidence_unavailable','predicate_source_evaluation_unavailable','predicate_count_trigger_unavailable','count_policy_child_unavailable','prepared_policy_operation_unavailable','response_policy_denied','measurement_rule_actionable_source_unavailable','configured_action_receipt_unavailable','measurement_immutable_occurrence_unavailable'];
+      const methods=['verifyOpening','preparePredicateCandidates','discover','execute','registerPredicateInSession','enrollPredicate','acquire','consumePredicateInSession','assertPredicateDiscoveryInSession','reconcileOpening'];
+      const message=error instanceof Error?error.message:'',stack=error instanceof Error?error.stack??'':'';
+      const code=codes.find(value=>message===value)??(error instanceof Error&&error.name==='ZodError'?'schema_error':'other');
+      const frames=methods.filter(value=>stack.includes(value));throw new Error(`fixture_predicate_owned_failure:${code}:${frames.join(',')||'none'}`);
+    }
+  }
   async function closeNative(){
     if(!native?.connection)return;const conn=native.connection,name=native.name;
     if(conn.name!==name||!/^i4_runtime_native_[a-f0-9]{32}$/.test(name))throw new Error('fixture_cleanup_scope');
@@ -857,6 +868,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','predicate-trigger'))).toBeNull();
     await rows().updateOne(revisionKey,{$set:{data:savedRevision.data}});
     for(let attempt=0;attempt<8;attempt++)await counts.reconcile(scope);
+    const predicateCursor=await store.transaction(tenantId,scopeKey(scope),tx=>tx.get<{through:number}>('policy_child','predicate-trigger'));
+    if(predicateCursor?.through!==2)await diagnosePredicateOwner(child,scope);
     expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','predicate-trigger'))).toMatchObject({through:2});
     const after=await state(),points=after.facts.filter(fact=>fact.kind==='rule'&&fact.status==='observed_occurrence'&&fact.predicateTransition);
     expect(points).toHaveLength(1);expect(points[0].episodeId).toBe(opening.milestone.episodeId);expect(points[0].openingSourceId).toBe(opening.open.sourceEventId);
@@ -885,6 +898,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       for(let attempt=0;attempt<predicateMilestones.length+6;attempt++)await counts.reconcile(scope);
       const dispositions=await rows().find({tenantId,policyId:scopeKey(scope),kind:'predicate-disposition','data.predicateIndex':0}).lean().exec();
       expect(dispositions.some(row=>row.data.status==='indeterminate'&&row.data.reason==='unknown_prior')).toBe(true);
+      if(dispositions.filter(row=>row.data.status==='proved').length!==1)await diagnosePredicateOwner(child,scope);
       expect(dispositions.filter(row=>row.data.status==='proved')).toHaveLength(1);
       const points=(await state()).facts.filter(fact=>fact.kind==='rule'&&fact.predicateTransition);expect(points).toHaveLength(1);
       const before=dispositions.map(row=>policyHash(row.data)).sort();await counts.reconcile(scope);

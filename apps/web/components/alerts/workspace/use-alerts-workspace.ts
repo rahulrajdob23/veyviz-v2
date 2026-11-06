@@ -132,8 +132,8 @@ export function useAlertsWorkspace(filters: WorkspaceFilters, enabled: boolean, 
       .then(async (queue) => {
         if (!active()) return;
         if (!Array.isArray(queue.data) || !queue.meta) throw new Error(w('invalidResponse'));
-        setState((previous) => ({ owner: requestOwner, key, queue,
-          facets: previous?.owner === requestOwner ? previous.facets : undefined }));
+        // Counts belong to the previous queue read until the matching facets reply arrives.
+        setState({ owner: requestOwner, key, queue, facets: undefined });
         setReadLiveRevision(Date.now());
         if (filters.alertId) return;
         if (!queue.meta.window) throw new Error(w('windowUnavailable'));
@@ -161,7 +161,7 @@ export function useAlertsWorkspace(filters: WorkspaceFilters, enabled: boolean, 
     seenStream.current={owner,response,connection};
     // Fetch authoritative ordering, counts and selected detail together after commit
     // or reconnect; a notification is never treated as a replacement Alert row.
-    const timer=window.setTimeout(()=>{if(isCurrentOwner(owner))refresh();},100);
+    const timer=window.setTimeout(()=>{if(isCurrentOwner(owner)){setDetailState(null);refresh();}},100);
     return()=>window.clearTimeout(timer);
   },[canRealtime,streams.scope,streams.responseRevision,streams.connectionRevision,scope,owner,isCurrentOwner,refresh]);
   useEffect(() => {

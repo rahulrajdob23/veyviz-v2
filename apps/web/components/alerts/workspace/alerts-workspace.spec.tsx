@@ -254,6 +254,15 @@ describe('Alerts reference workspace interactions', () => {
     expect(host.textContent).toContain('No incidents match this scope.');
     await act(async () => root.unmount());
   });
+  it('shows unavailable facet counts beside a refreshed critical row until matching counts arrive', async () => {
+    const host=document.createElement('div');const root=createRoot(host);const previous=data();
+    previous.facets={window:{from:1,to:200},generatedAt:200,total:2,detectionCount:2,olderCriticalCount:0,dimensions:{severity:[{id:'critical',count:2,critical:2,high:0,medium:0,low:0}],category:[],type:[],topology:[]}};
+    const render=(value:ReturnType<typeof data>)=><AlertsWorkspace data={value} filters={{windowMs:7_200_000,severity:'critical'}} onFilters={jest.fn()} onReset={jest.fn()} taxonomy={[]} taxonomyTrusted onTaxonomyChanged={jest.fn()} topology={[]} selected={null} onSelect={jest.fn()} linked={false} onExitLinked={jest.fn()} />;
+    try{await act(async()=>root.render(render(previous)));expect(host.querySelector('[aria-label="critical alerts"]')?.textContent).toContain('2');
+      const refreshed={...previous,rows:[{...incident,incidentSummary:'Unresolved critical reason'}],facets:undefined};await act(async()=>root.render(render(refreshed)));
+      expect(host.textContent).toContain('Unresolved critical reason');expect(host.querySelector('[aria-label="critical alerts"]')?.textContent).toContain('—');expect(host.querySelector('[aria-label="critical alerts"]')?.textContent).not.toContain('2');
+    }finally{await act(async()=>root.unmount());}
+  });
   it('resolves the floating player incident after the inspector selection moves to another incident', async () => {
     const host = document.createElement('div'); const root = createRoot(host);
     const first = { ...incident, triageStatus: 'new' as const, triageVersion: 0 };

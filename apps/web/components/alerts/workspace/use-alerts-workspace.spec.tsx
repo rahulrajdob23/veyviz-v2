@@ -397,6 +397,43 @@ describe('Alerts workspace ownership while mutations are pending', () => {
     } finally {await act(async()=>root.unmount());mockSelected=undefined;}
   });
 
+  it('does not pair a refreshed priority row with stale counts while facets are pending or fail', async () => {
+    jest.useFakeTimers();mockAccess.permissions.push('ws.tickets.execute');mockScope='owner-a';mockSelected='incident-owner-a';mockFilters={windowMs:7_200_000,severity:'critical'};
+    mockStream.scope='owner-a';mockStream.connectionRevision=1;mockStream.responseRevision=0;
+    let revision=0,failFacets:((error:Error)=>void)|undefined;const requested:string[]=[];
+    const facet=(count:number)=>({window:{from:1,to:200},generatedAt:200,total:count,detectionCount:count,olderCriticalCount:0,dimensions:{severity:[],category:[],type:[],topology:[]}});
+    fetchMock.mockImplementation(async (_scope,input)=>{const url=String(input);requested.push(url);if(url.endsWith('/preferences'))return response(preferences);
+      const priority={...row('owner-a'),severity:'critical',incidentSummary:revision?'Unresolved critical reason':'Previous critical reason'};
+      if(url.includes('/incidents/'))return response(priority);
+      if(url.includes('/facets?'))return revision===1 ? await new Promise<Response>((_resolve,reject)=>{failFacets=reject;}) : response(facet(revision===0?2:1));
+      return response({data:[priority],meta:{page:1,limit:50,total:1,window:{from:1,to:200},generatedAt:200,nextCursor:null,hasMore:false}});
+    });
+    const root=createRoot(document.createElement('div'));
+    try{
+      await act(async()=>{root.render(<Probe/>);await settle();});expect(current.facets?.total).toBe(2);
+      revision=1;mockStream.responseRevision++;await act(async()=>{root.render(<Probe/>);jest.advanceTimersByTime(100);await settle();});
+      await act(async()=>{jest.advanceTimersByTime(100);await settle();});
+      expect(current.rows[0].incidentSummary).toBe('Unresolved critical reason');expect(current.detail?.incidentSummary).toBe('Unresolved critical reason');expect(current.facets).toBeUndefined();expect(failFacets).toBeDefined();
+      await act(async()=>{failFacets!(new Error('facets unavailable'));await settle();});expect(current.facets).toBeUndefined();expect(current.error).toBeTruthy();
+      revision=2;mockStream.responseRevision++;await act(async()=>{root.render(<Probe/>);await settle();});await act(async()=>{jest.advanceTimersByTime(100);await settle();});
+      expect(current.rows[0].severity).toBe('critical');expect(current.rows[0].incidentSummary).toBe('Unresolved critical reason');expect(current.detail?.severity).toBe('critical');expect(current.facets?.total).toBe(1);
+      expect(requested.filter(url=>url.startsWith('/web-api/alerts?')||url.includes('/facets?')).every(url=>new URL(url,'https://staging.veyviz.com').searchParams.get('severity')==='critical')).toBe(true);
+    } finally {await act(async()=>root.unmount());jest.useRealTimers();mockAccess.permissions.splice(mockAccess.permissions.indexOf('ws.tickets.execute'),1);mockStream.scope=null;mockStream.connectionRevision=0;mockStream.responseRevision=0;mockSelected=undefined;mockFilters={windowMs:7_200_000};}
+  });
+
+  it('does not overlay a previous detail on a newer priority row when the committed-notice detail read fails', async () => {
+    jest.useFakeTimers();mockAccess.permissions.push('ws.tickets.execute');mockScope='owner-a';mockSelected='incident-owner-a';mockFilters={windowMs:7_200_000};mockStream.scope='owner-a';mockStream.connectionRevision=1;mockStream.responseRevision=0;
+    let changed=false;fetchMock.mockImplementation(async (_scope,input)=>{const url=String(input);if(url.endsWith('/preferences'))return response(preferences);
+      if(url.includes('/incidents/')){if(changed)throw new Error('detail unavailable');return response({...row('owner-a'),severity:'low'});}
+      if(url.includes('/facets?'))return response({window:{from:1,to:200},generatedAt:200,total:1,detectionCount:1,olderCriticalCount:0,dimensions:{severity:[],category:[],type:[],topology:[]}});
+      return response({data:[{...row('owner-a'),severity:changed?'critical':'low'}],meta:{page:1,limit:50,total:1,window:{from:1,to:200},generatedAt:200,nextCursor:null,hasMore:false}});});
+    const root=createRoot(document.createElement('div'));try{
+      await act(async()=>{root.render(<Probe/>);await settle();});expect(current.detail?.severity).toBe('low');
+      changed=true;mockStream.responseRevision++;await act(async()=>{root.render(<Probe/>);await settle();});await act(async()=>{jest.advanceTimersByTime(100);await settle();});
+      expect(current.rows[0].severity).toBe('critical');expect(current.detail).toBeNull();expect(current.detailError).toBeTruthy();
+    }finally{await act(async()=>root.unmount());jest.useRealTimers();mockAccess.permissions.splice(mockAccess.permissions.indexOf('ws.tickets.execute'),1);mockStream.scope=null;mockStream.connectionRevision=0;mockStream.responseRevision=0;mockSelected=undefined;}
+  });
+
   it('refreshes list, selected detail and facets after a committed response notice; discards a notice from the previous owner', async () => {
     jest.useFakeTimers();mockAccess.permissions.push('ws.tickets.execute');
     mockScope='owner-a';mockSelected='incident-owner-a';mockFilters={windowMs:7_200_000};
