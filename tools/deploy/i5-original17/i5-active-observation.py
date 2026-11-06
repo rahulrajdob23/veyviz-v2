@@ -12,7 +12,7 @@ oldProof=floor['ledgerPredecessors'];assert oldProof['termination']['oldUidsAbse
 for entry in oldProof['entries']:assert sorted(entry['containerIds'])==oldProof['termination']['observedTermination'][entry['uid']]
 assert drain['kind']=='i5-original17-alerts-drain-closure-v1' and drain['passed'] is True and drain['recovered'] is False and drain['originalFloorSha256']==os.environ['I5_FLOOR_MEMBER_SHA256']
 # Retained closure bytes are authenticated by the caller before their pinned hashes reach this process.
-selected='b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7'
+selected='7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb'
 legacy='sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee'
 if 'imageBinding' in floor or 'imageBindingSha256' in floor or 'imageBinding' in drain or 'imageBindingSha256' in drain:
  binding=floor.get('imageBinding');assert isinstance(binding,dict) and drain.get('imageBinding')==binding, 'I5_ACTIVE_BINDING_MISSING_OR_CHANGED'

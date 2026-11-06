@@ -96,10 +96,10 @@ def verify_original17_executed_steps(request, provider):
     return True
 
 
-I5_SELECTED_IMAGE_BINDING_SHA256 = 'b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7'
-I5_SELECTED_IMAGE_BINDING_FILE_SHA256 = 'f98bc556ba1e2d3310120d2ac5e868b2f654d4b0ab0e8291091149cdc1fde383'
-I5_SELECTED_IMAGE_REQUEST_SHA256 = 'e535bb01c511094a17b97d6f250f3d133d44bf1c7d22954aed03120bdff86328'
-I5_SELECTED_IMAGE_REQUEST = {'uri':'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/81b98614-aaf1-4731-9bed-0a7258509404/image-build-request.original.json','generation':'1793943678780244','sha256':I5_SELECTED_IMAGE_REQUEST_SHA256}
+I5_SELECTED_IMAGE_BINDING_SHA256 = '7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb'
+I5_SELECTED_IMAGE_BINDING_FILE_SHA256 = '9414b2f5ca04a9d23430966e3017b99c1377753151e41f9f69d2d1c4efc0bf31'
+I5_SELECTED_IMAGE_REQUEST_SHA256 = '56e0c42bf391d78499713f0599f7fb16fa54e8291d4bf6a3014a9ffe1381fae7'
+I5_SELECTED_IMAGE_REQUEST = {'uri':'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-build-request.original.json','generation':'1793957825203113','sha256':I5_SELECTED_IMAGE_REQUEST_SHA256}
 
 
 def selected_image_descriptor(descriptor, scope):

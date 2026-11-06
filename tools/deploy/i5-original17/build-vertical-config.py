@@ -63,7 +63,12 @@ def _build_representative_qualification_request(admission, inputs):
     names=['I5Original17ClosedRecipeTests','I5Original17FreshClockTests','I5TwoPhaseCapsuleTests.test_i5_both_phases_submit_exact_request_once','I5TwoPhaseCapsuleTests.test_i5_guard_index_and_unqualified_plan_changes_refuse','I5TwoPhaseCapsuleTests.test_i5_admission_cannot_spend_recovery_reserve','I5TwoPhaseCapsuleTests.test_regional_i5_common_admission_rejects_wrong_location','I5TwoPhaseCapsuleTests.test_i5_request_extra_step_or_secret_refused','I5TwoPhaseCapsuleTests.test_i5_actual_ledger_provider_and_input_pins','I5TwoPhaseCapsuleTests.test_i5_gateway_baseline_and_scope_refused_from_valid_floor','I5TwoPhaseCapsuleTests.test_i5_full_suite_fixture_closure_and_tamper_refusal']
     suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(n,m) for n in names);r=unittest.TextTestRunner(verbosity=2).run(suite);assert r.wasSuccessful() and r.testsRun==17 and not r.skipped
     PY
+    python3 tools/deploy/i5-original17/build-vertical-config.test.py
     node --test tools/deploy/i5-original17/ledger-original17-adapter.test.cjs
+    node --test --test-reporter=tap tools/deploy/i5-original17/ledger-migration-metadata.test.cjs > /workspace/results/ledger-migration-metadata.tap
+    grep -Eq '^# tests [1-9][0-9]*$$' /workspace/results/ledger-migration-metadata.tap
+    grep -Fx '# skipped 0' /workspace/results/ledger-migration-metadata.tap >/dev/null
+    grep -Fx '# todo 0' /workspace/results/ledger-migration-metadata.tap >/dev/null
     node tools/deploy/i5-original17/prepare-mongo-fixture.cjs
     node tools/deploy/i5-original17/prepare-race-runner.cjs
     node -e 'require("node:fs").writeFileSync("/workspace/results/baseline-fixture.json",Buffer.from(process.env.I5_BASELINE_B64,"base64"),{flag:"wx"});require("node:fs").writeFileSync("/workspace/inputs/qualification-plan.json",Buffer.from(process.env.I5_QUALIFICATION_PLAN_B64,"base64"),{flag:"wx"})'
@@ -81,6 +86,7 @@ def _build_representative_qualification_request(admission, inputs):
     PY
 python3 tools/deploy/i5-original17/check-original17-assembly.py /workspace/inputs/original.json /workspace/results/assembled-fixture.json
 I5_ASSEMBLED_REQUEST=/workspace/results/assembled-fixture.json python3 tools/deploy/i5-original17/check-original17-assembly.test.py > /workspace/results/assembly-negative.log 2>&1
+cp /workspace/results/assembly-negative.json /workspace/results/legacy-assembly-negative.json
 printf 0 > /workspace/results/assembly-negative.status
 I5_SCOPE_FIXTURE=/workspace/results/scope.json I5_JOB_FIXTURE=/workspace/results/job.json node --test tools/deploy/i5-original17/carrier-reservation.test.cjs
     node --test tools/deploy/i5-original17/carrier-checkpoint.test.cjs
@@ -188,6 +194,7 @@ def _attach_successor_image_proof(request, admission, *, phase=False):
     provider_canonical_sha=''
     if not phase:
         plan=json.loads(q.pinned(admission['recipe']['qualificationPlan']));image=plan['images']['operations-ledger-service']
+        if image['providerNative']['sha256']!='15ce10aef3a90caf5fd49da5ad1516dc889233d8560d45332bdddf40c2c9a5d8':raise ValueError('I5_SUCCESSOR_PROVIDER_PIN_CHANGED')
         retained_provider=json.loads(q.pinned(image['providerNative']))
         if retained_provider.get('id')!=binding['providerId']:raise ValueError('I5_SUCCESSOR_OFFICIAL_PROVIDER_CHANGED')
         provider_canonical_sha=hashlib.sha256(json.dumps(retained_provider,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
@@ -198,11 +205,15 @@ def _attach_successor_image_proof(request, admission, *, phase=False):
     fetch=r"""set +e
 printf 1 > /workspace/results/successor-image-fetch.status
 ( set -e; [[ "$$BUILD_ID" =~ ^[a-f0-9-]{36}$$ ]]; umask 077; base=/run/veyviz-private/i5-successor-image-$$BUILD_ID; test ! -e "$$base" && test ! -L "$$base"; mkdir -m 700 "$$base"
-gcloud storage cat 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/81b98614-aaf1-4731-9bed-0a7258509404/image-build-request.original.json#1793943678780244' --project=veyviz-staging --quiet > "$$base/request.json"
-printf '%s  %s\n' e535bb01c511094a17b97d6f250f3d133d44bf1c7d22954aed03120bdff86328 "$$base/request.json" | sha256sum --check --strict
-gcloud builds describe 81b98614-aaf1-4731-9bed-0a7258509404 --project=veyviz-staging --region=asia-south1 --format=json > "$$base/provider.json"
-gcloud storage cat 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/81b98614-aaf1-4731-9bed-0a7258509404/image-defaults.safe.json#1793941824268062' --project=veyviz-staging --quiet > "$$base/proof.json"
-printf '%s  %s\n' ad0f7b93a9d502efff1e3375885d58084b97fa74527f3fd44c0b01f4f3bdf20b "$$base/proof.json" | sha256sum --check --strict
+gcloud storage cat 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-build-request.original.json#1793957825203113' --project=veyviz-staging --quiet > "$$base/request.json"
+printf '%s  %s\n' 56e0c42bf391d78499713f0599f7fb16fa54e8291d4bf6a3014a9ffe1381fae7 "$$base/request.json" | sha256sum --check --strict
+gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/stg133-20261010-r01/cloud-inputs/b4c1bc8a-b065-4d10-9a69-59683d59777f/assets/160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c.bin' /workspace/retention-public.pem --project=veyviz-staging --quiet
+printf '%s  %s\n' 160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c /workspace/retention-public.pem | sha256sum --check --strict
+gcloud storage cat 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/provider.original.json#1793957839945621' --project=veyviz-staging --quiet > "$$base/provider.original.json"
+printf '%s  %s\n' 15ce10aef3a90caf5fd49da5ad1516dc889233d8560d45332bdddf40c2c9a5d8 "$$base/provider.original.json" | sha256sum --check --strict
+gcloud builds describe a105c302-25d6-4ddc-bea8-191f598bc34b --project=veyviz-staging --region=asia-south1 --format=json > "$$base/provider.json"
+gcloud storage cat 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-defaults.safe.json#1793957588966463' --project=veyviz-staging --quiet > "$$base/proof.json"
+printf '%s  %s\n' ccbd849ccfaaa56e4559467fe09e6f5f86b8d77c5cbd778f38440c9b87231fde "$$base/proof.json" | sha256sum --check --strict
 ) >/dev/null 2>&1
 printf %s "$$?" > /workspace/results/successor-image-fetch.status; exit 0"""
     verify=r"""set +e
@@ -215,8 +226,8 @@ node - <<'NODE'
 const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const base='/run/veyviz-private/i5-successor-image-'+process.env.BUILD_ID,expected=JSON.parse(Buffer.from(process.env.I5_SELECTED_BINDING_B64,'base64'));
 const provider=JSON.parse(fs.readFileSync(base+'/provider.json'));
-const actual=require('./tools/deploy/i5-original17/i5-successor-image-verifier.cjs').verify({requestBytes:fs.readFileSync(base+'/request.json'),requestSha256:expected.requestSha256,provider,proofBytes:fs.readFileSync(base+'/proof.json'),proofSha256:expected.proofSha256,proofGeneration:expected.proofGeneration,sourceRevision:expected.sourceRevision,sourceTree:expected.sourceTree});
-const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);if(process.env.I5_SELECTED_PROVIDER_CANONICAL_SHA)assert.equal(crypto.createHash('sha256').update(canonical(provider)).digest('hex'),process.env.I5_SELECTED_PROVIDER_CANONICAL_SHA,'I5_SUCCESSOR_OFFICIAL_PROVIDER_CHANGED');assert.equal(canonical(actual),canonical(expected));assert.equal(crypto.createHash('sha256').update(canonical(actual)).digest('hex'),'b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7');
+const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);assert.equal(canonical(provider),canonical(JSON.parse(fs.readFileSync(base+'/provider.original.json'))),'I5_SUCCESSOR_OFFICIAL_PROVIDER_CHANGED');if(process.env.I5_SELECTED_PROVIDER_CANONICAL_SHA)assert.equal(crypto.createHash('sha256').update(canonical(provider)).digest('hex'),process.env.I5_SELECTED_PROVIDER_CANONICAL_SHA,'I5_SUCCESSOR_OFFICIAL_PROVIDER_CHANGED');
+const actual=require('./tools/deploy/i5-original17/i5-successor-image-verifier.cjs').verify({requestBytes:fs.readFileSync(base+'/request.json'),requestSha256:expected.requestSha256,provider,proofBytes:fs.readFileSync(base+'/proof.json'),proofSha256:expected.proofSha256,proofGeneration:expected.proofGeneration,sourceRevision:expected.sourceRevision,sourceTree:expected.sourceTree});assert.equal(canonical(actual),canonical(expected));assert.equal(crypto.createHash('sha256').update(canonical(actual)).digest('hex'),'7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb');
 fs.writeFileSync('/workspace/results/successor-image-binding.json',canonical(actual)+'\n',{flag:'wx',mode:384});
 NODE
 ) > /run/veyviz-private/i5-successor-image-$$BUILD_ID.verify.log 2>&1
@@ -230,8 +241,8 @@ rc=$$?; printf %s "$$rc" > /workspace/results/successor-image-proof.status; exit
 printf 1 > /workspace/results/successor-image-marker.status
 ( set -e; test "$$(cat /workspace/results/successor-image-proof.status)" = 0
 node - <<'NODE'
-const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');const selected=JSON.parse(fs.readFileSync('/workspace/results/successor-image-binding.json'));const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);assert.equal(crypto.createHash('sha256').update(canonical(selected)).digest('hex'),'b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7');
-const path='/workspace/results/'+process.env.I5_SELECTED_PROOF_NAME,record=JSON.parse(fs.readFileSync(path));assert(!Object.hasOwn(record,'imageBindingSha256'));record.imageBindingSha256='b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7';const raw=Buffer.from(JSON.stringify(record)+'\n');fs.writeFileSync(path,raw);
+const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');const selected=JSON.parse(fs.readFileSync('/workspace/results/successor-image-binding.json'));const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);assert.equal(crypto.createHash('sha256').update(canonical(selected)).digest('hex'),'7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb');
+const path='/workspace/results/'+process.env.I5_SELECTED_PROOF_NAME,record=JSON.parse(fs.readFileSync(path));assert(!Object.hasOwn(record,'imageBindingSha256'));record.imageBindingSha256='7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb';const raw=Buffer.from(JSON.stringify(record)+'\n');fs.writeFileSync(path,raw);
 for(const name of ['complete262-floor-profile.json','actual-floor-profile.json']){const profile='/workspace/results/'+name;if(fs.existsSync(profile)&&process.env.I5_SELECTED_PROOF_NAME==='proof.json'){const value=JSON.parse(fs.readFileSync(profile));value.qualifiedProofSha256=crypto.createHash('sha256').update(raw).digest('hex');fs.writeFileSync(profile,JSON.stringify(value)+'\n');}}
 NODE
 ) > /run/veyviz-private/i5-successor-image-$$BUILD_ID.marker.log 2>&1
@@ -242,6 +253,89 @@ printf %s "$$rc" > /workspace/results/successor-image-marker.status; exit 0"""
     request['steps'].insert(anchor,{'id':'mark-verified-successor-image','name':node,'entrypoint':'bash','args':['-c',marker],'env':['BUILD_ID=${BUILD_ID}','I5_SELECTED_PROOF_NAME='+('phase-proof.json' if phase else 'proof.json')],'volumes':volume})
     for step in request['steps']:
         if step['id']=='require-complete-source-proof':step['args'][-1]+='; test "$$(cat /workspace/results/successor-image-fetch.status)" = 0; test "$$(cat /workspace/results/successor-image-proof.status)" = 0; test "$$(cat /workspace/results/successor-image-marker.status)" = 0'
+    if not phase:
+        selected=r'''set +e
+printf 1 > /workspace/results/selected-source.status
+( set -euo pipefail; umask 077
+ test "$$(cat /workspace/results/complete262.status)" = 0
+ test "$$(cat /workspace/results/successor-image-proof.status)" = 0
+ test "$$(cat /workspace/results/carrier-execution.status)" = 0
+ base=/run/veyviz-private/i5-complete262-fixture
+ test -d "$$base" && test ! -L "$$base" && test -f "$$base/owner.marker" && test ! -L "$$base/owner.marker" && test "$$(cat "$$base/owner.marker")" = "$$BUILD_ID"
+ python3 - <<'PY'
+import importlib.util,json,pathlib,hashlib,os
+base=pathlib.Path('/run/veyviz-private/i5-complete262-fixture')
+admission=json.loads(pathlib.Path('/workspace/inputs/complete262/request-admission.json').read_bytes())
+p=pathlib.Path('/workspace/tools/deploy/mobile-csa-bridge-control.py');s=importlib.util.spec_from_file_location('selected_control',p);control=importlib.util.module_from_spec(s);s.loader.exec_module(control)
+p=pathlib.Path('/workspace/tools/deploy/i5-original17/assemble-original17-ledger.py');s=importlib.util.spec_from_file_location('selected_assembler',p);assembler=importlib.util.module_from_spec(s);s.loader.exec_module(assembler)
+r=admission['recipe'];binding=admission['imageBinding'];assert r['imageBinding']==binding
+request=assembler.assemble(json.loads(control.fresh_bytes(r['baseline'])),control.fresh_bytes(r['scope']),control.fresh_bytes(r['originalRequest']),None,binding['requestNative'])
+control.validate_i5_original17_request(request,admission,pathlib.Path('/workspace'))
+raw=(json.dumps(request,indent=2)+'\n').encode();assert hashlib.sha256(raw).hexdigest()==os.environ['I5_ACTUAL_REQUEST_SHA']
+for name,value in [('selected-request.json',raw),('selected-admission.json',(json.dumps(admission)+'\n').encode())]:
+ with (base/name).open('xb') as f:f.write(value)
+PY
+ node - <<'NODE'
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');const base='/run/veyviz-private/i5-complete262-fixture',source=base+'/members',out=base+'/selected-projection';for(const dir of [base,source]){const s=fs.lstatSync(dir);assert(s.isDirectory()&&!s.isSymbolicLink())}assert.equal(fs.readFileSync(base+'/owner.marker','utf8'),process.env.BUILD_ID);const names=['values.before.json','manifest.before.yaml','hooks.before.yaml','stored-release.before.private.json','runtime.before.private.json'],input={};for(const n of names){const f=path.join(source,n),s=fs.lstatSync(f);assert(s.isFile()&&!s.isSymbolicLink());const raw=fs.readFileSync(f,'utf8');input[n]=n.endsWith('.yaml')?raw:JSON.parse(raw)}const result=require('./tools/deploy/i5-original17/fixture-projection.cjs').project(input);fs.mkdirSync(out,{mode:0o700});for(const [n,v] of Object.entries(result.fixtures))fs.writeFileSync(path.join(out,n),typeof v==='string'?v:JSON.stringify(v)+'\n',{flag:'wx',mode:0o600});fs.writeFileSync(out+'/projection-representation.json',JSON.stringify(result.representation)+'\n',{flag:'wx',mode:0o600});
+NODE
+ printf '%s  %s\n' 9414b2f5ca04a9d23430966e3017b99c1377753151e41f9f69d2d1c4efc0bf31 /workspace/results/successor-image-binding.json | sha256sum --check --strict
+ cp /workspace/results/assembly-negative.json /workspace/results/legacy-assembly-negative.saved.json
+ I5_ORIGINAL17_REQUEST=/workspace/inputs/original.json I5_ASSEMBLED_REQUEST="$$base/selected-request.json" I5_REQUEST_SHA="$$I5_ACTUAL_REQUEST_SHA" I5_QUALIFIED_SUCCESSOR_AUDIT=1 python3 tools/deploy/i5-original17/check-original17-assembly.test.py
+ mv /workspace/results/assembly-negative.json /workspace/results/selected-assembly-negative.json
+ cp /workspace/results/legacy-assembly-negative.saved.json /workspace/results/assembly-negative.json
+ I5_ORIGINAL17_REQUEST=/workspace/inputs/original.json I5_QUALIFIED_SUCCESSOR_RECOVERY=1 I5_SELECTED_BINDING=/workspace/results/successor-image-binding.json bash tools/deploy/i5-original17/carrier-recovery.test.sh
+ proof=/run/veyviz-private/capture-proof-$$BUILD_ID
+ test -d "$$proof" && test ! -L "$$proof"
+ for pair in request.json:i5-successor-request.json provider.json:i5-successor-provider.json proof.json:i5-successor-defaults.json; do
+   src="/run/veyviz-private/i5-successor-image-$$BUILD_ID/$${pair%%:*}"; dst="$$proof/$${pair#*:}"
+   test -f "$$src" && test ! -L "$$src"; if test -e "$$dst"; then test -f "$$dst" && test ! -L "$$dst" && cmp -s "$$src" "$$dst"; else cp -n "$$src" "$$dst"; fi
+ done
+ mkdir /workspace/results/selected-carrier
+ I5_PHASE_PREVIEW_FIXTURE=1 node tools/deploy/i5-original17/carrier-execution-fixture.cjs "$$base/selected-request.json" "$$base/selected-projection" /workspace/results/selected-carrier/carrier.json /workspace/results/race-auto.native.log "$$base/selected-admission.json"
+ node - <<'NODE'
+const a=require('node:assert/strict'),fs=require('node:fs');const p=JSON.parse(fs.readFileSync('/workspace/results/i5-phase-preview.json'));a.deepEqual(p,{kind:'i5-phase-preview-source-fixture-v1',passed:true,cases:['floor','drain','active','floor-wrong-digest','drain-wrong-digest','drain-unauthorized','active-wrong-digest'],sourceFixtureOnly:true,runtimeAcceptance:false});const c=JSON.parse(fs.readFileSync('/workspace/results/selected-carrier/carrier.json'));a.equal(c.passed,true);a.equal(c.caseCount,18);a.equal(c.failedCount,0);const n=JSON.parse(fs.readFileSync('/workspace/results/selected-assembly-negative.json'));a.equal(n.testsRun,17);a.equal(n.passed,true);a.equal(n.skipped,0);
+NODE
+) > /run/veyviz-private/i5-complete262-fixture/selected-source.private.log 2>&1
+printf %s "$$?" > /workspace/results/selected-source.status; exit 0'''
+        anchor=next(i for i,item in enumerate(request['steps']) if item['id']=='complete262-remove-private-inputs')
+        request['steps'].insert(anchor,{'id':'selected-source-oracles','name':node,'entrypoint':'bash','args':['-c',selected],'env':['BUILD_ID=${BUILD_ID}','I5_ACTUAL_REQUEST_SHA='+plan['requestSha256']],'volumes':volume})
+        for step in request['steps']:
+            if step['id']=='require-complete-source-proof':step['args'][-1]+='; test "$$(cat /workspace/results/selected-source.status)" = 0'
+        seal=r'''set +e
+printf 1 > /workspace/results/selected-seal.status
+( set -euo pipefail; umask 077; [[ "$$BUILD_ID" =~ ^[a-f0-9-]{36}$$ ]]
+ parent=/run/veyviz-private/i5-complete262-fixture; test -d "$$parent" && test ! -L "$$parent" && test -f "$$parent/owner.marker" && test ! -L "$$parent/owner.marker" && test "$$(cat "$$parent/owner.marker")" = "$$BUILD_ID"
+ root=/run/veyviz-private/capture-$$BUILD_ID-selected-carrier-fixture; proof=/run/veyviz-private/capture-proof-$$BUILD_ID-selected-carrier-fixture
+ for dir in "$$root" "$$proof"; do if test ! -e "$$dir" && test ! -L "$$dir"; then mkdir -m 700 "$$dir"; fi; test -d "$$dir" && test ! -L "$$dir"; done
+ test -f "$$parent/selected-source.private.log" && test ! -L "$$parent/selected-source.private.log"; cp -n "$$parent/selected-source.private.log" "$$proof/selected-source.private.log"
+ for name in step2 step4 runtime; do file="/workspace/u1-private/i5-fixture-$$name-$$BUILD_ID-selected-carrier-fixture.mjs"; if test -e "$$file" || test -L "$$file"; then test -f "$$file" && test ! -L "$$file"; cp -n "$$file" "$$proof/selected-$$name.mjs"; fi; done
+ printf '%s  %s\n' 160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c /workspace/retention-public.pem | sha256sum --check --strict
+ node - <<'NODE'
+const fs=require('node:fs');const id=process.env.BUILD_ID,base='/run/veyviz-private/i5-complete262-fixture';fs.writeFileSync(base+'/selected-seal-input.json',JSON.stringify({roots:['/run/veyviz-private/capture-'+id+'-selected-carrier-fixture','/run/veyviz-private/capture-proof-'+id+'-selected-carrier-fixture'],publicKey:{path:'/workspace/retention-public.pem',sha256:'160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c'},buildId:id,attempt:'stg133-20261010-'+id})+'\n',{flag:'wx',mode:0o600});
+NODE
+ mkdir -p /workspace/results/selected-carrier
+ node tools/deploy/cloud-runtime/seal-runtime-originals.mjs "$$parent/selected-seal-input.json" /workspace/results/selected-carrier/originals.sealed.json >/dev/null
+) >/dev/null 2>&1
+printf %s "$$?" > /workspace/results/selected-seal.status; exit 0'''
+        retain=r'''set +e
+printf 1 > /workspace/results/selected-retain.status
+( set -euo pipefail; [[ "$$BUILD_ID" =~ ^[a-f0-9-]{36}$$ ]]; test "$$(cat /workspace/results/selected-seal.status)" = 0
+ gcloud storage cp --if-generation-match=0 /workspace/results/selected-carrier/originals.sealed.json "gs://veyviz-staging-release-evidence/release-evidence/i5-original17-source-qualification/$$BUILD_ID/selected-carrier-originals.sealed.json" --project=veyviz-staging --quiet
+) >/dev/null 2>&1
+printf %s "$$?" > /workspace/results/selected-retain.status; exit 0'''
+        clean=r'''set +e
+printf 1 > /workspace/results/selected-cleanup.status
+( set -euo pipefail; [[ "$$BUILD_ID" =~ ^[a-f0-9-]{36}$$ ]]; test "$$(cat /workspace/results/selected-retain.status)" = 0
+ parent=/run/veyviz-private/i5-complete262-fixture; test -d "$$parent" && test ! -L "$$parent" && test -f "$$parent/owner.marker" && test ! -L "$$parent/owner.marker" && test "$$(cat "$$parent/owner.marker")" = "$$BUILD_ID"
+ for name in step2 step4 runtime; do file="/workspace/u1-private/i5-fixture-$$name-$$BUILD_ID-selected-carrier-fixture.mjs"; if test -e "$$file" || test -L "$$file"; then test -f "$$file" && test ! -L "$$file"; rm -- "$$file"; fi; done
+ stub="/run/veyviz-private/carrier-stub-$$BUILD_ID-selected-carrier-fixture"; if test -e "$$stub" || test -L "$$stub"; then test -d "$$stub" && test ! -L "$$stub"; test -f "$$stub/git" && test ! -L "$$stub/git"; rm -- "$$stub/git"; rmdir -- "$$stub"; fi
+ for dir in "/run/veyviz-private/capture-$$BUILD_ID-selected-carrier-fixture" "/run/veyviz-private/capture-proof-$$BUILD_ID-selected-carrier-fixture"; do test -d "$$dir" && test ! -L "$$dir"; rm -r -- "$$dir"; test ! -e "$$dir"; done
+) >/dev/null 2>&1
+printf %s "$$?" > /workspace/results/selected-cleanup.status; exit 0'''
+        anchor=next(i for i,item in enumerate(request['steps']) if item['id']=='complete262-remove-private-inputs')
+        request['steps'][anchor:anchor]=[{'id':'seal-selected-originals','name':node,'entrypoint':'bash','args':['-c',seal],'env':['BUILD_ID=${BUILD_ID}'],'volumes':volume},{'id':'retain-selected-originals','name':cloud,'entrypoint':'bash','args':['-c',retain],'env':['BUILD_ID=${BUILD_ID}'],'volumes':volume},{'id':'cleanup-selected-originals','name':node,'entrypoint':'bash','args':['-c',clean],'env':['BUILD_ID=${BUILD_ID}'],'volumes':volume}]
+        for step in request['steps']:
+            if step['id']=='require-complete-source-proof':step['args'][-1]+='; for name in selected-seal selected-retain selected-cleanup; do test "$$(cat /workspace/results/$$name.status)" = 0; done'
     return request
 
 

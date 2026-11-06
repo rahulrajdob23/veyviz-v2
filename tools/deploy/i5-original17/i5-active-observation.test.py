@@ -19,8 +19,8 @@ class ActiveObservationTests(unittest.TestCase):
  def test_fresh_current_owners_produce_independent_two_sample_observations(self):
   self.assertEqual(self.run_source().returncode,0);x=json.loads((self.root/'i5-active-observation.json').read_bytes());self.assertEqual((len(x['after']),len(x['ledgerAfter'])),(2,2));self.assertEqual(x['kind'],'i5-pre-effect-drain-observation-v2')
  def selected_fixture(self):
-  binding={'activeDigest':'sha256:199cca4ea03330d8ff4f2abccc04bc971505c622858c204f8f41239a554493fc','floorDigest':'sha256:091c878dbf43142c6a208a96f9caeb959a6a45320f6affd48e5b8654948918c8','kind':'i5-ledger-image-binding-v1','proofGeneration':'1793941824268062','proofSha256':'ad0f7b93a9d502efff1e3375885d58084b97fa74527f3fd44c0b01f4f3bdf20b','providerId':'81b98614-aaf1-4731-9bed-0a7258509404','requestSha256':'e535bb01c511094a17b97d6f250f3d133d44bf1c7d22954aed03120bdff86328','sourceRevision':'1942194f19c3044774591ebec6b84627cb1154d8','sourceTree':'d917201e73cf318b03667d15e06f72221f64403c','variant':'qualified_successor'}
-  binding_hash='b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7'
+  binding={'activeDigest': 'sha256:90c28034cf81bf2d59e903be473c968c35ffaa9f4beb189d8e417303bc1fe4ee', 'floorDigest': 'sha256:7371fed1dc0b7954e259ab206ad044d30404cf7e45b24075dd5c154b50eded35', 'kind': 'i5-ledger-image-binding-v1', 'proofGeneration': '1793957588966463', 'proofSha256': 'ccbd849ccfaaa56e4559467fe09e6f5f86b8d77c5cbd778f38440c9b87231fde', 'providerId': 'a105c302-25d6-4ddc-bea8-191f598bc34b', 'requestSha256': '56e0c42bf391d78499713f0599f7fb16fa54e8291d4bf6a3014a9ffe1381fae7', 'sourceRevision': '1942194f19c3044774591ebec6b84627cb1154d8', 'sourceTree': 'd917201e73cf318b03667d15e06f72221f64403c', 'variant': 'qualified_successor'}
+  binding_hash='7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb'
   floor=json.loads((self.root/'i5-floor-member.original.json').read_bytes());floor.update(imageBinding=binding,imageBindingSha256=binding_hash,ledgerDigest=binding['floorDigest']);self.write('i5-floor-member.original.json','I5_FLOOR_MEMBER_SHA256',floor)
   drain=json.loads((self.root/'i5-drain-member.original.json').read_bytes());drain.update(imageBinding=binding,imageBindingSha256=binding_hash,originalFloorSha256=self.env['I5_FLOOR_MEMBER_SHA256']);self.write('i5-drain-member.original.json','I5_DRAIN_MEMBER_SHA256',drain)
   for item in self.work['items']:
@@ -32,14 +32,17 @@ class ActiveObservationTests(unittest.TestCase):
   self.selected_fixture();result=self.run_source();self.assertEqual(result.returncode,0,result.stderr.decode());self.assertEqual(len(json.loads((self.root/'i5-active-observation.json').read_bytes())['ledgerAfter']),2)
  def test_selected_missing_changed_or_foreign_binding_is_rejected(self):
   floor,drain,baseline=self.selected_fixture()
-  for mode in ('missing','changed','foreign','baseline'):
+  for mode in ('missing','changed','foreign','old','baseline'):
    f=json.loads(json.dumps(floor));d=json.loads(json.dumps(drain));b=json.loads(json.dumps(baseline))
    if mode=='missing':del d['imageBinding']
    elif mode=='changed':d['imageBinding']['floorDigest']='sha256:'+'f'*64
    elif mode=='foreign':f['imageBinding']['floorDigest']=d['imageBinding']['floorDigest']='sha256:'+'f'*64
+   elif mode=='old':
+    old_binding={'activeDigest':'sha256:199cca4ea03330d8ff4f2abccc04bc971505c622858c204f8f41239a554493fc','floorDigest':'sha256:091c878dbf43142c6a208a96f9caeb959a6a45320f6affd48e5b8654948918c8','kind':'i5-ledger-image-binding-v1','proofGeneration':'1793941824268062','proofSha256':'ad0f7b93a9d502efff1e3375885d58084b97fa74527f3fd44c0b01f4f3bdf20b','providerId':'81b98614-aaf1-4731-9bed-0a7258509404','requestSha256':'e535bb01c511094a17b97d6f250f3d133d44bf1c7d22954aed03120bdff86328','sourceRevision':'1942194f19c3044774591ebec6b84627cb1154d8','sourceTree':'d917201e73cf318b03667d15e06f72221f64403c','variant':'qualified_successor'}
+    f['imageBinding']=d['imageBinding']=old_binding;f['imageBindingSha256']=d['imageBindingSha256']='b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7'
    else:b['ledgerDigest']='sha256:'+'f'*64
    self.write('i5-floor-member.original.json','I5_FLOOR_MEMBER_SHA256',f);d['originalFloorSha256']=self.env['I5_FLOOR_MEMBER_SHA256'];self.write('i5-drain-member.original.json','I5_DRAIN_MEMBER_SHA256',d);self.write('i5-active-baseline.json','I5_ACTIVE_BASELINE_SHA256',b)
-   result=self.run_source();self.assertNotEqual(result.returncode,0);self.assertIn({'missing':'I5_ACTIVE_BINDING_MISSING_OR_CHANGED','changed':'I5_ACTIVE_BINDING_MISSING_OR_CHANGED','foreign':'I5_ACTIVE_BINDING_FOREIGN','baseline':'I5_ACTIVE_BASELINE_CHANGED'}[mode],result.stderr.decode());self.assertFalse((self.root/'i5-active-observation.json').exists())
+   result=self.run_source();self.assertNotEqual(result.returncode,0);self.assertIn({'missing':'I5_ACTIVE_BINDING_MISSING_OR_CHANGED','changed':'I5_ACTIVE_BINDING_MISSING_OR_CHANGED','foreign':'I5_ACTIVE_BINDING_FOREIGN','old':'I5_ACTIVE_BINDING_HASH_CHANGED','baseline':'I5_ACTIVE_BASELINE_CHANGED'}[mode],result.stderr.decode());self.assertFalse((self.root/'i5-active-observation.json').exists())
  def test_nonzero_ledger_count_or_orphan_owner_refuses(self):
   self.env['I5_FIXTURE_COUNT']='1';self.assertNotEqual(self.run_source().returncode,0);self.assertFalse((self.root/'i5-active-observation.json').exists());self.env.pop('I5_FIXTURE_COUNT');self.work['items'].append({'kind':'Pod','metadata':{'uid':'orphan'},'spec':{'containers':[{'name':'alerts-service'}]}});pathlib.Path(self.env['I5_FIXTURE_WORKLOADS']).write_text(json.dumps(self.work));self.assertNotEqual(self.run_source().returncode,0)
 if __name__=='__main__':unittest.main()

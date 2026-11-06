@@ -14,7 +14,7 @@ changed={0:{'SCRIPT_B64','BASELINE_REVISION','BASELINE_VALUES_SHA256','BASELINE_
 scope_env=e(b['steps'][2]); scope=json.loads(base64.b64decode(scope_env['LEDGER_SCOPE_B64'],validate=True)); successor='imageBinding' in scope
 if successor:
  canonical=json.dumps(scope['imageBinding'],sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
- assert hashlib.sha256(canonical).hexdigest()==scope.get('imageBindingSha256')=='b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7','I5_IMAGE_BINDING_CHANGED'
+ assert hashlib.sha256(canonical).hexdigest()==scope.get('imageBindingSha256')=='7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb','I5_IMAGE_BINDING_CHANGED'
  changed[0]|={'I5_SUCCESSOR_MODE','I5_SUCCESSOR_REQUEST_URI','I5_SUCCESSOR_REQUEST_GENERATION','I5_SUCCESSOR_REQUEST_SHA256'}
  changed[2]|={'I5_SUCCESSOR_VERIFIER_B64','I5_SUCCESSOR_VERIFIER_SHA256','I5_IMAGE_BINDING_HELPER_B64','I5_IMAGE_BINDING_HELPER_SHA256'}
 else: assert 'imageBindingSha256' not in scope,'I5_IMAGE_LEGACY_BINDING_REFUSED'
@@ -28,7 +28,7 @@ for i,(x,y) in enumerate(zip(a['steps'],b['steps'])):
  assert len(new)==len(y.get('env',[]))
 if successor:
  z=e(b['steps'][0]); assert z['I5_SUCCESSOR_MODE']=='qualified_successor','I5_SUCCESSOR_MODE_CHANGED'
- assert z['I5_SUCCESSOR_REQUEST_URI']=='gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/81b98614-aaf1-4731-9bed-0a7258509404/image-build-request.original.json' and z['I5_SUCCESSOR_REQUEST_GENERATION']=='1793943678780244' and z['I5_SUCCESSOR_REQUEST_SHA256']==scope['imageBinding']['requestSha256'],'I5_SUCCESSOR_REQUEST_CHANGED'
+ assert z['I5_SUCCESSOR_REQUEST_URI']=='gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-build-request.original.json' and z['I5_SUCCESSOR_REQUEST_GENERATION']=='1793957825203113' and z['I5_SUCCESSOR_REQUEST_SHA256']==scope['imageBinding']['requestSha256'],'I5_SUCCESSOR_REQUEST_CHANGED'
  z=e(b['steps'][2])
  for key,name in [('I5_SUCCESSOR_VERIFIER','i5-successor-image-verifier.cjs'),('I5_IMAGE_BINDING_HELPER','i5-ledger-image-binding.cjs')]:
   payload=base64.b64decode(z[key+'_B64'],validate=True); assert hashlib.sha256(payload).hexdigest()==z[key+'_SHA256'] and payload==(pathlib.Path(__file__).parent/name).read_bytes(),'I5_SUCCESSOR_HELPER_CHANGED'

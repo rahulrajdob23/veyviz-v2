@@ -60,10 +60,10 @@ if test "${I5_QUALIFIED_SUCCESSOR_RECOVERY:-0}" = 1; then
  : "${I5_SELECTED_BINDING:?}"
  python3 - "$I5_SELECTED_BINDING" "$p/ledger-scope.json" <<'PYBIND'
 import hashlib,json,pathlib,sys
-binding=json.loads(pathlib.Path(sys.argv[1]).read_bytes()); canonical=json.dumps(binding,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode(); digest=hashlib.sha256(canonical).hexdigest(); assert digest=='b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7'
+binding=json.loads(pathlib.Path(sys.argv[1]).read_bytes()); canonical=json.dumps(binding,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode(); digest=hashlib.sha256(canonical).hexdigest(); assert digest=='7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb'
 pathlib.Path(sys.argv[2]).write_text(json.dumps({'phase':'floor','imageBinding':binding,'imageBindingSha256':digest}))
 PYBIND
- floor=sha256:091c878dbf43142c6a208a96f9caeb959a6a45320f6affd48e5b8654948918c8; active=sha256:199cca4ea03330d8ff4f2abccc04bc971505c622858c204f8f41239a554493fc
+ floor=sha256:7371fed1dc0b7954e259ab206ad044d30404cf7e45b24075dd5c154b50eded35; active=sha256:90c28034cf81bf2d59e903be473c968c35ffaa9f4beb189d8e417303bc1fe4ee
  for phase in floor drain active; do
   python3 - "$p/ledger-scope.json" "$phase" <<'PYPHASE'
 import json,pathlib,sys

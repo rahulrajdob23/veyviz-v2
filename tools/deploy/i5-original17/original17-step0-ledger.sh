@@ -115,14 +115,14 @@ python3 "$proof/ledger-native-verify.py"
 
 # Successor image provenance is separate from the archived migration evidence above.
 if test "${I5_SUCCESSOR_MODE:-}" = qualified_successor; then
- test "$I5_SUCCESSOR_REQUEST_URI" = 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/81b98614-aaf1-4731-9bed-0a7258509404/image-build-request.original.json'
- test "$I5_SUCCESSOR_REQUEST_GENERATION" = 1793943678780244
- test "$I5_SUCCESSOR_REQUEST_SHA256" = e535bb01c511094a17b97d6f250f3d133d44bf1c7d22954aed03120bdff86328
+ test "$I5_SUCCESSOR_REQUEST_URI" = 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-build-request.original.json'
+ test "$I5_SUCCESSOR_REQUEST_GENERATION" = 1793957825203113
+ test "$I5_SUCCESSOR_REQUEST_SHA256" = 56e0c42bf391d78499713f0599f7fb16fa54e8291d4bf6a3014a9ffe1381fae7
  gcloud storage cp "$I5_SUCCESSOR_REQUEST_URI#$I5_SUCCESSOR_REQUEST_GENERATION" "$proof/i5-successor-request.json" --project=veyviz-staging --quiet
  printf '%s  %s\n' "$I5_SUCCESSOR_REQUEST_SHA256" "$proof/i5-successor-request.json" | sha256sum --check --strict >/dev/null
- gcloud builds describe 81b98614-aaf1-4731-9bed-0a7258509404 --project=veyviz-staging --region=asia-south1 --format=json > "$proof/i5-successor-provider.json"
- gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/81b98614-aaf1-4731-9bed-0a7258509404/image-defaults.safe.json#1793941824268062' "$proof/i5-successor-defaults.json" --project=veyviz-staging --quiet
- printf '%s  %s\n' ad0f7b93a9d502efff1e3375885d58084b97fa74527f3fd44c0b01f4f3bdf20b "$proof/i5-successor-defaults.json" | sha256sum --check --strict >/dev/null
+ gcloud builds describe a105c302-25d6-4ddc-bea8-191f598bc34b --project=veyviz-staging --region=asia-south1 --format=json > "$proof/i5-successor-provider.json"
+ gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-defaults.safe.json#1793957588966463' "$proof/i5-successor-defaults.json" --project=veyviz-staging --quiet
+ printf '%s  %s\n' ccbd849ccfaaa56e4559467fe09e6f5f86b8d77c5cbd778f38440c9b87231fde "$proof/i5-successor-defaults.json" | sha256sum --check --strict >/dev/null
 elif test -n "${I5_SUCCESSOR_MODE:-}"; then
  echo I5_SUCCESSOR_MODE_REFUSED >&2; exit 1
 fi

@@ -17,7 +17,7 @@ def assemble(c, scope, base, phase_input=None, image_request=None):
     if selected is not None:
         assert isinstance(selected,dict)
         canonical=json.dumps(selected,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
-        assert hashlib.sha256(canonical).hexdigest()==s.get("imageBindingSha256")=="b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7"
+        assert hashlib.sha256(canonical).hexdigest()==s.get("imageBindingSha256")=="7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb"
         assert selected.get("kind")=="i5-ledger-image-binding-v1" and selected.get("variant")=="qualified_successor"
         floor=selected["floorDigest"];active=selected["activeDigest"]
     else:
@@ -51,7 +51,7 @@ def assemble(c, scope, base, phase_input=None, image_request=None):
      x=(D/name).read_bytes();put(i,k+"_B64",b64(x));put(i,k+"_SHA256",sha(x));return x
     for i in (2,4,7,11,13):put(i,"NODE_PATH","/workspace/node_modules")
     if selected is not None:
-     assert image_request=={"uri":"gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/81b98614-aaf1-4731-9bed-0a7258509404/image-build-request.original.json","generation":"1793943678780244","sha256":selected["requestSha256"]}
+     assert image_request=={"uri":"gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-build-request.original.json","generation":"1793957825203113","sha256":selected["requestSha256"]}
      put(0,"I5_SUCCESSOR_MODE","qualified_successor")
      put(0,"I5_SUCCESSOR_REQUEST_URI",image_request["uri"]);put(0,"I5_SUCCESSOR_REQUEST_GENERATION",image_request["generation"]);put(0,"I5_SUCCESSOR_REQUEST_SHA256",image_request["sha256"])
      bind(2,"I5_SUCCESSOR_VERIFIER","i5-successor-image-verifier.cjs");bind(2,"I5_IMAGE_BINDING_HELPER","i5-ledger-image-binding.cjs")

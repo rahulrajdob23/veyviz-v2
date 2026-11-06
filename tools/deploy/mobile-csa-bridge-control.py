@@ -2070,10 +2070,10 @@ def validate_me_image_only_request(request, admission):
     require(len(guards) == 1 and guards[0].get('allowFailure', False) is False and not guards[0].get('allowExitCodes'), 'ME_IMAGE_MANDATORY_CLOUD_GUARD_REQUIRED')
 
 
-I5_QUALIFIED_LEDGER_BINDING = MappingProxyType({'activeDigest': 'sha256:199cca4ea03330d8ff4f2abccc04bc971505c622858c204f8f41239a554493fc', 'floorDigest': 'sha256:091c878dbf43142c6a208a96f9caeb959a6a45320f6affd48e5b8654948918c8', 'kind': 'i5-ledger-image-binding-v1', 'proofGeneration': '1793941824268062', 'proofSha256': 'ad0f7b93a9d502efff1e3375885d58084b97fa74527f3fd44c0b01f4f3bdf20b', 'providerId': '81b98614-aaf1-4731-9bed-0a7258509404', 'requestSha256': 'e535bb01c511094a17b97d6f250f3d133d44bf1c7d22954aed03120bdff86328', 'sourceRevision': '1942194f19c3044774591ebec6b84627cb1154d8', 'sourceTree': 'd917201e73cf318b03667d15e06f72221f64403c', 'variant': 'qualified_successor'})
-I5_QUALIFIED_LEDGER_BINDING_SHA256 = 'b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7'
-I5_QUALIFIED_LEDGER_BINDING_FILE_SHA256 = 'f98bc556ba1e2d3310120d2ac5e868b2f654d4b0ab0e8291091149cdc1fde383'
-I5_QUALIFIED_LEDGER_REQUEST_NATIVE = MappingProxyType({'uri': 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/81b98614-aaf1-4731-9bed-0a7258509404/image-build-request.original.json', 'generation': '1793943678780244', 'sha256': 'e535bb01c511094a17b97d6f250f3d133d44bf1c7d22954aed03120bdff86328'})
+I5_QUALIFIED_LEDGER_BINDING = MappingProxyType({'activeDigest': 'sha256:90c28034cf81bf2d59e903be473c968c35ffaa9f4beb189d8e417303bc1fe4ee', 'floorDigest': 'sha256:7371fed1dc0b7954e259ab206ad044d30404cf7e45b24075dd5c154b50eded35', 'kind': 'i5-ledger-image-binding-v1', 'proofGeneration': '1793957588966463', 'proofSha256': 'ccbd849ccfaaa56e4559467fe09e6f5f86b8d77c5cbd778f38440c9b87231fde', 'providerId': 'a105c302-25d6-4ddc-bea8-191f598bc34b', 'requestSha256': '56e0c42bf391d78499713f0599f7fb16fa54e8291d4bf6a3014a9ffe1381fae7', 'sourceRevision': '1942194f19c3044774591ebec6b84627cb1154d8', 'sourceTree': 'd917201e73cf318b03667d15e06f72221f64403c', 'variant': 'qualified_successor'})
+I5_QUALIFIED_LEDGER_BINDING_SHA256 = '7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb'
+I5_QUALIFIED_LEDGER_BINDING_FILE_SHA256 = '9414b2f5ca04a9d23430966e3017b99c1377753151e41f9f69d2d1c4efc0bf31'
+I5_QUALIFIED_LEDGER_REQUEST_NATIVE = MappingProxyType({'uri': 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-build-request.original.json', 'generation': '1793957825203113', 'sha256': '56e0c42bf391d78499713f0599f7fb16fa54e8291d4bf6a3014a9ffe1381fae7'})
 I5_QUALIFIED_GATEWAY_BASELINE = 'sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a'
 
 

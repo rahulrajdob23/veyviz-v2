@@ -3,7 +3,7 @@
 const crypto=require('node:crypto'),assert=require('node:assert/strict');
 const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const digest=x=>crypto.createHash('sha256').update(canonical(x)).digest('hex');
-const SELECTED='b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7';
+const SELECTED='7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb';
 const legacy=Object.freeze({kind:'i5-ledger-image-binding-v1',variant:'legacy_archived',sourceRevision:'f86c44ffb12efeffa08bbedd48aa6d777282cc8a',providerId:'e1762bcd-3ca3-4b12-bcc6-9a8f9a930d05',floorDigest:'sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee',activeDigest:'sha256:fb58b785f361db07d4be309119649858a79c432bc46d677dc601bb852f3b2af6'});
 function select(scope,official){
  assert(scope&&typeof scope==='object'&&!Array.isArray(scope),'I5_IMAGE_SCOPE_REQUIRED');

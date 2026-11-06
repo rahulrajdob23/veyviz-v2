@@ -4,7 +4,7 @@ const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:a
 const migration=require('./ledger-migration.cjs');
 function deriveScope(c,hooks,raw,leaseId,phaseRaw=null,verifyMember,imageBinding=null){
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex'),canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
-if(imageBinding!==null){assert(imageBinding&&typeof imageBinding==='object'&&!Array.isArray(imageBinding),'I5_IMAGE_BINDING_REQUIRED');assert.equal(sha(canonical(imageBinding)),'b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7','I5_IMAGE_BINDING_CHANGED');assert.equal(imageBinding.kind,'i5-ledger-image-binding-v1');assert.equal(imageBinding.variant,'qualified_successor');}const floor=imageBinding?.floorDigest??'sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee';
+if(imageBinding!==null){assert(imageBinding&&typeof imageBinding==='object'&&!Array.isArray(imageBinding),'I5_IMAGE_BINDING_REQUIRED');assert.equal(sha(canonical(imageBinding)),'7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb','I5_IMAGE_BINDING_CHANGED');assert.equal(imageBinding.kind,'i5-ledger-image-binding-v1');assert.equal(imageBinding.variant,'qualified_successor');}const floor=imageBinding?.floorDigest??'sha256:d6ad9294ab1c1f93c1cf8d78c9ff188ae0c17d8e8e54a9dd1bf99858e32602ee';
 assert.equal(sha(raw),'233f080e38e18686550a85cd420a299cfdba7d22773d3af4905eceef50a83aa3');assert(c.baselineRevision>257&&c.ledgerJobLeaseId===leaseId);
 let phaseResult=null,phaseCandidate=null;
 if(phaseRaw!==null){

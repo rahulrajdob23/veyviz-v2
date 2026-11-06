@@ -49,9 +49,9 @@ try{
     assert.equal(fs.readFileSync('/workspace/results/successor-image-proof.status','utf8').trim(),'0','I5_CAPTURED262_SUCCESSOR_UNVERIFIED');
     const bindingPath='/workspace/results/successor-image-binding.json',requestPath='/run/veyviz-private/i5-successor-image-'+process.env.BUILD_ID+'/request.json';
     const bindingRaw=fs.readFileSync(bindingPath),requestRaw=fs.readFileSync(requestPath);
-    assert.equal(sha(bindingRaw),'f98bc556ba1e2d3310120d2ac5e868b2f654d4b0ab0e8291091149cdc1fde383','I5_CAPTURED262_SUCCESSOR_BINDING_CHANGED');
-    assert.equal(sha(requestRaw),'e535bb01c511094a17b97d6f250f3d133d44bf1c7d22954aed03120bdff86328','I5_CAPTURED262_SUCCESSOR_REQUEST_CHANGED');
-    const descriptor={binding:{path:bindingPath,sha256:sha(bindingRaw)},request:{path:requestPath,sha256:sha(requestRaw)},requestNative:{uri:'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/81b98614-aaf1-4731-9bed-0a7258509404/image-build-request.original.json',generation:'1793943678780244',sha256:sha(requestRaw)}};
+    assert.equal(sha(bindingRaw),'9414b2f5ca04a9d23430966e3017b99c1377753151e41f9f69d2d1c4efc0bf31','I5_CAPTURED262_SUCCESSOR_BINDING_CHANGED');
+    assert.equal(sha(requestRaw),'56e0c42bf391d78499713f0599f7fb16fa54e8291d4bf6a3014a9ffe1381fae7','I5_CAPTURED262_SUCCESSOR_REQUEST_CHANGED');
+    const descriptor={binding:{path:bindingPath,sha256:sha(bindingRaw)},request:{path:requestPath,sha256:sha(requestRaw)},requestNative:{uri:'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-build-request.original.json',generation:'1793957825203113',sha256:sha(requestRaw)}};
     admission.imageBinding=descriptor;admission.recipe.imageBinding=descriptor;
   }else assert(!process.env.I5_SELECTED_MODE,'I5_CAPTURED262_SUCCESSOR_MODE_REFUSED');
   fs.writeFileSync(out+'/request-admission.json',JSON.stringify(admission),{flag:'wx',mode:0o600});

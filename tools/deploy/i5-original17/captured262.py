@@ -53,7 +53,7 @@ def validate_plan_shape(plan, image_binding=None):
               ('sourceArchive','938f0c6e838cff5e29f76bda89265670bd6ed2d262d1b5be0702fafa3aa5e4d5'),
               ('buildConfig','d0f4922f18db91f0b1a6111b6abd0437684d70359cdac17619ab94529bd169e5')]
     else:
-        require(type(image_binding) is dict and CAPTURE.canonical_sha(image_binding)=='b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7' and
+        require(type(image_binding) is dict and CAPTURE.canonical_sha(image_binding)=='7c84ad49bb2eeb43ec37638d02699a32366eeb22a4677562d60d32a759af66eb' and
                 image_binding.get('kind')=='i5-ledger-image-binding-v1' and image_binding.get('variant')=='qualified_successor' and
                 image['toDigest']==image_binding['floorDigest'] and image['sourceRevision']==image_binding['sourceRevision'],
                 'I5_CAPTURED262_FLOOR_IMAGE_CHANGED')

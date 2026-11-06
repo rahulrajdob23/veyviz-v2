@@ -10,6 +10,8 @@ function verify({requestBytes,requestSha256,provider,proofBytes,proofSha256,proo
  assert(Buffer.isBuffer(proofBytes)&&sha(proofBytes)===proofSha256&&hash.test(proofSha256)&&/^[1-9][0-9]*$/.test(proofGeneration),'I5_SUCCESSOR_PROOF_CHANGED');
  assert(rev.test(sourceRevision)&&rev.test(sourceTree),'I5_SUCCESSOR_SOURCE_REFUSED');
  const request=JSON.parse(requestBytes),proof=JSON.parse(proofBytes),id=provider.id;
+ assert(request.options?.requestedVerifyOption==='VERIFIED','I5_SUCCESSOR_REQUEST_PROVENANCE_REFUSED');
+ assert(provider.options?.requestedVerifyOption==='VERIFIED','I5_SUCCESSOR_PROVIDER_PROVENANCE_REFUSED');
  assert(/^[a-f0-9-]{36}$/.test(id||'')&&provider.projectId==='veyviz-staging'&&provider.status==='SUCCESS'&&/\/locations\/asia-south1\/builds\//.test(provider.name||''),'I5_SUCCESSOR_PROVIDER_REFUSED');
  const source=request.source?.connectedRepository;assert(source?.repository==='projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'&&source.revision===sourceRevision&&canonical(provider.source?.connectedRepository)===canonical(source),'I5_SUCCESSOR_SOURCE_CHANGED');assert(request.serviceAccount==='projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'&&provider.serviceAccount===request.serviceAccount,'I5_SUCCESSOR_SERVICE_ACCOUNT_CHANGED');
  assert(!request.secrets&&!request.availableSecrets&&Array.isArray(request.steps)&&request.steps.map(x=>x.id).join('|')===ids.join('|'),'I5_SUCCESSOR_RECIPE_REFUSED');
