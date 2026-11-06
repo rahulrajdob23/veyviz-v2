@@ -7,6 +7,7 @@ import hashlib
 import io
 
 import tarfile
+import zlib
 
 import json
 
@@ -20,7 +21,11 @@ KINDS=('iam','indexes','recovery')
 
 MEMBER_FIELDS=set('providerId region providerResourceName providerSha256 readbackUri readbackGeneration readbackSha256 sourceRevision stepScriptSha256'.split())
 
-STEP_FIELDS=('id','name','entrypoint','args','env','waitFor','timeout')
+STEP_FIELDS=('id','name','entrypoint','args','env','waitFor','timeout','volumes')
+
+IMAGE_STEP_IDS=['verify-release-provenance', 'admit-source', 'build-component-image', 'inspect-image', 'retain-safe-image-proof']
+
+BUILD_ACCOUNT='projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
 
 GATES={'I4_CONFIGURED_PATH_QUALIFIED':False,'I3_HEALTH_PATH_QUALIFIED':False,'I3_LEDGER_PATH_QUALIFIED':False,'RESPONSE_POLICY_STAFF_DISPATCH_ENABLED':False,'D4_COUNT_PATH_QUALIFIED':False,'I3_PREDICATE_PATH_QUALIFIED':False,'I3_VISIT_PATH_QUALIFIED':False,'OPERATIONS_VISIT_POLICY_LINK_QUALIFIED':False,'OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED':False,'OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED':False,'OPERATIONS_MANUAL_VISITS_ENABLED':False}
 
@@ -100,8 +105,30 @@ def verify_recipe(role,contract,steps,source_revision,region,executor,applicatio
 
 def provider(id,region,expected_sha,source_revision,contract,executor,application,run,gcloud,member_input=None):
 
-    raw=run([gcloud,'builds','describe',id,'--project=veyviz-staging','--region='+region,'--format=json']);need(sha(raw)==expected_sha,'CENTRAL_PROVIDER_BYTES_CHANGED');actual=parse(raw);need(actual.get('id')==id and actual.get('projectId')=='veyviz-staging' and actual.get('status')=='SUCCESS' and not any(k in actual for k in ('synthetic','syntheticMerged','merged','mergedFrom','mergedFromBuilds','reconstructed','reconstructedReceipt')) and actual.get('source',{}).get('connectedRepository',{}).get('repository')=='projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2' and actual.get('source',{}).get('connectedRepository',{}).get('revision')==source_revision,'CENTRAL_PROVIDER_NOT_QUALIFIED');provider_global_options(actual.get('options',{}));steps=actual.get('steps');need(type(steps) is list and all(x.get('status')=='SUCCESS' and not x.get('allowFailure') and not x.get('allowExitCodes') and x.get('exitCode',0)==0 for x in steps),'CENTRAL_PROVIDER_STEPS_FAILED');return actual,verify_recipe('provider',contract,steps,source_revision,region,executor,application,member_input,actual.get('options',{}),id)
+    raw=run([gcloud,'builds','describe',id,'--project=veyviz-staging','--region='+region,'--format=json']);need(sha(raw)==expected_sha,'CENTRAL_PROVIDER_BYTES_CHANGED');actual=parse(raw);need(actual.get('serviceAccount')==BUILD_ACCOUNT,'CENTRAL_PROVIDER_ACCOUNT_CHANGED');need(actual.get('id')==id and actual.get('projectId')=='veyviz-staging' and actual.get('status')=='SUCCESS' and not any(k in actual for k in ('synthetic','syntheticMerged','merged','mergedFrom','mergedFromBuilds','reconstructed','reconstructedReceipt')) and actual.get('source',{}).get('connectedRepository',{}).get('repository')=='projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2' and actual.get('source',{}).get('connectedRepository',{}).get('revision')==source_revision,'CENTRAL_PROVIDER_NOT_QUALIFIED');provider_global_options(actual.get('options',{}));steps=actual.get('steps');need(type(steps) is list and all(x.get('status')=='SUCCESS' and not x.get('allowFailure') and not x.get('allowExitCodes') and x.get('exitCode',0)==0 for x in steps),'CENTRAL_PROVIDER_STEPS_FAILED');return actual,verify_recipe('provider',contract,steps,source_revision,region,executor,application,member_input,actual.get('options',{}),id)
 
+
+
+def normalize_index(index):
+    need('background' not in index or index['background'] is True,'CENTRAL_INDEX_BACKGROUND_REFUSED')
+    return {k:v for k,v in index.items() if k not in ('v','ns','background')}
+
+
+def verify_image(service,image,role,executor,application,run,gcloud,directory):
+    exact(image,['fromDigest','toDigest','imageSourceRevision','qualifiedBuildId','qualifiedBuildSha256','qualifiedStepIds','qualifiedImageServices'],'CENTRAL_IMAGE_FIELDS')
+    need(ishash(image['imageSourceRevision'],40) and ishash(image['qualifiedBuildSha256']) and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}',image['qualifiedBuildId']) is not None,'CENTRAL_IMAGE_PROVIDER_REQUIRED')
+    need(re.fullmatch(r'sha256:[a-f0-9]{64}',image['fromDigest']) and re.fullmatch(r'sha256:[a-f0-9]{64}',image['toDigest']) and image['fromDigest']!=image['toDigest'] and image['qualifiedImageServices']==[service] and image['qualifiedStepIds']==IMAGE_STEP_IDS,'CENTRAL_IMAGE_BINDING_CHANGED')
+    resolved=resolve_template(role,executor,application)
+    inspection=[step for step in resolved['steps'] if step.get('id')=='inspect-image']
+    ids=[value.removeprefix('BUILD_ID=') for step in inspection for value in step.get('env',[]) if value.startswith('BUILD_ID=')]
+    need(len(inspection)==1 and ids==[image['qualifiedBuildId']],'CENTRAL_IMAGE_PROVIDER_CHANGED')
+    actual,_=provider(image['qualifiedBuildId'],resolved['region'],image['qualifiedBuildSha256'],image['imageSourceRevision'],role,executor,application,run,gcloud)
+    need(resolved['stepIds']==image['qualifiedStepIds'] and parse((directory/('qualified-build.'+service+'.original.json')).read_bytes())==actual,'CENTRAL_IMAGE_STEPS_CHANGED')
+    repository='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'+service
+    images=actual.get('results',{}).get('images',[])
+    need(actual.get('options',{}).get('requestedVerifyOption')=='VERIFIED','CENTRAL_IMAGE_VERIFIED_BUILD_REQUIRED')
+    need(type(images) is list and len(images)==1 and images[0].get('name','').split(':')[0]==repository and images[0].get('digest')==image['toDigest'],'CENTRAL_IMAGE_RESULT_CHANGED')
+    return actual
 
 
 def verify_provider(role,member,contract,executor,application,run,gcloud,directory):
@@ -124,6 +151,27 @@ def validate_window(admission,now):
 def verify_input_readback(binding,r,policy,policy_sha,lease):
     c={'policySha256':policy_sha}
     need(binding['leaseSha256']==sha(canonical(lease)) and binding['policySha256']==c['policySha256'] and binding['baselineRevision']==policy['baseline']['revision'] and binding['baselineSha256']==sha(canonical(policy['baseline'])) and r.get('inputClosureSha256')==binding['sha256'] and r.get('operationSha256')==binding['operationSha256'] and r.get('policySha256')==binding['policySha256'] and r.get('source')==policy['applicationSource'] and r.get('baseline')==policy['baseline'] and r.get('baselineSha256')==binding['baselineSha256'] and r.get('leaseSha256')==binding['leaseSha256'],'CENTRAL_READBACK_INPUT_BINDING_CHANGED')
+
+
+def runtime_git_metadata(repo,revision,tree,run):
+    need(ishash(revision,40) and ishash(tree,40),'CENTRAL_RUNTIME_GIT_REQUIRED')
+    need(run(['git','-C',str(repo),'rev-parse',revision+'^{tree}']).decode().strip()==tree,'CENTRAL_APPLICATION_TREE_CHANGED')
+    result={'.git/HEAD':(revision+'\n').encode(),
+            '.git/config':b'[core]\n\trepositoryformatversion = 0\n\tfilemode = false\n\tbare = false\n\tlogallrefupdates = false\n',
+            '.git/refs/.keep':b''}
+    for kind,identity in [('commit',revision),('tree',tree)]:
+        body=run(['git','-C',str(repo),'cat-file',kind,identity])
+        raw=kind.encode()+b' '+str(len(body)).encode()+b'\0'+body
+        need(hashlib.sha1(raw).hexdigest()==identity,'CENTRAL_RUNTIME_GIT_OBJECT_CHANGED')
+        result['.git/objects/'+identity[:2]+'/'+identity[2:]]=zlib.compress(raw)
+    return result
+
+
+def verify_runtime_git(members,directory,repo,revision,tree,run):
+    expected=runtime_git_metadata(repo,revision,tree,run)
+    need({name for name in members if name.startswith('.git/')}==set(expected),'CENTRAL_RUNTIME_GIT_MEMBERS_CHANGED')
+    for name,body in expected.items():
+        need(members[name]['sha256']==sha(body) and members[name]['bytes']==len(body) and (directory/name).read_bytes()==body,'CENTRAL_RUNTIME_GIT_CHANGED')
 
 
 def verify_archive(archive, members):
@@ -168,7 +216,7 @@ def validate_central(inputs,admission,repo,now,run,gcloud,wrapper,dispatcher,con
 
     validate_window(admission,now)
 
-    source=admission['source'];need(type(source) is dict and set(source)=={'storageSource'} and type(source['storageSource']) is dict and source['storageSource'].get('bucket')=='veyviz-staging_cloudbuild' and str(source['storageSource'].get('object','')).startswith('source/') and re.fullmatch('[0-9]+',str(source['storageSource'].get('generation',''))) and ishash(admission['sourceArchiveSha256']),'CENTRAL_SOURCE_ARCHIVE_REQUIRED');need(re.fullmatch(r'projects/veyviz-staging/serviceAccounts/[^/]+@veyviz-staging\.iam\.gserviceaccount\.com',admission['buildServiceAccount']) is not None,'CENTRAL_SERVICE_ACCOUNT_REFUSED')
+    source=admission['source'];need(type(source) is dict and set(source)=={'storageSource'} and type(source['storageSource']) is dict and source['storageSource'].get('bucket')=='veyviz-staging_cloudbuild' and str(source['storageSource'].get('object','')).startswith('source/') and re.fullmatch('[0-9]+',str(source['storageSource'].get('generation',''))) and ishash(admission['sourceArchiveSha256']),'CENTRAL_SOURCE_ARCHIVE_REQUIRED');need(admission['buildServiceAccount']==BUILD_ACCOUNT,'CENTRAL_SERVICE_ACCOUNT_REFUSED')
 
     u=admission['centralUpdate'];exact(u,['runtimeInput','policy','prerequisites','sourcePermit','recoveryPlan','runnerContract','sourceManifest'],'CENTRAL_UPDATE_FIELDS');fixed={'runtimeInput':'operator-label-image-update.REQUIRED.json','policy':'central-connected-policy.original.json','prerequisites':'central-prerequisites.original.json','sourcePermit':'central-source-permit.original.json','recoveryPlan':'central-recovery-plan.original.json'};need(all(Path(u[k]['path']).name==v for k,v in fixed.items()),'CENTRAL_FIXED_INPUT_NAMES_REQUIRED');runtime=parse(read(u['runtimeInput']));policy=parse(read(u['policy']));proof=parse(read(u['prerequisites']));permit=parse(read(u['sourcePermit']));recovery=parse(read(u['recoveryPlan']));runner_raw=read(u['runnerContract']);runner=parse(runner_raw);manifest=parse(read(u['sourceManifest']))
 
@@ -188,7 +236,7 @@ def validate_central(inputs,admission,repo,now,run,gcloud,wrapper,dispatcher,con
 
     for service in services:
 
-        image=runtime['images'][service];exact(image,['fromDigest','toDigest','imageSourceRevision','qualifiedBuildId','qualifiedBuildSha256','qualifiedStepIds','qualifiedImageServices'],'CENTRAL_IMAGE_FIELDS');need(re.fullmatch(r'sha256:[a-f0-9]{64}',image['fromDigest']) and re.fullmatch(r'sha256:[a-f0-9]{64}',image['toDigest']) and image['fromDigest']!=image['toDigest'] and image['qualifiedImageServices']==[service] and image['qualifiedStepIds']==['verify-release-provenance','buildx',service],'CENTRAL_IMAGE_BINDING_CHANGED');role=runner['roles']['image:'+service];resolved=resolve_template(role,executor,application);actual,_=provider(image['qualifiedBuildId'],resolved['region'],image['qualifiedBuildSha256'],image['imageSourceRevision'],role,executor,application,run,gcloud);need(resolved['stepIds']==image['qualifiedStepIds'] and parse((directory/('qualified-build.'+service+'.original.json')).read_bytes())==actual,'CENTRAL_IMAGE_STEPS_CHANGED');repo_name='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'+service;matches=[x for x in actual.get('results',{}).get('images',[]) if x.get('name','').split(':')[0]==repo_name and x.get('digest')==image['toDigest']];need(len(matches)==1,'CENTRAL_IMAGE_RESULT_CHANGED')
+        verify_image(service,runtime['images'][service],runner['roles']['image:'+service],executor,application,run,gcloud,directory)
 
     exact(permit,['version','tenantId','prepareId','permitId','sourceRevision','baselineRevision','expiresAt'],'CENTRAL_PERMIT_FIELDS');need(permit['version']==1 and valid_ref(permit['tenantId']) and valid_ref(permit['prepareId']) and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}',permit['permitId']) and permit['sourceRevision']==policy['applicationSource']['revision'] and permit['baselineRevision']==runtime['baselineRevision'] and type(permit['expiresAt']) is int and int(now.timestamp()*1000)<permit['expiresAt']<=int(end.timestamp()*1000),'CENTRAL_PERMIT_BINDING_CHANGED')
 
@@ -217,19 +265,21 @@ def validate_central(inputs,admission,repo,now,run,gcloud,wrapper,dispatcher,con
 
             for wanted in intent:
 
-                found=[v for v in rows if v.get('collection')==wanted['collection'] and v.get('index',{}).get('name')==wanted['name']];need(len(found)==1,'CENTRAL_INDEX_ID_CHANGED');index={k:v for k,v in found[0]['index'].items() if k not in ('v','ns')};need(list(index.get('key',{}).items())==[tuple(x) for x in wanted['key']] and index=={'name':wanted['name'],'key':dict(wanted['key']),**wanted['options']},'CENTRAL_INDEX_SPEC_CHANGED')
+                found=[v for v in rows if v.get('collection')==wanted['collection'] and v.get('index',{}).get('name')==wanted['name']];need(len(found)==1,'CENTRAL_INDEX_ID_CHANGED');index=normalize_index(found[0]['index']);need(list(index.get('key',{}).items())==[tuple(x) for x in wanted['key']] and index=={'name':wanted['name'],'key':dict(wanted['key']),**wanted['options']},'CENTRAL_INDEX_SPEC_CHANGED')
 
         p=proof[role];exact(p,['intent','passed','runtimeAcceptance','providerId','providerSha256','readbackSha256'],'CENTRAL_PROOF_MEMBER_FIELDS');need(p.get('passed') is True and p.get('runtimeAcceptance') is False and p.get('intent')==intent and p.get('providerId')==m['providerId'] and p.get('providerSha256')==m['providerSha256'] and p.get('readbackSha256')==m['readbackSha256'],'CENTRAL_PROOF_PROVIDER_JOIN_CHANGED')
 
     rr=verify_provider('recovery',c['recoveryQualification'],runner['roles']['recovery'],executor,application,run,gcloud,directory);verify_input_readback(c['recoveryQualification']['input'],rr,policy,c['policySha256'],runtime['lease']);need(rr.get('kind')=='central-connected-compatible-floor-preflight-v1' and rr.get('plan')==recovery and rr.get('qualification')==runtime['qualification'] and rr.get('preinstallation') is True and rr.get('focusedChecksPassed') is True and rr.get('effectsOffConfigurationChecked') is True and rr.get('repairProtocolChecked') is True and not any(k in rr for k in ('healthy','recovered','runtimeVerified','healthyCompatibleFloor')),'CENTRAL_RECOVERY_READBACK_CHANGED')
 
-    exact(manifest,['kind','source','sourceArchiveSha256','members','requestStepSha256'],'CENTRAL_MANIFEST_FIELDS');need(manifest['kind']=='central-connected-live-source-v1' and manifest['source']==source and manifest['sourceArchiveSha256']==admission['sourceArchiveSha256'] and ishash(manifest['requestStepSha256']),'CENTRAL_MANIFEST_SOURCE_CHANGED');members=manifest['members'];need(type(members) is list and len(members)>0 and len({x.get('path') for x in members})==len(members),'CENTRAL_MANIFEST_MEMBERS');required=[wrapper,dispatcher,'tools/deploy/reports-image-update.cjs','tools/deploy/reports-image-update.test.cjs','tools/deploy/mobile-csa-bridge-control.py','tools/deploy/mobile-csa-bridge-control.test.py','tools/deploy/central-connected-admission.py','tools/deploy/central-connected-admission.test.py','tools/deploy/central-connected-admission-input.test.py','tools/deploy/central-connected-profile.cjs','tools/deploy/central-connected-profile.test.cjs','tools/deploy/central-connected-runtime.cjs','tools/deploy/central-connected-runtime.test.cjs','tools/deploy/central-prerequisite-runners.json','tools/deploy/central-prerequisite-operation.cjs','tools/deploy/central-prerequisite-operation.test.cjs','tools/deploy/central-prerequisite-input.cjs','tools/deploy/central-prerequisite-input.test.cjs','tools/deploy/central-prerequisite-live-index.cjs','tools/deploy/central-prerequisite-live-iam.cjs','tools/deploy/central-prerequisite-live-recovery.cjs','tools/deploy/central-prerequisite-index.cjs','tools/deploy/central-prerequisite-iam.cjs','tools/deploy/central-prerequisite-runner.sh','tools/deploy/central-prerequisite-source.test.cjs','tools/deploy/cloud-runtime/seal-runtime-originals.mjs']
+    exact(manifest,['kind','source','sourceArchiveSha256','members','requestStepSha256'],'CENTRAL_MANIFEST_FIELDS');need(manifest['kind']=='central-connected-live-source-v1' and manifest['source']==source and manifest['sourceArchiveSha256']==admission['sourceArchiveSha256'] and ishash(manifest['requestStepSha256']),'CENTRAL_MANIFEST_SOURCE_CHANGED');members=manifest['members'];need(type(members) is list and len(members)>0 and len({x.get('path') for x in members})==len(members),'CENTRAL_MANIFEST_MEMBERS');required=[wrapper,dispatcher,'tools/deploy/reports-image-update.cjs','tools/deploy/reports-image-update.test.cjs','tools/deploy/mobile-csa-bridge-control.py','tools/deploy/mobile-csa-bridge-control.test.py','tools/deploy/central-connected-admission.py','tools/deploy/central-connected-admission.test.py','tools/deploy/central-connected-admission-input.test.py','tools/deploy/central-connected-profile.cjs','tools/deploy/central-connected-profile.test.cjs','tools/deploy/central-connected-runtime.cjs','tools/deploy/central-connected-runtime.test.cjs','tools/deploy/central-prerequisite-runners.json','tools/deploy/central-connected-prepare.py','tools/deploy/central-connected-qualification.sh','tools/deploy/central-connected-release.sh','tools/deploy/central-connected-runners.test.cjs','tools/deploy/central-connected-image-contract.test.py','tools/deploy/cloud-runtime/install-toolchain.sh','tools/quality/runtime-slo-security-check.mjs','tools/deploy/central-source-cutover.cjs','tools/deploy/central-source-cutover.test.cjs','tools/deploy/central-prerequisite-operation.cjs','tools/deploy/central-prerequisite-operation.test.cjs','tools/deploy/central-prerequisite-input.cjs','tools/deploy/central-prerequisite-input.test.cjs','tools/deploy/central-prerequisite-live-index.cjs','tools/deploy/central-prerequisite-live-iam.cjs','tools/deploy/central-prerequisite-live-recovery.cjs','tools/deploy/central-prerequisite-index.cjs','tools/deploy/central-prerequisite-iam.cjs','tools/deploy/central-prerequisite-runner.sh','tools/deploy/central-prerequisite-source.test.cjs','tools/deploy/cloud-runtime/seal-runtime-originals.mjs']
 
     by={}
 
     for row in members:
 
         exact(row,['path','sha256','bytes'],'CENTRAL_MANIFEST_MEMBER_FIELDS');name=row['path'];need(isinstance(name,str) and re.fullmatch(r'[A-Za-z0-9._/-]+',name) and not name.startswith('/') and '..' not in name.split('/'),'CENTRAL_MANIFEST_MEMBER_PATH');p=directory/name;need(p.resolve().is_relative_to(directory.resolve()) and p.is_file() and not p.is_symlink() and p.stat().st_size==row['bytes'] and sha(p.read_bytes())==row['sha256'],'CENTRAL_MANIFEST_MEMBER_CHANGED');by[name]=row
+
+    verify_runtime_git(by,directory,repo,executor,policy['applicationSource']['tree'],run)
 
     for name in list(fixed.values())+['operator-checks.original.json','retention-public.pem']+['qualified-build.'+service+'.original.json' for service in services]:need(name in by,'CENTRAL_FIXED_INPUT_MEMBER_REQUIRED')
 

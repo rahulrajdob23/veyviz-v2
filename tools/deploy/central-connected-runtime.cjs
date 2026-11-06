@@ -8,7 +8,7 @@ const FLOOR_FLAGS=['I4_CONFIGURED_PATH_QUALIFIED','I3_HEALTH_PATH_QUALIFIED','I3
 function exact(value,keys,code){assert(value&&typeof value==='object'&&!Array.isArray(value),code);same(Object.keys(value).sort(),keys.slice().sort(),code);}
 function original(raw,hash,code){assert.equal(sha(raw),hash,code);return JSON.parse(raw);}
 function recipe(step){
- const fields=['id','name','entrypoint','args','env','waitFor','timeout'];
+ const fields=['id','name','entrypoint','args','env','waitFor','timeout','volumes'];
  for(const key of Object.keys(step))assert([...fields,'status','timing','pullTiming','exitCode','allowFailure','allowExitCodes'].includes(key),'CENTRAL_UNBOUND_STEP_FIELD');
  return Object.fromEntries(fields.filter(key=>Object.hasOwn(step,key)).map(key=>[key,clone(step[key])]));
 }
@@ -26,6 +26,7 @@ function resolveRunner(contract,kind,executorSource,input,providerId){
 function providerRecord(value,member,runner){
  const options=Object.hasOwn(value,'options')?value.options:{};assert(options&&typeof options==='object'&&!Array.isArray(options),'CENTRAL_PROVIDER_GLOBAL_ENV_REFUSED');for(const key of ['env','secretEnv'])assert(options[key]===undefined||Array.isArray(options[key])&&options[key].length===0,'CENTRAL_PROVIDER_GLOBAL_ENV_REFUSED');assert(options.automapSubstitutions===undefined||options.automapSubstitutions===false,'CENTRAL_PROVIDER_GLOBAL_ENV_REFUSED');
  for(const key of ['synthetic','syntheticMerged','merged','mergedFrom','mergedFromBuilds','reconstructed','reconstructedReceipt'])assert(!Object.hasOwn(value,key),'CENTRAL_SYNTHETIC_PROVIDER_REFUSED');
+ assert.equal(value.serviceAccount,'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com','CENTRAL_PROVIDER_ACCOUNT_CHANGED');
  assert(value.id===member.providerId&&value.projectId==='veyviz-staging'&&value.status==='SUCCESS','CENTRAL_OFFICIAL_PROVIDER_REQUIRED');
  assert.equal(value.source?.connectedRepository?.repository,REPOSITORY,'CENTRAL_PROVIDER_REPOSITORY_CHANGED');assert.equal(value.source.connectedRepository.revision,member.sourceRevision,'CENTRAL_PROVIDER_SOURCE_CHANGED');
  assert.equal(runner.sourceRevision,member.sourceRevision,'CENTRAL_REVIEWED_RUNNER_SOURCE_CHANGED');same(value.steps?.map(recipe),runner.steps,'CENTRAL_REVIEWED_RUNNER_STEPS_CHANGED');same(value.steps.map(step=>step.id),runner.stepIds,'CENTRAL_REVIEWED_RUNNER_IDS_CHANGED');
@@ -160,7 +161,7 @@ async function mainCentral(helpers){
   admission=JSON.parse(read('operator-label-image-update.REQUIRED.json'));const a=admission,policy=JSON.parse(read('central-connected-policy.original.json'));profile.admission(a,policy,a.central.policySha256);
   const prerequisites=original(read('central-prerequisites.original.json'),a.central.prerequisitesSha256,'CENTRAL_PREREQUISITE_BYTES_CHANGED'),sourcePlanPermit=original(read('central-source-permit.original.json'),a.central.sourcePermitSha256,'CENTRAL_SOURCE_PERMIT_BYTES_CHANGED'),recovery=original(read('central-recovery-plan.original.json'),a.central.recoveryPlanSha256,'CENTRAL_RECOVERY_PLAN_BYTES_CHANGED');
   sourcePermit(sourcePlanPermit,a,policy);
-  const runners=original(fs.readFileSync(path.join(__dirname,'central-prerequisite-runners.json')),a.central.runnerContractSha256,'CENTRAL_RUNNER_CONTRACT_BYTES_CHANGED');const executorSource=run('git',['rev-parse','HEAD']).trim();assert.equal(executorSource,policy.applicationSource.revision,'CENTRAL_EXECUTOR_SOURCE_CHANGED');
+  const runners=original(fs.readFileSync(path.join(__dirname,'central-prerequisite-runners.json')),a.central.runnerContractSha256,'CENTRAL_RUNNER_CONTRACT_BYTES_CHANGED');const executorSource=run('git',['rev-parse','--verify','HEAD^{commit}']).trim();assert.equal(executorSource,policy.applicationSource.revision,'CENTRAL_EXECUTOR_SOURCE_CHANGED');assert.equal(run('git',['rev-parse','--verify','HEAD^{tree}']).trim(),policy.applicationSource.tree,'CENTRAL_EXECUTOR_TREE_CHANGED');
   helpers.scopedRuntimeQualification(read('operator-checks.original.json'),a);for(const service of profile.SERVICES)helpers.operatorQualifiedBuild(read('qualified-build.'+service+'.original.json'),a,service);
   const verified={},members={};for(const kind of ['iam','indexes']){members[kind]=verifyMember(kind,a.central.prerequisiteMembers[kind],runners,read,run,executorSource);verified[kind]=prerequisiteResult(kind,members[kind],policy);}recoveryResult(verifyMember('recovery',a.central.recoveryQualification,runners,read,run,executorSource),recovery,policy,a.qualification);
   const verify=proof=>{const kind=['iam','indexes'].find(name=>verified[name].providerId===proof.providerId);assert(kind,'CENTRAL_UNKNOWN_PREREQUISITE_PROVIDER');return verified[kind];};

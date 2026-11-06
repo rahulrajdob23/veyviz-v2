@@ -104,6 +104,11 @@ stage='DERIVED_WRITE';fs.writeFileSync(process.argv[5],JSON.stringify(result),{f
                         recipe['originalRequest']['path'], cls.baseline['reservationNonce'],str(cls.derived_path),json.dumps(cls.image_binding)],
                        cwd=ROOT,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         cls.derived = json.loads(cls.derived_path.read_bytes())
+        # Fixed field names and booleans only: never publish any capture value.
+        allowed=('project','namespace','release','baselineRevision','selectedImages','ledgerJobName','ledgerJobSpecSha256','checkpointJobUid','checkpointProofGeneration','checkpointProofSha256','checkpointJobSpecSha256','checkpointPodUidsB64','checkpointPodSpecHashesB64','retainedIndexJobUid','retainedIndexJobSpecSha256','retainedIndexPodUidsB64','retainedIndexPodSpecHashesB64','pairOverlaySha256','disableProofOverlaySha256','i5OwnerReadSha256','ledgerAuthoritySha256','archiveObject','archiveGeneration','checkpointProofObject','migrationTemplateSha256','ledgerProviderSha256','ledgerArchiveSha256','ledgerConfigSha256','regularJobNoHooks','imageBinding','imageBindingSha256','captured262BaselineIdentity')
+        actual=PROFILE.CAPTURE.decoded(cls.scope_raw); derived_scope=cls.derived['scope']
+        comparison={'kind':'i5-captured262-comparison-v1','bindingEqual':derived_scope.get('imageBinding') == cls.image_binding,'bindingHashEqual':derived_scope.get('imageBindingSha256') == (PROFILE.CAPTURE.canonical_sha(cls.image_binding) if cls.image_binding is not None else None),'baselineEqual':cls.derived['baseline'] == cls.baseline,'scopeEqual':derived_scope == actual,'differentFields':[k for k in allowed if derived_scope.get(k)!=actual.get(k)],'unknownFieldDifference':{k:v for k,v in derived_scope.items() if k not in allowed} != {k:v for k,v in actual.items() if k not in allowed}}
+        with open('/workspace/results/complete262-comparison.json','x',encoding='utf-8') as out: json.dump(comparison,out)
 
     def pinned(self, name):
         return CONTROL.fresh_bytes(self.records[name])

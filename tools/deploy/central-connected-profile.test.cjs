@@ -5,7 +5,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),m=require('
 const clone=x=>JSON.parse(JSON.stringify(x)),hash=x=>m.sha(m.canonical(x));
 function member(){return {providerId:'11111111-1111-4111-8111-111111111111',region:'asia-south1',providerResourceName:'projects/veyviz-staging/locations/asia-south1/builds/11111111-1111-4111-8111-111111111111',providerSha256:'7'.repeat(64),readbackUri:'gs://veyviz-staging-release-evidence/fixture',readbackGeneration:'1',readbackSha256:'8'.repeat(64),sourceRevision:'b'.repeat(40),stepScriptSha256:'9'.repeat(64)};}
 function fixture(){
- const images=Object.fromEntries(m.SERVICES.map((s,i)=>[s,{fromDigest:'sha256:'+'1'.repeat(64),toDigest:'sha256:'+'2'.repeat(64),imageSourceRevision:'a'.repeat(40),qualifiedBuildId:'11111111-1111-4111-8111-'+String(i).padStart(12,'0'),qualifiedBuildSha256:'3'.repeat(64),qualifiedStepIds:['verify-release-provenance','buildx',s],qualifiedImageServices:[s]}]));
+ const images=Object.fromEntries(m.SERVICES.map((s,i)=>[s,{fromDigest:'sha256:'+'1'.repeat(64),toDigest:'sha256:'+'2'.repeat(64),imageSourceRevision:'a'.repeat(40),qualifiedBuildId:'11111111-1111-4111-8111-'+String(i).padStart(12,'0'),qualifiedBuildSha256:'3'.repeat(64),qualifiedStepIds:[...m.IMAGE_STEP_IDS],qualifiedImageServices:[s]}]));
  const manifest=m.SLOTS.map(s=>({apiVersion:'apps/v1',kind:'Deployment',metadata:{name:s.name,namespace:'veyviz-staging'},spec:{template:{spec:{containers:[{name:s.container,image:'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'+s.service+'@'+images[s.service].fromDigest}]}}}}));
  manifest.find(x=>x.metadata.name==='topology-service').spec.template.spec.containers.push({name:'iam-tls-client',image:'unchanged-sidecar@sha256:'+'4'.repeat(64)});
  manifest.find(x=>x.metadata.name==='iam-service').spec.template.spec.containers.push({name:'topology-tls-client',image:'unchanged-iam-sidecar@sha256:'+'4'.repeat(64)});
@@ -93,3 +93,5 @@ for(const role of ['iam','indexes','recovery'])for(const [field,value] of [['bas
  const f=postLedgerFixture(),member=role==='recovery'?f.a.central.recoveryQualification:f.a.central.prerequisiteMembers[role];member.input[field]=value;
  assert.throws(()=>m.admission(f.a,f.policy,f.expectedSha,f.now),/CENTRAL_INPUT_BASELINE_CHANGED/);
 });
+
+test('refuses the obsolete three-step image recipe from a valid policy',()=>{const f=fixture();f.policy.images['alerts-service'].qualifiedStepIds=['verify-release-provenance','buildx','alerts-service'];assert.throws(()=>m.validatePolicy(f.policy,hash(f.policy)),/CENTRAL_IMAGE_RECIPE_CHANGED/);});

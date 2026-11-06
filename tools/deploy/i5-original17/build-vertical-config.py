@@ -376,6 +376,7 @@ printf 1 > /workspace/results/selected-seal.status
  root=/run/veyviz-private/capture-$$BUILD_ID-selected-carrier-fixture; proof=/run/veyviz-private/capture-proof-$$BUILD_ID-selected-carrier-fixture
  for dir in "$$root" "$$proof"; do if test ! -e "$$dir" && test ! -L "$$dir"; then mkdir -m 700 "$$dir"; fi; test -d "$$dir" && test ! -L "$$dir"; done
  test -f "$$parent/selected-source.private.log" && test ! -L "$$parent/selected-source.private.log"; cp -n "$$parent/selected-source.private.log" "$$proof/selected-source.private.log"
+ if test -e "$$parent/canonical-derived.private.json" || test -L "$$parent/canonical-derived.private.json"; then test -f "$$parent/canonical-derived.private.json" && test ! -L "$$parent/canonical-derived.private.json"; cp -n "$$parent/canonical-derived.private.json" "$$proof/canonical-derived.private.json"; fi
  for name in step2 step4 runtime; do file="/workspace/u1-private/i5-fixture-$$name-$$BUILD_ID-selected-carrier-fixture.mjs"; if test -e "$$file" || test -L "$$file"; then test -f "$$file" && test ! -L "$$file"; cp -n "$$file" "$$proof/selected-$$name.mjs"; fi; done
  printf '%s  %s\n' 160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c /workspace/retention-public.pem | sha256sum --check --strict
  node - <<'NODE'
