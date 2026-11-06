@@ -207,6 +207,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const decisionStore=new MongoNotificationDecisionStore(connection),sourceCut=new MongoSourceOnlyCut(connection,decisionStore,source);
     current=new ConfiguredCurrentAuthority(owner,operations,new SourceAuthority(undefined,sourceCut,sourceCut,source),actual=>decisionStore.transaction(actual.tenantId,occurrenceId(actual),async tx=>(await tx.get<any>('i4.intent','head'))?.cut??null));
     nativeOutbox=new DeliveryOutboxService(connection.model(DeliveryJobEntity.name) as never,connection.model(DeliveryAttemptEntity.name) as never);
+    // Disable implicit drains before enqueue can schedule a competing fixture worker.
+    Reflect.set(nativeOutbox,'requestDrain',()=>undefined);
     const renderer=Object.assign(Object.create(NotificationService.prototype),{mailer:{},emailConfig:{from:'fixture@example.invalid'},waConfig:{enabled:false}}) as NotificationService;
     const delivery=new RuntimeConfiguredOutbox(connection.model(DeliveryJobEntity.name),nativeOutbox,routing,source,renderer,current,routes);
     notifications=new NotificationDecisionsService(decisionStore,current,routes,delivery,owner);
@@ -339,7 +341,11 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
       return {code:typeof e?.code==='number'?e.code:null,category:typeof e?.message==='string'&&allowed.includes(e.message)?e.message:'other',transient:e?.hasErrorLabel?.('TransientTransactionError')===true,unknownCommit:e?.hasErrorLabel?.('UnknownTransactionCommitResult')===true};};
     for(const name of ['prepare','begin']){const original=Reflect.get(execution,name);phases[name]={entered:0,succeeded:0,failed:0,errors:[]};
       Reflect.set(execution,name,async(...args:unknown[])=>{const prior=phase;phase=name;phases[name].entered++;
-        try{const result=await Reflect.apply(original,execution,args);phases[name].succeeded++;return result;}
+        try{if(name==='begin'&&!conflict){
+          holder.startTransaction({readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+          await generations.updateOne({tenantId},{$inc:{concurrencyVersion:1}},{session:holder});
+        }
+        const result=await Reflect.apply(original,execution,args);phases[name].succeeded++;return result;}
         catch(error){phases[name].failed++;phases[name].errors.push(safeError(error));throw error;}finally{phase=prior;}});
       restores.push(()=>{Reflect.set(execution,name,original);});}
     const originalBefore=execution.beforeProviderCall.bind(execution);phases.beforeProviderCall={entered:0,succeeded:0,failed:0,errors:[]};
@@ -350,15 +356,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
       const query=Reflect.apply(originalUpdate,generations,args),execute=query.exec.bind(query);query.exec=async(...execArgs:unknown[])=>{
         checks++;try{return await Reflect.apply(execute,query,execArgs);}catch(error){const failure=error as {code?:number;hasErrorLabel?:(label:string)=>boolean};
           if(failure.code===112&&failure.hasErrorLabel?.('TransientTransactionError')){conflicts[phase]=(conflicts[phase]??0)+1;
-            if(!conflict){conflict=true;await holder.commitTransaction();}}throw error;
+            if(phase==='begin'&&!conflict&&holder.inTransaction()){conflict=true;await holder.commitTransaction();}}throw error;
         }};return query;
     }) as never);
     phases.leaseCallback={entered:0,succeeded:0,failed:0,errors:[]};
     Reflect.set(current,'withProviderCurrent',async(token:object,operation:unknown,work:()=>Promise<unknown>)=>Reflect.apply(originalLease,current,[token,operation,async()=>{
       const prior=phase;phase='leaseCallback';phases.leaseCallback.entered++;
       try{preparedBeforeLease.push((await physicalRows()).filter(row=>row.data.providerExecution?.phase==='prepared').length);
-        holder.startTransaction({readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
-        await generations.updateOne({tenantId},{$inc:{concurrencyVersion:1}},{session:holder});const result=await work();phases.leaseCallback.succeeded++;return result;
+        const result=await work();phases.leaseCallback.succeeded++;return result;
       }catch(error){phases.leaseCallback.failed++;phases.leaseCallback.errors.push(safeError(error));throw error;}finally{phase=prior;}
     }]));
     try{await nativeOutbox.processDueJobs(new Date());expect(conflict).toBe(true);expect(checks).toBeGreaterThan(1);
