@@ -1624,6 +1624,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             const dueAt = new Date(now.getTime() + (policy.attendanceDueMs as number));
             if (!Number.isFinite(dueAt.getTime())) throw new BadRequestException('LEDGER_TASK_POLICY_INVALID');
             Object.assign(task, { assigneeId: input.action === 'assign' ? input.assigneeId : previous.assigneeId, assignedBy: input.actorId, policyRevision: policy.revision, ...(workflowId ? { workflowId } : {}), dueAt, cycleId: input.commandId, resolverId: undefined, overdueAt: undefined, acceptanceDueAt: undefined, nextAcceptanceCheckAt: undefined, acceptanceOverdueAt: undefined, acceptanceReminderMs: undefined, acceptanceReminderCount: undefined, ...this.acceptanceSchedule(policy, now) });
+            for (const key of ['resolverId', 'overdueAt', 'acceptanceDueAt', 'nextAcceptanceCheckAt', 'acceptanceOverdueAt', 'acceptanceReminderMs', 'acceptanceReminderCount']) if (task[key] === undefined) delete task[key];
             delete task.primaryAssigneeId;
             if (input.action === 'assign' || task.backupId === task.assigneeId) delete task.backupId;
           }
@@ -1792,8 +1793,8 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           if (!current?.enabled) return false;
           const workflowId = typeof task.workflowId === 'string' ? task.workflowId : undefined;
           const { policy, workflow } = await this.selectedTaskPolicy(input.tenantId, current, candidate, workflowId, session);
-          if (!policy || policy.revision !== task.policyRevision || !Number.isSafeInteger(policy.acceptanceDueMs) || policy.acceptanceDueMs! <= 0 || policy.acceptanceDueMs! > 86400000 || policy.reminderMs !== task.acceptanceReminderMs) return false;
-          const overdue = task.acceptanceOverdueAt === undefined;
+          if (!policy || policy.revision !== task.policyRevision || !Number.isSafeInteger(policy.acceptanceDueMs) || policy.acceptanceDueMs! <= 0 || policy.acceptanceDueMs! > 86400000 || policy.reminderMs !== (task.acceptanceReminderMs === null ? undefined : task.acceptanceReminderMs)) return false;
+          const overdue = task.acceptanceOverdueAt === undefined || task.acceptanceOverdueAt === null;
           if (!overdue && (!(task.acceptanceOverdueAt instanceof Date) || !Number.isFinite(task.acceptanceOverdueAt.getTime()) || !Number.isSafeInteger(policy.reminderMs) || policy.reminderMs! <= 0 || policy.reminderMs! > 86400000 || !Number.isSafeInteger(task.acceptanceReminderCount) || (task.acceptanceReminderCount as number) < 0 || (task.acceptanceReminderCount as number) >= Number.MAX_SAFE_INTEGER)) return false;
           await this.touchActiveTenantFence(input.tenantId, session);
           const fenced = workflowId && workflow ? await this.workflows.updateOne({ tenantId: input.tenantId, workflowId, 'policy.revision': policy.revision, cameraIds: this.taskCameraId(candidate) }, { $inc: { policyFence: 1 } }, { session }) :
@@ -1849,7 +1850,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     if (this.eventModel.db !== this.outboxModel.db || this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.escalationModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const now = new Date();
     const dueFilter = { tenantId: input.tenantId, 'task.workflowId': { $exists: false }, 'task.state': { $in: ['assigned', 'accepted'] },
-      'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } };
+      'task.dueAt': { $lte: now }, 'task.overdueAt': null };
     const revision = settings!.taskPolicy!.revision;
     const due = await this.eventModel.find({ ...dueFilter, 'task.policyRevision': revision }).sort({ 'task.dueAt': 1, id: 1 }).limit(input.limit).lean().exec();
     const reconciliationPending = Boolean(await this.eventModel.exists({ ...dueFilter, 'task.policyRevision': { $ne: revision } }).maxTimeMS(10000).exec());
@@ -1875,7 +1876,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const transitionAt = new Date();
           if (!(candidate.task?.dueAt instanceof Date) || transitionAt < candidate.task.dueAt) return false;
           const event = await this.eventModel.findOneAndUpdate({ tenantId: input.tenantId, id: candidate.id, version: candidate.version,
-            'task.workflowId': { $exists: false }, 'task.cycleId': cycleId, 'task.state': { $in: ['assigned', 'accepted'] }, 'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } },
+            'task.workflowId': { $exists: false }, 'task.cycleId': cycleId, 'task.state': { $in: ['assigned', 'accepted'] }, 'task.dueAt': { $lte: now }, 'task.overdueAt': null },
           { $set: { 'task.overdueAt': transitionAt, i5Managed: true }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
           if (!event) return false;
           const clockAfter = await readKernelClockSample();
@@ -1915,7 +1916,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     if (this.eventModel.db !== this.outboxModel.db || this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.escalationModel.db || this.workflows?.db !== this.eventModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const now = new Date();
     const dueFilter = { tenantId: input.tenantId, 'task.state': { $in: ['assigned', 'accepted'] },
-      'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } };
+      'task.dueAt': { $lte: now }, 'task.overdueAt': null };
     const cursor = settings.taskDueCursor;
     if (cursor && (!(cursor.dueAt instanceof Date) || !Number.isFinite(cursor.dueAt.getTime()) || !(cursor.sweepAsOf instanceof Date) || !Number.isFinite(cursor.sweepAsOf.getTime()) || cursor.dueAt > cursor.sweepAsOf || typeof cursor.eventId !== 'string' || !cursor.eventId))
       throw new Error('LEDGER_DUE_CURSOR_INVALID');
@@ -1955,7 +1956,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const transitionAt = new Date();
           if (!(candidate.task?.dueAt instanceof Date) || transitionAt < candidate.task.dueAt) return false;
           const event = await this.eventModel.findOneAndUpdate({ tenantId: input.tenantId, id: candidate.id, cameraId: candidate.cameraId, version: candidate.version,
-            ...(workflowId ? { 'task.workflowId': workflowId } : { 'task.workflowId': { $exists: false } }), 'task.cycleId': cycleId, 'task.state': { $in: ['assigned', 'accepted'] }, 'task.dueAt': { $lte: now }, 'task.overdueAt': { $exists: false } },
+            ...(workflowId ? { 'task.workflowId': workflowId } : { 'task.workflowId': { $exists: false } }), 'task.cycleId': cycleId, 'task.state': { $in: ['assigned', 'accepted'] }, 'task.dueAt': { $lte: now }, 'task.overdueAt': null },
           { $set: { 'task.overdueAt': transitionAt, i5Managed: true }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
           if (!event) return false;
           const clockAfter = await readKernelClockSample();

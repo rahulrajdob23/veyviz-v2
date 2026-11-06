@@ -123,6 +123,7 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     const reassigned = await events.findOne({ tenantId: 'tenant', id: 'acceptance-event' }).lean();
     expect(reassigned?.task).toMatchObject({ state: 'assigned', assigneeId: 'new-primary', cycleId: 'new-assignment' });
     expect(reassigned?.task).not.toHaveProperty('primaryAssigneeId'); expect(reassigned?.task).not.toHaveProperty('backupId');
+    expect(reassigned?.task).not.toHaveProperty('overdueAt');expect(reassigned?.task).not.toHaveProperty('acceptanceOverdueAt');
     await seed('accepted-on-time'); await events.updateOne({ tenantId: 'tenant', id: 'accepted-on-time' }, { $set: { registryId: 'camera', sourceEventIds: ['other-source'] } });
     await domain.assignStaffTask('tenant', { ...command, decisionId: 'on-time', sourceEventId: 'other-source' });
     await domain.taskAction({ tenantId: 'tenant', eventId: 'accepted-on-time', commandId: 'primary-accept', expectedVersion: 2, action: 'accept', actorId: 'primary', actorRole: 'supervisor', allowedCameraIds: ['camera'] });
@@ -208,6 +209,8 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     const q = await domain.taskAction({ ...base, eventId: 'south-event', commandId: 'assign-south', actorRole: 'south-role', workflowId: 'south' });
     const d = await domain.taskAction({ ...base, eventId: 'default-event', commandId: 'assign-default', actorRole: 'supervisor' });
     expect(n?.task).toMatchObject({ workflowId: 'north', policyRevision: 'north-v1' }); expect(q?.task).toMatchObject({ workflowId: 'south', policyRevision: 'south-v1' }); expect(d?.task).not.toHaveProperty('workflowId');
+    expect((await events.findOne({tenantId:'tenant',id:'north-event'}).lean().exec())?.task).not.toHaveProperty('overdueAt');
+    expect((await events.findOne({tenantId:'tenant',id:'south-event'}).lean().exec())?.task).not.toHaveProperty('overdueAt');
     const dueAt=(task:unknown)=>{if(!task||typeof task!=='object')throw new Error('Task unavailable');const value=Reflect.get(task,'dueAt');if(!(value instanceof Date))throw new Error('Task deadline unavailable');return value.getTime();};
     const updatedAt=(value:unknown)=>{if(value instanceof Date)return value.getTime();if(typeof value==='string'||typeof value==='number')return new Date(value).getTime();throw new Error('Task update time unavailable');};
     expect(dueAt(n!.task) - updatedAt(n!.lastUpdatedAt)).toBe(2000);
@@ -315,13 +318,16 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     const next = { ...policy, revision: 'named-v2', attendanceDueMs: 9000, transitionRoles: Object.fromEntries(actions.map(action => [action, ['new-role']])) };
     const base = { tenantId: 'tenant', actorId: 'admin', actorRole: 'supervisor', workflowId: 'named', name: 'Named', cameraIds: ['camera'], allowedCameraIds: ['camera'] };
     await domain.writeTaskPolicy({ ...base, commandId: 'create-named', expectedRevision: null, policy: first });
-    await seed('closed-named', { state: 'verified', workflowId: 'named', policyRevision: 'named-v1', assigneeId: 'worker', cycleId: 'old-cycle' });
+    await seed('closed-named', { state: 'verified', workflowId: 'named', policyRevision: 'named-v1', assigneeId: 'worker', cycleId: 'old-cycle', overdueAt: new Date(1), acceptanceOverdueAt: new Date(1), retainedNull: null });
     await domain.writeTaskPolicy({ ...base, commandId: 'update-named', expectedRevision: 'named-v1', policy: next });
     await expect(domain.writeTaskPolicy({ ...base, commandId: 'reuse-old-revision', expectedRevision: 'named-v2', policy: first })).rejects.toThrow('LEDGER_TASK_POLICY_VERSION_CONFLICT');
     expect(await domain.taskCapabilities({ tenantId: 'tenant', eventId: 'closed-named', actorId: 'worker', actorRole: 'new-role', allowedCameraIds: ['camera'] })).toMatchObject({ available: true, policyRevision: 'named-v2', workflowId: 'named', actions: [{ action: 'reopen' }] });
     await expect(domain.taskAction({ tenantId: 'tenant', eventId: 'closed-named', commandId: 'old-role-reopen', expectedVersion: 1, action: 'reopen', actorId: 'worker', actorRole: 'old-role', allowedCameraIds: ['camera'] })).rejects.toThrow('LEDGER_TASK_ACTION_FORBIDDEN');
     const reopened = await domain.taskAction({ tenantId: 'tenant', eventId: 'closed-named', commandId: 'new-role-reopen', expectedVersion: 1, action: 'reopen', actorId: 'worker', actorRole: 'new-role', allowedCameraIds: ['camera'] });
     expect(reopened?.task).toMatchObject({ state: 'assigned', workflowId: 'named', policyRevision: 'named-v2', cycleId: 'new-role-reopen' });
+    const persistedReopen=(await events.findOne({tenantId:'tenant',id:'closed-named'}).lean().exec())?.task;
+    expect(persistedReopen).not.toHaveProperty('overdueAt');expect(persistedReopen).not.toHaveProperty('acceptanceOverdueAt');
+    expect(persistedReopen).toMatchObject({retainedNull:null});
     const task:unknown=reopened?.task,updated:unknown=reopened?.lastUpdatedAt;
     if(!task||typeof task!=='object')throw new Error('Reopened task unavailable');
     const deadline:unknown=Reflect.get(task,'dueAt');
@@ -329,6 +335,30 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     if(!(updated instanceof Date)&&typeof updated!=='string'&&typeof updated!=='number')throw new Error('Reopened task update time unavailable');
     const updatedMs=updated instanceof Date?updated.getTime():new Date(updated).getTime();
     expect(deadline.getTime()-updatedMs).toBe(9000);
+  });
+  it('sweeps absent and legacy-null attendance markers once while retaining completed markers', async () => {
+    await seed('legacy-null-default', { state:'assigned', cycleId:'default-null', policyRevision:'current', dueAt:new Date(0), overdueAt:null });
+    await seed('marked-default', { state:'assigned', cycleId:'default-marked', policyRevision:'current', dueAt:new Date(0), overdueAt:new Date(1) });
+    expect(await domain.runDueTasks({tenantId:'tenant',limit:10})).toMatchObject({scanned:1,emitted:1});
+    expect(await domain.runDueTasks({tenantId:'tenant',limit:10})).toMatchObject({scanned:0,emitted:0});
+    expect(await outbox.countDocuments({tenantId:'tenant',eventId:'legacy-null-default',eventType:'operations.ledger.action.overdue.v1'})).toBe(1);
+    expect(await outbox.countDocuments({tenantId:'tenant',eventId:'marked-default',eventType:'operations.ledger.action.overdue.v1'})).toBe(0);
+    await domain.writeTaskPolicy({tenantId:'tenant',actorId:'admin',actorRole:'supervisor',commandId:'legacy-null-workflow',expectedRevision:null,workflowId:'named',name:'Named',cameraIds:['camera'],allowedCameraIds:['camera'],policy});
+    await seed('legacy-null-named', { state:'assigned', workflowId:'named', cycleId:'named-null', policyRevision:'current', dueAt:new Date(0), overdueAt:null });
+    await seed('marked-named', { state:'assigned', workflowId:'named', cycleId:'named-marked', policyRevision:'current', dueAt:new Date(0), overdueAt:new Date(1) });
+    expect(await domain.runDueTasks({tenantId:'tenant',limit:10})).toMatchObject({scanned:1,emitted:1});
+    expect(await domain.runDueTasks({tenantId:'tenant',limit:10})).toMatchObject({scanned:0,emitted:0});
+    expect(await outbox.countDocuments({tenantId:'tenant',eventId:'legacy-null-named',eventType:'operations.ledger.action.overdue.v1'})).toBe(1);
+    expect(await outbox.countDocuments({tenantId:'tenant',eventId:'marked-named',eventType:'operations.ledger.action.overdue.v1'})).toBe(0);
+  });
+  it('records a legacy-null acceptance deadline once without a reminder or human transition', async () => {
+    await settings.updateOne({tenantId:'tenant'},{$set:{'taskPolicy.acceptanceDueMs':1000}});
+    await seed('legacy-null-acceptance', {state:'assigned',cycleId:'accept-null',policyRevision:'current',assigneeId:'worker',acceptanceDueAt:new Date(0),nextAcceptanceCheckAt:new Date(0),acceptanceOverdueAt:null,acceptanceReminderMs:null});
+    expect(await domain.runAcceptanceDueTasks({tenantId:'tenant',limit:10})).toMatchObject({scanned:1,emitted:1});
+    expect(await domain.runAcceptanceDueTasks({tenantId:'tenant',limit:10})).toMatchObject({scanned:0,emitted:0});
+    expect((await events.findOne({tenantId:'tenant',id:'legacy-null-acceptance'}).lean().exec())?.task).toMatchObject({state:'assigned',acceptanceOverdueAt:expect.any(Date)});
+    expect(await outbox.countDocuments({tenantId:'tenant',eventId:'legacy-null-acceptance',eventType:'operations.ledger.task.acceptance-overdue.v1'})).toBe(1);
+    expect(await outbox.countDocuments({tenantId:'tenant',eventId:'legacy-null-acceptance',eventType:'operations.ledger.task.acceptance-reminder.v1'})).toBe(0);
   });
   it('keeps legacy reviews available only on unmanaged events and fences new ownership atomically', async () => {
     await seed('managed'); await seed('unmanaged');

@@ -29,7 +29,7 @@ import type {NotificationRuntime} from './notification-runtime';
 
 jest.mock('../../../analytics/src/services/capture-clock-sample',()=>({...jest.requireActual('../../../analytics/src/services/capture-clock-sample'),readKernelClockSample:jest.fn()}));
 const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V2_MONGO_URI;
-(uri?describe:describe.skip)('native temporal policy evidence — coupled Cloud Mongo, synthetic issuer/kernel/SOURCE binding',()=>{
+(uri?describe:describe.skip)('native temporal policy evidence â€” coupled Cloud Mongo, synthetic issuer/kernel/SOURCE binding',()=>{
   const analyticsName=`i3_native_analytics_${randomUUID().replaceAll('-','')}`,alertsName=`i3_native_alerts_${randomUUID().replaceAll('-','')}`;
   const previousEnv={...process.env};let analytics:Connection,alerts:Connection,writer:MeasurementV2Service,projector:MeasurementConfigProjectionService;
   let handoff:Awaited<ReturnType<typeof configuredHandoffOwnerFixture>>,projection:MeasurementConfigProjectionV2,readback:MeasurementRuleReadback;
@@ -80,8 +80,22 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     wall=start+offset+50;const fence=fences.get(id)!,binding=projection.bindings.find(row=>row.measurementBindingId===id)!;
     const eventId=`${id}-${randomUUID()}`,sequence=(sequences.get(id)??0)+1;sequences.set(id,sequence);
     sampleClock.mockResolvedValueOnce(sample(offset-10)).mockResolvedValueOnce(sample(offset+10));
-    const challenge=await writer.issueCaptureChallenge('tenant-a',fence.publisherId,{version:1,eventId,registryId:'resource-a',measurementBindingIds:[id]},fence).catch(error=>{
-      if(sampleIndex!==undefined)console.error(JSON.stringify({diagnostic:'native_fixture_connection',sampleIndex,readyState:analytics.readyState,state:analyticsState,reasonCode:analyticsReason}));
+    const challenge=await writer.issueCaptureChallenge('tenant-a',fence.publisherId,{version:1,eventId,registryId:'resource-a',measurementBindingIds:[id]},fence).catch(async error=>{
+      if(sampleIndex!==undefined)try{
+        const get=(value:unknown,key:string):unknown=>value!==null&&(typeof value==='object'||typeof value==='function')?Reflect.get(value,key):undefined;
+        const client=analytics.getClient(),description=get(get(get(client,'topology'),'s'),'description');
+        const privateState=get(analytics,'_readyState'),lastHeartbeat=get(analytics,'_lastHeartbeatAt'),frequency=get(description,'heartbeatFrequencyMS');
+        const heartbeatInspectable=typeof lastHeartbeat==='number'&&typeof frequency==='number'&&frequency>0;
+        const heartbeatStaleAtLogicalNow=typeof lastHeartbeat==='number'&&typeof frequency==='number'&&frequency>0&&get(description,'type')!=='LoadBalanced'&&Date.now()-lastHeartbeat>=frequency*2;
+        const ownedDatabase=analytics.name===analyticsName&&/^i3_native_analytics_[a-f0-9]{32}$/.test(analyticsName);
+        let nativePingOk=false;
+        if(ownedDatabase){let timer:ReturnType<typeof setTimeout>|undefined;try{
+          nativePingOk=await Promise.race([client.db(analyticsName).command({ping:1},{maxTimeMS:2000}).then(result=>result.ok===1).catch(()=>false),
+            new Promise<boolean>(resolve=>{timer=setTimeout(()=>resolve(false),3000);})]);
+        }finally{if(timer)clearTimeout(timer);}}
+        console.error(JSON.stringify({diagnostic:'native_fixture_connection',sampleIndex,readyState:analytics.readyState,
+          underlyingPrivateState:typeof privateState==='number'?privateState:null,heartbeatInspectable,heartbeatStaleAtLogicalNow,ownedDatabase,nativePingOk,state:analyticsState,reasonCode:analyticsReason}));
+      }catch{console.error(JSON.stringify({diagnostic:'native_fixture_connection',sampleIndex,diagnosticUnavailable:true}));}
       throw error;
     });
     const at=new Date(start+offset).toISOString(),frame={schemaVersion:2,eventId,sourceInstanceId:fence.sourceInstanceId,sequence,occurredAt:at,emittedAt:at,
