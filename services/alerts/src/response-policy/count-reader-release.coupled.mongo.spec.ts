@@ -39,7 +39,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     let permitId=randomUUID();process.env.D4_COUNT_READER_COHORT=JSON.stringify(c1);
     process.env.D4_COUNT_READER_PERMIT=JSON.stringify({version:1,permitId,expiresAt:Date.now()+60000,action:'admit',admission:a1});
     expect(await owner.admit(a1,context('admit',permitId,a1.admissionId,1))).toEqual({status:'admitted'});expect(await check(owner)).toBe(true);
-    const revoke={version:1,tenantId,commandId:'revoke-one',expectedGeneration:1,admissionId:a1.admissionId,admissionHash:a1.bodyHash};
+    const revoke={version:1 as const,tenantId,commandId:'revoke-one',expectedGeneration:1,admissionId:a1.admissionId,admissionHash:a1.bodyHash};
     permitId=randomUUID();process.env.D4_COUNT_READER_PERMIT=JSON.stringify({version:1,permitId,expiresAt:Date.now()+60000,action:'revoke',revocation:revoke});
     const ctx=context('revoke',permitId,a1.admissionId,1,revoke.commandId),proof=await authority.prepare(revoke,ctx),session=await connection.startSession();
     try{await expect(authority.withPrepared(proof,()=>session.withTransaction(async()=>{
