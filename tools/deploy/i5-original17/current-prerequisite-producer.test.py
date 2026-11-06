@@ -1,0 +1,81 @@
+"""Cloud-only source tests. Git, Helm, YAML and adapter are explicitly synthetic boundaries."""
+import base64,copy,hashlib,importlib.util,json,re,tempfile,unittest
+from pathlib import Path
+from unittest.mock import patch
+
+P=Path(__file__).with_name('current-prerequisite-producer.py')
+spec=importlib.util.spec_from_file_location('i5_current_producer',P);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+REV='1'*40;TREE='2'*40;BUILD='12345678-1234-4234-8234-123456789abc';RUN='i5-prerequisite-'+'a'*32
+
+def obj(kind,name):return {'apiVersion':'batch/v1','kind':kind,'metadata':{'name':name,'namespace':'veyviz-staging'}}
+def fixture(root):
+ values={'images':{'api-gateway':{'digest':m.GATEWAY}},'mongodb':{'backup':{'enabled':True,'proofJob':{'enabled':False}}}}
+ chart={'lock':None,'dependencies':[],'metadata':{'name':'veyviz-hub','version':'0.1.0'},'values':{},'templates':[{'name':'templates/mongodb-logical-backup.yaml','data':base64.b64encode(b'native').decode()},{'name':'templates/mongodb-index-migrations.yaml','data':base64.b64encode(b'index').decode()}],'files':[],'schema':None}
+ release={'name':'veyviz-staging','namespace':'veyviz-staging','version':265,'info':{'status':'deployed'},'chart':chart}
+ cron=obj('CronJob','mongodb-logical-backup');index=obj('Job','mongodb-index-migrations');unrelated=obj('ConfigMap','unrelated')
+ installed=[cron,index,unrelated]
+ docs={'release':json.dumps(release).encode(),'values':json.dumps(values).encode(),'manifest':json.dumps(installed).encode(),'hooks':b''}
+ baseline={'revision':265}
+ for key,raw in docs.items():
+  p=root/(key+'.json');p.write_bytes(raw);baseline[key]={'path':str(p),'sha256':hashlib.sha256(raw).hexdigest()}
+ return {'kind':'i5-current-prerequisite-preparation-v1','source':{'revision':REV,'tree':TREE},'runId':RUN,'baseline':baseline},installed
+
+def run(value,root,installed,*,dirty=False,foreign_tree=False,render_changed=False,adapter_changed=False):
+ state={}
+ def command(args,**kw):
+  if args[0]=='git':
+   if args[1]=='status':return b'dirty' if dirty else b''
+   return ((REV if args[2]=='HEAD' else ('f'*40 if foreign_tree else TREE))+'\n').encode()
+  if args[0]=='helm':
+   chart=Path(args[3]);on='/on/' in chart.as_posix()
+   if not on:return b'off'
+   if 'checkpoint' not in state:return b'on'
+   return b'after'
+  if args[0]=='node':
+   packet=json.loads(kw['input']);job=copy.deepcopy(packet['job']);job['metadata'].setdefault('labels',{})['veyviz.io/i5-prerequisite-run']=RUN;job['metadata'].setdefault('annotations',{})['veyviz.io/i5-producer-build']=BUILD
+   job['spec']={'template':{'spec':{'initContainers':[{'env':[{'name':'I5_PRODUCER_BUILD_ID','value':BUILD}]} for _ in range(4)],'containers':[{'env':[{'name':'I5_PRODUCER_BUILD_ID','value':BUILD}]}]}}}
+   state['checkpoint']=job;raw=b'patched-template';return json.dumps({'job':job,'templateBase64':base64.b64encode(raw).decode(),'templateSha256':('0'*64 if adapter_changed else hashlib.sha256(raw).hexdigest())}).encode()
+  raise AssertionError('unexpected subprocess')
+ def documents(raw,repo):
+  if raw==b'off':
+   result=copy.deepcopy(installed)
+   if render_changed:result[-1]['metadata']['name']='different'
+   return result
+  if raw==b'on':return copy.deepcopy(installed)+[obj('Job','mongodb-backup-restore-proof')]
+  if raw==b'after':
+   result=copy.deepcopy(installed);index=result[1];index['metadata'].setdefault('labels',{})['veyviz.io/i5-prerequisite-run']=RUN;index['metadata'].setdefault('annotations',{})['veyviz.io/i5-producer-build']=BUILD
+   return result+[state['checkpoint']]
+  return json.loads(raw.split(b'\n---\n')[0])
+ with patch.object(m.subprocess,'check_output',side_effect=command),patch.object(m,'yaml_documents',side_effect=documents):
+  return m.prepare(value,root,root/'out',root,BUILD)
+
+class CurrentPrerequisiteProducerTests(unittest.TestCase):
+ def valid(self):
+  tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);root=Path(tmp.name);value,installed=fixture(root);plan=run(value,root,installed);self.assertEqual(plan['executionState'],'PREPARED_NOT_ADMITTED');return root,value,installed,plan
+ def test_valid_fresh_baseline_emits_no_effect_plan_and_binds_jobs(self):
+  root,value,installed,plan=self.valid();self.assertEqual(plan['baselineRevision'],265);self.assertFalse(plan['effectPerformed']);self.assertEqual(plan['runId'],RUN);self.assertEqual(plan['source'],value['source']);self.assertEqual(plan['expectedJobsSha256'],m.sha((root/'out/expected-jobs.json').read_bytes()));self.assertTrue((root/'out/on/veyviz-hub/templates/mongodb-logical-backup.yaml').is_file())
+ def test_rejects_foreign_source_dirty_checkout_and_changed_render(self):
+  for mutation,opts,reason in [(lambda x:x['source'].__setitem__('revision','3'*40),{},'I5_PREPARE_SOURCE_CHANGED'),(lambda x:None,{'foreign_tree':True},'I5_PREPARE_SOURCE_CHANGED'),(lambda x:None,{'dirty':True},'I5_PREPARE_SOURCE_DIRTY'),(lambda x:None,{'render_changed':True},'I5_PREPARE_BASELINE_RENDER_CHANGED'),(lambda x:None,{'adapter_changed':True},None)]:
+   with self.subTest(reason=reason):
+    root,value,installed,_=self.valid();root2=root/'second';root2.mkdir();v2,i2=fixture(root2);mutation(v2)
+    with self.assertRaises(AssertionError) as error:run(v2,root2,i2,**opts)
+    if reason:self.assertIn(reason,str(error.exception))
+ def test_rejects_tampered_member_scope_revision_and_unknown_fields(self):
+  for mode in ['hash','scope','revision','extra','run','pending']:
+   with self.subTest(mode=mode):
+    root,value,installed,_=self.valid();root2=root/'second';root2.mkdir();v,i=fixture(root2)
+    if mode=='hash':v['baseline']['values']['sha256']='0'*64
+    if mode=='scope':v['baseline']['values']['path']=str(root/'values.json')
+    if mode=='revision':v['baseline']['revision']=261
+    if mode=='extra':v['extra']=True
+    if mode=='run':v['runId']='old-run'
+    if mode=='pending':
+     path=Path(v['baseline']['release']['path']);release=json.loads(path.read_bytes());release['info']['status']='pending-upgrade';raw=json.dumps(release).encode();path.write_bytes(raw);v['baseline']['release']['sha256']=hashlib.sha256(raw).hexdigest()
+    with self.assertRaises(AssertionError):run(v,root2,i)
+ def test_reconstruct_rejects_parent_path_and_duplicate_from_valid_chart(self):
+  root,value,installed,_=self.valid();chart=json.loads((root/'release.json').read_bytes())['chart']
+  for name in ['../outside','templates/mongodb-logical-backup.yaml']:
+   changed=copy.deepcopy(chart);changed['files'].append({'name':name,'data':base64.b64encode(b'x').decode()})
+   with self.assertRaises(AssertionError):m.reconstruct(changed,root/('bad-'+str(len(name))))
+
+if __name__=='__main__':unittest.main()
