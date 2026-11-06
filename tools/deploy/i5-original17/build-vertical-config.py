@@ -116,7 +116,11 @@ python3 tools/deploy/i5-original17/check-original17-assembly.py /workspace/input
 I5_ASSEMBLED_REQUEST=/workspace/results/assembled-fixture.json python3 tools/deploy/i5-original17/check-original17-assembly.test.py > /workspace/results/assembly-negative.log 2>&1
 cp /workspace/results/assembly-negative.json /workspace/results/legacy-assembly-negative.json
 printf 0 > /workspace/results/assembly-negative.status
-I5_SCOPE_FIXTURE=/workspace/results/scope.json I5_JOB_FIXTURE=/workspace/results/job.json node --test tools/deploy/i5-original17/carrier-reservation.test.cjs
+I5_SCOPE_FIXTURE=/workspace/results/scope.json I5_JOB_FIXTURE=/workspace/results/job.json node --test --test-reporter=tap tools/deploy/i5-original17/carrier-reservation.test.cjs > /workspace/results/carrier-reservation.tap
+if test -n "$${I5_SELECTED_BINDING_B64:-}"; then reservationCount=3; else reservationCount=2; fi
+grep -Fx "# tests $$reservationCount" /workspace/results/carrier-reservation.tap >/dev/null
+grep -Fx "# pass $$reservationCount" /workspace/results/carrier-reservation.tap >/dev/null
+for key in fail skipped todo; do grep -Fx "# $$key 0" /workspace/results/carrier-reservation.tap >/dev/null; done
     node --test tools/deploy/i5-original17/carrier-checkpoint.test.cjs
     node --test tools/deploy/i5-original17/carrier-final-gate.test.cjs
     bash tools/deploy/i5-original17/carrier-recovery.test.sh
@@ -223,6 +227,7 @@ def _attach_successor_image_proof(request, admission, *, phase=False):
         provider_canonical_sha=hashlib.sha256(json.dumps(retained_provider,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
     payload=base64.b64encode(json.dumps(binding,sort_keys=True,separators=(',',':')).encode()).decode()
     if len(payload)>9000:raise ValueError('I5_SUCCESSOR_BINDING_TOO_LARGE')
+    if not phase:next(step for step in request['steps'] if step['id']=='unit-and-carrier-fixtures')['env'].append('I5_SELECTED_BINDING_B64='+payload)
     cloud='gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0'
     node='node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8'
     fetch=r"""set +e
