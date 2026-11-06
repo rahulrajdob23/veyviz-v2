@@ -17,6 +17,8 @@ import { OperationsRuleEntity, OperationsRuleSchema } from './models/operations-
 import { OperationsContextEntity, OperationsContextSchema } from './models/operations-context.model';
 import { OperationsEvidenceHealthSnapshotEntity, OperationsEvidenceHealthSnapshotSchema } from './models/operations-evidence-health-snapshot.model';
 import { OperationsReportEntity, OperationsReportSchema } from './models/operations-report.model';
+import { OperationsTaskWorkflowEntity, OperationsTaskWorkflowSchema } from './models/operations-task-workflow.model';
+import { OperationsVisitEntity, OperationsVisitSchema } from './models/operations-visit.model';
 import { ALERTS_OUTBOX_MODEL, AlertsOutboxStore, AlertsWorkflowOutboxSchema } from '../../alerts/src/workflow/alerts-outbox.store';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
@@ -26,6 +28,7 @@ const collections = [
   'operations_alert_triage_tenant_fences', 'operations_alert_triage_transitions', 'alerts_workflow_outbox',
   'operations_ledger_events', 'operations_rules', 'operations_contexts',
   'operations_evidence_health_snapshots', 'operations_reports', 'operations_ledger_outbox_events',
+  'operations_task_workflows', 'operations_visits',
 ] as const;
 
 function latch() {
@@ -110,15 +113,17 @@ type Hold = {
     const contexts = connection.model(OperationsContextEntity.name, OperationsContextSchema);
     const evidenceHealth = connection.model(OperationsEvidenceHealthSnapshotEntity.name, OperationsEvidenceHealthSnapshotSchema);
     const reports = connection.model(OperationsReportEntity.name, OperationsReportSchema);
+    const taskWorkflows = connection.model(OperationsTaskWorkflowEntity.name, OperationsTaskWorkflowSchema);
+    const visits = connection.model(OperationsVisitEntity.name, OperationsVisitSchema);
     const workflow = connection.model(ALERTS_OUTBOX_MODEL, AlertsWorkflowOutboxSchema);
     ledgerOutbox = connection.model(OperationsLedgerOutboxEventEntity.name, OperationsLedgerOutboxEventSchema);
-    for (const model of [fences, transitions, ledgerEvents, rules, contexts, evidenceHealth, reports, workflow, ledgerOutbox] as Model<any>[]) {
+    for (const model of [fences, transitions, ledgerEvents, rules, contexts, evidenceHealth, reports, taskWorkflows, visits, workflow, ledgerOutbox] as Model<any>[]) {
       if (!(collections as readonly string[]).includes(model.collection.name)) throw new Error('Unowned fixture collection');
       if (model !== fences) await model.createCollection();
       await model.createIndexes();
     }
     projection = new AlertsTriageProjectionService(transitions, fences, new OperationsLedgerService({} as never));
-    purge = new OperationsLedgerTenantPurgeService(ledgerEvents, rules, contexts, evidenceHealth, reports, projection);
+    purge = new OperationsLedgerTenantPurgeService(ledgerEvents, rules, contexts, evidenceHealth, reports, projection, taskWorkflows);
     outbox = new AlertsOutboxStore(workflow);
   }, 60000);
 

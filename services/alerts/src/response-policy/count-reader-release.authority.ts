@@ -12,17 +12,24 @@ const ref=z.string().min(1).max(200).refine(value=>value===value.trim()&&!/[\u00
 export const CountReaderReleaseRequestSchema=z.object({version:z.literal(1),tenantId:ref,permitId:z.string().uuid(),
   admissionId:ref,generation:z.number().int().positive().safe(),action:z.enum(['admit','revoke']),commandId:ref.optional()}).strict()
   .refine(value=>value.action==='revoke'?!!value.commandId:value.commandId===undefined);
+const evidenceReference=z.object({ref,hash:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
+/** C is the verified reader cohort; S is its permit-only successor, not a new cohort. */
+export const CountReaderContinuitySchema=z.object({version:z.literal(1),cohortId:z.string().regex(/^[a-f0-9]{64}$/),
+  predecessor:z.object({helmRevision:z.number().int().positive().safe(),sourceRevision:z.string().regex(/^[a-f0-9]{40}$/)}).strict(),
+  successor:z.object({helmRevision:z.number().int().positive().safe(),sourceRevision:z.string().regex(/^[a-f0-9]{40}$/)}).strict(),
+  permitId:z.string().uuid(),tenantId:ref,admissionId:ref,generation:z.number().int().positive().safe(),
+  qualification:evidenceReference,installedSmoke:evidenceReference}).strict();
 const base={version:z.literal(1),permitId:z.string().uuid(),expiresAt:z.number().int().positive().safe()};
 export const CountReaderReleasePermitSchema=z.discriminatedUnion('action',[
-  z.object({...base,action:z.literal('admit'),admission:CountReaderAdmissionSchema}).strict(),
-  z.object({...base,action:z.literal('revoke'),revocation:CountReaderRevokeSchema}).strict(),
+  z.object({...base,action:z.literal('admit'),admission:CountReaderAdmissionSchema,continuity:CountReaderContinuitySchema}).strict(),
+  z.object({...base,action:z.literal('revoke'),revocation:CountReaderRevokeSchema,continuity:CountReaderContinuitySchema.optional()}).strict(),
 ]);
 const envelope=z.object({request:CountReaderReleaseRequestSchema,internalToken:z.string().min(1)}).strict();
 type Permit=z.infer<typeof CountReaderReleasePermitSchema>;
 type Lease={permit:Permit;inputHash:string;configurationHash:string;active:boolean};
 const denied=()=>new ForbiddenException('count_reader_release_permit_required');
 const installed=z.object({generation:z.number().int().positive().safe(),admissionId:ref,admissionHash:z.string().regex(/^[a-f0-9]{64}$/),
-  status:z.enum(['active','revoked']),cohort:CountReaderCohortSchema}).strict();
+  status:z.enum(['active','revoked']),cohort:CountReaderCohortSchema,continuityHash:z.string().regex(/^[a-f0-9]{64}$/).optional(),continuity:CountReaderContinuitySchema.optional()}).strict();
 
 /** Only the installed release configuration supplies admission facts; RPC callers select its exact operation. */
 export class ConfiguredCountReaderReleaseAuthority implements CountReaderReleaseAuthority{
@@ -36,8 +43,10 @@ export class ConfiguredCountReaderReleaseAuthority implements CountReaderRelease
   }
   selected(raw:unknown){
     const context=envelope.parse(raw);requireInternalServiceToken(context,'Count reader release owner');
-    const {permit}=this.configuration(),request=context.request,input=permit.action==='admit'?permit.admission:permit.revocation;
+    const {permit,cohort}=this.configuration(),continuity=permit.continuity,request=context.request,input=permit.action==='admit'?permit.admission:permit.revocation;
     const generation='generation' in input?input.generation:input.expectedGeneration;
+    if(continuity&&(continuity.permitId!==permit.permitId||continuity.cohortId!==cohort.cohortId||continuity.predecessor.sourceRevision!==cohort.sourceRevision||continuity.successor.sourceRevision!==cohort.sourceRevision||continuity.predecessor.helmRevision<cohort.helmRevision||continuity.successor.helmRevision!==continuity.predecessor.helmRevision+1||continuity.tenantId!==input.tenantId||continuity.admissionId!==input.admissionId||continuity.generation!==generation))throw denied();
+    if(permit.action==='admit'&&(permit.continuity.permitId!==permit.permitId||permit.continuity.tenantId!==permit.admission.tenantId||permit.continuity.admissionId!==permit.admission.admissionId||permit.continuity.generation!==permit.admission.generation||ruleEpisodeHash(permit.continuity.qualification)!==ruleEpisodeHash(permit.admission.qualification)||ruleEpisodeHash(permit.continuity.installedSmoke)!==ruleEpisodeHash(permit.admission.installedSmoke)))throw denied();
     if(permit.expiresAt<=Date.now()||request.permitId!==permit.permitId||request.action!==permit.action||request.tenantId!==input.tenantId||
       request.admissionId!==input.admissionId||request.generation!==generation||
       (permit.action==='revoke'&&request.commandId!==permit.revocation.commandId))throw denied();
@@ -64,11 +73,14 @@ export class ConfiguredCountReaderReleaseAuthority implements CountReaderRelease
       row=await this.rows.findOne(key).session(session).lean().exec(),old=row?installed.parse(row.data):null;
     let next:z.infer<typeof installed>;
     if('cohort' in input){
-      next={generation:input.generation,admissionId:input.admissionId,admissionHash:input.bodyHash,status:'active',cohort:input.cohort};
+      next={generation:input.generation,admissionId:input.admissionId,admissionHash:input.bodyHash,status:'active',cohort:input.cohort,continuity:this.configuration().permit.continuity,continuityHash:ruleEpisodeHash(this.configuration().permit.continuity)};
       if(old&&ruleEpisodeHash(old)!==ruleEpisodeHash(next)&&input.generation!==old.generation+1)return false;
       if(!old&&input.generation!==1)return false;
     }else{
       if(!old||old.admissionId!==input.admissionId||old.admissionHash!==input.admissionHash)return false;
+      const config=this.configuration();
+      if(old.continuityHash===undefined){if(ruleEpisodeHash(old.cohort)!==ruleEpisodeHash(config.cohort))return false;}
+      else if(!old.continuity||old.continuityHash!==ruleEpisodeHash(old.continuity)||ruleEpisodeHash(old.cohort)!==ruleEpisodeHash(config.cohort)||!config.permit.continuity)return false;
       if(old.status==='revoked'&&old.generation===input.expectedGeneration+1)next=old;
       else{if(old.status!=='active'||old.generation!==input.expectedGeneration)return false;next={...old,status:'revoked',generation:old.generation+1};}
     }
@@ -82,7 +94,8 @@ export class ConfiguredCountReaderReleaseAuthority implements CountReaderRelease
     try{configured=CountReaderCohortSchema.parse(JSON.parse(process.env.D4_COUNT_READER_COHORT??'null'));}catch{return false;}
     if(ruleEpisodeHash(cohort)!==ruleEpisodeHash(configured))return false;
     const row=await this.rows.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'d4.reader-installed-cohort',key:'head'}).session(session).lean().exec();
-    const value=installed.safeParse(row?.data);if(!value.success||value.data.status!=='active'||ruleEpisodeHash(value.data.cohort)!==ruleEpisodeHash(cohort))return false;
+    const value=installed.safeParse(row?.data);if(!value.success||value.data.status!=='active')return false;const continuity=value.data.continuity;
+    if(!continuity||value.data.continuityHash!==ruleEpisodeHash(continuity)||continuity.cohortId!==configured.cohortId||continuity.tenantId!==tenantId||continuity.predecessor.sourceRevision!==configured.sourceRevision||continuity.successor.sourceRevision!==configured.sourceRevision||continuity.predecessor.helmRevision<configured.helmRevision||continuity.successor.helmRevision!==continuity.predecessor.helmRevision+1||value.data.admissionId!==continuity.admissionId||value.data.generation!==continuity.generation||ruleEpisodeHash(value.data.cohort)!==ruleEpisodeHash(cohort))return false;
     return (await this.rows.updateOne({_id:row!._id,data:row!.data},{$inc:{fence:1}},{session})).matchedCount===1;
   }
 }

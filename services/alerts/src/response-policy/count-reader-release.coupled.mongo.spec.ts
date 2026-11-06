@@ -36,19 +36,55 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   it('binds admit and revoke to the same shared cohort head, rolls back together and rejects the old process after re-admission',async()=>{
     process.env.INTERNAL_SERVICE_TOKEN='fixture-internal-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
     const authority=new ConfiguredCountReaderReleaseAuthority(connection),owner=new CountReaderCompatibilityOwner(connection,authority),a1=admission(c1,1,'admission-one');
-    let permitId=randomUUID();process.env.D4_COUNT_READER_COHORT=JSON.stringify(c1);
-    process.env.D4_COUNT_READER_PERMIT=JSON.stringify({version:1,permitId,expiresAt:Date.now()+60000,action:'admit',admission:a1});
-    expect(await owner.admit(a1,context('admit',permitId,a1.admissionId,1))).toEqual({status:'admitted'});expect(await check(owner)).toBe(true);
+    let permitId=randomUUID();const makeContinuity=(a:ReturnType<typeof admission>,id:string)=>({version:1,cohortId:a.cohort.cohortId,predecessor:{helmRevision:a.cohort.helmRevision,sourceRevision:a.cohort.sourceRevision},successor:{helmRevision:a.cohort.helmRevision+1,sourceRevision:a.cohort.sourceRevision},permitId:id,tenantId,admissionId:a.admissionId,generation:a.generation,qualification:a.qualification,installedSmoke:a.installedSmoke});let continuity=makeContinuity(a1,permitId);process.env.D4_COUNT_READER_COHORT=JSON.stringify(c1);
+    process.env.D4_COUNT_READER_PERMIT=JSON.stringify({version:1,permitId,expiresAt:Date.now()+60000,action:'admit',admission:a1,continuity});
+    expect(await owner.admit(a1,context('admit',permitId,a1.admissionId,1))).toEqual({status:'admitted'});expect(await check(owner)).toBe(true);const validPermit=process.env.D4_COUNT_READER_PERMIT!;const stale=JSON.parse(validPermit);delete stale.continuity;process.env.D4_COUNT_READER_PERMIT=JSON.stringify(stale);expect(await check(owner)).toBe(true);process.env.D4_COUNT_READER_PERMIT=validPermit;
     const revoke={version:1 as const,tenantId,commandId:'revoke-one',expectedGeneration:1,admissionId:a1.admissionId,admissionHash:a1.bodyHash};
-    permitId=randomUUID();process.env.D4_COUNT_READER_PERMIT=JSON.stringify({version:1,permitId,expiresAt:Date.now()+60000,action:'revoke',revocation:revoke});
+    permitId=randomUUID();process.env.D4_COUNT_READER_PERMIT=JSON.stringify({version:1,permitId,expiresAt:Date.now()+60000,action:'revoke',revocation:revoke,continuity:{...continuity,permitId,predecessor:{helmRevision:c1.helmRevision+1,sourceRevision:c1.sourceRevision},successor:{helmRevision:c1.helmRevision+2,sourceRevision:c1.sourceRevision}}});
     const ctx=context('revoke',permitId,a1.admissionId,1,revoke.commandId),proof=await authority.prepare(revoke,ctx),session=await connection.startSession();
     try{await expect(authority.withPrepared(proof,()=>session.withTransaction(async()=>{
       expect(await authority.assertInSession(session,proof,revoke)).toBe(true);throw new Error('fixture-rollback');}))).rejects.toThrow('fixture-rollback');}
     finally{await session.endSession();}
-    expect(await check(owner)).toBe(true);expect(await owner.revoke(revoke,ctx)).toEqual({status:'revoked'});expect(await check(owner)).toBe(false);
-    const a2=admission(c2,3,'admission-two');permitId=randomUUID();process.env.D4_COUNT_READER_COHORT=JSON.stringify(c2);
-    process.env.D4_COUNT_READER_PERMIT=JSON.stringify({version:1,permitId,expiresAt:Date.now()+60000,action:'admit',admission:a2});
+    expect(await check(owner)).toBe(true);expect(await owner.revoke(revoke,ctx)).toEqual({status:'revoked'});expect(await check(owner)).toBe(false);process.env.D4_COUNT_READER_PERMIT=validPermit;expect(await check(owner)).toBe(false);
+    const a2=admission(c2,3,'admission-two');permitId=randomUUID();process.env.D4_COUNT_READER_COHORT=JSON.stringify(c2);continuity=makeContinuity(a2,permitId);
+    process.env.D4_COUNT_READER_PERMIT=JSON.stringify({version:1,permitId,expiresAt:Date.now()+60000,action:'admit',admission:a2,continuity});
     expect(await owner.admit(a2,context('admit',permitId,a2.admissionId,3))).toEqual({status:'admitted'});expect(await check(owner)).toBe(true);
-    process.env.D4_COUNT_READER_COHORT=JSON.stringify(c1);expect(await check(owner)).toBe(false);
+    process.env.D4_COUNT_READER_COHORT=JSON.stringify(c1);process.env.D4_COUNT_READER_PERMIT=validPermit;expect(await check(owner)).toBe(false);
   });
+  it('revokes an exact legacy head without granting successor authority or permitting old admission replay',async()=>{
+    process.env.INTERNAL_SERVICE_TOKEN='fixture-internal-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const tenant='tenant-legacy-reader',sourceDrain={...drain,tenantId:tenant,prepareId:'legacy-source'},partition={tenantId:tenant,policyId:sourceControlPolicyId(tenant)};
+    await connection.model(RESPONSE_POLICY_MODEL).create([{...partition,kind:SOURCE_CONTROL_KIND,key:'head',data:{version:2,writerGeneration:sourceDrain.writerGeneration,throughJournalRevision:sourceDrain.throughJournalRevision,prepareId:sourceDrain.prepareId,drainReceiptHash:ruleEpisodeHash(sourceDrain),status:'active'}},{...partition,kind:SOURCE_DRAIN_KIND,key:sourceDrain.prepareId,data:sourceDrain}]);
+    const {bodyHash:_unused,...priorBody}=admission(c1,1,'legacy-admission');const body={...priorBody,tenantId:tenant,source:{prepareId:sourceDrain.prepareId,writerGeneration:sourceDrain.writerGeneration,throughJournalRevision:sourceDrain.throughJournalRevision,drainReceiptHash:ruleEpisodeHash(sourceDrain)}};const original=CountReaderAdmissionSchema.parse({...body,bodyHash:ruleEpisodeHash(body)});
+    const authority=new ConfiguredCountReaderReleaseAuthority(connection),owner=new CountReaderCompatibilityOwner(connection,authority),id=randomUUID(),continuity={version:1,cohortId:c1.cohortId,predecessor:{helmRevision:c1.helmRevision,sourceRevision:c1.sourceRevision},successor:{helmRevision:c1.helmRevision+1,sourceRevision:c1.sourceRevision},permitId:id,tenantId:tenant,admissionId:original.admissionId,generation:1,qualification:original.qualification,installedSmoke:original.installedSmoke};
+    const admitPermit={version:1,permitId:id,expiresAt:Date.now()+60000,action:'admit',admission:original,continuity};process.env.D4_COUNT_READER_COHORT=JSON.stringify(c1);process.env.D4_COUNT_READER_PERMIT=JSON.stringify(admitPermit);
+    const call=(action:'admit'|'revoke',permitId:string,commandId?:string)=>({internalToken:'fixture-internal-token',request:{version:1,tenantId:tenant,permitId,admissionId:original.admissionId,generation:1,action,...(commandId?{commandId}:{})}});
+    expect(await owner.admit(original,call('admit',id))).toEqual({status:'admitted'});
+    const model=connection.model(RESPONSE_POLICY_MODEL),key={...partition,kind:'d4.reader-installed-cohort',key:'head'};
+    // Reconstruct the persisted pre-continuity head as a migration fixture; owner transactions below are real.
+    await model.updateOne(key,{$unset:{'data.continuityHash':1,'data.continuity':1}});const checkLegacy=async()=>{const session=await connection.startSession();try{return await session.withTransaction(()=>owner.assertInSession(session,{...scope,tenantId:tenant}));}finally{await session.endSession();}};
+    expect(await checkLegacy()).toBe(false);
+    const revoke={version:1 as const,tenantId:tenant,commandId:'legacy-revoke',expectedGeneration:1,admissionId:original.admissionId,admissionHash:original.bodyHash},revokeId=randomUUID();
+    process.env.D4_COUNT_READER_PERMIT=JSON.stringify({version:1,permitId:revokeId,expiresAt:Date.now()+60000,action:'revoke',revocation:revoke});
+    process.env.D4_COUNT_READER_COHORT=JSON.stringify(c2);await expect(owner.revoke(revoke,call('revoke',revokeId,revoke.commandId))).rejects.toThrow();process.env.D4_COUNT_READER_COHORT=JSON.stringify(c1);
+    await model.updateOne(key,{$set:{'data.continuityHash':'f'.repeat(64)}});await expect(owner.revoke(revoke,call('revoke',revokeId,revoke.commandId))).rejects.toThrow();await model.updateOne(key,{$unset:{'data.continuityHash':1,'data.continuity':1}});
+    expect(await owner.revoke(revoke,call('revoke',revokeId,revoke.commandId))).toEqual({status:'revoked'});expect(await owner.revoke(revoke,call('revoke',revokeId,revoke.commandId))).toEqual({status:'duplicate'});
+    process.env.D4_COUNT_READER_PERMIT=JSON.stringify(admitPermit);expect(await checkLegacy()).toBe(false);await expect(owner.admit(original,call('admit',id))).rejects.toThrow();
+  });
+
+  it('keeps tenant A current through tenant B permit rotation and revokes each independently',async()=>{
+    process.env.INTERNAL_SERVICE_TOKEN='fixture-internal-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;process.env.D4_COUNT_READER_COHORT=JSON.stringify(c1);
+    const authority=new ConfiguredCountReaderReleaseAuthority(connection),owner=new CountReaderCompatibilityOwner(connection,authority),model=connection.model(RESPONSE_POLICY_MODEL);
+    const issue=async(tenant:string)=>{const receipt={...drain,tenantId:tenant,prepareId:`source-${tenant}`},partition={tenantId:tenant,policyId:sourceControlPolicyId(tenant)};
+      await model.create([{...partition,kind:SOURCE_CONTROL_KIND,key:'head',data:{version:2,writerGeneration:receipt.writerGeneration,throughJournalRevision:receipt.throughJournalRevision,prepareId:receipt.prepareId,drainReceiptHash:ruleEpisodeHash(receipt),status:'active'}},{...partition,kind:SOURCE_DRAIN_KIND,key:receipt.prepareId,data:receipt}]);
+      const {bodyHash:_unused,...prior}=admission(c1,1,`admission-${tenant}`),body={...prior,tenantId:tenant,source:{prepareId:receipt.prepareId,writerGeneration:receipt.writerGeneration,throughJournalRevision:receipt.throughJournalRevision,drainReceiptHash:ruleEpisodeHash(receipt)}};return CountReaderAdmissionSchema.parse({...body,bodyHash:ruleEpisodeHash(body)});};
+    const a=await issue('tenant-reader-a'),b=await issue('tenant-reader-b');
+    const select=(input:typeof a,action:'admit'|'revoke',predecessor:number)=>{const permitId=randomUUID(),continuity={version:1,cohortId:c1.cohortId,predecessor:{helmRevision:predecessor,sourceRevision:c1.sourceRevision},successor:{helmRevision:predecessor+1,sourceRevision:c1.sourceRevision},permitId,tenantId:input.tenantId,admissionId:input.admissionId,generation:input.generation,qualification:input.qualification,installedSmoke:input.installedSmoke};
+      const revocation={version:1 as const,tenantId:input.tenantId,commandId:`revoke-${input.tenantId}`,expectedGeneration:input.generation,admissionId:input.admissionId,admissionHash:input.bodyHash};process.env.D4_COUNT_READER_PERMIT=JSON.stringify(action==='admit'?{version:1,permitId,expiresAt:Date.now()+60000,action,admission:input,continuity}:{version:1,permitId,expiresAt:Date.now()+60000,action,revocation,continuity});return {revocation,ctx:{internalToken:'fixture-internal-token',request:{version:1,tenantId:input.tenantId,permitId,admissionId:input.admissionId,generation:input.generation,action,...(action==='revoke'?{commandId:revocation.commandId}:{})}}};};
+    const current=async(tenant:string)=>{const session=await connection.startSession();try{return await session.withTransaction(()=>owner.assertInSession(session,{...scope,tenantId:tenant}));}finally{await session.endSession();}};
+    const first=select(a,'admit',c1.helmRevision);expect(await owner.admit(a,first.ctx)).toEqual({status:'admitted'});const second=select(b,'admit',c1.helmRevision+1);expect(await owner.admit(b,second.ctx)).toEqual({status:'admitted'});expect(await current(a.tenantId)).toBe(true);expect(await current(b.tenantId)).toBe(true);
+    const revokeA=select(a,'revoke',c1.helmRevision+2);expect(await owner.revoke(revokeA.revocation,revokeA.ctx)).toEqual({status:'revoked'});expect(await current(a.tenantId)).toBe(false);expect(await current(b.tenantId)).toBe(true);
+    const revokeB=select(b,'revoke',c1.helmRevision+3);expect(await owner.revoke(revokeB.revocation,revokeB.ctx)).toEqual({status:'revoked'});expect(await current(b.tenantId)).toBe(false);const old=select(a,'admit',c1.helmRevision);await expect(owner.admit(a,old.ctx)).rejects.toThrow();expect(await current(a.tenantId)).toBe(false);
+  });
+
 });

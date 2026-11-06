@@ -8,7 +8,7 @@ import {LedgerHistoricalAuthority} from './ledger-historical-authority';
 import {LedgerDeadlineHistoricalOwner} from './ledger-deadline-historical-owner';
 import {LedgerSourceEvaluation} from './ledger-source-evaluation';
 import type {PolicyLedgerSourceScope} from '../response-policy/response-policy.topology-scope';
-import type {SourceReleasePhase} from './source-owner/source-cutover-release.contract';
+import type {SourceReleaseWritePhase} from './source-owner/source-cutover-release.contract';
 import {HealthHistoricalAuthority} from './health-historical-authority';
 import {HealthSourceEvaluation} from './health-source-evaluation';
 import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
@@ -195,12 +195,13 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     prepared:Pick<PreparedPolicyMilestone,'prepareTimerEvidence'|'withTimerEvidence'|'sourceOpeningInSession'>}{
     return {source:this.source,prepared:this.preparedPolicy};
   }
-  releaseSourceCutover(tenantId:string,prepareId:string,phase:SourceReleasePhase){
+  releaseSourceCutover(tenantId:string,prepareId:string,phase:SourceReleaseWritePhase){
     if(phase==='prepare')return this.cutover.prepare(tenantId,prepareId,true);
     if(phase==='baseline')return this.cutover.recordHistoricalBaseline(tenantId,prepareId);
     if(phase==='drain')return this.cutover.pauseAndDrain(tenantId,prepareId,true);
     return this.cutover.complete(tenantId,prepareId,true);
   }
+  sourceCutoverStatus(tenantId:string,prepareId:string){return this.cutover.status(tenantId,prepareId);}
   countOwnerPorts(){return this.nativeEvidence?{work:this.policyWork,recovery:this.configuredPolicyRecovery}:undefined;}
   nativeTimerEvidenceOwner(){return this.nativeEvidence;}
   installVisitSourceOwner(authority:VisitHistoricalAuthority,operations:PreparedPolicyOperation):VisitRuntimeCapability|undefined {

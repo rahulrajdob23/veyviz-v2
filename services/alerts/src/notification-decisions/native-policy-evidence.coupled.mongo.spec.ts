@@ -35,6 +35,14 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
   let handoff:Awaited<ReturnType<typeof configuredHandoffOwnerFixture>>,projection:MeasurementConfigProjectionV2,readback:MeasurementRuleReadback;
   let start:number,wall:number,dateClock:jest.SpyInstance;
   let analyticsState='unknown',analyticsReason='none';
+  const driverSessionSpies=new Map<Connection,jest.SpyInstance>();
+  async function useOwnedDriverSessions(connection:Connection,name:string,pattern:RegExp){
+    if(connection.name!==name||!pattern.test(name))throw new Error('fixture_session_scope');
+    const client=connection.getClient();const ping=await client.db(name).command({ping:1,maxTimeMS:2000});
+    if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
+    driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
+  }
+
   const fences=new Map<string,MeasurementWorkFence>(),sequences=new Map<string,number>();
   const model=(name:string)=>analytics.model<Record<string,any>>(name);
   const proof=(id:string)=>({contractVersion:CONFIGURED_EVALUATION_CONTRACT,capabilityVersion:1 as const,authorityRef:`fixture-${id}`,
@@ -90,7 +98,7 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
         const ownedDatabase=analytics.name===analyticsName&&/^i3_native_analytics_[a-f0-9]{32}$/.test(analyticsName);
         let nativePingOk=false;
         if(ownedDatabase){let timer:ReturnType<typeof setTimeout>|undefined;try{
-          nativePingOk=await Promise.race([client.db(analyticsName).command({ping:1},{maxTimeMS:2000}).then(result=>result.ok===1).catch(()=>false),
+          nativePingOk=await Promise.race([client.db(analyticsName).command({ping:1,maxTimeMS:2000}).then(result=>result.ok===1).catch(()=>false),
             new Promise<boolean>(resolve=>{timer=setTimeout(()=>resolve(false),3000);})]);
         }finally{if(timer)clearTimeout(timer);}}
         console.error(JSON.stringify({diagnostic:'native_fixture_connection',sampleIndex,readyState:analytics.readyState,
@@ -118,11 +126,11 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     locationKey:locationKey(p.location),openedAt:start,updatedAt:wall,status:'active',version:1,facts,registryIds:['resource-a'],stages:{},acknowledged:false,timerGeneration:1,dueAt:wall};}
   beforeAll(async()=>{
     if(!uri||!process.env.BUILD_ID)throw new Error('owned_cloud_mongo_required');
-    analytics=await createConnection(uri,{dbName:analyticsName}).asPromise();
+    analytics=await createConnection(uri,{dbName:analyticsName}).asPromise();await useOwnedDriverSessions(analytics,analyticsName,/^i3_native_analytics_[a-f0-9]{32}$/);
     analytics.on('connected',()=>{analyticsState='connected';});analytics.on('disconnected',()=>{analyticsState='disconnected';});
     analytics.on(errorMonitor,(error:unknown)=>{analyticsState='error';const code=error&&typeof error==='object'?Reflect.get(error,'code'):undefined;
       analyticsReason=typeof code==='string'&&['ECONNRESET','ECONNREFUSED','ETIMEDOUT','ENOTFOUND'].includes(code)?code:typeof code==='number'?'MONGO_NUMERIC':'OTHER';});
-    alerts=await createConnection(process.env.ALERTS_INTEGRATION_MONGO_URI??uri,{dbName:alertsName}).asPromise();
+    alerts=await createConnection(process.env.ALERTS_INTEGRATION_MONGO_URI??uri,{dbName:alertsName}).asPromise();await useOwnedDriverSessions(alerts,alertsName,/^i3_native_alerts_[a-f0-9]{32}$/);
     const config=analytics.model(MeasurementConfigProjectionEntity.name,MeasurementConfigProjectionSchema);
     await analytics.model(MeasurementConfigHandoffReceiptEntity.name,MeasurementConfigHandoffReceiptSchema).createIndexes();
     for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS)await analytics.model(name,schema).createIndexes();
@@ -141,7 +149,7 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     process.env=previousEnv;sampleClock.mockReset();
     const results=await Promise.allSettled([handoff?.close(),...([[analytics,analyticsName,/^i3_native_analytics_[a-f0-9]{32}$/],
       [alerts,alertsName,/^i3_native_alerts_[a-f0-9]{32}$/]] as const).map(async([connection,name,pattern])=>{
-      if(connection){try{if(connection.name!==name||!pattern.test(name))throw new Error('fixture_cleanup_scope');await connection.dropDatabase();}finally{await connection.close();}}
+      if(connection){try{if(connection.name!==name||!pattern.test(name))throw new Error('fixture_cleanup_scope');await connection.getClient().db(name).dropDatabase();}finally{driverSessionSpies.get(connection)?.mockRestore();driverSessionSpies.delete(connection);await connection.close();}}
     })]);const failed=results.find(result=>result.status==='rejected');if(failed?.status==='rejected')throw failed.reason;
   });
 

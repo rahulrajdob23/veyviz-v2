@@ -1,10 +1,17 @@
 {{- if and .Values.runtimeBundle.enabled (eq .Values.runtimeBundle.profile "cost-cell") }}
 {{- $i5FactVersion := "" -}}{{- if include "veyviz-hub.i5Admission" . -}}{{- $i5FactVersion = toString (index .Values "i5LedgerFactSecretVersion") -}}{{- end -}}
 {{- $reviewedKC := .Values.reviewedKeycloakRuntime | default dict }}
-{{- $visitGates := .Values.runtimePlaceholders | default dict -}}
-{{- range $name := list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" -}}
+{{- $visitGates := .Values.connectedRelease | default dict -}}
+{{- if and (hasKey .Values "connectedRelease") (not (kindIs "map" .Values.connectedRelease)) -}}{{ fail "connectedRelease must be a map" }}{{- end -}}
+{{- range $key, $value := $visitGates -}}{{- if or (not (has $key (list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" "i4-configured-path-qualified" "i3-health-path-qualified" "i3-ledger-path-qualified" "d4-count-path-qualified" "i3-predicate-path-qualified" "response-policy-staff-dispatch-enabled" "operations-manual-visits-enabled" "i4-source-cutover-permit"))) (not (kindIs "string" $value)) -}}{{ fail "connectedRelease accepts only reviewed string fields" }}{{- end -}}{{- end -}}
+{{- range $name := list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" "i4-configured-path-qualified" "i3-health-path-qualified" "i3-ledger-path-qualified" "d4-count-path-qualified" "i3-predicate-path-qualified" "response-policy-staff-dispatch-enabled" "operations-manual-visits-enabled" -}}
 {{- if hasKey $visitGates $name -}}{{- if not (has (index $visitGates $name) (list "false" "true")) -}}{{ fail "Visit qualification gates must be true/false strings" }}{{- end -}}{{- end -}}
 {{- end -}}
+{{- $d4Reader := .Values.d4ReaderRelease | default dict -}}
+{{- if and (hasKey .Values "d4ReaderRelease") (not (kindIs "map" .Values.d4ReaderRelease)) -}}{{ fail "d4ReaderRelease must be a map" }}{{- end -}}
+{{- range $key, $value := $d4Reader -}}{{- if or (not (has $key (list "cohort" "permit"))) (not (kindIs "string" $value)) -}}{{ fail "d4ReaderRelease accepts only cohort and permit JSON strings" }}{{- end -}}{{- end -}}
+{{- $d4Cohort := index $d4Reader "cohort" | default "" -}}{{- $d4Permit := index $d4Reader "permit" | default "" -}}
+{{- if ne (eq $d4Cohort "") (eq $d4Permit "") -}}{{ fail "d4ReaderRelease requires both cohort and permit" }}{{- end -}}
 {{- $measurementV2 := .Values.measurementV2 | default dict -}}
 {{- $measurementV2Enabled := $measurementV2.ingestEnabled | default false -}}
 {{- $measurementV2CountOnly := $measurementV2.countOnlyEnabled | default false -}}
@@ -758,7 +765,20 @@ data:
   MONGO_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-host") | quote }}
   MONGO_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-port") | quote }}
   MONGO_TLS_MODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-tls-mode") | quote }}
+{{- if hasKey $visitGates "i4-source-cutover-permit" }}
+  I4_SOURCE_CUTOVER_PERMIT: {{ index $visitGates "i4-source-cutover-permit" | quote }}
+{{- end }}
+{{- if ne $d4Cohort "" }}
+  D4_COUNT_READER_COHORT: {{ $d4Cohort | quote }}
+  D4_COUNT_READER_PERMIT: {{ $d4Permit | quote }}
+{{- end }}
   I3_VISIT_PATH_QUALIFIED: {{ index $visitGates "i3-visit-path-qualified" | default "false" | quote }}
+  I4_CONFIGURED_PATH_QUALIFIED: {{ index $visitGates "i4-configured-path-qualified" | default "false" | quote }}
+  I3_HEALTH_PATH_QUALIFIED: {{ index $visitGates "i3-health-path-qualified" | default "false" | quote }}
+  I3_LEDGER_PATH_QUALIFIED: {{ index $visitGates "i3-ledger-path-qualified" | default "false" | quote }}
+  D4_COUNT_PATH_QUALIFIED: {{ index $visitGates "d4-count-path-qualified" | default "false" | quote }}
+  I3_PREDICATE_PATH_QUALIFIED: {{ index $visitGates "i3-predicate-path-qualified" | default "false" | quote }}
+  RESPONSE_POLICY_STAFF_DISPATCH_ENABLED: {{ index $visitGates "response-policy-staff-dispatch-enabled" | default "false" | quote }}
   NOTIFICATION_DELIVERY_RETENTION_DAYS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "notification-delivery-retention-days") | quote }}
   OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
@@ -811,6 +831,7 @@ metadata:
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "analytics")) "true" }}
 apiVersion: v1
 data:
+  I3_HEALTH_PATH_QUALIFIED: {{ index $visitGates "i3-health-path-qualified" | default "false" | quote }}
   ALERTS_SERVICE_ENDPOINT_REF: alerts-service-tcp
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
@@ -1774,6 +1795,7 @@ data:
   OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED: {{ index $visitGates "operations-visit-follow-up-qualified" | default "false" | quote }}
   OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED: {{ index $visitGates "operations-visit-camera-binding-qualified" | default "false" | quote }}
   OPERATIONS_VISIT_POLICY_LINK_QUALIFIED: {{ index $visitGates "operations-visit-policy-link-qualified" | default "false" | quote }}
+  OPERATIONS_MANUAL_VISITS_ENABLED: {{ index $visitGates "operations-manual-visits-enabled" | default "false" | quote }}
   OPERATIONS_LEDGER_AUTHORITY_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-authority-enabled") | quote }}
   OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
   OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-bootstrap-enabled") | quote }}
@@ -7422,6 +7444,8 @@ spec:
         checksum.veyviz.com/i5-owner-credentials: '{{ printf "%v" (index .Values "i5LedgerFactSecretVersion") | sha256sum }}'
 {{- end }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+        checksum.veyviz.com/connected-release: '{{ toJson (list (index $visitGates "i3-visit-path-qualified" | default "false") (index $visitGates "i4-configured-path-qualified" | default "false") (index $visitGates "i3-health-path-qualified" | default "false") (index $visitGates "i3-ledger-path-qualified" | default "false") (index $visitGates "d4-count-path-qualified" | default "false") (index $visitGates "i3-predicate-path-qualified" | default "false") (index $visitGates "response-policy-staff-dispatch-enabled" | default "false") (index $visitGates "i4-source-cutover-permit" | default "")) | sha256sum }}'
+        checksum.veyviz.com/d4-reader-continuity: '{{ toJson (list $d4Cohort $d4Permit) | sha256sum }}'
         checksum.veyviz.com/alerts-runtime: '{{ toJson .Values.alertsRuntime | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-alerts-service-config: sha256:2990dd83fad3ce674961b7ce07293be3b8c4ced1234d1ddc50ce9ff1d343dcc6
@@ -7610,6 +7634,7 @@ spec:
         checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "analytics-service") }}'
 {{- end }}
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
+        checksum.veyviz.com/connected-health: '{{ toJson (list (index $visitGates "i3-health-path-qualified" | default "false")) | sha256sum }}'
         checksum.veyviz.com/configmap-analytics-service-config: sha256:590646f259356d121bc89a2eb3ccfb5132aa301ee83f7a7c6566fb6a69d2d1d4
 {{- if .Values.operationsLedger.tenantConfigOverrides }}
         checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}
@@ -9737,7 +9762,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-operations-ledger-config: sha256:31b230967b028d55b5a072bb034bf29b0e2dd82ac11f5d30741c96c37f1a06d7
-        checksum.veyviz.com/visit-policy-gates: '{{ printf "%s|%s|%s" (index $visitGates "operations-visit-follow-up-qualified" | default "false") (index $visitGates "operations-visit-camera-binding-qualified" | default "false") (index $visitGates "operations-visit-policy-link-qualified" | default "false") | sha256sum }}'
+        checksum.veyviz.com/visit-policy-gates: '{{ printf "%s|%s|%s|%s" (index $visitGates "operations-visit-follow-up-qualified" | default "false") (index $visitGates "operations-visit-camera-binding-qualified" | default "false") (index $visitGates "operations-visit-policy-link-qualified" | default "false") (index $visitGates "operations-manual-visits-enabled" | default "false") | sha256sum }}'
         checksum.veyviz.com/alerts-triage-ledger-transport: '{{ printf "sha256:%s" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | sha256sum) }}'
 {{- if .Values.operationsLedger.tenantConfigOverrides }}
         checksum.veyviz.com/operations-ledger-tenant-config: {{ printf "sha256:%s" (include "veyviz-hub.operationsLedgerTenantConfigJson" . | sha256sum) | quote }}

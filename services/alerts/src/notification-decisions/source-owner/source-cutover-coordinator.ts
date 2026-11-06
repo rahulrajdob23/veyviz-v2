@@ -13,6 +13,7 @@ import {RESPONSE_POLICY_MODEL} from '../../response-policy/response-policy.store
 import {ruleEpisodeHash} from '../../dto/rule-episode.dto';
 import {touchActiveAlertsTenant} from '../alerts-tenant-fence';
 import {sourceControlPolicyId,SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND,LEGACY_ADMISSION_KIND,PendingSourceControlSchema,SourceControlSchema,SourceDrainReceiptSchema} from './notification-source-owner.contract';
+import {SourceReleaseStatusSchema} from './source-cutover-release.contract';
 
 const historicalRecordSchema=z.object({value:z.record(z.unknown()),recordedAt:z.number().int().nonnegative().safe(),hash:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
 const ref=z.string().min(1).max(200).refine(value=>value===value.trim()&&!/[\u0000-\u001f\u007f]/.test(value));
@@ -28,6 +29,37 @@ export class SourceCutoverCoordinator{
       const result=await session.withTransaction(async()=>{await touchActiveAlertsTenant(this.connection,session,tenantId);const value=await work(session);return {value,completed:session.inTransaction()};},
         {readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
       if(!result?.completed)throw new ServiceUnavailableException('source_cutover_commit_unconfirmed');return result.value;
+    }finally{await session.endSession();}
+  }
+  /** One read-only snapshot; no fence, mutation, or caller-supplied readiness. */
+  async status(tenantValue:unknown,prepareValue:unknown){
+    const tenantId=ref.parse(tenantValue),prepareId=ref.parse(prepareValue),session=await this.connection.startSession();
+    try{
+      const result=await session.withTransaction(async()=>{
+        const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(session).lean().exec();
+        const row=await this.records.findOne(this.key(tenantId)).session(session).lean().exec();
+        const drain=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_DRAIN_KIND,key:prepareId}).session(session).lean().exec();
+        const progress=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.historical-exclusion-progress',key:prepareId}).session(session).lean().exec();
+        if(workspace?.purgedAt)return {status:'recovery_held' as const,reason:'workspace_unavailable' as const};
+        if(workspace?.i4EverAdmitted!==true&&!row)return {status:'legacy_available' as const};
+        if(workspace?.i4EverAdmitted!==true||!row)return {status:'recovery_held' as const,reason:'control_unavailable' as const};
+        const pending=PendingSourceControlSchema.safeParse(row.data);
+        if(pending.success){
+          if(pending.data.prepareId!==prepareId)return {status:'recovery_held' as const,reason:'scope_mismatch' as const};
+          return {status:'recovery_held' as const,reason:pending.data.attemptsPaused?'pending_paused' as const:'pending_unpaused' as const};
+        }
+        const active=SourceControlSchema.safeParse(row.data);
+        if(!active.success)return {status:'recovery_held' as const,reason:'control_unavailable' as const};
+        if(active.data.prepareId!==prepareId)return {status:'recovery_held' as const,reason:'scope_mismatch' as const};
+        const receipt=SourceDrainReceiptSchema.safeParse(drain?.data);
+        if(!receipt.success||receipt.data.tenantId!==tenantId||receipt.data.prepareId!==prepareId||receipt.data.writerGeneration!==active.data.writerGeneration||
+          receipt.data.throughJournalRevision!==active.data.throughJournalRevision||ruleEpisodeHash(receipt.data)!==active.data.drainReceiptHash)
+          return {status:'recovery_held' as const,reason:'receipt_unavailable' as const};
+        if(progress?.data?.mode!=='paused_historical_v1'||progress.data.complete!==true)return {status:'recovery_held' as const,reason:'history_unavailable' as const};
+        return {status:'active' as const,prepareId:active.data.prepareId,writerGeneration:active.data.writerGeneration,
+          throughJournalRevision:active.data.throughJournalRevision,drainReceiptHash:active.data.drainReceiptHash};
+      },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
+      return SourceReleaseStatusSchema.parse(result);
     }finally{await session.endSession();}
   }
   /** Both sender paths touch the same retained row as prepare/drain; no remote call in this transaction. */

@@ -36,7 +36,7 @@ import {actionableReference,occurrenceId,occurrencePolicyId,type SourceActionabl
 import {MongoNotificationSourceOwner} from './notification-source-owner';
 import {NotificationService} from '../../notification.service';
 import {MongoSourceOnlyCut} from './notification-source-only-cut';
-import {sourceControlPolicyId,SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND,SOURCE_CAPTURE_KIND,SOURCE_FACT_KIND,SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,SourceFactRecordSchema} from './notification-source-owner.contract';
+import {sourceControlPolicyId,SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND,SOURCE_CAPTURE_KIND,SOURCE_FACT_KIND,SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,SourceFactRecordSchema,SourceDrainReceiptSchema,PendingSourceControlSchema} from './notification-source-owner.contract';
 
 type RecordRow={tenantId:string;policyId:string;kind:string;key:string;data:unknown;fence?:number};
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
@@ -317,6 +317,36 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await expect(coordinator.complete(tenantId,'ambiguous')).rejects.toThrow();
   });
 
+  it('reads legacy, paused, active and damaged SOURCE state without writes',async()=>{
+    const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);
+    const snapshot=async()=>({records:await records().find({tenantId}).sort({kind:1,key:1}).lean().exec(),workspace:await connection.model(AlertTriageGenerationEntity.name).findOne({tenantId}).lean().exec()});
+    const initial=await snapshot();expect(await coordinator.status(tenantId,'status-prepare')).toEqual({status:'legacy_available'});expect(await snapshot()).toEqual(initial);
+    await coordinator.prepare(tenantId,'status-prepare',true);const paused=await snapshot();
+    expect(await coordinator.status(tenantId,'status-prepare')).toEqual({status:'recovery_held',reason:'pending_paused'});expect(await snapshot()).toEqual(paused);
+    expect(await coordinator.status(tenantId,'different')).toEqual({status:'recovery_held',reason:'scope_mismatch'});
+    const pendingControl=await records().findOne(controlScope()).lean().exec();if(!pendingControl)throw new Error('fixture_status_control_missing');
+    await records().deleteOne(controlScope());const missing=await snapshot();
+    expect(await coordinator.status(tenantId,'status-prepare')).toEqual({status:'recovery_held',reason:'control_unavailable'});expect(await snapshot()).toEqual(missing);
+    await records().create({...controlScope(),data:pendingControl.data});
+    const pendingData=PendingSourceControlSchema.parse(pendingControl.data),{attemptsPaused:_paused,...unpaused}=pendingData;
+    await records().updateOne(controlScope(),{$set:{data:unpaused}});const unpausedBefore=await snapshot();
+    expect(await coordinator.status(tenantId,'status-prepare')).toEqual({status:'recovery_held',reason:'pending_unpaused'});expect(await snapshot()).toEqual(unpausedBefore);
+    await records().updateOne(controlScope(),{$set:{data:pendingData}});
+    expect(await coordinator.status('foreign-tenant','status-prepare')).toEqual({status:'legacy_available'});
+    expect(await coordinator.recordHistoricalBaseline(tenantId,'status-prepare')).toMatchObject({status:'complete'});
+    expect(await coordinator.pauseAndDrain(tenantId,'status-prepare',true)).toMatchObject({status:'drained'});
+    const active=await coordinator.complete(tenantId,'status-prepare',true),before=await snapshot();
+    expect(await coordinator.status(tenantId,'status-prepare')).toEqual({status:'active',prepareId:'status-prepare',writerGeneration:active.writerGeneration,
+      throughJournalRevision:active.throughJournalRevision,drainReceiptHash:active.drainReceiptHash});expect(await snapshot()).toEqual(before);
+    const drainScope={tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_DRAIN_KIND,key:'status-prepare'},row=await records().findOne(drainScope).lean().exec();
+    if(!row)throw new Error('fixture_status_drain_missing');const receipt=SourceDrainReceiptSchema.parse(row.data);await records().deleteOne(drainScope);
+    expect(await coordinator.status(tenantId,'status-prepare')).toEqual({status:'recovery_held',reason:'receipt_unavailable'});
+    await records().create({...drainScope,data:{...receipt,writerGeneration:receipt.writerGeneration+1}});
+    expect(await coordinator.status(tenantId,'status-prepare')).toEqual({status:'recovery_held',reason:'receipt_unavailable'});
+    await records().deleteOne(drainScope);await records().create({...drainScope,data:receipt});
+    await records().deleteOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.historical-exclusion-progress',key:'status-prepare'});
+    expect(await coordinator.status(tenantId,'status-prepare')).toEqual({status:'recovery_held',reason:'history_unavailable'});
+  });
   it('excludes verified historical inventory without SOURCE or provider work, pauses legacy attempts and replays once',async()=>{
     await transact(session=>seed(session,'historical-baseline',true,false));
     const notification=new NotificationService(new ConfigService({}),{registerAdapter:()=>undefined} as never),coordinator=new SourceCutoverCoordinator(connection,notification);

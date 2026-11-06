@@ -143,6 +143,20 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
 (uri&&analyticsUri?describe:describe.skip)('native current runtime evidence — coupled owner transactions, Cloud only',()=>{
   const dbName=`i4_runtime_alerts_${randomUUID().replaceAll('-','')}`,tenantId='tenant-a',registryId='resource-a',previous={...process.env};
   let connection:Connection,native:NativePolicyRuntimeWriterFixture,wall:jest.SpyInstance,start:number,now:number;
+  const driverSessionSpies=new Map<Connection,jest.SpyInstance>();
+  async function useOwnedDriverSessions(connection:Connection,name:string,pattern:RegExp){
+    if(connection.name!==name||!pattern.test(name))throw new Error('fixture_session_scope');
+    const client=connection.getClient();const ping=await client.db(name).command({ping:1,maxTimeMS:2000});
+    if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
+    driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
+  }
+  async function closeNative(){
+    if(!native?.connection)return;const conn=native.connection,name=native.name;
+    if(conn.name!==name||!/^i4_runtime_native_[a-f0-9]{32}$/.test(name))throw new Error('fixture_cleanup_scope');
+    try{try{await native.writer?.onModuleDestroy();await native.handoff?.close();}finally{await conn.getClient().db(name).dropDatabase();}}
+    finally{driverSessionSpies.get(conn)?.mockRestore();driverSessionSpies.delete(conn);await conn.close();}
+  }
+
   let source:MongoNotificationSourceOwner,store:MongoResponsePolicyStore,routing:NotificationRoutingService,routes:PolicyNotificationRoutes;
   let iam:NotificationRecipientAuthority,prepared:PreparedPolicyMilestone,operations:PreparedPolicyOperation,owner:ConfiguredPolicyCut;
   let current:ConfiguredCurrentAuthority,notifications:NotificationDecisionsService,nativeOutbox:DeliveryOutboxService,nativeEvidence:NativePolicyRuntimeEvidence;
@@ -166,7 +180,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   }finally{await session.endSession();}}
   beforeAll(async()=>{
     if(!uri||!analyticsUri||!process.env.BUILD_ID)throw new Error('owned_cloud_mongo_required');
-    connection=await createConnection(uri,{dbName}).asPromise();
+    connection=await createConnection(uri,{dbName}).asPromise();await useOwnedDriverSessions(connection,dbName,/^i4_runtime_alerts_[a-f0-9]{32}$/);
     await connection.model(AlertTriageGenerationEntity.name,AlertTriageGenerationSchema).init();
     await connection.model(AlertTriageReceiptEntity.name,AlertTriageReceiptSchema).init();
     await connection.model(AlertPreferenceEntity.name,AlertPreferenceSchema).init();await connection.model(AlertPreferenceReceiptEntity.name,AlertPreferenceReceiptSchema).init();
@@ -189,7 +203,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
     process.env.MEASUREMENT_V2_INGEST_ENABLED='true';process.env.MEASUREMENT_V2_RULE_ENGINE_MODE='active';process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED='true';
     process.env.MEASUREMENT_V2_TENANT_ALLOWLIST=tenantId;delete process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
-    native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!);allowed=[registryId];locationEnabled=true;
+    native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!);await useOwnedDriverSessions(native.connection,native.name,/^i4_runtime_native_[a-f0-9]{32}$/);allowed=[registryId];locationEnabled=true;
     process.env.INTERNAL_SERVICE_TOKEN='fixture-token';
     store=new MongoResponsePolicyStore(connection);
     routing=new NotificationRoutingService(connection.model(NotificationRoutingEntity.name) as never,connection.model(AlertTypeEntity.name) as never);
@@ -310,7 +324,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       else{selected.stages[0].id='high';selected.stages[0].severity='high';selected.selectors.push({...selected.selectors[0],id:'other',registryIds:['resource-b']});
         selected.stages[0].condition={kind:'corroboration',selectorIds:['crowd','other'],ordered:true,independent:true,withinMs:120000};}}
     if((scenario==='predicate'||scenario==='predicate_unknown')){
-      selected.maxSources=4;selected.windowMs=120000;selected.freshnessMs=120000;selected.allowedLatenessMs=120000;
+      selected.maxSources=4;selected.windowMs=300000;selected.freshnessMs=120000;selected.allowedLatenessMs=120000;
       selected.selectors.push({...selected.selectors[0],id:'queue',predicateIndex:1});
       selected.stages[0].condition={kind:'expression',version:1,root:{kind:'sequence',withinMs:300000,children:[
         {kind:'occurrence',selectorId:'queue'},{kind:'occurrence',selectorId:'crowd'}]}};
@@ -532,7 +546,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(!preopened){ledgerTimerEnabled=timerEnabled;await setup('named_location','duration','ledger');}
     if(!ledgerRuntime)throw new Error('fixture_ledger_runtime_missing');
     const ports=(ledgerRuntime as any).ledgerSourceOwners();if(!ports.reader||!ports.registrar||!ports.evaluation)throw new Error('fixture_ledger_owner_missing');
-    ledgerDbName=`i3_ledger_join_${randomUUID().replaceAll('-','')}`;ledgerConnection=await createConnection(uri!,{dbName:ledgerDbName}).asPromise();
+    ledgerDbName=`i3_ledger_join_${randomUUID().replaceAll('-','')}`;ledgerConnection=await createConnection(uri!,{dbName:ledgerDbName}).asPromise();await useOwnedDriverSessions(ledgerConnection,ledgerDbName,/^i3_ledger_join_[a-f0-9]{32}$/);
     const l=ledgerConnection;
     await l.model(OperationsLedgerEventEntity.name,OperationsLedgerEventSchema).createIndexes();
     await l.model(OperationsLedgerOutboxEventEntity.name,OperationsLedgerOutboxEventSchema).createIndexes();
@@ -623,12 +637,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});return send;
   }
   afterEach(async()=>{
-    visitReader?.onModuleDestroy();visitReader=undefined;visitSources=undefined;visitBindings=undefined;visitAuthority=undefined;visitCapability=undefined;delete process.env.I3_VISIT_PATH_QUALIFIED;fixtureMountedCounts?.analytics.onModuleDestroy();fixtureMountedCounts=undefined;fixturePredicateRuntime=undefined;kernelSpy?.mockRestore();kernelSpy=undefined;if(ledgerConnection){if(ledgerConnection.name!==ledgerDbName||!/^i3_ledger_join_[a-f0-9]{32}$/.test(ledgerConnection.name))throw new Error('foreign ledger cleanup refused');await ledgerConnection.dropDatabase();await ledgerConnection.close();ledgerConnection=undefined;}if(tokenDir){if(!tokenDir.startsWith(join(tmpdir(),'i3-ledger-token-')))throw new Error('foreign token cleanup refused');unlinkSync(join(tokenDir,'token'));rmdirSync(tokenDir);tokenDir=undefined;}ledgerRuntime?.onModuleDestroy();ledgerRuntime=undefined;
+    wall?.mockRestore();
+    visitReader?.onModuleDestroy();visitReader=undefined;visitSources=undefined;visitBindings=undefined;visitAuthority=undefined;visitCapability=undefined;delete process.env.I3_VISIT_PATH_QUALIFIED;fixtureMountedCounts?.analytics.onModuleDestroy();fixtureMountedCounts=undefined;fixturePredicateRuntime=undefined;kernelSpy?.mockRestore();kernelSpy=undefined;if(ledgerConnection){if(ledgerConnection.name!==ledgerDbName||!/^i3_ledger_join_[a-f0-9]{32}$/.test(ledgerConnection.name))throw new Error('foreign ledger cleanup refused');try{await ledgerConnection.getClient().db(ledgerDbName!).dropDatabase();}finally{driverSessionSpies.get(ledgerConnection)?.mockRestore();driverSessionSpies.delete(ledgerConnection);await ledgerConnection.close();ledgerConnection=undefined;}}if(tokenDir){if(!tokenDir.startsWith(join(tmpdir(),'i3-ledger-token-')))throw new Error('foreign token cleanup refused');unlinkSync(join(tokenDir,'token'));rmdirSync(tokenDir);tokenDir=undefined;}ledgerRuntime?.onModuleDestroy();ledgerRuntime=undefined;
     nativeOutbox?.onModuleDestroy();operations?.onModuleDestroy();prepared?.onModuleDestroy();decision?.onModuleDestroy();iam?.onModuleDestroy();nativeEvidence?.onModuleDestroy();await topology?.onModuleDestroy();
-    try{await native?.close();}finally{wall?.mockRestore();}
+    try{await closeNative();}finally{wall?.mockRestore();}
   });
   afterAll(async()=>{process.env=previous;jest.mocked(readKernelClockSample).mockReset();
-    if(connection){try{if(connection.name!==dbName||!/^i4_runtime_alerts_[a-f0-9]{32}$/.test(dbName))throw new Error('fixture_cleanup_scope');await connection.dropDatabase();}finally{await connection.close();}}});
+    try{if(connection){try{if(connection.name!==dbName||!/^i4_runtime_alerts_[a-f0-9]{32}$/.test(dbName))throw new Error('fixture_cleanup_scope');await connection.getClient().db(dbName).dropDatabase();}finally{driverSessionSpies.get(connection)?.mockRestore();driverSessionSpies.delete(connection);await connection.close();}}}finally{for(const spy of driverSessionSpies.values())spy.mockRestore();driverSessionSpies.clear();}});
 
   it.each(['drawing','named_location'] as const)('takes a normally published %s through genuine native duration, scheduled cut and reminder into the guarded fake adapter',async kind=>{
     await setup(kind);const originalHash=opening.milestone.checkpoint.payloadHash,first=await duration(),latest=await native.model('MeasurementRuleCheckpoint').findOne({ruleId:'native-rule'}).lean().exec();
@@ -778,7 +793,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     }finally{authority.onModuleDestroy();intake.onModuleDestroy();join.onModuleDestroy();}
   },240000);
   it('uses actual Count and SOURCE owners for a later ANY predicate and sends one pinned sequence stage',async()=>{
-    await native.close();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);
+    await closeNative();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);await useOwnedDriverSessions(native.connection,native.name,/^i4_runtime_native_[a-f0-9]{32}$/);
     process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
     Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
     await setup('drawing','occurrence','predicate');const later=RuleMilestoneV1Schema.parse(predicateLater),scope=countScope(later);
@@ -808,7 +823,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await queue(stage);const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
   },240000);
   it('retains an unknown predicate transition and later admits one proved transition in the same episode',async()=>{
-    await native.close();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);
+    await closeNative();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);await useOwnedDriverSessions(native.connection,native.name,/^i4_runtime_native_[a-f0-9]{32}$/);
     process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
     Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
     await setup('drawing','occurrence','predicate_unknown');const scope=countScope(RuleMilestoneV1Schema.parse(predicateLater));
@@ -838,8 +853,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     }
   },240000);
   registerVisitNativeCases({setup:async variant=>{
-    await native.close();start=new Date().getTime()-4000;now=start+50;
-    native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!);
+    await closeNative();start=new Date().getTime()-4000;now=start+50;
+    native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!);await useOwnedDriverSessions(native.connection,native.name,/^i4_runtime_native_[a-f0-9]{32}$/);
     process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
     Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
     visitVariant=variant;await setup('named_location','occurrence','visit');
@@ -1014,7 +1029,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   },240000);
   /** Real Alerts staff dispatcher, Ledger domain/outbox and verification receiver; IAM and provider are explicit fixture boundaries. */
   it.each(['verify','reopen_before_begin'] as const)('joins actual staff assignment and verify through %s',async variant=>{
-    ledgerDbName=`i3_ledger_join_${randomUUID().replaceAll('-','')}`;ledgerConnection=await createConnection(uri!,{dbName:ledgerDbName}).asPromise();const l=ledgerConnection;
+    ledgerDbName=`i3_ledger_join_${randomUUID().replaceAll('-','')}`;ledgerConnection=await createConnection(uri!,{dbName:ledgerDbName}).asPromise();await useOwnedDriverSessions(ledgerConnection,ledgerDbName,/^i3_ledger_join_[a-f0-9]{32}$/);const l=ledgerConnection;
     await l.model(OperationsLedgerEventEntity.name,OperationsLedgerEventSchema).createIndexes();await l.model(OperationsLedgerOutboxEventEntity.name,OperationsLedgerOutboxEventSchema).createIndexes();
     await l.model(OperationsLedgerSettingsEntity.name,OperationsLedgerSettingsSchema).createIndexes();await l.model(OperationsAuditLogEntity.name,OperationsAuditLogSchema).createIndexes();
     await l.model(OperationsEscalationEntity.name,OperationsEscalationSchema).createIndexes();await l.model(OperationsTaskWorkflowEntity.name,OperationsTaskWorkflowSchema).createIndexes();

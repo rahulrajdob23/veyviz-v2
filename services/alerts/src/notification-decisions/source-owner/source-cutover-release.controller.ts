@@ -15,9 +15,11 @@ export class SourceCutoverReleaseController{
   const request=envelope.parse(raw);requireInternalServiceToken(request,'SOURCE release owner');
   let rawPermit:unknown;try{rawPermit=JSON.parse(process.env.I4_SOURCE_CUTOVER_PERMIT??'null');}catch{throw new ForbiddenException('source_release_permit_required');}
   const permit=SourceReleasePermitSchema.safeParse(rawPermit);
-  if(!configuredRuntimeQualified(process.env.I4_CONFIGURED_PATH_QUALIFIED)||!permit.success||permit.data.expiresAt<=Date.now()||
+  if(!permit.success||permit.data.expiresAt<=Date.now()||
     request.tenantId!==permit.data.tenantId||request.prepareId!==permit.data.prepareId||request.permitId!==permit.data.permitId)
     throw new ForbiddenException('source_release_permit_required');
+  if(request.phase==='status')return {data:await this.runtime.sourceCutoverStatus(request.tenantId,request.prepareId)};
+  if(!configuredRuntimeQualified(process.env.I4_CONFIGURED_PATH_QUALIFIED))throw new ForbiddenException('source_release_permit_required');
   return {data:await this.runtime.releaseSourceCutover(request.tenantId,request.prepareId,request.phase)};
  }
 }
