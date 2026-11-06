@@ -1000,18 +1000,28 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(!action)throw new Error('fixture_predicate_actionable_missing');const stage=ActionableFactSchema.parse(action.data);
     expect(stage.factIds).toContain(points[0].id);await counts.reconcile(scope);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(1);
-    await queue(stage,'dispatch');const send=provider(),providerErrors:Array<{method:string;name:string;message:string;stack?:string}>=[];
+    await queue(stage,'dispatch');
+    const queued=await jobs().findOne({tenantId,status:'queued'}).lean().exec();if(!queued)throw new Error('fixture_queued_job_missing');
+    const send=provider(),providerErrors:Array<{method:string;name:string;message:string;stack?:string}>=[];
+    const registrations=[...(Reflect.get(nativeOutbox,'adapters') as Map<unknown,{adapter:{channel:string;provider:string}}>).values()];
+    const rawExecution=Reflect.get(queued,'i4Execution'),rawPayload=Reflect.get(queued,'payload'),binding=rawPayload&&typeof rawPayload==='object'?Reflect.get(rawPayload,'notificationDecision'):undefined;
+    const beforeClaim={draining:Reflect.get(nativeOutbox,'draining')===true,adapterRegistered:registrations.length>0,
+      channelMatch:registrations.some(item=>item.adapter.channel===queued.channel),providerMatch:registrations.some(item=>item.adapter.channel===queued.channel&&item.adapter.provider===queued.provider),
+      payloadPresent:rawPayload!==undefined,statusEligible:['queued','retry_scheduled'].includes(queued.status),retryDue:queued.retryAfter instanceof Date&&queued.retryAfter.getTime()<=now,
+      acceptanceEligible:Reflect.get(binding&&typeof binding==='object'?binding:{},'policyExecutionVersion')!==1||Reflect.get(queued,'providerAcceptanceState')!=='indeterminate',
+      executionEligible:rawExecution===undefined||!!rawExecution&&typeof rawExecution==='object'&&Reflect.get(rawExecution,'state')==='returned'&&['rejected','not_invoked'].includes(Reflect.get(rawExecution,'outcome'))};
     const providerDescriptors=new Map<string,PropertyDescriptor|undefined>();
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true')for(const method of ['prepare','begin']){
       const original=Reflect.get(providerOwner,method);if(typeof original!=='function')throw new Error('fixture_provider_probe_unavailable');
       providerDescriptors.set(method,Object.getOwnPropertyDescriptor(providerOwner,method));Reflect.set(providerOwner,method,async(...args:unknown[])=>{try{return await Reflect.apply(original,providerOwner,args);}catch(error){
         if(providerErrors.length<8)providerErrors.push(error instanceof Error?{method,name:error.name,message:error.message,stack:error.stack}:{method,name:'non_error',message:''});throw error;}});
     }
-    try{await nativeOutbox.processDueJobs(new Date(now));}finally{for(const [method,descriptor] of providerDescriptors){if(descriptor)Object.defineProperty(providerOwner,method,descriptor);else Reflect.deleteProperty(providerOwner,method);}}
+    let drainResult:Awaited<ReturnType<DeliveryOutboxService['processDueJobs']>>;
+    try{drainResult=await nativeOutbox.processDueJobs(new Date(now));}finally{for(const [method,descriptor] of providerDescriptors){if(descriptor)Object.defineProperty(providerOwner,method,descriptor);else Reflect.deleteProperty(providerOwner,method);}}
     if(send.mock.calls.length!==1&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'){
       const observed=await jobs().find({tenantId}).limit(16).lean().exec();
       const operations=await rows().find({tenantId,kind:'i4.actionable-operation'}).limit(32).lean().exec();
-      capturePrivateFixtureDiagnostic('provider',{kind:'predicate-provider-refusal-v1',errors:providerErrors,jobs:observed.map(row=>({status:row.status,lastError:Reflect.get(row,'lastError'),execution:Reflect.get(row,'i4Execution')})),
+      capturePrivateFixtureDiagnostic('provider',{kind:'predicate-provider-refusal-v1',beforeClaim,processed:drainResult.processed,errors:providerErrors,jobs:observed.map(row=>({status:row.status,lastError:Reflect.get(row,'lastError'),execution:Reflect.get(row,'i4Execution')})),
         operations:operations.map(row=>({key:row.key,data:row.data}))});
     }
     expect(send).toHaveBeenCalledTimes(1);
