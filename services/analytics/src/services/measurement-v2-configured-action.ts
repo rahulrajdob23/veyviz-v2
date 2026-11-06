@@ -11,8 +11,8 @@ type Row = Record<string, any>;
 
 /** Call only with a verified sealed action: rule admission is independent of Dashboard/history display. */
 export function configuredRuleBindingAdmitted(receipt:ConfiguredActionReceipt,outcomes:unknown,scope:{tenantId:string;registryId:string},
-  source:{eventId:string;payloadHash:string;measurementBindingId:string;workGeneration:number;workAuthorityEventId:string}){
-  if(receipt.tenantId!==scope.tenantId||receipt.registryId!==scope.registryId||receipt.frameEventId!==source.eventId||receipt.framePayloadHash!==source.payloadHash||!Array.isArray(outcomes))return false;
+  source:{eventId:string;payloadHash:string;measurementBindingId:string;workGeneration?:number;workAuthorityEventId?:string}){
+  if(typeof source.workGeneration!=='number'||!Number.isSafeInteger(source.workGeneration)||source.workGeneration<1||typeof source.workAuthorityEventId!=='string'||!source.workAuthorityEventId.trim()||receipt.tenantId!==scope.tenantId||receipt.registryId!==scope.registryId||receipt.frameEventId!==source.eventId||receipt.framePayloadHash!==source.payloadHash||!Array.isArray(outcomes))return false;
   const bindings=receipt.bindings.filter(value=>value.measurementBindingId===source.measurementBindingId),
     matches=outcomes.filter((value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Reflect.get(value,'measurementBindingId')===source.measurementBindingId);
   if(bindings.length!==1||matches.length!==1)return false;

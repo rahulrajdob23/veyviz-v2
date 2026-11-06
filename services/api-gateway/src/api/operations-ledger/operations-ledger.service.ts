@@ -360,7 +360,7 @@ export class OperationsLedgerService {
     });
   }
 
-  async taskCapabilities(input: ScopedInput & { eventId: string; workflowId?: string }) {
+  async taskCapabilities(input: ScopedInput & { eventId: string; workflowId?: string }): Promise<{ available: boolean; policyRevision?: string; workflowId?: string; actions: Array<{ action: string; evidenceRefs: Record<string, string> }> } | null> {
     const scope = await this.taskRoles(input, input.eventId, input.workflowId);
     if (!scope) return null;
     if (scope.unavailable) return { available: false, actions: [] };
