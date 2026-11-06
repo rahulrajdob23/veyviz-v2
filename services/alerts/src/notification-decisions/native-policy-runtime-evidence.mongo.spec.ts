@@ -787,6 +787,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'verified-fact','data.kind':'ledger_overdue'})).toBe(1);
     return {stage,evaluation,n2};
   }
+  /** The real scheduler acts only once the persisted due slot is due. */
+  async function advanceToPersistedTimerDue(value:CaseState){
+    const due=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.timer-due',key:value.id}).lean().exec();
+    if(!due||!Number.isSafeInteger(due.data?.dueAt))throw new Error('fixture_timer_due_missing');
+    expect(due.data).toMatchObject({status:'pending',tenantId,policyId:selected.policyId,caseId:value.id,caseVersion:value.version,
+      timerGeneration:value.timerGeneration,dueAt:value.dueAt,attemptGeneration:0});
+    now=Math.max(now,due.data.dueAt);
+  }
   async function duration(){await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);await timer();
     const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
   function trigger(fact:{id:string;kind:string;registryIds:string[]}){const transitionId=`policy-${fact.kind==='reminder'?'reminder':'stage'}:${ruleEpisodeHash([tenantId,fact.id])}`;
@@ -1159,7 +1167,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   },180000);
   it('enrolls real native N+1 with the unchanged retained N snapshot, pins N+1 while Alerts remains N, then commits through the actual operation owner',async()=>{
     await setup();const before=await state(),oldSnapshot=policyHash(before.facts),oldCheckpoint=before.facts[0].checkpoint!;
-    await native.fresh(2020);const evidence=await nativeEvidence.prepare({policy:selected,state:before,now});
+    await advanceToPersistedTimerDue(before);await native.fresh(Math.max(2020,now-start));const evidence=await nativeEvidence.prepare({policy:selected,state:before,now});
     expect(evidence.currentHeads).toHaveLength(1);const latest=evidence.currentHeads[0];expect(latest.decisionThrough).toBe(oldCheckpoint.decisionThrough+1);
     const body={version:1 as const,purpose:'policy_timer' as const,tenantId,operationId:'native-real-N-to-N1',inputHash:'0'.repeat(64),policyId:selected.policyId,policyRevision:selected.revision,
       policyHash:policyHash(selected),caseId:before.id,caseVersion:before.version,timerGeneration:before.timerGeneration,dueAt:before.dueAt!,attemptGeneration:0,
@@ -1236,8 +1244,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await rows().countDocuments({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'policy_timer'})).toBe(2);
   },180000);
   it('allows driver retries on the same logical session and rejects a foreign session and a later replay of the spent native capability',async()=>{
-    await setup();await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);
-    const currentState=await state(),evidence=await nativeEvidence.prepare({policy:selected,state:currentState,now});
+    await setup();await native.fresh(1020);await native.fresh(2020);
+    const currentState=await state();await advanceToPersistedTimerDue(currentState);await native.fresh(Math.max(3020,now-start));
+    const evidence=await nativeEvidence.prepare({policy:selected,state:currentState,now});
     const body={version:1 as const,purpose:'policy_timer' as const,tenantId,operationId:'native-session-fence',inputHash:'0'.repeat(64),policyId:selected.policyId,policyRevision:selected.revision,
       policyHash:policyHash(selected),caseId:currentState.id,caseVersion:currentState.version,timerGeneration:currentState.timerGeneration,dueAt:currentState.dueAt!,attemptGeneration:0,
       factSnapshotHash:policyHash(currentState.facts),heads:evidence.currentHeads},operation={...body,inputHash:ruleActionableOperationHash(body)};
