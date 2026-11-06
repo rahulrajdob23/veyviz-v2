@@ -13,14 +13,15 @@ def fixture(root):
  chart={'lock':None,'dependencies':[],'metadata':{'name':'veyviz-hub','version':'0.1.0'},'values':{},'templates':[{'name':'templates/mongodb-logical-backup.yaml','data':base64.b64encode(b'native').decode()},{'name':'templates/mongodb-index-migrations.yaml','data':base64.b64encode(b'index').decode()}],'files':[],'schema':None}
  release={'name':'veyviz-staging','namespace':'veyviz-staging','version':265,'info':{'status':'deployed'},'chart':chart}
  cron=obj('CronJob','mongodb-logical-backup');cron['spec']={'jobTemplate':{'spec':{'template':{'spec':{'volumes':[{'name':'backup','emptyDir':{}}]}}}}};index=obj('Job','mongodb-index-migrations');unrelated=obj('ConfigMap','unrelated')
- installed=[cron,index,unrelated]
+ service1=obj('Service','runtime-config-controller');service1['spec']={'ports':[{'port':80}]};service2=copy.deepcopy(service1);service2['spec']['ports'][0]['port']=443
+ installed=[cron,index,unrelated,service1,service2]
  docs={'release':json.dumps(release).encode(),'values':json.dumps(values).encode(),'manifest':json.dumps(installed).encode(),'hooks':b''}
  baseline={'revision':265}
  for key,raw in docs.items():
   p=root/(key+'.json');p.write_bytes(raw);baseline[key]={'path':str(p),'sha256':hashlib.sha256(raw).hexdigest()}
  return {'kind':'i5-current-prerequisite-preparation-v1','source':{'revision':REV,'tree':TREE},'runId':RUN,'baseline':baseline},installed
 
-def run(value,root,installed,*,dirty=False,foreign_tree=False,render_changed=False,adapter_changed=False,pvc=False):
+def run(value,root,installed,*,dirty=False,foreign_tree=False,render_changed=False,adapter_changed=False,pvc=False,group_fault=None):
  state={}
  def command(args,**kw):
   if args[0]=='git':
@@ -43,10 +44,14 @@ def run(value,root,installed,*,dirty=False,foreign_tree=False,render_changed=Fal
    return result
   if raw==b'on':
    result=copy.deepcopy(installed);job=obj('Job','mongodb-backup-restore-proof');vol={'name':'backup','emptyDir':{}} if not pvc else {'name':'backup','persistentVolumeClaim':{'claimName':'other'}}
-   result[0]['spec']['jobTemplate']['spec']['template']['spec']['volumes']=[copy.deepcopy(vol)];job['spec']={'template':{'spec':{'volumes':[copy.deepcopy(vol)]}}};return result+[job]
+   result[0]['spec']['jobTemplate']['spec']['template']['spec']['volumes']=[copy.deepcopy(vol)];job['spec']={'template':{'spec':{'volumes':[copy.deepcopy(vol)]}}};return result+[job,copy.deepcopy(job)] if group_fault=='duplicate-job' else result+[job]
   if raw==b'after':
    result=copy.deepcopy(installed);index=result[1];index['metadata'].setdefault('labels',{})['veyviz.io/i5-prerequisite-run']=RUN;index['metadata'].setdefault('annotations',{})['veyviz.io/i5-producer-build']=BUILD
+   if group_fault=='drop':result.pop(4)
+   if group_fault=='change':result[4]['spec']['ports'][0]['port']=8443
+   if group_fault=='reverse':result[3],result[4]=result[4],result[3]
    return result+[state['checkpoint']]
+  if not raw.strip():return []
   return json.loads(raw.split(b'\n---\n')[0])
  with patch.object(m.subprocess,'check_output',side_effect=command),patch.object(m,'yaml_documents',side_effect=documents):
   return m.prepare(value,root,root/'out',root,BUILD)
@@ -77,6 +82,13 @@ class CurrentPrerequisiteProducerTests(unittest.TestCase):
   with self.subTest(mode='matching-pvc'):
    root,value,installed,_=self.valid();other=root/'second';other.mkdir();bad,items=fixture(other)
    with self.assertRaisesRegex(AssertionError,'I5_PREPARE_BACKUP_VOLUME_NOT_EPHEMERAL'):run(bad,other,items,pvc=True)
+  for mode in ['drop','change','reverse','duplicate-job','wrong-part']:
+   with self.subTest(mode=mode):
+    root,value,installed,_=self.valid();other=root/'group-fault';other.mkdir();bad,items=fixture(other)
+    if mode=='wrong-part':
+     path=Path(bad['baseline']['manifest']['path']);docs=json.loads(path.read_bytes());docs[3]['metadata']['annotations']={'helm.sh/hook':'pre-install'};raw=json.dumps(docs).encode();path.write_bytes(raw);bad['baseline']['manifest']['sha256']=hashlib.sha256(raw).hexdigest()
+    reason={'drop':'I5_PREPARE_UNRELATED_RESOURCE_CHANGED','change':'I5_PREPARE_UNRELATED_RESOURCE_CHANGED','reverse':'I5_PREPARE_UNRELATED_RESOURCE_CHANGED','duplicate-job':'I5_PREPARE_RENDERED_OWNER_REQUIRED','wrong-part':'I5_PREPARE_RESOURCE_CATEGORY_CHANGED'}[mode]
+    with self.assertRaisesRegex(AssertionError,reason):run(bad,other,items,group_fault=mode)
  def test_reconstruct_rejects_parent_path_and_duplicate_from_valid_chart(self):
   root,value,installed,_=self.valid();chart=json.loads((root/'release.json').read_bytes())['chart']
   for name in ['../outside','templates/mongodb-logical-backup.yaml']:
