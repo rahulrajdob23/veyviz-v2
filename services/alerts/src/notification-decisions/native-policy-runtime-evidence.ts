@@ -49,7 +49,7 @@ const commands={checkpoint:'analytics.rule-readback.checkpoint.v1',evidence:'ana
 export const nativePolicyEvidenceFingerprint=(e:PreparedNativePolicyEvidenceSet)=>policyHash({...e,
   coverage:[...e.coverage.entries()].sort(([a],[b])=>a.localeCompare(b))});
 type Lease={resolution?:ActionableFact;fingerprint:string;originalsHash:string;policy:ResponsePolicyV1;state:CaseState;originals:Original[];works:WorkProof[];checkpoints:RuleCheckpointV1[];active:boolean;session?:ClientSession;
-  operationHash?:string;enrollmentSession?:ClientSession;locationHash?:string;healthInputs:VerifiedInput[];healthHash:string;visitInputs:VerifiedInput[];visitHash:string;incomingVisit?:VerifiedInput;timerAuxiliary?:{proofHash?:string;inputsHash:string;coverageHash:string;lineageHash:string};incomingHealth?:VerifiedInput;incomingLedger?:VerifiedInput;incomingPredicate?:PredicateIssued;predicateOperation?:RuleActionablePredicateTransitionOperationV1;predicateRefreshedHash?:string;retainedPredicates?:PredicateIssued[];retainedPredicateHash?:string};
+  operationHash?:string;enrollmentSession?:ClientSession;locationHash?:string;healthInputs:VerifiedInput[];healthHash:string;visitInputs:VerifiedInput[];visitHash:string;incomingVisit?:VerifiedInput;timerAuxiliary?:{proofHash?:string;inputsHash:string;coverageHash:string;lineageHash:string};incomingHealth?:VerifiedInput;healthOperation?:RuleActionableHealthOperationV1;healthRefreshedHash?:string;incomingLedger?:VerifiedInput;incomingPredicate?:PredicateIssued;predicateOperation?:RuleActionablePredicateTransitionOperationV1;predicateRefreshedHash?:string;retainedPredicates?:PredicateIssued[];retainedPredicateHash?:string};
 function predicateGuardState(state:CaseState|null|undefined,lease:Lease,operation:RuleActionablePredicateTransitionOperationV1,receipt:{status:string;hash:string}|null){
   const original=policyHash(state)===policyHash(lease.state)||!!lease.predicateRefreshedHash&&policyHash(state)===lease.predicateRefreshedHash;
   const advanced=!!state&&state.version===operation.caseVersion+1&&(receipt?.status==='accepted'||receipt?.status==='evaluating')&&
@@ -581,7 +581,7 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
       policyHash((operation.immutableCuts??[]).map(policyHash).sort())!==policyHash(evidence.closedCuts.map(policyHash).sort()))throw unavailable();
     for(const [key,value] of this.healthEnrollment)if(value.evidence.validUntil<=Date.now()||!value.lease.incomingHealth||value.lease.incomingHealth.validUntil<=Date.now())this.healthEnrollment.delete(key);
     const key=policyHash([operation.tenantId,operation.operationId]);if(this.healthEnrollment.has(key)||this.healthEnrollment.size>=1024)throw unavailable();
-    lease.incomingHealth=input;lease.operationHash=policyHash(operation);this.healthEnrollment.set(key,{evidence,lease});
+    lease.incomingHealth=input;lease.healthOperation=operation;lease.operationHash=policyHash(operation);this.healthEnrollment.set(key,{evidence,lease});
   }
   async assertHealthInSession(session:ClientSession,operation:RuleActionableHealthOperationV1,phase:'enroll'|'consume'){
     const item=this.healthEnrollment.get(policyHash([operation.tenantId,operation.operationId]));if(!item)return false;const {evidence,lease}=item;
@@ -829,7 +829,21 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
         return afterCase.version===beforeCase.version?!!lease.predicateRefreshedHash&&policyHash(afterCase)===lease.predicateRefreshedHash:
           afterCase.version===beforeCase.version+1&&guard.advanced;
       }:undefined;
-      await this.progress.continueTimer(wrapped,original.identity,PolicyCandidateSnapshotSchema.parse(row?.data),inner=>nest(index+1,inner),authorize);
+      const authorizeHealth=lease.healthOperation&&lease.incomingHealth?async({tx:pending,identity,beforeCase,afterCase}:{tx:PolicyTransaction;identity:PolicyProgressIdentity;beforeCase:CaseState;afterCase:CaseState})=>{
+        const operation=lease.healthOperation,input=lease.incomingHealth,health=this.health;
+        if(!operation||!input||!health||!pending.session?.inTransaction()||pending.session!==lease.session||!lease.active||this.issued.get(evidence)!==lease||
+          lease.fingerprint!==nativePolicyEvidenceFingerprint(evidence)||evidence.validUntil<=Date.now()||input.validUntil<=Date.now()||lease.operationHash!==policyHash(operation)||
+          !lease.originals.some(item=>policyHash(item.identity)===policyHash(identity))||identity.tenantId!==operation.tenantId||identity.policyId!==operation.policyId||
+          beforeCase.id!==operation.caseId||beforeCase.version!==operation.caseVersion||policyHash(beforeCase)!==policyHash(lease.state)||
+          operation.healthFactId!==input.fact.id||operation.healthFactHash!==policyHash(input.fact))return false;
+        const enrolled=this.healthEnrollment.get(policyHash([operation.tenantId,operation.operationId]));
+        if(!enrolled||enrolled.evidence!==evidence||enrolled.lease!==lease||!await health.assertOperation(pending,operation,input))return false;
+        if(afterCase.version===beforeCase.version)return !!lease.healthRefreshedHash&&policyHash(afterCase)===lease.healthRefreshedHash;
+        return afterCase.version===beforeCase.version+1&&afterCase.id===beforeCase.id&&afterCase.tenantId===beforeCase.tenantId&&
+          afterCase.policyId===beforeCase.policyId&&afterCase.revision===beforeCase.revision&&
+          afterCase.facts.filter(fact=>fact.id===operation.healthFactId&&policyHash(fact)===operation.healthFactHash).length===1;
+      }:undefined;
+      await this.progress.continueTimer(wrapped,original.identity,PolicyCandidateSnapshotSchema.parse(row?.data),inner=>nest(index+1,inner),authorize??authorizeHealth);
     };await nest(0,tx);return output!;
   }
   async refreshForHealthInSession(tx:PolicyTransaction,evidence:PreparedNativePolicyEvidenceSet){
@@ -846,7 +860,8 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
       return structuredClone(next);
     });
     for(const input of evidence.inputs)await tx.append('verified-fact',input.fact.id,input.fact);
-    if(policyHash(refreshed)!==policyHash(state))await tx.put('case',state.id,refreshed);
+    lease.healthRefreshedHash=policyHash(refreshed);
+    if(lease.healthRefreshedHash!==policyHash(state))await tx.put('case',state.id,refreshed);
   }
   async refreshForPredicateInSession(tx:PolicyTransaction,evidence:PreparedNativePolicyEvidenceSet){
     const lease=this.issued.get(evidence);if(!lease?.active||lease.session!==tx.session||!lease.incomingPredicate||lease.fingerprint!==nativePolicyEvidenceFingerprint(evidence))throw unavailable();

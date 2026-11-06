@@ -1,3 +1,4 @@
+import {lstatSync,realpathSync,readFileSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {createConnection,type Connection} from 'mongoose';
 import {from} from 'rxjs';
@@ -124,6 +125,16 @@ export function registerVisitNativeCases(ports:{setup(variant:VisitNativeVariant
       });
     }
     const result=await Promise.allSettled([evaluator.execute(p.tenantId,p.policy.policyId,registered.key)]);
+    if(variant==='both_selected'&&result[0].status==='rejected'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'){
+      const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
+      if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
+      const directory=lstatSync(root),owner=lstatSync(marker);
+      if(!directory.isDirectory()||directory.isSymbolicLink()||realpathSync(root)!==root||!owner.isFile()||owner.isSymbolicLink()||readFileSync(marker,'utf8')!==id)throw new Error('fixture_private_capture_unavailable');
+      const reason=result[0].reason,diagnostic={kind:'visit-evaluation-rejection-v1',variant:'both_selected',
+        exceptionClass:reason instanceof Error?reason.name:'non_error',message:reason instanceof Error?reason.message:String(reason),stack:reason instanceof Error?reason.stack:undefined};
+      const raw=JSON.stringify(diagnostic)+'\n';if(Buffer.byteLength(raw)>1024*1024)throw new Error('fixture_private_capture_unavailable');
+      writeFileSync(root+'/visit.json',raw,{flag:'wx',mode:0o600});
+    }
     if(capture)expect(capture).toHaveBeenCalledTimes(1);capture?.mockRestore();acquire?.mockRestore();
     const actions=await records.find({tenantId:p.tenantId,policyId:p.policy.policyId,kind:'actionable','data.kind':'stage'}).lean().exec();
     if(variant==='both_selected'){
