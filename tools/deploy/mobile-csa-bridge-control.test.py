@@ -4503,7 +4503,7 @@ class I5QualifiedSuccessorBindingTests(unittest.TestCase):
         self.prepare_qualified('active')
         control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
         original = copy.deepcopy(self.i5_plan)
-        for field, wrong, expected in [('toDigest', control.I5_QUALIFIED_LEDGER_BINDING['floorDigest'], 'I5_SUCCESSOR_PHASE_DIGEST_CHANGED'), ('fromDigest', 'sha256:' + '1' * 64, 'I5_SUCCESSOR_ACTIVE_PREDECESSOR_CHANGED')]:
+        for field, wrong, expected in [('toDigest', control.I5_QUALIFIED_LEDGER_BINDING['floorDigest'], 'I5_CAPSULE_IMAGE_TUPLE_REFUSED'), ('toDigest', 'sha256:' + '2' * 64, 'I5_SUCCESSOR_PHASE_DIGEST_CHANGED'), ('fromDigest', 'sha256:' + '1' * 64, 'I5_SUCCESSOR_ACTIVE_PREDECESSOR_CHANGED')]:
             with self.subTest(field=field):
                 bad = copy.deepcopy(original)
                 bad['images']['operations-ledger-service'][field] = wrong
