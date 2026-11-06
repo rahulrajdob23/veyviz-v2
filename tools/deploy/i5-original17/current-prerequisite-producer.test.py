@@ -12,7 +12,7 @@ def fixture(root):
  values={'images':{'api-gateway':{'digest':m.GATEWAY}},'mongodb':{'backup':{'enabled':True,'proofJob':{'enabled':False}}}}
  chart={'lock':None,'dependencies':[],'metadata':{'name':'veyviz-hub','version':'0.1.0'},'values':{},'templates':[{'name':'templates/mongodb-logical-backup.yaml','data':base64.b64encode(b'native').decode()},{'name':'templates/mongodb-index-migrations.yaml','data':base64.b64encode(b'index').decode()}],'files':[],'schema':None}
  release={'name':'veyviz-staging','namespace':'veyviz-staging','version':265,'info':{'status':'deployed'},'chart':chart}
- cron=obj('CronJob','mongodb-logical-backup');index=obj('Job','mongodb-index-migrations');unrelated=obj('ConfigMap','unrelated')
+ cron=obj('CronJob','mongodb-logical-backup');cron['spec']={'jobTemplate':{'spec':{'template':{'spec':{'volumes':[{'name':'backup','emptyDir':{}}]}}}}};index=obj('Job','mongodb-index-migrations');unrelated=obj('ConfigMap','unrelated')
  installed=[cron,index,unrelated]
  docs={'release':json.dumps(release).encode(),'values':json.dumps(values).encode(),'manifest':json.dumps(installed).encode(),'hooks':b''}
  baseline={'revision':265}
@@ -20,7 +20,7 @@ def fixture(root):
   p=root/(key+'.json');p.write_bytes(raw);baseline[key]={'path':str(p),'sha256':hashlib.sha256(raw).hexdigest()}
  return {'kind':'i5-current-prerequisite-preparation-v1','source':{'revision':REV,'tree':TREE},'runId':RUN,'baseline':baseline},installed
 
-def run(value,root,installed,*,dirty=False,foreign_tree=False,render_changed=False,adapter_changed=False):
+def run(value,root,installed,*,dirty=False,foreign_tree=False,render_changed=False,adapter_changed=False,pvc=False):
  state={}
  def command(args,**kw):
   if args[0]=='git':
@@ -41,7 +41,9 @@ def run(value,root,installed,*,dirty=False,foreign_tree=False,render_changed=Fal
    result=copy.deepcopy(installed)
    if render_changed:result[-1]['metadata']['name']='different'
    return result
-  if raw==b'on':return copy.deepcopy(installed)+[obj('Job','mongodb-backup-restore-proof')]
+  if raw==b'on':
+   result=copy.deepcopy(installed);job=obj('Job','mongodb-backup-restore-proof');vol={'name':'backup','emptyDir':{}} if not pvc else {'name':'backup','persistentVolumeClaim':{'claimName':'other'}}
+   result[0]['spec']['jobTemplate']['spec']['template']['spec']['volumes']=[copy.deepcopy(vol)];job['spec']={'template':{'spec':{'volumes':[copy.deepcopy(vol)]}}};return result+[job]
   if raw==b'after':
    result=copy.deepcopy(installed);index=result[1];index['metadata'].setdefault('labels',{})['veyviz.io/i5-prerequisite-run']=RUN;index['metadata'].setdefault('annotations',{})['veyviz.io/i5-producer-build']=BUILD
    return result+[state['checkpoint']]
@@ -72,6 +74,9 @@ class CurrentPrerequisiteProducerTests(unittest.TestCase):
     if mode=='pending':
      path=Path(v['baseline']['release']['path']);release=json.loads(path.read_bytes());release['info']['status']='pending-upgrade';raw=json.dumps(release).encode();path.write_bytes(raw);v['baseline']['release']['sha256']=hashlib.sha256(raw).hexdigest()
     with self.assertRaises(AssertionError):run(v,root2,i)
+  with self.subTest(mode='matching-pvc'):
+   root,value,installed,_=self.valid();other=root/'second';other.mkdir();bad,items=fixture(other)
+   with self.assertRaisesRegex(AssertionError,'I5_PREPARE_BACKUP_VOLUME_NOT_EPHEMERAL'):run(bad,other,items,pvc=True)
  def test_reconstruct_rejects_parent_path_and_duplicate_from_valid_chart(self):
   root,value,installed,_=self.valid();chart=json.loads((root/'release.json').read_bytes())['chart']
   for name in ['../outside','templates/mongodb-logical-backup.yaml']:
