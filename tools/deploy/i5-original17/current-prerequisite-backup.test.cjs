@@ -49,6 +49,6 @@ test('fixed embedded scripts parse without executing database or Cloud operation
  const {out}=valid();for(const c of [...out.spec.template.spec.initContainers,...out.spec.template.spec.containers]){
   const text=c.args[0],bash=cp.spawnSync('bash',['-n'],{input:text,encoding:'utf8'});assert.equal(bash.status,0,bash.stderr);
   for(const m of text.matchAll(/<<'I5_FIXED_JS'\n([\s\S]*?)\nI5_FIXED_JS/g))new vm.Script(m[1]);
-  for(const m of text.matchAll(/<<'I5_FIXED_PY'\n([\s\S]*?)\nI5_FIXED_PY/g)){const py=cp.spawnSync('python3',['-c','import ast,sys;ast.parse(sys.stdin.read())'],{input:m[1],encoding:'utf8'});assert.equal(py.status,0,py.stderr);}
+  for(const m of text.matchAll(/<<'I5_FIXED_PY'\n([\s\S]*?)\nI5_FIXED_PY/g)){const py=cp.spawnSync(process.env.CLOUDSDK_PYTHON||'python3',['-c','import ast,sys;ast.parse(sys.stdin.read())'],{input:m[1],encoding:'utf8'});assert.equal(py.status,0,py.stderr);}
  }
 });
