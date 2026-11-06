@@ -7,5 +7,5 @@
     "sourceMap": false,
     "declaration": false
   },
-  "exclude": ["node_modules", "test", "dist", "**/*spec.ts", "**/__fixtures__/**"]
+  "exclude": ["node_modules", "test", "dist", "**/*spec.ts", "**/__fixtures__/**", "src/notification-decisions/visit-follow-up.native.cases.ts"]
 }
