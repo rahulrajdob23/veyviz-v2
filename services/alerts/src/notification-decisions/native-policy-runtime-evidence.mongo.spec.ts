@@ -13,6 +13,7 @@ import {countScope,scopeKey} from '../measurement-rule-counts/measurement-rule-c
 import {MeasurementRuleCountsAnalyticsOwner} from '../measurement-rule-counts/measurement-rule-counts-analytics.owner';
 import {MeasurementRuleReadbackController} from '../../../analytics/src/services/measurement-rule-readback.controller';
 import {MeasurementV2OutboxService} from '../../../analytics/src/services/measurement-v2-outbox.service';
+import {AnalyticsCoreController} from '../../../analytics/src/domains/analytics-core/analytics-core.controller';
 import {ConfiguredPolicyRecovery} from './configured-policy-recovery';
 import {ResponsePolicyTaskClosureOwner} from '../response-policy/response-policy-task-closure.owner';
 import {ResponsePolicyStaffOutboxDispatcher} from '../response-policy/response-policy-staff-outbox-dispatcher';
@@ -153,7 +154,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
     driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
   }
-  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon',value:unknown){
+  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration',value:unknown){
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC!=='true')return;
     const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
     if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
@@ -283,7 +284,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     operations=new PreparedPolicyOperation(connection);
     Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
     Reflect.set(operations,'client',{send:({cmd}:{cmd:string},input:any)=>from(Promise.resolve(cmd===RULE_ACTIONABLE_PIN_COMMANDS.acquire?
-      native.writer.acquireRuleActionablePin(input.operation,input.expectedExistingPinHash):native.writer.releaseRuleActionablePin(input))),close:()=>undefined});
+      new AnalyticsCoreController(undefined as never,undefined,native.writer).acquireRuleActionablePin(input):new AnalyticsCoreController(undefined as never,undefined,native.writer).releaseRuleActionablePin(input))),close:()=>undefined});
     const configScope=policyCatalogFenceScope(tenantId);
     // The work assignment is real at Analytics; DID current/commercial projection is the explicit fixture boundary.
     // Its exact local fence is durable and repeated in the caller session, including retries and revocation.
@@ -362,7 +363,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const types=new PolicyNotificationTypes(connection,topology);
       ledgerRuntime=new NotificationRuntime(connection,routing,iam,nativeOutbox,renderer,jobs() as never,true,operations,types,healthApprovals,!!healthApprovals,true);
       Reflect.set(operations,'client',{send:({cmd}:{cmd:string},input:any)=>from(Promise.resolve(cmd===RULE_ACTIONABLE_PIN_COMMANDS.acquire?
-        native.writer.acquireRuleActionablePin(input.operation,input.expectedExistingPinHash):native.writer.releaseRuleActionablePin(input))),close:()=>undefined});
+        new AnalyticsCoreController(undefined as never,undefined,native.writer).acquireRuleActionablePin(input):new AnalyticsCoreController(undefined as never,undefined,native.writer).releaseRuleActionablePin(input))),close:()=>undefined});
       source=Reflect.get(ledgerRuntime,'source');prepared=Reflect.get(ledgerRuntime,'preparedPolicy');decision=Reflect.get(ledgerRuntime,'policyDecision');nativeEvidence=ledgerRuntime.nativeTimerEvidenceOwner()!;
       const work=Reflect.get(ledgerRuntime,'policyWork');for(const name of ['prepare','assertWorkInSession','withPreparedWork'])Reflect.set(work,name,Reflect.get(workFixture,name));
       const analytics={send:({cmd}:{cmd:string},input:unknown)=>from(native.read(cmd,input)),close:()=>undefined};
@@ -814,9 +815,24 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     now=Math.max(now,due.data.dueAt);
   }
   async function duration(scheduleBeforeFinal=false){await native.fresh(1020);await native.fresh(2020);
+    const diagnose=scheduleBeforeFinal&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true';
+    let prior:any,dueAt:number|undefined,finalOffset=3020;
+    if(diagnose){prior=await native.model('MeasurementRuleCheckpoint').findOne({tenantId,registryId,ruleId:'native-rule'}).lean().exec();dueAt=(await state()).dueAt;}
     if(scheduleBeforeFinal)await advanceToPersistedTimerDue(await state());
-    await native.fresh(scheduleBeforeFinal?Math.max(3020,now-start):3020);await timer();
-    const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
+    finalOffset=scheduleBeforeFinal?Math.max(3020,now-start):3020;await native.fresh(finalOffset);await timer();
+    const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();
+    if(!row&&diagnose)try{
+      const current=await state(),after=await native.model('MeasurementRuleCheckpoint').findOne({tenantId,registryId,ruleId:'native-rule'}).lean().exec() as any;
+      const oldRun=prior?.checkpoint?.predicates?.[0]?.run,newRun=after?.checkpoint?.predicates?.[0]?.run;
+      const oldThrough=Date.parse(oldRun?.confirmedThrough),newSince=Date.parse(newRun?.positiveSince),newThrough=Date.parse(newRun?.confirmedThrough);
+      const due=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.timer-due',key:current.id}).lean().exec();
+      capturePrivateFixtureDiagnostic('duration',{kind:'duration-stage-witness-v1',dueExisted:Number.isSafeInteger(dueAt),dueReached:Number.isSafeInteger(dueAt)&&now>=dueAt!,
+        policyMaxGapMs:selected.maxGapMs,finalOffsetMs:finalOffset,priorToFinalGapMs:Number.isFinite(oldThrough)?start+finalOffset-oldThrough:null,
+        priorRunGeneration:Number.isSafeInteger(oldRun?.generation)?oldRun.generation:null,finalRunGeneration:Number.isSafeInteger(newRun?.generation)?newRun.generation:null,
+        finalRunState:['sampled_true','broken'].includes(newRun?.state)?newRun.state:'other',finalContinuityMs:Number.isFinite(newSince)&&Number.isFinite(newThrough)?newThrough-newSince:null,
+        caseActive:current.status==='active',caseFacts:current.facts.length,duePending:due?.data?.status==='pending',stageMissing:true});
+    }catch{try{capturePrivateFixtureDiagnostic('duration',{kind:'duration-stage-witness-v1',probeUnavailable:true});}catch{/* Preserve the original assertion. */}}
+    if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
   function trigger(fact:{id:string;kind:string;registryIds:string[]}){const transitionId=`policy-${fact.kind==='reminder'?'reminder':'stage'}:${ruleEpisodeHash([tenantId,fact.id])}`;
     return {version:1 as const,tenantId,causalActionId:transitionId,kind:fact.kind==='reminder'?'reminder' as const:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};}
   async function queue(fact:Parameters<typeof trigger>[0],diagnostic?:'dispatch'|'health-resolve'){const actual=trigger(fact);
@@ -1566,19 +1582,40 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'verified-fact','data.kind':'ledger_overdue'})).toBe(1);
     evaluation.onModuleDestroy();
   },240000);
-  it.each(['normal','withdraw_before_begin','tamper_pin_before_begin'] as const)('joins native N+1 and actual Ledger deadline owners with %s provider ordering',async variant=>{
+  it.each(['normal','withdraw_before_begin','tamper_pin_before_begin','missing_pin_before_begin'] as const)('joins native N+1 and actual Ledger deadline owners with %s provider ordering',async variant=>{
     const {stage,evaluation}=await ledgerStage();await queue(stage);
     if(variant==='withdraw_before_begin'){if(!ledgerPolicyOwner)throw new Error('fixture_policy_owner_missing');await ledgerPolicyOwner.withdraw({...actor(true),policyId:selected.policyId,expectedRevision:selected.revision});}
-    let tampered=false;
+    let tampered=false,missingOperationId:string|undefined,missingChecked=false;
     if(variant==='tamper_pin_before_begin'){
       const acquire=operations.acquire.bind(operations);
       jest.spyOn(operations,'acquire').mockImplementation(async operation=>{const pin=await acquire(operation);
         const changed=await native.model('MeasurementRuleCheckpoint').updateOne({tenantId,registryId,'currentActionablePin.operationId':pin.operationId},{$set:{'currentActionablePin.inputHash':'0'.repeat(64)}});
         tampered=changed.matchedCount===1;return pin;});
     }
+    if(variant==='missing_pin_before_begin'){
+      const revalidate=operations.revalidateExistingPin.bind(operations);
+      jest.spyOn(operations,'revalidateExistingPin').mockImplementation(async (...args)=>{try{return await revalidate(...args);}catch(error){
+        expect(missingOperationId).toBeDefined();
+        expect(await native.model('MeasurementRuleActionableOperation').countDocuments({tenantId,operationId:missingOperationId})).toBe(0);
+        expect(await native.model('MeasurementRuleCheckpoint').countDocuments({tenantId,'currentActionablePin.operationId':missingOperationId})).toBe(0);
+        missingChecked=true;throw error;
+      }});
+      const acquire=operations.acquire.bind(operations);
+      jest.spyOn(operations,'acquire').mockImplementation(async operation=>{const pin=await acquire(operation);
+        missingOperationId=pin.operationId;const removed=await native.model('MeasurementRuleActionableOperation').deleteOne({tenantId,operationId:pin.operationId});
+        const cleared=await native.model('MeasurementRuleCheckpoint').updateMany({tenantId,'currentActionablePin.operationId':pin.operationId},{$unset:{currentActionablePin:1}});
+        tampered=removed.deletedCount===1&&cleared.modifiedCount>0;return pin;});
+    }
     const send=jest.fn(async()=>({providerMessageId:'fixture-only-provider-id'}));nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});
     await nativeOutbox.processDueJobs(new Date(now));
-    if(variant==='withdraw_before_begin'||variant==='tamper_pin_before_begin'){if(variant==='tamper_pin_before_begin')expect(tampered).toBe(true);expect(send).not.toHaveBeenCalled();expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);}
+    if(variant==='withdraw_before_begin'||variant==='tamper_pin_before_begin'||variant==='missing_pin_before_begin'){
+      if(variant!=='withdraw_before_begin')expect(tampered).toBe(true);expect(send).not.toHaveBeenCalled();expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);
+      if(variant==='missing_pin_before_begin'){
+        expect(missingChecked).toBe(true);
+        expect(await native.model('MeasurementRuleActionableOperation').countDocuments({tenantId,operationId:missingOperationId,state:'active'})).toBe(0);
+        expect(await native.model('MeasurementRuleCheckpoint').countDocuments({tenantId,'currentActionablePin.operationId':missingOperationId})).toBe(0);
+      }
+    }
     else {expect(send).toHaveBeenCalledTimes(1);await notifications.resolve(trigger(stage));await notifications.dispatch(trigger(stage));await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);}
     evaluation.onModuleDestroy();
   },240000);
