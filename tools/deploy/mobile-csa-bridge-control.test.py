@@ -4578,10 +4578,10 @@ class I5Original17ClosedRecipeTests(unittest.TestCase):
             self.assertEqual(len(seen), 1)
 
     def test_actual_original_request_derives_and_validates(self):
-        control.validate_i5_original17_request(self.request, self.admission, self.repo)
+        control.validate_i5_original17_request(self.request, self.admission, self.repo, self.run_command)
 
     def test_original_stale_nonce_is_refused(self):
-        control.validate_i5_original17_request(self.request, self.admission, self.repo)
+        control.validate_i5_original17_request(self.request, self.admission, self.repo, self.run_command)
         old = json.loads(self.original)['substitutions']
         baseline = copy.deepcopy(self.baseline)
         baseline['reservationNonce'] = old['_I1_RESERVATION_NONCE']
@@ -4593,24 +4593,24 @@ class I5Original17ClosedRecipeTests(unittest.TestCase):
         admission = copy.deepcopy(self.admission)
         admission['recipe']['baseline'] = {'path': str(path), 'sha256': control.digest(raw)}
         with self.assertRaisesRegex(ValueError, 'I5_ORIGINAL17_DERIVATION_REFUSED'):
-            control.validate_i5_original17_request(self.request, admission, self.repo)
+            control.validate_i5_original17_request(self.request, admission, self.repo, self.run_command)
 
     def test_body_and_input_tamper_refused_from_valid_base(self):
         for kind in ('body', 'scope'):
             with self.subTest(kind=kind):
-                control.validate_i5_original17_request(self.request, self.admission, self.repo)
+                control.validate_i5_original17_request(self.request, self.admission, self.repo, self.run_command)
                 if kind == 'body':
                     bad = copy.deepcopy(self.request)
                     bad['steps'][8]['args'][1] += '\ntrue'
                     with self.assertRaisesRegex(ValueError, 'I5_ORIGINAL17_REQUEST_BODY_CHANGED'):
-                        control.validate_i5_original17_request(bad, self.admission, self.repo)
+                        control.validate_i5_original17_request(bad, self.admission, self.repo, self.run_command)
                 else:
                     path = Path(self.recipe['scope']['path'])
                     raw = path.read_bytes()
                     path.write_bytes(raw + b' ')
                     try:
                         with self.assertRaisesRegex(ValueError, 'FRESH_TRIAL_ARTIFACT_BYTES_CHANGED'):
-                            control.validate_i5_original17_request(self.request, self.admission, self.repo)
+                            control.validate_i5_original17_request(self.request, self.admission, self.repo, self.run_command)
                     finally:
                         path.write_bytes(raw)
 

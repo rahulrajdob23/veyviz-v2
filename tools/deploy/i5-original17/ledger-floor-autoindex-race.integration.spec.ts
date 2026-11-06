@@ -46,7 +46,9 @@ async function waitFor(c: Connection, field: string) {
         expect(index).toBeDefined();
         expect(Object.entries(index.key)).toEqual(Object.entries(key));
         expect(index.partialFilterExpression).toEqual(partial);
-        expect(Object.keys(index).sort()).toEqual(['key', 'name', 'partialFilterExpression', 'v'].sort());
+        // Mongo may report a Mongoose-created index with background:true; all other metadata stays strict.
+        expect(!Object.hasOwn(index, 'background') || index.background === true).toBe(true);
+        expect(Object.keys(index).sort()).toEqual(['key', 'name', 'partialFilterExpression', 'v', ...(Object.hasOwn(index, 'background') ? ['background'] : [])].sort());
       }
     }, 90000);
   }

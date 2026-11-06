@@ -22,9 +22,54 @@ revision=int(os.environ['BASELINE_REVISION']);assert revision>257
 h=json.loads(cmd(helm('history','veyviz-staging','--output','json'),'history.before.json'));assert h[-1]['revision']==revision and h[-1]['status']=='deployed'
 for action,file,args in [('values','live.values.json',['--all','--output','json']),('manifest','live.manifest.yaml',[]),('hooks','live.hooks.yaml',[])]:cmd(helm('get',action,'veyviz-staging','--revision',str(revision),*args),file)
 cmd(['kubectl','get','deployment,statefulset,daemonset,cronjob,pod,replicaset,job,networkpolicy','--namespace','veyviz-staging','--output','json'],'workloads.before.json')
+# Retain every old-image Ledger Pod, including terminating and unowned Pods.
+# This inventory is not termination proof; the later continuous watch remains required.
+rolloutPhase=os.environ.get('I5_ROLLOUT_PHASE','floor');assert rolloutPhase in ('floor','drain','active'), 'I5_WATCH_PHASE_UNAVAILABLE'
+if rolloutPhase in ('floor','drain'):
+ owner='ledger' if rolloutPhase=='floor' else 'alerts'
+ containerName='operations-ledger-service' if owner=='ledger' else 'alerts-service'
+ podsRaw=cmd(['kubectl','get','pods','--namespace','veyviz-staging','--output','json'],'i5-predecessor-pods.json')
+ pods=json.loads(podsRaw);items=pods.get('items');rv=pods.get('metadata',{}).get('resourceVersion')
+ assert isinstance(items,list) and isinstance(rv,str) and rv, 'I5_PREDECESSOR_LIST_UNAVAILABLE'
+ oldDigest='sha256:36c2abb483b283d5c0cf82d2c50139572ec48ba0eca76878229242ac2bee8794' if owner=='ledger' else os.environ['BASELINE_ALERTS_DIGEST']
+ predecessors=[];ambiguous=[]
+ for pod in items:
+  meta=pod.get('metadata') or {};status=pod.get('status') or {};spec=pod.get('spec') or {}
+  for container in spec.get('containers',[]):
+   if container.get('name')!=containerName:continue
+   states=[x for x in status.get('containerStatuses',[]) if x.get('name')==containerName]
+   image=str(container.get('image') or '');imageIds=[str(x.get('imageID') or '') for x in states]
+   known=('sha256:' in image) or any('sha256:' in x for x in imageIds)
+   isOld=image.endswith(oldDigest) or any(x.endswith(oldDigest) for x in imageIds)
+   if not states or not known:
+    ambiguous.append(meta.get('uid'))
+   if not known or not isOld:continue
+   ids=[str(x.get('containerID') or '') for x in states if x.get('containerID')]
+   terminalIds=sorted({str(t['containerID']) for x in states for t in [(x.get('state') or {}).get('terminated') or {},(x.get('lastState') or {}).get('terminated') or {}] if t.get('containerID') in ids})
+   predecessors.append(dict(uid=meta.get('uid'),name=meta.get('name'),nodeName=spec.get('nodeName'),
+    deletionTimestamp=meta.get('deletionTimestamp'),podIP=status.get('podIP'),containerIds=ids,terminalContainerIds=terminalIds,phase=status.get('phase')))
+ complete=bool(predecessors) and not ambiguous and all(x['uid'] and x['name'] and x['nodeName'] and x['podIP'] and x['containerIds'] for x in predecessors) and len({x['podIP'] for x in predecessors})==len(predecessors)
+ predecessor=dict(kind='i5-predecessor-inventory-v1',owner=owner,phase=rolloutPhase,containerName=containerName,buildId=os.environ['BUILD_ID'],revision=revision,
+  observedAt=datetime.datetime.now(datetime.timezone.utc).isoformat(),listResourceVersion=rv,podsSha256=hashlib.sha256(podsRaw).hexdigest(),
+  imageDigest=oldDigest,predecessors=predecessors,ambiguousPodUids=ambiguous,complete=complete,watchComplete=False,runtimeAcceptance=False)
+ (root/'i5-predecessor-inventory.json').write_text(json.dumps(predecessor,separators=(',',':'))+'\n')
+ if owner=='ledger':
+  assert predecessor['complete'], 'I5_LEDGER_PREDECESSOR_INCOMPLETE'
+  source=base64.b64decode(os.environ['I5_LEDGER_DRAIN_B64'],validate=True);assert hashlib.sha256(source).hexdigest()==os.environ['I5_LEDGER_DRAIN_SHA256']
+  wanted={x['uid'] for x in predecessors};ready=[x for x in items if (x.get('metadata') or {}).get('uid') in wanted and not (x.get('metadata') or {}).get('deletionTimestamp') and (x.get('status') or {}).get('phase')=='Running' and any(y.get('name')==containerName and y.get('ready') is True for y in (x.get('status') or {}).get('containerStatuses',[]))];assert ready
+  ips=[x['podIP'] for x in predecessors if set(x['containerIds'])-set(x['terminalContainerIds'])];assert ips
+  wrapper='const x=JSON.parse(require("node:fs").readFileSync(0,"utf8"));process.env.I5_OWNER_OBSERVE_EXECUTE="1";process.env.I5_LEDGER_BARRIER_MODE="before";process.env.I5_LEDGER_OLD_IPS_JSON=JSON.stringify(x.ips);require("node:vm").runInThisContext(Buffer.from(x.source,"base64").toString())'
+  payload=json.dumps({'source':base64.b64encode(source).decode(),'ips':ips},separators=(',',':')).encode()
+  observed=subprocess.run(['kubectl','--request-timeout=12s','-n','veyviz-staging','exec','-i',ready[0]['metadata']['name'],'-c',containerName,'--','node','-e',wrapper],input=payload,capture_output=True,timeout=12);assert observed.returncode==0
+  receipt=json.loads(observed.stdout);hashes=sorted(hashlib.sha256(json.dumps(ip,separators=(',',':')).encode()).hexdigest() for ip in ips)
+  assert receipt['kind']=='i5-ledger-unreserved-observation-v1' and receipt['phase']=='before' and receipt['tenantScope']=='all' and receipt['ipHashes']==hashes and receipt['mappedOldIpCount']==len(ips) and receipt['runtimeAcceptance'] is False
+  assert isinstance(receipt['capturedAt'],int) and all(len(receipt[x])==64 and all(ch in '0123456789abcdef' for ch in receipt[x]) for x in ('principalHash','primaryHash'))
+  (root/'i5-ledger-drain-before.json').write_bytes(observed.stdout)
+
 s=json.loads(cmd(['kubectl','get','secret','sh.helm.release.v1.veyviz-staging.v'+str(revision),'--namespace','veyviz-staging','--output','json'],'helm-release.secret.json'))
 r=json.loads(gzip.decompress(base64.b64decode(base64.b64decode(s['data']['release']))));assert r['name']=='veyviz-staging' and r['version']==revision and r['info']['status']=='deployed'
 (root/'helm-release.decoded.json').write_text(json.dumps(r,separators=(',',':'))+'\n')
+(root/'baseline-chart.json').write_bytes(json.dumps(r['chart'],sort_keys=True).encode())
 v=json.loads((root/'live.values.json').read_bytes());assert len(v['images'])==38
 assert v['images']['analytics-service']['digest']==os.environ['BASELINE_ANALYTICS_DIGEST']
 assert v['images']['alerts-service']['digest']==os.environ['BASELINE_ALERTS_DIGEST']
@@ -46,6 +91,21 @@ printf '%s  %s\n' "$BASELINE_HOOKS_SHA256" "/run/veyviz-private/capture-$BUILD_I
 
 # Generation-pinned original e176 qualification records; no image build or mutation.
 proof="/run/veyviz-private/capture-proof-$BUILD_ID"
+if [[ "${I5_ROLLOUT_PHASE:-floor}" == drain || "${I5_ROLLOUT_PHASE:-floor}" == active ]]; then
+ timeout --kill-after=1s 25 python3 - <<'PYMEMBER'
+import base64,hashlib,os,pathlib,re,subprocess
+p=pathlib.Path('/run/veyviz-private/capture-proof-'+os.environ['BUILD_ID']);phase=os.environ['I5_ROLLOUT_PHASE']
+if phase=='drain':
+ uri=os.environ['I5_FLOOR_MEMBER_URI'];generation=os.environ['I5_FLOOR_MEMBER_GENERATION'];expected=os.environ['I5_FLOOR_MEMBER_SHA256']
+ assert re.fullmatch(r'gs://veyviz-staging-release-evidence/readiness/I1-compatible-sources/compatible-pair/[a-f0-9-]{36}/u1-proof-public/ledger-floor-closure\.json',uri) and re.fullmatch('[1-9][0-9]*',generation)
+ result=subprocess.run(['gcloud','storage','cat',uri+'#'+generation,'--project=veyviz-staging'],capture_output=True,timeout=20);assert result.returncode==0;raw=result.stdout;name='i5-floor-member.original.json'
+else:
+ count=int(os.environ['I5_ACTIVE_OBSERVATION_PARTS']);assert 0<count<=2000;keys=['I5_ACTIVE_OBSERVATION_B64_'+str(i) for i in range(count)];assert {k for k in os.environ if k.startswith('I5_ACTIVE_OBSERVATION_B64_')}==set(keys);parts=[os.environ[k] for k in keys];assert all(0<len(x)<=4000 for x in parts);raw=base64.b64decode(''.join(parts),validate=True);expected=os.environ['I5_ACTIVE_OBSERVATION_SHA256'];name='i5-active-observation.json'
+assert re.fullmatch('[a-f0-9]{64}',expected) and 0<len(raw)<=8*1024*1024 and hashlib.sha256(raw).hexdigest()==expected
+fd=os.open(p/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+with os.fdopen(fd,'wb') as out:out.write(raw)
+PYMEMBER
+fi
 gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/ledger-fact-reservations-20261103/inputs/5dbee77f8a3c9dffa65ac61706ef6a3c7d229477635a8c20d0683ad4d427795e.provider.original.json#1793703848258305' "$proof/ledger-provider.original.json" --project=veyviz-staging --quiet
 gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/ledger-fact-reservations-20261103/inputs/d0f4922f18db91f0b1a6111b6abd0437684d70359cdac17619ab94529bd169e5.cloudbuild.original.json#1793703648646085' "$proof/ledger-build-config.json" --project=veyviz-staging --quiet
 gcloud storage cp 'gs://veyviz-staging_cloudbuild/source/1793690800.434464-e2a6cac564704e56b19fe37c8a706f63.gz#1793690807760378' "$proof/ledger-source.tar.gz" --project=veyviz-staging --quiet

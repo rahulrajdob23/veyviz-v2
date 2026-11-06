@@ -17,7 +17,7 @@ const WORKSPACE_CREATE_ONLY_APPLY=`function applyMigration(database, migration) 
       const key = buildKey(declared.key), options = declared.options || {};
       const named = live.find(index => index.name === declared.name);
       const collision = live.find(index => index.name !== declared.name && JSON.stringify(index.key) === JSON.stringify(key));
-      const exact = index => sameSpec(index, key, options) && Object.keys(index).every(k => ['v','ns','name','key',...Object.keys(options)].includes(k));
+      const exact = index => sameSpec(index, key, options) && (!Object.hasOwn(index,'background') || index.background===true) && Object.keys(index).every(k => ['v','ns','name','key','background',...Object.keys(options)].includes(k));
       if (collision || (named && !exact(named))) throw new Error('workspace-index-spec-conflict collection=' + collection.name + ' index=' + declared.name);
       planned.push({handle, collection: collection.name, declared, key, options, named, exact});
     }
@@ -58,7 +58,7 @@ function workspaceMigrationReadback(log,authorities){
  assert(log.includes('workspace-index-migrations complete authorities=1'),'WORKSPACE_MIGRATION_COMPLETION_UNPROVED');
  for(const a of authorities)for(const m of a.migrations)for(const c of m.collections)for(const i of c.indexes)expected.push({authority:a.name,collection:c.name,index:i});
  assert.equal(rows.length,expected.length,'WORKSPACE_INDEX_READBACK_INCOMPLETE');
- for(const wanted of expected){const found=rows.filter(r=>r.authority===wanted.authority&&r.collection===wanted.collection&&r.index.name===wanted.index.name);assert.equal(found.length,1,'WORKSPACE_INDEX_READBACK_DUPLICATE');const live=clone(found[0].index);assert.equal(JSON.stringify(Object.entries(live.key)),JSON.stringify(wanted.index.key),'WORKSPACE_ORDERED_INDEX_KEY_CHANGED');delete live.v;delete live.ns;same(live,{name:wanted.index.name,key:Object.fromEntries(wanted.index.key),...(wanted.index.options||{})},'WORKSPACE_FULL_INDEX_SPEC_CHANGED');}return rows;
+ for(const wanted of expected){const found=rows.filter(r=>r.authority===wanted.authority&&r.collection===wanted.collection&&r.index.name===wanted.index.name);assert.equal(found.length,1,'WORKSPACE_INDEX_READBACK_DUPLICATE');const live=clone(found[0].index);assert.equal(JSON.stringify(Object.entries(live.key)),JSON.stringify(wanted.index.key),'WORKSPACE_ORDERED_INDEX_KEY_CHANGED');assert(!Object.hasOwn(live,'background')||live.background===true,'WORKSPACE_BACKGROUND_METADATA_REFUSED');delete live.background;delete live.v;delete live.ns;same(live,{name:wanted.index.name,key:Object.fromEntries(wanted.index.key),...(wanted.index.options||{})},'WORKSPACE_FULL_INDEX_SPEC_CHANGED');}return rows;
 }
 function workspaceDispatchMigration(migration,chart,io){
  const releases=JSON.parse(io.helm('list','--filter','^'+migration.name+'$','--output=json'));assert(Array.isArray(releases),'WORKSPACE_MIGRATION_RELEASE_LIST_UNREADABLE');assert.equal(releases.length,0,'WORKSPACE_MIGRATION_PRIOR_ATTEMPT_REQUIRES_RECONCILIATION');
@@ -74,4 +74,4 @@ function workspaceDispatchMigration(migration,chart,io){
  assert.equal(typeof log,'string','WORKSPACE_MIGRATION_LOG_UNAVAILABLE');const readback=workspaceMigrationReadback(log,migration.authorities);io.save('workspace-index-migration.readback.json',readback);const proof={complete:true,planSha256:LEDGER_MIGRATIONS_SHA,release:migration.name,job:migration.name,jobUid:actual.metadata.uid,indexReadbackSha256:sha(canonical(readback)),automaticIndexDeletes:0};io.save('workspace-index-migration.proof.json',proof);return proof;
 }
 
-module.exports={ledgerMigrations,workspaceMigrationJob,workspaceMigrationReadback,workspaceDispatchMigration};
+module.exports={ledgerMigrations,workspaceMigrationJob,workspaceMigrationReadback,workspaceDispatchMigration,WORKSPACE_CREATE_ONLY_APPLY};

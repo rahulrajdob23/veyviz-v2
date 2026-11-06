@@ -20,6 +20,7 @@ CONTROL = 'tools/deploy/mobile-csa-bridge-control.py'
 D4_SELECTED_KIND = 'qualified-d4-reader-successor-v1'
 I5_TWO_PHASE_KIND = 'qualified-i5-257-two-phase-capsule-v1'
 I5_ORIGINAL17_KIND = 'qualified-i5-original17-ledger-floor-v2'
+I5_ORIGINAL17_PHASE_KIND = 'qualified-i5-original17-ledger-phase-v1'
 I5_TWO_PHASE_EFFECT = 'i5-compatible-floor-then-active'
 I5_TWO_PHASE_STEPS = ['i1-original-capture250', 'original-root-dependencies', 'original-native-chart-fixed-I1-input', 'same-slot-server-dryrun-and-object-collision', 'fixed-I1-one-hook-full-multiset-check', 'same-slot-proper-Backup-namespace-collision', 'original-runtime-pre-capture-I1', 'original-runtime-precheck-fixed-backup', 'original-Helm-backup-only-effect-and-capture', 'retain-native-backup-object-generation-and-proof', 'fixed-native-backup-checkpoint-receipt-check', 'runtime-postcheck', 'original-conditional-recovery-and-capture', 'runtime-recovery-check', 'original-private-originals-sealer', 'retain-encrypted-preview', 'strict-backup-effect-final-gate']
 I5_TWO_PHASE_INDEXES = [
@@ -2082,13 +2083,13 @@ def validate_i5_image_binding(member, image, repo, source_revision, run):
     binding = fresh_json(binding_raw)
     require(digest(binding_raw) == I5_QUALIFIED_LEDGER_BINDING_FILE_SHA256 and binding == dict(I5_QUALIFIED_LEDGER_BINDING), 'I5_SUCCESSOR_REVIEWED_BINDING_REQUIRED')
     request_bytes = fresh_bytes(member['request'])
-    require(digest(request_bytes) == binding['requestSha256'] and image.get('buildConfig') == member['request'], 'I5_SUCCESSOR_REVIEWED_REQUEST_CHANGED')
+    require(digest(request_bytes) == binding['requestSha256'] and (image is None or image.get('buildConfig') == member['request']), 'I5_SUCCESSOR_REVIEWED_REQUEST_CHANGED')
     require(member['requestNative'] == dict(I5_QUALIFIED_LEDGER_REQUEST_NATIVE), 'I5_SUCCESSOR_REQUEST_STORAGE_CHANGED')
     retained_request = run([GCLOUD, 'storage', 'cat', member['requestNative']['uri'] + '#' + member['requestNative']['generation'], '--project=veyviz-staging'])
     require(retained_request == request_bytes, 'I5_SUCCESSOR_OFFICIAL_REQUEST_CHANGED')
     provider_raw = run([GCLOUD, 'builds', 'describe', binding['providerId'], '--project=veyviz-staging', '--region=asia-south1', '--format=json'])
     provider = fresh_json(provider_raw)
-    require(provider == fresh_json(fresh_bytes(image['providerNative'])), 'I5_SUCCESSOR_OFFICIAL_PROVIDER_CHANGED')
+    require(image is None or provider == fresh_json(fresh_bytes(image['providerNative'])), 'I5_SUCCESSOR_OFFICIAL_PROVIDER_CHANGED')
     proof_uri = 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/' + binding['providerId'] + '/image-defaults.safe.json'
     proof_raw = run([GCLOUD, 'storage', 'cat', proof_uri + '#' + binding['proofGeneration'], '--project=veyviz-staging'])
     require(digest(proof_raw) == binding['proofSha256'], 'I5_SUCCESSOR_OFFICIAL_DEFAULT_PROOF_CHANGED')
@@ -2202,19 +2203,24 @@ def validate_i5_original17(inputs, admission, repo, now, run):
     legacy = dict(admission)
     legacy['kind'] = I5_TWO_PHASE_KIND
     recipe = legacy.pop('recipe')
-    require(type(recipe) is dict and set(recipe) == ({'baseline', 'scope', 'originalRequest', 'qualificationOutput', 'executorTree', 'qualificationPlan'} | ({'imageBinding'} if 'imageBinding' in admission else set())), 'I5_ORIGINAL17_RECIPE_REQUIRED')
+    require(type(recipe) is dict and set(recipe) == {'baseline', 'scope', 'originalRequest', 'qualificationOutput', 'executorTree', 'qualificationPlan'} | ({'representative259'} if fresh_json(fresh_bytes(recipe['baseline'])).get('baselineRevision') in (261,262) else set()) | ({'captured262'} if fresh_json(fresh_bytes(recipe['baseline'])).get('baselineRevision') == 262 else set()) | ({'imageBinding'} if 'imageBinding' in admission else set()), 'I5_ORIGINAL17_RECIPE_REQUIRED')
+    selected_binding = None
     if 'imageBinding' in admission:
         require(recipe['imageBinding'] == admission['imageBinding'], 'I5_ORIGINAL17_IMAGE_BINDING_CHANGED')
+        selected_plan = fresh_json(fresh_bytes(admission['capsulePlan']))
+        selected_binding = validate_i5_image_binding(admission['imageBinding'], selected_plan['images']['operations-ledger-service'], repo, inputs['sourceRevision'], run)
     import importlib.util
+    qualifier_path = repo / 'tools/deploy/i5-original17/qualification.py'
+    require(qualifier_path.is_file() and not qualifier_path.is_symlink() and qualifier_path.read_bytes() == run(['git', '-C', str(repo), 'show', inputs['sourceRevision'] + ':tools/deploy/i5-original17/qualification.py']), 'I5_ORIGINAL17_EXECUTOR_BYTES_CHANGED')
     spec = importlib.util.spec_from_file_location('i5_stable_plan', repo / 'tools/deploy/i5-original17/qualification.py')
     qualified = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(qualified)
-    stable = qualified.stable_qualification_plan_sha256(fresh_bytes(recipe['qualificationPlan']))
-    require(qualified.stable_qualification_plan_sha256(fresh_bytes(admission['capsulePlan'])) == stable, 'I5_ORIGINAL17_NONCLOCK_PLAN_CHANGED')
-    selected_binding = validate_i5_two_phase(inputs, legacy, repo, now, run, expected_region='asia-south1', qualification_join={'kind':'i5-original17-source-qualification-v2', 'stableQualificationPlanSha256':stable})
+    stable = qualified.stable_qualification_plan_sha256(fresh_bytes(recipe['qualificationPlan']), selected_binding) if selected_binding else qualified.stable_qualification_plan_sha256(fresh_bytes(recipe['qualificationPlan']))
+    require((qualified.stable_qualification_plan_sha256(fresh_bytes(admission['capsulePlan']), selected_binding) if selected_binding else qualified.stable_qualification_plan_sha256(fresh_bytes(admission['capsulePlan']))) == stable, 'I5_ORIGINAL17_NONCLOCK_PLAN_CHANGED')
+    validate_i5_two_phase(inputs, legacy, repo, now, run, expected_region='asia-south1', qualification_join={'kind':'i5-original17-source-qualification-v2', 'stableQualificationPlanSha256':stable})
     require(is_hash(recipe['executorTree'], 40) and run(['git', '-C', str(repo), 'rev-parse', inputs['sourceRevision'] + '^{tree}']).decode().strip() == recipe['executorTree'], 'I5_ORIGINAL17_EXECUTOR_TREE_CHANGED')
     # Every executable assembler member must be the qualified executor Git bytes.
-    members = ['qualification.py', 'build-vertical-config.py', 'assemble-original17-ledger.py', 'original17-step0-ledger.sh', 'original17-step2-ledger.mjs', 'original17-step3-ledger.sh', 'original17-step4-ledger.mjs', 'original17-step6-ledger.sh', 'original17-step8-ledger.sh', 'original17-step9-ledger.py', 'original17-step12-ledger.sh', 'original17-step16-ledger.cjs', 'original17-runtime-ledger.mjs', 'original17-verify-ledger-native.py', 'ledger-migration.cjs', 'ledger-compare.cjs', 'ledger-original17-adapter.cjs', 'original17-ledger-comparator.cjs', 'ledger-index-authority.json', 'i5-owner-read-floor.cjs']
+    members = ['qualification.py', 'build-vertical-config.py', 'assemble-original17-ledger.py', 'original17-step0-ledger.sh', 'original17-step2-ledger.mjs', 'original17-step3-ledger.sh', 'original17-step4-ledger.mjs', 'original17-step6-ledger.sh', 'original17-step8-ledger.sh', 'original17-step9-ledger.py', 'original17-step12-ledger.sh', 'original17-step16-ledger.cjs', 'original17-runtime-ledger.mjs', 'original17-verify-ledger-native.py', 'ledger-migration.cjs', 'ledger-compare.cjs', 'ledger-original17-adapter.cjs', 'original17-ledger-comparator.cjs', 'ledger-index-authority.json', 'i5-owner-read-floor.cjs'] + (['representative259.py', 'representative259.test.py', 'actual261.py', 'actual-floor-qualification.test.py', 'actual-floor-proof.py'] if 'representative259' in recipe else []) + (['capture-material.py','captured262.py','captured262-factory.py','captured262-qualification.test.py','captured262-proof.py','derive-captured-inputs.cjs','derive-ledger-scope.cjs','prepare-captured262-cloud-inputs.cjs'] if 'captured262' in recipe else [])
     if selected_binding:
         members += ['i5-successor-image-verifier.cjs', 'i5-ledger-image-binding.cjs']
     for member in members:
@@ -2233,7 +2239,94 @@ def validate_i5_original17(inputs, admission, repo, now, run):
     require(all(baseline.get(a) == plan['baselineHashes'][b] for a, b in [('valuesSha256','values'),('manifestSha256','manifest'),('hooksSha256','hooks'),('chartSha256','chart')]), 'I5_ORIGINAL17_BASELINE_HASH_CHANGED')
     require(digest(fresh_bytes(recipe['originalRequest'])) == '233f080e38e18686550a85cd420a299cfdba7d22773d3af4905eceef50a83aa3', 'I5_ORIGINAL17_SOURCE_CHANGED')
 
-def validate_i5_original17_request(request, admission, repo):
+def validate_i5_original17_phase(inputs, admission, repo, now, run):
+    fields = set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount capsulePlan qualification recipe'.split())
+    require(set(admission)==fields | ({'imageBinding'} if 'imageBinding' in admission else set()) and admission['effectType']==I5_TWO_PHASE_EFFECT and admission['project']=='veyviz-staging' and admission['region']=='asia-south1' and admission['canonicalEntryPoint']==WRAPPER and admission['rootReviewed'] is True and admission['runtimeEffectsAuthorized'] is True, 'I5_PHASE_CLOSED_ADMISSION_REQUIRED')
+    require(admission['cloudRequest']=={k:inputs[k] for k in ('uri','generation','sha256')} and is_hash(inputs['sha256']) and re.fullmatch(r'gs://veyviz-staging-release-evidence/[A-Za-z0-9._/-]+',inputs['uri']) and re.fullmatch(r'[0-9]+',inputs['generation']), 'I5_PHASE_REQUEST_PIN_REFUSED')
+    require(is_hash(inputs['sourceRevision'],40) and admission['executorSourceRevision']==inputs['sourceRevision'] and admission['expectedOperatorAccount']==inputs['caller'] and re.fullmatch(r'[A-Za-z0-9_.+@-]+',inputs['caller']) and run(['git','-C',str(repo),'rev-parse','HEAD']).decode().strip()==inputs['sourceRevision'], 'I5_PHASE_EXECUTOR_CHANGED')
+    for field,relative in [('wrapperSha256',WRAPPER),('dispatcherSha256',DISPATCHER),('controlSha256',CONTROL)]:require(admission[field]==digest((repo/relative).read_bytes()),'I5_PHASE_CONTROL_CHANGED')
+    issued,start,complete=[datetime.datetime.fromisoformat(admission[k].replace('Z','+00:00')) for k in ('issuedAt','startNotAfter','completeNotAfter')]
+    require(issued<=now<start<complete and complete-issued<=datetime.timedelta(seconds=5400) and start-issued<=datetime.timedelta(seconds=885) and complete-now>=datetime.timedelta(seconds=4515), 'I5_PHASE_RECOVERY_RESERVE_REQUIRED')
+    require(admission['source']=={'connectedRepository':{'repository':'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2','revision':'eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5'}} and admission['buildServiceAccount']==SCOPED_STAGING_ACCOUNT, 'I5_PHASE_CARRIER_CHANGED')
+    recipe=admission['recipe'];require(type(recipe) is dict and set(recipe)=={'baseline','scope','originalRequest','qualificationOutput','executorTree','qualificationPlan','phaseInput','phaseManifest','producerRecipes','hooks','floorQualification'} | ({'imageBinding'} if 'imageBinding' in admission else set()), 'I5_PHASE_RECIPE_REQUIRED')
+    selected_binding = None
+    if 'imageBinding' in admission:
+        require(recipe['imageBinding'] == admission['imageBinding'], 'I5_PHASE_IMAGE_BINDING_CHANGED')
+        selected_binding = validate_i5_image_binding(admission['imageBinding'], None, repo, inputs['sourceRevision'], run)
+    require(is_hash(recipe['executorTree'],40) and run(['git','-C',str(repo),'rev-parse',inputs['sourceRevision']+'^{tree}']).decode().strip()==recipe['executorTree'], 'I5_PHASE_TREE_CHANGED')
+    import importlib.util
+    relative='tools/deploy/i5-original17/qualification.py';path=repo/relative
+    require(path.is_file() and not path.is_symlink() and path.read_bytes()==run(['git','-C',str(repo),'show',inputs['sourceRevision']+':'+relative]), 'I5_PHASE_QUALIFIER_CHANGED')
+    spec=importlib.util.spec_from_file_location('i5_phase_qualification',path);qualified=importlib.util.module_from_spec(spec);spec.loader.exec_module(qualified)
+    plan_raw=fresh_bytes(admission['capsulePlan']);plan=fresh_json(plan_raw);stable=qualified.stable_phase_plan_sha256(plan_raw, selected_binding) if selected_binding else qualified.stable_phase_plan_sha256(plan_raw)
+    require((qualified.stable_phase_plan_sha256(fresh_bytes(recipe['qualificationPlan']), selected_binding) if selected_binding else qualified.stable_phase_plan_sha256(fresh_bytes(recipe['qualificationPlan'])))==stable and plan['requestSha256']==inputs['sha256'] and plan['source']==admission['source'] and plan['operationBudget']['hardDeadlineUtc']==admission['completeNotAfter'], 'I5_PHASE_PLAN_CHANGED')
+    baseline=fresh_json(fresh_bytes(recipe['baseline']));scope_raw=fresh_bytes(recipe['scope']);scope=fresh_json(scope_raw);phase_raw=fresh_bytes(recipe['phaseInput']);packet=fresh_json(phase_raw)
+    if selected_binding:
+        require(scope.get('imageBinding') == selected_binding and scope.get('imageBindingSha256') == I5_QUALIFIED_LEDGER_BINDING_SHA256, 'I5_PHASE_SCOPE_IMAGE_BINDING_CHANGED')
+    require(scope.get('phase')==plan['phase'] and scope.get('baselineRevision')==plan['baselineRevision']==baseline.get('baselineRevision') and scope.get('overlay')==plan['overlay'] and scope.get('retainedJob')==plan['retainedJob'] and scope.get('phaseInputSha256')==digest(phase_raw), 'I5_PHASE_SCOPE_CHANGED')
+    require(all(baseline.get(a)==plan['baselineHashes'][b] for a,b in [('valuesSha256','values'),('manifestSha256','manifest'),('hooksSha256','hooks'),('chartSha256','chart')]) and packet.get('baseline',{}).get('revision')==plan['baselineRevision'], 'I5_PHASE_BASELINE_CHANGED')
+    require(all(packet['baseline'].get(k,{}).get('sha256')==plan['baselineHashes'][k] for k in ('history','values','manifest','hooks','workloads','chart')), 'I5_PHASE_BASELINE_CHANGED')
+    if plan['phase']=='active':require(scope.get('baselineHashes')==plan['baselineHashes'] and scope.get('observationSha256')==plan['observationSha256'], 'I5_PHASE_ACTIVE_SCOPE_CHANGED')
+    else:require(scope.get('floorMemberSha256')==plan['floorMemberSha256'], 'I5_PHASE_FLOOR_MEMBER_CHANGED')
+    require(digest(fresh_bytes(recipe['originalRequest']))=='233f080e38e18686550a85cd420a299cfdba7d22773d3af4905eceef50a83aa3', 'I5_PHASE_ORIGINAL_CHANGED')
+    manifest=fresh_json(fresh_bytes(recipe['phaseManifest']));required={'floorClosure'} if plan['phase']=='drain' else {'floorClosure','drainClosure','postDrainFloor'}
+    require(set(manifest.get('members',{}))==required and type(recipe['producerRecipes']) is dict and set(recipe['producerRecipes'])==set(manifest.get('producers',{})), 'I5_PHASE_MEMBER_SET_CHANGED')
+    require(manifest['members']['floorClosure'].get('producer')=='floor' and set(manifest['producers'])==({'floor'} if plan['phase']=='drain' else {'floor','drain'}), 'I5_PHASE_PRODUCER_SCOPE_CHANGED')
+    if plan['phase']=='active':require(manifest['members']['drainClosure'].get('producer')=='drain' and manifest['members']['postDrainFloor'].get('producer')=='drain', 'I5_PHASE_PRODUCER_SCOPE_CHANGED')
+    for producer in recipe['producerRecipes'].values():
+        require(type(producer) is dict and set(producer)=={'baseline','scope','originalRequest','phaseInput','executorRevision','executorTree'} | ({'imageBinding'} if selected_binding else set()) and producer['executorRevision']==inputs['sourceRevision'] and producer['executorTree']==recipe['executorTree'], 'I5_PHASE_PRODUCER_RECIPE_REQUIRED')
+        if selected_binding:require(producer['imageBinding'] == admission['imageBinding'], 'I5_PHASE_PRODUCER_IMAGE_BINDING_CHANGED')
+        for key in ('baseline','scope','originalRequest'):fresh_bytes(producer[key])
+        if producer['phaseInput'] is not None:fresh_bytes(producer['phaseInput'])
+    floor_fixture=recipe['floorQualification'];require(type(floor_fixture) is dict and set(floor_fixture)=={'baseline','scope','qualificationPlan','requestSha256'} and is_hash(floor_fixture['requestSha256']), 'I5_PHASE_FLOOR_FIXTURE_REQUIRED')
+    for key in ('baseline','scope','qualificationPlan'):fresh_bytes(floor_fixture[key])
+    require(type(admission['qualification']) is dict and set(admission['qualification'])=={'proof','providerNative'}, 'I5_PHASE_QUALIFICATION_REQUIRED')
+    proof=fresh_json(fresh_bytes(admission['qualification']['proof']));provider=fresh_json(fresh_bytes(admission['qualification']['providerNative']))
+    require(proof.get('kind')=='i5-original17-phase-source-qualification-v1' and proof.get('stableQualificationPlanSha256')==stable and proof.get('requestSha256')==inputs['sha256'] and proof.get('buildId')==provider.get('id') and provider.get('status')=='SUCCESS', 'I5_PHASE_QUALIFICATION_JOIN_REFUSED')
+    if selected_binding:require(proof.get('imageBindingSha256') == I5_QUALIFIED_LEDGER_BINDING_SHA256, 'I5_PHASE_QUALIFIED_IMAGE_BINDING_CHANGED')
+
+
+def verify_i5_original17_phase_custody(admission, repo, run):
+    import importlib.util, tempfile
+    recipe=admission['recipe'];revision=admission['executorSourceRevision'];root=Path(repo)
+    def checked_module(name,relative):
+        path=root/relative
+        require(path.is_file() and not path.is_symlink() and path.read_bytes()==run(['git','-C',str(root),'show',revision+':'+relative]), 'I5_PHASE_GIT_MEMBER_CHANGED')
+        spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+    qualifier=checked_module('i5_phase_qualification_checked','tools/deploy/i5-original17/qualification.py')
+    custody=checked_module('i5_phase_custody_checked','tools/deploy/i5-original17/phase-custody.py')
+    for relative in ('tools/deploy/i5-original17/derive-ledger-scope.cjs','tools/deploy/i5-original17/ledger-phase-scope.cjs'):
+        path=root/relative;require(path.is_file() and not path.is_symlink() and path.read_bytes()==run(['git','-C',str(root),'show',revision+':'+relative]),'I5_PHASE_GIT_MEMBER_CHANGED')
+    if 'imageBinding' in admission:
+        for member in ('i5-ledger-image-binding.cjs', 'i5-successor-image-verifier.cjs'):
+            relative='tools/deploy/i5-original17/'+member;path=root/relative
+            require(path.is_file() and not path.is_symlink() and path.read_bytes()==run(['git','-C',str(root),'show',revision+':'+relative]), 'I5_PHASE_GIT_MEMBER_CHANGED')
+    manifest=fresh_json(fresh_bytes(recipe['phaseManifest']))
+    def producer(name,request,provider):
+        return qualifier.verify_phase_producer_request(name,request,provider,recipe['producerRecipes'][name],repo,run,revision,report_owner_summary_check_steps_sha256)
+    resolved=custody.verify_phase_members(manifest,run,producer,gcloud=GCLOUD)
+    packet=fresh_json(fresh_bytes(recipe['phaseInput']));phase=packet['phase'];plan=fresh_json(fresh_bytes(admission['capsulePlan']))
+    mapping=[('floorClosure','originalFloor','floorProvider','ledger-floor-closure.json')]
+    if plan['phase']=='active':mapping += [('drainClosure','drainClosure','drainProvider','ledger-drain-closure.json'),('postDrainFloor','postDrainFloor','postDrainProvider','ledger-floor-closure.json')]
+    evidence={}
+    for name,member_key,binding_key,filename in mapping:
+        item=resolved[name];raw=item['memberRaw'];require(isinstance(raw,bytes) and digest(raw)==item['memberSha256'] and phase[member_key]=={'raw':raw.decode('utf-8'),'sha256':item['memberSha256']}, 'I5_PHASE_CUSTODY_MEMBER_CHANGED')
+        binding={'provider':{'sha256':item['providerSha256']},'officialProvider':{'sha256':item['providerSha256']},'request':{'sha256':item['requestSha256']},'envelope':{'sha256':item['envelopeSha256']},'envelopeMetadata':{'sha256':item['envelopeMetadataSha256']},'envelopeGeneration':item['envelopeGeneration'],'memberGeneration':item['memberGeneration']}
+        require(phase[binding_key]==binding,'I5_PHASE_CUSTODY_BINDING_CHANGED')
+        evidence[item['memberSha256']]={'filename':filename,'provider':item['provider'],'request':item['request'],'requestSha256':item['requestSha256'],'binding':binding}
+    require(resolved['floorClosure']['memberSha256']==plan['floorMemberSha256'], 'I5_PHASE_FLOOR_MEMBER_CHANGED')
+    if plan['phase']=='active':require(resolved['drainClosure']['memberSha256']==plan['drainMemberSha256'], 'I5_PHASE_DRAIN_MEMBER_CHANGED')
+    js=r"""const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');const root=process.argv[1],args=process.argv.slice(2),proof=JSON.parse(fs.readFileSync(args.pop(),'utf8'));const verify=(binding,member,filename)=>{const row=proof[member.sha256];assert(row&&row.filename===filename);assert.deepStrictEqual(binding,row.binding);return {provider:row.provider,request:row.request,requestSha256:row.requestSha256}};process.argv=[process.execPath,path.join(root,'tools/deploy/i5-original17/derive-ledger-scope.cjs'),...args];require(process.argv[1]).derive(verify);"""
+    # Bind the selected source explicitly; an ambient operator variable cannot select a different image.
+    js = ('process.env.I5_SUCCESSOR_SELECTED_BINDING=' + json.dumps(recipe['imageBinding']['binding']['path']) + ';' if 'imageBinding' in admission else 'delete process.env.I5_SUCCESSOR_SELECTED_BINDING;') + js
+    with tempfile.TemporaryDirectory(prefix='i5-phase-custody-') as tmp:
+        evidence_path=Path(tmp)/'evidence.json';evidence_path.write_text(json.dumps(evidence,separators=(',',':')),encoding='utf-8');output=Path(tmp)/'scope.json'
+        run(['node','-e',js,str(root),recipe['baseline']['path'],recipe['hooks']['path'],recipe['originalRequest']['path'],fresh_json(fresh_bytes(recipe['baseline']))['ledgerJobLeaseId'],str(output),recipe['phaseInput']['path'],str(evidence_path)])
+        require(output.is_file() and output.read_bytes()==fresh_bytes(recipe['scope']), 'I5_PHASE_CUSTODY_SCOPE_CHANGED')
+    return True
+
+
+def validate_i5_original17_request(request, admission, repo, run=command):
     import importlib.util
     recipe = admission['recipe']
     baseline = fresh_json(fresh_bytes(recipe['baseline']))
@@ -2241,11 +2334,13 @@ def validate_i5_original17_request(request, admission, repo):
     original = fresh_bytes(recipe['originalRequest'])
     module_path = repo / 'tools/deploy/i5-original17/assemble-original17-ledger.py'
     require(module_path.is_file() and not module_path.is_symlink(), 'I5_ORIGINAL17_ASSEMBLER_REQUIRED')
+    require(module_path.read_bytes() == run(['git', '-C', str(repo), 'show', admission['executorSourceRevision'] + ':tools/deploy/i5-original17/assemble-original17-ledger.py']), 'I5_ORIGINAL17_ASSEMBLER_SOURCE_CHANGED')
     spec = importlib.util.spec_from_file_location('i5_original17_assembler', module_path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     try:
-        expected = module.assemble(baseline, scope, original, recipe['imageBinding']['requestNative']) if 'imageBinding' in recipe else module.assemble(baseline, scope, original)
+        phase_input = fresh_bytes(recipe['phaseInput']) if admission['kind'] == I5_ORIGINAL17_PHASE_KIND else None
+        expected = module.assemble(baseline, scope, original, phase_input, recipe['imageBinding']['requestNative']) if 'imageBinding' in recipe else module.assemble(baseline, scope, original, phase_input) if phase_input is not None else module.assemble(baseline, scope, original)
     except (AssertionError, KeyError, TypeError, ValueError) as exc:
         raise ValueError('I5_ORIGINAL17_DERIVATION_REFUSED') from exc
     require(request == expected, 'I5_ORIGINAL17_REQUEST_BODY_CHANGED')
@@ -2284,6 +2379,9 @@ def validate(inputs, admission, repo, now, run=command):
         return
     if admission.get('kind') == D4_SELECTED_KIND:
         selected_reader_admission(repo, inputs.get('sourceRevision'), run).validate_selected(inputs, admission, repo, now, run, GCLOUD, WRAPPER, DISPATCHER, CONTROL)
+        return
+    if admission.get('kind') == I5_ORIGINAL17_PHASE_KIND:
+        validate_i5_original17_phase(inputs, admission, repo, now, run)
         return
     if admission.get('kind') == I5_ORIGINAL17_KIND:
         validate_i5_original17(inputs, admission, repo, now, run)
@@ -2418,11 +2516,11 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('7200s' if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND] else workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] in [OPERATOR_IMAGE_KIND, 'central-connected-cloud-submission-v1'] else '1080s' if admission['kind'] == ANALYTICS_ONLY_KIND or admission['kind'] == WEB_IMAGE_KIND and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else '4800s' if admission['kind'] in [D4_SELECTED_KIND, ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('7200s' if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND, I5_ORIGINAL17_PHASE_KIND] else workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] in [OPERATOR_IMAGE_KIND, 'central-connected-cloud-submission-v1'] else '1080s' if admission['kind'] == ANALYTICS_ONLY_KIND or admission['kind'] == WEB_IMAGE_KIND and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else '4800s' if admission['kind'] in [D4_SELECTED_KIND, ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
     if admission['kind'] == D4_SELECTED_KIND:
         selected_reader_admission(repo, inputs['sourceRevision'], run).validate_selected_request(request, admission)
-    if admission['kind'] == I5_ORIGINAL17_KIND:
-        validate_i5_original17_request(request, admission, repo)
+    if admission['kind'] in [I5_ORIGINAL17_KIND, I5_ORIGINAL17_PHASE_KIND]:
+        validate_i5_original17_request(request, admission, repo, run)
     if admission['kind'] == I5_TWO_PHASE_KIND:
         validate_i5_two_phase_request(request, admission)
     phase = fcm_phase(admission)
@@ -2441,7 +2539,7 @@ def submit(inputs, repo, run=command, send=post, now=clock):
         stem = 'canonical-central-connected-floor-submission'
     if admission['kind'] == D4_SELECTED_KIND:
         stem = 'canonical-d4-reader-selected-' + admission['selected']['stage'] + '-submission'
-    if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND]:
+    if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND, I5_ORIGINAL17_PHASE_KIND]:
         stem = 'canonical-i5-' + fresh_json(fresh_bytes(admission['capsulePlan']))['phase'] + '-submission'
     if phase:
         stem = 'canonical-fcm-' + ('first-use' if phase == 'first-use' else 'bootstrap-cleanup') + '-submission'
@@ -2479,6 +2577,8 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     intent = admission_path.parent / (stem + '.intent.actual.json')
     receipt = admission_path.parent / (stem + '.operation.actual.json')
     require(not intent.exists() and not receipt.exists(), 'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION')
+    if admission['kind'] == I5_ORIGINAL17_PHASE_KIND:
+        verify_i5_original17_phase_custody(admission, repo, run)
     token = os.environ.get('CLOUDSDK_AUTH_ACCESS_TOKEN') or run([GCLOUD, 'auth', 'print-access-token', '--account=' + inputs['caller'], '--project=veyviz-staging']).decode().strip()
     require(bool(token), 'BRIDGE_CLOUD_CREDENTIAL_UNAVAILABLE')
     validate(inputs, admission, repo, now(), run)
@@ -2489,9 +2589,20 @@ def submit(inputs, repo, run=command, send=post, now=clock):
         spec.loader.exec_module(module)
         module.validate_i5_original17_qualification(admission, inputs, repo, run, report_owner_summary_check_steps_sha256)
         validate(inputs, admission, repo, now(), run)
+    if admission['kind'] == I5_ORIGINAL17_PHASE_KIND:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('i5_phase_qualification_final', repo / 'tools/deploy/i5-original17/qualification.py')
+        module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        module.validate_i5_phase_qualification(admission, inputs, repo, run, report_owner_summary_check_steps_sha256)
+        validate(inputs, admission, repo, now(), run)
+        verify_i5_original17_phase_custody(admission, repo, run)
+        final_request = run([GCLOUD, 'storage', 'cat', inputs['uri'] + '#' + inputs['generation']])
+        require(final_request == request_bytes and digest(final_request) == inputs['sha256'], 'I5_PHASE_FINAL_REQUEST_CHANGED')
+        validate_i5_original17_request(json.loads(final_request), admission, repo, run)
+        validate(inputs, admission, repo, now(), run)
     with intent.open('x', encoding='utf-8') as stream:
         json.dump({'kind': stem + '-intent' if phase or metadata_repair or fresh_trial else ('canonical-runtime-controller-metadata-correction-submission-intent' if correction else 'canonical-mobile-csa-bridge-submission-intent'), 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
-    result = send(request_bytes, token, region='asia-south1') if admission['kind'] in [I5_ORIGINAL17_KIND, D4_SELECTED_KIND] else send(request_bytes, token)
+    result = send(request_bytes, token, region='asia-south1') if admission['kind'] in [I5_ORIGINAL17_KIND, I5_ORIGINAL17_PHASE_KIND, D4_SELECTED_KIND] else send(request_bytes, token)
     with receipt.open('x', encoding='utf-8') as stream:
         json.dump(result, stream, indent=2)
     build = result.get('metadata', {}).get('build', {})
