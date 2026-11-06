@@ -224,7 +224,35 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
           inputHash:operation.inputHash,heads:operation.heads,issuedAt,validUntil:issuedAt+60000,pinHash:'0'.repeat(64)};
         return of({data:{...value,pinHash:ruleActionablePinHash(value)}});
       },close:()=>undefined});
-      await owner.release(first);await owner.advanceTimerSlot(first);await owner.advanceTimerSlot(first);
+      await owner.release(first);
+      const operationRow=await rows().findOne({tenantId,kind:'i4.actionable-operation',key:first.operationId}).lean().exec();
+      const caseSaved=await rows().findOne({tenantId,policyId:'east-policy',kind:'case',key:state.id}).lean().exec();
+      const headSaved=await rows().findOne({tenantId,policyId:'east-policy',kind:'head',key:'head'}).lean().exec();
+      if(!operationRow||!caseSaved||!headSaved)throw new Error('fixture_timer_recovery_rows_missing');
+      const dueSaved=await rows().findOne({tenantId,policyId:'east-policy',kind:'i3.timer-due',key:state.id}).lean().exec();
+      if(!dueSaved||dueSaved.data?.attemptGeneration!==0)throw new Error('fixture_timer_due_missing');
+      // Establish the real released-abort positive and idempotent replay before testing faults.
+      await owner.advanceTimerSlot(first);await owner.advanceTimerSlot(first);
+      expect((await rows().findById(dueSaved._id).lean().exec())?.data?.attemptGeneration).toBe(1);
+      // Restore the exact owned fixture preimage for independent negative cases.
+      await rows().updateOne({_id:dueSaved._id},{$set:{data:dueSaved.data}});
+      const rejectUnchanged=async()=>{await expect(owner.advanceTimerSlot(first)).rejects.toThrow('prepared_policy_operation_unavailable');
+        const due=await rows().findOne({tenantId,policyId:'east-policy',kind:'i3.timer-due',key:state.id}).lean().exec();expect(due?.data?.attemptGeneration).toBe(0);};
+      try{
+        await rows().updateOne({_id:operationRow._id},{$unset:{'data.releaseAck':1}});await rejectUnchanged();
+        await rows().updateOne({_id:operationRow._id},{$set:{data:operationRow.data}});
+        await rows().updateOne({_id:operationRow._id},{$set:{'data.releaseAck.inputHash':'f'.repeat(64)}});await rejectUnchanged();
+        await rows().updateOne({_id:operationRow._id},{$set:{data:{...operationRow.data,state:'committed'}}});await rejectUnchanged();
+        await rows().updateOne({_id:operationRow._id},{$set:{data:operationRow.data}});
+        await rows().updateOne({_id:caseSaved._id},{$inc:{'data.version':1}});await rejectUnchanged();
+        await rows().updateOne({_id:caseSaved._id},{$set:{data:caseSaved.data}});
+        await rows().updateOne({_id:headSaved._id},{$set:{'data.enabled':false}});await rejectUnchanged();
+      }finally{
+        await rows().updateOne({_id:operationRow._id},{$set:{data:operationRow.data}});
+        await rows().updateOne({_id:caseSaved._id},{$set:{data:caseSaved.data}});
+        await rows().updateOne({_id:headSaved._id},{$set:{data:headSaved.data}});
+      }
+      await owner.advanceTimerSlot(first);await owner.advanceTimerSlot(first);
       const next={...raw,operationId:'timer-slot-one',attemptGeneration:1},operation={...next,inputHash:ruleActionableOperationHash(next)};
       await owner.enrollTimer(operation);const pin=await owner.acquire(operation),session=await connection.startSession();
       const selected=policy();selected.stages[0].condition={kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;

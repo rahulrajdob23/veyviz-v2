@@ -318,7 +318,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     });
   }
   /** Validate the exact due case against the retained owner state, in the caller's transaction. */
-  private async timerCase(session:ClientSession,operation:RuleActionableTimerOperationV1,phase:'enroll'|'consume'='consume'){
+  private async timerCase(session:ClientSession,operation:RuleActionableTimerOperationV1,phase:'enroll'|'consume'|'recovery'='consume'){
     const scope={tenantId:operation.tenantId,policyId:operation.policyId};
     const headRow=await this.records.findOne({...scope,kind:'head',key:'head'}).session(session).maxTimeMS(3000).lean().exec();
     const caseRow=await this.records.findOne({...scope,kind:'case',key:operation.caseId}).session(session).maxTimeMS(3000).lean().exec();
@@ -342,7 +342,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       checkpointId:fact.checkpoint!.id,checkpointHash:fact.checkpoint!.hash}));
     const unique=new Map(actual.map(value=>[ruleEpisodeHash(value),value]));
     const canonical=(values:unknown[])=>values.map(value=>ruleEpisodeHash(value)).sort();
-    if((auxiliary.length>0||nativeFacts.some(fact=>fact.status!=='active')||(operation.immutableCuts?.length??0)>0||ruleEpisodeHash(canonical([...unique.values()]))!==ruleEpisodeHash(canonical(operation.heads)))&&
+    if(phase!=='recovery'&&(auxiliary.length>0||nativeFacts.some(fact=>fact.status!=='active')||(operation.immutableCuts?.length??0)>0||ruleEpisodeHash(canonical([...unique.values()]))!==ruleEpisodeHash(canonical(operation.heads)))&&
       (!this.nativeTimerOwner||!await this.nativeTimerOwner.assertInSession(session,operation,phase)))throw unavailable();
     return {state,policy:policy.data};
   }
@@ -373,9 +373,9 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
         if(operation.attemptGeneration>=Number.MAX_SAFE_INTEGER)throw unavailable();
         if(due?.data?.attemptGeneration===operation.attemptGeneration+1&&due.data.caseVersion===operation.caseVersion&&
           due.data.timerGeneration===operation.timerGeneration&&due.data.dueAt===operation.dueAt){
-          await this.timerCase(session,{...operation,attemptGeneration:operation.attemptGeneration+1});return true;
+          await this.timerCase(session,{...operation,attemptGeneration:operation.attemptGeneration+1},'recovery');return true;
         }
-        await this.timerCase(session,operation);
+        await this.timerCase(session,operation,'recovery');
         const changed=await this.records.updateOne({...dueScope,'data.status':'pending','data.caseVersion':operation.caseVersion,
           'data.timerGeneration':operation.timerGeneration,'data.dueAt':operation.dueAt,'data.attemptGeneration':operation.attemptGeneration},
           {$inc:{'data.attemptGeneration':1},$set:{'data.nextAttemptAt':Date.now()}},{session}).exec();

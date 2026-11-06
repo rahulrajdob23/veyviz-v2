@@ -694,7 +694,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     return {stage:stage!,monitor,delivery,evaluation,sample,transitions,faultCount,foreignChecked,staleEvidence,staleCheck,setObserved:(value:'ready'|'not_ready'|'unknown')=>{observed=value;}};
   }
   /** Real SOURCE, Ledger task/overdue writer, authenticated receipt and native pin; IAM/kernel/work are explicit synthetic fixture boundaries. */
-  async function ledgerStage(timerEnabled=false,preopened=false){
+  async function ledgerStage(timerEnabled=false,preopened=false,fault?:'wrong_input'|'wrong_operation'|'withdrawn_policy'|'changed_parent'){
     if(!preopened){ledgerTimerEnabled=timerEnabled;await setup('named_location','duration','ledger');}
     if(!ledgerRuntime)throw new Error('fixture_ledger_runtime_missing');
     const ports=(ledgerRuntime as any).ledgerSourceOwners();if(!ports.reader||!ports.registrar||!ports.evaluation)throw new Error('fixture_ledger_owner_missing');
@@ -756,6 +756,22 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const stored=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.ledger-historical-evidence'}).lean().exec();if(!stored)throw new Error('fixture_ledger_registration_missing');
     const originalPoint=stored.data.fact,originalParentHash=stored.data.parentFactHash;
     const n1=await native.fresh(preopened?74000:1020);now=Math.max(now,new Date().getTime()+1000);const evaluation=new LedgerDeadlineEvaluationDispatcher(new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),ports.evaluation);
+    let faultApplied=false;const realRefresh=nativeEvidence.refreshForLedgerInSession.bind(nativeEvidence);
+    const faultSpy=fault?jest.spyOn(nativeEvidence,'refreshForLedgerInSession').mockImplementation(async(tx,evidence)=>{
+      await realRefresh(tx,evidence);faultApplied=true;
+      if(fault==='changed_parent'){
+        const changed=await rows().updateOne({tenantId,policyId:selected.policyId,kind:'verified-fact',key:stored.data.parentFactId},{$set:{'data.originalSeverity':'critical'}},{session:tx.session});
+        if(changed.modifiedCount!==1)throw new Error('fixture_ledger_parent_fault_missing');return;
+      }
+      if(fault==='withdrawn_policy'){
+        const changed=await rows().updateOne({tenantId,policyId:selected.policyId,kind:'head',key:'head'},{$set:{'data.enabled':false}},{session:tx.session});
+        if(changed.modifiedCount!==1)throw new Error('fixture_ledger_withdrawal_missing');return;
+      }
+      const lease=(Reflect.get(nativeEvidence,'issued') as WeakMap<object,any>).get(evidence);
+      if(!lease?.incomingLedger||!lease.ledgerOperation)throw new Error('fixture_ledger_lease_missing');
+      if(fault==='wrong_input')lease.incomingLedger={...lease.incomingLedger,fact:{...lease.incomingLedger.fact,id:'foreign-ledger-fact'}};
+      if(fault==='wrong_operation')lease.ledgerOperation={...lease.ledgerOperation,ledgerFactId:'foreign-ledger-fact'};
+    }):undefined;
     const actualExecute=ports.evaluation.execute.bind(ports.evaluation);let ledgerFailure:'operation_unavailable'|'native_unavailable'|'evaluation_unavailable'|'other'|'held'|undefined,ledgerFrame:'evaluation'|'native'|'operation'|'none'='none',ledgerPhase:'snapshot'|'duplicate'|'prepare'|'slot'|'pin'|'consume'|'other'='other',ledgerDetail:unknown;
     const ledgerProbe=jest.spyOn(ports.evaluation,'execute').mockImplementation(async(...args)=>{try{const result=await actualExecute(...args);if(result.status!=='accepted'&&result.status!=='duplicate')ledgerFailure='held';return result;}
       catch(error){const message=error instanceof Error?error.message:'';ledgerFailure=message.includes('prepared_policy_operation_unavailable')?'operation_unavailable':message.includes('native_policy_runtime_evidence_unavailable')?'native_unavailable':message.includes('ledger_source_evaluation_unavailable')?'evaluation_unavailable':'other';const stack=error instanceof Error?error.stack??'':'';ledgerFrame=stack.includes('ledger-source-evaluation.ts')?'evaluation':stack.includes('native-policy-runtime-evidence.ts')?'native':stack.includes('prepared-policy-operation.ts')?'operation':'none';const found=stack.match(/ledger-source-evaluation\.ts:(\d+):/);const line=found?Number(found[1]):0;ledgerPhase=line>=19&&line<=25?'snapshot':line>=26&&line<=29?'duplicate':line>=30&&line<=32?'prepare':line>=33&&line<=48?'slot':line>=49&&line<=53?'pin':line>=54&&line<=75?'consume':'other';
@@ -764,7 +780,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         const paths=Array.isArray(issues)?issues.slice(0,16).map(issue=>Array.isArray(issue?.path)?issue.path.slice(0,12).map((part:unknown)=>typeof part==='string'&&/^[A-Za-z0-9_]{1,64}$/.test(part)?part:typeof part==='number'&&Number.isSafeInteger(part)?part:'other'):[]):[];
         const frames=(stack.match(/(?:ledger-source-evaluation|native-policy-runtime-evidence|prepared-policy-operation|response-policy-evaluator|response-policy\.service|configured-policy-progress)\.ts:\d+:\d+/g)??[]).slice(0,8);
         ledgerDetail={name,...(typeof code==='number'&&Number.isSafeInteger(code)?{mongoCode:code}:{}),paths,frames};throw error;}});
-    try{expect(await evaluation.tick(new Date(new Date().getTime()+1000))).toBe(true);}finally{ledgerProbe.mockRestore();}
+    try{expect(await evaluation.tick(new Date(new Date().getTime()+1000))).toBe(true);}finally{ledgerProbe.mockRestore();faultSpy?.mockRestore();}
+    if(fault){expect(faultApplied).toBe(true);expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'external-receipt',key:originalPoint.id,'data.status':'accepted'})).toBe(0);
+      expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'})).toBe(0);expect(await jobs().countDocuments({tenantId})).toBe(0);throw new Error('fixture_ledger_fault_held');}
     const stageRecord=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec();
     if(!stageRecord)try{capturePrivateFixtureDiagnostic('ledger-evaluation',{kind:'ledger-evaluation-refusal-v1',code:ledgerFailure??'no_result',frame:ledgerFrame,phase:ledgerPhase,detail:ledgerDetail});}catch{/* Preserve the actual missing-stage assertion. */}
     const stage=ActionableFactSchema.parse(stageRecord?.data);
@@ -1398,6 +1416,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     }finally{validateSpy.mockRestore();configSpy.mockRestore();}
   },300000);
   it('automatically closes from a real closed native checkpoint and sends one resolution',async()=>{
+    let resolutionPhase:'initial_duration'|'close_episode'|'closure_timer'|'resolution_resolve'|'resolution_dispatch'='initial_duration';
     await setup('named_location','duration','resolution');
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'){
       const method=Reflect.get(native.writer,'authorizeRuleActionablePin'),descriptor=Object.getOwnPropertyDescriptor(native.writer,'authorizeRuleActionablePin');
@@ -1417,15 +1436,15 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
                 captureExpired:Number.isFinite(capture)&&Number.isFinite(age)&&Number.isFinite(freshness)&&capture+Math.min(age,freshness*1000)<=at,
                 unknown:![assignment,configured,capture,age,freshness].every(Number.isFinite)});
             }}
-          capturePrivateFixtureDiagnostic('resolution-horizon',{kind:'resolution-pin-horizon-v1',horizonExpired:true,activeHeads:heads.length,historicalCuts:history?.length??0,bounds});
+          capturePrivateFixtureDiagnostic('resolution-horizon',{kind:'resolution-pin-horizon-v1',phase:resolutionPhase,horizonExpired:true,activeHeads:heads.length,historicalCuts:history?.length??0,bounds});
         }catch(error){try{capturePrivateFixtureDiagnostic('resolution-horizon',{kind:'resolution-pin-horizon-v1',probeUnavailable:true,
           probeError:error instanceof Error&&error.name==='MissingSchemaError'?'missing_schema':error instanceof TypeError?'type_error':'other'});}catch{/* Preserve the actual authorizer result. */}}}return horizon;
       });
       restoreResolutionProbe=()=>{if(descriptor)Object.defineProperty(native.writer,'authorizeRuleActionablePin',descriptor);else Reflect.deleteProperty(native.writer,'authorizeRuleActionablePin');};
     }
     const initial=await duration();
-    const closed=await native.closeEpisode(4020);await materializer.closeRuleEpisode(closed.close);
-    await timer();const pending=await state();expect(pending.status).toBe('active');
+    resolutionPhase='close_episode';const closed=await native.closeEpisode(4020);await materializer.closeRuleEpisode(closed.close);
+    resolutionPhase='closure_timer';await timer();const pending=await state();expect(pending.status).toBe('active');
     const closedAt=new Date(closed.close.closedAt).getTime();now=Math.max(now,closedAt+selected.windowMs+1);await timer();
     const result=await state();expect(result.status).toBe('closed');
     const row=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'}).lean().exec();
@@ -1433,7 +1452,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(fact.resolution).toMatchObject({closureKind:'automatic',parentActionableId:initial.id,resultCaseHash:policyHash(result)});
     const transitionId=`policy-resolution:${ruleEpisodeHash([tenantId,fact.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,
       kind:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};
-    expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+    resolutionPhase='resolution_resolve';expect((await notifications.resolve(actual)).status).toBe('resolved');resolutionPhase='resolution_dispatch';await notifications.dispatch(actual);
     const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
     await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
   },240000);
@@ -1530,6 +1549,10 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await queue(reminder);const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
     health.delivery.onModuleDestroy();health.evaluation.onModuleDestroy();evaluation.onModuleDestroy();
   },240000);
+  it.each(['wrong_input','wrong_operation','withdrawn_policy','changed_parent'] as const)('holds genuine Ledger continuation after %s changes on refresh',async fault=>{
+    await expect(ledgerStage(false,false,fault)).rejects.toThrow('fixture_ledger_fault_held');
+  },240000);
+
   it('retains the immutable Ledger point and its private lineage through a genuine native timer',async()=>{
     const {stage,evaluation}=await ledgerStage(true);const due=(await state()).dueAt;if(!due)throw new Error('fixture_mixed_ledger_due_missing');
     await native.fresh(3020);now=Math.max(now,due+1);await timer();
