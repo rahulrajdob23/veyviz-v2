@@ -38,6 +38,9 @@ RUN apk add --no-cache \
       'libcrypto3=3.5.9-r0' \
       'libssl3=3.5.9-r0'
 WORKDIR /app
+ARG LEDGER_FACT_RESERVATIONS_ENABLED=false
+RUN case "$LEDGER_FACT_RESERVATIONS_ENABLED" in true|false) ;; *) echo "LEDGER_FACT_RESERVATIONS_ENABLED must be true or false" >&2; exit 1 ;; esac
+ENV LEDGER_FACT_RESERVATIONS_ENABLED=$LEDGER_FACT_RESERVATIONS_ENABLED
 ENV NODE_ENV=production
 # `pnpm deploy --prod /out` already carries dist/, so copying it again only
 # duplicated those bytes into a second layer.

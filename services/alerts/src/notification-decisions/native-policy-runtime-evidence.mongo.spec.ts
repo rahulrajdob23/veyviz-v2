@@ -645,10 +645,11 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await native.model('MeasurementRuleCheckpoint').countDocuments({currentActionablePin:{$exists:true}})).toBe(0);
   },180000);
   it('joins a genuine later member SOURCE to one native case and seals every original cause before one actual outbox invocation',async()=>{
-    await setup('named_location','occurrence','cross_camera');const first=await state(),firstOpening=opening,firstOrigin={...sourceOrigin};
+    // Configure consent before either SOURCE capture; changing it later invalidates the retained SOURCE revision.
     const routingVersion=await routing.readVersioned(tenantId);if(!routingVersion)throw new Error('fixture_routing_version_missing');
     await routing.setI4Binding(tenantId,{recipientId:'recipient',principalId:'principal',consent:'opted_in',subscriptions:{groupOpen:true,eventTypes:['person_down']},
       expectedRevision:routingVersion.routingRevision,commandId:'same-occurrence-source-and-policy'},'fixture-admin');
+    await setup('named_location','occurrence','cross_camera');const first=await state(),firstOpening=opening,firstOrigin={...sourceOrigin};
     const second=await nextOriginal(1020,'resource-b'),joined=await state();
     expect(joined.id).toBe(first.id);expect(joined.facts).toHaveLength(2);expect(new Set(joined.facts.map(fact=>fact.incidentId)).size).toBe(2);
     expect(joined.facts.map(fact=>fact.originalSeverity)).toEqual(['low','low']);expect(joined.registryIds.sort()).toEqual([registryId,'resource-b']);
