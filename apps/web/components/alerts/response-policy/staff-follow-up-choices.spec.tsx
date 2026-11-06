@@ -33,7 +33,7 @@ it('shows only current eligible owner labels when reopening saved staff settings
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement('div'), root = createRoot(host), change = jest.fn();
   const policy = { tenantId: 'tenant', followUp: { workflow: 'operations_ledger', workflowId: 'north', taskPolicyRevision: 'r1', ownerId: 'private-owner', backupId: 'private-backup', verificationRequired: true } } as never;
-  jest.mocked(readStaffFollowUpChoices).mockResolvedValue({ items: [{ workflowId: 'north', name: 'North', revision: 'r1', attendanceDueMs: 60000, acceptanceDueMs: 1000, cameraIds: ['camera'], principals: [{ id: 'private-owner', label: 'Owner Name' }, { id: 'private-backup', label: 'Backup Name' }] }], nextCursor: null, principalSearchLimited: false, selectionValid: true });
+  jest.mocked(readStaffFollowUpChoices).mockResolvedValue({ items: [{ workflowId: 'north', name: 'North', revision: 'r1', attendanceDueMs: 60000, acceptanceDueMs: 1000, cameraIds: ['camera'], principals: [{ id: 'private-owner', label: 'Owner Name' }, { id: 'private-backup', label: 'Backup Name' }] }], nextCursor: null, principalSearchLimited: false, selectionValid: true, selectedLabels: [{id:'private-owner',label:'Owner Name'},{id:'private-backup',label:'Backup Name'}] });
   await act(async () => { root.render(<StaffFollowUpChoices scope="scope" policy={policy} canEdit onChange={change} onAvailability={jest.fn()} />); await Promise.resolve(); });
   expect(host.textContent).toContain('responsible staff: Owner Name; backup: Backup Name');
   expect(host.textContent).not.toContain('private-owner'); expect(host.textContent).not.toContain('private-backup'); expect(change).not.toHaveBeenCalled();
@@ -45,7 +45,7 @@ it('keeps separately searched names for display but requires a fresh pair decisi
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT=true;
   const host=document.createElement('div'),root=createRoot(host),change=jest.fn(),availability=jest.fn();
   let pairValid=true; const workflow={workflowId:'north',name:'North',revision:'r1',attendanceDueMs:60000,acceptanceDueMs:1000,cameraIds:['camera']};
-  jest.mocked(readStaffFollowUpChoices).mockImplementation(async (_scope,_policy,query,_cursor,_signal,validate)=>({items:[{...workflow,principals:query==='backup'?[{id:'b',label:'Backup'}]:[{id:'a',label:'Alice'}]}],nextCursor:null,principalSearchLimited:false,...(validate?{selectionValid:pairValid}:{})}));
+  jest.mocked(readStaffFollowUpChoices).mockImplementation(async (_scope,current,query,_cursor,_signal,validate)=>({items:[{...workflow,principals:query==='backup'?[{id:'b',label:'Backup'}]:[{id:'a',label:'Alice'}]}],nextCursor:null,principalSearchLimited:false,...(validate?{selectionValid:pairValid,...(pairValid&&current.followUp?{selectedLabels:[{id:'a',label:'Alice'},...(current.followUp.backupId?[{id:'b',label:'Backup'}]:[])]}:{})}:{})}));
   const policy={tenantId:'tenant',selectors:[]} as never;
   await act(async()=>{root.render(<StaffFollowUpChoices scope="scope" policy={policy} canEdit onChange={change} onAvailability={availability}/>);await Promise.resolve();});
   const select=(label:string)=>Array.from(host.querySelectorAll('label')).find(item=>item.textContent?.includes(label))!.querySelector('select')!;
@@ -91,4 +91,13 @@ it('ignores a late staff search after a newer query',async()=>{
  await search('slow');expect(finish).toBeDefined();await search('fast');await act(async()=>{finish!(result('slow','Stale Name') as never);await Promise.resolve();});
  const select=Array.from(host.querySelectorAll('label')).find(x=>x.textContent?.includes('Existing task workflow'))!.querySelector('select')!;await act(async()=>{select.value='north';select.dispatchEvent(new Event('change',{bubbles:true}));});
  expect(host.textContent).toContain('Current Name');expect(host.textContent).not.toContain('Stale Name');await act(async()=>root.unmount());
+});
+
+
+it('keeps selected ids while reporting unavailable labels when the exact owner read is unavailable',async()=>{
+ (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
+ const host=document.createElement('div'),root=createRoot(host),availability=jest.fn();const policy={tenantId:'tenant',followUp:{workflow:'operations_ledger',workflowId:'north',taskPolicyRevision:'r1',ownerId:'a',backupId:'b',verificationRequired:true}} as never;
+ jest.mocked(readStaffFollowUpChoices).mockImplementation(async(_scope,_policy,_query,_cursor,_signal,validate)=>({items:[{workflowId:'north',name:'North',revision:'r1',attendanceDueMs:60000,acceptanceDueMs:1000,cameraIds:['camera'],principals:[]}],nextCursor:null,principalSearchLimited:false,...(validate?{selectionValid:true}:{})}));
+ await act(async()=>{root.render(<StaffFollowUpChoices scope="scope" policy={policy} canEdit onChange={jest.fn()} onAvailability={availability}/>);await Promise.resolve();await Promise.resolve();});
+ expect(host.textContent).toContain('responsible staff: Staff name unavailable; backup: Staff name unavailable');const select=(label:string)=>Array.from(host.querySelectorAll('label')).find(x=>x.textContent?.includes(label))!.querySelector('select')!;expect(select('Responsible staff').value).toBe('a');expect(select('Backup staff').value).toBe('b');expect(availability).toHaveBeenLastCalledWith(expect.any(String),true);await act(async()=>root.unmount());
 });

@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, ServiceUnavailableException } from '@ne
 import { z } from 'zod';
 import type { ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
 import { StaffEnabledReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
+import { StaffLabelReadResultSchema } from '@veyviz/contracts/dist/staff-label-read-v1';
 import type { RequestUser } from '../../auth/types';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { expandPermissionAliases } from '../../auth/permission-aliases';
@@ -61,7 +62,16 @@ export class ResponsePolicyFollowUpChoicesService {
     const cameras = [...new Set(body.policy.selectors.flatMap(selector => selector.registryIds))];
     const scope = await resolvePrincipalCameraScope(this.permissions, tenantId, 'alerts.response_policies.configure', user, sourceIp);
     if (!cameras.length || !scope || cameras.some(id => !scope.includes(id))) throw new ForbiddenException('Staff choices unavailable');
-    if (body.validateSelection === true) return { items: [], nextCursor: null, principalSearchLimited: false, selectionValid: await this.validate(body.policy, tenantId, user, sourceIp) };
+    if (body.validateSelection === true) {
+      const empty = { items: [], nextCursor: null, principalSearchLimited: false };
+      if (!await this.validate(body.policy, tenantId, user, sourceIp)) return { ...empty, selectionValid: false };
+      const followUp=body.policy.followUp!; const ids=[followUp.ownerId,...(followUp.backupId?[followUp.backupId]:[])];
+      let labels: unknown; try { labels=await this.iam.readStaffLabels(tenantId,ids); } catch { labels=undefined; }
+      const parsed=StaffLabelReadResultSchema.safeParse(labels);
+      if (!await this.validate(body.policy, tenantId, user, sourceIp)) return { ...empty, selectionValid: false };
+      const selectedLabels=parsed.success && parsed.data.available && parsed.data.items.length===ids.length && new Set(parsed.data.items.map(item=>item.id)).size===ids.length && parsed.data.items.every(item=>ids.includes(item.id) && item.label!==item.id && !item.label.includes('@')) ? parsed.data.items : undefined;
+      return { ...empty, selectionValid: true, ...(selectedLabels?{selectedLabels}:{}) };
+    }
     const input = { tenantId, user, sourceIp };
     const [page, rawUsers] = await Promise.all([
       this.ledger.taskPolicyList({ ...input, body: { limit: 10, ...(body.cursor ? { cursor: body.cursor } : {}) } }),

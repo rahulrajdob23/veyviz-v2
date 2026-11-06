@@ -45,10 +45,13 @@ export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvail
     if (!candidateKey) return;
     const controller=new AbortController(); const candidatePolicy=JSON.parse(candidateKey)[1] as ResponsePolicyV1;
     void readStaffFollowUpChoices(scope,candidatePolicy,undefined,undefined,controller.signal,true).then(result=>{
-      if(!controller.signal.aborted){const valid=result.selectionValid===true;if(!valid)setLabels({key:'',items:{}});setPairAccess({key:candidateKey,valid});callback.current(candidateKey,valid);}
+      if(!controller.signal.aborted){const valid=result.selectionValid===true;
+        if(!valid)setLabels({key:'',items:{}});
+        else if(candidatePolicy.followUp) setLabels(previous=>{const labelKey=JSON.stringify([scope,requestKey]);const items=previous.key===labelKey?{...previous.items}:{};const selected=candidatePolicy.followUp!;for(const id of [selected.ownerId,...(selected.backupId?[selected.backupId]:[])])delete items[JSON.stringify([selected.workflowId,selected.taskPolicyRevision,id])];for(const person of result.selectedLabels ?? [])items[JSON.stringify([selected.workflowId,selected.taskPolicyRevision,person.id])]=person.label;return {key:labelKey,items};});
+        setPairAccess({key:candidateKey,valid});callback.current(candidateKey,valid);}
     }).catch(()=>{if(!controller.signal.aborted){setLabels({key:'',items:{}});setPairAccess(null);callback.current(candidateKey,null);}});
     return ()=>controller.abort();
-  },[scope,candidateKey]);
+  },[scope,candidateKey,requestKey]);
   const valid=!!candidate && pairAccess?.key===candidateKey && pairAccess.valid;
   const options = workflow?.principals ?? [];
   const retainedOption=(id:string) => id && workflow && !options.some(person=>person.id===id) ? <option value={id}>{labelFor(workflow.workflowId,workflow.revision,id) ?? 'Staff name unavailable'}</option> : null;
