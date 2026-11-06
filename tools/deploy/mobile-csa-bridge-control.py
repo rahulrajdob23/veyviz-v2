@@ -17,6 +17,7 @@ import urllib.request
 WRAPPER = 'tools/deploy/invoke-veyviz-staging-deploy.ps1'
 DISPATCHER = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1'
 CONTROL = 'tools/deploy/mobile-csa-bridge-control.py'
+D4_SELECTED_KIND = 'qualified-d4-reader-successor-v1'
 I5_TWO_PHASE_KIND = 'qualified-i5-257-two-phase-capsule-v1'
 I5_ORIGINAL17_KIND = 'qualified-i5-original17-ledger-floor-v2'
 I5_TWO_PHASE_EFFECT = 'i5-compatible-floor-then-active'
@@ -2256,6 +2257,18 @@ def validate_i5_two_phase_request(request, admission):
     require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'], 'I5_CAPSULE_REQUEST_CARRIER_CHANGED')
 
 
+def selected_reader_admission(repo, source_revision, run):
+    import importlib.util
+    relative = 'tools/deploy/count-reader-selected-admission.py'
+    path = repo / relative
+    require(path.is_file() and not path.is_symlink() and is_hash(source_revision, 40), 'D4_ADMISSION_HELPER_REQUIRED')
+    require(run(['git', '-C', str(repo), 'rev-parse', 'HEAD']).decode().strip() == source_revision and path.read_bytes() == run(['git', '-C', str(repo), 'show', source_revision + ':' + relative]), 'D4_ADMISSION_HELPER_SOURCE_CHANGED')
+    spec = importlib.util.spec_from_file_location('count_reader_selected_admission', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def validate(inputs, admission, repo, now, run=command):
     central = admission.get('kind') == 'central-connected-cloud-submission-v1'
     require(central == (inputs.get('centralConnectedOnly') is True), 'CENTRAL_EXPLICIT_MODE_REQUIRED')
@@ -2268,6 +2281,9 @@ def validate(inputs, admission, repo, now, run=command):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         module.validate_central(inputs, admission, repo, now, run, GCLOUD, WRAPPER, DISPATCHER, CONTROL)
+        return
+    if admission.get('kind') == D4_SELECTED_KIND:
+        selected_reader_admission(repo, inputs.get('sourceRevision'), run).validate_selected(inputs, admission, repo, now, run, GCLOUD, WRAPPER, DISPATCHER, CONTROL)
         return
     if admission.get('kind') == I5_ORIGINAL17_KIND:
         validate_i5_original17(inputs, admission, repo, now, run)
@@ -2402,7 +2418,9 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     require(digest(request_bytes) == inputs['sha256'], 'BRIDGE_REQUEST_BYTES_CHANGED')
     request = json.loads(request_bytes)
     fresh_trial = admission['kind'] == FRESH_TRIAL_KIND
-    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('7200s' if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND] else workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] in [OPERATOR_IMAGE_KIND, 'central-connected-cloud-submission-v1'] else '1080s' if admission['kind'] == ANALYTICS_ONLY_KIND or admission['kind'] == WEB_IMAGE_KIND and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else '4800s' if admission['kind'] in [ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    require(request.get('source') == admission['source'] and request.get('serviceAccount') == admission['buildServiceAccount'] and request.get('timeout') == ('7200s' if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND] else workspace_cloud_timeout(admission['imageUpdate']['workspace']) if admission['kind'] == WORKSPACE_KIND else '1800s' if fresh_trial else '9000s' if admission['kind'] in [OPERATOR_IMAGE_KIND, 'central-connected-cloud-submission-v1'] else '1080s' if admission['kind'] == ANALYTICS_ONLY_KIND or admission['kind'] == WEB_IMAGE_KIND and analytics_web_images(admission.get('imageUpdate', {}).get('images')) else '4800s' if admission['kind'] in [D4_SELECTED_KIND, ME_IMAGE_KIND, REPORTS_IMAGE_KIND, OPERATOR_IMAGE_KIND, GATEWAY_IMAGE_KIND, WEB_IMAGE_KIND, ALERTS_IMAGE_KIND, TOPOLOGY_IMAGE_KIND, IAM_IMAGE_KIND, SETUP_BUNDLE_KIND, JPEG_PREVIEW_KIND, REPORT_OWNER_SUMMARY_KIND, HELD_FIVE_KIND, *SCOPED_RUNTIME_PROFILES] else '3600s'), 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED')
+    if admission['kind'] == D4_SELECTED_KIND:
+        selected_reader_admission(repo, inputs['sourceRevision'], run).validate_selected_request(request, admission)
     if admission['kind'] == I5_ORIGINAL17_KIND:
         validate_i5_original17_request(request, admission, repo)
     if admission['kind'] == I5_TWO_PHASE_KIND:
@@ -2421,6 +2439,8 @@ def submit(inputs, repo, run=command, send=post, now=clock):
     stem = 'canonical-runtime-controller-metadata-correction-submission' if correction else 'canonical-bridge-submission'
     if admission['kind'] == 'central-connected-cloud-submission-v1':
         stem = 'canonical-central-connected-floor-submission'
+    if admission['kind'] == D4_SELECTED_KIND:
+        stem = 'canonical-d4-reader-selected-' + admission['selected']['stage'] + '-submission'
     if admission['kind'] in [I5_TWO_PHASE_KIND, I5_ORIGINAL17_KIND]:
         stem = 'canonical-i5-' + fresh_json(fresh_bytes(admission['capsulePlan']))['phase'] + '-submission'
     if phase:
@@ -2471,7 +2491,7 @@ def submit(inputs, repo, run=command, send=post, now=clock):
         validate(inputs, admission, repo, now(), run)
     with intent.open('x', encoding='utf-8') as stream:
         json.dump({'kind': stem + '-intent' if phase or metadata_repair or fresh_trial else ('canonical-runtime-controller-metadata-correction-submission-intent' if correction else 'canonical-mobile-csa-bridge-submission-intent'), 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
-    result = send(request_bytes, token, region='asia-south1') if admission['kind'] == I5_ORIGINAL17_KIND else send(request_bytes, token)
+    result = send(request_bytes, token, region='asia-south1') if admission['kind'] in [I5_ORIGINAL17_KIND, D4_SELECTED_KIND] else send(request_bytes, token)
     with receipt.open('x', encoding='utf-8') as stream:
         json.dump(result, stream, indent=2)
     build = result.get('metadata', {}).get('build', {})
