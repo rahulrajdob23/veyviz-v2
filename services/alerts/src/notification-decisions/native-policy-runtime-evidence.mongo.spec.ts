@@ -847,11 +847,21 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(configured){const original=Reflect.get(configured,'resolve');if(typeof original!=='function')throw new Error('fixture_health_resolve_probe_unavailable');
       originalDescriptor=Object.getOwnPropertyDescriptor(configured,'resolve');Reflect.set(configured,'resolve',async(...args:unknown[])=>{configuredResolveInvoked=true;try{return await Reflect.apply(original,configured,args);}catch(error){reason=error;throw error;}});}
     else if(probing)throw new Error('fixture_health_resolve_probe_unavailable');
+    const phaseErrors:Array<{phase:string;name:string;message:string;stack?:string}>=[],phaseRestores:Array<()=>void>=[];
+    if(configured&&diagnostic==='ledger-resolve'){
+      const recipients=Reflect.get(configured,'recipients');
+      for(const [owner,method,phase] of [[configured,'prepare','prepare'],[recipients,'resolve','recipient'],[configured,'consume','consume']] as const){
+        if(!owner)continue;const original=Reflect.get(owner,method);if(typeof original!=='function')continue;
+        const descriptor=Object.getOwnPropertyDescriptor(owner,method);Reflect.set(owner,method,async(...args:unknown[])=>{try{return await Reflect.apply(original,owner,args);}catch(error){
+          if(phaseErrors.length<3)phaseErrors.push(error instanceof Error?{phase,name:error.name,message:error.message,stack:error.stack}:{phase,name:'non_error',message:''});throw error;}});
+        phaseRestores.push(()=>{if(descriptor)Object.defineProperty(owner,method,descriptor);else Reflect.deleteProperty(owner,method);});
+      }
+    }
     let resolution:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
-    try{resolution=await notifications.resolve(actual);}finally{if(configured){if(originalDescriptor)Object.defineProperty(configured,'resolve',originalDescriptor);else Reflect.deleteProperty(configured,'resolve');}}
+    try{resolution=await notifications.resolve(actual);}finally{for(const restore of phaseRestores.reverse())restore();if(configured){if(originalDescriptor)Object.defineProperty(configured,'resolve',originalDescriptor);else Reflect.deleteProperty(configured,'resolve');}}
     if(resolution.status!=='resolved'&&diagnostic==='health-resolve')capturePrivateFixtureDiagnostic('health',{kind:'health-resolve-rejection-v1',resolution,
       exceptionClass:reason instanceof Error?reason.name:'non_error',message:reason instanceof Error?reason.message:String(reason),stack:reason instanceof Error?reason.stack:undefined});
-    if(resolution.status!=='resolved'&&diagnostic==='ledger-resolve'&&probing)capturePrivateFixtureDiagnostic('ledger-resolve',{kind:'ledger-resolve-rejection-v1',configuredResolveInvoked,resolution,
+    if(resolution.status!=='resolved'&&diagnostic==='ledger-resolve'&&probing)capturePrivateFixtureDiagnostic('ledger-resolve',{kind:'ledger-resolve-rejection-v1',configuredResolveInvoked,resolution,phaseErrors,
       exceptionClass:reason instanceof Error?reason.name:'non_error',message:reason instanceof Error?reason.message:String(reason),stack:reason instanceof Error?reason.stack:undefined});
     expect(resolution.status).toBe('resolved');
     const delivery=diagnostic==='dispatch'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'?Reflect.get(notifications,'delivery'):undefined;
