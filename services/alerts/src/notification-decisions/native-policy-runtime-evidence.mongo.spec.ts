@@ -316,7 +316,6 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const approved=await healthSources.save({tenantId,internalToken:'fixture-token',actorId:'fixture-admin',actorType:'user',permissionId:'alerts.types.configure',allowedCameraIds:[...allowed],
         body:{approvalId:'health-source',expectedRevision:0,commandId:'health-source-create',definition:{name:'Observed camera coverage',enabled:true,siteId:'site-a',registryIds:['resource-b'],location:selected.location,
           kind:'coverage_observation',typeKey:'camera_health',domainClass:'health',maintenance:'none'}}});
-      topology.bindExternalSources(healthSources);
       selected.selectors.push({id:'health',kind:'external_alert',sourceId:approved.data.sourceId,domainClass:'health',registryIds:['resource-b']});
       selected.windowMs=120000;selected.freshnessMs=120000;selected.allowedLatenessMs=120000;selected.maxGapMs=30000;selected.maxClockErrorMs=5000;
       selected.crossClassReasons=[{classes:['operational','health'],reason:'authorized_corroboration'}];
@@ -329,7 +328,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       }else{healthAuthority=new HealthHistoricalAuthority(connection,healthSources,source,()=>now);Reflect.set(nativeEvidence,'health',healthAuthority);operations.registerNativeHealthEvidenceOwner(nativeEvidence);}
     }
     await routes.save(actor(true),{version:1,tenantId,policyId:selected.policyId,stageId:selected.stages[0].id,routeRef:selected.stages[0].routeRefs[0],recipientId:'recipient',principalId:'principal',
-      revision:1,consent:'opted_in',enabled:true,registryIds:[...allowed],typeKeys:scenario==='health'?['person_down','camera_health']:['person_down'],severities:['low','medium','high','critical'],purposes:['operational'],quietHours:{timezone:'UTC',blocked:[]}},0);
+      revision:1,consent:'opted_in',enabled:true,registryIds:[...allowed],typeKeys:scenario==='health'?['person_down','camera_health']:['person_down'],severities:['low','medium','high','critical'],purposes:scenario==='health'?['operational','health']:['operational'],quietHours:{timezone:'UTC',blocked:[]}},0);
     // Actual config authority/publication pins the complete owner-read named membership, before SOURCE enrollment.
     const publication=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:undefined,staffResolutionMode,(scenario==='ledger'||threeEnabled)?(ledgerRuntime as any).ledgerPolicyCapability():undefined,resolutionCapability),scenario==='health'?healthSources:undefined,undefined,resolutionCapability);
     if(scenario==='ledger'||threeEnabled||scenario==='resolution')ledgerPolicyOwner=publication;
