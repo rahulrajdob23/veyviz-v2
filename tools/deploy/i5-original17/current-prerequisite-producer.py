@@ -3,6 +3,7 @@ import argparse,base64,copy,hashlib,json,os,re,subprocess
 from pathlib import Path,PurePosixPath
 
 TARGET={'project':'veyviz-staging','namespace':'veyviz-staging','release':'veyviz-staging','cluster':'veyviz-staging-gke-asia-south1'}
+CONTEXT='gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1'
 GATEWAY='sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a'
 MARKER='${BUILD_ID}'
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -72,8 +73,11 @@ def prepare(value,capture_root,output,repository,build_id):
  reconstruct(release['chart'],on);reconstruct(release['chart'],off)
  on_values=copy.deepcopy(values);on_values['mongodb']['backup']['proofJob'].update(enabled=True,runId=value['runId'])
  write(output/'on.values.json',canonical(on_values)+b'\n');write(output/'off.values.json',raw['values'])
+ kubeconfig=capture_root.parent/('bootstrap-'+build_id)/'kubeconfig'
+ assert subprocess.check_output(['kubectl','--kubeconfig',str(kubeconfig),'config','current-context'],cwd=repository).decode().strip()==CONTEXT,'I5_PREPARE_CONTEXT_CHANGED'
  def render(chart,values_path):
-  return yaml_documents(subprocess.check_output(['helm','template','veyviz-staging',str(chart),'--namespace','veyviz-staging','--is-upgrade','--values',str(values_path)],cwd=repository),repository)
+  # Live read-only lookup preserves existing PKI; client rendering would generate new certificates.
+  return yaml_documents(subprocess.check_output(['helm','template','veyviz-staging',str(chart),'--namespace','veyviz-staging','--is-upgrade','--dry-run=server','--kubeconfig',str(kubeconfig),'--kube-context',CONTEXT,'--values',str(values_path)],cwd=repository),repository)
  installed=inventory(yaml_documents(raw['manifest'],repository),'manifest')|inventory(yaml_documents(raw['hooks'],repository),'hooks');off_objects=inventory(render(off,output/'off.values.json'))
  assert canonical(list(sorted(installed)))==canonical(list(sorted(off_objects))) and all(canonical(installed[k])==canonical(off_objects[k]) for k in installed),'I5_PREPARE_BASELINE_RENDER_CHANGED'
  initial=render(on,output/'on.values.json')

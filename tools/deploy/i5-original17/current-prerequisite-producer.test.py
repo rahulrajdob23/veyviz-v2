@@ -21,13 +21,19 @@ def fixture(root):
   p=root/(key+'.json');p.write_bytes(raw);baseline[key]={'path':str(p),'sha256':hashlib.sha256(raw).hexdigest()}
  return {'kind':'i5-current-prerequisite-preparation-v1','source':{'revision':REV,'tree':TREE},'runId':RUN,'baseline':baseline},installed
 
-def run(value,root,installed,*,dirty=False,foreign_tree=False,render_changed=False,adapter_changed=False,pvc=False,group_fault=None):
+def run(value,root,installed,*,dirty=False,foreign_tree=False,render_changed=False,adapter_changed=False,pvc=False,group_fault=None,wrong_context=False):
  state={}
  def command(args,**kw):
   if args[0]=='git':
    if args[1]=='status':return b'dirty' if dirty else b''
    return ((REV if args[2]=='HEAD' else ('f'*40 if foreign_tree else TREE))+'\n').encode()
+  if args[0]=='kubectl':
+   assert args==['kubectl','--kubeconfig',str(root.parent/('bootstrap-'+BUILD)/'kubeconfig'),'config','current-context']
+   return (('foreign-context' if wrong_context else m.CONTEXT)+'\n').encode()
   if args[0]=='helm':
+   assert '--dry-run=server' in args and '--is-upgrade' in args
+   assert args[args.index('--kube-context')+1]==m.CONTEXT
+   assert args[args.index('--kubeconfig')+1]==str(root.parent/('bootstrap-'+BUILD)/'kubeconfig')
    chart=Path(args[3]);on='/on/' in chart.as_posix()
    if not on:return b'off'
    if 'checkpoint' not in state:return b'on'
@@ -62,7 +68,7 @@ class CurrentPrerequisiteProducerTests(unittest.TestCase):
  def test_valid_fresh_baseline_emits_no_effect_plan_and_binds_jobs(self):
   root,value,installed,plan=self.valid();self.assertEqual(plan['baselineRevision'],265);self.assertFalse(plan['effectPerformed']);self.assertEqual(plan['runId'],RUN);self.assertEqual(plan['source'],value['source']);self.assertEqual(plan['expectedJobsSha256'],m.sha((root/'out/expected-jobs.json').read_bytes()));self.assertTrue((root/'out/on/veyviz-hub/templates/mongodb-logical-backup.yaml').is_file())
  def test_rejects_foreign_source_dirty_checkout_and_changed_render(self):
-  for mutation,opts,reason in [(lambda x:x['source'].__setitem__('revision','3'*40),{},'I5_PREPARE_SOURCE_CHANGED'),(lambda x:None,{'foreign_tree':True},'I5_PREPARE_SOURCE_CHANGED'),(lambda x:None,{'dirty':True},'I5_PREPARE_SOURCE_DIRTY'),(lambda x:None,{'render_changed':True},'I5_PREPARE_BASELINE_RENDER_CHANGED'),(lambda x:None,{'adapter_changed':True},None)]:
+  for mutation,opts,reason in [(lambda x:x['source'].__setitem__('revision','3'*40),{},'I5_PREPARE_SOURCE_CHANGED'),(lambda x:None,{'foreign_tree':True},'I5_PREPARE_SOURCE_CHANGED'),(lambda x:None,{'dirty':True},'I5_PREPARE_SOURCE_DIRTY'),(lambda x:None,{'wrong_context':True},'I5_PREPARE_CONTEXT_CHANGED'),(lambda x:None,{'render_changed':True},'I5_PREPARE_BASELINE_RENDER_CHANGED'),(lambda x:None,{'adapter_changed':True},None)]:
    with self.subTest(reason=reason):
     root,value,installed,_=self.valid();root2=root/'second';root2.mkdir();v2,i2=fixture(root2);mutation(v2)
     with self.assertRaises(AssertionError) as error:run(v2,root2,i2,**opts)
