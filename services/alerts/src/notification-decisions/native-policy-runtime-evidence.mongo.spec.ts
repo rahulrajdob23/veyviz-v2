@@ -1,4 +1,5 @@
 import {registerVisitNativeCases} from './visit-follow-up.native.cases';
+import {CaptureClockChallengeSchema,CaptureClockReceiptSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
 import {VisitFollowUpBindingOwner} from './visit-follow-up-binding.owner';
 import {VisitFollowUpReceiptReader} from './visit-follow-up-receipt.reader';
 import {VisitHistoricalAuthority} from './visit-historical-authority';
@@ -755,12 +756,17 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const stored=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.ledger-historical-evidence'}).lean().exec();if(!stored)throw new Error('fixture_ledger_registration_missing');
     const originalPoint=stored.data.fact,originalParentHash=stored.data.parentFactHash;
     const n1=await native.fresh(preopened?74000:1020);now=Math.max(now,new Date().getTime()+1000);const evaluation=new LedgerDeadlineEvaluationDispatcher(new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never),ports.evaluation);
-    const actualExecute=ports.evaluation.execute.bind(ports.evaluation);let ledgerFailure:'operation_unavailable'|'native_unavailable'|'evaluation_unavailable'|'other'|'held'|undefined,ledgerFrame:'evaluation'|'native'|'operation'|'none'='none',ledgerPhase:'snapshot'|'duplicate'|'prepare'|'slot'|'pin'|'consume'|'other'='other';
+    const actualExecute=ports.evaluation.execute.bind(ports.evaluation);let ledgerFailure:'operation_unavailable'|'native_unavailable'|'evaluation_unavailable'|'other'|'held'|undefined,ledgerFrame:'evaluation'|'native'|'operation'|'none'='none',ledgerPhase:'snapshot'|'duplicate'|'prepare'|'slot'|'pin'|'consume'|'other'='other',ledgerDetail:unknown;
     const ledgerProbe=jest.spyOn(ports.evaluation,'execute').mockImplementation(async(...args)=>{try{const result=await actualExecute(...args);if(result.status!=='accepted'&&result.status!=='duplicate')ledgerFailure='held';return result;}
-      catch(error){const message=error instanceof Error?error.message:'';ledgerFailure=message.includes('prepared_policy_operation_unavailable')?'operation_unavailable':message.includes('native_policy_runtime_evidence_unavailable')?'native_unavailable':message.includes('ledger_source_evaluation_unavailable')?'evaluation_unavailable':'other';const stack=error instanceof Error?error.stack??'':'';ledgerFrame=stack.includes('ledger-source-evaluation.ts')?'evaluation':stack.includes('native-policy-runtime-evidence.ts')?'native':stack.includes('prepared-policy-operation.ts')?'operation':'none';const found=stack.match(/ledger-source-evaluation\.ts:(\d+):/);const line=found?Number(found[1]):0;ledgerPhase=line>=19&&line<=25?'snapshot':line>=26&&line<=29?'duplicate':line>=30&&line<=32?'prepare':line>=33&&line<=48?'slot':line>=49&&line<=53?'pin':line>=54&&line<=75?'consume':'other';throw error;}});
+      catch(error){const message=error instanceof Error?error.message:'';ledgerFailure=message.includes('prepared_policy_operation_unavailable')?'operation_unavailable':message.includes('native_policy_runtime_evidence_unavailable')?'native_unavailable':message.includes('ledger_source_evaluation_unavailable')?'evaluation_unavailable':'other';const stack=error instanceof Error?error.stack??'':'';ledgerFrame=stack.includes('ledger-source-evaluation.ts')?'evaluation':stack.includes('native-policy-runtime-evidence.ts')?'native':stack.includes('prepared-policy-operation.ts')?'operation':'none';const found=stack.match(/ledger-source-evaluation\.ts:(\d+):/);const line=found?Number(found[1]):0;ledgerPhase=line>=19&&line<=25?'snapshot':line>=26&&line<=29?'duplicate':line>=30&&line<=32?'prepare':line>=33&&line<=48?'slot':line>=49&&line<=53?'pin':line>=54&&line<=75?'consume':'other';
+        const name=error instanceof Error&&['Error','TypeError','ZodError','ServiceUnavailableException','MongoServerError'].includes(error.name)?error.name:'other';
+        const code=error&&typeof error==='object'?Reflect.get(error,'code'):undefined,issues=error&&typeof error==='object'?Reflect.get(error,'issues'):undefined;
+        const paths=Array.isArray(issues)?issues.slice(0,16).map(issue=>Array.isArray(issue?.path)?issue.path.slice(0,12).map((part:unknown)=>typeof part==='string'&&/^[A-Za-z0-9_]{1,64}$/.test(part)?part:typeof part==='number'&&Number.isSafeInteger(part)?part:'other'):[]):[];
+        const frames=(stack.match(/(?:ledger-source-evaluation|native-policy-runtime-evidence|prepared-policy-operation|response-policy-evaluator|response-policy\.service|configured-policy-progress)\.ts:\d+:\d+/g)??[]).slice(0,8);
+        ledgerDetail={name,...(typeof code==='number'&&Number.isSafeInteger(code)?{mongoCode:code}:{}),paths,frames};throw error;}});
     try{expect(await evaluation.tick(new Date(new Date().getTime()+1000))).toBe(true);}finally{ledgerProbe.mockRestore();}
     const stageRecord=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec();
-    if(!stageRecord)try{capturePrivateFixtureDiagnostic('ledger-evaluation',{kind:'ledger-evaluation-refusal-v1',code:ledgerFailure??'no_result',frame:ledgerFrame,phase:ledgerPhase});}catch{/* Preserve the actual missing-stage assertion. */}
+    if(!stageRecord)try{capturePrivateFixtureDiagnostic('ledger-evaluation',{kind:'ledger-evaluation-refusal-v1',code:ledgerFailure??'no_result',frame:ledgerFrame,phase:ledgerPhase,detail:ledgerDetail});}catch{/* Preserve the actual missing-stage assertion. */}
     const stage=ActionableFactSchema.parse(stageRecord?.data);
     const ledgerOperation=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'ledger_source_evaluation'}).lean().exec();
     expect(ledgerOperation?.data.operation.nativeParentFactHash).toBe(originalParentHash);
@@ -1211,13 +1217,16 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await setup();await native.fresh(1020);await native.fresh(2020);await native.fresh(3020);const before=await state();
     const progressBefore=await rows().find({tenantId,kind:'i4.policy-progress-result'}).lean().exec(),capture=nativeEvidence.captureInSession.bind(nativeEvidence);
     const fail=jest.spyOn(nativeEvidence,'captureInSession').mockImplementationOnce(async(...args)=>{await capture(...args);throw new Error('fixture_after_real_capture');});
-    let slotCaptured=false;const captureSlot=(phase:'release'|'advance',error:unknown)=>{if(slotCaptured)return;slotCaptured=true;
-      const message=error instanceof Error?error.message:'';try{capturePrivateFixtureDiagnostic('timer-slot',{kind:'timer-slot-refusal-v1',phase,code:message.includes('prepared_policy_operation_unavailable')?'operation_unavailable':'other'});}catch{/* Preserve the original owner failure. */}};
+    let slotCaptured=false,timerCaseOutcome:'not_called'|'passed'|'rejected'='not_called';const captureSlot=(phase:'release'|'advance',error:unknown)=>{if(slotCaptured)return;slotCaptured=true;
+      const message=error instanceof Error?error.message:'';try{capturePrivateFixtureDiagnostic('timer-slot',{kind:'timer-slot-refusal-v1',phase,timerCaseOutcome,code:message.includes('prepared_policy_operation_unavailable')?'operation_unavailable':'other'});}catch{/* Preserve the original owner failure. */}};
+    const timerCase=Reflect.get(operations,'timerCase'),timerCaseDescriptor=Object.getOwnPropertyDescriptor(operations,'timerCase');
+    if(typeof timerCase!=='function')throw new Error('fixture_timer_case_probe_unavailable');
+    Reflect.set(operations,'timerCase',async(...args:unknown[])=>{try{const result=await Reflect.apply(timerCase,operations,args);timerCaseOutcome='passed';return result;}catch(error){timerCaseOutcome='rejected';throw error;}});
     const release=operations.release.bind(operations),advance=operations.advanceTimerSlot.bind(operations);
     const releaseSpy=jest.spyOn(operations,'release').mockImplementationOnce(async operation=>{try{return await release(operation);}catch(error){captureSlot('release',error);throw error;}});
     const advanceSpy=jest.spyOn(operations,'advanceTimerSlot').mockImplementationOnce(async operation=>{
-      try{return await advance(operation);}catch(error){captureSlot('advance',error);throw error;}});
-    try{await expect(timer()).rejects.toThrow('fixture_after_real_capture');}finally{fail.mockRestore();advanceSpy.mockRestore();releaseSpy.mockRestore();}
+      timerCaseOutcome='not_called';try{return await advance(operation);}catch(error){captureSlot('advance',error);throw error;}});
+    try{await expect(timer()).rejects.toThrow('fixture_after_real_capture');}finally{fail.mockRestore();advanceSpy.mockRestore();releaseSpy.mockRestore();if(timerCaseDescriptor)Object.defineProperty(operations,'timerCase',timerCaseDescriptor);else Reflect.deleteProperty(operations,'timerCase');}
     expect(await state()).toEqual(before);expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe(0);expect(await jobs().countDocuments()).toBe(0);
     expect(await rows().find({tenantId,kind:'i4.policy-progress-result'}).lean().exec()).toEqual(progressBefore);
     const failed=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'policy_timer'}).lean().exec();
@@ -1389,16 +1398,19 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         if(typeof horizon==='number'&&horizon<=at){try{
           const session=args[0] as ClientSession,operation=args[1] as {tenantId:string},heads=args[2] as Array<any>,history=args[3] as unknown[];
           const bounds:Array<{assignmentExpired:boolean;configuredExpired:boolean;captureExpired:boolean;unknown:boolean}>=[];
-          for(const checkpoint of heads){const row=await native.model('MeasurementConfigProjection').findOne({tenantId:operation.tenantId,registryId:checkpoint.registryId}).session(session).lean().exec() as any;
+          for(const checkpoint of heads){const row=await native.model('MeasurementConfigProjectionEntity').findOne({tenantId:operation.tenantId,registryId:checkpoint.registryId}).session(session).lean().exec() as any;
             const rule=row?.projection?.rules?.find((value:any)=>value.ruleId===checkpoint.ruleId&&value.ruleRevisionId===checkpoint.ruleRevisionId);
-            for(const source of checkpoint.sources){const fence=await native.model('MeasurementWorkFence').findOne({kind:'binding',tenantId:operation.tenantId,registryId:checkpoint.registryId,measurementBindingId:source.measurementBindingId}).session(session).lean().exec() as any;
-              const binding=row?.projection?.bindings?.find((value:any)=>value.measurementBindingId===source.measurementBindingId),assignment=Date.parse(fence?.expiresAt),configured=Date.parse(source.configuredEvaluationExpiresAt),capture=Date.parse(source.occurredAt),age=rule?.evaluationPolicy?.maxAgeMs,freshness=binding?.freshnessThresholdSeconds;
+            for(const source of checkpoint.sources){const clock=await native.model('MeasurementCaptureClock').findOne({tenantId:operation.tenantId,eventId:source.eventId}).session(session).lean().exec() as any;
+              const inbox=await native.model('MeasurementInbox').findOne({tenantId:operation.tenantId,eventId:source.eventId,publisherId:source.publisherId,payloadHash:source.payloadHash}).session(session).lean().exec() as any;
+              const challenge=CaptureClockChallengeSchema.safeParse(clock?.challenge),receipt=CaptureClockReceiptSchema.safeParse(inbox?.captureClockReceipt);
+              const binding=row?.projection?.bindings?.find((value:any)=>value.measurementBindingId===source.measurementBindingId),assignment=challenge.success?Date.parse(challenge.data.fence.expiresAt):NaN,configured=Date.parse(source.configuredEvaluationExpiresAt),capture=receipt.success?receipt.data.capturedAt:NaN,age=rule?.evaluationPolicy?.maxAgeMs,freshness=binding?.freshnessThresholdSeconds;
               bounds.push({assignmentExpired:Number.isFinite(assignment)&&assignment<=at,configuredExpired:Number.isFinite(configured)&&configured<=at,
                 captureExpired:Number.isFinite(capture)&&Number.isFinite(age)&&Number.isFinite(freshness)&&capture+Math.min(age,freshness*1000)<=at,
                 unknown:![assignment,configured,capture,age,freshness].every(Number.isFinite)});
             }}
           capturePrivateFixtureDiagnostic('resolution-horizon',{kind:'resolution-pin-horizon-v1',horizonExpired:true,activeHeads:heads.length,historicalCuts:history?.length??0,bounds});
-        }catch{try{capturePrivateFixtureDiagnostic('resolution-horizon',{kind:'resolution-pin-horizon-v1',probeUnavailable:true});}catch{/* Preserve the actual authorizer result. */}}}return horizon;
+        }catch(error){try{capturePrivateFixtureDiagnostic('resolution-horizon',{kind:'resolution-pin-horizon-v1',probeUnavailable:true,
+          probeError:error instanceof Error&&error.name==='MissingSchemaError'?'missing_schema':error instanceof TypeError?'type_error':'other'});}catch{/* Preserve the actual authorizer result. */}}}return horizon;
       });
       restoreResolutionProbe=()=>{if(descriptor)Object.defineProperty(native.writer,'authorizeRuleActionablePin',descriptor);else Reflect.deleteProperty(native.writer,'authorizeRuleActionablePin');};
     }
