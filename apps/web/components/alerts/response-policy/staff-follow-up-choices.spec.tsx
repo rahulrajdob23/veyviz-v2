@@ -101,3 +101,15 @@ it('keeps selected ids while reporting unavailable labels when the exact owner r
  await act(async()=>{root.render(<StaffFollowUpChoices scope="scope" policy={policy} canEdit onChange={jest.fn()} onAvailability={availability}/>);await Promise.resolve();await Promise.resolve();});
  expect(host.textContent).toContain('responsible staff: Staff name unavailable; backup: Staff name unavailable');const select=(label:string)=>Array.from(host.querySelectorAll('label')).find(x=>x.textContent?.includes(label))!.querySelector('select')!;expect(select('Responsible staff').value).toBe('a');expect(select('Backup staff').value).toBe('b');expect(availability).toHaveBeenLastCalledWith(expect.any(String),true);await act(async()=>root.unmount());
 });
+
+
+it('does not authorize a saved off-page workflow from a late response after scope changes',async()=>{
+ (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
+ const host=document.createElement('div'),root=createRoot(host),availability=jest.fn();let finish:((value:never)=>void)|undefined;
+ const policy={tenantId:'tenant',selectors:[],followUp:{workflow:'operations_ledger',workflowId:'north',taskPolicyRevision:'r1',ownerId:'a',verificationRequired:true}} as never;
+ const other={items:[{workflowId:'other',name:'Other',revision:'r1',attendanceDueMs:60000,cameraIds:['camera'],principals:[]}],nextCursor:null,principalSearchLimited:false};const selected={items:[{workflowId:'north',name:'North',revision:'r1',attendanceDueMs:60000,cameraIds:['camera'],principals:[{id:'a',label:'Alice'}]}],nextCursor:null,principalSearchLimited:false,selectionValid:true,selectedLabels:[{id:'a',label:'Alice'}]};
+ jest.mocked(readStaffFollowUpChoices).mockImplementation(async(scope,_policy,_query,_cursor,_signal,validate)=>{if(!validate)return other;if(scope==='old')return await new Promise(resolve=>{finish=resolve as (value:never)=>void;});return {...other,selectionValid:false};});
+ await act(async()=>{root.render(<StaffFollowUpChoices scope="old" policy={policy} canEdit onChange={jest.fn()} onAvailability={availability}/>);await Promise.resolve();});expect(finish).toBeDefined();
+ await act(async()=>{root.render(<StaffFollowUpChoices scope="new" policy={policy} canEdit onChange={jest.fn()} onAvailability={availability}/>);await Promise.resolve();});
+ await act(async()=>{finish!(selected as never);await Promise.resolve();});expect(host.textContent).not.toContain('North');expect(host.textContent).not.toContain('Alice');expect(availability).not.toHaveBeenCalledWith(JSON.stringify(['old',policy]),true);await act(async()=>root.unmount());
+});

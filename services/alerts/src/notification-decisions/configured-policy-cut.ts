@@ -324,9 +324,11 @@ export class ConfiguredPolicyCut{
           for(const write of entry.data.writes??[])if(write.kind==='actionable')writes.set(write.key,write);}
         for(const write of writes.values()){
           const fact=ActionableFactSchema.parse(await policyTx.get('actionable',write.key));
-          if(fact.kind==='reminder')continue;
+          // Resolution has its own closure proof and is validated against its parent below.
+          if(fact.kind==='reminder'||fact.kind==='resolution')continue;
           const origin=await policyTx.get<any>('i4.policy-actionable-origin',fact.id);
-          if(native&&origin?.identity?.causalActionId!==identity.causalActionId){
+          if(!origin?.identity||!origin?.source)throw unavailable();
+          if(native&&origin.identity.causalActionId!==identity.causalActionId){
             // One physical stage has one origin. The same evaluator transaction is
             // journalled by every real contributing SOURCE; its full origin is
             // checked in that original's reconstruction, never rewritten here.

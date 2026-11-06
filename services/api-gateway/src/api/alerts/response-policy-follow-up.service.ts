@@ -18,40 +18,45 @@ const taskPolicy = z.object({ policy: z.object({ revision: ref, attendanceDueMs:
 export class ResponsePolicyFollowUpChoicesService {
   constructor(private readonly ledger: OperationsLedgerService, private readonly iam: IamService, private readonly permissions: PermissionsResolverService) {}
 
-  async validate(policy: ResponsePolicyV1, tenantId: string, user?: RequestUser, sourceIp?: string): Promise<boolean> {
+  private async validatedSelection(policy: ResponsePolicyV1, tenantId: string, user?: RequestUser, sourceIp?: string): Promise<z.infer<typeof taskPolicy> | null> {
     const followUp = policy.followUp;
-    if (!followUp?.workflowId || policy.tenantId !== tenantId || !user?.roles?.includes('admin') || user.principalType && user.principalType !== 'user') return false;
+    if (!followUp?.workflowId || policy.tenantId !== tenantId || !user?.roles?.includes('admin') || user.principalType && user.principalType !== 'user') return null;
     try {
       const actorIds = getPrincipalIds(user);
       const grants = await Promise.all(actorIds.map(id => this.permissions.resolvePermissions(tenantId, 'user', id, sourceIp ? { sourceIp } : undefined, user.jti)));
-      if (!grants.some(value => expandPermissionAliases(value).has('iam.bindings.read'))) return false;
+      if (!grants.some(value => expandPermissionAliases(value).has('iam.bindings.read'))) return null;
       const cameras = [...new Set(policy.selectors.flatMap(selector => selector.registryIds))];
       const scope = await resolvePrincipalCameraScope(this.permissions, tenantId, 'alerts.response_policies.configure', user, sourceIp);
-      if (!cameras.length || !scope || cameras.some(id => !scope.includes(id))) return false;
+      if (!cameras.length || !scope || cameras.some(id => !scope.includes(id))) return null;
       const input = { tenantId, user, sourceIp, workflowId: followUp.workflowId };
       const selected = taskPolicy.safeParse(await this.ledger.taskPolicyRead(input));
-      if (!selected.success || selected.data.workflow.id !== followUp.workflowId || selected.data.policy.revision !== followUp.taskPolicyRevision || cameras.some(id => !selected.data.workflow.cameraIds.includes(id))) return false;
-      if (followUp.backupId && selected.data.policy.acceptanceDueMs === undefined || followUp.acceptanceDueMs !== undefined && followUp.acceptanceDueMs !== selected.data.policy.acceptanceDueMs || followUp.attendanceDueMs !== undefined && followUp.attendanceDueMs !== selected.data.policy.attendanceDueMs || followUp.reminderMs !== undefined && followUp.reminderMs !== selected.data.policy.reminderMs || !followUp.verificationRequired) return false;
+      if (!selected.success || selected.data.workflow.id !== followUp.workflowId || selected.data.policy.revision !== followUp.taskPolicyRevision || cameras.some(id => !selected.data.workflow.cameraIds.includes(id))) return null;
+      if (followUp.backupId && selected.data.policy.acceptanceDueMs === undefined || followUp.acceptanceDueMs !== undefined && followUp.acceptanceDueMs !== selected.data.policy.acceptanceDueMs || followUp.attendanceDueMs !== undefined && followUp.attendanceDueMs !== selected.data.policy.attendanceDueMs || followUp.reminderMs !== undefined && followUp.reminderMs !== selected.data.policy.reminderMs || !followUp.verificationRequired) return null;
       const ids = [followUp.ownerId, ...(followUp.backupId ? [followUp.backupId] : [])];
-      if (new Set(ids).size !== ids.length) return false;
+      if (new Set(ids).size !== ids.length) return null;
       const enabled = StaffEnabledReadResultSchema.safeParse(await this.iam.readStaffEnabled(tenantId, ids));
-      if (!enabled.success || !enabled.data.available) return false;
+      if (!enabled.success || !enabled.data.available) return null;
       const enabledItems = enabled.data.items;
-      if (enabledItems.length !== ids.length || ids.some(id => !enabledItems.some(item => item.id === id && item.enabled))) return false;
+      if (enabledItems.length !== ids.length || ids.some(id => !enabledItems.some(item => item.id === id && item.enabled))) return null;
       const roles = selected.data.policy.transitionRoles, roleIds = [...new Set([...roles.accept, ...roles.attend, ...roles.resolve])];
-      if (!roleIds.length || roleIds.length > 16) return false;
+      if (!roleIds.length || roleIds.length > 16) return null;
       for (const principalId of ids) for (const cameraId of cameras) {
         const [matched, permissions] = await Promise.all([
           this.iam.resolveTaskRoles(tenantId, { mode: 'membership', roleIds, principalId, cameraId }),
           this.permissions.resolvePermissions(tenantId, 'user', principalId, { cameraId }),
         ]);
         const available = expandPermissionAliases(permissions);
-        if (!available.has('operations.ledger.read') || !available.has('operations.events.review') || ![roles.accept, roles.attend, roles.resolve].every(actionRoles => actionRoles.some(role => matched.matchedRoleIds?.includes(role)))) return false;
+        if (!available.has('operations.ledger.read') || !available.has('operations.events.review') || ![roles.accept, roles.attend, roles.resolve].every(actionRoles => actionRoles.some(role => matched.matchedRoleIds?.includes(role)))) return null;
       }
       const fresh = taskPolicy.safeParse(await this.ledger.taskPolicyRead(input));
       const freshScope = await resolvePrincipalCameraScope(this.permissions, tenantId, 'alerts.response_policies.configure', user, sourceIp);
-      return fresh.success && JSON.stringify(fresh.data) === JSON.stringify(selected.data) && !!freshScope && cameras.every(id => freshScope.includes(id));
-    } catch { return false; }
+      return fresh.success && JSON.stringify(fresh.data) === JSON.stringify(selected.data) && !!freshScope && cameras.every(id => freshScope.includes(id)) ? fresh.data : null;
+    } catch { return null; }
+  }
+
+
+  async validate(policy: ResponsePolicyV1, tenantId: string, user?: RequestUser, sourceIp?: string): Promise<boolean> {
+    return !!await this.validatedSelection(policy,tenantId,user,sourceIp);
   }
 
   async list(body: { policy: ResponsePolicyV1; cursor?: string; query?: string; validateSelection?: boolean }, tenantId: string, user?: RequestUser, sourceIp?: string) {
@@ -64,13 +69,18 @@ export class ResponsePolicyFollowUpChoicesService {
     if (!cameras.length || !scope || cameras.some(id => !scope.includes(id))) throw new ForbiddenException('Staff choices unavailable');
     if (body.validateSelection === true) {
       const empty = { items: [], nextCursor: null, principalSearchLimited: false };
-      if (!await this.validate(body.policy, tenantId, user, sourceIp)) return { ...empty, selectionValid: false };
+      const initial=await this.validatedSelection(body.policy,tenantId,user,sourceIp);
+      if (!initial) return { ...empty, selectionValid: false };
       const followUp=body.policy.followUp!; const ids=[followUp.ownerId,...(followUp.backupId?[followUp.backupId]:[])];
       let labels: unknown; try { labels=await this.iam.readStaffLabels(tenantId,ids); } catch { labels=undefined; }
       const parsed=StaffLabelReadResultSchema.safeParse(labels);
-      if (!await this.validate(body.policy, tenantId, user, sourceIp)) return { ...empty, selectionValid: false };
+      const selected=await this.validatedSelection(body.policy,tenantId,user,sourceIp);
+      if(!selected || JSON.stringify(selected)!==JSON.stringify(initial)) return { ...empty, selectionValid:false };
+      const name=z.string().trim().min(1).max(100).safeParse(selected.workflow.name);
+      if(!name.success || name.data===followUp.workflowId) return { ...empty, selectionValid:false };
       const selectedLabels=parsed.success && parsed.data.available && parsed.data.items.length===ids.length && new Set(parsed.data.items.map(item=>item.id)).size===ids.length && parsed.data.items.every(item=>ids.includes(item.id) && item.label!==item.id && !item.label.includes('@')) ? parsed.data.items : undefined;
-      return { ...empty, selectionValid: true, ...(selectedLabels?{selectedLabels}:{}) };
+      const policy=selected.policy;const workflow={workflowId:selected.workflow.id,name:name.data,revision:policy.revision,cameraIds:selected.workflow.cameraIds,attendanceDueMs:policy.attendanceDueMs,...(policy.acceptanceDueMs===undefined?{}:{acceptanceDueMs:policy.acceptanceDueMs}),...(policy.reminderMs===undefined?{}:{reminderMs:policy.reminderMs}),principals:selectedLabels??[]};
+      return { ...empty, items:[workflow], selectionValid: true, ...(selectedLabels?{selectedLabels}:{}) };
     }
     const input = { tenantId, user, sourceIp };
     const [page, rawUsers] = await Promise.all([

@@ -1604,6 +1604,10 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const row=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'}).lean().exec();
     if(!row)throw new Error('fixture_automatic_resolution_missing');const fact=ActionableFactSchema.parse(row.data);
     expect(fact.resolution).toMatchObject({closureKind:'automatic',parentActionableId:initial.id,resultCaseHash:policyHash(result)});
+    const journalWrites=await rows().find({...sourceScope(),kind:'i4.policy-progress-entry','data.writes':{$elemMatch:{kind:'actionable',key:fact.id}}}).lean().exec();
+    expect(journalWrites.length).toBeGreaterThan(0);
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'i4.policy-actionable-origin',key:fact.id})).toBe(0);
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'i4.policy-actionable-origin',key:initial.id})).toBe(1);
     const transitionId=`policy-resolution:${ruleEpisodeHash([tenantId,fact.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,
       kind:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};
     resolutionPhase='resolution_resolve';

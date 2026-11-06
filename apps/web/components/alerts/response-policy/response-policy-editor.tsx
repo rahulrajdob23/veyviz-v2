@@ -109,7 +109,10 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
   const effectiveTypes=routeScope?(ownerTypeSets.every(Boolean)?ownerTypeSets[0]!.filter(type=>ownerTypeSets.every(items=>items!.some(item=>item.responseTypeKey===type.responseTypeKey))).map(type=>({id:type.responseTypeKey,label:type.label})):undefined):notificationTypes;
   const notificationsChanged=JSON.stringify(draft.notifications)!==JSON.stringify(policy.notifications);
   const staffAuthorized=!draft.followUp||staffAccess?.key===JSON.stringify([routeScope,draft])&&staffAccess.valid;
-  const authorized = hasAccess(draft)&&staffAuthorized&&(!notificationsChanged||!draft.notifications||!!effectiveTypes?.some(type=>type.id===draft.notifications?.responseTypeKey));
+  const policyAccess=hasAccess(draft)&&(!notificationsChanged||!draft.notifications||!!effectiveTypes?.some(type=>type.id===draft.notifications?.responseTypeKey));
+  const authorized=policyAccess&&staffAuthorized;
+  const preservedLegacy=!!draft.followUp && !draft.followUp.workflowId && JSON.stringify(draft)===JSON.stringify(policy);
+  const saveAuthorized=authorized || policyAccess&&preservedLegacy;
   const explanationKey=JSON.stringify([draft,locations,sources,cameras,routes,routeScope,canEdit,authorized,pendingAction,effectiveTypes,previewSource,previewSeverity,multiSources,multiOffsets,recurrenceCount,recurrenceOffsets]);
   useEffect(()=>setExplanation(previous=>previous?.key===explanationKey?previous:null),[explanationKey]);
   if (!hasScope(policy)||!hasScope(draft)||(!routeScope&&(!hasAccess(policy)||!hasAccess(draft)))) return <p role="status">Policy details are unavailable for your current access.</p>;
@@ -140,7 +143,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
   const submit = (action: 'draft' | 'published') => {
     if (!canEdit || (pendingAction && pendingAction !== action) || (action === 'published' && (!onPublish||!visitPublishable))) return;
     const result = ResponsePolicyV1Schema.safeParse(draft);
-    if (!result.success || !authorized) { setInvalid(true); return; }
+    if (!result.success || !(action==='draft'?saveAuthorized:authorized)) { setInvalid(true); return; }
     if (action === 'published') onPublish?.(result.data); else onSave(result.data);
   };
   return <section aria-label="Response policy editor" className="space-y-4">
@@ -262,7 +265,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
         <p>Staff follow-up editing is unavailable because authorized task-policy and staff choices are unavailable. Existing settings are preserved.</p>
       </section>}
       </fieldset>
-      <Button type="button" disabled={!authorized||pendingAction === 'published'} onClick={() => submit('draft')}>{saveLabel}</Button>
+      <Button type="button" disabled={!saveAuthorized||pendingAction === 'published'} onClick={() => submit('draft')}>{saveLabel}</Button>
       {draft.selectors.some(selector=>selector.kind==='ledger_overdue')&&!ledgerPublicationAvailable&&<p>Save this draft and check current Ledger execution capability before publishing.</p>}
       {!visitPublishable&&<p role="status">To publish, every visitor condition must also select a rule. Visitor events cannot use a duration.</p>}
       {onPublish && <Button type="button" disabled={!authorized||!visitPublishable||pendingAction === 'draft'||draft.selectors.some(selector=>selector.kind==='ledger_overdue')&&!ledgerPublicationAvailable} onClick={() => submit('published')}>Publish configuration</Button>}

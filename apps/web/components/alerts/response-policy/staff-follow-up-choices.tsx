@@ -11,6 +11,7 @@ export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvail
   const [query, setQuery] = useState(''), [queryText, setQueryText] = useState(''), [cursor, setCursor] = useState<string | undefined>();
   const [labels, setLabels] = useState<{ key: string; items: Record<string, string> }>({ key: '', items: {} });
   const [pairAccess, setPairAccess] = useState<{ key: string; valid: boolean } | null>(null);
+  const [savedWorkflow,setSavedWorkflow]=useState<{key:string;item:StaffFollowUpChoices['items'][number]}|null>(null);
   const [loaded, setLoaded] = useState<{ key: string; data: StaffFollowUpChoices } | null>(null), [error, setError] = useState(false);
   const [workflowId, setWorkflowId] = useState(policy.followUp?.workflowId ?? ''), [ownerId, setOwnerId] = useState(policy.followUp?.ownerId ?? ''), [backupId, setBackupId] = useState(policy.followUp?.backupId ?? '');
   const [acceptance, setAcceptance] = useState(policy.followUp?.acceptanceDueMs === undefined ? '' : String(policy.followUp.acceptanceDueMs / 1000));
@@ -26,7 +27,23 @@ export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvail
     }).catch(() => { if (!controller.signal.aborted) { setError(true); setLabels({key:'',items:{}}); } });
     return () => controller.abort();
   }, [scope, requestKey, query, cursor, key]);
-  const data = loaded?.key === key ? loaded.data : null, workflow = data?.items.find(item => item.workflowId === workflowId);
+  const savedKey=JSON.stringify([scope,policy]);
+  useEffect(()=>{
+    setSavedWorkflow(null);
+    if(!policy.followUp?.workflowId)return;
+    const controller=new AbortController();const savedPolicy=JSON.parse(savedKey)[1] as ResponsePolicyV1;
+    void readStaffFollowUpChoices(scope,savedPolicy,undefined,undefined,controller.signal,true).then(result=>{
+      if(controller.signal.aborted)return;
+      const item=result.selectionValid===true?result.items.find(value=>value.workflowId===savedPolicy.followUp?.workflowId && value.revision===savedPolicy.followUp?.taskPolicyRevision):undefined;
+      if(!item){setSavedWorkflow(null);callback.current(savedKey,null);return;}
+      setSavedWorkflow({key:savedKey,item});setPairAccess({key:savedKey,valid:true});callback.current(savedKey,true);
+      setLabels(previous=>{const labelKey=JSON.stringify([scope,requestKey]);const items=previous.key===labelKey?{...previous.items}:{};const selected=savedPolicy.followUp!;for(const id of [selected.ownerId,...(selected.backupId?[selected.backupId]:[])])delete items[JSON.stringify([item.workflowId,item.revision,id])];for(const person of result.selectedLabels ?? [])items[JSON.stringify([item.workflowId,item.revision,person.id])]=person.label;return {key:labelKey,items};});
+    }).catch(()=>{if(!controller.signal.aborted){setSavedWorkflow(null);callback.current(savedKey,null);}});
+    return ()=>controller.abort();
+  },[scope,savedKey,requestKey]);
+  const data = loaded?.key === key ? loaded.data : null;
+  const fallback=savedWorkflow?.key===savedKey && savedWorkflow.item.workflowId===workflowId ? savedWorkflow.item : undefined;
+  const workflow = data?.items.find(item => item.workflowId === workflowId) ?? fallback;
   const labelFor = (wf: string | undefined, rev: string | undefined, id: string) => labels.key===JSON.stringify([scope,requestKey]) ? labels.items[JSON.stringify([wf,rev,id])] : undefined;
   const staffLabel = (id: string) => labelFor(policy.followUp?.workflowId,policy.followUp?.taskPolicyRevision,id) ?? 'Staff name unavailable';
   const milliseconds = (value: string) => {
@@ -61,7 +78,7 @@ export function StaffFollowUpChoices({ scope, policy, canEdit, onChange, onAvail
     <button type="button" onClick={() => { setQuery(queryText.trim()); setCursor(undefined); }}>Search staff</button>
     {error && <p role="status">Staff choices are unavailable. Narrow the staff search or try again. Existing settings are preserved.</p>}
     {data?.principalSearchLimited && <p role="status">Staff results are limited. Search by name to find more people.</p>}
-    <label>Existing task workflow <select value={workflowId} disabled={!canEdit || !data} onChange={event => { const selected = data?.items.find(item => item.workflowId === event.target.value); setWorkflowId(event.target.value); setOwnerId(''); setBackupId(''); setAcceptance(selected?.acceptanceDueMs === undefined ? '' : String(selected.acceptanceDueMs / 1000)); setAttendance(selected ? String(selected.attendanceDueMs / 1000) : ''); setReminder(selected?.reminderMs === undefined ? '' : String(selected.reminderMs / 1000)); }}><option value="">Choose workflow</option>{data?.items.map(item => <option key={item.workflowId} value={item.workflowId}>{item.name}</option>)}</select></label>
+    <label>Existing task workflow <select value={workflowId} disabled={!canEdit || (!data && !fallback)} onChange={event => { const selected = data?.items.find(item => item.workflowId === event.target.value); setWorkflowId(event.target.value); setOwnerId(''); setBackupId(''); setAcceptance(selected?.acceptanceDueMs === undefined ? '' : String(selected.acceptanceDueMs / 1000)); setAttendance(selected ? String(selected.attendanceDueMs / 1000) : ''); setReminder(selected?.reminderMs === undefined ? '' : String(selected.reminderMs / 1000)); }}><option value="">Choose workflow</option>{fallback&&!data?.items.some(item=>item.workflowId===fallback.workflowId)?<option value={fallback.workflowId}>{fallback.name}</option>:null}{data?.items.map(item => <option key={item.workflowId} value={item.workflowId}>{item.name}</option>)}</select></label>
     {data?.nextCursor && <button type="button" onClick={() => setCursor(data.nextCursor ?? undefined)}>More workflows</button>}
     {cursor && <button type="button" onClick={() => setCursor(undefined)}>First workflows</button>}
     <label>Responsible staff <select value={ownerId} disabled={!canEdit || !workflow} onChange={event => setOwnerId(event.target.value)}><option value="">Choose staff</option>{retainedOption(ownerId)}{workflow?.principals.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>

@@ -437,17 +437,20 @@ it('blocks changed notification metadata when its actual type choice is revoked'
 it('preserves existing notification and follow-up metadata with unavailable owners and readonly controls',async()=>{
   const saved:ResponsePolicyV1={...policy,notifications:{mode:'disabled',responseTypeKey:'stored-response',occasions:['resolution']},
     followUp:{workflow:'operations_ledger',taskPolicyRevision:'task-policy-r2',ownerId:'staff-owner',backupId:'staff-backup',acceptanceDueMs:1001,attendanceDueMs:60000,reminderMs:17000,verificationRequired:true}};
-  const host=document.createElement('div'),root=createRoot(host),save=jest.fn();
-  await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={saved} canEdit={false} onSave={save}/>));
+  const host=document.createElement('div'),root=createRoot(host),save=jest.fn(),publish=jest.fn();
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={saved} canEdit={false} onSave={save} onPublish={publish}/>));
   const summary=host.querySelector('[aria-label="Staff follow-up"]')!;
   expect(summary.textContent).toContain('staff-owner');expect(summary.textContent).toContain('staff-backup');
   expect(summary.textContent).toContain('1.001 seconds');expect(summary.textContent).toContain('60 seconds');expect(summary.textContent).toContain('17 seconds');
   expect(summary.querySelector('input,select')).toBeNull();expect(summary.textContent).toContain('Existing settings are preserved.');
   const saveButton=Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!;
   expect(saveButton.matches(':disabled')).toBe(true);expect(save).not.toHaveBeenCalled();
-  await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={saved} onSave={save}/>));
+  await act(async()=>root.render(<ResponsePolicyEditor {...props} policy={saved} onSave={save} onPublish={publish}/>));
+  expect(Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Publish configuration')!.disabled).toBe(true);
   await act(async()=>Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!.click());
-  expect(save).toHaveBeenCalledWith(saved);await act(async()=>root.unmount());
+  expect(save).toHaveBeenCalledWith(saved);
+  await act(async()=>{const field=Array.from(host.querySelectorAll('label')).find(x=>x.textContent?.startsWith('Severity'))!.querySelector('select')!;field.value='critical';field.dispatchEvent(new Event('change',{bubbles:true}));});
+  expect(Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Save policy')!.disabled).toBe(true);expect(publish).not.toHaveBeenCalled();await act(async()=>root.unmount());
 });
 
 const explanationSources=[{id:'queue-rule',label:'Queue threshold',kind:'rule' as const,domainClass:'operational' as const,
