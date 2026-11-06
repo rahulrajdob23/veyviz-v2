@@ -76,6 +76,8 @@ def prepare(value,capture_root,output,repository,build_id):
  def one(kind,name):
   found=[x for x in initial if x['kind']==kind and x['metadata']['name']==name];assert len(found)==1,'I5_PREPARE_RENDERED_OWNER_REQUIRED';return found[0]
  job=one('Job','mongodb-backup-restore-proof');cron=one('CronJob','mongodb-logical-backup');index=copy.deepcopy(one('Job','mongodb-index-migrations'))
+ for pod in [job['spec']['template']['spec'],cron['spec']['jobTemplate']['spec']['template']['spec']]:
+  assert [v for v in pod.get('volumes',[]) if isinstance(v,dict) and v.get('name')=='backup']==[{'name':'backup','emptyDir':{}}],'I5_PREPARE_BACKUP_VOLUME_NOT_EPHEMERAL'
  source={'kind':'i5-current-backup-input-v1','runId':value['runId'],'producerBuildId':build_id,'sourceRevision':value['source']['revision'],'sourceTree':value['source']['tree'],'expectedJobSha256':sha(canonical(job)),'expectedCronJobSha256':sha(canonical(cron))}
  template=on/'templates/mongodb-logical-backup.yaml';before=template.read_bytes();packet={'job':job,'cronJob':cron,'input':source,'templateBase64':base64.b64encode(before).decode(),'templateSha256':sha(before)}
  adapter=repository/'tools/deploy/i5-original17/current-prerequisite-backup.cjs'
