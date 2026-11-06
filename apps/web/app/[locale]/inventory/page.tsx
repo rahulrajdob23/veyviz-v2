@@ -619,7 +619,9 @@ function AuthorizedInventoryPage({
             : c,
         ),
       );
-      if (expectedVersion !== undefined) await refetchCameras().catch(() => undefined);
+      if (expectedVersion !== undefined) {
+        try { await refetchCameras(); } catch { /* Preserve the original update error. */ }
+      }
       console.error('Failed to update AI HD', error);
       toast({
         title: directFeed ? copy.cameras.directFeedUpdateFailed : copy.analytics.aiHdToggleFailed,

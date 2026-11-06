@@ -4,12 +4,11 @@ import type {ClientProxy} from '@nestjs/microservices';
 import type {ClientSession,Model} from 'mongoose';
 import {readFileSync} from 'node:fs';
 import {firstValueFrom,timeout} from 'rxjs';
-import {z} from 'zod';
+import {VisitFollowUpCreateReceiptSchema} from '@veyviz/contracts/dist/visit-follow-up-v1';
 import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
 import {createInternalTcpClient} from '../common/internal-tcp-client';
 import {OperationsLedgerOutboxEventEntity} from '../models/operations-ledger-outbox-event.model';
 import {OperationsAlertTriageTenantFenceEntity} from '../models/operations-alert-triage-tenant-fence.model';
-const receipt=z.object({accepted:z.literal(true),tenantId:z.string().min(1),factId:z.string().min(1),eventId:z.string().min(1)}).strict();
 /** Sends only retained bound visit misses; retries use the same owner fact identity. */
 @Injectable()
 export class VisitFollowUpDispatcher implements OnModuleInit,OnModuleDestroy{
@@ -38,7 +37,7 @@ export class VisitFollowUpDispatcher implements OnModuleInit,OnModuleDestroy{
         if(!found)throw new Error('visit_follow_up_claim_lost');
       });
       const raw=await firstValueFrom(this.client.send({cmd:'alerts.visit-follow-up.create.v1'},{tenantId:selected.tenantId,factId:selected.idempotencyKey,internalToken}).pipe(timeout(5000)));
-      const ack=receipt.parse(raw);if(ack.tenantId!==selected.tenantId||ack.factId!==selected.idempotencyKey)throw new Error('visit_follow_up_receipt_invalid');
+      const ack=VisitFollowUpCreateReceiptSchema.parse(raw);if(ack.tenantId!==selected.tenantId||ack.factId!==selected.idempotencyKey)throw new Error('visit_follow_up_receipt_invalid');
       await this.withFence(selected.tenantId,async session=>{
         const saved=await this.outbox.updateOne({_id:selected._id,tenantId:selected.tenantId,status:'processing',processingStartedAt:now},{$set:{status:'processed',processedAt:new Date()},$unset:{processingStartedAt:1}},{session});
         if(saved.modifiedCount!==1)throw new Error('visit_follow_up_claim_lost');

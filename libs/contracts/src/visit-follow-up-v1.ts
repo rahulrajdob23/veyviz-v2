@@ -31,3 +31,5 @@ export const VisitFollowUpChoicesResultSchema=z.object({available:z.boolean(),it
 
 export const VisitFollowUpSavedBindingReadSchema=z.object({tenantId:ref,internalToken:z.string().min(1).max(4096),allowedCameraIds:z.array(ref).min(1).max(500),body:z.object({siteId:ref,areaId:ref,visitId:ref,actorId:ref,actorRole:ref}).strict()}).strict();
 export const VisitFollowUpLabelResultSchema=z.object({label:z.string().trim().min(1).max(240)}).strict();
+
+export const VisitFollowUpCreateReceiptSchema=z.object({accepted:z.literal(true),tenantId:ref,factId:ref,eventId:ref}).strict();
