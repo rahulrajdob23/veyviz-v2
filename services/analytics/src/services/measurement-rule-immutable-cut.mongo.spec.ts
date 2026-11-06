@@ -143,11 +143,11 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     expect(inbox!.bindingOutcomes).toEqual(expect.arrayContaining([expect.objectContaining({measurementBindingId:source.measurementBindingId,status:'not_applied',workGeneration:source.workGeneration})]));
     const action=await model('MeasurementConfiguredAction').findOne({actionId:inbox!.configuredActionId,receiptHash:inbox!.configuredActionHash}).lean();
     expect(action!.receipt.bindings).toEqual(expect.arrayContaining([expect.objectContaining({measurementBindingId:source.measurementBindingId,admitted:true,status:'not_applied',workGeneration:source.workGeneration,authorityEventId:source.workAuthorityEventId})]));
-    expect((await reader.read(request(opening))).data.evidence.cut.episodeId).toBe(opening.milestone.episodeId);
+    expect((await reader.read(request(opening))).data.cut.episodeId).toBe(opening.milestone.episodeId);
     await model('MeasurementInbox').updateOne({_id:inbox!._id},{$set:{'bindingOutcomes.0.status':'history_only'}});
     await expect(reader.read(request(opening))).rejects.toThrow('measurement_immutable_occurrence_unavailable');
     await model('MeasurementInbox').updateOne({_id:inbox!._id},{$set:{bindingOutcomes:inbox!.bindingOutcomes}});
-    expect((await reader.read(request(opening))).data.evidence.cut.episodeId).toBe(opening.milestone.episodeId);
+    expect((await reader.read(request(opening))).data.cut.episodeId).toBe(opening.milestone.episodeId);
   });
 
   it('counts four genuinely closed native episodes after owner restart and work revocation through the authenticated immutable-history transport',async()=>{

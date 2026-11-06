@@ -39,6 +39,7 @@ export const INTERNAL_COMMANDS = [
   'alerts.ingest',
   'alerts.ledger.fact.accept.v1',
   'alerts.list',
+  'alerts.measurement-count.reader-release.v1',
   'alerts.measurement.configured-action.accept.v1',
   'alerts.media_metadata',
   'alerts.media_upload_url',
@@ -135,6 +136,7 @@ export const INTERNAL_COMMANDS = [
   'analytics.reset_camera',
   'analytics.rule-readback.checkpoint.v1',
   'analytics.rule-readback.count-cut.v1',
+  'analytics.rule-readback.effects.v1',
   'analytics.rule-readback.evidence.v1',
   'analytics.rule-readback.milestones.v1',
   'analytics.rule-readback.sources.v1',
@@ -725,6 +727,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
+    command: 'alerts.measurement-count.reader-release.v1',
+    handlers: ['services/alerts/src/response-policy/count-reader-release.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'alerts.measurement.configured-action.accept.v1',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
@@ -1209,6 +1216,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'analytics.rule-readback.count-cut.v1',
+    handlers: ['services/analytics/src/services/measurement-rule-readback.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'analytics.rule-readback.effects.v1',
     handlers: ['services/analytics/src/services/measurement-rule-readback.controller.ts'],
     gatewaySenders: [],
   },

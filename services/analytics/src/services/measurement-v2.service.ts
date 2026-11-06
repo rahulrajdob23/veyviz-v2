@@ -117,10 +117,12 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         const inbox=await this.model('MeasurementInbox').findOne({tenantId:operation.tenantId,eventId:source.eventId,
           publisherId:source.publisherId,payloadHash:source.payloadHash}).session(session).lean();
         const clock=await this.model('MeasurementCaptureClock').findOne({tenantId:operation.tenantId,eventId:source.eventId}).session(session).lean();
-        const action=inbox?.configuredActionId&&await this.model('MeasurementConfiguredAction').findOne({tenantId:operation.tenantId,registryId:checkpoint.registryId,
+        const action=typeof inbox?.configuredActionId==='string'&&typeof inbox?.configuredActionHash==='string'&&await this.model('MeasurementConfiguredAction').findOne({tenantId:operation.tenantId,registryId:checkpoint.registryId,
           actionId:inbox.configuredActionId,receiptHash:inbox.configuredActionHash}).session(session).lean();
         const accepted=action?verifyConfiguredAction(action.receipt):null;
         if(!inbox?.captureClockReceipt||inbox.outcome?.result!=='accepted'||!clock||!accepted||
+          accepted.actionId!==inbox.configuredActionId||accepted.receiptHash!==inbox.configuredActionHash||
+          accepted.configuredAuthority.authorityRef!==source.configuredEvaluationAuthorityRef||accepted.configuredAuthority.expiresAt!==source.configuredEvaluationExpiresAt||
           !configuredRuleBindingAdmitted(accepted,inbox.bindingOutcomes,{tenantId:operation.tenantId,registryId:checkpoint.registryId},source))
           throw new ServiceUnavailableException('measurement_rule_actionable_source_unavailable');
         const frame=CanonicalCameraMeasurementFrameV2Schema.parse(inbox.frame),challenge=CaptureClockChallengeSchema.parse(clock.challenge);
@@ -132,6 +134,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         const current=await this.model('MeasurementWorkFence').findOne({kind:'binding',tenantId:operation.tenantId,
           registryId:checkpoint.registryId,measurementBindingId:source.measurementBindingId}).session(session).lean();
         const assignment=MeasurementWorkFenceSchema.parse(Object.fromEntries(Object.keys(challenge.fence).map(key=>[key,current?.[key]])));
+        if(measurementWorkCanonical(accepted.assignment)!==measurementWorkCanonical(challenge.fence))throw new ServiceUnavailableException('measurement_rule_actionable_source_unavailable');
         await this.fenceMeasurementFrame(operation.tenantId,source.publisherId,frame,assignment,session);
         const currentProjection=await this.currentCaptureProjection(operation.tenantId,checkpoint.registryId,session,frame);
         const receipt=await new MeasurementCaptureClock(this.connection).consume(session,{tenantId:operation.tenantId,
