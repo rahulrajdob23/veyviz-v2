@@ -6,6 +6,8 @@ TARGET={'project':'veyviz-staging','namespace':'veyviz-staging','release':'veyvi
 CONTEXT='gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1'
 GATEWAY='sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a'
 MARKER='${BUILD_ID}'
+PRIVATE_ROOT=Path('/run/veyviz-private')
+CURRENT_I5_IMAGE_BINDING_SHA256='9414b2f5ca04a9d23430966e3017b99c1377753151e41f9f69d2d1c4efc0bf31'
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def canonical(value):return json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
 def exact(value,keys,reason):
@@ -123,6 +125,140 @@ def prepare(value,capture_root,output,repository,build_id):
  plan['preservedTenantHook']={'originalBodySha256':sha(canonical(tenant_original)),'preparedBodySha256':sha(canonical(tenant)),'onlyChange':'omit-post-upgrade-event','mustPreserveLiveJobAndPodUids':True}
  plan['normalEffectsRequire']+='; baseline index dependencies ready and tenant-client Job/Pod UIDs/specs preserved through ON/OFF'
  write(output/'prepared.json',canonical(plan)+b'\n');return plan
+def validate_live_baseline(capture_root,prepared_root,repository,build_id,admission_path):
+ """Read-only, current-slot admission; terminal provider proof is verified after this run."""
+ import datetime,gzip,time
+ capture_root=Path(capture_root);prepared_root=Path(prepared_root);repository=Path(repository);admission_path=Path(admission_path)
+ private=PRIVATE_ROOT;control=private/('i5-control-'+build_id);proof=private/('capture-proof-'+build_id)
+ assert re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',build_id),'I5_LIVE_BUILD_REQUIRED'
+ assert capture_root==private/('capture-'+build_id) and prepared_root==private/('i5-current-prerequisite-'+build_id) and admission_path==control/'effect-admission.json','I5_LIVE_PATH_SCOPE'
+ for path in [capture_root,prepared_root,control,proof]:
+  assert path.is_dir() and not path.is_symlink(),'I5_LIVE_OWNED_DIRECTORY'
+ assert (control/'owner').read_text()==build_id,'I5_LIVE_OWNER'
+ def pinned(path,digest):
+  assert isinstance(digest,str) and re.fullmatch('[a-f0-9]{64}',digest) and path.is_file() and not path.is_symlink(),'I5_LIVE_PIN_REQUIRED'
+  raw=path.read_bytes();assert sha(raw)==digest,'I5_LIVE_INPUT_CHANGED';return raw
+ admission_raw=pinned(admission_path,os.environ.get('I5_CURRENT_EFFECT_ADMISSION_SHA256'))
+ admission=json.loads(admission_raw);exact(admission,['kind','source','runId','lease','baseline','prepared','imageBindingSha256','audit','priorQualifications','producerRequestUri','expectedIndexReadback'],'I5_LIVE_ADMISSION')
+ assert admission['kind']=='i5-current-prerequisite-effect-admission-v1','I5_LIVE_ADMISSION_KIND'
+ exact(admission['source'],['revision','tree'],'I5_LIVE_SOURCE')
+ assert all(isinstance(x,str) and re.fullmatch('[a-f0-9]{40}',x) for x in admission['source'].values()),'I5_LIVE_SOURCE'
+ lease=admission['lease'];exact(lease,['id','expiresAtUtc','minimumRemainingSeconds','onTimeoutSeconds','offRecoveryTimeoutSeconds','captureSealReserveSeconds'],'I5_LIVE_LEASE')
+ assert re.fullmatch(r'[a-f0-9-]{36}',lease['id']),'I5_LIVE_LEASE_ID'
+ assert {key:lease[key] for key in ['minimumRemainingSeconds','onTimeoutSeconds','offRecoveryTimeoutSeconds','captureSealReserveSeconds']}=={'minimumRemainingSeconds':4470,'onTimeoutSeconds':1800,'offRecoveryTimeoutSeconds':1800,'captureSealReserveSeconds':600},'I5_LIVE_RESERVE_CHANGED'
+ deadline=datetime.datetime.fromisoformat(lease['expiresAtUtc'].replace('Z','+00:00'));assert deadline.tzinfo==datetime.timezone.utc,'I5_LIVE_LEASE_UTC'
+ assert deadline.timestamp()-time.time()>=8670,'I5_LIVE_RECOVERY_RESERVE_REQUIRED'
+ def command(args):return subprocess.check_output(args,cwd=repository,stderr=subprocess.DEVNULL,timeout=60)
+ assert command(['git','rev-parse','HEAD']).decode().strip()==admission['source']['revision'] and command(['git','rev-parse','HEAD^{tree}']).decode().strip()==admission['source']['tree'] and command(['git','status','--porcelain'])==b'','I5_LIVE_SOURCE_CHANGED'
+ prepared=admission['prepared'];exact(prepared,['planSha256','expectedJobsTemplateSha256'],'I5_LIVE_PREPARED')
+ plan_raw=pinned(prepared_root/'prepared.json',prepared['planSha256']);plan=json.loads(plan_raw)
+ assert plan['kind']=='i5-current-prerequisite-prepared-v1' and plan['executionState']=='PREPARED_NOT_ADMITTED' and plan['effectPerformed'] is False and plan['target']==TARGET and plan['source']==admission['source'] and plan['runId']==admission['runId'],'I5_LIVE_PLAN_CHANGED'
+ assert plan['charts']=={role:str(prepared_root/role/'veyviz-hub') for role in ['on','off']} and plan['values']=={role:str(prepared_root/(role+'.values.json')) for role in ['on','off']},'I5_LIVE_PATH_SCOPE'
+ assert re.fullmatch(r'i5-prerequisite-[a-f0-9]{32}',plan['runId']),'I5_LIVE_RUN'
+ prefix='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+plan['runId']+'/'
+ assert admission['producerRequestUri']==prefix+'request.json','I5_LIVE_REQUEST_URI_CHANGED'
+ index_ref=admission['expectedIndexReadback'];exact(index_ref,['uri','generation','sha256','bytes'],'I5_LIVE_EXPECTED_INDEX_REF')
+ assert index_ref['uri']==prefix+'expected-indexes.json' and type(index_ref['generation']) is str and re.fullmatch('[1-9][0-9]*',index_ref['generation']) and type(index_ref['sha256']) is str and re.fullmatch('[a-f0-9]{64}',index_ref['sha256']) and type(index_ref['bytes']) is int and 0<index_ref['bytes']<=32*1024*1024,'I5_LIVE_EXPECTED_INDEX_REF_CHANGED'
+
+ assert plan['expectedJobsTemplateSha256']==prepared['expectedJobsTemplateSha256'],'I5_LIVE_JOB_TEMPLATE_CHANGED'
+ expected=json.loads(pinned(prepared_root/'expected-jobs.json',plan['expectedJobsSha256']))
+ assert sha(canonical(normalize_jobs(expected,build_id)))==prepared['expectedJobsTemplateSha256'],'I5_LIVE_JOB_TEMPLATE_CHANGED'
+ baseline=admission['baseline'];exact(baseline,['revision','captureBindingSha256','releaseSha256','valuesSha256','manifestSha256','hooksSha256','workloadsSha256','runtimeSha256'],'I5_LIVE_BASELINE')
+ assert type(baseline['revision']) is int and baseline['revision']>=262 and plan['baselineRevision']==baseline['revision'],'I5_LIVE_REVISION_CHANGED'
+ members={}
+ for field,name in [('release','stored-release.before.private.json'),('values','values.before.json'),('manifest','manifest.before.yaml'),('hooks','hooks.before.yaml'),('workloads','workloads.before.json'),('runtime','runtime.before.private.json')]:
+  members[field]=pinned(capture_root/name,baseline[field+'Sha256'])
+ for name in ['release','values','manifest','hooks']:assert plan['baselineMembers'][name]==sha(members[name]),'I5_LIVE_BASELINE_CHANGED'
+ expected_values=json.loads(members['values']);expected_values['mongodb']['backup']['proofJob'].update(enabled=True,runId=plan['runId'])
+ assert canonical(json.loads((prepared_root/'on.values.json').read_bytes()))==canonical(expected_values) and (prepared_root/'off.values.json').read_bytes()==members['values'],'I5_LIVE_VALUES_CHANGED'
+ capture=json.loads(pinned(proof/'complete-capture-binding.json',baseline['captureBindingSha256']))
+ assert capture['producerBuildId']==build_id and capture['revision']==baseline['revision'] and capture['beforeAfterHistoryIdentical'] is True and capture['captureRuntimeMutations']==0,'I5_LIVE_CAPTURE_CHANGED'
+ pinned(control/'image-binding.json',admission['imageBindingSha256'])
+ assert admission['imageBindingSha256']==CURRENT_I5_IMAGE_BINDING_SHA256,'I5_LIVE_IMAGE_BINDING_CHANGED'
+ exact(admission['audit'],['indexBindingSha256'],'I5_LIVE_AUDIT')
+ index=json.loads(pinned(proof/'index-readonly-binding.private.json',admission['audit']['indexBindingSha256']))
+ assert index['buildId']==build_id and index['sourceRevision']==admission['source']['revision'] and index['writesPerformed'] is False and index['selfChecks']==5 and len(index['rows'])==7,'I5_LIVE_INDEX_AUDIT_CHANGED'
+ assert all(step['action']=='skip' and not step['drop'] for row in index['rows'] for step in row['steps']),'I5_LIVE_INDEX_CHANGE_REQUIRES_REVIEW'
+ config=private/('bootstrap-'+build_id)/'kubeconfig'
+ assert command(['kubectl','--kubeconfig',str(config),'config','current-context']).decode().strip()==CONTEXT,'I5_LIVE_CONTEXT_CHANGED'
+ helm=lambda *args:command(['helm','--kubeconfig',str(config),'--kube-context',CONTEXT,'--namespace','veyviz-staging',*args])
+ kube=lambda *args:command(['kubectl','--kubeconfig',str(config),'--context',CONTEXT,'--namespace','veyviz-staging','--request-timeout=45s',*args])
+ history=json.loads(helm('history','veyviz-staging','--output=json'))
+ assert isinstance(history,list) and history and int(history[-1]['revision'])==baseline['revision'] and history[-1]['status']=='deployed' and sum(x['status']=='deployed' for x in history)==1,'I5_LIVE_HISTORY_CHANGED'
+ for field,extra in [('values',['--all','--output=json']),('manifest',[]),('hooks',[])]:
+  assert sha(helm('get',field,'veyviz-staging','--revision',str(baseline['revision']),*extra))==baseline[field+'Sha256'],'I5_LIVE_BASELINE_CHANGED'
+ secret=json.loads(kube('get','secret','sh.helm.release.v1.veyviz-staging.v'+str(baseline['revision']),'--output=json'))
+ assert secret['metadata']['name']=='sh.helm.release.v1.veyviz-staging.v'+str(baseline['revision']) and secret['metadata']['namespace']=='veyviz-staging','I5_LIVE_RELEASE_IDENTITY'
+ release_raw=gzip.decompress(base64.b64decode(base64.b64decode(secret['data']['release'],validate=True),validate=True))
+ assert sha(release_raw)==baseline['releaseSha256'],'I5_LIVE_RELEASE_CHANGED'
+ installed=inventory(yaml_documents(members['manifest'],repository),'manifest')|inventory(yaml_documents(members['hooks'],repository),'hooks')
+ def rendered(role):
+  return inventory(yaml_documents(helm('template','veyviz-staging',str(prepared_root/role/'veyviz-hub'),'--is-upgrade','--dry-run=server','--values',str(prepared_root/(role+'.values.json'))),repository))
+ off=rendered('off');assert set(off)==set(installed) and all(canonical(off[k])==canonical(installed[k]) for k in installed),'I5_LIVE_OFF_CHANGED'
+ original_tenants=[x for values in installed.values() for x in values if x['kind']=='Job' and x['metadata']['name']=='tenant-client-reconcile'];assert len(original_tenants)==1,'I5_LIVE_TENANT_REQUIRED'
+ original_tenant=original_tenants[0];tenant=copy.deepcopy(original_tenant);assert tenant['metadata']['annotations']['helm.sh/hook']=='post-install,post-upgrade','I5_LIVE_TENANT_SOURCE_CHANGED';tenant['metadata']['annotations']['helm.sh/hook']='post-install'
+ assert plan['preservedTenantHook']=={'originalBodySha256':sha(canonical(original_tenant)),'preparedBodySha256':sha(canonical(tenant)),'onlyChange':'omit-post-upgrade-event','mustPreserveLiveJobAndPodUids':True},'I5_LIVE_TENANT_CHANGED'
+ on=rendered('on');allowed={identity(expected['checkpoint']),identity(expected['index']),identity(tenant)}
+ assert set(on)==set(installed)|{identity(expected['checkpoint'])},'I5_LIVE_ON_CHANGED'
+ assert all(canonical(on[k])==canonical(installed[k]) for k in installed if k not in allowed),'I5_LIVE_UNRELATED_RESOURCE_CHANGED'
+ for resource in [expected['checkpoint'],expected['index'],tenant]:assert canonical(on[identity(resource)])==canonical([resource]),'I5_LIVE_ON_CHANGED'
+ executable=[x['metadata']['name'] for values in on.values() for x in values if set(x.get('metadata',{}).get('annotations',{}).get('helm.sh/hook','').split(','))&{'pre-upgrade','post-upgrade'}]
+ assert sorted(executable)==['mongodb-backup-restore-proof','mongodb-index-migrations'],'I5_LIVE_UPGRADE_HOOK_SCOPE_CHANGED'
+ runtime=json.loads(members['runtime'])['items']
+ def tenant_resources(items):
+  assert isinstance(items,list),'I5_LIVE_TENANT_INVENTORY_REQUIRED'
+  name='tenant-client-reconcile'
+  suspect=lambda x:any(x.get('metadata',{}).get('labels',{}).get(key)==name for key in ['job-name','batch.kubernetes.io/job-name','app.kubernetes.io/name','app.kubernetes.io/component'])
+  jobs=[x for x in items if x.get('kind')=='Job' and (x['metadata']['name']==name or suspect(x))]
+  pods=[x for x in items if x.get('kind')=='Pod' and (suspect(x) or any(o.get('kind')=='Job' and o.get('name')==name for o in x['metadata'].get('ownerReferences',[])))]
+  return jobs,pods
+ before_jobs,before_pods=tenant_resources(runtime)
+ actual_jobs=json.loads(kube('get','jobs','--output=json'))['items'];actual_pods=json.loads(kube('get','pods','--output=json'))['items'];live_jobs,live_pods=tenant_resources(actual_jobs+actual_pods)
+ if not before_jobs:
+  assert not before_pods and not live_jobs and not live_pods,'I5_LIVE_TENANT_ABSENCE_CHANGED'
+ else:
+  assert len(before_jobs)==len(live_jobs)==1 and before_jobs[0]['metadata']['name']=='tenant-client-reconcile','I5_LIVE_TENANT_JOB_REQUIRED'
+  before=before_jobs[0];live=live_jobs[0]
+  assert live['metadata']['uid']==before['metadata']['uid'] and canonical(live['spec'])==canonical(before['spec']),'I5_LIVE_TENANT_UID_CHANGED'
+  def owned(pods):
+   assert pods and all(any(o.get('kind')=='Job' and o.get('name')=='tenant-client-reconcile' and o.get('uid')==before['metadata']['uid'] for o in x['metadata'].get('ownerReferences',[])) for x in pods),'I5_LIVE_TENANT_PODS_CHANGED'
+   return sorted([dict(uid=x['metadata']['uid'],spec=x['spec']) for x in pods],key=lambda x:x['uid'])
+  assert canonical(owned(before_pods))==canonical(owned(live_pods)),'I5_LIVE_TENANT_PODS_CHANGED'
+ for kind in ['Deployment','StatefulSet']:
+  actual=json.loads(kube('get',kind,'--output=json'))['items'];old=[x for x in runtime if x.get('kind')==kind]
+  stable=lambda x:dict(name=x['metadata']['name'],uid=x['metadata']['uid'],spec=x['spec'])
+  assert canonical(sorted(map(stable,actual),key=lambda x:x['name']))==canonical(sorted(map(stable,old),key=lambda x:x['name'])),'I5_LIVE_WORKLOAD_CHANGED'
+  assert all(x['status'].get('observedGeneration',0)>=x['metadata']['generation'] and x['status'].get('readyReplicas',0)>=x['spec'].get('replicas',1) for x in actual),'I5_LIVE_WORKLOAD_NOT_READY'
+ prior=admission['priorQualifications'];assert isinstance(prior,list) and len(prior)>=3 and len({x['providerId'] for x in prior})==len(prior),'I5_LIVE_QUALIFICATIONS_REQUIRED'
+ for entry in prior:
+  exact(entry,['providerId','requestSha256','sourceRevision'],'I5_LIVE_QUALIFICATION')
+  assert re.fullmatch('[a-f0-9-]{36}',entry['providerId']) and re.fullmatch('[a-f0-9]{64}',entry['requestSha256']) and re.fullmatch('[a-f0-9]{40}',entry['sourceRevision']),'I5_LIVE_QUALIFICATION_REF'
+  provider=json.loads(command(['gcloud','builds','describe',entry['providerId'],'--project=veyviz-staging','--region=asia-south1','--format=json']))
+  assert provider['id']==entry['providerId'] and provider['status']=='SUCCESS' and provider['source']['connectedRepository']['revision']==entry['sourceRevision'] and provider['serviceAccount']=='projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com','I5_LIVE_PRIOR_QUALIFICATION_CHANGED'
+  request=json.loads(pinned(control/'prior-qualifications'/(entry['providerId']+'.request.json'),entry['requestSha256']))
+  assert request['source']['connectedRepository']['revision']==entry['sourceRevision'] and request['serviceAccount']==provider['serviceAccount'],'I5_LIVE_PRIOR_REQUEST_CHANGED'
+  def resolved(value):
+   if isinstance(value,str):
+    def replace(match):
+     if match.group(0)=='$$':return '$'
+     key=match.group(1) or match.group(2)
+     if key=='BUILD_ID':return provider['id']
+     assert key in request.get('substitutions',{}),'I5_LIVE_PRIOR_SUBSTITUTION_CHANGED'
+     return request['substitutions'][key]
+    return re.sub(r'\$\$|\$\{(BUILD_ID|_[A-Z0-9_]+)\}|\$(BUILD_ID|_[A-Z0-9_]+)\b',replace,value)
+   if isinstance(value,list):return [resolved(x) for x in value]
+   if isinstance(value,dict):return {key:resolved(x) for key,x in value.items()}
+   return value
+  assert len(provider.get('steps',[]))==len(request['steps']) and request['steps'],'I5_LIVE_PRIOR_STEPS_CHANGED'
+  for actual,wanted in zip(provider['steps'],request['steps']):
+   assert actual.get('status')=='SUCCESS' and actual.get('exitCode',0)==0,'I5_LIVE_PRIOR_STEPS_CHANGED'
+   clean={key:value for key,value in actual.items() if key not in ['status','timing','pullTiming','exitCode']}
+   assert canonical(clean)==canonical(resolved(wanted)),'I5_LIVE_PRIOR_STEPS_CHANGED'
+ assert json.loads(helm('history','veyviz-staging','--output=json'))==history,'I5_LIVE_HISTORY_CHANGED'
+ assert deadline.timestamp()-time.time()>=8670,'I5_LIVE_RECOVERY_RESERVE_REQUIRED'
+ return {'baselineRevision':baseline['revision'],'baselineHash':sha(canonical(baseline)),'preparedHash':sha(plan_raw),'auditBindingSha256':admission['audit']['indexBindingSha256'],'deadlineEpoch':deadline.timestamp()}
+
+
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--input',required=True);args=parser.parse_args();build=os.environ.get('BUILD_ID','');assert re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',build),'I5_PREPARE_CLOUD_BUILD_REQUIRED'
  os.umask(0o077);root=Path('/run/veyviz-private/capture-'+build);path=Path(args.input).resolve();assert path.is_relative_to(root.resolve()),'I5_PREPARE_INPUT_SCOPE'

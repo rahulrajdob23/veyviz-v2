@@ -29,7 +29,7 @@ def authenticate(envelope_raw,metadata,provider,descriptor,private_key_raw,publi
     require(started<=_capture.stamp(sealed['atUtc'])<=finished,'I5_CURRENT_SEAL_OUTSIDE_PRODUCER')
     rows=sealed['inventory'];require(type(rows) is list and len(rows)==9 and {x.get('relative') for x in rows}==MEMBERS,'I5_CURRENT_SEALED_MEMBERS_CHANGED')
     for row in rows:
-        name=row['relative'];root='/run/veyviz-private/'+('capture-proof-' if name=='complete-capture-binding.json' else 'capture-')+build
+        name=row['relative'];root='/run/veyviz-private/'+('capture-final-proof-' if name=='complete-capture-binding.json' else 'capture-final-')+build
         require(set(row)=={'root','relative','sha256','bytes'} and row['root']==root and type(row['bytes']) is int and 0<row['bytes']<32*1024*1024 and isinstance(row['sha256'],str) and len(row['sha256'])==64,'I5_CURRENT_SEALED_MEMBER_CHANGED')
     require(sha(public_key_raw)==KEY_SHA,'I5_CURRENT_PUBLIC_KEY_CHANGED');key=serialization.load_pem_private_key(private_key_raw,password=None);public=serialization.load_pem_public_key(public_key_raw)
     der=lambda v:v.public_bytes(serialization.Encoding.DER,serialization.PublicFormat.SubjectPublicKeyInfo)

@@ -141,4 +141,8 @@ p=pathlib.Path('/run/veyviz-private/capture-proof-'+os.environ['BUILD_ID']);asse
 b=subprocess.check_output(['gcloud','storage','cat',r['uri']+'#'+r['generation'],'--project=veyviz-staging'],timeout=30);assert hashlib.sha256(b).hexdigest()==r['sha256'];out=p/'current-expected-jobs.json'
 with out.open('xb') as f:f.write(b)
 PYCURRENT
+ if test -n "${I5_RUNTIME_CAPTURE_MEMBERS_B64:-}"; then
+  python3 -c 'import base64,hashlib,os,pathlib; n=int(os.environ["I5_RUNTIME_CAPSULE_CODE_PARTS"]); assert 1<=n<=4; b=base64.b64decode("".join(os.environ["I5_RUNTIME_CAPSULE_CODE"+str(i)+"_B64"] for i in range(1,n+1)),validate=True); assert hashlib.sha256(b).hexdigest()==os.environ["I5_RUNTIME_CAPSULE_CODE_SHA256"]; p=pathlib.Path("/run/veyviz-private/capture-proof-"+os.environ["BUILD_ID"])/"current-runtime-capsule.py"; f=p.open("xb"); f.write(b); f.close()'
+  python3 "/run/veyviz-private/capture-proof-$BUILD_ID/current-runtime-capsule.py"
+ fi
 fi

@@ -4413,6 +4413,21 @@ class StaffGatewayStorageTests(unittest.TestCase):
                     control.validate_staff_gateway_storage(native, custody, Path(directory), lambda args: tree.replace(b'100644 blob ', b'100644 blob f', 1))
 
 
+class I5RuntimeCaptureDescriptorTests(unittest.TestCase):
+    def test_valid_first_and_mismatched_or_invalid_descriptors_are_refused(self):
+        digest='a'*64;pin={'uri':'gs://veyviz-staging_cloudbuild/source/i5-original17-current/'+digest+'.json','generation':'123','sha256':digest,'bytes':17};admission={'currentPrerequisite':{},'runtimeCaptureMembers':copy.deepcopy(pin)};recipe={'runtimeCaptureMembers':copy.deepcopy(pin)}
+        control.validate_i5_runtime_capture_descriptor(admission,recipe)
+        for mutation in ('different','generation','uri','bytes','no-current'):
+            control.validate_i5_runtime_capture_descriptor(admission,recipe);a=copy.deepcopy(admission);r=copy.deepcopy(recipe)
+            if mutation=='different':r['runtimeCaptureMembers']['generation']='124'
+            elif mutation=='generation':a['runtimeCaptureMembers']['generation']=r['runtimeCaptureMembers']['generation']='0'
+            elif mutation=='uri':a['runtimeCaptureMembers']['uri']=r['runtimeCaptureMembers']['uri']='gs://other/private'
+            elif mutation=='bytes':a['runtimeCaptureMembers']['bytes']=r['runtimeCaptureMembers']['bytes']=0
+            else:del a['currentPrerequisite']
+            reason='I5_RUNTIME_CAPSULE_ADMISSION_CHANGED' if mutation in ('different','no-current') else 'I5_RUNTIME_CAPSULE_REFUSED'
+            with self.assertRaisesRegex(ValueError,reason):control.validate_i5_runtime_capture_descriptor(a,r)
+
+
 if __name__ == '__main__':
     unittest.main()
 

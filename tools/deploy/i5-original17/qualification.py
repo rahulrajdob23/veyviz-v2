@@ -125,7 +125,7 @@ def selected_image_descriptor(descriptor, scope):
 def verify_phase_producer_request(name, request, provider, recipe, repo, run, executor_revision, steps_sha256):
     """Reconstruct all original17 producer steps from qualified executor bytes."""
     require(name in ('floor', 'drain', 'postDrain') and type(recipe) is dict and
-            set(recipe) == ({'baseline', 'scope', 'originalRequest', 'phaseInput', 'executorRevision', 'executorTree'} | ({'imageBinding'} if 'imageBinding' in recipe else set()) | ({'currentPrerequisite'} if 'currentPrerequisite' in recipe else set())) and
+            set(recipe) == ({'baseline', 'scope', 'originalRequest', 'phaseInput', 'executorRevision', 'executorTree'} | ({'imageBinding'} if 'imageBinding' in recipe else set()) | ({'currentPrerequisite'} if 'currentPrerequisite' in recipe else set()) | ({'runtimeCaptureMembers'} if 'runtimeCaptureMembers' in recipe else set())) and
             recipe['executorRevision'] == executor_revision and re.fullmatch('[a-f0-9]{40}',recipe['executorTree']) and
             run(['git','-C',str(repo),'rev-parse',executor_revision+'^{tree}']).decode().strip()==recipe['executorTree'],
             'I5_PHASE_PRODUCER_RECIPE_REQUIRED')
@@ -143,6 +143,7 @@ def verify_phase_producer_request(name, request, provider, recipe, repo, run, ex
                'i5-owner-read-drain.cjs','alerts-owner-barrier.cjs','original17-step5-drain.py',
                 'captured262.py','capture-material.py']
     if 'currentPrerequisite' in recipe:members.append('i5-current-prerequisite-verifier.cjs')
+    if 'runtimeCaptureMembers' in recipe:members.append('current-runtime-capsule.py')
     for name_part in members:
         member = 'tools/deploy/i5-original17/' + name_part
         path = root / member
@@ -165,10 +166,12 @@ def verify_phase_producer_request(name, request, provider, recipe, repo, run, ex
         canonical=lambda x:json.dumps(x,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
         require(type(current) is dict and current.get('kind')=='i5-current-prerequisite-binding-v1' and current.get('descriptorSha256')==hashlib.sha256(canonical(descriptor)).hexdigest() and scope.get('currentPrerequisiteSha256')==hashlib.sha256(canonical(current)).hexdigest(),'I5_CURRENT_PRODUCER_BINDING_CHANGED')
     else:require('currentPrerequisite' not in scope and 'currentPrerequisiteSha256' not in scope,'I5_CURRENT_BINDING_REFUSED')
+    if 'runtimeCaptureMembers' in recipe:
+        require('currentPrerequisite' in recipe,'I5_RUNTIME_CAPSULE_CURRENT_REQUIRED')
     spec = importlib.util.spec_from_file_location('i5_phase_reviewed_assembler', module_path)
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
     try:
-        expected = (module.assemble(baseline, scope_bytes, original, phase_input, image_request) if image_request is not None
+        expected = (module.assemble(baseline, scope_bytes, original, phase_input, image_request, recipe.get('runtimeCaptureMembers')) if image_request is not None
                     else module.assemble(baseline, scope_bytes, original, phase_input))
     except (AssertionError, KeyError, TypeError, ValueError) as error:
         raise ValueError('I5_PHASE_PRODUCER_RECONSTRUCTION_REFUSED') from error
@@ -275,7 +278,7 @@ def validate_i5_original17_qualification(admission, inputs, repo, run, steps_sha
                   'captured262-qualification.test.py','captured262-proof.py',
                   'derive-captured-inputs.cjs','derive-ledger-scope.cjs','prepare-captured262-cloud-inputs.cjs']
     if current_binding is not None:
-        members+=['current-capture-material.py','current-source-capsule.cjs','prepare-current-cloud-inputs.cjs',
+        members+=['current-capture-material.py','current-source-capsule.cjs','current-runtime-capsule.py','prepare-current-cloud-inputs.cjs',
                   'current-floor-source-fixture.cjs','current-floor-drain.test.py','carrier-execution-fixture.cjs',
                   'current-factory.test.py','i5-current-prerequisite-verifier.cjs','fixture-projection.cjs',
                   'assemble-original17-ledger.py','ledger-phase-scope.cjs','original17-step2-ledger.mjs',

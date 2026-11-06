@@ -6,6 +6,20 @@ import {fileURLToPath} from 'node:url';
 const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 export function sealOriginals({roots,publicKey,buildId,attempt}) {
   assert(/^[a-f0-9-]{36}$/.test(buildId)&&/^stg133-20261010-[a-f0-9-]{36}$/.test(attempt),'Exact runtime/build identity required');
+  return sealCore({roots,publicKey,buildId,attempt});
+}
+export function sealCurrentPrerequisiteOriginals({roots,publicKey,buildId,runId}) {
+  assert(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(buildId)&&/^i5-prerequisite-[a-f0-9]{32}$/.test(runId),'Exact current producer identity required');
+  const capture='/run/veyviz-private/capture-final-'+buildId,proof='/run/veyviz-private/capture-final-proof-'+buildId;
+  assert.deepEqual(roots,[capture,proof],'Exact current capture roots required');
+  const sealed=sealCore({roots,publicKey,buildId,attempt:runId});
+  const members=['history.before.json','history.after.json','values.before.json','manifest.before.yaml','hooks.before.yaml','workloads.before.json','runtime.before.private.json','stored-release.before.private.json','complete-capture-binding.json'];
+  assert.equal(sealed.inventory.length,members.length,'Exact current capture members required');
+  assert.deepEqual(sealed.inventory.map(x=>x.relative).sort(),members.sort(),'Exact current capture members required');
+  for(const row of sealed.inventory)assert.equal(row.root,row.relative==='complete-capture-binding.json'?proof:capture,'Current capture member root changed');
+  return sealed;
+}
+function sealCore({roots,publicKey,buildId,attempt}) {
   assert(Array.isArray(roots)&&roots.length>0&&roots.length<=4,'Explicit evidence roots required');
   const key=crypto.randomBytes(32),iv=crypto.randomBytes(12),files=[];let total=0;
   const walk=(directory,root)=>{

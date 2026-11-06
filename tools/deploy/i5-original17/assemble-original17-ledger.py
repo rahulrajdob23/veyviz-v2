@@ -7,7 +7,7 @@ def drain_step5_wrapper():
       "printf '%s' \"$I5_ORIGINAL_STEP5_B64\" | base64 -d | bash\n"+
       "python3 -c 'import base64,hashlib,os; b=base64.b64decode(os.environ[\"I5_STEP5_DRAIN_B64\"],validate=True); assert hashlib.sha256(b).hexdigest()==os.environ[\"I5_STEP5_DRAIN_SHA256\"]'\n"+
       "printf '%s' \"$I5_STEP5_DRAIN_B64\" | base64 -d | python3\n")
-def assemble(c, scope, base, phase_input=None, image_request=None):
+def assemble(c, scope, base, phase_input=None, image_request=None, runtime_capture_members=None):
     if not __debug__:
         raise ValueError('I5_ORIGINAL17_OPTIMIZED_INTERPRETER_REFUSED')
     s=json.loads(scope)
@@ -66,6 +66,14 @@ def assemble(c, scope, base, phase_input=None, image_request=None):
     overlay=json.dumps(s["overlay"] if s.get("phase") in ("drain","active") else {"images":{"operations-ledger-service":{"digest":floor}}},separators=(",",":")).encode()
     put(2,"LEDGER_OVERLAY_B64",b64(overlay))
     for i in (2,7,11,13):put(i,"LEDGER_OVERLAY_SHA256",sha(overlay));put(i,"LEDGER_SCOPE_B64",b64(scope));put(i,"LEDGER_SCOPE_SHA256",sha(scope))
+    if runtime_capture_members is not None:
+     assert s.get('currentPrerequisite') is not None,'I5_RUNTIME_CAPSULE_CURRENT_REQUIRED'
+     assert type(runtime_capture_members) is dict and set(runtime_capture_members)=={'uri','generation','sha256','bytes'},'I5_RUNTIME_CAPSULE_FIELDS'
+     pin=runtime_capture_members;assert re.fullmatch(r'[a-f0-9]{64}',pin['sha256']) and pin['uri']=='gs://veyviz-staging_cloudbuild/source/i5-original17-current/'+pin['sha256']+'.json' and type(pin['generation']) is str and re.fullmatch(r'[1-9][0-9]*',pin['generation']) and type(pin['bytes']) is int and 0<pin['bytes']<=32*1024*1024,'I5_RUNTIME_CAPSULE_REF'
+     raw=json.dumps(pin,sort_keys=True,separators=(',',':')).encode();put(0,'I5_RUNTIME_CAPTURE_MEMBERS_B64',b64(raw));put(0,'I5_RUNTIME_CAPTURE_MEMBERS_SHA256',sha(raw))
+     code=(D/'current-runtime-capsule.py').read_bytes();encoded=b64(code);parts=[encoded[i:i+8000] for i in range(0,len(encoded),8000)];assert 1<=len(parts)<=4,'I5_RUNTIME_CAPSULE_CODE_PARTS';put(0,'I5_RUNTIME_CAPSULE_CODE_PARTS',len(parts));
+     for index,part in enumerate(parts):put(0,'I5_RUNTIME_CAPSULE_CODE'+str(index+1)+'_B64',part)
+     put(0,'I5_RUNTIME_CAPSULE_CODE_SHA256',sha(code))
     current=s.get('currentPrerequisite')
     if current is not None:
      assert current.get('kind')=='i5-current-prerequisite-binding-v1' and selected is not None,'I5_CURRENT_BINDING_REQUIRED'
@@ -129,12 +137,12 @@ def assemble(c, scope, base, phase_input=None, image_request=None):
 
 if __name__ == '__main__':
     import sys
-    if len(sys.argv) not in (5,6,7):
+    if len(sys.argv) not in (5,6,7,8):
         raise SystemExit('usage: assemble-original17-ledger.py BASELINE.json SCOPE.json ORIGINAL_REQUEST.json OUTPUT.json [PHASE_INPUT.json [IMAGE_REQUEST_NATIVE.json]]')
     baseline = json.loads(pathlib.Path(sys.argv[1]).read_bytes())
     scope = pathlib.Path(sys.argv[2]).read_bytes()
     original = pathlib.Path(sys.argv[3]).read_bytes()
     output = pathlib.Path(sys.argv[4])
     with output.open('x', encoding='utf-8', newline='\n') as stream:
-        json.dump(assemble(baseline, scope, original, pathlib.Path(sys.argv[5]).read_bytes() if len(sys.argv)>=6 and sys.argv[5]!='-' else None, json.loads(pathlib.Path(sys.argv[6]).read_bytes()) if len(sys.argv)==7 else None), stream, indent=2)
+        json.dump(assemble(baseline, scope, original, pathlib.Path(sys.argv[5]).read_bytes() if len(sys.argv)>=6 and sys.argv[5]!='-' else None, json.loads(pathlib.Path(sys.argv[6]).read_bytes()) if len(sys.argv)>=7 else None, json.loads(pathlib.Path(sys.argv[7]).read_bytes()) if len(sys.argv)==8 else None), stream, indent=2)
         stream.write('\n')

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const {fetchAndVerify}=require('./i5-current-prerequisite-verifier.cjs');
+const {fetchAndVerify,verifyInflightEvidence}=require('./i5-current-prerequisite-verifier.cjs');
 const canon=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v),raw=x=>Buffer.from(canon(x)),sha=x=>crypto.createHash('sha256').update(x).digest('hex');
 function fixture(){
  const source={revision:'1'.repeat(40),tree:'2'.repeat(40)},runId='i5-prerequisite-'+'3'.repeat(32),id='11111111-1111-4111-8111-111111111111',account='projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com',gatewayDigest='sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a';
@@ -40,3 +40,15 @@ test('rejects a changed source tree after a valid example',()=>{const x=fixture(
 test('rejects missing archive checksum after a valid example',()=>{const x=fixture();fetchAndVerify(x.descriptor,x.io,()=>x.objects.get(x.descriptor.capture.uri+'#202'));x.descriptor.archive.md5='';x.archiveMetadata.md5_hash='';assert.throws(()=>fetchAndVerify(x.descriptor,x.io,()=>x.objects.get(x.descriptor.capture.uri+'#202')),/I5_CURRENT_ARCHIVE_CHECKSUM_REQUIRED/);});
 
 test('default fetch refuses an unauthenticated capture after a valid fixture',()=>{const x=fixture();assert.equal(fetchAndVerify(x.descriptor,x.io,()=>x.objects.get(x.descriptor.capture.uri+'#202')).kind,'i5-current-prerequisite-binding-v1');assert.throws(()=>fetchAndVerify(x.descriptor,x.io),/I5_CURRENT_SEALED_CAPTURE_REQUIRED/);});
+
+
+test('inflight evidence checks actual WORKING producer and never produces a terminal binding',()=>{
+ const x=fixture(),capture=JSON.parse(x.objects.get(x.descriptor.capture.uri+'#202')),workloads=JSON.parse(capture.workloadsRaw);
+ const input={descriptor:x.descriptor,requestBytes:x.objects.get(x.descriptor.producer.request.uri+'#201'),provider:x.provider,archiveMetadata:x.archiveMetadata,proofBytes:x.objects.get(x.descriptor.proof.uri+'#101'),proofMetadata:x.proofMetadata,workloads,expectedJobsBytes:x.objects.get(x.descriptor.expectedJobs.uri+'#203'),expectedIndexBytes:x.objects.get(x.descriptor.expectedIndexReadback.uri+'#204'),indexReadbackBytes:x.objects.get(x.descriptor.indexReadback.uri+'#205'),buildId:x.provider.id};
+ assert.equal(fetchAndVerify(x.descriptor,x.io,()=>x.objects.get(x.descriptor.capture.uri+'#202')).kind,'i5-current-prerequisite-binding-v1');
+ x.provider.status='WORKING';x.provider.steps[0].status='WORKING';delete x.provider.finishTime;
+ assert.throws(()=>fetchAndVerify(x.descriptor,x.io,()=>x.objects.get(x.descriptor.capture.uri+'#202')));
+ const value=verifyInflightEvidence(input);assert.equal(value.kind,'i5-current-prerequisite-inflight-evidence-v1');assert.equal(value.runtimeAcceptance,false);
+ workloads.items[0].metadata.labels['veyviz.io/i5-prerequisite-run']='i5-prerequisite-'+'9'.repeat(32);
+ assert.throws(()=>verifyInflightEvidence(input),/I5_CURRENT_JOB_RUN_CHANGED/);
+});
