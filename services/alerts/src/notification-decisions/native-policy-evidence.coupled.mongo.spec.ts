@@ -19,6 +19,10 @@ import {readKernelClockSample} from '../../../analytics/src/services/capture-clo
 import {RuleEpisodeOpenSchema,ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ResponsePolicyService} from '../response-policy/response-policy.service';
+import {AlertIncidentEntity,AlertIncidentSchema} from '../models/alert-incident.model';
+import {AlertEntity,AlertSchema} from '../models/alert.model';
+import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../models/alert-triage.model';
+import {ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema} from '../workflow/alerts-outbox.store';
 import {evaluateResponsePolicy} from '../response-policy/response-policy-evaluator';
 import {policy} from '../response-policy/response-policy.test-fixtures';
 import {locationKey,policyHash,type CaseState,type PolicyAuthority,type PolicyTransaction,type VerifiedInput} from '../response-policy/response-policy.contract';
@@ -135,6 +139,8 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     await analytics.model(MeasurementConfigHandoffReceiptEntity.name,MeasurementConfigHandoffReceiptSchema).createIndexes();
     for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS)await analytics.model(name,schema).createIndexes();
     await alerts.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).init();
+    alerts.model(AlertIncidentEntity.name,AlertIncidentSchema);alerts.model(AlertEntity.name,AlertSchema);
+    alerts.model(AlertTriageGenerationEntity.name,AlertTriageGenerationSchema);alerts.model(ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema);
     projector=new MeasurementConfigProjectionService(config);await projector.onModuleInit();handoff=await configuredHandoffOwnerFixture(uri,projector);
   });
   beforeEach(async()=>{
@@ -230,6 +236,11 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     await configure();await fresh('crowd',20,12);const opening=await original(),p=selected();
     const store=new MongoResponsePolicyStore(alerts),adapter=()=>new NativePolicyEvidenceAdapter(ports(),()=>wall);
     let prepared=await adapter().prepare(p,projection,opening);
+    // This suite declares the Alerts incident/opening association as a synthetic boundary;
+    // SOURCE completion and its real transaction are exercised in the separate owner suite.
+    const openingFact=prepared.inputs[0]?.fact;if(!openingFact)throw new Error('fixture_opening_fact_missing');
+    await alerts.collection('alert_incidents').insertOne({id:openingFact.incidentId,tenantId:p.tenantId,cameraId:openingFact.registryId,type:'person_down',ruleName:'Fixture rule'});
+    await alerts.collection('alerts').insertOne({id:openingFact.openingSourceId,tenantId:p.tenantId,cameraId:openingFact.registryId,incidentId:openingFact.incidentId,severity:openingFact.originalSeverity,type:'person_down'});
     const authority:PolicyAuthority={verifyMilestone:async()=>prepared.inputs,verifyExternal:async()=>null,authorizePolicy:async()=>true,
       validatePublication:async()=>true,verifyRetainedFact:async fact=>prepared.inputs.find(input=>input.fact.id===fact.id)??null,
       assertCurrent:async(_tx,input)=>prepared.inputs.includes(input)&&input.validUntil>wall};

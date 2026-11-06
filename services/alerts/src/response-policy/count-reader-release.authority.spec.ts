@@ -2,7 +2,7 @@ import type {ClientSession,Connection} from 'mongoose';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {CountReaderReleaseController} from './count-reader-release.controller';
 import {ConfiguredCountReaderReleaseAuthority} from './count-reader-release.authority';
-import type {CountReaderAdmission,CountReaderCompatibilityOwner} from './count-reader-compatibility.owner';
+import {CountReaderAdmissionSchema,type CountReaderAdmission,type CountReaderCompatibilityOwner} from './count-reader-compatibility.owner';
 
 describe('count reader private release capability â€” synthetic installed-record fixture',()=>{
   const keys=['D4_COUNT_READER_PERMIT','D4_COUNT_READER_COHORT','D4_COUNT_READER_CAPABILITY_SCOPE','INTERNAL_SERVICE_TOKEN','INTERNAL_SERVICE_TOKEN_FILE'] as const;
@@ -59,6 +59,10 @@ describe('count reader private release capability â€” synthetic installed-r
     const {bodyHash:_hash,installedSmoke:_smoke,...old}=admission,capabilityQualification={version:1 as const,kind:'installed_reader_capability_qualification' as const,reference:{ref:'probe',hash:'e'.repeat(64)},tenantId:'tenant-a',registryIds:['camera-a']},body={...old,mode:'controlled_detection_rows_v1' as const,capabilityQualification},controlled={...body,bodyHash:ruleEpisodeHash(body)},proof={...continuity(),version:2,capabilityQualification:capabilityQualification.reference} as Record<string,unknown>;delete proof.installedSmoke;
     process.env.D4_COUNT_READER_CAPABILITY_SCOPE=JSON.stringify({tenantId:'tenant-a',registryIds:['camera-a']});process.env.D4_COUNT_READER_PERMIT=JSON.stringify({...permit(),admission:controlled,continuity:proof});const authority=new ConfiguredCountReaderReleaseAuthority(connection),{internalToken,...requestBody}=request(),context={request:requestBody,internalToken};expect(await authority.prepare(controlled,context)).toBeDefined();
     process.env.D4_COUNT_READER_CAPABILITY_SCOPE=JSON.stringify({tenantId:'tenant-a',registryIds:['camera-b']});await expect(authority.prepare(controlled,context)).rejects.toThrow('count_reader_release_permit_required');
+  });
+
+  it('retains the original canonical admission bytes and hash without controlled fields',()=>{
+    const parsed=CountReaderAdmissionSchema.parse(admission);expect(parsed).toEqual(admission);const {bodyHash,...body}=parsed;expect(ruleEpisodeHash(body)).toBe(bodyHash);expect('capabilityQualification' in parsed).toBe(false);
   });
 
 });

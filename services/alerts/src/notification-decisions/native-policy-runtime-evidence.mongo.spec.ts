@@ -11,6 +11,7 @@ import {MeasurementRuleCountsService} from '../measurement-rule-counts/measureme
 import {countScope,scopeKey} from '../measurement-rule-counts/measurement-rule-counts.contract';
 import {MeasurementRuleCountsAnalyticsOwner} from '../measurement-rule-counts/measurement-rule-counts-analytics.owner';
 import {MeasurementRuleReadbackController} from '../../../analytics/src/services/measurement-rule-readback.controller';
+import {MeasurementV2OutboxService} from '../../../analytics/src/services/measurement-v2-outbox.service';
 import {ConfiguredPolicyRecovery} from './configured-policy-recovery';
 import {ResponsePolicyTaskClosureOwner} from '../response-policy/response-policy-task-closure.owner';
 import {ResponsePolicyStaffOutboxDispatcher} from '../response-policy/response-policy-staff-outbox-dispatcher';
@@ -140,7 +141,7 @@ import type {CaseState} from '../response-policy/response-policy.contract';
 
 jest.mock('../../../analytics/src/services/capture-clock-sample',()=>({...jest.requireActual('../../../analytics/src/services/capture-clock-sample'),readKernelClockSample:jest.fn()}));
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANALYTICS_V2_MONGO_URI;
-(uri&&analyticsUri?describe:describe.skip)('native current runtime evidence — coupled owner transactions, Cloud only',()=>{
+(uri&&analyticsUri?describe:describe.skip)('native current runtime evidence ï¿½ coupled owner transactions, Cloud only',()=>{
   const dbName=`i4_runtime_alerts_${randomUUID().replaceAll('-','')}`,tenantId='tenant-a',registryId='resource-a',previous={...process.env};
   let connection:Connection,native:NativePolicyRuntimeWriterFixture,wall:jest.SpyInstance,start:number,now:number;
   const driverSessionSpies=new Map<Connection,jest.SpyInstance>();
@@ -310,7 +311,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       topology=new ResponsePolicyTopologyScope(routes);topology.bindLedgerSources((ledgerRuntime as any).ledgerPolicyCapability());if(healthApprovals)topology.bindExternalSources(healthApprovals);
       Reflect.set(topology,'client',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
   }
-  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'|'predicate'|'predicate_unknown'|'visit'){
+  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'|'predicate'|'predicate_unknown'|'visit',countFirstHold=false){
     if(scenario&&scenario!=='ledger'&&scenario!=='resolution'&&scenario!=='predicate'&&scenario!=='predicate_unknown'){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
     if(scenario==='visit'&&visitVariant==='unrelated_native'){await native.addRegistry('resource-c');allowed=[registryId,'resource-b','resource-c'];}
     visitNativeRegistry=scenario==='visit'&&visitVariant==='unrelated_native'?'resource-c':registryId;
@@ -439,13 +440,50 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         'payload.episodeId':opening.milestone.episodeId,'payload.operationSequence':{$gt:1}}).sort({'payload.operationSequence':1}).lean().exec();
       predicateMilestones=laterRows.map((row:any)=>RuleMilestoneV1Schema.parse(row.payload));
       if(!predicateMilestones.length)throw new Error('fixture_predicate_milestone_missing');predicateLater=predicateMilestones.at(-1);
-      const counts=fixtureMountedCounts!.counts,scope=countScope(opening.milestone);
-      await counts.accept(opening.milestone,{});for(const item of predicateMilestones)await counts.accept(item,{});
-      for(let attempt=0;attempt<predicateMilestones.length+1;attempt++)await counts.reconcile(scope);
-      expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','head'))).toMatchObject({through:predicateMilestones.length+1,pending:true});
-      expect(await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND})).toBe(0);
     }
-    const opened=await app.openRuleEpisode(opening.open),eventId=ruleEpisodeEventId(opening.open,'open');
+    if(countFirstHold){
+      if(scenario!=='predicate')throw new Error('fixture_count_first_scope');
+      const counts=fixtureMountedCounts!.counts,scope=countScope(opening.milestone);
+      await counts.accept(opening.milestone,{});for(let attempt=0;attempt<4;attempt++)await counts.reconcile(scope);
+      const eventId=ruleEpisodeEventId(opening.open,'open'),historical=await connection.model<AlertEntity>(AlertEntity.name).findOne({tenantId,id:eventId}).lean<AlertEntity>().exec();
+      expect(historical?.i4SourceCapture).toBeUndefined();expect(historical?.payload).toHaveProperty('measurementRuleCounts');
+      await expect(app.openRuleEpisode(opening.open)).rejects.toThrow('notification_source_replay_unavailable');
+      expect(await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND})).toBe(0);
+      expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe(0);expect(await jobs().countDocuments()).toBe(0);return;
+    }
+    let opened:Awaited<ReturnType<AppService['openRuleEpisode']>>|undefined;
+    if(scenario==='predicate'||scenario==='predicate_unknown'){
+      const counts=fixtureMountedCounts!.counts,scope=countScope(opening.milestone),outbox=new MeasurementV2OutboxService(native.connection);
+      const actionIntake=new ConfiguredActionIntake(connection),sent:string[]=[];
+      Reflect.set(actionIntake,'client',{send:({cmd}:{cmd:string},input:unknown)=>from(native.read(cmd,input)),close:()=>undefined});
+      const sender=async(command:string,payload:Record<string,unknown>):Promise<unknown>=>{
+        sent.push(command);
+        if(command==='alerts.rule-episode.open'){opened=await app.openRuleEpisode(payload as unknown as Parameters<AppService['openRuleEpisode']>[0]);return opened;}
+        if(command==='alerts.rule-episode.observe')return app.observeRuleEpisode(payload as unknown as Parameters<AppService['observeRuleEpisode']>[0]);
+        if(command==='alerts.measurement.configured-action.accept.v1')return actionIntake.accept(payload.body);
+        if(command==='alerts.rule-milestone.accept.v1'){
+          expect(opened?.data.incidentId).toBeTruthy();expect(await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND})).toBeGreaterThan(0);
+          return counts.accept(payload,{});
+        }
+        throw new Error('fixture_unexpected_analytics_outbox_command');
+      };
+      try{
+        // The actual Analytics outbox must not deliver a sibling while its original opening is unacknowledged.
+        const firstCommands:string[]=[];expect(await outbox.drainOnce(async command=>{firstCommands.push(command);throw new Error('fixture_opening_transport_unavailable');},Date.now())).toBe(false);expect(firstCommands).toEqual(['alerts.rule-episode.open']);
+        for(let attempt=0;attempt<12;attempt++)await outbox.drainOnce(sender,Date.now());
+        expect(sent).not.toContain('alerts.rule-milestone.accept.v1');expect(opened).toBeUndefined();
+        expect(await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND})).toBe(0);
+        for(let attempt=0;attempt<128;attempt++){
+          const remaining=await native.model('AnalyticsBusinessOutbox').countDocuments({protocol:'rule_milestone_v1',registryId,'payload.episodeId':opening.milestone.episodeId,status:{$ne:'delivered'}});
+          if(!remaining)break;await outbox.drainOnce(sender,Date.now()+120000);
+        }
+        expect(sent.indexOf('alerts.rule-episode.open')).toBeGreaterThanOrEqual(0);expect(sent.indexOf('alerts.rule-milestone.accept.v1')).toBeGreaterThan(sent.indexOf('alerts.rule-episode.open'));
+        expect(await native.model('AnalyticsBusinessOutbox').countDocuments({protocol:'rule_milestone_v1',registryId,'payload.episodeId':opening.milestone.episodeId,status:{$ne:'delivered'}})).toBe(0);
+        for(let attempt=0;attempt<predicateMilestones.length+1;attempt++)await counts.reconcile(scope);
+        expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','head'))).toMatchObject({through:predicateMilestones.length+1,pending:true});
+      }finally{actionIntake.onModuleDestroy();await outbox.onModuleDestroy();}
+    }else opened=await app.openRuleEpisode(opening.open);
+    if(!opened)throw new Error('fixture_opening_delivery_missing');const eventId=ruleEpisodeEventId(opening.open,'open');
     if(scenario==='health'){
       const reader=new PolicyCoverageImmutableReader(native.connection),client={send:({cmd}:{cmd:string},payload:any)=>{const {internalToken:_token,...body}=payload;
         return from((cmd==='analytics.policy-coverage.immutable-interval.read.v1'?reader.read(body):reader.transition(body)).then(data=>({data})));},close:()=>undefined};
@@ -791,6 +829,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       expect((await state()).facts.filter(fact=>fact.registryId==='resource-b')).toHaveLength(1);
       await child.reconcileOpening(scope);expect((await state()).facts.filter(fact=>fact.registryId==='resource-b')).toHaveLength(1);
     }finally{authority.onModuleDestroy();intake.onModuleDestroy();join.onModuleDestroy();}
+  },240000);
+  it('holds a Count-first historical opening rather than promoting it to SOURCE',async()=>{
+    await closeNative();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);await useOwnedDriverSessions(native.connection,native.name,/^i4_runtime_native_[a-f0-9]{32}$/);
+    process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
+    await setup('drawing','occurrence','predicate',true);
   },240000);
   it('uses actual Count and SOURCE owners for a later ANY predicate and sends one pinned sequence stage',async()=>{
     await closeNative();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);await useOwnedDriverSessions(native.connection,native.name,/^i4_runtime_native_[a-f0-9]{32}$/);

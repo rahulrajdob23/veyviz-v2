@@ -59,8 +59,9 @@ export class CountReaderCompatibilityOwner{
   }finally{await session.endSession();}}
   /** Read-only installed owner capability; no canonical row, admission or physical observation is created. */
   async capability(scope:{tenantId:string;registryIds:string[]},prepareId:string){
-    const incident=this.connection.models[AlertIncidentEntity.name],alert=this.connection.models[AlertEntity.name],generations=this.connection.models[AlertTriageGenerationEntity.name];
-    if(!incident?.schema.path('sourceAssociationMode')||!alert?.schema.path('id')||!alert.schema.path('cameraId')||!generations)throw unavailable();
+    const incident=this.connection.models[AlertIncidentEntity.name],alert=this.connection.models[AlertEntity.name],registeredGenerations=this.connection.models[AlertTriageGenerationEntity.name];
+    if(!incident?.schema.path('sourceAssociationMode')||!alert?.schema.path('id')||!alert.schema.path('cameraId')||!registeredGenerations)throw unavailable();
+    const generations=this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
     const session=await this.connection.startSession();try{
       const result=await session.withTransaction(async()=>{
         const tenant=await generations.findOne({tenantId:scope.tenantId}).session(session).lean().exec();if(!tenant||tenant.i4EverAdmitted!==true)throw unavailable();assertWorkspaceActive(tenant);
@@ -87,7 +88,7 @@ export class CountReaderCompatibilityOwner{
       const previous=await this.rows.findOne(key).session(session).lean().exec(),headRow=await this.rows.findOne({...scope,kind:'d4.reader-head',key:'head'}).session(session).lean().exec();
       const head=headRow?headSchema.parse(headRow.data):null;
       if(previous){if(ruleEpisodeHash(previous.data)!==ruleEpisodeHash(input)||!head||head.status!=='active'||head.generation!==input.generation||head.admissionId!==input.admissionId||head.admissionHash!==input.bodyHash)throw unavailable();return {status:'duplicate' as const};}
-      if(input.generation!==(head?.generation??0)+1)throw unavailable();
+      if(head&&head.status!=='revoked')throw unavailable();if(input.generation!==(head?.generation??0)+1)throw unavailable();
       await this.rows.create([{...key,data:input}],{session});
       const next={generation:input.generation,status:'active',admissionId:input.admissionId,admissionHash:input.bodyHash,cohortHash:ruleEpisodeHash(input.cohort)};
       const changed=await this.rows.updateOne({...scope,kind:'d4.reader-head',key:'head',...(headRow?{_id:headRow._id,data:headRow.data}:{})},

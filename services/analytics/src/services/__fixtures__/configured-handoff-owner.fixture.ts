@@ -21,6 +21,6 @@ export async function configuredHandoffOwnerFixture(uri:string,projector:Measure
     async reset(){for(const model of Object.values(connection.models))await model.deleteMany({});
       process.env.INTERNAL_SERVICE_TOKEN='fixture-config-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;},
     async close(){alerts.onModuleDestroy();if(connection.name!==dbName||!/^i4_fixture_alerts_[a-f0-9]{32}$/.test(dbName))
-      throw new Error('Owned fixture database identity changed');await connection.dropDatabase();await connection.close();},
+      throw new Error('Owned fixture database identity changed');let dropFailed=false;try{await connection.getClient().db(dbName).dropDatabase();}catch(error){dropFailed=true;throw error;}finally{try{await connection.close();}catch(error){if(!dropFailed)throw error;}}},
   };
 }

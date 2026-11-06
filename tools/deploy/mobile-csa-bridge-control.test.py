@@ -1,4 +1,4 @@
-"""Run only in the authorized Cloud checks; external commands and POST are fakes."""
+"""Cloud-only control checks; Cloud API calls and deployment POST are fakes."""
 import copy
 import base64
 import datetime
@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 from pathlib import Path
 import tempfile
 import tarfile
@@ -4414,6 +4415,123 @@ class StaffGatewayStorageTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class I5QualifiedSuccessorBindingTests(unittest.TestCase):
+    setUp = BridgeControlTests.setUp
+    seal = BridgeControlTests.seal
+    seal_proof = BridgeControlTests.seal_proof
+    send = BridgeControlTests.send
+    submit = BridgeControlTests.submit
+    prepare_i5 = I5TwoPhaseCapsuleTests.prepare_i5
+
+    def prepare_qualified(self, phase='floor'):
+        self.prepare_i5(phase)
+        fixtures = Path(os.environ.get('I5_SUCCESSOR_FIXTURES', '/workspace/i5-successor-fixtures'))
+        self.image_request = (fixtures / 'image-build-request.original.json').read_bytes()
+        self.image_provider = (fixtures / 'provider.json').read_bytes()
+        self.image_proof = (fixtures / 'image-defaults.safe.json').read_bytes()
+        binding = dict(control.I5_QUALIFIED_LEDGER_BINDING)
+        self.assertEqual(control.digest(self.image_request), binding['requestSha256'])
+        self.assertEqual(control.digest(self.image_proof), binding['proofSha256'])
+        self.assertEqual(json.loads(self.image_provider)['id'], binding['providerId'])
+        helper = Path(__file__).parent / 'i5-original17/i5-successor-image-verifier.cjs'
+        self.helper = self.repo / 'tools/deploy/i5-original17/i5-successor-image-verifier.cjs'
+        self.helper.parent.mkdir(parents=True, exist_ok=True)
+        self.helper.write_bytes(helper.read_bytes())
+        def pin(name, raw):
+            target = self.repo / name
+            target.write_bytes(raw)
+            return {'path': str(target), 'sha256': control.digest(raw)}
+        self.pin = pin
+        raw = (json.dumps(binding, sort_keys=True, separators=(',', ':')) + '\n').encode()
+        self.assertEqual(control.digest(raw), control.I5_QUALIFIED_LEDGER_BINDING_FILE_SHA256)
+        member = {'binding': pin('selected-image-binding.json', raw), 'request': pin('reviewed-image-request.json', self.image_request), 'requestNative': dict(control.I5_QUALIFIED_LEDGER_REQUEST_NATIVE)}
+        image = self.i5_plan['images']['operations-ledger-service']
+        image.update(sourceRevision=binding['sourceRevision'], providerNative=pin('official-image-provider.json', self.image_provider), buildConfig=member['request'], toDigest=binding[phase + 'Digest'])
+        if phase == 'active':
+            image['fromDigest'] = binding['floorDigest']
+            closure = json.loads(control.fresh_bytes(self.i5_plan['floorClosure']))
+            closure.update(ledgerDigest=binding['floorDigest'], ledgerSourceRevision=binding['sourceRevision'])
+            self.i5_plan['floorClosure'] = pin('successor-floor.json', json.dumps(closure).encode())
+        self.i5_plan['gatewayBaselineDigest'] = control.I5_QUALIFIED_GATEWAY_BASELINE
+        self.admission['imageBinding'] = member
+        self.admission['capsulePlan'] = pin('successor-plan.json', json.dumps(self.i5_plan, sort_keys=True).encode())
+        proof = json.loads(control.fresh_bytes(self.admission['qualification']['proof']))
+        proof.update(planSha256=self.admission['capsulePlan']['sha256'], imageBindingSha256=control.I5_QUALIFIED_LEDGER_BINDING_SHA256)
+        self.admission['qualification']['proof'] = pin('successor-qualified.json', json.dumps(proof).encode())
+        self.seal()
+
+    def run_command(self, args):
+        if args[0] == 'git' and args[-1].endswith(':tools/deploy/i5-original17/i5-successor-image-verifier.cjs'):
+            self.calls.append(args)
+            return self.helper.read_bytes()
+        if args[0] == 'node':
+            self.calls.append(args)
+            # This is the stdlib-only control verifier, executed inside Cloud qualification.
+            return subprocess.check_output(args, timeout=60, stderr=subprocess.PIPE)
+        if args[0] == control.GCLOUD and args[1:3] == ['builds', 'describe']:
+            self.calls.append(args)
+            self.assertEqual(args[3], control.I5_QUALIFIED_LEDGER_BINDING['providerId'])
+            return self.image_provider
+        if args[0] == control.GCLOUD and args[1:3] == ['storage', 'cat']:
+            reference = args[3]
+            if reference == control.I5_QUALIFIED_LEDGER_REQUEST_NATIVE['uri'] + '#' + control.I5_QUALIFIED_LEDGER_REQUEST_NATIVE['generation']:
+                self.calls.append(args)
+                return self.image_request
+            expected = 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/' + control.I5_QUALIFIED_LEDGER_BINDING['providerId'] + '/image-defaults.safe.json#' + control.I5_QUALIFIED_LEDGER_BINDING['proofGeneration']
+            if reference == expected:
+                self.calls.append(args)
+                return self.image_proof
+        return BridgeControlTests.run_command(self, args)
+
+    def assert_successor_once(self, phase):
+        self.prepare_qualified(phase)
+        self.assertTrue(self.submit()['submitted'])
+        self.assertEqual(self.posts, [self.request])
+        with self.assertRaisesRegex(ValueError, 'PRIOR_SUBMISSION'):
+            self.submit()
+        self.assertEqual(self.posts, [self.request])
+
+    def test_qualified_floor_submits_exact_request_once(self):
+        self.assert_successor_once('floor')
+
+    def test_qualified_active_submits_exact_request_once(self):
+        self.assert_successor_once('active')
+
+    def test_phase_and_predecessor_negatives_start_from_a_valid_successor(self):
+        self.prepare_qualified('active')
+        control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        original = copy.deepcopy(self.i5_plan)
+        for field, wrong, expected in [('toDigest', control.I5_QUALIFIED_LEDGER_BINDING['floorDigest'], 'I5_SUCCESSOR_PHASE_DIGEST_CHANGED'), ('fromDigest', 'sha256:' + '1' * 64, 'I5_SUCCESSOR_ACTIVE_PREDECESSOR_CHANGED')]:
+            with self.subTest(field=field):
+                bad = copy.deepcopy(original)
+                bad['images']['operations-ledger-service'][field] = wrong
+                admission = copy.deepcopy(self.admission)
+                admission['capsulePlan'] = self.pin('changed-phase.json', json.dumps(bad).encode())
+                with self.assertRaisesRegex(ValueError, expected):
+                    control.validate(self.inputs, admission, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
+
+    def test_official_defaults_and_retained_request_tamper_are_specific(self):
+        self.prepare_qualified()
+        control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        original = self.image_proof
+        self.image_proof += b' '
+        with self.assertRaisesRegex(ValueError, 'I5_SUCCESSOR_OFFICIAL_DEFAULT_PROOF_CHANGED'):
+            control.validate(self.inputs, self.admission, self.repo, self.now, self.run_command)
+        self.image_proof = original
+        bad = copy.deepcopy(self.admission)
+        bad['imageBinding']['requestNative']['generation'] = '1'
+        with self.assertRaisesRegex(ValueError, 'I5_SUCCESSOR_REQUEST_STORAGE_CHANGED'):
+            control.validate(self.inputs, bad, self.repo, self.now, self.run_command)
+        binding = dict(control.I5_QUALIFIED_LEDGER_BINDING)
+        binding['floorDigest'], binding['activeDigest'] = binding['activeDigest'], binding['floorDigest']
+        bad = copy.deepcopy(self.admission)
+        bad['imageBinding']['binding'] = self.pin('swapped-binding.json', json.dumps(binding).encode())
+        with self.assertRaisesRegex(ValueError, 'I5_SUCCESSOR_REVIEWED_BINDING_REQUIRED'):
+            control.validate(self.inputs, bad, self.repo, self.now, self.run_command)
+        self.assertEqual(self.posts, [])
 
 
 class I5Original17ClosedRecipeTests(unittest.TestCase):

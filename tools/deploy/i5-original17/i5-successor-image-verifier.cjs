@@ -22,7 +22,7 @@ function verify({requestBytes,requestSha256,provider,proofBytes,proofSha256,proo
  assert(Object.keys(proof).sort().join(',')==='buildId,images,kind,sourceRevision,sourceTree'&&proof.kind==='i5-ledger-image-default-inspection-v1'&&proof.buildId===id&&proof.sourceRevision===sourceRevision&&proof.sourceTree===sourceTree&&Array.isArray(proof.images)&&proof.images.length===2,'I5_SUCCESSOR_DEFAULT_PROOF_REFUSED');
  for(const [i,phase,want] of [[0,'floor','false'],[1,'active','true']]){const row=proof.images[i];assert(Object.keys(row).sort().join(',')==='configDigest,phase,reservationDefault'&&row.phase===phase&&row.reservationDefault===want&&digest.test(row.configDigest||''),'I5_SUCCESSOR_DEFAULT_CHANGED');}
  assert.notEqual(proof.images[0].configDigest,proof.images[1].configDigest,'I5_SUCCESSOR_DEFAULT_CONFIG_EQUAL');
- return {kind:'i5-successor-ledger-image-binding-v1',sourceRevision,sourceTree,providerId:id,requestSha256,proofSha256,proofGeneration,floorDigest:byName.get(names[0]),activeDigest:byName.get(names[1])};
+ return {kind:'i5-ledger-image-binding-v1',variant:'qualified_successor',sourceRevision,sourceTree,providerId:id,requestSha256,proofSha256,proofGeneration,floorDigest:byName.get(names[0]),activeDigest:byName.get(names[1])};
 }
 function fetchAndVerify({requestBytes,requestSha256,providerId,proofUri,proofGeneration,proofSha256,sourceRevision,sourceTree},run){
  assert(/^[a-f0-9-]{36}$/.test(providerId||''),'I5_SUCCESSOR_PROVIDER_ID_REFUSED');

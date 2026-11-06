@@ -146,7 +146,9 @@ it('shows owner-read names in the ordinary queue detail only for the same event 
  jest.mocked(listOperationsExceptions).mockResolvedValue([row]);
  jest.mocked(readOperationsTaskCapabilities).mockResolvedValue({available:true,actions:[{action:'accept',evidenceRefs:{}}]});
  jest.mocked(readOperationsException).mockResolvedValue({...row,taskLabels:[{id:'private-owner',label:'Owner Name'}]});
- await act(async()=>{root.render(<OperationsLedgerWorkspace />);for(let i=0;i<8;i++)await Promise.resolve();});
+ await act(async()=>{root.render(<OperationsLedgerWorkspace />);});
+ await act(async()=>{for(let i=0;i<8;i++)await Promise.resolve();});
+ expect(listOperationsExceptions).toHaveBeenCalledWith({limit:'100'});expect(host.textContent).toContain('Private staff response');
  const button=Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Review');expect(button).toBeDefined();
  await act(async()=>{button!.click();for(let i=0;i<8;i++)await Promise.resolve();});
  expect(readOperationsException).toHaveBeenCalledWith('event-a',expect.any(AbortSignal));

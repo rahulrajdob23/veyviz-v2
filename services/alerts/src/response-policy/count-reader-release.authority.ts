@@ -83,7 +83,7 @@ export class ConfiguredCountReaderReleaseAuthority implements CountReaderRelease
     let next:z.infer<typeof installed>;
     if('cohort' in input){
       next={generation:input.generation,admissionId:input.admissionId,admissionHash:input.bodyHash,status:'active',cohort:input.cohort,continuity:this.configuration().permit.continuity,continuityHash:ruleEpisodeHash(this.configuration().permit.continuity)};
-      if(old&&ruleEpisodeHash(old)!==ruleEpisodeHash(next)&&input.generation!==old.generation+1)return false;
+      if(old&&ruleEpisodeHash(old)!==ruleEpisodeHash(next)&&(old.status!=='revoked'||input.generation!==old.generation+1))return false;
       if(!old&&input.generation!==1)return false;
     }else{
       if(!old||old.admissionId!==input.admissionId||old.admissionHash!==input.admissionHash)return false;

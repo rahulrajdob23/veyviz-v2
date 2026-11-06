@@ -134,3 +134,13 @@ const nativeDrainNegatives=[
 for(const [name,mutate,reason]of nativeDrainNegatives)test('native DRAIN refuses '+name+' at its intended boundary',()=>{
  const a=nativeDrainFixture();assert.equal(comparator.checkI5Native(a).passed,true);mutate(a);const r=comparator.checkI5Native(a);assert.equal(r.passed,false);assert.equal(r.failures.length,1);assert.equal(r.failures[0].message.split('\n')[0],reason);
 });
+
+const successorFixtureBinding={"activeDigest":"sha256:199cca4ea03330d8ff4f2abccc04bc971505c622858c204f8f41239a554493fc","floorDigest":"sha256:091c878dbf43142c6a208a96f9caeb959a6a45320f6affd48e5b8654948918c8","kind":"i5-ledger-image-binding-v1","proofGeneration":"1793941824268062","proofSha256":"ad0f7b93a9d502efff1e3375885d58084b97fa74527f3fd44c0b01f4f3bdf20b","providerId":"81b98614-aaf1-4731-9bed-0a7258509404","requestSha256":"e535bb01c511094a17b97d6f250f3d133d44bf1c7d22954aed03120bdff86328","sourceRevision":"1942194f19c3044774591ebec6b84627cb1154d8","sourceTree":"d917201e73cf318b03667d15e06f72221f64403c","variant":"qualified_successor"};
+test('DRAIN uses the same verified successor floor and refuses altered binding',()=>{
+ const f=drainFixture(),binding=copy(successorFixtureBinding),scope={imageBinding:binding,imageBindingSha256:'b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7'};
+ for(const parts of [f.baseline,f.after])parts.manifest.find(x=>x.kind==='Deployment'&&x.metadata.name==='operations-ledger-service').spec.template.spec.containers.find(x=>x.name==='operations-ledger-service').image='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/operations-ledger-service@'+binding.floorDigest;
+ f.drain.baselineValues.images['operations-ledger-service'].digest=binding.floorDigest;f.drain.candidateValues.images['operations-ledger-service'].digest=binding.floorDigest;
+ const check=(s,official)=>compareLedgerCarrier(f.baseline,f.after,binding.floorDigest,binding.floorDigest,f.job,'drain',f.drain,s,official);
+ assert.equal(check(scope,copy(binding)).passed,true);const bad=copy(binding);bad.activeDigest='sha256:'+'0'.repeat(64);assert.throws(()=>check(scope,bad),/I5_IMAGE_OFFICIAL_BINDING_CHANGED/);
+ const altered=copy(scope);altered.imageBinding.floorDigest='sha256:'+'0'.repeat(64);assert.throws(()=>check(altered,binding),/I5_IMAGE_BINDING_CHANGED/);
+});

@@ -107,6 +107,10 @@ def validate_i5_original17_qualification(admission, inputs, repo, run, steps_sha
     local = pinned(q['proof'])
     require(remote == local and hashlib.sha256(remote).hexdigest() == output['sha256'] == q['proof']['sha256'] and int(metadata.get('size', -1)) == len(remote), 'I5_QUALIFICATION_RETAINED_OUTPUT_CHANGED')
     proof = decoded(remote)
+    if 'imageBinding' in admission:
+        require(proof.get('imageBindingSha256') == 'b5f7ddef14caf2e6d56c8676df28035df29867b3feb81984f9e6a39539390bb7', 'I5_QUALIFICATION_IMAGE_BINDING_CHANGED')
+    else:
+        require('imageBindingSha256' not in proof, 'I5_QUALIFICATION_LEGACY_BINDING_REFUSED')
     source_plan = pinned(admission['recipe']['qualificationPlan'])
     actual_plan = pinned(admission['capsulePlan'])
     stable = stable_qualification_plan_sha256(source_plan)
