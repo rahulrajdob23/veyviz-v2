@@ -275,7 +275,8 @@ assert r.wasSuccessful() and r.testsRun==4 and not r.skipped
 PY
 ) > "$$diag/verify.log" 2>&1
 rc=$$?; printf %s "$$rc" > /workspace/results/successor-image-proof.status; exit 0"""
-    anchor_name='write-strict-phase-proof' if phase else 'complete262-native-derivation-and-request-validation'
+    current=admission.get('currentPrerequisite') is not None
+    anchor_name='write-strict-phase-proof' if phase else ('current-native-derivation-and-request-validation' if current else 'complete262-native-derivation-and-request-validation')
     anchor=next(i for i,item in enumerate(request['steps']) if item['id']==anchor_name)
     volume=[{'name':'veyviz-private','path':'/run/veyviz-private'}]
     request['steps'].insert(anchor,{'id':'fetch-official-successor-image','name':cloud,'entrypoint':'bash','args':['-c',fetch],'env':['BUILD_ID=${BUILD_ID}'],'volumes':volume})
@@ -321,7 +322,7 @@ printf %s "$$rc" > /workspace/results/successor-image-marker.status; exit 0"""
     request['steps'].insert(anchor,{'id':'mark-verified-successor-image','name':node,'entrypoint':'bash','args':['-c',marker],'env':['BUILD_ID=${BUILD_ID}','I5_SELECTED_PROOF_NAME='+('phase-proof.json' if phase else 'proof.json')],'volumes':volume})
     for step in request['steps']:
         if step['id']=='require-complete-source-proof':step['args'][-1]+='; test "$$(cat /workspace/results/successor-image-fetch.status)" = 0; test "$$(cat /workspace/results/successor-image-proof.status)" = 0; test "$$(cat /workspace/results/successor-image-marker.status)" = 0'; step['args'][-1]+='; for name in successor-diagnostic-key successor-diagnostic-seal successor-diagnostic-retain successor-diagnostic-cleanup; do test "$$(cat /workspace/results/$$name.status)" = 0; done'
-    if not phase:
+    if not phase and not current:
         selected=r'''set +e
 printf 1 > /workspace/results/selected-source.status
 ( set -euo pipefail; umask 077
@@ -408,6 +409,174 @@ printf %s "$$?" > /workspace/results/selected-cleanup.status; exit 0'''
     return request
 
 
+def _build_current_qualification_request(admission, inputs, read_pin):
+    recipe=admission['recipe'];current=admission.get('currentPrerequisite')
+    if current is None or recipe.get('currentPrerequisite')!=current:raise ValueError('I5_CURRENT_QUALIFICATION_DESCRIPTOR_CHANGED')
+    if admission.get('imageBinding') is None or recipe.get('imageBinding')!=admission['imageBinding']:raise ValueError('I5_QUALIFICATION_IMAGE_DESCRIPTOR_CHANGED')
+    controls={key:read_pin(pin) for key,pin in [('descriptor',current),('baseline',recipe['baseline']),('scope',recipe['scope']),('plan',recipe['qualificationPlan'])]}
+    baseline,scope,plan=[json.loads(controls[key]) for key in ('baseline','scope','plan')]
+    binding=scope.get('currentPrerequisite')
+    canonical=lambda value:json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
+    if (type(binding) is not dict or scope.get('currentPrerequisiteSha256')!=hashlib.sha256(canonical(binding)).hexdigest() or
+        binding.get('descriptorSha256')!=hashlib.sha256(canonical(json.loads(controls['descriptor']))).hexdigest()):raise ValueError('I5_CURRENT_PRODUCER_BINDING_CHANGED')
+    if (plan.get('kind')!='i5-original17-current-floor-plan-v1' or plan.get('phase')!='floor' or
+        type(baseline.get('baselineRevision')) is not int or baseline['baselineRevision']<262 or
+        plan.get('baselineRevision')!=baseline['baselineRevision'] or plan.get('requestSha256')!=inputs['sha256'] or
+        plan.get('source')!=admission['source']):raise ValueError('I5_CURRENT_FLOOR_PLAN_REQUIRED')
+    capsule=recipe.get('currentSourceFixture')
+    if type(capsule) is not dict or set(capsule)!={'privateMembers'}:raise ValueError('I5_CURRENT_SOURCE_FIXTURE_REQUIRED')
+    obj=capsule['privateMembers']
+    if (type(obj) is not dict or set(obj)!={'uri','generation','sha256','bytes'} or
+        not re.fullmatch(r'gs://veyviz-staging_cloudbuild/source/i5-original17-current/[a-f0-9]{64}\.json',obj.get('uri','')) or
+        not re.fullmatch(r'[1-9][0-9]*',obj.get('generation','')) or not re.fullmatch(r'[a-f0-9]{64}',obj.get('sha256','')) or
+        type(obj.get('bytes')) is not int or not 0<obj['bytes']<=32<<20):raise ValueError('I5_CURRENT_SOURCE_OBJECT_PIN_REQUIRED')
+    if not obj['uri'].endswith('/'+obj['sha256']+'.json'):raise ValueError('I5_CURRENT_SOURCE_OBJECT_NAME_CHANGED')
+    if not re.fullmatch(r'gs://veyviz-staging_cloudbuild/source/[^\s\x00\x27\x22#]+',inputs.get('uri','')) or not re.fullmatch(r'[1-9][0-9]*',inputs.get('generation','')):raise ValueError('I5_CURRENT_REQUEST_OBJECT_PIN_REQUIRED')
+    representative=recipe.get('representative259')
+    if type(representative) is not dict or set(representative)!={'baseline','scope','qualificationPlan','requestSha256'}:raise ValueError('I5_CURRENT_REPRESENTATIVE_REQUIRED')
+    if json.loads(read_pin(representative['baseline'])).get('baselineRevision')!=259 or not re.fullmatch('[a-f0-9]{64}',representative.get('requestSha256','')):raise ValueError('I5_CURRENT_REPRESENTATIVE_REQUIRED')
+    legacy=copy.deepcopy(admission)
+    for key in ('imageBinding','currentPrerequisite'):legacy.pop(key,None)
+    for key in ('representative259','currentPrerequisite','currentSourceFixture','imageBinding'):legacy['recipe'].pop(key,None)
+    legacy['recipe'].update({key:representative[key] for key in ('baseline','scope','qualificationPlan')})
+    legacy_inputs=dict(inputs);legacy_inputs['sha256']=representative['requestSha256']
+    request=_build_representative_qualification_request(legacy,legacy_inputs)
+    dependencies=next(step for step in request['steps'] if step['id']=='dependencies')
+    anchor='pnpm --filter @veyviz/shared build )'
+    if dependencies['args'][-1].count(anchor)!=1:raise ValueError('I5_CURRENT_DEPENDENCY_SETUP_CHANGED')
+    dependencies['args'][-1]=dependencies['args'][-1].replace(anchor,'pnpm --filter @veyviz/shared build; mkdir -m 700 /workspace/i5-current-tools; cp /usr/local/bin/node /workspace/i5-current-tools/node; chmod 755 /workspace/i5-current-tools/node )')
+    controls['current-binding']=canonical(binding)
+    payload={key:{'base64':base64.b64encode(value).decode(),'sha256':hashlib.sha256(value).hexdigest()} for key,value in controls.items()}
+    control_env=['I5_CURRENT_CONTROL_'+key.upper().replace('-','_')+'='+base64.b64encode(canonical(value)).decode() for key,value in payload.items()]
+    if any(len(value)>9000 for value in control_env):raise ValueError('I5_CURRENT_CONTROL_INPUT_TOO_LARGE')
+    node='node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8'
+    sdk='gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0'
+    volume=[{'name':'veyviz-private','path':'/run/veyviz-private'}]
+    env=['BUILD_ID=${BUILD_ID}',*control_env,'I5_CURRENT_REQUEST_SHA256='+inputs['sha256'],
+         'I5_CURRENT_SOURCE_FIXTURE_URI='+obj['uri'],'I5_CURRENT_SOURCE_FIXTURE_GENERATION='+obj['generation'],
+         'I5_CURRENT_SOURCE_FIXTURE_SHA256='+obj['sha256'],'I5_CURRENT_SOURCE_FIXTURE_BYTES='+str(obj['bytes']),
+         'I5_CURRENT_ACTUAL_CONTEXT=1','I5_CURRENT_CAPTURE_FIXTURE=1','I5_PHASE_PREVIEW_FIXTURE=1']
+    fetch="""set +e
+printf 1 >/workspace/results/current-fetch.status
+printf 1 >/workspace/results/current.status
+printf 1 >/workspace/results/current-carrier.status
+printf 1 >/workspace/results/current-phase.status
+printf 1 >/workspace/results/current-seal.status
+printf 1 >/workspace/results/current-retain.status
+printf 1 >/workspace/results/current-private-cleanup.status
+(set -euo pipefail; umask 077; [[ "$$BUILD_ID" =~ ^[a-f0-9-]{36}$$ ]]
+base=/run/veyviz-private/i5-current-fixture; test ! -e "$$base" && test ! -L "$$base"; mkdir -m 700 "$$base"; printf '%s' "$$BUILD_ID" >"$$base/owner.marker"
+mkdir -m 700 /workspace/inputs/current-source
+printf '%s' "$$BUILD_ID" >/workspace/inputs/current-source/owner.marker
+gcloud storage cp '@URI@#@GENERATION@' /workspace/inputs/current-source/selected-request.json --project=veyviz-staging --quiet
+printf '%s  %s\\n' '@SHA@' /workspace/inputs/current-source/selected-request.json | sha256sum --check --strict
+) >/run/veyviz-private/i5-current-fixture-fetch-$$BUILD_ID.log 2>&1
+printf '%s' "$$?" >/workspace/results/current-fetch.status; exit 0"""
+    for old,new in [('@URI@',inputs['uri']),('@GENERATION@',inputs['generation']),('@SHA@',inputs['sha256'])]:fetch=fetch.replace(old,new)
+    run=r'''set +e
+(set -euo pipefail; umask 077
+test "$$(cat /workspace/results/current-fetch.status)" = 0
+test "$$(cat /workspace/results/successor-image-proof.status)" = 0
+test "$$(cat /workspace/results/carrier-execution.status)" = 0
+export PATH=/workspace/i5-current-tools:$$PATH
+python=$$(gcloud info --format='value(basic.python_location)'); test -x "$$python"; test ! -e /workspace/i5-current-tools/python3 && test ! -L /workspace/i5-current-tools/python3
+ln -s "$$python" /workspace/i5-current-tools/python3
+python3 - <<'PY'
+import base64,hashlib,json,os,pathlib,subprocess
+root=pathlib.Path('/workspace/inputs/current-source');assert root.is_dir() and not root.is_symlink() and (root/'owner.marker').read_text()==os.environ['BUILD_ID'];env=dict(os.environ);pins={}
+payload={key:json.loads(base64.b64decode(os.environ['I5_CURRENT_CONTROL_'+key.upper().replace('-','_')],validate=True)) for key in ('descriptor','current-binding','baseline','scope','plan')}
+names={'descriptor':'descriptor.json','current-binding':'current-binding.json','baseline':'baseline.json','scope':'scope.json','plan':'qualification-plan.json'}
+for key,name in names.items():
+ raw=base64.b64decode(payload[key]['base64'],validate=True);assert hashlib.sha256(raw).hexdigest()==payload[key]['sha256'];p=root/name
+ with p.open('xb') as f:f.write(raw)
+ pins[key]={'path':str(p),'sha256':payload[key]['sha256']}
+ for_env={'descriptor':'DESCRIPTOR','current-binding':'BINDING','baseline':'BASELINE','scope':'SCOPE'}.get(key)
+ if for_env:env['I5_CURRENT_'+for_env+'_SHA256']=payload[key]['sha256']
+image='/run/veyviz-private/i5-successor-image-'+os.environ['BUILD_ID']+'/request.json'
+pin=lambda path:{'path':str(path),'sha256':hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()}
+selected={'binding':pin('/workspace/results/successor-image-binding.json'),'request':pin(image),'requestNative':{'uri':'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-build-request.original.json','generation':'1793957825203113','sha256':pin(image)['sha256']}}
+plan=json.loads((root/'qualification-plan.json').read_bytes());recipe={'baseline':pins['baseline'],'scope':pins['scope'],'qualificationPlan':pins['plan'],'originalRequest':pin('/workspace/inputs/original.json'),'imageBinding':selected,'currentPrerequisite':pins['descriptor']}
+admission={'kind':'qualified-i5-original17-ledger-floor-v2','source':plan['source'],'executorSourceRevision':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'buildServiceAccount':'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com','recipe':recipe,'imageBinding':selected,'currentPrerequisite':pins['descriptor']}
+raw=(json.dumps(admission)+'\n').encode();p=root/'selected-admission.json'
+with p.open('xb') as f:f.write(raw)
+env['I5_CURRENT_ADMISSION_SHA256']=hashlib.sha256(raw).hexdigest()
+subprocess.run(['node','tools/deploy/i5-original17/prepare-current-cloud-inputs.cjs'],env=env,check=True)
+PY
+) >/run/veyviz-private/i5-current-fixture/bootstrap.private.log 2>&1
+printf '%s' "$$?" >/workspace/results/current.status; exit 0'''
+    carrier=r'''set +e
+(set -euo pipefail; test "$$(cat /workspace/results/current.status)" = 0
+export PATH=/workspace/i5-current-tools:$$PATH
+NODE_PATH=/workspace/node_modules node tools/deploy/i5-original17/carrier-execution-fixture.cjs /run/veyviz-private/i5-current-fixture/selected-request.json /run/veyviz-private/i5-current-fixture/selected-projection /workspace/results/current-carrier.json /workspace/results/race-auto.native.log /run/veyviz-private/i5-current-fixture/selected-admission.json
+) >/run/veyviz-private/i5-current-fixture/selected-source.private.log 2>&1
+printf '%s' "$$?" >/workspace/results/current-carrier.status; exit 0'''
+    phase=r'''set +e
+(set -euo pipefail; test "$$(cat /workspace/results/current.status)" = 0
+export PATH=/workspace/i5-current-tools:$$PATH
+export I5_CURRENT_BINDING_SHA256="@BINDING@" I5_CURRENT_BASELINE_SHA256="@BASELINE@" I5_CURRENT_SCOPE_SHA256="@SCOPE@"
+node tools/deploy/i5-original17/current-floor-source-fixture.cjs
+python3 - <<'PY'
+import importlib.util,pathlib,unittest
+p=pathlib.Path('tools/deploy/i5-original17/current-floor-drain.test.py');s=importlib.util.spec_from_file_location('current_phase',p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
+r=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(m));assert r.wasSuccessful() and r.testsRun==1 and not r.skipped
+PY
+) >/run/veyviz-private/i5-current-fixture/phase.private.log 2>&1
+printf '%s' "$$?" >/workspace/results/current-phase.status; exit 0'''
+    for old,key in [('@BINDING@','current-binding'),('@BASELINE@','baseline'),('@SCOPE@','scope')]:phase=phase.replace(old,payload[key]['sha256'])
+    seal=r'''set +e
+(set -euo pipefail; test -d /run/veyviz-private/i5-current-fixture; test ! -L /run/veyviz-private/i5-current-fixture; test "$$(cat /run/veyviz-private/i5-current-fixture/owner.marker)" = "$$BUILD_ID"
+node --input-type=module - <<'JS'
+import fs from 'node:fs';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';import {sealOriginals} from './tools/deploy/cloud-runtime/seal-runtime-originals.mjs';
+const id=process.env.BUILD_ID;assert(/^[a-f0-9-]{36}$/.test(id));const root='/run/veyviz-private/i5-current-fixture',diag='/run/veyviz-private/capture-proof-'+id+'-current-source';assert(!fs.existsSync(diag));fs.mkdirSync(diag,{mode:448});fs.writeFileSync(diag+'/owner',id,{flag:'wx',mode:384});
+for(const name of ['bootstrap.private.log','selected-source.private.log','phase.private.log']){const file=root+'/'+name;if(fs.existsSync(file)){const s=fs.lstatSync(file);assert(s.isFile()&&!s.isSymbolicLink());fs.copyFileSync(file,diag+'/'+name,fs.constants.COPYFILE_EXCL);}}
+const fetch='/run/veyviz-private/i5-current-fixture-fetch-'+id+'.log';if(fs.existsSync(fetch)){assert(fs.lstatSync(fetch).isFile()&&!fs.lstatSync(fetch).isSymbolicLink());fs.copyFileSync(fetch,diag+'/fetch.private.log',fs.constants.COPYFILE_EXCL);}
+const phase='/run/veyviz-private/capture-proof-'+id+'-current-phase-fixture';if(fs.existsSync(phase)){assert(fs.lstatSync(phase).isDirectory()&&!fs.lstatSync(phase).isSymbolicLink());assert.equal(fs.readFileSync(phase+'/owner.marker','utf8'),id);for(const name of fs.readdirSync(phase)){assert(['owner.marker','floor-stdout.private','floor-stderr.private','drain-stdout.private','drain-stderr.private'].includes(name));const s=fs.lstatSync(phase+'/'+name);assert(s.isFile()&&!s.isSymbolicLink());if(name!=='owner.marker')fs.copyFileSync(phase+'/'+name,diag+'/'+name,fs.constants.COPYFILE_EXCL);}}
+const key=fs.readFileSync('/workspace/retention-public.pem','utf8');assert.equal(createHash('sha256').update(key).digest('hex'),'160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c');const sealed=sealOriginals({roots:[diag],publicKey:key,buildId:id,attempt:'stg133-20261010-'+id});fs.writeFileSync('/workspace/results/current-diagnostics.sealed.json',JSON.stringify(sealed)+'\n',{flag:'wx',mode:384});
+JS
+) >/dev/null 2>&1
+printf '%s' "$$?" >/workspace/results/current-seal.status; exit 0'''
+    retain=r'''set +e
+(set -euo pipefail; test "$$(cat /workspace/results/current-seal.status)" = 0
+gcloud storage cp --if-generation-match=0 /workspace/results/current-diagnostics.sealed.json "gs://veyviz-staging-release-evidence/release-evidence/i5-original17-source-qualification/$$BUILD_ID/pre-cleanup/current-diagnostics.sealed.json" --project=veyviz-staging --quiet
+) >/dev/null 2>&1
+printf '%s' "$$?" >/workspace/results/current-retain.status; exit 0'''
+    clean=r'''const fs=require('node:fs'),path=require('node:path'),a=require('node:assert/strict'),id=process.env.BUILD_ID;a(/^[a-f0-9-]{36}$/.test(id));a.equal(fs.readFileSync('/workspace/results/current-retain.status','utf8'),'0');
+for(const [p,marker] of [['/run/veyviz-private/i5-current-fixture','owner.marker'],['/run/veyviz-private/capture-proof-'+id+'-current-source','owner'],['/run/veyviz-private/capture-proof-'+id+'-current-phase-fixture','owner.marker']]){a.equal(path.dirname(p),'/run/veyviz-private');if(fs.existsSync(p)){a(fs.lstatSync(p).isDirectory()&&!fs.lstatSync(p).isSymbolicLink());a.equal(fs.readFileSync(p+'/'+marker,'utf8'),id);fs.rmSync(p,{recursive:true});}a(!fs.existsSync(p));}
+const staged='/workspace/inputs/current-source';if(fs.existsSync(staged)){a(fs.lstatSync(staged).isDirectory()&&!fs.lstatSync(staged).isSymbolicLink());a(fs.lstatSync(staged+'/owner.marker').isFile()&&!fs.lstatSync(staged+'/owner.marker').isSymbolicLink());a.equal(fs.readFileSync(staged+'/owner.marker','utf8'),id);for(const name of fs.readdirSync(staged)){a(['owner.marker','descriptor.json','current-binding.json','baseline.json','scope.json','qualification-plan.json','selected-request.json','selected-admission.json'].includes(name));const p=staged+'/'+name;a(fs.lstatSync(p).isFile()&&!fs.lstatSync(p).isSymbolicLink());fs.unlinkSync(p);}fs.rmdirSync(staged);}
+const fetch='/run/veyviz-private/i5-current-fixture-fetch-'+id+'.log';if(fs.existsSync(fetch)){a(fs.lstatSync(fetch).isFile()&&!fs.lstatSync(fetch).isSymbolicLink());fs.unlinkSync(fetch);}fs.writeFileSync('/workspace/results/current-private-cleanup.status','0');'''
+    anchor=next(i for i,step in enumerate(request['steps']) if step['id']=='cleanup')
+    new=[('fetch-authentic-private-current',sdk,'bash',['-c',fetch]),('current-native-derivation-and-request-validation',sdk,'bash',['-c',run]),('current-original-carrier',sdk,'bash',['-c',carrier]),('current-floor-drain-source-fixture',sdk,'bash',['-c',phase]),('seal-current-source-diagnostics',node,'bash',['-c',seal]),('retain-current-source-diagnostics',sdk,'bash',['-c',retain]),('cleanup-current-source-inputs',node,'node',['-e',clean.replace('$','$$')])]
+    request['steps'][anchor:anchor]=[{'id':name,'name':image,'entrypoint':entry,'args':args,'env':env,'volumes':volume,**({'waitFor':['original-wrapper-execution']} if index==0 else {})} for index,(name,image,entry,args) in enumerate(new)]
+    request['steps'][anchor+len(new)]['waitFor']=['cleanup-current-source-inputs']
+    join=r'''set +e
+(set -euo pipefail
+for stage in source-proof current-fetch current current-carrier current-phase current-seal current-retain current-private-cleanup; do test "$$(cat /workspace/results/$$stage.status)" = 0; done
+python3 - <<'PY'
+import base64,hashlib,importlib.util,json,os,pathlib
+root=pathlib.Path('/workspace/results');read=lambda name:json.loads((root/name).read_bytes())
+payload={key:json.loads(base64.b64decode(os.environ['I5_CURRENT_CONTROL_'+key.upper().replace('-','_')],validate=True)) for key in ('descriptor','current-binding','baseline','scope','plan')}
+original=read('carrier-execution.json');current=read('current-carrier.json')
+for report in (original,current):assert report['passed'] is True and report['caseCount']==18 and report['failedCount']==0 and not report.get('incomplete') and len(report['cases'])==18 and all(row['passed'] is True for row in report['cases'])
+assert [row['name'] for row in original['cases']]==[row['name'] for row in current['cases']]
+summary=read('current-floor-drain-summary.json');expected={'kind':'i5-current-floor-drain-source-summary-v1','sourceFixtureOnly':True,'runtimeAcceptance':False,'floorStep2Passed':True,'drainStep2Passed':True,'oldUidRejected':True,'missingLineageRejected':True};assert summary==expected
+spec=importlib.util.spec_from_file_location('current_q','tools/deploy/i5-original17/qualification.py');q=importlib.util.module_from_spec(spec);spec.loader.exec_module(q)
+decode=lambda key:base64.b64decode(payload[key]['base64'],validate=True)
+binding=json.loads(decode('current-binding'));selected=read('successor-image-binding.json');current_sha=hashlib.sha256(q.canonical(binding)).hexdigest();stable=q.stable_qualification_plan_sha256(decode('plan'),selected,binding)
+old=(root/'proof.json').read_bytes();proof=json.loads(old);assert proof['kind']=='i5-original17-source-qualification-v2' and proof['buildId']==os.environ['BUILD_ID'] and proof['allOriginalGuardsQualified'] is True and proof['runtimeWrites']==0
+with (root/'representative259-proof.json').open('xb') as f:f.write(old)
+proof.update(requestSha256=os.environ['I5_CURRENT_REQUEST_SHA256'],stableQualificationPlanSha256=stable,currentPrerequisiteSha256=current_sha)
+(root/'proof.json').write_text(json.dumps(proof)+'\n')
+profile={'kind':'i5-current-floor-source-profile-v1','sourceFixtureOnly':True,'runtimeAcceptance':False,'buildId':os.environ['BUILD_ID'],'requestSha256':os.environ['I5_CURRENT_REQUEST_SHA256'],'stableQualificationPlanSha256':stable,'currentPrerequisiteSha256':current_sha,'captureSha256':binding['capture']['sha256'],'originalCarrierCases':original['caseCount'],'currentCarrierCases':current['caseCount'],**{key:summary[key] for key in ('floorStep2Passed','drainStep2Passed','oldUidRejected','missingLineageRejected')}}
+with (root/'current-floor-profile.json').open('x') as f:f.write(json.dumps(profile)+'\n')
+PY
+) >/dev/null 2>&1
+printf '%s' "$$?" >/workspace/results/current-proof.status; exit 0'''
+    anchor=next(i for i,step in enumerate(request['steps']) if step['id']=='retain-originals')
+    request['steps'].insert(anchor,{'id':'join-current-and-original-oracles','name':node,'entrypoint':'bash','args':['-c',join],'env':env,'volumes':volume})
+    request['steps'][-1]['args'][-1]+='; for stage in current-fetch current current-carrier current-phase current-seal current-retain current-private-cleanup current-proof; do test "$$(cat /workspace/results/$$stage.status)" = 0; done; test -s /workspace/results/current-floor-profile.json'
+    return _attach_successor_image_proof(request,admission)
+
+
 def build_qualification_request(admission, inputs):
     """Keep the representative oracle separate from an actual261 request profile."""
     def read_pin(pin):
@@ -418,6 +587,9 @@ def build_qualification_request(admission, inputs):
         if hashlib.sha256(raw).hexdigest()!=pin['sha256']:raise ValueError('I5_QUALIFICATION_LOCAL_BYTES_CHANGED')
         return raw
     recipe=admission['recipe'];baseline_raw=read_pin(recipe['baseline']);baseline=json.loads(baseline_raw)
+    plan=json.loads(read_pin(recipe['qualificationPlan']))
+    if plan.get('kind')=='i5-original17-current-floor-plan-v1':return _build_current_qualification_request(admission,inputs,read_pin)
+    if admission.get('currentPrerequisite') is not None or recipe.get('currentPrerequisite') is not None or recipe.get('currentSourceFixture') is not None:raise ValueError('I5_CURRENT_FLOOR_PLAN_REQUIRED')
     if baseline['baselineRevision']==259:
         if 'representative259' in recipe:raise ValueError('I5_QUALIFICATION_PROFILE_CHANGED')
         if admission.get('imageBinding') is not None:raise ValueError('I5_SUCCESSOR_REPRESENTATIVE_REFUSED')
@@ -488,7 +660,10 @@ def build_phase_qualification_request(admission, inputs):
     """Qualify the unchanged FLOOR oracle and the closed phase source in one job."""
     floor=admission['recipe']['floorQualification']
     if type(floor) is not dict or set(floor)!={'baseline','scope','qualificationPlan','requestSha256'} or not re.fullmatch('[a-f0-9]{64}',floor['requestSha256']):raise ValueError('I5_PHASE_FLOOR_FIXTURE_REQUIRED')
-    legacy=copy.deepcopy(admission);legacy.pop('imageBinding',None);legacy['recipe'].pop('imageBinding',None);legacy['recipe'].update({k:floor[k] for k in ('baseline','scope','qualificationPlan')});legacy_inputs=dict(inputs);legacy_inputs['sha256']=floor['requestSha256']
+    current=admission.get('currentPrerequisite') is not None
+    legacy=copy.deepcopy(admission)
+    if not current:legacy.pop('imageBinding',None);legacy['recipe'].pop('imageBinding',None)
+    legacy['recipe'].update({k:floor[k] for k in ('baseline','scope','qualificationPlan')});legacy_inputs=dict(inputs);legacy_inputs['sha256']=floor['requestSha256']
     request=build_qualification_request(legacy,legacy_inputs)
     fetch_anchor=next(i for i,x in enumerate(request['steps']) if x['id']=='fetch-pinned-inputs')+1
     request['steps'].insert(fetch_anchor,{'id':'fetch-pinned-native-hooks-fixture','name':'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0','entrypoint':'bash','args':['-ceu',"gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-original17-source-qualification/6162df82-70ee-4346-b4da-2e8cd594637b/results/projected259/hooks.before.yaml#1793718097940419' /workspace/inputs/native-hooks.fixture.yaml --project=veyviz-staging --quiet; printf '%s  %s\\n' 8e96034e8be5a75e3997aa29f583c77f70a69858197f80421fa8965c60e24bb7 /workspace/inputs/native-hooks.fixture.yaml | sha256sum --check --strict"],'env':['BUILD_ID=${BUILD_ID}'],'volumes':[{'name':'veyviz-private','path':'/run/veyviz-private'}]})
@@ -534,5 +709,12 @@ def build_phase_qualification_request(admission, inputs):
             if hashlib.sha256(binding_raw).hexdigest()!=admission['imageBinding']['binding']['sha256']:raise ValueError('I5_SUCCESSOR_REVIEWED_BINDING_REQUIRED')
             step['env'].append('I5_PHASE_IMAGE_BINDING_B64='+base64.b64encode(binding_raw).decode())
             step['args'][-1]='test "$$(cat /workspace/results/successor-image-proof.status)" = 0\n'+step['args'][-1]
-        if step['id']=='require-complete-source-proof':step['args']=['-ceu','test "$$(cat /workspace/results/source-proof.status)" = 0; test "$$(cat /workspace/results/phase-fixtures.status)" = 0; test -s /workspace/results/proof.json; test -s /workspace/results/phase-proof.json']
+        if step['id']=='require-complete-source-proof':
+            phase_gate='test "$$(cat /workspace/results/phase-fixtures.status)" = 0; test -s /workspace/results/phase-proof.json'
+            step['args']=['-ceu',(step['args'][-1]+'; '+phase_gate) if current else 'test "$$(cat /workspace/results/source-proof.status)" = 0; '+phase_gate+'; test -s /workspace/results/proof.json']
+    if current:
+        for step in request['steps']:
+            if step['id']=='write-strict-phase-proof':
+                step['args'][-1]+='\npython3 - <<\'PY\'\nimport base64,hashlib,json,os,pathlib\np=pathlib.Path("/workspace/results/phase-proof.json");v=json.loads(p.read_bytes());b=json.loads(base64.b64decode(os.environ["I5_PHASE_IMAGE_BINDING_B64"],validate=True));canon=lambda x:json.dumps(x,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode();v["imageBindingSha256"]=hashlib.sha256(canon(b)).hexdigest();floor=json.loads(pathlib.Path("/workspace/results/proof.json").read_bytes());v["currentPrerequisiteSha256"]=floor["currentPrerequisiteSha256"];p.write_text(json.dumps(v)+"\\n")\nPY'
+        return request
     return _attach_successor_image_proof(request,admission,phase=True)
