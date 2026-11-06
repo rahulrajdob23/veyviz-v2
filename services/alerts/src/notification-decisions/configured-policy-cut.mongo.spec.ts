@@ -102,7 +102,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await new ResponsePolicyService(store,fixture().authority,undefined,undefined,()=>T0).savePolicy(selected,0,'fixture-actor','fixture-publish');
     if(sibling)await new ResponsePolicyService(store,fixture().authority,undefined,undefined,()=>T0).savePolicy({...selected,policyId:'west-policy'},0,'fixture-actor','fixture-publish-sibling');
     if(pinned)await store.transaction(tenantId,selected.policyId,tx=>tx.put('case','pinned-case',{id:'pinned-case',tenantId,policyId:selected.policyId,
-      revision:1,locationKey:locationKey(selected.location),openedAt:T0-1,updatedAt:T0-1,status:'active',version:0,facts:[],stages:{},registryIds:[registryId],acknowledged:false,timerGeneration:0}));
+      revision:1,locationKey:locationKey(selected.location),openedAt:T0-1,updatedAt:T0-1,status:'active',version:1,facts:[],stages:{},registryIds:[registryId],acknowledged:false,timerGeneration:0}));
     const drain={version:1,tenantId,prepareId:'fixture-prepare',writerGeneration:7,throughJournalRevision:0,quiescedAt:T0-1000};
     await transaction(async session=>{await touchActiveAlertsTenant(connection,session,tenantId);
       await connection.model(AlertTriageGenerationEntity.name).updateOne({tenantId},{$set:{i4EverAdmitted:true}},{session});

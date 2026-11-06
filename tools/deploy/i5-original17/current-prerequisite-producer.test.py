@@ -10,7 +10,7 @@ REV='1'*40;TREE='2'*40;BUILD='12345678-1234-4234-8234-123456789abc';RUN='i5-prer
 def obj(kind,name):return {'apiVersion':'batch/v1','kind':kind,'metadata':{'name':name,'namespace':'veyviz-staging'}}
 def fixture(root):
  values={'images':{'api-gateway':{'digest':m.GATEWAY}},'mongodb':{'backup':{'enabled':True,'proofJob':{'enabled':False}}}}
- chart={'lock':None,'dependencies':[],'metadata':{'name':'veyviz-hub','version':'0.1.0'},'values':{},'templates':[{'name':'templates/mongodb-logical-backup.yaml','data':base64.b64encode(b'native').decode()},{'name':'templates/mongodb-index-migrations.yaml','data':base64.b64encode(b'index').decode()}],'files':[],'schema':None}
+ chart={'lock':None,'dependencies':[],'metadata':{'name':'veyviz-hub','version':'0.1.0'},'values':{},'templates':[{'name':'templates/mongodb-logical-backup.yaml','data':base64.b64encode(b'native').decode()},{'name':'templates/mongodb-index-migrations.yaml','data':base64.b64encode(b'index').decode()},{'name':'templates/tenant-client-reconcile-job.yaml','data':base64.b64encode(b'tenant').decode()}],'files':[],'schema':None}
  release={'name':'veyviz-staging','namespace':'veyviz-staging','version':265,'info':{'status':'deployed'},'chart':chart}
  cron=obj('CronJob','mongodb-logical-backup');cron['spec']={'jobTemplate':{'spec':{'template':{'spec':{'volumes':[{'name':'backup','emptyDir':{}}]}}}}};index=obj('Job','mongodb-index-migrations');index['metadata']['annotations']={'helm.sh/hook':'pre-install','helm.sh/hook-weight':'-5','helm.sh/hook-delete-policy':'before-hook-creation'};unrelated=obj('ConfigMap','unrelated')
  tenant=obj('Job','tenant-client-reconcile');tenant['metadata']['annotations']={'helm.sh/hook':'post-install,post-upgrade','helm.sh/hook-weight':'41','helm.sh/hook-delete-policy':'before-hook-creation'};tenant['spec']={'template':{'spec':{'containers':[{'name':'iam','image':'iam@sha256:'+'f'*64}]}}}
@@ -48,6 +48,7 @@ def run(value,root,installed,*,dirty=False,foreign_tree=False,render_changed=Fal
   if raw==b'off':
    result=copy.deepcopy(installed)
    if render_changed:result[-1]['metadata']['name']='different'
+   if hook_fault=='off-tenant-event' and 'checkpoint' in state:result[-1]['metadata']['annotations']['helm.sh/hook']='post-install'
    return result
   if raw==b'on':
    result=copy.deepcopy(installed);job=obj('Job','mongodb-backup-restore-proof');job['metadata']['annotations']={'helm.sh/hook':'post-install,post-upgrade','helm.sh/hook-weight':'45','helm.sh/hook-delete-policy':'before-hook-creation'};vol={'name':'backup','emptyDir':{}} if not pvc else {'name':'backup','persistentVolumeClaim':{'claimName':'other'}}
@@ -56,6 +57,9 @@ def run(value,root,installed,*,dirty=False,foreign_tree=False,render_changed=Fal
    result[0]['spec']['jobTemplate']['spec']['template']['spec']['volumes']=[copy.deepcopy(vol)];job['spec']={'template':{'spec':{'volumes':[copy.deepcopy(vol)]}}};return result+[job,copy.deepcopy(job)] if group_fault=='duplicate-job' else result+[job]
   if raw==b'after':
    result=copy.deepcopy(installed);index=result[1];index['metadata'].setdefault('labels',{})['veyviz.io/i5-prerequisite-run']=RUN;index['metadata'].setdefault('annotations',{})['veyviz.io/i5-producer-build']=BUILD;index['metadata']['annotations']['helm.sh/hook']='pre-upgrade'
+   result[-1]['metadata']['annotations']['helm.sh/hook']='post-install'
+   if hook_fault=='tenant-event':result[-1]['metadata']['annotations']['helm.sh/hook']='post-install,post-upgrade'
+   if hook_fault=='tenant-weight':result[-1]['metadata']['annotations']['helm.sh/hook-weight']='42'
    if hook_fault=='tenant-input':result[-1]['spec']['template']['spec']['containers'][0]['image']='different@sha256:'+'0'*64
    if group_fault=='drop':result.pop(4)
    if group_fault=='change':result[4]['spec']['ports'][0]['port']=8443
@@ -106,8 +110,17 @@ class CurrentPrerequisiteProducerTests(unittest.TestCase):
    with self.assertRaises(AssertionError):m.reconstruct(changed,root/('bad-'+str(len(name))))
  def test_index_runs_before_upgrade_and_unrelated_hook_inputs_are_preserved(self):
   root,value,installed,plan=self.valid();jobs=json.loads((root/'out/expected-jobs.json').read_bytes());self.assertEqual(jobs['index']['metadata']['annotations']['helm.sh/hook'],'pre-upgrade');self.assertEqual((root/'out/off/veyviz-hub/templates/mongodb-index-migrations.yaml').read_bytes(),b'index')
-  self.assertEqual([(row['name'],row['events'],row['weight']) for row in plan['upgradeHookInventory']],[('mongodb-backup-restore-proof','post-install,post-upgrade','45'),('mongodb-index-migrations','pre-upgrade','-5'),('tenant-client-reconcile','post-install,post-upgrade','41')])
-  for fault,reason in [('index-event','I5_PREPARE_HOOK_EVENTS_CHANGED'),('extra-upgrade','I5_PREPARE_UPGRADE_HOOK_SCOPE_CHANGED'),('tenant-input','I5_PREPARE_UNRELATED_RESOURCE_CHANGED')]:
+  self.assertEqual([(row['name'],row['events'],row['weight']) for row in plan['upgradeHookInventory']],[('mongodb-backup-restore-proof','post-install,post-upgrade','45'),('mongodb-index-migrations','pre-upgrade','-5')])
+  self.assertEqual((root/'out/off/veyviz-hub/templates/tenant-client-reconcile-job.yaml').read_bytes(),b'tenant')
+  self.assertEqual(plan['preservedTenantHook']['onlyChange'],'omit-post-upgrade-event');self.assertTrue(plan['preservedTenantHook']['mustPreserveLiveJobAndPodUids'])
+  for fault,reason in [('index-event','I5_PREPARE_HOOK_EVENTS_CHANGED'),('extra-upgrade','I5_PREPARE_UPGRADE_HOOK_SCOPE_CHANGED'),('tenant-input','I5_PREPARE_TENANT_HOOK_CHANGED')]:
+   with self.subTest(fault=fault):
+    other=root/fault;other.mkdir();bad,items=fixture(other)
+    with self.assertRaisesRegex(AssertionError,reason):run(bad,other,items,hook_fault=fault)
+
+ def test_rejects_restored_tenant_upgrade_weight_and_changed_off_from_valid_plan(self):
+  root,value,installed,plan=self.valid();self.assertEqual(len(plan['upgradeHookInventory']),2)
+  for fault,reason in [('tenant-event','I5_PREPARE_TENANT_HOOK_CHANGED'),('tenant-weight','I5_PREPARE_TENANT_HOOK_CHANGED'),('off-tenant-event','I5_PREPARE_OFF_CHART_CHANGED')]:
    with self.subTest(fault=fault):
     other=root/fault;other.mkdir();bad,items=fixture(other)
     with self.assertRaisesRegex(AssertionError,reason):run(bad,other,items,hook_fault=fault)
