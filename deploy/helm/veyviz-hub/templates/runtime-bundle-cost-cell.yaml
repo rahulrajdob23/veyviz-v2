@@ -1,6 +1,9 @@
 {{- if and .Values.runtimeBundle.enabled (eq .Values.runtimeBundle.profile "cost-cell") }}
 {{- $i5FactVersion := "" -}}{{- if include "veyviz-hub.i5Admission" . -}}{{- $i5FactVersion = toString (index .Values "i5LedgerFactSecretVersion") -}}{{- end -}}
 {{- $reviewedKC := .Values.reviewedKeycloakRuntime | default dict }}
+{{- range $name := list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" "i4-configured-path-qualified" "i3-health-path-qualified" "i3-ledger-path-qualified" "d4-count-path-qualified" "i3-predicate-path-qualified" "response-policy-staff-dispatch-enabled" "operations-manual-visits-enabled" "i4-source-cutover-permit" "d4-reader-capability-scope" -}}
+{{- if hasKey ($.Values.runtimePlaceholders | default dict) $name -}}{{ fail "connectedRelease fields must not be supplied through runtimePlaceholders" }}{{- end -}}
+{{- end -}}
 {{- $visitGates := .Values.connectedRelease | default dict -}}
 {{- if and (hasKey .Values "connectedRelease") (not (kindIs "map" .Values.connectedRelease)) -}}{{ fail "connectedRelease must be a map" }}{{- end -}}
 {{- range $key, $value := $visitGates -}}{{- if or (not (has $key (list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" "i4-configured-path-qualified" "i3-health-path-qualified" "i3-ledger-path-qualified" "d4-count-path-qualified" "i3-predicate-path-qualified" "response-policy-staff-dispatch-enabled" "operations-manual-visits-enabled" "i4-source-cutover-permit"))) (not (kindIs "string" $value)) -}}{{ fail "connectedRelease accepts only reviewed string fields" }}{{- end -}}{{- end -}}
@@ -771,6 +774,9 @@ data:
 {{- if ne $d4Cohort "" }}
   D4_COUNT_READER_COHORT: {{ $d4Cohort | quote }}
   D4_COUNT_READER_PERMIT: {{ $d4Permit | quote }}
+{{- end }}
+{{- if hasKey $visitGates "d4-reader-capability-scope" }}
+  D4_COUNT_READER_CAPABILITY_SCOPE: {{ index $visitGates "d4-reader-capability-scope" | quote }}
 {{- end }}
   I3_VISIT_PATH_QUALIFIED: {{ index $visitGates "i3-visit-path-qualified" | default "false" | quote }}
   I4_CONFIGURED_PATH_QUALIFIED: {{ index $visitGates "i4-configured-path-qualified" | default "false" | quote }}
@@ -7444,7 +7450,7 @@ spec:
         checksum.veyviz.com/i5-owner-credentials: '{{ printf "%v" (index .Values "i5LedgerFactSecretVersion") | sha256sum }}'
 {{- end }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
-        checksum.veyviz.com/connected-release: '{{ toJson (list (index $visitGates "i3-visit-path-qualified" | default "false") (index $visitGates "i4-configured-path-qualified" | default "false") (index $visitGates "i3-health-path-qualified" | default "false") (index $visitGates "i3-ledger-path-qualified" | default "false") (index $visitGates "d4-count-path-qualified" | default "false") (index $visitGates "i3-predicate-path-qualified" | default "false") (index $visitGates "response-policy-staff-dispatch-enabled" | default "false") (index $visitGates "i4-source-cutover-permit" | default "")) | sha256sum }}'
+        checksum.veyviz.com/connected-release: '{{ toJson (list (index $visitGates "i3-visit-path-qualified" | default "false") (index $visitGates "i4-configured-path-qualified" | default "false") (index $visitGates "i3-health-path-qualified" | default "false") (index $visitGates "i3-ledger-path-qualified" | default "false") (index $visitGates "d4-count-path-qualified" | default "false") (index $visitGates "i3-predicate-path-qualified" | default "false") (index $visitGates "response-policy-staff-dispatch-enabled" | default "false") (index $visitGates "i4-source-cutover-permit" | default "") (index $visitGates "d4-reader-capability-scope" | default "")) | sha256sum }}'
         checksum.veyviz.com/d4-reader-continuity: '{{ toJson (list $d4Cohort $d4Permit) | sha256sum }}'
         checksum.veyviz.com/alerts-runtime: '{{ toJson .Values.alertsRuntime | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'

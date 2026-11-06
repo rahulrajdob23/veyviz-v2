@@ -2,6 +2,10 @@
 import {createConnection,type Connection,type Schema} from 'mongoose';
 import {randomUUID} from 'node:crypto';
 import {AppService} from '../app.service';
+import {CountReaderAdmissionSchema,CountReaderCompatibilityOwner} from '../response-policy/count-reader-compatibility.owner';
+import {ConfiguredCountReaderReleaseAuthority} from '../response-policy/count-reader-release.authority';
+import {SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND,sourceControlPolicyId} from '../notification-decisions/source-owner/notification-source-owner.contract';
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {AlertEntity,AlertSchema} from '../models/alert.model';
 import {AlertIncidentEntity,AlertIncidentSchema} from '../models/alert-incident.model';
 import {AlertTypeEntity,AlertTypeSchema} from '../models/alert-type.model';
@@ -47,6 +51,23 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   });
   afterAll(async()=>{await connection?.close();});
   const head=()=>store.transaction(fixtureScope.tenantId,scopeKey(fixtureScope),tx=>tx.get<CountHead>('count_progress','head'));
+
+  it('materializes only the controlled camera on normal recovery and holds it after confirmed revoke',async()=>{
+    const keys=['INTERNAL_SERVICE_TOKEN','INTERNAL_SERVICE_TOKEN_FILE','D4_COUNT_READER_PERMIT','D4_COUNT_READER_COHORT','D4_COUNT_READER_CAPABILITY_SCOPE'] as const,prior=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+    try{
+      process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;const tenant='tenant-a',digest=`sha256:${'a'.repeat(64)}`,proofHash='b'.repeat(64),images=Object.fromEntries(['alerts-service','analytics-service','topology-service','api-gateway','web','redis-publisher-lifecycle-service','device-identity-service','signaling','tenancy-service','iam-service'].map(key=>[key,digest]));
+      const cohortBody={sourceRevision:'1'.repeat(40),helmRevision:4,images,chartDigest:digest,valuesHash:proofHash},cohort={...cohortBody,cohortId:ruleEpisodeHash(cohortBody)},drain={version:1,tenantId:tenant,prepareId:'controlled-source',writerGeneration:3,throughJournalRevision:7,quiescedAt:100},partition={tenantId:tenant,policyId:sourceControlPolicyId(tenant)};
+      await model(RESPONSE_POLICY_MODEL).create([{...partition,kind:SOURCE_CONTROL_KIND,key:'head',data:{version:2,writerGeneration:3,throughJournalRevision:7,prepareId:drain.prepareId,drainReceiptHash:ruleEpisodeHash(drain),status:'active'}},{...partition,kind:SOURCE_DRAIN_KIND,key:drain.prepareId,data:drain}]);
+      const capabilityQualification={version:1 as const,kind:'installed_reader_capability_qualification' as const,reference:{ref:'fixture-probe',hash:proofHash},tenantId:tenant,registryIds:['camera-a']},body={version:1 as const,tenantId:tenant,admissionId:'controlled-count-admission',generation:1,mode:'controlled_detection_rows_v1' as const,cohort,qualification:{ref:'fixture-qualification',hash:proofHash},capabilityQualification,source:{prepareId:drain.prepareId,writerGeneration:3,throughJournalRevision:7,drainReceiptHash:ruleEpisodeHash(drain)},issuedAt:100},admission=CountReaderAdmissionSchema.parse({...body,bodyHash:ruleEpisodeHash(body)});if(admission.mode!=='controlled_detection_rows_v1')throw new Error('fixture_controlled_mode');
+      const permitId=randomUUID(),continuity={version:2,cohortId:cohort.cohortId,predecessor:{helmRevision:4,sourceRevision:cohort.sourceRevision},successor:{helmRevision:5,sourceRevision:cohort.sourceRevision},permitId,tenantId:tenant,admissionId:admission.admissionId,generation:1,qualification:admission.qualification,capabilityQualification:capabilityQualification.reference};process.env.D4_COUNT_READER_COHORT=JSON.stringify(cohort);process.env.D4_COUNT_READER_CAPABILITY_SCOPE=JSON.stringify({tenantId:tenant,registryIds:['camera-a']});process.env.D4_COUNT_READER_PERMIT=JSON.stringify({version:1,permitId,expiresAt:Date.now()+60000,action:'admit',admission,continuity});
+      const readiness=new CountReaderCompatibilityOwner(connection,new ConfiguredCountReaderReleaseAuthority(connection)),ctx={internalToken:'fixture-token',request:{version:1,tenantId:tenant,permitId,admissionId:admission.admissionId,generation:1,action:'admit'}};expect(await readiness.admit(admission,ctx)).toEqual({status:'admitted'});
+      const scopeB={...fixtureScope,registryId:'camera-b',episodeId:'ep-camera-controlled-b'},a=decision(1,'open','true',1,fixtureScope),b=decision(1,'open','true',1,scopeB),la=milestone(a,1,'opened'),lb=milestone(b,1,'opened'),later=decision(2,'observe','true',2,fixtureScope),laterLeaf=milestone(later,2),effects:CountEffectOwner={page:async request=>request.registryId==='camera-b'?page(lb,[b],0):request.throughDecision===2?page(laterLeaf,[later],1):page(la,[a],0)},real=owner.measurementRuleCountMaterializer(readiness),service=new MeasurementRuleCountsService(store,authority,effects,real);
+      await service.accept(la,{});await service.reconcile(fixtureScope);await service.accept(la,{});await service.reconcile(fixtureScope);expect(await model(AlertEntity.name).countDocuments({id:effectOf(a).detectionId})).toBe(1);
+      await service.accept(lb,{});await service.reconcile(scopeB);expect(await model(AlertEntity.name).countDocuments({id:effectOf(b).detectionId})).toBe(0);const bProgress=await store.transaction(tenant,scopeKey(scopeB),tx=>tx.get<{status?:string}>('count_progress',lb.milestoneId));expect(bProgress?.status).not.toBe('complete');
+      const revokeId=randomUUID(),revocation={version:1 as const,tenantId:tenant,commandId:'controlled-revoke',expectedGeneration:1,admissionId:admission.admissionId,admissionHash:admission.bodyHash},revokeContinuity={...continuity,permitId:revokeId,predecessor:{helmRevision:5,sourceRevision:cohort.sourceRevision},successor:{helmRevision:6,sourceRevision:cohort.sourceRevision}};process.env.D4_COUNT_READER_PERMIT=JSON.stringify({version:1,permitId:revokeId,expiresAt:Date.now()+60000,action:'revoke',revocation,continuity:revokeContinuity});expect(await readiness.revoke(revocation,{internalToken:'fixture-token',request:{version:1,tenantId:tenant,permitId:revokeId,admissionId:admission.admissionId,generation:1,action:'revoke',commandId:revocation.commandId}})).toEqual({status:'revoked'});
+      await service.accept(laterLeaf,{});await service.reconcile(fixtureScope);expect(await model(AlertEntity.name).countDocuments({id:effectOf(later).detectionId})).toBe(0);
+    }finally{for(const key of keys){if(prior[key]===undefined)delete process.env[key];else process.env[key]=prior[key];}}
+  });
 
   it('commits both primary obligations before held ACK; failed primary transaction leaves neither obligation nor business facts',async()=>{
     const item=decision(1,'open','true',1),leaf=milestone(item,1,'opened');

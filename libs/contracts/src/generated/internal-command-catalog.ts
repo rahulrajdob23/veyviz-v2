@@ -263,6 +263,7 @@ export const INTERNAL_COMMANDS = [
   'iam.roles.seed-built-in',
   'iam.roles.upsert',
   'iam.staff-enabled.read.v1',
+  'iam.staff-labels.read.v1',
   'iam.task-roles.resolve.v1',
   'iam.tenant.bootstrap-roles',
   'iam.tenant.purge',
@@ -1873,6 +1874,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'iam.staff-enabled.read.v1',
+    handlers: ['services/iam/src/iam.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/iam/iam.service.ts'],
+  },
+  {
+    command: 'iam.staff-labels.read.v1',
     handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/iam/iam.service.ts'],
   },

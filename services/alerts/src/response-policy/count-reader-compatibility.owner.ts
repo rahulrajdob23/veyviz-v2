@@ -3,6 +3,10 @@ import type {ClientSession,Connection,Model} from 'mongoose';
 import {ServiceUnavailableException} from '@nestjs/common';
 import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from './response-policy.store';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+import {AlertIncidentEntity} from '../models/alert-incident.model';
+import {AlertEntity} from '../models/alert.model';
+import {AlertTriageGenerationEntity} from '../models/alert-triage.model';
+import {assertWorkspaceActive} from '../services/alerts-workspace.store';
 import {touchActiveAlertsTenant} from '../notification-decisions/alerts-tenant-fence';
 import {SourceControlSchema,SourceDrainReceiptSchema,SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND,sourceControlPolicyId} from '../notification-decisions/source-owner/notification-source-owner.contract';
 import type {CountScope} from '../measurement-rule-counts/measurement-rule-counts.contract';
@@ -14,10 +18,13 @@ export const CountReaderCohortSchema=z.object({cohortId:hash,sourceRevision:z.st
   images,chartDigest:digest,valuesHash:hash}).strict().refine(value=>{const {cohortId,...body}=value;return ruleEpisodeHash(body)===cohortId;});
 const reference=z.object({ref,hash}).strict();
 const source=z.object({prepareId:ref,writerGeneration:positive,throughJournalRevision:integer,drainReceiptHash:hash}).strict();
-const admissionBody=z.object({version:z.literal(1),tenantId:ref,admissionId:ref,generation:positive,mode:z.literal('canonical_detection_rows_v1'),
-  cohort:CountReaderCohortSchema,qualification:reference,installedSmoke:reference,source,issuedAt:integer}).strict();
-export const CountReaderAdmissionSchema=admissionBody.extend({bodyHash:hash}).strict().refine(value=>{
-  const {bodyHash,...body}=value;return ruleEpisodeHash(body)===bodyHash;});
+const commonAdmission={version:z.literal(1),tenantId:ref,admissionId:ref,generation:positive,cohort:CountReaderCohortSchema,qualification:reference,source,issuedAt:integer};
+const controlledEvidence=z.object({version:z.literal(1),kind:z.literal('installed_reader_capability_qualification'),reference,tenantId:ref,
+  registryIds:z.array(ref).min(1).max(2).refine(ids=>new Set(ids).size===ids.length&&ids.every((id,i)=>i===0||ids[i-1]<id))}).strict();
+const legacyAdmission=z.object({...commonAdmission,mode:z.literal('canonical_detection_rows_v1'),installedSmoke:reference,bodyHash:hash}).strict();
+const controlledAdmission=z.object({...commonAdmission,mode:z.literal('controlled_detection_rows_v1'),capabilityQualification:controlledEvidence,bodyHash:hash}).strict();
+export const CountReaderAdmissionSchema=z.discriminatedUnion('mode',[legacyAdmission,controlledAdmission]).refine(value=>{
+  const {bodyHash,...body}=value;return ruleEpisodeHash(body)===bodyHash&&(value.mode!=='controlled_detection_rows_v1'||value.capabilityQualification.tenantId===value.tenantId);});
 export type CountReaderAdmission=z.infer<typeof CountReaderAdmissionSchema>;
 export const CountReaderRevokeSchema=z.object({version:z.literal(1),tenantId:ref,commandId:ref,expectedGeneration:positive,
   admissionId:ref,admissionHash:hash}).strict();
@@ -50,6 +57,28 @@ export class CountReaderCompatibilityOwner{
     const result=await session.withTransaction(async()=>{await touchActiveAlertsTenant(this.connection,session,tenantId);return {value:await work(session),active:session.inTransaction()};},
       {readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});if(!result?.active)throw unavailable();return result.value;
   }finally{await session.endSession();}}
+  /** Read-only installed owner capability; no canonical row, admission or physical observation is created. */
+  async capability(scope:{tenantId:string;registryIds:string[]},prepareId:string){
+    const incident=this.connection.models[AlertIncidentEntity.name],alert=this.connection.models[AlertEntity.name],generations=this.connection.models[AlertTriageGenerationEntity.name];
+    if(!incident?.schema.path('sourceAssociationMode')||!alert?.schema.path('id')||!alert.schema.path('cameraId')||!generations)throw unavailable();
+    const session=await this.connection.startSession();try{
+      const result=await session.withTransaction(async()=>{
+        const tenant=await generations.findOne({tenantId:scope.tenantId}).session(session).lean().exec();if(!tenant||tenant.i4EverAdmitted!==true)throw unavailable();assertWorkspaceActive(tenant);
+        const partition=this.scope(scope.tenantId),row=await this.rows.findOne({...partition,kind:SOURCE_CONTROL_KIND,key:'head'}).session(session).lean().exec();
+        const control=SourceControlSchema.safeParse(row?.data);if(!control.success||control.data.prepareId!==prepareId)throw unavailable();
+        const dr=await this.rows.findOne({...partition,kind:SOURCE_DRAIN_KIND,key:prepareId}).session(session).lean().exec(),drain=SourceDrainReceiptSchema.safeParse(dr?.data);
+        if(!drain.success||drain.data.tenantId!==scope.tenantId||drain.data.prepareId!==prepareId||drain.data.writerGeneration!==control.data.writerGeneration||drain.data.throughJournalRevision!==control.data.throughJournalRevision||ruleEpisodeHash(drain.data)!==control.data.drainReceiptHash)throw unavailable();
+        const history=await this.rows.findOne({...partition,kind:'i4.historical-exclusion-progress',key:prepareId}).session(session).lean().exec();
+        if(history?.data?.mode!=='paused_historical_v1'||history.data.complete!==true)throw unavailable();
+        const headRow=await this.rows.findOne({...partition,kind:'d4.reader-head',key:'head'}).session(session).lean().exec(),installedRow=await this.rows.findOne({...partition,kind:'d4.reader-installed-cohort',key:'head'}).session(session).lean().exec();
+        if(!!headRow!==!!installedRow)throw unavailable();let headStatus:'absent'|'revoked'='absent';
+        if(headRow&&installedRow){const head=headSchema.safeParse(headRow.data),installed=installedRow.data as {status?:unknown;generation?:unknown;admissionId?:unknown;admissionHash?:unknown};
+          if(!head.success||head.data.status!=='revoked'||installed.status!=='revoked'||installed.generation!==head.data.generation||installed.admissionId!==head.data.admissionId||installed.admissionHash!==head.data.admissionHash)throw unavailable();headStatus='revoked';}
+        const ownerEvidenceHash=ruleEpisodeHash({version:1,tenantId:scope.tenantId,registryIds:scope.registryIds,incidentAssociationField:'sourceAssociationMode',alertIdField:'id',alertCameraField:'cameraId',headStatus});
+        return {version:1 as const,kind:'d4-installed-reader-capability-v1' as const,tenantId:scope.tenantId,registryIds:scope.registryIds,ownerEvidenceHash,sourceEvidenceHash:ruleEpisodeHash({control:control.data,drain:drain.data,history:history.data}),materializerOutcome:'held' as const};
+      },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});if(!result)throw unavailable();return result;
+    }finally{await session.endSession();}
+  }
   async admit(raw:unknown,context:unknown){
     const input=CountReaderAdmissionSchema.parse(raw);if(!this.release)throw unavailable();const capability=await this.release.prepare(input,context);
     return this.release.withPrepared(capability,()=>this.transact(input.tenantId,async session=>{
@@ -84,6 +113,7 @@ export class CountReaderCompatibilityOwner{
     await touchActiveAlertsTenant(this.connection,session,scope.tenantId);const tenant=this.scope(scope.tenantId),row=await this.rows.findOne({...tenant,kind:'d4.reader-head',key:'head'}).session(session).lean().exec(),head=headSchema.parse(row?.data);
       if(head.status!=='active')return false;
       const saved=await this.rows.findOne({...tenant,kind:'d4.reader-admission',key:head.admissionId}).session(session).lean().exec(),admission=CountReaderAdmissionSchema.parse(saved?.data);
+      if(admission.mode==='controlled_detection_rows_v1'&&!admission.capabilityQualification.registryIds.includes(scope.registryId))return false;
       if(admission.tenantId!==scope.tenantId||admission.generation!==head.generation||admission.bodyHash!==head.admissionHash||ruleEpisodeHash(admission.cohort)!==head.cohortHash||
         !await this.release.currentCohortInSession(session,scope.tenantId,admission.cohort))return false;
     await this.sourceInSession(session,admission);const touched=await this.rows.updateOne({_id:row!._id,data:row!.data},{$inc:{fence:1}},{session});return touched.matchedCount===1;

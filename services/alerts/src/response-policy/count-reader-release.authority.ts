@@ -13,12 +13,16 @@ export const CountReaderReleaseRequestSchema=z.object({version:z.literal(1),tena
   admissionId:ref,generation:z.number().int().positive().safe(),action:z.enum(['admit','revoke']),commandId:ref.optional()}).strict()
   .refine(value=>value.action==='revoke'?!!value.commandId:value.commandId===undefined);
 const evidenceReference=z.object({ref,hash:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
+export const CountReaderCapabilityScopeSchema=z.object({tenantId:ref,registryIds:z.array(ref).min(1).max(2).refine(ids=>new Set(ids).size===ids.length&&ids.every((id,i)=>i===0||ids[i-1]<id))}).strict();
 /** C is the verified reader cohort; S is its permit-only successor, not a new cohort. */
-export const CountReaderContinuitySchema=z.object({version:z.literal(1),cohortId:z.string().regex(/^[a-f0-9]{64}$/),
+const continuityFields={cohortId:z.string().regex(/^[a-f0-9]{64}$/),
   predecessor:z.object({helmRevision:z.number().int().positive().safe(),sourceRevision:z.string().regex(/^[a-f0-9]{40}$/)}).strict(),
   successor:z.object({helmRevision:z.number().int().positive().safe(),sourceRevision:z.string().regex(/^[a-f0-9]{40}$/)}).strict(),
-  permitId:z.string().uuid(),tenantId:ref,admissionId:ref,generation:z.number().int().positive().safe(),
-  qualification:evidenceReference,installedSmoke:evidenceReference}).strict();
+  permitId:z.string().uuid(),tenantId:ref,admissionId:ref,generation:z.number().int().positive().safe(),qualification:evidenceReference};
+export const CountReaderContinuitySchema=z.discriminatedUnion('version',[
+  z.object({...continuityFields,version:z.literal(1),installedSmoke:evidenceReference}).strict(),
+  z.object({...continuityFields,version:z.literal(2),capabilityQualification:evidenceReference}).strict(),
+]);
 const base={version:z.literal(1),permitId:z.string().uuid(),expiresAt:z.number().int().positive().safe()};
 export const CountReaderReleasePermitSchema=z.discriminatedUnion('action',[
   z.object({...base,action:z.literal('admit'),admission:CountReaderAdmissionSchema,continuity:CountReaderContinuitySchema}).strict(),
@@ -37,16 +41,21 @@ export class ConfiguredCountReaderReleaseAuthority implements CountReaderRelease
   private readonly rows:Model<ResponsePolicyRecord>;
   constructor(connection:Connection){this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
   private configuration(){
-    try{return {permit:CountReaderReleasePermitSchema.parse(JSON.parse(process.env.D4_COUNT_READER_PERMIT??'null')),
-      cohort:CountReaderCohortSchema.parse(JSON.parse(process.env.D4_COUNT_READER_COHORT??'null'))};}
+    try{const rawScope=process.env.D4_COUNT_READER_CAPABILITY_SCOPE;return {permit:CountReaderReleasePermitSchema.parse(JSON.parse(process.env.D4_COUNT_READER_PERMIT??'null')),
+      cohort:CountReaderCohortSchema.parse(JSON.parse(process.env.D4_COUNT_READER_COHORT??'null')),...(rawScope?{scope:CountReaderCapabilityScopeSchema.parse(JSON.parse(rawScope))}:{})};}
     catch{throw denied();}
   }
   selected(raw:unknown){
     const context=envelope.parse(raw);requireInternalServiceToken(context,'Count reader release owner');
-    const {permit,cohort}=this.configuration(),continuity=permit.continuity,request=context.request,input=permit.action==='admit'?permit.admission:permit.revocation;
+    const {permit,cohort,scope}=this.configuration(),continuity=permit.continuity,request=context.request,input=permit.action==='admit'?permit.admission:permit.revocation;
     const generation='generation' in input?input.generation:input.expectedGeneration;
     if(continuity&&(continuity.permitId!==permit.permitId||continuity.cohortId!==cohort.cohortId||continuity.predecessor.sourceRevision!==cohort.sourceRevision||continuity.successor.sourceRevision!==cohort.sourceRevision||continuity.predecessor.helmRevision<cohort.helmRevision||continuity.successor.helmRevision!==continuity.predecessor.helmRevision+1||continuity.tenantId!==input.tenantId||continuity.admissionId!==input.admissionId||continuity.generation!==generation))throw denied();
-    if(permit.action==='admit'&&(permit.continuity.permitId!==permit.permitId||permit.continuity.tenantId!==permit.admission.tenantId||permit.continuity.admissionId!==permit.admission.admissionId||permit.continuity.generation!==permit.admission.generation||ruleEpisodeHash(permit.continuity.qualification)!==ruleEpisodeHash(permit.admission.qualification)||ruleEpisodeHash(permit.continuity.installedSmoke)!==ruleEpisodeHash(permit.admission.installedSmoke)))throw denied();
+    if(permit.action==='admit'){
+      const admitted=permit.admission,proof=permit.continuity;
+      if(admitted.mode==='controlled_detection_rows_v1'&&(!scope||scope.tenantId!==admitted.capabilityQualification.tenantId||ruleEpisodeHash(scope.registryIds)!==ruleEpisodeHash(admitted.capabilityQualification.registryIds)))throw denied();
+      if(proof.permitId!==permit.permitId||proof.tenantId!==admitted.tenantId||proof.admissionId!==admitted.admissionId||proof.generation!==admitted.generation||ruleEpisodeHash(proof.qualification)!==ruleEpisodeHash(admitted.qualification))throw denied();
+      if(admitted.mode==='canonical_detection_rows_v1'?(proof.version!==1||ruleEpisodeHash(proof.installedSmoke)!==ruleEpisodeHash(admitted.installedSmoke)):(proof.version!==2||ruleEpisodeHash(proof.capabilityQualification)!==ruleEpisodeHash(admitted.capabilityQualification.reference)))throw denied();
+    }
     if(permit.expiresAt<=Date.now()||request.permitId!==permit.permitId||request.action!==permit.action||request.tenantId!==input.tenantId||
       request.admissionId!==input.admissionId||request.generation!==generation||
       (permit.action==='revoke'&&request.commandId!==permit.revocation.commandId))throw denied();
