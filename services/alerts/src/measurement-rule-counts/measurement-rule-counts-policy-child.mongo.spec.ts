@@ -8,7 +8,7 @@ import {MeasurementRuleCountsPolicyChild} from './measurement-rule-counts-policy
 import {MongoCountPendingScopes} from './measurement-rule-counts-pending-scopes';
 import {createMountedCountOwners} from './measurement-rule-counts-mounted';
 import {MeasurementRuleCountsService} from './measurement-rule-counts.service';
-import {countScope,scopeKey,type CountAuthority} from './measurement-rule-counts.contract';
+import {countScope,scopeKey,ownerHash,type CountAuthority} from './measurement-rule-counts.contract';
 import {decision,fixtureScope,milestone} from './measurement-rule-counts.test-fixtures';
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
 (uri?describe:describe.skip)('count policy child real transaction ownership',()=>{
@@ -42,15 +42,20 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   });
   it('pages due scoped heads fairly, holds malformed rows and requires the exact index',async()=>{
     const rows=connection.model(RESPONSE_POLICY_MODEL),now=Date.now();
+    // The preceding case deliberately left this legitimate head pending. Put it after the 35 fixture heads.
+    const prior=await rows.updateOne({tenantId:fixtureScope.tenantId,policyId:scopeKey(fixtureScope),kind:'count_progress',key:'head','data.status':'pending'},
+      {$set:{'data.dueAt':now-99}});expect(prior.matchedCount).toBe(1);
     const entries=Array.from({length:35},(_,index)=>{const scope={...fixtureScope,tenantId:`scan-${index}`,episodeId:`episode-${index}`};
       return {tenantId:scope.tenantId,policyId:scopeKey(scope),kind:'count_progress',key:'head',data:{scope,status:'pending',dueAt:now-100}};});
     await rows.insertMany([...entries,{tenantId:'bad',policyId:'wrong',kind:'count_progress',key:'head',data:{status:'pending',dueAt:now-101}}]);
     const scanner=new MongoCountPendingScopes(connection,()=>now),first=await scanner.page(null,32);
-    expect(first.scopes.length).toBeGreaterThan(0);expect(first.scopes.length).toBeLessThanOrEqual(32);expect(first.next).toBeTruthy();
-    const second=await scanner.page(first.next,32);expect(second.next).toBeNull();
-    const all=[...first.scopes,...second.scopes],selected=all.filter(scope=>scope.tenantId.startsWith('scan-'));
-    expect(selected).toHaveLength(35);expect(new Set(selected.map(scope=>scope.tenantId)).size).toBe(35);
-    expect(new Set(all.map(scope=>scope.tenantId)).size).toBe(all.length);expect(all.some(scope=>scope.tenantId==='bad')).toBe(false);
+    // The malformed earliest row occupies one raw position; the prior head sorts last.
+    expect(first.scopes).toHaveLength(31);expect(first.next).toBeTruthy();
+    const second=await scanner.page(first.next,32);expect(second.scopes).toHaveLength(5);expect(second.next).toBeNull();
+    const all=[...first.scopes,...second.scopes],actual=all.map(scope=>ownerHash(countScope(scope))).sort(),
+      expected=[fixtureScope,...entries.map(entry=>entry.data.scope)].map(scope=>ownerHash(countScope(scope))).sort();
+    expect(all).toHaveLength(36);expect(new Set(actual).size).toBe(36);expect(actual).toEqual(expected);
+    expect(all.some(scope=>scope.tenantId==='bad')).toBe(false);
     await expect(scanner.page(first.next+'=',32)).rejects.toThrow('count_pending_scope_cursor_invalid');
     await rows.collection.dropIndex('response_policy_count_pending_due_v1');
     try{await expect(scanner.page(null,32)).rejects.toThrow('count_pending_scope_index_unavailable');}
