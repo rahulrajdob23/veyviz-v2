@@ -316,6 +316,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const approved=await healthSources.save({tenantId,internalToken:'fixture-token',actorId:'fixture-admin',actorType:'user',permissionId:'alerts.types.configure',allowedCameraIds:[...allowed],
         body:{approvalId:'health-source',expectedRevision:0,commandId:'health-source-create',definition:{name:'Observed camera coverage',enabled:true,siteId:'site-a',registryIds:['resource-b'],location:selected.location,
           kind:'coverage_observation',typeKey:'camera_health',domainClass:'health',maintenance:'none'}}});
+      topology.bindExternalSources(healthSources);
       selected.selectors.push({id:'health',kind:'external_alert',sourceId:approved.data.sourceId,domainClass:'health',registryIds:['resource-b']});
       selected.windowMs=120000;selected.freshnessMs=120000;selected.allowedLatenessMs=120000;selected.maxGapMs=30000;selected.maxClockErrorMs=5000;
       selected.crossClassReasons=[{classes:['operational','health'],reason:'authorized_corroboration'}];
@@ -398,6 +399,10 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   async function state(){const row=await rows().findOne({tenantId,policyId:selected.policyId,kind:'case'}).lean().exec();if(!row)throw new Error('fixture_case_missing');return row.data as CaseState;}
   async function timer(){const value=await state(),due=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.timer-due',key:value.id}).lean().exec();
     if(!due)throw new Error('fixture_timer_due_missing');
+    if(!Number.isSafeInteger(value.dueAt)||due.data.dueAt!==value.dueAt||due.data.caseVersion!==value.version||due.data.timerGeneration!==value.timerGeneration)
+      throw new Error('fixture_timer_obligation_mismatch');
+    // The real scheduler waits for its persisted due time; frame ingestion does not run that scheduler.
+    now=Math.max(now,value.dueAt!);
     await new PreparedPolicyTimer(connection,{timerOwners:()=>({prepared,source})} as unknown as NotificationRuntime,operations,nativeEvidence,resolutionCapability).process(tenantId,selected.policyId,value.id,
       {caseVersion:value.version,timerGeneration:value.timerGeneration,dueAt:value.dueAt!,attemptGeneration:due.data.attemptGeneration});
   }
