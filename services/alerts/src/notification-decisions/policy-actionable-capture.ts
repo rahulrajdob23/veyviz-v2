@@ -17,7 +17,8 @@ const unavailable=()=>new ServiceUnavailableException('policy_actionable_capture
 export const policyFactLineage=(fact:PolicyFact)=>{const lineage=[fact.tenantId,fact.registryId,fact.sourceId,fact.kind,fact.episodeId,fact.incidentId,
   fact.openingSourceId,fact.firstSeenAt,fact.sourceRevision,fact.ruleRevisionId,fact.predicateIndex,fact.domainClass,fact.location,
   fact.originalSeverity,fact.qualifiedAtOpen,fact.predecessorEpisodeId??null];
-  return policyHash(fact.kind==='ledger_overdue'&&fact.status==='observed_occurrence'?[...lineage,fact.taskPolicyRevision,fact.taskCycleId,fact.historicalOccurrence]:lineage);
+  return policyHash(fact.kind==='ledger_overdue'&&fact.status==='observed_occurrence'?[...lineage,fact.taskPolicyRevision,fact.taskCycleId,fact.historicalOccurrence]:
+    fact.kind==='rule'&&fact.status==='observed_occurrence'&&fact.predicateTransition?[...lineage,fact.predicateTransition]:lineage);
 };
 /** New checkpoint fact IDs may advance; a reminder must retain exactly the original stage's real occurrences. */
 export async function policyActionableLineageInSession(tx:PolicyTransaction,parent:ActionableFact,next:ActionableFact){

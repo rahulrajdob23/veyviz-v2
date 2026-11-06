@@ -7,7 +7,7 @@ import type {RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measur
 import type {ClientSession} from 'mongoose';
 import {RuleCheckpointV1Schema,RuleMilestoneV1Schema,type RuleCheckpointV1,type RuleMilestoneV1} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {RuleEpisodeOpenSchema,ruleEpisodeHash} from '../dto/rule-episode.dto';
-import {CoverageProofV1Schema,PolicyFactSchema,policyHash,type ActionableFact,type CaseState,type CoverageProofV1,type PolicyCoverageProof,type LedgerEffectiveRootsProof,type PolicyTransaction,type ResponsePolicyV1,type VerifiedInput} from '../response-policy/response-policy.contract';
+import {CoverageProofV1Schema,PolicyFactSchema,policyHash,type ActionableFact,type CaseState,type CoverageProofV1,type PolicyCoverageProof,type LedgerEffectiveRootsProof,type PredicateTransitionProof,type PolicyTransaction,type ResponsePolicyV1,type VerifiedInput} from '../response-policy/response-policy.contract';
 
 const canonical=(value:unknown):string=>Array.isArray(value)?`[${value.map(canonical).join(',')}]`:value&&typeof value==='object'?
   `{${Object.keys(value).sort().map(key=>`${JSON.stringify(key)}:${canonical((value as Record<string,unknown>)[key])}`).join(',')}}`:JSON.stringify(value)??'null';
@@ -41,6 +41,9 @@ export type NativeImmutableTimerOperation=RuleActionableTimerOperationV1&{immuta
 export interface NativePolicyTimerEvidenceOwner{
   prepareTimerAuxiliary?(evidence:PreparedNativePolicyEvidenceSet):Promise<{inputs:VerifiedInput[];coverage:Map<string,PolicyCoverageProof>;lineage:Map<string,LedgerEffectiveRootsProof>;proofHash?:string}>;
   effectiveLedgerRootsInSession?(tx:PolicyTransaction,evidence:PreparedNativePolicyEvidenceSet):Promise<Map<string,LedgerEffectiveRootsProof>>;
+  predicateInputsFor?(evidence:PreparedNativePolicyEvidenceSet):VerifiedInput[];
+  predicateProofHashFor?(evidence:PreparedNativePolicyEvidenceSet):string|undefined;
+  predicateProofsInSession?(tx:PolicyTransaction,evidence:PreparedNativePolicyEvidenceSet):Promise<Map<string,PredicateTransitionProof>>;
   prepare(input:{policy:ResponsePolicyV1;state:CaseState;now:number}):Promise<PreparedNativePolicyEvidenceSet>;
   /** Bind only privately issued evidence to the exact current-head operation before enrollment. */
   bindOperation(evidence:PreparedNativePolicyEvidenceSet,operation:RuleActionableTimerOperationV1):void;
@@ -62,6 +65,21 @@ export class NativePolicyEvidenceAdapter{
   constructor(private readonly ports:NativePolicyEvidencePorts,private readonly clock:()=>number=Date.now){}
 
   async prepare(policy:ResponsePolicyV1,projectionRaw:unknown,original:NativePolicyOpening){
+    return this.prepareRead(policy,projectionRaw,original,false);
+  }
+  /** Historical candidates are not current inputs or authorization. The caller must separately
+   * verify the accepted Alerts milestone and acquire/fence the real current native operation. */
+  async preparePredicateTransitions(policy:ResponsePolicyV1,projectionRaw:unknown,original:NativePolicyOpening){
+    const result=await this.prepareRead(policy,projectionRaw,original,true);
+    if(!('predicateTransitions' in result))throw unavailable();
+    return result.predicateTransitions;
+  }
+  async discoverPredicateTransition(policy:ResponsePolicyV1,projectionRaw:unknown,original:NativePolicyOpening,milestoneId:string,indexes:number[]){
+    const result=await this.prepareRead(policy,projectionRaw,original,true,{milestoneId,indexes});
+    if(!('predicateTransitions' in result)||!('predicateDispositions' in result))throw unavailable();
+    return {candidates:result.predicateTransitions,dispositions:result.predicateDispositions};
+  }
+  private async prepareRead(policy:ResponsePolicyV1,projectionRaw:unknown,original:NativePolicyOpening,historicalPoint:boolean,target?:{milestoneId:string;indexes:number[]}){
     const now=this.clock(),opening=milestone(original.milestone),payload=RuleEpisodeOpenSchema.parse(original.payload);
     const projection=MeasurementConfigProjectionV2Schema.parse(projectionRaw);
     if(!Number.isSafeInteger(now)||opening.kind!=='opened'||opening.operationSequence!==1||
@@ -80,18 +98,21 @@ export class NativePolicyEvidenceAdapter{
     if(latest.tenantId!==scope.tenantId||latest.registryId!==scope.registryId||latest.ruleId!==scope.ruleId||latest.episodeId!==scope.episodeId||
       latest.streamGeneration!==opening.streamGeneration||latest.decisionThrough<start||
       head.throughDecision!==latest.decisionThrough||head.throughOperation!==latest.milestoneThrough)throw unavailable();
-    if(latest.episodeState==='closed'&&this.ports.readImmutableOccurrence)return this.prepareClosed(policy,original,opening);
+    if(latest.episodeState==='closed'&&this.ports.readImmutableOccurrence){if(historicalPoint)throw unavailable();return this.prepareClosed(policy,original,opening);}
     if(latest.decisionThrough-start>=16384)throw unavailable();
     const pinned={...scope,streamGeneration:latest.streamGeneration,throughDecision:latest.decisionThrough,snapshotToken:head.snapshotToken,limit:100};
     const history:RuleCheckpointV1[]=[];
+    const decisionSources=new Map<string,{eventId:string;occurredAt:number}>();
     let after=start-1;
     while(after<latest.decisionThrough){
       const page=data(await this.ports.readEvidencePage({...pinned,after})),status=quality(page);
       if(page.snapshotToken!==pinned.snapshotToken||page.throughDecision!==latest.decisionThrough||!Array.isArray(page.items)||!page.items.length||page.items.length>100)throw unavailable();
       for(const raw of page.items){
-        const row=z.object({decisionId:z.string(),checkpoint:RuleCheckpointV1Schema}).parse(raw),cut=checkpoint(row.checkpoint);
+        const row=z.object({decisionId:z.string(),sourceEventId:z.string().min(1).optional(),occurredAt:z.number().int().nonnegative().optional(),checkpoint:RuleCheckpointV1Schema}).parse(raw),cut=checkpoint(row.checkpoint);
         if(cut.decisionThrough!==++after||cut.checkpointId!==row.decisionId||cut.tenantId!==scope.tenantId||cut.registryId!==scope.registryId||
           cut.ruleId!==scope.ruleId||cut.episodeId!==scope.episodeId||cut.streamGeneration!==latest.streamGeneration||after>latest.decisionThrough)throw unavailable();
+        if(row.sourceEventId!==undefined&&row.occurredAt===Date.parse(cut.occurredAt))
+          decisionSources.set(cut.checkpointId,{eventId:row.sourceEventId,occurredAt:row.occurredAt});
         history.push(cut);
       }
       if(page.next!==(after===latest.decisionThrough?null:after)||status!==(after===latest.decisionThrough?'complete':'incomplete'))throw unavailable();
@@ -158,13 +179,52 @@ export class NativePolicyEvidenceAdapter{
             receipt.calibrationVersion!==projection.calibrationVersion||receipt.capturedAt!==Date.parse(source.occurredAt)||receipt.upperAt>now)throw unavailable();
           clocks.set(key,receipt);
         }
-        validUntil=Math.min(validUntil,Date.parse(source.configuredEvaluationExpiresAt));
+        if(!historicalPoint||cut.payloadHash===latest.payloadHash)validUntil=Math.min(validUntil,Date.parse(source.configuredEvaluationExpiresAt));
       }
     }
     await this.verifyLocation(policy,latest);
     const verifiedAt=this.clock();validUntil=Math.min(validUntil,verifiedAt+5000);
     if(validUntil<=verifiedAt)throw unavailable();
     const clockFor=(source:RuleCheckpointV1['sources'][number])=>clocks.get(nativeEvidenceHash([source.publisherId,source.eventId,source.payloadHash]))!;
+    // Private readback candidates only: registration still requires the accepted milestone,
+    // original SOURCE and local policy/case fences in the eventual owner transaction.
+    const predicateTransitions:Array<{milestone:RuleMilestoneV1;checkpoint:RuleCheckpointV1;predicateIndex:number;runGeneration:number;receipt:CaptureClockReceipt;priorReceipts:CaptureClockReceipt[];supportReceipts:CaptureClockReceipt[];lowerAt:number;upperAt:number}>=[];
+    const predicateDispositions:Array<{predicateIndex:number;runGeneration:number;status:'proved'|'indeterminate'|'not_applicable';reason:string;evidenceHash:string}>=[];
+    if(target&&(!target.indexes.length||new Set(target.indexes).size!==target.indexes.length||target.indexes.some(index=>!Number.isInteger(index)||index<0||index>15)))throw unavailable();
+    const selected=target?milestones.filter(item=>item.milestoneId===target.milestoneId):milestones.filter(item=>item.kind==='evidence'&&item.boundary==='predicate_transition');
+    if(target&&(selected.length!==1||selected[0].kind!=='evidence'||selected[0].boundary!=='predicate_transition'))throw unavailable();
+    for(const item of selected){
+      const index=history.findIndex(cut=>cut.payloadHash===item.checkpoint.payloadHash);
+      if(index<1)throw unavailable();
+      const prior=history[index-1],cut=history[index],decision=decisionSources.get(cut.checkpointId);
+      if(!decision||prior.decisionThrough+1!==cut.decisionThrough)throw unavailable();
+      const indexes=target?target.indexes:cut.predicates.map(value=>value.index);
+      for(const predicateIndex of indexes){
+        const predicate=cut.predicates.find(value=>value.index===predicateIndex),before=prior.predicates.find(value=>value.index===predicateIndex);
+        if(!predicate||!before)throw unavailable();
+        const evidenceHash=nativeEvidenceHash([item.payloadHash,prior.payloadHash,cut.payloadHash,decision,predicateIndex,prior.sources.map(clockFor),cut.sources.map(clockFor)]);
+        const disposition=(status:'proved'|'indeterminate'|'not_applicable',reason:string,hash=evidenceHash)=>{
+          if(target)predicateDispositions.push({predicateIndex,runGeneration:predicate.run.generation,status,reason,evidenceHash:hash});};
+        if(predicate.result==='unknown'){disposition('indeterminate','unknown_current');continue;}
+        if(predicate.result!=='true'||before.result==='true'){disposition('not_applicable','no_false_to_true');continue;}
+        if(before.result==='unknown'){disposition('indeterminate','unknown_prior');continue;}
+        if(before.result!=='false'||predicate.run.state!=='sampled_true'||predicate.run.generation<=before.run.generation)throw unavailable();
+        const sources=cut.sources.filter(source=>source.eventId===decision.eventId&&predicate.bindingIds.includes(source.measurementBindingId)&&Date.parse(source.occurredAt)===decision.occurredAt);
+        if(sources.length!==1)throw unavailable();
+        const receipt=clockFor(sources[0]);
+        const priorSupport=prior.sources.filter(source=>before.bindingIds.includes(source.measurementBindingId));
+        if(!priorSupport.length||priorSupport.length!==before.bindingIds.length)throw unavailable();
+        const currentSupport=cut.sources.filter(source=>predicate.bindingIds.includes(source.measurementBindingId));
+        if(currentSupport.length!==predicate.bindingIds.length)throw unavailable();
+        const priorClocks=priorSupport.map(clockFor),currentClocks=currentSupport.map(clockFor);
+        const hash=nativeEvidenceHash([evidenceHash,receipt,priorClocks,currentClocks]);
+        if(currentClocks.some(clock=>clock.errorMs>policy.maxClockErrorMs)||priorClocks.some(clock=>clock.errorMs>policy.maxClockErrorMs||clock.upperAt>receipt.lowerAt)){
+          disposition('indeterminate','clock_overlap_or_bound',hash);continue;}
+        const lowerAt=Math.min(...priorClocks.map(clock=>clock.lowerAt)),upperAt=Math.max(...currentClocks.map(clock=>clock.upperAt));
+        predicateTransitions.push({milestone:item,checkpoint:cut,predicateIndex:predicate.index,runGeneration:predicate.run.generation,receipt,priorReceipts:priorClocks,supportReceipts:currentClocks,lowerAt,upperAt});
+        disposition('proved','verified_false_to_true',hash);
+      }
+    }
     const inputs:VerifiedInput[]=[],coverage=new Map<string,CoverageProofV1>();
     for(const predicate of latest.predicates){
       const native=rule.condition.predicates[predicate.index],atOpen=opening.checkpoint.predicates[predicate.index];
@@ -213,7 +273,7 @@ export class NativePolicyEvidenceAdapter{
     }
     if(!inputs.length)throw unavailable();
     const cut={...scope,streamGeneration:latest.streamGeneration,decisionThrough:latest.decisionThrough,checkpointId:latest.checkpointId,checkpointHash:latest.payloadHash};
-    return {inputs,coverage,checkpoint:latest,validUntil,
+    return {inputs,coverage,predicateTransitions,predicateDispositions,checkpoint:latest,validUntil,
       currentHeads:closed.length?[]:[cut],closedCuts:closed.length?[verifyImmutableOccurrenceCut({...cut,openingCheckpointHash:opening.checkpoint.payloadHash,
         closingMilestoneHash:closed[0].payloadHash},opening,closed[0])]:[]};
   }

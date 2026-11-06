@@ -34,13 +34,13 @@ export const RuleActionableTimerOperationV1Schema=z.object({version:z.literal(1)
   tenantId:ref,operationId:ref,inputHash:hash,policyId:ref,policyRevision:positive,policyHash:hash,caseId:ref,
   caseVersion:z.number().int().nonnegative().safe(),timerGeneration:z.number().int().nonnegative().safe(),
   attemptGeneration:z.number().int().nonnegative().safe(),
-  dueAt:z.number().int().nonnegative().safe(),factSnapshotHash:hash,auxiliaryProofHash:hash.optional(),
+  dueAt:z.number().int().nonnegative().safe(),factSnapshotHash:hash,auxiliaryProofHash:hash.optional(),predicateProofHash:hash.optional(),
   heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
 export type RuleActionableTimerOperationV1=z.infer<typeof RuleActionableTimerOperationV1Schema>;
 export const RuleActionableCutOperationV1Schema=z.object({version:z.literal(1),purpose:z.literal('configured_cut'),
   tenantId:ref,operationId:ref,inputHash:hash,occurrenceId:ref,sourceCausalActionId:ref,triggerHash:hash,
   sourceCompletionHash:hash,candidateSetHash:hash,progressSetHash:hash,actionableSetHash:hash,
-  attemptGeneration:z.number().int().nonnegative().safe(),
+  attemptGeneration:z.number().int().nonnegative().safe(),predicateProofHash:hash.optional(),
   heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
 export type RuleActionableCutOperationV1=z.infer<typeof RuleActionableCutOperationV1Schema>;
 export const RuleActionableHealthOperationV1Schema=z.object({version:z.literal(1),purpose:z.literal('health_source_evaluation'),
@@ -48,7 +48,7 @@ export const RuleActionableHealthOperationV1Schema=z.object({version:z.literal(1
   caseId:ref,caseVersion:z.number().int().nonnegative().safe(),factSnapshotHash:hash,
   attemptGeneration:z.number().int().nonnegative().safe(),sourceCausalActionId:ref,
   sourceReferenceId:ref,sourceReferenceHash:hash,sourceCompletionHash:hash,sourceApprovalHash:hash,
-  sourceEventId:ref,registryId:ref,healthFactId:ref,healthFactHash:hash,healthProofHash:hash,auxiliaryLineageHash:hash.optional(),
+  sourceEventId:ref,registryId:ref,healthFactId:ref,healthFactHash:hash,healthProofHash:hash,auxiliaryLineageHash:hash.optional(),predicateProofHash:hash.optional(),
   heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
 export type RuleActionableHealthOperationV1=z.infer<typeof RuleActionableHealthOperationV1Schema>;
 export const RuleActionableLedgerOperationV1Schema=z.object({version:z.literal(1),purpose:z.literal('ledger_source_evaluation'),
@@ -57,10 +57,26 @@ export const RuleActionableLedgerOperationV1Schema=z.object({version:z.literal(1
   attemptGeneration:z.number().int().nonnegative().safe(),sourceCausalActionId:ref,sourceReferenceId:ref,sourceReferenceHash:hash,
   sourceCompletionHash:hash,sourceEventId:ref,registryId:ref,ledgerFactId:ref,ledgerFactHash:hash,
   ledgerReceiptKey:hash,ledgerReceiptHash:hash,nativeParentFactId:ref,nativeParentFactHash:hash,
-  nativeCurrentParentFactId:ref,nativeCurrentParentFactHash:hash,lineageProofHash:hash,
+  nativeCurrentParentFactId:ref,nativeCurrentParentFactHash:hash,lineageProofHash:hash,predicateProofHash:hash.optional(),
   heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
 export type RuleActionableLedgerOperationV1=z.infer<typeof RuleActionableLedgerOperationV1Schema>;
-export const RuleActionableOwnedOperationV1Schema=z.union([RuleActionableOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableHealthOperationV1Schema,RuleActionableLedgerOperationV1Schema]);
+/** A privately enrolled predicate point derived from an accepted native milestone and original SOURCE. */
+export const RuleActionablePredicateTransitionOperationV1Schema=z.object({version:z.literal(1),purpose:z.literal('predicate_transition_evaluation'),
+  tenantId:ref,operationId:ref,inputHash:hash,policyId:ref,policyRevision:positive,policyHash:hash,caseId:ref,
+  caseVersion:z.number().int().nonnegative().safe(),factSnapshotHash:hash,attemptGeneration:z.number().int().nonnegative().safe(),
+  sourceCausalActionId:ref,sourceReferenceId:ref,sourceReferenceHash:hash,sourceCompletionHash:hash,candidateSnapshotHash:hash,progressHash:hash,sourceEventId:ref,
+  registryId:ref,ruleId:ref,episodeId:ref,milestoneId:ref,milestoneHash:hash,checkpointId:ref,checkpointHash:hash,
+  predicateIndex:z.number().int().min(0).max(15),runGeneration:positive,captureEventId:ref,captureFrameHash:hash,captureReceiptHash:hash,pointFactId:ref,pointFactHash:hash,transitionReceiptHash:hash,predicateProofHash:hash.optional(),heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
+export type RuleActionablePredicateTransitionOperationV1=z.infer<typeof RuleActionablePredicateTransitionOperationV1Schema>;
+/** A visit miss is an operational occurrence; it never impersonates a health interval or task deadline. */
+export const RuleActionableVisitOperationV1Schema=z.object({version:z.literal(1),purpose:z.literal('visit_source_evaluation'),
+  tenantId:ref,operationId:ref,inputHash:hash,policyId:ref,policyRevision:positive,policyHash:hash,caseId:ref,
+  caseVersion:z.number().int().nonnegative().safe(),factSnapshotHash:hash,attemptGeneration:z.number().int().nonnegative().safe(),
+  sourceCausalActionId:ref,sourceReferenceId:ref,sourceReferenceHash:hash,sourceCompletionHash:hash,sourceApprovalHash:hash,sourceEventId:ref,
+  registryId:ref,visitFactId:ref,visitFactHash:hash,visitReceiptKey:ref,visitReceiptHash:hash,visitBindingHash:hash,predicateProofHash:hash.optional(),
+  heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
+export type RuleActionableVisitOperationV1=z.infer<typeof RuleActionableVisitOperationV1Schema>;
+export const RuleActionableOwnedOperationV1Schema=z.union([RuleActionableOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableHealthOperationV1Schema,RuleActionableLedgerOperationV1Schema,RuleActionablePredicateTransitionOperationV1Schema,RuleActionableVisitOperationV1Schema]);
 export type RuleActionableOwnedOperationV1=z.infer<typeof RuleActionableOwnedOperationV1Schema>;
 /** SHA-256 using the existing sorted-key ruleEpisodeHash codec; inputHash is omitted. */
 export const ruleActionableOperationHash=(operation:RuleActionableOwnedOperationV1)=>{

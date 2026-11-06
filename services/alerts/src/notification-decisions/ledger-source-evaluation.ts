@@ -38,9 +38,10 @@ export class LedgerSourceEvaluation{
    if(policyHash(current)!==policyHash(snapshot.state)||slot?.operation)throw unavailable();const attemptGeneration=slot?.attemptGeneration??0;
    const proofs=this.native.ledgerLineageProofsFor(native,prepared),pointProof=proofs.get(prepared.fact.id);if(!pointProof)throw unavailable();
    const lineageProofHash=policyHash([...proofs.entries()].sort(([a],[b])=>a.localeCompare(b)));
+   const predicateProofHash=this.native.predicateProofHashFor(native);
    const body={version:1 as const,purpose:'ledger_source_evaluation' as const,tenantId,operationId:`ledger-evaluation:${policyHash([tenantId,policyId,snapshot.state.id,snapshot.state.version,key,attemptGeneration])}`,
     inputHash:'0'.repeat(64),policyId,policyRevision:snapshot.policy.revision,policyHash:policyHash(snapshot.policy),caseId:snapshot.state.id,caseVersion:snapshot.state.version,
-    factSnapshotHash:policyHash(snapshot.state.facts),attemptGeneration,...binding,nativeCurrentParentFactId:pointProof.currentParentId,nativeCurrentParentFactHash:pointProof.currentParentHash,lineageProofHash,heads:native.currentHeads,...(native.closedCuts.length?{immutableCuts:native.closedCuts}:{})};
+    factSnapshotHash:policyHash(snapshot.state.facts),attemptGeneration,...binding,...(predicateProofHash?{predicateProofHash}:{}),nativeCurrentParentFactId:pointProof.currentParentId,nativeCurrentParentFactHash:pointProof.currentParentHash,lineageProofHash,heads:native.currentHeads,...(native.closedCuts.length?{immutableCuts:native.closedCuts}:{})};
    const value=RuleActionableLedgerOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
    await tx.put('ledger-evaluation-slot',prepared.fact.id,{attemptGeneration,inputHash:value.inputHash,operation:value});return value;
   });
@@ -53,7 +54,7 @@ export class LedgerSourceEvaluation{
     if(!await check(session))throw unavailable();
     const saved=await this.operations.consumeLedgerInSession(session,operation,pin,tx=>this.native.runInSession(tx,native,async wrapped=>{
      await this.native.refreshForLedgerInSession(wrapped,native);
-     const inputs=[...native.inputs,...this.native.healthInputsFor(native)],authority:PolicyAuthority={verifyMilestone:async()=>null,
+     const inputs=[...native.inputs,...this.native.healthInputsFor(native),...this.native.predicateInputsFor(native)],authority:PolicyAuthority={verifyMilestone:async()=>null,
       verifyExternal:async(reference,policy)=>reference===`ledger-evidence:${key}`&&policyHash(policy)===policyHash(snapshot.policy)?prepared:null,
       verifyRetainedFact:async(fact,policy)=>policyHash(policy)===policyHash(snapshot.policy)?inputs.find(value=>policyHash(value.fact)===policyHash(fact))??null:null,
       verifyCheckpoint:async checkpoint=>inputs.filter(value=>value.fact.kind==='rule'&&value.fact.checkpoint?.id===checkpoint.checkpointId),
@@ -65,7 +66,8 @@ export class LedgerSourceEvaluation{
      const checkpoint={current:async(request:{tenantId:string;registryId:string;ruleId:string;episodeId:string})=>this.native.currentCheckpoint(native,request)};
      const service=new ResponsePolicyService(store,authority,coverage,checkpoint,Date.now,(inner,fact)=>this.native.captureInSession(inner,native,fact),
        (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
-       async inner=>this.native.effectiveLedgerRootsInSession(inner,native,prepared));
+       async inner=>this.native.effectiveLedgerRootsInSession(inner,native,prepared),undefined,
+       async inner=>this.native.predicateProofsInSession(inner,native));
      return service.consumeExternalFact(tenantId,policyId,`ledger-evidence:${key}`);
     }));
     if(!await check(session))throw unavailable();return {saved,active:session.inTransaction()};

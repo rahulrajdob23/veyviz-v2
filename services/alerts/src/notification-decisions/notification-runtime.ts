@@ -41,6 +41,7 @@ import {ConfiguredCurrentAuthority} from './configured-current-authority';
 import {PreparedPolicyOperation} from './prepared-policy-operation';
 import {ConfiguredProviderExecution} from './configured-provider-execution';
 import {NativePolicyRuntimeEvidence} from './native-policy-runtime-evidence';
+import {PredicateSourceEvaluation} from './predicate-source-evaluation';
 import {HistoricalConfiguredExecution} from './historical-configured-execution';
 import type {SourceCaptureInput} from './source-owner/notification-source-owner.contract';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
@@ -69,6 +70,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly nativeEvidence?:NativePolicyRuntimeEvidence;
   private readonly healthEvidence?:HealthHistoricalAuthority;
   private readonly healthEvaluation?:HealthSourceEvaluation;
+  private readonly predicateEvaluation?:PredicateSourceEvaluation;
   private readonly ledgerReader?:LedgerDeadlineReceiptReader;
   private readonly ledgerEvidence?:LedgerHistoricalAuthority;
   private readonly ledgerRegistration?:LedgerDeadlineHistoricalOwner;
@@ -82,7 +84,8 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     @InjectModel(DeliveryJobEntity.name) jobs:Model<any>,
     @Optional() @Inject('I4_CONFIGURED_PATH_QUALIFIED') configuredQualified?:boolean,@Optional() configuredOperations?:PreparedPolicyOperation,@Optional() notificationTypes?:PolicyNotificationTypes,
     @Optional() healthApprovals?:ResponsePolicySourceOwner,@Optional() @Inject('I3_HEALTH_PATH_QUALIFIED') healthQualified?:boolean,
-    @Optional() @Inject('I3_LEDGER_PATH_QUALIFIED') ledgerQualified?:boolean){
+    @Optional() @Inject('I3_LEDGER_PATH_QUALIFIED') ledgerQualified?:boolean,
+    @Optional() @Inject('I3_PREDICATE_PATH_QUALIFIED') predicateQualified?:boolean){
     this.cutover=new SourceCutoverCoordinator(connection,notification);
     const store=new MongoNotificationDecisionStore(connection);let decisions:NotificationDecisionsService;
     this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)});
@@ -109,6 +112,10 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       if(!configuredOperations)throw new Error('notification_configured_operation_owner_unavailable');
       this.nativeEvidence=new NativePolicyRuntimeEvidence(connection,this.preparedPolicy,this.source,this.policyWork,configuredOperations,this.healthEvidence,this.ledgerEvidence);
       configuredOperations.registerNativeTimerEvidenceOwner(this.nativeEvidence);
+      if(predicateQualified===true){
+        configuredOperations.registerNativePredicateEvidenceOwner(this.nativeEvidence);
+        this.predicateEvaluation=new PredicateSourceEvaluation(connection,this.nativeEvidence,configuredOperations);
+      }
       if(this.healthEvidence){
         configuredOperations.registerNativeHealthEvidenceOwner(this.nativeEvidence);
         this.healthEvaluation=new HealthSourceEvaluation(connection,this.nativeEvidence,configuredOperations,this.healthEvidence);
@@ -193,6 +200,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   ledgerSourceOwners(){return {reader:this.ledgerReader,registrar:this.ledgerRegistration,evaluation:this.ledgerEvaluation};}
   ledgerPolicyCapability(){return this.ledgerCapability;}
   healthEvaluationOwner(){return this.healthEvaluation;}
+  predicateEvaluationOwner(){return this.predicateEvaluation;}
   healthSourceOwner():Pick<MongoNotificationSourceOwner,'readCurrentInSession'>{return this.source;}
   onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:3000,maxIdleIntervalMs:30000},async()=>{
     const turn=this.recoveryTurn++%(this.providerExecution?4:3);

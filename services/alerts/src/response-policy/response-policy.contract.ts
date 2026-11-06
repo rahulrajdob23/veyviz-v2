@@ -45,6 +45,10 @@ export const PolicyFactSchema = z.object({
   clockErrorMs: time, clockVerified: z.boolean(), simulation: z.boolean(),
   display:z.object({eventName:z.string().min(1).max(200),locationName:z.string().max(200).optional(),value:z.number().finite().optional(),unit:z.string().max(80).optional(),receivedAt:time.optional()}).strict().optional(),
   predicateIndex: z.number().int().min(0).max(15).optional(), predicateTrue: z.boolean().optional(),
+  predicateTransition:z.object({milestoneId:ref,milestoneHash:z.string().regex(/^[a-f0-9]{64}$/),checkpointId:ref,checkpointHash:z.string().regex(/^[a-f0-9]{64}$/),
+    predicateIndex:z.number().int().min(0).max(15),runGeneration:z.number().int().positive().safe(),lowerAt:time,upperAt:time}).strict().optional(),
+  historicalVisitOccurrence:z.object({receiptKey:ref,receiptHash:z.string().regex(/^[a-f0-9]{64}$/),deadlineAt:time,
+    visitVersion:z.number().int().positive().safe(),visitCycleId:ref,bindingHash:z.string().regex(/^[a-f0-9]{64}$/)}).strict().optional(),
   checkpoint: z.object({ id: ref, hash: ref, streamGeneration: time, decisionThrough: time, runGeneration: time }).strict().optional(),
   taskPolicyRevision: ref.optional(), taskCycleId: ref.optional(),
   historicalOccurrence: z.object({receiptKey: ref, receiptHash: z.string().regex(/^[a-f0-9]{64}$/), deadlineAt: time, taskVersion: time}).strict().optional(),
@@ -52,11 +56,22 @@ export const PolicyFactSchema = z.object({
   (fact.roots.length>0||fact.kind==='rule'&&fact.status==='unknown') &&
   (fact.kind !== 'ledger_overdue' || !!fact.taskPolicyRevision && !!fact.taskCycleId) &&
   (fact.status !== 'closed' || fact.closedAt !== undefined) &&
-  (fact.status !== 'observed_occurrence' || fact.kind==='ledger_overdue' && fact.historicalOccurrence!==undefined && fact.clockVerified && fact.closedAt===undefined && fact.firstSeenAt===fact.occurredAt && fact.historicalOccurrence.deadlineAt<=fact.occurredAt) &&
+  (fact.status !== 'observed_occurrence' || fact.clockVerified && fact.closedAt===undefined &&
+    (fact.kind==='ledger_overdue' && fact.historicalOccurrence!==undefined && fact.firstSeenAt===fact.occurredAt && fact.historicalOccurrence.deadlineAt<=fact.occurredAt ||
+     fact.kind==='rule' && fact.predicateTransition!==undefined ||
+     fact.kind==='external_alert' && fact.domainClass==='operational' && fact.historicalVisitOccurrence!==undefined && fact.firstSeenAt===fact.occurredAt && fact.historicalVisitOccurrence.deadlineAt<=fact.occurredAt)) &&
+  (fact.predicateTransition===undefined || fact.kind==='rule' && fact.status==='observed_occurrence' && fact.predicateTrue===true &&
+    fact.predicateIndex===fact.predicateTransition.predicateIndex && fact.checkpoint?.id===fact.predicateTransition.checkpointId &&
+    fact.checkpoint.hash===fact.predicateTransition.checkpointHash && fact.checkpoint.runGeneration===fact.predicateTransition.runGeneration &&
+    fact.predicateTransition.lowerAt<=fact.occurredAt && fact.occurredAt<=fact.predicateTransition.upperAt && fact.historicalOccurrence===undefined && fact.historicalCoverage===undefined && fact.historicalVisitOccurrence===undefined) &&
+  (fact.historicalVisitOccurrence===undefined || fact.kind==='external_alert' && fact.domainClass==='operational' && fact.status==='observed_occurrence' &&
+    fact.historicalOccurrence===undefined && fact.historicalCoverage===undefined && fact.predicateTransition===undefined && fact.taskCycleId===undefined && fact.taskPolicyRevision===undefined) &&
   (fact.historicalOccurrence===undefined || fact.kind==='ledger_overdue' && fact.status==='observed_occurrence') &&
   (fact.status !== 'observed_interval' || fact.kind==='external_alert' && fact.historicalCoverage!==undefined) &&
   (fact.historicalCoverage===undefined || fact.kind==='external_alert' && ['observed_interval','closed'].includes(fact.status)));
 export type PolicyFact = z.infer<typeof PolicyFactSchema>;
+/** Private reconstructed evidence; schema validation alone never grants runtime admission. */
+export type PredicateTransitionProof={factId:string;factHash:string;evidenceHash:string;transition:NonNullable<PolicyFact['predicateTransition']>;originalSourceRoot:string;roots:string[]};
 export const LedgerEffectiveRootsProofSchema=z.object({factId:ref,factHash:z.string().regex(/^[a-f0-9]{64}$/),
   originalParentId:ref,originalParentHash:z.string().regex(/^[a-f0-9]{64}$/),currentParentId:ref,currentParentHash:z.string().regex(/^[a-f0-9]{64}$/),
   roots:z.array(ref).min(1).max(16)}).strict().refine(value=>new Set(value.roots).size===value.roots.length);

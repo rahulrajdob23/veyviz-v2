@@ -2,6 +2,7 @@ import {ServiceUnavailableException} from '@nestjs/common';
 import type {Connection,Model} from 'mongoose';
 import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {touchActiveAlertsTenant} from '../notification-decisions/alerts-tenant-fence';
+import type {PredicateCountTrigger} from './predicate-count-trigger';
 import {ConfiguredPolicyRecovery} from '../notification-decisions/configured-policy-recovery';
 import {countScope,scopeKey,sequenceKey,ownerHash,verifiedMilestone,PolicyChildReceiptSchema,
   type CountHead,type CountPolicyChild,type CountScope,type CountStore,type IntakeRow} from './measurement-rule-counts.contract';
@@ -12,7 +13,7 @@ type Owned={version:1;scope:CountScope;milestone:RuleMilestoneV1;intakeHash:stri
 /** Owns the existing durable policy obligation. Ownership is not a policy result or SOURCE. */
 export class MeasurementRuleCountsPolicyChild implements CountPolicyChild{
   private readonly rows:Model<ResponsePolicyRecord>;
-  constructor(private readonly connection:Connection,private readonly store:CountStore,private readonly recovery:ConfiguredPolicyRecovery){
+  constructor(private readonly connection:Connection,private readonly store:CountStore,private readonly recovery:ConfiguredPolicyRecovery,private readonly predicate?:PredicateCountTrigger){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);
   }
   async acceptCommitted(input:{intakeId:string;intakeHash:string;scope:CountScope;milestone:RuleMilestoneV1}){
@@ -44,7 +45,11 @@ export class MeasurementRuleCountsPolicyChild implements CountPolicyChild{
     });
     return PolicyChildReceiptSchema.parse({version:1,...scope,intakeId:input.intakeId,intakeHash:input.intakeHash,owned:true,receiptId});
   }
-  async reconcileOwned(scope:CountScope){return this.reconcileOpening(scope);}
+  async reconcileOwned(scope:CountScope){
+    const opening=await this.reconcileOpening(scope);
+    if(this.predicate)await this.predicate.reconcile(scope);
+    return opening;
+  }
   /** Resume only the retained opening through the actual joined configured recovery owner. */
   async reconcileOpening(raw:CountScope){
     const scope=countScope(raw),opening=await this.store.transaction(scope.tenantId,scopeKey(scope),async tx=>{

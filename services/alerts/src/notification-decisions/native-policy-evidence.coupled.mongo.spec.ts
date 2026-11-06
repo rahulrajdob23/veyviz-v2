@@ -1,3 +1,5 @@
+import {RuleMilestoneV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
+import {mapPredicateTransition} from './predicate-transition-mapping';
 // Cloud-only real D4 writer/readback, capture receipt persistence, policy store and evaluator.
 // Configured issuer, kernel samples, human authorisation and Alerts incident/SOURCE binding are fixture boundaries.
 import {createHash,randomUUID} from 'node:crypto';
@@ -50,11 +52,11 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     value.selectors=[{id:'crowd',kind:'rule',sourceId:'native-rule',domainClass:'operational',registryIds:['resource-a'],ruleRevisions:['native-rule-revision'],predicateIndex:0}];
     value.stages[0].routeRefs=[];return value;
   }
-  async function configure(combined=false,corroboration=false){
+  async function configure(combined=false,corroboration=false,operator:'all'|'any'='all'){
     const raw=projectionFixture(),rule=raw.rules[0];
     projection=MeasurementConfigProjectionV2Schema.parse({...raw,bindings:raw.bindings.map(binding=>({...binding,currentAnalyticsEnabled:false,historyAnalyticsEnabled:false})),
       rules:[{...rule,ruleId:'native-rule',ruleRevisionId:'native-rule-revision',measurementBindingIds:combined?['crowd','queue']:['crowd'],
-        condition:{operator:'all',predicates:[{predicate:'occupancy_count',purpose:'operational',comparison:'gte',value:10},
+        condition:{operator,predicates:[{predicate:'occupancy_count',purpose:'operational',comparison:'gte',value:10},
           ...(combined?[{predicate:'queue_depth',purpose:'operational',comparison:'gte',value:5}]:[])]},
         evaluationPolicy:{version:1,mode:'configured_affected_rules',maxAgeMs:10000,maxSkewMs:3000}},
         ...(corroboration?[{...rule,ruleId:'obstruction-rule',ruleRevisionId:'obstruction-revision',measurementBindingIds:['queue'],
@@ -138,6 +140,37 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     expect(evaluateResponsePolicy(p,state(stale.inputs.map(input=>input.fact)),wall).decisions).toEqual([]);
   },180000);
 
+  it('derives a bounded later ANY predicate point from real captured cuts without creating another episode',async()=>{
+    // Analytics owner/capture is real. SOURCE/incident identifiers remain this fixture's explicit synthetic boundary.
+    await configure(true,false,'any');await fresh('crowd',20,0);await fresh('queue',1020,6);const opening=await original();
+    await fresh('crowd',1500,0);await fresh('crowd',2020,12);
+    const p=selected();p.selectors.push({...p.selectors[0],id:'queue',predicateIndex:1});
+    p.stages[0].condition={kind:'expression',version:1,root:{kind:'sequence',withinMs:300000,children:[{kind:'occurrence',selectorId:'queue'},{kind:'occurrence',selectorId:'crowd'}]}};
+    const adapter=new NativePolicyEvidenceAdapter(ports(),()=>wall),native=await adapter.prepare(p,projection,opening),candidates=await adapter.preparePredicateTransitions(p,projection,opening);
+    const candidate=candidates.find(value=>value.predicateIndex===0),parent=native.inputs.find(value=>value.fact.predicateIndex===0);
+    if(!candidate||!parent)throw new Error('fixture_predicate_candidate_missing');
+    const mapped=mapPredicateTransition(p.policyId,parent.fact,candidate),facts=[...native.inputs.map(value=>value.fact),mapped.fact];
+    expect(new Set(facts.map(value=>value.episodeId)).size).toBe(1);expect(mapped.fact.openingSourceId).toBe(parent.fact.openingSourceId);
+    expect(evaluateResponsePolicy(p,state(facts),wall).decisions).toEqual([]);
+    const proofs=new Map([[mapped.fact.id,mapped.proof]]),result=evaluateResponsePolicy(p,state(facts),wall,new Map(),new Map(),proofs);
+    expect(result.decisions).toHaveLength(1);expect(result.decisions[0].factIds).toContain(mapped.fact.id);
+    const damaged=new Map([[mapped.fact.id,{...mapped.proof,factHash:'0'.repeat(64)}]]);
+    expect(evaluateResponsePolicy(p,state(facts),wall,new Map(),new Map(),damaged).decisions).toEqual([]);
+    p.stages[0].condition={kind:'recurrences',selectorId:'crowd',minimum:2};
+    expect(evaluateResponsePolicy(p,state(facts),wall,new Map(),new Map(),proofs).decisions).toEqual([]);
+  },180000);
+  it('does not let an unselected predicate unknown-to-true transition poison a later selected false-to-true point',async()=>{
+    // Actual Analytics writer, checkpoints and capture receipts; SOURCE remains this fixture's explicit boundary.
+    await configure(true,false,'any');await fresh('crowd',20,12);const opening=await original();
+    await fresh('queue',1020,6);await fresh('crowd',1500,0);await fresh('crowd',2020,12);
+    const row=await model('AnalyticsBusinessOutbox').findOne({protocol:'rule_milestone_v1',ruleId:'native-rule',
+      'payload.episodeId':opening.milestone.episodeId,'payload.kind':'evidence','payload.boundary':'predicate_transition'}).sort({'payload.operationSequence':-1}).lean();
+    const target=RuleMilestoneV1Schema.parse(row?.payload),p=selected(),adapter=new NativePolicyEvidenceAdapter(ports(),()=>wall);
+    const result=await adapter.discoverPredicateTransition(p,projection,opening,target.milestoneId,[0]);
+    expect(result.dispositions).toHaveLength(1);expect(result.dispositions[0]).toMatchObject({predicateIndex:0,status:'proved',reason:'verified_false_to_true'});
+    expect(result.candidates.filter(value=>value.predicateIndex===0)).toHaveLength(1);
+    expect(result.dispositions.some(value=>value.predicateIndex===1)).toBe(false);
+  },180000);
   it('keeps incompatible native capture times unknown',async()=>{
     await configure(true);await fresh('crowd',20,12);await fresh('queue',4020,6);
     const row=await model('MeasurementRuleCheckpoint').findOne({ruleId:'native-rule'}).lean();

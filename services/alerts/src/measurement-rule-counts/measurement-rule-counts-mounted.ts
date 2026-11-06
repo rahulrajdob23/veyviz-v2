@@ -2,6 +2,8 @@ import type {Connection} from 'mongoose';
 import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
 import type {OnModuleDestroy,OnModuleInit} from '@nestjs/common';
 import type {AppService} from '../app.service';
+import type {PredicateSourceEvaluation} from '../notification-decisions/predicate-source-evaluation';
+import {PredicateCountTrigger} from './predicate-count-trigger';
 import type {NotificationRuntime} from '../notification-decisions/notification-runtime';
 import type {CountReaderCompatibilityOwner} from '../response-policy/count-reader-compatibility.owner';
 import {MongoResponsePolicyStore} from '../response-policy/response-policy.store';
@@ -12,10 +14,12 @@ import {MeasurementRuleCountsPolicyChild} from './measurement-rule-counts-policy
 import {MeasurementRuleCountsService} from './measurement-rule-counts.service';
 import {MeasurementRuleCountsRecovery} from './measurement-rule-counts-recovery';
 import {MongoCountPendingScopes} from './measurement-rule-counts-pending-scopes';
+const mountedPredicates=new WeakMap<NotificationRuntime,PredicateSourceEvaluation>();
+export const hasMountedPredicateOwner=(runtime:NotificationRuntime)=>mountedPredicates.get(runtime)!==undefined&&mountedPredicates.get(runtime)===runtime.predicateEvaluationOwner();
 export type MountedCountOwners={counts:MeasurementRuleCountsService;recovery:MeasurementRuleCountsRecovery;analytics:MeasurementRuleCountsAnalyticsOwner};
 /** Build no service or poller when the real configured owners, admission or qualified index are absent. */
 export async function createMountedCountOwners(connection:Connection,app:AppService,runtime:NotificationRuntime,
-  readiness:CountReaderCompatibilityOwner|undefined,qualified:boolean):Promise<MountedCountOwners|undefined>{
+  readiness:CountReaderCompatibilityOwner|undefined,qualified:boolean,predicate?:PredicateSourceEvaluation):Promise<MountedCountOwners|undefined>{
   const ports=qualified&&readiness?runtime.countOwnerPorts():undefined;if(!ports||!readiness)return undefined;
   const scanner=new MongoCountPendingScopes(connection);try{await scanner.assertReady();}catch{return undefined;}
   const base=new MongoResponsePolicyStore(connection);
@@ -24,8 +28,9 @@ export async function createMountedCountOwners(connection:Connection,app:AppServ
     await touchActiveAlertsTenant(connection,tx.session,tenantId);return work(tx);
   })};
   const analytics=new MeasurementRuleCountsAnalyticsOwner(connection,ports.work);
-  const child=new MeasurementRuleCountsPolicyChild(connection,store,ports.recovery);
+  const child=new MeasurementRuleCountsPolicyChild(connection,store,ports.recovery,predicate?new PredicateCountTrigger(connection,store,predicate):undefined);
   const counts=new MeasurementRuleCountsService(store,analytics,analytics,app.measurementRuleCountMaterializer(readiness),child);
+  if(predicate&&predicate===runtime.predicateEvaluationOwner())mountedPredicates.set(runtime,predicate);
   return {counts,recovery:new MeasurementRuleCountsRecovery(counts,scanner),analytics};
 }
 /** The scoped recovery is the only count poller; each discovered scope still rechecks its owner fences. */

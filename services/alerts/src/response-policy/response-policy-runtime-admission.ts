@@ -10,10 +10,22 @@ import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import type {PolicyTransaction,ResponsePolicyV1} from './response-policy.contract';
 import type {ResponsePolicySourceOwner} from './response-policy-source.owner';
 
+// Without a fenced rule projection, an occurrence-bearing rule leaf may need a later predicate point.
+export function needsPredicateOwner(policy:ResponsePolicyV1){
+ const rules=new Set(policy.selectors.filter(value=>value.kind==='rule').map(value=>value.id));
+ const needs=(condition:ResponsePolicyV1['stages'][number]['condition']):boolean=>{
+  if('children' in condition)return condition.children.some(needs);
+  if(condition.kind==='occurrence')return rules.has(condition.selectorId);
+  if(condition.kind==='event_delay')return rules.has(condition.firstSelectorId)||rules.has(condition.secondSelectorId);
+  if(condition.kind==='corroboration')return condition.selectorIds.some(id=>rules.has(id));
+  return false;
+ };return policy.stages.some(stage=>needs(stage.condition));
+}
+
 /** Share the actual I4_CONFIGURED_PATH_QUALIFIED module gate; request payloads cannot qualify runtime. */
 export class ResponsePolicyRuntimeAdmission {
   constructor(private readonly connection:Connection,private readonly configuredPathQualified:boolean,
-    private readonly sources?:Pick<ResponsePolicySourceOwner,'allows'>,private readonly staffPathQualified=false,private readonly ledgerSources?:PolicyLedgerSourceScope,private readonly resolutionCapability?:ResolutionExecutionCapability){}
+    private readonly sources?:Pick<ResponsePolicySourceOwner,'allows'>,private readonly staffPathQualified=false,private readonly ledgerSources?:PolicyLedgerSourceScope,private readonly resolutionCapability?:ResolutionExecutionCapability,private readonly predicateReady:()=>boolean=()=>false){}
   async current(tenantId:string,policy?:ResponsePolicyV1,tx?:PolicyTransaction,allowedCameraIds?:ReadonlySet<string>):Promise<boolean>{
     return this.currentCut(tenantId,policy,tx,allowedCameraIds);
   }
@@ -22,7 +34,7 @@ export class ResponsePolicyRuntimeAdmission {
     return this.currentCut(tenantId,policy,tx,allowedCameraIds);
   }
   private async currentCut(tenantId:string,policy:ResponsePolicyV1|undefined,tx:PolicyTransaction|undefined,allowedCameraIds:ReadonlySet<string>|undefined):Promise<boolean>{
-    if(this.configuredPathQualified!==true)return false;
+    if(this.configuredPathQualified!==true||policy&&needsPredicateOwner(policy)&&!this.predicateReady())return false;
     // A qualified staff bridge still requires the same tenant SOURCE and scope fences.
     if(policy?.followUp&&this.staffPathQualified!==true||policy?.notifications&&policy.notifications.mode!=='disabled'&&policy.notifications.occasions.includes('resolution')&&!isResolutionExecutionCapability(this.resolutionCapability))return false;
     try{

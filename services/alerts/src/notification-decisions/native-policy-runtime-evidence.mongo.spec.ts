@@ -1,3 +1,5 @@
+import {PredicateCountTrigger} from '../measurement-rule-counts/predicate-count-trigger';
+import {PredicateSourceEvaluation} from './predicate-source-evaluation';
 import {MeasurementRuleCountsPolicyChild} from '../measurement-rule-counts/measurement-rule-counts-policy-child';
 import {MeasurementRuleCountsService} from '../measurement-rule-counts/measurement-rule-counts.service';
 import {countScope,scopeKey} from '../measurement-rule-counts/measurement-rule-counts.contract';
@@ -60,7 +62,7 @@ import {AlertsOutboxStore,ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema} from '
 import {AlertTypesService} from '../services/alert-types.service';
 import {ruleEpisodeEventId,RuleEpisodeOpenSchema} from '../dto/rule-episode.dto';
 import {from,of} from 'rxjs';
-import {RuleMilestoneV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
+import {RuleMilestoneV1Schema,type RuleMilestoneV1} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {ConfiguredPolicyCut} from './configured-policy-cut';
 import {HistoricalConfiguredExecution} from './historical-configured-execution';
 import {PreparedPolicyMilestone} from './prepared-policy-milestone';
@@ -143,6 +145,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   let sourceOrigin:{policyId:string;key:string;causalActionId:string},allowed:string[],location:PolicyLocationV1,locationEnabled:boolean;
   let healthTimerEnabled=false,ledgerTimerEnabled=false,threeEnabled=false;
   let resolutionCapability:ResolutionExecutionCapability|undefined,staffResolutionMode=false;
+  let predicateLater:unknown;let predicateMilestones:RuleMilestoneV1[]=[];
   let workFixture:any,ledgerRuntime:NotificationRuntime|undefined,ledgerConnection:Connection|undefined,ledgerDbName:string|undefined,kernelSpy:jest.SpyInstance|undefined,tokenDir:string|undefined,ledgerPolicyOwner:ResponsePolicyOwner|undefined;
   const rows=()=>connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL),jobs=()=>connection.model<DeliveryJobEntity>(DeliveryJobEntity.name);
   const sourceScope=()=>({tenantId,policyId:sourceControlPolicyId(tenantId)});
@@ -282,17 +285,23 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       topology=new ResponsePolicyTopologyScope(routes);topology.bindLedgerSources((ledgerRuntime as any).ledgerPolicyCapability());if(healthApprovals)topology.bindExternalSources(healthApprovals);
       Reflect.set(topology,'client',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
   }
-  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'){
-    if(scenario&&scenario!=='ledger'&&scenario!=='resolution'){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
+  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'|'predicate'|'predicate_unknown'){
+    if(scenario&&scenario!=='ledger'&&scenario!=='resolution'&&scenario!=='predicate'&&scenario!=='predicate_unknown'){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
     selected=policy();selected.tenantId=tenantId;selected.effectiveFrom=start-1000;selected.freshnessMs=10000;
     selected.location={kind:'drawing',id:'geometry-a',siteId:'site-a',revision:'geometry-rev1'};
     selected.selectors=[{id:'crowd',kind:'rule',sourceId:'native-rule',domainClass:'operational',registryIds:[registryId],ruleRevisions:['native-rule-revision'],predicateIndex:0}];
     selected.stages[0].condition=mode==='duration'?{kind:'duration',selectorId:'crowd',minimumMs:2000}:{kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
-    if(scenario&&scenario!=='health'&&scenario!=='ledger'&&scenario!=='resolution'){selected.maxSources=4;selected.windowMs=120000;selected.freshnessMs=120000;
+    if(scenario&&scenario!=='health'&&scenario!=='ledger'&&scenario!=='resolution'&&scenario!=='predicate'&&scenario!=='predicate_unknown'){selected.maxSources=4;selected.windowMs=120000;selected.freshnessMs=120000;
       selected.selectors[0].registryIds=scenario==='recurrences'?[registryId,'resource-b']:[registryId];
       if(scenario==='recurrences')selected.stages[0].condition={kind:'recurrences',selectorId:'crowd',minimum:4};
       else{selected.stages[0].id='high';selected.stages[0].severity='high';selected.selectors.push({...selected.selectors[0],id:'other',registryIds:['resource-b']});
         selected.stages[0].condition={kind:'corroboration',selectorIds:['crowd','other'],ordered:true,independent:true,withinMs:120000};}}
+    if((scenario==='predicate'||scenario==='predicate_unknown')){
+      selected.maxSources=4;selected.windowMs=120000;selected.freshnessMs=120000;selected.allowedLatenessMs=120000;
+      selected.selectors.push({...selected.selectors[0],id:'queue',predicateIndex:1});
+      selected.stages[0].condition={kind:'expression',version:1,root:{kind:'sequence',withinMs:300000,children:[
+        {kind:'occurrence',selectorId:'queue'},{kind:'occurrence',selectorId:'crowd'}]}};
+    }
     if(scenario==='resolution'){mountLedgerRuntime();resolutionCapability=bindResolutionExecution(new PolicyResolutionCapture(connection,source),owner,providerOwner);
       selected.notifications={mode:'override',responseTypeKey:'person_down',occasions:['initial','resolution']};if(staffResolutionMode)selected.followUp={workflow:'operations_ledger',workflowId:'north',taskPolicyRevision:'r1',ownerId:'fixture-staff',verificationRequired:true};selected.clear=staffResolutionMode?'manual':'all_closed_after_window';selected.windowMs=5000;selected.freshnessMs=120000;selected.allowedLatenessMs=120000;}
     if(scenario==='ledger'){
@@ -333,12 +342,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const publication=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:undefined,staffResolutionMode,(scenario==='ledger'||threeEnabled)?(ledgerRuntime as any).ledgerPolicyCapability():undefined,resolutionCapability),scenario==='health'?healthSources:undefined,undefined,resolutionCapability);
     if(scenario==='ledger'||threeEnabled||scenario==='resolution')ledgerPolicyOwner=publication;
     await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
-    await native.fresh(20);opening=await native.opening();
+    if((scenario==='predicate'||scenario==='predicate_unknown')){await native.freshBinding('crowd',20,0);await native.freshBinding('queue',1020,6);}
+    else await native.fresh(20);opening=await native.opening();
     const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:'native-work-grant',expectedGeneration:0,fence:native.fence,
       commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
     await rows().create([{tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:registryId,
       data:{tenantId,registryId,phase:'final',state:'enabled',projectionSeq:1,calibrationVersion:1,payloadHash:opening.receipt.projectionHash}},
-      {tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(registryId,'crowd'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}}]);
+      {tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(registryId,'crowd'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}},
+      ...((scenario==='predicate'||scenario==='predicate_unknown')?[{tenantId,policyId:configScope.policyId,kind:'i4.work-head',key:workHeadKey(registryId,'queue'),data:{...grant,payloadHash:ruleEpisodeHash(grant)}}]:[])]);
     const journal=new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never);
     const model=(name:string)=>connection.model<Record<string,any>>(name),notify=jest.fn();
     const app=Object.assign(Object.create(AppService.prototype),{alertModel:model(AlertEntity.name),incidentModel:model(AlertIncidentEntity.name),
@@ -349,7 +360,27 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       topologyClient:{send:(pattern:{cmd:string})=>of({tenantId,items:pattern.cmd==='cameras.registry'?[...native.projections].map(([id,projection])=>({id,tenantId,cameraId:projection.cameraId,agentId:'floor-a',siteId:projection.siteId,name:`Camera ${id}`,permitted:true})):pattern.cmd==='sites.list'?[{id:native.projection.siteId,tenantId,name:'Site'}]:pattern.cmd==='agents.list'?[{id:'floor-a',tenantId,siteId:native.projection.siteId,name:'Floor'}]:[]})},notifier:{notify},storage:{isEnabled:()=>false},watchlistEvents:{},redis:null,
       signedUrlCache:new Map(),logger:{log:jest.fn(),warn:jest.fn(),verbose:jest.fn()}}) as AppService;
 
-    materializer=app;const opened=await app.openRuleEpisode(opening.open),eventId=ruleEpisodeEventId(opening.open,'open');
+    materializer=app;
+    if((scenario==='predicate'||scenario==='predicate_unknown')){
+      if(scenario==='predicate_unknown'){
+        await native.freshBinding('queue',4050,6);await native.freshBinding('crowd',4550,12);
+        await native.freshBinding('crowd',5050,0);await native.freshBinding('crowd',5550,12);
+      }else{await native.freshBinding('crowd',1500,0);await native.freshBinding('crowd',2020,12);}
+      const laterRows=await native.model('AnalyticsBusinessOutbox').find({protocol:'rule_milestone_v1',registryId,
+        'payload.episodeId':opening.milestone.episodeId,'payload.operationSequence':{$gt:1}}).sort({'payload.operationSequence':1}).lean().exec();
+      predicateMilestones=laterRows.map((row:any)=>RuleMilestoneV1Schema.parse(row.payload));
+      if(!predicateMilestones.length)throw new Error('fixture_predicate_milestone_missing');predicateLater=predicateMilestones.at(-1);
+      const child=new MeasurementRuleCountsPolicyChild(connection,store,new ConfiguredPolicyRecovery(connection,decision,prepared));
+      const authority=new MeasurementRuleCountsAnalyticsOwner(connection,workFixture as never),rpc=new MeasurementRuleReadbackController(native.connection);
+      Reflect.set(authority,'client',{send:({cmd}:{cmd:string},input:unknown)=>from(cmd==='analytics.rule-readback.effects.v1'?rpc.effects(input):native.read(cmd,input)),close:()=>undefined});
+      const counts=new MeasurementRuleCountsService(store,authority,authority,undefined,child),scope=countScope(opening.milestone);
+      try{await counts.accept(opening.milestone,{});for(const item of predicateMilestones)await counts.accept(item,{});
+        for(let attempt=0;attempt<predicateMilestones.length+1;attempt++)await counts.reconcile(scope);
+        expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','head'))).toMatchObject({through:predicateMilestones.length+1,pending:true});
+        expect(await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND})).toBe(0);
+      }finally{authority.onModuleDestroy();}
+    }
+    const opened=await app.openRuleEpisode(opening.open),eventId=ruleEpisodeEventId(opening.open,'open');
     if(scenario==='health'){
       const reader=new PolicyCoverageImmutableReader(native.connection),client={send:({cmd}:{cmd:string},payload:any)=>{const {internalToken:_token,...body}=payload;
         return from((cmd==='analytics.policy-coverage.immutable-interval.read.v1'?reader.read(body):reader.transition(body)).then(data=>({data})));},close:()=>undefined};
@@ -693,6 +724,72 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       expect((await state()).facts.filter(fact=>fact.registryId==='resource-b')).toHaveLength(1);
       await child.reconcileOpening(scope);expect((await state()).facts.filter(fact=>fact.registryId==='resource-b')).toHaveLength(1);
     }finally{authority.onModuleDestroy();intake.onModuleDestroy();join.onModuleDestroy();}
+  },240000);
+  it('uses actual Count and SOURCE owners for a later ANY predicate and sends one pinned sequence stage',async()=>{
+    await native.close();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);
+    Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
+    await setup('drawing','occurrence','predicate');const later=RuleMilestoneV1Schema.parse(predicateLater),scope=countScope(later);
+    operations.registerNativePredicateEvidenceOwner(nativeEvidence);
+    const executor=new PredicateSourceEvaluation(connection,nativeEvidence,operations),before=await state();
+    const child=new MeasurementRuleCountsPolicyChild(connection,store,new ConfiguredPolicyRecovery(connection,decision,prepared),new PredicateCountTrigger(connection,store,executor));
+    const authority=new MeasurementRuleCountsAnalyticsOwner(connection,workFixture as never),rpc=new MeasurementRuleReadbackController(native.connection);
+    Reflect.set(authority,'client',{send:({cmd}:{cmd:string},input:unknown)=>from(cmd==='analytics.rule-readback.effects.v1'?rpc.effects(input):native.read(cmd,input)),close:()=>undefined});
+    const counts=new MeasurementRuleCountsService(store,authority,authority,undefined,child);
+    expect(before.facts.filter(fact=>fact.registryId===registryId)).toHaveLength(2);
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(0);
+    expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','predicate-trigger'))).toBeNull();
+    await expect(child.reconcileOwned({...scope,tenantId:'foreign-tenant'})).rejects.toThrow();
+    await expect(child.reconcileOwned({...scope,registryId:'foreign-camera'})).rejects.toThrow();
+    const headKey={tenantId,policyId:selected.policyId,kind:'head',key:'head'},savedHead=await rows().findOne(headKey).lean().exec();
+    if(!savedHead)throw new Error('fixture_predicate_head_missing');
+    const revisionKey={tenantId,policyId:selected.policyId,kind:'revision',key:String(selected.revision)},savedRevision=await rows().findOne(revisionKey).lean().exec();
+    if(!savedRevision)throw new Error('fixture_predicate_revision_missing');
+    await rows().updateOne(revisionKey,{$set:{'data.windowMs':selected.windowMs+1}});
+    await counts.reconcile(scope);
+    expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','predicate-trigger'))).toBeNull();
+    await rows().updateOne(revisionKey,{$set:{data:savedRevision.data}});
+    for(let attempt=0;attempt<8;attempt++)await counts.reconcile(scope);
+    expect(await store.transaction(tenantId,scopeKey(scope),tx=>tx.get('policy_child','predicate-trigger'))).toMatchObject({through:2});
+    const after=await state(),points=after.facts.filter(fact=>fact.kind==='rule'&&fact.status==='observed_occurrence'&&fact.predicateTransition);
+    expect(points).toHaveLength(1);expect(points[0].episodeId).toBe(opening.milestone.episodeId);expect(points[0].openingSourceId).toBe(opening.open.sourceEventId);
+    const action=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec();
+    if(!action)throw new Error('fixture_predicate_actionable_missing');const stage=ActionableFactSchema.parse(action.data);
+    expect(stage.factIds).toContain(points[0].id);await counts.reconcile(scope);authority.onModuleDestroy();
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(1);
+    await queue(stage);const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
+  },240000);
+  it('retains an unknown predicate transition and later admits one proved transition in the same episode',async()=>{
+    await native.close();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,true);
+    Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
+    await setup('drawing','occurrence','predicate_unknown');const scope=countScope(RuleMilestoneV1Schema.parse(predicateLater));
+    operations.registerNativePredicateEvidenceOwner(nativeEvidence);
+    const executor=new PredicateSourceEvaluation(connection,nativeEvidence,operations),child=new MeasurementRuleCountsPolicyChild(connection,store,
+      new ConfiguredPolicyRecovery(connection,decision,prepared),new PredicateCountTrigger(connection,store,executor));
+    const authority=new MeasurementRuleCountsAnalyticsOwner(connection,workFixture as never),rpc=new MeasurementRuleReadbackController(native.connection);
+    Reflect.set(authority,'client',{send:({cmd}:{cmd:string},input:unknown)=>from(cmd==='analytics.rule-readback.effects.v1'?rpc.effects(input):native.read(cmd,input)),close:()=>undefined});
+    const counts=new MeasurementRuleCountsService(store,authority,authority,undefined,child);
+    try{
+      const last=RuleMilestoneV1Schema.parse(predicateLater),savedInput=await store.transaction(tenantId,scopeKey(scope),tx=>tx.get<{hash:string;milestone:RuleMilestoneV1}>('milestone_input',last.milestoneId));
+      if(!savedInput)throw new Error('fixture_predicate_input_missing');
+      await store.transaction(tenantId,scopeKey(scope),tx=>tx.put('milestone_input',last.milestoneId,{...savedInput,hash:'f'.repeat(64)}));
+      for(let attempt=0;attempt<predicateMilestones.length+3;attempt++)await counts.reconcile(scope);
+      const blocked=await store.transaction(tenantId,scopeKey(scope),tx=>tx.get<{through:number}>('policy_child','predicate-trigger'));
+      expect(blocked?.through??0).toBeLessThan(last.operationSequence);
+      expect((await state()).facts.filter(fact=>fact.kind==='rule'&&fact.predicateTransition)).toHaveLength(0);
+      await store.transaction(tenantId,scopeKey(scope),tx=>tx.put('milestone_input',last.milestoneId,savedInput));
+      for(let attempt=0;attempt<predicateMilestones.length+6;attempt++)await counts.reconcile(scope);
+      const dispositions=await rows().find({tenantId,policyId:scopeKey(scope),kind:'predicate-disposition','data.predicateIndex':0}).lean().exec();
+      expect(dispositions.some(row=>row.data.status==='indeterminate'&&row.data.reason==='unknown_prior')).toBe(true);
+      expect(dispositions.filter(row=>row.data.status==='proved')).toHaveLength(1);
+      const points=(await state()).facts.filter(fact=>fact.kind==='rule'&&fact.predicateTransition);expect(points).toHaveLength(1);
+      const before=dispositions.map(row=>policyHash(row.data)).sort();await counts.reconcile(scope);
+      const replay=await rows().find({tenantId,policyId:scopeKey(scope),kind:'predicate-disposition','data.predicateIndex':0}).lean().exec();
+      expect(replay.map(row=>policyHash(row.data)).sort()).toEqual(before);
+      const proved=replay.find(row=>row.data.status==='proved');if(!proved)throw new Error('fixture_proved_disposition_missing');
+      const saved=structuredClone(proved.data);await rows().updateOne({_id:Reflect.get(proved,'_id')},{$set:{'data.evidenceHash':'f'.repeat(64)}});
+      await expect(child.reconcileOwned(scope)).rejects.toThrow();
+      await rows().updateOne({_id:Reflect.get(proved,'_id')},{$set:{data:saved}});
+    }finally{authority.onModuleDestroy();}
   },240000);
   async function closedOccurrence(kind:'drawing'|'named_location'='drawing'){
     await setup(kind,'occurrence');const closed=await native.closeEpisode(1020);await materializer.closeRuleEpisode(closed.close);

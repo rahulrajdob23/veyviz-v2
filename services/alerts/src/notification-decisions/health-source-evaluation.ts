@@ -36,9 +36,10 @@ export class HealthSourceEvaluation{
    const current=await tx.get<CaseState>('case',snapshot.state.id),slot=await tx.get<{attemptGeneration:number;operation?:RuleActionableHealthOperationV1}>('health-evaluation-slot',prepared.input.fact.id);
    if(policyHash(current)!==policyHash(snapshot.state)||slot?.operation)throw unavailable();const attemptGeneration=slot?.attemptGeneration??0;
    const ledgerProofs=this.native.ledgerLineageProofsFor(native),auxiliaryLineageHash=ledgerProofs.size?policyHash([...ledgerProofs.entries()].sort(([a],[b])=>a.localeCompare(b))):undefined;
+   const predicateProofHash=this.native.predicateProofHashFor(native);
    const body={version:1 as const,purpose:'health_source_evaluation' as const,tenantId,operationId:`health-evaluation:${policyHash([tenantId,policyId,snapshot.state.id,snapshot.state.version,key,attemptGeneration])}`,
     inputHash:'0'.repeat(64),policyId,policyRevision:snapshot.policy.revision,policyHash:policyHash(snapshot.policy),caseId:snapshot.state.id,caseVersion:snapshot.state.version,
-    factSnapshotHash:policyHash(snapshot.state.facts),attemptGeneration,...binding,...(auxiliaryLineageHash?{auxiliaryLineageHash}:{}),heads:native.currentHeads,...(native.closedCuts.length?{immutableCuts:native.closedCuts}:{})};
+    factSnapshotHash:policyHash(snapshot.state.facts),attemptGeneration,...binding,...(predicateProofHash?{predicateProofHash}:{}),...(auxiliaryLineageHash?{auxiliaryLineageHash}:{}),heads:native.currentHeads,...(native.closedCuts.length?{immutableCuts:native.closedCuts}:{})};
    const value=RuleActionableHealthOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
    await tx.put('health-evaluation-slot',prepared.input.fact.id,{attemptGeneration,inputHash:value.inputHash,operation:value});return value;
   });
@@ -51,7 +52,7 @@ export class HealthSourceEvaluation{
     if(!await check(session))throw unavailable();
     const saved=await this.operations.consumeHealthInSession(session,operation,pin,tx=>this.native.runInSession(tx,native,async wrapped=>{
      await this.native.refreshForHealthInSession(wrapped,native);
-     const inputs=[...native.inputs,...this.native.healthInputsFor(native)],authority:PolicyAuthority={verifyMilestone:async()=>null,
+     const inputs=[...native.inputs,...this.native.healthInputsFor(native),...this.native.predicateInputsFor(native)],authority:PolicyAuthority={verifyMilestone:async()=>null,
       verifyExternal:(reference,policy)=>this.health.verifyExternal(reference,policy),verifyRetainedFact:async(fact,policy)=>fact.status==='observed_interval'?
        this.health.verifyRetainedFact(fact,policy):inputs.find(value=>policyHash(value.fact)===policyHash(fact))??null,
       verifyCheckpoint:async checkpoint=>inputs.filter(value=>value.fact.kind==='rule'&&value.fact.checkpoint?.id===checkpoint.checkpointId),
@@ -63,7 +64,8 @@ export class HealthSourceEvaluation{
      const checkpoint={current:async(request:{tenantId:string;registryId:string;ruleId:string;episodeId:string})=>this.native.currentCheckpoint(native,request)};
      const service=new ResponsePolicyService(store,authority,coverage,checkpoint,Date.now,(inner,fact)=>this.native.captureInSession(inner,native,fact),
        (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
-       async inner=>this.native.effectiveLedgerRootsInSession(inner,native));
+       async inner=>this.native.effectiveLedgerRootsInSession(inner,native),undefined,
+       async inner=>this.native.predicateProofsInSession(inner,native));
      return service.consumeExternalFact(tenantId,policyId,`health-evidence:${key}`);
     }));
     if(!await check(session))throw unavailable();return {saved,active:session.inTransaction()};

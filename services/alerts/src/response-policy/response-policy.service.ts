@@ -4,7 +4,7 @@ import type {RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measur
 import { RuleCheckpointV1Schema, RuleMilestoneV1Schema, RuleMilestoneReceiptV1Schema, type RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 import {
   ActionableFact, CaseState, Checkpoint, CheckpointOwner, CoverageOwner, CoverageProofV1, CoverageProofV1Schema, PolicyCoverageProof, PolicyCoverageProofSchema,
-  Head, InputReceipt, OccurrenceCase, PolicyAuthority, PolicyFact, PolicyFactSchema, PolicyStore, PolicyTransaction, LedgerEffectiveRootsProof,
+  Head, InputReceipt, OccurrenceCase, PolicyAuthority, PolicyFact, PolicyFactSchema, PolicyStore, PolicyTransaction, LedgerEffectiveRootsProof, PredicateTransitionProof,
   ResponsePolicyV1, ResponsePolicyV1Schema, VerifiedInput, locationKey, policyHash, ref, policyWithdrawalCutoff,
 } from './response-policy.contract';
 import { durationSelectors, evaluateResponsePolicy, visibleCase } from './response-policy-evaluator';
@@ -16,7 +16,8 @@ export class ResponsePolicyService {
     private readonly captureActionable?: (tx: PolicyTransaction, fact: ActionableFact) => Promise<unknown>,
     private readonly projectResult?: (tx: PolicyTransaction, policy: ResponsePolicyV1, state: CaseState, actionables: ActionableFact[]) => Promise<void>,
     private readonly effectiveRoots?: (tx: PolicyTransaction, policy: ResponsePolicyV1, facts: PolicyFact[]) => Promise<ReadonlyMap<string,LedgerEffectiveRootsProof>>,
-    private readonly resolutionCapability?:ResolutionExecutionCapability) {}
+    private readonly resolutionCapability?:ResolutionExecutionCapability,
+    private readonly predicateProofs?: (tx:PolicyTransaction,policy:ResponsePolicyV1,facts:PolicyFact[])=>Promise<ReadonlyMap<string,PredicateTransitionProof>>) {}
 
   async savePolicy(raw: unknown, expectedRevision: number, actorRef: string, commandId: string) {
     const policy = ResponsePolicyV1Schema.parse(raw);
@@ -118,6 +119,26 @@ export class ResponsePolicyService {
       await tx.append('evidence', input.milestoneId, input);
       return result;
     });
+  }
+
+  /** Internal only: caller must hold the owner-issued operation and current native pin in this session. */
+  async consumePredicateTransitionInSession(tx:PolicyTransaction,policy:ResponsePolicyV1,input:VerifiedInput,now:number){
+    if(!tx.session?.inTransaction()||!this.predicateProofs||input.validUntil<=Math.max(now,this.clock())||
+      !await this.authority.assertCurrent(tx,input))throw new Error('response_policy_predicate_transition_unavailable');
+    const fact=PolicyFactSchema.parse(input.fact);
+    if(fact.kind!=='rule'||fact.status!=='observed_occurrence'||!fact.predicateTransition||fact.tenantId!==policy.tenantId)
+      throw new Error('response_policy_predicate_transition_unavailable');
+    const proofs=await this.predicateProofs(tx,policy,[fact]),proof=proofs.get(fact.id);
+    if(!proof||proof.factHash!==policyHash(fact)||policyHash(proof.transition)!==policyHash(fact.predicateTransition))
+      throw new Error('response_policy_predicate_transition_unavailable');
+    const hash=policyHash(fact),old=await tx.get<InputReceipt>('i3.predicate-receipt',fact.id);
+    if(old){if(old.hash!==hash)throw new Error('response_policy_input_conflict');if(old.status==='accepted')return {status:'duplicate'};}
+    // This uncommitted marker lets the same transaction verify its candidate during capture.
+    await tx.put('i3.predicate-receipt',fact.id,{hash,status:'evaluating'});
+    const reason=await this.apply(tx,policy,[{...input,fact}],now);
+    const result={status:reason?'held':'accepted',...(reason?{reason}:{})};
+    await tx.put('i3.predicate-receipt',fact.id,{hash,status:result.status,result});
+    await tx.append('evidence',fact.id,fact);return result;
   }
 
   async consumeExternalFact(tenantId: string, policyId: string, ownerReference: string, now = Date.now()) {
@@ -231,10 +252,12 @@ export class ResponsePolicyService {
       new Set(inputs.map(value=>value.fact.id)).size!==inputs.length)throw new Error('response_policy_timer_unavailable');
     for(const input of inputs){
       const fact=PolicyFactSchema.parse(input.fact),previous=state.facts.find(value=>this.factKey(value)===this.factKey(fact));
-      if(fact.kind==='external_alert'&&fact.status==='observed_interval'||fact.kind==='ledger_overdue'&&fact.status==='observed_occurrence'){
+      if(fact.kind==='external_alert'&&fact.status==='observed_interval'||fact.kind==='ledger_overdue'&&fact.status==='observed_occurrence'||
+        fact.kind==='rule'&&fact.status==='observed_occurrence'&&!!fact.predicateTransition){
         if(!previous||policyHash(previous)!==policyHash(fact)||fact.tenantId!==operation.tenantId||fact.simulation||!fact.clockVerified||
           fact.clockErrorMs>policy.maxClockErrorMs||input.validUntil<=effectiveNow||fact.occurredAt>effectiveNow||
-          !policy.selectors.some(selector=>selector.kind===fact.kind&&selector.sourceId===fact.sourceId&&selector.registryIds.includes(fact.registryId)&&selector.domainClass===fact.domainClass)||
+          !policy.selectors.some(selector=>selector.kind===fact.kind&&selector.sourceId===fact.sourceId&&selector.registryIds.includes(fact.registryId)&&selector.domainClass===fact.domainClass&&
+            (!selector.ruleRevisions||selector.ruleRevisions.includes(fact.ruleRevisionId??''))&&(selector.predicateIndex===undefined||selector.predicateIndex===fact.predicateIndex))||
           !await this.authority.assertCurrent(tx,input))throw new Error('response_policy_timer_unavailable');
         if(fact.kind==='external_alert'){
           const proof=PolicyCoverageProofSchema.safeParse(coverage.get(fact.id));
@@ -503,7 +526,8 @@ export class ResponsePolicyService {
     }
     const coverage = preparedCoverage??await this.coverage(policy, evaluationState.facts, now);
     const roots=await this.effectiveRoots?.(tx,policy,evaluationState.facts)??new Map<string,LedgerEffectiveRootsProof>();
-    const result = evaluateResponsePolicy(policy, evaluationState, Math.max(now, this.clock()), coverage, roots);
+    const predicateProofs=await this.predicateProofs?.(tx,policy,evaluationState.facts)??new Map<string,PredicateTransitionProof>();
+    const result = evaluateResponsePolicy(policy, evaluationState, Math.max(now, this.clock()), coverage, roots, predicateProofs);
     if(requireDeterminate && (result.reasons.length!==policy.stages.length||policy.stages.some(stage=>
       result.reasons.filter(reason=>reason.stageId===stage.id&&['qualified','not_matched'].includes(reason.state)).length!==1)))
       throw new Error('response_policy_timer_evidence_unknown');
@@ -552,6 +576,8 @@ export class ResponsePolicyService {
   }
 
   private async currentFact(policy: ResponsePolicyV1, previous: PolicyFact): Promise<VerifiedInput | null> {
+    if(previous.kind==='rule'&&previous.status==='observed_occurrence'&&previous.predicateTransition)
+      return this.authority.verifyRetainedFact?this.ownerRead(()=>this.authority.verifyRetainedFact!(previous,policy),policy.freshnessMs):null;
     if (previous.kind !== 'rule') return this.ownerRead(() => this.authority.verifyExternal(previous.id, policy), policy.freshnessMs);
     if (!this.checkpointOwner) return null;
     const raw = await this.ownerRead(() => this.checkpointOwner!.current({ tenantId: previous.tenantId, registryId: previous.registryId,
@@ -611,7 +637,8 @@ export class ResponsePolicyService {
       locationKey: locationKey(policy.location), openedAt: now, updatedAt: now, status: 'active', version: 0,
       facts: [], registryIds: [], stages: {}, acknowledged: false, timerGeneration: 0 };
   }
-  private factKey(fact: PolicyFact) { return policyHash([fact.kind, fact.registryId, fact.sourceId, fact.episodeId, fact.predicateIndex ?? null]); }
+  private factKey(fact: PolicyFact) { const key=[fact.kind,fact.registryId,fact.sourceId,fact.episodeId,fact.predicateIndex??null];
+    return policyHash(fact.kind==='rule'&&fact.status==='observed_occurrence'&&fact.predicateTransition?[...key,'predicate_transition',fact.predicateTransition.runGeneration]:key); }
   private occurrenceKey(fact: PolicyFact) { return policyHash([fact.kind, fact.registryId, fact.sourceId, fact.episodeId]); }
   private occurrenceIdentity(fact: PolicyFact) {
     return policyHash([this.occurrenceKey(fact), fact.openingSourceId, fact.firstSeenAt, fact.incidentId,

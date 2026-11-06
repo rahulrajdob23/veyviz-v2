@@ -5,10 +5,10 @@ import {Types,type ClientSession,type Connection,type Model} from 'mongoose';
 import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
 import {readFileSync} from 'node:fs';
 import {firstValueFrom,timeout} from 'rxjs';
-import {RULE_ACTIONABLE_PIN_COMMANDS,RuleActionableOperationV1Schema,RuleActionableOwnedOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableHealthOperationV1Schema,RuleActionableLedgerOperationV1Schema,RuleActionableOwnedTerminalV1Schema,RuleActionableAcquireResultV1Schema,
+import {RULE_ACTIONABLE_PIN_COMMANDS,RuleActionableOperationV1Schema,RuleActionableOwnedOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableHealthOperationV1Schema,RuleActionableLedgerOperationV1Schema,RuleActionablePredicateTransitionOperationV1Schema,RuleActionableOwnedTerminalV1Schema,RuleActionableAcquireResultV1Schema,
   RuleActionableReleaseResultV1Schema,RuleActionableStatusResultV1Schema,ruleActionableOperationHash,
   ruleActionablePinHash,ruleActionableTerminalHash,type RuleActionableOperationV1,type RuleActionableOwnedOperationV1,type RuleActionableTimerOperationV1,type RuleActionablePinV1,
-  type RuleActionableOwnedTerminalV1,type RuleActionableCutOperationV1,type RuleActionableHealthOperationV1,type RuleActionableLedgerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+  type RuleActionableOwnedTerminalV1,type RuleActionableCutOperationV1,type RuleActionableHealthOperationV1,type RuleActionableLedgerOperationV1,type RuleActionablePredicateTransitionOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {RESPONSE_POLICY_MODEL,RESPONSE_POLICY_COLLECTION,MongoResponsePolicyStore,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ResponsePolicyV1Schema,PolicyFactSchema,ExternalHistoricalCoverageProofSchema,policyHash,policyWithdrawalCutoff,type CaseState,type Head,type PolicyTransaction} from '../response-policy/response-policy.contract';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
@@ -39,6 +39,9 @@ export interface NativeHealthEnrollmentOwner{
 export interface NativeLedgerEnrollmentOwner{
   assertLedgerInSession(session:ClientSession,operation:RuleActionableLedgerOperationV1,phase:'enroll'|'consume'):Promise<boolean>;
 }
+export interface NativePredicateEnrollmentOwner{
+  assertPredicateInSession(session:ClientSession,operation:RuleActionablePredicateTransitionOperationV1,phase:'enroll'|'consume'):Promise<boolean>;
+}
 export interface HistoricalAdmissionOwner{
   assertInSession(tx:NotificationTransaction,operation:RuleActionableCutOperationV1,decisionKey:string,cut:ClosedOccurrence):Promise<boolean>;
 }
@@ -52,6 +55,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
   private nativeTimerOwner?:NativeTimerEnrollmentOwner;
   private nativeHealthOwner?:NativeHealthEnrollmentOwner;
   private nativeLedgerOwner?:NativeLedgerEnrollmentOwner;
+  private nativePredicateOwner?:NativePredicateEnrollmentOwner;
   private historicalAdmissionOwner?:HistoricalAdmissionOwner;
   constructor(@InjectConnection() private readonly connection:Connection){this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
   registerNativeTimerEvidenceOwner(owner:NativeTimerEnrollmentOwner){
@@ -59,6 +63,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
   }
   registerNativeHealthEvidenceOwner(owner:NativeHealthEnrollmentOwner){if(this.nativeHealthOwner)throw unavailable();this.nativeHealthOwner=owner;}
   registerNativeLedgerEvidenceOwner(owner:NativeLedgerEnrollmentOwner){if(this.nativeLedgerOwner)throw unavailable();this.nativeLedgerOwner=owner;}
+  registerNativePredicateEvidenceOwner(owner:NativePredicateEnrollmentOwner){if(this.nativePredicateOwner)throw unavailable();this.nativePredicateOwner=owner;}
   registerHistoricalAdmissionOwner(owner:HistoricalAdmissionOwner){if(this.historicalAdmissionOwner)throw unavailable();this.historicalAdmissionOwner=owner;}
   private scope(operation:RuleActionableOwnedOperationV1){return {tenantId:operation.tenantId,policyId:sourceControlPolicyId(operation.tenantId),kind:'i4.actionable-operation',key:operation.operationId};}
   private checked(raw:unknown){const parsed=RuleActionableOwnedOperationV1Schema.parse(raw);if(ruleActionableOperationHash(parsed)!==parsed.inputHash)throw unavailable();return parsed;}
@@ -192,6 +197,63 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       if(record?.data?.state!=='aborted'||record.data.releasePending!==false||record.data.status!=='complete'||policyHash(record.data.operation)!==policyHash(operation)||!terminal.success||terminal.data.status!=='aborted'||
         ruleActionableTerminalHash(operation,terminal.data)!==terminal.data.terminalHash||!ack.success||ack.data.data.tenantId!==operation.tenantId||ack.data.data.operationId!==operation.operationId||ack.data.data.inputHash!==operation.inputHash||ack.data.data.terminal!=='aborted'||operation.attemptGeneration>=Number.MAX_SAFE_INTEGER)throw unavailable();
       const slot={tenantId:operation.tenantId,policyId:operation.policyId,kind:'ledger-evaluation-slot',key:operation.ledgerFactId};
+      const existing=await this.records.findOne(slot).session(session).lean().exec();
+      if(existing?.data?.attemptGeneration===operation.attemptGeneration+1&&!existing.data.inputHash&&!existing.data.operation)return true;
+      const changed=await this.records.updateOne({...slot,'data.attemptGeneration':operation.attemptGeneration,'data.inputHash':operation.inputHash},{$inc:{'data.attemptGeneration':1},$unset:{'data.inputHash':'','data.operation':''}},{session});
+      if(changed.matchedCount!==1)throw unavailable();return true;
+    });
+  }
+  private async predicateCase(session:ClientSession,operation:RuleActionablePredicateTransitionOperationV1,phase:'enroll'|'consume'){
+    const scope={tenantId:operation.tenantId,policyId:operation.policyId};
+    const headRow=await this.records.findOne({...scope,kind:'head',key:'head'}).session(session).lean().exec();
+    const caseRow=await this.records.findOne({...scope,kind:'case',key:operation.caseId}).session(session).lean().exec();
+    const revisionRow=await this.records.findOne({...scope,kind:'revision',key:String(operation.policyRevision)}).session(session).lean().exec();
+    const slot=await this.records.findOne({...scope,kind:'predicate-evaluation-slot',key:operation.pointFactId}).session(session).lean().exec();
+    const evidence=await this.records.findOne({...scope,kind:'i3.predicate-transition-evidence',key:operation.pointFactId}).session(session).lean().exec();
+    const head=headRow?.data as Head|undefined,state=caseRow?.data as CaseState|undefined,policy=ResponsePolicyV1Schema.safeParse(revisionRow?.data),
+      fact=PolicyFactSchema.safeParse(evidence?.data?.fact),reference=ActionableReferenceSchema.safeParse(evidence?.data?.reference);
+    if(!head?.enabled||head.publishedRevision!==operation.policyRevision||operation.policyRevision<=policyWithdrawalCutoff(head)||!state||state.status!=='active'||
+      state.id!==operation.caseId||state.tenantId!==operation.tenantId||state.policyId!==operation.policyId||state.revision!==operation.policyRevision||state.version!==operation.caseVersion||
+      policyHash(state.facts)!==operation.factSnapshotHash||!policy.success||policyHash(policy.data)!==operation.policyHash||!fact.success||
+      fact.data.kind!=='rule'||fact.data.status!=='observed_occurrence'||fact.data.id!==operation.pointFactId||policyHash(fact.data)!==operation.pointFactHash||
+      fact.data.tenantId!==operation.tenantId||fact.data.registryId!==operation.registryId||fact.data.sourceId!==operation.ruleId||fact.data.episodeId!==operation.episodeId||
+      fact.data.predicateTransition?.milestoneId!==operation.milestoneId||fact.data.predicateTransition?.milestoneHash!==operation.milestoneHash||
+      fact.data.predicateTransition?.checkpointId!==operation.checkpointId||fact.data.predicateTransition?.checkpointHash!==operation.checkpointHash||
+      fact.data.predicateTransition?.predicateIndex!==operation.predicateIndex||fact.data.predicateTransition?.runGeneration!==operation.runGeneration||
+      evidence?.data?.receiptHash!==operation.transitionReceiptHash||evidence?.data?.sourceEventId!==operation.sourceEventId||
+      evidence?.data?.captureEventId!==operation.captureEventId||evidence?.data?.captureFrameHash!==operation.captureFrameHash||evidence?.data?.captureReceiptHash!==operation.captureReceiptHash||
+      evidence?.data?.sourceCompletionHash!==operation.sourceCompletionHash||
+      evidence?.data?.candidateSnapshotHash!==operation.candidateSnapshotHash||evidence?.data?.progressHash!==operation.progressHash||
+      !reference.success||reference.data.kind!=='source_actionable'||reference.data.id!==operation.sourceReferenceId||reference.data.hash!==operation.sourceReferenceHash||
+      slot?.data?.attemptGeneration!==operation.attemptGeneration||slot.data.inputHash!==operation.inputHash||policyHash(slot.data.operation)!==policyHash(operation)||
+      !this.nativePredicateOwner||!await this.nativePredicateOwner.assertPredicateInSession(session,operation,phase))throw unavailable();
+  }
+  async enrollPredicate(raw:unknown){
+    const operation=RuleActionablePredicateTransitionOperationV1Schema.parse(this.checked(raw)),scope=this.scope(operation);
+    return this.transaction(operation.tenantId,async session=>{
+      await this.predicateCase(session,operation,'enroll');const existing=await this.records.findOne(scope).session(session).lean().exec();
+      if(existing){if(policyHash(existing.data?.operation)!==policyHash(operation))throw unavailable();return existing.data.state;}
+      const fenced=await this.records.updateOne({tenantId:operation.tenantId,policyId:operation.policyId,kind:'predicate-evaluation-slot',key:operation.pointFactId,'data.inputHash':operation.inputHash,'data.attemptGeneration':operation.attemptGeneration},{$inc:{fence:1}},{session});
+      if(fenced.matchedCount!==1)throw unavailable();
+      await this.records.create([{...scope,data:{operation,state:'open',status:'pending',nextAttemptAt:Date.now()+30000,releasePending:false}}],{session});return 'open' as const;
+    });
+  }
+  async clearUnenrolledPredicateSlot(raw:unknown){
+    const operation=RuleActionablePredicateTransitionOperationV1Schema.parse(this.checked(raw));
+    return this.transaction(operation.tenantId,async session=>{
+      if(await this.records.findOne(this.scope(operation)).session(session).lean().exec()||operation.attemptGeneration>=Number.MAX_SAFE_INTEGER)throw unavailable();
+      const changed=await this.records.updateOne({tenantId:operation.tenantId,policyId:operation.policyId,kind:'predicate-evaluation-slot',key:operation.pointFactId,
+        'data.inputHash':operation.inputHash,'data.attemptGeneration':operation.attemptGeneration},{$inc:{'data.attemptGeneration':1,fence:1},$unset:{'data.inputHash':'','data.operation':''}},{session});
+      if(changed.matchedCount!==1)throw unavailable();return true;
+    });
+  }
+  async advancePredicateSlot(raw:unknown){
+    const operation=RuleActionablePredicateTransitionOperationV1Schema.parse(this.checked(raw)),scope=this.scope(operation);
+    return this.transaction(operation.tenantId,async session=>{
+      const record=await this.records.findOne(scope).session(session).lean().exec(),ack=RuleActionableReleaseResultV1Schema.safeParse({data:record?.data?.releaseAck}),terminal=RuleActionableOwnedTerminalV1Schema.safeParse(record?.data?.terminal);
+      if(record?.data?.state!=='aborted'||record.data.releasePending!==false||record.data.status!=='complete'||policyHash(record.data.operation)!==policyHash(operation)||!terminal.success||terminal.data.status!=='aborted'||
+        ruleActionableTerminalHash(operation,terminal.data)!==terminal.data.terminalHash||!ack.success||ack.data.data.tenantId!==operation.tenantId||ack.data.data.operationId!==operation.operationId||ack.data.data.inputHash!==operation.inputHash||ack.data.data.terminal!=='aborted'||operation.attemptGeneration>=Number.MAX_SAFE_INTEGER)throw unavailable();
+      const slot={tenantId:operation.tenantId,policyId:operation.policyId,kind:'predicate-evaluation-slot',key:operation.pointFactId};
       const existing=await this.records.findOne(slot).session(session).lean().exec();
       if(existing?.data?.attemptGeneration===operation.attemptGeneration+1&&!existing.data.inputHash&&!existing.data.operation)return true;
       const changed=await this.records.updateOne({...slot,'data.attemptGeneration':operation.attemptGeneration,'data.inputHash':operation.inputHash},{$inc:{'data.attemptGeneration':1},$unset:{'data.inputHash':'','data.operation':''}},{session});
@@ -401,6 +463,34 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     const changed=await this.records.updateOne({...scope,'data.state':'open','data.operation.inputHash':operation.inputHash},{$set:{'data.state':'committed','data.status':'pending','data.terminal':terminal,'data.releasePending':true,'data.nextAttemptAt':Date.now()+30000}},{session});
     if(changed.matchedCount!==1)throw unavailable();return {result:result!,evaluationHash,terminal};
   }
+  /** Commit one predicate-transition-triggered evaluation and its genuine native pin terminal atomically. */
+  async consumePredicateInSession(session:ClientSession,raw:unknown,pin:RuleActionablePinV1,work:(tx:PolicyTransaction)=>Promise<{status:string}>) {
+    const operation=RuleActionablePredicateTransitionOperationV1Schema.parse(this.checked(raw)),issued=this.issued.get(pin);
+    if(!session.inTransaction()||!issued||issued.operationHash!==ruleEpisodeHash(operation)||issued.pinHash!==ruleEpisodeHash(pin)||ruleActionablePinHash(pin)!==pin.pinHash||pin.validUntil<=Date.now())throw unavailable();
+    await touchActiveAlertsTenant(this.connection,session,operation.tenantId);
+    const scope=this.scope(operation),row=await this.records.findOne(scope).session(session).lean().exec();
+    if(row?.data?.state!=='open'||ruleEpisodeHash(row.data.operation)!==ruleEpisodeHash(operation))throw unavailable();
+    await this.predicateCase(session,operation,'consume');const actionableIds:string[]=[];let result:{status:string}|undefined;
+    await new MongoResponsePolicyStore(this.connection).inSession(operation.tenantId,operation.policyId,session,async tx=>{
+      const wrapped:PolicyTransaction={...tx,put:async(kind,key,data)=>{if(kind==='actionable')throw unavailable();await tx.put(kind,key,data);},append:async(kind,key,data)=>{
+        if(kind==='actionable'){if(actionableIds.length>=64||actionableIds.includes(key)||await tx.get(kind,key)!==null)throw unavailable();actionableIds.push(key);}await tx.append(kind,key,data);}};
+      result=await work(wrapped);if(result.status!=='accepted')throw unavailable();
+    });
+    const policyScope={tenantId:operation.tenantId,policyId:operation.policyId};
+    const current=await this.records.findOne({...policyScope,kind:'case',key:operation.caseId}).session(session).lean().exec(),state=current?.data as CaseState|undefined;
+    const receipt=await this.records.findOne({...policyScope,kind:'i3.predicate-receipt',key:operation.pointFactId}).session(session).lean().exec();
+    if(!state||state.id!==operation.caseId||state.tenantId!==operation.tenantId||state.policyId!==operation.policyId||state.revision!==operation.policyRevision||
+      state.version!==operation.caseVersion+1||receipt?.data?.status!=='accepted'||receipt.data.hash!==operation.pointFactHash)throw unavailable();
+    const trace=await this.records.findOne({...policyScope,kind:'trace',key:`${state.id}:${state.version}`}).session(session).lean().exec();if(!trace)throw unavailable();
+    const actionables=[];for(const id of actionableIds){const saved=await this.records.findOne({...policyScope,kind:'actionable',key:id}).session(session).lean().exec();
+      if(!saved||saved.data?.id!==id||saved.data?.tenantId!==operation.tenantId||saved.data?.policyId!==operation.policyId||saved.data?.caseId!==operation.caseId||saved.data?.policyRevision!==operation.policyRevision)throw unavailable();
+      actionables.push({id,hash:policyHash(saved.data)});}
+    if(pin.validUntil<=Date.now())throw unavailable();
+    const evaluationHash=ruleEpisodeHash({case:state,trace:trace.data,actionables:actionables.sort((a,b)=>a.id.localeCompare(b.id)),pointFactHash:operation.pointFactHash,transitionReceiptHash:operation.transitionReceiptHash});
+    const unsigned={status:'committed' as const,evaluationHash,terminalHash:'0'.repeat(64)},terminal={...unsigned,terminalHash:ruleActionableTerminalHash(operation,unsigned)};
+    const changed=await this.records.updateOne({...scope,'data.state':'open','data.operation.inputHash':operation.inputHash},{$set:{'data.state':'committed','data.status':'pending','data.terminal':terminal,'data.releasePending':true,'data.nextAttemptAt':Date.now()+30000}},{session});
+    if(changed.matchedCount!==1)throw unavailable();return {result:result!,evaluationHash,terminal};
+  }
   /** Commit a timer evaluation and its pin terminal in the same owner transaction. */
   async consumeTimerInSession(session:ClientSession,raw:unknown,pin:RuleActionablePinV1,
     work:(tx:PolicyTransaction)=>Promise<void>){
@@ -598,6 +688,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     }
     if('purpose' in operation&&operation.purpose==='health_source_evaluation'&&current.data.status!=='committed')await this.advanceHealthSlot(operation);
     if('purpose' in operation&&operation.purpose==='ledger_source_evaluation'&&current.data.status!=='committed')await this.advanceLedgerSlot(operation);
+    if('purpose' in operation&&operation.purpose==='predicate_transition_evaluation'&&current.data.status!=='committed')await this.advancePredicateSlot(operation);
   }
   /** Called while the workspace purge owns its uncommitted tenant fence. */
   async requireDrained(session:ClientSession,tenantId:string){

@@ -31,7 +31,7 @@ export class NativePolicyRuntimeWriterFixture {
   private rpc!:MeasurementRuleReadbackController;private immutableRpc!:MeasurementRuleImmutableCutController;
   constructor(readonly start:number,private readonly setWall:(wall:number)=>void){}
   model(name:string){return this.connection.model<Record<string,any>>(name);}
-  async initialize(uri:string){
+  async initialize(uri:string,combinedAny=false){
     if(!process.env.BUILD_ID)throw new Error('owned_cloud_mongo_required');
     this.connection=await createConnection(uri,{dbName:this.name}).asPromise();
     const config=this.connection.model(MeasurementConfigProjectionEntity.name,MeasurementConfigProjectionSchema);
@@ -43,12 +43,13 @@ export class NativePolicyRuntimeWriterFixture {
     const raw=projectionFixture(),rule=raw.rules[0];
     this.projection=MeasurementConfigProjectionV2Schema.parse({...raw,
       bindings:raw.bindings.map(binding=>({...binding,currentAnalyticsEnabled:false,historyAnalyticsEnabled:false})),
-      rules:[{...rule,ruleId:'native-rule',ruleRevisionId:'native-rule-revision',measurementBindingIds:['crowd'],alertTypeKey:'person_down',
-        condition:{operator:'all',predicates:[{predicate:'occupancy_count',purpose:'operational',comparison:'gte',value:10}]},
+      rules:[{...rule,ruleId:'native-rule',ruleRevisionId:'native-rule-revision',measurementBindingIds:combinedAny?['crowd','queue']:['crowd'],alertTypeKey:'person_down',
+        condition:{operator:combinedAny?'any':'all',predicates:[{predicate:'occupancy_count',purpose:'operational',comparison:'gte',value:10},
+          ...(combinedAny?[{predicate:'queue_depth',purpose:'operational',comparison:'gte',value:5}]:[])]},
         evaluationPolicy:{version:1,mode:'configured_affected_rules',maxAgeMs:10000,maxSkewMs:3000}}],
       geometryRevisionIdByRuleId:{'native-rule':'geometry-rev1'}});
     await this.projector.project('tenant-a',this.projection);
-    this.fence={tenantId:'tenant-a',registryId:'resource-a',assignmentId:'native-assignment',measurementBindingIds:['crowd'],publisherId:'native-publisher',
+    this.fence={tenantId:'tenant-a',registryId:'resource-a',assignmentId:'native-assignment',measurementBindingIds:combinedAny?['crowd','queue']:['crowd'],publisherId:'native-publisher',
       installationRef:'native-installation',sessionEpoch:1,sourceInstanceId:'native-source',workGeneration:1,state:'active',expiresAt:new Date(this.start+1800000).toISOString()};
     this.projections.set(this.fence.registryId,this.projection);this.fences.set(this.fence.registryId,this.fence);
     const proof=(registryId:string)=>{const fence=this.fences.get(registryId);if(!fence)throw new Error('fixture_unknown_work');
@@ -59,7 +60,7 @@ export class NativePolicyRuntimeWriterFixture {
     this.rpc=new MeasurementRuleReadbackController(this.connection);this.immutableRpc=new MeasurementRuleImmutableCutController(new MeasurementRuleImmutableCutReader(this.connection));
     const grant={authorityEventId:'native-work-grant',expectedGeneration:0,fence:this.fence};
     await this.writer.installMeasurementWork({...grant,payloadHash:createHash('sha256').update(measurementWorkCanonical(grant)).digest('hex')});
-    await this.model('MeasurementWorkFence').updateOne({tenantId:'tenant-a',kind:'binding',registryId:'resource-a',measurementBindingId:'crowd'},
+    await this.model('MeasurementWorkFence').updateMany({tenantId:'tenant-a',kind:'binding',registryId:'resource-a',measurementBindingId:{$in:combinedAny?['crowd','queue']:['crowd']}},
       {$set:{configuredEvaluationContract:CONFIGURED_EVALUATION_CONTRACT,configuredEvaluationAuthorityRef:'fixture-issued'}});
   }
   /** Both registries share the genuine Analytics connection and native pin owner. */
@@ -82,15 +83,17 @@ export class NativePolicyRuntimeWriterFixture {
   private sample(offset:number){return {version:1 as const,state:'synchronized' as const,bootId:'11111111-2222-4333-8444-555555555555',
     realtimeNs:String(BigInt(this.start+offset)*1000000n),monotonicBeforeNs:String(BigInt(1000+offset)*1000000n),
     monotonicAfterNs:String(BigInt(1000+offset)*1000000n+1000n),maxErrorUs:500,precisionUs:1,resolutionNs:1000 as const};}
-  async fresh(offset:number,value=12,registryId=this.fence.registryId){
+  async fresh(offset:number,value=12,registryId=this.fence.registryId){return this.freshBinding('crowd',offset,value,registryId);}
+  async freshBinding(bindingId:'crowd'|'queue',offset:number,value:number,registryId=this.fence.registryId){
     const fence=this.fences.get(registryId),projection=this.projections.get(registryId);if(!fence||!projection)throw new Error('fixture_registry_missing');
-    this.setWall(this.start+offset+50);const binding=projection.bindings.find(row=>row.measurementBindingId==='crowd')!,eventId=`native-${randomUUID()}`;
+    this.setWall(this.start+offset+50);const binding=projection.bindings.find(row=>row.measurementBindingId===bindingId)!,eventId=`native-${randomUUID()}`;
     jest.mocked(readKernelClockSample).mockResolvedValueOnce(this.sample(offset-10)).mockResolvedValueOnce(this.sample(offset+10));
-    const challenge=await this.writer.issueCaptureChallenge('tenant-a',fence.publisherId,{version:1,eventId,registryId,measurementBindingIds:['crowd']},fence);
+    const challenge=await this.writer.issueCaptureChallenge('tenant-a',fence.publisherId,{version:1,eventId,registryId,measurementBindingIds:[bindingId]},fence);
     const sequence=(this.sequences.get(registryId)??0)+1;this.sequences.set(registryId,sequence);
     const at=new Date(this.start+offset).toISOString(),frame={schemaVersion:2,eventId,sourceInstanceId:fence.sourceInstanceId,sequence,occurredAt:at,emittedAt:at,
       registryId,calibrationVersion:1,projectionSeq:1,deliveryMode:'live',ruleTargets:[],observations:[{geometryId:binding.geometryId,
-        measurementBindingId:'crowd',bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,objectClass:'person',measurementKind:'occupancy',occupancy:value}]};
+        measurementBindingId:bindingId,bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,objectClass:'person',
+        ...(bindingId==='crowd'?{measurementKind:'occupancy',occupancy:value}:{measurementKind:'queue_depth',queueDepth:value})}]};
     const result=await this.writer.submitFreshAssigned('tenant-a',fence.publisherId,{version:1,nonce:challenge!.data.nonce,frame},fence);
     expect(result.data.receipt.result).toBe('accepted');return eventId;
   }

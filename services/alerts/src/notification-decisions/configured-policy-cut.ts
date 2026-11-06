@@ -61,19 +61,28 @@ export class ConfiguredPolicyCut{
   }
   private async withNativeSets<T>(sets:Record<string,PreparedNativePolicyEvidenceSet>|undefined,operation:any,
     fallback:(work:(check:(session:ClientSession)=>Promise<boolean>)=>Promise<T>)=>Promise<T>,work:(check:(session:ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
-    if(!sets||!this.native)return fallback(work);const values=Object.keys(sets).sort().map(id=>sets[id]);
+    if(!sets||!this.native){if(operation.predicateProofHash!==undefined)throw unavailable();return fallback(work);}
+    const keys=Object.keys(sets).sort(),values=keys.map(id=>sets[id]),aggregate=this.native.predicateAggregateFor(values);
+    if(aggregate.hash!==operation.predicateProofHash)throw unavailable();
     const nest=(index:number,checks:Array<(session:ClientSession)=>Promise<boolean>>):Promise<T>=>index===values.length?work(async session=>{
-      for(const check of checks)if(!await check(session))return false;return true;
-    }):this.native!.withOperation(values[index],operation,check=>nest(index+1,[...checks,check]));return nest(0,[]);
+      for(const check of checks)if(!await check(session))return false;
+      const current=new Map<string,import('../response-policy/response-policy.contract').PredicateTransitionProof>();
+      for(let n=0;n<values.length;n++)await this.policies.inSession(operation.tenantId,keys[n],session,async tx=>{
+        for(const [id,proof] of await this.native!.predicateProofsInSession(tx,values[n])){if(current.has(id))throw unavailable();current.set(id,proof);}
+      });
+      const entries=[...current].map(([id,proof])=>[id,proof.factHash,policyHash(proof)]).sort(([a],[b])=>a.localeCompare(b));
+      return (entries.length?policyHash(entries):undefined)===operation.predicateProofHash;
+    }):this.native!.withOperation(values[index],operation,check=>nest(index+1,[...checks,check]),aggregate);return nest(0,[]);
   }
   private scope(trigger:Trigger){return {tenantId:trigger.tenantId,policyId:occurrencePolicyId(occurrenceId(trigger))};}
   private async nativeStageCurrent(tx:PolicyTransaction,policy:ResponsePolicyV1,fact:import('../response-policy/response-policy.contract').ActionableFact,native:PreparedNativePolicyEvidenceSet){
     const state=await tx.get<CaseState>('case',fact.caseId);if(!state||native.validUntil<=Date.now())return false;
-    if(!this.native)return false;const inputs=[...native.inputs,...this.native.healthInputsFor(native)],coverage=new Map<string,PolicyCoverageProof>([...native.coverage,...await this.native.healthProofsFor(native)]);
-    const key=(value:CaseState['facts'][number])=>policyHash([value.kind,value.registryId,value.sourceId,value.episodeId,value.predicateIndex??null]);
+    if(!this.native)return false;const inputs=[...native.inputs,...this.native.healthInputsFor(native),...this.native.predicateInputsFor(native)],coverage=new Map<string,PolicyCoverageProof>([...native.coverage,...await this.native.healthProofsFor(native)]);
+    const key=(value:CaseState['facts'][number])=>{const base=[value.kind,value.registryId,value.sourceId,value.episodeId,value.predicateIndex??null];
+      return policyHash(value.predicateTransition?[...base,'predicate_transition',value.predicateTransition.runGeneration]:base);};
     const snapshot=structuredClone(state);snapshot.facts=state.facts.map(previous=>inputs.find(input=>key(input.fact)===key(previous))?.fact??{...previous,status:'unknown'});
     const roots=this.native.ledgerLineageProofsFor(native);
-    const reason=evaluateResponsePolicy(policy,snapshot,Date.now(),coverage,roots).reasons.find(reason=>reason.stageId===fact.stageId);
+    const reason=evaluateResponsePolicy(policy,snapshot,Date.now(),coverage,roots,this.native.predicateProofsFor(native)).reasons.find(reason=>reason.stageId===fact.stageId);
     if(reason?.state!=='qualified'||!reason.factIds.length)return false;
     const selected=reason.factIds.map(id=>inputs.find(input=>input.fact.id===id)?.fact);if(selected.some(value=>!value))return false;
     const original=[];for(const id of fact.factIds){const parsed=PolicyFactSchema.safeParse(await tx.get('verified-fact',id));if(!parsed.success)return false;original.push(parsed.data);}
@@ -107,6 +116,7 @@ export class ConfiguredPolicyCut{
       this.prepared.prepareTimerEvidence(original.receipt,original.identity.decisionId));
     const nativeSets=await this.nativeSets(trigger.tenantId,original.identity.causalActionId,head);
     const draft=await this.notifications.transaction(trigger.tenantId,id,tx=>this.reconstruct(tx,head,evidence,original.source,async()=>true,now,nativeSets));
+    const predicateProofHash=nativeSets&&this.native?this.native.predicateAggregateFor(Object.values(nativeSets)).hash:undefined;
     const operation=await this.notifications.transaction(trigger.tenantId,id,async tx=>{
       const current=await tx.get<RoutingHead>('i4.intent','head');
       if(!current||current.version!==head.version||ruleEpisodeHash(current.references)!==ruleEpisodeHash(head.references))throw unavailable();
@@ -116,7 +126,7 @@ export class ConfiguredPolicyCut{
       const body={version:1 as const,purpose:'configured_cut' as const,tenantId:trigger.tenantId,
         operationId:`configured-cut:${ruleEpisodeHash([id,attemptGeneration])}`,inputHash:'0'.repeat(64),occurrenceId:id,
         sourceCausalActionId:original.identity.causalActionId,triggerHash:ruleEpisodeHash(trigger),sourceCompletionHash:draft.sourceCompletionHash,
-        candidateSetHash:draft.candidateSetHash,progressSetHash:draft.progressSetHash,actionableSetHash:draft.actionableSetHash,attemptGeneration,heads:draft.heads,
+        candidateSetHash:draft.candidateSetHash,progressSetHash:draft.progressSetHash,actionableSetHash:draft.actionableSetHash,attemptGeneration,...(predicateProofHash?{predicateProofHash}:{}),heads:draft.heads,
         ...(draft.immutableCuts.length?{immutableCuts:draft.immutableCuts}:{})};
       const operation=RuleActionableCutOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
       if(slot?.operation&&ruleEpisodeHash(slot.operation)!==ruleEpisodeHash(operation))throw unavailable();
@@ -292,9 +302,10 @@ export class ConfiguredPolicyCut{
         if(![...snapshot.candidates,...pinned].some(item=>item.policyId===identity.policyId&&item.revision===result.policyRevision&&item.policyHash===policyHash(policy)))throw unavailable();
         const native=nativeSets?.[identity.policyId];
         if(this.native&&(!native||native.policyHash!==policyHash(policy)||native.validUntil<=Date.now()))throw unavailable();
-        const inputs:VerifiedInput[]|null=native&&this.native?[...native.inputs,...this.native.healthInputsFor(native)]:openPolicyFacts(evidence.clockProof!,milestone,policy,opening.opening,opening.hash,opening.incidentId,opening.severity,opening.sourceRevision);
+        const inputs:VerifiedInput[]|null=native&&this.native?[...native.inputs,...this.native.healthInputsFor(native),...this.native.predicateInputsFor(native)]:openPolicyFacts(evidence.clockProof!,milestone,policy,opening.opening,opening.hash,opening.incidentId,opening.severity,opening.sourceRevision);
         if(!inputs)throw unavailable();
         const authority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async reference=>inputs.find(input=>input.fact.kind!=='rule'&&input.fact.id===reference)??null,authorizePolicy:async()=>false,
+          verifyRetainedFact:async fact=>inputs.find(input=>policyHash(input.fact)===policyHash(fact))??null,
           verifyCheckpoint:async checkpoint=>ruleEpisodeHash(checkpoint)===ruleEpisodeHash(native&&this.native?(checkpoint.episodeId?this.native.currentCheckpoint(native,
             {tenantId,registryId:checkpoint.registryId,ruleId:checkpoint.ruleId,episodeId:checkpoint.episodeId}):null):milestone.checkpoint)?inputs:null,
           assertCurrent:async(actual,input)=>actual.session===session&&inputs.includes(input)&&input.validUntil>Date.now()&&await check(session)};

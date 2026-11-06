@@ -1,7 +1,7 @@
 import {ConfiguredCountReaderReleaseAuthority} from '../response-policy/count-reader-release.authority';
 import {CountReaderReleaseController,D4_COUNT_READER_OWNER} from '../response-policy/count-reader-release.controller';
 import {MeasurementRuleCountsService} from '../measurement-rule-counts/measurement-rule-counts.service';
-import {createMountedCountOwners,MountedCountRecovery,type MountedCountOwners} from '../measurement-rule-counts/measurement-rule-counts-mounted';
+import {createMountedCountOwners,hasMountedPredicateOwner,MountedCountRecovery,type MountedCountOwners} from '../measurement-rule-counts/measurement-rule-counts-mounted';
 import {CountReaderCompatibilityOwner} from '../response-policy/count-reader-compatibility.owner';
 import {ResponsePolicyTaskClosureOwner} from '../response-policy/response-policy-task-closure.owner';
 import {ResponsePolicyTaskClosureDispatcher} from '../response-policy/response-policy-task-closure.dispatcher';
@@ -93,7 +93,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:'D4_COUNT_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.D4_COUNT_PATH_QUALIFIED??'false')},
     {provide:'D4_COUNT_OWNERS',inject:[getConnectionToken(),AppService,NotificationRuntime,{token:'D4_COUNT_READER_OWNER',optional:true},'D4_COUNT_PATH_QUALIFIED'],
       useFactory:(connection:Connection,app:AppService,runtime:NotificationRuntime,readiness:CountReaderCompatibilityOwner|undefined,qualified:boolean)=>
-        createMountedCountOwners(connection,app,runtime,readiness,qualified)},
+        createMountedCountOwners(connection,app,runtime,readiness,qualified,runtime.predicateEvaluationOwner())},
     {provide:MeasurementRuleCountsService,inject:[{token:'D4_COUNT_OWNERS',optional:true}],
       useFactory:(owners:MountedCountOwners|undefined)=>owners?.counts},
     {provide:MountedCountRecovery,inject:[{token:'D4_COUNT_OWNERS',optional:true}],
@@ -101,6 +101,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:'I4_CONFIGURED_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified()},
     {provide:'I3_HEALTH_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_HEALTH_PATH_QUALIFIED)},
     {provide:'I3_LEDGER_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_LEDGER_PATH_QUALIFIED)},
+    {provide:'I3_PREDICATE_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_PREDICATE_PATH_QUALIFIED??'false')},
     ResponsePolicyStaffOutboxDispatcher,
     {provide:'I4_TASK_CLOSURE_OWNER',inject:[getConnectionToken(),NotificationRuntime],
       useFactory:(connection:Connection,runtime:NotificationRuntime)=>{const capability=runtime.resolutionExecutionCapability();return capability?new ResponsePolicyTaskClosureOwner(connection,capability):undefined;}},
@@ -162,7 +163,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:ResponsePolicyRuntimeAdmission,inject:[getConnectionToken(),{token:'I4_CONFIGURED_PATH_QUALIFIED',optional:true},ResponsePolicySourceOwner,ResponsePolicyTopologyScope,NotificationRuntime],
       useFactory:(connection:Connection,qualified:boolean|undefined,sources:ResponsePolicySourceOwner,topology:ResponsePolicyTopologyScope,runtime:NotificationRuntime)=>{
         const ledger=runtime.ledgerPolicyCapability();topology.bindLedgerSources(ledger);
-        return new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED),ledger,runtime.resolutionExecutionCapability());
+        return new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED),ledger,runtime.resolutionExecutionCapability(),()=>hasMountedPredicateOwner(runtime));
       }},
     {provide:PolicyNotificationRoutes,inject:[getConnectionToken(),NotificationRoutingService,NotificationRecipientAuthority,NotificationRuntime,PolicyNotificationTypes,ResponsePolicyTopologyScope],
       useFactory:(connection:Connection,routing:NotificationRoutingService,iam:NotificationRecipientAuthority,runtime:NotificationRuntime,types:PolicyNotificationTypes,topology:ResponsePolicyTopologyScope)=>{

@@ -90,7 +90,9 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
     if(policy.tenantId!==tenantId||policy.policyId!==policyId||policy.revision!==state.revision||!state.facts.length||state.facts.length>policy.maxSources)throw unavailable();
     const evidence=await owner.prepare({policy,state,now:Date.now()});
     const auxiliary=owner.prepareTimerAuxiliary?await owner.prepareTimerAuxiliary(evidence):{inputs:[],coverage:new Map<string,PolicyCoverageProof>(),lineage:new Map<string,LedgerEffectiveRootsProof>(),proofHash:undefined};
-    const allInputs=[...evidence.inputs,...auxiliary.inputs],allCoverage=new Map<string,PolicyCoverageProof>([...evidence.coverage,...auxiliary.coverage]);
+    const predicateInputs=owner.predicateInputsFor?.(evidence)??[],predicateProofHash=owner.predicateProofHashFor?.(evidence);
+    if(Boolean(predicateInputs.length)!==Boolean(predicateProofHash))throw unavailable();
+    const allInputs=[...evidence.inputs,...auxiliary.inputs,...predicateInputs],allCoverage=new Map<string,PolicyCoverageProof>([...evidence.coverage,...auxiliary.coverage]);
     const auxiliaryBody={inputs:auxiliary.inputs.map(input=>[input.fact.id,policyHash(input.fact)]).sort(([a],[b])=>a.localeCompare(b)),
       coverage:[...auxiliary.coverage].map(([id,proof])=>[id,policyHash(proof)]).sort(([a],[b])=>a.localeCompare(b)),
       lineage:[...auxiliary.lineage].map(([id,proof])=>[id,policyHash(proof)]).sort(([a],[b])=>a.localeCompare(b))};
@@ -110,7 +112,8 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
           (inner,fact)=>owner.captureInSession(inner,evidence,fact),
           (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
-          owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined,this.resolutionCapability);
+          owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined,this.resolutionCapability,owner.predicateProofsInSession?async inner=>{const current=await owner.predicateProofsInSession!(inner,evidence),entries=[...current].map(([id,proof])=>[id,proof.factHash,policyHash(proof)]).sort(([a],[b])=>a.localeCompare(b));
+            if((entries.length?policyHash(entries):undefined)!==predicateProofHash)throw unavailable();return current;}:undefined);
         await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,allInputs,Date.now(),allCoverage));
         if(evidence.validUntil<=Date.now()||!await check())throw unavailable();
       });
@@ -118,7 +121,7 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
     const body={version:1 as const,purpose:'policy_timer' as const,tenantId,
       operationId:`policy-timer:${policyHash([tenantId,policyId,state.id,state.version,state.timerGeneration,attemptGeneration])}`,
       inputHash:'0'.repeat(64),policyId,policyRevision:state.revision,policyHash:policyHash(policy),caseId:state.id,caseVersion:state.version,
-      timerGeneration:state.timerGeneration,dueAt:state.dueAt!,attemptGeneration,factSnapshotHash:policyHash(state.facts),...(auxiliary.proofHash?{auxiliaryProofHash:auxiliary.proofHash}:{}),heads:evidence.currentHeads};
+      timerGeneration:state.timerGeneration,dueAt:state.dueAt!,attemptGeneration,factSnapshotHash:policyHash(state.facts),...(auxiliary.proofHash?{auxiliaryProofHash:auxiliary.proofHash}:{}),...(predicateProofHash?{predicateProofHash}:{}),heads:evidence.currentHeads};
     const operation=RuleActionableTimerOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
     owner.bindOperation(evidence,operation);
     const enrolled=await this.operations.enrollTimer(operation);
@@ -133,7 +136,8 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
           (inner,fact)=>owner.captureInSession(inner,evidence,fact),
           (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
-          owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined,this.resolutionCapability);
+          owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined,this.resolutionCapability,owner.predicateProofsInSession?async inner=>{const current=await owner.predicateProofsInSession!(inner,evidence),entries=[...current].map(([id,proof])=>[id,proof.factHash,policyHash(proof)]).sort(([a],[b])=>a.localeCompare(b));
+            if((entries.length?policyHash(entries):undefined)!==predicateProofHash)throw unavailable();return current;}:undefined);
         await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,allInputs,Date.now(),allCoverage));
         if(evidence.validUntil<=Date.now()||!await check(session))throw unavailable();
       }),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000}));
