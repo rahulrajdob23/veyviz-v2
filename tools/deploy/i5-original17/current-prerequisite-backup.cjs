@@ -67,6 +67,9 @@ rm -r -- "$WORK/dump"
 `;
 const CLOUD=String.raw`set -eu
 umask 077
+PYTHON="$(gcloud info --format='value(basic.python_location)' 2>/dev/null)"
+case "$PYTHON" in /*) ;; *) exit 1 ;; esac
+test -x "$PYTHON"
 WORK=/backup/i5-current
 test -f "$WORK/source.json"
 ARCHIVE_OBJECT="ops-backups/mongodb/$I5_RUN_ID/mongodb.archive.gz"
@@ -76,7 +79,7 @@ const UPLOAD=CLOUD+String.raw`gcloud storage cp --if-generation-match=0 "$WORK/m
 gcloud storage objects describe "$ARCHIVE_URI" --format=json --project=veyviz-staging > "$WORK/archive-metadata.json"
 rm -- "$WORK/mongodb.archive.gz"
 `;
-const DOWNLOAD=CLOUD+String.raw`python3 - <<'I5_FIXED_PY'
+const DOWNLOAD=CLOUD+String.raw`"$PYTHON" - <<'I5_FIXED_PY'
 import base64,hashlib,json,os,pathlib,shutil,subprocess,tarfile
 p=pathlib.Path('/backup/i5-current');m=json.loads((p/'archive-metadata.json').read_bytes());name='ops-backups/mongodb/'+os.environ['I5_RUN_ID']+'/mongodb.archive.gz'
 assert m['bucket']=='veyviz-staging-mongodb-backups' and m['name']==name
@@ -129,7 +132,7 @@ done
 cleanup
 trap - EXIT
 `;
-const PROOF=CLOUD+String.raw`python3 - <<'I5_FIXED_PY'
+const PROOF=CLOUD+String.raw`"$PYTHON" - <<'I5_FIXED_PY'
 import json,os,pathlib
 p=pathlib.Path('/backup/i5-current');run=os.environ['I5_RUN_ID'];build=os.environ['I5_PRODUCER_BUILD_ID'];source=json.loads((p/'source.json').read_bytes());cleanup=json.loads((p/'cleanup.json').read_bytes());archive=json.loads((p/'verified-archive.json').read_bytes())
 assert source['runId']==cleanup['runId']==run and source['producerBuildId']==cleanup['producerBuildId']==build
