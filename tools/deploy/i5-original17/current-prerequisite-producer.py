@@ -34,11 +34,15 @@ def reconstruct(chart,destination):
 def yaml_documents(raw,repository):
  script="const fs=require('fs'),y=require('js-yaml');process.stdout.write(JSON.stringify(y.loadAll(fs.readFileSync(0,'utf8')).filter(Boolean)))"
  return json.loads(subprocess.check_output(['node','-e',script],cwd=repository,input=raw))
-def identity(obj):return (obj['apiVersion'],obj['kind'],obj.get('metadata',{}).get('namespace','veyviz-staging'),obj['metadata']['name'])
-def inventory(objects):
+def identity(obj):
+ metadata=obj.get('metadata',{});part='hooks' if metadata.get('annotations',{}).get('helm.sh/hook') else 'manifest'
+ return (part,obj['apiVersion'],obj['kind'],metadata.get('namespace','veyviz-staging'),metadata['name'])
+
+def inventory(objects,expected_part=None):
  values={}
  for obj in objects:
-  key=identity(obj);assert key not in values,'I5_PREPARE_DUPLICATE_RESOURCE';values[key]=obj
+  key=identity(obj);assert expected_part is None or key[0]==expected_part,'I5_PREPARE_RESOURCE_CATEGORY_CHANGED'
+  values.setdefault(key,[]).append(obj)
  return values
 def normalize_jobs(jobs,build_id):
  result=copy.deepcopy(jobs)
@@ -70,7 +74,7 @@ def prepare(value,capture_root,output,repository,build_id):
  write(output/'on.values.json',canonical(on_values)+b'\n');write(output/'off.values.json',raw['values'])
  def render(chart,values_path):
   return yaml_documents(subprocess.check_output(['helm','template','veyviz-staging',str(chart),'--namespace','veyviz-staging','--is-upgrade','--values',str(values_path)],cwd=repository),repository)
- installed=inventory(yaml_documents(raw['manifest']+b'\n---\n'+raw['hooks'],repository));off_objects=inventory(render(off,output/'off.values.json'))
+ installed=inventory(yaml_documents(raw['manifest'],repository),'manifest')|inventory(yaml_documents(raw['hooks'],repository),'hooks');off_objects=inventory(render(off,output/'off.values.json'))
  assert canonical(list(sorted(installed)))==canonical(list(sorted(off_objects))) and all(canonical(installed[k])==canonical(off_objects[k]) for k in installed),'I5_PREPARE_BASELINE_RENDER_CHANGED'
  initial=render(on,output/'on.values.json')
  def one(kind,name):
@@ -89,7 +93,7 @@ def prepare(value,capture_root,output,repository,build_id):
  after=inventory(render(on,output/'on.values.json'));allowed={identity(job),identity(index)}
  assert set(after)==set(installed)|{identity(job)},'I5_PREPARE_RESOURCE_SET_CHANGED'
  for key in set(installed)-allowed:assert canonical(after[key])==canonical(installed[key]),'I5_PREPARE_UNRELATED_RESOURCE_CHANGED'
- assert canonical(after[identity(job)])==canonical(transformed['job']) and canonical(after[identity(index)])==canonical(index),'I5_PREPARE_JOB_RENDER_CHANGED'
+ assert canonical(after[identity(job)])==canonical([transformed['job']]) and canonical(after[identity(index)])==canonical([index]),'I5_PREPARE_JOB_RENDER_CHANGED'
  expected={'checkpoint':transformed['job'],'index':index};write(output/'expected-jobs.json',canonical(expected)+b'\n')
  template_hash=sha(canonical(normalize_jobs(expected,build_id)))
  # This is a concrete preparation receipt, never an effect/admission receipt.
