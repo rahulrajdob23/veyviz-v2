@@ -20,6 +20,7 @@ function resolveRunner(contract,kind,executorSource,input){
  const result=resolve(runner);assert(Array.isArray(result.steps)&&result.steps.length>0,'CENTRAL_REVIEWED_RUNNER_STEPS_REQUIRED');same(result.steps.map(step=>recipe(step).id),result.stepIds,'CENTRAL_RUNNER_STEP_IDS_CHANGED');return result;
 }
 function providerRecord(value,member,runner){
+ const options=value.options??{};for(const key of ['env','secretEnv'])assert(options[key]===undefined||Array.isArray(options[key])&&options[key].length===0,'CENTRAL_PROVIDER_GLOBAL_ENV_REFUSED');assert(options.automapSubstitutions===undefined||options.automapSubstitutions===false,'CENTRAL_PROVIDER_GLOBAL_ENV_REFUSED');
  for(const key of ['synthetic','syntheticMerged','merged','mergedFrom','mergedFromBuilds','reconstructed','reconstructedReceipt'])assert(!Object.hasOwn(value,key),'CENTRAL_SYNTHETIC_PROVIDER_REFUSED');
  assert(value.id===member.providerId&&value.projectId==='veyviz-staging'&&value.status==='SUCCESS','CENTRAL_OFFICIAL_PROVIDER_REQUIRED');
  assert.equal(value.source?.connectedRepository?.repository,REPOSITORY,'CENTRAL_PROVIDER_REPOSITORY_CHANGED');assert.equal(value.source.connectedRepository.revision,member.sourceRevision,'CENTRAL_PROVIDER_SOURCE_CHANGED');
