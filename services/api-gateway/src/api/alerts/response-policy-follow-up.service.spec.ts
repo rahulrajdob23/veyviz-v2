@@ -59,6 +59,11 @@ describe('staff follow-up choices', () => {
     f.iam.readStaffLabels.mockResolvedValueOnce({available:false});const unavailable=await f.service.list({policy:configured,validateSelection:true},'tenant',user);expect(unavailable).toMatchObject({selectionValid:true});expect(unavailable).not.toHaveProperty('selectedLabels');
     f.iam.readStaffLabels.mockImplementationOnce(async()=>{f.iam.readStaffEnabled.mockResolvedValueOnce({available:true,items:[{id:'staff',enabled:true},{id:'backup',enabled:false}]});return {available:true,items:[{id:'staff',label:'Alice'},{id:'backup',label:'Backup'}]};});
     const revoked=await f.service.list({policy:configured,validateSelection:true},'tenant',user);expect(revoked).toMatchObject({selectionValid:false});expect(revoked).not.toHaveProperty('selectedLabels');
+    f.iam.readStaffLabels.mockImplementationOnce(async()=>{f.permissions.resolveAllowedCameraIds.mockResolvedValue(['wrong-camera']);return {available:true,items:[{id:'staff',label:'Alice'},{id:'backup',label:'Backup'}]};});
+    const wrongCamera=await f.service.list({policy:configured,validateSelection:true},'tenant',user);expect(wrongCamera).toMatchObject({selectionValid:false});expect(wrongCamera).not.toHaveProperty('selectedLabels');f.permissions.resolveAllowedCameraIds.mockResolvedValue(['camera']);
+    f.iam.readStaffLabels.mockImplementationOnce(async()=>{f.ledger.taskPolicyRead.mockResolvedValue({...selected,policy:{...selected.policy,revision:'r2'}});return {available:true,items:[{id:'staff',label:'Alice'},{id:'backup',label:'Backup'}]};});
+    const changed=await f.service.list({policy:configured,validateSelection:true},'tenant',user);expect(changed).toMatchObject({selectionValid:false});expect(changed).not.toHaveProperty('selectedLabels');
+    await expect(f.service.list({policy:configured,validateSelection:true},'foreign',user)).rejects.toThrow('Staff choices unavailable');
   });
 
 });

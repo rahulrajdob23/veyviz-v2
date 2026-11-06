@@ -1608,21 +1608,46 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       kind:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};
     resolutionPhase='resolution_resolve';
     const probing=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true',configured=probing?Reflect.get(notifications,'configured'):undefined;
-    const phaseErrors:Array<{phase:string;name:string;message:string;stack?:string}>=[],restores:Array<()=>void>=[];let configuredInvoked=false,probeUnavailable=probing&&!configured;
+    const phaseErrors:Array<{phase:string;error:unknown}>=[],restores:Array<()=>void>=[];
+    const safeError=(value:unknown,depth=0):unknown=>{
+      if(value===null)return {type:'null'};const type=typeof value;
+      if(type==='string')return {type,value:(value as string).slice(0,8192)};
+      if(type==='number'||type==='boolean'||type==='undefined')return {type,...(type==='undefined'?{}:{value})};
+      if(type!=='object'&&type!=='function')return {type};if(depth>=2)return {type:'depth_limit'};
+      const result:Record<string,unknown>={type};
+      for(const key of ['name','code','status','statusCode','message','stack','cause','response']){
+        let field:PropertyDescriptor|undefined;try{field=Object.getOwnPropertyDescriptor(value as object,key);}catch{result[key]={descriptorUnavailable:true};continue;}
+        if(!field)continue;if(!('value' in field)){result[key]={accessor:true};continue;}const v:unknown=field.value;
+        if(key==='cause'||key==='response')result[key]=safeError(v,depth+1);
+        else if(typeof v==='string')result[key]=v.slice(0,key==='stack'?8192:1024);
+        else if(typeof v==='number'&&Number.isFinite(v)||typeof v==='boolean'||v===null)result[key]=v;
+      }return result;
+    };
+    let serializerSelfCheck=true;
+    if(probing){let calls=0;const hostile:Record<string,unknown>={code:'fixture-code'};
+      Object.defineProperty(hostile,'message',{get(){calls++;throw new Error('fixture_getter_invoked');}});
+      hostile.toString=()=>{calls++;throw new Error('fixture_stringify_invoked');};hostile.cause=hostile;
+      const sample=safeError(hostile) as {type?:unknown;code?:unknown;message?:{accessor?:unknown};cause?:{cause?:{type?:unknown}}};
+      const primitive=safeError('fixture-primitive') as {type?:unknown;value?:unknown};
+      serializerSelfCheck=calls===0&&sample.type==='object'&&sample.code==='fixture-code'&&sample.message?.accessor===true&&sample.cause?.cause?.type==='depth_limit'&&
+        primitive.type==='string'&&primitive.value==='fixture-primitive';
+    }
+    let configuredInvoked=false,probeUnavailable=probing&&!configured;
     if(configured){const recipients=Reflect.get(configured,'recipients');
       for(const [owner,method,phase] of [[configured,'resolve','resolve'],[configured,'prepare','prepare'],[recipients,'resolve','recipient'],[configured,'consume','consume']] as const){
         if(!owner){probeUnavailable=true;continue;}const original=Reflect.get(owner,method);if(typeof original!=='function'){probeUnavailable=true;continue;}
         const descriptor=Object.getOwnPropertyDescriptor(owner,method);let installed=false;
         try{installed=Reflect.set(owner,method,async function(this:unknown,...args:unknown[]){
           if(phase==='resolve')configuredInvoked=true;try{return await Reflect.apply(original,this,args);}catch(error){
-            if(phaseErrors.length<4)phaseErrors.push(error instanceof Error?{phase,name:error.name,message:error.message,stack:error.stack}:{phase,name:'non_error',message:''});throw error;}});}catch{/* Leave the real owner unmodified. */}
+            if(phaseErrors.length<4)phaseErrors.push({phase,error:safeError(error)});throw error;}});}catch{/* Leave the real owner unmodified. */}
         if(!installed){probeUnavailable=true;continue;}
         restores.push(()=>{try{if(descriptor)Object.defineProperty(owner,method,descriptor);else Reflect.deleteProperty(owner,method);}catch{/* Do not replace the real result. */}});
       }
     }
     let resolved:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
     try{resolved=await notifications.resolve(actual);}finally{for(const restore of restores.reverse())restore();}
-    if(resolved.status!=='resolved'&&probing)try{capturePrivateFixtureDiagnostic('resolution-resolve',{kind:'resolution-resolve-rejection-v1',configuredInvoked,probeUnavailable,resolution:resolved,phaseErrors});}catch{/* Preserve original assertion. */}
+    if(resolved.status!=='resolved'&&probing)try{capturePrivateFixtureDiagnostic('resolution-resolve',{kind:'resolution-resolve-rejection-v1',configuredInvoked,probeUnavailable,serializerSelfCheck,resolution:resolved,phaseErrors});}catch{/* Preserve original assertion. */}
+    if(probing)expect(serializerSelfCheck).toBe(true);
     expect(resolved.status).toBe('resolved');resolutionPhase='resolution_dispatch';await notifications.dispatch(actual);
     const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
     await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
