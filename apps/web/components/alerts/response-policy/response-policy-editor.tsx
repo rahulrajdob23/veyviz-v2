@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import {ResponsePolicyRouteChoices} from './response-policy-route-choices';
 import {StaffFollowUpChoices} from './staff-follow-up-choices';
 import {ResponsePolicyLedgerChoices} from './response-policy-ledger-choices';
-import type {StaffFollowUpChoices as StaffChoices} from './staff-follow-up-client';
 import type {PolicyRouteChoices} from './response-policy-routes-client';
 
 type Choice = { id: string; label: string };
@@ -91,8 +90,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
   const [explanation,setExplanation]=useState<HypotheticalExplanation|null>(null);
   const [routeAccess,setRouteAccess]=useState<Record<string,{key:string;refs:string[];ready:boolean}>>({});
   const [typeAccess,setTypeAccess]=useState<Record<string,{key:string;types:NonNullable<PolicyRouteChoices['notificationTypes']>|null}>>({});
-  const [staffAccess,setStaffAccess]=useState<{key:string;items:StaffChoices['items']}|null>(null);
-  const staffContext=JSON.stringify({...draft,followUp:undefined});
+  const [staffAccess,setStaffAccess]=useState<{key:string;valid:boolean}|null>(null);
   const routeContext=JSON.stringify({...draft,stages:draft.stages.map(stage=>({...stage,routeRefs:[]}))});
   const sourceKey = (source: Props['sources'][number]) => JSON.stringify([source.id, source.kind, source.domainClass, source.binding,source.externalRegistryIds,source.ledgerRegistryIds]);
   const memberBinding=(selector:ResponsePolicyV1['selectors'][number])=>draft.location.kind==='named_location'?sources.find(source=>matchesSource(source,selector))?.binding:undefined;
@@ -110,9 +108,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
   const ownerTypeSets=draft.stages.map(stage=>typeAccess[stage.id]?.key===routeContext?typeAccess[stage.id].types:null);
   const effectiveTypes=routeScope?(ownerTypeSets.every(Boolean)?ownerTypeSets[0]!.filter(type=>ownerTypeSets.every(items=>items!.some(item=>item.responseTypeKey===type.responseTypeKey))).map(type=>({id:type.responseTypeKey,label:type.label})):undefined):notificationTypes;
   const notificationsChanged=JSON.stringify(draft.notifications)!==JSON.stringify(policy.notifications);
-  const followUpChanged=JSON.stringify(draft.followUp)!==JSON.stringify(policy.followUp);
-  const selectedWorkflow=staffAccess?.key===staffContext?staffAccess.items.find(item=>item.workflowId===draft.followUp?.workflowId&&item.revision===draft.followUp?.taskPolicyRevision):undefined;
-  const staffAuthorized=!followUpChanged||!draft.followUp||!!selectedWorkflow&&selectedWorkflow.principals.some(item=>item.id===draft.followUp?.ownerId)&&(!draft.followUp.backupId||selectedWorkflow.principals.some(item=>item.id===draft.followUp?.backupId));
+  const staffAuthorized=!draft.followUp||staffAccess?.key===JSON.stringify([routeScope,draft])&&staffAccess.valid;
   const authorized = hasAccess(draft)&&staffAuthorized&&(!notificationsChanged||!draft.notifications||!!effectiveTypes?.some(type=>type.id===draft.notifications?.responseTypeKey));
   const explanationKey=JSON.stringify([draft,locations,sources,cameras,routes,routeScope,canEdit,authorized,pendingAction,effectiveTypes,previewSource,previewSeverity,multiSources,multiOffsets,recurrenceCount,recurrenceOffsets]);
   useEffect(()=>setExplanation(previous=>previous?.key===explanationKey?previous:null),[explanationKey]);
@@ -252,7 +248,7 @@ function PolicyForm({ policy, locations, sources, cameras, routes, notificationT
         <p>Current recipient-channel counts are unavailable. Preview sends 0 notifications.</p>
       </fieldset>
       {routeScope?<StaffFollowUpChoices scope={routeScope} policy={draft} canEdit={canEdit&&!pendingAction} onChange={followUp=>change({followUp})}
-        onAvailability={(key,items)=>setStaffAccess(items?{key,items}:null)}/>:<section aria-label="Staff follow-up"><h3>Staff follow-up</h3>
+        onAvailability={(key,valid)=>setStaffAccess(valid?{key,valid}:null)}/>:<section aria-label="Staff follow-up"><h3>Staff follow-up</h3>
         {draft.followUp?<dl>
           <dt>Workflow</dt><dd>Operations Ledger</dd>
           <dt>Task policy revision</dt><dd>{draft.followUp.taskPolicyRevision}</dd>

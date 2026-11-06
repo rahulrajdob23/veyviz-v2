@@ -154,7 +154,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
     driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
   }
-  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration'|'ledger-resolve'|'duration-timer',value:unknown){
+  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration'|'ledger-resolve'|'duration-timer'|'resolution-resolve',value:unknown){
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC!=='true')return;
     const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
     if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
@@ -1606,7 +1606,24 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(fact.resolution).toMatchObject({closureKind:'automatic',parentActionableId:initial.id,resultCaseHash:policyHash(result)});
     const transitionId=`policy-resolution:${ruleEpisodeHash([tenantId,fact.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,
       kind:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};
-    resolutionPhase='resolution_resolve';expect((await notifications.resolve(actual)).status).toBe('resolved');resolutionPhase='resolution_dispatch';await notifications.dispatch(actual);
+    resolutionPhase='resolution_resolve';
+    const probing=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true',configured=probing?Reflect.get(notifications,'configured'):undefined;
+    const phaseErrors:Array<{phase:string;name:string;message:string;stack?:string}>=[],restores:Array<()=>void>=[];let configuredInvoked=false,probeUnavailable=probing&&!configured;
+    if(configured){const recipients=Reflect.get(configured,'recipients');
+      for(const [owner,method,phase] of [[configured,'resolve','resolve'],[configured,'prepare','prepare'],[recipients,'resolve','recipient'],[configured,'consume','consume']] as const){
+        if(!owner){probeUnavailable=true;continue;}const original=Reflect.get(owner,method);if(typeof original!=='function'){probeUnavailable=true;continue;}
+        const descriptor=Object.getOwnPropertyDescriptor(owner,method);let installed=false;
+        try{installed=Reflect.set(owner,method,async function(this:unknown,...args:unknown[]){
+          if(phase==='resolve')configuredInvoked=true;try{return await Reflect.apply(original,this,args);}catch(error){
+            if(phaseErrors.length<4)phaseErrors.push(error instanceof Error?{phase,name:error.name,message:error.message,stack:error.stack}:{phase,name:'non_error',message:''});throw error;}});}catch{/* Leave the real owner unmodified. */}
+        if(!installed){probeUnavailable=true;continue;}
+        restores.push(()=>{try{if(descriptor)Object.defineProperty(owner,method,descriptor);else Reflect.deleteProperty(owner,method);}catch{/* Do not replace the real result. */}});
+      }
+    }
+    let resolved:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
+    try{resolved=await notifications.resolve(actual);}finally{for(const restore of restores.reverse())restore();}
+    if(resolved.status!=='resolved'&&probing)try{capturePrivateFixtureDiagnostic('resolution-resolve',{kind:'resolution-resolve-rejection-v1',configuredInvoked,probeUnavailable,resolution:resolved,phaseErrors});}catch{/* Preserve original assertion. */}
+    expect(resolved.status).toBe('resolved');resolutionPhase='resolution_dispatch';await notifications.dispatch(actual);
     const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
     await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
   },240000);

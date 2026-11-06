@@ -1,0 +1,32 @@
+/** @jest-environment jsdom */
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { TextEncoder } from 'node:util';
+import type { ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
+import { ResponsePolicyEditor } from './response-policy-editor';
+import { readStaffFollowUpChoices } from './staff-follow-up-client';
+jest.mock('react',()=>jest.requireActual(require.resolve('react',{paths:[require.resolve('react-dom')]})));
+jest.mock('react/jsx-runtime',()=>jest.requireActual(require.resolve('react/jsx-runtime',{paths:[require.resolve('react-dom')]})));
+jest.mock('./staff-follow-up-client',()=>({readStaffFollowUpChoices:jest.fn()}));
+jest.mock('./response-policy-route-choices',()=>({ResponsePolicyRouteChoices:(props:{onAvailability:(refs:string[],ready:boolean)=>void;onNotificationTypes:(items:[])=>void})=>{const React=require('react');React.useEffect(()=>{props.onAvailability(['route'],true);props.onNotificationTypes([]);},[]);return null;}}));
+if(!globalThis.TextEncoder)Object.defineProperty(globalThis,'TextEncoder',{value:TextEncoder,configurable:true});
+const policy:ResponsePolicyV1={schemaVersion:'responsePolicyV1',tenantId:'tenant',policyId:'policy',revision:1,state:'draft',effectiveFrom:0,location:{kind:'camera',id:'camera',siteId:'site',revision:'1'},selectors:[{id:'source',kind:'rule',sourceId:'rule',domainClass:'operational',registryIds:['camera']}],windowMs:1000,freshnessMs:1000,maxGapMs:500,maxClockErrorMs:0,allowedLatenessMs:1000,maxSources:1,crossClassReasons:[],stages:[{id:'stage',severity:'high',requires:[],condition:{kind:'duration',selectorId:'source',minimumMs:100},routeRefs:['route']}],clear:'manual',acknowledgement:'record_only',cooldownMs:0,inFlightRevision:'pinned_until_case_close',withdrawal:'suppress_actions_retain_case',staleEmergency:'history_only'};
+it('saves and reopens a freshly validated owner and backup selected in disjoint searches',async()=>{
+ (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
+ const host=document.createElement('div'),root=createRoot(host),save=jest.fn(),publish=jest.fn();let pairValid=true;const workflow={workflowId:'north',name:'North',revision:'r1',attendanceDueMs:60000,acceptanceDueMs:1000,reminderMs:5000,cameraIds:['camera']};
+ jest.mocked(readStaffFollowUpChoices).mockImplementation(async(_scope,_policy,query,_cursor,_signal,validate)=>({items:[{...workflow,principals:query==='backup'?[{id:'b',label:'Backup'}]:[{id:'a',label:'Alice'}]}],nextCursor:null,principalSearchLimited:false,...(validate?{selectionValid:pairValid}:{})}));
+ const props={policy,locations:[{id:'location',label:'Entrance',location:policy.location}],sources:[{id:'rule',label:'Rule',kind:'rule' as const,domainClass:'operational' as const}],cameras:[{id:'camera',label:'Entrance'}],routes:[{id:'route',label:'Operations'}],routeScope:'scope',canEdit:true,onSave:save,onPublish:publish};
+ await act(async()=>{root.render(<ResponsePolicyEditor {...props}/>);await Promise.resolve();await Promise.resolve();});
+ const select=(label:string)=>Array.from(host.querySelectorAll('label')).find(x=>x.textContent?.includes(label))!.querySelector('select')!;const choose=async(label:string,value:string)=>act(async()=>{const e=select(label);e.value=value;e.dispatchEvent(new Event('change',{bubbles:true}));await Promise.resolve();});
+ await choose('Existing task workflow','north');await choose('Responsible staff','a');
+ await act(async()=>{const e=host.querySelector('input[maxlength="100"]')!;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(e,'backup');e.dispatchEvent(new Event('input',{bubbles:true}));});
+ await act(async()=>{Array.from(host.querySelectorAll('button')).find(x=>x.textContent==='Search staff')!.click();await Promise.resolve();});await choose('Backup staff','b');await act(async()=>{await Promise.resolve();await Promise.resolve();});
+ await act(async()=>Array.from(host.querySelectorAll('button')).find(x=>x.textContent==='Apply staff settings')!.click());
+ await act(async()=>{await Promise.resolve();await Promise.resolve();});const button=Array.from(host.querySelectorAll('button')).find(x=>x.textContent==='Save policy')!;expect(button.disabled).toBe(false);await act(async()=>button.click());
+ expect(save).toHaveBeenCalledWith(expect.objectContaining({followUp:expect.objectContaining({workflowId:'north',ownerId:'a',backupId:'b',acceptanceDueMs:1000,attendanceDueMs:60000,reminderMs:5000,verificationRequired:true})}));
+ const saved=save.mock.calls[0][0] as ResponsePolicyV1;pairValid=false;await act(async()=>{root.render(<ResponsePolicyEditor {...props} routeScope="other"/>);await Promise.resolve();await Promise.resolve();});expect(Array.from(host.querySelectorAll('button')).find(x=>x.textContent==='Save policy')!.disabled).toBe(true);expect(save).toHaveBeenCalledTimes(1);pairValid=true;await act(async()=>root.unmount());const reopened=createRoot(host);await act(async()=>{reopened.render(<ResponsePolicyEditor {...props} policy={saved}/>);await Promise.resolve();await Promise.resolve();});
+ expect(host.textContent).toContain('responsible staff: Alice');expect(host.textContent).toContain('backup: Staff name unavailable');expect(select('Existing task workflow').value).toBe('north');expect(select('Responsible staff').value).toBe('a');expect(select('Backup staff').value).toBe('b');expect((Array.from(host.querySelectorAll('label')).find(x=>x.textContent?.includes('Independent verification'))!.querySelector('input') as HTMLInputElement).checked).toBe(true);expect(jest.mocked(readStaffFollowUpChoices)).toHaveBeenCalledWith('scope',expect.objectContaining({followUp:saved.followUp}),undefined,undefined,expect.any(AbortSignal),true);
+ expect(Array.from(host.querySelectorAll('button')).find(x=>x.textContent==='Save policy')!.disabled).toBe(false);expect(Array.from(host.querySelectorAll('button')).find(x=>x.textContent==='Publish configuration')!.disabled).toBe(false);
+ pairValid=false;await act(async()=>{reopened.render(<ResponsePolicyEditor {...props} policy={saved} routeScope="revoked"/>);await Promise.resolve();await Promise.resolve();});
+ expect(Array.from(host.querySelectorAll('button')).find(x=>x.textContent==='Save policy')!.disabled).toBe(true);expect(Array.from(host.querySelectorAll('button')).find(x=>x.textContent==='Publish configuration')!.disabled).toBe(true);expect(publish).not.toHaveBeenCalled();await act(async()=>reopened.unmount());
+});

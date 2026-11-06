@@ -36,4 +36,19 @@ describe('staff follow-up choices', () => {
     f.ledger.taskPolicyRead.mockResolvedValueOnce({ workflow: { id: 'north', cameraIds: ['camera'] }, policy: { revision: 'r2', transitionRoles: { accept: ['worker'], attend: ['worker'], resolve: ['worker'] } } });
     await expect(f.service.validate(configured, 'tenant', user)).resolves.toBe(false);
   });
+  it('returns an opt-in current pair decision without changing the legacy response shape', async () => {
+    const f=fixture(); const selected={workflow:{id:'north',cameraIds:['camera']},policy:{revision:'r1',attendanceDueMs:60000,acceptanceDueMs:1000,transitionRoles:{accept:['worker'],attend:['worker'],resolve:['worker']}}};
+    f.ledger.taskPolicyRead.mockResolvedValue(selected);f.iam.readStaffEnabled.mockResolvedValue({available:true,items:[{id:'staff',enabled:true},{id:'backup',enabled:true}]});
+    const configured={tenantId:'tenant',selectors:[{registryIds:['camera']}],followUp:{workflow:'operations_ledger',workflowId:'north',taskPolicyRevision:'r1',ownerId:'staff',backupId:'backup',verificationRequired:true}} as never;
+    expect(await f.service.list({policy:configured},'tenant',user)).not.toHaveProperty('selectionValid');
+    await expect(f.service.list({policy:configured,validateSelection:true},'tenant',user)).resolves.toMatchObject({selectionValid:true});
+    f.iam.readStaffEnabled.mockResolvedValueOnce({available:true,items:[{id:'staff',enabled:true},{id:'backup',enabled:false}]});
+    await expect(f.service.list({policy:configured,validateSelection:true},'tenant',user)).resolves.toMatchObject({selectionValid:false});
+    f.iam.resolveTaskRoles.mockResolvedValueOnce({matchedRoleIds:[]});
+    await expect(f.service.validate(configured,'tenant',user)).resolves.toBe(false);
+    await expect(f.service.validate(configured,'foreign',user)).resolves.toBe(false);
+    f.ledger.taskPolicyRead.mockResolvedValueOnce({...selected,policy:{...selected.policy,revision:'r2'}});
+    await expect(f.service.validate(configured,'tenant',user)).resolves.toBe(false);
+  });
+
 });

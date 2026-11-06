@@ -12,3 +12,13 @@ it('accepts scoped staff choices and rejects an unexpected response', async () =
   fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ...body, unexpected: true }) } as Response);
   await expect(readStaffFollowUpChoices('scope', {} as never)).rejects.toThrow();
 });
+
+
+it('opts into a current pair decision without changing legacy requests',async()=>{
+  const fetch=jest.mocked(authenticatedFetch),body={items:[],nextCursor:null,principalSearchLimited:false};
+  fetch.mockResolvedValueOnce({ok:true,json:async()=>body} as Response);
+  await readStaffFollowUpChoices('scope',{} as never);expect(JSON.parse(String(fetch.mock.calls[fetch.mock.calls.length-1]![2]!.body))).not.toHaveProperty('validateSelection');
+  fetch.mockResolvedValueOnce({ok:true,json:async()=>({...body,selectionValid:true})} as Response);
+  await expect(readStaffFollowUpChoices('scope',{} as never,undefined,undefined,undefined,true)).resolves.toMatchObject({selectionValid:true});
+  expect(JSON.parse(String(fetch.mock.calls[fetch.mock.calls.length-1]![2]!.body))).toHaveProperty('validateSelection',true);
+});

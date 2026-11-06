@@ -9,7 +9,7 @@ import type { RequestUser } from '../../auth/types';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { ResponsePolicyFollowUpChoicesService } from './response-policy-follow-up.service';
 
-export const FollowUpChoicesRequestSchema = z.object({ policy: ResponsePolicyV1Schema, cursor: z.string().min(1).max(1024).optional(), query: z.string().trim().max(100).optional() }).strict();
+export const FollowUpChoicesRequestSchema = z.object({ policy: ResponsePolicyV1Schema, cursor: z.string().min(1).max(1024).optional(), query: z.string().trim().max(100).optional(), validateSelection: z.boolean().optional() }).strict();
 
 @Controller('api/alerts/response-policies/follow-up')
 export class ResponsePolicyFollowUpController {

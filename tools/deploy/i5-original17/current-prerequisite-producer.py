@@ -84,6 +84,15 @@ def prepare(value,capture_root,output,repository,build_id):
  def one(kind,name):
   found=[x for x in initial if x['kind']==kind and x['metadata']['name']==name];assert len(found)==1,'I5_PREPARE_RENDERED_OWNER_REQUIRED';return found[0]
  job=one('Job','mongodb-backup-restore-proof');cron=one('CronJob','mongodb-logical-backup');index=copy.deepcopy(one('Job','mongodb-index-migrations'))
+ tenant=one('Job','tenant-client-reconcile')
+ for resource,events,weight in [(job,'post-install,post-upgrade','45'),(index,'pre-install','-5'),(tenant,'post-install,post-upgrade','41')]:
+  annotations=resource['metadata'].get('annotations',{})
+  assert resource['metadata'].get('namespace','veyviz-staging')=='veyviz-staging' and annotations.get('helm.sh/hook')==events and annotations.get('helm.sh/hook-weight')==weight and annotations.get('helm.sh/hook-delete-policy')=='before-hook-creation','I5_PREPARE_HOOK_EVENTS_CHANGED'
+ def upgrade_hooks(objects):
+  return {identity(resource):resource for resource in objects if set(resource.get('metadata',{}).get('annotations',{}).get('helm.sh/hook','').split(','))&{'pre-upgrade','post-upgrade'}}
+ assert set(upgrade_hooks(initial))=={identity(job),identity(tenant)},'I5_PREPARE_UPGRADE_HOOK_SCOPE_CHANGED'
+ # The retained index was install-only; this run needs it before the upgrade, with its existing dependencies ready.
+ index['metadata']['annotations']['helm.sh/hook']='pre-upgrade'
  for pod in [job['spec']['template']['spec'],cron['spec']['jobTemplate']['spec']['template']['spec']]:
   assert [v for v in pod.get('volumes',[]) if isinstance(v,dict) and v.get('name')=='backup']==[{'name':'backup','emptyDir':{}}],'I5_PREPARE_BACKUP_VOLUME_NOT_EPHEMERAL'
  source={'kind':'i5-current-backup-input-v1','runId':value['runId'],'producerBuildId':build_id,'sourceRevision':value['source']['revision'],'sourceTree':value['source']['tree'],'expectedJobSha256':sha(canonical(job)),'expectedCronJobSha256':sha(canonical(cron))}
@@ -98,10 +107,13 @@ def prepare(value,capture_root,output,repository,build_id):
  assert set(after)==set(installed)|{identity(job)},'I5_PREPARE_RESOURCE_SET_CHANGED'
  for key in set(installed)-allowed:assert canonical(after[key])==canonical(installed[key]),'I5_PREPARE_UNRELATED_RESOURCE_CHANGED'
  assert canonical(after[identity(job)])==canonical([transformed['job']]) and canonical(after[identity(index)])==canonical([index]),'I5_PREPARE_JOB_RENDER_CHANGED'
+ hooks=upgrade_hooks([resource for group in after.values() for resource in group]);assert set(hooks)=={identity(job),identity(index),identity(tenant)},'I5_PREPARE_UPGRADE_HOOK_SCOPE_CHANGED'
  expected={'checkpoint':transformed['job'],'index':index};write(output/'expected-jobs.json',canonical(expected)+b'\n')
  template_hash=sha(canonical(normalize_jobs(expected,build_id)))
  # This is a concrete preparation receipt, never an effect/admission receipt.
  plan={'kind':'i5-current-prerequisite-prepared-v1','executionState':'PREPARED_NOT_ADMITTED','target':TARGET,'source':value['source'],'runId':value['runId'],'baselineRevision':baseline['revision'],'baselineMembers':{k:sha(v) for k,v in raw.items()},'charts':{'on':str(on),'off':str(off)},'values':{'on':str(output/'on.values.json'),'off':str(output/'off.values.json')},'expectedJobsSha256':sha((output/'expected-jobs.json').read_bytes()),'expectedJobsTemplateSha256':template_hash,'archiveFormat':'tar-gzip-bson-directories-v1','archiveUri':'gs://veyviz-staging-mongodb-backups/ops-backups/mongodb/'+value['runId']+'/mongodb.archive.gz','proofUri':'gs://veyviz-staging-mongodb-backups/ops-backups/mongodb/'+value['runId']+'/restore-proof.json','normalEffectsRequire':'Exact canonical request, once-only owner, fresh baseline and unchanged qualification/recovery reserves','effectPerformed':False}
+ plan['upgradeHookInventory']=[{'kind':resource['kind'],'name':resource['metadata']['name'],'namespace':resource['metadata'].get('namespace','veyviz-staging'),'events':resource['metadata']['annotations']['helm.sh/hook'],'weight':resource['metadata']['annotations']['helm.sh/hook-weight'],'bodySha256':sha(canonical(resource))} for _,resource in sorted(hooks.items())]
+ plan['normalEffectsRequire']+='; baseline index dependencies ready and actual retained tenant-client image/input/write-scope audit'
  write(output/'prepared.json',canonical(plan)+b'\n');return plan
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--input',required=True);args=parser.parse_args();build=os.environ.get('BUILD_ID','');assert re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',build),'I5_PREPARE_CLOUD_BUILD_REQUIRED'

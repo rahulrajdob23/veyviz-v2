@@ -53,7 +53,7 @@ export class ResponsePolicyFollowUpChoicesService {
     } catch { return false; }
   }
 
-  async list(body: { policy: ResponsePolicyV1; cursor?: string; query?: string }, tenantId: string, user?: RequestUser, sourceIp?: string) {
+  async list(body: { policy: ResponsePolicyV1; cursor?: string; query?: string; validateSelection?: boolean }, tenantId: string, user?: RequestUser, sourceIp?: string) {
     if (!tenantId || body.policy.tenantId !== tenantId || !user?.roles?.includes('admin') || user.principalType && user.principalType !== 'user') throw new ForbiddenException('Staff choices unavailable');
     const principalIds = getPrincipalIds(user);
     const grants = await Promise.all(principalIds.map(id => this.permissions.resolvePermissions(tenantId, 'user', id, sourceIp ? { sourceIp } : undefined, user.jti)));
@@ -61,6 +61,7 @@ export class ResponsePolicyFollowUpChoicesService {
     const cameras = [...new Set(body.policy.selectors.flatMap(selector => selector.registryIds))];
     const scope = await resolvePrincipalCameraScope(this.permissions, tenantId, 'alerts.response_policies.configure', user, sourceIp);
     if (!cameras.length || !scope || cameras.some(id => !scope.includes(id))) throw new ForbiddenException('Staff choices unavailable');
+    if (body.validateSelection === true) return { items: [], nextCursor: null, principalSearchLimited: false, selectionValid: await this.validate(body.policy, tenantId, user, sourceIp) };
     const input = { tenantId, user, sourceIp };
     const [page, rawUsers] = await Promise.all([
       this.ledger.taskPolicyList({ ...input, body: { limit: 10, ...(body.cursor ? { cursor: body.cursor } : {}) } }),
