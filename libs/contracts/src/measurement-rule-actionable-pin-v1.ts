@@ -82,7 +82,7 @@ export type RuleActionableOwnedOperationV1=z.infer<typeof RuleActionableOwnedOpe
 export const ruleActionableOperationHash=(operation:RuleActionableOwnedOperationV1)=>{
   const {inputHash:_inputHash,...body}=operation;return ruleEpisodeHash(body);
 };
-export const RuleActionableAcquireV1Schema=z.object({tenantId:ref,internalToken:token,operation:RuleActionableOwnedOperationV1Schema}).strict()
+export const RuleActionableAcquireV1Schema=z.object({tenantId:ref,internalToken:token,operation:RuleActionableOwnedOperationV1Schema,expectedExistingPinHash:hash.optional()}).strict()
   .refine(value=>value.tenantId===value.operation.tenantId,'tenant mismatch');
 export const RuleActionablePinV1Schema=z.object({version:z.literal(1),tenantId:ref,operationId:ref,inputHash:hash,
   heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts,issuedAt:z.number().int().nonnegative().safe(),
