@@ -1,3 +1,4 @@
+import type {ResponseConditionNode} from '@veyviz/contracts/dist/response-policy-v1';
 import {isResolutionExecutionCapability,type ResolutionExecutionCapability} from '../notification-decisions/policy-resolution-capability';
 import type {PolicyLedgerSourceScope} from './response-policy.topology-scope';
 import type {Connection} from 'mongoose';
@@ -13,13 +14,13 @@ import type {ResponsePolicySourceOwner} from './response-policy-source.owner';
 // Without a fenced rule projection, an occurrence-bearing rule leaf may need a later predicate point.
 export function needsPredicateOwner(policy:ResponsePolicyV1){
  const rules=new Set(policy.selectors.filter(value=>value.kind==='rule').map(value=>value.id));
- const needs=(condition:ResponsePolicyV1['stages'][number]['condition']):boolean=>{
-  if('children' in condition)return condition.children.some(needs);
+ const needs=(condition:ResponseConditionNode):boolean=>{
+  if(condition.kind==='all'||condition.kind==='any'||condition.kind==='sequence')return condition.children.some(needs);
   if(condition.kind==='occurrence')return rules.has(condition.selectorId);
   if(condition.kind==='event_delay')return rules.has(condition.firstSelectorId)||rules.has(condition.secondSelectorId);
   if(condition.kind==='corroboration')return condition.selectorIds.some(id=>rules.has(id));
   return false;
- };return policy.stages.some(stage=>needs(stage.condition));
+ };return policy.stages.some(stage=>needs(stage.condition.kind==='expression'?stage.condition.root:stage.condition));
 }
 
 /** Share the actual I4_CONFIGURED_PATH_QUALIFIED module gate; request payloads cannot qualify runtime. */

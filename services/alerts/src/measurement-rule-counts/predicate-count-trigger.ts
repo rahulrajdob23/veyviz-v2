@@ -81,8 +81,8 @@ export class PredicateCountTrigger{
      if(result.status!=='accepted'&&result.status!=='duplicate')throw unavailable();}}
   }
   // Reconstruct private proofs after evaluations: accepted points may have advanced case state.
-  const suppressions=[];for(const entry of withdrawn)suppressions.push({entry,proof:await this.evaluation.prepareSuppression(scope,entry.item.policyId,entry.item.revision,entry.headHash)});
-  const checks=[];for(const item of active)checks.push({item,proof:isTransition?await this.evaluation.discover(scope,owned.value.milestone.milestoneId,item.policyId,item.revision):await this.evaluation.verifyOpening(scope,item.policyId,item.revision)});
+  const suppressions:Array<{entry:(typeof withdrawn)[number];proof:Awaited<ReturnType<PredicateSourceEvaluation['prepareSuppression']>>}>=[];for(const entry of withdrawn)suppressions.push({entry,proof:await this.evaluation.prepareSuppression(scope,entry.item.policyId,entry.item.revision,entry.headHash)});
+  const checks:Array<{item:(typeof active)[number];proof:Awaited<ReturnType<PredicateSourceEvaluation['discover']>>|Awaited<ReturnType<PredicateSourceEvaluation['verifyOpening']>>}>=[];for(const item of active)checks.push({item,proof:isTransition?await this.evaluation.discover(scope,owned.value.milestone.milestoneId,item.policyId,item.revision):await this.evaluation.verifyOpening(scope,item.policyId,item.revision)});
   return this.counts.transaction(scope.tenantId,scopeKey(scope),async tx=>{
    if(!tx.session?.inTransaction())throw unavailable();await touchActiveAlertsTenant(this.connection,tx.session,scope.tenantId);
    const head=await tx.get<{through:number;lastHash:string;pending?:boolean}>('policy_child','head'),cursor=await tx.get<Cursor>('policy_child','predicate-trigger');
