@@ -5,6 +5,7 @@ import { reportOwnerSummaryRequestSchema, watchlistReportSummarySchema } from '@
 import { listReportSiteCameras, resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { WatchlistAlertMatchProjectionSchema } from '../../dto/watchlist-match-projection.dto';
+import {WatchlistMatchReceiptRequestSchema} from '../../dto/watchlist-match-receipt.dto';
 import {
   WatchlistAlertPolicyUpdateSchema,
   WatchlistChangesQuerySchema,
@@ -175,6 +176,12 @@ export class WatchlistDomainService {
     return watchlistReportSummarySchema.parse(await this.watchlist.summarizeReportScope(request.tenantId, {
       ...resolved.scope, cameraKeys: resolved.cameraKeys,
     }));
+  }
+
+  /** Internal owner boundary; no transport registration until the shared contract is reviewed. */
+  async readMatchReceipt(payload:WatchlistMessage){
+    requireInternalServiceToken(payload,'watchlist service');
+    return this.watchlist.readMatchReceipt(this.requireTenant(payload),WatchlistMatchReceiptRequestSchema.parse(payload.body));
   }
 
   async ingestAlertMatch(payload: IngestAlertMatchMessage) {

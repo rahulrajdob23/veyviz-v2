@@ -1,4 +1,6 @@
 import { resolveWatchlistPolicy, type RecipientMode } from './watchlist-match-decision';
+import {WatchlistAlertMatchProjectionSchema} from '../dto/watchlist-match-projection.dto';
+import {watchlistClassificationHash,type WatchlistMatchReceiptRequest} from '../dto/watchlist-match-receipt.dto';
 import {
   ConflictException,
   GoneException,
@@ -94,6 +96,23 @@ export type WatchlistAlertMatchIngest = {
   evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
 };
 
+const MATCH_IDENTITY_FIELDS = ['id','alertId','personId','cameraId','cameraResourceId','ts','similarity','matchScore',
+  'thresholdApplied','thresholdSource','decision','profileRevision','matcherVersion','evidenceState'] as const;
+function sameMatchIdentity(stored:unknown,expected:unknown):boolean {
+  if(!stored||typeof stored!=='object'||Array.isArray(stored)||!expected||typeof expected!=='object'||Array.isArray(expected))return false;
+  const left=stored as Record<string,unknown>,right=expected as Record<string,unknown>;
+  return MATCH_IDENTITY_FIELDS.every(field=>left[field]===right[field]);
+}
+function expectedMatchIdentity(input:WatchlistAlertMatchIngest){return {id:input.alertId,alertId:input.alertId,personId:input.watchlistPersonId,
+  cameraId:input.cameraResourceId,cameraResourceId:input.cameraResourceId,ts:input.occurredAt,similarity:input.matchScore,matchScore:input.matchScore,
+  thresholdApplied:input.thresholdApplied,thresholdSource:input.thresholdSource,decision:input.decision,profileRevision:input.profileRevision,
+  matcherVersion:input.matcherVersion,evidenceState:input.evidenceState};}
+function assertMatchReplay(existing:unknown,input:WatchlistAlertMatchIngest){
+  const row=existing&&typeof existing==='object'&&!Array.isArray(existing)?existing as Record<string,unknown>:null;
+  const match=row&&Object.prototype.hasOwnProperty.call(row,'match')?row.match:row;
+  if(!sameMatchIdentity(match,expectedMatchIdentity(input)))throw new ConflictException('watchlist_match_replay_conflict');
+}
+
 export type WatchlistProjectionBacklog = {
   pendingCount: number;
   oldestPendingSeconds: number | null;
@@ -109,6 +128,30 @@ const resolveWatchlistRedisUrl = () =>
 const PERSON_INDEX_KEY = 'watchlist:persons';
 const MATCH_LIST_KEY = 'watchlist:matches';
 const POLICY_KEY = 'watchlist:policy';
+// A completion marker is written atomically with both existing Redis projections.
+// Old partial projections have no marker; repair removes only this alert's old list entries.
+const PROJECT_MATCH_LUA = `
+local function kind(key) return redis.call('TYPE',key).ok end
+if (kind(KEYS[1]) ~= 'none' and kind(KEYS[1]) ~= 'list') or
+   (kind(KEYS[2]) ~= 'none' and kind(KEYS[2]) ~= 'set') or
+   (kind(KEYS[3]) ~= 'none' and kind(KEYS[3]) ~= 'string') then return redis.error_reply('watchlist_projection_type_conflict') end
+local prior=redis.call('GET',KEYS[3])
+if prior then
+ local ok,body=pcall(cjson.decode,prior)
+ if ok and body.__watchlistProjectionVersion == 1 then
+  if body.__watchlistProjectionHash ~= ARGV[3] then return redis.error_reply('watchlist_projection_hash_conflict') end
+  return 0
+ end
+end
+local entries=redis.call('LRANGE',KEYS[1],0,499)
+for _,entry in ipairs(entries) do
+ local ok,body=pcall(cjson.decode,entry)
+ if ok and type(body)=='table' and (body.id==ARGV[1] or body.alertId==ARGV[1]) then redis.call('LREM',KEYS[1],0,entry) end
+end
+redis.call('LPUSH',KEYS[1],ARGV[2]);redis.call('LTRIM',KEYS[1],0,499)
+redis.call('SADD',KEYS[2],ARGV[1]);redis.call('SET',KEYS[3],ARGV[4]);return 1
+`;
+
 const RELEASE_MATCH_PROJECTION_CLAIM_LUA = `
 if redis.call('GET', KEYS[1]) == ARGV[1] then
   return redis.call('DEL', KEYS[1])
@@ -166,8 +209,9 @@ const LAST_SEEN_LUA = `
 if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
 local raw = redis.call('GET', KEYS[2])
 if not raw then return 0 end
+if raw ~= ARGV[1] then return -1 end
 local person = cjson.decode(raw)
-person.lastSeenAt = ARGV[1]
+person.lastSeenAt = ARGV[2]
 redis.call('SET', KEYS[2], cjson.encode(person))
 return 1
 `;
@@ -778,17 +822,23 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   }
 
   async recordMatch(tenantId: string, match: WatchlistMatch) {
-    await this.persistMatchAuthority(tenantId, match);
-    const redis = this.requireRedis('recordMatch');
-    const payload = JSON.stringify(match);
-    await redis
-      .multi()
-      .lpush(this.matchListKey(tenantId), payload)
-      .ltrim(this.matchListKey(tenantId), 0, 499)
-      .exec();
-    await redis.sadd(this.matchProjectionIdsKey(tenantId), match.alertId ?? match.id);
+    const inserted=await this.persistMatchAuthority(tenantId, match);
+    const retained=await this.findMatchByAlertId(tenantId,match.alertId??match.id);
+    const original=(retained&&typeof retained==='object'&&'match' in retained?retained.match:retained) as WatchlistMatch|undefined;
+    if(this.matchModel&&!original)throw new ConflictException('watchlist_match_authority_missing');
+    await this.projectRetainedMatch(tenantId,original??match);
+    return inserted;
+  }
 
-    await this.updateLastSeen(tenantId, match.personId, match.ts);
+  private async projectRetainedMatch(tenantId:string,match:WatchlistMatch){
+    const redis=this.requireRedis('projectRetainedMatch'),id=match.alertId??match.id;
+    const {__watchlistProjectionVersion:ignoredVersion,__watchlistProjectionHash:ignoredHash,...original}=match as WatchlistMatch&{__watchlistProjectionVersion?:unknown;__watchlistProjectionHash?:unknown};
+    void ignoredVersion;void ignoredHash;const payload=JSON.stringify(original);
+    const hash=createHash('sha256').update(payload).digest('hex');
+    const marker=JSON.stringify({...original,__watchlistProjectionVersion:1,__watchlistProjectionHash:hash});
+    const projected=await redis.eval(PROJECT_MATCH_LUA,3,this.matchListKey(tenantId),this.matchProjectionIdsKey(tenantId),this.matchDecisionKey(tenantId,id),id,payload,hash,marker);
+    if(projected!==0&&projected!==1)throw new Error('watchlist_projection_ack_invalid');
+    await this.updateLastSeen(tenantId,match.personId,match.ts);
   }
 
   async listSubscribers(tenantId: string): Promise<WhatsappSubscriber[]> {
@@ -910,7 +960,8 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     );
     if (projectionClaimed !== 'OK') {
       const authoritative = await this.findMatchByAlertId(tenantId, params.alertId);
-      return authoritative ? 'already_projected' : 'projection_in_progress';
+      if (authoritative) assertMatchReplay(authoritative, params);
+      return 'projection_in_progress';
     }
     try {
       const person = await this.getPerson(tenantId, params.watchlistPersonId);
@@ -920,8 +971,13 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       }
       const existing = await this.findMatchByAlertId(tenantId, params.alertId);
       if (existing) {
+        assertMatchReplay(existing, params);
+        if(params.decision==='matched'){
+          const retained=('match' in existing?existing.match:existing) as WatchlistMatch;
+          await this.projectRetainedMatch(tenantId,retained);
+        }
         await this.releaseMatchProjectionClaim(tenantId, params.alertId, projectionClaimToken);
-        return 'already_projected';
+        return params.decision === 'matched' ? 'already_projected' : params.decision;
       }
       const globalPolicy = await this.getPolicy(tenantId);
       const personPolicy = person.alertPolicy as
@@ -972,9 +1028,9 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
         await this.releaseMatchProjectionClaim(tenantId, params.alertId, projectionClaimToken);
         return params.decision;
       }
-      await this.recordMatch(tenantId, match);
+      const inserted = await this.recordMatch(tenantId, match);
       await this.releaseMatchProjectionClaim(tenantId, params.alertId, projectionClaimToken);
-      return 'projected';
+      return inserted ? 'projected' : 'already_projected';
     } catch (error) {
       await this.releaseMatchProjectionClaim(tenantId, params.alertId, projectionClaimToken);
       throw error;
@@ -982,7 +1038,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   }
 
   private async recordDecision(tenantId: string, match: WatchlistMatch) {
-    await this.persistMatchAuthority(tenantId, match);
+    if (!await this.persistMatchAuthority(tenantId, match)) return;
     const redis = this.requireRedis('recordDecision');
     await redis.sadd(this.matchProjectionIdsKey(tenantId), match.alertId ?? match.id);
     await redis.set(this.matchDecisionKey(tenantId, match.id), JSON.stringify(match), 'NX');
@@ -1010,7 +1066,8 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       return parsedDecision;
     }
     const entries = await redis.lrange(this.matchListKey(tenantId), 0, 499);
-    return entries.find((entry) => this.safeParse<WatchlistMatch>(entry)?.id === alertId);
+    const found = entries.find((entry) => this.safeParse<WatchlistMatch>(entry)?.id === alertId);
+    return found ? this.safeParse<WatchlistMatch>(found) : null;
   }
 
   private stringField(value: unknown) {
@@ -1388,28 +1445,44 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   }
 
   private async updateLastSeen(tenantId: string, personId: string, tsIso: string) {
+    const candidate = Date.parse(tsIso);
+    if (!Number.isFinite(candidate)) throw new ConflictException('watchlist_match_time_unavailable');
+    let desired = tsIso;
     if (this.personModel || this.requiresMongoAuthority()) {
-      this.requireMongoModel(this.personModel, 'updateLastSeen', WatchlistPersonEntity.name);
-      const existing = await this.getPerson(tenantId, personId);
-      if (existing) {
-        const persisted = await this.persistPersonAuthority(
-          tenantId,
-          {
-            ...existing,
-            lastSeenAt: tsIso,
-            updatedAt: new Date().toISOString(),
-          },
-          this.storedFacesFromPerson(existing),
-        );
-        if (!persisted) return;
-      } else {
-        return;
+      const model = this.requireMongoModel(this.personModel, 'updateLastSeen', WatchlistPersonEntity.name);
+      let settled = false;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const row = await model.findOne({ tenantId, personId, withdrawal: { $exists: false } }).lean().exec();
+        if (!row?.person) return;
+        const previous = row.person.lastSeenAt;
+        if (previous !== undefined && previous !== null) {
+          if (typeof previous !== 'string' || !Number.isFinite(Date.parse(previous))) throw new Error('watchlist_last_seen_invalid');
+          if (Date.parse(previous) >= candidate) { desired = previous; settled = true; break; }
+        }
+        const changed = await model.updateOne({ tenantId, personId, withdrawal: { $exists: false },
+          'person.lastSeenAt': previous === undefined ? { $exists: false } : previous },
+          { $set: { 'person.lastSeenAt': tsIso, 'person.updatedAt': new Date().toISOString() } }).exec();
+        if (changed.matchedCount === 1) { settled = true; break; }
       }
+      if (!settled) throw new Error('watchlist_last_seen_retry');
     }
     await this.restorePersonWithdrawalFence(tenantId, personId);
-    const redis = this.requireRedis('updateLastSeen');
-    await redis.eval(LAST_SEEN_LUA, 2, this.withdrawalFenceKey(tenantId, personId),
-      this.personKey(tenantId, personId), tsIso);
+    const redis = this.requireRedis('updateLastSeen'), key = this.personKey(tenantId, personId);
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const raw = await redis.get(key);
+      if (!raw) return;
+      const person = this.safeParse<WatchlistPerson>(raw);
+      if (!person) throw new Error('watchlist_last_seen_invalid');
+      if (person.lastSeenAt != null) {
+        const previous = Date.parse(person.lastSeenAt);
+        if (!Number.isFinite(previous)) throw new Error('watchlist_last_seen_invalid');
+        if (previous >= Date.parse(desired)) return;
+      }
+      const result = await redis.eval(LAST_SEEN_LUA, 2, this.withdrawalFenceKey(tenantId, personId), key, raw, desired);
+      if (result === 0 || result === 1) return;
+      if (result !== -1) throw new Error('watchlist_last_seen_ack_invalid');
+    }
+    throw new Error('watchlist_last_seen_retry');
   }
 
   private async pruneRedisMatches(tenantId: string, personId: string) {
@@ -1710,31 +1783,45 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     } finally { this.drainingSyncNotices = false; }
   }
 
-  private async persistMatchAuthority(tenantId: string, match: WatchlistMatch) {
-    if (!this.matchModel && !this.requiresMongoAuthority()) {
-      return;
-    }
-    const matchModel = this.requireMongoModel(
-      this.matchModel,
-      'persistMatchAuthority',
-      WatchlistMatchEntity.name,
-    );
+  /** Local owner read only; legacy rows and Redis-only projections cannot issue this receipt. */
+  async readMatchReceipt(tenantId:string,request:WatchlistMatchReceiptRequest){
+    const model=this.requireMongoModel(this.matchModel,'readMatchReceipt',WatchlistMatchEntity.name);
+    const row=await model.findOne({tenantId,matchId:request.alertId,classificationVersion:'watchlist.classification.v1'}).readConcern('majority').lean().exec();
+    if(!row||!row.match||typeof row.match!=='object')return null;
+    const m=row.match as Record<string,unknown>;
+    const parsed=WatchlistAlertMatchProjectionSchema.safeParse({alertId:m.alertId,watchlistPersonId:m.personId,cameraResourceId:m.cameraResourceId,
+      occurredAt:m.ts,matchScore:m.matchScore,thresholdApplied:m.thresholdApplied,thresholdSource:m.thresholdSource,decision:m.decision,
+      ...(m.profileRevision===undefined?{}:{profileRevision:m.profileRevision}),...(m.matcherVersion===undefined?{}:{matcherVersion:m.matcherVersion}),evidenceState:m.evidenceState});
+    if(!parsed.success||parsed.data.decision!=='matched'||parsed.data.alertId!==request.alertId||parsed.data.cameraResourceId!==request.cameraResourceId||
+      row.personId!==parsed.data.watchlistPersonId||!(row.occurredAt instanceof Date)||row.occurredAt.getTime()!==Date.parse(parsed.data.occurredAt)||
+      !sameMatchIdentity(m,expectedMatchIdentity(parsed.data)))return null;
+    const bodyHash=watchlistClassificationHash(tenantId,parsed.data);if(bodyHash!==row.classificationHash||bodyHash!==request.expectedHash)return null;
+    return {version:1 as const,kind:'watchlist.classification.receipt.v1' as const,tenantId,classification:parsed.data,bodyHash};
+  }
+
+  private async persistMatchAuthority(tenantId: string, match: WatchlistMatch): Promise<boolean> {
     const occurredAt = new Date(match.ts);
-    await matchModel
-      .updateOne(
-        { tenantId, matchId: match.id },
-        {
-          $set: {
-            tenantId,
-            matchId: match.id,
-            personId: match.personId,
-            match,
-            occurredAt: Number.isNaN(occurredAt.getTime()) ? new Date() : occurredAt,
-          },
-        },
-        { upsert: true },
-      )
-      .exec();
+    if (Number.isNaN(occurredAt.getTime())) throw new ConflictException('watchlist_match_time_unavailable');
+    if (!this.matchModel && !this.requiresMongoAuthority()) return true;
+    const matchModel = this.requireMongoModel(this.matchModel, 'persistMatchAuthority', WatchlistMatchEntity.name);
+    const m=match as unknown as Record<string,unknown>;
+    const classification=WatchlistAlertMatchProjectionSchema.safeParse({alertId:m.alertId,watchlistPersonId:m.personId,cameraResourceId:m.cameraResourceId,
+      occurredAt:m.ts,matchScore:m.matchScore,thresholdApplied:m.thresholdApplied,thresholdSource:m.thresholdSource,decision:m.decision,
+      ...(m.profileRevision===undefined?{}:{profileRevision:m.profileRevision}),...(m.matcherVersion===undefined?{}:{matcherVersion:m.matcherVersion}),evidenceState:m.evidenceState});
+    const receiptMarker=classification.success&&sameMatchIdentity(m,expectedMatchIdentity(classification.data))?
+      {classificationVersion:'watchlist.classification.v1',classificationHash:watchlistClassificationHash(tenantId,classification.data)}:{};
+    let inserted = false;
+    try {
+      const result = await matchModel.updateOne({ tenantId, matchId: match.id },
+        { $setOnInsert: { tenantId, matchId: match.id, personId: match.personId, match, occurredAt, ...receiptMarker } },
+        { upsert: true }).exec();
+      inserted = result.upsertedCount === 1;
+    } catch (error) {
+      if (!error || typeof error !== 'object' || Reflect.get(error, 'code') !== 11000) throw error;
+    }
+    const retained = await matchModel.findOne({ tenantId, matchId: match.id }).lean().exec();
+    if (!retained || !sameMatchIdentity(retained.match, match)) throw new ConflictException('watchlist_match_replay_conflict');
+    return inserted;
   }
 
   private async persistSyncConfigAuthority(

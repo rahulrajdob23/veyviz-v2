@@ -11,6 +11,12 @@ export class WatchlistMatchEntity {
   @Prop({ required: true, index: true })
   personId!: string;
 
+  @Prop({ type: String })
+  classificationVersion?: string;
+
+  @Prop({ type: String })
+  classificationHash?: string;
+
   @Prop({ required: true, type: Object })
   match!: Record<string, unknown>;
 

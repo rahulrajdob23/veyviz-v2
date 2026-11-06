@@ -464,7 +464,7 @@ describe('WatchlistStore sync views', () => {
       set: jest.fn().mockResolvedValue('OK'),
       sadd: jest.fn().mockResolvedValue(1),
       del: jest.fn().mockResolvedValue(1),
-      eval: jest.fn().mockResolvedValue(1),
+      eval: jest.fn().mockImplementation(async (_script, count, ...args) => { if (count === 3) lpush(args[0], args[4]); return 1; }),
       multi: jest.fn().mockReturnValue(pipeline),
     };
     const store = new WatchlistStore();
@@ -577,7 +577,10 @@ describe('WatchlistStore sync views', () => {
       get: jest.fn().mockResolvedValue(JSON.stringify({ id: personId })),
       lrange: jest
         .fn()
-        .mockResolvedValue([JSON.stringify({ id: 'alert-1', alertId: 'alert-1', personId })]),
+        .mockResolvedValue([JSON.stringify({ id: 'alert-1', alertId: 'alert-1', personId,
+          cameraId: 'cam-1', cameraResourceId: 'cam-1', ts: '2026-07-09T06:18:31.518Z',
+          similarity: 0.6, matchScore: 0.6, thresholdApplied: 0.45, thresholdSource: 'person',
+          decision: 'matched', evidenceState: 'none' })]),
       set: jest.fn().mockResolvedValue('OK'),
       del: jest.fn().mockResolvedValue(1),
       eval: jest.fn().mockResolvedValue(1),

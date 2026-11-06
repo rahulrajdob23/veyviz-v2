@@ -1,0 +1,77 @@
+import {randomUUID} from 'node:crypto';
+import {watchlistClassificationHash} from '../dto/watchlist-match-receipt.dto';
+import {createConnection,type Connection,type Model} from 'mongoose';
+import {WatchlistMatchEntity,WatchlistMatchSchema} from '../models/watchlist-match.model';
+import {WatchlistStore,type WatchlistAlertMatchIngest} from './watchlist.store';
+
+const uri=process.env.WATCHLIST_INTEGRATION_MONGO_URI;
+(uri?describe:describe.skip)('immutable Watchlist match owner, Cloud Mongo only',()=>{
+  const name=`i3_watchlist_${randomUUID().replaceAll('-','')}`;
+  let connection:Connection,model:Model<WatchlistMatchEntity>,store:WatchlistStore,lpush:jest.Mock;
+  const input:WatchlistAlertMatchIngest={alertId:'alert-1',watchlistPersonId:'person-1',cameraResourceId:'camera-a',
+    occurredAt:'2026-10-01T00:00:00.000Z',matchScore:0.8,thresholdApplied:0.7,thresholdSource:'person',
+    decision:'matched',profileRevision:3,matcherVersion:'fixture-v1',evidenceState:'none'};
+  beforeAll(async()=>{
+    connection=await createConnection(uri!,{dbName:name,autoIndex:false,autoCreate:false}).asPromise();
+    model=connection.model(WatchlistMatchEntity.name,WatchlistMatchSchema);await model.createIndexes();
+  });
+  beforeEach(async()=>{
+    await model.deleteMany({}).exec();store=new WatchlistStore(undefined,model);lpush=jest.fn();
+    const pipeline={lpush:(...args:unknown[])=>{lpush(...args);return pipeline;},ltrim:()=>pipeline,exec:async()=>[]};
+    let projected=false;
+    Object.assign(store,{redis:{set:jest.fn().mockResolvedValue('OK'),eval:jest.fn().mockImplementation(async(_script,count,...args)=>{
+      if(count===3&&!projected){projected=true;lpush(args[0],args[4]);return 1;}return 0;}),
+      sadd:jest.fn().mockResolvedValue(1),multi:jest.fn().mockReturnValue(pipeline)},ready:true,updateLastSeen:jest.fn().mockResolvedValue(undefined)});
+    jest.spyOn(store,'getPerson').mockImplementation(async(tenant,id)=>tenant==='tenant-a'&&id==='person-1'?{
+      id:'person-1',name:'fixture',riskLevel:'high',enabled:true,similarityThreshold:0.7,photoCount:0,attachments:[],createdAt:'2026-01-01T00:00:00.000Z',
+    }:null);
+    jest.spyOn(store,'getPolicy').mockResolvedValue(undefined);
+  });
+  afterAll(async()=>{
+    if(!connection)return;
+    if(connection.name!==name||!/^i3_watchlist_[a-f0-9]{32}$/.test(name))throw new Error('watchlist_fixture_cleanup_scope');
+    try{await connection.getClient().db(name).dropDatabase();}finally{await connection.close();}
+  });
+  it('retains the first persisted classification and rejects changed camera or foreign tenant replay',async()=>{
+    expect(await store.ingestAlertMatch('tenant-a',input)).toBe('projected');
+    const before=await model.findOne({tenantId:'tenant-a',matchId:input.alertId}).lean().exec();expect(before?.match).toMatchObject({cameraResourceId:'camera-a',decision:'matched'});
+    expect(await store.ingestAlertMatch('tenant-a',input)).toBe('already_projected');
+    await expect(store.ingestAlertMatch('tenant-a',{...input,cameraResourceId:'camera-b'})).rejects.toThrow('watchlist_match_replay_conflict');
+    expect(await store.ingestAlertMatch('tenant-b',input)).toBe('target_unavailable');
+    expect(await model.countDocuments({tenantId:'tenant-b'})).toBe(0);
+    expect((await model.findOne({tenantId:'tenant-a',matchId:input.alertId}).lean().exec())?.match).toEqual(before?.match);
+    expect(lpush).toHaveBeenCalledTimes(1);
+  });
+  it('converges concurrent identical writes without overwriting or duplicate projection',async()=>{
+    const results=await Promise.all([store.ingestAlertMatch('tenant-a',input),store.ingestAlertMatch('tenant-a',input)]);
+    expect(results.sort()).toEqual(['already_projected','projected']);expect(await model.countDocuments({tenantId:'tenant-a',matchId:input.alertId})).toBe(1);expect(lpush).toHaveBeenCalledTimes(1);
+  });
+  it('rejects a concurrent changed-camera replay without overwriting the first committed body',async()=>{
+    const results=await Promise.allSettled([store.ingestAlertMatch('tenant-a',input),store.ingestAlertMatch('tenant-a',{...input,cameraResourceId:'camera-b'})]);
+    expect(results.filter(result=>result.status==='fulfilled')).toHaveLength(1);
+    const rejected=results.find(result=>result.status==='rejected');expect(rejected?.status).toBe('rejected');
+    if(rejected?.status==='rejected')expect(rejected.reason).toMatchObject({message:'watchlist_match_replay_conflict'});
+    expect(await model.countDocuments({tenantId:'tenant-a',matchId:input.alertId})).toBe(1);expect(lpush).toHaveBeenCalledTimes(1);
+  });
+  it('holds an invalid owner time without writing a fabricated occurrence',async()=>{
+    await expect(store.ingestAlertMatch('tenant-a',{...input,occurredAt:'invalid'})).rejects.toThrow('watchlist_match_time_unavailable');
+    expect(await model.countDocuments({tenantId:'tenant-a'})).toBe(0);expect(lpush).not.toHaveBeenCalled();
+  });
+  it('reads only an exact newly committed tenant and camera classification receipt',async()=>{
+    await store.ingestAlertMatch('tenant-a',input);
+    const request={alertId:input.alertId,cameraResourceId:input.cameraResourceId,expectedHash:watchlistClassificationHash('tenant-a',input)};
+    const receipt=await store.readMatchReceipt('tenant-a',request);
+    expect(receipt).toMatchObject({tenantId:'tenant-a',classification:input,bodyHash:request.expectedHash});
+    expect(await store.ingestAlertMatch('tenant-a',input)).toBe('already_projected');
+    expect(await store.readMatchReceipt('tenant-a',request)).toEqual(receipt);
+    expect(await store.readMatchReceipt('tenant-b',request)).toBeNull();
+    expect(await store.readMatchReceipt('tenant-a',{...request,cameraResourceId:'camera-b'})).toBeNull();
+    expect(await store.readMatchReceipt('tenant-a',{...request,expectedHash:'0'.repeat(64)})).toBeNull();
+    await model.updateOne({tenantId:'tenant-a',matchId:input.alertId},{$set:{'match.cameraResourceId':'camera-b','match.cameraId':'camera-b'}}).exec();
+    const changed={...input,cameraResourceId:'camera-b'};
+    expect(await store.readMatchReceipt('tenant-a',{...request,cameraResourceId:'camera-b',expectedHash:watchlistClassificationHash('tenant-a',changed)})).toBeNull();
+    await model.updateOne({tenantId:'tenant-a',matchId:input.alertId},{$unset:{classificationVersion:1}}).exec();
+    expect(await store.readMatchReceipt('tenant-a',request)).toBeNull();
+  });
+
+});

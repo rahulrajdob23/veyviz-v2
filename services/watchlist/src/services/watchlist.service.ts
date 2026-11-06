@@ -126,6 +126,10 @@ export class WatchlistService {
     return this.store.summarizeReportScope(tenantId, scope);
   }
 
+  readMatchReceipt(tenantId:string,request:import('../dto/watchlist-match-receipt.dto').WatchlistMatchReceiptRequest){
+    return this.store.readMatchReceipt(tenantId,request);
+  }
+
   async ingestAlertMatch(tenantId: string, params: WatchlistAlertMatchIngest) {
     const projectionStatus = await this.store.ingestAlertMatch(tenantId, params);
     if (

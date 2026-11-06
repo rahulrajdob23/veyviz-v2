@@ -59,13 +59,12 @@ describe('Watchlist durable withdrawal', () => {
   });
 
   it('prevents missing/withdrawn Mongo rows being recreated by update or last-seen', async () => {
-    const model = { updateOne: jest.fn((_filter: any, _update: any, _options: any) => query({ matchedCount: 0 })) };
+    const model = { updateOne: jest.fn((_filter: any, _update: any, _options: any) => query({ matchedCount: 0 })), findOne: jest.fn(() => query(null)) };
     const { store, redis } = ready(model);
     const person = { id: 'person-a', name: 'old payload', attachments: [] };
     expect(await (store as any).persistPersonAuthority('tenant-a', person, [])).toBe(false);
     expect(model.updateOne.mock.calls[0][0]).toMatchObject({ withdrawal: { $exists: false } });
     expect(model.updateOne.mock.calls[0][2]).toEqual({ upsert: false });
-    jest.spyOn(store, 'getPerson').mockResolvedValue(person as any);
     await (store as any).updateLastSeen('tenant-a', 'person-a', pending.occurredAt);
     expect(redis.multi).not.toHaveBeenCalled();
   });
