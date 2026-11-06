@@ -52,7 +52,9 @@
 {{- $migration := dict "id" "20261106-alerts-source-cutover-v1" "addOnly" true "collections" $collections -}}
 {{- $countIndex := dict "name" "response_policy_count_pending_due_v1" "key" (list (list "data.dueAt" 1) (list "_id" 1)) "options" (dict "partialFilterExpression" (dict "kind" "count_progress" "key" "head" "data.status" "pending")) -}}
 {{- $countMigration := dict "id" "20261106-alerts-count-pending-v1" "addOnly" true "collections" (list (dict "name" "alerts_response_policy_records" "indexes" (list $countIndex))) -}}
-{{- $authorities = append $authorities (dict "name" "alerts-source-cutover" "secretPath" "ALERTS_URI" "migrations" (list $migration $countMigration)) -}}
+{{- $pendingIndex := dict "name" "i4_pending_occurrence_due_v1" "key" (list (list "kind" 1) (list "data.status" 1) (list "data.nextAttemptAt" 1) (list "_id" 1)) "options" (dict "partialFilterExpression" (dict "data.nextAttemptAt" (dict "$exists" true))) -}}
+{{- $pendingMigration := dict "id" "20261106-alerts-pending-occurrence-v1" "addOnly" true "collections" (list (dict "name" "alerts_response_policy_records" "indexes" (list $pendingIndex))) -}}
+{{- $authorities = append $authorities (dict "name" "alerts-source-cutover" "secretPath" "ALERTS_URI" "migrations" (list $migration $countMigration $pendingMigration)) -}}
 {{- end -}}
 {{- end -}}
 {{- $retireI1 := false -}}

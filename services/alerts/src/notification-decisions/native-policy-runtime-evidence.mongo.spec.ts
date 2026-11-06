@@ -241,6 +241,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await connection.model(AlertsIncidentJournalEntity.name,AlertsIncidentJournalSchema).init();
     await connection.model(AlertsIncidentJournalCursorEntity.name,AlertsIncidentJournalCursorSchema).init();
     await connection.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).init();
+    // Recovery requires the separately provisioned owner index before any CLOSED case can drain.
+    await rows().collection.createIndex(I4_PENDING_INDEX_KEYS,{name:I4_PENDING_INDEX,partialFilterExpression:I4_PENDING_INDEX_PARTIAL});
+    const pendingIndexes=await rows().collection.indexes();
+    if(!pendingIndexes.some(index=>index.name===I4_PENDING_INDEX&&JSON.stringify(index.key)===JSON.stringify(I4_PENDING_INDEX_KEYS)&&
+      JSON.stringify(index.partialFilterExpression)===JSON.stringify(I4_PENDING_INDEX_PARTIAL)&&index.unique!==true&&index.sparse!==true&&
+      index.expireAfterSeconds===undefined&&index.collation===undefined))throw new Error('fixture_i4_pending_index_unavailable');
     await connection.model(CameraEntity.name,CameraSchema).init();await connection.model(ZoneEntity.name,ZoneSchema).init();await connection.model(AgentEntity.name,AgentSchema).init();
     await connection.model(AlertsIncidentChangeEntity.name,AlertsIncidentChangeSchema).init();await connection.model(AlertsIncidentChangeCursorEntity.name,AlertsIncidentChangeCursorSchema).init();
     await connection.model(ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema).init();
