@@ -154,7 +154,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
     driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
   }
-  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration',value:unknown){
+  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration'|'ledger-resolve',value:unknown){
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC!=='true')return;
     const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
     if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
@@ -840,15 +840,18 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
   function trigger(fact:{id:string;kind:string;registryIds:string[]}){const transitionId=`policy-${fact.kind==='reminder'?'reminder':'stage'}:${ruleEpisodeHash([tenantId,fact.id])}`;
     return {version:1 as const,tenantId,causalActionId:transitionId,kind:fact.kind==='reminder'?'reminder' as const:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};}
-  async function queue(fact:Parameters<typeof trigger>[0],diagnostic?:'dispatch'|'health-resolve'){const actual=trigger(fact);
-    const configured=diagnostic==='health-resolve'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'?Reflect.get(notifications,'configured'):undefined;
-    let originalDescriptor:PropertyDescriptor|undefined,reason:unknown;
+  async function queue(fact:Parameters<typeof trigger>[0],diagnostic?:'dispatch'|'health-resolve'|'ledger-resolve'){const actual=trigger(fact);
+    const probing=(diagnostic==='health-resolve'||diagnostic==='ledger-resolve')&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true';
+    const configured=probing?Reflect.get(notifications,'configured'):undefined;
+    let originalDescriptor:PropertyDescriptor|undefined,reason:unknown,configuredResolveInvoked=false;
     if(configured){const original=Reflect.get(configured,'resolve');if(typeof original!=='function')throw new Error('fixture_health_resolve_probe_unavailable');
-      originalDescriptor=Object.getOwnPropertyDescriptor(configured,'resolve');Reflect.set(configured,'resolve',async(...args:unknown[])=>{try{return await Reflect.apply(original,configured,args);}catch(error){reason=error;throw error;}});}
-    else if(diagnostic==='health-resolve'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true')throw new Error('fixture_health_resolve_probe_unavailable');
+      originalDescriptor=Object.getOwnPropertyDescriptor(configured,'resolve');Reflect.set(configured,'resolve',async(...args:unknown[])=>{configuredResolveInvoked=true;try{return await Reflect.apply(original,configured,args);}catch(error){reason=error;throw error;}});}
+    else if(probing)throw new Error('fixture_health_resolve_probe_unavailable');
     let resolution:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
     try{resolution=await notifications.resolve(actual);}finally{if(configured){if(originalDescriptor)Object.defineProperty(configured,'resolve',originalDescriptor);else Reflect.deleteProperty(configured,'resolve');}}
     if(resolution.status!=='resolved'&&diagnostic==='health-resolve')capturePrivateFixtureDiagnostic('health',{kind:'health-resolve-rejection-v1',resolution,
+      exceptionClass:reason instanceof Error?reason.name:'non_error',message:reason instanceof Error?reason.message:String(reason),stack:reason instanceof Error?reason.stack:undefined});
+    if(resolution.status!=='resolved'&&diagnostic==='ledger-resolve'&&probing)capturePrivateFixtureDiagnostic('ledger-resolve',{kind:'ledger-resolve-rejection-v1',configuredResolveInvoked,resolution,
       exceptionClass:reason instanceof Error?reason.name:'non_error',message:reason instanceof Error?reason.message:String(reason),stack:reason instanceof Error?reason.stack:undefined});
     expect(resolution.status).toBe('resolved');
     const delivery=diagnostic==='dispatch'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'?Reflect.get(notifications,'delivery'):undefined;
@@ -1588,7 +1591,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     evaluation.onModuleDestroy();
   },240000);
   it.each(['normal','withdraw_before_begin','tamper_pin_before_begin','missing_pin_before_begin'] as const)('joins native N+1 and actual Ledger deadline owners with %s provider ordering',async variant=>{
-    const {stage,evaluation}=await ledgerStage();await queue(stage);
+    const {stage,evaluation}=await ledgerStage();await queue(stage,variant==='normal'?'ledger-resolve':undefined);
     if(variant==='withdraw_before_begin'){if(!ledgerPolicyOwner)throw new Error('fixture_policy_owner_missing');await ledgerPolicyOwner.withdraw({...actor(true),policyId:selected.policyId,expectedRevision:selected.revision});}
     let tampered=false,missingOperationId:string|undefined,missingChecked=false;
     if(variant==='tamper_pin_before_begin'){
