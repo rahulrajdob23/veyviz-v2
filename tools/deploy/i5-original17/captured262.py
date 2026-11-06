@@ -19,10 +19,17 @@ def baseline_identity():
             'gatewayRuntimeProofSha256':'1116c727fe14908195319127e2824f330850500c95fac683919b4149099b87f3'}
 
 
-def validate_plan_shape(plan, image_binding=None):
-    require(type(plan) is dict and set(plan) == PLAN_FIELDS and plan['kind'] == KIND and
-            plan['phase'] == 'floor' and plan['baselineRevision'] == 262 and plan['floorClosure'] is None,
-            'I5_CAPTURED262_CLOSED_FLOOR_REQUIRED')
+def validate_plan_shape(plan, image_binding=None, current_binding=None):
+    if current_binding is None:
+        require(type(plan) is dict and set(plan) == PLAN_FIELDS and plan['kind'] == KIND and
+                plan['phase'] == 'floor' and plan['baselineRevision'] == 262 and plan['floorClosure'] is None,
+                'I5_CAPTURED262_CLOSED_FLOOR_REQUIRED')
+    else:
+        require(type(current_binding) is dict and current_binding.get('kind')=='i5-current-prerequisite-binding-v1' and
+                type(plan) is dict and set(plan)==PLAN_FIELDS and plan['kind']=='i5-original17-current-floor-plan-v1' and
+                plan['phase']=='floor' and type(plan['baselineRevision']) is int and plan['baselineRevision']>262 and
+                plan['baselineRevision']==current_binding.get('capture',{}).get('revision') and plan['floorClosure'] is None,
+                'I5_CURRENT_CLOSED_FLOOR_REQUIRED')
     require(plan['source'] == CARRIER, 'I5_CAPTURED262_CARRIER_CHANGED')
     budget=plan['operationBudget']
     require(type(budget) is dict and set(budget)=={'reserveSeconds','maximumPreEffectAgeSeconds',
@@ -66,31 +73,42 @@ def validate_plan_shape(plan, image_binding=None):
         require(type(image[name]) is dict and set(image[name])=={'path','sha256'} and
                 isinstance(image[name]['path'],str) and image[name]['sha256']==digest,
                 'I5_CAPTURED262_LEDGER_PROVENANCE_CHANGED')
-    require(type(plan['provenance']) is dict and set(plan['provenance']) == {'kind', 'capture', 'gateway'} and
-            plan['provenance']['kind'] == 'i5-complete-captured262-plan-provenance-v1',
-            'I5_CAPTURED262_PROVENANCE_REQUIRED')
-    require(CAPTURE.canonical_sha(plan['provenance']['gateway'])==
-            'b6961d616afe8459aaef4db46396560f258545599594a15cbea1b1a97e2bf785',
-            'I5_CAPTURED262_GATEWAY_PROVENANCE_CHANGED')
-    capture = plan['provenance']['capture']
-    require(type(capture) is dict and set(capture) == {'buildId','producerSourceRevision','requestSha256','uri',
-            'generation','bytes','sha256','memberInventorySha256','nativeWorkloadsSha256',
-            'protectedWorkloadsSha256','nativeKinds','protectedKinds'}, 'I5_CAPTURED262_CAPTURE_FIELDS_CHANGED')
-    expected = {'buildId': CAPTURE.BUILD_ID, 'producerSourceRevision': CAPTURE.SOURCE_REVISION,
-                'requestSha256': CAPTURE.REQUEST_SHA256, 'uri': CAPTURE.URI, 'generation': CAPTURE.GENERATION,
-                'bytes': CAPTURE.BYTES, 'sha256': CAPTURE.SHA256, 'nativeKinds': CAPTURE.NATIVE_KINDS,
-                'protectedKinds': CAPTURE.PROTECTED_KINDS}
-    require(all(capture.get(k) == v for k, v in expected.items()), 'I5_CAPTURED262_CAPTURE_PROVENANCE_CHANGED')
-    require(set(plan['baselineHashes']) == {'history','values','manifest','hooks','workloads','chart'},
-            'I5_CAPTURED262_BASELINE_FIELDS_CHANGED')
-    for value in [*plan['baselineHashes'].values(), capture['memberInventorySha256'],
-                  capture['nativeWorkloadsSha256'], capture['protectedWorkloadsSha256'], plan['requestSha256']]:
-        require(isinstance(value, str) and len(value) == 64 and all(c in '0123456789abcdef' for c in value),
-                'I5_CAPTURED262_HASH_REQUIRED')
-    require(plan['baselineHashes']['workloads'] == capture['nativeWorkloadsSha256'],
-            'I5_CAPTURED262_NATIVE_EIGHT_REQUIRED')
-    require(capture['nativeWorkloadsSha256'] != capture['protectedWorkloadsSha256'],
-            'I5_CAPTURED262_PROTECTED_TWELVE_DISTINCT_REQUIRED')
+    if current_binding is None:
+        require(type(plan['provenance']) is dict and set(plan['provenance']) == {'kind', 'capture', 'gateway'} and
+                plan['provenance']['kind'] == 'i5-complete-captured262-plan-provenance-v1',
+                'I5_CAPTURED262_PROVENANCE_REQUIRED')
+        require(CAPTURE.canonical_sha(plan['provenance']['gateway'])==
+                'b6961d616afe8459aaef4db46396560f258545599594a15cbea1b1a97e2bf785',
+                'I5_CAPTURED262_GATEWAY_PROVENANCE_CHANGED')
+        capture = plan['provenance']['capture']
+        require(type(capture) is dict and set(capture) == {'buildId','producerSourceRevision','requestSha256','uri',
+                'generation','bytes','sha256','memberInventorySha256','nativeWorkloadsSha256',
+                'protectedWorkloadsSha256','nativeKinds','protectedKinds'}, 'I5_CAPTURED262_CAPTURE_FIELDS_CHANGED')
+        expected = {'buildId': CAPTURE.BUILD_ID, 'producerSourceRevision': CAPTURE.SOURCE_REVISION,
+                    'requestSha256': CAPTURE.REQUEST_SHA256, 'uri': CAPTURE.URI, 'generation': CAPTURE.GENERATION,
+                    'bytes': CAPTURE.BYTES, 'sha256': CAPTURE.SHA256, 'nativeKinds': CAPTURE.NATIVE_KINDS,
+                    'protectedKinds': CAPTURE.PROTECTED_KINDS}
+        require(all(capture.get(k) == v for k, v in expected.items()), 'I5_CAPTURED262_CAPTURE_PROVENANCE_CHANGED')
+        require(set(plan['baselineHashes']) == {'history','values','manifest','hooks','workloads','chart'},
+                'I5_CAPTURED262_BASELINE_FIELDS_CHANGED')
+        for value in [*plan['baselineHashes'].values(), capture['memberInventorySha256'],
+                      capture['nativeWorkloadsSha256'], capture['protectedWorkloadsSha256'], plan['requestSha256']]:
+            require(isinstance(value, str) and len(value) == 64 and all(c in '0123456789abcdef' for c in value),
+                    'I5_CAPTURED262_HASH_REQUIRED')
+        require(plan['baselineHashes']['workloads'] == capture['nativeWorkloadsSha256'],
+                'I5_CAPTURED262_NATIVE_EIGHT_REQUIRED')
+        require(capture['nativeWorkloadsSha256'] != capture['protectedWorkloadsSha256'],
+                'I5_CAPTURED262_PROTECTED_TWELVE_DISTINCT_REQUIRED')
+    else:
+        capture=current_binding['capture'];fields={'history':'historySha256','values':'valuesSha256','manifest':'manifestSha256','hooks':'hooksSha256','workloads':'workloadsSha256','chart':'chartSha256'}
+        require(type(plan['baselineHashes']) is dict and set(plan['baselineHashes'])==set(fields) and
+                all(isinstance(plan['baselineHashes'][k],str) and len(plan['baselineHashes'][k])==64 and all(c in '0123456789abcdef' for c in plan['baselineHashes'][k]) and plan['baselineHashes'][k]==capture.get(v) for k,v in fields.items()),'I5_CURRENT_BASELINE_HASH_CHANGED')
+        require(capture.get('gatewayDigest')==plan['gatewayBaselineDigest'],'I5_CURRENT_GATEWAY_CHANGED')
+        canonical=lambda x:json.dumps(x,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
+        require(type(plan['provenance']) is dict and set(plan['provenance'])=={'kind','currentPrerequisiteSha256','capture','producer'} and
+                plan['provenance']['kind']=='i5-current-floor-provenance-v1' and plan['provenance']['currentPrerequisiteSha256']==hashlib.sha256(canonical(current_binding)).hexdigest() and
+                plan['provenance']['capture']==capture and plan['provenance']['producer']==current_binding.get('producer'), 'I5_CURRENT_PROVENANCE_CHANGED')
+        require(isinstance(plan['requestSha256'],str) and len(plan['requestSha256'])==64 and all(c in '0123456789abcdef' for c in plan['requestSha256']),'I5_CURRENT_REQUEST_REQUIRED')
     return plan
 
 

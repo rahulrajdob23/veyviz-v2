@@ -126,3 +126,19 @@ if test "${I5_SUCCESSOR_MODE:-}" = qualified_successor; then
 elif test -n "${I5_SUCCESSOR_MODE:-}"; then
  echo I5_SUCCESSOR_MODE_REFUSED >&2; exit 1
 fi
+
+# Current-only expected Job preimages are fetched from the producer-owned,
+# generation-pinned evidence object. The admission owner independently verifies
+# the complete binding through the fixed official fetch path before submission.
+if test -n "${I5_CURRENT_PREREQUISITE_B64:-}"; then
+ python3 - <<'PYCURRENT'
+import base64,hashlib,json,os,pathlib,re,subprocess
+raw=base64.b64decode(os.environ['I5_CURRENT_PREREQUISITE_B64'],validate=True)
+assert hashlib.sha256(raw).hexdigest()==os.environ['I5_CURRENT_PREREQUISITE_SHA256']
+x=json.loads(raw);assert x['kind']=='i5-current-prerequisite-binding-v1';run=x['runId'];assert re.fullmatch(r'i5-prerequisite-[a-f0-9]{32}',run)
+r=x['expectedJobs'];assert set(r)=={'uri','generation','sha256'} and r['uri'].startswith('gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+run+'/') and not any(v in r['uri'] for v in ['..','?','#']) and re.fullmatch(r'[1-9][0-9]*',r['generation']) and re.fullmatch(r'[a-f0-9]{64}',r['sha256'])
+p=pathlib.Path('/run/veyviz-private/capture-proof-'+os.environ['BUILD_ID']);assert p.is_dir() and not p.is_symlink()
+b=subprocess.check_output(['gcloud','storage','cat',r['uri']+'#'+r['generation'],'--project=veyviz-staging'],timeout=30);assert hashlib.sha256(b).hexdigest()==r['sha256'];out=p/'current-expected-jobs.json'
+with out.open('xb') as f:f.write(b)
+PYCURRENT
+fi

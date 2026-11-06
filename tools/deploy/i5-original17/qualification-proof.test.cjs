@@ -23,3 +23,5 @@ test('actual native readbacks allow only absent or true background without chang
   const x=fixture();assert.equal(buildProof(x).phase,'floor');change(x,mode,i=>i.key=Object.fromEntries(Object.entries(i.key).reverse()));assert.throws(()=>buildProof(x),/PROOF_NATIVE_INDEX_ORDER_CHANGED/);
  }
 });
+
+test('current floor qualification refuses an absent bound scope',()=>{const x=fixture();assert.equal(buildProof(x).phase,'floor');x.plan.kind='i5-original17-current-floor-plan-v1';x.plan.provenance={currentPrerequisiteSha256:'a'.repeat(64)};x.planBytes=Buffer.from(JSON.stringify(x.plan));x.planInputSha=hash(x.planBytes);assert.throws(()=>buildProof(x),/PROOF_CURRENT_SCOPE_REQUIRED/);});

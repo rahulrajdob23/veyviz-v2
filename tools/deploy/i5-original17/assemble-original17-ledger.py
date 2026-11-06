@@ -66,6 +66,16 @@ def assemble(c, scope, base, phase_input=None, image_request=None):
     overlay=json.dumps(s["overlay"] if s.get("phase") in ("drain","active") else {"images":{"operations-ledger-service":{"digest":floor}}},separators=(",",":")).encode()
     put(2,"LEDGER_OVERLAY_B64",b64(overlay))
     for i in (2,7,11,13):put(i,"LEDGER_OVERLAY_SHA256",sha(overlay));put(i,"LEDGER_SCOPE_B64",b64(scope));put(i,"LEDGER_SCOPE_SHA256",sha(scope))
+    current=s.get('currentPrerequisite')
+    if current is not None:
+     assert current.get('kind')=='i5-current-prerequisite-binding-v1' and selected is not None,'I5_CURRENT_BINDING_REQUIRED'
+     current_bytes=json.dumps(current,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode();assert sha(current_bytes)==s.get('currentPrerequisiteSha256'),'I5_CURRENT_BINDING_CHANGED'
+     for i in (0,9):put(i,'I5_CURRENT_PREREQUISITE_B64',b64(current_bytes));put(i,'I5_CURRENT_PREREQUISITE_SHA256',sha(current_bytes))
+     put(9,'LEDGER_SCOPE_B64',b64(scope));put(9,'LEDGER_SCOPE_SHA256',sha(scope))
+     for i in (3,7,9,10,11,13):
+      for env_key,scope_key in [('CHECKPOINT_JOB_UID','checkpointJobUid'),('CHECKPOINT_JOB_SPEC_SHA256','checkpointJobSpecSha256'),('CHECKPOINT_POD_UIDS_B64','checkpointPodUidsB64'),('CHECKPOINT_POD_SPEC_HASHES_B64','checkpointPodSpecHashesB64'),('CHECKPOINT_PROOF_GENERATION','checkpointProofGeneration'),('CHECKPOINT_PROOF_SHA256','checkpointProofSha256'),('RETAINED_INDEX_JOB_UID','retainedIndexJobUid'),('RETAINED_INDEX_JOB_SPEC_SHA256','retainedIndexJobSpecSha256'),('RETAINED_INDEX_POD_UIDS_B64','retainedIndexPodUidsB64'),('RETAINED_INDEX_POD_SPEC_HASHES_B64','retainedIndexPodSpecHashesB64')]:
+       if any(row.startswith(env_key+'=') for row in steps[i].get('env',[])):put(i,env_key,s[scope_key])
+    else:assert 'currentPrerequisiteSha256' not in s,'I5_CURRENT_BINDING_CHANGED'
     for key,name in [("LEDGER_COMPARE","ledger-compare.cjs"),("LEDGER_ADAPTER","ledger-original17-adapter.cjs"),("LEDGER_COMPARATOR","original17-ledger-comparator.cjs"),("LEDGER_AUTHORITY","ledger-index-authority.json")]:bind(2,key,name)
     x=(D/"ledger-migration.cjs").read_bytes(); z=b64(x);n=(len(z)//8)*4;put(2,"LEDGER_MIGRATION_B64_1",z[:n]);put(2,"LEDGER_MIGRATION_B64_2",z[n:]);put(2,"LEDGER_MIGRATION_SHA256",sha(x))
     for key in ("I1_JOB","I1_RETAINED_INDEX_JOB","DISABLE_PROOF_OVERLAY","FOUR_PREFIX_READ"):
@@ -85,10 +95,15 @@ def assemble(c, scope, base, phase_input=None, image_request=None):
      assert isinstance(phase_input,bytes) and sha(phase_input)==s['phaseInputSha256']
      packet=json.loads(phase_input);assert packet['phase']['phase']==s['phase']
      lineage=s.get('gatewayLineage')
+     if s.get('currentPrerequisite') is not None:assert lineage is not None,'I5_CURRENT_GATEWAY_LINEAGE_REQUIRED'
      if lineage is not None:
-      spec=importlib.util.spec_from_file_location('i5_phase_captured262_identity',D/'captured262.py');profile=importlib.util.module_from_spec(spec);spec.loader.exec_module(profile)
-      assert set(lineage)=={'kind','gatewayDigest','captured262BaselineIdentity','floorRequestSha256','floorProviderSha256','floorMemberSha256'},'I5_PHASE_GATEWAY_LINEAGE_CHANGED'
-      assert lineage['kind']=='i5-floor-gateway-lineage-v1' and lineage['gatewayDigest']=='sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a' and lineage['captured262BaselineIdentity']==profile.baseline_identity(),'I5_PHASE_GATEWAY_LINEAGE_CHANGED'
+      if s.get('currentPrerequisite') is not None:
+       assert set(lineage)=={'kind','gatewayDigest','currentPrerequisiteSha256','captureSha256','floorRequestSha256','floorProviderSha256','floorMemberSha256'},'I5_PHASE_GATEWAY_LINEAGE_CHANGED'
+       assert lineage['kind']=='i5-floor-gateway-lineage-v2' and lineage['gatewayDigest']=='sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a' and lineage['currentPrerequisiteSha256']==s['currentPrerequisiteSha256'] and lineage['captureSha256']==s['currentPrerequisite']['capture']['sha256'],'I5_PHASE_GATEWAY_LINEAGE_CHANGED'
+      else:
+       spec=importlib.util.spec_from_file_location('i5_phase_captured262_identity',D/'captured262.py');profile=importlib.util.module_from_spec(spec);spec.loader.exec_module(profile)
+       assert set(lineage)=={'kind','gatewayDigest','captured262BaselineIdentity','floorRequestSha256','floorProviderSha256','floorMemberSha256'},'I5_PHASE_GATEWAY_LINEAGE_CHANGED'
+       assert lineage['kind']=='i5-floor-gateway-lineage-v1' and lineage['gatewayDigest']=='sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a' and lineage['captured262BaselineIdentity']==profile.baseline_identity(),'I5_PHASE_GATEWAY_LINEAGE_CHANGED'
       for key,pin in [('floorRequestSha256',packet['phase']['floorProvider']['request']),('floorProviderSha256',packet['phase']['floorProvider']['provider']),('floorMemberSha256',packet['phase']['originalFloor'])]:
        assert re.fullmatch('[a-f0-9]{64}',lineage[key]) and lineage[key]==pin['sha256'],'I5_PHASE_GATEWAY_LINEAGE_CHANGED'
      for i in (0,3,5,8,9):put(i,'I5_ROLLOUT_PHASE',s['phase'])

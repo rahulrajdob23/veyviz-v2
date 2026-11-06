@@ -2111,6 +2111,83 @@ def validate_i5_image_binding(member, image, repo, source_revision, run):
     return binding
 
 
+def validate_i5_current_prerequisite(member, repo, source_revision, run):
+    # Descriptor is reviewed/pinned; every record below is independently read from
+    # its official fixed provider or exact immutable object generation.
+    import tempfile
+    raw = fresh_bytes(member)
+    descriptor = fresh_json(raw)
+    require(type(descriptor) is dict and descriptor.get('kind') == 'i5-current-prerequisite-v1', 'I5_CURRENT_DESCRIPTOR_REQUIRED')
+    source=descriptor.get('source',{})
+    require(type(source) is dict and set(source)=={'revision','tree'} and is_hash(source['revision'],40) and is_hash(source['tree'],40), 'I5_CURRENT_SOURCE_REQUIRED')
+    require(run(['git','-C',str(repo),'rev-parse',source['revision']+'^{tree}']).decode().strip()==source['tree'], 'I5_CURRENT_SOURCE_TREE_CHANGED')
+    run_id = descriptor.get('runId', '')
+    require(re.fullmatch(r'i5-prerequisite-[a-f0-9]{32}', run_id) is not None, 'I5_CURRENT_RUN_REFUSED')
+    producer = descriptor.get('producer', {})
+    require(type(producer) is dict and set(producer) == {'id', 'request'} and re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', str(producer.get('id', ''))) is not None, 'I5_CURRENT_PRODUCER_REQUIRED')
+    evidence_prefix = 'gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/' + run_id + '/'
+    backup_prefix = 'gs://veyviz-staging-mongodb-backups/ops-backups/mongodb/' + run_id + '/'
+    def pin(x, prefix, extra=frozenset()):
+        require(type(x) is dict and set(x) == {'uri','generation','sha256'} | set(extra), 'I5_CURRENT_PIN_REQUIRED')
+        require(type(x['uri']) is str and x['uri'].startswith(prefix) and re.fullmatch(r'gs://[A-Za-z0-9._/-]+', x['uri']) and '..' not in x['uri'] and re.fullmatch(r'[1-9][0-9]*', str(x['generation'])) and is_hash(x['sha256']), 'I5_CURRENT_PIN_REFUSED')
+        return x['uri'] + '#' + x['generation']
+    request_ref = pin(producer['request'], evidence_prefix)
+    capture_ref = pin(descriptor.get('capture'), evidence_prefix, {'revision','gatewayDigest','valuesSha256','manifestSha256','hooksSha256','chartSha256','historySha256','workloadsSha256'})
+    expected_jobs_ref = pin(descriptor.get('expectedJobs'), evidence_prefix)
+    expected_indexes_ref = pin(descriptor.get('expectedIndexReadback'), evidence_prefix)
+    index_ref = pin(descriptor.get('indexReadback'), evidence_prefix)
+    proof_ref = pin(descriptor.get('proof'), backup_prefix)
+    archive = descriptor.get('archive', {})
+    require(type(archive) is dict and set(archive)=={'uri','generation','sha256','size','md5','crc32c','archiveFormat'}, 'I5_CURRENT_ARCHIVE_REQUIRED')
+    archive_ref = pin({k:archive[k] for k in ('uri','generation','sha256')}, backup_prefix)
+    calls = [
+        ['storage','cat',request_ref,'--project=veyviz-staging'],
+        ['builds','describe',producer['id'],'--project=veyviz-staging','--region=asia-south1','--format=json'],
+        ['storage','objects','describe',archive_ref,'--project=veyviz-staging','--format=json'],
+        ['storage','objects','describe',proof_ref,'--project=veyviz-staging','--format=json'],
+        ['storage','cat',proof_ref,'--project=veyviz-staging'],
+        ['storage','cat',capture_ref,'--project=veyviz-staging'],
+        ['storage','objects','describe',capture_ref,'--project=veyviz-staging','--format=json'],
+        ['storage','objects','describe',index_ref,'--project=veyviz-staging','--format=json'],
+        ['storage','objects','describe',expected_jobs_ref,'--project=veyviz-staging','--format=json'],
+        ['storage','cat',expected_jobs_ref,'--project=veyviz-staging'],
+        ['storage','cat',expected_indexes_ref,'--project=veyviz-staging'],
+        ['storage','cat',index_ref,'--project=veyviz-staging'],
+    ]
+    require(len({json.dumps(x,separators=(',',':')) for x in calls}) == len(calls), 'I5_CURRENT_DUPLICATE_INPUT_REFUSED')
+    records = {json.dumps(args,separators=(',',':')):base64.b64encode(run([GCLOUD]+args)).decode('ascii') for args in calls}
+    helper=repo/'tools/deploy/i5-original17/i5-current-prerequisite-verifier.cjs'
+    require(helper.is_file() and not helper.is_symlink() and helper.read_bytes()==run(['git','-C',str(repo),'show',source_revision+':tools/deploy/i5-original17/i5-current-prerequisite-verifier.cjs']), 'I5_CURRENT_VERIFIER_SOURCE_CHANGED')
+    capture_module=repo/'tools/deploy/i5-original17/current-capture-material.py'
+    require(capture_module.is_file() and not capture_module.is_symlink() and capture_module.read_bytes()==run(['git','-C',str(repo),'show',source_revision+':tools/deploy/i5-original17/current-capture-material.py']), 'I5_CURRENT_CAPTURE_LOADER_SOURCE_CHANGED')
+    imported_capture=repo/'tools/deploy/i5-original17/capture-material.py'
+    require(imported_capture.is_file() and not imported_capture.is_symlink() and imported_capture.read_bytes()==run(['git','-C',str(repo),'show',source_revision+':tools/deploy/i5-original17/capture-material.py']), 'I5_CURRENT_CAPTURE_IMPORT_SOURCE_CHANGED')
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('i5_current_capture_material',capture_module);loader=importlib.util.module_from_spec(spec);spec.loader.exec_module(loader)
+    def record(args):return base64.b64decode(records[json.dumps(args,separators=(',',':'))],validate=True)
+    provider=fresh_json(record(['builds','describe',producer['id'],'--project=veyviz-staging','--region=asia-south1','--format=json']))
+    metadata=lambda ref:fresh_json(record(['storage','objects','describe',ref,'--project=veyviz-staging','--format=json']))
+    started,finished=loader._capture.stamp(provider['startTime']),loader._capture.stamp(provider['finishTime'])
+    for ref,pin_value in [(index_ref,descriptor['indexReadback']),(expected_jobs_ref,descriptor['expectedJobs']),(proof_ref,descriptor['proof']),(archive_ref,descriptor['archive'])]:
+        m=metadata(ref);require(str(m.get('generation'))==pin_value['generation'] and m.get('storage_url') in [pin_value['uri'],ref] and int(started.timestamp())<=int(loader._capture.stamp(m['creation_time']).timestamp())<=int(finished.timestamp()),'I5_CURRENT_OUTPUT_METADATA_CHANGED')
+    key=Path('C:/secure/veyviz-staging-runtime-retention-20261010-r01/cloud-runtime-retention.private.pem');require(key.is_file() and not key.is_symlink(),'I5_CURRENT_PRIVATE_KEY_REQUIRED')
+    public=run([GCLOUD,'storage','cat','gs://veyviz-staging-release-evidence/release-evidence/stg133-20261010-r01/cloud-inputs/b4c1bc8a-b065-4d10-9a69-59683d59777f/assets/160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c.bin','--project=veyviz-staging'])
+    members,chart=loader.authenticate(record(['storage','cat',capture_ref,'--project=veyviz-staging']),metadata(capture_ref),provider,descriptor,key.read_bytes(),public)
+    current={'revision':descriptor['capture']['revision'],'valuesRaw':members['values.before.json'].decode(),'manifestRaw':members['manifest.before.yaml'].decode(),'hooksRaw':members['hooks.before.yaml'].decode(),'chartRaw':chart.decode(),'historyRaw':members['history.before.json'].decode(),'workloadsRaw':members['workloads.before.json'].decode()}
+    script="const fs=require('node:fs');try{const p=JSON.parse(fs.readFileSync(0,'utf8'));const io=a=>{const k=JSON.stringify(a);if(!Object.prototype.hasOwnProperty.call(p.records,k))throw Error('I5_CURRENT_IO_REFUSED');return Buffer.from(p.records[k],'base64')};process.stdout.write(JSON.stringify(require(process.argv[1]).fetchAndVerify(p.descriptor,io,()=>Buffer.from(p.capture,'base64'))));}catch(e){const m=String(e.message).match(/^I5_CURRENT_[A-Z0-9_]+/);process.stdout.write(JSON.stringify({refused:m?m[0]:'I5_CURRENT_VERIFIER_REFUSED'}));}"
+    payload=json.dumps({'descriptor':descriptor,'records':records,'capture':base64.b64encode(json.dumps(current,separators=(',',':')).encode()).decode()},separators=(',',':')).encode()
+    child=subprocess.run(['node','-e',script,str(helper)],input=payload,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=90,check=True)
+    verified=fresh_json(child.stdout)
+    if type(verified) is dict and set(verified)=={'refused'}:raise ValueError(verified['refused'])
+    require(type(verified) is dict and verified.get('kind')=='i5-current-prerequisite-binding-v1' and verified.get('descriptorSha256')==digest(json.dumps(descriptor,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()), 'I5_CURRENT_OFFICIAL_BINDING_CHANGED')
+    return verified
+
+
+def validate_i5_current_source_fixture_hint(hint):
+    require(type(hint) is dict and set(hint)=={'privateMembers'} and type(hint['privateMembers']) is dict and set(hint['privateMembers'])=={'uri','generation','sha256','bytes'}, 'I5_CURRENT_SOURCE_FIXTURE_REQUIRED')
+    obj=hint['privateMembers'];require(is_hash(obj['sha256']) and obj['uri']=='gs://veyviz-staging_cloudbuild/source/i5-original17-current/'+obj['sha256']+'.json' and re.fullmatch('[1-9][0-9]*',str(obj['generation'])) and type(obj['bytes']) is int and 0<obj['bytes']<=32<<20,'I5_CURRENT_SOURCE_FIXTURE_REFUSED')
+
+
 def validate_i5_ledger_native(native, archive_pin, config_pin, phase):
     archive_sha = '938f0c6e838cff5e29f76bda89265670bd6ed2d262d1b5be0702fafa3aa5e4d5'
     config_sha = 'd0f4922f18db91f0b1a6111b6abd0437684d70359cdac17619ab94529bd169e5'
@@ -2137,7 +2214,7 @@ def validate_i5_ledger_native(native, archive_pin, config_pin, phase):
     return expected[phase]
 
 
-def validate_i5_two_phase(inputs, admission, repo, now, run, expected_region='global', qualification_join=None):
+def validate_i5_two_phase(inputs, admission, repo, now, run, expected_region='global', qualification_join=None, current_binding=None):
     fields = set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount capsulePlan qualification'.split())
     if 'imageBinding' in admission:
         fields.add('imageBinding')
@@ -2151,11 +2228,21 @@ def validate_i5_two_phase(inputs, admission, repo, now, run, expected_region='gl
     issued, start, complete = [datetime.datetime.fromisoformat(admission[k].replace('Z', '+00:00')) for k in ['issuedAt', 'startNotAfter', 'completeNotAfter']]
     require(issued <= now < start < complete and complete - issued <= datetime.timedelta(seconds=5400) and start - issued <= datetime.timedelta(seconds=930) and complete - now >= datetime.timedelta(seconds=4470), 'I5_CAPSULE_FINITE_LEASE_REFUSED')
     plan = fresh_json(fresh_bytes(admission['capsulePlan']))
-    require(set(plan) == set('kind phase baselineRevision baselineHashes gatewayBaselineDigest images indexes guards operationBudget requestSha256 source floorClosure'.split()) and plan['kind'] == 'i5-257-two-phase-plan-v1' and plan['phase'] in ['floor', 'active'], 'I5_CAPSULE_PLAN_REFUSED')
+    if current_binding is None:
+        require(set(plan) == set('kind phase baselineRevision baselineHashes gatewayBaselineDigest images indexes guards operationBudget requestSha256 source floorClosure'.split()) and plan['kind'] == 'i5-257-two-phase-plan-v1' and plan['phase'] in ['floor', 'active'], 'I5_CAPSULE_PLAN_REFUSED')
+    else:
+        require(plan.get('kind')=='i5-original17-current-floor-plan-v1' and plan.get('phase')=='floor', 'I5_CURRENT_CLOSED_FLOOR_REQUIRED')
     selected_binding = None
     if 'imageBinding' in admission:
         require(type(plan['images']) is dict and set(plan['images']) == {'operations-ledger-service'} and type(plan['images']['operations-ledger-service']) is dict, 'I5_CAPSULE_IMAGE_OR_INDEX_SCOPE_CHANGED')
         selected_binding = validate_i5_image_binding(admission['imageBinding'], plan['images']['operations-ledger-service'], repo, inputs['sourceRevision'], run)
+    if current_binding is not None:
+        require(selected_binding is not None, 'I5_CURRENT_IMAGE_BINDING_REQUIRED')
+        import importlib.util
+        rel='tools/deploy/i5-original17/captured262.py';path=repo/rel
+        require(path.is_file() and not path.is_symlink() and path.read_bytes()==run(['git','-C',str(repo),'show',inputs['sourceRevision']+':'+rel]), 'I5_CURRENT_PLAN_VALIDATOR_CHANGED')
+        spec=importlib.util.spec_from_file_location('i5_current_shared_plan',path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        module.validate_plan_shape(plan,selected_binding,current_binding)
     require(plan['gatewayBaselineDigest'] == (I5_QUALIFIED_GATEWAY_BASELINE if selected_binding else 'sha256:b76e919bf1e4df91327f8b86576bff808a5650b9c58ebed799afc7bdf892698f'), 'I5_CAPSULE_GATEWAY_BASELINE_REQUIRED')
     require(plan['requestSha256'] == inputs['sha256'] and plan['source'] == admission['source'] and set(plan['baselineHashes']) == {'history', 'values', 'manifest', 'hooks', 'workloads', 'chart'} and all(is_hash(x) for x in plan['baselineHashes'].values()), 'I5_CAPSULE_BASELINE_BINDING_REQUIRED')
     require(plan['operationBudget'] == {'reserveSeconds': 4470, 'maximumPreEffectAgeSeconds': 930, 'helmTimeoutSeconds': 1800, 'rollbackTimeoutSeconds': 1800, 'hardDeadlineUtc': admission['completeNotAfter']}, 'I5_CAPSULE_RECOVERY_BUDGET_CHANGED')
@@ -2190,7 +2277,7 @@ def validate_i5_two_phase(inputs, admission, repo, now, run, expected_region='gl
     if selected_binding:
         expected_proof['imageBindingSha256'] = I5_QUALIFIED_LEDGER_BINDING_SHA256
     if qualification_join is not None:
-        require(set(qualification_join) == {'kind', 'stableQualificationPlanSha256'} and qualification_join['kind'] == 'i5-original17-source-qualification-v2' and is_hash(qualification_join['stableQualificationPlanSha256']), 'I5_ORIGINAL17_V2_JOIN_REQUIRED')
+        require(set(qualification_join) in ({'kind', 'stableQualificationPlanSha256'}, {'kind', 'stableQualificationPlanSha256', 'currentPrerequisiteSha256'}) and qualification_join['kind'] == 'i5-original17-source-qualification-v2' and is_hash(qualification_join['stableQualificationPlanSha256']), 'I5_ORIGINAL17_V2_JOIN_REQUIRED')
         del expected_proof['planSha256']
         expected_proof.update(qualification_join)
     require(proof == expected_proof, 'I5_CAPSULE_QUALIFIED_BYTES_JOIN_REFUSED')
@@ -2199,30 +2286,43 @@ def validate_i5_two_phase(inputs, admission, repo, now, run, expected_region='gl
 
 
 def validate_i5_original17(inputs, admission, repo, now, run):
-    require(set(admission) == (set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount capsulePlan qualification recipe'.split()) | ({'imageBinding'} if 'imageBinding' in admission else set())), 'I5_ORIGINAL17_CLOSED_ADMISSION_REQUIRED')
+    require(set(admission) == (set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount capsulePlan qualification recipe'.split()) | ({'imageBinding'} if 'imageBinding' in admission else set()) | ({'currentPrerequisite'} if 'currentPrerequisite' in admission else set())), 'I5_ORIGINAL17_CLOSED_ADMISSION_REQUIRED')
     legacy = dict(admission)
     legacy['kind'] = I5_TWO_PHASE_KIND
     recipe = legacy.pop('recipe')
-    require(type(recipe) is dict and set(recipe) == {'baseline', 'scope', 'originalRequest', 'qualificationOutput', 'executorTree', 'qualificationPlan'} | ({'representative259'} if fresh_json(fresh_bytes(recipe['baseline'])).get('baselineRevision') in (261,262) else set()) | ({'captured262'} if fresh_json(fresh_bytes(recipe['baseline'])).get('baselineRevision') == 262 else set()) | ({'imageBinding'} if 'imageBinding' in admission else set()), 'I5_ORIGINAL17_RECIPE_REQUIRED')
+    legacy.pop('currentPrerequisite', None)
+    require(type(recipe) is dict and set(recipe) == {'baseline', 'scope', 'originalRequest', 'qualificationOutput', 'executorTree', 'qualificationPlan'} | ({'representative259'} if fresh_json(fresh_bytes(recipe['baseline'])).get('baselineRevision') in (261,262) or 'currentPrerequisite' in admission else set()) | ({'captured262'} if fresh_json(fresh_bytes(recipe['baseline'])).get('baselineRevision') == 262 else set()) | ({'imageBinding'} if 'imageBinding' in admission else set()) | ({'currentPrerequisite','currentSourceFixture'} if 'currentPrerequisite' in admission else set()), 'I5_ORIGINAL17_RECIPE_REQUIRED')
     selected_binding = None
     if 'imageBinding' in admission:
         require(recipe['imageBinding'] == admission['imageBinding'], 'I5_ORIGINAL17_IMAGE_BINDING_CHANGED')
         selected_plan = fresh_json(fresh_bytes(admission['capsulePlan']))
         selected_binding = validate_i5_image_binding(admission['imageBinding'], selected_plan['images']['operations-ledger-service'], repo, inputs['sourceRevision'], run)
+    current_binding = None
+    if 'currentPrerequisite' in admission:
+        validate_i5_current_source_fixture_hint(recipe['currentSourceFixture'])
+        require(selected_binding is not None and recipe['currentPrerequisite']==admission['currentPrerequisite'], 'I5_CURRENT_ADMISSION_CHANGED')
+        current_binding=validate_i5_current_prerequisite(admission['currentPrerequisite'],repo,inputs['sourceRevision'],run)
+        actual_scope=fresh_json(fresh_bytes(recipe['scope']))
+        current_sha=digest(json.dumps(current_binding,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode())
+        require(actual_scope.get('currentPrerequisite')==current_binding and actual_scope.get('currentPrerequisiteSha256')==current_sha, 'I5_CURRENT_SCOPE_CHANGED')
+        base=fresh_json(fresh_bytes(recipe['baseline']))
+        require(current_binding['capture']['revision']==base['baselineRevision'] and all(current_binding['capture'][k]==base[k] for k in ('valuesSha256','manifestSha256','hooksSha256','chartSha256')), 'I5_CURRENT_BASELINE_CHANGED')
     import importlib.util
     qualifier_path = repo / 'tools/deploy/i5-original17/qualification.py'
     require(qualifier_path.is_file() and not qualifier_path.is_symlink() and qualifier_path.read_bytes() == run(['git', '-C', str(repo), 'show', inputs['sourceRevision'] + ':tools/deploy/i5-original17/qualification.py']), 'I5_ORIGINAL17_EXECUTOR_BYTES_CHANGED')
     spec = importlib.util.spec_from_file_location('i5_stable_plan', repo / 'tools/deploy/i5-original17/qualification.py')
     qualified = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(qualified)
-    stable = qualified.stable_qualification_plan_sha256(fresh_bytes(recipe['qualificationPlan']), selected_binding) if selected_binding else qualified.stable_qualification_plan_sha256(fresh_bytes(recipe['qualificationPlan']))
-    require((qualified.stable_qualification_plan_sha256(fresh_bytes(admission['capsulePlan']), selected_binding) if selected_binding else qualified.stable_qualification_plan_sha256(fresh_bytes(admission['capsulePlan']))) == stable, 'I5_ORIGINAL17_NONCLOCK_PLAN_CHANGED')
-    validate_i5_two_phase(inputs, legacy, repo, now, run, expected_region='asia-south1', qualification_join={'kind':'i5-original17-source-qualification-v2', 'stableQualificationPlanSha256':stable})
+    stable = qualified.stable_qualification_plan_sha256(fresh_bytes(recipe['qualificationPlan']), selected_binding, current_binding) if current_binding else qualified.stable_qualification_plan_sha256(fresh_bytes(recipe['qualificationPlan']), selected_binding) if selected_binding else qualified.stable_qualification_plan_sha256(fresh_bytes(recipe['qualificationPlan']))
+    require((qualified.stable_qualification_plan_sha256(fresh_bytes(admission['capsulePlan']), selected_binding, current_binding) if current_binding else qualified.stable_qualification_plan_sha256(fresh_bytes(admission['capsulePlan']), selected_binding) if selected_binding else qualified.stable_qualification_plan_sha256(fresh_bytes(admission['capsulePlan']))) == stable, 'I5_ORIGINAL17_NONCLOCK_PLAN_CHANGED')
+    validate_i5_two_phase(inputs, legacy, repo, now, run, expected_region='asia-south1', qualification_join={'kind':'i5-original17-source-qualification-v2', 'stableQualificationPlanSha256':stable, **({'currentPrerequisiteSha256':current_sha} if current_binding else {})}, current_binding=current_binding)
     require(is_hash(recipe['executorTree'], 40) and run(['git', '-C', str(repo), 'rev-parse', inputs['sourceRevision'] + '^{tree}']).decode().strip() == recipe['executorTree'], 'I5_ORIGINAL17_EXECUTOR_TREE_CHANGED')
     # Every executable assembler member must be the qualified executor Git bytes.
     members = ['qualification.py', 'build-vertical-config.py', 'assemble-original17-ledger.py', 'original17-step0-ledger.sh', 'original17-step2-ledger.mjs', 'original17-step3-ledger.sh', 'original17-step4-ledger.mjs', 'original17-step6-ledger.sh', 'original17-step8-ledger.sh', 'original17-step9-ledger.py', 'original17-step12-ledger.sh', 'original17-step16-ledger.cjs', 'original17-runtime-ledger.mjs', 'original17-verify-ledger-native.py', 'ledger-migration.cjs', 'ledger-compare.cjs', 'ledger-original17-adapter.cjs', 'original17-ledger-comparator.cjs', 'ledger-index-authority.json', 'i5-owner-read-floor.cjs'] + (['representative259.py', 'representative259.test.py', 'actual261.py', 'actual-floor-qualification.test.py', 'actual-floor-proof.py'] if 'representative259' in recipe else []) + (['capture-material.py','captured262.py','captured262-factory.py','captured262-qualification.test.py','captured262-proof.py','derive-captured-inputs.cjs','derive-ledger-scope.cjs','prepare-captured262-cloud-inputs.cjs'] if 'captured262' in recipe else [])
     if selected_binding:
         members += ['i5-successor-image-verifier.cjs', 'i5-ledger-image-binding.cjs']
+    if current_binding:
+        members += ['i5-current-prerequisite-verifier.cjs','captured262.py','capture-material.py']
     for member in members:
         relative = 'tools/deploy/i5-original17/' + member
         path = repo / relative
@@ -2241,18 +2341,24 @@ def validate_i5_original17(inputs, admission, repo, now, run):
 
 def validate_i5_original17_phase(inputs, admission, repo, now, run):
     fields = set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount capsulePlan qualification recipe'.split())
-    require(set(admission)==fields | ({'imageBinding'} if 'imageBinding' in admission else set()) and admission['effectType']==I5_TWO_PHASE_EFFECT and admission['project']=='veyviz-staging' and admission['region']=='asia-south1' and admission['canonicalEntryPoint']==WRAPPER and admission['rootReviewed'] is True and admission['runtimeEffectsAuthorized'] is True, 'I5_PHASE_CLOSED_ADMISSION_REQUIRED')
+    require(set(admission)==fields | ({'imageBinding'} if 'imageBinding' in admission else set()) | ({'currentPrerequisite'} if 'currentPrerequisite' in admission else set()) and admission['effectType']==I5_TWO_PHASE_EFFECT and admission['project']=='veyviz-staging' and admission['region']=='asia-south1' and admission['canonicalEntryPoint']==WRAPPER and admission['rootReviewed'] is True and admission['runtimeEffectsAuthorized'] is True, 'I5_PHASE_CLOSED_ADMISSION_REQUIRED')
     require(admission['cloudRequest']=={k:inputs[k] for k in ('uri','generation','sha256')} and is_hash(inputs['sha256']) and re.fullmatch(r'gs://veyviz-staging-release-evidence/[A-Za-z0-9._/-]+',inputs['uri']) and re.fullmatch(r'[0-9]+',inputs['generation']), 'I5_PHASE_REQUEST_PIN_REFUSED')
     require(is_hash(inputs['sourceRevision'],40) and admission['executorSourceRevision']==inputs['sourceRevision'] and admission['expectedOperatorAccount']==inputs['caller'] and re.fullmatch(r'[A-Za-z0-9_.+@-]+',inputs['caller']) and run(['git','-C',str(repo),'rev-parse','HEAD']).decode().strip()==inputs['sourceRevision'], 'I5_PHASE_EXECUTOR_CHANGED')
     for field,relative in [('wrapperSha256',WRAPPER),('dispatcherSha256',DISPATCHER),('controlSha256',CONTROL)]:require(admission[field]==digest((repo/relative).read_bytes()),'I5_PHASE_CONTROL_CHANGED')
     issued,start,complete=[datetime.datetime.fromisoformat(admission[k].replace('Z','+00:00')) for k in ('issuedAt','startNotAfter','completeNotAfter')]
     require(issued<=now<start<complete and complete-issued<=datetime.timedelta(seconds=5400) and start-issued<=datetime.timedelta(seconds=885) and complete-now>=datetime.timedelta(seconds=4515), 'I5_PHASE_RECOVERY_RESERVE_REQUIRED')
     require(admission['source']=={'connectedRepository':{'repository':'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2','revision':'eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5'}} and admission['buildServiceAccount']==SCOPED_STAGING_ACCOUNT, 'I5_PHASE_CARRIER_CHANGED')
-    recipe=admission['recipe'];require(type(recipe) is dict and set(recipe)=={'baseline','scope','originalRequest','qualificationOutput','executorTree','qualificationPlan','phaseInput','phaseManifest','producerRecipes','hooks','floorQualification'} | ({'imageBinding'} if 'imageBinding' in admission else set()), 'I5_PHASE_RECIPE_REQUIRED')
+    recipe=admission['recipe'];require(type(recipe) is dict and set(recipe)=={'baseline','scope','originalRequest','qualificationOutput','executorTree','qualificationPlan','phaseInput','phaseManifest','producerRecipes','hooks','floorQualification'} | ({'imageBinding'} if 'imageBinding' in admission else set()) | ({'currentPrerequisite','currentSourceFixture'} if 'currentPrerequisite' in admission else set()), 'I5_PHASE_RECIPE_REQUIRED')
     selected_binding = None
     if 'imageBinding' in admission:
         require(recipe['imageBinding'] == admission['imageBinding'], 'I5_PHASE_IMAGE_BINDING_CHANGED')
         selected_binding = validate_i5_image_binding(admission['imageBinding'], None, repo, inputs['sourceRevision'], run)
+    current_binding=None
+    if 'currentPrerequisite' in admission:
+        validate_i5_current_source_fixture_hint(recipe['currentSourceFixture'])
+        require(selected_binding is not None and recipe['currentPrerequisite']==admission['currentPrerequisite'], 'I5_CURRENT_ADMISSION_CHANGED')
+        current_binding=validate_i5_current_prerequisite(admission['currentPrerequisite'],repo,inputs['sourceRevision'],run)
+        current_sha=digest(json.dumps(current_binding,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode())
     require(is_hash(recipe['executorTree'],40) and run(['git','-C',str(repo),'rev-parse',inputs['sourceRevision']+'^{tree}']).decode().strip()==recipe['executorTree'], 'I5_PHASE_TREE_CHANGED')
     import importlib.util
     relative='tools/deploy/i5-original17/qualification.py';path=repo/relative
@@ -2263,6 +2369,7 @@ def validate_i5_original17_phase(inputs, admission, repo, now, run):
     baseline=fresh_json(fresh_bytes(recipe['baseline']));scope_raw=fresh_bytes(recipe['scope']);scope=fresh_json(scope_raw);phase_raw=fresh_bytes(recipe['phaseInput']);packet=fresh_json(phase_raw)
     if selected_binding:
         require(scope.get('imageBinding') == selected_binding and scope.get('imageBindingSha256') == I5_QUALIFIED_LEDGER_BINDING_SHA256, 'I5_PHASE_SCOPE_IMAGE_BINDING_CHANGED')
+    if current_binding:require(scope.get('currentPrerequisite')==current_binding and scope.get('currentPrerequisiteSha256')==current_sha, 'I5_CURRENT_SCOPE_CHANGED')
     require(scope.get('phase')==plan['phase'] and scope.get('baselineRevision')==plan['baselineRevision']==baseline.get('baselineRevision') and scope.get('overlay')==plan['overlay'] and scope.get('retainedJob')==plan['retainedJob'] and scope.get('phaseInputSha256')==digest(phase_raw), 'I5_PHASE_SCOPE_CHANGED')
     require(all(baseline.get(a)==plan['baselineHashes'][b] for a,b in [('valuesSha256','values'),('manifestSha256','manifest'),('hooksSha256','hooks'),('chartSha256','chart')]) and packet.get('baseline',{}).get('revision')==plan['baselineRevision'], 'I5_PHASE_BASELINE_CHANGED')
     require(all(packet['baseline'].get(k,{}).get('sha256')==plan['baselineHashes'][k] for k in ('history','values','manifest','hooks','workloads','chart')), 'I5_PHASE_BASELINE_CHANGED')
@@ -2274,8 +2381,9 @@ def validate_i5_original17_phase(inputs, admission, repo, now, run):
     require(manifest['members']['floorClosure'].get('producer')=='floor' and set(manifest['producers'])==({'floor'} if plan['phase']=='drain' else {'floor','drain'}), 'I5_PHASE_PRODUCER_SCOPE_CHANGED')
     if plan['phase']=='active':require(manifest['members']['drainClosure'].get('producer')=='drain' and manifest['members']['postDrainFloor'].get('producer')=='drain', 'I5_PHASE_PRODUCER_SCOPE_CHANGED')
     for producer in recipe['producerRecipes'].values():
-        require(type(producer) is dict and set(producer)=={'baseline','scope','originalRequest','phaseInput','executorRevision','executorTree'} | ({'imageBinding'} if selected_binding else set()) and producer['executorRevision']==inputs['sourceRevision'] and producer['executorTree']==recipe['executorTree'], 'I5_PHASE_PRODUCER_RECIPE_REQUIRED')
+        require(type(producer) is dict and set(producer)=={'baseline','scope','originalRequest','phaseInput','executorRevision','executorTree'} | ({'imageBinding'} if selected_binding else set()) | ({'currentPrerequisite'} if current_binding else set()) and producer['executorRevision']==inputs['sourceRevision'] and producer['executorTree']==recipe['executorTree'], 'I5_PHASE_PRODUCER_RECIPE_REQUIRED')
         if selected_binding:require(producer['imageBinding'] == admission['imageBinding'], 'I5_PHASE_PRODUCER_IMAGE_BINDING_CHANGED')
+        if current_binding:require(producer['currentPrerequisite']==admission['currentPrerequisite'], 'I5_CURRENT_PRODUCER_BINDING_CHANGED')
         for key in ('baseline','scope','originalRequest'):fresh_bytes(producer[key])
         if producer['phaseInput'] is not None:fresh_bytes(producer['phaseInput'])
     floor_fixture=recipe['floorQualification'];require(type(floor_fixture) is dict and set(floor_fixture)=={'baseline','scope','qualificationPlan','requestSha256'} and is_hash(floor_fixture['requestSha256']), 'I5_PHASE_FLOOR_FIXTURE_REQUIRED')
@@ -2284,6 +2392,7 @@ def validate_i5_original17_phase(inputs, admission, repo, now, run):
     proof=fresh_json(fresh_bytes(admission['qualification']['proof']));provider=fresh_json(fresh_bytes(admission['qualification']['providerNative']))
     require(proof.get('kind')=='i5-original17-phase-source-qualification-v1' and proof.get('stableQualificationPlanSha256')==stable and proof.get('requestSha256')==inputs['sha256'] and proof.get('buildId')==provider.get('id') and provider.get('status')=='SUCCESS', 'I5_PHASE_QUALIFICATION_JOIN_REFUSED')
     if selected_binding:require(proof.get('imageBindingSha256') == I5_QUALIFIED_LEDGER_BINDING_SHA256, 'I5_PHASE_QUALIFIED_IMAGE_BINDING_CHANGED')
+    if current_binding:require(proof.get('currentPrerequisiteSha256')==current_sha, 'I5_CURRENT_QUALIFICATION_CHANGED')
 
 
 def verify_i5_original17_phase_custody(admission, repo, run):
@@ -2316,7 +2425,16 @@ def verify_i5_original17_phase_custody(admission, repo, run):
         evidence[item['memberSha256']]={'filename':filename,'provider':item['provider'],'request':item['request'],'requestSha256':item['requestSha256'],'binding':binding}
     require(resolved['floorClosure']['memberSha256']==plan['floorMemberSha256'], 'I5_PHASE_FLOOR_MEMBER_CHANGED')
     if plan['phase']=='active':require(resolved['drainClosure']['memberSha256']==plan['drainMemberSha256'], 'I5_PHASE_DRAIN_MEMBER_CHANGED')
-    js=r"""const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');const root=process.argv[1],args=process.argv.slice(2),proof=JSON.parse(fs.readFileSync(args.pop(),'utf8'));const verify=(binding,member,filename)=>{const row=proof[member.sha256];assert(row&&row.filename===filename);assert.deepStrictEqual(binding,row.binding);return {provider:row.provider,request:row.request,requestSha256:row.requestSha256}};process.argv=[process.execPath,path.join(root,'tools/deploy/i5-original17/derive-ledger-scope.cjs'),...args];require(process.argv[1]).derive(verify);"""
+    js=r"""const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');const root=process.argv[1],args=process.argv.slice(2),proof=JSON.parse(fs.readFileSync(args.pop(),'utf8'));const verify=(binding,member,filename)=>{const row=proof[member.sha256];assert(row&&row.filename===filename);assert.deepStrictEqual(binding,row.binding);return {provider:row.provider,request:row.request,requestSha256:row.requestSha256}};process.argv=[process.execPath,path.join(root,'tools/deploy/i5-original17/derive-ledger-scope.cjs'),...args];require(process.argv[1]).derive(verify,proof.__currentPrerequisite??null);"""
+    # Current evidence is fetched again by fixed official calls immediately before custody derivation.
+    if 'currentPrerequisite' in admission:
+        current=validate_i5_current_prerequisite(admission['currentPrerequisite'],root,revision,run)
+        require(fresh_json(fresh_bytes(recipe['scope'])).get('currentPrerequisite')==current,'I5_CURRENT_SCOPE_CHANGED')
+        evidence['__currentPrerequisite']=current
+        descriptor=fresh_bytes(admission['currentPrerequisite'])
+        js='process.env.I5_CURRENT_PREREQUISITE_DESCRIPTOR_B64='+json.dumps(base64.b64encode(descriptor).decode())+';process.env.I5_CURRENT_PREREQUISITE_DESCRIPTOR_SHA256='+json.dumps(digest(descriptor))+';'+js
+    else:
+        js='delete process.env.I5_CURRENT_PREREQUISITE_DESCRIPTOR_B64;delete process.env.I5_CURRENT_PREREQUISITE_DESCRIPTOR_SHA256;'+js
     # Bind the selected source explicitly; an ambient operator variable cannot select a different image.
     js = ('process.env.I5_SUCCESSOR_SELECTED_BINDING=' + json.dumps(recipe['imageBinding']['binding']['path']) + ';' if 'imageBinding' in admission else 'delete process.env.I5_SUCCESSOR_SELECTED_BINDING;') + js
     with tempfile.TemporaryDirectory(prefix='i5-phase-custody-') as tmp:
@@ -2587,13 +2705,13 @@ def submit(inputs, repo, run=command, send=post, now=clock):
         spec = importlib.util.spec_from_file_location('i5_original17_qualification', repo / 'tools/deploy/i5-original17/qualification.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        module.validate_i5_original17_qualification(admission, inputs, repo, run, report_owner_summary_check_steps_sha256)
+        module.validate_i5_original17_qualification(admission, inputs, repo, run, report_owner_summary_check_steps_sha256, current_binding=validate_i5_current_prerequisite(admission['currentPrerequisite'],repo,inputs['sourceRevision'],run) if 'currentPrerequisite' in admission else None)
         validate(inputs, admission, repo, now(), run)
     if admission['kind'] == I5_ORIGINAL17_PHASE_KIND:
         import importlib.util
         spec = importlib.util.spec_from_file_location('i5_phase_qualification_final', repo / 'tools/deploy/i5-original17/qualification.py')
         module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-        module.validate_i5_phase_qualification(admission, inputs, repo, run, report_owner_summary_check_steps_sha256)
+        module.validate_i5_phase_qualification(admission, inputs, repo, run, report_owner_summary_check_steps_sha256, current_binding=validate_i5_current_prerequisite(admission['currentPrerequisite'],repo,inputs['sourceRevision'],run) if 'currentPrerequisite' in admission else None)
         validate(inputs, admission, repo, now(), run)
         verify_i5_original17_phase_custody(admission, repo, run)
         final_request = run([GCLOUD, 'storage', 'cat', inputs['uri'] + '#' + inputs['generation']])
