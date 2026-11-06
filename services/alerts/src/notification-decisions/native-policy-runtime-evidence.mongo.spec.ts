@@ -770,17 +770,27 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
   function trigger(fact:{id:string;kind:string;registryIds:string[]}){const transitionId=`policy-${fact.kind==='reminder'?'reminder':'stage'}:${ruleEpisodeHash([tenantId,fact.id])}`;
     return {version:1 as const,tenantId,causalActionId:transitionId,kind:fact.kind==='reminder'?'reminder' as const:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};}
-  async function queue(fact:Parameters<typeof trigger>[0],diagnostic?:'dispatch'){const actual=trigger(fact);expect((await notifications.resolve(actual)).status).toBe('resolved');
-    const delivery=diagnostic&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'?Reflect.get(notifications,'delivery'):undefined;
+  async function queue(fact:Parameters<typeof trigger>[0],diagnostic?:'dispatch'|'health-resolve'){const actual=trigger(fact);
+    const configured=diagnostic==='health-resolve'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'?Reflect.get(notifications,'configured'):undefined;
+    let originalDescriptor:PropertyDescriptor|undefined,reason:unknown;
+    if(configured){const original=Reflect.get(configured,'resolve');if(typeof original!=='function')throw new Error('fixture_health_resolve_probe_unavailable');
+      originalDescriptor=Object.getOwnPropertyDescriptor(configured,'resolve');Reflect.set(configured,'resolve',async(...args:unknown[])=>{try{return await Reflect.apply(original,configured,args);}catch(error){reason=error;throw error;}});}
+    else if(diagnostic==='health-resolve'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true')throw new Error('fixture_health_resolve_probe_unavailable');
+    let resolution:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
+    try{resolution=await notifications.resolve(actual);}finally{if(configured){if(originalDescriptor)Object.defineProperty(configured,'resolve',originalDescriptor);else Reflect.deleteProperty(configured,'resolve');}}
+    if(resolution.status!=='resolved'&&diagnostic==='health-resolve')capturePrivateFixtureDiagnostic('health',{kind:'health-resolve-rejection-v1',resolution,
+      exceptionClass:reason instanceof Error?reason.name:'non_error',message:reason instanceof Error?reason.message:String(reason),stack:reason instanceof Error?reason.stack:undefined});
+    expect(resolution.status).toBe('resolved');
+    const delivery=diagnostic==='dispatch'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'?Reflect.get(notifications,'delivery'):undefined;
     const methods=['lookupIntent','withPreparedAdmission','enqueueIntentInSession'] as const,originals=new Map<string,PropertyDescriptor|undefined>();
     const errors:Array<{method:string;name:string;message:string;stack?:string}>=[];
-    if(diagnostic&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'&&!delivery)throw new Error('fixture_dispatch_probe_unavailable');
+    if(diagnostic==='dispatch'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'&&!delivery)throw new Error('fixture_dispatch_probe_unavailable');
     if(delivery){for(const method of methods){const original=Reflect.get(delivery,method);if(typeof original!=='function')throw new Error('fixture_dispatch_probe_unavailable');
       originals.set(method,Object.getOwnPropertyDescriptor(delivery,method));Reflect.set(delivery,method,async(...args:unknown[])=>{try{return await Reflect.apply(original,delivery,args);}catch(error){
         if(errors.length<16)errors.push(error instanceof Error?{method,name:error.name,message:error.message,stack:error.stack}:{method,name:'non_error',message:''});throw error;}});}}
     let dispatched:Awaited<ReturnType<NotificationDecisionsService['dispatch']>>;
     try{dispatched=await notifications.dispatch(actual);}finally{if(delivery)for(const [method,descriptor] of originals){if(descriptor)Object.defineProperty(delivery,method,descriptor);else Reflect.deleteProperty(delivery,method);}}
-    const job=await jobs().findOne({tenantId,status:'queued'}).sort({_id:-1}).lean().exec();if(!job){if(diagnostic){const scope={tenantId,policyId:occurrencePolicyId(occurrenceId(actual))};
+    const job=await jobs().findOne({tenantId,status:'queued'}).sort({_id:-1}).lean().exec();if(!job){if(diagnostic==='dispatch'){const scope={tenantId,policyId:occurrencePolicyId(occurrenceId(actual))};
       const decisions=await rows().find({...scope,kind:'i4.decision'}).lean().exec(),routes=await rows().find({...scope,kind:'i4.route'}).lean().exec();
       capturePrivateFixtureDiagnostic(diagnostic,{dispatch:dispatched,errors,decisions:decisions.map(row=>({status:row.data?.status,reason:row.data?.reason})),routes:routes.map(row=>({status:row.data?.status}))});}
       throw new Error('fixture_queued_job_missing');}return job;}
@@ -1183,7 +1193,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(operation?.data.operation.auxiliaryProofHash).toMatch(/^[a-f0-9]{64}$/);
     const healthFact=await rows().findOne({tenantId,policyId:selected.policyId,kind:'verified-fact',key:{$in:stage.factIds},'data.kind':'external_alert'}).lean().exec();
     if(!healthFact)throw new Error('fixture_health_history_missing');expect(reminder.factIds).toContain(healthFact.key);
-    await queue(reminder);const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
+    await queue(reminder,'health-resolve');const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
     delivery.onModuleDestroy();evaluation.onModuleDestroy();
   },240000);
   it('revokes a genuine health continuation after callback failure and rejects a foreign session',async()=>{

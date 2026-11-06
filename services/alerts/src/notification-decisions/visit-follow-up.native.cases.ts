@@ -41,9 +41,9 @@ export interface VisitNativePorts {
 }
 /** Called inside the existing real Native Mongo describe, after its shared lifecycle hooks. */
 export function registerVisitNativeCases(ports:{setup(variant:VisitNativeVariant):Promise<VisitNativePorts>}) {
- it.each(['both_selected','only_visit_selected','unrelated_native','case_cas'] as const)(
+ it.each(['both_selected','only_visit_selected','unrelated_native','case_cas','visit_revoked','visit_wrong_input','visit_wrong_operation','visit_abort_retry'] as const)(
   'connects retained Ledger visit receipt to Native case with %s',async variant=>{
-   const p=await ports.setup(variant==='only_visit_selected'?'both_selected':variant),uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
+   const p=await ports.setup(variant==='only_visit_selected'||variant.startsWith('visit_')?'both_selected':variant as VisitNativeVariant),uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
    if(!uri||!process.env.BUILD_ID)throw new Error('owned_cloud_mongo_required');
    const dbName=`i3_visit_native_${randomUUID().replaceAll('-','')}`,old={...process.env};
    const db=await createConnection(uri,{dbName,autoIndex:false,autoCreate:false}).asPromise();
@@ -124,7 +124,35 @@ export function registerVisitNativeCases(ports:{setup(variant:VisitNativeVariant
         if(changed.modifiedCount!==1)throw new Error('fixture_case_cas_missing');return pin;
       });
     }
+    let injected=0,foreignChecked=false,staleEvidence:object|undefined;
+    const realRefresh=p.native.refreshForVisitInSession.bind(p.native);
+    const fault=variant.startsWith('visit_')?jest.spyOn(p.native,'refreshForVisitInSession').mockImplementation(async(tx,evidence)=>{
+      await realRefresh(tx,evidence);injected++;
+      if(variant==='visit_abort_retry')throw new Error('fixture_visit_after_refresh');
+      if(variant==='visit_revoked'){
+        const changed=await records.updateOne({tenantId:p.tenantId,policyId:p.policy.policyId,kind:'head',key:'head'},{$set:{'data.enabled':false}},{session:tx.session});
+        if(changed.modifiedCount!==1)throw new Error('fixture_visit_revocation_missing');return;
+      }
+      const issued=Reflect.get(p.native,'issued') as WeakMap<object,any>,lease=issued.get(evidence);
+      if(!lease?.incomingVisit||!lease.visitOperation)throw new Error('fixture_visit_lease_missing');
+      if(variant==='visit_wrong_input')lease.incomingVisit={...lease.incomingVisit,fact:{...lease.incomingVisit.fact,id:'foreign-visit'}};
+      if(variant==='visit_wrong_operation')lease.visitOperation={...lease.visitOperation,visitFactId:'foreign-visit'};
+    }):undefined;
+    const originalWith=Reflect.get(p.native,'withOperation');
+    if(variant==='visit_abort_retry')Reflect.set(p.native,'withOperation',async(evidence:object,operation:any,work:any,aggregate:unknown)=>Reflect.apply(originalWith,p.native,[evidence,operation,async(check:any)=>work(async(session:any)=>{
+      const allowed=await check(session);if(allowed&&!foreignChecked){const other=await p.connection.startSession();try{other.startTransaction();await expect(check(other)).rejects.toThrow();foreignChecked=true;staleEvidence=evidence;await other.abortTransaction();}finally{await other.endSession();}}return allowed;
+    }),aggregate]));
     const result=await Promise.allSettled([evaluator.execute(p.tenantId,p.policy.policyId,registered.key)]);
+    fault?.mockRestore();if(variant==='visit_abort_retry')Reflect.deleteProperty(p.native,'withOperation');
+    if(variant.startsWith('visit_')){expect(injected).toBe(1);expect(result[0].status).toBe('rejected');
+      expect(await records.countDocuments({tenantId:p.tenantId,policyId:p.policy.policyId,kind:'external-receipt','data.status':'accepted'})).toBe(0);
+      expect(await records.countDocuments({tenantId:p.tenantId,policyId:p.policy.policyId,kind:'actionable','data.kind':'stage'})).toBe(0);
+      expect(await p.deliveryCounts()).toEqual({calls:0,jobs:0});
+      if(variant==='visit_abort_retry'){expect(foreignChecked).toBe(true);if(!staleEvidence)throw new Error('fixture_visit_stale_lease_missing');
+        expect((Reflect.get(p.native,'issued') as WeakMap<object,unknown>).has(staleEvidence)).toBe(false);
+        expect(await evaluator.execute(p.tenantId,p.policy.policyId,registered.key)).toMatchObject({status:'accepted'});
+      }
+    }
     if(variant==='both_selected'&&result[0].status==='rejected'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'){
       const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
       if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
@@ -149,7 +177,7 @@ export function registerVisitNativeCases(ports:{setup(variant:VisitNativeVariant
       expect((await historical.register(registration))?.status).toBe('duplicate');
       expect(await evaluator.execute(p.tenantId,p.policy.policyId,registered.key)).toMatchObject({status:'duplicate'});
       expect(await p.deliver(actions[0].data)).toEqual({calls:1,jobs:1});
-    }else{
+    }else if(!variant.startsWith('visit_')){
       expect(actions).toHaveLength(0);expect(await p.deliveryCounts()).toEqual({calls:0,jobs:0});
       if(variant==='only_visit_selected'){expect(result[0].status).toBe('rejected');if(result[0].status==='rejected')expect(String(result[0].reason)).toContain('native_policy_runtime_evidence_unavailable');}
       if(variant==='case_cas')expect(result[0].status).toBe('rejected');
