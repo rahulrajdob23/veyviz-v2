@@ -12,7 +12,6 @@ jest.mock('@/lib/access-control', () => ({ hasAccess: () => true, OPERATIONS_CAM
 jest.mock('@/components/ui/button', () => ({ Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props}>{children}</button> }));
 jest.mock('@/components/ui/badge', () => ({ Badge: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
 jest.mock('@/components/ui/sheet', () => ({ Sheet: ({ open, children }: { open: boolean; children: React.ReactNode }) => open ? <div>{children}</div> : null, SheetContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, SheetDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, SheetHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, SheetTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2> }));
-jest.mock('@/components/ui/tabs', () => ({ Tabs: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, TabsList: () => null, TabsTrigger: () => null, TabsContent: () => null }));
 jest.mock('@/lib/operations-ledger', () => {
  const actual = jest.requireActual('@/lib/operations-ledger'); const empty = () => Promise.resolve([]);
  return { ...actual, readLinkedIncidentEvent: jest.fn(), readLinkedTaskCapabilities: jest.fn(), readOperationsTaskAssignees: jest.fn(), readOperationsException: jest.fn(), readOperationsTaskCapabilities: jest.fn(), sendLinkedOperationsTask: jest.fn(),
@@ -148,9 +147,20 @@ it('shows owner-read names in the ordinary queue detail only for the same event 
  jest.mocked(readOperationsException).mockResolvedValue({...row,taskLabels:[{id:'private-owner',label:'Owner Name'}]});
  await act(async()=>{root.render(<OperationsLedgerWorkspace />);});
  await act(async()=>{for(let i=0;i<8;i++)await Promise.resolve();});
- expect(listOperationsExceptions).toHaveBeenCalledWith({limit:'100'});expect(host.textContent).toContain('Private staff response');
+ expect(listOperationsExceptions).toHaveBeenCalledWith({limit:'100'});
+ const tab=Array.from(host.querySelectorAll('[role="tab"]')).find(item=>item.textContent==='Exceptions');expect(tab).toBeDefined();
+ await act(async()=>{tab!.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));await Promise.resolve();});
+ expect(tab!.getAttribute('data-state')).toBe('active');expect(host.textContent).toContain('Private staff response');
  const button=Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Review');expect(button).toBeDefined();
  await act(async()=>{button!.click();for(let i=0;i<8;i++)await Promise.resolve();});
  expect(readOperationsException).toHaveBeenCalledWith('event-a',expect.any(AbortSignal));
  expect(host.textContent).toContain('Owner Name');expect(host.textContent).not.toContain('private-owner');
+ await act(async()=>root.unmount());root=createRoot(host);
+ jest.mocked(readOperationsException).mockResolvedValue({...row,version:2,taskLabels:[{id:'private-owner',label:'Stale Name'}]});
+ await act(async()=>{root.render(<OperationsLedgerWorkspace />);});await act(async()=>{for(let i=0;i<8;i++)await Promise.resolve();});
+ const secondTab=Array.from(host.querySelectorAll('[role="tab"]')).find(item=>item.textContent==='Exceptions');expect(secondTab).toBeDefined();
+ await act(async()=>{secondTab!.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));await Promise.resolve();});
+ const secondReview=Array.from(host.querySelectorAll('button')).find(item=>item.textContent==='Review');expect(secondReview).toBeDefined();
+ await act(async()=>{secondReview!.click();for(let i=0;i<8;i++)await Promise.resolve();});
+ expect(host.textContent).toContain('Staff name unavailable');expect(host.textContent).not.toContain('Stale Name');
 });
