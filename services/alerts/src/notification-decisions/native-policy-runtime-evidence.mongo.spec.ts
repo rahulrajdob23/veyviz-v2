@@ -144,7 +144,7 @@ import type {CaseState} from '../response-policy/response-policy.contract';
 
 jest.mock('../../../analytics/src/services/capture-clock-sample',()=>({...jest.requireActual('../../../analytics/src/services/capture-clock-sample'),readKernelClockSample:jest.fn()}));
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANALYTICS_V2_MONGO_URI;
-(uri&&analyticsUri?describe:describe.skip)('native current runtime evidence � coupled owner transactions, Cloud only',()=>{
+(uri&&analyticsUri?describe:describe.skip)('native current runtime evidence ï¿½ coupled owner transactions, Cloud only',()=>{
   const dbName=`i4_runtime_alerts_${randomUUID().replaceAll('-','')}`,tenantId='tenant-a',registryId='resource-a',previous={...process.env};
   let connection:Connection,native:NativePolicyRuntimeWriterFixture,wall:jest.SpyInstance,start:number,now:number;
   const driverSessionSpies=new Map<Connection,jest.SpyInstance>();
@@ -154,7 +154,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
     driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
   }
-  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration'|'ledger-resolve',value:unknown){
+  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration'|'ledger-resolve'|'duration-timer',value:unknown){
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC!=='true')return;
     const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
     if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
@@ -824,7 +824,39 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       for(let offset=3020;offset<due-start;offset+=1000)await native.fresh(offset);
       await advanceToPersistedTimerDue(await state());
     }
-    finalOffset=scheduleBeforeFinal?Math.max(3020,now-start):3020;await native.fresh(finalOffset);await timer();
+    finalOffset=scheduleBeforeFinal?Math.max(3020,now-start):3020;await native.fresh(finalOffset);
+    const prototype=ResponsePolicyService.prototype,method=Reflect.get(prototype,'runNativePreparedTimer'),descriptor=Object.getOwnPropertyDescriptor(prototype,'runNativePreparedTimer');
+    const install=(owner:object,key:string,value:unknown)=>{try{return Reflect.set(owner,key,value);}catch{return false;}};
+    const restore=(owner:object,key:string,old:PropertyDescriptor|undefined)=>{try{if(old)Object.defineProperty(owner,key,old);else Reflect.deleteProperty(owner,key);}catch{/* Do not replace the timer result. */}};
+    let timerProbeInstalled=false;
+    if(diagnose&&typeof method==='function')timerProbeInstalled=install(prototype,'runNativePreparedTimer',async function(this:unknown,...args:unknown[]){
+      const tx=args[0] as import('../response-policy/response-policy.contract').PolicyTransaction,operation=args[1] as any,inputs=args[2] as Array<any>,requestedAt=args[3] as number;
+      const receiver=this as object,clock=Reflect.get(receiver,'clock'),clockDescriptor=Object.getOwnPropertyDescriptor(receiver,'clock');let observedClock:unknown;
+      const clockInstalled=typeof clock==='function'&&install(receiver,'clock',function(this:unknown,...inner:unknown[]){const result=Reflect.apply(clock,this,inner);observedClock=result;return result;});
+      const authority=Reflect.get(receiver,'authority'),original=authority&&Reflect.get(authority,'assertCurrent'),originalDescriptor=authority&&Object.getOwnPropertyDescriptor(authority,'assertCurrent');let authorityResult:unknown='not_called';
+      const authorityInstalled=!!authority&&typeof original==='function'&&install(authority,'assertCurrent',async function(this:unknown,...inner:unknown[]){try{const value=await Reflect.apply(original,this,inner);authorityResult=value===true;return value;}catch(error){authorityResult='threw';throw error;}});
+      try{return await Reflect.apply(method,this,args);}catch(error){
+        let witness:unknown={probeUnavailable:true};
+        if(clockInstalled&&typeof observedClock==='number')try{
+          const effectiveAt=Math.max(requestedAt,observedClock);
+        const state=await tx.get<any>('case',operation.caseId),policy=state&&await tx.get<any>('revision',String(state.revision)),fact=inputs[0]?.fact;
+        const factKey=Reflect.get(this as object,'factKey'),identity=Reflect.get(this as object,'occurrenceIdentity');
+        const previous=state?.facts?.find((value:any)=>Reflect.apply(factKey,this,[value])===Reflect.apply(factKey,this,[fact]));
+        const cut=fact?.checkpoint,prior=previous?.checkpoint,selector=policy?.selectors?.some((value:any)=>value.kind===fact?.kind&&value.sourceId===fact?.sourceId&&value.registryIds.includes(fact?.registryId)&&value.domainClass===fact?.domainClass&&(!value.ruleRevisions||value.ruleRevisions.includes(fact?.ruleRevisionId))&&(value.predicateIndex===undefined||value.predicateIndex===fact?.predicateIndex));
+        witness={previousPresent:!!previous,cutPresent:!!cut,priorPresent:!!prior,rule:fact?.kind==='rule',tenant:fact?.tenantId===operation.tenantId,
+          live:!fact?.simulation&&fact?.clockVerified===true,clock:fact?.clockErrorMs<=policy?.maxClockErrorMs,lease:inputs[0]?.validUntil>effectiveAt,
+          time:fact?.occurredAt<=effectiveAt,window:effectiveAt-fact?.occurredAt<=policy?.windowMs,monotonic:fact?.occurredAt>=previous?.occurredAt,
+          identity:!!previous&&Reflect.apply(identity,this,[fact])===Reflect.apply(identity,this,[previous]),severity:fact?.originalSeverity===previous?.originalSeverity,
+          qualified:fact?.qualifiedAtOpen===previous?.qualifiedAtOpen,predecessor:fact?.predecessorEpisodeId===previous?.predecessorEpisodeId,
+          generation:cut?.streamGeneration===prior?.streamGeneration,sequence:cut?.decisionThrough>=prior?.decisionThrough,
+          equalCheckpoint:cut?.decisionThrough!==prior?.decisionThrough||policyHash(fact)===policyHash(previous),closed:previous?.status!=='closed'||policyHash(fact)===policyHash(previous),
+          selector:!!selector,head:fact?.status==='closed'||operation.heads.some((value:any)=>value.tenantId===fact?.tenantId&&value.registryId===fact?.registryId&&value.ruleId===fact?.sourceId&&value.episodeId===fact?.episodeId&&value.streamGeneration===cut?.streamGeneration&&value.decisionThrough===cut?.decisionThrough&&value.checkpointId===cut?.id&&value.checkpointHash===cut?.hash)};
+        }catch{/* Preserve the real timer error. */}
+        try{capturePrivateFixtureDiagnostic('duration-timer',{kind:'duration-timer-guard-v1',witness,clockObserved:clockInstalled&&typeof observedClock==='number',authorityResult:authorityInstalled?authorityResult:'probe_unavailable'});}catch{/* Preserve the real timer error. */}throw error;
+      }finally{if(authorityInstalled)restore(authority,'assertCurrent',originalDescriptor);if(clockInstalled)restore(receiver,'clock',clockDescriptor);}
+    });
+    try{await timer();}catch(error){if(diagnose&&!timerProbeInstalled)try{capturePrivateFixtureDiagnostic('duration-timer',{kind:'duration-timer-guard-v1',probeUnavailable:true});}catch{}throw error;}
+    finally{if(timerProbeInstalled)restore(prototype,'runNativePreparedTimer',descriptor);}
     const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();
     if(!row&&diagnose)try{
       const current=await state(),after=await native.model('MeasurementRuleCheckpoint').findOne({tenantId,registryId,ruleId:'native-rule'}).lean().exec() as any;
@@ -847,6 +879,30 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(configured){const original=Reflect.get(configured,'resolve');if(typeof original!=='function')throw new Error('fixture_health_resolve_probe_unavailable');
       originalDescriptor=Object.getOwnPropertyDescriptor(configured,'resolve');Reflect.set(configured,'resolve',async(...args:unknown[])=>{configuredResolveInvoked=true;try{return await Reflect.apply(original,configured,args);}catch(error){reason=error;throw error;}});}
     else if(probing)throw new Error('fixture_health_resolve_probe_unavailable');
+    let ledgerHorizon:unknown,restoreLedgerHorizon:(()=>void)|undefined;
+    if(probing&&diagnostic==='ledger-resolve'){
+      const writer=native.writer,method=Reflect.get(writer,'authorizeRuleActionablePin'),descriptor=Object.getOwnPropertyDescriptor(writer,'authorizeRuleActionablePin');
+      if(typeof method!=='function')throw new Error('fixture_ledger_horizon_probe_unavailable');
+      Reflect.set(writer,'authorizeRuleActionablePin',async(...args:unknown[])=>{
+        const horizon=await Reflect.apply(method,writer,args),at=Date.now();
+        if(typeof horizon==='number'&&horizon<=at){try{
+          const session=args[0] as ClientSession,operation=args[1] as {tenantId:string},heads=args[2] as Array<any>,history=args[3] as unknown[];
+          const bounds:Array<{assignmentExpired:boolean;configuredExpired:boolean;captureExpired:boolean;unknown:boolean}>=[];
+          for(const checkpoint of heads){const row=await native.model('MeasurementConfigProjectionEntity').findOne({tenantId:operation.tenantId,registryId:checkpoint.registryId}).session(session).lean().exec() as any;
+            const rule=row?.projection?.rules?.find((value:any)=>value.ruleId===checkpoint.ruleId&&value.ruleRevisionId===checkpoint.ruleRevisionId);
+            for(const source of checkpoint.sources){const clock=await native.model('MeasurementCaptureClock').findOne({tenantId:operation.tenantId,eventId:source.eventId}).session(session).lean().exec() as any;
+              const inbox=await native.model('MeasurementInbox').findOne({tenantId:operation.tenantId,eventId:source.eventId,publisherId:source.publisherId,payloadHash:source.payloadHash}).session(session).lean().exec() as any;
+              const challenge=CaptureClockChallengeSchema.safeParse(clock?.challenge),receipt=CaptureClockReceiptSchema.safeParse(inbox?.captureClockReceipt);
+              const binding=row?.projection?.bindings?.find((value:any)=>value.measurementBindingId===source.measurementBindingId),assignment=challenge.success?Date.parse(challenge.data.fence.expiresAt):NaN,configured=Date.parse(source.configuredEvaluationExpiresAt),capture=receipt.success?receipt.data.capturedAt:NaN,age=rule?.evaluationPolicy?.maxAgeMs,freshness=binding?.freshnessThresholdSeconds;
+              bounds.push({assignmentExpired:Number.isFinite(assignment)&&assignment<=at,configuredExpired:Number.isFinite(configured)&&configured<=at,
+                captureExpired:Number.isFinite(capture)&&Number.isFinite(age)&&Number.isFinite(freshness)&&capture+Math.min(age,freshness*1000)<=at,
+                unknown:![assignment,configured,capture,age,freshness].every(Number.isFinite)});
+            }}
+          ledgerHorizon={horizon,issuedAt:at,activeHeads:heads.length,historicalCuts:history?.length??0,bounds};
+        }catch(error){ledgerHorizon={probeUnavailable:true,probeError:error instanceof Error&&error.name==='MissingSchemaError'?'missing_schema':error instanceof TypeError?'type_error':'other'};}}return horizon;
+      });
+      restoreLedgerHorizon=()=>{if(descriptor)Object.defineProperty(writer,'authorizeRuleActionablePin',descriptor);else Reflect.deleteProperty(writer,'authorizeRuleActionablePin');};
+    }
     const phaseErrors:Array<{phase:string;name:string;message:string;stack?:string}>=[],phaseRestores:Array<()=>void>=[];
     if(configured&&diagnostic==='ledger-resolve'){
       const recipients=Reflect.get(configured,'recipients');
@@ -858,10 +914,10 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       }
     }
     let resolution:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
-    try{resolution=await notifications.resolve(actual);}finally{for(const restore of phaseRestores.reverse())restore();if(configured){if(originalDescriptor)Object.defineProperty(configured,'resolve',originalDescriptor);else Reflect.deleteProperty(configured,'resolve');}}
+    try{resolution=await notifications.resolve(actual);}finally{restoreLedgerHorizon?.();for(const restore of phaseRestores.reverse())restore();if(configured){if(originalDescriptor)Object.defineProperty(configured,'resolve',originalDescriptor);else Reflect.deleteProperty(configured,'resolve');}}
     if(resolution.status!=='resolved'&&diagnostic==='health-resolve')capturePrivateFixtureDiagnostic('health',{kind:'health-resolve-rejection-v1',resolution,
       exceptionClass:reason instanceof Error?reason.name:'non_error',message:reason instanceof Error?reason.message:String(reason),stack:reason instanceof Error?reason.stack:undefined});
-    if(resolution.status!=='resolved'&&diagnostic==='ledger-resolve'&&probing)capturePrivateFixtureDiagnostic('ledger-resolve',{kind:'ledger-resolve-rejection-v1',configuredResolveInvoked,resolution,phaseErrors,
+    if(resolution.status!=='resolved'&&diagnostic==='ledger-resolve'&&probing)capturePrivateFixtureDiagnostic('ledger-resolve',{kind:'ledger-resolve-rejection-v1',configuredResolveInvoked,resolution,phaseErrors,ledgerHorizon,
       exceptionClass:reason instanceof Error?reason.name:'non_error',message:reason instanceof Error?reason.message:String(reason),stack:reason instanceof Error?reason.stack:undefined});
     expect(resolution.status).toBe('resolved');
     const delivery=diagnostic==='dispatch'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'?Reflect.get(notifications,'delivery'):undefined;
@@ -1451,6 +1507,26 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       await sender.onModuleDestroy();staff.onModuleDestroy();
     }finally{validateSpy.mockRestore();configSpy.mockRestore();}
   },300000);
+  it('wakes the original native duration case at its opening-bound deadline and retains one stage',async()=>{
+    await setup('named_location','duration');const original=await state(),fact=original.facts[0],due=original.dueAt;
+    expect(fact.kind).toBe('rule');expect(fact.qualifiedAtOpen).toBe(true);expect(typeof due).toBe('number');
+    expect(due).toBe(fact.firstSeenAt+fact.clockErrorMs+2000);expect(due!).toBeLessThan(start+120000);
+    const slot=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i3.timer-due',key:original.id}).lean().exec();
+    if(!slot||typeof due!=='number')throw new Error('fixture_timer_due_missing');
+    const expected={caseVersion:original.version,timerGeneration:original.timerGeneration,dueAt:due,attemptGeneration:slot.data.attemptGeneration};
+    const sourceCount=await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND});
+    await native.fresh(1020);await native.fresh(due-start+fact.clockErrorMs);await timer();
+    expect(now).toBeLessThanOrEqual(due+fact.clockErrorMs+50);
+    const first=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data),after=await state();
+    expect(after.id).toBe(original.id);expect(first.caseId).toBe(original.id);
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'})).toBe(1);
+    expect(await rows().countDocuments({tenantId,kind:SOURCE_COMPLETION_KIND})).toBe(sourceCount);
+    const owner=new PreparedPolicyTimer(connection,{timerOwners:()=>({prepared,source})} as unknown as NotificationRuntime,operations,nativeEvidence,resolutionCapability);
+    await expect(owner.process(tenantId,selected.policyId,original.id,expected)).rejects.toThrow();
+    await expect(owner.process('foreign-tenant',selected.policyId,original.id,expected)).rejects.toThrow();
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'})).toBe(1);
+  },240000);
+
   it('automatically closes from a real closed native checkpoint and sends one resolution',async()=>{
     let resolutionPhase:'initial_duration'|'close_episode'|'closure_timer'|'resolution_resolve'|'resolution_dispatch'='initial_duration';
     await setup('named_location','duration','resolution');

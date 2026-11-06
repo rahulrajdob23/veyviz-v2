@@ -80,6 +80,12 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
   const notOrdered=(a:PolicyFact,b:PolicyFact)=>a.predicateTransition||b.predicateTransition?eventBounds(a).upper>eventBounds(b).lower:a.occurredAt>b.occurredAt;
   const beforePrerequisite=(fact:PolicyFact,at:number)=>at>(fact.predicateTransition?eventBounds(fact).lower:fact.occurredAt);
   const due: number[] = [];
+  // A source-bound opening may schedule a future evidence read; it never proves continuity.
+  const scheduleUnknownDuration=(fact:PolicyFact,minimumMs:number)=>{
+    if(fact.kind!=='rule'||fact.status!=='active'||!fact.predicateTrue||!fact.qualifiedAtOpen)return;
+    const at=fact.firstSeenAt+fact.clockErrorMs+minimumMs;
+    if(Number.isSafeInteger(at)&&at>now)due.push(at);
+  };
   for (const stage of policy.stages) {
     if (stage.requires.some(id => !state.stages[id])) {
       reasons.push({ stageId: stage.id, state: 'not_matched', code: 'prerequisite_unmet', factIds: [] }); continue;
@@ -98,7 +104,7 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
       const facts = candidates(condition.selectorId);
       for (const fact of facts) {
         const proof = coverage.get(fact.id);
-        if (!proof || !verifiedPolicyCoverage(policy, fact, proof, now)) { unknown = true; code = 'certified_coverage_unavailable'; continue; }
+        if (!proof || !verifiedPolicyCoverage(policy, fact, proof, now)) { unknown = true; code = 'certified_coverage_unavailable'; scheduleUnknownDuration(fact,condition.minimumMs); continue; }
         if (proof.confirmedThrough - proof.positiveSince >= condition.minimumMs && fresh(fact)) { selected = [fact]; code = 'continuous_duration'; break; }
         due.push(Math.max(now + 1, proof.positiveSince + condition.minimumMs));
       }
@@ -181,7 +187,7 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
               let second:Option={facts:[b],startLower:bb.lower,startUpper:bb.upper,endLower:bb.lower,endUpper:bb.upper};
               if(node.secondMinimumDurationMs!==undefined){
                 const proof=coverage.get(b.id);
-                if(!proof||!verifiedPolicyCoverage(policy,b,proof,now)){unknown=true;code='certified_coverage_unavailable';continue;}
+                if(!proof||!verifiedPolicyCoverage(policy,b,proof,now)){unknown=true;code='certified_coverage_unavailable';scheduleUnknownDuration(b,node.secondMinimumDurationMs);continue;}
                 if(proof.confirmedThrough-proof.positiveSince<node.secondMinimumDurationMs){
                   if(proof.contractVersion!=='alerts.response.historical-coverage-proof.v1')due.push(Math.max(now+1,proof.positiveSince+node.secondMinimumDurationMs));
                   continue;
@@ -200,7 +206,7 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
           if (!facts.length) { unknown = true; code = 'source_unknown'; }
           for (const fact of facts) {
             const proof = coverage.get(fact.id);
-            if (!proof || !verifiedPolicyCoverage(policy, fact, proof, now)) { unknown = true; code = 'certified_coverage_unavailable'; continue; }
+            if (!proof || !verifiedPolicyCoverage(policy, fact, proof, now)) { unknown = true; code = 'certified_coverage_unavailable'; scheduleUnknownDuration(fact,node.minimumMs); continue; }
             const qualifiedAt = proof.positiveSince + node.minimumMs, error = proof.clockErrorMs + fact.clockErrorMs;
             if (!Number.isSafeInteger(qualifiedAt - error) || !Number.isSafeInteger(qualifiedAt + error)) {
               unknown = true; code = 'certified_coverage_unavailable'; continue;

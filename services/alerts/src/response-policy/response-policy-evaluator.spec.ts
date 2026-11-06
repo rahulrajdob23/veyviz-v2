@@ -156,6 +156,22 @@ describe('I3 pure conditions and owner-proof fences', () => {
     expect(valid.reasons[0]).toMatchObject({ state: 'qualified' });
   });
 
+  it('schedules an opening-bound duration evidence attempt without treating unknown coverage as a match',()=>{
+    const p=policy();p.stages[0].condition={kind:'duration',selectorId:'crowd',minimumMs:2000};p.freshnessMs=p.allowedLatenessMs=120000;
+    const fact={...milestoneFacts(milestone(1,T0),p)[0].fact,firstSeenAt:T0,occurredAt:T0,clockErrorMs:10,qualifiedAtOpen:true,predicateTrue:true,status:'active' as const};
+    const initial=evaluateResponsePolicy(p,state([fact]),T0);expect(initial.state.dueAt).toBe(T0+2010);expect(initial.decisions).toEqual([]);
+    const unknown=evaluateResponsePolicy(p,state([fact]),T0+2010);expect(unknown.decisions).toEqual([]);expect(unknown.state.dueAt).toBeGreaterThan(T0+2011);
+    expect(evaluateResponsePolicy(p,state([{...fact,registryId:'other'}]),T0).state.dueAt).not.toBe(T0+2010);
+    expect(evaluateResponsePolicy(p,state([{...fact,qualifiedAtOpen:false}]),T0).state.dueAt).not.toBe(T0+2010);
+    for(const patch of [{clockVerified:false},{status:'unknown' as const},{simulation:true}])
+      expect(evaluateResponsePolicy(p,state([{...fact,...patch}]),T0).state.dueAt).not.toBe(T0+2010);
+  });
+  it('schedules the same bounded evidence attempt for a nested duration node',()=>{
+    const p=policy();p.freshnessMs=p.allowedLatenessMs=120000;p.stages[0].condition={kind:'expression',version:1,root:{kind:'duration',selectorId:'crowd',minimumMs:2000}};
+    const fact={...milestoneFacts(milestone(1,T0),p)[0].fact,firstSeenAt:T0,occurredAt:T0,clockErrorMs:10,qualifiedAtOpen:true,predicateTrue:true,status:'active' as const};
+    const result=evaluateResponsePolicy(p,state([fact]),T0);expect(result.state.dueAt).toBe(T0+2010);expect(result.decisions).toEqual([]);
+  });
+
   it('requires the same certified coverage for duration inside an expression', async () => {
     const p = policy(), fact = milestoneFacts(milestone(2, T0 + 300_000), p)[0].fact;
     p.selectors.push({ id: 'external', kind: 'external_alert', sourceId: 'obstruction', domainClass: 'operational', registryIds: ['camera-b'] });

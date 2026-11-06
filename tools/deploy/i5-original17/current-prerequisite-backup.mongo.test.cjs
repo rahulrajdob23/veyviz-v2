@@ -56,9 +56,9 @@ test('changed owner marker prevents cleanup and preserves the target',{timeout:1
   shell(script(out,'mongodump'),run);
   const dump=script(out,'mongodump'),prefix=dump.slice(0,dump.indexOf('mkdir "$WORK"'));assert(prefix.length>0);
   shell(prefix+'export I5_RESTORE_DATABASE=veyviz_prod_alerts\nmongo --file "$WORK/claim.js"\n',run);
-  mongo(`db.getSiblingDB("${target}")._veyviz_i5_restore_owner.updateOne({_id:"${run}"},{$set:{producerBuildId:"foreign"}})`);
+  mongo(`db.getSiblingDB("${target}").getCollection('_veyviz_i5_restore_owner').updateOne({_id:"${run}"},{$set:{producerBuildId:"foreign"}})`);
   assert.throws(()=>shell(prefix+'mongo --file "$WORK/cleanup.js"\n',run),/FIXTURE_DOCKER_COMMAND_FAILED/);
-  assert.equal(mongo(`print(db.getSiblingDB("${target}")._veyviz_i5_restore_owner.countDocuments({_id:"${run}",producerBuildId:"foreign"}))`),'1');
+  assert.equal(mongo(`print(db.getSiblingDB("${target}").getCollection('_veyviz_i5_restore_owner').countDocuments({_id:"${run}",producerBuildId:"foreign"}))`),'1');
  }finally{assertOwner();mongo(`require('assert/strict').equal(db.getSiblingDB("${target}").dropDatabase().ok,1)`);resetWork();}
 });
 test('simulated downloaded archives reject traversal, links, duplicate paths and special entries before extraction',{timeout:300000},()=>{
