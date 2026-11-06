@@ -78,6 +78,9 @@ export const INTERNAL_COMMANDS = [
   'alerts.runtime-config.fence.install.v1',
   'alerts.stats',
   'alerts.tenant.purge',
+  'alerts.visit-follow-up.binding.choices.v1',
+  'alerts.visit-follow-up.binding.read.v1',
+  'alerts.visit-follow-up.create.v1',
   'analytics.ai_rule_measurements.ingest',
   'analytics.camera_analytics',
   'analytics.conversion',
@@ -386,6 +389,8 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.task-policy.write.v1',
   'operations.ledger.tasks.action.v1',
   'operations.ledger.tasks.capabilities.v1',
+  'operations.ledger.visit-follow-up.binding.read.v1',
+  'operations.ledger.visit-follow-up.receipt.read.v1',
   'operations.ledger.visits.choices.v1',
   'operations.ledger.visits.create.v1',
   'operations.ledger.visits.list.v1',
@@ -924,6 +929,21 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'alerts.tenant.purge',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.visit-follow-up.binding.choices.v1',
+    handlers: ['services/alerts/src/notification-decisions/visit-follow-up-binding.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
+  },
+  {
+    command: 'alerts.visit-follow-up.binding.read.v1',
+    handlers: ['services/alerts/src/notification-decisions/visit-follow-up-binding.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.visit-follow-up.create.v1',
+    handlers: ['services/alerts/src/notification-decisions/visit-follow-up-binding.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -2500,6 +2520,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'operations.ledger.tasks.capabilities.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
+  },
+  {
+    command: 'operations.ledger.visit-follow-up.binding.read.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
+  },
+  {
+    command: 'operations.ledger.visit-follow-up.receipt.read.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'operations.ledger.visits.choices.v1',
