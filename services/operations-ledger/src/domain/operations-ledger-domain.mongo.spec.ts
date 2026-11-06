@@ -217,8 +217,25 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     await expect(domain.readTaskPolicy('tenant', 'north', ['other-camera'], 'north-event')).rejects.toThrow('LEDGER_TASK_POLICY_UNAVAILABLE');
     await expect(domain.taskAction({ ...base, eventId: 'north-event', commandId: 'switch', actorRole: 'north-role', expectedVersion: 2, workflowId: 'south' })).rejects.toThrow('LEDGER_TASK_WORKFLOW_CONFLICT');
     await expect(domain.writeTaskPolicy({ ...a, commandId: 'north-change', expectedRevision: 'north-v1', policy: { ...north, revision: 'north-v2' } })).rejects.toThrow('LEDGER_TASK_POLICY_OPEN_CYCLES');
-    await events.updateMany({ tenantId: 'tenant', id: { $in: ['north-event', 'south-event'] } }, { $set: { 'task.dueAt': new Date(0) } });
-    expect(await domain.runDueTasks({ tenantId: 'tenant', limit: 10 })).toMatchObject({ scanned: 2, emitted: 2 });
+    const scope={ tenantId: 'tenant', id: { $in: ['north-event', 'south-event'] } };
+    const shape=(rows:unknown[])=>rows.map(row=>{
+      const task=row&&typeof row==='object'?Reflect.get(row,'task'):null;
+      if(!task||typeof task!=='object')return {taskPresent:false};
+      const due=Reflect.get(task,'dueAt'),overdue=Reflect.get(task,'overdueAt'),state=Reflect.get(task,'state');
+      return {taskPresent:true,assigned:state==='assigned',accepted:state==='accepted',dueDate:due instanceof Date,
+        due:due instanceof Date&&Number.isFinite(due.getTime())&&due.getTime()<=new Date().getTime(),
+        overdueOwn:Object.prototype.hasOwnProperty.call(task,'overdueAt'),overdueNull:overdue===null,overdueType:typeof overdue};
+    });
+    const before=shape(await events.find(scope).sort({id:1}).lean().exec());
+    const updated=await events.updateMany(scope, { $set: { 'task.dueAt': new Date(0) } });
+    const after=shape(await events.find(scope).sort({id:1}).lean().exec());
+    const sweepSettings=await settings.findOne({tenantId:'tenant'}).lean().exec();
+    const cursorPresent=!!sweepSettings&&Object.prototype.hasOwnProperty.call(sweepSettings,'taskDueCursor');
+    const cursorCount=await settings.countDocuments({tenantId:'tenant',taskDueCursor:{$exists:true}});
+    const sweep=await domain.runDueTasks({ tenantId: 'tenant', limit: 10 });
+    if(sweep.scanned!==2||sweep.emitted!==2)console.error(JSON.stringify({diagnostic:'ledger_due_fixture',before,after,
+      matched:updated.matchedCount,modified:updated.modifiedCount,cursorPresent,cursorCount}));
+    expect(sweep).toMatchObject({ scanned: 2, emitted: 2 });
     expect((await escalations.find({ tenantId: 'tenant' }).sort({ target: 1 }).lean().exec()).map(item => item.target)).toEqual(['north-role', 'south-role']);
     expect(await domain.listRoleEscalations({ tenantId: 'tenant', roleId: 'north-role', workflowId: 'north', allowedCameraIds: ['camera'] })).toMatchObject({ items: [{ event: { id: 'north-event' } }], hasMore: false });
     expect(await domain.listRoleEscalations({ tenantId: 'tenant', roleId: 'north-role', workflowId: 'south', allowedCameraIds: ['camera'] })).toMatchObject({ items: [] });
