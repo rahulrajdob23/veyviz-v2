@@ -178,7 +178,7 @@ export class WatchlistDomainService {
     }));
   }
 
-  /** Internal owner boundary; no transport registration until the shared contract is reviewed. */
+  /** Internal owner boundary; caller must hold the service token and exact tenant scope. */
   async readMatchReceipt(payload:WatchlistMessage){
     requireInternalServiceToken(payload,'watchlist service');
     return this.watchlist.readMatchReceipt(this.requireTenant(payload),WatchlistMatchReceiptRequestSchema.parse(payload.body));

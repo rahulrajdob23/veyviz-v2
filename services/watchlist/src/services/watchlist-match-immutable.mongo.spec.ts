@@ -1,3 +1,5 @@
+import {WatchlistDomainController} from '../domains/watchlist/watchlist.controller';
+import {WatchlistDomainService} from '../domains/watchlist/watchlist.service';
 import {randomUUID} from 'node:crypto';
 import {watchlistClassificationHash} from '../dto/watchlist-match-receipt.dto';
 import {createConnection,type Connection,type Model} from 'mongoose';
@@ -58,20 +60,31 @@ const uri=process.env.WATCHLIST_INTEGRATION_MONGO_URI;
     expect(await model.countDocuments({tenantId:'tenant-a'})).toBe(0);expect(lpush).not.toHaveBeenCalled();
   });
   it('reads only an exact newly committed tenant and camera classification receipt',async()=>{
+    const old=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN='receipt-test-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const service=Object.create(WatchlistDomainService.prototype) as WatchlistDomainService;
+    Reflect.set(service,'watchlist',{readMatchReceipt:(tenant:string,request:Parameters<WatchlistStore['readMatchReceipt']>[1])=>store.readMatchReceipt(tenant,request)});
+    const controller=new WatchlistDomainController(service);
+    const read=(tenantId:string,body:Parameters<WatchlistStore['readMatchReceipt']>[1],internalToken='receipt-test-token')=>controller.readMatchReceipt({tenantId,body,internalToken});
+    try {
     await store.ingestAlertMatch('tenant-a',input);
     const request={alertId:input.alertId,cameraResourceId:input.cameraResourceId,expectedHash:watchlistClassificationHash('tenant-a',input)};
-    const receipt=await store.readMatchReceipt('tenant-a',request);
+    const receipt=await read('tenant-a',request);
     expect(receipt).toMatchObject({tenantId:'tenant-a',classification:input,bodyHash:request.expectedHash});
+    await expect(read('tenant-a',request,'wrong')).rejects.toThrow('invalid internal token');
     expect(await store.ingestAlertMatch('tenant-a',input)).toBe('already_projected');
-    expect(await store.readMatchReceipt('tenant-a',request)).toEqual(receipt);
-    expect(await store.readMatchReceipt('tenant-b',request)).toBeNull();
-    expect(await store.readMatchReceipt('tenant-a',{...request,cameraResourceId:'camera-b'})).toBeNull();
-    expect(await store.readMatchReceipt('tenant-a',{...request,expectedHash:'0'.repeat(64)})).toBeNull();
+    expect(await read('tenant-a',request)).toEqual(receipt);
+    expect(await read('tenant-b',request)).toBeNull();
+    expect(await read('tenant-a',{...request,cameraResourceId:'camera-b'})).toBeNull();
+    expect(await read('tenant-a',{...request,expectedHash:'0'.repeat(64)})).toBeNull();
     await model.updateOne({tenantId:'tenant-a',matchId:input.alertId},{$set:{'match.cameraResourceId':'camera-b','match.cameraId':'camera-b'}}).exec();
     const changed={...input,cameraResourceId:'camera-b'};
-    expect(await store.readMatchReceipt('tenant-a',{...request,cameraResourceId:'camera-b',expectedHash:watchlistClassificationHash('tenant-a',changed)})).toBeNull();
+    expect(await read('tenant-a',{...request,cameraResourceId:'camera-b',expectedHash:watchlistClassificationHash('tenant-a',changed)})).toBeNull();
+    await model.updateOne({tenantId:'tenant-a',matchId:input.alertId},{$set:{'match.cameraResourceId':input.cameraResourceId,'match.cameraId':input.cameraResourceId}}).exec();
+    expect(await read('tenant-a',request)).toEqual(receipt);
     await model.updateOne({tenantId:'tenant-a',matchId:input.alertId},{$unset:{classificationVersion:1}}).exec();
-    expect(await store.readMatchReceipt('tenant-a',request)).toBeNull();
+    expect(await read('tenant-a',request)).toBeNull();
+    } finally {if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
   });
 
 });

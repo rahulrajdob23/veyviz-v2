@@ -303,6 +303,7 @@
     "watchlist.get": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.ingest_alert_match": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.list": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
+    "watchlist.match.receipt.read.v1": "Audited internal Watchlist owner receipt receiver in services/watchlist/src/domains/watchlist/watchlist.controller.ts; requires the service token and exact tenant, camera and immutable classification hash. No wired Alerts caller or API Gateway sender exists yet; this registration does not establish a completed event adapter or customer workflow.",
     "watchlist.match_threshold.resolve": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.policy.get": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.policy.update": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
