@@ -41,7 +41,7 @@ import {AlertsIncidentChangeEntity,AlertsIncidentChangeSchema,AlertsIncidentChan
 import {AlertsOutboxStore,ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema} from '../workflow/alerts-outbox.store';
 import {AlertTypesService} from '../services/alert-types.service';
 import {ruleEpisodeEventId,RuleEpisodeOpenSchema} from '../dto/rule-episode.dto';
-import {of,throwError,map} from 'rxjs';
+import {of,throwError,map,isObservable} from 'rxjs';
 import {RuleMilestoneV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {ConfiguredPolicyCut} from './configured-policy-cut';
 import {PreparedPolicyMilestone} from './prepared-policy-milestone';
@@ -286,7 +286,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     Reflect.set(client,'send',(pattern:{cmd:string},payload:unknown)=>{
       if(pattern.cmd===RULE_ACTIONABLE_PIN_COMMANDS.acquire&&++acquires===2){
         if(fault==='unknown')return throwError(()=>new Error('fixture_unknown_pin_reply'));
-        return Reflect.apply(original,client,[pattern,payload]).pipe(map((response:any)=>{const pin={...response.data,issuedAt:response.data.issuedAt+1};return {data:{...pin,pinHash:ruleActionablePinHash(pin)}};}));
+        const observed=Reflect.apply(original,client,[pattern,payload]);if(!isObservable(observed))throw new Error('fixture_pin_response_not_observable');
+        return observed.pipe(map((response:any)=>{const pin={...response.data,issuedAt:response.data.issuedAt+1};return {data:{...pin,pinHash:ruleActionablePinHash(pin)}};}));
       }
       return Reflect.apply(original,client,[pattern,payload]);
     });

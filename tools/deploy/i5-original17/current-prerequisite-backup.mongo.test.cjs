@@ -6,7 +6,20 @@ const {buildCurrentBackupJob,canonical,hash}=require('./current-prerequisite-bac
 const build=process.env.BUILD_ID||'',container='i5-prereq-mongo-'+build,backup='/workspace/i5-prereq-backup-'+build;
 const mongoImage='mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243';
 const cloudImage='gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0';
-function docker(args,input){const actual=args[0]==='run'?['run','--label','i5.prerequisite.fixture='+build,...args.slice(1)]:args;const x=cp.spawnSync('docker',actual,{input,encoding:'utf8',timeout:120000,maxBuffer:4*1024*1024});if(x.status!==0)throw Error('FIXTURE_DOCKER_COMMAND_FAILED: '+String(x.status));return x.stdout.trim();}
+let failureSequence=0;
+function captureFailure(args,result){
+ if(process.env.I5_DISPOSABLE_SYNTHETIC_DIAGNOSTIC!=='true')return;
+ const dir='/workspace/artifacts/i5-current-prerequisite-source',owner='/workspace/i5-prereq-owner-'+build;
+ assert.match(build,/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);
+ assert(fs.lstatSync(dir).isDirectory()&&!fs.lstatSync(dir).isSymbolicLink());assert.equal(fs.realpathSync(dir),dir);
+ assert(fs.lstatSync(owner).isFile()&&!fs.lstatSync(owner).isSymbolicLink());assert.equal(fs.readFileSync(owner,'utf8'),build);
+ assert(++failureSequence<=32,'FIXTURE_DIAGNOSTIC_LIMIT');
+ const script=String(args[args.length-1]||''),stage=script.includes('restore --dir=')?'restore':script.includes('mongodb.archive.gz')?'archive':args[0]==='run'?'simulated-download':'fixture-command';
+ const tail=value=>Buffer.from(String(value||''),'utf8').subarray(-8192).toString('utf8');
+ const report={kind:'i5-disposable-synthetic-docker-failure-v1',sourceFixtureOnly:true,runtimeAcceptance:false,stage,status:Number.isInteger(result.status)?result.status:null,stdout:tail(result.stdout),stderr:tail(result.stderr)};
+ fs.writeFileSync(path.join(dir,'synthetic-docker-failure-'+String(failureSequence).padStart(2,'0')+'.json'),JSON.stringify(report)+'\n',{flag:'wx',mode:0o600});
+}
+function docker(args,input){const actual=args[0]==='run'?['run','--label','i5.prerequisite.fixture='+build,...args.slice(1)]:args;const x=cp.spawnSync('docker',actual,{input,encoding:'utf8',timeout:120000,maxBuffer:4*1024*1024});if(x.status!==0){captureFailure(args,x);throw Error('FIXTURE_DOCKER_COMMAND_FAILED: '+String(x.status));}return x.stdout.trim();}
 function assertOwner(){assert.match(build,/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/);const a=JSON.parse(docker(['inspect',container]));assert.equal(a.length,1);const c=a[0];assert.equal(c.Config.Labels['i5.prerequisite.fixture'],build);assert.equal(c.Config.Image,mongoImage);assert.equal(c.HostConfig.NetworkMode,'none');const m=c.Mounts.filter(x=>x.Destination==='/backup');assert.equal(m.length,1);assert.equal(m[0].Type,'bind');assert.equal(m[0].Source,backup);assert.equal(fs.realpathSync(backup),backup);}
 function inside(args,input){assertOwner();const rest=[...args],options=[];if(rest[0]==='--user')options.push(rest.shift(),rest.shift());while(rest[0]==='-e')options.push(rest.shift(),rest.shift());return docker(['exec','-i',...options,container,...rest],input);}
 function ownWork(){inside(['chown','-R','999:999','/backup']);}

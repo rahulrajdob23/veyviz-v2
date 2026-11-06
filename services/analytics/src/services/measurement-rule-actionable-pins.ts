@@ -91,7 +91,7 @@ export class MeasurementRuleActionablePins{
         if(!head||head.active!==true)throw unavailable();const checkpoint=verifiedRuleCheckpoint(head.checkpoint);
         if(checkpoint.tenantId!==operation.tenantId||checkpoint.registryId!==expected.registryId||checkpoint.ruleId!==expected.ruleId||
           head.streamGeneration!==checkpoint.streamGeneration||head.decisionThrough!==checkpoint.decisionThrough||
-          (retained?ruleEpisodeHash(head.currentActionablePin)!==ruleEpisodeHash(marker(retained)):head.currentActionablePin!==undefined))throw unavailable();
+          (retained?(!head.currentActionablePin||ruleEpisodeHash(head.currentActionablePin)!==ruleEpisodeHash(marker(retained))):head.currentActionablePin!==undefined))throw unavailable();
         return {head,checkpoint};
       };
       for(const expected of operation.heads){
@@ -100,7 +100,7 @@ export class MeasurementRuleActionablePins{
           checkpoint.episodeId!==expected.episodeId||checkpoint.streamGeneration!==expected.streamGeneration||
           checkpoint.decisionThrough!==expected.decisionThrough||checkpoint.checkpointId!==expected.checkpointId||checkpoint.payloadHash!==expected.checkpointHash||
           head.streamGeneration!==checkpoint.streamGeneration||head.decisionThrough!==checkpoint.decisionThrough||
-          (retained?ruleEpisodeHash(head.currentActionablePin)!==ruleEpisodeHash(marker(retained)):head.currentActionablePin!==undefined))throw unavailable();
+          (retained?(!head.currentActionablePin||ruleEpisodeHash(head.currentActionablePin)!==ruleEpisodeHash(marker(retained))):head.currentActionablePin!==undefined))throw unavailable();
         rows.set(ruleKey(expected),{row:head,identity:barrierIdentity(checkpoint)});checkpoints.push(checkpoint);
       }
       const history:RuleImmutableOccurrenceEvidenceV1[]=[],writerBarrierHeads:WriterBarrierHead[]=[];

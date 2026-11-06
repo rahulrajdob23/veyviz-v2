@@ -818,7 +818,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const diagnose=scheduleBeforeFinal&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true';
     let prior:any,dueAt:number|undefined,finalOffset=3020;
     if(diagnose){prior=await native.model('MeasurementRuleCheckpoint').findOne({tenantId,registryId,ruleId:'native-rule'}).lean().exec();dueAt=(await state()).dueAt;}
-    if(scheduleBeforeFinal)await advanceToPersistedTimerDue(await state());
+    if(scheduleBeforeFinal){
+      const due=(await state()).dueAt;if(typeof due!=='number'||!Number.isSafeInteger(due)||due-start>300000)throw new Error('fixture_timer_due_missing');
+      // Keep genuine observations within the configured 2-second continuity gap while the persisted timer matures.
+      for(let offset=3020;offset<due-start;offset+=1000)await native.fresh(offset);
+      await advanceToPersistedTimerDue(await state());
+    }
     finalOffset=scheduleBeforeFinal?Math.max(3020,now-start):3020;await native.fresh(finalOffset);await timer();
     const row=await rows().findOne({tenantId,kind:'actionable','data.kind':'stage'}).lean().exec();
     if(!row&&diagnose)try{
