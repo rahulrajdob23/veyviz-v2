@@ -65,6 +65,7 @@ function verifyInflightRequest({descriptor,requestBytes,provider,buildId}) {
 function verifyInflightEvidence({descriptor,requestBytes,provider,archiveMetadata,proofBytes,proofMetadata,workloads,expectedJobsBytes,expectedIndexBytes,indexReadbackBytes,buildId}) {
  const expectedJobs=parsePinned(expectedJobsBytes,descriptor.expectedJobs.sha256,'I5_CURRENT_EXPECTED_JOBS'),expectedIndexReadback=parsePinned(expectedIndexBytes,descriptor.expectedIndexReadback.sha256,'I5_CURRENT_EXPECTED_INDEXES');
  verifyInflightRequest({descriptor,requestBytes,provider,buildId});
+ const request=parsePinned(requestBytes,descriptor.producer.request.sha256,'I5_CURRENT_REQUEST');
  assert(Array.isArray(workloads?.items),'I5_CURRENT_WORKLOADS_REQUIRED');
  const jobs=verifyEvidenceCore({descriptor,request,provider,archiveMetadata,proofBytes,proofMetadata,workloads,expectedJobs,expectedIndexReadback,indexReadbackBytes,finishAt:Date.now()});
  return {kind:'i5-current-prerequisite-inflight-evidence-v1',runtimeAcceptance:false,runId:descriptor.runId,producerId:buildId,jobs};
