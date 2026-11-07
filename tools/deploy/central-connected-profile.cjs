@@ -17,6 +17,7 @@ const RESOURCE_IDS=new Set([
  'manifest/Deployment/operations-ledger-service',
  'manifest/ConfigMap/operations-ledger-config',
  'manifest/NetworkPolicy/policy-coverage-gateway-ingress-from-analytics',
+ 'manifest/NetworkPolicy/alerts-ingress-boundary',
  'manifest/NetworkPolicy/device-identity-service-boundary',
  'manifest/NetworkPolicy/redis-publisher-lifecycle-service-boundary',
  'hooks/Job/mongodb-index-migrations',

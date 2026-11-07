@@ -95,3 +95,13 @@ for(const role of ['iam','indexes','recovery'])for(const [field,value] of [['bas
 });
 
 test('refuses the obsolete three-step image recipe from a valid policy',()=>{const f=fixture();f.policy.images['alerts-service'].qualifiedStepIds=['verify-release-provenance','buildx','alerts-service'];assert.throws(()=>m.validatePolicy(f.policy,hash(f.policy)),/CENTRAL_IMAGE_RECIPE_CHANGED/);});
+
+test('Alerts ingress update requires the exact existing policy and its reviewed preimage',()=>{
+ const f=fixture(),before={apiVersion:'networking.k8s.io/v1',kind:'NetworkPolicy',metadata:{name:'alerts-ingress-boundary',namespace:'veyviz-staging'},spec:{podSelector:{matchLabels:{'veyviz.io/service-pack':'alerts'}},policyTypes:['Ingress'],ingress:[{from:[{podSelector:{matchLabels:{'app.kubernetes.io/name':'analytics-service'}}}],ports:[{port:7001,protocol:'TCP'}]}]}};
+ const after=clone(before);after.spec.ingress[0].from.push({podSelector:{matchLabels:{'app.kubernetes.io/name':'device-identity-service'}}});
+ const row={part:'manifest',kind:'NetworkPolicy',name:'alerts-ingress-boundary',beforeSha256:hash(before),afterSha256:hash(after),after};f.policy.resourceDeltas.push(row);f.before.manifest.push(before);
+ m.validatePolicy(f.policy,hash(f.policy));const configured=m.configurationParts(f.before,f.policy);assert.deepEqual(configured.manifest.find(x=>x.kind==='NetworkPolicy'&&x.metadata.name===row.name),after);
+ const stale=clone(f.before);stale.manifest.at(-1).spec.ingress[0].ports[0].port=7012;assert.throws(()=>m.configurationParts(stale,f.policy),/CENTRAL_RESOURCE_PREIMAGE_BYTES_CHANGED/);
+ row.beforeSha256=null;assert.throws(()=>m.validatePolicy(f.policy,hash(f.policy)),/CENTRAL_UNREVIEWED_RESOURCE_CREATION/);row.beforeSha256=hash(before);
+ row.name='another-alerts-policy';row.after.metadata.name=row.name;row.afterSha256=hash(row.after);assert.throws(()=>m.validatePolicy(f.policy,hash(f.policy)),/CENTRAL_RESOURCE_IDENTITY_REFUSED/);
+});
