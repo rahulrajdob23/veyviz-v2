@@ -22,14 +22,15 @@ case "$phase" in
   owned || exit 1
   ( set -euo pipefail; [[ "$(cat "$out/dependencies.status")" = 0 ]]; export PATH="/workspace/helm-tools/linux-amd64:$PATH"
    for item in live-index index source-cutover profile; do
-    case "$item" in live-index) file=tools/deploy/central-prerequisite-live-index.test.cjs; expected=1;; index) file=tools/deploy/central-prerequisite-index.test.cjs; expected=8;; source-cutover) file=tools/deploy/source-cutover-indexes.test.mjs; expected=2;; profile) file=tools/deploy/central-connected-profile.test.cjs; expected=60;; esac
+    case "$item" in live-index) file=tools/deploy/central-prerequisite-live-index.test.cjs; expected=1;; index) file=tools/deploy/central-prerequisite-index.test.cjs; expected=8;; source-cutover) file=tools/deploy/source-cutover-indexes.test.mjs; expected=2;; profile) file=tools/deploy/central-connected-profile.test.cjs; expected=61;; esac
     node --test --test-reporter=tap "$file" >"$private/$item.tap" 2>&1
     node -e 'const fs=require("fs"),a=require("assert/strict"),s=fs.readFileSync(process.argv[1],"utf8"),n=Number(process.argv[2]);for(const [k,v] of [["tests",n],["pass",n],["fail",0],["skipped",0],["todo",0]]){const m=[...s.matchAll(new RegExp("^# "+k+" ([0-9]+)\\s*$","gm"))];a.equal(m.length,1);a.equal(Number(m[0][1]),v)}' "$private/$item.tap" "$expected"
    done
    for title in 'fresh post-Ledger baseline passes only with coherently rebound policy and admission' 'fresh baseline refuses old admission revision and old values hash separately' 'fresh baseline refuses the old source permit revision even with a reviewed new policy hash' 'refuses the obsolete three-step image recipe from a valid policy'; do grep -Fx "# Subtest: $title" "$private/profile.tap" >/dev/null; done
    for revision in 0 -1 1.5 9007199254740992 265 null; do grep -Fx "# Subtest: rejects malformed central baseline revision $revision" "$private/profile.tap" >/dev/null; done
    for role in iam indexes recovery; do for field in baselineRevision baselineSha256; do grep -Fx "# Subtest: fresh baseline refuses old $role $field from a valid admission" "$private/profile.tap" >/dev/null; done; done
-   printf '%s\n' '{"kind":"central-index-focused-check-v1","liveIndexTests":1,"indexTests":8,"sourceCutoverTests":2,"profileTests":60,"passed":71,"skipped":0,"todo":0,"runtimeAcceptance":false}' >"$out/counts.json"
+   grep -Fx "# Subtest: Alerts ingress update requires the exact existing policy and its reviewed preimage" "$private/profile.tap" >/dev/null
+   printf '%s\n' '{"kind":"central-index-focused-check-v1","liveIndexTests":1,"indexTests":8,"sourceCutoverTests":2,"profileTests":61,"passed":72,"skipped":0,"todo":0,"runtimeAcceptance":false}' >"$out/counts.json"
   ) >"$private/tests.log" 2>&1
   printf %s "$?" >"$out/tests.status" ;;
  boundary-tests)
