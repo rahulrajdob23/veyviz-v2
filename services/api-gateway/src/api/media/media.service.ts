@@ -1,5 +1,5 @@
 import {expandPermissionAliases} from '../../auth/permission-aliases';
-import {ALERT_INGEST_CAMERA_PREFLIGHT_COMMAND,AlertIngestCameraPreflightResultSchema} from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';
+import {AlertIngestCameraPreflightResultSchema} from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';
 import {
   BadRequestException,
   ForbiddenException,
@@ -139,7 +139,7 @@ export class MediaService {
       if(inline.some(value=>typeof value==='string'&&value.trim().toLowerCase().startsWith('data:')))throw new BadRequestException('alert_ingest_inline_media_unavailable');
       let preflight:ReturnType<typeof AlertIngestCameraPreflightResultSchema.parse>;
       try{preflight=AlertIngestCameraPreflightResultSchema.parse(await sendNestTcpInternalRpc(this.alertsClient,{
-        command:ALERT_INGEST_CAMERA_PREFLIGHT_COMMAND,tenantId,payload:withInternalToken({tenantId,body:dto}),
+        command:'alerts.ingest.camera.preflight.v1',tenantId,payload:withInternalToken({tenantId,body:dto}),
       },{timeoutMs:5000}));}catch{throw new ForbiddenException('alert_ingest_forbidden');}
       if(preflight.tenantId!==tenantId)throw new ForbiddenException('alert_ingest_forbidden');
       let permissions:string[];try{permissions=await this.permissionsResolver.resolvePermissions(tenantId,'client',user.sub,{cameraId:preflight.canonicalRegistryId,...(caller.sourceIp?{sourceIp:caller.sourceIp}:{})});}catch{throw new ForbiddenException('alert_ingest_forbidden');}
