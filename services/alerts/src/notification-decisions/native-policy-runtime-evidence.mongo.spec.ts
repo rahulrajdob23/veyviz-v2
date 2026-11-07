@@ -1,3 +1,4 @@
+import {ResponsePolicyResultV1Schema} from '@veyviz/contracts/dist/response-policy-result-v1';
 import {registerVisitNativeCases} from './visit-follow-up.native.cases';
 import {CaptureClockChallengeSchema,CaptureClockReceiptSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
 import {VisitFollowUpBindingOwner} from './visit-follow-up-binding.owner';
@@ -1628,8 +1629,10 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         assignmentCalls++;const result=await domain.assignStaffTask(tenant,body);if(firstAssignment)expect(result).toEqual(firstAssignment);else firstAssignment=structuredClone(result);return result;});
       if(variant==='verify_two_sources'){
         const stateBefore=await state(),incidentA=stateBefore.facts.find(f=>f.kind==='rule'&&f.registryId===registryId)?.incidentId,incidentB=stateBefore.facts.find(f=>f.kind==='rule'&&f.registryId==='resource-b')?.incidentId;
-        if(!incidentA||!incidentB)throw new Error('fixture_staff_incident_missing');expect(stage.incidentIds).toEqual([incidentA,incidentB]);
-        const keys=stage.incidentIds.map(id=>policyHash([id,stage.caseId,stage.stageId]));
+        if(!incidentA||!incidentB)throw new Error('fixture_staff_incident_missing');
+        const retainedDecision=ResponsePolicyResultV1Schema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'response-result-decision',key:stage.id}).lean().exec())?.data);
+        expect(retainedDecision.decisionId).toBe(stage.id);expect(retainedDecision.incidentIds).toHaveLength(2);expect(new Set(retainedDecision.incidentIds)).toEqual(new Set([incidentA,incidentB]));
+        const [firstIncident,secondIncident]=retainedDecision.incidentIds,keys=retainedDecision.incidentIds.map(id=>policyHash([id,stage.caseId,stage.stageId]));
         const snapshot=async(session?:import('mongoose').ClientSession)=>{
           const views=await rows().find({tenantId,policyId:selected.policyId,kind:'incident-response',key:{$in:keys}}).sort({key:1}).session(session??null).lean().exec();
           const generation=await connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(session??null).lean().exec();
@@ -1642,9 +1645,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         const realFence=port.fence.bind(port),realChanged=port.changed.bind(port);let calls=0,preReceipt:Awaited<ReturnType<typeof snapshot>>|undefined,firstActuallyWritten=false,faultApplied=false;
         const fenceSpy=jest.spyOn(port,'fence').mockImplementation(async(tx,event)=>{calls++;if(calls===2&&tx.session)preReceipt=await snapshot(tx.session);return realFence(tx,event);});
         const changeSpy=jest.spyOn(port,'changed').mockImplementation(async(tx,event,id,cameras)=>{
-          if(id===incidentB){faultApplied=true;throw new Error('fixture_second_notice_failure');}
+          if(id===secondIncident){faultApplied=true;throw new Error('fixture_second_notice_failure');}
           await realChanged(tx,event,id,cameras);
-          if(id===incidentA&&preReceipt&&tx.session){const inside=await snapshot(tx.session),a=inside.views.find(row=>row.key===keys[0]),b=inside.views.find(row=>row.key===keys[1]);
+          if(id===firstIncident&&preReceipt&&tx.session){const inside=await snapshot(tx.session),a=inside.views.find(row=>row.key===keys[0]),b=inside.views.find(row=>row.key===keys[1]);
             firstActuallyWritten=!!a?.data?.view?.task&&!b?.data?.view?.task&&inside.receipt===preReceipt.receipt+1&&inside.history.length===preReceipt.history.length+1&&inside.generation===preReceipt.generation+1&&inside.notices.length===preReceipt.notices.length+1;}
         });
         try{const failed=await staff.dispatchDue();expect(failed).toMatchObject({publishedCount:0,failedCount:1});}finally{changeSpy.mockRestore();fenceSpy.mockRestore();}
