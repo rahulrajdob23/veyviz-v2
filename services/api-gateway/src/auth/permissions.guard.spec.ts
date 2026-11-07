@@ -1057,6 +1057,11 @@ describe('PermissionsGuard', () => {
         },
         incidentModel: {
           findOne: (filter: { tenantId: string; id: string }) => query(filter.tenantId === incident.tenantId && filter.id === incident.id ? incident : null),
+          aggregate: (pipeline: Array<{ $match?: { tenantId: string; id: string; cameraId: { $in: string[] } } }>) => {
+            const match = pipeline[0].$match;
+            expect(match).toEqual({ tenantId: tenant, id: 'incident-a', cameraId: { $in: cameras } });
+            return { exec: async () => match && match.tenantId === incident.tenantId && match.id === incident.id && match.cameraId.$in.includes(incident.cameraId) ? [incident] : [] };
+          },
           updateMany: () => ({ exec: async () => ({ modifiedCount: 0 }) }),
         },
       }) as AlertsOwner;
