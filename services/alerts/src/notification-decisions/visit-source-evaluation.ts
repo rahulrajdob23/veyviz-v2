@@ -71,7 +71,7 @@ export class VisitSourceEvaluation{
      const coverage={current:async({policy,fact}:{policy:typeof snapshot.policy;fact:VerifiedInput['fact']})=>fact.status==='observed_interval'?this.health?.coverage(policy,fact):native.coverage.get(fact.id)};
      const checkpoint={current:async(request:{tenantId:string;registryId:string;ruleId:string;episodeId:string})=>this.native.currentCheckpoint(native,request)};
      const service=new ResponsePolicyService(store,authority,coverage,checkpoint,Date.now,(inner,fact)=>this.native.captureInSession(inner,native,fact),
-      (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
+      (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection,this.native.sourceReader()).record(inner,policy,state,facts),
       async inner=>this.native.effectiveLedgerRootsInSession(inner,native),undefined,async inner=>this.native.predicateProofsInSession(inner,native));
      return service.consumeExternalFact(tenantId,policyId,`visit-evidence:${key}`);
     }));

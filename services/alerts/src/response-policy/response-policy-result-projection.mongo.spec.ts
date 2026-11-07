@@ -52,23 +52,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   await expect(store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx))).rejects.toThrow('response_result_projection_unavailable');
   expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(0);
  });
- it('enqueues one real native staff opening and rolls it back with the decision',async()=>{
-  const e=example();e.p.followUp={workflow:'operations_ledger',workflowId:'workflow',taskPolicyRevision:'1',ownerId:'staff',verificationRequired:true};
-  e.fact.kind='rule';e.state.facts=[e.fact];await seed(e);
-  await connection.model(AlertIncidentEntity.name).updateOne({id:'incident-b'},{$set:{lifecycle:'rule_episode',ruleId:e.fact.sourceId,episodeId:e.fact.episodeId}});
-  await connection.model(AlertEntity.name).updateOne({id:'event-b'},{$set:{ruleEpisodeOperation:'open','payload.aiRule':{ruleId:e.fact.sourceId,episodeId:e.fact.episodeId}}});
-  await expect(store.transaction(e.p.tenantId,e.p.policyId,async tx=>{await committed(e,tx);throw new Error('abort-staff');})).rejects.toThrow('abort-staff');
-  expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(0);
-  await connection.model(AlertIncidentEntity.name).updateOne({id:'incident-b'},{$unset:{lifecycle:1}});
-  await expect(store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx))).rejects.toThrow('response_policy_follow_up_source_unavailable');
-  expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(0);
-  await connection.model(AlertIncidentEntity.name).updateOne({id:'incident-b'},{$set:{lifecycle:'rule_episode'}});
-  await store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx));
-  const outbox=connection.model(ALERTS_OUTBOX_MODEL);expect(await outbox.findOne({eventType:RESPONSE_POLICY_STAFF_EVENT}).lean()).toMatchObject({aggregateId:e.action.id,
-    payload:{decisionId:e.action.id,sourceEventId:'source-coordinate-b',openingAlertId:'event-b',registryId:'camera-b'}});
-  await store.transaction(e.p.tenantId,e.p.policyId,tx=>projection.record(tx,e.p,e.state,[e.action]));
-  expect(await outbox.countDocuments({eventType:RESPONSE_POLICY_STAFF_EVENT})).toBe(1);
- });
+ it('holds a native staff opening when actual SOURCE owner evidence is absent',async()=>{
+   const e=example();e.p.followUp={workflow:'operations_ledger',workflowId:'workflow',taskPolicyRevision:'1',ownerId:'staff',verificationRequired:true};
+   e.fact.kind='rule';e.state.facts=[e.fact];await seed(e);
+   await connection.model(AlertIncidentEntity.name).updateOne({id:'incident-b'},{$set:{lifecycle:'rule_episode',ruleId:e.fact.sourceId,episodeId:e.fact.episodeId}});
+   await connection.model(AlertEntity.name).updateOne({id:'event-b'},{$set:{ruleEpisodeOperation:'open','payload.aiRule':{ruleId:e.fact.sourceId,episodeId:e.fact.episodeId}}});
+   await expect(store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx))).rejects.toThrow('response_policy_follow_up_source_unavailable');
+   expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments()).toBe(0);
+  });
  it('records explicit case resolution while retaining the original explanation history',async()=>{const e=example();await seed(e);await store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx));
   e.state={...e.state,status:'closed',version:2,closedAt:T0+100};await store.transaction(e.p.tenantId,e.p.policyId,async tx=>{await tx.put('case',e.state.id,e.state);await projection.record(tx,e.p,e.state,[]);});
   expect(await connection.model(RESPONSE_POLICY_MODEL).findOne({kind:'incident-response'}).lean()).toMatchObject({data:{view:{state:'resolved'}}});

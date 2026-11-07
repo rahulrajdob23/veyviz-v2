@@ -1,3 +1,4 @@
+import {policyHash} from './response-policy.contract';
 import { readCurrentStaffDecision, ResponsePolicyStaffOutboxDispatcher } from './response-policy-staff-outbox-dispatcher';
 import { externalFact, policy, T0 } from './response-policy.test-fixtures';
 
@@ -13,20 +14,22 @@ it('requires one current committed rule decision and rejects withdrawn or unrela
     actionable: { id: 'decision', tenantId: 'tenant', policyId: configured.policyId, policyRevision: 1, stageId: 'medium', kind: 'stage', caseId: 'case', factIds: ['fact'] },
     'response-result-decision': { version: 1, decisionId: 'decision', tenantId: 'tenant', policyId: configured.policyId, policyRevision: 1, caseId: 'case', stageId: 'medium', state: 'active', severity: 'low', occurredAt: T0, policyName: 'Response', explanation: 'Reason', registryIds: ['camera-a'], incidentIds: ['incident'], facts: [{ id: 'fact', incidentId: 'incident', eventId: 'alert', registryId: 'camera-a', eventName: 'Entry', sourceAt: T0, confirmedAt: T0, originalSeverity: 'low' }] },
   };
+  const anchor={factId:'fact',originHash:'a'.repeat(64),joinHash:'b'.repeat(64),sourceCompletionHash:'c'.repeat(64)};rows['i4.staff-source-anchor']=anchor;let denySynthetic=false;
+  const syntheticAnchorReader=async()=>{if(denySynthetic)throw new Error('staff_decision_unavailable');return anchor;};
   const store = { transaction: async (_tenant: string, _policy: string, fn: (tx: unknown) => Promise<unknown>) => fn({ get: async (kind: string, key: string) => kind === 'verified-fact' && key === 'health' ? rows.health : rows[kind] ?? null }) };
-  await expect(readCurrentStaffDecision(store as never, event)).resolves.toMatchObject({ policyId: configured.policyId });
+  await expect(readCurrentStaffDecision(store as never, event,syntheticAnchorReader)).resolves.toMatchObject({ policyId: configured.policyId });
   const health = externalFact({ id: 'health', registryId: 'camera-a', incidentId: 'incident', sourceId: 'camera-health', episodeId: 'health-episode' });
   rows.health = health;
   (rows.case as any).facts.push(health); (rows.case as any).stages.medium.factIds.push('health'); (rows.actionable as any).factIds.push('health');
   (rows['response-result-decision'] as any).facts.push({ id: 'health', incidentId: 'incident', eventId: 'health-alert', registryId: 'camera-a', eventName: 'Camera loss', sourceAt: T0, confirmedAt: T0, originalSeverity: 'low' });
-  await expect(readCurrentStaffDecision(store as never, event)).resolves.toMatchObject({ policyId: configured.policyId });
-  rows.health = { ...health, kind: 'rule' };
+  await expect(readCurrentStaffDecision(store as never, event,syntheticAnchorReader)).resolves.toMatchObject({ policyId: configured.policyId });
+  denySynthetic=true;rows.health = { ...health, kind: 'rule' };
   (rows.case as any).facts[1] = rows.health;
-  await expect(readCurrentStaffDecision(store as never, event)).rejects.toThrow('staff_decision_unavailable');
-  rows.health = health; (rows.case as any).facts[1] = health;
-  await expect(readCurrentStaffDecision(store as never, { ...event, registryId: 'foreign' })).rejects.toThrow('staff_decision_unavailable');
+  await expect(readCurrentStaffDecision(store as never, event,syntheticAnchorReader)).rejects.toThrow('staff_decision_unavailable');
+  denySynthetic=false;rows.health = health; (rows.case as any).facts[1] = health;
+  await expect(readCurrentStaffDecision(store as never, { ...event, registryId: 'foreign' },syntheticAnchorReader)).rejects.toThrow('staff_decision_unavailable');
   rows.head = { enabled: false, revision: 1, publishedRevision: 1 };
-  await expect(readCurrentStaffDecision(store as never, event)).rejects.toThrow('staff_decision_unavailable');
+  await expect(readCurrentStaffDecision(store as never, event,syntheticAnchorReader)).rejects.toThrow('staff_decision_unavailable');
 });
 
 it('keeps malformed staff work in the durable failure path without calling the owner', async () => {
@@ -63,6 +66,8 @@ it('dispatches a committed verified opening and acknowledges only after the Ledg
   authority.validate.mockResolvedValueOnce(false);
   await expect(dispatcher.dispatchDue()).resolves.toMatchObject({ publishedCount: 0, failedCount: 1 });
   expect(assign).not.toHaveBeenCalled(); expect(rows['staff-follow-up-attempt']).toBeUndefined(); outbox.markFailed.mockClear();
+  // Legacy already-executing attempt: the old immutable request may be retried idempotently.
+  rows['staff-follow-up-attempt']={version:1,state:'executing',event,policy:configured,stageId:'medium',requestHash:policyHash([event,configured,'medium'])};
   await expect(dispatcher.dispatchDue()).resolves.toEqual({ claimedCount: 1, publishedCount: 1, failedCount: 0 });
   expect(assign).toHaveBeenCalledWith(configured, 'decision', 'camera-a', 'source');
   expect(rows['staff-follow-up-receipt']).toMatchObject({ eventId: 'ledger-event', taskCycleId: 'cycle' });

@@ -252,7 +252,7 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
       this.nativeOpening!.openingHealthCoverage?.(nativeInputs,fact):this.nativeOpening!.openingCoverage(nativeInputs,fact)}:undefined;
     const accept=async()=>RuleMilestoneReceiptV1Schema.parse(await new ResponsePolicyService(scoped,authority,coverage,undefined,Date.now,
       (tx,fact)=>new PolicyActionableCapture(this.connection,this.source).capture(tx,identity,fact),
-      (tx,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(tx,policy,state,facts),
+      (tx,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection,this.source).record(tx,policy,state,facts),
       this.nativeOpening?.openingEffectiveLedgerRootsInSession&&nativeInputs?async tx=>this.nativeOpening!.openingEffectiveLedgerRootsInSession!(tx,nativeInputs):undefined,undefined,
       this.nativeOpening?.openingPredicateProofsInSession&&nativeInputs?async tx=>this.nativeOpening!.openingPredicateProofsInSession!(tx,nativeInputs):undefined).acceptMilestone(policyId,milestone));
     if(this.nativeOpening){if(!nativeInputs)throw new ServiceUnavailableException('prepared_policy_native_opening_unavailable');

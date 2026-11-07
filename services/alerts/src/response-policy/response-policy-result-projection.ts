@@ -1,3 +1,5 @@
+import {staffSourceAnchor} from '../notification-decisions/staff-source-anchor';
+import type {MongoNotificationSourceOwner} from '../notification-decisions/source-owner/notification-source-owner';
 import {ServiceUnavailableException} from '@nestjs/common';
 import type {Connection,Model} from 'mongoose';
 import {z} from 'zod';
@@ -21,7 +23,7 @@ export class ResponsePolicyResultProjection{
   private readonly rows:Model<ResponsePolicyRecord>;private readonly incidents:Model<AlertIncidentEntity>;
   private readonly alerts:Model<AlertEntity>;private readonly generations:Model<AlertTriageGenerationEntity>;
   private readonly outbox:Model<AlertsWorkflowOutboxEntity>;
-  constructor(connection:Connection){
+  constructor(private readonly connection:Connection,private readonly source?:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.incidents=connection.model<AlertIncidentEntity>(AlertIncidentEntity.name);
     this.alerts=connection.model<AlertEntity>(AlertEntity.name);this.generations=connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);this.outbox=connection.model<AlertsWorkflowOutboxEntity>(ALERTS_OUTBOX_MODEL);
     if([this.rows,this.incidents,this.alerts,this.generations,this.outbox].some(model=>model.db!==connection))throw unavailable();
@@ -70,8 +72,10 @@ export class ResponsePolicyResultProjection{
         facts:selected.map(({sourceId:_source,episodeId:_episode,predicateIndex:_predicate,...fact})=>fact)});
       await tx.append('response-result-decision',actionable.id,view);await tx.append('response-result-history',actionable.id,view);
       if(policy.followUp&&actionable.kind==='stage'){
-        if(staffAnchors.length!==1)throw new ServiceUnavailableException('response_policy_follow_up_source_unavailable');
-        const {fact,source,incident}=staffAnchors[0],native=nativeOpeningSchema.safeParse(source.payload instanceof Map?source.payload.get('aiRule'):source.payload?.aiRule);
+        const anchor=await staffSourceAnchor(this.connection,this.source,tx,actionable),matches=staffAnchors.filter(item=>item.fact.id===anchor.factId);
+        if(matches.length!==1)throw new ServiceUnavailableException('response_policy_follow_up_source_unavailable');
+        await tx.append('i4.staff-source-anchor',actionable.id,anchor);
+        const {fact,source,incident}=matches[0],native=nativeOpeningSchema.safeParse(source.payload instanceof Map?source.payload.get('aiRule'):source.payload?.aiRule);
         if(fact.simulation||!fact.qualifiedAtOpen||incident.lifecycle!=='rule_episode'||incident.ruleId!==fact.sourceId||incident.episodeId!==fact.episodeId||
           source.ruleEpisodeOperation!=='open'||!native.success||native.data.ruleId!==fact.sourceId||native.data.episodeId!==fact.episodeId||
           !source.ruleEpisodeSourceEventId||![source.id,source.ruleEpisodeSourceEventId].includes(fact.openingSourceId))

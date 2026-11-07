@@ -177,7 +177,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
       inject: [getConnectionToken(), ResponsePolicyTopologyScope,ResponsePolicyRuntimeAdmission,ResponsePolicySourceOwner,NotificationRuntime],
       useFactory: (connection: Connection, topology: ResponsePolicyTopologyScope,runtime:ResponsePolicyRuntimeAdmission,sources:ResponsePolicySourceOwner,notificationRuntime:NotificationRuntime) =>
         new ResponsePolicyOwner(new MongoResponsePolicyStore(connection), new MongoResponsePolicyCatalog(connection), topology,runtime,sources,
-          (tx,policy,state,actionables)=>new ResponsePolicyResultProjection(connection).record(tx,policy,state,actionables),notificationRuntime.resolutionExecutionCapability()),
+          (tx,policy,state,actionables)=>new ResponsePolicyResultProjection(connection,notificationRuntime.healthSourceOwner()).record(tx,policy,state,actionables),notificationRuntime.resolutionExecutionCapability()),
     },
   ],
   exports:[MongoModule,AppService,ResponsePolicySourceOwner,AlertsOutboxStore,NotificationRuntime,PreparedPolicyOperation],

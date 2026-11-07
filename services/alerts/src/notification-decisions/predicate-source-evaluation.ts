@@ -116,7 +116,7 @@ export class PredicateSourceEvaluation{
      const healthProofs=await this.native.healthProofsFor(native),coverage={current:async({fact}:{fact:VerifiedInput['fact']})=>
        native.coverage.get(fact.id)??healthProofs.get(fact.id)};
      const evaluator=new ResponsePolicyService(scoped,authority,coverage,undefined,Date.now,(inner,fact)=>this.native.captureInSession(inner,native,fact),
-      (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
+      (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection,this.native.sourceReader()).record(inner,policy,state,facts),
       async inner=>this.native.effectiveLedgerRootsInSession(inner,native),undefined,async inner=>this.native.predicateProofsInSession(inner,native,issued));
      return evaluator.consumePredicateTransitionInSession(wrapped,snapshot.policy,issued.input,Date.now());
     }));

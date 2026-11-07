@@ -31,19 +31,21 @@ type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: 
     const view = { version: 1, decisionId: 'decision', tenantId: p.tenantId, policyId: p.policyId, policyRevision: 1, caseId: 'case', stageId: 'medium', state: 'active', severity: 'low', occurredAt: T0, policyName: 'Response', explanation: 'Reason', registryIds: ['camera-a'], incidentIds: ['incident'], facts: [{ id: 'fact', incidentId: 'incident', eventId: 'alert', registryId: 'camera-a', eventName: 'Entry', sourceAt: T0, confirmedAt: T0, originalSeverity: 'low' }] };
     await store.transaction(p.tenantId, p.policyId, async tx => { await tx.put('head', 'head', { revision: 1, publishedRevision: 1, enabled: true }); await tx.put('revision', '1', p); await tx.put('case', 'case', state); await tx.append('verified-fact', 'fact', fact); await tx.append('actionable', 'decision', action); await tx.append('response-result-decision', 'decision', view); });
     const app = { verifiedRuleEpisodeForTriage: jest.fn().mockResolvedValue({ registryId: 'camera-a', openingAlertId: 'alert', sourceEventId: 'source' }) }, authority = { validate: jest.fn().mockResolvedValue(true) }, workspace = { fence: jest.fn().mockResolvedValue(undefined), changed: jest.fn().mockResolvedValue(undefined) };
+    const syntheticAnchor={factId:'fact',originHash:'a'.repeat(64),joinHash:'b'.repeat(64),sourceCompletionHash:'c'.repeat(64)},syntheticAnchorReader=async()=>syntheticAnchor;
+    await store.transaction(p.tenantId,p.policyId,tx=>tx.append('i4.staff-source-anchor','decision',syntheticAnchor));
     await store.transaction(p.tenantId, p.policyId, tx => tx.put('head', 'head', { revision: 1, publishedRevision: 1, enabled: false }));
-    await expect(beginStaffDecision(store, event, app as never, authority as never, workspace, { currentForStaffHandoff: async () => true })).rejects.toThrow('staff_decision_unavailable');
+    await expect(beginStaffDecision(store, event, app as never, authority as never, workspace, { currentForStaffHandoff: async () => true },syntheticAnchorReader)).rejects.toThrow('staff_decision_unavailable');
     expect(app.verifiedRuleEpisodeForTriage).not.toHaveBeenCalled();
     await store.transaction(p.tenantId, p.policyId, tx => tx.put('head', 'head', { revision: 1, publishedRevision: 1, enabled: true }));
     let entered!: () => void, release!: () => void;
     const inside = new Promise<void>(resolve => { entered = resolve; }), barrier = new Promise<void>(resolve => { release = resolve; });
     const handoff = { currentForStaffHandoff: jest.fn(async () => { entered(); await barrier; return true; }) };
-    const begun = beginStaffDecision(store, event, app as never, authority as never, workspace, handoff);
+    const begun = beginStaffDecision(store, event, app as never, authority as never, workspace, handoff,syntheticAnchorReader);
     await inside;
     const withdrawal = store.transaction(p.tenantId, p.policyId, tx => tx.put('head', 'head', { revision: 1, publishedRevision: 1, enabled: false }));
     release(); const attempt = await begun; await withdrawal;
     expect(attempt.state).toBe('executing');
-    expect(await beginStaffDecision(store, event, app as never, authority as never, workspace, handoff)).toEqual(attempt);
+    expect(await beginStaffDecision(store, event, app as never, authority as never, workspace, handoff,syntheticAnchorReader)).toEqual(attempt);
     expect(app.verifiedRuleEpisodeForTriage).toHaveBeenCalledTimes(1);
   });
 

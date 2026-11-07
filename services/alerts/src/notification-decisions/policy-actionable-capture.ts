@@ -36,6 +36,52 @@ export class PolicyActionableCapture{
   constructor(connection:Connection,private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.store=new MongoNotificationDecisionStore(connection);
   }
+  /** Recheck the retained SOURCE, enrollment and configured opening without capturing anything. */
+  async verifyRetainedOpening(tx:PolicyTransaction,rawIdentity:PolicyProgressIdentity,rawFact:unknown){
+    const identity=PolicyProgressIdentitySchema.parse(rawIdentity),fact=ActionableFactSchema.parse(rawFact),session=tx.session;
+    if(!session?.inTransaction()||fact.kind!=='stage'||fact.tenantId!==identity.tenantId||fact.policyId!==identity.policyId||!fact.registryIds.includes(identity.registryId))throw unavailable();
+    const sourceScope={tenantId:identity.tenantId,policyId:sourceControlPolicyId(identity.tenantId)};
+    const snapshotRow=await this.rows.findOne({...sourceScope,kind:'i4.policy-candidates',key:identity.causalActionId}).session(session).lean().exec();
+    const completionRow=await this.rows.findOne({...sourceScope,kind:SOURCE_COMPLETION_KIND,key:identity.causalActionId}).session(session).lean().exec();
+    const persisted=await this.rows.findOne({tenantId:identity.tenantId,policyId:identity.policyId,kind:'actionable',key:fact.id}).session(session).lean().exec();
+    const policyRow=await this.rows.findOne({tenantId:identity.tenantId,policyId:identity.policyId,kind:'revision',key:String(fact.policyRevision)}).session(session).lean().exec();
+    const intakePolicy=`i4-configured-intake:${policyHash([identity.tenantId,identity.registryId,identity.actionId])}`;
+    const intake=await this.rows.findOne({tenantId:identity.tenantId,policyId:intakePolicy,kind:'i4.configured-action-intake',key:'receipt'}).session(session).lean().exec();
+    const decision=await this.rows.findOne({tenantId:identity.tenantId,policyId:intakePolicy,kind:'i4.configured-policy-decision',
+      key:policyHash([identity.decisionId,identity.causalActionId])}).session(session).lean().exec();
+    const snapshot=PolicyCandidateSnapshotSchema.safeParse(snapshotRow?.data),completion=SourceProducerCompletionSchema.safeParse(completionRow?.data),policy=ResponsePolicyV1Schema.safeParse(policyRow?.data),receipt=ConfiguredActionReceiptSchema.safeParse(intake?.data?.receipt);
+    if(!snapshot.success||!completion.success||!policy.success||!receipt.success||ruleEpisodeHash(persisted?.data)!==ruleEpisodeHash(fact)||
+      snapshot.data.tenantId!==identity.tenantId||snapshot.data.registryId!==identity.registryId||snapshot.data.causalActionId!==identity.causalActionId||
+      completion.data.tenantId!==identity.tenantId||completion.data.causalActionId!==identity.causalActionId||
+      policy.data.tenantId!==identity.tenantId||policy.data.policyId!==fact.policyId||policy.data.revision!==fact.policyRevision||
+      receipt.data.tenantId!==identity.tenantId||receipt.data.registryId!==identity.registryId||receipt.data.actionId!==identity.actionId||receipt.data.receiptHash!==identity.receiptHash||
+      !receipt.data.completions.some(row=>row.decisionId===identity.decisionId&&row.decisionHash===identity.decisionHash&&row.result==='true')||
+      decision?.data?.actionId!==identity.actionId||decision.data.receiptHash!==identity.receiptHash||decision.data.decisionId!==identity.decisionId||
+      decision.data.decisionHash!==identity.decisionHash||decision.data.result!=='true')throw unavailable();
+    const enrollment=[...snapshot.data.candidates,...snapshot.data.pinnedCases].filter(row=>row.policyId===fact.policyId&&row.revision===fact.policyRevision&&row.policyHash===policyHash(policy.data));
+    if(!enrollment.length||snapshot.data.pinnedCases.some(row=>row.policyId===fact.policyId)&&
+      !snapshot.data.pinnedCases.some(row=>row.policyId===fact.policyId&&row.revision===fact.policyRevision&&row.caseId===fact.caseId))throw unavailable();
+    const ref=completion.data.references.find(value=>value.kind==='source_actionable'&&value.registryId===identity.registryId);
+    if(!ref||ref.kind!=='source_actionable')throw unavailable();
+    const source=await this.source.readCurrentInSession(session,ref);
+    if(!source||source.tenantId!==identity.tenantId||source.registryId!==identity.registryId||source.causalActionId!==identity.causalActionId)throw unavailable();
+    for(const reference of completion.data.references){
+      if(reference.kind!=='source_actionable')throw unavailable();
+      const current=reference.id===ref.id?source:await this.source.readCurrentInSession(session,reference);
+      if(!current||current.tenantId!==source.tenantId||current.registryId!==source.registryId||current.eventId!==source.eventId||
+        current.incidentId!==source.incidentId||current.causalActionId!==source.causalActionId)throw unavailable();
+    }
+    const joins=await this.rows.find({tenantId:identity.tenantId,policyId:configuredDetectionPolicyId(identity.tenantId,identity.registryId,source.eventId),
+      kind:'i4.configured-effect-pending','data.status':'joined','data.join.sourceCausalActionId':identity.causalActionId,
+      'data.join.actionId':identity.actionId,'data.join.receiptHash':identity.receiptHash,'data.candidate.decisionId':identity.decisionId})
+      .limit(2).session(session).lean().exec();
+    if(joins.length!==1||joins[0].data?.join?.detectionId!==source.eventId||
+      joins[0].data?.join?.sourceCompletionHash!==ruleEpisodeHash(completion.data)||
+      joins[0].data?.candidate?.effectHash!==joins[0].data?.join?.effectHash||
+      !receipt.data.effects.some(effect=>effect.effectHash===joins[0].data?.join?.effectHash&&effect.decisionId===identity.decisionId&&
+        effect.ruleId===joins[0].data?.candidate?.ruleId&&effect.operation==='open'))throw unavailable();
+    return {identity,source,completion:completion.data,snapshot:snapshot.data,join:joins[0]};
+  }
   /** Timer path: recover the exact original stage, never invent a new SOURCE event. */
   async captureReminder(tx:PolicyTransaction,rawFact:unknown){
     const fact=ActionableFactSchema.parse(rawFact),session=tx.session;
@@ -77,46 +123,7 @@ export class PolicyActionableCapture{
     const current=await tx.get<{id:string;status:string;revision:number;stages:Record<string,{at:number}>}>('case',fact.caseId);
     if(!current||current.id!==fact.caseId||current.status!=='active'||current.revision!==fact.policyRevision||
       !current.stages[fact.stageId]||current.stages[fact.stageId].at!==fact.occurredAt)throw unavailable();
-    const sourceScope={tenantId:identity.tenantId,policyId:sourceControlPolicyId(identity.tenantId)};
-    const snapshotRow=await this.rows.findOne({...sourceScope,kind:'i4.policy-candidates',key:identity.causalActionId}).session(session).lean().exec();
-    const completionRow=await this.rows.findOne({...sourceScope,kind:SOURCE_COMPLETION_KIND,key:identity.causalActionId}).session(session).lean().exec();
-    const persisted=await this.rows.findOne({tenantId:identity.tenantId,policyId:identity.policyId,kind:'actionable',key:fact.id}).session(session).lean().exec();
-    const policyRow=await this.rows.findOne({tenantId:identity.tenantId,policyId:identity.policyId,kind:'revision',key:String(fact.policyRevision)}).session(session).lean().exec();
-    const intakePolicy=`i4-configured-intake:${policyHash([identity.tenantId,identity.registryId,identity.actionId])}`;
-    const intake=await this.rows.findOne({tenantId:identity.tenantId,policyId:intakePolicy,kind:'i4.configured-action-intake',key:'receipt'}).session(session).lean().exec();
-    const decision=await this.rows.findOne({tenantId:identity.tenantId,policyId:intakePolicy,kind:'i4.configured-policy-decision',
-      key:policyHash([identity.decisionId,identity.causalActionId])}).session(session).lean().exec();
-    const snapshot=PolicyCandidateSnapshotSchema.safeParse(snapshotRow?.data),completion=SourceProducerCompletionSchema.safeParse(completionRow?.data),policy=ResponsePolicyV1Schema.safeParse(policyRow?.data),receipt=ConfiguredActionReceiptSchema.safeParse(intake?.data?.receipt);
-    if(!snapshot.success||!completion.success||!policy.success||!receipt.success||ruleEpisodeHash(persisted?.data)!==ruleEpisodeHash(fact)||
-      snapshot.data.tenantId!==identity.tenantId||snapshot.data.registryId!==identity.registryId||snapshot.data.causalActionId!==identity.causalActionId||
-      completion.data.tenantId!==identity.tenantId||completion.data.causalActionId!==identity.causalActionId||
-      policy.data.tenantId!==identity.tenantId||policy.data.policyId!==fact.policyId||policy.data.revision!==fact.policyRevision||
-      receipt.data.tenantId!==identity.tenantId||receipt.data.registryId!==identity.registryId||receipt.data.actionId!==identity.actionId||receipt.data.receiptHash!==identity.receiptHash||
-      !receipt.data.completions.some(row=>row.decisionId===identity.decisionId&&row.decisionHash===identity.decisionHash&&row.result==='true')||
-      decision?.data?.actionId!==identity.actionId||decision.data.receiptHash!==identity.receiptHash||decision.data.decisionId!==identity.decisionId||
-      decision.data.decisionHash!==identity.decisionHash||decision.data.result!=='true')throw unavailable();
-    const enrollment=[...snapshot.data.candidates,...snapshot.data.pinnedCases].filter(row=>row.policyId===fact.policyId&&row.revision===fact.policyRevision&&row.policyHash===policyHash(policy.data));
-    if(!enrollment.length||snapshot.data.pinnedCases.some(row=>row.policyId===fact.policyId)&&
-      !snapshot.data.pinnedCases.some(row=>row.policyId===fact.policyId&&row.revision===fact.policyRevision&&row.caseId===fact.caseId))throw unavailable();
-    const ref=completion.data.references.find(value=>value.kind==='source_actionable'&&value.registryId===identity.registryId);
-    if(!ref||ref.kind!=='source_actionable')throw unavailable();
-    const source=await this.source.readCurrentInSession(session,ref);
-    if(!source||source.tenantId!==identity.tenantId||source.registryId!==identity.registryId||source.causalActionId!==identity.causalActionId)throw unavailable();
-    for(const reference of completion.data.references){
-      if(reference.kind!=='source_actionable')throw unavailable();
-      const current=reference.id===ref.id?source:await this.source.readCurrentInSession(session,reference);
-      if(!current||current.tenantId!==source.tenantId||current.registryId!==source.registryId||current.eventId!==source.eventId||
-        current.incidentId!==source.incidentId||current.causalActionId!==source.causalActionId)throw unavailable();
-    }
-    const joins=await this.rows.find({tenantId:identity.tenantId,policyId:configuredDetectionPolicyId(identity.tenantId,identity.registryId,source.eventId),
-      kind:'i4.configured-effect-pending','data.status':'joined','data.join.sourceCausalActionId':identity.causalActionId,
-      'data.join.actionId':identity.actionId,'data.join.receiptHash':identity.receiptHash,'data.candidate.decisionId':identity.decisionId})
-      .limit(2).session(session).lean().exec();
-    if(joins.length!==1||joins[0].data?.join?.detectionId!==source.eventId||
-      joins[0].data?.join?.sourceCompletionHash!==ruleEpisodeHash(completion.data)||
-      joins[0].data?.candidate?.effectHash!==joins[0].data?.join?.effectHash||
-      !receipt.data.effects.some(effect=>effect.effectHash===joins[0].data?.join?.effectHash&&effect.decisionId===identity.decisionId&&
-        effect.ruleId===joins[0].data?.candidate?.ruleId&&effect.operation==='open'))throw unavailable();
+    const {source,completion,snapshot,join}=await this.verifyRetainedOpening(tx,identity,fact);
     const transitionId=`policy-stage:${ruleEpisodeHash([identity.tenantId,fact.id])}`;
     const trigger=TriggerSchema.parse(transition?{version:1,tenantId:identity.tenantId,causalActionId:transitionId,
       kind:'scheduled_transition',transitionId,registryIds:fact.registryIds}:{version:1,tenantId:identity.tenantId,causalActionId:identity.causalActionId,
@@ -127,13 +134,13 @@ export class PolicyActionableCapture{
       if(transition)return !head||ruleEpisodeHash(head.trigger)===ruleEpisodeHash(trigger);
       if(!head||ruleEpisodeHash(head.trigger)!==ruleEpisodeHash(trigger)||!Array.isArray(head.references))return false;
       // The original SOURCE references must already be enrolled, with their exact immutable hashes.
-      return completion.data.references.every(expected=>head.references.some(value=>ruleEpisodeHash(value)===ruleEpisodeHash(expected)));
+      return completion.references.every(expected=>head.references.some(value=>ruleEpisodeHash(value)===ruleEpisodeHash(expected)));
     },assertCutInSession:async()=>false,current:async()=>null};
     const result=await new NotificationDecisionsService(this.store,authority).captureInSession(session,fact,trigger);
     if(result.occurrenceId!==occurrenceId(trigger))throw unavailable();
     await tx.append('i4.policy-actionable-origin',fact.id,{version:1,identity,parentId:fact.id,parentHash:ruleEpisodeHash(fact),
-      source:{policyId:joins[0].policyId,key:joins[0].key,causalActionId:identity.causalActionId},
-      sourceCompletionHash:ruleEpisodeHash(completion.data),joinHash:ruleEpisodeHash(joins[0].data),snapshotHash:ruleEpisodeHash(snapshot.data)});
+      source:{policyId:join.policyId,key:join.key,causalActionId:identity.causalActionId},
+      sourceCompletionHash:ruleEpisodeHash(completion),joinHash:ruleEpisodeHash(join.data),snapshotHash:ruleEpisodeHash(snapshot)});
     return {occurrenceId:result.occurrenceId,reference:actionableReference(fact),referenceKey:ownerReferenceKey(actionableReference(fact))};
   }
 }

@@ -74,7 +74,7 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
           assertCurrent:async(_tx,value)=>verified.includes(value)&&value.validUntil>Date.now()};
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
           (inner,actionable)=>new PolicyActionableCapture(this.connection,owners.source).captureReminder(inner,actionable),
-          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),undefined,this.resolutionCapability);
+          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection,this.runtime.timerOwners().source).record(inner,policy,state,facts),undefined,this.resolutionCapability);
         await evaluator.runPreparedTimerInSession(tx,operation,verified,Date.now());
         if(evidence.clockProof.validUntil<=Date.now()||!await check(session))throw unavailable();
       }),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000}));
@@ -111,7 +111,7 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
           assertCurrent:async(_tx,input)=>allInputs.includes(input)&&input.validUntil>Date.now()&&await check()};
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
           (inner,fact)=>owner.captureInSession(inner,evidence,fact),
-          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
+          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection,this.runtime.timerOwners().source).record(inner,policy,state,facts),
           owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined,this.resolutionCapability,owner.predicateProofsInSession?async inner=>{const current=await owner.predicateProofsInSession!(inner,evidence),entries=[...current].map(([id,proof])=>[id,proof.factHash,policyHash(proof)]).sort(([a],[b])=>a.localeCompare(b));
             if((entries.length?policyHash(entries):undefined)!==predicateProofHash)throw unavailable();return current;}:undefined);
         await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,allInputs,Date.now(),allCoverage));
@@ -135,7 +135,7 @@ export class PreparedPolicyTimer implements OnModuleInit,OnModuleDestroy{
           assertCurrent:async(_tx,input)=>allInputs.includes(input)&&input.validUntil>Date.now()&&await check(session)};
         const evaluator=new ResponsePolicyService(new MongoResponsePolicyStore(this.connection),authority,undefined,undefined,Date.now,
           (inner,fact)=>owner.captureInSession(inner,evidence,fact),
-          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection).record(inner,policy,state,facts),
+          (inner,policy,state,facts)=>new ResponsePolicyResultProjection(this.connection,this.runtime.timerOwners().source).record(inner,policy,state,facts),
           owner.effectiveLedgerRootsInSession?async inner=>{const current=await owner.effectiveLedgerRootsInSession!(inner,evidence);if(policyHash([...current].sort(([a],[b])=>a.localeCompare(b)))!==policyHash([...auxiliary.lineage].sort(([a],[b])=>a.localeCompare(b))))throw unavailable();return current;}:undefined,this.resolutionCapability,owner.predicateProofsInSession?async inner=>{const current=await owner.predicateProofsInSession!(inner,evidence),entries=[...current].map(([id,proof])=>[id,proof.factHash,policyHash(proof)]).sort(([a],[b])=>a.localeCompare(b));
             if((entries.length?policyHash(entries):undefined)!==predicateProofHash)throw unavailable();return current;}:undefined);
         await owner.runInSession(tx,evidence,wrapped=>evaluator.runPreparedTimerInSession(wrapped,operation,allInputs,Date.now(),allCoverage));

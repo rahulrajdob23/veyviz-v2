@@ -16,7 +16,8 @@ import {MeasurementV2OutboxService} from '../../../analytics/src/services/measur
 import {AnalyticsCoreController} from '../../../analytics/src/domains/analytics-core/analytics-core.controller';
 import {ConfiguredPolicyRecovery} from './configured-policy-recovery';
 import {ResponsePolicyTaskClosureOwner} from '../response-policy/response-policy-task-closure.owner';
-import {ResponsePolicyStaffOutboxDispatcher} from '../response-policy/response-policy-staff-outbox-dispatcher';
+import {ResponsePolicyStaffOutboxDispatcher,readCurrentStaffDecision,beginStaffDecision} from '../response-policy/response-policy-staff-outbox-dispatcher';
+import {staffSourceAnchor} from './staff-source-anchor';
 import {ResponsePolicyFollowUpAuthorizer} from '../response-policy/response-policy-follow-up-authorizer';
 import {AlertTriageEventSchema} from '@veyviz/contracts/dist/alerts-workspace';
 import {bindResolutionExecution,type ResolutionExecutionCapability} from './policy-resolution-capability';
@@ -1574,34 +1575,59 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     try{
       staffResolutionMode=true;await (variant==='verify_two_sources'?setup('named_location','occurrence','cross_camera',false,true):setup('named_location','duration','resolution'));
       if(!resolutionCapability)throw new Error('fixture_resolution_capability_missing');
-      let twoSourceStage:ReturnType<typeof ActionableFactSchema.parse>|undefined;
+      let twoSourceStage:ReturnType<typeof ActionableFactSchema.parse>|undefined,staffRegistry=registryId,staffSourceEvent=opening.open.sourceEventId,staffOpeningAlertId=ruleEpisodeEventId(opening.open,'open'),staffSourceCauses:string[]=[];
       if(variant==='verify_two_sources'){const first=await state(),firstSource=sourceOrigin.causalActionId,second=await nextOriginal(1020,'resource-b'),joined=await state();
-        expect(joined.id).toBe(first.id);expect(joined.facts).toHaveLength(2);expect(second.origin.causalActionId).not.toBe(firstSource);
+        expect(joined.id).toBe(first.id);expect(joined.facts).toHaveLength(2);expect(second.origin.causalActionId).not.toBe(firstSource);staffRegistry='resource-b';staffSourceEvent=second.opening.open.sourceEventId;staffOpeningAlertId=second.eventId;staffSourceCauses=[firstSource,second.origin.causalActionId];
         twoSourceStage=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);}
-      const incident=(await state()).facts.find(f=>f.kind==='rule')?.incidentId;if(!incident)throw new Error('fixture_native_parent_missing');
+      const incident=(await state()).facts.find(f=>f.kind==='rule'&&f.registryId===staffRegistry)?.incidentId;if(!incident)throw new Error('fixture_native_parent_missing');
       const workspace=new AlertsWorkspaceStore(connection.model(AlertTriageGenerationEntity.name) as never,connection.model(AlertIncidentEntity.name) as never,
         connection.model(AlertTriageReceiptEntity.name) as never,connection.model(AlertPreferenceEntity.name) as never,connection.model(AlertPreferenceReceiptEntity.name) as never,connection.model(ALERTS_OUTBOX_MODEL) as never);
       const triage=new AlertsTriageService(connection.model(AlertIncidentEntity.name) as never,connection.model(AlertTriageReceiptEntity.name) as never,connection.model(AlertTriageGenerationEntity.name) as never,
         connection.model(ALERTS_OUTBOX_MODEL) as never,workspace,materializer);
-      await triage.transition({tenantId,incidentId:incident,actorId:'fixture-operator',allowedCameraIds:[registryId],targetStatus:'acknowledged',expectedVersion:0,idempotencyKey:'staff-triage'});
+      await triage.transition({tenantId,incidentId:incident,actorId:'fixture-operator',allowedCameraIds:[staffRegistry],targetStatus:'acknowledged',expectedVersion:0,idempotencyKey:'staff-triage'});
       const receipt=await connection.model<AlertTriageReceiptEntity>(AlertTriageReceiptEntity.name).findOne({tenantId,idempotencyKey:'staff-triage'}).lean().exec();
       const triageEvent=AlertTriageEventSchema.parse(receipt?.event);await new AlertsTriageProjectionService(projections as never,fences as never,new OperationsLedgerService({} as never)).project({tenantId,internalToken:'fixture-token',body:triageEvent});
-      await events.collection.insertOne({id:'staff-ledger-event',idempotencyKey:'seed-staff-ledger-event',tenantId,siteId:'site-a',areaId:'area',registryId,cameraId:registryId,
-        sourceEventIds:[opening.open.sourceEventId],ruleId:'native-rule',rulePackId:'pack',title:'Synthetic upstream event',plainLanguageIssue:'fixture',limitation:'fixture',status:'open',occurredAt:new Date(),
+      await events.collection.insertOne({id:'staff-ledger-event',idempotencyKey:'seed-staff-ledger-event',tenantId,siteId:'site-a',areaId:'area',registryId:staffRegistry,cameraId:staffRegistry,
+        sourceEventIds:[staffSourceEvent],ruleId:'native-rule',rulePackId:'pack',title:'Synthetic upstream event',plainLanguageIssue:'fixture',limitation:'fixture',status:'open',occurredAt:new Date(),
         evidenceHealth:{},evidenceRefs:{recordingId:'recording'},financialBasisStatus:'unknown',priority:'medium',version:1,incidentLocked:false} as any);
       const stage=twoSourceStage??await duration(true);await new Promise(resolve=>setTimeout(resolve,Math.max(0,now-new Date().getTime()+5)));
       const runtime=new ResponsePolicyRuntimeAdmission(connection,true,undefined,true,undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)),alertsOutbox=new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never);
-      const staff=new ResponsePolicyStaffOutboxDispatcher(alertsOutbox,materializer,connection,runtime);
+      const staffRows=connection.model(ALERTS_OUTBOX_MODEL),staffNotice=await staffRows.findOne({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id}).lean().exec();
+      if(!staffNotice)throw new Error('fixture_staff_notice_missing');
+      expect(staffNotice.payload).toMatchObject({decisionId:stage.id,registryId:staffRegistry,sourceEventId:staffSourceEvent,openingAlertId:staffOpeningAlertId});
+      expect(await staffRows.countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id})).toBe(1);
+      expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'response-result-history',key:stage.id})).toBe(1);
+      expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'response-result-decision',key:stage.id})).toBe(1);
+      const staff=new ResponsePolicyStaffOutboxDispatcher(alertsOutbox,materializer,connection,runtime,{healthSourceOwner:()=>source} as unknown as NotificationRuntime);
+      if(variant==='verify_two_sources'){
+        const event=staffNotice.payload as Parameters<typeof readCurrentStaffDecision>[1],anchorReader=(tx:import('../response-policy/response-policy.contract').PolicyTransaction,actionable:import('../response-policy/response-policy.contract').ActionableFact)=>staffSourceAnchor(connection,source,tx,actionable);
+        const valid=async()=>expect(await readCurrentStaffDecision(store,event,anchorReader)).toMatchObject({policyId:selected.policyId}),
+          invalid=()=>beginStaffDecision(store,event,materializer,actualValidator,Reflect.get(staff,'workspace'),runtime,anchorReader);
+        await valid();
+        const origin=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i4.policy-actionable-origin',key:stage.id}).lean().exec();if(!origin)throw new Error('fixture_staff_origin_missing');
+        await rows().updateOne({_id:origin._id},{$set:{'data.joinHash':'f'.repeat(64)}});
+        await expect(invalid()).rejects.toThrow('response_policy_follow_up_source_unavailable');
+        await rows().updateOne({_id:origin._id},{$set:{data:origin.data}});await valid();
+        for(const cause of staffSourceCauses){const completion=await rows().findOne({...sourceScope(),kind:SOURCE_COMPLETION_KIND,key:cause}).lean().exec();if(!completion)throw new Error('fixture_staff_source_completion_missing');
+          await rows().updateOne({_id:completion._id},{$set:{'data.causalActionId':'foreign-source'}});
+          await expect(invalid()).rejects.toThrow('response_policy_follow_up_source_unavailable');
+          await rows().updateOne({_id:completion._id},{$set:{data:completion.data}});await valid();}
+        expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'staff-follow-up-attempt'})).toBe(0);
+      }
       Reflect.set(Reflect.get(staff,'dispatcher'),'send',async(_owner:unknown,_command:unknown,tenant:string,body:any)=>domain.assignStaffTask(tenant,body));
       expect((await staff.dispatchDue()).publishedCount).toBe(1);
+      expect((await staff.dispatchDue()).publishedCount).toBe(0);expect(await staffRows.countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id})).toBe(1);
       const assigned=await rows().findOne({tenantId,policyId:selected.policyId,kind:'staff-follow-up-receipt',key:stage.id}).lean().exec();
       if(!assigned)throw new Error('fixture_staff_assignment_receipt_missing');expect(assigned.data).toMatchObject({eventId:'staff-ledger-event',state:'assigned'});
+      const assignedEvent=await events.findOne({tenantId,id:'staff-ledger-event'}).lean().exec();if(!assignedEvent?.task?.dueAt||!assignedEvent.lastUpdatedAt)throw new Error('fixture_staff_deadline_missing');
+      expect(new Date(assignedEvent.task.dueAt).getTime()-new Date(assignedEvent.lastUpdatedAt).getTime()).toBe(60000);
+      expect(await audits.countDocuments({tenantId,entityId:'staff-ledger-event',action:'task.assign'})).toBe(1);
       tokenDir=mkdtempSync(join(tmpdir(),'i3-ledger-token-'));writeFileSync(join(tokenDir,'token'),'fixture-ledger-token');process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE=join(tokenDir,'token');process.env.LEDGER_FACT_RESERVATIONS_ENABLED='true';
       const receiver=new AlertsLedgerFactsService(materializer,new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never),workspace,
         new ResponsePolicyTaskClosureOwner(connection,resolutionCapability));
       const sender=new LedgerFactDispatcher(outbox as never,projections as never);Reflect.set(sender,'client',{send:(_pattern:unknown,request:any)=>from((async()=>{receiver.authorizeLedgerFact(request.internalToken);return receiver.accept(request.body);})()),close:()=>undefined});
       for(const [index,action] of (['accept','attend','resolve','verify'] as const).entries()){
-        await domain.taskAction({tenantId,eventId:'staff-ledger-event',commandId:`staff-${action}`,expectedVersion:2+index,action,actorId:action==='verify'?'fixture-verifier':'fixture-staff',actorRole:'supervisor',allowedCameraIds:[registryId],
+        await domain.taskAction({tenantId,eventId:'staff-ledger-event',commandId:`staff-${action}`,expectedVersion:2+index,action,actorId:action==='verify'?'fixture-verifier':'fixture-staff',actorRole:'supervisor',allowedCameraIds:[staffRegistry],
           ...(['resolve','verify'].includes(action)?{evidenceRefs:{recordingId:'recording'}}:{})});
         now=Math.max(now,new Date().getTime());for(let n=0;n<4;n++)await sender.dispatchOne(new Date(now+1000));
         if(action!=='verify')expect((await state()).status).toBe('active');
