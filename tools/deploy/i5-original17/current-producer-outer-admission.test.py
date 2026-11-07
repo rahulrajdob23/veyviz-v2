@@ -170,6 +170,15 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
     with self.assertRaisesRegex(ValueError,'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION'):bridge.submit(inputs,pathlib.Path(directory),run=command,send=sent,now=lambda:self.now,diagnostic={})
     self.assertEqual(sent.call_count,1)
 
+  import io
+  for region,endpoint in [('global',bridge.ENDPOINT),('asia-south1','https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/asia-south1/builds?projectId=veyviz-staging')]:
+   with self.subTest(region=region),mock.patch.object(bridge.urllib.request,'urlopen',return_value=io.BytesIO(b'{}')) as opened:
+    self.assertEqual(bridge.post(request,'fixture-only',region=region),{});opened.assert_called_once();actual=opened.call_args.args[0]
+    self.assertEqual(actual.full_url,endpoint);self.assertEqual(actual.get_method(),'POST');self.assertEqual(actual.data,request);self.assertEqual(actual.get_header('Authorization'),'Bearer fixture-only');self.assertEqual(actual.get_header('Content-type'),'application/json');self.assertEqual(opened.call_args.kwargs,{'timeout':60})
+  with mock.patch.object(bridge.urllib.request,'urlopen') as opened:
+   with self.assertRaisesRegex(ValueError,'^BRIDGE_POST_REGION_REFUSED$'):bridge.post(request,'fixture-only',region='unreviewed')
+   opened.assert_not_called()
+
  def test_scoped_immutable_bytes_reused_only_after_validation(self):
   raw=b'authenticated';uri='gs://veyviz-staging-release-evidence/test';ref={'uri':uri,'generation':'1','sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw)};hits=[];generation=['1']
   def call(args):

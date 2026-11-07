@@ -19,6 +19,25 @@ def git(repo,*args):return subprocess.check_output(['git','-C',str(repo),*args],
 def source_bytes(repo,revision,path):return git(repo,'show',revision+':'+path)
 def ref(value,uri):
  require(type(value) is dict and set(value)=={'uri','generation','sha256','bytes'} and value['uri']==uri and type(value['generation']) is str and re.fullmatch('[1-9][0-9]*',value['generation']) and type(value['sha256']) is str and re.fullmatch('[a-f0-9]{64}',value['sha256']) and type(value['bytes']) is int and 0<value['bytes']<=32*1024*1024,'I5_FACTORY_REFERENCE')
+def validate_template_substitutions(request):
+ require(request.get('options')=={'logging':'CLOUD_LOGGING_ONLY'},'I5_FACTORY_SUBSTITUTION_OPTIONS')
+ defined=request.get('substitutions');require(type(defined) is dict and set(defined)=={'_I5_RUN_ID','_I5_SOURCE_TREE','_I5_EFFECT_ADMISSION_SHA256','_I5_EXPECTED_INDEX_SHA256','_I5_EXPECTED_JOBS_TEMPLATE_SHA256'} and all(type(v) is str for v in defined.values()),'I5_FACTORY_SUBSTITUTION_SET')
+ used=set()
+ def scan(value):
+  if type(value) is str:
+   for match in re.finditer(r'\$\$|\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)',value):
+    key=match.group(1) or match.group(2)
+    if key is None:continue
+    require(key in defined or key in {'BUILD_ID','PROJECT_ID','PROJECT_NUMBER','LOCATION'},'I5_FACTORY_UNKNOWN_SUBSTITUTION')
+    if key in defined:used.add(key)
+  elif type(value) is list:
+   for child in value:scan(child)
+ for step in request['steps']:
+  for field in ['name','args','env','dir','entrypoint','script']:
+   if field in step:scan(step[field])
+ scan(request.get('images',[]));require(used==set(defined),'I5_FACTORY_UNUSED_SUBSTITUTION')
+ return request
+
 def assemble(recipe,repo,admission_raw):
  """No caller-selected scripts, images, commands or arbitrary substitutions."""
  require(type(recipe) is dict and set(recipe)=={'executorRevision','executorTree','runId','admission','expectedIndex','expectedJobsTemplateSha256','priorRequests'},'I5_FACTORY_RECIPE')
@@ -50,7 +69,7 @@ def assemble(recipe,repo,admission_raw):
  pins={name:sha(source_bytes(repo,SOURCE,name)) for name in SOURCE_FILES}
  descriptor={'admission':recipe['admission'],'expectedIndex':recipe['expectedIndex'],'priorRequests':recipe['priorRequests']}
  substitutions={'_I5_RUN_ID':run,'_I5_SOURCE_TREE':TREE,'_I5_EFFECT_ADMISSION_SHA256':recipe['admission']['sha256'],'_I5_EXPECTED_INDEX_SHA256':recipe['expectedIndex']['sha256'],'_I5_EXPECTED_JOBS_TEMPLATE_SHA256':recipe['expectedJobsTemplateSha256']}
- env=['BUILD_ID=${BUILD_ID}','PROJECT_ID=veyviz-staging','SOURCE_REVISION='+SOURCE,'SOURCE_TREE='+TREE,'I5_RUN_ID=${_I5_RUN_ID}','I5_CURRENT_PRODUCER_PREFLIGHT=1','I5_CURRENT_EFFECT_ADMISSION_SHA256=${_I5_EFFECT_ADMISSION_SHA256}','I5_INPUT_DESCRIPTOR_BASE64='+base64.b64encode(canonical(descriptor)).decode()]
+ env=['BUILD_ID=${BUILD_ID}','PROJECT_ID=veyviz-staging','SOURCE_REVISION='+SOURCE,'SOURCE_TREE=${_I5_SOURCE_TREE}','I5_RUN_ID=${_I5_RUN_ID}','I5_CURRENT_PRODUCER_PREFLIGHT=1','I5_CURRENT_EFFECT_ADMISSION_SHA256=${_I5_EFFECT_ADMISSION_SHA256}','I5_CURRENT_EXPECTED_INDEX_SHA256=${_I5_EXPECTED_INDEX_SHA256}','I5_CURRENT_EXPECTED_JOBS_TEMPLATE_SHA256=${_I5_EXPECTED_JOBS_TEMPLATE_SHA256}','I5_INPUT_DESCRIPTOR_BASE64='+base64.b64encode(canonical(descriptor)).decode()]
  volume=[{'name':'veyviz-private','path':'/run/veyviz-private'}]
  def step(name,image,script,timeout):return {'id':name,'name':image,'entrypoint':'bash','args':['-ceu',script],'env':env,'volumes':volume,'timeout':timeout}
  def embedded(name,target):
@@ -71,7 +90,7 @@ def assemble(recipe,repo,admission_raw):
  final_retain="set +e\nmkdir -p /workspace/artifacts/i5-current-public\ncp /workspace/artifacts/i5-current-effect.status /workspace/artifacts/i5-current-public/\nfor n in seal retain cleanup; do cp /workspace/artifacts/i5-current-effect-$$n.status /workspace/artifacts/i5-current-public/; done\nif test -f /workspace/artifacts/i5-current-effect.result.json; then cp /workspace/artifacts/i5-current-effect.result.json /workspace/artifacts/i5-current-public/; fi\ngcloud storage cp --if-generation-match=0 --recursive /workspace/artifacts/i5-current-public gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/"+run+"/public/ --project=veyviz-staging --quiet\nrc=$$?;printf %s \"$$rc\" > /workspace/artifacts/i5-current-effect-final-retain.status;exit 0\n"
  gate=embedded('current-producer-final-gate.mjs','/workspace/artifacts/i5-current-assets/final-gate.mjs')+"node /workspace/artifacts/i5-current-assets/final-gate.mjs\n"
  steps=[step('verify-source',DOCKER,verify,'300s'),step('retention-key',SDK,key,'180s'),step('capture',KUBE,capture,'900s'),step('dependencies',NODE,setup,'900s'),step('stage-inputs',KUBE,input_script,'600s'),step('prepare',KUBE,prep,'1200s'),step('producer-effect',KUBE,run_script,'5400s'),step('seal-diagnostics',NODE,seal,'300s'),step('retain-diagnostics',SDK,retain,'300s'),step('verified-cleanup',SDK,cleanup,'300s'),step('retain-public',SDK,final_retain,'180s'),step('require-success',NODE,gate,'60s')]
- return {'source':{'connectedRepository':{'repository':REPOSITORY,'revision':SOURCE}},'serviceAccount':ACCOUNT,'steps':steps,'timeout':'10800s','options':{'logging':'CLOUD_LOGGING_ONLY'},'substitutions':substitutions,'tags':['i5-current-prerequisite-producer',run]}
+ return validate_template_substitutions({'source':{'connectedRepository':{'repository':REPOSITORY,'revision':SOURCE}},'serviceAccount':ACCOUNT,'steps':steps,'timeout':'10800s','options':{'logging':'CLOUD_LOGGING_ONLY'},'substitutions':substitutions,'tags':['i5-current-prerequisite-producer',run]})
 
 def request_bytes(recipe,repo,admission_raw):
  return canonical(assemble(recipe,repo,admission_raw))+b'\n'

@@ -2654,7 +2654,7 @@ def validate(inputs, admission, repo, now, run=command):
 
 def post(request_bytes, token, region='global'):
     require(region in ['global', 'asia-south1'], 'BRIDGE_POST_REGION_REFUSED')
-    endpoint = ENDPOINT if region == 'global' else 'https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/asia-south1/builds'
+    endpoint = ENDPOINT if region == 'global' else 'https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/asia-south1/builds?projectId=veyviz-staging'
     request = urllib.request.Request(endpoint, data=request_bytes, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}, method='POST')
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.load(response)

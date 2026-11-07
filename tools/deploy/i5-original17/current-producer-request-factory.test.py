@@ -22,6 +22,23 @@ class Factory(unittest.TestCase):
  def valid(self):return factory.assemble(self.recipe,self.repo,self.raw_admission)
  def test_valid_is_deterministic_and_fixed_scope(self):
   request=self.valid();self.assertEqual(request,self.valid());self.assertEqual(factory.request_bytes(self.recipe,self.repo,self.raw_admission),factory.request_bytes(self.recipe,self.repo,self.raw_admission));self.assertEqual(request['source']['connectedRepository']['revision'],factory.SOURCE);self.assertEqual(request['serviceAccount'],factory.ACCOUNT);self.assertEqual(request['tags'],['i5-current-prerequisite-producer',self.run]);self.assertEqual(len(request['steps']),12);self.assertFalse(request.get('images'));self.assertFalse(request.get('secrets'));self.assertFalse(request.get('availableSecrets'));self.assertNotIn('I5_SOURCE_CAPTURE_ONLY',str(request))
+  self.assertIs(factory.validate_template_substitutions(request),request)
+  for key in request['substitutions']:
+   for escaped in [False,True]:
+    bad=copy.deepcopy(request)
+    for step in bad['steps']:
+     step['env']=[value for value in step['env'] if '${'+key+'}' not in value]
+    if escaped:bad['steps'][0]['env'].append('LITERAL=$${'+key+'}')
+    with self.assertRaisesRegex(ValueError,'^I5_FACTORY_UNUSED_SUBSTITUTION$'):factory.validate_template_substitutions(bad)
+  bad=copy.deepcopy(request);bad['steps'][0]['env'].append('UNREVIEWED=${_NOT_DEFINED}')
+  with self.assertRaisesRegex(ValueError,'^I5_FACTORY_UNKNOWN_SUBSTITUTION$'):factory.validate_template_substitutions(bad)
+  bad=copy.deepcopy(request);bad['options']['substitutionOption']='ALLOW_LOOSE'
+  with self.assertRaisesRegex(ValueError,'^I5_FACTORY_SUBSTITUTION_OPTIONS$'):factory.validate_template_substitutions(bad)
+  self.valid();saved=copy.deepcopy(self.recipe);self.recipe['expectedJobsTemplateSha256']='0'*64
+  with self.assertRaisesRegex(ValueError,'^I5_FACTORY_ADMISSION_JOIN$'):self.valid()
+  self.recipe=saved;self.recipe['expectedIndex']['sha256']='0'*64
+  with self.assertRaisesRegex(ValueError,'^I5_FACTORY_ADMISSION_JOIN$'):self.valid()
+
  def test_valid_then_unreviewed_prefix_refused(self):
   self.valid();self.recipe['admission']['uri']='gs://other/admission.json'
   with self.assertRaisesRegex(ValueError,'I5_FACTORY_REFERENCE'):self.valid()
