@@ -128,5 +128,6 @@ class LiveBaselineTests(unittest.TestCase):
    with self.assertRaisesRegex(AssertionError,reason):invoke()
   original={'items':[{'kind':'Deployment','metadata':{'name':'fixed','uid':'same'},'spec':{'replicas':1},'status':{'readyReplicas':1}}]};changed=copy.deepcopy(original);changed['items'][0]['status']['readyReplicas']=0
   self.assertEqual(m.stable_runtime(original),m.stable_runtime(changed));changed['items'][0]['metadata']['uid']='foreign';self.assertNotEqual(m.stable_runtime(original),m.stable_runtime(changed))
+  f.assert_runtime_status_projection(self,m.stable_runtime)
 if __name__=='__main__':unittest.main()
 

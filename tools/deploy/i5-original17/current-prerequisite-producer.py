@@ -1,5 +1,5 @@
 """Prepare the two native Helm charts; this entry point never installs or submits."""
-import argparse,base64,copy,hashlib,json,os,re,subprocess
+import argparse,base64,copy,datetime,hashlib,json,os,re,subprocess
 from pathlib import Path,PurePosixPath
 
 TARGET={'project':'veyviz-staging','namespace':'veyviz-staging','release':'veyviz-staging','cluster':'veyviz-staging-gke-asia-south1'}
@@ -74,6 +74,27 @@ def prepared_template(plan,jobs,build_id,private_root=None):
   assert hook['bodySha256']==sha(canonical(jobs[role])),'I5_PREPARED_TEMPLATE_HOOK_CHANGED';hook['bodySha256']=sha(canonical(normalized[role]))
  result['expectedJobsSha256']=sha(canonical(normalized)+b'\n');return result
 
+def comparison_configmap_data(item):
+ data=copy.deepcopy(item.get('data',{}));metadata=item.get('metadata',{})
+ if item.get('kind')!='ConfigMap' or metadata.get('namespace')!='veyviz-staging' or metadata.get('name')!='runtime-config-status':return data
+ def unique(pairs):
+  result={}
+  for key,value in pairs:
+   assert key not in result,'I5_RUNTIME_STATUS_INVALID'
+   result[key]=value
+  return result
+ try:status=json.loads(data['status.json'],object_pairs_hook=unique)
+ except (KeyError,TypeError,ValueError):raise AssertionError('I5_RUNTIME_STATUS_INVALID') from None
+ assert isinstance(status,dict) and isinstance(status.get('targets'),dict) and set(status['targets'])=={'acl','processor','transcoder'},'I5_RUNTIME_STATUS_TARGETS_CHANGED'
+ # Match the existing release comparator: only these four controller heartbeat clocks are volatile.
+ for parent,key in [(status,'lastReconcileAt')]+[(status['targets'][name],'lastAppliedAt') for name in ['acl','processor','transcoder']]:
+  assert isinstance(parent,dict) and isinstance(parent.get(key),str),'I5_RUNTIME_STATUS_CLOCK_INVALID'
+  try:parsed=datetime.datetime.strptime(parent[key],'%Y-%m-%dT%H:%M:%S.%fZ')
+  except ValueError:raise AssertionError('I5_RUNTIME_STATUS_CLOCK_INVALID') from None
+  assert parsed.isoformat(timespec='milliseconds')+'Z'==parent[key],'I5_RUNTIME_STATUS_CLOCK_INVALID'
+  parent[key]='CONTROLLER_CLOCK'
+ data['status.json']=canonical(status).decode('utf-8');return data
+
 def stable_runtime(value):
  assert isinstance(value,dict) and isinstance(value.get('items'),list),'I5_STABLE_INVENTORY_REQUIRED'
  result=[];seen=set()
@@ -82,7 +103,7 @@ def stable_runtime(value):
   assert key not in seen and isinstance(metadata.get('uid'),str) and metadata['uid'],'I5_STABLE_IDENTITY_REQUIRED';seen.add(key)
   row={'apiVersion':item.get('apiVersion'),'kind':item['kind'],'metadata':{k:metadata[k] for k in ['name','namespace','uid','labels','annotations'] if k in metadata}}
   for field in ['spec','data','binaryData','immutable','type','secrets','imagePullSecrets','automountServiceAccountToken']:
-   if field in item:row[field]=item[field]
+    if field in item:row[field]=comparison_configmap_data(item) if item['kind']=='ConfigMap' and field=='data' else item[field]
   if item['kind']=='Pod':row['containerImages']={group:sorted([{'name':x['name'],'imageID':x.get('imageID')} for x in item.get('status',{}).get(group,[])],key=lambda x:x['name']) for group in ['containerStatuses','initContainerStatuses']}
   result.append((key,row))
  return [row for _,row in sorted(result)]

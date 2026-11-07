@@ -94,5 +94,8 @@ class ProtectedInventory(unittest.TestCase):
    else:row['spec']['fixed']=False
    self.assertNotEqual(effect.protected_projection(changed),original)
   changed=copy.deepcopy(base);changed['items'].append({'kind':'Job','metadata':{'name':'run-owned'}});self.assertEqual(effect.protected_projection(changed),original)
+  spec=importlib.util.spec_from_file_location('status_projection_fixture',pathlib.Path(__file__).with_name('current-prerequisite-producer.test.py'))
+  fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixture)
+  fixture.assert_runtime_status_projection(self,effect.protected_projection)
 
 if __name__=='__main__':unittest.main()

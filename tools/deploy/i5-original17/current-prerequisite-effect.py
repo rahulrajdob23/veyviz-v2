@@ -77,7 +77,7 @@ def protected_projection(value):
   row={'uid':metadata['uid']}
   fields={'ConfigMap':('data','binaryData','immutable'),'ServiceAccount':('secrets','imagePullSecrets','automountServiceAccountToken')}.get(kind,('spec',))
   for field in fields:
-   if field in item:row[field]=item[field]
+    if field in item:row[field]=load_sibling('current-prerequisite-producer').comparison_configmap_data(item) if kind=='ConfigMap' and field=='data' else item[field]
   result[key]=row
  return result
 def capture_final_off(run_id,source,minimum_revision):
