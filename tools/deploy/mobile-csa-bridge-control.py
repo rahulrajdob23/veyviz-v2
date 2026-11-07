@@ -13,6 +13,7 @@ import subprocess
 import tarfile
 import time
 from types import MappingProxyType
+import urllib.error
 import urllib.request
 
 WRAPPER = 'tools/deploy/invoke-veyviz-staging-deploy.ps1'
@@ -2676,10 +2677,22 @@ def safe_submission_refusal(error, diagnostic, observed=None):
         except (KeyError, TypeError, ValueError):
             return None
     code = error.args[0] if type(error) is ValueError and len(error.args)==1 and type(error.args[0]) is str and error.args[0] in SUBMISSION_REFUSAL_CODES else 'unclassified'
+    post_kind, post_status = None, None
+    if diagnostic.get('stage') == 'post':
+        if isinstance(error, urllib.error.HTTPError):
+            post_kind = 'http_error'
+            post_status = error.code if type(error.code) is int and 100 <= error.code <= 599 else None
+        elif isinstance(error, urllib.error.URLError):
+            post_kind = 'url_error'
+        elif isinstance(error, TimeoutError):
+            post_kind = 'timeout'
+        else:
+            post_kind = 'other'
     return {'kind':'canonical-submission-refusal-v1','stage':diagnostic.get('stage') if diagnostic.get('stage') in SUBMISSION_REFUSAL_STAGES else 'unclassified',
         'code':code,'elapsedSeconds':round(max(0,time.monotonic()-diagnostic.get('started',time.monotonic())),3),
         'startNotAfterPassed':passed('startNotAfter'),'recoveryReserveRemaining':passed('completeNotAfter',8670),
-        'intentCreated':diagnostic.get('intentCreated') is True,'postStarted':diagnostic.get('postStarted') is True}
+        'intentCreated':diagnostic.get('intentCreated') is True,'postStarted':diagnostic.get('postStarted') is True,
+        'postFailureKind':post_kind,'postHttpStatus':post_status}
 
 def submit(inputs, repo, run=command, send=post, now=clock, diagnostic=None):
     admission_path = Path(inputs['admissionPath'])

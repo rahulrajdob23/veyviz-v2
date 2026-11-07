@@ -122,6 +122,17 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
   import ast,contextlib,io,sys
   main=next(node for node in ast.parse((HERE.parent/'mobile-csa-bridge-control.py').read_text()).body if isinstance(node,ast.If) and isinstance(node.test,ast.Compare) and isinstance(node.test.left,ast.Name) and node.test.left.id=='__name__')
   argv=['control','--uri','fixture','--generation','1','--sha256','a'*64,'--admissionPath','fixture','--admissionSha256','b'*64,'--sourceRevision','c'*40,'--caller','fixture','--parentPid','7','--execute','true']
+  errors=[(bridge.urllib.error.HTTPError('https://private-original-error-sentinel',400,'private-original-error-sentinel',{'private-header':'private-original-error-sentinel'},io.BytesIO(b'private-original-error-sentinel')),'http_error',400),(bridge.urllib.error.URLError('private-original-error-sentinel'),'url_error',None),(TimeoutError('private-original-error-sentinel'),'timeout',None),(RuntimeError('private-original-error-sentinel'),'other',None)]
+  for error,kind,status in errors:
+   with self.subTest(post_kind=kind):
+    def fail_post(*args,**kwargs):
+     kwargs['diagnostic'].update(i5Current=True,stage='post',started=bridge.time.monotonic(),startNotAfter=self.admission['startNotAfter'],completeNotAfter=self.admission['completeNotAfter'],intentCreated=True,postStarted=True)
+     raise error
+    namespace=dict(vars(bridge),__name__='__main__',submit=fail_post);stderr=io.StringIO()
+    with mock.patch.object(sys,'argv',argv),mock.patch.dict(bridge.os.environ,{'VEYVIZ_MOBILE_CSA_CANONICAL_PARENT':'7:'+bridge.WRAPPER}),contextlib.redirect_stderr(stderr):
+     with self.assertRaises(SystemExit) as exit_result:exec(compile(ast.Module(body=[main],type_ignores=[]),'<actual-control-main>','exec'),namespace)
+    self.assertEqual(exit_result.exception.code,1);lines=stderr.getvalue().splitlines();self.assertEqual(lines[-1],'MOBILE_CSA_BRIDGE_CONTROL_REFUSED');safe=json.loads(lines[0]);self.assertEqual(safe['code'],'unclassified');self.assertEqual(safe['postFailureKind'],kind);self.assertEqual(safe['postHttpStatus'],status);self.assertTrue(safe['intentCreated']);self.assertTrue(safe['postStarted']);self.assertNotIn('Traceback',stderr.getvalue());self.assertNotIn('private-original-error-sentinel',stderr.getvalue())
+    safe=bridge.safe_submission_refusal(error,d,self.now);self.assertIsNone(safe['postFailureKind']);self.assertIsNone(safe['postHttpStatus'])
   for deadline in ['<missing>',None,3,[],{},'invalid']:
    with self.subTest(deadline=deadline):
     def fail_submit(*args,**kwargs):
