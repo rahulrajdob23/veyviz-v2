@@ -62,6 +62,7 @@ describe('MediaService', () => {
     });
     const permissionsResolver = {
       resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
+      resolvePermissions: jest.fn().mockResolvedValue(['alerts.ingest.write']),
     };
     const service = new MediaService(
       {
@@ -115,6 +116,24 @@ describe('MediaService', () => {
         body,
       },
     );
+  });
+
+  it('authorizes the owner-resolved camera with current IAM before forwarding its server binding',async()=>{
+    const {service,alertsSend,permissionsResolver}=createService(),body={alertId:'alert-1',type:'intrusion',timestamp:1,camera:{id:'short'},floor:{id:'floor'},zone:{id:'zone'},snapshot:{bucket:'alerts-bucket',objectKey:'tenant/file'}};
+    const preflight={version:1,tenantId:'kgf-studio',inputHash:'a'.repeat(64),canonicalRegistryId:'floor-camera',resolutionIdentityHash:'b'.repeat(64)};
+    const user={sub:'client-a',tenantId:'kgf-studio',principalType:'client' as const,authnMethod:'service-client-mtls' as const,roles:[],permissions:['alerts.ingest.write'],raw:{}};
+    alertsSend.mockReturnValueOnce(of(preflight)).mockReturnValueOnce(of({id:'alert-1'}));
+    await expect(service.ingestAlert(body,'kgf-studio',{user,sourceIp:'192.0.2.2'})).resolves.toEqual({id:'alert-1'});
+    expect(permissionsResolver.resolvePermissions).toHaveBeenCalledWith('kgf-studio','client','client-a',{cameraId:'floor-camera',sourceIp:'192.0.2.2'});
+    expect(permissionsResolver.resolveAllowedCameraIds).not.toHaveBeenCalled();expect(alertsSend).toHaveBeenNthCalledWith(1,{cmd:'alerts.ingest.camera.preflight.v1'},expect.objectContaining({tenantId:'kgf-studio',body}));
+    expect(alertsSend).toHaveBeenNthCalledWith(2,{cmd:'alerts.ingest'},expect.objectContaining({tenantId:'kgf-studio',body,cameraAdmission:{...preflight,principalType:'client',principalId:'client-a'}}));
+    alertsSend.mockClear();await expect(service.ingestAlert({...body,snapshot:{...body.snapshot,publicUrl:'data:image/jpeg;base64,AA=='}},'kgf-studio',{user})).rejects.toThrow('alert_ingest_inline_media_unavailable');expect(alertsSend).not.toHaveBeenCalled();
+    await expect(service.ingestAlert({...body,metadata:{snapshotUrl:'data:image/jpeg;base64,AA=='}},'kgf-studio',{user})).rejects.toThrow('alert_ingest_inline_media_unavailable');expect(alertsSend).not.toHaveBeenCalled();
+    alertsSend.mockClear().mockReturnValueOnce(of(preflight));permissionsResolver.resolvePermissions.mockResolvedValueOnce([]);
+    await expect(service.ingestAlert(body,'kgf-studio',{user})).rejects.toThrow('alert_ingest_forbidden');expect(alertsSend).toHaveBeenCalledTimes(1);
+    alertsSend.mockClear().mockReturnValueOnce(of({...preflight,tenantId:'foreign'}));await expect(service.ingestAlert(body,'kgf-studio',{user})).rejects.toThrow('alert_ingest_forbidden');expect(alertsSend).toHaveBeenCalledTimes(1);
+    alertsSend.mockClear().mockReturnValueOnce(throwError(()=>new Error('private target detail')));await expect(service.ingestAlert(body,'kgf-studio',{user})).rejects.toThrow('alert_ingest_forbidden');expect(alertsSend).toHaveBeenCalledTimes(1);
+    alertsSend.mockClear().mockReturnValueOnce(of(preflight)).mockReturnValueOnce(throwError(()=>new Error('private changed binding detail')));await expect(service.ingestAlert(body,'kgf-studio',{user})).rejects.toThrow('alert_ingest_forbidden');expect(alertsSend).toHaveBeenCalledTimes(2);
   });
 
   it('sends alert ingest through the internal alerts RPC envelope', async () => {

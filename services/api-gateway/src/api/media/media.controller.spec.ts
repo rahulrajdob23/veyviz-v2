@@ -1,3 +1,12 @@
+import {Test} from '@nestjs/testing';
+import type {INestApplication} from '@nestjs/common';
+import type {Request,Response,NextFunction} from 'express';
+import request from 'supertest';
+import {of} from 'rxjs';
+import {MediaService} from './media.service';
+import {StorageService} from '../../services/storage.service';
+import {PermissionsResolverService} from '../../auth/permissions-resolver.service';
+import {InternalOrServiceClientMediaIngestGuard} from '../../auth/internal-or-service-client-media-ingest.guard';
 import { MediaController } from './media.controller';
 
 describe('MediaController', () => {
@@ -61,4 +70,21 @@ describe('MediaController', () => {
     ).rejects.toThrow('kind must be entry or exit');
     expect(mediaService.streamLprVisitSnapshot).not.toHaveBeenCalled();
   });
+});
+
+
+describe('machine alert ingest through HTTP and its canonical-camera admission',()=>{
+ const names=['INTERNAL_SERVICE_TOKEN','ALERTS_SERVICE_HOST','RECORDINGS_SERVICE_HOST','LPR_SERVICE_HOST'] as const,original=Object.fromEntries(names.map(name=>[name,process.env[name]]));let app:INestApplication;
+ let principal:{sub:string;tenantId:string;principalType:'client';authnMethod:'service-client-mtls';permissions:string[]}|undefined;
+ const resolver={resolvePermissions:jest.fn(),resolveAllowedCameraIds:jest.fn()},alertsSend=jest.fn();
+ beforeEach(async()=>{process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.ALERTS_SERVICE_HOST='alerts';process.env.RECORDINGS_SERVICE_HOST='recordings';process.env.LPR_SERVICE_HOST='lpr';principal={sub:'client-a',tenantId:'tenant-a',principalType:'client',authnMethod:'service-client-mtls',permissions:['alerts.ingest.write']};resolver.resolvePermissions.mockReset().mockResolvedValue(['alerts.ingest.write']);resolver.resolveAllowedCameraIds.mockReset();alertsSend.mockReset();
+  const module=await Test.createTestingModule({controllers:[MediaController],providers:[MediaService,InternalOrServiceClientMediaIngestGuard,{provide:StorageService,useValue:{}},{provide:PermissionsResolverService,useValue:resolver}]}).compile();app=module.createNestApplication();(module.get(MediaService) as any).alertsClient={send:alertsSend};app.use((req:Request&{user?:typeof principal},_res:Response,next:NextFunction)=>{req.user=principal;next();});await app.init();});
+ afterEach(async()=>{if(app)await app.close();for(const name of names){if(original[name]===undefined)delete process.env[name];else process.env[name]=original[name];}});
+ it('authorizes the resolved camera before forwarding and preserves trusted internal legacy input',async()=>{
+  const body={alertId:'alert-1',type:'intrusion',timestamp:1,camera:{id:'short'},floor:{id:'floor'},zone:{id:'zone'},snapshot:{bucket:'bucket',objectKey:'tenants/tenant-a/alerts/alert-1/snapshot.jpg'}},preflight={version:1,tenantId:'tenant-a',inputHash:'a'.repeat(64),canonicalRegistryId:'floor-camera',resolutionIdentityHash:'b'.repeat(64)};
+  alertsSend.mockReturnValueOnce(of(preflight)).mockReturnValueOnce(of({id:'alert-1'}));await request(app.getHttpServer()).post('/api/media/alerts').send(body).expect(201);expect(resolver.resolvePermissions).toHaveBeenCalledWith('tenant-a','client','client-a',expect.objectContaining({cameraId:'floor-camera'}));expect(resolver.resolveAllowedCameraIds).not.toHaveBeenCalled();expect(alertsSend).toHaveBeenNthCalledWith(2,{cmd:'alerts.ingest'},expect.objectContaining({tenantId:'tenant-a',body,cameraAdmission:{...preflight,principalType:'client',principalId:'client-a'}}));
+  alertsSend.mockClear().mockReturnValueOnce(of(preflight));resolver.resolvePermissions.mockResolvedValueOnce([]);await request(app.getHttpServer()).post('/api/media/alerts').send(body).expect(403);expect(alertsSend).toHaveBeenCalledTimes(1);
+  alertsSend.mockClear();await request(app.getHttpServer()).post('/api/media/alerts').send({...body,registryId:'allowed',camera:{id:'foreign'}}).expect(400);expect(alertsSend).not.toHaveBeenCalled();
+  alertsSend.mockReturnValueOnce(of({id:'alert-1'}));await request(app.getHttpServer()).post('/api/media/alerts').set('x-internal-token','fixture-token').send(body).expect(201);expect(alertsSend).toHaveBeenCalledTimes(1);expect(alertsSend).toHaveBeenCalledWith({cmd:'alerts.ingest'},expect.not.objectContaining({cameraAdmission:expect.anything()}));
+ });
 });
