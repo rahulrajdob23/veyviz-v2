@@ -1,0 +1,145 @@
+"""Canonical admission checks for the bounded current prerequisite producer."""
+import base64,datetime,hashlib,importlib.util,json,re
+from pathlib import Path,PureWindowsPath
+KIND='qualified-i5-current-prerequisite-producer-v1'
+EFFECT='i5-current-prerequisite-producer'
+SOURCE='d883952775185cbf7fe4e1a7c7c6d35e4c5eb604'
+TREE='7b99dfde9a173445b5c98cc58cb6831faef9477d'
+ACCOUNT='projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
+REPOSITORY='projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
+E7='e7e619b7-89da-4447-82b5-c8325e3bfd6e';E7_REQUEST='10e050d54c2edb6b850e00930952d4c541c795dfa7f5a1a8038e93da8878a4ca';E7_SOURCE='1dae5c3eb25483df19201c87f696415703910ea2'
+VERIFIER='0a87fc3d-cb13-4e20-bdc5-896c1d711b92';VERIFIER_REQUEST='dd849a6400a4f10310249dc6b1c524a826e81ddd33db3e390e3a91f4eafa11e5'
+REFERENCE='5e9d8172-bc43-446f-a5b8-229d6869f550';REFERENCE_REQUEST='96b30ca304a17cb6be15bb566b181985f474cae3c92a491c18a26f7590980c10'
+INDEX_SHA='22de521712fa8ca6eecce85c5ce0b9c80088ec28ac23eba858b37fb3f4f60724'
+def require(ok,code):
+ if not ok:raise ValueError(code)
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def parsed(raw):
+ def unique(pairs):
+  value={}
+  for k,v in pairs:require(k not in value,'I5_OUTER_DUPLICATE_KEY');value[k]=v
+  return value
+ return json.loads(raw,object_pairs_hook=unique)
+def stamp(value):
+ require(type(value) is str and value.endswith('Z'),'I5_OUTER_UTC_REQUIRED')
+ return datetime.datetime.fromisoformat(value.replace('Z','+00:00'))
+def fetch_ref(ref,uri,run,gcloud):
+ require(type(ref) is dict and set(ref)=={'uri','generation','sha256','bytes'} and ref['uri']==uri and re.fullmatch('[1-9][0-9]*',ref['generation']) and re.fullmatch('[a-f0-9]{64}',ref['sha256']) and type(ref['bytes']) is int and 0<ref['bytes']<=32*1024*1024,'I5_OUTER_REFERENCE_CHANGED')
+ meta=parsed(run([gcloud,'storage','objects','describe',uri+'#'+ref['generation'],'--format=json','--project=veyviz-staging']))
+ require(str(meta.get('generation'))==ref['generation'] and meta.get('bucket')=='veyviz-staging-release-evidence' and meta.get('name')==uri.split('/',3)[3] and int(meta.get('size',0))==ref['bytes'],'I5_OUTER_METADATA_CHANGED')
+ raw=run([gcloud,'storage','cat',uri+'#'+ref['generation'],'--project=veyviz-staging'])
+ require(len(raw)==ref['bytes'] and sha(raw)==ref['sha256'] and base64.b64encode(hashlib.md5(raw).digest()).decode()==meta.get('md5_hash'),'I5_OUTER_OBJECT_CHANGED')
+ return raw,meta
+def provider(build,request_raw,source,status,run,gcloud,steps_hash):
+ native=parsed(run([gcloud,'builds','describe',build,'--project=veyviz-staging','--region=asia-south1','--format=json']));request=parsed(request_raw)
+ require(native.get('id')==build and native.get('projectId')=='veyviz-staging' and native.get('status')==status and native.get('serviceAccount')==request.get('serviceAccount')==ACCOUNT and native.get('source')==request.get('source')=={'connectedRepository':{'repository':REPOSITORY,'revision':source}} and native.get('timeout')==request.get('timeout'),'I5_OUTER_PROVIDER_CHANGED')
+ require(request.get('options')=={'logging':'CLOUD_LOGGING_ONLY'} and set(native.get('options',{}))<={'logging','pool','workerRelease'} and native['options'].get('logging')=='CLOUD_LOGGING_ONLY' and native['options'].get('pool',{})=={} and native['options'].get('workerRelease','legacy')=='legacy' and not request.get('images') and not request.get('secrets') and not request.get('availableSecrets'),'I5_OUTER_PROVIDER_OPTIONS_CHANGED')
+ require(steps_hash(request['steps'],source)==steps_hash(native['steps'],source,build),'I5_OUTER_PROVIDER_STEPS_CHANGED')
+ require(all(x.get('status')=='SUCCESS' for x in native['steps'][:-1]) and native['steps'][-1].get('status')==('SUCCESS' if status=='SUCCESS' else 'FAILURE'),'I5_OUTER_PROVIDER_STAGE_CHANGED')
+ return native,request
+def object_from_build(uri,native,run,gcloud):
+ meta=parsed(run([gcloud,'storage','objects','describe',uri,'--format=json','--project=veyviz-staging']));generation=str(meta.get('generation',''))
+ require(re.fullmatch('[1-9][0-9]*',generation or '') and meta.get('bucket')=='veyviz-staging-release-evidence' and meta.get('name')==uri.split('/',3)[3] and stamp(native['startTime'])<=stamp(meta['creation_time'])<=stamp(native['finishTime'])+datetime.timedelta(seconds=300),'I5_OUTER_EVIDENCE_METADATA')
+ raw=run([gcloud,'storage','cat',uri+'#'+generation,'--project=veyviz-staging']);require(len(raw)==int(meta['size']) and base64.b64encode(hashlib.md5(raw).digest()).decode()==meta.get('md5_hash'),'I5_OUTER_EVIDENCE_BYTES')
+ return raw
+def status_zero(prefix,name,native,run,gcloud):
+ require(object_from_build(prefix+name,native,run,gcloud).strip()==b'0','I5_OUTER_QUALIFICATION_STATUS')
+def python_count(raw,count):
+ text=raw.decode('utf-8');require(re.search(r'(?m)^Ran '+str(count)+r' tests? in ',text) and re.search(r'(?m)^OK\s*$',text) and not re.search(r'(?i)\bskipped\b|\bFAILED\b',text),'I5_OUTER_PYTHON_ORACLE')
+def tap_count(raw,count):
+ text=raw.decode('utf-8');require(all(re.search(r'(?m)^# '+key+' '+str(value)+r'\s*$',text) for key,value in [('tests',count),('pass',count),('fail',0),('skipped',0)]) and not re.search(r'(?m)^not ok ',text),'I5_OUTER_TAP_ORACLE')
+def verify_known_qualifications(recipe,partial_ref,repo,run,gcloud,steps_hash):
+ prefix='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+recipe['runId']+'/'
+ require(partial_ref['sha256']==E7_REQUEST,'I5_OUTER_PARTIAL_REQUEST_CHANGED')
+ partial_raw,_=fetch_ref(partial_ref,prefix+'qualification-requests/'+E7+'.json',run,gcloud)
+ partial,_=provider(E7,partial_raw,E7_SOURCE,'FAILURE',run,gcloud,steps_hash)
+ changed=run(['git','-C',str(repo),'diff','--name-only',E7_SOURCE,SOURCE]).decode().splitlines()
+ require(changed==['tools/deploy/i5-original17/i5-current-prerequisite-verifier.cjs'],'I5_OUTER_PARTIAL_SOURCE_DIFF_CHANGED')
+ base='gs://veyviz-staging-release-evidence/release-evidence/i5-current-producer-factory-1dae-source/'+E7+'/i5-current-control-source/'
+ for name in ['source.status','setup.status','cleanup.status','syntax.log.status','verifier-syntax.log.status']:status_zero(base,name,partial,run,gcloud)
+ for name,count in [('baseline',7),('collector',3),('effect',16),('factory',6),('floor',3),('phase',3),('producer',6)]:
+  status_zero(base,name+'.log.status',partial,run,gcloud);python_count(object_from_build(base+name+'.log',partial,run,gcloud),count)
+ for name,count in [('proof',7),('capsule',6)]:
+  status_zero(base,name+'.tap.status',partial,run,gcloud);tap_count(object_from_build(base+name+'.tap',partial,run,gcloud),count)
+ refs={x['providerId']:x['reference'] for x in recipe['priorRequests']}
+ for build,expected in [(VERIFIER,VERIFIER_REQUEST),(REFERENCE,REFERENCE_REQUEST)]:
+  require(build in refs and refs[build]['sha256']==expected,'I5_OUTER_PRIOR_REQUEST_CHANGED')
+  raw,_=fetch_ref(refs[build],prefix+'prior-requests/'+build+'.json',run,gcloud);native,request=provider(build,raw,SOURCE,'SUCCESS',run,gcloud,steps_hash)
+  if build==VERIFIER:
+   p='gs://veyviz-staging-release-evidence/release-evidence/i5-current-custody-d883-source/'+build+'/i5-current-control-source/'
+   for name in ['source.status','setup.status','tests.status','cleanup.status']:status_zero(p,name,native,run,gcloud)
+   tap_count(object_from_build(p+'verifier.tap',native,run,gcloud),21)
+   require(parsed(object_from_build(p+'summary.json',native,run,gcloud))=={'kind':'i5-current-verifier-source-summary-v1','verifier':21,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False},'I5_OUTER_VERIFIER_SUMMARY_CHANGED')
+  else:
+   p='gs://veyviz-staging-release-evidence/release-evidence/i5-current-real-helm-d883-static-reference/'+build+'/u1-proof-public/'
+   for name in ['producer-unit.status','capture.status','setup.status','prepare.status','seal.status','cleanup.status','public-validation.status']:status_zero(p,name,native,run,gcloud)
+   require(b'Ran 6 tests' in raw,'I5_OUTER_REFERENCE_ORACLE_CHANGED')
+def checked_module(repo,revision,relative,run):
+ path=Path(repo)/relative
+ require(path.is_file() and not path.is_symlink() and path.read_bytes()==run(['git','-C',str(repo),'show',revision+':'+relative]),'I5_OUTER_MODULE_SOURCE_CHANGED')
+ spec=importlib.util.spec_from_file_location('i5_current_outer_'+path.stem.replace('-','_'),path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+def verify_executor_qualification(recipe,build,repo,run,gcloud,steps_hash):
+ prefix='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+recipe['runId']+'/'
+ refs={x['providerId']:x['reference'] for x in recipe['priorRequests']};require(build in refs and build not in (VERIFIER,REFERENCE,E7),'I5_OUTER_EXECUTOR_PROVIDER_REQUIRED')
+ factory=checked_module(repo,recipe['executorRevision'],'tools/deploy/i5-original17/current-producer-request-factory.py',run)
+ for relative in factory.SOURCE_FILES:
+  require(run(['git','-C',str(repo),'show',SOURCE+':'+relative])==run(['git','-C',str(repo),'show',recipe['executorRevision']+':'+relative]),'I5_OUTER_CLOUD_EXECUTOR_INPUT_CHANGED')
+ raw,_=fetch_ref(refs[build],prefix+'prior-requests/'+build+'.json',run,gcloud)
+ q=checked_module(repo,recipe['executorRevision'],'tools/deploy/i5-original17/current-producer-executor-q-request.py',run)
+ require(raw==q.request_bytes(recipe['executorRevision'],recipe['executorTree']),'I5_OUTER_EXECUTOR_REQUEST_CHANGED')
+ native,_=provider(build,raw,recipe['executorRevision'],'SUCCESS',run,gcloud,steps_hash)
+ root='gs://veyviz-staging-release-evidence/release-evidence/i5-current-executor-qualification/'+build+'/'
+ status_zero(root,'retention.status',native,run,gcloud);status_zero(root+'i5-executor-q-meta/','run.status',native,run,gcloud)
+ base=root+'i5-executor-q/'
+ for name,count in [('q-factory',6),('q-baseline',8),('q-outer',8),('q-legacy',13),('q-assets',7)]:
+  status_zero(base,name+'.status',native,run,gcloud)
+  result=parsed(object_from_build(base+name+'.json',native,run,gcloud))
+  require(result=={'kind':'i5-executor-source-stage-v1','stage':name,'tests':count,'expected':count,'failures':0,'errors':0,'skipped':0,'expectedFailures':0,'unexpectedSuccesses':0,'exitCode':0,'sourceFixtureOnly':True,'runtimeAcceptance':False},'I5_OUTER_EXECUTOR_ORACLE_CHANGED')
+ summary=parsed(object_from_build(base+'summary.json',native,run,gcloud))
+ require(summary=={'kind':'i5-executor-source-summary-v1','factory':6,'baseline':8,'outer':8,'legacy':13,'assets':7,'tests':42,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0},'I5_OUTER_EXECUTOR_ORACLE_CHANGED')
+def validate_request_bytes(raw,admission,repo,run,gcloud):
+ recipe=admission['recipe'];revision=admission['executorSourceRevision'];run_id=recipe['runId']
+ prefix='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+run_id+'/'
+ inner_raw,_=fetch_ref(recipe['admission'],prefix+'effect-admission.json',run,gcloud)
+ factory=checked_module(repo,revision,'tools/deploy/i5-original17/current-producer-request-factory.py',run)
+ expected=factory.request_bytes(recipe,repo,inner_raw)
+ require(raw==expected,'I5_OUTER_REQUEST_RECONSTRUCTION_CHANGED')
+ return inner_raw
+def validate_journal_scope(inputs,run_id):
+ expected=PureWindowsPath('C:/secure/veyviz-tool-958-private/i5-current-prerequisite/'+run_id+'/outer-admission.json')
+ require(PureWindowsPath(inputs['admissionPath'])==expected,'I5_OUTER_JOURNAL_PATH_CHANGED')
+ path=Path(inputs['admissionPath']);base=Path('C:/secure/veyviz-tool-958-private')
+ require(path.is_file() and not path.is_symlink() and path.parent.is_dir() and not path.parent.is_symlink() and (base/'i5-current-prerequisite').is_dir() and not (base/'i5-current-prerequisite').is_symlink() and base.is_dir() and not base.is_symlink(),'I5_OUTER_JOURNAL_OWNER_CHANGED')
+ require(PureWindowsPath(str(path.resolve()))==expected,'I5_OUTER_JOURNAL_OWNER_CHANGED')
+def validate_outer(inputs,admission,repo,now,run,gcloud,wrapper,dispatcher,control,steps_hash):
+ fields=set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount soleHelmEffectOwner noParallelBootstrapOrManualWriter noAutomaticRetry providerEffectsAuthorized phoneEffectsAuthorized sendAuthorized recipe qualification'.split())
+ require(type(admission) is dict and set(admission)==fields and admission['kind']==KIND and admission['effectType']==EFFECT,'I5_OUTER_ADMISSION_KIND')
+ require(admission['project']=='veyviz-staging' and admission['region']=='asia-south1' and admission['canonicalEntryPoint']==wrapper and admission['source']=={'connectedRepository':{'repository':REPOSITORY,'revision':SOURCE}} and admission['buildServiceAccount']==ACCOUNT,'I5_OUTER_TARGET_CHANGED')
+ require(all(admission[k] is True for k in ['rootReviewed','runtimeEffectsAuthorized','soleHelmEffectOwner','noParallelBootstrapOrManualWriter','noAutomaticRetry']) and all(admission[k] is False for k in ['providerEffectsAuthorized','phoneEffectsAuthorized','sendAuthorized']),'I5_OUTER_AUTHORITY_CHANGED')
+ recipe=admission['recipe'];require(type(recipe) is dict and set(recipe)=={'executorRevision','executorTree','runId','admission','expectedIndex','expectedJobsTemplateSha256','priorRequests'},'I5_OUTER_RECIPE_CHANGED')
+ revision=inputs['sourceRevision'];run_id=recipe['runId'];require(re.fullmatch('[a-f0-9]{40}',revision or '') and revision==admission['executorSourceRevision']==recipe['executorRevision'] and re.fullmatch('i5-prerequisite-[a-f0-9]{32}',run_id or '') and inputs['caller']==admission['expectedOperatorAccount'] and re.fullmatch(r'[A-Za-z0-9_.+@-]+',inputs['caller'] or ''),'I5_OUTER_CALLER_CHANGED')
+ require(PureWindowsPath(inputs['admissionPath'])==PureWindowsPath('C:/secure/veyviz-tool-958-private/i5-current-prerequisite/'+run_id+'/outer-admission.json'),'I5_OUTER_JOURNAL_PATH_CHANGED')
+ require(run(['git','-C',str(repo),'rev-parse','HEAD']).decode().strip()==revision and run(['git','-C',str(repo),'rev-parse','HEAD^{tree}']).decode().strip()==recipe['executorTree'] and run(['git','-C',str(repo),'status','--porcelain'])==b'','I5_OUTER_EXECUTOR_CHANGED')
+ for key,relative in [('wrapperSha256',wrapper),('dispatcherSha256',dispatcher),('controlSha256',control)]:
+  path=Path(repo)/relative;require(path.is_file() and not path.is_symlink() and path.read_bytes()==run(['git','-C',str(repo),'show',revision+':'+relative]) and sha(path.read_bytes())==admission[key],'I5_OUTER_CONTROL_CHANGED')
+ issued,start,complete=[stamp(admission[k]) for k in ['issuedAt','startNotAfter','completeNotAfter']]
+ require(issued<=now<start<complete and datetime.timedelta(0)<start-issued<=datetime.timedelta(seconds=930) and complete-issued<=datetime.timedelta(seconds=14400) and complete-now>=datetime.timedelta(seconds=8670),'I5_OUTER_LEASE_CHANGED')
+ prefix='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+run_id+'/'
+ require(admission['cloudRequest']=={k:inputs[k] for k in ['uri','generation','sha256']} and inputs['uri']==prefix+'request.json' and re.fullmatch('[1-9][0-9]*',inputs['generation']) and re.fullmatch('[a-f0-9]{64}',inputs['sha256']),'I5_OUTER_REQUEST_PIN_CHANGED')
+ meta=parsed(run([gcloud,'storage','objects','describe',inputs['uri']+'#'+inputs['generation'],'--format=json','--project=veyviz-staging']))
+ require(str(meta['generation'])==inputs['generation'] and meta['bucket']=='veyviz-staging-release-evidence' and meta['name']==inputs['uri'].split('/',3)[3] and 0<int(meta['size'])<=4*1024*1024,'I5_OUTER_REQUEST_METADATA_CHANGED')
+ raw=run([gcloud,'storage','cat',inputs['uri']+'#'+inputs['generation'],'--project=veyviz-staging']);require(len(raw)==int(meta['size']) and sha(raw)==inputs['sha256'] and base64.b64encode(hashlib.md5(raw).digest()).decode()==meta.get('md5_hash'),'I5_OUTER_REQUEST_BYTES_CHANGED')
+ inner=parsed(validate_request_bytes(raw,admission,repo,run,gcloud));lease=inner['lease']
+ require(set(lease)=={'id','expiresAtUtc','minimumRemainingSeconds','onTimeoutSeconds','offRecoveryTimeoutSeconds','captureSealReserveSeconds'} and re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',lease['id']) and stamp(lease['expiresAtUtc'])==complete and {k:lease[k] for k in ['minimumRemainingSeconds','onTimeoutSeconds','offRecoveryTimeoutSeconds','captureSealReserveSeconds']}=={'minimumRemainingSeconds':4470,'onTimeoutSeconds':1800,'offRecoveryTimeoutSeconds':1800,'captureSealReserveSeconds':600},'I5_OUTER_INNER_LEASE_CHANGED')
+ expected=recipe['expectedIndex'];require(expected['sha256']==INDEX_SHA and expected['bytes']==15985,'I5_OUTER_EXPECTED_INDEX_CHANGED');fetch_ref(expected,prefix+'expected-indexes.json',run,gcloud)
+ qualification=admission['qualification'];require(type(qualification) is dict and set(qualification)=={'partialRequest','executorProviderId'} and re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',qualification['executorProviderId'] or ''),'I5_OUTER_QUALIFICATION_CHANGED')
+ prior=inner['priorQualifications'];require(type(prior) is list and len(prior)==3 and {x['providerId'] for x in prior}=={VERIFIER,REFERENCE,qualification['executorProviderId']},'I5_OUTER_PRIOR_SET_CHANGED')
+ expected_sources={VERIFIER:SOURCE,REFERENCE:SOURCE,qualification['executorProviderId']:revision}
+ require(all(type(x) is dict and set(x)=={'providerId','requestSha256','sourceRevision'} and x['sourceRevision']==expected_sources[x['providerId']] for x in prior),'I5_OUTER_PRIOR_SOURCE_CHANGED')
+ verify_known_qualifications(recipe,qualification['partialRequest'],repo,run,gcloud,steps_hash)
+ verify_executor_qualification(recipe,qualification['executorProviderId'],repo,run,gcloud,steps_hash)
+ for region in ['global','asia-south1']:
+  active=parsed(run([gcloud,'builds','list','--project=veyviz-staging','--region='+region,'--filter=status=(QUEUED OR WORKING OR PENDING)','--format=json']))
+  require(type(active) is list and not active,'I5_OUTER_ACTIVE_BUILD_REFUSED')
+  seen=parsed(run([gcloud,'builds','list','--project=veyviz-staging','--region='+region,'--filter=tags='+run_id,'--limit=unlimited','--format=json']))
+  require(type(seen) is list and not seen,'I5_OUTER_PRIOR_RUN_REFUSED')

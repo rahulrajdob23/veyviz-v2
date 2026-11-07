@@ -1,0 +1,110 @@
+import copy,datetime,hashlib,importlib.util,json,pathlib,tempfile,types,unittest
+from unittest import mock
+HERE=pathlib.Path(__file__).resolve().parent
+def load(name,path):
+ spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
+m=load('outer',HERE/'current-producer-outer-admission.py')
+REAL_EXECUTOR=m.verify_executor_qualification
+REAL_KNOWN=m.verify_known_qualifications
+REAL_REQUEST=m.validate_request_bytes
+class CurrentProducerOuterAdmission(unittest.TestCase):
+ def setUp(self):
+  self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.repo=pathlib.Path(self.tmp.name);self.rev='a'*40;self.tree='b'*40;self.run_id='i5-prerequisite-'+'c'*32;self.qid='cccccccc-cccc-cccc-cccc-cccccccccccc';self.now=datetime.datetime(2030,1,1,tzinfo=datetime.timezone.utc);self.prefix='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+self.run_id+'/'
+  self.controls={}
+  for name in ('wrapper.ps1','dispatcher.ps1','control.py'):
+   path=self.repo/name;path.write_bytes(('fixed-'+name).encode());self.controls[name]=path.read_bytes()
+  def ref(name,sha='d'*64,size=12):return {'uri':self.prefix+name,'generation':'10','sha256':sha,'bytes':size}
+  self.recipe={'executorRevision':self.rev,'executorTree':self.tree,'runId':self.run_id,'admission':ref('effect-admission.json'),'expectedIndex':ref('expected-indexes.json',m.INDEX_SHA,15985),'expectedJobsTemplateSha256':'e'*64,'priorRequests':[{'providerId':bid,'reference':ref('prior-requests/'+bid+'.json')} for bid in (m.VERIFIER,m.REFERENCE,self.qid)]}
+  self.inner={'lease':{'id':'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','expiresAtUtc':(self.now+datetime.timedelta(seconds=9000)).isoformat().replace('+00:00','Z'),'minimumRemainingSeconds':4470,'onTimeoutSeconds':1800,'offRecoveryTimeoutSeconds':1800,'captureSealReserveSeconds':600},'priorQualifications':[{'providerId':bid,'requestSha256':'d'*64,'sourceRevision':source} for bid,source in [(m.VERIFIER,m.SOURCE),(m.REFERENCE,m.SOURCE),(self.qid,self.rev)]]}
+  self.raw=b'{"fixed":true}\n';self.inputs={'sourceRevision':self.rev,'caller':'operator@example.test','admissionPath':'C:/secure/veyviz-tool-958-private/i5-current-prerequisite/'+self.run_id+'/outer-admission.json','uri':self.prefix+'request.json','generation':'11','sha256':hashlib.sha256(self.raw).hexdigest()}
+  self.admission={'kind':m.KIND,'effectType':m.EFFECT,'project':'veyviz-staging','region':'asia-south1','canonicalEntryPoint':'wrapper.ps1','rootReviewed':True,'runtimeEffectsAuthorized':True,'cloudRequest':{k:self.inputs[k] for k in ('uri','generation','sha256')},'executorSourceRevision':self.rev,'expectedOperatorAccount':self.inputs['caller'],'wrapperSha256':hashlib.sha256(self.controls['wrapper.ps1']).hexdigest(),'dispatcherSha256':hashlib.sha256(self.controls['dispatcher.ps1']).hexdigest(),'controlSha256':hashlib.sha256(self.controls['control.py']).hexdigest(),'issuedAt':(self.now-datetime.timedelta(seconds=60)).isoformat().replace('+00:00','Z'),'startNotAfter':(self.now+datetime.timedelta(seconds=300)).isoformat().replace('+00:00','Z'),'completeNotAfter':self.inner['lease']['expiresAtUtc'],'source':{'connectedRepository':{'repository':m.REPOSITORY,'revision':m.SOURCE}},'buildServiceAccount':m.ACCOUNT,'soleHelmEffectOwner':True,'noParallelBootstrapOrManualWriter':True,'noAutomaticRetry':True,'providerEffectsAuthorized':False,'phoneEffectsAuthorized':False,'sendAuthorized':False,'recipe':self.recipe,'qualification':{'partialRequest':ref('qualification-requests/'+m.E7+'.json',m.E7_REQUEST),'executorProviderId':self.qid}}
+  self.inner_raw=json.dumps(self.inner).encode()
+  def fake_run(args):
+   if args[:3]==['git','-C',str(self.repo)]:
+    if args[3:] == ['rev-parse','HEAD']:return (self.rev+'\n').encode()
+    if args[3:] == ['rev-parse','HEAD^{tree}']:return (self.tree+'\n').encode()
+    if args[3:] == ['status','--porcelain']:return b''
+    if args[3]=='show':return self.controls[args[4].split(':',1)[1]]
+   if 'objects' in args:
+    return json.dumps({'generation':'11','bucket':'veyviz-staging-release-evidence','name':self.inputs['uri'].split('/',3)[3],'size':len(self.raw),'md5_hash':__import__('base64').b64encode(hashlib.md5(self.raw).digest()).decode()}).encode()
+   if 'cat' in args:return self.raw
+   if 'list' in args:return b'[]'
+   raise AssertionError(args)
+  self.run=fake_run
+  for name,value in [('validate_request_bytes',lambda *a:self.inner_raw),('fetch_ref',lambda *a:(b'index',{})),('verify_known_qualifications',lambda *a:None),('verify_executor_qualification',lambda *a:None)]:
+   patch=mock.patch.object(m,name,side_effect=value);patch.start();self.addCleanup(patch.stop)
+ def valid(self):return m.validate_outer(self.inputs,self.admission,self.repo,self.now,self.run,'gcloud','wrapper.ps1','dispatcher.ps1','control.py',lambda *x:'fixed')
+ def test_valid_preview_reconstructs_exact_request(self):
+  self.assertIsNone(self.valid())
+  test_module=load('outer_factory_fixture',HERE/'current-producer-request-factory.test.py');case=test_module.Factory('test_valid_is_deterministic_and_fixed_scope');case.setUp();self.addCleanup(case.doCleanups)
+  factory=test_module.factory;raw=factory.request_bytes(case.recipe,case.repo,case.raw_admission);admission={'recipe':case.recipe,'executorSourceRevision':case.rev}
+  with mock.patch.object(m,'fetch_ref',return_value=(case.raw_admission,{})),mock.patch.object(m,'checked_module',return_value=factory):
+   self.assertEqual(REAL_REQUEST(raw,admission,case.repo,self.run,'gcloud'),case.raw_admission)
+   changed=json.loads(raw);changed['steps'][0]['timeout']='301s';bad=factory.canonical(changed)+b'\n'
+   with self.assertRaisesRegex(ValueError,'I5_OUTER_REQUEST_RECONSTRUCTION_CHANGED'):REAL_REQUEST(bad,admission,case.repo,self.run,'gcloud')
+ def test_inner_admission_and_refs_tamper_refused(self):
+  self.valid();inner=copy.deepcopy(self.inner);inner['lease']['minimumRemainingSeconds']=0;self.inner_raw=json.dumps(inner).encode()
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_INNER_LEASE_CHANGED'):self.valid()
+ def test_request_and_asset_tamper_refused(self):
+  self.valid();self.inputs['sha256']='0'*64;self.admission['cloudRequest']['sha256']='0'*64
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_REQUEST_BYTES_CHANGED'):self.valid()
+ def test_prior_success_provider_and_recipe_tamper_refused(self):
+  self.valid();inner=copy.deepcopy(self.inner);inner['priorQualifications'][0]['sourceRevision']='f'*40;self.inner_raw=json.dumps(inner).encode()
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_PRIOR_SOURCE_CHANGED'):self.valid()
+  request={'source':{'connectedRepository':{'repository':m.REPOSITORY,'revision':m.SOURCE}},'serviceAccount':m.ACCOUNT,'timeout':'1800s','options':{'logging':'CLOUD_LOGGING_ONLY'},'steps':[{'id':'q','name':'fixed'}]}
+  native={**copy.deepcopy(request),'id':m.VERIFIER,'projectId':'veyviz-staging','status':'SUCCESS','steps':[{'id':'q','name':'fixed','status':'SUCCESS'}]};command=lambda args:json.dumps(native).encode();step_hash=lambda *args:'same'
+  m.provider(m.VERIFIER,json.dumps(request).encode(),m.SOURCE,'SUCCESS',command,'gcloud',step_hash)
+  native['status']='WORKING'
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_PROVIDER_CHANGED'):m.provider(m.VERIFIER,json.dumps(request).encode(),m.SOURCE,'SUCCESS',command,'gcloud',step_hash)
+ def test_partial_qualification_named_oracle_tamper_refused(self):
+  m.python_count(b'Ran 7 tests in 0.1s\n\nOK\n',7)
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_PYTHON_ORACLE'):m.python_count(b'Ran 7 tests in 0.1s\n\nOK (skipped=1)\n',7)
+  m.tap_count(b'# tests 7\n# pass 7\n# fail 0\n# skipped 0\n',7)
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_TAP_ORACLE'):m.tap_count(b'# tests 7\n# pass 6\n# fail 1\n# skipped 0\n',7)
+  recipe=copy.deepcopy(self.recipe)
+  for entry in recipe['priorRequests']:
+   if entry['providerId']==m.VERIFIER:entry['reference']['sha256']=m.VERIFIER_REQUEST
+   if entry['providerId']==m.REFERENCE:entry['reference']['sha256']=m.REFERENCE_REQUEST
+  partial={'sha256':m.E7_REQUEST};counts={'baseline':7,'collector':3,'effect':16,'factory':6,'floor':3,'phase':3,'producer':6,'proof':7,'capsule':6,'verifier':21};bad=[False]
+  def obj(uri,*args):
+   name=uri.rsplit('/',1)[-1]
+   if name.endswith('.status'):return b'1' if bad[0] and name=='baseline.log.status' else b'0'
+   if name=='summary.json':return json.dumps({'kind':'i5-current-verifier-source-summary-v1','verifier':21,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False}).encode()
+   label=name.split('.')[0];n=counts[label]
+   return (f'# tests {n}\n# pass {n}\n# fail 0\n# skipped 0\n' if name.endswith('.tap') else f'Ran {n} tests in 0.1s\n\nOK\n').encode()
+  fixed_run=lambda args:b'tools/deploy/i5-original17/i5-current-prerequisite-verifier.cjs\n'
+  with mock.patch.object(m,'fetch_ref',return_value=(b'Ran 6 tests',{})),mock.patch.object(m,'provider',return_value=({},{})),mock.patch.object(m,'object_from_build',side_effect=obj):
+   REAL_KNOWN(recipe,partial,self.repo,fixed_run,'gcloud',lambda *a:'fixed');bad[0]=True
+   with self.assertRaisesRegex(ValueError,'I5_OUTER_QUALIFICATION_STATUS'):REAL_KNOWN(recipe,partial,self.repo,fixed_run,'gcloud',lambda *a:'fixed')
+ def test_executor_qualification_tamper_refused(self):
+  counts={'q-factory':6,'q-baseline':8,'q-outer':8,'q-legacy':13,'q-assets':7};expected=b'fixed executor request';q=types.SimpleNamespace(request_bytes=lambda *a:expected,SOURCE_FILES=())
+  def obj(uri,*_):
+   name=uri.rsplit('/',1)[-1]
+   if name=='summary.json':return json.dumps({'kind':'i5-executor-source-summary-v1','factory':6,'baseline':8,'outer':8,'legacy':13,'assets':7,'tests':42,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0}).encode()
+   stage=name.removesuffix('.json');count=counts[stage];return json.dumps({'kind':'i5-executor-source-stage-v1','stage':stage,'tests':count,'expected':count,'failures':0,'errors':0,'skipped':0,'expectedFailures':0,'unexpectedSuccesses':0,'exitCode':0,'sourceFixtureOnly':True,'runtimeAcceptance':False}).encode()
+  with mock.patch.object(m,'fetch_ref',return_value=(expected,{})) as fetch,mock.patch.object(m,'checked_module',return_value=q),mock.patch.object(m,'provider',return_value=({},{})),mock.patch.object(m,'status_zero'),mock.patch.object(m,'object_from_build',side_effect=obj):
+   REAL_EXECUTOR(self.recipe,self.qid,self.repo,self.run,'gcloud',lambda *a:'fixed')
+   fetch.return_value=(b'tampered request',{})
+   with self.assertRaisesRegex(ValueError,'I5_OUTER_EXECUTOR_REQUEST_CHANGED'):REAL_EXECUTOR(self.recipe,self.qid,self.repo,self.run,'gcloud',lambda *a:'fixed')
+   fetch.return_value=(expected,{});q.SOURCE_FILES=('fixed-input',)
+   def different(args):return b'cloud' if args[-1].startswith(m.SOURCE+':') else b'executor'
+   with self.assertRaisesRegex(ValueError,'I5_OUTER_CLOUD_EXECUTOR_INPUT_CHANGED'):REAL_EXECUTOR(self.recipe,self.qid,self.repo,different,'gcloud',lambda *a:'fixed')
+ def test_lease_and_target_tamper_refused(self):
+  for key,value,code in [('region','global','I5_OUTER_TARGET_CHANGED'),('sendAuthorized',True,'I5_OUTER_AUTHORITY_CHANGED')]:
+   self.valid();original=self.admission[key];self.admission[key]=value
+   with self.assertRaisesRegex(ValueError,code):self.valid()
+   self.admission[key]=original
+  self.valid();self.admission['completeNotAfter']=(self.now+datetime.timedelta(seconds=8669)).isoformat().replace('+00:00','Z')
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_LEASE_CHANGED'):self.valid()
+ def test_once_journal_refuses_duplicate_submission(self):
+  self.valid();original=self.run;self.run=lambda args:b'[{"id":"prior"}]' if any(str(x).startswith('--filter=tags=') for x in args) else original(args)
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_PRIOR_RUN_REFUSED'):self.valid()
+  self.run=original;self.valid()
+  bridge=load('bridge_outer',HERE.parent/'mobile-csa-bridge-control.py');request={'source':self.admission['source'],'serviceAccount':m.ACCOUNT,'timeout':'10800s'};raw=json.dumps(request).encode();path=self.repo/'outer.json';path.write_text(json.dumps(self.admission));inputs={'admissionPath':str(path),'admissionSha256':bridge.digest(path.read_bytes()),'sourceRevision':self.rev,'caller':self.inputs['caller'],'uri':'gs://example/request','generation':'1','sha256':bridge.digest(raw),'execute':True};posts=[]
+  fake=lambda args: self.inputs['caller'].encode() if 'auth' in args else raw
+  helper=types.SimpleNamespace(validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
+  with mock.patch.object(bridge,'validate'),mock.patch.object(bridge,'current_producer_admission',return_value=helper),mock.patch.dict('os.environ',{},clear=True):
+   result=bridge.submit(inputs,self.repo,run=fake,send=lambda body,token,region:posts.append(body) or {'metadata':{'build':{'id':'id','status':'QUEUED'}}},now=lambda:self.now);self.assertTrue(result['submitted'])
+   with self.assertRaisesRegex(ValueError,'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION'):bridge.submit(inputs,self.repo,run=fake,send=lambda *a,**k:None,now=lambda:self.now)
+  self.assertEqual(posts,[raw])
+if __name__=='__main__':unittest.main()
