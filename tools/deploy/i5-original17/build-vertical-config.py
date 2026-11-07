@@ -575,7 +575,7 @@ r=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsF
 PY
 ) >/run/veyviz-private/i5-current-fixture/phase.private.log 2>&1
 printf '%s' "$$?" >/workspace/results/current-phase.status; exit 0'''
-    for old,key in [('@BINDING@','current-binding'),('@BASELINE@','baseline'),('@SCOPE@','scope')]:phase=phase.replace(old,payload[key]['sha256'])
+    for old,key in [('@BINDING@','current-binding'),('@BASELINE@','baseline'),('@SCOPE@','scope')]:phase=phase.replace(old,hashlib.sha256(controls[key]).hexdigest())
     seal=r'''set +e
 (set -euo pipefail; test -d /run/veyviz-private/i5-current-fixture; test ! -L /run/veyviz-private/i5-current-fixture; test "$$(cat /run/veyviz-private/i5-current-fixture/owner.marker)" = "$$BUILD_ID"
 node --input-type=module - <<'JS'
@@ -607,7 +607,8 @@ for stage in source-proof current-fetch current current-carrier current-phase cu
 python3 - <<'PY'
 import base64,hashlib,importlib.util,json,os,pathlib
 root=pathlib.Path('/workspace/results');read=lambda name:json.loads((root/name).read_bytes())
-payload={key:json.loads(base64.b64decode(os.environ['I5_CURRENT_CONTROL_'+key.upper().replace('-','_')],validate=True)) for key in ('descriptor','current-binding','baseline','scope','plan')}
+@CONTROL_DECODER@
+payload={key:_decode_current_control(os.environ,key) for key in ('descriptor','current-binding','baseline','scope','plan')}
 original=read('carrier-execution.json');current=read('current-carrier.json')
 for report in (original,current):assert report['passed'] is True and report['caseCount']==18 and report['failedCount']==0 and not report.get('incomplete') and len(report['cases'])==18 and all(row['passed'] is True for row in report['cases'])
 assert [row['name'] for row in original['cases']]==[row['name'] for row in current['cases']]
@@ -624,6 +625,7 @@ with (root/'current-floor-profile.json').open('x') as f:f.write(json.dumps(profi
 PY
 ) >/dev/null 2>&1
 printf '%s' "$$?" >/workspace/results/current-proof.status; exit 0'''
+    join=join.replace('@CONTROL_DECODER@',_CURRENT_CONTROL_DECODER)
     anchor=next(i for i,step in enumerate(request['steps']) if step['id']=='retain-originals')
     request['steps'].insert(anchor,{'id':'join-current-and-original-oracles','name':node,'entrypoint':'bash','args':['-c',join],'env':env,'volumes':volume})
     request['steps'][-1]['args'][-1]+='; for stage in current-fetch current current-carrier current-phase current-seal current-retain current-private-cleanup current-proof; do test "$$(cat /workspace/results/$$stage.status)" = 0; done; test -s /workspace/results/current-floor-profile.json'

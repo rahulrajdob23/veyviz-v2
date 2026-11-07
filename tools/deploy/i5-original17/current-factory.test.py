@@ -116,5 +116,20 @@ class CurrentFactoryTests(unittest.TestCase):
    with self.subTest(keys=sorted(set(bad)-set(env))):
     with self.assertRaises(Exception):verified(bad,'scope')
   with self.assertRaises(Exception):m._current_control_env({'scope':b'X'*56001})
+  admission,inputs=self.fixture(265)
+  for key,padding in [('scope',6803),('qualificationPlan',5200)]:
+   value=json.loads(Path(admission['recipe'][key]['path']).read_bytes())
+   value['syntheticPadding']='X'*padding
+   admission['recipe'][key]=self.pin('large-'+key+'.json',value)
+  result=self.invoke(admission,inputs,public=True)
+  for step_id in ('current-native-derivation-and-request-validation','join-current-and-original-oracles'):
+   step=next(row for row in result['steps'] if row['id']==step_id)
+   script=''.join(step['args'])
+   self.assertIn(m._CURRENT_CONTROL_DECODER,script)
+   self.assertIn('_decode_current_control(',script)
+   self.assertNotIn("json.loads(base64.b64decode(os.environ['I5_CURRENT_CONTROL_'",script)
+   actual=envmap(step['env'])
+   for key in ('scope','plan'):
+    self.assertEqual(verified(actual,key),Path(admission['recipe']['scope' if key=='scope' else 'qualificationPlan']['path']).read_bytes())
 
 if __name__=='__main__':unittest.main()
