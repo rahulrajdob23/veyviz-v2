@@ -33,7 +33,7 @@ export async function staffSourceAnchor(connection:Connection,source:Pick<MongoN
     const row=await rows.findOne({tenantId:f.tenantId,policyId:sourceControlPolicyId(f.tenantId),kind:SOURCE_COMPLETION_KIND,key:causalActionId}).session(tx.session).lean().exec();
     const completion=SourceProducerCompletionSchema.safeParse(row?.data);if(!completion.success||completion.data.causalActionId!==causalActionId||completion.data.tenantId!==f.tenantId)throw unavailable();
     const refs=completion.data.references.filter(ref=>ref.kind==='source_actionable'&&ref.registryId===f.registryId);if(!refs.length||refs.length!==completion.data.references.length)throw unavailable();
-    for(const ref of refs){const current=await source.readCurrentInSession(tx.session,ref);if(!current||current.eventId!==alert.id||current.incidentId!==f.incidentId||current.registryId!==f.registryId||current.tenantId!==f.tenantId||current.causalActionId!==causalActionId)throw unavailable();}
+    for(const ref of refs){if(ref.kind!=='source_actionable')throw unavailable();const current=await source.readCurrentInSession(tx.session,ref);if(!current||current.eventId!==alert.id||current.incidentId!==f.incidentId||current.registryId!==f.registryId||current.tenantId!==f.tenantId||current.causalActionId!==causalActionId)throw unavailable();}
     candidates.push({id:f.id,matches:f.registryId===proof.source.registryId&&f.incidentId===proof.source.incidentId&&alert.id===proof.source.eventId&&f.sourceId===proof.join.data?.candidate?.ruleId&&alert.ruleEpisodeSourceEventId===proof.join.data?.candidate?.sourceEventId});
   }
   const factId=uniqueStaffAnchor(candidates);

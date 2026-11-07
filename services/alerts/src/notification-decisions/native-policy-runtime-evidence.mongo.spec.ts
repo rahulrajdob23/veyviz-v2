@@ -1622,8 +1622,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       expect((await staff.dispatchDue()).publishedCount).toBe(0);expect(await staffRows.countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id})).toBe(1);
       const assigned=await rows().findOne({tenantId,policyId:selected.policyId,kind:'staff-follow-up-receipt',key:stage.id}).lean().exec();
       if(!assigned)throw new Error('fixture_staff_assignment_receipt_missing');expect(assigned.data).toMatchObject({eventId:'staff-ledger-event',state:'assigned'});
-      const assignedEvent=await events.findOne({tenantId,id:'staff-ledger-event'}).lean().exec();if(!assignedEvent?.task?.dueAt||!assignedEvent.lastUpdatedAt)throw new Error('fixture_staff_deadline_missing');
-      expect(new Date(assignedEvent.task.dueAt).getTime()-new Date(assignedEvent.lastUpdatedAt).getTime()).toBe(60000);
+      const assignedEvent=await l.model<OperationsLedgerEventEntity>(OperationsLedgerEventEntity.name).findOne({tenantId,id:'staff-ledger-event'}).lean().exec();
+      if(!assignedEvent||Array.isArray(assignedEvent)||!(assignedEvent.task?.dueAt instanceof Date)||!(assignedEvent.lastUpdatedAt instanceof Date))throw new Error('fixture_staff_deadline_missing');
+      expect(assignedEvent.task.dueAt.getTime()-assignedEvent.lastUpdatedAt.getTime()).toBe(60000);
       expect(await audits.countDocuments({tenantId,entityId:'staff-ledger-event',action:'task.assign'})).toBe(1);
       tokenDir=mkdtempSync(join(tmpdir(),'i3-ledger-token-'));writeFileSync(join(tokenDir,'token'),'fixture-ledger-token');process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE=join(tokenDir,'token');process.env.LEDGER_FACT_RESERVATIONS_ENABLED='true';
       const receiver=new AlertsLedgerFactsService(materializer,new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never),workspace,
