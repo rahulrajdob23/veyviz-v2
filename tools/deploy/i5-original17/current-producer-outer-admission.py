@@ -9,7 +9,7 @@ ACCOUNT='projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging
 REPOSITORY='projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
 E7='b1ea1cc9-71bf-4da7-bc4b-f171b82a4a33';E7_REQUEST='2e85c2bfa73e364ea6111438a62d97ecea158b83aba91e75dfb01327a545fabb';E7_SOURCE=SOURCE
 VERIFIER=E7;VERIFIER_REQUEST=E7_REQUEST
-REFERENCE='bdf360fa-ac43-4bae-b88b-16ddccd8ca9d';REFERENCE_REQUEST='ae99e8b7afd09e6a5d899f886ce6a16809a7e23cc2ee4bc4138827bbee56330e'
+REFERENCE='e617492a-55e6-4134-aa11-5c50052b328a';REFERENCE_REQUEST='e17330097c825703f95fa30f6d2920b9a76dcd140c1cc83fc9f721fcb29ae8b9'
 INDEX_SHA='22de521712fa8ca6eecce85c5ce0b9c80088ec28ac23eba858b37fb3f4f60724'
 def require(ok,code):
  if not ok:raise ValueError(code)
@@ -88,7 +88,7 @@ def verify_known_qualifications(recipe,partial_ref,repo,run,gcloud,steps_hash):
   if build==VERIFIER:require(prior==raw,'I5_OUTER_PRIOR_REQUEST_CHANGED')
   else:
    p='gs://veyviz-staging-release-evidence/release-evidence/i5-current-real-helm-2f3-static-reference/'+build+'/u1-proof-public/'
-   for name in ['producer-unit.status','capture.status','setup.status','prepare.status','seal.status','cleanup.status','public-validation.status']:status_zero(p,name,record,run,gcloud)
+   for name in ['producer-unit.status','owner-unit.status','owner-compare.status','capture.status','setup.status','prepare.status','seal.status','cleanup.status','public-validation.status']:status_zero(p,name,record,run,gcloud)
    require(b'Ran 6 tests' in prior,'I5_OUTER_REFERENCE_ORACLE_CHANGED')
 def checked_module(repo,revision,relative,run):
  path=Path(repo)/relative
