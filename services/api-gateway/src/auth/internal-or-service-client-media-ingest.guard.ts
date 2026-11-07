@@ -81,7 +81,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
         cameras.add(frame.registryId);
       }
       if (!cameras.size) await this.assertPermissionForRequest(req, requiredPermission, true);
-    } else await this.assertPermissionForRequest(req, requiredPermission);
+    } else await this.assertPermissionForRequest(req, requiredPermission, this.isCaptureClockPath(req.path));
     return true;
   }
 
@@ -116,7 +116,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
       user?: RequestUser;
     },
   ): boolean {
-    if ((req.path ?? '').toLowerCase().endsWith('/api/topology/crossing-observations/v1')) {
+    if (this.isCaptureClockPath(req.path) || (req.path ?? '').toLowerCase().endsWith('/api/topology/crossing-observations/v1')) {
       return req.user?.authnMethod === 'service-client-mtls';
     }
     if (
@@ -141,6 +141,19 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     return Boolean(providedToken && providedToken === expectedToken);
   }
 
+  private isCaptureClockPath(path: string | undefined): boolean {
+    const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
+    return normalized.endsWith('/api/topology/measurement-frames/v2/capture-challenge') ||
+      normalized.endsWith('/api/topology/measurement-frames/v2/assigned/fresh');
+  }
+
+  private scopeBody(req: IngestScopeRequest): Record<string, unknown> | undefined {
+    const body = this.asRecord(req.body);
+    const normalized = (req.path ?? '').toLowerCase().replace(/\/+$/, '');
+    return normalized.endsWith('/api/topology/measurement-frames/v2/assigned/fresh')
+      ? this.asRecord(body?.frame) : body;
+  }
+
   private resolvePermissionByPath(path: string | undefined): string | null {
     const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
     if (normalized.endsWith('/api/media/alerts')) return 'alerts.ingest.write';
@@ -160,6 +173,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
       normalized.endsWith('/api/topology/ai-rule-measurements') ||
       normalized.endsWith('/api/topology/measurement-frames/v2') ||
       normalized.endsWith('/api/topology/measurement-frames/v2/batch') ||
+      this.isCaptureClockPath(path) ||
       normalized.endsWith('/api/topology/crossing-observations/v1')
     ) {
       return 'topology.ai_rule_measurements.ingest';
@@ -173,6 +187,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
       normalized.endsWith('/api/topology/ai-rule-measurements') ||
       normalized.endsWith('/api/topology/measurement-frames/v2') ||
       normalized.endsWith('/api/topology/measurement-frames/v2/batch') ||
+      this.isCaptureClockPath(path) ||
       normalized.endsWith('/api/topology/crossing-observations/v1')
     );
   }
@@ -181,7 +196,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     req: IngestScopeRequest,
   ): PermissionResolveContext | undefined {
     if (!this.shouldResolveCameraContext(req.path)) return undefined;
-    const body = this.asRecord(req.body);
+    const body = this.scopeBody(req);
     const camera = this.asRecord(body?.camera);
     const agent = this.asRecord(body?.agent);
     const rawCameraId = this.firstNonEmptyString(
@@ -204,6 +219,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
       normalized.endsWith('/api/topology/ai-rule-measurements') ||
       normalized.endsWith('/api/topology/measurement-frames/v2') ||
       normalized.endsWith('/api/topology/measurement-frames/v2/batch') ||
+      this.isCaptureClockPath(path) ||
       normalized.endsWith('/api/topology/crossing-observations/v1')
     );
   }
@@ -240,12 +256,13 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
       normalized.endsWith('/api/lpr/recognitions') ||
       normalized.endsWith('/api/topology/measurement-frames/v2') ||
       normalized.endsWith('/api/topology/measurement-frames/v2/batch') ||
+      this.isCaptureClockPath(path) ||
       normalized.endsWith('/api/topology/crossing-observations/v1')
     );
   }
 
   private resolveRequestedCameraIds(req: IngestScopeRequest): string[] {
-    const body = this.asRecord(req.body);
+    const body = this.scopeBody(req);
     const camera = this.asRecord(body?.camera);
     const agent = this.asRecord(body?.agent);
     const rawCameraId = this.firstNonEmptyString(

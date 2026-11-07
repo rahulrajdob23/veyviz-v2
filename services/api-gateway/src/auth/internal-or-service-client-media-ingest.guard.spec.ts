@@ -17,6 +17,29 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
   }
 
   it.each([
+    ['/api/topology/measurement-frames/v2/capture-challenge', { registryId: 'camera-a' }],
+    ['/ingest-api/api/topology/measurement-frames/v2/assigned/fresh', { frame: { registryId: 'camera-a' } }],
+  ])('requires current machine permission and exact camera for capture path %s', async (path, body) => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+    const resolver = { resolvePermissions: jest.fn().mockResolvedValue(['topology.ai_rule_measurements.ingest']),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['camera-a']) };
+    const guard = new InternalOrServiceClientMediaIngestGuard(resolver as never);
+    const user = { sub:'worker', tenantId:'tenant-a', principalType:'client', authnMethod:'service-client-mtls',
+      permissions:['topology.ai_rule_measurements.ingest'] };
+    const request = {path, body, headers:{'x-internal-token':'test-internal-token','x-machine-ingress-kind':'service-client'}, user};
+    await expect(guard.canActivate(createContext(request) as never)).resolves.toBe(true);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith('tenant-a','client','worker',{cameraId:'camera-a',siteId:undefined});
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a','client',['worker'],'topology.ai_rule_measurements.ingest');
+    resolver.resolvePermissions.mockResolvedValueOnce([]);
+    await expect(guard.canActivate(createContext(request) as never)).rejects.toThrow('service client permission denied');
+    resolver.resolveAllowedCameraIds.mockResolvedValueOnce(['foreign']);
+    await expect(guard.canActivate(createContext(request) as never)).rejects.toThrow('service client camera scope denied');
+    await expect(guard.canActivate(createContext({...request,user:undefined}) as never)).rejects.toThrow('internal service token or service client ingress required');
+    await expect(guard.canActivate(createContext({...request,user:{...user,authnMethod:'bearer'}}) as never)).rejects.toThrow('internal service token or service client ingress required');
+    await expect(guard.canActivate(createContext({...request,body:{}}) as never)).rejects.toThrow('service client camera scope required');
+  });
+
+  it.each([
     ['allowed', 'client', 'service-client-mtls', ['camera-a'], ['topology.ai_rule_measurements.ingest'], true],
     ['other camera', 'client', 'service-client-mtls', ['camera-b'], ['topology.ai_rule_measurements.ingest'], false],
     ['no camera grant', 'client', 'service-client-mtls', [], ['topology.ai_rule_measurements.ingest'], false],
