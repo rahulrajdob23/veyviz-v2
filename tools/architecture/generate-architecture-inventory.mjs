@@ -606,7 +606,8 @@ function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
   // This shared RPC helper builds client.send({cmd: request.command}, request.payload).
   // Resolve the invoked static command in these audited adapters, including tenantId-first options.
   if (normalized.endsWith('services/api-gateway/src/api/topology/ai-rule-measurements.service.ts') ||
-      normalized.endsWith('services/api-gateway/src/api/service-clients/service-clients.service.ts')) {
+      normalized.endsWith('services/api-gateway/src/api/service-clients/service-clients.service.ts') ||
+      normalized === 'services/api-gateway/src/api/media/media.service.ts') {
     const pattern = /\bsendNestTcpInternalRpc\s*\(\s*[^,]+,\s*\{\s*(?:tenantId\s*,\s*)?command:\s*(?:['"`]([^'"`]+)['"`]|([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*))/g;
     for (const match of source.matchAll(pattern)) {
       const resolved = commandFromMatch(match, sharedCommandConstants);
