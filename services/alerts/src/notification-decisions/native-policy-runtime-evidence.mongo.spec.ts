@@ -1563,7 +1563,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       escalationModel:escalations,workflows,escalationRoleActive:jest.fn().mockResolvedValue(true),staffAssigneesEligible:jest.fn().mockResolvedValue(true)}) as OperationsLedgerDomainService;
     const actions=['assign','accept','attend','resolve','verify','reopen'],taskPolicy={revision:'r1',attendanceDueMs:60000,escalationRoleId:'supervisor',
       transitionRoles:Object.fromEntries(actions.map(action=>[action,['supervisor']])),evidenceKinds:Object.fromEntries(actions.map(action=>[action,['recordingId']]))};
-    await domain.writeTaskPolicy({tenantId,actorId:'fixture-admin',actorRole:'supervisor',commandId:'staff-policy',expectedRevision:null,workflowId:'north',name:'North',cameraIds:[registryId],allowedCameraIds:[registryId],policy:taskPolicy});
+    await domain.writeTaskPolicy({tenantId,actorId:'fixture-admin',actorRole:'supervisor',commandId:'staff-policy',expectedRevision:null,workflowId:'north',name:'North',cameraIds:variant==='verify_two_sources'?[registryId,'resource-b']:[registryId],allowedCameraIds:variant==='verify_two_sources'?[registryId,'resource-b']:[registryId],policy:taskPolicy});
     const read=async(ownerName:string,command:string,tenant:string,body:any)=>{if(ownerName==='ledger')return domain.readStaffWorkflow(tenant,body);
       if(command==='iam.staff-enabled.read.v1')return {available:true,items:body.ids.map((id:string)=>({id,enabled:true}))};
       if(command==='iam.task-roles.resolve.v1')return {activeRoleIds:['supervisor'],matchedRoleIds:['supervisor']};
