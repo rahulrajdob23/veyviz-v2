@@ -124,3 +124,12 @@ test('native inventory must contain exactly the protected native-kind subset',()
  const extra=structuredClone(valid);extra.native.items.push(structuredClone(extra.observation.runtime.items.find(x=>x.kind==='ConfigMap'&&x.metadata.name==='runtime-config-request')));a.throws(()=>invariant(extra));
  const foreign=structuredClone(valid);foreign.native.items.push({kind:'Job',metadata:{namespace,name:'not-in-protected',uid:'foreign-job'},spec:{}});a.throws(()=>invariant(foreign));
 });
+
+test('unrelated workload readiness is required before either boundary can pass',()=>{
+ const good=prepared();invariant(good);
+ for(const field of ['readyReplicas','observedGeneration','availableReplicas']){
+  const bad=structuredClone(good),work=bad.observation.runtime.items.find(x=>x.kind==='Deployment'&&x.metadata.name==='live-transcoder');
+  work.status[field]=0;bad.native=nativeFrom(bad.observation.runtime.items);
+  a.throws(()=>invariant(bad),/WORKLOAD_NOT_READY|WORKLOAD_NOT_AVAILABLE/);
+ }
+});

@@ -52,6 +52,13 @@ function invariant(input) {
   const {observation, native} = input;
   const proof = verifyObservation(observation);
   const items = observation.runtime.items;
+  assert(items.some(x => x.kind === 'Deployment'), 'WORKLOAD_DEPLOYMENTS_REQUIRED');
+  for (const item of items.filter(x => ['Deployment','StatefulSet'].includes(x.kind))) {
+    const wanted = item.spec?.replicas ?? 1;
+    assert(Number.isSafeInteger(wanted) && wanted >= 0 && item.metadata.deletionTimestamp === undefined, 'WORKLOAD_NOT_READY');
+    assert((item.status?.observedGeneration ?? 0) >= (item.metadata.generation ?? 1) && (item.status?.readyReplicas ?? 0) >= wanted, 'WORKLOAD_NOT_READY');
+    if (item.kind === 'Deployment') assert((item.status?.availableReplicas ?? 0) >= wanted, 'WORKLOAD_NOT_AVAILABLE');
+  }
   const byKey = new Map();
   for (const item of items) {
     assert(!byKey.has(key(item)), 'RUNTIME_DUPLICATE_IDENTITY');
