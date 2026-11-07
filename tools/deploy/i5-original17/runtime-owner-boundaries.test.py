@@ -91,6 +91,11 @@ class ChartIdentity(unittest.TestCase):
   before=self.chart();after=copy.deepcopy(before)
   for value in [after,*after['templates'],*after['files']]:value['modtime']='2026-11-07T14:00:00.123456Z'
   self.assertEqual(effect.chart_identity(before),effect.chart_identity(after))
+  for fraction in ('1234567','12345678','123456789'):
+   with self.subTest(fraction=fraction):
+    current=copy.deepcopy(before)
+    for value in [current,*current['templates'],*current['files']]:value['modtime']='2026-11-07T14:00:00.'+fraction+'Z'
+    self.assertEqual(effect.chart_identity(before),effect.chart_identity(current))
   for group,field in [('templates','data'),('templates','name'),('files','data')]:
    changed=copy.deepcopy(after);changed[group][0][field]='changed'
    self.assertNotEqual(effect.chart_identity(before),effect.chart_identity(changed))
@@ -98,7 +103,7 @@ class ChartIdentity(unittest.TestCase):
    changed=copy.deepcopy(after);changed[field]={'changed':True}
    self.assertNotEqual(effect.chart_identity(before),effect.chart_identity(changed))
  def test_malformed_or_missing_mtime_is_not_ignored(self):
-  for value in [None,0,'not-a-time','2026-11-07T14:00:00']:
+  for value in [None,0,'not-a-time','2026-11-07T14:00:00','2026-02-30T14:00:00.123456789Z','2026-11-07T14:00:00.123456789+25:00','2026-11-07T14:00:00.123456789+24:00','2026-11-07T14:00:00.123456789+00:99','2026-11-07T14:00:00.Z','2026-11-07T14:00:00.1234567890Z','2026-11-07T14:00:00.123456789Zextra']:
    changed=self.chart();changed['templates'][0]['modtime']=value
    with self.assertRaisesRegex(ValueError,'I5_CAPTURE_CHART_MTIME'):effect.chart_identity(changed)
 

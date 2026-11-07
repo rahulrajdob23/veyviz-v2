@@ -98,7 +98,11 @@ def chart_identity(chart):
  def clear(value):
   stamp=value.get('modtime')
   require(isinstance(stamp,str),'I5_CAPTURE_CHART_MTIME')
-  try: parsed=dt.datetime.fromisoformat(stamp.replace('Z','+00:00'))
+  match=re.fullmatch(r'([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.([0-9]{1,9}))?(Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])',stamp)
+  require(match is not None,'I5_CAPTURE_CHART_MTIME')
+  fraction=((match.group(2) or '')+'000000')[:6]
+  normalized=match.group(1)+'.'+fraction+match.group(3).replace('Z','+00:00')
+  try: parsed=dt.datetime.fromisoformat(normalized)
   except ValueError: raise ValueError('I5_CAPTURE_CHART_MTIME') from None
   require(parsed.tzinfo is not None,'I5_CAPTURE_CHART_MTIME')
   value['modtime']='<validated-filesystem-mtime>'
