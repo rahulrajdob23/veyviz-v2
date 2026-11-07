@@ -4,6 +4,7 @@ HERE=pathlib.Path(__file__).resolve().parent
 def load(name,path):
  spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 m=load('outer',HERE/'current-producer-outer-admission.py')
+REAL_FETCH=m.fetch_ref
 REAL_EXECUTOR=m.verify_executor_qualification
 REAL_KNOWN=m.verify_known_qualifications
 REAL_REQUEST=m.validate_request_bytes
@@ -80,10 +81,10 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
    REAL_KNOWN(recipe,partial,self.repo,self.run,'gcloud',lambda *a:'fixed');bad[0]=True
    with self.assertRaisesRegex(ValueError,'I5_OUTER_QUALIFICATION_STATUS'):REAL_KNOWN(recipe,partial,self.repo,self.run,'gcloud',lambda *a:'fixed')
  def test_executor_qualification_tamper_refused(self):
-  counts={'q-factory':6,'q-baseline':8,'q-outer':11,'q-legacy':13,'q-assets':7};expected=b'fixed executor request';q=types.SimpleNamespace(request_bytes=lambda *a:expected,SOURCE_FILES=())
+  counts={'q-factory':6,'q-baseline':8,'q-outer':14,'q-legacy':13,'q-assets':7};expected=b'fixed executor request';q=types.SimpleNamespace(request_bytes=lambda *a:expected,SOURCE_FILES=())
   def obj(uri,*_):
    name=uri.rsplit('/',1)[-1]
-   if name=='summary.json':return json.dumps({'kind':'i5-executor-source-summary-v1','factory':6,'baseline':8,'outer':11,'legacy':13,'assets':7,'tests':45,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0}).encode()
+   if name=='summary.json':return json.dumps({'kind':'i5-executor-source-summary-v1','factory':6,'baseline':8,'outer':14,'legacy':13,'assets':7,'tests':48,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0}).encode()
    stage=name.removesuffix('.json');count=counts[stage];return json.dumps({'kind':'i5-executor-source-stage-v1','stage':stage,'tests':count,'expected':count,'failures':0,'errors':0,'skipped':0,'expectedFailures':0,'unexpectedSuccesses':0,'exitCode':0,'sourceFixtureOnly':True,'runtimeAcceptance':False}).encode()
   with mock.patch.object(m,'fetch_ref',return_value=(expected,{})) as fetch,mock.patch.object(m,'checked_module',return_value=q),mock.patch.object(m,'provider',return_value=({},{})),mock.patch.object(m,'status_zero'),mock.patch.object(m,'object_from_build',side_effect=obj):
    REAL_EXECUTOR(self.recipe,self.qid,self.repo,self.run,'gcloud',lambda *a:'fixed')
@@ -105,7 +106,7 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
   self.run=original;self.valid()
   bridge=load('bridge_outer',HERE.parent/'mobile-csa-bridge-control.py');request={'source':self.admission['source'],'serviceAccount':m.ACCOUNT,'timeout':'10800s'};raw=json.dumps(request).encode();path=self.repo/'outer.json';path.write_text(json.dumps(self.admission));inputs={'admissionPath':str(path),'admissionSha256':bridge.digest(path.read_bytes()),'sourceRevision':self.rev,'caller':self.inputs['caller'],'uri':'gs://example/request','generation':'1','sha256':bridge.digest(raw),'execute':True};posts=[]
   fake=lambda args: self.inputs['caller'].encode() if 'auth' in args else raw
-  helper=types.SimpleNamespace(validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
+  helper=types.SimpleNamespace(scoped_evidence_run=lambda run:run,validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
   with mock.patch.object(bridge,'validate'),mock.patch.object(bridge,'current_producer_admission',return_value=helper),mock.patch.dict('os.environ',{},clear=True):
    result=bridge.submit(inputs,self.repo,run=fake,send=lambda body,token,region:posts.append(body) or {'metadata':{'build':{'id':'id','status':'QUEUED'}}},now=lambda:self.now);self.assertTrue(result['submitted'])
    with self.assertRaisesRegex(ValueError,'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION'):bridge.submit(inputs,self.repo,run=fake,send=lambda *a,**k:None,now=lambda:self.now)
@@ -140,7 +141,7 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
     def validate(*args):
      calls.append(True)
      if len(calls)==fail_at:raise ValueError('I5_OUTER_LEASE_CHANGED')
-    helper=types.SimpleNamespace(validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
+    helper=types.SimpleNamespace(scoped_evidence_run=lambda run:run,validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
     def command(args):return b'fixture' if 'auth' in args else request
     with mock.patch.object(bridge,'validate',side_effect=validate),mock.patch.object(bridge,'current_producer_admission',return_value=helper),mock.patch.dict(bridge.os.environ,{'CLOUDSDK_AUTH_ACCESS_TOKEN':'fixture-only'}):
      sent=mock.Mock()
@@ -150,7 +151,7 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
   bridge=load('diagnostic_bridge_once',HERE.parent/'mobile-csa-bridge-control.py')
   with tempfile.TemporaryDirectory() as directory:
    path=pathlib.Path(directory)/'admission.json';admission={'kind':bridge.I5_CURRENT_PRODUCER_KIND,'source':{'fixed':'source'},'buildServiceAccount':'fixed-account','recipe':{'runId':'fixture'}};raw=json.dumps(admission).encode();path.write_bytes(raw)
-   request=json.dumps({'source':admission['source'],'serviceAccount':admission['buildServiceAccount'],'timeout':'10800s'}).encode();inputs={'admissionPath':str(path),'admissionSha256':hashlib.sha256(raw).hexdigest(),'execute':True,'caller':'fixture','uri':'fixture','generation':'1','sha256':hashlib.sha256(request).hexdigest(),'sourceRevision':'a'*40};diagnostic={};helper=types.SimpleNamespace(validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
+   request=json.dumps({'source':admission['source'],'serviceAccount':admission['buildServiceAccount'],'timeout':'10800s'}).encode();inputs={'admissionPath':str(path),'admissionSha256':hashlib.sha256(raw).hexdigest(),'execute':True,'caller':'fixture','uri':'fixture','generation':'1','sha256':hashlib.sha256(request).hexdigest(),'sourceRevision':'a'*40};diagnostic={};helper=types.SimpleNamespace(scoped_evidence_run=lambda run:run,validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
    def command(args):return b'fixture' if 'auth' in args else request
    sent=mock.Mock(return_value={'name':'fixture-operation','metadata':{'build':{'id':'fixture','status':'QUEUED'}}})
    with mock.patch.object(bridge,'validate') as validation,mock.patch.object(bridge,'current_producer_admission',return_value=helper),mock.patch.dict(bridge.os.environ,{'CLOUDSDK_AUTH_ACCESS_TOKEN':'fixture-only'}):
@@ -158,4 +159,54 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
     with self.assertRaisesRegex(ValueError,'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION'):bridge.submit(inputs,pathlib.Path(directory),run=command,send=sent,now=lambda:self.now,diagnostic={})
     self.assertEqual(sent.call_count,1)
 
+ def test_scoped_immutable_bytes_reused_only_after_validation(self):
+  raw=b'authenticated';uri='gs://veyviz-staging-release-evidence/test';ref={'uri':uri,'generation':'1','sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw)};hits=[];generation=['1']
+  def call(args):
+   hits.append(args)
+   if 'describe' in args:return json.dumps({'generation':generation[0],'bucket':'veyviz-staging-release-evidence','name':'test','size':len(raw),'md5_hash':__import__('base64').b64encode(hashlib.md5(raw).digest()).decode()}).encode()
+   return raw
+  run=m.scoped_evidence_run(call);self.assertEqual(REAL_FETCH(ref,uri,run,'gcloud')[0],raw);self.assertEqual(REAL_FETCH(ref,uri,run,'gcloud')[0],raw);self.assertEqual(sum('cat' in x for x in hits),1);self.assertEqual(sum('describe' in x for x in hits),2)
+  bad=copy.deepcopy(ref);bad['sha256']='0'*64
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_OBJECT_CHANGED'):REAL_FETCH(bad,uri,run,'gcloud')
+  generation[0]='2'
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_METADATA_CHANGED'):REAL_FETCH(ref,uri,run,'gcloud')
+  generation[0]='1';key=next(iter(run.cache));run.cache[key]=(b'corrupt',run.cache[key][1])
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_CACHE_CHANGED'):REAL_FETCH(ref,uri,run,'gcloud')
+  state={'generation':'1','body':b'one'};calls=[];native={'startTime':'2026-11-07T00:00:00Z','finishTime':'2026-11-07T01:00:00Z'}
+  def live(args):
+   calls.append(args);body=state['body']
+   if 'describe' in args:return json.dumps({'generation':state['generation'],'bucket':'veyviz-staging-release-evidence','name':'test','size':len(body),'md5_hash':__import__('base64').b64encode(hashlib.md5(body).digest()).decode(),'creation_time':'2026-11-07T00:51:39+0000'}).encode()
+   return body
+  current=m.scoped_evidence_run(live);self.assertEqual(m.object_from_build(uri,native,current,'gcloud'),b'one');self.assertEqual(m.object_from_build(uri,native,current,'gcloud'),b'one');self.assertEqual(sum('cat' in x for x in calls),1)
+  state.update(generation='2',body=b'two');self.assertEqual(m.object_from_build(uri,native,current,'gcloud'),b'two');self.assertEqual(sum('cat' in x for x in calls),2)
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_QUALIFICATION_STATUS'):m.status_zero('gs://veyviz-staging-release-evidence/','test',native,current,'gcloud')
+ def test_scoped_success_provider_cache_is_keyed_and_per_invocation(self):
+  request={'source':{'connectedRepository':{'repository':m.REPOSITORY,'revision':m.SOURCE}},'serviceAccount':m.ACCOUNT,'timeout':'1800s','options':{'logging':'CLOUD_LOGGING_ONLY'},'steps':[{'id':'q','name':'fixed'}]};raw=json.dumps(request).encode();native={**copy.deepcopy(request),'id':m.VERIFIER,'projectId':'veyviz-staging','status':'SUCCESS','steps':[{'id':'q','name':'fixed','status':'SUCCESS'}]};hits=[]
+  def call(args):hits.append(args);return json.dumps(native).encode()
+  run=m.scoped_evidence_run(call);m.provider(m.VERIFIER,raw,m.SOURCE,'SUCCESS',run,'gcloud',lambda *a:'same');m.provider(m.VERIFIER,raw,m.SOURCE,'SUCCESS',run,'gcloud',lambda *a:'same');self.assertEqual(len(hits),1)
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_PROVIDER_CHANGED'):m.provider(m.VERIFIER,raw,'f'*40,'SUCCESS',run,'gcloud',lambda *a:'same')
+  self.assertEqual(len(hits),2)
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_PROVIDER_STEPS_CHANGED'):m.provider(m.VERIFIER,raw,m.SOURCE,'SUCCESS',run,'gcloud',lambda steps,source,*rest:'native' if rest else 'request')
+  self.assertEqual(len(hits),2);m.provider(m.VERIFIER,raw,m.SOURCE,'SUCCESS',m.scoped_evidence_run(call),'gcloud',lambda *a:'same');self.assertEqual(len(hits),3)
+ def test_scoped_run_keeps_mutable_checks_and_admission_guards_live(self):
+  self.valid();wrapped=m.scoped_evidence_run(self.run);calls=[]
+  def changed(args):
+   calls.append(args)
+   if 'list' in args:return b'[{"id":"active"}]'
+   return self.run(args)
+  wrapped=m.scoped_evidence_run(changed)
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_ACTIVE_BUILD_REFUSED'):m.validate_outer(self.inputs,self.admission,self.repo,self.now,wrapped,'gcloud','wrapper.ps1','dispatcher.ps1','control.py',lambda *a:'fixed')
+  def prior_run(args):
+   if 'list' in args and any(str(value).startswith('--filter=tags=') for value in args):return b'[{"id":"prior"}]'
+   return self.run(args)
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_PRIOR_RUN_REFUSED'):m.validate_outer(self.inputs,self.admission,self.repo,self.now,m.scoped_evidence_run(prior_run),'gcloud','wrapper.ps1','dispatcher.ps1','control.py',lambda *a:'fixed')
+  self.assertTrue(any('list' in x for x in calls));self.valid();old=self.admission['startNotAfter'];self.admission['startNotAfter']=(self.now-datetime.timedelta(seconds=1)).isoformat().replace('+00:00','Z')
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_LEASE_CHANGED'):self.valid()
+  self.admission['startNotAfter']=old;self.valid()
+  def wrong_source(args):
+   if args[-1]=='HEAD':return ('f'*40+'\n').encode()
+   return self.run(args)
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_EXECUTOR_CHANGED'):m.validate_outer(self.inputs,self.admission,self.repo,self.now,m.scoped_evidence_run(wrong_source),'gcloud','wrapper.ps1','dispatcher.ps1','control.py',lambda *a:'fixed')
+  self.valid();self.admission['completeNotAfter']=(self.now+datetime.timedelta(seconds=8669)).isoformat().replace('+00:00','Z')
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_LEASE_CHANGED'):self.valid()
 if __name__=='__main__':unittest.main()
