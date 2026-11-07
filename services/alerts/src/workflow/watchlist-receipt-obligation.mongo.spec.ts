@@ -1,3 +1,4 @@
+import {PolicyLocationV1Schema} from '@veyviz/contracts/dist/policy-location-v1';
 import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
 import {ExternalPolicyFactAdapter} from '../notification-decisions/external-policy-evidence';
 import {policy as fixturePolicy} from '../response-policy/response-policy.test-fixtures';
@@ -123,7 +124,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
    expect(await source.current({...reference,registryId:'other'},Date.now())).toBeNull();expect(await source.current({...reference,originKind:undefined},Date.now())).toBeNull();
    expect((await dispatcher.dispatchDue(now)).publishedCount).toBe(0);expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({tenantId,kind:SOURCE_FACT_KIND})).toBe(1);
    await connection.model(AlertTypeEntity.name).create({tenantId,key:'watchlist_match',label:'Watchlist',category:'operational',enabled:true});
-   const location={kind:'named_location' as const,id:'site',siteId:'site',revision:'location-1'},topology={currentCameraContext:async(t:string,id:string)=>t===tenantId&&id==='camera'?{tenantId:t,registryId:id,siteId:'site'}:null,sourceLocationContext:async()=>({} as never)};
+   const location={kind:'named_location' as const,id:'site',siteId:'site',revision:'location-1'},locationRecord=PolicyLocationV1Schema.parse({version:1,tenantId,locationId:'site',siteId:'site',name:'Fixture site',enabled:true,revision:1,revisionId:'location-1',payloadHash:'a'.repeat(64),createdBy:'admin',createdAt:'2026-11-05T08:00:00Z',members:[{registryId:'camera',geometryId:'area-camera',geometryRevisionId:'geometry-r1',geometryHash:'geometry-hash',calibrationVersion:1}]}),topology={currentCameraContext:async(t:string,id:string)=>t===tenantId&&id==='camera'?{tenantId:t,registryId:id,cameraId:id,siteId:'site'}:null,sourceLocationContext:async()=>locationRecord};
    const approvals=new ResponsePolicySourceOwner(connection,topology),definition={name:'Classification',enabled:true,siteId:'site',registryIds:['camera'],location,kind:'watchlist_match' as const,typeKey:'watchlist_match',domainClass:'operational' as const,maintenance:'none' as const};
    const envelope={tenantId,internalToken:'fixture-token',actorId:'admin',actorType:'user',permissionId:'alerts.types.configure',allowedCameraIds:['camera']};
    const one=await approvals.save({...envelope,body:{approvalId:'one',expectedRevision:0,commandId:'create-one',definition}}),two=await approvals.save({...envelope,body:{approvalId:'two',expectedRevision:0,commandId:'create-two',definition}});
