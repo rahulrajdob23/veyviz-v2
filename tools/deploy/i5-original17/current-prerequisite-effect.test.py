@@ -1,4 +1,5 @@
 import copy,importlib.util,pathlib,unittest
+from unittest import mock
 spec=importlib.util.spec_from_file_location('effect',pathlib.Path(__file__).with_name('current-prerequisite-effect.py'))
 effect=importlib.util.module_from_spec(spec);spec.loader.exec_module(effect)
 
@@ -25,6 +26,12 @@ class Quiescence(unittest.TestCase):
   self.assertNotIn('--no-hooks',on);self.assertIn('--no-hooks',off);self.assertNotIn('--atomic',on)
   self.assertEqual(on[on.index('--description')+1],self.run)
   with self.assertRaisesRegex(ValueError,'I5_EFFECT_COMMAND_SCOPE'):effect.helm_upgrade_args('on','x','y',1801,self.run)
+ def test_upgrade_timeouts_preserve_all_remaining_reserves(self):
+  self.assertEqual(effect.remaining_upgrade_timeout(10000,1330,'on'),1800)
+  self.assertEqual(effect.remaining_upgrade_timeout(10000,1430,'on'),1700)
+  self.assertEqual(effect.remaining_upgrade_timeout(10000,3130,'on'),0)
+  self.assertEqual(effect.remaining_upgrade_timeout(10000,3130,'off'),1800)
+  self.assertEqual(effect.remaining_upgrade_timeout(10000,4930,'off'),0)
  def test_valid_same_attempt_then_foreign_description_or_revision_refused(self):
   self.assertEqual(effect.classify_on(self.history,self.jobs,self.pods,self.run,self.build,262),'SUCCESS')
   self.history[-1]['description']='other';self.assertIsNone(effect.classify_on(self.history,self.jobs,self.pods,self.run,self.build,262));self.history[-1]['description']=self.run
@@ -63,6 +70,11 @@ class StateMachine(unittest.TestCase):
    setattr(op,method,refuse)
    with self.assertRaisesRegex(ValueError,'fixed refusal'):effect.execute(op)
    self.assertNotIn('on',op.calls);self.assertNotIn('off',op.calls)
+ def test_final_capture_timer_is_bounded_and_cleared(self):
+  op=object.__new__(effect.FixedOperations);op.baseline={'deadlineEpoch':10000};op._capture_and_seal_final_off=mock.Mock()
+  with mock.patch.object(effect.time,'time',return_value=4700),mock.patch.object(effect.signal,'getsignal',return_value='previous'),mock.patch.object(effect.signal,'signal') as install,mock.patch.object(effect.signal,'setitimer') as timer:
+   op.capture_and_seal_final_off()
+  self.assertEqual(timer.call_args_list,[mock.call(effect.signal.ITIMER_REAL,600),mock.call(effect.signal.ITIMER_REAL,0)]);self.assertEqual(install.call_args_list[-1],mock.call(effect.signal.SIGALRM,'previous'));op._capture_and_seal_final_off.assert_called_once()
 
 class ProtectedInventory(unittest.TestCase):
  def test_each_protected_resource_change_is_visible(self):

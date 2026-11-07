@@ -1,5 +1,5 @@
 """Join current producer evidence before OFF; never issue a terminal binding."""
-import datetime,hashlib,json,os,re,subprocess
+import datetime,hashlib,importlib.util,json,os,re,subprocess
 from pathlib import Path
 PRIVATE=Path('/run/veyviz-private')
 CONTEXT='gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1'
@@ -63,11 +63,22 @@ def node_verify(name,payload,repository,revision):
  require(read(verifier)==command(['git','-C',str(repository),'show',revision+':tools/deploy/i5-original17/i5-current-prerequisite-verifier.cjs']),'I5_COLLECT_VERIFIER_SOURCE_CHANGED')
  code="const fs=require('node:fs'),v=require(process.argv[1]),x=JSON.parse(fs.readFileSync(0,'utf8'));for(const k of ['requestBytes','proofBytes','expectedJobsBytes','expectedIndexBytes','indexReadbackBytes'])if(k in x)x[k]=Buffer.from(x[k]);process.stdout.write(JSON.stringify(v[process.argv[2]](x)));"
  return json.loads(command([NODE,'-e',code,str(verifier),name],input=canonical(payload)))
+def prepared_state(repository,build_id,admission):
+ root=PRIVATE/('i5-current-prerequisite-'+build_id);raw=read(root/'prepared.json');plan=json.loads(raw);jobs_raw=read(root/'expected-jobs.json')
+ producer=repository/'tools/deploy/i5-original17/current-prerequisite-producer.py'
+ require(read(producer)==command(['git','-C',str(repository),'show',admission['source']['revision']+':tools/deploy/i5-original17/current-prerequisite-producer.py']),'I5_COLLECT_PREPARER_SOURCE_CHANGED')
+ spec=importlib.util.spec_from_file_location('current_preparer',producer);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+ template=module.prepared_template(plan,json.loads(jobs_raw),build_id,PRIVATE)
+ require(sha(module.canonical(template))==admission['prepared']['planTemplateSha256'] and template['expectedJobsTemplateSha256']==admission['prepared']['expectedJobsTemplateSha256'],'I5_COLLECT_PLAN_TEMPLATE_CHANGED')
+ runtime=json.loads(read(PRIVATE/('capture-proof-'+build_id)/'current-runtime-preflight.private.json'))
+ require(runtime.get('kind')=='i5-current-prerequisite-runtime-preflight-v1' and runtime.get('producerBuildId')==build_id and runtime.get('source')==admission['source'] and runtime.get('runId')==admission['runId'] and runtime.get('admissionSha256')==os.environ.get('I5_CURRENT_EFFECT_ADMISSION_SHA256') and runtime.get('planSha256')==sha(raw),'I5_COLLECT_PREFLIGHT_CHANGED')
+ return plan,raw,jobs_raw
 def verify_current_request(repository,build_id,admission_path):
  repository=Path(repository);admission_path=Path(admission_path);control=PRIVATE/('i5-control-'+build_id)
  require(re.fullmatch('[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',build_id) and admission_path==control/'effect-admission.json' and control.is_dir() and not control.is_symlink() and read(control/'owner').decode()==build_id,'I5_COLLECT_OWNER')
  raw=read(admission_path);require(sha(raw)==os.environ.get('I5_CURRENT_EFFECT_ADMISSION_SHA256'),'I5_COLLECT_ADMISSION_CHANGED');admission=json.loads(raw)
  require(admission['kind']=='i5-current-prerequisite-effect-admission-v1' and re.fullmatch('i5-prerequisite-[a-f0-9]{32}',admission['runId']),'I5_COLLECT_ADMISSION_KIND')
+ prepared_state(repository,build_id,admission)
  provider,ref,request=current_request(repository,build_id,admission,raw)
  descriptor={'source':admission['source'],'runId':admission['runId'],'producer':{'id':build_id,'request':ref},'expectedIndexReadback':admission['expectedIndexReadback']}
  value=node_verify('verifyInflightRequest',{'descriptor':descriptor,'requestBytes':request.decode(),'provider':provider,'buildId':build_id},repository,admission['source']['revision'])
@@ -81,7 +92,7 @@ def collect_current_run(capture_root,prepared_root,repository,build_id,admission
  require(all(p.is_dir() and not p.is_symlink() for p in [capture_root,prepared_root,control,proof]) and read(control/'owner').decode()==build_id,'I5_COLLECT_OWNER')
  admission_raw=read(admission_path);require(sha(admission_raw)==os.environ.get('I5_CURRENT_EFFECT_ADMISSION_SHA256'),'I5_COLLECT_ADMISSION_CHANGED');admission=json.loads(admission_raw)
  require(admission['kind']=='i5-current-prerequisite-effect-admission-v1','I5_COLLECT_ADMISSION_KIND')
- plan_raw=read(prepared_root/'prepared.json');require(sha(plan_raw)==admission['prepared']['planSha256'],'I5_COLLECT_PLAN_CHANGED');plan=json.loads(plan_raw)
+ plan,plan_raw,expected_jobs_raw=prepared_state(repository,build_id,admission)
  require(plan['source']==admission['source'] and plan['runId']==admission['runId'] and re.fullmatch('i5-prerequisite-[a-f0-9]{32}',plan['runId']),'I5_COLLECT_SOURCE_CHANGED')
  require(command(['git','-C',str(repository),'rev-parse','HEAD']).decode().strip()==admission['source']['revision'] and command(['git','-C',str(repository),'rev-parse','HEAD^{tree}']).decode().strip()==admission['source']['tree'],'I5_COLLECT_SOURCE_CHANGED')
  prefix='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+plan['runId']+'/'
@@ -89,7 +100,7 @@ def collect_current_run(capture_root,prepared_root,repository,build_id,admission
  provider,request_ref,request_raw=current_request(repository,build_id,admission,admission_raw)
  pre=json.loads(read(control/'current-request-proof.private.json'))
  require(pre.get('request')==request_ref and pre.get('admissionSha256')==sha(admission_raw) and pre.get('runtimeAcceptance') is False and pre.get('producerId')==build_id,'I5_COLLECT_PRE_REQUEST_CHANGED')
- expected_jobs_raw=read(prepared_root/'expected-jobs.json');require(sha(expected_jobs_raw)==plan['expectedJobsSha256'],'I5_COLLECT_EXPECTED_JOBS_CHANGED')
+ require(sha(expected_jobs_raw)==plan['expectedJobsSha256'],'I5_COLLECT_EXPECTED_JOBS_CHANGED')
  expected_index=admission['expectedIndexReadback'];require(set(expected_index)=={'uri','generation','sha256','bytes'} and expected_index['uri']==prefix+'expected-indexes.json','I5_COLLECT_INDEX_REF_CHANGED')
  expected_ref,expected_raw,_=fetch(expected_index['uri'],expected_index['generation'],expected_index['sha256'],expected_index['bytes'])
  config=PRIVATE/('bootstrap-'+build_id)/'kubeconfig';kube=['kubectl','--kubeconfig',str(config),'--context',CONTEXT,'--namespace','veyviz-staging','--request-timeout=45s']

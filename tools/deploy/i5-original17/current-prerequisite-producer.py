@@ -7,6 +7,7 @@ CONTEXT='gke_veyviz-staging_asia-south1-b_veyviz-staging-gke-asia-south1'
 GATEWAY='sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a'
 MARKER='${BUILD_ID}'
 PRIVATE_ROOT=Path('/run/veyviz-private')
+INDEX_AUDIT_SOURCE_SHA256='7ebd762c4cbfe32c4fd67eacecbaeeb8ccc639f751ca7bfa665f260d56112bba'
 CURRENT_I5_IMAGE_BINDING_SHA256='9414b2f5ca04a9d23430966e3017b99c1377753151e41f9f69d2d1c4efc0bf31'
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def canonical(value):return json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
@@ -57,6 +58,35 @@ def normalize_jobs(jobs,build_id):
   env=[x for x in container['env'] if x['name']=='I5_PRODUCER_BUILD_ID'];assert len(env)==1 and env[0]['value']==build_id
   env[0]['value']=MARKER
  return result
+def prepared_template(plan,jobs,build_id,private_root=None):
+ private_root=PRIVATE_ROOT if private_root is None else Path(private_root)
+ exact(plan,['kind','executionState','target','source','runId','baselineRevision','baselineMembers','charts','values','expectedJobsSha256','expectedJobsTemplateSha256','archiveFormat','archiveUri','proofUri','normalEffectsRequire','effectPerformed','upgradeHookInventory','preservedTenantHook'],'I5_PREPARED_TEMPLATE_FIELDS')
+ result=copy.deepcopy(plan);normalized=normalize_jobs(jobs,build_id)
+ assert plan['expectedJobsSha256']==sha(canonical(jobs)+b'\n') and plan['expectedJobsTemplateSha256']==sha(canonical(normalized)),'I5_PREPARED_TEMPLATE_JOBS_CHANGED'
+ for role in ['on','off']:
+  assert plan['charts'][role]==str(private_root/('i5-current-prerequisite-'+build_id)/role/'veyviz-hub') and plan['values'][role]==str(private_root/('i5-current-prerequisite-'+build_id)/(role+'.values.json')),'I5_PREPARED_TEMPLATE_PATH_CHANGED'
+  result['charts'][role]=str(private_root/('i5-current-prerequisite-'+MARKER)/role/'veyviz-hub');result['values'][role]=str(private_root/('i5-current-prerequisite-'+MARKER)/(role+'.values.json'))
+ exact(plan['charts'],['on','off'],'I5_PREPARED_TEMPLATE_PATH_CHANGED');exact(plan['values'],['on','off'],'I5_PREPARED_TEMPLATE_PATH_CHANGED')
+ assert len(result['upgradeHookInventory'])==2,'I5_PREPARED_TEMPLATE_HOOK_CHANGED'
+ seen=set()
+ for hook in result['upgradeHookInventory']:
+  role={'mongodb-backup-restore-proof':'checkpoint','mongodb-index-migrations':'index'}.get(hook['name']);assert role and role not in seen,'I5_PREPARED_TEMPLATE_HOOK_CHANGED';seen.add(role)
+  assert hook['bodySha256']==sha(canonical(jobs[role])),'I5_PREPARED_TEMPLATE_HOOK_CHANGED';hook['bodySha256']=sha(canonical(normalized[role]))
+ result['expectedJobsSha256']=sha(canonical(normalized)+b'\n');return result
+
+def stable_runtime(value):
+ assert isinstance(value,dict) and isinstance(value.get('items'),list),'I5_STABLE_INVENTORY_REQUIRED'
+ result=[];seen=set()
+ for item in value['items']:
+  metadata=item['metadata'];key=(item['kind'],metadata.get('namespace','veyviz-staging'),metadata['name'])
+  assert key not in seen and isinstance(metadata.get('uid'),str) and metadata['uid'],'I5_STABLE_IDENTITY_REQUIRED';seen.add(key)
+  row={'apiVersion':item.get('apiVersion'),'kind':item['kind'],'metadata':{k:metadata[k] for k in ['name','namespace','uid','labels','annotations'] if k in metadata}}
+  for field in ['spec','data','binaryData','immutable','type','secrets','imagePullSecrets','automountServiceAccountToken']:
+   if field in item:row[field]=item[field]
+  if item['kind']=='Pod':row['containerImages']={group:sorted([{'name':x['name'],'imageID':x.get('imageID')} for x in item.get('status',{}).get(group,[])],key=lambda x:x['name']) for group in ['containerStatuses','initContainerStatuses']}
+  result.append((key,row))
+ return [row for _,row in sorted(result)]
+
 def prepare(value,capture_root,output,repository,build_id):
  exact(value,['kind','source','runId','baseline'],'I5_PREPARE_INPUT_FIELDS');assert value['kind']=='i5-current-prerequisite-preparation-v1'
  assert re.fullmatch(r'i5-prerequisite-[a-f0-9]{32}',value['runId']) and re.fullmatch(r'[a-f0-9-]{36}',build_id),'I5_PREPARE_IDENTITY'
@@ -150,8 +180,8 @@ def validate_live_baseline(capture_root,prepared_root,repository,build_id,admiss
  assert deadline.timestamp()-time.time()>=8670,'I5_LIVE_RECOVERY_RESERVE_REQUIRED'
  def command(args):return subprocess.check_output(args,cwd=repository,stderr=subprocess.DEVNULL,timeout=60)
  assert command(['git','rev-parse','HEAD']).decode().strip()==admission['source']['revision'] and command(['git','rev-parse','HEAD^{tree}']).decode().strip()==admission['source']['tree'] and command(['git','status','--porcelain'])==b'','I5_LIVE_SOURCE_CHANGED'
- prepared=admission['prepared'];exact(prepared,['planSha256','expectedJobsTemplateSha256'],'I5_LIVE_PREPARED')
- plan_raw=pinned(prepared_root/'prepared.json',prepared['planSha256']);plan=json.loads(plan_raw)
+ prepared=admission['prepared'];exact(prepared,['planTemplateSha256','expectedJobsTemplateSha256'],'I5_LIVE_PREPARED')
+ plan_path=prepared_root/'prepared.json';assert plan_path.is_file() and not plan_path.is_symlink(),'I5_LIVE_PLAN_REQUIRED';plan_raw=plan_path.read_bytes();plan=json.loads(plan_raw)
  assert plan['kind']=='i5-current-prerequisite-prepared-v1' and plan['executionState']=='PREPARED_NOT_ADMITTED' and plan['effectPerformed'] is False and plan['target']==TARGET and plan['source']==admission['source'] and plan['runId']==admission['runId'],'I5_LIVE_PLAN_CHANGED'
  assert plan['charts']=={role:str(prepared_root/role/'veyviz-hub') for role in ['on','off']} and plan['values']=={role:str(prepared_root/(role+'.values.json')) for role in ['on','off']},'I5_LIVE_PATH_SCOPE'
  assert re.fullmatch(r'i5-prerequisite-[a-f0-9]{32}',plan['runId']),'I5_LIVE_RUN'
@@ -163,22 +193,39 @@ def validate_live_baseline(capture_root,prepared_root,repository,build_id,admiss
  assert plan['expectedJobsTemplateSha256']==prepared['expectedJobsTemplateSha256'],'I5_LIVE_JOB_TEMPLATE_CHANGED'
  expected=json.loads(pinned(prepared_root/'expected-jobs.json',plan['expectedJobsSha256']))
  assert sha(canonical(normalize_jobs(expected,build_id)))==prepared['expectedJobsTemplateSha256'],'I5_LIVE_JOB_TEMPLATE_CHANGED'
- baseline=admission['baseline'];exact(baseline,['revision','captureBindingSha256','releaseSha256','valuesSha256','manifestSha256','hooksSha256','workloadsSha256','runtimeSha256'],'I5_LIVE_BASELINE')
+ assert sha(canonical(prepared_template(plan,expected,build_id)))==prepared['planTemplateSha256'],'I5_LIVE_PLAN_TEMPLATE_CHANGED'
+ baseline=admission['baseline'];exact(baseline,['revision','releaseSha256','valuesSha256','manifestSha256','hooksSha256','workloadsStableSha256','runtimeStableSha256'],'I5_LIVE_BASELINE')
  assert type(baseline['revision']) is int and baseline['revision']>=262 and plan['baselineRevision']==baseline['revision'],'I5_LIVE_REVISION_CHANGED'
  members={}
  for field,name in [('release','stored-release.before.private.json'),('values','values.before.json'),('manifest','manifest.before.yaml'),('hooks','hooks.before.yaml'),('workloads','workloads.before.json'),('runtime','runtime.before.private.json')]:
-  members[field]=pinned(capture_root/name,baseline[field+'Sha256'])
+  if field in ['workloads','runtime']:
+   path=capture_root/name;assert path.is_file() and not path.is_symlink(),'I5_LIVE_MEMBER_REQUIRED';members[field]=path.read_bytes()
+   assert sha(canonical(stable_runtime(json.loads(members[field]))))==baseline[field+'StableSha256'],'I5_LIVE_STABLE_BASELINE_CHANGED'
+  else:members[field]=pinned(capture_root/name,baseline[field+'Sha256'])
  for name in ['release','values','manifest','hooks']:assert plan['baselineMembers'][name]==sha(members[name]),'I5_LIVE_BASELINE_CHANGED'
  expected_values=json.loads(members['values']);expected_values['mongodb']['backup']['proofJob'].update(enabled=True,runId=plan['runId'])
  assert canonical(json.loads((prepared_root/'on.values.json').read_bytes()))==canonical(expected_values) and (prepared_root/'off.values.json').read_bytes()==members['values'],'I5_LIVE_VALUES_CHANGED'
- capture=json.loads(pinned(proof/'complete-capture-binding.json',baseline['captureBindingSha256']))
+ capture_path=proof/'complete-capture-binding.json';assert capture_path.is_file() and not capture_path.is_symlink(),'I5_LIVE_CAPTURE_REQUIRED';capture_raw=capture_path.read_bytes();capture=json.loads(capture_raw)
  assert capture['producerBuildId']==build_id and capture['revision']==baseline['revision'] and capture['beforeAfterHistoryIdentical'] is True and capture['captureRuntimeMutations']==0,'I5_LIVE_CAPTURE_CHANGED'
  pinned(control/'image-binding.json',admission['imageBindingSha256'])
  assert admission['imageBindingSha256']==CURRENT_I5_IMAGE_BINDING_SHA256,'I5_LIVE_IMAGE_BINDING_CHANGED'
- exact(admission['audit'],['indexBindingSha256'],'I5_LIVE_AUDIT')
- index=json.loads(pinned(proof/'index-readonly-binding.private.json',admission['audit']['indexBindingSha256']))
- assert index['buildId']==build_id and index['sourceRevision']==admission['source']['revision'] and index['writesPerformed'] is False and index['selfChecks']==5 and len(index['rows'])==7,'I5_LIVE_INDEX_AUDIT_CHANGED'
+ exact(admission['audit'],['sourceSha256'],'I5_LIVE_AUDIT')
+ assert admission['audit']['sourceSha256']==INDEX_AUDIT_SOURCE_SHA256,'I5_LIVE_AUDIT_SOURCE_CHANGED'
+ audit_source=repository/'tools/deploy/i5-original17/current-prerequisite-index-readback.py';pinned(audit_source,INDEX_AUDIT_SOURCE_SHA256)
+ index_path=proof/'index-readonly-binding.private.json';assert not index_path.exists() and not index_path.is_symlink(),'I5_LIVE_AUDIT_ALREADY_EXISTS'
+ assert os.environ.get('SOURCE_REVISION')==admission['source']['revision'],'I5_LIVE_AUDIT_SOURCE_CHANGED'
+ audit_started=time.time();subprocess.check_output([__import__('sys').executable,str(audit_source)],cwd=repository,stderr=subprocess.DEVNULL,timeout=300)
+ assert index_path.is_file() and not index_path.is_symlink(),'I5_LIVE_INDEX_AUDIT_REQUIRED';index_raw=index_path.read_bytes();index=json.loads(index_raw)
+ observed=datetime.datetime.fromisoformat(index['observedAtUtc'].replace('Z','+00:00')).timestamp()
+ assert index['buildId']==build_id and index['sourceRevision']==admission['source']['revision'] and index['writesPerformed'] is False and index['selfChecks']==5 and len(index['rows'])==7 and audit_started<=observed<=time.time(),'I5_LIVE_INDEX_AUDIT_CHANGED'
  assert all(step['action']=='skip' and not step['drop'] for row in index['rows'] for step in row['steps']),'I5_LIVE_INDEX_CHANGE_REQUIRES_REVIEW'
+ expected_index_raw=pinned(control/'expected-indexes.json',index_ref['sha256']);assert len(expected_index_raw)==index_ref['bytes'],'I5_LIVE_EXPECTED_INDEX_REF_CHANGED'
+ meta=json.loads(command(['gcloud','storage','objects','describe',index_ref['uri']+'#'+index_ref['generation'],'--project=veyviz-staging','--format=json']))
+ assert 'gs://'+meta['bucket']+'/'+meta['name']==index_ref['uri'] and str(meta['generation'])==index_ref['generation'] and int(meta['size'])==len(expected_index_raw),'I5_LIVE_EXPECTED_INDEX_REF_CHANGED'
+ import importlib.util
+ helper=repository/'tools/deploy/i5-original17/current-producer-evidence.py';assert helper.is_file() and not helper.is_symlink(),'I5_LIVE_INDEX_PROJECTION_REQUIRED'
+ spec=importlib.util.spec_from_file_location('current_index_projection',helper);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+ assert canonical(module.project_indexes(index))+b'\n'==expected_index_raw,'I5_LIVE_INDEX_READBACK_CHANGED'
  config=private/('bootstrap-'+build_id)/'kubeconfig'
  assert command(['kubectl','--kubeconfig',str(config),'config','current-context']).decode().strip()==CONTEXT,'I5_LIVE_CONTEXT_CHANGED'
  helm=lambda *args:command(['helm','--kubeconfig',str(config),'--kube-context',CONTEXT,'--namespace','veyviz-staging',*args])
@@ -256,7 +303,9 @@ def validate_live_baseline(capture_root,prepared_root,repository,build_id,admiss
    assert canonical(clean)==canonical(resolved(wanted)),'I5_LIVE_PRIOR_STEPS_CHANGED'
  assert json.loads(helm('history','veyviz-staging','--output=json'))==history,'I5_LIVE_HISTORY_CHANGED'
  assert deadline.timestamp()-time.time()>=8670,'I5_LIVE_RECOVERY_RESERVE_REQUIRED'
- return {'baselineRevision':baseline['revision'],'baselineHash':sha(canonical(baseline)),'preparedHash':sha(plan_raw),'auditBindingSha256':admission['audit']['indexBindingSha256'],'deadlineEpoch':deadline.timestamp()}
+ runtime={'kind':'i5-current-prerequisite-runtime-preflight-v1','producerBuildId':build_id,'source':admission['source'],'runId':admission['runId'],'admissionSha256':sha(admission_raw),'planSha256':sha(plan_raw),'captureBindingSha256':sha(capture_raw),'indexBindingSha256':sha(index_raw),'memberHashes':{k:sha(v) for k,v in members.items()},'staticBaselineSha256':sha(canonical(baseline))}
+ write(proof/'current-runtime-preflight.private.json',canonical(runtime)+b'\n')
+ return {'baselineRevision':baseline['revision'],'baselineHash':sha(canonical(baseline)),'preparedHash':sha(plan_raw),'auditBindingSha256':sha(index_raw),'deadlineEpoch':deadline.timestamp()}
 
 
 def main():

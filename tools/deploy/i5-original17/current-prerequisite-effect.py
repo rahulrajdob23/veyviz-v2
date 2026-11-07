@@ -1,5 +1,5 @@
 """Bounded staging prerequisite ON/OFF, recovery and final evidence capture."""
-import base64,datetime as dt,gzip,hashlib,importlib.util,json,os,re,subprocess,sys,time,traceback
+import base64,datetime as dt,gzip,hashlib,importlib.util,json,os,re,signal,subprocess,sys,time,traceback
 from pathlib import Path
 
 NATIVE_KINDS='deployment,statefulset,daemonset,cronjob,pod,replicaset,job,networkpolicy'
@@ -60,6 +60,11 @@ def helm_upgrade_args(role,prepared_root,kubeconfig,timeout_seconds,run_id):
  if role=='off':args.append('--no-hooks')
  return args
 
+def remaining_upgrade_timeout(deadline,now,role):
+ require(role in ('on','off'),'I5_EFFECT_COMMAND_SCOPE')
+ reserve=4470+600+(1800 if role=='on' else 0)
+ return max(0,min(1800,int(deadline-now-reserve)))
+
 def protected_projection(value):
  kinds={'ConfigMap','ServiceAccount','SecretProviderClass','NetworkPolicy','DaemonSet','CronJob','HorizontalPodAutoscaler'}
  require(isinstance(value,dict) and isinstance(value.get('items'),list),'I5_CAPTURE_PROTECTED_INVENTORY')
@@ -79,8 +84,12 @@ def capture_final_off(run_id,source,minimum_revision):
  job=os.environ.get('BUILD_ID','');require(re.fullmatch('[a-f0-9-]{36}',job),'I5_CAPTURE_BUILD_REQUIRED')
  require(os.environ.get('PROJECT_ID')=='veyviz-staging','I5_CAPTURE_PROJECT_CHANGED');require(re.fullmatch('i5-prerequisite-[a-f0-9]{32}',run_id),'I5_CAPTURE_RUN_CHANGED');require(set(source)=={'revision','tree'} and all(re.fullmatch('[a-f0-9]{40}',source[k]) for k in source),'I5_CAPTURE_SOURCE_CHANGED')
  root=Path('/run/veyviz-private/capture-final-'+job);proof=Path('/run/veyviz-private/capture-final-proof-'+job);bootstrap=Path('/run/veyviz-private/bootstrap-final-'+job)
- for p in [root,proof,bootstrap]:require(not p.exists(),'I5_CAPTURE_OWNED_DIRECTORY_EXISTS');p.mkdir(mode=0o700)
- os.umask(0o077);os.environ['KUBECONFIG']=str(bootstrap/'kubeconfig')
+ os.umask(0o077)
+ require(all(not os.path.lexists(p) for p in (root,proof,bootstrap)),'I5_CAPTURE_OWNED_DIRECTORY_EXISTS')
+ bootstrap.mkdir(mode=0o700)
+ with (bootstrap/'owner').open('x',encoding='utf-8') as f:f.write(job)
+ for p in (root,proof):p.mkdir(mode=0o700)
+ os.environ['KUBECONFIG']=str(bootstrap/'kubeconfig')
  def run(args,name):
   global STAGE
   STAGE={'credentials':'CREDENTIALS','context':'CONTEXT','history.before.json':'HISTORY_BEFORE','values.before.json':'VALUES','manifest.before.yaml':'MANIFEST','hooks.before.yaml':'HOOKS','workloads.before.json':'NATIVE_WORKLOADS','runtime.before.private.json':'PROTECTED_WORKLOADS','helm-secret':'STORED_RELEASE','history.after.json':'HISTORY_AFTER'}[name]
@@ -189,9 +198,11 @@ class FixedOperations:
         uri='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+self.run_id+'/intent.json'
         self.command(['gcloud','storage','cp','--if-generation-match=0',str(local),uri,'--project=veyviz-staging','--quiet'],timeout=120)
     def upgrade(self,role):
+        available=remaining_upgrade_timeout(self.baseline['deadlineEpoch'],time.time(),role)
+        if available<=0:return 'UNKNOWN'
         try:
             with (self.control/(role+'.stdout.private.log')).open('xb') as out,(self.control/(role+'.stderr.private.log')).open('xb') as err:
-                completed=subprocess.run(helm_upgrade_args(role,self.prepared,self.kubeconfig,1800,self.run_id),cwd=self.repository,stdout=out,stderr=err,timeout=1810)
+                completed=subprocess.run(helm_upgrade_args(role,self.prepared,self.kubeconfig,1800,self.run_id),cwd=self.repository,stdout=out,stderr=err,timeout=min(1800,available))
         except subprocess.TimeoutExpired:return 'UNKNOWN'
         return 'SUCCESS' if completed.returncode==0 else 'FAILED'
     def helm_on(self):return self.upgrade('on')
@@ -239,15 +250,18 @@ class FixedOperations:
         kube=['kubectl','--kubeconfig',str(self.kubeconfig),'--context',CTX,'--namespace','veyviz-staging','--request-timeout=45s']
         while time.time()<stop:
             try:
-                history=json.loads(self.command(helm+['history','veyviz-staging','--output=json']))
-                jobs=json.loads(self.command(kube+['get','jobs','--output=json']))['items']
-                pods=json.loads(self.command(kube+['get','pods','--output=json']))['items']
+                def bounded(args):
+                    remaining=int(stop-time.time());require(remaining>0,'I5_EFFECT_QUIESCENCE_TIMEOUT')
+                    return self.command(args,timeout=min(60,remaining))
+                history=json.loads(bounded(helm+['history','veyviz-staging','--output=json']))
+                jobs=json.loads(bounded(kube+['get','jobs','--output=json']))['items']
+                pods=json.loads(bounded(kube+['get','pods','--output=json']))['items']
                 state=classify_on(history,jobs,pods,self.run_id,self.build_id,self.baseline['baselineRevision'])
                 if state:
                     self.record_reconciliation(state)
                     return state
             except (subprocess.SubprocessError,ValueError,KeyError,TypeError):pass
-            time.sleep(5)
+            time.sleep(max(0,min(5,stop-time.time())))
         self.record_reconciliation('UNKNOWN')
         return 'UNKNOWN'
     def record_reconciliation(self,state):
@@ -258,12 +272,18 @@ class FixedOperations:
     def safe_to_restore_off(self,expected):return self.reconcile_on()==expected
     def helm_off(self):return self.upgrade('off')
     def capture_and_seal_final_off(self):
+        remaining=min(600,self.baseline['deadlineEpoch']-time.time()-4470)
+        require(remaining>0,'I5_EFFECT_CAPTURE_RESERVE_EXHAUSTED')
+        previous=signal.getsignal(signal.SIGALRM)
+        def timeout_handler(_signum,_frame):raise TimeoutError('I5_EFFECT_CAPTURE_TIMEOUT')
+        signal.signal(signal.SIGALRM,timeout_handler);signal.setitimer(signal.ITIMER_REAL,remaining)
         try:self._capture_and_seal_final_off()
         except Exception:
             with (self.control/'final-capture-error.private.log').open('x',encoding='utf-8') as f:traceback.print_exc(file=f)
             raise
+        finally:
+            signal.setitimer(signal.ITIMER_REAL,0);signal.signal(signal.SIGALRM,previous)
     def _capture_and_seal_final_off(self):
-        require(time.time()+4470+600<=self.baseline['deadlineEpoch'],'I5_EFFECT_CAPTURE_RESERVE_EXHAUSTED')
         capture_final_off(self.run_id,self.descriptor['source'],self.baseline['baselineRevision'])
         key_uri='gs://veyviz-staging-release-evidence/release-evidence/stg133-20261010-r01/cloud-inputs/b4c1bc8a-b065-4d10-9a69-59683d59777f/assets/160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c.bin'
         public=self.command(['gcloud','storage','cat',key_uri,'--project=veyviz-staging'])
