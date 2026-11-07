@@ -21,9 +21,16 @@ def command(args,input=None):
  return result.stdout
 def stamp(value):
  require(type(value) is str,'I5_COLLECT_TIME_REQUIRED')
- try:result=datetime.datetime.fromisoformat(value[:-5]+'+00:00' if value.endswith('+0000') else value.replace('Z','+00:00'))
- except ValueError:raise ValueError('I5_COLLECT_TIME_REQUIRED') from None
- require(result.tzinfo is not None,'I5_COLLECT_TIME_REQUIRED');return result.timestamp()
+ parts=re.fullmatch(r'([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.([0-9]{1,9}))?(Z|[+-][0-9]{2}:?[0-9]{2})',value)
+ require(parts is not None,'I5_COLLECT_TIME_REQUIRED')
+ offset=parts[3].replace(':','')
+ require(offset!='-0000' and (offset=='Z' or int(offset[1:3])<24 and int(offset[3:])<60),'I5_COLLECT_TIME_REQUIRED')
+ zone='+00:00' if offset=='Z' else offset[:3]+':'+offset[3:]
+ try:
+  whole=datetime.datetime.fromisoformat(parts[1]+zone)
+  delta=whole.astimezone(datetime.timezone.utc)-datetime.datetime(1970,1,1,tzinfo=datetime.timezone.utc)
+ except (ValueError,OverflowError):raise ValueError('I5_COLLECT_TIME_REQUIRED') from None
+ return (delta.days*86400+delta.seconds)*1000000000+int((parts[2] or '').ljust(9,'0'))
 def read(path):
  require(path.is_file() and not path.is_symlink(),'I5_COLLECT_FILE_REQUIRED');return path.read_bytes()
 def keep(path,raw):
