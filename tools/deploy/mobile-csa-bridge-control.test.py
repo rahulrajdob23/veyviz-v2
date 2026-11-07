@@ -4587,7 +4587,7 @@ class I5Original17ClosedRecipeTests(unittest.TestCase):
             return Response()
         with patch.object(control.urllib.request, 'urlopen', fake_open):
             control.post(b'{}', 'fixture-token', region='asia-south1')
-            self.assertEqual(seen, ['https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/asia-south1/builds'])
+            self.assertEqual(seen, ['https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/asia-south1/builds?projectId=veyviz-staging'])
             with self.assertRaisesRegex(ValueError, 'BRIDGE_POST_REGION_REFUSED'):
                 control.post(b'{}', 'fixture-token', region='wrong-region')
             self.assertEqual(len(seen), 1)
