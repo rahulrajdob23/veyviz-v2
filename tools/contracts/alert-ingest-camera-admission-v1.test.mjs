@@ -31,3 +31,14 @@ test('trusted internal legacy envelope remains valid and machine binding stays o
   assert.equal(parsed.cameraAdmission.principalId, 'client-a');
   assert.equal(Object.hasOwn(parsed.body, 'cameraAdmission'), false);
 });
+test('RPC parser preserves legacy callers and fully validates the new machine envelope', () => {
+  const { parseApiGatewayCommandPayload } = require('../../libs/contracts/dist/api-gateway-commands');
+  const legacy = { tenantId: 'tenant-a', body: { alertId: 'legacy-test' } };
+  assert.deepEqual(parseApiGatewayCommandPayload('alerts.ingest', legacy), legacy);
+  const binding = { ...result, principalType: 'client', principalId: 'client-a' };
+  const parsed = parseApiGatewayCommandPayload('alerts.ingest', { tenantId: 'tenant-a', body, cameraAdmission: binding });
+  assert.deepEqual(parsed.cameraAdmission, binding);
+  const preflight = parseApiGatewayCommandPayload('alerts.ingest.camera.preflight.v1', { tenantId: 'tenant-a', body });
+  assert.equal(preflight.body.camera.id, 'camera-alias');
+  for (const invalid of [{ ...parsed, cameraAdmission: null }, { ...parsed, cameraAdmission: {} }, { ...parsed, body: legacy.body }, { ...parsed, tenantId: 'tenant-b' }]) assert.throws(() => parseApiGatewayCommandPayload('alerts.ingest', invalid));
+});
