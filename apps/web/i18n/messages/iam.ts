@@ -129,6 +129,7 @@ export const IAM_MESSAGES = {
           '{count, plural, =0 {No users assigned} one {# user assigned} other {# users assigned}}',
       },
       roleDialog: {
+        nameHint: 'Use 3–64 characters, starting with a lowercase letter. Use lowercase letters, numbers, dots, underscores or hyphens, without spaces. Example: live-viewer.',
         title: {
           create: 'Create role',
           edit: 'Edit role',
@@ -320,6 +321,7 @@ export const IAM_MESSAGES = {
         roleDeleteFailed: 'Failed to remove role',
         roleRemoved: 'Role removed',
         roleSaveFailed: 'Failed to save role',
+        invalidRoleName: 'Check the role name',
         roleUpdated: 'Role updated',
         scopeIdRequired: 'Scope ID required',
         scopeIdRequiredDescription: 'Provide the exact {scope} ID before saving.',
@@ -463,6 +465,7 @@ export const IAM_MESSAGES = {
           '{count, plural, =0 {لا يوجد مستخدمون معينون} one {مستخدم واحد معين} two {مستخدمان معينان} few {# مستخدمين معينين} many {# مستخدمًا معينًا} other {# مستخدم معين}}',
       },
       roleDialog: {
+        nameHint: 'استخدم من 3 إلى 64 حرفًا، بدءًا بحرف إنجليزي صغير. يُسمح بالأحرف الإنجليزية الصغيرة والأرقام والنقاط والشرطات السفلية والواصلات، دون مسافات. مثال: live-viewer.',
         title: {
           create: 'إنشاء دور',
           edit: 'تعديل دور',
@@ -646,6 +649,7 @@ export const IAM_MESSAGES = {
         roleDeleteFailed: 'تعذر إزالة الدور',
         roleRemoved: 'تمت إزالة الدور',
         roleSaveFailed: 'تعذر حفظ الدور',
+        invalidRoleName: 'تحقق من اسم الدور',
         roleUpdated: 'تم تحديث الدور',
         scopeIdRequired: 'معرّف النطاق مطلوب',
         scopeIdRequiredDescription: 'أدخل معرّف {scope} الدقيق قبل الحفظ.',

@@ -193,6 +193,7 @@ export function IamPage() {
   const roleModalWasOpenRef = useRef(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [roleName, setRoleName] = useState('');
+  const isRoleNameValid = /^[a-z][a-z0-9._-]{2,63}$/.test(roleName.trim());
   const [roleDescription, setRoleDescription] = useState('');
   const [rolePermissionIds, setRolePermissionIds] = useState<string[]>([]);
   const [permissionFilter, setPermissionFilter] = useState('');
@@ -612,7 +613,14 @@ export function IamPage() {
   );
 
   const saveRole = async () => {
-    if (!roleName.trim()) return;
+    if (!isRoleNameValid) {
+      toast({
+        title: t('toasts.invalidRoleName'),
+        description: t('roleDialog.nameHint'),
+        variant: 'destructive',
+      });
+      return;
+    }
     if (editingRole?.builtIn) {
       toast({
         title: t('toasts.builtInRoleReadOnly'),
@@ -644,6 +652,7 @@ export function IamPage() {
     } catch (error) {
       toast({
         title: t('toasts.roleSaveFailed'),
+        description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
     }
@@ -2402,10 +2411,16 @@ export function IamPage() {
           </DialogHeader>
           <div className="space-y-4">
             <Input
+              aria-label={t('roleDialog.placeholders.roleName')}
+              aria-describedby="iam-role-name-help"
+              aria-invalid={roleName.trim().length > 0 && !isRoleNameValid}
               placeholder={t('roleDialog.placeholders.roleName')}
               value={roleName}
               onChange={(e) => setRoleName(e.target.value)}
             />
+            <p id="iam-role-name-help" className="text-muted-foreground text-sm">
+              {t('roleDialog.nameHint')}
+            </p>
             <Input
               placeholder={t('roleDialog.placeholders.description')}
               value={roleDescription}
