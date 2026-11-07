@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import NextAuth, { type NextAuthOptions } from 'next-auth';
 import KeycloakProvider from 'next-auth/providers/keycloak';
@@ -76,6 +77,44 @@ function sanitizeAuthLogMetadata(value: unknown, seen = new WeakSet<object>()): 
   );
 }
 
+const CALLBACK_CODES = new Set(['OAUTH_CALLBACK_ERROR', 'CALLBACK_OAUTH_ERROR', 'OAUTH_GET_ACCESS_TOKEN_ERROR']);
+const CALLBACK_CLASSES = new Set(['Error', 'OAuthCallbackError', 'OPError', 'RPError', 'TypeError']);
+const OAUTH_ERRORS = new Set(['invalid_grant', 'invalid_client', 'invalid_request', 'unauthorized_client', 'access_denied', 'server_error', 'temporarily_unavailable']);
+
+function callbackErrorDetails(code: unknown, metadata: unknown) {
+  const result: { code: string; errorClass: string; oauthError: string; classificationOrigin: string; status: number | null } = {
+    code: typeof code === 'string' && CALLBACK_CODES.has(code) ? code : 'OTHER',
+    errorClass: 'OTHER', oauthError: 'OTHER', classificationOrigin: 'none', status: null,
+  };
+  try {
+    let value: unknown = metadata;
+    const seen = new Set<object>();
+    for (let depth = 0; depth < 4 && value && typeof value === 'object'; depth++) {
+      if (seen.has(value)) break;
+      seen.add(value);
+      const item = value as Record<string, unknown>;
+      if (typeof item.name === 'string' && CALLBACK_CLASSES.has(item.name)) result.errorClass = item.name;
+      if (typeof item.error === 'string' && OAUTH_ERRORS.has(item.error)) {
+        result.oauthError = item.error;
+        result.classificationOrigin = 'error_field';
+      } else if (result.classificationOrigin === 'none' && typeof item.message === 'string') {
+        for (const oauthError of OAUTH_ERRORS) {
+          if (item.message === oauthError || item.message.startsWith(`${oauthError} (`)) {
+            result.oauthError = oauthError;
+            result.classificationOrigin = 'wrapped_message_prefix';
+            break;
+          }
+        }
+      }
+      const response = item.response && typeof item.response === 'object' ? item.response as Record<string, unknown> : undefined;
+      for (const status of [item.status, item.statusCode, response?.statusCode]) {
+        if (typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599) { result.status = status; break; }
+      }
+      value = item.error && typeof item.error === 'object' ? item.error : item.cause;
+    }
+  } catch { /* Malformed diagnostic metadata must not affect authentication. */ }
+  return result;
+}
 function isNextAuthDebugEnabled() {
   return process.env.NODE_ENV !== 'production' && process.env.NEXTAUTH_DEBUG === 'true';
 }
@@ -284,6 +323,10 @@ export function buildOptions(
   req: NextApiRequest,
   admittedTenant: string = resolveTenant(req),
 ): NextAuthOptions {
+  const callbackId = nextAuthRoutePart(req) === 'callback' ? randomUUID() : undefined;
+  if (callbackId) {
+    try { console.info('[auth-callback]', { phase: 'callback', event: 'entry', correlationId: callbackId }); } catch { /* Diagnostics are best effort. */ }
+  }
   const tenant = admittedTenant;
   const loginHint = resolveLoginHint(req);
   const {
@@ -356,7 +399,11 @@ export function buildOptions(
     debug: debugEnabled,
     logger: {
       error(code, metadata) {
-        console.error('[next-auth][error]', code, sanitizeAuthLogMetadata(metadata));
+        if (callbackId) {
+          try { console.error('[auth-callback]', { phase: 'callback', event: 'error', correlationId: callbackId, ...callbackErrorDetails(code, metadata) }); } catch { /* Diagnostics are best effort. */ }
+        } else {
+          console.error('[next-auth][error]', code, sanitizeAuthLogMetadata(metadata));
+        }
       },
       warn(code) {
         console.warn('[next-auth][warn]', code);

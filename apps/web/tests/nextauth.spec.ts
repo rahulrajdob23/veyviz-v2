@@ -53,6 +53,54 @@ function buildJwt(payload: Record<string, unknown>): string {
 }
 
 describe('nextauth auth session rotation', () => {
+  it('correlates callback errors with safe bounded details for each request', () => {
+    const info = jest.spyOn(console, 'info').mockImplementation(() => {});
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const request = { query: { nextauth: ['callback', 'keycloak'] }, cookies: {}, headers: {} } as never;
+      const first = buildOptions(request, 'tenant-a');
+      const second = buildOptions(request, 'tenant-a');
+      const firstId = (info.mock.calls[0][1] as { correlationId: string }).correlationId;
+      expect(firstId).toMatch(/^[0-9a-f-]{36}$/);
+      expect((info.mock.calls[1][1] as { correlationId: string }).correlationId).not.toBe(firstId);
+      const native = new Error('secret-message');
+      Object.assign(native, { error: 'invalid_grant', status: 400, token: 'secret-token' });
+      first.logger?.error?.('OAUTH_CALLBACK_ERROR', { error: native });
+      expect(error).toHaveBeenCalledWith('[auth-callback]', {
+        phase: 'callback', event: 'error', correlationId: firstId,
+        code: 'OAUTH_CALLBACK_ERROR', errorClass: 'Error', oauthError: 'invalid_grant', classificationOrigin: 'error_field', status: 400,
+      });
+      const providerError = new Error('hidden-provider-message');
+      Object.defineProperty(providerError, 'response', { value: { statusCode: 503, body: 'secret-token', url: 'secret-url' } });
+      first.logger?.error?.('OAUTH_CALLBACK_ERROR', { error: providerError });
+      expect((error.mock.calls[1][1] as { status: number }).status).toBe(503);
+      first.logger?.error?.('OAUTH_CALLBACK_ERROR', { error: Object.assign(new Error(), { statusCode: 429 }) });
+      expect((error.mock.calls[2][1] as { status: number }).status).toBe(429);
+      const circular: Record<string, unknown> = { name: 'private-name', error: 'secret-token', status: 999 };
+      circular.cause = circular;
+      expect(first.logger?.error).toBeDefined();
+      Reflect.apply(first.logger!.error!, undefined, ['private-code', circular]);
+      expect(error.mock.calls[3][1]).toEqual({ phase: 'callback', event: 'error', correlationId: firstId, code: 'OTHER', errorClass: 'OTHER', oauthError: 'OTHER', classificationOrigin: 'none', status: null });
+      const hostile = Object.defineProperty({}, 'name', { get() { throw new Error('secret-message'); } });
+      expect(() => Reflect.apply(first.logger!.error!, undefined, ['OAUTH_CALLBACK_ERROR', hostile])).not.toThrow();
+      expect(JSON.stringify([...info.mock.calls, ...error.mock.calls])).not.toMatch(/secret-message|hidden-provider-message|secret-token|secret-url|private-name|private-code/);
+      for (const [message, expected, origin] of [
+        ['invalid_grant', 'invalid_grant', 'wrapped_message_prefix'],
+        ['invalid_grant (secret-suffix)', 'invalid_grant', 'wrapped_message_prefix'],
+        ['prefix invalid_grant (secret-suffix)', 'OTHER', 'none'],
+        ['invalid_grant(secret-suffix)', 'OTHER', 'none'],
+      ]) {
+        first.logger?.error?.('OAUTH_CALLBACK_ERROR', new Error(message));
+        expect(error.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ oauthError: expected, classificationOrigin: origin }));
+      }
+      first.logger?.error?.('OAUTH_CALLBACK_ERROR', { error: Object.assign(new Error('invalid_grant (secret-suffix)'), { error: 'invalid_client' }) });
+      expect(error.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ oauthError: 'invalid_client', classificationOrigin: 'error_field' }));
+      expect(JSON.stringify(error.mock.calls)).not.toContain('secret-suffix');
+      error.mockImplementation(() => { throw new Error('sink failure'); });
+      expect(() => first.logger?.error?.('OAUTH_CALLBACK_ERROR', { error: native })).not.toThrow();
+    } finally { info.mockRestore(); error.mockRestore(); }
+  });
+
   const originalNodeEnv = process.env.NODE_ENV;
 
   beforeEach(() => {
