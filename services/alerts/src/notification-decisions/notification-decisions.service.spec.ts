@@ -103,6 +103,14 @@ it('missing actual enqueue-only provider owner remains held after eligible durab
   expect(ports.created).toBe(0);expect(store.values<NotificationDecision>('i4.decision')[0]).toMatchObject({status:'held',reason:'notification_dispatch_owner_unavailable'});
 });
 
+it.each(['prepareIntent','enqueueIntentInSession'] as const)('holds when the actual atomic delivery method %s is missing after a valid admission',async missing=>{
+  const store=new MemoryNotificationStore(),ports=new FixturePorts(),service=new NotificationDecisionsService(store,ports.authority,ports.recipientOwner,ports.delivery);
+  const baseline=await capture(service,ports,trigger('atomic-baseline'));expect((await service.resolve(baseline)).status).toBe('resolved');await service.dispatch(baseline);expect(ports.created).toBe(1);
+  delete ports.delivery[missing];const next=await capture(service,ports,trigger('atomic-missing'));expect((await service.resolve(next)).status).toBe('resolved');await service.dispatch(next);
+  expect(ports.created).toBe(1);const decision=store.values<NotificationDecision>('i4.decision').find(value=>value.occurrenceId===occurrenceId(next));
+  expect(decision).toMatchObject({status:'held',reason:'notification_atomic_admission_unavailable'});
+});
+
 it('keeps the original SOURCE fact and reference bytes/hash unchanged when classification origin is absent',()=>{
   const legacy={contractVersion:'alerts.source-actionable.v1',id:'legacy-fact',tenantId:'tenant',registryId:'camera',eventId:'alert',incidentId:'incident',typeKey:'person_down',severity:'high',occurredAt:1700000000000,edge:'exact_type',causalActionId:'legacy-cause',sourceRevision:2,routingAuthorityRef:'routing',routingRevision:1};
   const fact=SourceActionableV1Schema.parse(legacy),reference=actionableReference(fact);

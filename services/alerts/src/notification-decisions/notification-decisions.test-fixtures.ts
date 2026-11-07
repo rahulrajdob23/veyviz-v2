@@ -32,6 +32,9 @@ export class FixturePorts{
   delivery:NotificationDeliveryOutbox={lookupIntent:async request=>this.jobs.get(request.decisionKey)??null,
     enqueueIntent:async({decision})=>{this.enqueueCalls++;let job=this.jobs.get(decision.key);if(!job){this.created++;
       job=this.receipt(decision);this.jobs.set(decision.key,job);}return job;},
+    // In-memory protocol fake; actual transactional ownership is tested separately.
+    prepareIntent:async()=>({fixture:'prepared'}),
+    enqueueIntentInSession:async({decision,authority})=>this.delivery.enqueueIntent({decision,authority}),
     cancelIfQueued:async request=>{const job=this.jobs.get(request.decisionKey);if(!job||job.state==='queued'){if(job)job.state='failed';return 'cancelled';}return 'already_started';}};
   receipt(decision:NotificationDecision):DeliveryReceipt{return {version:1,tenantId:decision.tenantId,decisionKey:decision.key,occurrenceId:decision.occurrenceId,
     recipientKey:decision.recipientKey,channel:decision.channel,payloadHash:decision.payloadHash,jobId:`fixture-job-${decision.key}`,dispatchAuthorizationVersion:1,
