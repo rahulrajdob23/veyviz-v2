@@ -125,4 +125,48 @@ class CurrentPrerequisiteProducerTests(unittest.TestCase):
     other=root/fault;other.mkdir();bad,items=fixture(other)
     with self.assertRaisesRegex(AssertionError,reason):run(bad,other,items,hook_fault=fault)
 
+def assert_runtime_status_projection(test,project):
+ clock='2026-11-07T01:00:00.000Z';later='2026-11-07T01:01:00.000Z'
+ status={'observedGeneration':7,'appliedGeneration':7,'mode':'Enabled','lastReconcileAt':clock,
+  'targets':{name:{'state':'Applied','hash':name,'message':'unchanged','lastAppliedAt':clock} for name in ['acl','processor','transcoder']},
+  'conditions':[{'type':'Ready','status':True,'lastTransitionTime':clock}]}
+ base={'items':[{'kind':'ConfigMap','metadata':{'namespace':'veyviz-staging','name':'runtime-config-status','uid':'status-uid'},
+  'data':{'status.json':json.dumps(status),'other':'fixed'},'binaryData':{'fixed':'eA=='}}]};original=copy.deepcopy(base);expected=project(base)
+ def snapshot(value):
+  result=copy.deepcopy(base);result['items'][0]['data']['status.json']=json.dumps(value);return result
+ changed=copy.deepcopy(status);changed['lastReconcileAt']=later
+ for name in changed['targets']:changed['targets'][name]['lastAppliedAt']=later
+ test.assertEqual(project(snapshot(changed)),expected);test.assertEqual(base,original)
+ for field in ['observedGeneration','appliedGeneration','mode','conditions']:
+  changed=copy.deepcopy(status);changed[field]='changed';test.assertNotEqual(project(snapshot(changed)),expected,field)
+ for name in ['acl','processor','transcoder']:
+  for field in ['state','hash','message']:
+   changed=copy.deepcopy(status);changed['targets'][name][field]='changed';test.assertNotEqual(project(snapshot(changed)),expected,name+'/'+field)
+ changed=copy.deepcopy(status);changed['conditions'][0]['lastTransitionTime']=later;test.assertNotEqual(project(snapshot(changed)),expected)
+ for field in ['uid','other','binaryData']:
+  changed=copy.deepcopy(base)
+  if field=='uid':changed['items'][0]['metadata']['uid']='foreign'
+  elif field=='other':changed['items'][0]['data']['other']='changed'
+  else:changed['items'][0]['binaryData']['fixed']='eQ=='
+  test.assertNotEqual(project(changed),expected,field)
+ for name in [None,'acl','processor','transcoder']:
+  for bad in [None,'not-a-clock','2026-11-07T01:00:00+0000','2026-11-07T01:00:00.000001Z','2026-99-07T01:00:00.000Z']:
+   changed=copy.deepcopy(status);parent=changed if name is None else changed['targets'][name];key='lastReconcileAt' if name is None else 'lastAppliedAt'
+   if bad is None:parent.pop(key)
+   else:parent[key]=bad
+   test.assertEqual(project(base),expected)
+   with test.assertRaisesRegex(AssertionError,'I5_RUNTIME_STATUS_CLOCK_INVALID'):project(snapshot(changed))
+ for extra in [False,True]:
+  changed=copy.deepcopy(status)
+  if extra:changed['targets']['extra']=copy.deepcopy(changed['targets']['acl'])
+  else:changed['targets'].pop('acl')
+  with test.assertRaisesRegex(AssertionError,'I5_RUNTIME_STATUS_TARGETS_CHANGED'):project(snapshot(changed))
+ duplicate=copy.deepcopy(base);duplicate['items'][0]['data']['status.json']='{"targets":{},'+json.dumps(status)[1:]
+ with test.assertRaisesRegex(AssertionError,'I5_RUNTIME_STATUS_INVALID'):project(duplicate)
+ for field,value in [('namespace','other-tenant'),('name','other-config')]:
+  scoped=copy.deepcopy(base);scoped['items'][0]['metadata'][field]=value;changed=copy.deepcopy(scoped)
+  data=copy.deepcopy(status);data['lastReconcileAt']=later;changed['items'][0]['data']['status.json']=json.dumps(data)
+  test.assertNotEqual(project(scoped),project(changed),field)
+ test.assertEqual(base,original)
+
 if __name__=='__main__':unittest.main()
