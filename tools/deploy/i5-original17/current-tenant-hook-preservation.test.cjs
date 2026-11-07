@@ -25,7 +25,8 @@ test('legacy still requires its real present tenant Job and Pod',()=>{
  present.after.items=[];a.throws(()=>present.context.assertTenantHookExecution(present.after),/native tenant hook missing or duplicate/);
 });
 test('current present baseline retains the original UID and disappearance guards',()=>{
- const x=fixture({present:true});a.equal(x.context.assertTenantHookExecution(x.after).jobUid,'original-job');x.after.items[0].metadata.uid='new-job';a.throws(()=>x.context.assertTenantHookExecution(x.after),/unexpectedly recreated/);
+ const broken=fixture({present:true});a.equal(broken.context.assertTenantHookExecution(broken.after).jobUid,'original-job');broken.after.items[0].metadata.uid='new-job';a.throws(()=>broken.context.assertTenantHookExecution(broken.after),/native tenant hook owned Pod missing/);
+ const x=fixture({present:true});a.equal(x.context.assertTenantHookExecution(x.after).jobUid,'original-job');x.after.items[0].metadata.uid='new-job';x.after.items[1].metadata.ownerReferences[0].uid='new-job';a.throws(()=>x.context.assertTenantHookExecution(x.after),/unexpectedly recreated/);
  const missing=fixture({present:true});a.equal(missing.context.assertTenantHookExecution(missing.after).retained,true);missing.after.items=[];a.throws(()=>missing.context.assertTenantHookExecution(missing.after),/missing or duplicate/);
 });
 test('valid current absence rejects an orphan on both postcheck and recovery',()=>{
