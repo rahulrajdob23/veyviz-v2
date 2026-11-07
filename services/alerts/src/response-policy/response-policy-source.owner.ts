@@ -1,3 +1,6 @@
+import {SourceActionableV1Schema} from '../notification-decisions/notification-decisions.contract';
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+import {PolicyLocationV1Schema} from '@veyviz/contracts/dist/policy-location-v1';
 import {visitPublicationSupported} from '@veyviz/contracts/dist/visit-publication-guard-v1';
 import type {NotificationRuntime} from '../notification-decisions/notification-runtime';
 import {isVisitRuntimeCapability} from '../notification-decisions/visit-runtime-capability';
@@ -18,9 +21,16 @@ import {assertWorkspaceActive} from '../services/alerts-workspace.store';
 
 type Envelope=InternalMessage&{actorId?:string;actorType?:string;permissionId?:string;allowedCameraIds?:string[];body:unknown};
 type Provider={supports(kind:PolicySourceApproval['definition']['kind']):boolean};
+type WatchlistSelectionScope={tenantId:string;registryId:string;occurrenceId:string;receiptHash:string;parentAlertHash:string;typeKey:string;sourceFactId:string};
+type CameraContext=NonNullable<Awaited<ReturnType<ResponsePolicyTopologyScope['currentCameraContext']>>>;
+type WatchlistSelectorPreflight={selectorId:string;sourceId:string;approval?:PolicySourceApproval;contexts?:CameraContext[]};
+type WatchlistPolicyPreflight={policy:ResponsePolicyV1;headData:unknown;membershipData?:unknown;selectors:WatchlistSelectorPreflight[]};
+type WatchlistPreflight={scope:WatchlistSelectionScope;catalogHash:string;policies:WatchlistPolicyPreflight[]};
+
 const partition=(tenantId:string)=>`i3-source-approval:${policyHash(tenantId)}`;
 export class ResponsePolicySourceOwner {
   private visitRuntime?:NotificationRuntime;
+  private readonly watchlistPreflights=new WeakMap<object,WatchlistPreflight>();
   bindVisitRuntime(runtime:NotificationRuntime){if(this.visitRuntime&&this.visitRuntime!==runtime)throw new Error('visit_runtime_owner_conflict');this.visitRuntime=runtime;}
   private supports(kind:PolicySourceApproval['definition']['kind']){if(kind!=='visit_state')return this.provider?.supports(kind)===true;const capability=this.visitRuntime?.visitSourceCapability();return isVisitRuntimeCapability(capability)&&capability.supportsVisitSource();}
   private readonly rows:Model<ResponsePolicyRecord<unknown>>;private readonly types:Model<AlertTypeEntity>;private readonly store:MongoResponsePolicyStore;
@@ -108,6 +118,66 @@ export class ResponsePolicySourceOwner {
     }
     const unique=new Map(data.map(value=>[policyHash([value.tenantId,value.sourceId,value.registryId]),value]));return PolicyCoverageMonitorsResultSchema.parse({data:[...unique.values()]});
   }
+  /** Remote owner reads happen only before the SOURCE transaction. */
+  async prepareWatchlistSelection(scope:WatchlistSelectionScope){
+    for(const value of [scope.tenantId,scope.registryId,scope.occurrenceId,scope.typeKey,scope.sourceFactId])ref.parse(value);
+    if(!/^[a-f0-9]{64}$/.test(scope.receiptHash)||!/^[a-f0-9]{64}$/.test(scope.parentAlertHash))throw new Error('watchlist_selection_unavailable');
+    const heads=await this.rows.find({tenantId:scope.tenantId,kind:'head'}).sort({policyId:1}).limit(1001).lean().exec();if(heads.length>1000)throw new Error('watchlist_selection_unavailable');
+    const catalogHash=policyHash(heads.map(row=>[row.policyId,row.key,row.data])),policies:WatchlistPolicyPreflight[]=[];
+    for(const row of heads){const head=row.data as Head;if(row.key!=='head'||!head||typeof head.enabled!=='boolean'||!Number.isSafeInteger(head.revision))throw new Error('watchlist_selection_unavailable');
+      if(!head.enabled||!head.publishedRevision||head.publishedRevision<=policyWithdrawalCutoff(head))continue;
+      const raw=await this.rows.findOne({tenantId:scope.tenantId,policyId:row.policyId,kind:'revision',key:String(head.publishedRevision)}).lean().exec();const parsed=ResponsePolicyV1Schema.safeParse(raw?.data);
+      if(!parsed.success||parsed.data.tenantId!==scope.tenantId||parsed.data.policyId!==row.policyId||parsed.data.revision!==head.publishedRevision||parsed.data.state!=='published')throw new Error('watchlist_selection_unavailable');
+      const policy=parsed.data,selectors=policy.selectors.filter(value=>value.kind==='external_alert'&&value.registryIds.includes(scope.registryId));if(!selectors.length)continue;
+      const membership=policy.location.kind==='named_location'?await this.rows.findOne({tenantId:scope.tenantId,policyId:policy.policyId,kind:'i3.location-membership',key:String(policy.revision)}).lean().exec():null;
+      const allowed=new Set(policy.selectors.flatMap(value=>value.registryIds));let locationCurrent=false;
+      try{if(policy.location.kind==='camera'){const context=await this.topology.currentCameraContext(scope.tenantId,scope.registryId);locationCurrent=!!context&&policy.location.id===context.registryId&&policy.location.siteId===context.siteId&&policy.location.revision===`camera-scope:${ruleEpisodeHash(context)}`;}
+        else locationCurrent=await this.topology.publishedSourceLocationCurrent?.(policy,(membership?.data as {location?:unknown}|undefined)?.location)===true;}catch{/* unavailable is held per policy */}
+      const selections:WatchlistSelectorPreflight[]=[];
+      for(const selector of selectors){let approval:PolicySourceApproval|null=null,contexts:CameraContext[]|undefined;
+        try{const current=await this.current(scope.tenantId,selector.sourceId,allowed);if(locationCurrent&&current&&current.definition.kind==='watchlist_match'&&current.definition.typeKey===scope.typeKey&&current.definition.domainClass===selector.domainClass&&current.definition.registryIds.includes(scope.registryId)&&selector.registryIds.every(id=>current.definition.registryIds.includes(id))&&policyHash(current.definition.location)===policyHash(policy.location)){
+          const cut=await this.cuts(scope.tenantId,current.definition);if(cut&&cut.scopeHash===current.scopeHash&&cut.typeHash===current.typeHash){const verified=cut.contexts.filter((value):value is CameraContext=>value!==null);if(verified.length===cut.contexts.length){approval=current;contexts=verified;}}}
+        }catch{/* unavailable is held for this selector */}
+        selections.push({selectorId:selector.id,sourceId:selector.sourceId,...(approval&&contexts?{approval,contexts}:{})});
+      }
+      policies.push({policy,headData:row.data,...(membership?{membershipData:membership.data}:{}),selectors:selections.sort((a,b)=>a.selectorId.localeCompare(b.selectorId))});
+    }
+    const capability=Object.freeze({});this.watchlistPreflights.set(capability,structuredClone({scope,catalogHash,policies}));return capability;
+  }
+  /** Only a capability issued by this owner can append scoped, fail-closed selection evidence. */
+  async recordWatchlistSelectionInSession(session:ClientSession,scope:WatchlistSelectionScope,capability:object,catalogHash:string,rawFact:unknown){
+    const prepared=this.watchlistPreflights.get(capability),fact=SourceActionableV1Schema.safeParse(rawFact);
+    if(!prepared||!session.inTransaction()||Reflect.get(session,'client')!==this.connection.getClient()||policyHash(prepared.scope)!==policyHash(scope)||prepared.catalogHash!==catalogHash||!fact.success||fact.data.id!==scope.sourceFactId||fact.data.tenantId!==scope.tenantId||fact.data.registryId!==scope.registryId||fact.data.eventId!==scope.occurrenceId||fact.data.typeKey!==scope.typeKey||fact.data.origin?.receiptHash!==scope.receiptHash||fact.data.origin?.parentAlertHash!==scope.parentAlertHash)throw new Error('watchlist_selection_unavailable');
+    const sourceFactHash=ruleEpisodeHash(fact.data);
+    for(const item of prepared.policies){const policy=item.policy,head=await this.rows.findOne({tenantId:scope.tenantId,policyId:policy.policyId,kind:'head',key:'head'}).session(session).lean().exec(),revision=await this.rows.findOne({tenantId:scope.tenantId,policyId:policy.policyId,kind:'revision',key:String(policy.revision)}).session(session).lean().exec();
+      let policyCurrent=!!head&&!!revision&&head.data!==undefined&&revision.data!==undefined&&item.headData!==undefined&&policyHash(head.data)===policyHash(item.headData)&&policyHash(revision.data)===policyHash(policy);
+      if(policyCurrent&&policy.location.kind==='named_location'){
+        const membership=await this.rows.findOne({tenantId:scope.tenantId,policyId:policy.policyId,kind:'i3.location-membership',key:String(policy.revision)}).session(session).lean().exec();
+        const data=membership?.data as {tenantId?:unknown;policyId?:unknown;policyRevision?:unknown;policyHash?:unknown;location?:unknown}|undefined,location=PolicyLocationV1Schema.safeParse(data?.location);
+        if(!membership||membership.data===undefined||item.membershipData===undefined||policyHash(membership.data)!==policyHash(item.membershipData)||data?.tenantId!==scope.tenantId||data.policyId!==policy.policyId||data.policyRevision!==policy.revision||data.policyHash!==policyHash(policy)||!location.success||!location.data.enabled||location.data.tenantId!==scope.tenantId||location.data.locationId!==policy.location.id||location.data.siteId!==policy.location.siteId||location.data.revisionId!==policy.location.revision||!location.data.members.some(member=>member.registryId===scope.registryId))policyCurrent=false;
+        else{const {payloadHash,revisionId,...body}=location.data;if(ruleEpisodeHash(body)!==payloadHash||revisionId!==`policy-location-revision:${payloadHash}`)policyCurrent=false;const fenced=await this.rows.updateOne({_id:membership._id,data:membership.data},{$inc:{fence:1}},{session}).exec();policyCurrent=policyCurrent&&fenced.matchedCount===1;}
+      }
+      if(policyCurrent&&head){const fenced=await this.rows.updateOne({_id:head._id,data:head.data},{$inc:{fence:1}},{session}).exec();policyCurrent=fenced.matchedCount===1;}
+      const selectors:Array<{selectorId:string;sourceId:string;sourceSelection:'eligible'|'unavailable';status:'held';reason:string;approval?:PolicySourceApproval}>=[];
+      for(const entry of item.selectors){let current=policyCurrent&&!!entry.approval&&!!entry.contexts;const approval=entry.approval,contexts=entry.contexts;
+        if(current&&approval&&contexts){const headRow=await this.rows.findOne({tenantId:scope.tenantId,policyId:partition(scope.tenantId),kind:'source-head',key:approval.approvalId}).session(session).lean().exec(),revisionRow=await this.rows.findOne({tenantId:scope.tenantId,policyId:partition(scope.tenantId),kind:'source-revision',key:approval.sourceId}).session(session).lean().exec();
+          current=!!headRow&&!!revisionRow&&headRow.data!==undefined&&revisionRow.data!==undefined&&policyHash(headRow.data)===policyHash(approval)&&policyHash(revisionRow.data)===policyHash(approval)&&policyHash([contexts,approval.definition.location])===approval.scopeHash;
+          if(current){const typeRows=await this.types.find({tenantId:scope.tenantId,key:approval.definition.typeKey}).sort({_id:1}).session(session).lean().exec();const selected=contexts.map(camera=>selectAlertTypeForScope(typeRows,{cameraId:camera.registryId,siteId:camera.siteId,agentId:camera.agentId,zoneId:camera.zoneId,floorId:camera.floorId}));
+            current=selected.every(type=>!!type&&type.enabled!==false&&!type.schedule)&&policyHash(selected.map(type=>({id:type?.id,key:type?.key,enabled:type?.enabled,scope:type?.scope,policyOwner:type?.policyOwner,policyRevision:type?.policyRevision})))===approval.typeHash;
+            if(current){for(const type of selected){const fenced=await this.types.collection.updateOne({_id:type!._id,tenantId:scope.tenantId,key:approval.definition.typeKey,enabled:{$ne:false}},{$inc:{i3SourceApprovalFence:1}},{session});if(fenced.matchedCount!==1){current=false;break;}}}
+          }
+          if(current&&headRow){const fenced=await this.rows.updateOne({_id:headRow._id,data:headRow.data},{$inc:{fence:1}},{session}).exec();current=fenced.matchedCount===1;}
+        }
+        selectors.push({selectorId:entry.selectorId,sourceId:entry.sourceId,sourceSelection:current?'eligible':'unavailable',status:'held',reason:current?'external_source_time_unavailable':'watchlist_source_approval_unavailable',...(approval?{approval}: {})});
+      }
+      const data={version:1,tenantId:scope.tenantId,registryId:scope.registryId,occurrenceId:scope.occurrenceId,sourceFactId:scope.sourceFactId,sourceFactHash,receiptHash:scope.receiptHash,parentAlertHash:scope.parentAlertHash,policyId:policy.policyId,policyRevision:policy.revision,policyHash:policyHash(policy),policySnapshot:policy,selectors};
+      const key=policyHash([scope.occurrenceId,policy.policyId,policy.revision]),filter={tenantId:scope.tenantId,policyId:`i4-tenant:${ruleEpisodeHash(scope.tenantId)}`,kind:'i4.watchlist-source-selection',key},existing=await this.rows.findOne(filter).session(session).lean().exec();
+      if(existing){if(policyHash(existing.data)!==policyHash(data))throw new ConflictException('watchlist_selection_conflict');}else await this.rows.create([{...filter,data}],{session});
+    }
+  }
+
+  releaseWatchlistSelection(capability:object){this.watchlistPreflights.delete(capability);}
+
   async definition(tenantId:string,sourceId:string,allowed:ReadonlySet<string>){return (await this.current(tenantId,sourceId,allowed))?.definition??null;}
   async manage(payload:Envelope){
     const actor=this.actor(payload,'alerts.types.configure'),request=PolicySourceManageRequestSchema.parse(payload.body),registryId=request.registryId;

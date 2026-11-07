@@ -94,7 +94,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     @Optional() @Inject('I3_PREDICATE_PATH_QUALIFIED') predicateQualified?:boolean){
     this.cutover=new SourceCutoverCoordinator(connection,notification);
     const store=new MongoNotificationDecisionStore(connection);let decisions:NotificationDecisionsService;
-    this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)});
+    this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)},healthApprovals);
     const cut=new MongoSourceOnlyCut(connection,store,this.source);
     this.visitOperations=configuredOperations;
     this.policyWork=new AlertsWorkCurrentProjection(connection);
