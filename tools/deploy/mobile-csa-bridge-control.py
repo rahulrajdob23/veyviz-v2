@@ -2668,7 +2668,10 @@ def safe_submission_refusal(error, diagnostic, observed=None):
     observed = observed or clock()
     def passed(field, reserve=0):
         try:
-            deadline = datetime.datetime.fromisoformat(diagnostic[field].replace('Z','+00:00'))
+            raw_deadline = diagnostic.get(field)
+            if type(raw_deadline) is not str:
+                return None
+            deadline = datetime.datetime.fromisoformat(raw_deadline.replace('Z','+00:00'))
             return observed >= deadline if not reserve else (deadline-observed).total_seconds() >= reserve
         except (KeyError, TypeError, ValueError):
             return None

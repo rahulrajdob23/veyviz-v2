@@ -118,6 +118,19 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
   self.assertEqual(value['code'],'I5_OUTER_LEASE_CHANGED');self.assertEqual(value['stage'],'final_validation');self.assertTrue(value['startNotAfterPassed']);self.assertFalse(value['recoveryReserveRemaining']);self.assertFalse(value['intentCreated']);self.assertFalse(value['postStarted'])
   for error in (ValueError('secret-provider-response'),RuntimeError('secret-provider-response'),ValueError('BRIDGE_UNREVIEWED_SECRET')):
    safe=bridge.safe_submission_refusal(error,d,self.now);self.assertEqual(safe['code'],'unclassified');self.assertNotIn('secret',json.dumps(safe).lower())
+  import ast,contextlib,io,sys
+  main=next(node for node in ast.parse((HERE.parent/'mobile-csa-bridge-control.py').read_text()).body if isinstance(node,ast.If) and isinstance(node.test,ast.Compare) and isinstance(node.test.left,ast.Name) and node.test.left.id=='__name__')
+  argv=['control','--uri','fixture','--generation','1','--sha256','a'*64,'--admissionPath','fixture','--admissionSha256','b'*64,'--sourceRevision','c'*40,'--caller','fixture','--parentPid','7','--execute','true']
+  for deadline in ['<missing>',None,3,[],{},'invalid']:
+   with self.subTest(deadline=deadline):
+    def fail_submit(*args,**kwargs):
+     kwargs['diagnostic'].update(i5Current=True,stage='initial_validation',started=bridge.time.monotonic(),startNotAfter=deadline,completeNotAfter=deadline,intentCreated=False,postStarted=False)
+     if deadline=='<missing>':kwargs['diagnostic'].pop('startNotAfter');kwargs['diagnostic'].pop('completeNotAfter')
+     raise RuntimeError('private-original-error-sentinel')
+    namespace=dict(vars(bridge),__name__='__main__',submit=fail_submit);stderr=io.StringIO()
+    with mock.patch.object(sys,'argv',argv),mock.patch.dict(bridge.os.environ,{'VEYVIZ_MOBILE_CSA_CANONICAL_PARENT':'7:'+bridge.WRAPPER}),contextlib.redirect_stderr(stderr):
+     with self.assertRaises(SystemExit) as exit_result:exec(compile(ast.Module(body=[main],type_ignores=[]),'<actual-control-main>','exec'),namespace)
+    self.assertEqual(exit_result.exception.code,1);lines=stderr.getvalue().splitlines();self.assertEqual(lines[-1],'MOBILE_CSA_BRIDGE_CONTROL_REFUSED');value=json.loads(lines[0]);self.assertEqual(value['code'],'unclassified');self.assertIsNone(value['startNotAfterPassed']);self.assertIsNone(value['recoveryReserveRemaining']);self.assertFalse(value['intentCreated']);self.assertFalse(value['postStarted']);self.assertNotIn('Traceback',stderr.getvalue());self.assertNotIn('private-original-error-sentinel',stderr.getvalue())
  def test_each_real_submit_validation_refuses_before_intent_or_post(self):
   bridge=load('diagnostic_bridge_boundaries',HERE.parent/'mobile-csa-bridge-control.py')
   for fail_at,expected in [(1,'initial_validation'),(2,'final_validation'),(3,'producer_final_validation')]:
