@@ -1817,10 +1817,13 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       return {classificationVersion:'watchlist.classification.v1',classificationHash,...(classification.data.decision==='matched'?{
         classificationOccurrenceId:watchlistClassificationOccurrenceId(tenantId,classification.data.alertId,classificationHash),classificationRecordedAt:new Date()}: {})};
     })():{};
+    const persistedMatch = { ...match };
+    if (persistedMatch.profileRevision === undefined) delete persistedMatch.profileRevision;
+    if (persistedMatch.matcherVersion === undefined) delete persistedMatch.matcherVersion;
     let inserted = false;
     try {
       const result = await matchModel.updateOne({ tenantId, matchId: match.id },
-        { $setOnInsert: { tenantId, matchId: match.id, personId: match.personId, match, occurredAt, ...receiptMarker } },
+        { $setOnInsert: { tenantId, matchId: match.id, personId: match.personId, match: persistedMatch, occurredAt, ...receiptMarker } },
         { upsert: true }).exec();
       inserted = result.upsertedCount === 1;
     } catch (error) {
