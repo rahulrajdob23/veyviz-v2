@@ -1,3 +1,4 @@
+import {lstatSync,readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import type {ResponsePolicyTopologyScope} from '../response-policy/response-policy.topology-scope';
 import {PolicyLocationV1Schema} from '@veyviz/contracts/dist/policy-location-v1';
 import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
@@ -85,7 +86,23 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
    Object.assign(owner,{redis:{set:jest.fn().mockResolvedValue('OK'),eval:jest.fn().mockImplementation(async()=>{if(!projected){projected=true;return 1;}return 0;}),sadd:jest.fn(),multi:()=>pipeline},ready:true,updateLastSeen:jest.fn().mockResolvedValue(undefined)});
    jest.spyOn(owner,'getPerson').mockResolvedValue({id:'person',name:'fixture',riskLevel:'high',enabled:true,similarityThreshold:0.6,photoCount:0,attachments:[],createdAt:'2026-01-01T00:00:00.000Z'});
    jest.spyOn(owner,'getPolicy').mockResolvedValue(undefined);
-   expect(await owner.ingestAlertMatch(tenantId,classification)).toBe('projected');expect(await owner.ingestAlertMatch(tenantId,classification)).toBe('already_projected');
+   let identityWitness:unknown={kind:'watchlist-replay-identity-v1',probeUnavailable:true};const collection=matches.collection,original=Reflect.get(collection,'findOne'),descriptor=Object.getOwnPropertyDescriptor(collection,'findOne');let installed=false;
+   if(process.env.WATCHLIST_IDENTITY_PRIVATE_DIAGNOSTIC==='true'&&typeof original==='function'){
+    const wrapped=async function(this:unknown,...args:unknown[]){const result=await Reflect.apply(original,this,args);
+     try{const m=result&&typeof result==='object'?Reflect.get(result,'match'):undefined;if(m&&typeof m==='object'&&!Array.isArray(m)){
+      const expected={id:classification.alertId,alertId:classification.alertId,personId:classification.watchlistPersonId,cameraId:classification.cameraResourceId,cameraResourceId:classification.cameraResourceId,ts:classification.occurredAt,similarity:classification.matchScore,matchScore:classification.matchScore,thresholdApplied:classification.thresholdApplied,thresholdSource:classification.thresholdSource,decision:classification.decision,evidenceState:classification.evidenceState};
+      const own=(key:string)=>Object.prototype.hasOwnProperty.call(m,key),category=(key:string)=>!own(key)?'absent':Reflect.get(m,key)===undefined?'undefined':Reflect.get(m,key)===null?'null':typeof Reflect.get(m,key)==='string'?'string':typeof Reflect.get(m,key)==='number'?'number':'other';
+      identityWitness={kind:'watchlist-replay-identity-v1',probeUnavailable:false,mandatoryEqual:Object.entries(expected).every(([key,value])=>Reflect.get(m,key)===value),optional:Object.fromEntries(['profileRevision','matcherVersion'].map(key=>[key,{storedOwn:own(key),storedCategory:category(key),expectedOwn:true,expectedCategory:'undefined',equal:Reflect.get(m,key)===undefined}]))};
+     }}catch{/* The observer never changes the real read. */}return result;};
+    try{installed=Reflect.set(collection,'findOne',wrapped)&&Reflect.get(collection,'findOne')===wrapped;}catch{/* Leave the real owner unchanged. */}
+   }
+   try{expect(await owner.ingestAlertMatch(tenantId,classification)).toBe('projected');expect(await owner.ingestAlertMatch(tenantId,classification)).toBe('already_projected');}
+   catch(error){if(process.env.WATCHLIST_IDENTITY_PRIVATE_DIAGNOSTIC==='true')try{const root='/run/veyviz-private/capture-predicate-owner',id=process.env.BUILD_ID,marker=root+'/owner',directory=lstatSync(root),ownerMarker=lstatSync(marker);
+      if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)||!directory.isDirectory()||directory.isSymbolicLink()||realpathSync(root)!==root||!ownerMarker.isFile()||ownerMarker.isSymbolicLink()||readFileSync(marker,'utf8')!==id)throw new Error('fixture_private_capture_unavailable');
+      writeFileSync(root+'/watchlist-replay-identity.json',JSON.stringify(identityWitness)+'\n',{flag:'wx',mode:0o600});
+    }catch{/* Preserve the original failure. */}throw error;}
+   finally{if(installed)try{if(descriptor)Object.defineProperty(collection,'findOne',descriptor);else Reflect.deleteProperty(collection,'findOne');}catch{/* Preserve the original result. */}}
+
    const domain=Object.create(WatchlistDomainService.prototype) as WatchlistDomainService;Reflect.set(domain,'watchlist',{readMatchReceipt:(tenant:string,body:Parameters<WatchlistStore['readMatchReceipt']>[1])=>owner.readMatchReceipt(tenant,body)});
    const controller=new WatchlistDomainController(domain),reader=new WatchlistEventsService();Reflect.set(reader,'client',{send:(_pattern:unknown,payload:Parameters<WatchlistDomainController['readMatchReceipt']>[0])=>from(controller.readMatchReceipt(payload))});
    const issued=await reader.readMatchedReceipt(tenantId,classification),bodyHash=watchlistClassificationHash(tenantId,classification);
