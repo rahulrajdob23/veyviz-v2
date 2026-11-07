@@ -56,4 +56,51 @@ class Factory(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'I5_FACTORY_ADMISSION_BYTES'):factory.assemble(self.recipe,self.repo,self.raw_admission+b' ')
   self.valid();bad=json.loads(self.raw_admission);bad['imageBindingSha256']='0'*64;raw=json.dumps(bad,sort_keys=True,separators=(',',':')).encode();self.recipe['admission'].update(sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw))
   with self.assertRaisesRegex(ValueError,'I5_FACTORY_FIXED_INPUT_CHANGED'):factory.assemble(self.recipe,self.repo,raw)
+
+ def v2_admission(self):
+  admission=json.loads(self.raw_admission);admission['kind']='i5-current-prerequisite-effect-admission-v2'
+  admission['ownerAuthority']={'admitted':copy.deepcopy(factory.OWNER_ADMITTED),'renderer':{'image':factory.OWNER_ADMITTED['controllerImage'],'sourceRevision':factory.OWNER_ADMITTED['rendererSourceRevision']},'workloadsInvariantSha256':'1'*64,'runtimeInvariantSha256':'2'*64,'effectInvariantSha256':'3'*64}
+  provider='76f6c155-42a7-483a-aee2-ac6c57461755';request_sha='4a1ed0370e8c2378b76189481ebc9e5f18620e6f3b7c7057ec204b2d8a028fd2'
+  self.recipe['priorRequests'].append({'providerId':provider,'reference':{'uri':self.prefix+'prior-requests/'+provider+'.json','generation':'10','sha256':request_sha,'bytes':12}})
+  admission['priorQualifications'].append({'providerId':provider,'requestSha256':request_sha,'sourceRevision':'1a68a54b06658de97832a40f007b2a7cf35c47d7'})
+  return admission
+ def assemble_admission(self,admission):
+  raw=json.dumps(admission,sort_keys=True,separators=(',',':')).encode();self.recipe['admission'].update(sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw));return factory.assemble(self.recipe,self.repo,raw)
+ def test_v2_valid_reference_binds_exact_source_script_pins(self):
+  admission=self.v2_admission();request=self.assemble_admission(admission);self.assertEqual(request,self.assemble_admission(admission))
+  verify=next(step for step in request['steps'] if step['id']=='verify-source')['args'][-1]
+  for name in ['runtime-owner-readonly.cjs','runtime-owner-comparison.cjs','runtime-owner-invariant.cjs','runtime-owner-capture.py']:
+   path='tools/deploy/i5-original17/'+name;self.assertIn(path,verify);self.assertIn(hashlib.sha256(b'fixed-cloud-source').hexdigest(),verify)
+  path='tools/deploy/i5-original17/runtime-owner-invariant.cjs';self.raw[path]=b'changed-source-bytes';changed=self.assemble_admission(admission);script=next(step for step in changed['steps'] if step['id']=='verify-source')['args'][-1];self.assertIn(hashlib.sha256(b'changed-source-bytes').hexdigest(),script);self.assertNotEqual(verify,script)
+ def test_v2_valid_first_rejects_changed_admitted_authority(self):
+  original=self.v2_admission();self.assemble_admission(original)
+  for field in ['tenantIdsSha256','configSha256','authorityDatabaseSha256','authorityUriSha256','rendererSourceRevision','controllerImage']:
+   with self.subTest(field=field):
+    bad=copy.deepcopy(original);bad['ownerAuthority']['admitted'][field]='changed';
+    with self.assertRaisesRegex(ValueError,'^I5_FACTORY_OWNER_AUTHORITY_CHANGED$'):self.assemble_admission(bad)
+  for field in ['image','sourceRevision']:
+   with self.subTest(renderer=field):
+    bad=copy.deepcopy(original);bad['ownerAuthority']['renderer'][field]='changed';
+    with self.assertRaisesRegex(ValueError,'^I5_FACTORY_OWNER_AUTHORITY_CHANGED$'):self.assemble_admission(bad)
+ def test_v2_valid_first_rejects_unknown_shapes_and_bad_invariants(self):
+  original=self.v2_admission();self.assemble_admission(original)
+  bad=copy.deepcopy(original);bad['kind']='i5-current-prerequisite-effect-admission-v3'
+  with self.assertRaisesRegex(ValueError,'^I5_FACTORY_ADMISSION_JOIN$'):self.assemble_admission(bad)
+  for path in ['ownerAuthority','admitted','renderer']:
+   with self.subTest(extra=path):
+    bad=copy.deepcopy(original);target=bad['ownerAuthority'] if path=='ownerAuthority' else bad['ownerAuthority'][path];target['extra']='unexpected'
+    with self.assertRaisesRegex(ValueError,'^I5_FACTORY_OWNER_(FIELDS|AUTHORITY_CHANGED)$'):self.assemble_admission(bad)
+  saved=copy.deepcopy(self.recipe);bad=copy.deepcopy(original);bad['priorQualifications'][-1]['requestSha256']='0'*64;self.recipe['priorRequests'][-1]['reference']['sha256']='0'*64
+  with self.assertRaisesRegex(ValueError,'^I5_FACTORY_OWNER_QUALIFICATION_REQUIRED$'):self.assemble_admission(bad)
+  self.recipe=copy.deepcopy(saved);bad=copy.deepcopy(original);bad['priorQualifications'][-1]['sourceRevision']='0'*40
+  with self.assertRaisesRegex(ValueError,'^I5_FACTORY_OWNER_QUALIFICATION_REQUIRED$'):self.assemble_admission(bad)
+  self.recipe=copy.deepcopy(saved);self.recipe['priorRequests'].pop();bad=copy.deepcopy(original);bad['priorQualifications'].pop()
+  with self.assertRaisesRegex(ValueError,'^I5_FACTORY_OWNER_QUALIFICATION_REQUIRED$'):self.assemble_admission(bad)
+  self.recipe=saved
+  for field in ['workloadsInvariantSha256','runtimeInvariantSha256','effectInvariantSha256']:
+   for value in ['', 'A'*64, '0'*63, None]:
+    with self.subTest(field=field,value=value):
+     bad=copy.deepcopy(original);bad['ownerAuthority'][field]=value
+     with self.assertRaisesRegex(ValueError,'^I5_FACTORY_OWNER_INVARIANT_HASH$'):self.assemble_admission(bad)
+
 if __name__=='__main__':unittest.main()
