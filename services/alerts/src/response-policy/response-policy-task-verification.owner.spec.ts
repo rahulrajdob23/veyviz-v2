@@ -19,6 +19,15 @@ describe('delivered task verification binding',()=>{
   Reflect.set(owner,'connection',{model:()=>({updateOne:async()=>({matchedCount:1})})});
   Reflect.set(owner,'store',{inSession:async(_tenant:unknown,_scope:unknown,_session:unknown,work:(facts:unknown)=>unknown)=>work({get:async(kind:string,key:string)=>other.get(`${kind}:${key}`)??null})});
   expect(await owner.currentInSession(tx,p,state,'decision')).toMatchObject({taskCycleId:'cycle',taskVersion:5,caseId:'case'});
+  const anchor={factId:'fact',originHash:'a'.repeat(64),joinHash:'b'.repeat(64),sourceCompletionHash:'c'.repeat(64)},anchorHash=policyHash(anchor);
+  main.set('i4.staff-source-anchor:decision',anchor);main.set('staff-follow-up-attempt:decision',{...attempt,anchorHash,requestHash:policyHash([event,p,'medium',anchorHash])});
+  expect(await owner.currentInSession(tx,p,state,'decision')).toMatchObject({taskCycleId:'cycle',taskVersion:5,caseId:'case'});
+  main.set('i4.staff-source-anchor:decision',{...anchor,joinHash:'d'.repeat(64)});expect(await owner.currentInSession(tx,p,state,'decision')).toBeNull();
+  main.set('i4.staff-source-anchor:decision',anchor);expect(await owner.currentInSession(tx,p,state,'decision')).not.toBeNull();
+  main.delete('i4.staff-source-anchor:decision');expect(await owner.currentInSession(tx,p,state,'decision')).toBeNull();
+  main.set('i4.staff-source-anchor:decision',anchor);expect(await owner.currentInSession(tx,p,state,'decision')).not.toBeNull();
+  main.set('staff-follow-up-attempt:decision',{...attempt,anchorHash,requestHash:attempt.requestHash});expect(await owner.currentInSession(tx,p,state,'decision')).toBeNull();
+  main.set('staff-follow-up-attempt:decision',attempt);expect(await owner.currentInSession(tx,p,state,'decision')).not.toBeNull();
   main.set('staff-follow-up-receipt:decision',{...assignment,taskCycleId:'foreign'});expect(await owner.currentInSession(tx,p,state,'decision')).toBeNull();main.set('staff-follow-up-receipt:decision',assignment);
   expect(await owner.currentInSession(tx,p,{...state,tenantId:'foreign'},'decision')).toBeNull();
   other.set(`i3.ledger-task-transition-head:${policyHash('task')}`,{factId:'reopened',bodyHash:'a'.repeat(64),taskVersion:6});

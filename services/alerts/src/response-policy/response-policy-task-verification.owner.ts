@@ -8,7 +8,8 @@ import {policyHash,ref,ResponsePolicyV1Schema,type CaseState,type PolicyTransact
 const eventSchema=z.object({version:z.literal(1),tenantId:ref,policyId:ref,policyRevision:z.number().int().positive().safe(),decisionId:ref,caseId:ref,
   factId:ref,incidentId:ref,registryId:ref,ruleId:ref,episodeId:ref,sourceEventId:ref,openingAlertId:ref}).strict();
 const attemptSchema=z.object({version:z.literal(1),state:z.literal('executing'),event:eventSchema,policy:ResponsePolicyV1Schema,
-  requestHash:z.string().regex(/^[a-f0-9]{64}$/),stageId:ref}).strict();
+  requestHash:z.string().regex(/^[a-f0-9]{64}$/),stageId:ref,anchorHash:z.string().regex(/^[a-f0-9]{64}$/).optional()}).strict();
+const anchorSchema=z.object({factId:ref,originHash:z.string().regex(/^[a-f0-9]{64}$/),joinHash:z.string().regex(/^[a-f0-9]{64}$/),sourceCompletionHash:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
 /** Local proof of a delivered authentic verify transition; it is not a remote-current task lease. */
 export class ResponsePolicyTaskVerificationOwner{
  private readonly store:MongoResponsePolicyStore;
@@ -20,10 +21,12 @@ export class ResponsePolicyTaskVerificationOwner{
   if(!parsedAttempt.success||!assignment.success)return null;const attempt=parsedAttempt.data;
   if(attempt.event?.decisionId!==decisionId||attempt.event?.caseId!==state.id||
     attempt.event?.tenantId!==state.tenantId||attempt.event?.policyId!==state.policyId||attempt.event?.policyRevision!==state.revision||
-    policyHash(attempt.policy)!==policyHash(policy)||attempt.requestHash!==policyHash([attempt.event,attempt.policy,attempt.stageId])||
+    policyHash(attempt.policy)!==policyHash(policy)||attempt.requestHash!==policyHash(attempt.anchorHash?[attempt.event,attempt.policy,attempt.stageId,attempt.anchorHash]:[attempt.event,attempt.policy,attempt.stageId])||
     !state.stages[attempt.stageId]?.factIds.includes(attempt.event.factId)||
     !state.facts.some(f=>f.id===attempt.event.factId&&f.tenantId===state.tenantId&&f.registryId===attempt.event.registryId&&f.incidentId===attempt.event.incidentId&&
       f.sourceId===attempt.event.ruleId&&f.episodeId===attempt.event.episodeId&&[attempt.event.sourceEventId,attempt.event.openingAlertId].includes(f.openingSourceId)))return null;
+  if(attempt.anchorHash){const anchor=anchorSchema.safeParse(await tx.get('i4.staff-source-anchor',decisionId));
+    if(!anchor.success||anchor.data.factId!==attempt.event.factId||policyHash(anchor.data)!==attempt.anchorHash)return null;}
   const scope=`i3-ledger-deadline:${policyHash(state.tenantId)}`;
   return this.store.inSession(state.tenantId,scope,tx.session,async facts=>{
     const head=await facts.get<{version:number;factId:string;bodyHash:string;taskVersion:number}>('i3.ledger-task-transition-head',policyHash(assignment.data.eventId));
