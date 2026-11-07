@@ -155,7 +155,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
     driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
   }
-  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration'|'ledger-resolve'|'duration-timer'|'resolution-resolve'|'staff-resolution-resolve'|'direct-resolution-resolve'|'staff-two-closure',value:unknown){
+  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration'|'ledger-resolve'|'duration-timer'|'resolution-resolve'|'staff-resolution-resolve'|'direct-resolution-resolve'|'staff-two-closure'|'staff-two-resolution-resolve'|'staff-pin-single'|'staff-pin-two',value:unknown){
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC!=='true')return;
     const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
     if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
@@ -884,7 +884,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(!row)throw new Error('fixture_stage_missing');return ActionableFactSchema.parse(row.data);}
   function trigger(fact:{id:string;kind:string;registryIds:string[]}){const transitionId=`policy-${fact.kind==='reminder'?'reminder':'stage'}:${ruleEpisodeHash([tenantId,fact.id])}`;
     return {version:1 as const,tenantId,causalActionId:transitionId,kind:fact.kind==='reminder'?'reminder' as const:'scheduled_transition' as const,transitionId,registryIds:fact.registryIds};}
-  async function resolveWithWitness(actual:Parameters<NotificationDecisionsService['resolve']>[0],name:'resolution-resolve'|'staff-resolution-resolve'|'direct-resolution-resolve'){
+  async function resolveWithWitness(actual:Parameters<NotificationDecisionsService['resolve']>[0],name:'resolution-resolve'|'staff-resolution-resolve'|'direct-resolution-resolve'|'staff-two-resolution-resolve'){
     const probing=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true',configured=probing?Reflect.get(notifications,'configured'):undefined;
     const phaseErrors:Array<{phase:string;error:unknown}>=[],restores:Array<()=>void>=[];
     const safeError=(value:unknown,depth=0):unknown=>{
@@ -1623,11 +1623,40 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         for(const camera of [registryId,'resource-b']){deniedStaffCamera=camera;await expect(invalid()).rejects.toThrow('staff_authority_unavailable');deniedStaffCamera=undefined;await valid();}
         expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'staff-follow-up-attempt'})).toBe(0);
       }
-      Reflect.set(Reflect.get(staff,'dispatcher'),'send',async(_owner:unknown,_command:unknown,tenant:string,body:any)=>domain.assignStaffTask(tenant,body));
-      expect((await staff.dispatchDue()).publishedCount).toBe(1);
-      expect((await staff.dispatchDue()).publishedCount).toBe(0);expect(await staffRows.countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id})).toBe(1);
+      let firstAssignment:Awaited<ReturnType<OperationsLedgerDomainService['assignStaffTask']>>|undefined,assignmentCalls=0;
+      Reflect.set(Reflect.get(staff,'dispatcher'),'send',async(_owner:unknown,_command:unknown,tenant:string,body:any)=>{
+        assignmentCalls++;const result=await domain.assignStaffTask(tenant,body);if(firstAssignment)expect(result).toEqual(firstAssignment);else firstAssignment=structuredClone(result);return result;});
+      if(variant==='verify_two_sources'){
+        const stateBefore=await state(),incidentA=stateBefore.facts.find(f=>f.kind==='rule'&&f.registryId===registryId)?.incidentId,incidentB=stateBefore.facts.find(f=>f.kind==='rule'&&f.registryId==='resource-b')?.incidentId;
+        if(!incidentA||!incidentB)throw new Error('fixture_staff_incident_missing');expect(stage.incidentIds).toEqual([incidentA,incidentB]);
+        const keys=stage.incidentIds.map(id=>policyHash([id,stage.caseId,stage.stageId]));
+        const snapshot=async(session?:import('mongoose').ClientSession)=>{
+          const views=await rows().find({tenantId,policyId:selected.policyId,kind:'incident-response',key:{$in:keys}}).sort({key:1}).session(session??null).lean().exec();
+          const generation=await connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(session??null).lean().exec();
+          const receipt=await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'staff-follow-up-receipt',key:stage.id}).session(session??null).exec();
+          const history=await rows().find({tenantId,policyId:selected.policyId,kind:'response-result-history'}).sort({key:1}).session(session??null).lean().exec();
+          const notices=await staffRows.find({tenantId,eventType:'alerts.incident-response.changed.v1'}).sort({_id:1}).session(session??null).lean().exec();
+          return {views:views.map(row=>({key:row.key,data:row.data})),generation:generation?.generation??0,concurrencyVersion:generation?.concurrencyVersion??0,receipt,history:history.map(row=>({key:row.key,data:row.data})),notices:notices.map(row=>({_id:row._id,aggregateId:row.aggregateId,payload:row.payload,status:row.status}))};
+        };
+        const port=Reflect.get(staff,'workspace') as {fence(tx:import('../response-policy/response-policy.contract').PolicyTransaction,event:unknown):Promise<void>;changed(tx:import('../response-policy/response-policy.contract').PolicyTransaction,event:unknown,id:string,cameras:string[]):Promise<void>};
+        const realFence=port.fence.bind(port),realChanged=port.changed.bind(port);let calls=0,preReceipt:Awaited<ReturnType<typeof snapshot>>|undefined,firstActuallyWritten=false,faultApplied=false;
+        const fenceSpy=jest.spyOn(port,'fence').mockImplementation(async(tx,event)=>{calls++;if(calls===2&&tx.session)preReceipt=await snapshot(tx.session);return realFence(tx,event);});
+        const changeSpy=jest.spyOn(port,'changed').mockImplementation(async(tx,event,id,cameras)=>{
+          if(id===incidentB){faultApplied=true;throw new Error('fixture_second_notice_failure');}
+          await realChanged(tx,event,id,cameras);
+          if(id===incidentA&&preReceipt&&tx.session){const inside=await snapshot(tx.session),a=inside.views.find(row=>row.key===keys[0]),b=inside.views.find(row=>row.key===keys[1]);
+            firstActuallyWritten=!!a?.data?.view?.task&&!b?.data?.view?.task&&inside.receipt===preReceipt.receipt+1&&inside.history.length===preReceipt.history.length+1&&inside.generation===preReceipt.generation+1&&inside.notices.length===preReceipt.notices.length+1;}
+        });
+        try{const failed=await staff.dispatchDue();expect(failed).toMatchObject({publishedCount:0,failedCount:1});}finally{changeSpy.mockRestore();fenceSpy.mockRestore();}
+        expect(faultApplied).toBe(true);expect(firstActuallyWritten).toBe(true);if(!preReceipt)throw new Error('fixture_receipt_snapshot_missing');
+        expect(preReceipt.receipt).toBe(0);expect(preReceipt.views).toHaveLength(2);expect(preReceipt.views.every(row=>!row.data.view.task)).toBe(true);
+        expect(await snapshot()).toEqual(preReceipt);expect(await audits.countDocuments({tenantId,entityId:'staff-ledger-event',action:'task.assign'})).toBe(1);
+        const retry=await staffRows.findOne({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id}).lean().exec();
+        if(!retry?.nextAttemptAt)throw new Error('fixture_staff_retry_missing');expect((await staff.dispatchDue(retry.nextAttemptAt)).publishedCount).toBe(1);
+      }else expect((await staff.dispatchDue()).publishedCount).toBe(1);
+      expect((await staff.dispatchDue()).publishedCount).toBe(0);if(variant==='verify_two_sources')expect(assignmentCalls).toBe(2);expect(await staffRows.countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id})).toBe(1);
       const assigned=await rows().findOne({tenantId,policyId:selected.policyId,kind:'staff-follow-up-receipt',key:stage.id}).lean().exec();
-      if(!assigned)throw new Error('fixture_staff_assignment_receipt_missing');expect(assigned.data).toMatchObject({eventId:'staff-ledger-event',state:'assigned'});
+      if(!assigned)throw new Error('fixture_staff_assignment_receipt_missing');expect(assigned.data).toMatchObject({eventId:'staff-ledger-event',state:'assigned'});expect(assigned.data).toEqual(firstAssignment);
       const assignedEvent=await l.model<OperationsLedgerEventEntity>(OperationsLedgerEventEntity.name).findOne({tenantId,id:'staff-ledger-event'}).lean().exec();
       if(!assignedEvent||Array.isArray(assignedEvent)||!(assignedEvent.task?.dueAt instanceof Date)||!(assignedEvent.lastUpdatedAt instanceof Date))throw new Error('fixture_staff_deadline_missing');
       expect(assignedEvent.task.dueAt.getTime()-assignedEvent.lastUpdatedAt.getTime()).toBe(60000);
@@ -1670,7 +1699,32 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       expect(resolution.resolution).toMatchObject({closureKind:'ledger',parentActionableId:stage.id});
       expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'i4.resolution-progress-edge',key:resolution.id})).toBe(1);
       const transitionId=`policy-resolution:${ruleEpisodeHash([tenantId,resolution.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,kind:'scheduled_transition' as const,transitionId,registryIds:resolution.registryIds};
-      const resolved=variant!=='reopen_before_begin'?await resolveWithWitness(actual,'staff-resolution-resolve'):await notifications.resolve(actual);
+      const pinProbing=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'&&(variant==='verify'||variant==='verify_two_sources');
+      const pinWitness:{probeUnavailable:boolean;acquires:Array<{heads:number|null;cuts:number|null;outcome:string;stack?:string}>;authorization:Array<{outcome:string;safe?:boolean;afterNow?:boolean}>}={probeUnavailable:false,acquires:[],authorization:[]},pinRestores:Array<()=>void>=[];
+      if(pinProbing){const writer=native.writer;
+        for(const method of ['acquireRuleActionablePin','authorizeRuleActionablePin'] as const){
+          const original=Reflect.get(writer,method),descriptor=Object.getOwnPropertyDescriptor(writer,method);if(typeof original!=='function'){pinWitness.probeUnavailable=true;continue;}
+          const wrapped=async function(this:unknown,...args:unknown[]){
+            if(method==='authorizeRuleActionablePin'){
+              try{const result=await Reflect.apply(original,this,args);if(pinWitness.authorization.length<8)pinWitness.authorization.push({outcome:'returned',safe:Number.isSafeInteger(result),afterNow:typeof result==='number'&&result>now});return result;}
+              catch(error){if(pinWitness.authorization.length<8)pinWitness.authorization.push({outcome:'threw'});throw error;}
+            }
+            const operation=args[0],heads=operation&&typeof operation==='object'?Reflect.get(operation,'heads'):undefined,cuts=operation&&typeof operation==='object'?Reflect.get(operation,'immutableCuts'):undefined;
+            const item:{heads:number|null;cuts:number|null;outcome:string;stack?:string}={heads:Array.isArray(heads)?heads.length:null,cuts:cuts===undefined?0:Array.isArray(cuts)?cuts.length:null,outcome:'returned'};
+            try{return await Reflect.apply(original,this,args);}catch(error){item.outcome='threw';
+              if(error instanceof Error&&error.message==='measurement_rule_actionable_pin_unavailable')try{const stack=error.stack;if(typeof stack==='string')item.stack=stack.slice(0,8192);}catch{/* Preserve the original error. */}
+              throw error;}finally{if(pinWitness.acquires.length<8)pinWitness.acquires.push(item);}
+          };
+          const restore=()=>{try{if(descriptor)Object.defineProperty(writer,method,descriptor);else Reflect.deleteProperty(writer,method);}catch{/* Preserve the actual outcome. */}};
+          let changed=false,installed=false;try{changed=Reflect.set(writer,method,wrapped);installed=changed&&Reflect.get(writer,method)===wrapped;}catch{/* Leave actual owner untouched. */}
+          if(!installed){if(changed)restore();pinWitness.probeUnavailable=true;continue;}
+          pinRestores.push(restore);
+        }
+      }
+      let resolved:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
+      try{resolved=variant!=='reopen_before_begin'?await resolveWithWitness(actual,variant==='verify_two_sources'?'staff-two-resolution-resolve':'staff-resolution-resolve'):await notifications.resolve(actual);}
+      finally{for(const restore of pinRestores.reverse())restore();}
+      if(pinProbing&&resolved.status!=='resolved')try{capturePrivateFixtureDiagnostic(variant==='verify_two_sources'?'staff-pin-two':'staff-pin-single',{kind:'staff-pin-witness-v1',...pinWitness});}catch{/* Preserve original assertion. */}
       expect(resolved.status).toBe('resolved');await notifications.dispatch(actual);
       if(variant==='reopen_before_begin'){await domain.taskAction({tenantId,eventId:'staff-ledger-event',commandId:'staff-reopen',expectedVersion:6,action:'reopen',actorId:'fixture-staff',actorRole:'supervisor',allowedCameraIds:[registryId]});
         now=Math.max(now,new Date().getTime());for(let n=0;n<4;n++)await sender.dispatchOne(new Date(now+1000));}
