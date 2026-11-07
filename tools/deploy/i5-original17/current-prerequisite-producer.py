@@ -190,8 +190,10 @@ def validate_live_baseline(capture_root,prepared_root,repository,build_id,admiss
   assert isinstance(digest,str) and re.fullmatch('[a-f0-9]{64}',digest) and path.is_file() and not path.is_symlink(),'I5_LIVE_PIN_REQUIRED'
   raw=path.read_bytes();assert sha(raw)==digest,'I5_LIVE_INPUT_CHANGED';return raw
  admission_raw=pinned(admission_path,os.environ.get('I5_CURRENT_EFFECT_ADMISSION_SHA256'))
- admission=json.loads(admission_raw);exact(admission,['kind','source','runId','lease','baseline','prepared','imageBindingSha256','audit','priorQualifications','producerRequestUri','expectedIndexReadback'],'I5_LIVE_ADMISSION')
- assert admission['kind']=='i5-current-prerequisite-effect-admission-v1','I5_LIVE_ADMISSION_KIND'
+ admission=json.loads(admission_raw)
+ owner_proof=admission.get('kind')=='i5-current-prerequisite-effect-admission-v2'
+ exact(admission,['kind','source','runId','lease','baseline','prepared','imageBindingSha256','audit','priorQualifications','producerRequestUri','expectedIndexReadback']+(['ownerAuthority'] if owner_proof else []),'I5_LIVE_ADMISSION')
+ assert admission['kind'] in ('i5-current-prerequisite-effect-admission-v1','i5-current-prerequisite-effect-admission-v2'),'I5_LIVE_ADMISSION_KIND'
  exact(admission['source'],['revision','tree'],'I5_LIVE_SOURCE')
  assert all(isinstance(x,str) and re.fullmatch('[a-f0-9]{40}',x) for x in admission['source'].values()),'I5_LIVE_SOURCE'
  lease=admission['lease'];exact(lease,['id','expiresAtUtc','minimumRemainingSeconds','onTimeoutSeconds','offRecoveryTimeoutSeconds','captureSealReserveSeconds'],'I5_LIVE_LEASE')
@@ -221,7 +223,7 @@ def validate_live_baseline(capture_root,prepared_root,repository,build_id,admiss
  for field,name in [('release','stored-release.before.private.json'),('values','values.before.json'),('manifest','manifest.before.yaml'),('hooks','hooks.before.yaml'),('workloads','workloads.before.json'),('runtime','runtime.before.private.json')]:
   if field in ['workloads','runtime']:
    path=capture_root/name;assert path.is_file() and not path.is_symlink(),'I5_LIVE_MEMBER_REQUIRED';members[field]=path.read_bytes()
-   assert sha(canonical(stable_runtime(json.loads(members[field]))))==baseline[field+'StableSha256'],'I5_LIVE_STABLE_BASELINE_CHANGED'
+   assert owner_proof or sha(canonical(stable_runtime(json.loads(members[field]))))==baseline[field+'StableSha256'],'I5_LIVE_STABLE_BASELINE_CHANGED'
   else:members[field]=pinned(capture_root/name,baseline[field+'Sha256'])
  for name in ['release','values','manifest','hooks']:assert plan['baselineMembers'][name]==sha(members[name]),'I5_LIVE_BASELINE_CHANGED'
  expected_values=json.loads(members['values']);expected_values['mongodb']['backup']['proofJob'].update(enabled=True,runId=plan['runId'])
@@ -292,11 +294,12 @@ def validate_live_baseline(capture_root,prepared_root,repository,build_id,admiss
    assert pods and all(any(o.get('kind')=='Job' and o.get('name')=='tenant-client-reconcile' and o.get('uid')==before['metadata']['uid'] for o in x['metadata'].get('ownerReferences',[])) for x in pods),'I5_LIVE_TENANT_PODS_CHANGED'
    return sorted([dict(uid=x['metadata']['uid'],spec=x['spec']) for x in pods],key=lambda x:x['uid'])
   assert canonical(owned(before_pods))==canonical(owned(live_pods)),'I5_LIVE_TENANT_PODS_CHANGED'
- for kind in ['Deployment','StatefulSet']:
-  actual=json.loads(kube('get',kind,'--output=json'))['items'];old=[x for x in runtime if x.get('kind')==kind]
-  stable=lambda x:dict(name=x['metadata']['name'],uid=x['metadata']['uid'],spec=x['spec'])
-  assert canonical(sorted(map(stable,actual),key=lambda x:x['name']))==canonical(sorted(map(stable,old),key=lambda x:x['name'])),'I5_LIVE_WORKLOAD_CHANGED'
-  assert all(x['status'].get('observedGeneration',0)>=x['metadata']['generation'] and x['status'].get('readyReplicas',0)>=x['spec'].get('replicas',1) for x in actual),'I5_LIVE_WORKLOAD_NOT_READY'
+ if not owner_proof:
+  for kind in ['Deployment','StatefulSet']:
+   actual=json.loads(kube('get',kind,'--output=json'))['items'];old=[x for x in runtime if x.get('kind')==kind]
+   stable=lambda x:dict(name=x['metadata']['name'],uid=x['metadata']['uid'],spec=x['spec'])
+   assert canonical(sorted(map(stable,actual),key=lambda x:x['name']))==canonical(sorted(map(stable,old),key=lambda x:x['name'])),'I5_LIVE_WORKLOAD_CHANGED'
+   assert all(x['status'].get('observedGeneration',0)>=x['metadata']['generation'] and x['status'].get('readyReplicas',0)>=x['spec'].get('replicas',1) for x in actual),'I5_LIVE_WORKLOAD_NOT_READY'
  prior=admission['priorQualifications'];assert isinstance(prior,list) and len(prior)>=3 and len({x['providerId'] for x in prior})==len(prior),'I5_LIVE_QUALIFICATIONS_REQUIRED'
  for entry in prior:
   exact(entry,['providerId','requestSha256','sourceRevision'],'I5_LIVE_QUALIFICATION')

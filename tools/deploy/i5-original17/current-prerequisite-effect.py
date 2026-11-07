@@ -80,7 +80,37 @@ def protected_projection(value):
     if field in item:row[field]=load_sibling('current-prerequisite-producer').comparison_configmap_data(item) if kind=='ConfigMap' and field=='data' else item[field]
   result[key]=row
  return result
-def capture_final_off(run_id,source,minimum_revision):
+def require_workload_readiness(items):
+ deployments=[x for x in items if x.get('kind')=='Deployment']
+ require(deployments,'I5_CAPTURE_DEPLOYMENTS_REQUIRED')
+ for current in items:
+  kind=current.get('kind')
+  if kind not in ('Deployment','StatefulSet'):continue
+  desired=current.get('spec',{}).get('replicas',1);status=current.get('status',{});metadata=current.get('metadata',{})
+  require(type(desired) is int and desired>=0 and not metadata.get('deletionTimestamp') and status.get('readyReplicas',0)>=desired and status.get('observedGeneration',0)>=metadata.get('generation',1),'I5_CAPTURE_WORKLOAD_NOT_READY')
+  if kind=='Deployment':require(status.get('availableReplicas',0)>=desired,'I5_CAPTURE_DEPLOYMENT_NOT_AVAILABLE')
+
+def chart_identity(chart):
+ """Ignore only validated filesystem mtimes lost by chart reconstruction."""
+ import copy
+ result=copy.deepcopy(chart)
+ require(isinstance(result,dict),'I5_CAPTURE_CHART_SHAPE')
+ def clear(value):
+  stamp=value.get('modtime')
+  require(isinstance(stamp,str),'I5_CAPTURE_CHART_MTIME')
+  try: parsed=dt.datetime.fromisoformat(stamp.replace('Z','+00:00'))
+  except ValueError: raise ValueError('I5_CAPTURE_CHART_MTIME') from None
+  require(parsed.tzinfo is not None,'I5_CAPTURE_CHART_MTIME')
+  value['modtime']='<validated-filesystem-mtime>'
+ clear(result)
+ for group in ('templates','files'):
+  require(isinstance(result.get(group),list),'I5_CAPTURE_CHART_SHAPE')
+  for entry in result[group]:
+   require(isinstance(entry,dict) and isinstance(entry.get('name'),str) and isinstance(entry.get('data'),str),'I5_CAPTURE_CHART_SHAPE')
+   clear(entry)
+ return result
+
+def capture_final_off(run_id,source,minimum_revision,owner_reference=None):
  job=os.environ.get('BUILD_ID','');require(re.fullmatch('[a-f0-9-]{36}',job),'I5_CAPTURE_BUILD_REQUIRED')
  require(os.environ.get('PROJECT_ID')=='veyviz-staging','I5_CAPTURE_PROJECT_CHANGED');require(re.fullmatch('i5-prerequisite-[a-f0-9]{32}',run_id),'I5_CAPTURE_RUN_CHANGED');require(set(source)=={'revision','tree'} and all(re.fullmatch('[a-f0-9]{40}',source[k]) for k in source),'I5_CAPTURE_SOURCE_CHANGED')
  root=Path('/run/veyviz-private/capture-final-'+job);proof=Path('/run/veyviz-private/capture-final-proof-'+job);bootstrap=Path('/run/veyviz-private/bootstrap-final-'+job)
@@ -97,6 +127,11 @@ def capture_final_off(run_id,source,minimum_revision):
   require(r.returncode==0,'I5_CAPTURE_READ_FAILED');return r.stdout
  run(['gcloud','container','clusters','get-credentials','veyviz-staging-gke-asia-south1','--location=asia-south1-b','--project=veyviz-staging','--quiet'],'credentials')
  require(run(['kubectl','config','current-context'],'context').decode().strip()==CTX,'I5_CAPTURE_CONTEXT_CHANGED')
+ owner_capture=load_sibling('runtime-owner-capture') if owner_reference is not None else None
+ owner_proof=owner_capture.owned_proof('final') if owner_capture else None
+ if owner_capture:
+  owner_capture.wait_converged(owner_proof)
+  owner_capture.begin(owner_proof)
  def save(args,name):
   b=run(args,name);(root/name).write_bytes(b);return b
  helm=lambda *a:['helm','--kube-context',CTX,'--namespace','veyviz-staging',*a]
@@ -114,15 +149,21 @@ def capture_final_off(run_id,source,minimum_revision):
  require(release['name']==release['namespace']=='veyviz-staging' and release['version']==REVISION and release['info']['status']=='deployed','I5_CAPTURE_STORED_RELEASE_CHANGED')
  CHART_SHA=sha(json.dumps(release['chart'],sort_keys=True).encode())
  (root/'stored-release.before.private.json').write_bytes(raw)
+ if owner_capture:owner_capture.finish(owner_proof)
  after=json.loads(save(helm('history','veyviz-staging','--output=json'),'history.after.json'));require(before==after and (root/'history.before.json').read_bytes()==(root/'history.after.json').read_bytes(),'I5_CAPTURE_HISTORY_ADVANCED')
  require(len(list(root.iterdir()))==8,'I5_CAPTURE_MEMBER_SET_CHANGED')
  values=json.loads((root/'values.before.json').read_bytes());require(values['mongodb']['backup']['proofJob']['enabled'] is False,'I5_CAPTURE_PROOFJOB_NOT_OFF');require(values['images']['api-gateway']['digest']=='sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a','I5_CAPTURE_GATEWAY_CHANGED')
  baseline=Path('/run/veyviz-private/capture-'+job);require(baseline.is_dir() and not baseline.is_symlink(),'I5_CAPTURE_BASELINE_REQUIRED')
- require(protected_projection(json.loads(protected))==protected_projection(json.loads((baseline/'runtime.before.private.json').read_bytes())),'I5_CAPTURE_PROTECTED_CHANGED')
+ if owner_capture:
+  owner_result=owner_capture.verify(owner_proof,native,protected,owner_reference)
+  require(owner_result['effectInvariantSha256']==owner_reference['effectInvariantSha256'],'I5_CAPTURE_OWNER_INVARIANT_CHANGED')
+ else:
+  require(protected_projection(json.loads(protected))==protected_projection(json.loads((baseline/'runtime.before.private.json').read_bytes())),'I5_CAPTURE_PROTECTED_CHANGED')
  baseline_values=json.loads((baseline/'values.before.json').read_bytes());require(values==baseline_values,'I5_CAPTURE_FINAL_VALUES_CHANGED')
- before_release=json.loads((baseline/'stored-release.before.private.json').read_bytes());require(release['chart']==before_release['chart'],'I5_CAPTURE_FINAL_CHART_CHANGED')
+ before_release=json.loads((baseline/'stored-release.before.private.json').read_bytes());require((chart_identity(release['chart'])==chart_identity(before_release['chart'])) if owner_capture else release['chart']==before_release['chart'],'I5_CAPTURE_FINAL_CHART_CHANGED')
  for name in ['manifest.before.yaml','hooks.before.yaml']:require((root/name).read_bytes()==(baseline/name).read_bytes(),'I5_CAPTURE_FINAL_RENDER_CHANGED')
  old=json.loads((baseline/'workloads.before.json').read_bytes())['items'];now=json.loads(native)['items'];name='tenant-client-reconcile'
+ require_workload_readiness(now)
  def tenant(items):
   suspect=lambda x:any(x.get('metadata',{}).get('labels',{}).get(k)==name for k in ('job-name','batch.kubernetes.io/job-name','app.kubernetes.io/name','app.kubernetes.io/component'))
   jobs=[x for x in items if x.get('kind')=='Job' and (x.get('metadata',{}).get('name')==name or suspect(x))]
@@ -133,11 +174,12 @@ def capture_final_off(run_id,source,minimum_revision):
   uid=jobs[0]['metadata']['uid'];require(pods and all(any(o.get('kind')=='Job' and o.get('name')==name and o.get('uid')==uid for o in p.get('metadata',{}).get('ownerReferences',[])) for p in pods),'I5_CAPTURE_TENANT_OWNERS')
   return {'uid':uid,'spec':jobs[0]['spec'],'pods':sorted([{'uid':p['metadata']['uid'],'spec':p['spec']} for p in pods],key=lambda x:x['uid'])}
  require(tenant(old)==tenant(now),'I5_CAPTURE_TENANT_CHANGED')
- for kind in ('Deployment','StatefulSet'):
-  before={x['metadata']['name']:x for x in old if x.get('kind')==kind};after_workloads={x['metadata']['name']:x for x in now if x.get('kind')==kind};require((kind!='Deployment' or before) and set(before)==set(after_workloads),'I5_CAPTURE_WORKLOAD_SET_CHANGED')
-  for name,was in before.items():
-   current=after_workloads[name];desired=current.get('spec',{}).get('replicas',1);status=current.get('status',{});require(current['metadata']['uid']==was['metadata']['uid'] and current['spec']==was['spec'] and status.get('readyReplicas',0)>=desired and status.get('observedGeneration',0)>=current['metadata'].get('generation',1),'I5_CAPTURE_WORKLOAD_CHANGED')
-   if kind=='Deployment':require(status.get('availableReplicas',0)>=desired,'I5_CAPTURE_DEPLOYMENT_NOT_AVAILABLE')
+ if not owner_capture:
+  for kind in ('Deployment','StatefulSet'):
+   before={x['metadata']['name']:x for x in old if x.get('kind')==kind};after_workloads={x['metadata']['name']:x for x in now if x.get('kind')==kind};require((kind!='Deployment' or before) and set(before)==set(after_workloads),'I5_CAPTURE_WORKLOAD_SET_CHANGED')
+   for name,was in before.items():
+    current=after_workloads[name];desired=current.get('spec',{}).get('replicas',1);status=current.get('status',{});require(current['metadata']['uid']==was['metadata']['uid'] and current['spec']==was['spec'] and status.get('readyReplicas',0)>=desired and status.get('observedGeneration',0)>=current['metadata'].get('generation',1),'I5_CAPTURE_WORKLOAD_CHANGED')
+    if kind=='Deployment':require(status.get('availableReplicas',0)>=desired,'I5_CAPTURE_DEPLOYMENT_NOT_AVAILABLE')
 
  binding={'kind':'i5-current-prerequisite-final-capture-v1','producerBuildId':job,'runId':run_id,'source':source,'revision':REVISION,'proofJobEnabled':False,'beforeAfterHistoryIdentical':True,'chartSha256':CHART_SHA,'members':[{'name':p.name,'sha256':sha(p.read_bytes()),'bytes':p.stat().st_size} for p in sorted(root.iterdir())]}
  (proof/'complete-capture-binding.json').write_text(json.dumps(binding)+'\n')
@@ -190,6 +232,10 @@ class FixedOperations:
         self.descriptor=json.loads(self.admission.read_bytes());self.run_id=self.descriptor['runId']
         request=self.run_evidence('request',120)
         require(request=={'kind':'i5-current-prerequisite-inflight-request-v1','runId':self.run_id,'producerId':self.build_id,'runtimeAcceptance':False},'I5_EFFECT_REQUEST_IDENTITY_CHANGED')
+        if self.descriptor['kind']=='i5-current-prerequisite-effect-admission-v2':
+            os.environ['KUBECONFIG']=str(self.kubeconfig)
+            history=json.loads((self.capture/'history.after.json').read_bytes())
+            load_sibling('runtime-owner-capture').capture_preflight(self.descriptor['ownerAuthority'],history)
     def claim_intent(self):
         require(time.time()+8670<=self.baseline['deadlineEpoch'],'I5_EFFECT_RESERVE_EXHAUSTED')
         with (self.control/'on-reconciliation.private.jsonl').open('x',encoding='utf-8'):pass
@@ -284,7 +330,7 @@ class FixedOperations:
         finally:
             signal.setitimer(signal.ITIMER_REAL,0);signal.signal(signal.SIGALRM,previous)
     def _capture_and_seal_final_off(self):
-        capture_final_off(self.run_id,self.descriptor['source'],self.baseline['baselineRevision'])
+        capture_final_off(self.run_id,self.descriptor['source'],self.baseline['baselineRevision'],self.descriptor.get('ownerAuthority'))
         key_uri='gs://veyviz-staging-release-evidence/release-evidence/stg133-20261010-r01/cloud-inputs/b4c1bc8a-b065-4d10-9a69-59683d59777f/assets/160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c.bin'
         public=self.command(['gcloud','storage','cat',key_uri,'--project=veyviz-staging'])
         require(sha(public)=='160c087ff97f227d6ab5a67fb11b7a092531d52a0c513f8870b6a2bec21b7c6c','I5_EFFECT_PUBLIC_KEY_CHANGED')
