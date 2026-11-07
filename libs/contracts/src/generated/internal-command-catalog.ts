@@ -41,6 +41,9 @@ export const INTERNAL_COMMANDS = [
   'alerts.ledger.fact.accept.v1',
   'alerts.list',
   'alerts.measurement-count.reader-release.v1',
+  'alerts.measurement-plan.fence.install.v1',
+  'alerts.measurement-work.fence.install.v1',
+  'alerts.measurement-work.fence.install.v2',
   'alerts.measurement.configured-action.accept.v1',
   'alerts.media_metadata',
   'alerts.media_upload_url',
@@ -742,6 +745,27 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'alerts.measurement-count.reader-release.v1',
     handlers: ['services/alerts/src/response-policy/count-reader-release.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.measurement-plan.fence.install.v1',
+    handlers: [
+      'services/alerts/src/notification-decisions/alerts-measurement-projection.controller.ts',
+    ],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.measurement-work.fence.install.v1',
+    handlers: [
+      'services/alerts/src/notification-decisions/alerts-measurement-projection.controller.ts',
+    ],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.measurement-work.fence.install.v2',
+    handlers: [
+      'services/alerts/src/notification-decisions/alerts-measurement-projection.controller.ts',
+    ],
     gatewaySenders: [],
   },
   {
