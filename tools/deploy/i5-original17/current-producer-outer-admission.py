@@ -23,6 +23,10 @@ def parsed(raw):
 def stamp(value):
  require(type(value) is str and value.endswith('Z'),'I5_OUTER_UTC_REQUIRED')
  return datetime.datetime.fromisoformat(value.replace('Z','+00:00'))
+def metadata_stamp(value):
+ require(type(value) is str and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|\+0000|\+00:00)',value),'I5_OUTER_UTC_REQUIRED')
+ try:return datetime.datetime.fromisoformat(value.replace('Z','+00:00'))
+ except ValueError:raise ValueError('I5_OUTER_UTC_REQUIRED') from None
 def fetch_ref(ref,uri,run,gcloud):
  require(type(ref) is dict and set(ref)=={'uri','generation','sha256','bytes'} and ref['uri']==uri and re.fullmatch('[1-9][0-9]*',ref['generation']) and re.fullmatch('[a-f0-9]{64}',ref['sha256']) and type(ref['bytes']) is int and 0<ref['bytes']<=32*1024*1024,'I5_OUTER_REFERENCE_CHANGED')
  meta=parsed(run([gcloud,'storage','objects','describe',uri+'#'+ref['generation'],'--format=json','--project=veyviz-staging']))
@@ -39,7 +43,7 @@ def provider(build,request_raw,source,status,run,gcloud,steps_hash):
  return native,request
 def object_from_build(uri,native,run,gcloud):
  meta=parsed(run([gcloud,'storage','objects','describe',uri,'--format=json','--project=veyviz-staging']));generation=str(meta.get('generation',''))
- require(re.fullmatch('[1-9][0-9]*',generation or '') and meta.get('bucket')=='veyviz-staging-release-evidence' and meta.get('name')==uri.split('/',3)[3] and stamp(native['startTime'])<=stamp(meta['creation_time'])<=stamp(native['finishTime'])+datetime.timedelta(seconds=300),'I5_OUTER_EVIDENCE_METADATA')
+ require(re.fullmatch('[1-9][0-9]*',generation or '') and meta.get('bucket')=='veyviz-staging-release-evidence' and meta.get('name')==uri.split('/',3)[3] and stamp(native['startTime'])<=metadata_stamp(meta['creation_time'])<=stamp(native['finishTime'])+datetime.timedelta(seconds=300),'I5_OUTER_EVIDENCE_METADATA')
  raw=run([gcloud,'storage','cat',uri+'#'+generation,'--project=veyviz-staging']);require(len(raw)==int(meta['size']) and base64.b64encode(hashlib.md5(raw).digest()).decode()==meta.get('md5_hash'),'I5_OUTER_EVIDENCE_BYTES')
  return raw
 def status_zero(prefix,name,native,run,gcloud):

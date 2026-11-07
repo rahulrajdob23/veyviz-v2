@@ -57,6 +57,9 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
   native['status']='WORKING'
   with self.assertRaisesRegex(ValueError,'I5_OUTER_PROVIDER_CHANGED'):m.provider(m.VERIFIER,json.dumps(request).encode(),m.SOURCE,'SUCCESS',command,'gcloud',step_hash)
  def test_partial_qualification_named_oracle_tamper_refused(self):
+  self.assertEqual(m.metadata_stamp('2026-11-07T00:51:39+0000'),m.stamp('2026-11-07T00:51:39Z'))
+  for invalid in ('2026-11-07T00:51:39','2026-11-07T00:51:39+0100','2026-11-07T99:51:39+0000'):
+   with self.assertRaisesRegex(ValueError,'I5_OUTER_UTC_REQUIRED'):m.metadata_stamp(invalid)
   m.python_count(b'Ran 7 tests in 0.1s\n\nOK\n',7)
   with self.assertRaisesRegex(ValueError,'I5_OUTER_PYTHON_ORACLE'):m.python_count(b'Ran 7 tests in 0.1s\n\nOK (skipped=1)\n',7)
   m.tap_count(b'# tests 7\n# pass 7\n# fail 0\n# skipped 0\n',7)
