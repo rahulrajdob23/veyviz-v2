@@ -117,16 +117,17 @@ class CentralImageContractTests(unittest.TestCase):
 
     def test_qualification_and_release_recipes_bind_every_step_field_and_volume(self):
         provider_id = '11111111-1111-4111-8111-111111111111'
+        self.assertEqual(self.contract['roles']['release']['region'], 'global')
         for name in ('qualification', 'release'):
             role = self.contract['roles'][name]
             original = m.resolve_template(role, self.executor, self.executor, provider_id=provider_id)['steps']
-            self.assertEqual(m.verify_recipe(name, role, original, self.executor, 'global', self.executor,
+            self.assertEqual(m.verify_recipe(name, role, original, self.executor, role['region'], self.executor,
                                             self.executor, provider_id=provider_id), m.sha(m.canonical(original)))
             for field in ('args', 'env', 'name', 'timeout', 'waitFor', 'volumes'):
                 changed = copy.deepcopy(original)
                 changed[0][field] = ['changed'] if field in ('args', 'env', 'waitFor') else [{'name': 'foreign', 'path': '/private'}] if field == 'volumes' else 'changed'
                 with self.subTest(role=name, field=field), self.assertRaisesRegex(ValueError, '^CENTRAL_RUNNER_SCRIPT_CHANGED$'):
-                    m.verify_recipe(name, role, changed, self.executor, 'global', self.executor,
+                    m.verify_recipe(name, role, changed, self.executor, role['region'], self.executor,
                                     self.executor, provider_id=provider_id)
 
     def test_only_optional_literal_background_true_is_removed_from_index_metadata(self):
