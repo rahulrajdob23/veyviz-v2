@@ -69,17 +69,22 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
   for entry in recipe['priorRequests']:
    if entry['providerId']==m.VERIFIER:entry['reference']['sha256']=m.VERIFIER_REQUEST
    if entry['providerId']==m.REFERENCE:entry['reference']['sha256']=m.REFERENCE_REQUEST
-  partial={'sha256':m.E7_REQUEST};counts={'baseline':8,'collector':3,'effect':16,'factory':6,'floor':3,'phase':3,'producer':6,'proof':7,'capsule':6,'verifier':21};bad=[False]
+  partial={'sha256':m.E7_REQUEST};counts={'baseline':8,'collector':3,'effect':16,'factory':6,'floor':3,'phase':3,'producer':6,'proof':7,'capsule':6,'verifier':21};bad=[None];seen=[]
   def obj(uri,*args):
    name=uri.rsplit('/',1)[-1]
-   if name.endswith('.status'):return b'1' if bad[0] and name=='baseline.log.status' else b'0'
+   if name.endswith('.status'):
+    seen.append(uri);return b'1' if bad[0]==name else b'0'
    if name=='summary.json':return json.dumps({'kind':'i5-current-producer-factory-source-summary-v1','verifier':21,'proof':7,'capsule':6,'factory':6,'floor':3,'phase':3,'effect':16,'collector':3,'producer':6,'baseline':8,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False}).encode()
    label=name.split('.')[0];n=counts[label]
    return (f'# tests {n}\n# pass {n}\n# fail 0\n# skipped 0\n' if name.endswith('.tap') else f'Ran {n} tests in 0.1s\n\nOK\n').encode()
   def fetch(ref,uri,*args):return (b'Ran 6 tests' if m.REFERENCE in uri else b'whole79 request',{})
   with mock.patch.object(m,'fetch_ref',side_effect=fetch),mock.patch.object(m,'provider',return_value=({},{})),mock.patch.object(m,'object_from_build',side_effect=obj):
-   REAL_KNOWN(recipe,partial,self.repo,self.run,'gcloud',lambda *a:'fixed');bad[0]=True
-   with self.assertRaisesRegex(ValueError,'I5_OUTER_QUALIFICATION_STATUS'):REAL_KNOWN(recipe,partial,self.repo,self.run,'gcloud',lambda *a:'fixed')
+   REAL_KNOWN(recipe,partial,self.repo,self.run,'gcloud',lambda *a:'fixed')
+   for name in ('owner-unit.status','owner-compare.status'):
+    self.assertTrue(any('/'+m.REFERENCE+'/' in uri and uri.endswith('/'+name) for uri in seen))
+   for name in ('baseline.log.status','owner-unit.status','owner-compare.status'):
+    bad[0]=name
+    with self.assertRaisesRegex(ValueError,'I5_OUTER_QUALIFICATION_STATUS'):REAL_KNOWN(recipe,partial,self.repo,self.run,'gcloud',lambda *a:'fixed')
  def test_executor_qualification_tamper_refused(self):
   counts={'q-factory':6,'q-baseline':8,'q-outer':14,'q-legacy':13,'q-assets':7};expected=b'fixed executor request';q=types.SimpleNamespace(request_bytes=lambda *a:expected,SOURCE_FILES=())
   def obj(uri,*_):
