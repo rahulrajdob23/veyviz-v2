@@ -1,3 +1,11 @@
+import { Test, type TestingModule } from '@nestjs/testing';
+import type { INestMicroservice } from '@nestjs/common';
+import { ClientProxyFactory, Transport, type ClientProxy } from '@nestjs/microservices';
+import { firstValueFrom, timeout } from 'rxjs';
+import { createServer } from 'node:net';
+import { ALERTS_MEASUREMENT_PROJECTION_COMMANDS } from '@veyviz/contracts/dist/runtime-projection-intent-v1';
+import { AlertsMeasurementProjectionController } from './alerts-measurement-projection.controller';
+import { HttpRpcExceptionFilter } from '../http-rpc-exception.filter';
 // Disposable Cloud Mongo only. D1 replies and installed projection rows are test fixtures, not live issuer proof.
 import {createConnection,type Connection} from 'mongoose';
 import {createHash,randomUUID} from 'node:crypto';
@@ -38,6 +46,63 @@ const hash=(value:unknown)=>createHash('sha256').update(measurementWorkCanonical
     service=new AlertsWorkCurrentProjection(connection);Reflect.set(service,'client',{send:()=>of(fixtureReply),close:()=>undefined});});
   afterAll(async()=>{if(oldToken===undefined)delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN;else process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN=oldToken;
     if(oldFile===undefined)delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE;else process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE=oldFile;await connection?.close();});
+  it('receives all three exact work projection commands over TCP and preserves token, schema and owner denial',async()=>{
+    await install();
+    const plan=(await model().findOne({...scope(),kind:'i4.plan-head',key:'head'}).lean().exec())!.data;
+    const work=(await model().findOne({...scope(),kind:'i4.work-head',key:workHeadKey(fence.registryId,'binding-a')}).lean().exec())!.data;
+    await model().deleteMany({});
+    const legacyPayload={authorityEventId:'tcp-legacy',expectedGeneration:0,fence:{...fence,assignmentId:'legacy-assignment',measurementBindingIds:['legacy-binding']}};
+    const legacy={...legacyPayload,payloadHash:hash(legacyPayload)};
+    const replies=new Map<string,unknown>([[plan.authorityEventId,{kind:'plan',install:plan,disposition:'current_pending'}],
+      [work.authorityEventId,{kind:'work',install:work,disposition:'current_pending'}],
+      [legacy.authorityEventId,{kind:'work',install:legacy,disposition:'current_pending'}]]);
+    const owner=jest.fn((_pattern:unknown,request:{authorityEventId:string})=>of({data:replies.get(request.authorityEventId)??null}));
+    Reflect.set(service,'client',{send:owner,close:()=>undefined});
+    const tokenBefore=process.env.INTERNAL_SERVICE_TOKEN,fileBefore=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    let app:INestMicroservice|undefined,client:ClientProxy|undefined,fixtureModule:TestingModule|undefined;
+    try{
+    process.env.INTERNAL_SERVICE_TOKEN='tcp-projection-fixture';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const port=await new Promise<number>((resolve,reject)=>{
+      const listener=createServer();listener.once('error',reject);listener.listen(0,'127.0.0.1',()=>{
+        const address=listener.address();if(!address||typeof address==='string'){listener.close();reject(new Error('TCP fixture address unavailable'));return;}
+        listener.close(error=>error?reject(error):resolve(address.port));
+      });
+    });
+    fixtureModule=await Test.createTestingModule({controllers:[AlertsMeasurementProjectionController],
+      providers:[{provide:AlertsWorkCurrentProjection,useValue:service}]}).compile();
+    app=fixtureModule.createNestMicroservice({transport:Transport.TCP,options:{host:'127.0.0.1',port}});
+    app.useGlobalFilters(new HttpRpcExceptionFilter());
+    client=ClientProxyFactory.create({transport:Transport.TCP,options:{host:'127.0.0.1',port}});
+    const send=(cmd:string,payload:Record<string,unknown>)=>firstValueFrom(client!.send({cmd},payload).pipe(timeout(5000)));
+      await app.listen();await client.connect();
+      for(const [command,payload] of [[ALERTS_MEASUREMENT_PROJECTION_COMMANDS.work,legacy],
+        [ALERTS_MEASUREMENT_PROJECTION_COMMANDS.plan,plan],[ALERTS_MEASUREMENT_PROJECTION_COMMANDS.planWork,work]] as const){
+        await expect(send(command,{...payload,internalToken:'wrong'})).rejects.toMatchObject({statusCode:403});
+        expect(owner).not.toHaveBeenCalled();
+      }
+      expect(await model().countDocuments({})).toBe(0);
+      const auth={internalToken:'tcp-projection-fixture'};
+      await expect(send(ALERTS_MEASUREMENT_PROJECTION_COMMANDS.work,{...legacy,...auth,unexpected:true})).rejects.toMatchObject({statusCode:400});
+      expect(owner).not.toHaveBeenCalled();
+      const legacyAck=await send(ALERTS_MEASUREMENT_PROJECTION_COMMANDS.work,{...legacy,...auth});
+      expect(legacyAck).toEqual({data:{authorityEventId:legacy.authorityEventId,payloadHash:legacy.payloadHash,fence:legacy.fence}});
+      const planAck=await send(ALERTS_MEASUREMENT_PROJECTION_COMMANDS.plan,{...plan,...auth});
+      expect(planAck).toEqual({data:{version:1,authorityEventId:plan.authorityEventId,payloadHash:plan.payloadHash,fence:plan.fence}});
+      const workAck=await send(ALERTS_MEASUREMENT_PROJECTION_COMMANDS.planWork,{...work,...auth});
+      expect(workAck).toEqual({data:{version:2,authorityEventId:work.authorityEventId,payloadHash:work.payloadHash,fence:work.fence,commercialAuthority:work.commercialAuthority}});
+      expect((await model().findOne({...scope(),kind:'i4.work-head',key:workHeadKey(fence.registryId,'binding-a')}).lean().exec())?.data).toEqual(work);
+      const {payloadHash:_hash,...old}=work;
+      const foreignPayload={...old,authorityEventId:'tcp-unissued',fence:{...fence,tenantId:'foreign-tenant'}};
+      await expect(send(ALERTS_MEASUREMENT_PROJECTION_COMMANDS.planWork,{...foreignPayload,payloadHash:hash(foreignPayload),...auth})).rejects.toMatchObject({statusCode:503});
+      expect(await model().countDocuments({tenantId:'foreign-tenant'})).toBe(0);
+    }finally{
+      const cleanup=await Promise.allSettled([Promise.resolve().then(()=>client?.close()),Promise.resolve().then(()=>app?app.close():fixtureModule?.close())]);
+      if(tokenBefore===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=tokenBefore;
+      if(fileBefore===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=fileBefore;
+      const failed=cleanup.find(result=>result.status==='rejected');if(failed?.status==='rejected')throw failed.reason;
+    }
+  });
+
   it('installs only exact owner-confirmed intent and never restores a historical head on replay',async()=>{
     await install();
     const plan=(await model().findOne({...scope(),kind:'i4.plan-head',key:'head'}).lean().exec())!.data;

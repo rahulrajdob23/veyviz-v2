@@ -1,3 +1,4 @@
+import {AlertsMeasurementProjectionController} from '../notification-decisions/alerts-measurement-projection.controller';
 import {MongoModule} from '../config/mongo.module';
 import {ConfiguredCountReaderReleaseAuthority} from '../response-policy/count-reader-release.authority';
 import {CountReaderReleaseController,D4_COUNT_READER_OWNER} from '../response-policy/count-reader-release.controller';
@@ -74,6 +75,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    AlertsMeasurementProjectionController,
     CountReaderReleaseController,
     SourceCutoverReleaseController,
     HealthCoverageCreateController,
