@@ -1,3 +1,4 @@
+import {firstScheduleEnd} from '../../../analytics/src/services/measurement-v2-episode';
 import {ResponsePolicyResultV1Schema} from '@veyviz/contracts/dist/response-policy-result-v1';
 import {registerVisitNativeCases} from './visit-follow-up.native.cases';
 import {CaptureClockChallengeSchema,CaptureClockReceiptSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
@@ -1703,13 +1704,27 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'i4.resolution-progress-edge',key:resolution.id})).toBe(1);
       const transitionId=`policy-resolution:${ruleEpisodeHash([tenantId,resolution.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,kind:'scheduled_transition' as const,transitionId,registryIds:resolution.registryIds};
       const pinProbing=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'&&(variant==='verify'||variant==='verify_two_sources');
-      const pinWitness:{probeUnavailable:boolean;acquires:Array<{heads:number|null;cuts:number|null;outcome:string;stack?:string}>;authorization:Array<{outcome:string;safe?:boolean;afterNow?:boolean}>}={probeUnavailable:false,acquires:[],authorization:[]},pinRestores:Array<()=>void>=[];
+      const pinWitness:{probeUnavailable:boolean;acquires:Array<{heads:number|null;cuts:number|null;outcome:string;stack?:string}>;authorization:Array<{outcome:string;safe?:boolean;afterNow?:boolean;bounds?:Array<{assignmentExpired:boolean;configuredExpired:boolean;captureExpired:boolean;scheduleExpired:boolean;unknown:boolean}>;probeSlow?:boolean}>}={probeUnavailable:false,acquires:[],authorization:[]},pinRestores:Array<()=>void>=[];
       if(pinProbing){const writer=native.writer;
         for(const method of ['acquireRuleActionablePin','authorizeRuleActionablePin'] as const){
           const original=Reflect.get(writer,method),descriptor=Object.getOwnPropertyDescriptor(writer,method);if(typeof original!=='function'){pinWitness.probeUnavailable=true;continue;}
           const wrapped=async function(this:unknown,...args:unknown[]){
             if(method==='authorizeRuleActionablePin'){
-              try{const result=await Reflect.apply(original,this,args);if(pinWitness.authorization.length<8)pinWitness.authorization.push({outcome:'returned',safe:Number.isSafeInteger(result),afterNow:typeof result==='number'&&result>Date.now()});return result;}
+              const startedAt=Date.now();
+              try{const result=await Reflect.apply(original,this,args),observedAt=Date.now();
+                const item:{outcome:string;safe?:boolean;afterNow?:boolean;bounds?:Array<{assignmentExpired:boolean;configuredExpired:boolean;captureExpired:boolean;scheduleExpired:boolean;unknown:boolean}>;probeSlow?:boolean}={outcome:'returned',safe:Number.isSafeInteger(result),afterNow:typeof result==='number'&&result>observedAt};
+                if(variant==='verify_two_sources'&&typeof result==='number'&&result<=observedAt){const probeStart=process.hrtime.bigint();try{
+                  const session=args[0] as ClientSession,operation=args[1] as {tenantId:string},heads=args[2] as Array<any>,bounds:NonNullable<typeof item.bounds>=[];
+                  for(const checkpoint of heads){const row=await native.model('MeasurementConfigProjectionEntity').findOne({tenantId:operation.tenantId,registryId:checkpoint.registryId}).session(session).lean().exec() as any;
+                    const rule=row?.projection?.rules?.find((value:any)=>value.ruleId===checkpoint.ruleId&&value.ruleRevisionId===checkpoint.ruleRevisionId),end=rule?firstScheduleEnd(rule,startedAt,startedAt+5000):undefined;
+                    for(const source of checkpoint.sources){const clock=await native.model('MeasurementCaptureClock').findOne({tenantId:operation.tenantId,eventId:source.eventId}).session(session).lean().exec() as any;
+                      const inbox=await native.model('MeasurementInbox').findOne({tenantId:operation.tenantId,eventId:source.eventId,publisherId:source.publisherId,payloadHash:source.payloadHash}).session(session).lean().exec() as any;
+                      const challenge=CaptureClockChallengeSchema.safeParse(clock?.challenge),receipt=CaptureClockReceiptSchema.safeParse(inbox?.captureClockReceipt),binding=row?.projection?.bindings?.find((value:any)=>value.measurementBindingId===source.measurementBindingId);
+                      const assignment=challenge.success?Date.parse(challenge.data.fence.expiresAt):NaN,configured=Date.parse(source.configuredEvaluationExpiresAt),capture=receipt.success?receipt.data.capturedAt:NaN,age=rule?.evaluationPolicy?.maxAgeMs,freshness=binding?.freshnessThresholdSeconds;
+                      bounds.push({assignmentExpired:Number.isFinite(assignment)&&assignment<=observedAt,configuredExpired:Number.isFinite(configured)&&configured<=observedAt,captureExpired:Number.isFinite(capture)&&Number.isFinite(age)&&Number.isFinite(freshness)&&capture+Math.min(age,freshness*1000)<=observedAt,scheduleExpired:end!==undefined&&end<=observedAt,unknown:![assignment,configured,capture,age,freshness].every(Number.isFinite)});
+                    }}item.bounds=bounds;
+                }catch{pinWitness.probeUnavailable=true;}finally{item.probeSlow=process.hrtime.bigint()-probeStart>1000000000n;}}
+                if(pinWitness.authorization.length<8)pinWitness.authorization.push(item);return result;}
               catch(error){if(pinWitness.authorization.length<8)pinWitness.authorization.push({outcome:'threw'});throw error;}
             }
             const operation=args[0],heads=operation&&typeof operation==='object'?Reflect.get(operation,'heads'):undefined,cuts=operation&&typeof operation==='object'?Reflect.get(operation,'immutableCuts'):undefined;
