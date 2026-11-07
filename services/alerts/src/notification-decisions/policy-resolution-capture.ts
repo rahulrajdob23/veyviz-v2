@@ -6,7 +6,7 @@ import {ActionableFactSchema,TriggerSchema,type NotificationTransaction} from '.
 import {MongoNotificationDecisionStore} from './notification-decisions.store';
 import {NotificationDecisionsService} from './notification-decisions.service';
 import {humanResolutionRecord,resolutionFromHumanClosure,resolutionFromAutomaticClosure,resolutionFromLedgerClosure} from './policy-resolution-proof';
-import {PolicyProgressIdentitySchema} from './configured-policy-progress';
+import {PolicyProgressIdentitySchema,ResolutionProgressEdgeSchema} from './configured-policy-progress';
 import {SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
 import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import type {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
@@ -37,9 +37,25 @@ export class PolicyResolutionCapture {
   const completion=SourceProducerCompletionSchema.safeParse(row?.data);
   if(!completion.success||policyHash(completion.data)!==origin.sourceCompletionHash||completion.data.tenantId!==after.tenantId||completion.data.causalActionId!==identity.data.causalActionId)throw unavailable();
   for(const ref of completion.data.references){if(ref.kind!=='source_actionable'||ref.tenantId!==after.tenantId||!parent.data.registryIds.includes(ref.registryId)||!await this.sources.readCurrentInSession(session,ref))throw unavailable();}
-  const lineage={sourceCausalActionId:identity.data.causalActionId,originHash:policyHash(origin),sourceCompletionHash:policyHash(completion.data)};
+  let caseSets:{beforeCaseSetHash:string;afterCaseSetHash:string}|undefined;
+  if(kind!=='automatic'){
+    const cases=await this.connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL).find({tenantId:after.tenantId,kind:'case'})
+      .sort({policyId:1,key:1}).limit(1001).session(session).lean().exec();
+    const matching=cases.filter(row=>row.policyId===after.policyId&&row.key===after.id);
+    if(cases.length>1000||matching.length!==1||policyHash(matching[0].data)!==policyHash(after))throw unavailable();
+    const afterRows=cases.map(row=>[row.policyId,row.key,row.data]),beforeRows=cases.map(row=>[row.policyId,row.key,row.policyId===after.policyId&&row.key===after.id?before:row.data]);
+    caseSets={beforeCaseSetHash:policyHash(beforeRows),afterCaseSetHash:policyHash(afterRows)};
+  }
+  const lineage={sourceCausalActionId:identity.data.causalActionId,originHash:policyHash(origin),sourceCompletionHash:policyHash(completion.data),...caseSets};
   const record=humanResolutionRecord(before,after,audit,lineage),fact=kind==='human'?resolutionFromHumanClosure(before,after,parent.data,commandId,audit,lineage):kind==='automatic'?resolutionFromAutomaticClosure(policy,before,after,parent.data,commandId,audit,lineage):resolutionFromLedgerClosure(before,after,parent.data,audit,lineage);if(!fact)throw unavailable();
   await tx.append('i4.resolution-closure',fact.id,record);await tx.append('actionable',fact.id,fact);
+  if(caseSets){
+    const body={version:1 as const,tenantId:after.tenantId,policyId:after.policyId,policyRevision:after.revision,caseId:after.id,
+      identity:identity.data,resolutionId:fact.id,resolutionHash:policyHash(fact),closureHash:policyHash(record),parentId:parent.data.id,parentHash:policyHash(parent.data),
+      originHash:policyHash(origin),sourceCompletionHash:policyHash(completion.data),beforeVersion:before.version,afterVersion:after.version,
+      beforeCaseHash:policyHash(before),afterCaseHash:policyHash(after),...caseSets};
+    await tx.append('i4.resolution-progress-edge',fact.id,ResolutionProgressEdgeSchema.parse({...body,edgeHash:policyHash(body)}));
+  }
   const transitionId=`policy-resolution:${policyHash([fact.tenantId,fact.id])}`;
   const trigger=TriggerSchema.parse({version:1,tenantId:fact.tenantId,causalActionId:transitionId,kind:'scheduled_transition',transitionId,registryIds:fact.registryIds});
   const authority={assertTriggerInSession:async(actual:NotificationTransaction,checked:unknown,triggered:unknown)=>actual.session===session&&policyHash(checked)===policyHash(fact)&&policyHash(triggered)===policyHash(trigger),
@@ -63,7 +79,10 @@ export async function resolutionCurrentInSession(tx:PolicyTransaction,fact:impor
    fact.resolution.closureKind==='human'&&(!command||command.version!==fact.resolution.caseVersion||command.hash!==policyHash([fact.caseId,audit?.actorRef,'resolve',fact.resolution.beforeCaseVersion]))||
    policyHash(stored)!==fact.resolution.closureHash||policyHash(audit)!==policyHash(stored.audit)||
    policyHash(parent.data)!==fact.resolution.parentActionableHash||policyHash(await tx.get('actionable',fact.id))!==policyHash(fact))return false;
- const lineage={sourceCausalActionId:stored.sourceCausalActionId,originHash:stored.originHash,sourceCompletionHash:stored.sourceCompletionHash};
+ const beforeSet=stored.beforeCaseSetHash,afterSet=stored.afterCaseSetHash;
+ if((beforeSet===undefined)!==(afterSet===undefined)||beforeSet!==undefined&&(typeof beforeSet!=='string'||typeof afterSet!=='string'||! /^[a-f0-9]{64}$/.test(beforeSet)||! /^[a-f0-9]{64}$/.test(afterSet)))return false;
+ const lineage={sourceCausalActionId:stored.sourceCausalActionId,originHash:stored.originHash,sourceCompletionHash:stored.sourceCompletionHash,
+   ...(beforeSet===undefined?{}:{beforeCaseSetHash:beforeSet,afterCaseSetHash:afterSet})};
  if(fact.resolution.closureKind==='ledger'){if(!connection||!policy)return false;const current=await new ResponsePolicyTaskVerificationOwner(connection).currentInSession(tx,policy,stored.before,parent.data.id);
    if(!current||policyHash(current)!==policyHash(audit))return false;}
  const reconstructed=fact.resolution.closureKind==='human'?resolutionFromHumanClosure(stored.before,state,parent.data,fact.resolution.closureId,audit,lineage):

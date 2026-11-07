@@ -5,7 +5,8 @@ import {RuleMilestoneReceiptV1Schema} from '@veyviz/contracts/dist/rule-mileston
 import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {policyHash,ResponsePolicyV1Schema,type CaseState,type Head,type PolicyTransaction} from '../response-policy/response-policy.contract';
-import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
+import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
+import {ActionableFactSchema} from './notification-decisions.contract';
 import {PolicyCandidateSnapshotSchema,snapshotPolicyCandidatesInSession,type PolicyCandidateSnapshot} from './source-owner/notification-policy-manifest';
 import {SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
 
@@ -13,6 +14,12 @@ const ref=z.string().min(1).max(200),hash=z.string().regex(/^[a-f0-9]{64}$/);
 export const PolicyProgressIdentitySchema=z.object({tenantId:ref,registryId:ref,causalActionId:ref,policyId:ref,
   actionId:ref,receiptHash:hash,decisionId:ref,decisionHash:hash,milestoneId:ref,milestoneHash:hash}).strict();
 export type PolicyProgressIdentity=z.infer<typeof PolicyProgressIdentitySchema>;
+const closureEdgeBody=z.object({version:z.literal(1),tenantId:ref,policyId:ref,policyRevision:z.number().int().positive().safe(),caseId:ref,
+  identity:PolicyProgressIdentitySchema,resolutionId:ref,resolutionHash:hash,closureHash:hash,parentId:ref,parentHash:hash,
+  originHash:hash,sourceCompletionHash:hash,beforeVersion:z.number().int().positive().safe(),afterVersion:z.number().int().positive().safe(),
+  beforeCaseHash:hash,afterCaseHash:hash,beforeCaseSetHash:hash,afterCaseSetHash:hash}).strict();
+export const ResolutionProgressEdgeSchema=closureEdgeBody.extend({edgeHash:hash}).strict();
+
 const writeSchema=z.object({kind:z.enum(['case','trace','actionable']),key:ref,beforeHash:hash,afterHash:hash}).strict();
 const entryBody=z.object({version:z.literal(1),identity:PolicyProgressIdentitySchema,sequence:z.number().int().positive().max(1000),
   originalSnapshotHash:hash,beforeSnapshotHash:hash,afterSnapshotHash:hash,previousEntryHash:hash,
@@ -39,7 +46,7 @@ type PendingContinuation={identityHash:string;policyId:string;originalHash:strin
 export class ConfiguredPolicyProgress{
   private readonly rows:Model<ResponsePolicyRecord>;
   private readonly pending=new WeakMap<ClientSession,PendingContinuation[]>();
-  constructor(connection:Connection){this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
+  constructor(private readonly connection:Connection){this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
   private scope(i:PolicyProgressIdentity){return {tenantId:i.tenantId,policyId:sourceControlPolicyId(i.tenantId)};}
   async assertManifest(tx:Pick<PolicyTransaction,'session'>,raw:PolicyProgressIdentity,rawOriginal:PolicyCandidateSnapshot){
     const i=PolicyProgressIdentitySchema.parse(raw),original=PolicyCandidateSnapshotSchema.parse(rawOriginal);
@@ -107,7 +114,8 @@ export class ConfiguredPolicyProgress{
     const rows=await this.rows.find({...this.scope(i),kind:'i4.policy-progress-entry','data.caseContinuation':{$exists:true}})
       .limit(1001).session(tx.session!).lean().exec();
     if(rows.length>1000)return false;
-    const edges=new Map<string,Array<z.infer<typeof entrySchema>>>(),validatedSources=new Set<string>(),validatedChains=new Map<string,number>();
+    type BridgeEdge={beforeCaseSetHash:string;afterCaseSetHash:string;policyId:string;caseId:string;policyRevision:number};
+    const edges=new Map<string,BridgeEdge[]>(),validatedSources=new Set<string>(),validatedChains=new Map<string,number>(),validatedIdentities=new Map<string,string>();
     const gaps:Array<{before:PolicyCandidateSnapshot;after:PolicyCandidateSnapshot}>=[],capturedSnapshots=new Map<string,PolicyCandidateSnapshot>();
     for(const row of rows){
       const parsed=entrySchema.safeParse(row.data);if(!parsed.success)return false;
@@ -162,17 +170,50 @@ export class ConfiguredPolicyProgress{
         previous=next;before=value.afterSnapshotHash;
       }
       if(previous!==parsedHead.data.lastEntryHash||before!==policyHash(parsedHead.data.snapshot))return false;
-      validatedChains.set(identity.causalActionId,parsedHead.data.sequence);}
-      if(edge.beforeCaseSetHash!==edge.afterCaseSetHash)edges.set(edge.beforeCaseSetHash,[...(edges.get(edge.beforeCaseSetHash)??[]),parsed.data]);
+      validatedChains.set(identity.causalActionId,parsedHead.data.sequence);validatedIdentities.set(identity.causalActionId,chainIdentity(identity));}
+      if(edge.beforeCaseSetHash!==edge.afterCaseSetHash)edges.set(edge.beforeCaseSetHash,[...(edges.get(edge.beforeCaseSetHash)??[]),
+        {beforeCaseSetHash:edge.beforeCaseSetHash,afterCaseSetHash:edge.afterCaseSetHash,policyId:body.identity.policyId,caseId:edge.caseId,policyRevision:edge.policyRevision}]);
+    }
+    // Human and verified Ledger closures have authentic audit, not an evaluator trace.
+    // Their owner writes this immutable edge atomically with the resolution proof.
+    const closureRows=await this.rows.find({tenantId:i.tenantId,kind:'i4.resolution-progress-edge'}).limit(1001).session(tx.session!).lean().exec();
+    if(closureRows.length>1000)return false;
+    const {resolutionCurrentInSession}=await import('./policy-resolution-capture');
+    const policyStore=new MongoResponsePolicyStore(this.connection);
+    for(const row of closureRows){
+      const parsed=ResolutionProgressEdgeSchema.safeParse(row.data);if(!parsed.success)continue;
+      const {edgeHash,...edge}=parsed.data;
+      if(policyHash(edge)!==edgeHash||row.tenantId!==edge.tenantId||row.policyId!==edge.policyId||row.key!==edge.resolutionId||
+        edge.tenantId!==i.tenantId||edge.identity.tenantId!==edge.tenantId||edge.identity.policyId!==edge.policyId||
+        edge.afterVersion!==edge.beforeVersion+1||!validatedChains.has(edge.identity.causalActionId)||
+        validatedIdentities.get(edge.identity.causalActionId)!==chainIdentity(edge.identity))continue;
+      const factRow=await this.rows.findOne({tenantId:edge.tenantId,policyId:edge.policyId,kind:'actionable',key:edge.resolutionId}).session(tx.session!).lean().exec();
+      const fact=ActionableFactSchema.safeParse(factRow?.data);if(!fact.success||fact.data.kind!=='resolution'||!fact.data.resolution||fact.data.resolution.closureKind==='automatic'||
+        policyHash(fact.data)!==edge.resolutionHash||fact.data.caseId!==edge.caseId||fact.data.policyRevision!==edge.policyRevision||
+        fact.data.resolution.beforeCaseVersion!==edge.beforeVersion||fact.data.resolution.caseVersion!==edge.afterVersion||
+        fact.data.resolution.resultCaseHash!==edge.afterCaseHash||fact.data.resolution.closureHash!==edge.closureHash||
+        fact.data.resolution.parentActionableId!==edge.parentId||fact.data.resolution.parentActionableHash!==edge.parentHash)continue;
+      const closure=await this.rows.findOne({tenantId:edge.tenantId,policyId:edge.policyId,kind:'i4.resolution-closure',key:edge.resolutionId}).session(tx.session!).lean().exec();
+      const origin=await this.rows.findOne({tenantId:edge.tenantId,policyId:edge.policyId,kind:'i4.policy-actionable-origin',key:edge.parentId}).session(tx.session!).lean().exec();
+      const completion=await this.rows.findOne({tenantId:edge.tenantId,policyId:sourceControlPolicyId(edge.tenantId),kind:SOURCE_COMPLETION_KIND,key:edge.identity.causalActionId}).session(tx.session!).lean().exec();
+      const source=SourceProducerCompletionSchema.safeParse(completion?.data);
+      if(!closure?.data||!origin?.data||!origin.data.identity||policyHash(closure.data)!==edge.closureHash||closure.data.beforeCaseHash!==edge.beforeCaseHash||closure.data.resultCaseHash!==edge.afterCaseHash||
+        closure.data.beforeCaseSetHash!==edge.beforeCaseSetHash||closure.data.afterCaseSetHash!==edge.afterCaseSetHash||
+        policyHash(origin.data)!==edge.originHash||policyHash(origin.data.identity)!==policyHash(edge.identity)||
+        !source.success||policyHash(source.data)!==edge.sourceCompletionHash||source.data.causalActionId!==edge.identity.causalActionId)continue;
+      const valid=await policyStore.inSession(edge.tenantId,edge.policyId,tx.session!,inner=>resolutionCurrentInSession(inner,fact.data,this.connection));
+      if(!valid)continue;
+      if(edge.beforeCaseSetHash!==edge.afterCaseSetHash)edges.set(edge.beforeCaseSetHash,[...(edges.get(edge.beforeCaseSetHash)??[]),
+        {beforeCaseSetHash:edge.beforeCaseSetHash,afterCaseSetHash:edge.afterCaseSetHash,policyId:edge.policyId,caseId:edge.caseId,policyRevision:edge.policyRevision}]);
     }
     const bridge=(retained:PolicyCandidateSnapshot,current:PolicyCandidateSnapshot)=>{
     if(policyHash({...retained,caseHash:current.caseHash,pinnedCases:current.pinnedCases})!==policyHash(current))return false;
     const changed=new Set<string>();let cursor=retained.caseHash;const seen=new Set<string>();
     while(cursor!==current.caseHash){
       if(seen.has(cursor)||seen.size>=1000)return false;seen.add(cursor);
-      const next=edges.get(cursor);if(!next?.length||new Set(next.map(item=>item.caseContinuation!.afterCaseSetHash)).size!==1)return false;
-      for(const item of next)changed.add(policyHash([item.identity.policyId,item.caseContinuation!.caseId,item.caseContinuation!.policyRevision]));
-      cursor=next[0].caseContinuation!.afterCaseSetHash;
+      const next=edges.get(cursor);if(!next?.length||new Set(next.map(item=>item.afterCaseSetHash)).size!==1)return false;
+      for(const item of next)changed.add(policyHash([item.policyId,item.caseId,item.policyRevision]));
+      cursor=next[0].afterCaseSetHash;
     }
     // A changed pinned membership is allowed only for the exact owner-written case.
     for(const item of [...retained.pinnedCases,...current.pinnedCases]){

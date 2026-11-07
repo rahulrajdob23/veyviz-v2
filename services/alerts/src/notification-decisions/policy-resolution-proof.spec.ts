@@ -16,6 +16,11 @@ describe('resolution closure formatting',()=>{
   const result=resolutionFromHumanClosure(before,state,parent,'command',audit,lineage);expect(result?.kind).toBe('resolution');
   expect(result?.resolution).toMatchObject({beforeCaseVersion:1,caseVersion:2,resultCaseHash:policyHash(state),closedAt:T0+1,closureId:'command',parentActionableHash:policyHash(parent)});
   expect(resolutionFromHumanClosure(before,state,parent,'command',audit,lineage)).toEqual(result);
+  const bounded={...lineage,beforeCaseSetHash:'a'.repeat(64),afterCaseSetHash:'b'.repeat(64)};
+  const retained=resolutionFromHumanClosure(before,state,parent,'command',audit,bounded);
+  expect(retained?.resolution?.closureHash).not.toBe(result?.resolution?.closureHash);
+  expect(resolutionFromHumanClosure(before,state,parent,'command',audit,{...bounded,beforeCaseSetHash:'c'.repeat(64)})?.resolution?.closureHash).not.toBe(retained?.resolution?.closureHash);
+  expect(resolutionFromHumanClosure(before,state,parent,'command',audit,lineage)).toEqual(result);
   expect(resolutionFromHumanClosure(before,{...state,tenantId:'other'},parent,'command',audit,lineage)).toBeNull();
   expect(resolutionFromHumanClosure(before,state,parent,'command',{...audit,caseId:'other'},lineage)).toBeNull();
   expect(resolutionFromHumanClosure(before,{...state,status:'active'},parent,'command',audit,lineage)).toBeNull();

@@ -4,7 +4,7 @@ import {ActionableFactSchema} from './notification-decisions.contract';
 
 const auditSchema=z.object({caseId:z.string().min(1).max(200),actorRef:z.string().min(1).max(200),action:z.literal('resolve'),
   at:z.number().int().nonnegative().safe(),version:z.number().int().positive().safe()}).strict();
-export type ResolutionLineage={sourceCausalActionId:string;originHash:string;sourceCompletionHash:string};
+export type ResolutionLineage={sourceCausalActionId:string;originHash:string;sourceCompletionHash:string;beforeCaseSetHash?:string;afterCaseSetHash?:string};
 export function humanResolutionRecord(before:CaseState,state:CaseState,audit:unknown,lineage:ResolutionLineage){
  return {version:1,tenantId:state.tenantId,policyId:state.policyId,caseId:state.id,before:structuredClone(before),beforeCaseHash:policyHash(before),resultCaseHash:policyHash(state),...lineage,audit};
 }

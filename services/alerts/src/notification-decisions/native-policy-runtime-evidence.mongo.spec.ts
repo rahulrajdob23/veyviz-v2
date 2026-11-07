@@ -376,7 +376,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       topology=new ResponsePolicyTopologyScope(routes);topology.bindLedgerSources((ledgerRuntime as any).ledgerPolicyCapability());if(healthApprovals)topology.bindExternalSources(healthApprovals);
       Reflect.set(topology,'client',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
   }
-  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'|'predicate'|'predicate_unknown'|'visit',countFirstHold=false){
+  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'|'predicate'|'predicate_unknown'|'visit',countFirstHold=false,twoSourceResolution=false){
     if(scenario&&scenario!=='ledger'&&scenario!=='resolution'&&scenario!=='predicate'&&scenario!=='predicate_unknown'){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
     if(scenario==='visit'&&visitVariant==='unrelated_native'){await native.addRegistry('resource-c');allowed=[registryId,'resource-b','resource-c'];}
     visitNativeRegistry=scenario==='visit'&&visitVariant==='unrelated_native'?'resource-c':registryId;
@@ -402,6 +402,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       selected.selectors.push({id:'miss',kind:'ledger_overdue',sourceId:'ledger-deadline:acceptance',domainClass:'operational',registryIds:[registryId]});
       selected.windowMs=120000;selected.freshnessMs=120000;selected.allowedLatenessMs=120000;selected.maxClockErrorMs=5000;if(ledgerTimerEnabled)selected.stages[0].reminderMs=1000;else delete selected.stages[0].reminderMs;
       selected.stages[0].condition={kind:'expression',version:1,root:{kind:'all',children:[{kind:'occurrence',selectorId:'crowd'},{kind:'occurrence',selectorId:'miss'}]}};
+    }
+    if(twoSourceResolution){
+      if(scenario!=='cross_camera')throw new Error('fixture_two_source_resolution_scope');
+      mountLedgerRuntime();resolutionCapability=bindResolutionExecution(new PolicyResolutionCapture(connection,source),owner,providerOwner);
+      selected.notifications={mode:'override',responseTypeKey:'person_down',occasions:['initial','resolution']};selected.clear='manual';
+      if(staffResolutionMode)selected.followUp={workflow:'operations_ledger',workflowId:'north',taskPolicyRevision:'r1',ownerId:'fixture-staff',verificationRequired:true};
     }
     selected.stages[0].routeRefs=[policyRouteRef(tenantId,selected.policyId,selected.stages[0].id,'recipient')];
     if(kind==='named_location'){
@@ -1044,6 +1050,59 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(originals).toHaveLength(2);expect(originals.every(row=>row.severity==='low')).toBe(true);
     expect(await native.model('MeasurementRuleCheckpoint').countDocuments({currentActionablePin:{$exists:true}})).toBe(0);
   },180000);
+  it.each(['normal','unrelated_case_in_transaction'] as const)('bridges a genuine human closure across two original SOURCE contributors: %s',async variant=>{
+    const capture=PolicyResolutionCapture.prototype.capture,spy=variant==='unrelated_case_in_transaction'?jest.spyOn(PolicyResolutionCapture.prototype,'capture').mockImplementation(async function(this:PolicyResolutionCapture,...args:Parameters<PolicyResolutionCapture['capture']>){
+      const session=args[0].session;if(!session?.inTransaction())throw new Error('fixture_closure_session_missing');
+      const unrelated={...structuredClone(args[3]),id:'fixture-unrelated-case',policyId:'fixture-unrelated-policy'};
+      await rows().create([{tenantId,policyId:'fixture-unrelated-policy',kind:'case',key:unrelated.id,data:unrelated}],{session});
+      return capture.apply(this,args);
+    }):undefined;
+    try{
+      await setup('named_location','occurrence','cross_camera',false,true);const first=await state(),firstOrigin={...sourceOrigin};
+      const second=await nextOriginal(1020,'resource-b'),joined=await state();expect(joined.id).toBe(first.id);expect(joined.facts).toHaveLength(2);
+      expect(new Set([firstOrigin.causalActionId,second.origin.causalActionId]).size).toBe(2);
+      const stage=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);
+      if(!resolutionCapability)throw new Error('fixture_resolution_owner_missing');
+      const authority=new ResponsePolicyConfigAuthority({tenantId,actorRef:'fixture-admin',allowedCameraIds:new Set(allowed)},topology,
+        new ResponsePolicyRuntimeAdmission(connection,true,undefined,false,undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)));
+      const projection=new ResponsePolicyResultProjection(connection),service=new ResponsePolicyService(store,authority,undefined,undefined,()=>now,undefined,projection.record.bind(projection),undefined,resolutionCapability);
+      await service.humanAction(tenantId,selected.policyId,joined.id,'fixture-admin','resolve',joined.version,'two-source-human-close',now);
+      const resolution=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'}).lean().exec())?.data);
+      expect(resolution.resolution?.parentActionableId).toBe(stage.id);
+      expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'i4.resolution-progress-edge',key:resolution.id})).toBe(1);
+      const transitionId=`policy-resolution:${ruleEpisodeHash([tenantId,resolution.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,kind:'scheduled_transition' as const,transitionId,registryIds:resolution.registryIds};
+      if(variant==='normal'){
+        const configured=Reflect.get(notifications,'configured'),prepare=Reflect.get(configured,'prepare');if(typeof prepare!=='function')throw new Error('fixture_configured_owner_missing');
+        const edge=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i4.resolution-progress-edge',key:resolution.id}).lean().exec();
+        if(!edge?.data)throw new Error('fixture_closure_edge_missing');
+        expect(await Reflect.apply(prepare,configured,[actual])).toBeTruthy();
+        for(const fault of ['hash','scope','set_hash','missing'] as const){
+          const changed=structuredClone(edge.data);if(fault==='hash')changed.edgeHash='0'.repeat(64);
+          if(fault==='scope'){changed.tenantId='foreign-tenant';const {edgeHash:_old,...body}=changed;changed.edgeHash=policyHash(body);}
+          if(fault==='set_hash'){changed.beforeCaseSetHash='0'.repeat(64);const {edgeHash:_old,...body}=changed;changed.edgeHash=policyHash(body);}
+          if(fault==='missing')await rows().updateOne({_id:edge._id},{$set:{kind:'fixture-hidden-edge'}});
+          else await rows().updateOne({_id:edge._id},{$set:{data:changed}});
+          try{await expect(Reflect.apply(prepare,configured,[actual])).rejects.toThrow('prepared_policy_progress_unavailable');}
+          finally{await rows().updateOne({_id:edge._id},{$set:{kind:'i4.resolution-progress-edge',data:edge.data}});}
+          expect(await Reflect.apply(prepare,configured,[actual])).toBeTruthy();
+        }
+      }
+      let prepareFailure:unknown;const configured=variant==='unrelated_case_in_transaction'?Reflect.get(notifications,'configured'):undefined;
+      const originalPrepare=configured&&Reflect.get(configured,'prepare'),prepareDescriptor=configured&&Object.getOwnPropertyDescriptor(configured,'prepare');
+      if(configured){if(typeof originalPrepare!=='function'||!Reflect.set(configured,'prepare',async function(this:unknown,...args:unknown[]){try{return await Reflect.apply(originalPrepare,this,args);}catch(error){prepareFailure=error;throw error;}}))throw new Error('fixture_prepare_probe_missing');}
+      let result:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
+      try{result=await notifications.resolve(actual);}finally{if(configured){if(prepareDescriptor)Object.defineProperty(configured,'prepare',prepareDescriptor);else Reflect.deleteProperty(configured,'prepare');}}
+      if(variant==='unrelated_case_in_transaction'){
+        expect(result.status).toBe('held');expect(prepareFailure).toMatchObject({message:'prepared_policy_progress_unavailable'});
+        expect(prepareFailure&&typeof prepareFailure==='object'?Reflect.get(prepareFailure,'progressDiagnosticReason'):undefined).toBe('current_snapshot');
+        expect(await jobs().countDocuments({tenantId})).toBe(0);
+      }
+      else {expect(result.status).toBe('resolved');await notifications.dispatch(actual);const send=provider();await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);
+        await service.humanAction(tenantId,selected.policyId,joined.id,'fixture-admin','resolve',joined.version,'two-source-human-close',now);
+        await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(1);}
+    }finally{spy?.mockRestore();}
+  },240000);
+
   it('counts four actual closed-and-reopened native originals and dispatches the selected occurrence using four immutable owner cuts',async()=>{
     await setup('named_location','occurrence','recurrences');const caseId=(await state()).id;
     const causes=[{opening,origin:{...sourceOrigin},eventId:ruleEpisodeEventId(opening.open,'open')}];
@@ -1490,7 +1549,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     delivery.onModuleDestroy();evaluation.onModuleDestroy();
   },240000);
   /** Real Alerts staff dispatcher, Ledger domain/outbox and verification receiver; IAM and provider are explicit fixture boundaries. */
-  it.each(['verify','reopen_before_begin'] as const)('joins actual staff assignment and verify through %s',async variant=>{
+  it.each(['verify','reopen_before_begin','verify_two_sources'] as const)('joins actual staff assignment and verify through %s',async variant=>{
     ledgerDbName=`i3_ledger_join_${randomUUID().replaceAll('-','')}`;ledgerConnection=await createConnection(uri!,{dbName:ledgerDbName}).asPromise();await useOwnedDriverSessions(ledgerConnection,ledgerDbName,/^i3_ledger_join_[a-f0-9]{32}$/);const l=ledgerConnection;
     await l.model(OperationsLedgerEventEntity.name,OperationsLedgerEventSchema).createIndexes();await l.model(OperationsLedgerOutboxEventEntity.name,OperationsLedgerOutboxEventSchema).createIndexes();
     await l.model(OperationsLedgerSettingsEntity.name,OperationsLedgerSettingsSchema).createIndexes();await l.model(OperationsAuditLogEntity.name,OperationsAuditLogSchema).createIndexes();
@@ -1513,7 +1572,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const validateSpy=jest.spyOn(ResponsePolicyFollowUpAuthorizer.prototype,'validate').mockImplementation(policy=>validate.call(actualValidator,policy));
     const configSpy=jest.spyOn(ResponsePolicyFollowUpAuthorizer.prototype,'validateConfigurator').mockImplementation((policy,actorId)=>config.call(actualValidator,policy,actorId));
     try{
-      staffResolutionMode=true;await setup('named_location','duration','resolution');if(!resolutionCapability)throw new Error('fixture_resolution_capability_missing');
+      staffResolutionMode=true;await (variant==='verify_two_sources'?setup('named_location','occurrence','cross_camera',false,true):setup('named_location','duration','resolution'));
+      if(!resolutionCapability)throw new Error('fixture_resolution_capability_missing');
+      let twoSourceStage:ReturnType<typeof ActionableFactSchema.parse>|undefined;
+      if(variant==='verify_two_sources'){const first=await state(),firstSource=sourceOrigin.causalActionId,second=await nextOriginal(1020,'resource-b'),joined=await state();
+        expect(joined.id).toBe(first.id);expect(joined.facts).toHaveLength(2);expect(second.origin.causalActionId).not.toBe(firstSource);
+        twoSourceStage=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);}
       const incident=(await state()).facts.find(f=>f.kind==='rule')?.incidentId;if(!incident)throw new Error('fixture_native_parent_missing');
       const workspace=new AlertsWorkspaceStore(connection.model(AlertTriageGenerationEntity.name) as never,connection.model(AlertIncidentEntity.name) as never,
         connection.model(AlertTriageReceiptEntity.name) as never,connection.model(AlertPreferenceEntity.name) as never,connection.model(AlertPreferenceReceiptEntity.name) as never,connection.model(ALERTS_OUTBOX_MODEL) as never);
@@ -1525,7 +1589,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       await events.collection.insertOne({id:'staff-ledger-event',idempotencyKey:'seed-staff-ledger-event',tenantId,siteId:'site-a',areaId:'area',registryId,cameraId:registryId,
         sourceEventIds:[opening.open.sourceEventId],ruleId:'native-rule',rulePackId:'pack',title:'Synthetic upstream event',plainLanguageIssue:'fixture',limitation:'fixture',status:'open',occurredAt:new Date(),
         evidenceHealth:{},evidenceRefs:{recordingId:'recording'},financialBasisStatus:'unknown',priority:'medium',version:1,incidentLocked:false} as any);
-      const stage=await duration(true);await new Promise(resolve=>setTimeout(resolve,Math.max(0,now-new Date().getTime()+5)));
+      const stage=twoSourceStage??await duration(true);await new Promise(resolve=>setTimeout(resolve,Math.max(0,now-new Date().getTime()+5)));
       const runtime=new ResponsePolicyRuntimeAdmission(connection,true,undefined,true,undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)),alertsOutbox=new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never);
       const staff=new ResponsePolicyStaffOutboxDispatcher(alertsOutbox,materializer,connection,runtime);
       Reflect.set(Reflect.get(staff,'dispatcher'),'send',async(_owner:unknown,_command:unknown,tenant:string,body:any)=>domain.assignStaffTask(tenant,body));
@@ -1546,13 +1610,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       if(!verifiedRow?.ledgerFactDelivery?.body)throw new Error('fixture_verified_delivery_missing');await receiver.accept(verifiedRow.ledgerFactDelivery.body);
       const resolution=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'}).lean().exec())?.data);
       expect(resolution.resolution).toMatchObject({closureKind:'ledger',parentActionableId:stage.id});
+      expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'i4.resolution-progress-edge',key:resolution.id})).toBe(1);
       const transitionId=`policy-resolution:${ruleEpisodeHash([tenantId,resolution.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,kind:'scheduled_transition' as const,transitionId,registryIds:resolution.registryIds};
-      const resolved=variant==='verify'?await resolveWithWitness(actual,'staff-resolution-resolve'):await notifications.resolve(actual);
+      const resolved=variant!=='reopen_before_begin'?await resolveWithWitness(actual,'staff-resolution-resolve'):await notifications.resolve(actual);
       expect(resolved.status).toBe('resolved');await notifications.dispatch(actual);
       if(variant==='reopen_before_begin'){await domain.taskAction({tenantId,eventId:'staff-ledger-event',commandId:'staff-reopen',expectedVersion:6,action:'reopen',actorId:'fixture-staff',actorRole:'supervisor',allowedCameraIds:[registryId]});
         now=Math.max(now,new Date().getTime());for(let n=0;n<4;n++)await sender.dispatchOne(new Date(now+1000));}
       const send=jest.fn(async()=>({providerMessageId:'fixture-only-provider-id'}));nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});
-      await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(variant==='verify'?1:0);
+      await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(variant==='reopen_before_begin'?0:1);
       expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'})).toBe(1);
       await sender.onModuleDestroy();staff.onModuleDestroy();
     }finally{validateSpy.mockRestore();configSpy.mockRestore();}
