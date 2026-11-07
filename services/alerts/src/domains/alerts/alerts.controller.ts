@@ -151,6 +151,9 @@ export class AlertsDomainController {
     return this.alertsService.notify(payload);
   }
 
+  @MessagePattern({cmd:'alerts.ingest.camera.preflight.v1'})
+  alertIngestCameraPreflight(@Payload() payload:unknown){return this.alertsService.alertIngestCameraPreflight(payload);}
+
   @MessagePattern({ cmd: 'alerts.ingest' })
   alertsIngest(@Payload() payload: AlertsControllerPayload<'alertsIngest'>) {
     return this.alertsService.alertsIngest(payload);

@@ -29,21 +29,4 @@ export type RecordingIngestInput = {
   metadata?: Record<string, unknown>;
 };
 
-export type AlertIngestInput = {
-  alertId: string;
-  type: string;
-  severity?: 'low' | 'medium' | 'high' | 'critical';
-  // The gateway validates external ingest with `category: z.string().optional()`,
-  // so any word can arrive here. Alerts only files it verbatim as
-  // `payload.aiReportedCategory` and never branches on it — narrowing this to the
-  // two-value taxonomy would claim a guarantee the wire does not give.
-  category?: string;
-  timestamp: number;
-  camera: RequiredReference;
-  floor: RequiredReference;
-  zone: RequiredReference;
-  snapshot: MediaObject;
-  alertRecording?: MediaObject;
-  watchlistPerson?: NamedReference;
-  metadata?: Record<string, unknown>;
-};
+export type { AlertIngestBody as AlertIngestInput } from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';

@@ -1,5 +1,8 @@
+import {expandPermissionAliases} from '../../auth/permission-aliases';
+import {AlertIngestCameraPreflightResultSchema} from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';
 import {
   BadRequestException,
+  ForbiddenException,
   GoneException,
   Injectable,
   Optional,
@@ -54,6 +57,7 @@ type InternalMessage<T> = {
   tenantId: string;
   internalToken?: string;
   body: T;
+  cameraAdmission?: import('@veyviz/contracts/dist/alert-ingest-camera-admission-v1').AlertIngestCameraAdmission;
 };
 
 @Injectable()
@@ -128,16 +132,23 @@ export class MediaService {
     });
   }
 
-  ingestAlert(dto: AlertIngestInput, tenantId: string) {
-    const payload: InternalMessage<AlertIngestInput> = withInternalToken({
-      tenantId,
-      body: dto,
-    });
-    return this.sendMediaIngest(this.alertsClient, {
-      command: API_GATEWAY_INTERNAL_COMMANDS.alerts.ingest,
-      tenantId,
-      payload,
-    });
+  async ingestAlert(dto:AlertIngestInput,tenantId:string,caller?:{user?:RequestUser;sourceIp?:string}) {
+    let cameraAdmission:InternalMessage<AlertIngestInput>['cameraAdmission'];
+    if(caller){const user=caller.user;if(!user||user.principalType!=='client'||user.authnMethod!=='service-client-mtls'||user.tenantId!==tenantId||!user.sub?.trim())throw new ForbiddenException('alert_ingest_forbidden');
+      const inline=[dto.snapshot.publicUrl,dto.alertRecording?.publicUrl,dto.metadata?.snapshotUrl];
+      if(inline.some(value=>typeof value==='string'&&value.trim().toLowerCase().startsWith('data:')))throw new BadRequestException('alert_ingest_inline_media_unavailable');
+      let preflight:ReturnType<typeof AlertIngestCameraPreflightResultSchema.parse>;
+      try{preflight=AlertIngestCameraPreflightResultSchema.parse(await sendNestTcpInternalRpc(this.alertsClient,{
+        command:'alerts.ingest.camera.preflight.v1',tenantId,payload:withInternalToken({tenantId,body:dto}),
+      },{timeoutMs:5000}));}catch{throw new ForbiddenException('alert_ingest_forbidden');}
+      if(preflight.tenantId!==tenantId)throw new ForbiddenException('alert_ingest_forbidden');
+      let permissions:string[];try{permissions=await this.permissionsResolver.resolvePermissions(tenantId,'client',user.sub,{cameraId:preflight.canonicalRegistryId,...(caller.sourceIp?{sourceIp:caller.sourceIp}:{})});}catch{throw new ForbiddenException('alert_ingest_forbidden');}
+      if(!expandPermissionAliases(permissions).has('alerts.ingest.write'))throw new ForbiddenException('alert_ingest_forbidden');
+      cameraAdmission={...preflight,principalType:'client',principalId:user.sub};
+    }
+    const payload:InternalMessage<AlertIngestInput>=withInternalToken({tenantId,body:dto,...(cameraAdmission?{cameraAdmission}:{})});
+    if(caller){try{return await this.sendMediaIngest(this.alertsClient,{command:API_GATEWAY_INTERNAL_COMMANDS.alerts.ingest,tenantId,payload});}catch{throw new ForbiddenException('alert_ingest_forbidden');}}
+    return this.sendMediaIngest(this.alertsClient,{command:API_GATEWAY_INTERNAL_COMMANDS.alerts.ingest,tenantId,payload});
   }
 
   async createAlertMediaUploadUrl(

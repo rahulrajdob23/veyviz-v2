@@ -37,6 +37,7 @@ export const INTERNAL_COMMANDS = [
   'alerts.incidents.lifecycle.v1',
   'alerts.incidents.manual.create.v1',
   'alerts.ingest',
+  'alerts.ingest.camera.preflight.v1',
   'alerts.ledger.fact.accept.v1',
   'alerts.list',
   'alerts.measurement-count.reader-release.v1',
@@ -722,6 +723,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'alerts.ingest',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'alerts.ingest.camera.preflight.v1',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/media/media.service.ts'],
   },
   {
     command: 'alerts.ledger.fact.accept.v1',

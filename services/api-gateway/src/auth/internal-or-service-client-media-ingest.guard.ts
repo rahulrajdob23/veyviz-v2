@@ -22,6 +22,10 @@ type IngestScopeRequest = Pick<Request, 'path' | 'body' | 'headers'> & { user?: 
 
 const INTERNAL_TOKEN_HEADER = 'x-internal-token';
 const SERVICE_CLIENT_INGRESS_HEADER = 'x-machine-ingress-kind';
+type AlertIngestMode={kind:'trusted-internal'}|{kind:'client';tenantId:string;principalId:string};
+const alertIngestModes=new WeakMap<object,AlertIngestMode>();
+export function consumeAlertIngestMode(request:object){const mode=alertIngestModes.get(request);alertIngestModes.delete(request);return mode;}
+
 
 @Injectable()
 export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
@@ -42,6 +46,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
       !this.isServiceClientOnlyPath(req.path) &&
       this.hasValidInternalServiceToken(req.headers)
     ) {
+      if(this.isAlertIngestPath(req.path))alertIngestModes.set(req,Object.freeze({kind:'trusted-internal'}));
       return true;
     }
 
@@ -58,6 +63,8 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     if (!requiredPermission) {
       throw new ForbiddenException('media ingest permission mapping not found');
     }
+
+    if(this.isAlertIngestPath(req.path)){if(req.user.authnMethod!=='service-client-mtls')throw new ForbiddenException('alert_ingest_forbidden');this.assertNoMaskedAlertIdentity(req.body);const tenantId=req.user.tenantId,principalId=req.user.sub;if(!tenantId?.trim()||!principalId?.trim())throw new ForbiddenException('alert_ingest_forbidden');alertIngestModes.set(req,Object.freeze({kind:'client',tenantId,principalId}));return true;}
 
     if ((req.path ?? '').toLowerCase().replace(/\/+$/, '').endsWith('/api/topology/measurement-frames/v2/batch')) {
       if (req.user.authnMethod !== 'service-client-mtls') throw new ForbiddenException('Measurement batches require current machine authentication');
@@ -139,6 +146,17 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     }
     const providedToken = this.readHeader(headers[INTERNAL_TOKEN_HEADER]);
     return Boolean(providedToken && providedToken === expectedToken);
+  }
+
+  private assertNoMaskedAlertIdentity(raw:unknown):void {
+    const body=this.asRecord(raw),camera=this.asRecord(body?.camera),floor=this.asRecord(body?.floor),agent=this.asRecord(body?.agent);
+    const cameraId=this.firstNonEmptyString(camera?.id),floorId=this.firstNonEmptyString(floor?.id);
+    for(const value of [body?.registryId,body?.cameraId,camera?.cameraId]){const id=this.firstNonEmptyString(value);if(id&&cameraId&&id!==cameraId)throw new BadRequestException('alert_ingest_identity_conflict');}
+    for(const value of [body?.agentId,agent?.id]){const id=this.firstNonEmptyString(value);if(id&&floorId&&id!==floorId)throw new BadRequestException('alert_ingest_identity_conflict');}
+  }
+
+  private isAlertIngestPath(path:string|undefined):boolean {
+    return (path??'').toLowerCase().replace(/\/+$/,'').endsWith('/api/media/alerts');
   }
 
   private isCaptureClockPath(path: string | undefined): boolean {

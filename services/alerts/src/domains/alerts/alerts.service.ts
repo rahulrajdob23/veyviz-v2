@@ -1,3 +1,5 @@
+import {AlertIngestCameraPreflightRequestSchema,AlertIngestRequestSchema} from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';
+import {ruleEpisodeHash} from '../../dto/rule-episode.dto';
 import { ManualIncidentService } from '../../manual-incident/manual-incident.service';
 import {ConfiguredActionCommandSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {ConfiguredActionIntake} from '../../notification-decisions/configured-action-intake';
@@ -616,20 +618,7 @@ export class AlertsDomainService {
     return this.appService.handleAlert(payload);
   }
 
-  async alertsIngest(payload: IngestMessage<AlertIngestInput>) {
-    requireInternalServiceToken(payload);
-    const tenantId = this.requireTenant(payload);
-    if (!payload.body) {
-      throw new BadRequestException('body is required');
-    }
-
-    const body = payload.body;
-    if (!this.mediaOwner) {
-      throw new ServiceUnavailableException(
-        'alert media owner policy is unavailable',
-      );
-    }
-    this.mediaOwner.assertIngestAllowed(body);
+  private alertIngestInput(body: AlertIngestInput) {
     const metadata = body.metadata ?? {};
     const metadataWatchlist =
       metadata.watchlist &&
@@ -673,8 +662,7 @@ export class AlertsDomainService {
         ) ?? body.alertRecording.objectKey)
       : undefined;
 
-    return this.appService.create(
-      {
+    return {
         id: body.alertId,
         cameraId: body.camera.id,
         cameraName: body.camera.name,
@@ -697,11 +685,30 @@ export class AlertsDomainService {
           watchlistPersonId,
           watchlistPersonName,
         },
-      },
-      tenantId,
-      undefined,
-      'external',
-    );
+    };
+  }
+
+  private assertReferenceOnlyMachineMedia(body:AlertIngestInput):void {
+    const values=[body.snapshot.publicUrl,body.alertRecording?.publicUrl,body.metadata?.snapshotUrl];
+    if(values.some(value=>typeof value==='string'&&value.trim().toLowerCase().startsWith('data:')))throw new BadRequestException('alert_ingest_inline_media_unavailable');
+  }
+
+  async alertIngestCameraPreflight(raw: unknown) {
+    const request=AlertIngestCameraPreflightRequestSchema.parse(raw);requireInternalServiceToken(request);
+    const tenantId=this.requireTenant(request);if(!this.mediaOwner)throw new ServiceUnavailableException('alert media owner policy is unavailable');
+    this.assertReferenceOnlyMachineMedia(request.body);this.mediaOwner.assertIngestAllowed(request.body);
+    return this.appService.preflightAlertIngestCamera(tenantId,this.alertIngestInput(request.body),ruleEpisodeHash(['alert-ingest-camera.v1',tenantId,request.body]));
+  }
+
+  async alertsIngest(raw: IngestMessage<AlertIngestInput>) {
+    requireInternalServiceToken(raw);const tenantId=this.requireTenant(raw);if(!raw.body)throw new BadRequestException('body is required');
+    if(!this.mediaOwner)throw new ServiceUnavailableException('alert media owner policy is unavailable');
+    const admissionRaw=Reflect.get(raw,'cameraAdmission');
+    if(admissionRaw===undefined){this.mediaOwner.assertIngestAllowed(raw.body);return this.appService.create(this.alertIngestInput(raw.body),tenantId,undefined,'external');}
+    const request=AlertIngestRequestSchema.parse(raw);this.assertReferenceOnlyMachineMedia(request.body);this.mediaOwner.assertIngestAllowed(request.body);
+    const inputHash=ruleEpisodeHash(['alert-ingest-camera.v1',tenantId,request.body]);
+    if(!request.cameraAdmission||request.cameraAdmission.inputHash!==inputHash)throw new ForbiddenException('alert_ingest_camera_admission_unavailable');
+    return this.appService.create(this.alertIngestInput(request.body),tenantId,undefined,'external',undefined,request.cameraAdmission);
   }
 
   async mediaMetadata(payload: AlertMediaMetadataMessage) {

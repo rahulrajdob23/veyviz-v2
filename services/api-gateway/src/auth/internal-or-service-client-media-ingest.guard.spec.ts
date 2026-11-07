@@ -1,4 +1,4 @@
-import { InternalOrServiceClientMediaIngestGuard } from './internal-or-service-client-media-ingest.guard';
+import { InternalOrServiceClientMediaIngestGuard,consumeAlertIngestMode } from './internal-or-service-client-media-ingest.guard';
 
 describe('InternalOrServiceClientMediaIngestGuard', () => {
   const originalInternalServiceToken = process.env.INTERNAL_SERVICE_TOKEN;
@@ -15,6 +15,16 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
       }),
     };
   }
+
+  it('classifies only the real guarded alert request for later canonical-camera admission',async()=>{
+    process.env.INTERNAL_SERVICE_TOKEN='test-internal-token';const resolver={resolvePermissions:jest.fn(),resolveAllowedCameraIds:jest.fn()};const guard=new InternalOrServiceClientMediaIngestGuard(resolver as never);
+    const client={path:'/api/media/alerts',headers:{'x-machine-ingress-kind':'service-client'},user:{sub:'client',tenantId:'tenant-a',principalType:'client',authnMethod:'service-client-mtls',permissions:['alerts.ingest.write']},body:{camera:{id:'short'}}};
+    await expect(guard.canActivate(createContext(client) as never)).resolves.toBe(true);expect(consumeAlertIngestMode(client)).toEqual({kind:'client',tenantId:'tenant-a',principalId:'client'});expect(consumeAlertIngestMode(client)).toBeUndefined();expect(resolver.resolvePermissions).not.toHaveBeenCalled();
+    const forged={...client,user:{...client.user,authnMethod:'bearer'}};await expect(guard.canActivate(createContext(forged) as never)).rejects.toThrow('alert_ingest_forbidden');expect(consumeAlertIngestMode(forged)).toBeUndefined();
+    const mixed={...client,body:{camera:{id:'foreign'},registryId:'allowed'}};await expect(guard.canActivate(createContext(mixed) as never)).rejects.toThrow('alert_ingest_identity_conflict');expect(consumeAlertIngestMode(mixed)).toBeUndefined();
+    const benign={...client,body:{camera:{id:'short'},unrelated:'ignored'}};await expect(guard.canActivate(createContext(benign) as never)).resolves.toBe(true);expect(consumeAlertIngestMode(benign)).toEqual({kind:'client',tenantId:'tenant-a',principalId:'client'});
+    const internal={path:'/api/media/alerts',headers:{'x-internal-token':'test-internal-token'},body:{}};await expect(guard.canActivate(createContext(internal) as never)).resolves.toBe(true);expect(consumeAlertIngestMode(internal)).toEqual({kind:'trusted-internal'});expect(consumeAlertIngestMode({})).toBeUndefined();
+  });
 
   it.each([
     ['/api/topology/measurement-frames/v2/capture-challenge', { registryId: 'camera-a' }],

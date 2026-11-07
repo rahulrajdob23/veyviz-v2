@@ -1,10 +1,6 @@
+import { AlertIngestBodySchema } from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-
-const NamedReferenceSchema = z.object({
-  id: z.string().optional(),
-  name: z.string().optional(),
-});
 
 const RequiredReferenceSchema = z.object({
   id: z.string().min(1),
@@ -59,22 +55,7 @@ export type RecordingIngestInput = z.infer<typeof RecordingIngestSchema>;
 
 export class RecordingIngestDto extends createZodDto(RecordingIngestSchema) {}
 
-export const AlertIngestSchema = z.object({
-  alertId: ExternalAlertIdSchema,
-  type: z.string().min(1),
-  severity: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-  category: z.string().optional(),
-  timestamp: z.number().int(),
-  camera: RequiredReferenceSchema,
-  floor: RequiredReferenceSchema,
-  zone: RequiredReferenceSchema,
-  snapshot: MediaObjectSchema,
-  alertRecording: MediaObjectSchema.optional(),
-  watchlistPerson: NamedReferenceSchema.optional(),
-  // `unknown`, not `any`: this is caller-supplied metadata the gateway only
-  // forwards. `z.any()` would let a consumer index into it with no check.
-  metadata: z.record(z.unknown()).optional(),
-});
+export const AlertIngestSchema = AlertIngestBodySchema;
 
 export type AlertIngestInput = z.infer<typeof AlertIngestSchema>;
 

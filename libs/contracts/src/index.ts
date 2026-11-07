@@ -42,3 +42,5 @@ export * from './alerts-workspace';
 export * from './supervision-configuration-v1';
 
 export * from './manual-guest-v1';
+
+export * from './alert-ingest-camera-admission-v1';

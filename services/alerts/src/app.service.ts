@@ -1,3 +1,4 @@
+import type {AlertIngestCameraAdmission} from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';
 import {responsePolicyResultStages} from './response-policy/response-policy-result';
 import type {ResponsePolicyResultV1} from '@veyviz/contracts/dist/response-policy-result-v1';
 import {
@@ -1140,12 +1141,31 @@ export class AppService {
       return { digest: input.digest, result: { incidentId, eventId, manual: true as const } };
     });
   }
+  private alertCameraIdentity(tenantId:string,lookup:CameraLookupResult):string {
+    const camera=lookup.camera,localId=(camera as {_id?:unknown})._id;
+    if(lookup.source==='local'&&!localId)throw new ServiceUnavailableException('alert_ingest_camera_admission_unavailable');
+    return ruleEpisodeHash(['alert-ingest-camera-resolution.v1',tenantId,lookup.source,
+      camera.id,camera.tenantId,camera.agentId,camera.cameraId,camera.siteId,camera.permitted,lookup.source==='local'?String(localId):null]);
+  }
+
+  async preflightAlertIngestCamera(tenantId:string,dto:AlertCreateInput,inputHash:string) {
+    const payload:Record<string,unknown>={...(dto.payload??{})};if(dto.snapshotUrl&&!payload.snapshotUrl)payload.snapshotUrl=dto.snapshotUrl;
+    if(dto.watchlistPersonId)payload.watchlistPersonId??=dto.watchlistPersonId;
+    const normalized={...dto,cameraId:normalizeId(dto.cameraId)??dto.cameraId,agentId:normalizeId(dto.agentId)??dto.agentId,
+      siteId:this.toOptionalString(dto.siteId),zoneId:normalizeId(dto.zoneId)??dto.zoneId,floorId:normalizeId(dto.floorId)??dto.floorId};
+    const lookup=await this.resolveAlertCameraDoc(tenantId,normalized,payload,false,true);
+    if(!lookup||lookup.camera.permitted===false||!lookup.camera.id)throw new ServiceUnavailableException('alert_ingest_camera_admission_unavailable');
+    const canonicalRegistryId=normalizeId(this.toOptionalString(lookup.camera.id))??normalized.cameraId;
+    return {version:1 as const,tenantId,inputHash,canonicalRegistryId,resolutionIdentityHash:this.alertCameraIdentity(tenantId,lookup)};
+  }
+
   async create(
     dto: AlertCreateInput,
     tenantId: string,
     canonical?: TrustedRuleEpisode,
     source?: 'external',
     healthAdmission?: (session: ClientSession, existing?: AlertEntity) => Promise<void>,
+    cameraAdmission?: AlertIngestCameraAdmission,
   ) {
     if (healthAdmission && !this.notificationSourceCapture)
       throw new ServiceUnavailableException('health_source_capture_required');
@@ -1241,6 +1261,7 @@ export class AppService {
       normalizedDto as AlertCreateInput,
       payload,
       Boolean(canonical),
+      Boolean(cameraAdmission),
     );
     const cameraDoc = cameraLookup?.camera;
     if (!cameraDoc) {
@@ -1250,6 +1271,8 @@ export class AppService {
     }
     const resolvedCameraId =
       normalizeId(this.toOptionalString(cameraDoc.id)) ?? normalizedCameraId;
+    if (cameraAdmission && (!cameraLookup || cameraDoc.permitted===false || cameraAdmission.tenantId!==tenantId || cameraAdmission.canonicalRegistryId!==resolvedCameraId || cameraAdmission.resolutionIdentityHash!==this.alertCameraIdentity(tenantId,cameraLookup)))
+      throw new ConflictException('alert_ingest_camera_admission_unavailable');
     if (canonical && canonical.registryId !== resolvedCameraId)
       throw new ConflictException('Canonical rule episode camera conflicts');
     const resolvedDto = {
@@ -1499,6 +1522,7 @@ export class AppService {
       .lean()
       .exec()) as (AlertEntity & { _id?: { toString?: () => string } }) | null;
     if (existing) {
+      if (existing.cameraId !== resolvedCameraId) throw new ConflictException('alert_camera_conflict');
       if (healthAdmission) {
         await this.withMongoTransaction(async session => {
           if (!session) throw new ServiceUnavailableException('health_source_transaction_required');
@@ -1696,6 +1720,7 @@ export class AppService {
           doc = new this.alertModel(doc.toObject());
           ({linked:incident,source:sourceResult}=await persistAlertFacts());
         } else {
+          if (duplicate.cameraId !== resolvedCameraId) throw new ConflictException('alert_camera_conflict');
           if (healthAdmission) {
             await this.withMongoTransaction(async session => {
               if (!session) throw new ServiceUnavailableException('health_source_transaction_required');
@@ -5539,6 +5564,7 @@ export class AppService {
     dto: AlertCreateInput,
     payload: Record<string, unknown>,
     canonical = false,
+    requireUnique = false,
   ): Promise<CameraLookupResult | null> {
     if (canonical) {
       const camera = await this.resolveTopologyCameraDoc(
@@ -5553,6 +5579,7 @@ export class AppService {
       tenantId,
       dto.cameraId,
       dto.agentId,
+      requireUnique,
     );
     if (localCamera) {
       return {
@@ -5804,6 +5831,7 @@ export class AppService {
     tenantId: string,
     cameraId?: string,
     agentId?: string,
+    requireUnique = false,
   ) {
     const cameraMatcher = this.buildCaseInsensitiveMatcher(cameraId);
     if (!cameraMatcher) {
@@ -5821,6 +5849,8 @@ export class AppService {
       }
     }
 
+    if(requireUnique){const matches=await this.cameraModel.find({tenantId,$or:clauses}).limit(2).lean();
+      if(matches.length>1)throw new ConflictException('alert_ingest_camera_admission_unavailable');return matches[0]??null;}
     return this.cameraModel
       .findOne({
         tenantId,

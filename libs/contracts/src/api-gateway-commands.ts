@@ -1,3 +1,4 @@
+import { AlertIngestCameraPreflightRequestSchema, AlertIngestRequestSchema } from './alert-ingest-camera-admission-v1';
 import { reportGenerationScopeSchema, reportGenerationQuerySchema } from './report-generation-scope';
 import { z } from 'zod';
 import { ManualIncidentCommandSchema } from './manual-incident-v1';
@@ -452,6 +453,12 @@ const mediaIngestSchema = internalRpcEnvelopeSchema.extend({
   body: objectBodySchema,
 });
 
+// Trusted internal callers retain their existing body contract; bound clients require the full parsed body.
+const alertIngestSchema = z.union([
+  mediaIngestSchema.extend({ cameraAdmission: z.undefined() }),
+  AlertIngestRequestSchema,
+]);
+
 const mediaMetadataSchema = scopedEnvelopeSchema.extend({
   id: nonEmptyStringSchema,
   kind: optionalStringSchema,
@@ -773,6 +780,7 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     acknowledge: ALERTS_OBJECT_INTERNAL_COMMANDS.acknowledge,
     notify: 'alerts.notify',
     ingest: 'alerts.ingest',
+    ingestCameraPreflight: 'alerts.ingest.camera.preflight.v1',
     mediaMetadata: 'alerts.media_metadata',
     mediaUploadUrl: 'alerts.media_upload_url',
   },
@@ -869,6 +877,7 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.notify,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.ingest,
+  API_GATEWAY_INTERNAL_COMMANDS.alerts.ingestCameraPreflight,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaMetadata,
   API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaUploadUrl,
   API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list,
@@ -1030,7 +1039,8 @@ const payloadSchemas = {
   }),
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.acknowledge]: alertAcknowledgeSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.notify]: alertPayloadSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.alerts.ingest]: mediaIngestSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.alerts.ingest]: alertIngestSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.alerts.ingestCameraPreflight]: AlertIngestCameraPreflightRequestSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaMetadata]: mediaMetadataSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaUploadUrl]: alertMediaUploadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list]: notificationDeliveryListSchema,

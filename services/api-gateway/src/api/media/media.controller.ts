@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Body,
   Controller,
   Get,
@@ -13,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { InternalOrServiceClientMediaIngestGuard } from '../../auth/internal-or-service-client-media-ingest.guard';
+import { InternalOrServiceClientMediaIngestGuard,consumeAlertIngestMode } from '../../auth/internal-or-service-client-media-ingest.guard';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
@@ -209,8 +210,11 @@ export class MediaController {
     @Tenant() tenantId: string,
     @Body(new ZodValidationPipe(AlertIngestSchema))
     body: AlertIngestDto,
+    @Req() req: Request & {user?:RequestUser},
   ) {
-    return this.mediaService.ingestAlert(body, tenantId);
+    const mode=consumeAlertIngestMode(req);if(!mode)throw new ForbiddenException('alert_ingest_forbidden');
+    if(mode.kind==='client'&&(mode.tenantId!==tenantId||req.user?.tenantId!==mode.tenantId||req.user?.sub!==mode.principalId))throw new ForbiddenException('alert_ingest_forbidden');
+    return this.mediaService.ingestAlert(body,tenantId,mode.kind==='client'?{user:req.user,sourceIp:req.ip??req.socket?.remoteAddress}:undefined);
   }
 
   @Post('alerts/upload-url')

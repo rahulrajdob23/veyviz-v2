@@ -698,3 +698,28 @@ async function writeFileEnsured(filePath, content) {
   await mkdir(path.dirname(filePath), { recursive: true });
   await writeFile(filePath, content, 'utf8');
 }
+
+
+test('finds the actual audited media preflight sender and never invents a dynamic call', async () => {
+  const repoRoot = await makeFixtureRepo();
+  const mediaPath = 'services/api-gateway/src/api/media/media.service.ts';
+  const actual = await readFile(new URL('../../services/api-gateway/src/api/media/media.service.ts', import.meta.url), 'utf8');
+  const call = "command:'alerts.ingest.camera.preflight.v1'";
+  assert(actual.includes(call), 'fixture must use the actual reviewed Gateway sender');
+  const scan = async source => {
+    await writeFileEnsured(path.join(repoRoot, mediaPath), source);
+    const inventory = await buildArchitectureInventory(repoRoot, { generatedAt: '2026-06-02T00:00:00.000Z' });
+    return inventory.gatewayClientSends.filter(row => row.file === mediaPath).map(row => row.command);
+  };
+  const valid = await scan(actual);
+  assert(valid.includes('alerts.ingest.camera.preflight.v1'));
+  const dynamic = await scan(actual.replace(call, 'command:dynamicCameraPreflight'));
+  assert(!dynamic.includes('alerts.ingest.camera.preflight.v1'), 'unresolved dynamic call cannot become a sender');
+  const changed = await scan(actual.replace(call, "command:'alerts.ingest.camera.preflight.v2'"));
+  assert(!changed.includes('alerts.ingest.camera.preflight.v1'));
+  assert(changed.includes('alerts.ingest.camera.preflight.v2'));
+  await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/media/unaudited.service.ts'),
+    "sendNestTcpInternalRpc(client, {command:'alerts.unreviewed', tenantId, payload});");
+  const inventory = await buildArchitectureInventory(repoRoot, { generatedAt: '2026-06-02T00:00:00.000Z' });
+  assert(!inventory.gatewayClientSends.some(row => row.command === 'alerts.unreviewed'));
+});
