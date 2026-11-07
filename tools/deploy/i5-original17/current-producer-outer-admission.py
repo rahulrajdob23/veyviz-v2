@@ -91,7 +91,7 @@ def verify_executor_qualification(recipe,build,repo,run,gcloud,steps_hash):
  root='gs://veyviz-staging-release-evidence/release-evidence/i5-current-executor-qualification/'+build+'/'
  status_zero(root,'retention.status',native,run,gcloud);status_zero(root+'i5-executor-q-meta/','run.status',native,run,gcloud)
  base=root+'i5-executor-q/'
- for name,count in [('q-factory',6),('q-baseline',8),('q-outer',8),('q-legacy',13),('q-assets',7)]:
+ for name,count in [('q-factory',6),('q-baseline',8),('q-outer',11),('q-legacy',13),('q-assets',7)]:
   status_zero(base,name+'.status',native,run,gcloud)
   result=parsed(object_from_build(base+name+'.json',native,run,gcloud))
   require(result=={'kind':'i5-executor-source-stage-v1','stage':name,'tests':count,'expected':count,'failures':0,'errors':0,'skipped':0,'expectedFailures':0,'unexpectedSuccesses':0,'exitCode':0,'sourceFixtureOnly':True,'runtimeAcceptance':False},'I5_OUTER_EXECUTOR_ORACLE_CHANGED')
