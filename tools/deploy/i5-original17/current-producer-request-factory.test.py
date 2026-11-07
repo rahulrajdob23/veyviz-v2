@@ -60,9 +60,9 @@ class Factory(unittest.TestCase):
  def v2_admission(self):
   admission=json.loads(self.raw_admission);admission['kind']='i5-current-prerequisite-effect-admission-v2'
   admission['ownerAuthority']={'admitted':copy.deepcopy(factory.OWNER_ADMITTED),'renderer':{'image':factory.OWNER_ADMITTED['controllerImage'],'sourceRevision':factory.OWNER_ADMITTED['rendererSourceRevision']},'workloadsInvariantSha256':'1'*64,'runtimeInvariantSha256':'2'*64,'effectInvariantSha256':'3'*64}
-  provider='76f6c155-42a7-483a-aee2-ac6c57461755';request_sha='4a1ed0370e8c2378b76189481ebc9e5f18620e6f3b7c7057ec204b2d8a028fd2'
+  provider='b9938ff2-b26a-4fec-92b8-9937e361a508';request_sha='df63b9412cd51db81c3aa40f5d712a71e5cff783bb681424ed8bc91fe18724f2'
   self.recipe['priorRequests'].append({'providerId':provider,'reference':{'uri':self.prefix+'prior-requests/'+provider+'.json','generation':'10','sha256':request_sha,'bytes':12}})
-  admission['priorQualifications'].append({'providerId':provider,'requestSha256':request_sha,'sourceRevision':'1a68a54b06658de97832a40f007b2a7cf35c47d7'})
+  admission['priorQualifications'].append({'providerId':provider,'requestSha256':request_sha,'sourceRevision':'c391a9c329a59e6aca7d2cb8d203f18723d864ff'})
   return admission
  def assemble_admission(self,admission):
   raw=json.dumps(admission,sort_keys=True,separators=(',',':')).encode();self.recipe['admission'].update(sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw));return factory.assemble(self.recipe,self.repo,raw)

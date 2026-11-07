@@ -59,8 +59,8 @@ gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-curr
 printf '%s  %s\\n' '2e85c2bfa73e364ea6111438a62d97ecea158b83aba91e75dfb01327a545fabb' "$$I5_OUTER_QUALIFICATION_FIXTURES/b1ea.request.json" | sha256sum --check --strict
 gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/i5-prerequisite-8938e06c3a9c4b58981284e2a5496937/prior-requests/e617492a-55e6-4134-aa11-5c50052b328a.json#1794060054351750' "$$I5_OUTER_QUALIFICATION_FIXTURES/e617.request.json" --project=veyviz-staging --quiet
 printf '%s  %s\\n' 'e17330097c825703f95fa30f6d2920b9a76dcd140c1cc83fc9f721fcb29ae8b9' "$$I5_OUTER_QUALIFICATION_FIXTURES/e617.request.json" | sha256sum --check --strict
-gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-runtime-owner-1a68-source/76f6c155-42a7-483a-aee2-ac6c57461755/fixture-inputs/request-4a1ed0370e8c2378b76189481ebc9e5f18620e6f3b7c7057ec204b2d8a028fd2.json#1794069308695362' "$$I5_OUTER_QUALIFICATION_FIXTURES/request.json" --project=veyviz-staging --quiet
-printf '%s  %s\\n' '4a1ed0370e8c2378b76189481ebc9e5f18620e6f3b7c7057ec204b2d8a028fd2' "$$I5_OUTER_QUALIFICATION_FIXTURES/request.json" | sha256sum --check --strict
+gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-runtime-owner-c391-source/b9938ff2-b26a-4fec-92b8-9937e361a508/fixture-inputs/request-df63b9412cd51db81c3aa40f5d712a71e5cff783bb681424ed8bc91fe18724f2.json#1794078514938084' "$$I5_OUTER_QUALIFICATION_FIXTURES/request.json" --project=veyviz-staging --quiet
+printf '%s  %s\\n' 'df63b9412cd51db81c3aa40f5d712a71e5cff783bb681424ed8bc91fe18724f2' "$$I5_OUTER_QUALIFICATION_FIXTURES/request.json" | sha256sum --check --strict
 timeout --signal=TERM --kill-after=10s 900s bash tools/deploy/i5-original17/current-producer-executor-q.sh
 ) > /workspace/artifacts/i5-executor-q-meta/run.log 2>&1
 rc=$$?

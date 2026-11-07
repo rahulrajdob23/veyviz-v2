@@ -1,8 +1,8 @@
 """Reconstruct the fixed current producer Cloud request from reviewed references."""
 import base64,hashlib,json,re,subprocess
 from pathlib import Path
-SOURCE='1a68a54b06658de97832a40f007b2a7cf35c47d7'
-TREE='accabba2ad20d22a4031d772c8e209a555693231'
+SOURCE='c391a9c329a59e6aca7d2cb8d203f18723d864ff'
+TREE='6817962d538afe445ca3d5cbd92ffb1bb77b978b'
 # Hash-only admitted authority from authenticated e617/763f/8ec and installed renderer provenance.
 OWNER_ADMITTED={'authorityDatabaseSha256': '09c6662d88905ebddf0c2e9e7ebe957280a09c98bdc365c2551da172778c8957', 'authorityUriSha256': '0ab7fcd2186104ef010d3ffd680558cccabac6b7b00db3d600224e3bbee89da2', 'configSha256': '822b752254e09b105835ddc334852571a85ffe78b5ad85eb8780ccf78a260e88', 'controllerImage': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:4336ff4c0d6af7af38f527790297af236f9865c008b064a0df179cbce2646792', 'rendererSourceRevision': '734120b63855c64ca9f38bb5a540b16f8b05c6d5', 'tenantIdsSha256': 'c317091e03f9996aafac472cadfd584280df1575e351c3dc1ba3e63cd8678aa3'}
 REPOSITORY='projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
@@ -66,7 +66,7 @@ def assemble(recipe,repo,admission_raw):
  prior=admission['priorQualifications'];require(type(prior) is list and len(prior)==len(recipe['priorRequests']),'I5_FACTORY_PRIOR_REQUIRED')
  by_id={x['providerId']:x for x in prior};require(len(by_id)==len(prior),'I5_FACTORY_PRIOR_CHANGED')
  if owner_proof:
-  require(by_id.get('76f6c155-42a7-483a-aee2-ac6c57461755')=={'providerId':'76f6c155-42a7-483a-aee2-ac6c57461755','requestSha256':'4a1ed0370e8c2378b76189481ebc9e5f18620e6f3b7c7057ec204b2d8a028fd2','sourceRevision':SOURCE},'I5_FACTORY_OWNER_QUALIFICATION_REQUIRED')
+  require(by_id.get('b9938ff2-b26a-4fec-92b8-9937e361a508')=={'providerId':'b9938ff2-b26a-4fec-92b8-9937e361a508','requestSha256':'df63b9412cd51db81c3aa40f5d712a71e5cff783bb681424ed8bc91fe18724f2','sourceRevision':SOURCE},'I5_FACTORY_OWNER_QUALIFICATION_REQUIRED')
  seen=set()
  for entry in recipe['priorRequests']:
   require(type(entry) is dict and set(entry)=={'providerId','reference'} and re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',entry['providerId'] or '') and entry['providerId'] not in seen,'I5_FACTORY_PRIOR_CHANGED')

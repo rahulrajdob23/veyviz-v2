@@ -4,15 +4,15 @@ from pathlib import Path,PureWindowsPath
 from concurrent.futures import ThreadPoolExecutor
 KIND='qualified-i5-current-prerequisite-producer-v1'
 EFFECT='i5-current-prerequisite-producer'
-SOURCE='1a68a54b06658de97832a40f007b2a7cf35c47d7'
-TREE='accabba2ad20d22a4031d772c8e209a555693231'
+SOURCE='c391a9c329a59e6aca7d2cb8d203f18723d864ff'
+TREE='6817962d538afe445ca3d5cbd92ffb1bb77b978b'
 ACCOUNT='projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
 REPOSITORY='projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
 E7='b1ea1cc9-71bf-4da7-bc4b-f171b82a4a33';E7_REQUEST='2e85c2bfa73e364ea6111438a62d97ecea158b83aba91e75dfb01327a545fabb';E7_SOURCE='8bc028a5b02a4ad48a5b7e2e50dc11392838614f'
 VERIFIER=E7;VERIFIER_REQUEST=E7_REQUEST
 REFERENCE='e617492a-55e6-4134-aa11-5c50052b328a';REFERENCE_REQUEST='e17330097c825703f95fa30f6d2920b9a76dcd140c1cc83fc9f721fcb29ae8b9'
-OWNER_QUALIFICATION='76f6c155-42a7-483a-aee2-ac6c57461755'
-OWNER_REQUEST='4a1ed0370e8c2378b76189481ebc9e5f18620e6f3b7c7057ec204b2d8a028fd2'
+OWNER_QUALIFICATION='b9938ff2-b26a-4fec-92b8-9937e361a508'
+OWNER_REQUEST='df63b9412cd51db81c3aa40f5d712a71e5cff783bb681424ed8bc91fe18724f2'
 INDEX_SHA='22de521712fa8ca6eecce85c5ce0b9c80088ec28ac23eba858b37fb3f4f60724'
 def require(ok,code):
  if not ok:raise ValueError(code)
@@ -116,7 +116,7 @@ def verify_owner_qualification(recipe,run,gcloud,steps_hash):
  require(OWNER_QUALIFICATION in refs and refs[OWNER_QUALIFICATION]['sha256']==OWNER_REQUEST,'I5_OUTER_OWNER_REQUEST_CHANGED')
  raw,_=fetch_ref(refs[OWNER_QUALIFICATION],prefix+'prior-requests/'+OWNER_QUALIFICATION+'.json',run,gcloud)
  native,_=provider(OWNER_QUALIFICATION,raw,SOURCE,'SUCCESS',run,gcloud,steps_hash)
- root='gs://veyviz-staging-release-evidence/release-evidence/i5-runtime-owner-1a68-source/'+OWNER_QUALIFICATION+'/'
+ root='gs://veyviz-staging-release-evidence/release-evidence/i5-runtime-owner-c391-source/'+OWNER_QUALIFICATION+'/'
  base=root+'i5-current-control-source/'
  statuses=['source.status','setup.status','tests.status','worker-runtime.status','owner-tests.status','owner-cleanup.status','cleanup.status']
  evidence=read_evidence_objects(base,statuses+['summary.json','owner-counts.json','owner-sealed-generation.txt'],native,run,gcloud)
