@@ -80,10 +80,10 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
    REAL_KNOWN(recipe,partial,self.repo,self.run,'gcloud',lambda *a:'fixed');bad[0]=True
    with self.assertRaisesRegex(ValueError,'I5_OUTER_QUALIFICATION_STATUS'):REAL_KNOWN(recipe,partial,self.repo,self.run,'gcloud',lambda *a:'fixed')
  def test_executor_qualification_tamper_refused(self):
-  counts={'q-factory':6,'q-baseline':8,'q-outer':8,'q-legacy':13,'q-assets':7};expected=b'fixed executor request';q=types.SimpleNamespace(request_bytes=lambda *a:expected,SOURCE_FILES=())
+  counts={'q-factory':6,'q-baseline':8,'q-outer':11,'q-legacy':13,'q-assets':7};expected=b'fixed executor request';q=types.SimpleNamespace(request_bytes=lambda *a:expected,SOURCE_FILES=())
   def obj(uri,*_):
    name=uri.rsplit('/',1)[-1]
-   if name=='summary.json':return json.dumps({'kind':'i5-executor-source-summary-v1','factory':6,'baseline':8,'outer':8,'legacy':13,'assets':7,'tests':42,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0}).encode()
+   if name=='summary.json':return json.dumps({'kind':'i5-executor-source-summary-v1','factory':6,'baseline':8,'outer':11,'legacy':13,'assets':7,'tests':45,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0}).encode()
    stage=name.removesuffix('.json');count=counts[stage];return json.dumps({'kind':'i5-executor-source-stage-v1','stage':stage,'tests':count,'expected':count,'failures':0,'errors':0,'skipped':0,'expectedFailures':0,'unexpectedSuccesses':0,'exitCode':0,'sourceFixtureOnly':True,'runtimeAcceptance':False}).encode()
   with mock.patch.object(m,'fetch_ref',return_value=(expected,{})) as fetch,mock.patch.object(m,'checked_module',return_value=q),mock.patch.object(m,'provider',return_value=({},{})),mock.patch.object(m,'status_zero'),mock.patch.object(m,'object_from_build',side_effect=obj):
    REAL_EXECUTOR(self.recipe,self.qid,self.repo,self.run,'gcloud',lambda *a:'fixed')
@@ -110,4 +110,39 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
    result=bridge.submit(inputs,self.repo,run=fake,send=lambda body,token,region:posts.append(body) or {'metadata':{'build':{'id':'id','status':'QUEUED'}}},now=lambda:self.now);self.assertTrue(result['submitted'])
    with self.assertRaisesRegex(ValueError,'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION'):bridge.submit(inputs,self.repo,run=fake,send=lambda *a,**k:None,now=lambda:self.now)
   self.assertEqual(posts,[raw])
+
+ def test_refusal_diagnostic_allowlists_codes_and_redacts_unknown_data(self):
+  bridge=load('diagnostic_bridge_redaction',HERE.parent/'mobile-csa-bridge-control.py')
+  d={'stage':'final_validation','started':bridge.time.monotonic(),'startNotAfter':(self.now-datetime.timedelta(seconds=1)).isoformat().replace('+00:00','Z'),'completeNotAfter':(self.now+datetime.timedelta(seconds=8669)).isoformat().replace('+00:00','Z'),'intentCreated':False,'postStarted':False}
+  value=bridge.safe_submission_refusal(ValueError('I5_OUTER_LEASE_CHANGED'),d,self.now)
+  self.assertEqual(value['code'],'I5_OUTER_LEASE_CHANGED');self.assertEqual(value['stage'],'final_validation');self.assertTrue(value['startNotAfterPassed']);self.assertFalse(value['recoveryReserveRemaining']);self.assertFalse(value['intentCreated']);self.assertFalse(value['postStarted'])
+  for error in (ValueError('secret-provider-response'),RuntimeError('secret-provider-response'),ValueError('BRIDGE_UNREVIEWED_SECRET')):
+   safe=bridge.safe_submission_refusal(error,d,self.now);self.assertEqual(safe['code'],'unclassified');self.assertNotIn('secret',json.dumps(safe).lower())
+ def test_each_real_submit_validation_refuses_before_intent_or_post(self):
+  bridge=load('diagnostic_bridge_boundaries',HERE.parent/'mobile-csa-bridge-control.py')
+  for fail_at,expected in [(1,'initial_validation'),(2,'final_validation'),(3,'producer_final_validation')]:
+   with self.subTest(fail_at=fail_at),tempfile.TemporaryDirectory() as directory:
+    path=pathlib.Path(directory)/'admission.json';admission={'kind':bridge.I5_CURRENT_PRODUCER_KIND,'source':{'fixed':'source'},'buildServiceAccount':'fixed-account','recipe':{'runId':'fixture'}};raw=json.dumps(admission).encode();path.write_bytes(raw)
+    request=json.dumps({'source':admission['source'],'serviceAccount':admission['buildServiceAccount'],'timeout':'10800s'}).encode();inputs={'admissionPath':str(path),'admissionSha256':hashlib.sha256(raw).hexdigest(),'execute':True,'caller':'fixture','uri':'fixture','generation':'1','sha256':hashlib.sha256(request).hexdigest(),'sourceRevision':'a'*40};diagnostic={};calls=[]
+    def validate(*args):
+     calls.append(True)
+     if len(calls)==fail_at:raise ValueError('I5_OUTER_LEASE_CHANGED')
+    helper=types.SimpleNamespace(validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
+    def command(args):return b'fixture' if 'auth' in args else request
+    with mock.patch.object(bridge,'validate',side_effect=validate),mock.patch.object(bridge,'current_producer_admission',return_value=helper),mock.patch.dict(bridge.os.environ,{'CLOUDSDK_AUTH_ACCESS_TOKEN':'fixture-only'}):
+     sent=mock.Mock()
+     with self.assertRaisesRegex(ValueError,'^I5_OUTER_LEASE_CHANGED$'):bridge.submit(inputs,pathlib.Path(directory),run=command,send=sent,now=lambda:self.now,diagnostic=diagnostic)
+     self.assertEqual(diagnostic['stage'],expected);self.assertFalse(diagnostic['intentCreated']);self.assertFalse(diagnostic['postStarted']);sent.assert_not_called();self.assertEqual(sorted(x.name for x in pathlib.Path(directory).iterdir()),['admission.json'])
+ def test_diagnostic_does_not_skip_any_validation_or_change_once_only_request(self):
+  bridge=load('diagnostic_bridge_once',HERE.parent/'mobile-csa-bridge-control.py')
+  with tempfile.TemporaryDirectory() as directory:
+   path=pathlib.Path(directory)/'admission.json';admission={'kind':bridge.I5_CURRENT_PRODUCER_KIND,'source':{'fixed':'source'},'buildServiceAccount':'fixed-account','recipe':{'runId':'fixture'}};raw=json.dumps(admission).encode();path.write_bytes(raw)
+   request=json.dumps({'source':admission['source'],'serviceAccount':admission['buildServiceAccount'],'timeout':'10800s'}).encode();inputs={'admissionPath':str(path),'admissionSha256':hashlib.sha256(raw).hexdigest(),'execute':True,'caller':'fixture','uri':'fixture','generation':'1','sha256':hashlib.sha256(request).hexdigest(),'sourceRevision':'a'*40};diagnostic={};helper=types.SimpleNamespace(validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
+   def command(args):return b'fixture' if 'auth' in args else request
+   sent=mock.Mock(return_value={'name':'fixture-operation','metadata':{'build':{'id':'fixture','status':'QUEUED'}}})
+   with mock.patch.object(bridge,'validate') as validation,mock.patch.object(bridge,'current_producer_admission',return_value=helper),mock.patch.dict(bridge.os.environ,{'CLOUDSDK_AUTH_ACCESS_TOKEN':'fixture-only'}):
+    result=bridge.submit(inputs,pathlib.Path(directory),run=command,send=sent,now=lambda:self.now,diagnostic=diagnostic);self.assertTrue(result['submitted']);self.assertEqual(validation.call_count,3);sent.assert_called_once_with(request,'fixture-only',region='asia-south1');self.assertTrue(diagnostic['intentCreated']);self.assertTrue(diagnostic['postStarted'])
+    with self.assertRaisesRegex(ValueError,'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION'):bridge.submit(inputs,pathlib.Path(directory),run=command,send=sent,now=lambda:self.now,diagnostic={})
+    self.assertEqual(sent.call_count,1)
+
 if __name__=='__main__':unittest.main()

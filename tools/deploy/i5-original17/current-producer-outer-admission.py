@@ -96,7 +96,7 @@ def verify_executor_qualification(recipe,build,repo,run,gcloud,steps_hash):
   result=parsed(object_from_build(base+name+'.json',native,run,gcloud))
   require(result=={'kind':'i5-executor-source-stage-v1','stage':name,'tests':count,'expected':count,'failures':0,'errors':0,'skipped':0,'expectedFailures':0,'unexpectedSuccesses':0,'exitCode':0,'sourceFixtureOnly':True,'runtimeAcceptance':False},'I5_OUTER_EXECUTOR_ORACLE_CHANGED')
  summary=parsed(object_from_build(base+'summary.json',native,run,gcloud))
- require(summary=={'kind':'i5-executor-source-summary-v1','factory':6,'baseline':8,'outer':8,'legacy':13,'assets':7,'tests':42,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0},'I5_OUTER_EXECUTOR_ORACLE_CHANGED')
+ require(summary=={'kind':'i5-executor-source-summary-v1','factory':6,'baseline':8,'outer':11,'legacy':13,'assets':7,'tests':45,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0},'I5_OUTER_EXECUTOR_ORACLE_CHANGED')
 def validate_request_bytes(raw,admission,repo,run,gcloud):
  recipe=admission['recipe'];revision=admission['executorSourceRevision'];run_id=recipe['runId']
  prefix='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+run_id+'/'

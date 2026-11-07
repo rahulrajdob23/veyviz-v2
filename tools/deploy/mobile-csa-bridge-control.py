@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 import tarfile
+import time
 from types import MappingProxyType
 import urllib.request
 
@@ -2658,11 +2659,36 @@ def post(request_bytes, token, region='global'):
         return json.load(response)
 
 
-def submit(inputs, repo, run=command, send=post, now=clock):
+
+SUBMISSION_REFUSAL_CODES = frozenset(['BRIDGE_ACTIVE_CALLER_CHANGED', 'BRIDGE_ADMISSION_BYTES_CHANGED', 'BRIDGE_BUILD_CALLER_REQUIRED', 'BRIDGE_CALLER_SOURCE_REFUSED', 'BRIDGE_CANONICAL_CALLER_REQUIRED', 'BRIDGE_CLOUD_CREDENTIAL_UNAVAILABLE', 'BRIDGE_EFFECT_KIND_REFUSED', 'BRIDGE_EXECUTE_FLAG_REFUSED', 'BRIDGE_EXECUTOR_BYTES_CHANGED', 'BRIDGE_EXECUTOR_REVISION_CHANGED', 'BRIDGE_FINITE_LEASE_REFUSED', 'BRIDGE_FIXED_CLOUD_REQUEST_CHANGED', 'BRIDGE_FIXED_TARGET_SCOPE_REFUSED', 'BRIDGE_IMMUTABLE_REQUEST_REQUIRED', 'BRIDGE_POST_REGION_REFUSED', 'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION', 'BRIDGE_QUALIFICATION_BINDING_REQUIRED', 'BRIDGE_QUALIFICATION_BYTES_CHANGED', 'BRIDGE_QUALIFICATION_SCOPE_REFUSED', 'BRIDGE_REQUEST_BYTES_CHANGED', 'BRIDGE_REQUEST_PIN_REFUSED', 'BRIDGE_ROOT_ADMISSION_REFUSED', 'BRIDGE_SOURCE_ARCHIVE_REQUIRED', 'BRIDGE_SUCCESSFUL_ORIGINAL_QUALIFICATION_REQUIRED', 'BRIDGE_UTC_LEASE_REQUIRED', 'I5_CURRENT_ADMISSION_CHANGED', 'I5_CURRENT_ARCHIVE_REQUIRED', 'I5_CURRENT_BASELINE_CHANGED', 'I5_CURRENT_CAPTURE_IMPORT_SOURCE_CHANGED', 'I5_CURRENT_CAPTURE_LOADER_SOURCE_CHANGED', 'I5_CURRENT_CLOSED_FLOOR_REQUIRED', 'I5_CURRENT_DESCRIPTOR_REQUIRED', 'I5_CURRENT_DUPLICATE_INPUT_REFUSED', 'I5_CURRENT_IMAGE_BINDING_REQUIRED', 'I5_CURRENT_OFFICIAL_BINDING_CHANGED', 'I5_CURRENT_OUTER_FINAL_REQUEST_CHANGED', 'I5_CURRENT_OUTER_HELPER_CHANGED', 'I5_CURRENT_OUTER_HELPER_REQUIRED', 'I5_CURRENT_OUTPUT_METADATA_CHANGED', 'I5_CURRENT_PIN_REFUSED', 'I5_CURRENT_PIN_REQUIRED', 'I5_CURRENT_PLAN_VALIDATOR_CHANGED', 'I5_CURRENT_PRIVATE_KEY_REQUIRED', 'I5_CURRENT_PRODUCER_BINDING_CHANGED', 'I5_CURRENT_PRODUCER_REQUIRED', 'I5_CURRENT_QUALIFICATION_CHANGED', 'I5_CURRENT_RUN_REFUSED', 'I5_CURRENT_SCOPE_CHANGED', 'I5_CURRENT_SOURCE_FIXTURE_REFUSED', 'I5_CURRENT_SOURCE_FIXTURE_REQUIRED', 'I5_CURRENT_SOURCE_REQUIRED', 'I5_CURRENT_SOURCE_TREE_CHANGED', 'I5_CURRENT_VERIFIER_SOURCE_CHANGED', 'I5_OUTER_ACTIVE_BUILD_REFUSED', 'I5_OUTER_ADMISSION_KIND', 'I5_OUTER_AUTHORITY_CHANGED', 'I5_OUTER_CALLER_CHANGED', 'I5_OUTER_CLOUD_EXECUTOR_INPUT_CHANGED', 'I5_OUTER_CONTROL_CHANGED', 'I5_OUTER_DUPLICATE_KEY', 'I5_OUTER_EVIDENCE_BYTES', 'I5_OUTER_EVIDENCE_METADATA', 'I5_OUTER_EXECUTOR_CHANGED', 'I5_OUTER_EXECUTOR_ORACLE_CHANGED', 'I5_OUTER_EXECUTOR_PROVIDER_REQUIRED', 'I5_OUTER_EXECUTOR_REQUEST_CHANGED', 'I5_OUTER_EXPECTED_INDEX_CHANGED', 'I5_OUTER_INNER_LEASE_CHANGED', 'I5_OUTER_JOURNAL_OWNER_CHANGED', 'I5_OUTER_JOURNAL_PATH_CHANGED', 'I5_OUTER_LEASE_CHANGED', 'I5_OUTER_METADATA_CHANGED', 'I5_OUTER_MODULE_SOURCE_CHANGED', 'I5_OUTER_OBJECT_CHANGED', 'I5_OUTER_PARTIAL_REQUEST_CHANGED', 'I5_OUTER_PRIOR_REQUEST_CHANGED', 'I5_OUTER_PRIOR_RUN_REFUSED', 'I5_OUTER_PRIOR_SET_CHANGED', 'I5_OUTER_PRIOR_SOURCE_CHANGED', 'I5_OUTER_PROVIDER_CHANGED', 'I5_OUTER_PROVIDER_OPTIONS_CHANGED', 'I5_OUTER_PROVIDER_STAGE_CHANGED', 'I5_OUTER_PROVIDER_STEPS_CHANGED', 'I5_OUTER_PYTHON_ORACLE', 'I5_OUTER_QUALIFICATION_CHANGED', 'I5_OUTER_QUALIFICATION_STATUS', 'I5_OUTER_QUALIFICATION_SUMMARY_CHANGED', 'I5_OUTER_RECIPE_CHANGED', 'I5_OUTER_REFERENCE_CHANGED', 'I5_OUTER_REFERENCE_ORACLE_CHANGED', 'I5_OUTER_REQUEST_BYTES_CHANGED', 'I5_OUTER_REQUEST_METADATA_CHANGED', 'I5_OUTER_REQUEST_PIN_CHANGED', 'I5_OUTER_REQUEST_RECONSTRUCTION_CHANGED', 'I5_OUTER_TAP_ORACLE', 'I5_OUTER_TARGET_CHANGED', 'I5_OUTER_UTC_REQUIRED'])
+SUBMISSION_REFUSAL_STAGES = frozenset(['initial_validation','final_validation','producer_final_validation','final_request','exclusive_intent','post'])
+
+def safe_submission_refusal(error, diagnostic, observed=None):
+    diagnostic = diagnostic or {}
+    observed = observed or clock()
+    def passed(field, reserve=0):
+        try:
+            deadline = datetime.datetime.fromisoformat(diagnostic[field].replace('Z','+00:00'))
+            return observed >= deadline if not reserve else (deadline-observed).total_seconds() >= reserve
+        except (KeyError, TypeError, ValueError):
+            return None
+    code = error.args[0] if type(error) is ValueError and len(error.args)==1 and type(error.args[0]) is str and error.args[0] in SUBMISSION_REFUSAL_CODES else 'unclassified'
+    return {'kind':'canonical-submission-refusal-v1','stage':diagnostic.get('stage') if diagnostic.get('stage') in SUBMISSION_REFUSAL_STAGES else 'unclassified',
+        'code':code,'elapsedSeconds':round(max(0,time.monotonic()-diagnostic.get('started',time.monotonic())),3),
+        'startNotAfterPassed':passed('startNotAfter'),'recoveryReserveRemaining':passed('completeNotAfter',8670),
+        'intentCreated':diagnostic.get('intentCreated') is True,'postStarted':diagnostic.get('postStarted') is True}
+
+def submit(inputs, repo, run=command, send=post, now=clock, diagnostic=None):
     admission_path = Path(inputs['admissionPath'])
     admission_bytes = admission_path.read_bytes()
     require(is_hash(inputs['admissionSha256']) and digest(admission_bytes) == inputs['admissionSha256'], 'BRIDGE_ADMISSION_BYTES_CHANGED')
     admission = json.loads(admission_bytes)
+    if diagnostic is not None:
+        diagnostic.update(i5Current=admission.get('kind')==I5_CURRENT_PRODUCER_KIND, started=time.monotonic(), startNotAfter=admission.get('startNotAfter'), completeNotAfter=admission.get('completeNotAfter'), intentCreated=False, postStarted=False)
+    def stage(name):
+        if diagnostic is not None:
+            diagnostic['stage'] = name
+    stage('initial_validation')
     validate(inputs, admission, repo, now(), run)
     # Central preview includes read-only provider and immutable source checks.
     if not inputs['execute']:
@@ -2742,6 +2768,7 @@ def submit(inputs, repo, run=command, send=post, now=clock):
         verify_i5_original17_phase_custody(admission, repo, run)
     token = os.environ.get('CLOUDSDK_AUTH_ACCESS_TOKEN') or run([GCLOUD, 'auth', 'print-access-token', '--account=' + inputs['caller'], '--project=veyviz-staging']).decode().strip()
     require(bool(token), 'BRIDGE_CLOUD_CREDENTIAL_UNAVAILABLE')
+    stage('final_validation')
     validate(inputs, admission, repo, now(), run)
     if admission['kind'] == I5_ORIGINAL17_KIND:
         import importlib.util
@@ -2762,12 +2789,20 @@ def submit(inputs, repo, run=command, send=post, now=clock):
         validate_i5_original17_request(json.loads(final_request), admission, repo, run)
         validate(inputs, admission, repo, now(), run)
     if admission['kind'] == I5_CURRENT_PRODUCER_KIND:
+        stage('producer_final_validation')
         validate(inputs, admission, repo, now(), run)
+        stage('final_request')
         final_request = run([GCLOUD, 'storage', 'cat', inputs['uri'] + '#' + inputs['generation']])
         require(final_request == request_bytes and digest(final_request) == inputs['sha256'], 'I5_CURRENT_OUTER_FINAL_REQUEST_CHANGED')
         current_producer_admission(repo, inputs['sourceRevision'], run).validate_request_bytes(final_request, admission, repo, run, GCLOUD)
+    stage('exclusive_intent')
     with intent.open('x', encoding='utf-8') as stream:
+        if diagnostic is not None:
+            diagnostic['intentCreated'] = True
         json.dump({'kind': stem + '-intent' if phase or metadata_repair or fresh_trial or admission['kind'] == I5_CURRENT_PRODUCER_KIND else ('canonical-runtime-controller-metadata-correction-submission-intent' if correction else 'canonical-mobile-csa-bridge-submission-intent'), 'requestSha256': inputs['sha256'], 'admissionSha256': inputs['admissionSha256'], 'sourceRevision': inputs['sourceRevision'], 'submitted': False, 'noAutomaticRetry': True}, stream)
+    if diagnostic is not None:
+        diagnostic['postStarted'] = True
+    stage('post')
     result = send(request_bytes, token, region='asia-south1') if admission['kind'] in [I5_ORIGINAL17_KIND, I5_ORIGINAL17_PHASE_KIND, I5_CURRENT_PRODUCER_KIND, D4_SELECTED_KIND] else send(request_bytes, token)
     with receipt.open('x', encoding='utf-8') as stream:
         json.dump(result, stream, indent=2)
@@ -2782,12 +2817,15 @@ if __name__ == '__main__':
     parser.add_argument('--centralConnectedOnly', choices=['true', 'false'], default='false')
     args = vars(parser.parse_args())
     args['centralConnectedOnly'] = args['centralConnectedOnly'] == 'true'
+    diagnostic = {}
     try:
         require(os.environ.get('VEYVIZ_MOBILE_CSA_CANONICAL_PARENT') == args['parentPid'] + ':' + WRAPPER, 'BRIDGE_CANONICAL_CALLER_REQUIRED')
         require(args['execute'] in ['true', 'false'], 'BRIDGE_EXECUTE_FLAG_REFUSED')
         args['execute'] = args['execute'] == 'true'
-        print(json.dumps(submit(args, Path(__file__).resolve().parents[2])))
-    except Exception:
-        # Never echo credential stdout, request bodies or provider exceptions.
+        print(json.dumps(submit(args, Path(__file__).resolve().parents[2], diagnostic=diagnostic)))
+    except Exception as error:
+        # Report fixed guard codes and stages only; never credential stdout or provider errors.
+        if diagnostic.get('i5Current') is True:
+            print(json.dumps(safe_submission_refusal(error, diagnostic)), file=__import__('sys').stderr)
         print('MOBILE_CSA_BRIDGE_CONTROL_REFUSED', file=__import__('sys').stderr)
         raise SystemExit(1)

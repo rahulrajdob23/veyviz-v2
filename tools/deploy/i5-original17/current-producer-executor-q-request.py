@@ -83,14 +83,14 @@ exit 0
     gate='''node - <<'JS'
 const fs=require('node:fs'),a=require('node:assert/strict'),m='/workspace/artifacts/i5-executor-q-meta/',p='/workspace/artifacts/i5-executor-q/';
 a.equal(fs.readFileSync(m+'run.status','utf8'),'0');a.equal(fs.readFileSync(m+'fixture-cleanup.status','utf8'),'0');a.equal(fs.readFileSync('/workspace/artifacts/i5-executor-retain.status','utf8'),'0');
-for(const [name,count] of [['q-factory',6],['q-baseline',8],['q-outer',8],['q-legacy',13],['q-assets',7]]){
+for(const [name,count] of [['q-factory',6],['q-baseline',8],['q-outer',11],['q-legacy',13],['q-assets',7]]){
  const value=JSON.parse(fs.readFileSync(p+name+'.json'));
  a.equal(value.kind,'i5-executor-source-stage-v1');a.equal(value.stage,name);a.equal(value.tests,count);a.equal(value.expected,count);
  for(const key of ['failures','errors','skipped','expectedFailures','unexpectedSuccesses','exitCode'])a.equal(value[key],0);
  a.equal(value.sourceFixtureOnly,true);a.equal(value.runtimeAcceptance,false);a.equal(fs.readFileSync(p+name+'.status','utf8'),'0');
 }
 const value=JSON.parse(fs.readFileSync(p+'summary.json'));
-a.deepEqual(value,{kind:'i5-executor-source-summary-v1',factory:6,baseline:8,outer:8,legacy:13,assets:7,tests:42,skipped:0,sourceFixtureOnly:true,runtimeAcceptance:false,exitCode:0});
+a.deepEqual(value,{kind:'i5-executor-source-summary-v1',factory:6,baseline:8,outer:11,legacy:13,assets:7,tests:45,skipped:0,sourceFixtureOnly:true,runtimeAcceptance:false,exitCode:0});
 console.log(JSON.stringify(value));
 JS
 '''
