@@ -1229,7 +1229,7 @@
     },
     "qualification": {
       "sourceRevision": "$EXECUTOR_SOURCE",
-      "region": "global",
+      "region": "asia-south1",
       "stepIds": [
         "verify-source",
         "dependencies",
