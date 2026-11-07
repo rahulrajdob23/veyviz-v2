@@ -1706,7 +1706,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
           const original=Reflect.get(writer,method),descriptor=Object.getOwnPropertyDescriptor(writer,method);if(typeof original!=='function'){pinWitness.probeUnavailable=true;continue;}
           const wrapped=async function(this:unknown,...args:unknown[]){
             if(method==='authorizeRuleActionablePin'){
-              try{const result=await Reflect.apply(original,this,args);if(pinWitness.authorization.length<8)pinWitness.authorization.push({outcome:'returned',safe:Number.isSafeInteger(result),afterNow:typeof result==='number'&&result>now});return result;}
+              try{const result=await Reflect.apply(original,this,args);if(pinWitness.authorization.length<8)pinWitness.authorization.push({outcome:'returned',safe:Number.isSafeInteger(result),afterNow:typeof result==='number'&&result>Date.now()});return result;}
               catch(error){if(pinWitness.authorization.length<8)pinWitness.authorization.push({outcome:'threw'});throw error;}
             }
             const operation=args[0],heads=operation&&typeof operation==='object'?Reflect.get(operation,'heads'):undefined,cuts=operation&&typeof operation==='object'?Reflect.get(operation,'immutableCuts'):undefined;
