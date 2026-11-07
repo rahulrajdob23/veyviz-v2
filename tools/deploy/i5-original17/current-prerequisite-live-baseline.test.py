@@ -86,6 +86,15 @@ class LiveBaselineTests(unittest.TestCase):
     if fault in ['on','off']:state[fault+'-drift']=True
     if fault=='history':state['history'][-1]['status']='pending-upgrade'
     with self.assertRaisesRegex(AssertionError,reason):invoke()
+ def test_genuine_prior_success_does_not_authorize_substituted_plan_template(self):
+  state,admission,invoke=self.fixture()
+  original_providers=copy.deepcopy(state['providers'])
+  self.assertEqual(invoke()['baselineRevision'],265)
+  admission['prepared']['planTemplateSha256']='0'*64
+  with self.assertRaisesRegex(AssertionError,'I5_LIVE_PLAN_TEMPLATE_CHANGED'):invoke()
+  self.assertEqual(state['providers'],original_providers)
+  self.assertTrue(all(provider['status']=='SUCCESS' for provider in state['providers'].values()))
+  self.assertFalse(any(value in call for call in state['commands'] for value in ['upgrade','install','apply','delete','rollback','exec']))
  def test_prior_provider_request_join_and_deployed_health_are_real_checks(self):
   for fault,reason in [('provider','I5_LIVE_PRIOR_QUALIFICATION_CHANGED'),('step','I5_LIVE_PRIOR_STEPS_CHANGED'),('health','I5_LIVE_WORKLOAD_NOT_READY')]:
    state,admission,invoke=self.fixture()

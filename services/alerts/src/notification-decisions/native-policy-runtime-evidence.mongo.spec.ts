@@ -68,7 +68,7 @@ import {ZoneEntity,ZoneSchema} from '../models/zone.model';
 import {AgentEntity,AgentSchema} from '../models/agent.model';
 import {AlertsIncidentChangesService} from '../services/alerts-incident-changes.service';
 import {AlertsIncidentChangeEntity,AlertsIncidentChangeSchema,AlertsIncidentChangeCursorEntity,AlertsIncidentChangeCursorSchema} from '../models/alerts-incident-change.model';
-import {AlertsOutboxStore,ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema} from '../workflow/alerts-outbox.store';
+import {AlertsOutboxStore,ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema,type AlertsWorkflowOutboxEntity} from '../workflow/alerts-outbox.store';
 import {AlertTypesService} from '../services/alert-types.service';
 import {ruleEpisodeEventId,RuleEpisodeOpenSchema} from '../dto/rule-episode.dto';
 import {from,of} from 'rxjs';
@@ -1565,7 +1565,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const actions=['assign','accept','attend','resolve','verify','reopen'],taskPolicy={revision:'r1',attendanceDueMs:60000,escalationRoleId:'supervisor',
       transitionRoles:Object.fromEntries(actions.map(action=>[action,['supervisor']])),evidenceKinds:Object.fromEntries(actions.map(action=>[action,['recordingId']]))};
     await domain.writeTaskPolicy({tenantId,actorId:'fixture-admin',actorRole:'supervisor',commandId:'staff-policy',expectedRevision:null,workflowId:'north',name:'North',cameraIds:variant==='verify_two_sources'?[registryId,'resource-b']:[registryId],allowedCameraIds:variant==='verify_two_sources'?[registryId,'resource-b']:[registryId],policy:taskPolicy});
+    let deniedStaffCamera:string|undefined;
     const read=async(ownerName:string,command:string,tenant:string,body:any)=>{if(ownerName==='ledger')return domain.readStaffWorkflow(tenant,body);
+      if(deniedStaffCamera&&command==='iam.permissions.resolve'&&body.context?.cameraId===deniedStaffCamera)return {data:[]};
       if(command==='iam.staff-enabled.read.v1')return {available:true,items:body.ids.map((id:string)=>({id,enabled:true}))};
       if(command==='iam.task-roles.resolve.v1')return {activeRoleIds:['supervisor'],matchedRoleIds:['supervisor']};
       return {data:['iam.bindings.read','operations.rules.write','alerts.response_policies.configure','operations.ledger.read','operations.events.review']};};
@@ -1592,7 +1594,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         evidenceHealth:{},evidenceRefs:{recordingId:'recording'},financialBasisStatus:'unknown',priority:'medium',version:1,incidentLocked:false} as any);
       const stage=twoSourceStage??await duration(true);await new Promise(resolve=>setTimeout(resolve,Math.max(0,now-new Date().getTime()+5)));
       const runtime=new ResponsePolicyRuntimeAdmission(connection,true,undefined,true,undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)),alertsOutbox=new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never);
-      const staffRows=connection.model(ALERTS_OUTBOX_MODEL),staffNotice=await staffRows.findOne({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id}).lean().exec();
+      const staffRows=connection.model<AlertsWorkflowOutboxEntity>(ALERTS_OUTBOX_MODEL),staffNotice=await staffRows.findOne({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id}).lean().exec();
       if(!staffNotice)throw new Error('fixture_staff_notice_missing');
       expect(staffNotice.payload).toMatchObject({decisionId:stage.id,registryId:staffRegistry,sourceEventId:staffSourceEvent,openingAlertId:staffOpeningAlertId});
       expect(await staffRows.countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id})).toBe(1);
@@ -1612,6 +1614,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
           await rows().updateOne({_id:completion._id},{$set:{'data.causalActionId':'foreign-source'}});
           await expect(invalid()).rejects.toThrow('response_policy_follow_up_source_unavailable');
           await rows().updateOne({_id:completion._id},{$set:{data:completion.data}});await valid();}
+        for(const camera of [registryId,'resource-b']){deniedStaffCamera=camera;await expect(invalid()).rejects.toThrow('staff_authority_unavailable');deniedStaffCamera=undefined;await valid();}
         expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'staff-follow-up-attempt'})).toBe(0);
       }
       Reflect.set(Reflect.get(staff,'dispatcher'),'send',async(_owner:unknown,_command:unknown,tenant:string,body:any)=>domain.assignStaffTask(tenant,body));
