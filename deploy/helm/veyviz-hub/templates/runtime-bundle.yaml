@@ -11400,6 +11400,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: lpr-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
       ports:
         - port: 7001
           protocol: TCP

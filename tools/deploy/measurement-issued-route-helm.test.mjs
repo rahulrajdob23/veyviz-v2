@@ -47,6 +47,12 @@ function validate(docs){
 }
 for(const profile of ['default','cost-cell'])test(`D1 complete dedicated token and owner graph renders for staging ${profile}`,()=>{
   const docs=render(profile);validate(docs);
+  assert(networkAllows(docs,'device-identity-service','alerts-service',7001));
+  assert(!networkAllows(docs,'web','alerts-service',7001));
+  assert(!networkAllows(docs,'device-identity-service','alerts-service',7012));
+  const withoutDevice=structuredClone(docs),alertsIngress=resource(withoutDevice,'NetworkPolicy','alerts-ingress-boundary');
+  for(const rule of alertsIngress.spec.ingress??[])if(rule.from)rule.from=rule.from.filter(peer=>peer.podSelector?.matchLabels?.['app.kubernetes.io/name']!=='device-identity-service');
+  assert(!networkAllows(withoutDevice,'device-identity-service','alerts-service',7001));
   const noMount=structuredClone(docs),analytics=resource(noMount,'Deployment','analytics-service');
   analytics.spec.template.spec.containers[0].env=analytics.spec.template.spec.containers[0].env.filter(value=>value.name!=='DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE');
   assert.throws(()=>validate(noMount),/dedicated file mount/);
