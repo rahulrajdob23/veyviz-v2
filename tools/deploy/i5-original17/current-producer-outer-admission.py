@@ -1,6 +1,7 @@
 """Canonical admission checks for the bounded current prerequisite producer."""
 import base64,datetime,hashlib,importlib.util,json,re
 from pathlib import Path,PureWindowsPath
+from concurrent.futures import ThreadPoolExecutor
 KIND='qualified-i5-current-prerequisite-producer-v1'
 EFFECT='i5-current-prerequisite-producer'
 SOURCE='1a68a54b06658de97832a40f007b2a7cf35c47d7'
@@ -64,6 +65,16 @@ def object_from_build(uri,native,run,gcloud):
  key=('gcs',uri,generation,int(meta['size']),meta.get('md5_hash'))
  raw=candidate(run,key,[gcloud,'storage','cat',uri+'#'+generation,'--project=veyviz-staging']);require(len(raw)==int(meta['size']) and base64.b64encode(hashlib.md5(raw).digest()).decode()==meta.get('md5_hash'),'I5_OUTER_EVIDENCE_BYTES')
  verified(run,key,raw);return raw
+def read_evidence_objects(prefix,names,native,run,gcloud):
+ names=tuple(names)
+ require(0<len(names)<=64 and len(set(names))==len(names),'I5_OUTER_EVIDENCE_SET_CHANGED')
+ # Only independent immutable qualification artifacts are batched. Each task retains
+ # its own live metadata read and exact-generation byte authentication; mutable
+ # admission/source/inventory/lease checks remain on the caller's sequential path.
+ with ThreadPoolExecutor(max_workers=min(4,len(names))) as executor:
+  pending={name:executor.submit(object_from_build,prefix+name,native,run,gcloud) for name in names}
+  return {name:pending[name].result() for name in names}
+
 def status_zero(prefix,name,native,run,gcloud):
  require(object_from_build(prefix+name,native,run,gcloud).strip()==b'0','I5_OUTER_QUALIFICATION_STATUS')
 def python_count(raw,count):
@@ -76,12 +87,17 @@ def verify_known_qualifications(recipe,partial_ref,repo,run,gcloud,steps_hash):
  raw,_=fetch_ref(partial_ref,prefix+'qualification-requests/'+E7+'.json',run,gcloud)
  native,_=provider(E7,raw,E7_SOURCE,'SUCCESS',run,gcloud,steps_hash)
  base='gs://veyviz-staging-release-evidence/release-evidence/i5-current-producer-factory-2f3-source/'+E7+'/i5-current-control-source/'
- for name in ['source.status','setup.status','tests.status','cleanup.status','syntax.log.status','verifier-syntax.log.status']:status_zero(base,name,native,run,gcloud)
- for name,count in [('baseline',8),('collector',3),('effect',16),('factory',6),('floor',3),('phase',3),('producer',6)]:
-  status_zero(base,name+'.log.status',native,run,gcloud);python_count(object_from_build(base+name+'.log',native,run,gcloud),count)
- for name,count in [('verifier',21),('proof',7),('capsule',6)]:
-  status_zero(base,name+'.tap.status',native,run,gcloud);tap_count(object_from_build(base+name+'.tap',native,run,gcloud),count)
- summary=parsed(object_from_build(base+'summary.json',native,run,gcloud))
+ statuses=['source.status','setup.status','tests.status','cleanup.status','syntax.log.status','verifier-syntax.log.status']
+ python_checks=[('baseline',8),('collector',3),('effect',16),('factory',6),('floor',3),('phase',3),('producer',6)]
+ tap_checks=[('verifier',21),('proof',7),('capsule',6)]
+ names=statuses+[name+suffix for name,_ in python_checks for suffix in ('.log.status','.log')]+[name+suffix for name,_ in tap_checks for suffix in ('.tap.status','.tap')]+['summary.json']
+ evidence=read_evidence_objects(base,names,native,run,gcloud)
+ for name in statuses:require(evidence[name].strip()==b'0','I5_OUTER_QUALIFICATION_STATUS')
+ for name,count in python_checks:
+  require(evidence[name+'.log.status'].strip()==b'0','I5_OUTER_QUALIFICATION_STATUS');python_count(evidence[name+'.log'],count)
+ for name,count in tap_checks:
+  require(evidence[name+'.tap.status'].strip()==b'0','I5_OUTER_QUALIFICATION_STATUS');tap_count(evidence[name+'.tap'],count)
+ summary=parsed(evidence['summary.json'])
  require(summary=={'kind':'i5-current-producer-factory-source-summary-v1','verifier':21,'proof':7,'capsule':6,'factory':6,'floor':3,'phase':3,'effect':16,'collector':3,'producer':6,'baseline':8,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False},'I5_OUTER_QUALIFICATION_SUMMARY_CHANGED')
  refs={x['providerId']:x['reference'] for x in recipe['priorRequests']}
  for build,expected in [(VERIFIER,VERIFIER_REQUEST),(REFERENCE,REFERENCE_REQUEST)]:
@@ -90,7 +106,9 @@ def verify_known_qualifications(recipe,partial_ref,repo,run,gcloud,steps_hash):
   if build==VERIFIER:require(prior==raw,'I5_OUTER_PRIOR_REQUEST_CHANGED')
   else:
    p='gs://veyviz-staging-release-evidence/release-evidence/i5-current-real-helm-2f3-static-reference/'+build+'/u1-proof-public/'
-   for name in ['producer-unit.status','owner-unit.status','owner-compare.status','capture.status','setup.status','prepare.status','seal.status','cleanup.status','public-validation.status']:status_zero(p,name,record,run,gcloud)
+   names=['producer-unit.status','owner-unit.status','owner-compare.status','capture.status','setup.status','prepare.status','seal.status','cleanup.status','public-validation.status']
+   evidence=read_evidence_objects(p,names,record,run,gcloud)
+   for name in names:require(evidence[name].strip()==b'0','I5_OUTER_QUALIFICATION_STATUS')
    require(b'Ran 6 tests' in prior,'I5_OUTER_REFERENCE_ORACLE_CHANGED')
 def verify_owner_qualification(recipe,run,gcloud,steps_hash):
  prefix='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+recipe['runId']+'/'
@@ -100,12 +118,14 @@ def verify_owner_qualification(recipe,run,gcloud,steps_hash):
  native,_=provider(OWNER_QUALIFICATION,raw,SOURCE,'SUCCESS',run,gcloud,steps_hash)
  root='gs://veyviz-staging-release-evidence/release-evidence/i5-runtime-owner-1a68-source/'+OWNER_QUALIFICATION+'/'
  base=root+'i5-current-control-source/'
- for name in ['source.status','setup.status','tests.status','worker-runtime.status','owner-tests.status','owner-cleanup.status','cleanup.status']:status_zero(base,name,native,run,gcloud)
- summary=parsed(object_from_build(base+'summary.json',native,run,gcloud))
+ statuses=['source.status','setup.status','tests.status','worker-runtime.status','owner-tests.status','owner-cleanup.status','cleanup.status']
+ evidence=read_evidence_objects(base,statuses+['summary.json','owner-counts.json','owner-sealed-generation.txt'],native,run,gcloud)
+ for name in statuses:require(evidence[name].strip()==b'0','I5_OUTER_QUALIFICATION_STATUS')
+ summary=parsed(evidence['summary.json'])
  require(summary=={'kind':'i5-current-producer-factory-source-summary-v1','verifier':21,'proof':7,'capsule':6,'factory':6,'floor':3,'phase':3,'effect':16,'collector':4,'producer':6,'baseline':8,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False},'I5_OUTER_OWNER_ORACLE_CHANGED')
- counts=parsed(object_from_build(base+'owner-counts.json',native,run,gcloud))
+ counts=parsed(evidence['owner-counts.json'])
  require(counts=={'kind':'runtime-owner-source-check-v1','reader':5,'comparison':8,'invariant':7,'boundaries':12,'finalCapture':4,'skipped':0,'todo':0,'runtimeAcceptance':False},'I5_OUTER_OWNER_ORACLE_CHANGED')
- generation=object_from_build(base+'owner-sealed-generation.txt',native,run,gcloud).decode().strip()
+ generation=evidence['owner-sealed-generation.txt'].decode().strip()
  require(re.fullmatch('[1-9][0-9]*',generation or ''),'I5_OUTER_OWNER_CUSTODY_CHANGED')
  uri=root+'private/owner-originals.sealed.json'
  meta=parsed(run([gcloud,'storage','objects','describe',uri+'#'+generation,'--format=json','--project=veyviz-staging']))
@@ -125,14 +145,16 @@ def verify_executor_qualification(recipe,build,repo,run,gcloud,steps_hash):
  require(raw==q.request_bytes(recipe['executorRevision'],recipe['executorTree']),'I5_OUTER_EXECUTOR_REQUEST_CHANGED')
  native,_=provider(build,raw,recipe['executorRevision'],'SUCCESS',run,gcloud,steps_hash)
  root='gs://veyviz-staging-release-evidence/release-evidence/i5-current-executor-qualification/'+build+'/'
- status_zero(root,'retention.status',native,run,gcloud);status_zero(root+'i5-executor-q-meta/','run.status',native,run,gcloud);status_zero(root+'i5-executor-q-meta/','fixture-cleanup.status',native,run,gcloud)
- base=root+'i5-executor-q/'
- for name,count in [('q-factory',9),('q-baseline',8),('q-outer',17),('q-legacy',13),('q-assets',7)]:
-  status_zero(base,name+'.status',native,run,gcloud)
-  result=parsed(object_from_build(base+name+'.json',native,run,gcloud))
+ stages=[('q-factory',9),('q-baseline',8),('q-outer',18),('q-legacy',13),('q-assets',7)]
+ statuses=['retention.status','i5-executor-q-meta/run.status','i5-executor-q-meta/fixture-cleanup.status']+['i5-executor-q/'+name+'.status' for name,_ in stages]
+ evidence=read_evidence_objects(root,statuses+['i5-executor-q/'+name+'.json' for name,_ in stages]+['i5-executor-q/summary.json'],native,run,gcloud)
+ for name in statuses:require(evidence[name].strip()==b'0','I5_OUTER_QUALIFICATION_STATUS')
+ for name,count in stages:
+  result=parsed(evidence['i5-executor-q/'+name+'.json'])
   require(result=={'kind':'i5-executor-source-stage-v1','stage':name,'tests':count,'expected':count,'failures':0,'errors':0,'skipped':0,'expectedFailures':0,'unexpectedSuccesses':0,'exitCode':0,'sourceFixtureOnly':True,'runtimeAcceptance':False},'I5_OUTER_EXECUTOR_ORACLE_CHANGED')
- summary=parsed(object_from_build(base+'summary.json',native,run,gcloud))
- require(summary=={'kind':'i5-executor-source-summary-v1','factory':9,'baseline':8,'outer':17,'legacy':13,'assets':7,'tests':54,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0},'I5_OUTER_EXECUTOR_ORACLE_CHANGED')
+ summary=parsed(evidence['i5-executor-q/summary.json'])
+ require(summary=={'kind':'i5-executor-source-summary-v1','factory':9,'baseline':8,'outer':18,'legacy':13,'assets':7,'tests':55,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0},'I5_OUTER_EXECUTOR_ORACLE_CHANGED')
+
 def validate_request_bytes(raw,admission,repo,run,gcloud):
  recipe=admission['recipe'];revision=admission['executorSourceRevision'];run_id=recipe['runId']
  prefix='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+run_id+'/'

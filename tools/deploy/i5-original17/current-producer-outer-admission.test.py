@@ -87,10 +87,11 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
     bad[0]=name
     with self.assertRaisesRegex(ValueError,'I5_OUTER_QUALIFICATION_STATUS'):REAL_KNOWN(recipe,partial,self.repo,self.run,'gcloud',lambda *a:'fixed')
  def test_executor_qualification_tamper_refused(self):
-  counts={'q-factory':9,'q-baseline':8,'q-outer':17,'q-legacy':13,'q-assets':7};expected=b'fixed executor request';q=types.SimpleNamespace(request_bytes=lambda *a:expected,SOURCE_FILES=())
+  counts={'q-factory':9,'q-baseline':8,'q-outer':18,'q-legacy':13,'q-assets':7};expected=b'fixed executor request';q=types.SimpleNamespace(request_bytes=lambda *a:expected,SOURCE_FILES=())
   def obj(uri,*_):
    name=uri.rsplit('/',1)[-1]
-   if name=='summary.json':return json.dumps({'kind':'i5-executor-source-summary-v1','factory':9,'baseline':8,'outer':17,'legacy':13,'assets':7,'tests':54,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0}).encode()
+   if name.endswith('.status'):return b'0'
+   if name=='summary.json':return json.dumps({'kind':'i5-executor-source-summary-v1','factory':9,'baseline':8,'outer':18,'legacy':13,'assets':7,'tests':55,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0}).encode()
    stage=name.removesuffix('.json');count=counts[stage];return json.dumps({'kind':'i5-executor-source-stage-v1','stage':stage,'tests':count,'expected':count,'failures':0,'errors':0,'skipped':0,'expectedFailures':0,'unexpectedSuccesses':0,'exitCode':0,'sourceFixtureOnly':True,'runtimeAcceptance':False}).encode()
   with mock.patch.object(m,'fetch_ref',return_value=(expected,{})) as fetch,mock.patch.object(m,'checked_module',return_value=q),mock.patch.object(m,'provider',return_value=({},{})),mock.patch.object(m,'status_zero'),mock.patch.object(m,'object_from_build',side_effect=obj):
    REAL_EXECUTOR(self.recipe,self.qid,self.repo,self.run,'gcloud',lambda *a:'fixed')
@@ -318,9 +319,9 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
   objects[base+'owner-counts.json']=enc({'kind':'runtime-owner-source-check-v1','reader':5,'comparison':8,'invariant':7,'boundaries':12,'finalCapture':4,'skipped':0,'todo':0,'runtimeAcceptance':False});objects[base+'owner-sealed-generation.txt']=b'10';objects[ob+'private/owner-originals.sealed.json']=b'synthetic encrypted witness'
   eb='gs://veyviz-staging-release-evidence/release-evidence/i5-current-executor-qualification/'+self.qid+'/'
   for n in ['retention.status','i5-executor-q-meta/run.status','i5-executor-q-meta/fixture-cleanup.status']:objects[eb+n]=b'0'
-  for name,count in [('q-factory',9),('q-baseline',8),('q-outer',17),('q-legacy',13),('q-assets',7)]:
+  for name,count in [('q-factory',9),('q-baseline',8),('q-outer',18),('q-legacy',13),('q-assets',7)]:
    objects[eb+'i5-executor-q/'+name+'.status']=b'0';objects[eb+'i5-executor-q/'+name+'.json']=enc({'kind':'i5-executor-source-stage-v1','stage':name,'tests':count,'expected':count,'failures':0,'errors':0,'skipped':0,'expectedFailures':0,'unexpectedSuccesses':0,'exitCode':0,'sourceFixtureOnly':True,'runtimeAcceptance':False})
-  objects[eb+'i5-executor-q/summary.json']=enc({'kind':'i5-executor-source-summary-v1','factory':9,'baseline':8,'outer':17,'legacy':13,'assets':7,'tests':54,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0})
+  objects[eb+'i5-executor-q/summary.json']=enc({'kind':'i5-executor-source-summary-v1','factory':9,'baseline':8,'outer':18,'legacy':13,'assets':7,'tests':55,'skipped':0,'sourceFixtureOnly':True,'runtimeAcceptance':False,'exitCode':0})
   def expand(value,bid,source,substitutions):
    import re
    if isinstance(value,str):
@@ -375,4 +376,28 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
   raw=json.dumps(self.inner,sort_keys=True,separators=(',',':')).encode();objects[self.recipe['admission']['uri']]=raw;self.recipe['admission']['sha256']=hashlib.sha256(raw).hexdigest();self.recipe['admission']['bytes']=len(raw)
   with self.assertRaisesRegex(ValueError,'I5_FACTORY_OWNER_QUALIFICATION_REQUIRED'):validate()
 
+ def test_parallel_evidence_reads_are_bounded_complete_and_fail_closed(self):
+  import base64,threading
+  prefix='gs://veyviz-staging-release-evidence/evidence/'
+  names=[f'item-{i}' for i in range(8)]
+  bodies={name:('content-'+name).encode() for name in names}
+  native={'startTime':'2026-11-07T00:00:00Z','finishTime':'2026-11-07T00:10:00Z'}
+  lock=threading.Lock();barrier=threading.Barrier(4,timeout=10);state={'active':0,'peak':0,'starts':0,'bad':None};seen=[]
+  def run(args):
+   uri=next(x for x in args if x.startswith('gs://'));name=uri.split('/')[-1].split('#')[0];body=bodies[name]
+   if 'describe' in args:
+    with lock:
+     state['active']+=1;state['starts']+=1;state['peak']=max(state['peak'],state['active']);first=state['starts']<=4;seen.append(('describe',name))
+    if first:barrier.wait()
+    return json.dumps({'generation':'123','bucket':'veyviz-staging-release-evidence','name':'evidence/'+name,'size':len(body),'md5_hash':base64.b64encode(hashlib.md5(body).digest()).decode(),'creation_time':'2026-11-07T00:05:00Z'}).encode()
+   self.assertIn('cat',args);self.assertTrue(uri.endswith('#123'))
+   with lock:
+    seen.append(('cat',name));state['active']-=1;bad=state['bad']==name
+   return b'tampered' if bad else body
+  result=m.read_evidence_objects(prefix,names,native,run,'gcloud')
+  self.assertEqual(result,bodies);self.assertEqual(list(result),names);self.assertEqual(state['peak'],4);self.assertEqual(state['active'],0)
+  self.assertCountEqual(seen,[(op,name) for name in names for op in ('describe','cat')])
+  state['bad']=names[2]
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_EVIDENCE_BYTES'):m.read_evidence_objects(prefix,names,native,run,'gcloud')
+  with self.assertRaisesRegex(ValueError,'I5_OUTER_EVIDENCE_SET_CHANGED'):m.read_evidence_objects(prefix,[names[0],names[0]],native,run,'gcloud')
 if __name__=='__main__':unittest.main()

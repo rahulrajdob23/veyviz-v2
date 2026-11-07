@@ -33,7 +33,7 @@ factory=load('executor_q_factory','tools/deploy/i5-original17/current-producer-r
 baseline=load('executor_q_baseline','tools/deploy/i5-original17/current-prerequisite-live-baseline.test.py')
 outer=load('executor_q_outer','tools/deploy/i5-original17/current-producer-outer-admission.test.py')
 bridge=load('executor_q_bridge','tools/deploy/mobile-csa-bridge-control.test.py')
-checks=[run('q-factory',factory,unittest.defaultTestLoader.loadTestsFromTestCase(factory.Factory),9),run('q-baseline',baseline,unittest.defaultTestLoader.loadTestsFromTestCase(baseline.LiveBaselineTests),8),run('q-outer',outer,unittest.defaultTestLoader.loadTestsFromTestCase(outer.CurrentProducerOuterAdmission),17)]
+checks=[run('q-factory',factory,unittest.defaultTestLoader.loadTestsFromTestCase(factory.Factory),9),run('q-baseline',baseline,unittest.defaultTestLoader.loadTestsFromTestCase(baseline.LiveBaselineTests),8),run('q-outer',outer,unittest.defaultTestLoader.loadTestsFromTestCase(outer.CurrentProducerOuterAdmission),18)]
 legacy=unittest.TestSuite()
 for name in ('test_i5_both_phases_submit_exact_request_once','test_i5_guard_index_and_unqualified_plan_changes_refuse','test_i5_admission_cannot_spend_recovery_reserve','test_regional_i5_common_admission_rejects_wrong_location','test_i5_request_extra_step_or_secret_refused','test_i5_actual_ledger_provider_and_input_pins','test_i5_gateway_baseline_and_scope_refused_from_valid_floor','test_i5_full_suite_fixture_closure_and_tamper_refusal'):
     legacy.addTest(bridge.I5TwoPhaseCapsuleTests(name))
