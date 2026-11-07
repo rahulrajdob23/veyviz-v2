@@ -127,6 +127,11 @@ def validate_journal_scope(inputs,run_id):
  path=Path(inputs['admissionPath']);base=Path('C:/secure/veyviz-tool-958-private')
  require(path.is_file() and not path.is_symlink() and path.parent.is_dir() and not path.parent.is_symlink() and (base/'i5-current-prerequisite').is_dir() and not (base/'i5-current-prerequisite').is_symlink() and base.is_dir() and not base.is_symlink(),'I5_OUTER_JOURNAL_OWNER_CHANGED')
  require(PureWindowsPath(str(path.resolve()))==expected,'I5_OUTER_JOURNAL_OWNER_CHANGED')
+def validate_lease(admission,now):
+ issued,start,complete=[stamp(admission[k]) for k in ['issuedAt','startNotAfter','completeNotAfter']]
+ require(issued<=now<start<complete and datetime.timedelta(0)<start-issued<=datetime.timedelta(seconds=930) and complete-issued<=datetime.timedelta(seconds=14400) and complete-now>=datetime.timedelta(seconds=8670),'I5_OUTER_LEASE_CHANGED')
+ return complete
+
 def validate_outer(inputs,admission,repo,now,run,gcloud,wrapper,dispatcher,control,steps_hash):
  fields=set('kind effectType project region canonicalEntryPoint rootReviewed runtimeEffectsAuthorized cloudRequest executorSourceRevision expectedOperatorAccount wrapperSha256 dispatcherSha256 controlSha256 issuedAt startNotAfter completeNotAfter source buildServiceAccount soleHelmEffectOwner noParallelBootstrapOrManualWriter noAutomaticRetry providerEffectsAuthorized phoneEffectsAuthorized sendAuthorized recipe qualification'.split())
  require(type(admission) is dict and set(admission)==fields and admission['kind']==KIND and admission['effectType']==EFFECT,'I5_OUTER_ADMISSION_KIND')
@@ -138,8 +143,7 @@ def validate_outer(inputs,admission,repo,now,run,gcloud,wrapper,dispatcher,contr
  require(run(['git','-C',str(repo),'rev-parse','HEAD']).decode().strip()==revision and run(['git','-C',str(repo),'rev-parse','HEAD^{tree}']).decode().strip()==recipe['executorTree'] and run(['git','-C',str(repo),'status','--porcelain'])==b'','I5_OUTER_EXECUTOR_CHANGED')
  for key,relative in [('wrapperSha256',wrapper),('dispatcherSha256',dispatcher),('controlSha256',control)]:
   path=Path(repo)/relative;require(path.is_file() and not path.is_symlink() and path.read_bytes()==run(['git','-C',str(repo),'show',revision+':'+relative]) and sha(path.read_bytes())==admission[key],'I5_OUTER_CONTROL_CHANGED')
- issued,start,complete=[stamp(admission[k]) for k in ['issuedAt','startNotAfter','completeNotAfter']]
- require(issued<=now<start<complete and datetime.timedelta(0)<start-issued<=datetime.timedelta(seconds=930) and complete-issued<=datetime.timedelta(seconds=14400) and complete-now>=datetime.timedelta(seconds=8670),'I5_OUTER_LEASE_CHANGED')
+ complete=validate_lease(admission,now)
  prefix='gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/'+run_id+'/'
  require(admission['cloudRequest']=={k:inputs[k] for k in ['uri','generation','sha256']} and inputs['uri']==prefix+'request.json' and re.fullmatch('[1-9][0-9]*',inputs['generation']) and re.fullmatch('[a-f0-9]{64}',inputs['sha256']),'I5_OUTER_REQUEST_PIN_CHANGED')
  meta=parsed(run([gcloud,'storage','objects','describe',inputs['uri']+'#'+inputs['generation'],'--format=json','--project=veyviz-staging']))
