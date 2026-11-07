@@ -103,7 +103,7 @@ import {HealthCoverageEvaluationDispatcher} from './health-coverage-evaluation-d
 import {NotificationRuntime} from './notification-runtime';
 import {LedgerDeadlineRegistrationDispatcher} from './ledger-deadline-registration-dispatcher';
 import {LedgerDeadlineEvaluationDispatcher} from './ledger-deadline-evaluation-dispatcher';
-import {AlertsLedgerFactsService} from '../services/alerts-ledger-facts.service';
+import {AlertsLedgerFactsService,LedgerFactSchema} from '../services/alerts-ledger-facts.service';
 import {AlertsTriageService} from '../services/alerts-triage.service';
 import {OperationsLedgerDomainService} from '../../../operations-ledger/src/domain/operations-ledger-domain.service';
 import {LedgerFactDispatcher} from '../../../operations-ledger/src/services/ledger-fact-dispatcher';
@@ -155,7 +155,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(ping.ok!==1)throw new Error('fixture_native_ping_failed');
     driverSessionSpies.set(connection,jest.spyOn(connection,'startSession').mockImplementation(async options=>client.startSession(options)));
   }
-  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration'|'ledger-resolve'|'duration-timer'|'resolution-resolve'|'staff-resolution-resolve'|'direct-resolution-resolve',value:unknown){
+  function capturePrivateFixtureDiagnostic(name:'dispatch'|'health'|'provider'|'visit-resolve'|'timer-case'|'timer-slot'|'ledger-evaluation'|'resolution-horizon'|'duration'|'ledger-resolve'|'duration-timer'|'resolution-resolve'|'staff-resolution-resolve'|'direct-resolution-resolve'|'staff-two-closure',value:unknown){
     if(process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC!=='true')return;
     const id=process.env.BUILD_ID,root='/run/veyviz-private/capture-predicate-owner',marker=root+'/owner';
     if(!id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new Error('fixture_private_capture_unavailable');
@@ -1574,6 +1574,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const actualValidator=new ResponsePolicyFollowUpAuthorizer(read as never),validate=ResponsePolicyFollowUpAuthorizer.prototype.validate,config=ResponsePolicyFollowUpAuthorizer.prototype.validateConfigurator;
     const validateSpy=jest.spyOn(ResponsePolicyFollowUpAuthorizer.prototype,'validate').mockImplementation(policy=>validate.call(actualValidator,policy));
     const configSpy=jest.spyOn(ResponsePolicyFollowUpAuthorizer.prototype,'validateConfigurator').mockImplementation((policy,actorId)=>config.call(actualValidator,policy,actorId));
+    const probing=variant==='verify_two_sources'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true',witness:{receiver:string[];closure:Array<{outcome:string;matchingAttempts:number|null}>;verification:string[];capture:string[];probeUnavailable:boolean}={receiver:[],closure:[],verification:[],capture:[],probeUnavailable:false};
+    const diagnosticCode=(error:unknown)=>{try{const d=error&&typeof error==='object'?Object.getOwnPropertyDescriptor(error,'message'):undefined,value=d&&'value'in d?d.value:undefined;
+      return typeof value==='string'&&['INVALID_LEDGER_FACT','LEDGER_FACT_CAMERA_CONFLICT','LEDGER_FACT_OPENING_CONFLICT','LEDGER_FACT_JOURNAL_CONFLICT','LEDGER_TASK_TRANSITION_CONFLICT','response_policy_task_assignment_pending','response_policy_resolution_unavailable','prepared_policy_progress_unavailable','response_policy_result_unavailable','response_policy_task_receipt_unavailable'].includes(value)?value:'other';}catch{return 'other';}};
+    const captureLedger=PolicyResolutionCapture.prototype.captureLedger;let captureSpy:jest.SpyInstance|undefined;
+    if(probing)try{captureSpy=jest.spyOn(PolicyResolutionCapture.prototype,'captureLedger').mockImplementation(async function(this:PolicyResolutionCapture,...args:Parameters<PolicyResolutionCapture['captureLedger']>){
+      try{const result=await captureLedger.apply(this,args);witness.capture.push('returned');return result;}catch(error){witness.capture.push('threw:'+diagnosticCode(error));throw error;}});}catch{witness.probeUnavailable=true;}
     try{
       staffResolutionMode=true;await (variant==='verify_two_sources'?setup('named_location','occurrence','cross_camera',false,true):setup('named_location','duration','resolution'));
       if(!resolutionCapability)throw new Error('fixture_resolution_capability_missing');
@@ -1627,16 +1633,26 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       expect(assignedEvent.task.dueAt.getTime()-assignedEvent.lastUpdatedAt.getTime()).toBe(60000);
       expect(await audits.countDocuments({tenantId,entityId:'staff-ledger-event',action:'task.assign'})).toBe(1);
       tokenDir=mkdtempSync(join(tmpdir(),'i3-ledger-token-'));writeFileSync(join(tokenDir,'token'),'fixture-ledger-token');process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE=join(tokenDir,'token');process.env.LEDGER_FACT_RESERVATIONS_ENABLED='true';
-      const receiver=new AlertsLedgerFactsService(materializer,new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never),workspace,
-        new ResponsePolicyTaskClosureOwner(connection,resolutionCapability));
+      const closure=new ResponsePolicyTaskClosureOwner(connection,resolutionCapability),receiver=new AlertsLedgerFactsService(materializer,new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never),workspace,closure);
+      const receiverOriginal=receiver.accept.bind(receiver),closureOriginal=closure.acceptInSession.bind(closure),verification=Reflect.get(closure,'verify') as import('../response-policy/response-policy-task-verification.owner').ResponsePolicyTaskVerificationOwner,verificationOriginal=verification.currentInSession.bind(verification);
+      const observerSpies:jest.SpyInstance[]=[];
+      if(probing){
+        try{observerSpies.push(jest.spyOn(receiver,'accept').mockImplementation(async value=>{const parsed=LedgerFactSchema.safeParse(value),label=parsed.success&&parsed.data.action==='verify'?'verify':'other';
+          try{const result=await receiverOriginal(value);witness.receiver.push(label+':accepted');return result;}catch(error){witness.receiver.push(label+':threw:'+diagnosticCode(error));throw error;}}));}catch{witness.probeUnavailable=true;}
+        try{observerSpies.push(jest.spyOn(closure,'acceptInSession').mockImplementation(async(session,value)=>{let matchingAttempts:number|null=null;try{const parsed=LedgerFactSchema.safeParse(value);
+          if(parsed.success&&parsed.data.action==='verify'&&parsed.data.taskTransition)matchingAttempts=await rows().countDocuments({tenantId:parsed.data.tenantId,kind:'staff-follow-up-attempt','data.event.incidentId':parsed.data.incidentId,'data.event.registryId':parsed.data.registryId??parsed.data.cameraId,'data.event.openingAlertId':parsed.data.opening.openingAlertId,'data.event.sourceEventId':parsed.data.opening.sourceEventId}).session(session).exec();}catch{witness.probeUnavailable=true;}
+          try{await closureOriginal(session,value);witness.closure.push({outcome:'returned',matchingAttempts});}catch(error){witness.closure.push({outcome:'threw:'+diagnosticCode(error),matchingAttempts});throw error;}}));}catch{witness.probeUnavailable=true;}
+        try{observerSpies.push(jest.spyOn(verification,'currentInSession').mockImplementation(async(...args)=>{try{const result=await verificationOriginal(...args);witness.verification.push(result?'proof':'null');return result;}catch(error){witness.verification.push('threw:'+diagnosticCode(error));throw error;}}));}catch{witness.probeUnavailable=true;}
+      }
       const sender=new LedgerFactDispatcher(outbox as never,projections as never);Reflect.set(sender,'client',{send:(_pattern:unknown,request:any)=>from((async()=>{receiver.authorizeLedgerFact(request.internalToken);return receiver.accept(request.body);})()),close:()=>undefined});
-      for(const [index,action] of (['accept','attend','resolve','verify'] as const).entries()){
+      try{for(const [index,action] of (['accept','attend','resolve','verify'] as const).entries()){
         await domain.taskAction({tenantId,eventId:'staff-ledger-event',commandId:`staff-${action}`,expectedVersion:2+index,action,actorId:action==='verify'?'fixture-verifier':'fixture-staff',actorRole:'supervisor',allowedCameraIds:[staffRegistry],
           ...(['resolve','verify'].includes(action)?{evidenceRefs:{recordingId:'recording'}}:{})});
         now=Math.max(now,new Date().getTime());for(let n=0;n<4;n++)await sender.dispatchOne(new Date(now+1000));
         if(action!=='verify')expect((await state()).status).toBe('active');
-      }
-      expect((await state()).status).toBe('closed');const verifiedRow=await outbox.findOne({tenantId,'envelope.action':'verify'}).lean().exec();
+      }}finally{for(const spy of observerSpies.reverse())spy.mockRestore();}
+      const closed=await state();if(probing&&closed.status!=='closed')try{capturePrivateFixtureDiagnostic('staff-two-closure',{kind:'staff-two-closure-witness-v1',...witness});}catch{/* Preserve the original assertion. */}
+      expect(closed.status).toBe('closed');const verifiedRow=await outbox.findOne({tenantId,'envelope.action':'verify'}).lean().exec();
       if(!verifiedRow?.ledgerFactDelivery?.body)throw new Error('fixture_verified_delivery_missing');await receiver.accept(verifiedRow.ledgerFactDelivery.body);
       const resolution=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'}).lean().exec())?.data);
       expect(resolution.resolution).toMatchObject({closureKind:'ledger',parentActionableId:stage.id});
@@ -1650,7 +1666,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(variant==='reopen_before_begin'?0:1);
       expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'})).toBe(1);
       await sender.onModuleDestroy();staff.onModuleDestroy();
-    }finally{validateSpy.mockRestore();configSpy.mockRestore();}
+    }finally{captureSpy?.mockRestore();validateSpy.mockRestore();configSpy.mockRestore();}
   },300000);
   it('wakes the original native duration case at its opening-bound deadline and retains one stage',async()=>{
     await setup('named_location','duration');const original=await state(),fact=original.facts[0],due=original.dueAt;
