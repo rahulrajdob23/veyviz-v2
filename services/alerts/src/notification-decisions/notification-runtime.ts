@@ -221,6 +221,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   healthEvaluationOwner(){return this.healthEvaluation;}
   predicateEvaluationOwner(){return this.predicateEvaluation;}
   healthSourceOwner():Pick<MongoNotificationSourceOwner,'readCurrentInSession'>{return this.source;}
+  publishWatchlistClassification(event:import('../workflow/alerts-outbox.store').ClaimedAlertCreatedWorkflowEvent,receipt:unknown){return this.source.publishWatchlistClassification(event,receipt);}
   onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:3000,maxIdleIntervalMs:30000},async()=>{
     const turn=this.recoveryTurn++%(this.providerExecution?4:3);
     try{

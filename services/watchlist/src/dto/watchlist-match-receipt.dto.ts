@@ -9,3 +9,8 @@ export function watchlistClassificationHash(tenantId:string,classification:z.inf
  const c=WatchlistAlertMatchProjectionSchema.parse(classification);
  return createHash('sha256').update(JSON.stringify(['watchlist.classification.v1',tenantId,c.alertId,c.watchlistPersonId,c.cameraResourceId,c.occurredAt,c.matchScore,c.thresholdApplied,c.thresholdSource,c.decision,c.profileRevision??null,c.matcherVersion??null,c.evidenceState])).digest('hex');
 }
+
+/** Stable identity for the owner's classification event; this is not camera timing evidence. */
+export function watchlistClassificationOccurrenceId(tenantId:string,alertId:string,classificationHash:string){
+ return `watchlist-classification:${createHash('sha256').update(JSON.stringify([tenantId,alertId,classificationHash])).digest('hex')}`;
+}

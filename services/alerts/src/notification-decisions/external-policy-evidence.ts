@@ -50,6 +50,11 @@ export class ExternalPolicyFactAdapter {
   async inspect(reference:string,rawPolicy:ResponsePolicyV1):Promise<Held|Prepared>{
     const policy=ResponsePolicyV1Schema.safeParse(rawPolicy);if(!policy.success||!ref.safeParse(reference).success)return {status:'held',reason:'external_scope_unavailable'};
     try{
+      const row=await this.records.findOne({tenantId:policy.data.tenantId,policyId:sourceControlPolicyId(policy.data.tenantId),kind:SOURCE_FACT_KIND,key:reference}).lean().exec();
+      const candidate=SourceFactRecordSchema.safeParse(row?.data);
+      if(candidate.success&&candidate.data.fact.origin){if(!policy.data.selectors.some(selector=>selector.kind==='external_alert'&&selector.registryIds.includes(candidate.data.fact.registryId)))return {status:'held',reason:'external_scope_unavailable'};const sourceRef=actionableReference(candidate.data.fact);
+        if(sourceRef.kind!=='source_actionable'||!await this.sources.current(sourceRef,this.clock()))return {status:'held',reason:'external_source_unavailable'};
+        return {status:'held',reason:'external_source_time_unavailable'};}
       const retained=await this.snapshot(policy.data.tenantId,reference);if(!retained)return {status:'held',reason:'external_source_unavailable'};
       const source=retained.source,selectors=policy.data.selectors.filter(selector=>selector.kind==='external_alert'&&selector.registryIds.includes(source.registryId));
       if(!selectors.length)return {status:'held',reason:'external_scope_unavailable'};

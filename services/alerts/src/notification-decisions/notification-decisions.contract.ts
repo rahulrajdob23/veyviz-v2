@@ -12,20 +12,25 @@ export const ActionableFactSchema:z.ZodType<ActionableFact>=z.object({id:ref,ten
   if((value.kind==='resolution')!==!!value.resolution||value.resolution&&value.occurredAt!==value.resolution.closedAt)
     ctx.addIssue({code:'custom',message:'resolution must bind its exact closure'});
 });
+export const WatchlistClassificationOriginSchema=z.object({kind:z.literal('watchlist_classification'),receiptHash:hash,classificationOccurrenceId:ref,
+  classificationRecordedAt:z.string().datetime(),timeAuthority:z.literal('watchlist_server_wall_unverified'),parentAlertId:ref,parentAlertHash:hash,
+  parentIncidentId:ref,parentJournalRevision:integer.positive()}).strict();
 export const SourceActionableV1Schema=z.object({contractVersion:z.literal('alerts.source-actionable.v1'),id:ref,tenantId:ref,registryId:ref,eventId:ref,
   incidentId:ref,typeKey:ref,severity:z.enum(['low','medium','high','critical']),occurredAt:integer,edge:z.enum(['group_open','exact_type']),
-  causalActionId:ref,sourceRevision:integer.positive(),routingAuthorityRef:ref,routingRevision:integer.positive()}).strict();
+  causalActionId:ref,sourceRevision:integer.positive(),routingAuthorityRef:ref,routingRevision:integer.positive(),origin:WatchlistClassificationOriginSchema.optional()}).strict().refine(value=>
+  !value.origin||value.edge==='exact_type'&&value.eventId===value.origin.classificationOccurrenceId&&value.incidentId===value.origin.parentIncidentId&&
+  value.sourceRevision===value.origin.parentJournalRevision&&value.occurredAt===Date.parse(value.origin.classificationRecordedAt),'classification occurrence must bind its actual parent and owner-recorded time');
 export type SourceActionableFact=z.infer<typeof SourceActionableV1Schema>;
 export const OwnerActionableSchema=z.union([ActionableFactSchema,SourceActionableV1Schema]);
 export type OwnerActionableFact=ActionableFact|SourceActionableFact;
 export const ActionableReferenceSchema=z.discriminatedUnion('kind',[
   z.object({kind:z.literal('i3_actionable'),tenantId:ref,policyId:ref,id:ref,hash}).strict(),
-  z.object({kind:z.literal('source_actionable'),contractVersion:z.literal('alerts.source-actionable.v1'),tenantId:ref,registryId:ref,id:ref,hash}).strict(),
+  z.object({kind:z.literal('source_actionable'),contractVersion:z.literal('alerts.source-actionable.v1'),tenantId:ref,registryId:ref,id:ref,hash,originKind:z.literal('watchlist_classification').optional()}).strict(),
 ]);
 export type ActionableReference=z.infer<typeof ActionableReferenceSchema>;
 export type SourceActionableReference=Extract<ActionableReference,{kind:'source_actionable'}>;
 export const actionableReference=(fact:OwnerActionableFact):ActionableReference=>'contractVersion' in fact?
-  {kind:'source_actionable',contractVersion:fact.contractVersion,tenantId:fact.tenantId,registryId:fact.registryId,id:fact.id,hash:ruleEpisodeHash(fact)}:
+  {kind:'source_actionable',contractVersion:fact.contractVersion,tenantId:fact.tenantId,registryId:fact.registryId,id:fact.id,hash:ruleEpisodeHash(fact),...(fact.origin?{originKind:fact.origin.kind}:{})}:
   {kind:'i3_actionable',tenantId:fact.tenantId,policyId:fact.policyId,id:fact.id,hash:ruleEpisodeHash(fact)};
 export const ownerReferenceKey=(value:ActionableReference)=>ruleEpisodeHash([value.kind,value.tenantId,
   value.kind==='i3_actionable'?value.policyId:value.registryId,value.id]);
