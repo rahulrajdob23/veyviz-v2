@@ -60,7 +60,7 @@ class CentralImageContractTests(unittest.TestCase):
         result = m.verify_image(service, image, role, self.executor, self.executor, run, 'gcloud', self.folder)
         self.assertEqual(result, provider)
         self.assertEqual(calls, [['gcloud', 'builds', 'describe', image['qualifiedBuildId'],
-                                 '--project=veyviz-staging', '--region=global', '--format=json']])
+                                 '--project=veyviz-staging', '--region=' + role['region'], '--format=json']])
 
     def test_all_ten_literal_recipes_accept_their_declared_source_without_executor_substitution(self):
         roles = self.contract['roles']
