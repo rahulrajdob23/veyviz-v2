@@ -1552,7 +1552,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     delivery.onModuleDestroy();evaluation.onModuleDestroy();
   },240000);
   /** Real Alerts staff dispatcher, Ledger domain/outbox and verification receiver; IAM and provider are explicit fixture boundaries. */
-  it.each(['verify','reopen_before_begin','verify_two_sources'] as const)('joins actual staff assignment and verify through %s',async variant=>{
+  it.each(['verify','reopen_before_begin','verify_two_sources','verify_two_sources_stale_a','verify_two_sources_stale_b'] as const)('joins actual staff assignment and verify through %s',async variant=>{
+    const twoSources=variant==='verify_two_sources'||variant==='verify_two_sources_stale_a'||variant==='verify_two_sources_stale_b';
     ledgerDbName=`i3_ledger_join_${randomUUID().replaceAll('-','')}`;ledgerConnection=await createConnection(uri!,{dbName:ledgerDbName}).asPromise();await useOwnedDriverSessions(ledgerConnection,ledgerDbName,/^i3_ledger_join_[a-f0-9]{32}$/);const l=ledgerConnection;
     await l.model(OperationsLedgerEventEntity.name,OperationsLedgerEventSchema).createIndexes();await l.model(OperationsLedgerOutboxEventEntity.name,OperationsLedgerOutboxEventSchema).createIndexes();
     await l.model(OperationsLedgerSettingsEntity.name,OperationsLedgerSettingsSchema).createIndexes();await l.model(OperationsAuditLogEntity.name,OperationsAuditLogSchema).createIndexes();
@@ -1566,7 +1567,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       escalationModel:escalations,workflows,escalationRoleActive:jest.fn().mockResolvedValue(true),staffAssigneesEligible:jest.fn().mockResolvedValue(true)}) as OperationsLedgerDomainService;
     const actions=['assign','accept','attend','resolve','verify','reopen'],taskPolicy={revision:'r1',attendanceDueMs:60000,escalationRoleId:'supervisor',
       transitionRoles:Object.fromEntries(actions.map(action=>[action,['supervisor']])),evidenceKinds:Object.fromEntries(actions.map(action=>[action,['recordingId']]))};
-    await domain.writeTaskPolicy({tenantId,actorId:'fixture-admin',actorRole:'supervisor',commandId:'staff-policy',expectedRevision:null,workflowId:'north',name:'North',cameraIds:variant==='verify_two_sources'?[registryId,'resource-b']:[registryId],allowedCameraIds:variant==='verify_two_sources'?[registryId,'resource-b']:[registryId],policy:taskPolicy});
+    await domain.writeTaskPolicy({tenantId,actorId:'fixture-admin',actorRole:'supervisor',commandId:'staff-policy',expectedRevision:null,workflowId:'north',name:'North',cameraIds:twoSources?[registryId,'resource-b']:[registryId],allowedCameraIds:twoSources?[registryId,'resource-b']:[registryId],policy:taskPolicy});
     let deniedStaffCamera:string|undefined;
     const read=async(ownerName:string,command:string,tenant:string,body:any)=>{if(ownerName==='ledger')return domain.readStaffWorkflow(tenant,body);
       if(deniedStaffCamera&&command==='iam.permissions.resolve'&&body.context?.cameraId===deniedStaffCamera)return {data:[]};
@@ -1576,17 +1577,17 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const actualValidator=new ResponsePolicyFollowUpAuthorizer(read as never),validate=ResponsePolicyFollowUpAuthorizer.prototype.validate,config=ResponsePolicyFollowUpAuthorizer.prototype.validateConfigurator;
     const validateSpy=jest.spyOn(ResponsePolicyFollowUpAuthorizer.prototype,'validate').mockImplementation(policy=>validate.call(actualValidator,policy));
     const configSpy=jest.spyOn(ResponsePolicyFollowUpAuthorizer.prototype,'validateConfigurator').mockImplementation((policy,actorId)=>config.call(actualValidator,policy,actorId));
-    const probing=variant==='verify_two_sources'&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true',witness:{receiver:string[];closure:Array<{outcome:string;matchingAttempts:number|null}>;verification:string[];capture:string[];probeUnavailable:boolean}={receiver:[],closure:[],verification:[],capture:[],probeUnavailable:false};
+    const probing=twoSources&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true',witness:{receiver:string[];closure:Array<{outcome:string;matchingAttempts:number|null}>;verification:string[];capture:string[];probeUnavailable:boolean}={receiver:[],closure:[],verification:[],capture:[],probeUnavailable:false};
     const diagnosticCode=(error:unknown)=>{try{const d=error&&typeof error==='object'?Object.getOwnPropertyDescriptor(error,'message'):undefined,value=d&&'value'in d?d.value:undefined;
       return typeof value==='string'&&['INVALID_LEDGER_FACT','LEDGER_FACT_CAMERA_CONFLICT','LEDGER_FACT_OPENING_CONFLICT','LEDGER_FACT_JOURNAL_CONFLICT','LEDGER_TASK_TRANSITION_CONFLICT','response_policy_task_assignment_pending','response_policy_resolution_unavailable','prepared_policy_progress_unavailable','response_policy_result_unavailable','response_policy_task_receipt_unavailable'].includes(value)?value:'other';}catch{return 'other';}};
     const captureLedger=PolicyResolutionCapture.prototype.captureLedger;let captureSpy:jest.SpyInstance|undefined;
     if(probing)try{captureSpy=jest.spyOn(PolicyResolutionCapture.prototype,'captureLedger').mockImplementation(async function(this:PolicyResolutionCapture,...args:Parameters<PolicyResolutionCapture['captureLedger']>){
       try{const result=await captureLedger.apply(this,args);witness.capture.push('returned');return result;}catch(error){witness.capture.push('threw:'+diagnosticCode(error));throw error;}});}catch{witness.probeUnavailable=true;}
     try{
-      staffResolutionMode=true;await (variant==='verify_two_sources'?setup('named_location','occurrence','cross_camera',false,true):setup('named_location','duration','resolution'));
+      staffResolutionMode=true;await (twoSources?setup('named_location','occurrence','cross_camera',false,true):setup('named_location','duration','resolution'));
       if(!resolutionCapability)throw new Error('fixture_resolution_capability_missing');
       let twoSourceStage:ReturnType<typeof ActionableFactSchema.parse>|undefined,staffRegistry=registryId,staffSourceEvent=opening.open.sourceEventId,staffOpeningAlertId=ruleEpisodeEventId(opening.open,'open'),staffSourceCauses:string[]=[];
-      if(variant==='verify_two_sources'){const first=await state(),firstSource=sourceOrigin.causalActionId,second=await nextOriginal(1020,'resource-b'),joined=await state();
+      if(twoSources){const first=await state(),firstSource=sourceOrigin.causalActionId,second=await nextOriginal(1020,'resource-b'),joined=await state();
         expect(joined.id).toBe(first.id);expect(joined.facts).toHaveLength(2);expect(second.origin.causalActionId).not.toBe(firstSource);staffRegistry='resource-b';staffSourceEvent=second.opening.open.sourceEventId;staffOpeningAlertId=second.eventId;staffSourceCauses=[firstSource,second.origin.causalActionId];
         twoSourceStage=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);}
       const incident=(await state()).facts.find(f=>f.kind==='rule'&&f.registryId===staffRegistry)?.incidentId;if(!incident)throw new Error('fixture_native_parent_missing');
@@ -1609,7 +1610,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'response-result-history',key:stage.id})).toBe(1);
       expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'response-result-decision',key:stage.id})).toBe(1);
       const staff=new ResponsePolicyStaffOutboxDispatcher(alertsOutbox,materializer,connection,runtime,{healthSourceOwner:()=>source} as unknown as NotificationRuntime);
-      if(variant==='verify_two_sources'){
+      if(twoSources){
         const event=staffNotice.payload as Parameters<typeof readCurrentStaffDecision>[1],anchorReader=(tx:import('../response-policy/response-policy.contract').PolicyTransaction,actionable:import('../response-policy/response-policy.contract').ActionableFact)=>staffSourceAnchor(connection,source,tx,actionable);
         const valid=async()=>expect(await readCurrentStaffDecision(store,event,anchorReader)).toMatchObject({policyId:selected.policyId}),
           invalid=()=>beginStaffDecision(store,event,materializer,actualValidator,Reflect.get(staff,'workspace'),runtime,anchorReader);
@@ -1628,7 +1629,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       let firstAssignment:Awaited<ReturnType<OperationsLedgerDomainService['assignStaffTask']>>|undefined,assignmentCalls=0;
       Reflect.set(Reflect.get(staff,'dispatcher'),'send',async(_owner:unknown,_command:unknown,tenant:string,body:any)=>{
         assignmentCalls++;const result=await domain.assignStaffTask(tenant,body);if(firstAssignment)expect(result).toEqual(firstAssignment);else firstAssignment=structuredClone(result);return result;});
-      if(variant==='verify_two_sources'){
+      if(twoSources){
         const stateBefore=await state(),incidentA=stateBefore.facts.find(f=>f.kind==='rule'&&f.registryId===registryId)?.incidentId,incidentB=stateBefore.facts.find(f=>f.kind==='rule'&&f.registryId==='resource-b')?.incidentId;
         if(!incidentA||!incidentB)throw new Error('fixture_staff_incident_missing');
         const retainedDecision=ResponsePolicyResultV1Schema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'response-result-decision',key:stage.id}).lean().exec())?.data);
@@ -1658,7 +1659,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         const retry=await staffRows.findOne({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id}).lean().exec();
         if(!retry?.nextAttemptAt)throw new Error('fixture_staff_retry_missing');expect((await staff.dispatchDue(retry.nextAttemptAt)).publishedCount).toBe(1);
       }else expect((await staff.dispatchDue()).publishedCount).toBe(1);
-      expect((await staff.dispatchDue()).publishedCount).toBe(0);if(variant==='verify_two_sources')expect(assignmentCalls).toBe(2);expect(await staffRows.countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id})).toBe(1);
+      expect((await staff.dispatchDue()).publishedCount).toBe(0);if(twoSources)expect(assignmentCalls).toBe(2);expect(await staffRows.countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id})).toBe(1);
       const assigned=await rows().findOne({tenantId,policyId:selected.policyId,kind:'staff-follow-up-receipt',key:stage.id}).lean().exec();
       if(!assigned)throw new Error('fixture_staff_assignment_receipt_missing');expect(assigned.data).toMatchObject({eventId:'staff-ledger-event',state:'assigned'});expect(assigned.data).toEqual(firstAssignment);
       const assignedEvent=await l.model<OperationsLedgerEventEntity>(OperationsLedgerEventEntity.name).findOne({tenantId,id:'staff-ledger-event'}).lean().exec();
@@ -1666,7 +1667,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       expect(assignedEvent.task.dueAt.getTime()-assignedEvent.lastUpdatedAt.getTime()).toBe(60000);
       expect(await audits.countDocuments({tenantId,entityId:'staff-ledger-event',action:'task.assign'})).toBe(1);
       let closureNoticeBaseline=0;
-      if(variant==='verify_two_sources'){
+      if(twoSources){
         const copies=await rows().find({tenantId,policyId:selected.policyId,kind:'incident-response',key:{$in:stage.incidentIds.map(id=>policyHash([id,stage.caseId,stage.stageId]))}}).lean().exec();
         expect(copies).toHaveLength(2);expect(copies.map(row=>row.data.view.task)).toEqual([expect.objectContaining({id:'staff-ledger-event',state:'assigned'}),expect.objectContaining({id:'staff-ledger-event',state:'assigned'})]);
         expect(copies[0].data.view.task).toEqual(copies[1].data.view.task);
@@ -1693,7 +1694,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       }}finally{for(const spy of observerSpies.reverse())spy.mockRestore();}
       const closed=await state();if(probing&&closed.status!=='closed')try{capturePrivateFixtureDiagnostic('staff-two-closure',{kind:'staff-two-closure-witness-v1',...witness});}catch{/* Preserve the original assertion. */}
       expect(closed.status).toBe('closed');
-      if(variant==='verify_two_sources'){
+      if(twoSources){
         expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'response-result-history',key:policyHash([stage.id,closed.version,'closed'])})).toBe(1);
         expect(await staffRows.countDocuments({tenantId,eventType:'alerts.incident-response.changed.v1'})).toBe(closureNoticeBaseline+2);
       }
@@ -1703,7 +1704,38 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       expect(resolution.resolution).toMatchObject({closureKind:'ledger',parentActionableId:stage.id});
       expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'i4.resolution-progress-edge',key:resolution.id})).toBe(1);
       const transitionId=`policy-resolution:${ruleEpisodeHash([tenantId,resolution.id])}`,actual={version:1 as const,tenantId,causalActionId:transitionId,kind:'scheduled_transition' as const,transitionId,registryIds:resolution.registryIds};
-      const pinProbing=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'&&(variant==='verify'||variant==='verify_two_sources');
+      if(twoSources){
+        // These episodes are still active: retain real current owner checkpoints after the human workflow.
+        const closedHash=policyHash(await state()),resolutionHash=policyHash(resolution),sourceBefore=await rows().find({tenantId,kind:SOURCE_COMPLETION_KIND,key:{$in:staffSourceCauses}}).sort({key:1}).lean().exec();
+        expect(sourceBefore).toHaveLength(2);expect((await state()).status).toBe('closed');
+        const baseOffset=Math.max(now-start,15000),fresh=variant==='verify_two_sources_stale_a'?['resource-b']:variant==='verify_two_sources_stale_b'?[registryId]:[registryId,'resource-b'];
+        for(const [index,camera] of fresh.entries())await native.fresh(baseOffset+1+index*100,12,camera);
+        for(const camera of [registryId,'resource-b']){
+          const head=await native.model('MeasurementRuleCheckpoint').findOne({tenantId,registryId:camera,ruleId:'native-rule'}).lean().exec() as any;
+          const projection=await native.model('MeasurementConfigProjectionEntity').findOne({tenantId,registryId:camera}).lean().exec() as any;
+          const checkpoint=head?.checkpoint,rule=projection?.projection?.rules?.find((value:any)=>value.ruleId===checkpoint?.ruleId&&value.ruleRevisionId===checkpoint?.ruleRevisionId);
+          if(!head?.active||!checkpoint?.sources?.length||!rule?.evaluationPolicy)throw new Error('fixture_staff_checkpoint_missing');
+          const originalFact=closed.facts.find(value=>value.kind==='rule'&&value.registryId===camera);if(!originalFact||originalFact.kind!=='rule')throw new Error('fixture_staff_original_fact_missing');
+          expect(checkpoint.episodeId).toBe(originalFact.episodeId);expect(checkpoint.episodeState).toBe('active');
+          const freshness=await Promise.all(checkpoint.sources.map(async(source:any)=>{const inbox=await native.model('MeasurementInbox').findOne({tenantId,eventId:source.eventId,publisherId:source.publisherId,payloadHash:source.payloadHash}).lean().exec() as any;
+            const receipt=CaptureClockReceiptSchema.parse(inbox?.captureClockReceipt),binding=projection.projection.bindings.find((value:any)=>value.measurementBindingId===source.measurementBindingId);
+            if(!binding||receipt.capturedAt!==Date.parse(source.occurredAt))throw new Error('fixture_staff_capture_missing');
+            return receipt.capturedAt+Math.min(rule.evaluationPolicy.maxAgeMs,binding.freshnessThresholdSeconds*1000)>Date.now();}));
+          expect(freshness.every(Boolean)).toBe(fresh.includes(camera));
+        }
+        expect(policyHash(await state())).toBe(closedHash);
+        expect(policyHash(ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'}).lean().exec())?.data))).toBe(resolutionHash);
+        const sourceAfter=await rows().find({tenantId,kind:SOURCE_COMPLETION_KIND,key:{$in:staffSourceCauses}}).sort({key:1}).lean().exec();
+        expect(sourceAfter.map(row=>({key:row.key,data:row.data}))).toEqual(sourceBefore.map(row=>({key:row.key,data:row.data})));
+        if(variant!=='verify_two_sources'){
+          const beforeJobs=await jobs().countDocuments({tenantId}),send=jest.fn(async()=>({providerMessageId:'fixture-only-provider-id'}));
+          nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});
+          expect((await notifications.resolve(actual)).status).toBe('held');await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date(now));
+          expect(await jobs().countDocuments({tenantId})).toBe(beforeJobs);expect(send).not.toHaveBeenCalled();expect(policyHash(await state())).toBe(closedHash);
+          await sender.onModuleDestroy();staff.onModuleDestroy();return;
+        }
+      }
+      const pinProbing=process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true'&&(variant==='verify'||twoSources);
       const pinWitness:{probeUnavailable:boolean;acquires:Array<{heads:number|null;cuts:number|null;outcome:string;stack?:string}>;authorization:Array<{outcome:string;safe?:boolean;afterNow?:boolean;bounds?:Array<{assignmentExpired:boolean;configuredExpired:boolean;captureExpired:boolean;scheduleExpired:boolean;unknown:boolean}>;probeSlow?:boolean}>}={probeUnavailable:false,acquires:[],authorization:[]},pinRestores:Array<()=>void>=[];
       if(pinProbing){const writer=native.writer;
         for(const method of ['acquireRuleActionablePin','authorizeRuleActionablePin'] as const){
@@ -1713,7 +1745,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
               const startedAt=Date.now();
               try{const result=await Reflect.apply(original,this,args),observedAt=Date.now();
                 const item:{outcome:string;safe?:boolean;afterNow?:boolean;bounds?:Array<{assignmentExpired:boolean;configuredExpired:boolean;captureExpired:boolean;scheduleExpired:boolean;unknown:boolean}>;probeSlow?:boolean}={outcome:'returned',safe:Number.isSafeInteger(result),afterNow:typeof result==='number'&&result>observedAt};
-                if(variant==='verify_two_sources'&&typeof result==='number'&&result<=observedAt){const probeStart=process.hrtime.bigint();try{
+                if(twoSources&&typeof result==='number'&&result<=observedAt){const probeStart=process.hrtime.bigint();try{
                   const session=args[0] as ClientSession,operation=args[1] as {tenantId:string},heads=args[2] as Array<any>,bounds:NonNullable<typeof item.bounds>=[];
                   for(const checkpoint of heads){const row=await native.model('MeasurementConfigProjectionEntity').findOne({tenantId:operation.tenantId,registryId:checkpoint.registryId}).session(session).lean().exec() as any;
                     const rule=row?.projection?.rules?.find((value:any)=>value.ruleId===checkpoint.ruleId&&value.ruleRevisionId===checkpoint.ruleRevisionId),end=rule?firstScheduleEnd(rule,startedAt,startedAt+5000):undefined;
@@ -1740,9 +1772,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         }
       }
       let resolved:Awaited<ReturnType<NotificationDecisionsService['resolve']>>;
-      try{resolved=variant!=='reopen_before_begin'?await resolveWithWitness(actual,variant==='verify_two_sources'?'staff-two-resolution-resolve':'staff-resolution-resolve'):await notifications.resolve(actual);}
+      try{resolved=variant!=='reopen_before_begin'?await resolveWithWitness(actual,twoSources?'staff-two-resolution-resolve':'staff-resolution-resolve'):await notifications.resolve(actual);}
       finally{for(const restore of pinRestores.reverse())restore();}
-      if(pinProbing&&resolved.status!=='resolved')try{capturePrivateFixtureDiagnostic(variant==='verify_two_sources'?'staff-pin-two':'staff-pin-single',{kind:'staff-pin-witness-v1',...pinWitness});}catch{/* Preserve original assertion. */}
+      if(pinProbing&&resolved.status!=='resolved')try{capturePrivateFixtureDiagnostic(twoSources?'staff-pin-two':'staff-pin-single',{kind:'staff-pin-witness-v1',...pinWitness});}catch{/* Preserve original assertion. */}
       expect(resolved.status).toBe('resolved');await notifications.dispatch(actual);
       if(variant==='reopen_before_begin'){await domain.taskAction({tenantId,eventId:'staff-ledger-event',commandId:'staff-reopen',expectedVersion:6,action:'reopen',actorId:'fixture-staff',actorRole:'supervisor',allowedCameraIds:[registryId]});
         now=Math.max(now,new Date().getTime());for(let n=0;n<4;n++)await sender.dispatchOne(new Date(now+1000));}
