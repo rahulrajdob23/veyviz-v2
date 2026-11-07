@@ -51,6 +51,16 @@ gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-fina
 gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/provider.original.json#1793957839945621' "$$I5_SUCCESSOR_FIXTURES/provider.json" --project=veyviz-staging --quiet
 gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-final-ledger-dual/a105c302-25d6-4ddc-bea8-191f598bc34b/image-defaults.safe.json#1793957588966463' "$$I5_SUCCESSOR_FIXTURES/image-defaults.safe.json" --project=veyviz-staging --quiet
 printf '%s  %s\\n' 5dbee77f8a3c9dffa65ac61706ef6a3c7d229477635a8c20d0683ad4d427795e "$$I5_LEDGER_FIXTURES/provider.json" d0f4922f18db91f0b1a6111b6abd0437684d70359cdac17619ab94529bd169e5 "$$I5_LEDGER_FIXTURES/cloudbuild.frozen.json" 938f0c6e838cff5e29f76bda89265670bd6ed2d262d1b5be0702fafa3aa5e4d5 "$$I5_LEDGER_FIXTURES/source.tar.gz" 56e0c42bf391d78499713f0599f7fb16fa54e8291d4bf6a3014a9ffe1381fae7 "$$I5_SUCCESSOR_FIXTURES/image-build-request.original.json" 15ce10aef3a90caf5fd49da5ad1516dc889233d8560d45332bdddf40c2c9a5d8 "$$I5_SUCCESSOR_FIXTURES/provider.json" ccbd849ccfaaa56e4559467fe09e6f5f86b8d77c5cbd778f38440c9b87231fde "$$I5_SUCCESSOR_FIXTURES/image-defaults.safe.json" | sha256sum --check --strict
+export I5_OUTER_QUALIFICATION_FIXTURES="$$fixture/owner" I5_OWNER_QUALIFICATION_REQUEST="$$fixture/owner/request.json"
+mkdir -m 700 "$$I5_OUTER_QUALIFICATION_FIXTURES"
+gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/i5-prerequisite-8938e06c3a9c4b58981284e2a5496937/expected-indexes.json#1794060011480810' "$$I5_OUTER_QUALIFICATION_FIXTURES/expected-indexes.json" --project=veyviz-staging --quiet
+printf '%s  %s\\n' '22de521712fa8ca6eecce85c5ce0b9c80088ec28ac23eba858b37fb3f4f60724' "$$I5_OUTER_QUALIFICATION_FIXTURES/expected-indexes.json" | sha256sum --check --strict
+gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/i5-prerequisite-8938e06c3a9c4b58981284e2a5496937/prior-requests/b1ea1cc9-71bf-4da7-bc4b-f171b82a4a33.json#1794060025169877' "$$I5_OUTER_QUALIFICATION_FIXTURES/b1ea.request.json" --project=veyviz-staging --quiet
+printf '%s  %s\\n' '2e85c2bfa73e364ea6111438a62d97ecea158b83aba91e75dfb01327a545fabb' "$$I5_OUTER_QUALIFICATION_FIXTURES/b1ea.request.json" | sha256sum --check --strict
+gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-current-prerequisite/i5-prerequisite-8938e06c3a9c4b58981284e2a5496937/prior-requests/e617492a-55e6-4134-aa11-5c50052b328a.json#1794060054351750' "$$I5_OUTER_QUALIFICATION_FIXTURES/e617.request.json" --project=veyviz-staging --quiet
+printf '%s  %s\\n' 'e17330097c825703f95fa30f6d2920b9a76dcd140c1cc83fc9f721fcb29ae8b9' "$$I5_OUTER_QUALIFICATION_FIXTURES/e617.request.json" | sha256sum --check --strict
+gcloud storage cp 'gs://veyviz-staging-release-evidence/release-evidence/i5-runtime-owner-1a68-source/76f6c155-42a7-483a-aee2-ac6c57461755/fixture-inputs/request-4a1ed0370e8c2378b76189481ebc9e5f18620e6f3b7c7057ec204b2d8a028fd2.json#1794069308695362' "$$I5_OUTER_QUALIFICATION_FIXTURES/request.json" --project=veyviz-staging --quiet
+printf '%s  %s\\n' '4a1ed0370e8c2378b76189481ebc9e5f18620e6f3b7c7057ec204b2d8a028fd2' "$$I5_OUTER_QUALIFICATION_FIXTURES/request.json" | sha256sum --check --strict
 timeout --signal=TERM --kill-after=10s 900s bash tools/deploy/i5-original17/current-producer-executor-q.sh
 ) > /workspace/artifacts/i5-executor-q-meta/run.log 2>&1
 rc=$$?
@@ -83,14 +93,14 @@ exit 0
     gate='''node - <<'JS'
 const fs=require('node:fs'),a=require('node:assert/strict'),m='/workspace/artifacts/i5-executor-q-meta/',p='/workspace/artifacts/i5-executor-q/';
 a.equal(fs.readFileSync(m+'run.status','utf8'),'0');a.equal(fs.readFileSync(m+'fixture-cleanup.status','utf8'),'0');a.equal(fs.readFileSync('/workspace/artifacts/i5-executor-retain.status','utf8'),'0');
-for(const [name,count] of [['q-factory',9],['q-baseline',8],['q-outer',14],['q-legacy',13],['q-assets',7]]){
+for(const [name,count] of [['q-factory',9],['q-baseline',8],['q-outer',17],['q-legacy',13],['q-assets',7]]){
  const value=JSON.parse(fs.readFileSync(p+name+'.json'));
  a.equal(value.kind,'i5-executor-source-stage-v1');a.equal(value.stage,name);a.equal(value.tests,count);a.equal(value.expected,count);
  for(const key of ['failures','errors','skipped','expectedFailures','unexpectedSuccesses','exitCode'])a.equal(value[key],0);
  a.equal(value.sourceFixtureOnly,true);a.equal(value.runtimeAcceptance,false);a.equal(fs.readFileSync(p+name+'.status','utf8'),'0');
 }
 const value=JSON.parse(fs.readFileSync(p+'summary.json'));
-a.deepEqual(value,{kind:'i5-executor-source-summary-v1',factory:9,baseline:8,outer:14,legacy:13,assets:7,tests:51,skipped:0,sourceFixtureOnly:true,runtimeAcceptance:false,exitCode:0});
+a.deepEqual(value,{kind:'i5-executor-source-summary-v1',factory:9,baseline:8,outer:17,legacy:13,assets:7,tests:54,skipped:0,sourceFixtureOnly:true,runtimeAcceptance:false,exitCode:0});
 console.log(JSON.stringify(value));
 JS
 '''
