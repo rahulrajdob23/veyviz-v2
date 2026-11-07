@@ -1,6 +1,6 @@
 import { resolveWatchlistPolicy, type RecipientMode } from './watchlist-match-decision';
 import {WatchlistAlertMatchProjectionSchema} from '../dto/watchlist-match-projection.dto';
-import {watchlistClassificationHash,type WatchlistMatchReceiptRequest} from '../dto/watchlist-match-receipt.dto';
+import {watchlistClassificationHash,watchlistClassificationOccurrenceId,type WatchlistMatchReceiptRequest} from '../dto/watchlist-match-receipt.dto';
 import {
   ConflictException,
   GoneException,
@@ -1796,7 +1796,11 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       row.personId!==parsed.data.watchlistPersonId||!(row.occurredAt instanceof Date)||row.occurredAt.getTime()!==Date.parse(parsed.data.occurredAt)||
       !sameMatchIdentity(m,expectedMatchIdentity(parsed.data)))return null;
     const bodyHash=watchlistClassificationHash(tenantId,parsed.data);if(bodyHash!==row.classificationHash||bodyHash!==request.expectedHash)return null;
-    return {version:1 as const,kind:'watchlist.classification.receipt.v1' as const,tenantId,classification:parsed.data,bodyHash};
+    const base={version:1 as const,kind:'watchlist.classification.receipt.v1' as const,tenantId,classification:parsed.data,bodyHash};
+    const occurrenceId=row.classificationOccurrenceId,recordedAt=row.classificationRecordedAt;
+    if(occurrenceId===undefined&&recordedAt===undefined)return base;
+    if(typeof occurrenceId!=='string'||occurrenceId!==watchlistClassificationOccurrenceId(tenantId,request.alertId,bodyHash)||!(recordedAt instanceof Date)||!Number.isFinite(recordedAt.getTime()))return null;
+    return {...base,classificationOccurrenceId:occurrenceId,classificationRecordedAt:recordedAt.toISOString(),timeAuthority:'watchlist_server_wall_unverified' as const};
   }
 
   private async persistMatchAuthority(tenantId: string, match: WatchlistMatch): Promise<boolean> {
@@ -1808,8 +1812,11 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     const classification=WatchlistAlertMatchProjectionSchema.safeParse({alertId:m.alertId,watchlistPersonId:m.personId,cameraResourceId:m.cameraResourceId,
       occurredAt:m.ts,matchScore:m.matchScore,thresholdApplied:m.thresholdApplied,thresholdSource:m.thresholdSource,decision:m.decision,
       ...(m.profileRevision===undefined?{}:{profileRevision:m.profileRevision}),...(m.matcherVersion===undefined?{}:{matcherVersion:m.matcherVersion}),evidenceState:m.evidenceState});
-    const receiptMarker=classification.success&&sameMatchIdentity(m,expectedMatchIdentity(classification.data))?
-      {classificationVersion:'watchlist.classification.v1',classificationHash:watchlistClassificationHash(tenantId,classification.data)}:{};
+    const receiptMarker=classification.success&&sameMatchIdentity(m,expectedMatchIdentity(classification.data))?(()=>{
+      const classificationHash=watchlistClassificationHash(tenantId,classification.data);
+      return {classificationVersion:'watchlist.classification.v1',classificationHash,...(classification.data.decision==='matched'?{
+        classificationOccurrenceId:watchlistClassificationOccurrenceId(tenantId,classification.data.alertId,classificationHash),classificationRecordedAt:new Date()}: {})};
+    })():{};
     let inserted = false;
     try {
       const result = await matchModel.updateOne({ tenantId, matchId: match.id },

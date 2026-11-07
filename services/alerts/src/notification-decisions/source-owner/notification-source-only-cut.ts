@@ -1,7 +1,7 @@
 import type {Connection,Model} from 'mongoose';
 import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../../response-policy/response-policy.store';
 import {ruleEpisodeHash} from '../../dto/rule-episode.dto';
-import {ActionableReferenceSchema,ClosedOccurrenceSchema,TriggerSchema,reasonDigest,type ActionableReference,type NotificationTransaction,type Trigger,type OwnerActionableFact,type ClosedOccurrence} from '../notification-decisions.contract';
+import {ActionableReferenceSchema,ClosedOccurrenceSchema,TriggerSchema,reasonDigest,actionableReference,type ActionableReference,type NotificationTransaction,type Trigger,type OwnerActionableFact,type ClosedOccurrence} from '../notification-decisions.contract';
 import type {CausalReasonCutOwner,LocalNotificationAuthorityFence} from '../notification-actionable-authority';
 import type {MongoNotificationDecisionStore} from '../notification-decisions.store';
 import {SourceProducerCompletionSchema,SourceCaptureRecordSchema,SOURCE_COMPLETION_KIND,SOURCE_CAPTURE_KIND,sourceControlPolicyId} from './notification-source-owner.contract';
@@ -24,8 +24,7 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
     const cut=ClosedOccurrenceSchema.safeParse(raw);if(!cut.success||cut.data.validUntil<=Date.now())return false;
     try{
       const refs=cut.data.reasons.map(reason=>ActionableReferenceSchema.parse('sourceActionable' in reason?
-        {kind:'source_actionable',contractVersion:reason.sourceActionable.contractVersion,tenantId:reason.sourceActionable.tenantId,
-          registryId:reason.sourceActionable.registryId,id:reason.sourceActionable.id,hash:ruleEpisodeHash(reason.sourceActionable)}:null));
+        actionableReference(reason.sourceActionable):null));
       const current=await this.reconstruct(tx,cut.data.trigger,refs,Date.now(),false);
       return !!current&&ruleEpisodeHash({trigger:current.trigger,reasonCut:current.reasonCut,reasons:current.reasons})===
         ruleEpisodeHash({trigger:cut.data.trigger,reasonCut:cut.data.reasonCut,reasons:cut.data.reasons});

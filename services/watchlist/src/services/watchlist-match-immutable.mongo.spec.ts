@@ -47,6 +47,8 @@ const uri=process.env.WATCHLIST_INTEGRATION_MONGO_URI;
   it('converges concurrent identical writes without overwriting or duplicate projection',async()=>{
     const results=await Promise.all([store.ingestAlertMatch('tenant-a',input),store.ingestAlertMatch('tenant-a',input)]);
     expect(results.sort()).toEqual(['already_projected','projected']);expect(await model.countDocuments({tenantId:'tenant-a',matchId:input.alertId})).toBe(1);expect(lpush).toHaveBeenCalledTimes(1);
+    const request={alertId:input.alertId,cameraResourceId:input.cameraResourceId,expectedHash:watchlistClassificationHash('tenant-a',input)};
+    const [first,second]=await Promise.all([store.readMatchReceipt('tenant-a',request),store.readMatchReceipt('tenant-a',request)]);expect(first).toEqual(second);expect(first).toHaveProperty('classificationOccurrenceId');
   });
   it('rejects a concurrent changed-camera replay without overwriting the first committed body',async()=>{
     const results=await Promise.allSettled([store.ingestAlertMatch('tenant-a',input),store.ingestAlertMatch('tenant-a',{...input,cameraResourceId:'camera-b'})]);
@@ -58,6 +60,18 @@ const uri=process.env.WATCHLIST_INTEGRATION_MONGO_URI;
   it('holds an invalid owner time without writing a fabricated occurrence',async()=>{
     await expect(store.ingestAlertMatch('tenant-a',{...input,occurredAt:'invalid'})).rejects.toThrow('watchlist_match_time_unavailable');
     expect(await model.countDocuments({tenantId:'tenant-a'})).toBe(0);expect(lpush).not.toHaveBeenCalled();
+  });
+  it('retains the first owner classification occurrence while legacy and partial timing remain unknown',async()=>{
+    await store.ingestAlertMatch('tenant-a',input);const request={alertId:input.alertId,cameraResourceId:input.cameraResourceId,expectedHash:watchlistClassificationHash('tenant-a',input)};
+    const first=await store.readMatchReceipt('tenant-a',request);if(!first||!('classificationOccurrenceId'in first))throw new Error('fixture_occurrence_missing');
+    expect(first).toMatchObject({timeAuthority:'watchlist_server_wall_unverified'});expect(typeof first.classificationOccurrenceId).toBe('string');expect(Number.isFinite(Date.parse(first.classificationRecordedAt))).toBe(true);
+    await store.ingestAlertMatch('tenant-a',input);expect(await store.readMatchReceipt('tenant-a',request)).toEqual(first);
+    await model.updateOne({tenantId:'tenant-a',matchId:input.alertId},{$unset:{classificationOccurrenceId:1,classificationRecordedAt:1}}).exec();
+    const legacy=await store.readMatchReceipt('tenant-a',request);expect(legacy).not.toHaveProperty('classificationOccurrenceId');expect(legacy).not.toHaveProperty('classificationRecordedAt');
+    const stored=await model.findOne({tenantId:'tenant-a',matchId:input.alertId}).lean().exec();expect(stored?.classificationOccurrenceId).toBeUndefined();expect(stored?.classificationRecordedAt).toBeUndefined();
+    await model.updateOne({tenantId:'tenant-a',matchId:input.alertId},{$set:{classificationOccurrenceId:first.classificationOccurrenceId}}).exec();expect(await store.readMatchReceipt('tenant-a',request)).toBeNull();
+    await model.updateOne({tenantId:'tenant-a',matchId:input.alertId},{$set:{classificationRecordedAt:new Date(first.classificationRecordedAt)}}).exec();expect(await store.readMatchReceipt('tenant-a',request)).toEqual(first);
+    await model.updateOne({tenantId:'tenant-a',matchId:input.alertId},{$set:{classificationOccurrenceId:'foreign'}}).exec();expect(await store.readMatchReceipt('tenant-a',request)).toBeNull();
   });
   it('reads only an exact newly committed tenant and camera classification receipt',async()=>{
     const old=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;

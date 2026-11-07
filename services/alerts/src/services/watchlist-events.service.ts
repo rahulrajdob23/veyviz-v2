@@ -13,6 +13,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { WatchlistPerson } from '@veyviz/shared';
 import {
   AlertWatchlistMatchRequestedV2Schema,
+  watchlistClassificationHash,
+  WatchlistClassificationReceiptSchema,
+  watchlistClassificationOccurrenceId,watchlistReceiptHash,
   type AlertWatchlistMatchRequestedV2,
 } from '../workflow/watchlist-match-projection.event';
 import { errorMessage } from '../observability/alerts-log-safety';
@@ -20,6 +23,14 @@ import type { ConnectionOptions } from 'node:tls';
 import { firstValueFrom, timeout } from 'rxjs';
 
 type WatchlistIngestBody = AlertWatchlistMatchRequestedV2;
+const issuedReceipts=new WeakMap<object,{tenantId:string;bodyHash:string;receiptHash:string}>();
+/** Internal identity proof: only this service's authenticated response can be committed. */
+export function isIssuedWatchlistReceipt(value:unknown,tenantId:string,bodyHash:string){
+ if(!value||typeof value!=='object')return false;const issued=issuedReceipts.get(value);
+ const parsed=WatchlistClassificationReceiptSchema.safeParse(value);
+ return !!issued&&issued.tenantId===tenantId&&issued.bodyHash===bodyHash&&parsed.success&&parsed.data.tenantId===tenantId&&parsed.data.bodyHash===bodyHash&&watchlistClassificationHash(tenantId,parsed.data.classification)===bodyHash&&watchlistReceiptHash(parsed.data)===issued.receiptHash;
+}
+
 
 @Injectable()
 export class WatchlistEventsService implements OnModuleInit, OnModuleDestroy {
@@ -75,6 +86,20 @@ export class WatchlistEventsService implements OnModuleInit, OnModuleDestroy {
       throw new Error(reason);
     }
     return ack;
+  }
+  /** Readback attests the persisted classification only, never a camera clock. */
+  async readMatchedReceipt(tenantId:string,raw:unknown){
+    if(!this.client||!tenantId.trim())throw new Error('watchlist_receipt_unavailable');
+    const classification=AlertWatchlistMatchRequestedV2Schema.parse(raw);
+    if(classification.decision!=='matched')throw new Error('watchlist_receipt_unavailable');
+    const expectedHash=watchlistClassificationHash(tenantId,classification);
+    const result=await firstValueFrom(this.client.send({cmd:'watchlist.match.receipt.read.v1'},
+      {tenantId,internalToken:readInternalServiceToken(),body:{alertId:classification.alertId,cameraResourceId:classification.cameraResourceId,expectedHash}}).pipe(timeout(this.timeoutMs)));
+    const receipt=WatchlistClassificationReceiptSchema.safeParse(result);
+    if(!receipt.success||receipt.data.tenantId!==tenantId||receipt.data.bodyHash!==expectedHash||
+      watchlistClassificationHash(tenantId,receipt.data.classification)!==expectedHash||
+      receipt.data.classificationOccurrenceId!==undefined&&receipt.data.classificationOccurrenceId!==watchlistClassificationOccurrenceId(tenantId,classification.alertId,expectedHash))throw new Error('watchlist_receipt_unavailable');
+    issuedReceipts.set(receipt.data,{tenantId,bodyHash:expectedHash,receiptHash:watchlistReceiptHash(receipt.data)});return receipt.data;
   }
   async listAlertMatchIds(tenantId: string, limit = 500): Promise<string[]> {
     if (!this.client)

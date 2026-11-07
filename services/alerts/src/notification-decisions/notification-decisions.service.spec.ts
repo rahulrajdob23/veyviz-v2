@@ -1,3 +1,6 @@
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+import {SourceActionableV1Schema,ActionableReferenceSchema,actionableReference} from './notification-decisions.contract';
+import {SourceCaptureRecordSchema} from './source-owner/notification-source-owner.contract';
 import {NotificationDecisionsService} from './notification-decisions.service';
 import {FixturePorts,MemoryNotificationStore,trigger,actionable,sourceActionable,closed,recipient,T0} from './notification-decisions.test-fixtures';
 import {occurrenceId,reasonFact,type NotificationDecision,type NotificationReason} from './notification-decisions.contract';
@@ -98,4 +101,25 @@ it('missing actual enqueue-only provider owner remains held after eligible durab
   const store=new MemoryNotificationStore(),ports=new FixturePorts(),service=new NotificationDecisionsService(store,ports.authority,ports.recipientOwner);
   const source=await capture(service,ports);await service.resolve(source);await service.dispatch(source);
   expect(ports.created).toBe(0);expect(store.values<NotificationDecision>('i4.decision')[0]).toMatchObject({status:'held',reason:'notification_dispatch_owner_unavailable'});
+});
+
+it('keeps the original SOURCE fact and reference bytes/hash unchanged when classification origin is absent',()=>{
+  const legacy={contractVersion:'alerts.source-actionable.v1',id:'legacy-fact',tenantId:'tenant',registryId:'camera',eventId:'alert',incidentId:'incident',typeKey:'person_down',severity:'high',occurredAt:1700000000000,edge:'exact_type',causalActionId:'legacy-cause',sourceRevision:2,routingAuthorityRef:'routing',routingRevision:1};
+  const fact=SourceActionableV1Schema.parse(legacy),reference=actionableReference(fact);
+  expect(fact).toEqual(legacy);expect(fact).not.toHaveProperty('origin');expect(reference).not.toHaveProperty('originKind');
+  expect(ruleEpisodeHash(fact)).toBe('8730c21b2ddc7f2a3c4edc28cb67966bdaec5ed9b265be562325653fc0b38890');
+  expect(reference.hash).toBe(ruleEpisodeHash(legacy));expect(ActionableReferenceSchema.parse(reference)).toEqual(reference);
+  const capture={version:1,tenantId:'tenant',eventId:'alert',incidentId:'incident',registryId:'camera',sourceRevision:2,groupOpened:false,causalActionId:'legacy-cause',factIds:['legacy-fact'],cutover:{controlRecordId:'control',controlHash:'d'.repeat(64),writerGeneration:1,throughJournalRevision:1}};
+  const parsedCapture=SourceCaptureRecordSchema.parse(capture);expect(parsedCapture).toEqual(capture);expect(parsedCapture).not.toHaveProperty('origin');expect(ruleEpisodeHash(parsedCapture)).toBe(ruleEpisodeHash(capture));
+});
+it('binds a classification SOURCE occurrence to its immutable parent, owner time and exact type',()=>{
+  const origin={kind:'watchlist_classification',receiptHash:'a'.repeat(64),classificationOccurrenceId:'occurrence',classificationRecordedAt:'2026-11-07T00:00:00.000Z',timeAuthority:'watchlist_server_wall_unverified',parentAlertId:'alert',parentAlertHash:'b'.repeat(64),parentIncidentId:'incident',parentJournalRevision:2};
+  const raw={contractVersion:'alerts.source-actionable.v1',id:'classification-fact',tenantId:'tenant',registryId:'camera',eventId:'occurrence',incidentId:'incident',typeKey:'watchlist_match',severity:'high',occurredAt:Date.parse(origin.classificationRecordedAt),edge:'exact_type',causalActionId:'classification-cause',sourceRevision:2,routingAuthorityRef:'routing',routingRevision:1,origin};
+  const fact=SourceActionableV1Schema.parse(raw),reference=actionableReference(fact);expect(reference).toMatchObject({kind:'source_actionable',originKind:'watchlist_classification',hash:ruleEpisodeHash(fact)});
+  expect(ruleEpisodeHash({...fact,origin:{...origin,parentAlertHash:'c'.repeat(64)}})).not.toBe(reference.hash);
+  for(const tampered of [{...raw,eventId:'other'},{...raw,incidentId:'other'},{...raw,sourceRevision:3},{...raw,occurredAt:raw.occurredAt+1},{...raw,edge:'group_open'},
+    {...raw,origin:{...origin,parentAlertHash:'invalid'}},{...raw,origin:{...origin,timeAuthority:'verified'}}])expect(SourceActionableV1Schema.safeParse(tampered).success).toBe(false);
+  const capture={version:1,tenantId:'tenant',eventId:'occurrence',incidentId:'incident',registryId:'camera',sourceRevision:2,groupOpened:false,causalActionId:'classification-cause',factIds:['classification-fact'],cutover:{controlRecordId:'control',controlHash:'d'.repeat(64),writerGeneration:1,throughJournalRevision:1},origin};
+  expect(SourceCaptureRecordSchema.parse(capture)).toEqual(capture);
+  for(const tampered of [{...capture,groupOpened:true},{...capture,eventId:'other'},{...capture,incidentId:'other'},{...capture,sourceRevision:3},{...capture,factIds:['classification-fact','other']}])expect(SourceCaptureRecordSchema.safeParse(tampered).success).toBe(false);
 });

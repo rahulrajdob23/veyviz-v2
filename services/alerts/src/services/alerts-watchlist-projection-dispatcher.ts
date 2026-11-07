@@ -1,5 +1,7 @@
+import {NotificationRuntime} from '../notification-decisions/notification-runtime';
 import {
   Injectable,
+  Optional,
   Logger,
   type OnModuleDestroy,
   type OnModuleInit,
@@ -19,6 +21,8 @@ import {
 import {
   ALERT_WATCHLIST_MATCH_REQUESTED_V1,
   ALERT_WATCHLIST_MATCH_REQUESTED_V2,
+  ALERT_WATCHLIST_RECEIPT_PENDING,
+  ALERT_WATCHLIST_PUBLICATION_PENDING,
   AlertWatchlistMatchRequestedV1Schema,
   AlertWatchlistMatchRequestedV2Schema,
   resolveAlertWatchlistMatchDecision,
@@ -37,6 +41,7 @@ export class AlertsWatchlistProjectionDispatcher
   constructor(
     private readonly outbox: AlertsOutboxStore,
     private readonly watchlist: WatchlistEventsService,
+    @Optional() private readonly runtime?: NotificationRuntime,
   ) {}
 
   onModuleInit() {
@@ -83,6 +88,27 @@ export class AlertsWatchlistProjectionDispatcher
       publishedCount = 0,
       failedCount = 0;
     try {
+      await this.outbox.recoverStaleClaimsByEventType(ALERT_WATCHLIST_PUBLICATION_PENDING,now,this.claimLeaseMs());
+      const publications=await this.outbox.claimDueByEventType(ALERT_WATCHLIST_PUBLICATION_PENDING,this.batchSize(),now);
+      for(const row of publications){
+        claimedCount+=1;
+        try{const classification=await this.outbox.watchlistPublicationClassification(row),receipt=await this.watchlist.readMatchedReceipt(row.tenantId,classification);
+          if(!this.runtime)throw new Error('watchlist_publication_unavailable');const result=await this.runtime.publishWatchlistClassification(row,receipt);if(result?.status!=='captured')throw new Error('watchlist_publication_unavailable');publishedCount+=1;
+        }catch{failedCount+=1;await this.outbox.deferClaim(row,now);}
+      }
+      // Receipt readback is a separate durable obligation; it does not re-open old ACKs.
+      await this.outbox.recoverStaleClaimsByEventType(ALERT_WATCHLIST_RECEIPT_PENDING,now,this.claimLeaseMs());
+      const receipts=await this.outbox.claimDueByEventType(ALERT_WATCHLIST_RECEIPT_PENDING,this.batchSize(),now);
+      for(const row of receipts){
+        claimedCount+=1;
+        try{
+          const classification=AlertWatchlistMatchRequestedV2Schema.parse(row.payload.classification);
+          const receipt=await this.watchlist.readMatchedReceipt(row.tenantId,classification);
+          const result=await this.outbox.recordWatchlistReceipt(row,receipt,now);
+          if(Number(result?.modifiedCount??0)!==1)throw new Error('watchlist_receipt_unavailable');
+          publishedCount+=1;
+        }catch{failedCount+=1;await this.outbox.deferClaim(row,now);}
+      }
       const rows: ClaimedAlertCreatedWorkflowEvent[] = [];
       for (const eventType of [
         ALERT_WATCHLIST_MATCH_REQUESTED_V2,
@@ -101,7 +127,7 @@ export class AlertsWatchlistProjectionDispatcher
           )),
         );
       }
-      claimedCount = rows.length;
+      claimedCount += rows.length;
       for (const row of rows) {
         try {
           const event =
@@ -118,8 +144,9 @@ export class AlertsWatchlistProjectionDispatcher
                   });
                 })();
           await this.watchlist.ingestAlertMatch(row.tenantId, event);
-          const result = await this.outbox.markPublished(row, now);
-          if (Number(result.modifiedCount ?? 0) !== 1)
+          const result = row.eventType===ALERT_WATCHLIST_MATCH_REQUESTED_V2&&event.decision==='matched'
+            ?await this.outbox.publishWatchlistMatchWithReceipt(row,now):await this.outbox.markPublished(row, now);
+          if (Number(result?.modifiedCount ?? 0) !== 1)
             throw new Error('watchlist_projection_ack_not_persisted');
           publishedCount += 1;
         } catch (error) {

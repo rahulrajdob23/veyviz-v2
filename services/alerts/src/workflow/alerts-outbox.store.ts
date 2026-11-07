@@ -1,3 +1,9 @@
+import {AlertsIncidentJournalEntity} from '../models/alerts-incident-journal.model';
+import {policyHash} from '../response-policy/response-policy.contract';
+import {isIssuedWatchlistReceipt} from '../services/watchlist-events.service';
+import {touchActiveAlertsTenant} from '../notification-decisions/alerts-tenant-fence';
+import {AlertEntity} from '../models/alert.model';
+import {ALERT_WATCHLIST_MATCH_REQUESTED_V2,ALERT_WATCHLIST_RECEIPT_PENDING,AlertWatchlistMatchRequestedV2Schema,watchlistClassificationHash,WatchlistClassificationReceiptSchema,watchlistPersonForReceipt,watchlistReceiptHash,watchlistParentAlertHash,WatchlistClassificationPublicationSchema,ALERT_WATCHLIST_PUBLICATION_PENDING} from './watchlist-match-projection.event';
 import { Injectable } from '@nestjs/common';
 import { InjectModel, Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'node:crypto';
@@ -354,6 +360,76 @@ export class AlertsOutboxStore {
         $unset: { claimToken: '', claimedAt: '', claimExpiresAt: '' },
       },
     );
+  }
+
+  private async requireWatchlistReceiptIndex(){
+    const indexes=await this.outboxModel.collection.indexes(),index=indexes.find(item=>item.name==='alerts_outbox_idempotency_unique');
+    if(!index||index.unique!==true||JSON.stringify(index.key)!==JSON.stringify({tenantId:1,idempotencyKey:1})||
+      JSON.stringify(index.partialFilterExpression)!==JSON.stringify({idempotencyKey:{$type:'string'}}))throw new Error('watchlist_receipt_index_unavailable');
+  }
+  async watchlistPublicationClassification(event:ClaimedAlertCreatedWorkflowEvent){
+    const input=WatchlistClassificationPublicationSchema.parse(event.payload);
+    if(event.eventType!==ALERT_WATCHLIST_PUBLICATION_PENDING||event.tenantId!==input.tenantId||event.aggregateId!==input.classificationOccurrenceId)throw new Error('watchlist_publication_unavailable');
+    const row=await this.outboxModel.findOne({_id:input.receiptOutboxId,tenantId:input.tenantId,eventType:ALERT_WATCHLIST_RECEIPT_PENDING,status:'published',aggregateId:input.parentAlertId}).lean().exec();
+    const receipt=WatchlistClassificationReceiptSchema.safeParse(row?.payload?.receipt);
+    if(!receipt.success||watchlistReceiptHash(receipt.data)!==input.receiptHash)throw new Error('watchlist_publication_unavailable');
+    return receipt.data.classification;
+  }
+  /** Preserve the original ACK and its matched-only readback obligation in one transaction. */
+  async publishWatchlistMatchWithReceipt(event:ClaimedAlertCreatedWorkflowEvent,now:Date){
+    const tenantId=this.requireTenant(event.tenantId),classification=AlertWatchlistMatchRequestedV2Schema.parse(event.payload);
+    if(event.eventType!==ALERT_WATCHLIST_MATCH_REQUESTED_V2||classification.decision!=='matched'||event.aggregateId!==classification.alertId)throw new Error('watchlist_receipt_unavailable');
+    const bodyHash=watchlistClassificationHash(tenantId,classification),idempotencyKey=`watchlist-receipt:${createHash('sha256').update(JSON.stringify([tenantId,classification.alertId])).digest('hex')}`;
+    await this.requireWatchlistReceiptIndex();
+    const session=await this.outboxModel.db.startSession();try{
+      return await session.withTransaction(async()=>{
+        await touchActiveAlertsTenant(this.outboxModel.db,session,tenantId);
+        const parent=await this.outboxModel.findOne({_id:event._id,tenantId,status:'claimed',...(event.claimToken?{claimToken:event.claimToken}:{})}).session(session).lean().exec();
+        if(!parent||parent.eventType!==event.eventType||parent.aggregateId!==classification.alertId||watchlistClassificationHash(tenantId,parent.payload)!==bodyHash)throw new Error('watchlist_receipt_unavailable');
+        const prior=await this.outboxModel.findOne({tenantId,idempotencyKey}).session(session).lean().exec();
+        if(prior){const saved=AlertWatchlistMatchRequestedV2Schema.safeParse(prior.payload?.classification);
+          if(prior.eventType!==ALERT_WATCHLIST_RECEIPT_PENDING||prior.aggregateId!==classification.alertId||prior.payload?.bodyHash!==bodyHash||!saved.success||watchlistClassificationHash(tenantId,saved.data)!==bodyHash)throw new Error('watchlist_receipt_conflict');}
+        if(!prior)await this.outboxModel.create([{tenantId,eventType:ALERT_WATCHLIST_RECEIPT_PENDING,aggregateId:classification.alertId,idempotencyKey,
+          payload:{classification,bodyHash},status:'pending',attemptCount:0,nextAttemptAt:now}],{session});
+        const changed=await this.outboxModel.updateOne({_id:event._id,tenantId,status:'claimed',...(event.claimToken?{claimToken:event.claimToken}:{})},
+          {$set:{status:'published',publishedAt:now},$unset:{lastError:'',nextAttemptAt:'',claimToken:'',claimedAt:'',claimExpiresAt:''}},{session}).exec();
+        if(changed.modifiedCount!==1)throw new Error('watchlist_projection_ack_not_persisted');return changed;
+      });
+    }finally{await session.endSession();}
+  }
+  /** Persist only a read-back receipt tied to the same real tenant/Alert/camera in this transaction. */
+  async recordWatchlistReceipt(event:ClaimedAlertCreatedWorkflowEvent,rawReceipt:unknown,now:Date){
+    const tenantId=this.requireTenant(event.tenantId),classification=AlertWatchlistMatchRequestedV2Schema.parse(event.payload.classification),bodyHash=watchlistClassificationHash(tenantId,classification),receipt=WatchlistClassificationReceiptSchema.parse(rawReceipt);
+    if(!isIssuedWatchlistReceipt(rawReceipt,tenantId,bodyHash)||event.eventType!==ALERT_WATCHLIST_RECEIPT_PENDING||classification.decision!=='matched'||event.aggregateId!==classification.alertId||event.payload.bodyHash!==bodyHash||
+      receipt.tenantId!==tenantId||receipt.bodyHash!==bodyHash||watchlistClassificationHash(tenantId,receipt.classification)!==bodyHash)throw new Error('watchlist_receipt_unavailable');
+    if(receipt.classificationOccurrenceId!==undefined)await this.requireWatchlistReceiptIndex();
+    const session=await this.outboxModel.db.startSession();try{return await session.withTransaction(async()=>{
+      await touchActiveAlertsTenant(this.outboxModel.db,session,tenantId);
+      const retained=await this.outboxModel.findOne({_id:event._id,tenantId,eventType:ALERT_WATCHLIST_RECEIPT_PENDING,aggregateId:classification.alertId,status:'claimed',...(event.claimToken?{claimToken:event.claimToken}:{})}).session(session).lean().exec();
+      if(!retained||retained.payload?.bodyHash!==bodyHash||watchlistClassificationHash(tenantId,retained.payload.classification)!==bodyHash)throw new Error('watchlist_receipt_unavailable');
+      const alertModel=this.outboxModel.db.model<AlertEntity>(AlertEntity.name),matches=await alertModel.find({tenantId,id:classification.alertId,cameraId:classification.cameraResourceId}).limit(2).session(session).lean().exec();
+      if(matches.length!==1)throw new Error('watchlist_receipt_parent_unavailable');const alert=matches[0],person=watchlistPersonForReceipt(alert.watchlistPersonId,alert.payload);
+      if(person!==classification.watchlistPersonId||!Number.isFinite(alert.ts)||new Date(alert.ts).toISOString()!==classification.occurredAt)throw new Error('watchlist_receipt_parent_unavailable');
+      if(receipt.classificationOccurrenceId!==undefined){
+        if(!alert.incidentId||!Number.isSafeInteger(alert.incidentJournalRevision)||!alert.incidentJournalRevision||alert.incidentJournalRevision<1||!alert.type||!alert.severity)throw new Error('watchlist_receipt_parent_unavailable');
+        const journal=await this.outboxModel.db.model<AlertsIncidentJournalEntity>(AlertsIncidentJournalEntity.name).find({tenantId,sourceEventId:alert.id,incidentId:alert.incidentId,cameraId:alert.cameraId,revision:alert.incidentJournalRevision,type:alert.type,severity:alert.severity,occurredAt:alert.ts}).limit(2).session(session).lean().exec();
+        if(journal.length!==1)throw new Error('watchlist_receipt_parent_unavailable');
+        const parentAlertHash=watchlistParentAlertHash(tenantId,alert);
+        const receiptHash=watchlistReceiptHash(receipt),idempotencyKey=`watchlist-publication:${policyHash([tenantId,receipt.classificationOccurrenceId])}`;
+        const publication={version:1,tenantId,classificationOccurrenceId:receipt.classificationOccurrenceId,classificationRecordedAt:receipt.classificationRecordedAt,timeAuthority:receipt.timeAuthority,
+          receiptHash,receiptOutboxId:String(event._id),parentAlertId:alert.id,parentAlertHash,parentIncidentId:alert.incidentId,parentJournalRevision:alert.incidentJournalRevision,registryId:alert.cameraId};
+        const prior=await this.outboxModel.findOne({tenantId,idempotencyKey}).session(session).lean().exec();
+        if(prior&&(prior.eventType!==ALERT_WATCHLIST_PUBLICATION_PENDING||policyHash(prior.payload)!==policyHash(publication)))throw new Error('watchlist_publication_conflict');
+        if(!prior)await this.outboxModel.create([{tenantId,eventType:ALERT_WATCHLIST_PUBLICATION_PENDING,aggregateId:receipt.classificationOccurrenceId,idempotencyKey,payload:publication,status:'pending',attemptCount:0,nextAttemptAt:now}],{session});
+      }
+      const fenced=await alertModel.updateOne({_id:alert._id,tenantId,id:classification.alertId,cameraId:classification.cameraResourceId,ts:alert.ts,incidentId:alert.incidentId??{$exists:false},incidentJournalRevision:alert.incidentJournalRevision??{$exists:false},type:alert.type,severity:alert.severity,
+        watchlistPersonId:alert.watchlistPersonId??{$exists:false},payload:alert.payload??{$exists:false},snapshotUrl:alert.snapshotUrl??{$exists:false},snapshotBucket:alert.snapshotBucket??{$exists:false},snapshotObjectKey:alert.snapshotObjectKey??{$exists:false},alertRecordingUrl:alert.alertRecordingUrl??{$exists:false},alertRecordingBucket:alert.alertRecordingBucket??{$exists:false},alertRecordingObjectKey:alert.alertRecordingObjectKey??{$exists:false}},{$inc:{notificationSelectionUseFence:1}},{session}).exec();
+      if(fenced.matchedCount!==1)throw new Error('watchlist_receipt_parent_unavailable');
+      const changed=await this.outboxModel.updateOne({_id:event._id,tenantId,eventType:ALERT_WATCHLIST_RECEIPT_PENDING,aggregateId:classification.alertId,status:'claimed',
+        payload:retained.payload,...(event.claimToken?{claimToken:event.claimToken}:{})},{$set:{status:'published',publishedAt:now,'payload.receipt':receipt},
+        $unset:{lastError:'',nextAttemptAt:'',claimToken:'',claimedAt:'',claimExpiresAt:''}},{session}).exec();
+      if(changed.modifiedCount!==1)throw new Error('watchlist_receipt_unavailable');return changed;
+    });}finally{await session.endSession();}
   }
 
   async markPublished(

@@ -1,7 +1,6 @@
 import {z} from 'zod';
 import {ruleEpisodeHash} from '../../dto/rule-episode.dto';
-import {SourceActionableV1Schema,ActionableReferenceSchema} from '../notification-decisions.contract';
-
+import {SourceActionableV1Schema,ActionableReferenceSchema,WatchlistClassificationOriginSchema} from '../notification-decisions.contract';
 const ref=z.string().min(1).max(200).refine(value=>value===value.trim()&&!/[\u0000-\u001f\u007f]/.test(value));
 const integer=z.number().int().nonnegative().safe(),hash=z.string().regex(/^[a-f0-9]{64}$/);
 export const SourceCaptureInputSchema=z.object({tenantId:ref,eventId:ref,incidentId:ref,groupOpened:z.boolean()}).strict();
@@ -30,7 +29,9 @@ export const SourceFactRecordSchema=z.object({version:z.literal(1),fact:SourceAc
     'immutable owner fact must follow its acknowledged cutover');
 export type SourceFactRecord=z.infer<typeof SourceFactRecordSchema>;
 export const SourceCaptureRecordSchema=z.object({version:z.literal(1),tenantId:ref,eventId:ref,incidentId:ref,registryId:ref,
-  sourceRevision:integer.positive(),groupOpened:z.boolean(),causalActionId:ref,factIds:z.array(ref).min(1).max(2),cutover}).strict();
+  sourceRevision:integer.positive(),groupOpened:z.boolean(),causalActionId:ref,factIds:z.array(ref).min(1).max(2),cutover,origin:WatchlistClassificationOriginSchema.optional()}).strict().refine(value=>
+  !value.origin||!value.groupOpened&&value.factIds.length===1&&value.eventId===value.origin.classificationOccurrenceId&&value.incidentId===value.origin.parentIncidentId&&
+  value.sourceRevision===value.origin.parentJournalRevision,'classification capture must bind its exact single occurrence and actual parent');
 export type SourceCaptureRecord=z.infer<typeof SourceCaptureRecordSchema>;
 
 // This proves SOURCE completion only; a global cut also needs every configured producer receipt.

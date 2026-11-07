@@ -1,3 +1,4 @@
+import {watchlistClassificationHash} from './workflow/watchlist-match-projection.event';
 import { of } from 'rxjs';
 import { Types } from 'mongoose';
 import { AppService } from './app.service';
@@ -61,6 +62,13 @@ describe('Watchlist alert owner journey', () => {
         row.claimToken = `claim-${++claimCount}`;
         return [row];
       }),
+      // Synthetic in-memory outbox boundary; real transaction is covered by the Mongo suite.
+      publishWatchlistMatchWithReceipt:jest.fn(async(row:Record<string,any>)=>{
+        const key=`${row.tenantId}:alerts.watchlist.receipt.pending.v1:${row.aggregateId}`;
+        if(!workflowRows.has(key))workflowRows.set(key,{_id:key,tenantId:row.tenantId,eventType:'alerts.watchlist.receipt.pending.v1',aggregateId:row.aggregateId,payload:{classification:row.payload,bodyHash:watchlistClassificationHash(row.tenantId,row.payload)},status:'pending',attemptCount:0,maxAttempts:8});
+        row.status='published';return {modifiedCount:1};
+      }),
+      recordWatchlistReceipt:jest.fn(async(row:Record<string,any>,receipt:unknown)=>{row.payload.receipt=receipt;row.status='published';return {modifiedCount:1};}),
       markPublished: jest.fn(async (row: Record<string, any>) => {
         row.status = 'published';
         return { modifiedCount: 1 };
@@ -126,6 +134,10 @@ describe('Watchlist alert owner journey', () => {
               thresholdSource: 'person',
               profileRevision: 7,
             });
+          }
+          if(pattern.cmd==='watchlist.match.receipt.read.v1'){
+            const match=ownerMatches.get(`${envelope.tenantId}:${envelope.body.alertId}`);
+            return of(match?{version:1,kind:'watchlist.classification.receipt.v1',tenantId:envelope.tenantId,classification:match,bodyHash:watchlistClassificationHash(envelope.tenantId,match)}:null);
           }
           if (pattern.cmd !== 'watchlist.ingest_alert_match') {
             throw new Error(`Unexpected Watchlist command ${pattern.cmd}`);
@@ -296,10 +308,11 @@ describe('Watchlist alert owner journey', () => {
     await expect(
       dispatcher.dispatchDue(new Date('2026-09-30T08:21:00.000Z')),
     ).resolves.toEqual({
-      claimedCount: 0,
-      publishedCount: 0,
+      claimedCount: 1,
+      publishedCount: 1,
       failedCount: 0,
     });
+    await expect(dispatcher.dispatchDue(new Date('2026-09-30T08:22:00.000Z'))).resolves.toEqual({claimedCount:0,publishedCount:0,failedCount:0});
     expect(ownerMatches.size).toBe(1);
     expect(ownerMatches.get(`${tenantId}:${alertId}`)).toEqual(
       expect.objectContaining({ evidenceState: 'still', alertId }),
@@ -307,7 +320,8 @@ describe('Watchlist alert owner journey', () => {
     expect(JSON.stringify([...ownerMatches.values()])).not.toContain(
       privateObjectKey,
     );
-    expect(workflowOutbox.markPublished).toHaveBeenCalledTimes(1);
+    expect(workflowOutbox.publishWatchlistMatchWithReceipt).toHaveBeenCalledTimes(1);
+    expect(workflowOutbox.recordWatchlistReceipt).toHaveBeenCalledTimes(1);
 
     expect(savedDeliveryIntents.size).toBe(2);
     expect([...savedDeliveryIntents.values()]).toEqual(
