@@ -1,7 +1,7 @@
 import {Test} from '@nestjs/testing';
 import type {INestApplication} from '@nestjs/common';
 import type {Request,Response,NextFunction} from 'express';
-import * as request from 'supertest';
+import request from 'supertest';
 import {PermissionsResolverService} from '../../auth/permissions-resolver.service';
 import {AiRuleMeasurementsService} from './ai-rule-measurements.service';
 import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
