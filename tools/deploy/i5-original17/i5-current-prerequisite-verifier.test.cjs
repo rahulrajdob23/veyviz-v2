@@ -59,6 +59,11 @@ test('pre-ON request proof joins the real WORKING carrier without requiring futu
  const valid=()=>verifyInflightRequest(input);assert.equal(valid().runtimeAcceptance,false);assert.equal(valid().kind,'i5-current-prerequisite-inflight-request-v1');
  const original=x.provider.steps[0].args; x.provider.steps[0].args=['changed'];assert.throws(valid,/I5_CURRENT_PROVIDER_STEP_CHANGED/);x.provider.steps[0].args=original;assert.equal(valid().runtimeAcceptance,false);
  x.provider.options={env:['UNREVIEWED=1']};assert.throws(valid,/I5_CURRENT_GLOBAL_ENV_REFUSED/);delete x.provider.options;assert.equal(valid().runtimeAcceptance,false);
+ for(const status of [undefined,'STATUS_UNKNOWN']){if(status===undefined)delete x.provider.steps[0].status;else x.provider.steps[0].status=status;assert.equal(valid().runtimeAcceptance,false);}
+ x.provider.steps[0].status='WORKING';assert.equal(valid().runtimeAcceptance,false);
+ for(const status of ['FAILURE','CANCELLED','TIMEOUT','EXPIRED','INTERNAL_ERROR','PENDING','',null,0]){assert.equal(valid().runtimeAcceptance,false);x.provider.steps[0].status=status;assert.throws(valid,/I5_INFLIGHT_STEP_STATE/);x.provider.steps[0].status='WORKING';}
+ assert.equal(valid().runtimeAcceptance,false);x.provider.steps[0].exitCode=1;assert.throws(valid,/I5_INFLIGHT_STEP_EXIT_CODE/);delete x.provider.steps[0].exitCode;assert.equal(valid().runtimeAcceptance,false);
+ for(const status of [undefined,'STATUS_UNKNOWN']){const terminal=fixture();const verifyTerminal=()=>fetchAndVerify(terminal.descriptor,terminal.io,()=>terminal.objects.get(terminal.descriptor.capture.uri+'#202'));assert.equal(verifyTerminal().kind,'i5-current-prerequisite-binding-v1');if(status===undefined)delete terminal.provider.steps[0].status;else terminal.provider.steps[0].status=status;assert.throws(verifyTerminal,{code:'ERR_ASSERTION',expected:'SUCCESS'});}
  x.provider.status='SUCCESS';assert.throws(valid,/I5_INFLIGHT_PROVIDER_REQUIRED/);
 });
 

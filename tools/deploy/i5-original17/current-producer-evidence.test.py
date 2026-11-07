@@ -59,6 +59,9 @@ class CollectorTests(unittest.TestCase):
   state,objects,pre,collect,admission,path=self.fixture();v=pre();self.assertEqual(set(v),{'kind','runId','producerId','runtimeAcceptance'});self.assertFalse(v['runtimeAcceptance']);self.assertEqual(state['uploads'],[])
   result=collect();self.assertFalse(result['inflightEvidence']['runtimeAcceptance']);self.assertEqual(len(state['uploads']),2);self.assertTrue(all(count==0 for _,_,count in state['node']));self.assertEqual(result['descriptor']['producer']['request']['generation'],'11');self.assertEqual(set(result),{'descriptor','inflightEvidence'})
   self.assertFalse(any(word in command for command in state['commands'] for word in ['upgrade','install','rollback','apply','delete']))
+  for metadata in ['2026-11-07T00:00:00+0000','2026-11-07T00:00:00+00:00','2026-11-07T00:00:00Z']:
+   state,_,pre,_,_,_=self.fixture();state['creation']=metadata;state['provider']['createTime']='2026-11-07T00:00:01.522039519Z';self.assertFalse(pre()['runtimeAcceptance']);self.assertEqual(state['uploads'],[])
+  self.assertLess(m.stamp('2026-11-07T08:13:24+0000'),m.stamp('2026-11-07T08:30:40.522039519Z'))
  def test_valid_first_changed_request_provider_or_index_cannot_publish(self):
   for fault,reason in [('generation','I5_COLLECT_PRE_REQUEST_CHANGED'),('admission','I5_COLLECT_REQUEST_ADMISSION_CHANGED'),('provider','I5_COLLECT_WORKING_PROVIDER_REQUIRED'),('stale','I5_COLLECT_POST_INDEX_NOT_CURRENT'),('indexes','I5_COLLECT_INDEX_READBACK_CHANGED'),('planner','I5_COLLECT_INDEX_CHANGE_REFUSED'),('acceptance','I5_COLLECT_INFLIGHT_VERIFICATION_REQUIRED')]:
    with self.subTest(fault=fault):
@@ -74,11 +77,13 @@ class CollectorTests(unittest.TestCase):
     with self.assertRaisesRegex(ValueError,reason):collect()
     self.assertEqual(state['uploads'],[])
  def test_valid_first_pre_on_refuses_late_request_options_source_and_missing_proof(self):
-  for fault,reason in [('late','I5_COLLECT_REQUEST_NOT_PREPOST'),('options','I5_COLLECT_PROVIDER_OPTIONS_CHANGED'),('source','I5_COLLECT_VERIFIER_SOURCE_CHANGED'),('pin','I5_COLLECT_ADMISSION_CHANGED')]:
+  for fault,reason in [('late','I5_COLLECT_REQUEST_NOT_PREPOST'),('naive','I5_COLLECT_TIME_REQUIRED'),('malformed','I5_COLLECT_TIME_REQUIRED'),('options','I5_COLLECT_PROVIDER_OPTIONS_CHANGED'),('source','I5_COLLECT_VERIFIER_SOURCE_CHANGED'),('pin','I5_COLLECT_ADMISSION_CHANGED')]:
    with self.subTest(fault=fault):
     _,_,pre,_,_,_=self.fixture();self.assertFalse(pre()['runtimeAcceptance'])
     state,_,pre,_,_,path=self.fixture()
     if fault=='late':state['creation']='2026-11-07T00:00:02Z'
+    if fault=='naive':state['creation']='2026-11-07T00:00:00'
+    if fault=='malformed':state['creation']='not-a-time'
     if fault=='options':state['provider']['options']['logging']='NONE'
     if fault=='source':state['badVerifier']=True
     if fault=='pin':path.write_bytes(path.read_bytes()+b' ')

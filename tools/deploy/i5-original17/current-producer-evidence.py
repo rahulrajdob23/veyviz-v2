@@ -20,7 +20,10 @@ def command(args,input=None):
   raise ValueError('I5_COLLECT_COMMAND_FAILED')
  return result.stdout
 def stamp(value):
- result=datetime.datetime.fromisoformat(value.replace('Z','+00:00'));require(result.tzinfo is not None,'I5_COLLECT_TIME_REQUIRED');return result.timestamp()
+ require(type(value) is str,'I5_COLLECT_TIME_REQUIRED')
+ try:result=datetime.datetime.fromisoformat(value[:-5]+'+00:00' if value.endswith('+0000') else value.replace('Z','+00:00'))
+ except ValueError:raise ValueError('I5_COLLECT_TIME_REQUIRED') from None
+ require(result.tzinfo is not None,'I5_COLLECT_TIME_REQUIRED');return result.timestamp()
 def read(path):
  require(path.is_file() and not path.is_symlink(),'I5_COLLECT_FILE_REQUIRED');return path.read_bytes()
 def keep(path,raw):
