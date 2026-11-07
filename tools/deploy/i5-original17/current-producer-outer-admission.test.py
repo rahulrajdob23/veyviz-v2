@@ -111,7 +111,7 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
   self.run=original;self.valid()
   bridge=load('bridge_outer',HERE.parent/'mobile-csa-bridge-control.py');request={'source':self.admission['source'],'serviceAccount':m.ACCOUNT,'timeout':'10800s'};raw=json.dumps(request).encode();path=self.repo/'outer.json';path.write_text(json.dumps(self.admission));inputs={'admissionPath':str(path),'admissionSha256':bridge.digest(path.read_bytes()),'sourceRevision':self.rev,'caller':self.inputs['caller'],'uri':'gs://example/request','generation':'1','sha256':bridge.digest(raw),'execute':True};posts=[]
   fake=lambda args: self.inputs['caller'].encode() if 'auth' in args else raw
-  helper=types.SimpleNamespace(scoped_evidence_run=lambda run:run,validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
+  helper=types.SimpleNamespace(scoped_evidence_run=lambda run:run,validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None,validate_lease=lambda *a:None)
   with mock.patch.object(bridge,'validate'),mock.patch.object(bridge,'current_producer_admission',return_value=helper),mock.patch.dict('os.environ',{},clear=True):
    result=bridge.submit(inputs,self.repo,run=fake,send=lambda body,token,region:posts.append(body) or {'metadata':{'build':{'id':'id','status':'QUEUED'}}},now=lambda:self.now);self.assertTrue(result['submitted'])
    with self.assertRaisesRegex(ValueError,'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION'):bridge.submit(inputs,self.repo,run=fake,send=lambda *a,**k:None,now=lambda:self.now)
@@ -157,7 +157,7 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
     def validate(*args):
      calls.append(True)
      if len(calls)==fail_at:raise ValueError('I5_OUTER_LEASE_CHANGED')
-    helper=types.SimpleNamespace(scoped_evidence_run=lambda run:run,validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
+    helper=types.SimpleNamespace(scoped_evidence_run=lambda run:run,validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None,validate_lease=lambda *a:None)
     def command(args):return b'fixture' if 'auth' in args else request
     with mock.patch.object(bridge,'validate',side_effect=validate),mock.patch.object(bridge,'current_producer_admission',return_value=helper),mock.patch.dict(bridge.os.environ,{'CLOUDSDK_AUTH_ACCESS_TOKEN':'fixture-only'}):
      sent=mock.Mock()
@@ -167,13 +167,47 @@ class CurrentProducerOuterAdmission(unittest.TestCase):
   bridge=load('diagnostic_bridge_once',HERE.parent/'mobile-csa-bridge-control.py')
   with tempfile.TemporaryDirectory() as directory:
    path=pathlib.Path(directory)/'admission.json';admission={'kind':bridge.I5_CURRENT_PRODUCER_KIND,'source':{'fixed':'source'},'buildServiceAccount':'fixed-account','recipe':{'runId':'fixture'}};raw=json.dumps(admission).encode();path.write_bytes(raw)
-   request=json.dumps({'source':admission['source'],'serviceAccount':admission['buildServiceAccount'],'timeout':'10800s'}).encode();inputs={'admissionPath':str(path),'admissionSha256':hashlib.sha256(raw).hexdigest(),'execute':True,'caller':'fixture','uri':'fixture','generation':'1','sha256':hashlib.sha256(request).hexdigest(),'sourceRevision':'a'*40};diagnostic={};helper=types.SimpleNamespace(scoped_evidence_run=lambda run:run,validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None)
+   request=json.dumps({'source':admission['source'],'serviceAccount':admission['buildServiceAccount'],'timeout':'10800s'}).encode();inputs={'admissionPath':str(path),'admissionSha256':hashlib.sha256(raw).hexdigest(),'execute':True,'caller':'fixture','uri':'fixture','generation':'1','sha256':hashlib.sha256(request).hexdigest(),'sourceRevision':'a'*40};diagnostic={};helper=types.SimpleNamespace(scoped_evidence_run=lambda run:run,validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None,validate_lease=lambda *a:None)
    def command(args):return b'fixture' if 'auth' in args else request
    sent=mock.Mock(return_value={'name':'fixture-operation','metadata':{'build':{'id':'fixture','status':'QUEUED'}}})
    with mock.patch.object(bridge,'validate') as validation,mock.patch.object(bridge,'current_producer_admission',return_value=helper),mock.patch.dict(bridge.os.environ,{'CLOUDSDK_AUTH_ACCESS_TOKEN':'fixture-only'}):
     result=bridge.submit(inputs,pathlib.Path(directory),run=command,send=sent,now=lambda:self.now,diagnostic=diagnostic);self.assertTrue(result['submitted']);self.assertEqual(validation.call_count,3);sent.assert_called_once_with(request,'fixture-only',region='asia-south1');self.assertTrue(diagnostic['intentCreated']);self.assertTrue(diagnostic['postStarted'])
     with self.assertRaisesRegex(ValueError,'BRIDGE_PRIOR_SUBMISSION_REQUIRES_ROOT_RECONCILIATION'):bridge.submit(inputs,pathlib.Path(directory),run=command,send=sent,now=lambda:self.now,diagnostic={})
     self.assertEqual(sent.call_count,1)
+
+  # Provider reads and intent persistence may consume the admission reserve.
+  for boundary in ('start','reserve'):
+   for crossing in ('none','final-read','intent-write'):
+    with self.subTest(boundary=boundary,crossing=crossing),tempfile.TemporaryDirectory() as directory:
+     clock=[self.now];admission=copy.deepcopy(self.admission)
+     admission['startNotAfter']=(self.now+datetime.timedelta(seconds=1 if boundary=='start' else 300)).isoformat().replace('+00:00','Z')
+     admission['completeNotAfter']=(self.now+datetime.timedelta(seconds=8671 if boundary=='reserve' else 9000)).isoformat().replace('+00:00','Z')
+     m.validate_lease(admission,clock[0])
+     path=pathlib.Path(directory)/'admission.json';raw=json.dumps(admission).encode();path.write_bytes(raw)
+     request=json.dumps({'source':admission['source'],'serviceAccount':admission['buildServiceAccount'],'timeout':'10800s'}).encode()
+     inputs={'admissionPath':str(path),'admissionSha256':hashlib.sha256(raw).hexdigest(),'execute':True,'caller':self.inputs['caller'],'uri':'fixture','generation':'1','sha256':hashlib.sha256(request).hexdigest(),'sourceRevision':self.rev}
+     helper=types.SimpleNamespace(scoped_evidence_run=lambda run:run,validate_request_bytes=lambda *a:None,validate_journal_scope=lambda *a:None,validate_lease=m.validate_lease)
+     reads=[];diagnostic={};sent=mock.Mock(return_value={'metadata':{'build':{'id':'fixture','status':'QUEUED'}}});real_dump=json.dump
+     def command(args):
+      if 'auth' in args:return self.inputs['caller'].encode()
+      reads.append(True)
+      if len(reads)==2 and crossing=='final-read':clock[0]+=datetime.timedelta(seconds=2)
+      return request
+     def persist(*args,**kwargs):
+      value=real_dump(*args,**kwargs)
+      if crossing=='intent-write':clock[0]+=datetime.timedelta(seconds=2)
+      return value
+     def validated(*args):m.validate_lease(args[1],args[3])
+     with mock.patch.object(bridge,'validate',side_effect=validated),mock.patch.object(bridge,'current_producer_admission',return_value=helper),mock.patch.object(bridge.json,'dump',side_effect=persist),mock.patch.dict(bridge.os.environ,{'CLOUDSDK_AUTH_ACCESS_TOKEN':'fixture-only'}):
+      if crossing=='none':
+       self.assertTrue(bridge.submit(inputs,pathlib.Path(directory),run=command,send=sent,now=lambda:clock[0],diagnostic=diagnostic)['submitted']);sent.assert_called_once_with(request,'fixture-only',region='asia-south1')
+      else:
+       with self.assertRaisesRegex(ValueError,'^I5_OUTER_LEASE_CHANGED$'):bridge.submit(inputs,pathlib.Path(directory),run=command,send=sent,now=lambda:clock[0],diagnostic=diagnostic)
+       sent.assert_not_called();self.assertFalse(diagnostic['postStarted'])
+       self.assertEqual(diagnostic['intentCreated'],crossing=='intent-write')
+       self.assertEqual(diagnostic['stage'],'producer_pre_intent_lease' if crossing=='final-read' else 'producer_pre_post_lease')
+       intents=list(pathlib.Path(directory).glob('*.intent.actual.json'));self.assertEqual(len(intents),1 if crossing=='intent-write' else 0)
+       if intents:self.assertTrue(json.loads(intents[0].read_bytes())['noAutomaticRetry'])
 
   import io
   for region,endpoint in [('global',bridge.ENDPOINT),('asia-south1','https://cloudbuild.googleapis.com/v1/projects/veyviz-staging/locations/asia-south1/builds?projectId=veyviz-staging')]:
