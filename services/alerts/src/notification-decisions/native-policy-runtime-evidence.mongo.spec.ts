@@ -1632,6 +1632,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       if(!assignedEvent||Array.isArray(assignedEvent)||!(assignedEvent.task?.dueAt instanceof Date)||!(assignedEvent.lastUpdatedAt instanceof Date))throw new Error('fixture_staff_deadline_missing');
       expect(assignedEvent.task.dueAt.getTime()-assignedEvent.lastUpdatedAt.getTime()).toBe(60000);
       expect(await audits.countDocuments({tenantId,entityId:'staff-ledger-event',action:'task.assign'})).toBe(1);
+      let closureNoticeBaseline=0;
+      if(variant==='verify_two_sources'){
+        const copies=await rows().find({tenantId,policyId:selected.policyId,kind:'incident-response',key:{$in:stage.incidentIds.map(id=>policyHash([id,stage.caseId,stage.stageId]))}}).lean().exec();
+        expect(copies).toHaveLength(2);expect(copies.map(row=>row.data.view.task)).toEqual([expect.objectContaining({id:'staff-ledger-event',state:'assigned'}),expect.objectContaining({id:'staff-ledger-event',state:'assigned'})]);
+        expect(copies[0].data.view.task).toEqual(copies[1].data.view.task);
+        closureNoticeBaseline=await staffRows.countDocuments({tenantId,eventType:'alerts.incident-response.changed.v1'});
+      }
       tokenDir=mkdtempSync(join(tmpdir(),'i3-ledger-token-'));writeFileSync(join(tokenDir,'token'),'fixture-ledger-token');process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE=join(tokenDir,'token');process.env.LEDGER_FACT_RESERVATIONS_ENABLED='true';
       const closure=new ResponsePolicyTaskClosureOwner(connection,resolutionCapability),receiver=new AlertsLedgerFactsService(materializer,new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never),workspace,closure);
       const receiverOriginal=receiver.accept.bind(receiver),closureOriginal=closure.acceptInSession.bind(closure),verification=Reflect.get(closure,'verify') as import('../response-policy/response-policy-task-verification.owner').ResponsePolicyTaskVerificationOwner,verificationOriginal=verification.currentInSession.bind(verification);
@@ -1652,7 +1659,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         if(action!=='verify')expect((await state()).status).toBe('active');
       }}finally{for(const spy of observerSpies.reverse())spy.mockRestore();}
       const closed=await state();if(probing&&closed.status!=='closed')try{capturePrivateFixtureDiagnostic('staff-two-closure',{kind:'staff-two-closure-witness-v1',...witness});}catch{/* Preserve the original assertion. */}
-      expect(closed.status).toBe('closed');const verifiedRow=await outbox.findOne({tenantId,'envelope.action':'verify'}).lean().exec();
+      expect(closed.status).toBe('closed');
+      if(variant==='verify_two_sources'){
+        expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'response-result-history',key:policyHash([stage.id,closed.version,'closed'])})).toBe(1);
+        expect(await staffRows.countDocuments({tenantId,eventType:'alerts.incident-response.changed.v1'})).toBe(closureNoticeBaseline+2);
+      }
+      const verifiedRow=await outbox.findOne({tenantId,'envelope.action':'verify'}).lean().exec();
       if(!verifiedRow?.ledgerFactDelivery?.body)throw new Error('fixture_verified_delivery_missing');await receiver.accept(verifiedRow.ledgerFactDelivery.body);
       const resolution=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'}).lean().exec())?.data);
       expect(resolution.resolution).toMatchObject({closureKind:'ledger',parentActionableId:stage.id});

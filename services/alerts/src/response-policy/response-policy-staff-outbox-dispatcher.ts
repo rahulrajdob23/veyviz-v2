@@ -79,7 +79,7 @@ export async function beginStaffDecision(store: PolicyStore, event: StaffEvent, 
   });
 }
 
-type ReceiptWorkspace = { fence(tx: PolicyTransaction, event: StaffEvent): Promise<void>; changed(tx: PolicyTransaction, event: StaffEvent, registryIds: string[]): Promise<void> };
+type ReceiptWorkspace = { fence(tx: PolicyTransaction, event: StaffEvent): Promise<void>; changed(tx: PolicyTransaction, event: StaffEvent, incidentId:string, registryIds: string[]): Promise<void> };
 export async function recordStaffReceipt(store: PolicyStore, attempt: StaffAttempt, raw: unknown, workspace: ReceiptWorkspace) {
   const receipt = StaffTaskAssignResultSchema.parse(raw), event = attempt.event;
   return store.transaction(event.tenantId, event.policyId, async tx => {
@@ -89,15 +89,27 @@ export async function recordStaffReceipt(store: PolicyStore, attempt: StaffAttem
     const existing = await tx.get<unknown>('staff-follow-up-receipt', event.decisionId);
     if (existing && policyHash(existing) !== policyHash(receipt)) throw new Error('staff_receipt_conflict');
     if (!existing) await tx.append('staff-follow-up-receipt', event.decisionId, receipt);
-    const key = policyHash([event.incidentId, event.caseId, attempt.stageId]);
-    const row = await tx.get<{ incidentId: string; view: unknown }>('incident-response', key);
-    const view = ResponsePolicyResultV1Schema.safeParse(row?.view);
-    if (!row || row.incidentId !== event.incidentId || !view.success || view.data.decisionId !== event.decisionId) return { receipt, projected: false };
-    const updated = ResponsePolicyResultV1Schema.parse({ ...view.data, task: { id: receipt.eventId, state: receipt.state, assigneeId: receipt.assigneeId, nextAction: 'Recorded at task link; open staff response for current status.' } });
-    if (policyHash(view.data) !== policyHash(updated)) {
-      await tx.put('incident-response', key, { ...row, view: updated });
-      await tx.append('response-result-history', policyHash([event.decisionId, 'staff-follow-up', receipt]), updated);
-      await workspace.changed(tx, event, updated.registryIds);
+    const decision=ResponsePolicyResultV1Schema.safeParse(await tx.get('response-result-decision',event.decisionId));
+    if(!decision.success||decision.data.tenantId!==event.tenantId||decision.data.policyId!==event.policyId||decision.data.policyRevision!==event.policyRevision||
+      decision.data.caseId!==event.caseId||decision.data.stageId!==attempt.stageId||decision.data.decisionId!==event.decisionId||decision.data.state!=='active'||
+      !decision.data.incidentIds.length||new Set(decision.data.incidentIds).size!==decision.data.incidentIds.length||!decision.data.incidentIds.includes(event.incidentId))throw new Error('staff_receipt_unavailable');
+    const task={id:receipt.eventId,state:receipt.state,assigneeId:receipt.assigneeId,nextAction:'Recorded at task link; open staff response for current status.'};
+    const prepared:Array<{key:string;incidentId:string;row:{incidentId:string;view:unknown};view:ReturnType<typeof ResponsePolicyResultV1Schema.parse>}>=[];
+    for(const incidentId of decision.data.incidentIds){
+      const key=policyHash([incidentId,event.caseId,attempt.stageId]),row=await tx.get<{incidentId:string;view:unknown}>('incident-response',key),parsed=ResponsePolicyResultV1Schema.safeParse(row?.view);
+      if(!row||row.incidentId!==incidentId||!parsed.success)throw new Error('staff_receipt_unavailable');
+      const view=parsed.data,{task:existingTask,...core}=view;
+      if(policyHash({...core,state:'active'})!==policyHash(decision.data)||existingTask&&policyHash(existingTask)!==policyHash(task))throw new Error('staff_receipt_unavailable');
+      prepared.push({key,incidentId,row,view});
+    }
+    if(new Set(prepared.map(item=>item.view.state)).size!==1)throw new Error('staff_receipt_unavailable');
+    let historyWritten=false;
+    for(const item of prepared){
+      if(item.view.task)continue;
+      const updated=ResponsePolicyResultV1Schema.parse({...item.view,task});
+      await tx.put('incident-response',item.key,{...item.row,view:updated});
+      if(!historyWritten){await tx.append('response-result-history',policyHash([event.decisionId,'staff-follow-up',receipt]),updated);historyWritten=true;}
+      await workspace.changed(tx,event,item.incidentId,updated.registryIds);
     }
     return { receipt, projected: true };
   });
@@ -124,13 +136,13 @@ export class ResponsePolicyStaffOutboxDispatcher implements OnModuleInit, OnModu
       const row = await this.generations.findOneAndUpdate({ tenantId: event.tenantId }, { $inc: { concurrencyVersion: 1 }, $setOnInsert: { generation: 0 } }, { upsert: true, new: true, session: tx.session, setDefaultsOnInsert: false }).lean().exec();
       assertWorkspaceActive(row);
     },
-    changed: async (tx, event, registryIds) => {
+    changed: async (tx, event, incidentId, registryIds) => {
       if (!tx.session?.inTransaction()) throw new Error('staff_receipt_unavailable');
       const row = await this.generations.findOneAndUpdate({ tenantId: event.tenantId }, { $inc: { generation: 1 } }, { new: true, session: tx.session }).lean().exec();
       if (!row) throw new Error('staff_receipt_unavailable');
       assertWorkspaceActive(row);
-      await this.outboxModel.create([{ tenantId: event.tenantId, eventType: RESPONSE_POLICY_CHANGED_EVENT, aggregateId: event.incidentId,
-        idempotencyKey: `staff-result-change:${policyHash([event.decisionId, row.generation])}`, payload: { incidentId: event.incidentId, registryIds, revision: row.generation, ts: Date.now() }, status: 'pending', attemptCount: 0, nextAttemptAt: new Date() }], { session: tx.session });
+      await this.outboxModel.create([{ tenantId: event.tenantId, eventType: RESPONSE_POLICY_CHANGED_EVENT, aggregateId: incidentId,
+        idempotencyKey: `staff-result-change:${policyHash([event.decisionId, row.generation])}`, payload: { incidentId, registryIds, revision: row.generation, ts: Date.now() }, status: 'pending', attemptCount: 0, nextAttemptAt: new Date() }], { session: tx.session });
     },
   };
   onModuleInit() {

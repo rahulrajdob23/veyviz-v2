@@ -7,7 +7,7 @@ import { ResponsePolicyService } from './response-policy.service';
 import { T0, externalFact, fixture, milestone, milestoneFacts, policy } from './response-policy.test-fixtures';
 import {ruleActionableOperationHash,type RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {policyHash} from './response-policy.contract';
-import {beginStaffDecision} from './response-policy-staff-outbox-dispatcher';
+import {beginStaffDecision,recordStaffReceipt} from './response-policy-staff-outbox-dispatcher';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: string; data: unknown; fence?: number };
@@ -47,6 +47,50 @@ type PolicyRecordRow = { tenantId: string; policyId: string; kind: string; key: 
     expect(attempt.state).toBe('executing');
     expect(await beginStaffDecision(store, event, app as never, authority as never, workspace, handoff,syntheticAnchorReader)).toEqual(attempt);
     expect(app.verifiedRuleEpisodeForTriage).toHaveBeenCalledTimes(1);
+  });
+
+  it('projects one assigned staff receipt to every decision incident atomically and preserves closed replay',async()=>{
+    const p={...policy(),followUp:{workflow:'operations_ledger' as const,workflowId:'workflow',taskPolicyRevision:'r1',ownerId:'staff',verificationRequired:true}};
+    const event={version:1 as const,tenantId:p.tenantId,policyId:p.policyId,policyRevision:1,decisionId:'decision',caseId:'case',factId:'fact-a',incidentId:'incident-a',registryId:'camera-a',ruleId:'rule',episodeId:'episode',sourceEventId:'source',openingAlertId:'alert'};
+    const attempt={version:1 as const,state:'executing' as const,event,policy:p,stageId:'medium',requestHash:policyHash([event,p,'medium'])};
+    const receipt={eventId:'ledger-event',taskCycleId:'cycle',version:2,state:'assigned' as const,assigneeId:'staff'};
+    const view={version:1,decisionId:'decision',tenantId:p.tenantId,policyId:p.policyId,policyRevision:1,caseId:'case',stageId:'medium',state:'active',severity:'low',occurredAt:T0,policyName:'Response',explanation:'Reason',registryIds:['camera-a','camera-b'],incidentIds:['incident-a','incident-b'],facts:[{id:'fact-a',incidentId:'incident-a',eventId:'alert',registryId:'camera-a',eventName:'Entry',sourceAt:T0,confirmedAt:T0,originalSeverity:'low'},{id:'fact-b',incidentId:'incident-b',eventId:'alert-b',registryId:'camera-b',eventName:'Entry',sourceAt:T0,confirmedAt:T0,originalSeverity:'low'}]};
+    const keys=['incident-a','incident-b'].map(id=>policyHash([id,'case','medium'])),rows=connection.model<PolicyRecordRow>(RESPONSE_POLICY_MODEL),workspace={fence:jest.fn().mockResolvedValue(undefined),changed:jest.fn(async(_tx:import('./response-policy.contract').PolicyTransaction,_event:unknown,_incidentId:string,_registryIds:string[])=>undefined)};
+    await store.transaction(p.tenantId,p.policyId,async tx=>{await tx.append('staff-follow-up-attempt','decision',attempt);await tx.append('response-result-decision','decision',view);for(const [index,id] of ['incident-a','incident-b'].entries())await tx.append('incident-response',keys[index],{incidentId:id,view});});
+    expect(await recordStaffReceipt(store,attempt,receipt,workspace)).toEqual({receipt,projected:true});
+    const snapshots=await Promise.all(keys.map(key=>rows.findOne({tenantId:p.tenantId,policyId:p.policyId,kind:'incident-response',key}).lean().exec()));
+    expect(snapshots[0]?.data).toMatchObject({view:{task:{id:'ledger-event',state:'assigned'}}});expect(snapshots[1]?.data).toMatchObject({view:{task:{id:'ledger-event',state:'assigned'}}});
+    expect((snapshots[0]?.data as {view:unknown}).view).toEqual((snapshots[1]?.data as {view:unknown}).view);
+    expect(workspace.changed.mock.calls.map(call=>call[2]).sort()).toEqual(['incident-a','incident-b']);expect(await rows.countDocuments({tenantId:p.tenantId,policyId:p.policyId,kind:'response-result-history'})).toBe(1);
+    await recordStaffReceipt(store,attempt,receipt,workspace);expect(workspace.changed).toHaveBeenCalledTimes(2);
+    await rows.deleteOne({tenantId:p.tenantId,policyId:p.policyId,kind:'incident-response',key:keys[1]}).exec();
+    await expect(recordStaffReceipt(store,attempt,receipt,workspace)).rejects.toThrow('staff_receipt_unavailable');expect(workspace.changed).toHaveBeenCalledTimes(2);
+    expect((await rows.findOne({tenantId:p.tenantId,policyId:p.policyId,kind:'incident-response',key:keys[0]}).lean().exec())?.data).toEqual(snapshots[0]?.data);
+    await rows.create({tenantId:p.tenantId,policyId:p.policyId,kind:'incident-response',key:keys[1],data:snapshots[1]!.data});await recordStaffReceipt(store,attempt,receipt,workspace);
+    await rows.updateOne({tenantId:p.tenantId,policyId:p.policyId,kind:'incident-response',key:keys[0]},{$set:{'data.view.caseId':'foreign'}}).exec();
+    await expect(recordStaffReceipt(store,attempt,receipt,workspace)).rejects.toThrow('staff_receipt_unavailable');expect(workspace.changed).toHaveBeenCalledTimes(2);
+    await rows.updateOne({tenantId:p.tenantId,policyId:p.policyId,kind:'incident-response',key:keys[0]},{$set:{data:snapshots[0]!.data}}).exec();
+    // Fresh attempts prove failure occurs before the first receipt, history, view or notice write.
+    const seedFresh=async(suffix:string,mode:'missing'|'stale'|'withdrawn')=>{
+      const freshEvent={...event,decisionId:`decision-${suffix}`,caseId:`case-${suffix}`},freshAttempt={...attempt,event:freshEvent,requestHash:policyHash([freshEvent,p,'medium'])};
+      const decision={...view,decisionId:freshEvent.decisionId,caseId:freshEvent.caseId},freshKeys=['incident-a','incident-b'].map(id=>policyHash([id,freshEvent.caseId,'medium']));
+      await store.transaction(p.tenantId,p.policyId,async tx=>{await tx.append('staff-follow-up-attempt',freshEvent.decisionId,freshAttempt);await tx.append('response-result-decision',freshEvent.decisionId,decision);
+        await tx.append('incident-response',freshKeys[0],{incidentId:'incident-a',view:{...decision,state:mode==='withdrawn'?'withdrawn':'active'}});
+        if(mode!=='missing')await tx.append('incident-response',freshKeys[1],{incidentId:'incident-b',view:{...decision,state:mode==='withdrawn'?'withdrawn':'active',...(mode==='stale'?{explanation:'stale'}:{})}});});
+      return {freshEvent,freshAttempt,freshKeys};
+    };
+    for(const mode of ['missing','stale'] as const){const fresh=await seedFresh(mode,mode);
+      await expect(recordStaffReceipt(store,fresh.freshAttempt,receipt,workspace)).rejects.toThrow('staff_receipt_unavailable');
+      expect(await rows.countDocuments({tenantId:p.tenantId,policyId:p.policyId,kind:'staff-follow-up-receipt',key:fresh.freshEvent.decisionId})).toBe(0);
+      expect(await rows.countDocuments({tenantId:p.tenantId,policyId:p.policyId,kind:'response-result-history',key:policyHash([fresh.freshEvent.decisionId,'staff-follow-up',receipt])})).toBe(0);
+      const first=await rows.findOne({tenantId:p.tenantId,policyId:p.policyId,kind:'incident-response',key:fresh.freshKeys[0]}).lean().exec();expect((first?.data as {view:{task?:unknown}}).view.task).toBeUndefined();expect(workspace.changed).toHaveBeenCalledTimes(2);
+    }
+    const withdrawn=await seedFresh('withdrawn','withdrawn');await recordStaffReceipt(store,withdrawn.freshAttempt,receipt,workspace);
+    expect(await rows.countDocuments({tenantId:p.tenantId,policyId:p.policyId,kind:'incident-response',key:{$in:withdrawn.freshKeys},'data.view.state':'withdrawn','data.view.task.id':'ledger-event'})).toBe(2);
+    expect(workspace.changed).toHaveBeenCalledTimes(4);await recordStaffReceipt(store,withdrawn.freshAttempt,receipt,workspace);expect(workspace.changed).toHaveBeenCalledTimes(4);
+    await rows.updateMany({tenantId:p.tenantId,policyId:p.policyId,kind:'incident-response',key:{$in:keys}},{$set:{'data.view.state':'resolved'}}).exec();
+    await recordStaffReceipt(store,attempt,receipt,workspace);expect(workspace.changed).toHaveBeenCalledTimes(4);
+    expect(await rows.countDocuments({tenantId:p.tenantId,policyId:p.policyId,kind:'incident-response','data.view.state':'resolved'})).toBe(2);
   });
 
   it('enumerates only bounded tenant policy heads for subsequent authorization', async () => {
