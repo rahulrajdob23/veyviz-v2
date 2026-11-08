@@ -387,7 +387,7 @@ test('every purge command declares exactly the collections its owner is declared
   );
 });
 
-test('the platform permission block is exactly the pack 05 WI-1 key set', async () => {
+test('the platform permission block is exactly the declared pack 05 keys and additions', async () => {
   // IAM validates every permission key against CANONICAL_PERMISSION_CATALOG
   // (services/iam/src/domain/iam.service.ts isKnownCanonicalPermission). This block is what
   // makes `platform.tenants.view` and its siblings valid keys at all; dropping or renaming one
@@ -446,16 +446,16 @@ test('the platform permission block is exactly the pack 05 WI-1 key set', async 
     expectedKeys.slice().sort(),
     'the platform permission block drifted from pack 05 WI-1',
   );
-  // 14 -> 15 with `platform.tenants.verify`, then 15 -> 17 with `platform.operators.view|invite`:
-  // 6 tenants + 2 operators + 1 entitlements + 1 placement + 2 support_access + 1 break_glass +
+  // 14 -> 15 with verify, 15 -> 17 with the two operators keys, then 17 -> 18 with explicit purge:
+  // 7 tenants + 2 operators + 1 entitlements + 1 placement + 2 support_access + 1 break_glass +
   // 1 ai + 1 redis_publishers + 1 audit + 1 operations.
   //
   // The 14 was pack 05 WI-1's own list — recorded at the time because an L0 brief asserted 15 and the
   // doc was authoritative against it. That is still the pack's count; this constant is now the pack
-  // plus exactly three keys the pack could not have named — a saga step and a staff-management screen
-  // that did not exist when it was written. Growing it is an explicit contract edit and the deepEqual
+  // plus exactly four declared additions: verification, two staff keys and explicit physical purge.
+  // None implicitly grants purge through an operator default. The deepEqual
   // above is what makes it one.
-  assert.equal(actualKeys.length, 17, 'pack 05 WI-1 plus verify and the two operators keys');
+  assert.equal(actualKeys.length, 18, 'pack 05 WI-1 plus verify, two operators keys and explicit physical purge');
 });
 
 // Count moved 13 -> 14 with `tenancy.tenant.approve` (L1, work item 1), then 14 -> 15 with

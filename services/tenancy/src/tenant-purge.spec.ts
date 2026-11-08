@@ -893,13 +893,13 @@ const WORKSPACE_PURGE_CONTRACTS = [
   {
     command: 'alerts.tenant.purge',
     collections: ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts',
-      'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords'],
-    added: ['alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords'],
+      'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords', 'alert_media_upload_grants'],
+    added: ['alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords', 'alert_media_upload_grants'],
   },
   {
     command: 'operations-ledger.tenant.purge',
-    collections: ['ledgerEvents', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'alertTriageTransitions'],
-    added: ['alertTriageTransitions'],
+    collections: ['ledgerEvents', 'taskWorkflows', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'visits', 'alertTriageTransitions'],
+    added: ['alertTriageTransitions', 'taskWorkflows', 'visits'],
   },
 
   {
@@ -907,8 +907,12 @@ const WORKSPACE_PURGE_CONTRACTS = [
     collections: ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox',
       'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox',
       'measurementDeadLetters', 'measurementWorkFences', 'measurementRuleCheckpoints', 'measurementRuleDecisions',
+      'measurementRuleActionableOperations', 'policyCoverageCurrent', 'policyCoverageJournal', 'policyCoverageDelivery',
+      'measurementCaptureClocks', 'measurementConfiguredActions',
       'analyticsLegacyReplay', 'analyticsQueueIncidentDetections', 'analyticsQueueIncidentCursors'],
     added: ['measurementWorkFences', 'measurementRuleCheckpoints', 'measurementRuleDecisions',
+      'measurementRuleActionableOperations', 'policyCoverageCurrent', 'policyCoverageJournal', 'policyCoverageDelivery',
+      'measurementCaptureClocks', 'measurementConfiguredActions',
       'analyticsLegacyReplay', 'analyticsQueueIncidentDetections', 'analyticsQueueIncidentCursors'],
   },
   {
@@ -922,11 +926,14 @@ const WORKSPACE_PURGE_CONTRACTS = [
   },
   {
     command: 'topology.tenant.purge',
-    collections: ['agents','cameras','sites','site_operator_fact_configurations','zones','cameraCalibrations','cameraCalibrationAssignmentReadiness','aiRuleCriteria',
+    collections: ['agents','cameras','sites','supervisionConfigurationHeads','supervisionConfigurationRevisions',
+      'policyLocationHeads','policyLocationRevisions','site_operator_fact_configurations','zones','cameraCalibrations',
+      'cameraCalibrationFrames','cameraCalibrationAssignmentReadiness','aiRuleCriteria',
       'aiSyncReports','topologySyncEvents','syncCounters','drawingGeometryRevisions','measurementBindingRevisions',
       'drawingRuleRevisions','measurementConfigProjectionOutbox','taxonomyFences','runtimeConfigTopologySnapshots',
       'runtimeConfigCameraStreamPolicies','runtimeConfigStreamPolicyOutbox'],
-    added: ['cameraCalibrationAssignmentReadiness'],
+    added: ['cameraCalibrationAssignmentReadiness', 'supervisionConfigurationHeads', 'supervisionConfigurationRevisions',
+      'policyLocationHeads', 'policyLocationRevisions', 'cameraCalibrationFrames'],
   },
 ] as const;
 
