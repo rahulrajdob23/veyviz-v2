@@ -21,12 +21,19 @@ export type HistoricalTransportRequest = {
   command: HistoricalCommand; access: { ticket: string; expiresAt: number }; route: HistoricalRoute; sdp?: string;
 };
 export type HistoricalIceServer = { urls: string[]; username?: string; credential?: string };
+export type HistoricalFrameClock = {
+  protocol: 'rtp-capture-utc-v1'; epochId: string; clockRate: 90000;
+  sourceRtpAnchor: number; outputRtpAnchor: number; captureUtcAnchorMs: number; captureToUtcMs: number; maxDeltaTicks: number;
+  sourceBuildId: string; route: HistoricalRoute;
+  engine: { name: 'mediamtx'; version: '1.18.1' | '1.18.2'; sha256: string; configSha256: string };
+};
 /** Untrusted MQTT candidate. Only the human-scoped owner's verification can authenticate it. */
 export type HistoricalSourceResult = Record<string, unknown> & {
   sessionId: string; commandId: string; revision: number; binding: HistoricalBinding;
   state: string; readerClosed: boolean; reason: string; error: string;
   route: HistoricalRoute; tenantId: string; agentId: string; cameraId: string;
   sourceProof: string; sdp?: string; answerType?: 'answer';
+  frameClock?: unknown;
 };
 export class HistoricalTransportError extends Error {
   constructor(readonly status: number, readonly code: string) { super(code); }
@@ -39,10 +46,28 @@ const object = (value: unknown): Record<string, unknown> => {
 const identifier = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,255}$/.test(value);
 const uuid = (value: unknown) => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 
+/** Boundary validation only. The owner verifies the signed source, current build and engine configuration. */
+function ownerApprovedFrameClock(value: unknown, command: HistoricalCommand, route: HistoricalRoute): HistoricalFrameClock {
+  const map = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+  const engine = map?.engine && typeof map.engine === 'object' && !Array.isArray(map.engine) ? map.engine as Record<string, unknown> : undefined;
+  const keys = ['protocol', 'epochId', 'clockRate', 'sourceRtpAnchor', 'outputRtpAnchor', 'captureUtcAnchorMs', 'captureToUtcMs', 'maxDeltaTicks', 'sourceBuildId', 'route', 'engine'];
+  if (!map || !engine || Object.keys(map).length !== keys.length || Object.keys(map).some(key => !keys.includes(key)) ||
+      Object.keys(engine).length !== 4 || Object.keys(engine).some(key => !['name', 'version', 'sha256', 'configSha256'].includes(key)) ||
+      map.protocol !== 'rtp-capture-utc-v1' || !uuid(map.epochId) || map.clockRate !== 90000 || map.route !== route ||
+      ['sourceRtpAnchor', 'outputRtpAnchor'].some(key => !Number.isSafeInteger(map[key]) || Number(map[key]) < 0 || Number(map[key]) > 0xffffffff) ||
+      ['captureUtcAnchorMs', 'captureToUtcMs', 'maxDeltaTicks'].some(key => !Number.isSafeInteger(map[key]) || Number(map[key]) < 0) ||
+      Number(map.captureUtcAnchorMs) < Number(command.from) || Number(map.captureToUtcMs) > Number(command.to) ||
+      Number(map.maxDeltaTicks) < 1 || Number(map.maxDeltaTicks) > 324000000 || Number(map.maxDeltaTicks) !== (Number(map.captureToUtcMs) - Number(map.captureUtcAnchorMs)) * 90 ||
+      typeof map.sourceBuildId !== 'string' || !/^historical-[a-f0-9]{64}$/.test(map.sourceBuildId) || engine.name !== 'mediamtx' ||
+      !['1.18.1', '1.18.2'].includes(String(engine.version)) || ['sha256', 'configSha256'].some(key => typeof engine[key] !== 'string' || !/^[a-f0-9]{64}$/.test(String(engine[key]))))
+    return refuse(503, 'historical_authority_invalid');
+  return map as unknown as HistoricalFrameClock;
+}
+
 export function historicalSourceResultCandidate(value: unknown): HistoricalSourceResult | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
   const candidate = value as Record<string, unknown>;
-  const allowed = ['sessionId', 'commandId', 'revision', 'binding', 'state', 'readerClosed', 'reason', 'sourceUtcMs', 'mediaPositionMs', 'error', 'route', 'tenantId', 'agentId', 'cameraId', 'sdp', 'answerType', 'sourceProof'];
+  const allowed = ['sessionId', 'commandId', 'revision', 'binding', 'state', 'readerClosed', 'reason', 'sourceUtcMs', 'mediaPositionMs', 'error', 'route', 'tenantId', 'agentId', 'cameraId', 'sdp', 'answerType', 'sourceProof', 'frameClock'];
   if (Object.keys(candidate).some(key => !allowed.includes(key)) || !uuid(candidate.sessionId) || !uuid(candidate.commandId) || !Number.isSafeInteger(candidate.revision) || Number(candidate.revision) < 1 ||
       !candidate.binding || typeof candidate.binding !== 'object' || Array.isArray(candidate.binding) ||
       !identifier(candidate.tenantId) || !identifier(candidate.agentId) || !identifier(candidate.cameraId) || !['direct', 'turn'].includes(String(candidate.route)) ||
@@ -159,10 +184,16 @@ export class HistoricalTransportAuthority {
       receipt = object(object(JSON.parse(Buffer.concat(chunks).toString('utf8'))).data);
     } catch { return refuse(503, 'historical_authority_invalid'); }
     finally { reader.releaseLock(); }
-    const keys = ['accepted', 'sessionId', 'commandId', 'revision', 'route', 'operation'];
+    const keys = ['accepted', 'sessionId', 'commandId', 'revision', 'route', 'operation', 'frameClock'];
     if (Object.keys(receipt).some(key => !keys.includes(key)) || receipt.accepted !== true || receipt.sessionId !== command.sessionId || receipt.commandId !== command.commandId ||
         receipt.revision !== command.revision || receipt.route !== request.route || receipt.operation !== operation) return refuse(403, 'historical_source_proof_denied');
+    let frameClock: HistoricalFrameClock | undefined;
+    if (receipt.frameClock !== undefined) {
+      if (command.action === 'close' || candidate.readerClosed || candidate.error || candidate.reason !== 'none') return refuse(403, 'historical_source_proof_denied');
+      frameClock = ownerApprovedFrameClock(receipt.frameClock, command, request.route);
+    }
     if (Date.now() >= command.expiresAt || command.action !== 'close' && Date.now() >= command.leaseExpiresAt) return refuse(403, 'historical_grant_expired');
+    return frameClock;
   }
 }
 
@@ -188,7 +219,7 @@ export class HistoricalTransportBridge {
     if (!candidate || candidate.sessionId !== request.command.sessionId || candidate.commandId !== request.command.commandId || candidate.revision !== request.command.revision ||
         candidate.route !== request.route || !isDeepStrictEqual(candidate.binding, request.command.binding) || candidate.tenantId !== user.tenantId ||
         candidate.agentId !== request.command.binding.agentId || candidate.cameraId !== request.command.binding.cameraId) return refuse(403, 'historical_source_proof_denied');
-    await this.ports.authority.verifyTransportResult(bearer, user, operation, request, candidate, signal);
+    const frameClock = await this.ports.authority.verifyTransportResult(bearer, user, operation, request, candidate, signal);
     // A terminal source ACK removes the owner's command. It proves cleanup, never media access.
     if (request.command.action !== 'close') await this.ports.authority.authorize(bearer, user, request, signal);
     const command = request.command;
@@ -196,9 +227,9 @@ export class HistoricalTransportBridge {
     if (candidate.error || !states.includes(candidate.state) || candidate.readerClosed !== (command.action === 'close') || candidate.reason !== 'none') return refuse(503, 'historical_source_refused');
     if (operation === 'offer') {
       if (candidate.answerType !== 'answer' || !candidate.sdp) return refuse(503, 'historical_answer_invalid');
-      return { answer: { type: 'answer', sdp: candidate.sdp }, route: request.route };
+      return { answer: { type: 'answer', sdp: candidate.sdp }, route: request.route, ...(frameClock ? { frameClock } : {}) };
     }
-    return { accepted: true, sessionId: command.sessionId, commandId: command.commandId, revision: command.revision, route: request.route };
+    return { accepted: true, sessionId: command.sessionId, commandId: command.commandId, revision: command.revision, route: request.route, ...(frameClock ? { frameClock } : {}) };
   }
 }
 

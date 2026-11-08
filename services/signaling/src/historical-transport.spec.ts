@@ -17,6 +17,7 @@ async function fixture() {
   const request: HistoricalTransportRequest = { command, access: { ticket, expiresAt: command.expiresAt }, route: 'direct', sdp: 'v=0\r\n' };
   const owner: Record<string, unknown> = { command, sessionId: id, revision: 99, state: 'ready', cameraResourceId: command.binding.cameraResourceId, sourceId: command.binding.sourceId, sourceVersion: command.binding.sourceVersion, from: command.from, to: command.to, leaseExpiresAt: command.leaseExpiresAt };
   const calls: Array<{ url: string; init?: RequestInit }> = [];
+  const receipt: Record<string, unknown> = {};
   let status = 200;
   const authority = new HistoricalTransportAuthority({
     key: createLocalJWKSet({ keys: [{ ...await exportJWK(pair.publicKey), kid: 'test', alg: 'RS256', use: 'sig' }] }),
@@ -24,13 +25,13 @@ async function fixture() {
       calls.push({ url: String(url), init });
       if (init?.method === 'POST') {
         const body = JSON.parse(String(init.body));
-        return Response.json({ data: { accepted: true, sessionId: body.command.sessionId, commandId: body.command.commandId, revision: body.command.revision, route: body.route, operation: body.operation } }, { status });
+        return Response.json({ data: { accepted: true, sessionId: body.command.sessionId, commandId: body.command.commandId, revision: body.command.revision, route: body.route, operation: body.operation, ...receipt } }, { status });
       }
       return Response.json({ data: owner }, { status });
     },
   });
   const sourceResult = { sessionId: command.sessionId, commandId: command.commandId, revision: command.revision, binding: command.binding, state: 'opened', readerClosed: false, reason: 'none', error: '', route: request.route, tenantId: user.tenantId, agentId: command.binding.agentId, cameraId: command.binding.cameraId, sdp: 'v=0\r\n', answerType: 'answer' as const, sourceProof: 'signed.source.proof' };
-  return { authority, request, owner, sourceResult, calls, status: (value: number) => { status = value; } };
+  return { authority, request, owner, sourceResult, calls, receipt, status: (value: number) => { status = value; } };
 }
 const denied = (status: number) => (error: unknown) => error instanceof HistoricalTransportError && error.status === status;
 
@@ -154,9 +155,79 @@ test('a matching terminal close ACK succeeds even when the owner has removed its
   delete h.request.sdp;
   let checks = 0;
   const bridge = new HistoricalTransportBridge({
-    verifyBearer: async () => user, authority: { authorize: async () => { checks += 1; if (checks > 1) throw new Error('terminal command removed'); }, verifyTransportResult: async (_bearer, _user, operation, actual, result) => { assert.equal(operation, 'session'); assert.equal(actual.command.commandId, h.request.command.commandId); assert.equal(result.readerClosed, true); } },
+    verifyBearer: async () => user, authority: { authorize: async () => { checks += 1; if (checks > 1) throw new Error('terminal command removed'); }, verifyTransportResult: async (_bearer, _user, operation, actual, result) => { assert.equal(operation, 'session'); assert.equal(actual.command.commandId, h.request.command.commandId); assert.equal(result.readerClosed, true); return undefined; } },
     dispatch: async () => ({ sourceResult: { ...h.sourceResult, state: 'closed', readerClosed: true, sdp: undefined, answerType: undefined } }), ice: () => [],
   });
   assert.deepEqual(await bridge.handle('session', h.request, 'bearer'), { accepted: true, sessionId: id, commandId: id, revision: 1, route: 'direct' });
   assert.equal(checks, 1);
+});
+
+const clockMap = () => ({
+  protocol: 'rtp-capture-utc-v1', epochId: '22222222-2222-4222-8222-222222222222', clockRate: 90000,
+  sourceRtpAnchor: 0xfffffff0, outputRtpAnchor: 42, captureUtcAnchorMs: 1000, captureToUtcMs: 60000, maxDeltaTicks: 5310000,
+  sourceBuildId: 'historical-' + 'a'.repeat(64), route: 'direct',
+  engine: { name: 'mediamtx', version: '1.18.1', sha256: 'b'.repeat(64), configSha256: 'c'.repeat(64) },
+});
+
+test('offer exposes only the verified owner receipt clock map, never the untrusted source candidate map', async () => {
+  const h = await fixture(), approved = clockMap(), untrusted = { callerSelected: true, sourceUtcMs: 123 };
+  h.receipt.frameClock = approved;
+  const bridge = new HistoricalTransportBridge({ verifyBearer: async () => user, authority: h.authority, ice: () => [],
+    dispatch: async () => ({ sourceResult: { ...h.sourceResult, frameClock: untrusted } }) });
+  assert.deepEqual(await bridge.handle('offer', h.request, 'bearer'), { answer: { type: 'answer', sdp: h.sourceResult.sdp }, route: 'direct', frameClock: approved });
+  const post = h.calls.find(call => call.init?.method === 'POST');
+  assert.deepEqual(JSON.parse(String(post?.init?.body)).result.frameClock, untrusted);
+});
+
+test('an absent verified owner map preserves legacy unverified playback without forwarding a raw clock', async () => {
+  const h = await fixture();
+  const bridge = new HistoricalTransportBridge({ verifyBearer: async () => user, authority: h.authority, ice: () => [],
+    dispatch: async () => ({ sourceResult: { ...h.sourceResult, frameClock: clockMap() } }) });
+  assert.deepEqual(await bridge.handle('offer', h.request, 'bearer'), { answer: { type: 'answer', sdp: h.sourceResult.sdp }, route: 'direct' });
+});
+
+test('session control forwards the same owner-approved route/window/epoch map without an SDP', async () => {
+  const h = await fixture(), pair = await keys, approved = clockMap();
+  h.request.command.action = 'pause'; delete h.request.sdp; h.owner.state = 'paused'; h.receipt.frameClock = approved;
+  const command = h.request.command;
+  h.request.access.ticket = await new SignJWT(command).setProtectedHeader({ alg: 'RS256', kid: 'test', typ: 'JWT' }).setIssuer('veyviz-hub')
+    .setSubject(user.sub).setAudience(`veyviz-recording-historical:${user.tenantId}:${command.binding.connectorId}`).setJti(command.commandId)
+    .setIssuedAt(command.issuedAt / 1000).setExpirationTime(command.expiresAt / 1000).sign(pair.privateKey);
+  const bridge = new HistoricalTransportBridge({ verifyBearer: async () => user, authority: h.authority, ice: () => [],
+    dispatch: async () => ({ sourceResult: { ...h.sourceResult, state: 'paused', sdp: undefined, answerType: undefined, frameClock: approved } }) });
+  assert.deepEqual(await bridge.handle('session', h.request, 'bearer'), { accepted: true, sessionId: id, commandId: id, revision: 1, route: 'direct', frameClock: approved });
+});
+
+for (const [name, changed] of [
+  ['protocol', { protocol: 'caller-clock' }], ['epoch', { epochId: 'not-an-epoch' }], ['clock rate', { clockRate: 8000 }],
+  ['source timestamp', { sourceRtpAnchor: 0x100000000 }], ['output timestamp', { outputRtpAnchor: -1 }],
+  ['window start', { captureUtcAnchorMs: -1 }], ['window end', { captureToUtcMs: 60001, maxDeltaTicks: 5310090 }],
+  ['tick span', { maxDeltaTicks: 5310001 }], ['source build', { sourceBuildId: 'unqualified' }], ['route', { route: 'turn' }],
+  ['engine version', { engine: { ...clockMap().engine, version: 'unknown' } }],
+  ['engine checksum', { engine: { ...clockMap().engine, sha256: 'not-a-hash' } }],
+  ['engine private fields', { engine: { ...clockMap().engine, credentials: 'forbidden' } }], ['unexpected map field', { sourceProof: 'forbidden' }],
+] as Array<[string, Record<string, unknown>]>) {
+  test(`rejects an owner frame map with invalid ${name} before disclosing the answer`, async () => {
+    const h = await fixture(); h.receipt.frameClock = { ...clockMap(), ...changed };
+    const bridge = new HistoricalTransportBridge({ verifyBearer: async () => user, authority: h.authority, ice: () => [], dispatch: async () => ({ sourceResult: h.sourceResult }) });
+    await assert.rejects(() => bridge.handle('offer', h.request, 'bearer'), denied(503));
+  });
+}
+
+test('a clock cannot bypass the exact current command/route receipt binding', async () => {
+  const h = await fixture(); h.receipt.frameClock = clockMap(); h.receipt.commandId = '33333333-3333-4333-8333-333333333333';
+  await assert.rejects(() => h.authority.verifyTransportResult('bearer', user, 'offer', h.request, h.sourceResult), denied(403));
+});
+
+test('cleanup-only close receipts cannot disclose a frame map after read authority is gone', async () => {
+  const h = await fixture(); h.request.command.action = 'close'; delete h.request.sdp; h.receipt.frameClock = clockMap();
+  await assert.rejects(() => h.authority.verifyTransportResult('bearer', user, 'session', h.request,
+    { ...h.sourceResult, state: 'closed', readerClosed: true, sdp: undefined, answerType: undefined }), denied(403));
+});
+
+test('current read revocation after owner map verification still prevents answer and map disclosure', async () => {
+  const h = await fixture(); h.receipt.frameClock = clockMap(); let reads = 0;
+  const authority = { authorize: async (...args: Parameters<HistoricalTransportAuthority['authorize']>) => { if (++reads === 2) h.status(403); await h.authority.authorize(...args); }, verifyTransportResult: h.authority.verifyTransportResult.bind(h.authority) };
+  const bridge = new HistoricalTransportBridge({ verifyBearer: async () => user, authority, ice: () => [], dispatch: async () => ({ sourceResult: h.sourceResult }) });
+  await assert.rejects(() => bridge.handle('offer', h.request, 'bearer'), denied(403));
 });
