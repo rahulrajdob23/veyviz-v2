@@ -501,7 +501,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(v2Fixture){
       // This fixture seeds a V2 revision before the real SOURCE cut; it does not claim V2 publication admission.
       const {windowMs:unused,...base}=selected;void unused;
-      const v2={...base,schemaVersion:'responsePolicyV2',clear:'manual',stages:[{...base.stages[0],condition:{kind:'expression',version:2,
+      const v2={...base,schemaVersion:'responsePolicyV2',clear:'manual',followUp:{workflow:'operations_ledger',workflowId:'north',taskPolicyRevision:'r1',ownerId:'fixture-staff',verificationRequired:true},stages:[{...base.stages[0],condition:{kind:'expression',version:2,
         root:{kind:'occurrence',selectorId:'crowd'}}}]};
       await rows().updateOne({tenantId,policyId:selected.policyId,kind:'revision',key:'1'},{$set:{data:v2}});
     }
@@ -1036,9 +1036,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(action?.data.caseId).toBeTruthy();expect(action?.data.incidentIds).toEqual([expect.any(String)]);
     expect(result?.data.decisionId).toBe(action?.data.id);expect(origin?.data.parentId).toBe(action?.data.id);
     expect(await rows().countDocuments({tenantId,kind:'i4.intent'})).toBeGreaterThan(0);
+    const staff=await connection.model<AlertsWorkflowOutboxEntity>(ALERTS_OUTBOX_MODEL).findOne({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:action?.data.id}).lean().exec();
+    expect(staff?.payload).toMatchObject({decisionId:action?.data.id,caseId:action?.data.caseId,incidentId:action?.data.incidentIds[0],
+      ruleId:opening.open.ruleId,episodeId:opening.open.episodeId,sourceEventId:opening.open.sourceEventId});
     expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,selected.policyId)).data.status).toBe('duplicate');
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(1);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'response-result-decision'})).toBe(1);
+    expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:action?.data.id})).toBe(1);
   });
   it('joins a genuine later member SOURCE to one native case and seals every original cause before one actual outbox invocation',async()=>{
     // Configure consent before either SOURCE capture; changing it later invalidates the retained SOURCE revision.
