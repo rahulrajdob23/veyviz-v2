@@ -13,3 +13,15 @@ export const RedisAlertPublisherMappingResultV1Schema=z.object({data:z.object({t
   producerGeneration:generation,sourceStream:z.literal('analytics:stream'),sourceStreamKey:z.string().min(1).max(512),
   serviceClientId:ref,associationId:ref,mappingRevision:z.string().regex(/^[a-f0-9]{64}(?![\s\S])/),publisherStatus:z.literal('active'),
   expiresAt:z.string().datetime().optional(),disposition:z.literal('mapping_only'),runtimeAvailable:z.literal(false)}).strict()}).strict();
+
+export const REDIS_ALERT_PUBLISHER_AUTHORIZATION_PATH='/api/redis-publishers/mapping-authorization';
+export const REDIS_ALERT_PUBLISHER_AUTHORIZATION_PERMISSION='topology.service_identity.configure';
+export const RedisAlertPublisherAuthorizationIntentV1Schema=z.object({version:z.literal(1),nonce:z.string().uuid(),
+  operation:z.enum(['create','attach']),tenantId:ref,publisherId:ref,producerGeneration:generation,serviceClientId:ref,
+  bodyHash:z.string().regex(/^[a-f0-9]{64}(?![\s\S])/)}).strict();
+export type RedisAlertPublisherAuthorizationIntentV1=z.infer<typeof RedisAlertPublisherAuthorizationIntentV1Schema>;
+export const RedisAlertPublisherAuthorizationResultV1Schema=z.object({version:z.literal(1),
+  intent:RedisAlertPublisherAuthorizationIntentV1Schema,principalType:z.literal('user'),actorId:ref,
+  permission:z.literal(REDIS_ALERT_PUBLISHER_AUTHORIZATION_PERMISSION),authorizedAt:z.string().datetime(),
+  disposition:z.literal('mapping_only'),runtimeAvailable:z.literal(false)}).strict();
+export type RedisAlertPublisherAuthorizationResultV1=z.infer<typeof RedisAlertPublisherAuthorizationResultV1Schema>;
