@@ -1,3 +1,16 @@
+# Updated coordinator disposition — 8 November 2026
+
+The latest direct human instruction to work on Recordings in parallel supersedes the earlier intake-only queue restriction below. Root remains sole programme coordinator, shared integrator, release/browser/phone owner. Recordings chat01a1bb63-a70a-7fb1-88a5-1abbc77c5949 owns its disjoint page/new components/new workspace helpers and source-only Cloud qualification. Maximum three active lanes including independent review; completed backend/review workers remain idle when not assigned.
+
+Cached-read backend commitda8caebb is source-ready, not installed. UI333367bd preserves that source and is checking once in Cloud job1bcc0b7e-fa04-4548-ad02-801118577cb3. Preserve source/custody results and send failing/untested scope. No source-video read/decoder/write on browse, automatic playback, new transport activation, runtime effects, provider calls or release authority are conferred. Full E1 and supplemental Recordings scope remain OPEN; REC31 retired, unresolved provider/peer/transport/permission decisions retained.
+
+Root reserves the operational ledger/context and integration branch. Backend thumbnail file lease is complete and released. Recordings reserves apps/web/app/[locale]/recordings/page.tsx, new apps/web/components/recordings/**, new apps/web/lib/recordings-workspace*, and their focused tests/docs. Shared contracts/catalog/translations/hooks require explicit integration hunks; no overlapping writer. This response is mirrored in the sole ledger and root evidence, not a second programme.
+
+
+---
+
+Historical disposition, superseded where stated above:
+
 # Existing coordinator response — 8 November 2026
 
 Disposition: **ONE BOUNDED SOURCE LANE ADMITTED**, assigned to the existing verified Codex Terra/medium `/root/backend_owner`. The separate Recordings chat retains intake/receipt ownership and may not start a second writer or children. This is a coordinator-owned response to the authorized intake message, not a new release authority. The engineering run continues with all28 packs and its original clock. Current reviewed implementation base is `4b885d8b6053aaabacc1cb519941f19ae0da64df`, tree `80ca1a6cf7d82dc9fdb08d245aad3973c9526d4a`; it is published. A scoped diff from the intake88f shows no intervening changes under Recordings service or the native More recording area. Preserve the isolated branch and untracked intake; a verified fast-forward to4b885 is allowed, never reset, clean or overwrite it.
