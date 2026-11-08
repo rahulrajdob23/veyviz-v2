@@ -342,7 +342,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(send).toHaveBeenCalledTimes(2);const physical=await physicalRows();expect(physical).toHaveLength(2);
     expect(new Set(physical.map(row=>row.data.providerExecution.binding.occurrenceId)).size).toBe(2);
     expect(new Set(physical.map(row=>row.data.operation.sourceCausalActionId))).toEqual(new Set([identity.causalActionId,transitionId]));
-  });
+  },30000); // Two real guarded dispatches plus timer capture; matches adjacent Mongo stress-case budget.
   it.each(['consent','iam','quiet_hours','withdrawal'] as const)('holds a real queued job after current %s revocation, without an attempt/request',async gate=>{
     await queued();
     if(gate==='consent')await rows().updateOne({tenantId,kind:'i4.policy-route'},{$set:{'data.consent':'opted_out'},$inc:{'data.revision':1}});

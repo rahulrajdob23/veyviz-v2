@@ -58,11 +58,13 @@ describe('AlertsDomainService media ingest', () => {
     }finally{if(originalBucket===undefined)delete process.env.GCS_ALERTS_BUCKET;else process.env.GCS_ALERTS_BUCKET=originalBucket;}
   });
 
-  it('holds machine inline media before owner preflight while keeping trusted internal ingest',async()=>{
+  it('holds inline media on both ingest entries while preserving the legacy owner tuple shape',async()=>{
     const body={alertId:'alert-1',type:'intrusion',timestamp:1,camera:{id:'camera'},floor:{id:'floor'},zone:{id:'zone'},snapshot:{bucket:'bucket',objectKey:'tenants/tenant-a/alerts/alert-1/snapshot.jpg',publicUrl:'data:image/jpeg;base64,AA=='}};
     const appService={preflightAlertIngestCamera:jest.fn(),create:jest.fn().mockResolvedValue({id:'alert-1'})};const service=new AlertsDomainService(appService as any,{} as any,{} as any,{} as any,{} as any,{assertIngestAllowed:jest.fn()} as any);
     await expect(service.alertIngestCameraPreflight({tenantId:'tenant-a',internalToken:'internal-test-token',body})).rejects.toThrow('alert_ingest_inline_media_unavailable');expect(appService.preflightAlertIngestCamera).not.toHaveBeenCalled();expect(appService.create).not.toHaveBeenCalled();
-    await expect(service.alertsIngest({tenantId:'tenant-a',internalToken:'internal-test-token',body})).resolves.toEqual({id:'alert-1'});expect(appService.create).toHaveBeenCalledWith(expect.objectContaining({snapshotUpload:body.snapshot,snapshotBucket:'bucket',snapshotObjectKey:body.snapshot.objectKey}),'tenant-a',undefined,'external');expect(appService.create.mock.calls[0][0].snapshotUrl).toBeUndefined();
+    await expect(service.alertsIngest({tenantId:'tenant-a',internalToken:'internal-test-token',body})).rejects.toThrow('alert_ingest_inline_media_unavailable');expect(appService.create).not.toHaveBeenCalled();
+    const referenceBody={...body,snapshot:{bucket:body.snapshot.bucket,objectKey:body.snapshot.objectKey}};
+    await expect(service.alertsIngest({tenantId:'tenant-a',internalToken:'internal-test-token',body:referenceBody})).resolves.toEqual({id:'alert-1'});expect(appService.create).toHaveBeenCalledWith(expect.objectContaining({snapshotUpload:referenceBody.snapshot,snapshotBucket:'bucket',snapshotObjectKey:body.snapshot.objectKey}),'tenant-a',undefined,'external');expect(appService.create.mock.calls[0][0].snapshotUrl).toBeUndefined();
   });
 
   it('binds the exact parsed ingest body to owner camera preflight and rejects mutation',async()=>{

@@ -297,7 +297,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 
   it('commits the same owner quiesce fence, prevents new captures and preserves it across failed drain rollback', async () => {
     await issue();
-    const generations = connection.model(AlertTriageGenerationEntity.name);
+    const generations = connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
     await workspace.beginPurge('tenant-a');
     const quiesced = await generations.findOne({ tenantId: 'tenant-a' }).lean();
     expect(quiesced).toMatchObject({ purgeStartedAt: expect.any(Date), generation: 1 });
