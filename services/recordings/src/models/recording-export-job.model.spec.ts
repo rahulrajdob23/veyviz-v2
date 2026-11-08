@@ -17,7 +17,7 @@ describe('RecordingExportJobSchema', () => {
     ]);
   });
 
-  it('scopes idempotency to tenant and principal and retains expired jobs before TTL purge', () => {
+  it('scopes idempotency to tenant and principal without a TTL that can erase recovery bindings', () => {
     const indexes = RecordingExportJobSchema.indexes();
     const idempotency = indexes.find(([fields]) => {
       const keys = fields as Record<string, number>;
@@ -25,13 +25,9 @@ describe('RecordingExportJobSchema', () => {
         keys.tenantId === 1 && keys.principalBindingHash === 1 && keys.idempotencyKeyHash === 1
       );
     });
-    const purge = indexes.find(([fields]) => {
-      const keys = fields as Record<string, number>;
-      return keys.purgeAt === 1;
-    });
-
     expect(idempotency?.[1]).toEqual(expect.objectContaining({ unique: true }));
-    expect(purge?.[1]).toEqual(expect.objectContaining({ expireAfterSeconds: 0 }));
+    // Ticket/job expiry cannot erase the only recovery pointer to an unsettled native writer.
+    expect(indexes.filter(([, options]) => options.expireAfterSeconds !== undefined)).toEqual([]);
     expect(indexes.some(([fields]) => 'expiresAt' in fields && !('purgeAt' in fields))).toBe(true);
   });
 

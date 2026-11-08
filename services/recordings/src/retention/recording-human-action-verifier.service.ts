@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { createRemoteJWKSet, importSPKI, jwtVerify } from 'jose';
+import { createRemoteJWKSet, importSPKI, jwtVerify, type JWTVerifyOptions } from 'jose';
 import type { RecordingManualActionActor } from './recording-cleanup-authorizer.service';
 
 @Injectable()
@@ -21,7 +21,11 @@ export class RecordingHumanActionVerifier {
       this.keys ??= createRemoteJWKSet(endpoint, { timeoutDuration: 2_000, cooldownDuration: 30_000 });
       key = this.keys;
     }
-    const { payload } = await jwtVerify(actor.assertion, key, { issuer, audience: 'veyviz-recording-actions', algorithms: ['RS256'], clockTolerance: 0, maxTokenAge: '30s' });
+    const options: JWTVerifyOptions = { issuer, audience: 'veyviz-recording-actions', algorithms: ['RS256'], clockTolerance: 0, maxTokenAge: '30s' };
+    // jose has separate overloads for a concrete key and an asynchronous key resolver.
+    const { payload } = typeof key === 'function'
+      ? await jwtVerify(actor.assertion, key, options)
+      : await jwtVerify(actor.assertion, key, options);
     const requestedBy = payload.requestedBy as { sub?: unknown; principalType?: unknown } | undefined;
     const principalIds = [...new Set([actor.principalId, ...(actor.principalIds ?? [])])].sort();
     if (payload.ticketKind !== 'recording_manual_action' || payload.purpose !== purpose || payload.tenantId !== tenantId ||

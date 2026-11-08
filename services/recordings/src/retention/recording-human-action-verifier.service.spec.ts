@@ -1,5 +1,5 @@
-jest.mock('jose', () => ({ createRemoteJWKSet: jest.fn(() => 'trusted-keys'), importSPKI: jest.fn(async () => 'configured-public-key'), jwtVerify: jest.fn() }));
-import { importSPKI, jwtVerify } from 'jose';
+jest.mock('jose', () => ({ createRemoteJWKSet: jest.fn(() => jest.fn()), importSPKI: jest.fn(async () => 'configured-public-key'), jwtVerify: jest.fn() }));
+import { createRemoteJWKSet, importSPKI, jwtVerify } from 'jose';
 import { RecordingHumanActionVerifier } from './recording-human-action-verifier.service';
 
 describe('RecordingHumanActionVerifier Gateway human-origin binding', () => {
@@ -17,7 +17,10 @@ describe('RecordingHumanActionVerifier Gateway human-origin binding', () => {
   it('uses only configured trusted JWKS/issuer, RS256 audience and a thirty-second lifetime', async () => {
     const f = fixture();
     await f.verifier.verify(f.actor, 'tenant-A', 'recording-A', 'recording.delete');
-    expect(jwtVerify).toHaveBeenCalledWith('signed-proof', 'trusted-keys', expect.objectContaining({ audience: 'veyviz-recording-actions', issuer: 'veyviz-gateway', algorithms: ['RS256'], maxTokenAge: '30s' }));
+    expect(createRemoteJWKSet).toHaveBeenCalledWith(new URL('https://gateway.internal/jwks'), expect.objectContaining({ timeoutDuration: 2000 }));
+    const resolver = (createRemoteJWKSet as jest.Mock).mock.results.at(-1)?.value;
+    expect(typeof resolver).toBe('function');
+    expect(jwtVerify).toHaveBeenCalledWith('signed-proof', resolver, expect.objectContaining({ audience: 'veyviz-recording-actions', issuer: 'veyviz-gateway', algorithms: ['RS256'], clockTolerance: 0, maxTokenAge: '30s' }));
   });
   it('prefers the existing configured public key and rejects missing or stale verification state', async () => {
     const f = fixture();
