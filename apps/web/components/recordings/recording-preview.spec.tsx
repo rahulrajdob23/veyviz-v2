@@ -122,7 +122,7 @@ it('buffers an explicit file continuation until the requested offset is actually
   Object.defineProperty(video, 'readyState', { configurable: true, value: 2 });
   Object.defineProperty(video, 'seekable', { configurable: true, value: { length: 1, start: () => 0, end: () => 5 } });
   await act(async () => { video.dispatchEvent(new Event('loadedmetadata')); video.dispatchEvent(new Event('loadeddata')); });
-  expect(video.currentTime).toBe(0); expect(video.hasAttribute('autoplay')).toBe(false); expect(video.className).toContain('invisible'); expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  expect(video.currentTime).toBe(0); expect(video.preload).toBe('auto'); expect(video.hasAttribute('autoplay')).toBe(false); expect(video.className).toContain('invisible'); expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
   Object.defineProperty(video, 'seekable', { configurable: true, value: { length: 1, start: () => 0, end: () => 60 } });
   await act(async () => video.dispatchEvent(new Event('progress'))); expect(video.currentTime).toBe(10);
   await act(async () => video.dispatchEvent(new Event('seeked')));

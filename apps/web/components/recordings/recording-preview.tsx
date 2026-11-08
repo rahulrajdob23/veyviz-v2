@@ -131,7 +131,7 @@ function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, sta
             ref={videoRef}
             className={`h-full w-full ${pendingSeek.current !== null ? 'invisible' : ''}`}
             src={attempt ? `${clip}?retry=${attempt}` : clip}
-            controls autoPlay={pendingSeek.current === null} playsInline preload="none"
+            controls autoPlay={pendingSeek.current === null} playsInline preload={pendingSeek.current !== null ? 'auto' : 'none'}
             onLoadedMetadata={event => {
               const value = event.currentTarget.duration;
               setDuration(Number.isFinite(value) && value > 0 ? value : 0);
