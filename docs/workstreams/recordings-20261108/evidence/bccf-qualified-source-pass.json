@@ -1,0 +1,243 @@
+{
+  "kind": "recordings-qualified-focused-source-handoff",
+  "buildId": "bccf9903-3f19-4c38-9b70-9c8f995d59e5",
+  "providerStatus": "SUCCESS",
+  "sourceRevision": "ba38bfd937421ce23bb97e2db1fc570c281c5975",
+  "sourceTree": "ae8f61142adf02b9c3fe9c40103cdeaabb4d5d10",
+  "requestSha256": "ce2e3720e74d3bc15f5d3f62e1ccb664ae4e98f7848ccedfd9d3da6505feae2c",
+  "startedAt": "2026-11-08T20:57:28.665491383Z",
+  "finishedAt": "2026-11-08T21:17:29.827822Z",
+  "selectedFiles": 160,
+  "selectedGroups": 14,
+  "allElevenCompilationChecks": "PASS",
+  "groupResults": [
+    {
+      "group": "recordings",
+      "selectedFiles": 38,
+      "passed": 473,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "gateway",
+      "selectedFiles": 29,
+      "passed": 692,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "iam",
+      "selectedFiles": 3,
+      "passed": 122,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "alerts",
+      "selectedFiles": 17,
+      "passed": 229,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "forensics",
+      "selectedFiles": 13,
+      "passed": 106,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "web",
+      "selectedFiles": 19,
+      "passed": 223,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-experience",
+      "selectedFiles": 1,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-render",
+      "selectedFiles": 3,
+      "passed": 36,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "contracts-tap",
+      "selectedFiles": 5,
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "tools-tap",
+      "selectedFiles": 7,
+      "passed": 75,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-tap",
+      "selectedFiles": 7,
+      "passed": 102,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "signaling-tap",
+      "selectedFiles": 6,
+      "passed": 79,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "tenancy-tap",
+      "selectedFiles": 5,
+      "passed": 173,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "recordings-mongo",
+      "selectedFiles": 7,
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "passed": 2382,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0
+  },
+  "statusResults": {
+    "alerts-tsc": 0,
+    "alerts": 0,
+    "check": 0,
+    "contracts-build": 0,
+    "contracts-tap": 0,
+    "data-authority-build": 0,
+    "derived-catalog": 0,
+    "forensics-tsc": 0,
+    "forensics": 0,
+    "gates": 0,
+    "gateway-tsc": 0,
+    "gateway": 0,
+    "iam-tsc": 0,
+    "iam": 0,
+    "mobile-experience-tsc": 0,
+    "mobile-experience": 0,
+    "mobile-render": 0,
+    "mobile-tap": 0,
+    "mobile-tsc": 0,
+    "mongo-fixture-logs": 0,
+    "mongo-fixture-ready": 0,
+    "mongo-fixture-start": 0,
+    "mongo-fixture-stop": 0,
+    "mongo-fixture": 0,
+    "postgres-fixture-logs": 0,
+    "postgres-fixture-ready": 0,
+    "postgres-fixture-start": 0,
+    "postgres-fixture-stop": 0,
+    "postgres-fixture": 0,
+    "pre-retention": 0,
+    "private-cleanup": 0,
+    "private-init": 0,
+    "private-seal": 0,
+    "recordings-mongo": 0,
+    "recordings-tsc": 0,
+    "recordings": 0,
+    "retention-key": 0,
+    "rpc-build": 0,
+    "setup": 0,
+    "shared-build": 0,
+    "signaling-tap": 0,
+    "signaling-tsc": 0,
+    "source": 0,
+    "tenancy-compile": 0,
+    "tenancy-tap": 0,
+    "tenancy-tsc": 0,
+    "tooling": 0,
+    "tools-tap": 0,
+    "web-tsc": 0,
+    "web": 0
+  },
+  "rootIndependentChecks": {
+    "all8346RawGitPinsVerified": true,
+    "executableRunnerHelpersUnchangedFromF48": true,
+    "exact14GroupsUnchanged": true,
+    "allSelectedFilesAndNoSkipsVerified": true,
+    "recoveredResultGateValidation": "PASS; controller parsed retained results only, no local application/test/compiler execution",
+    "generatedContractMatchesCommittedBytes": true
+  },
+  "finiteRepair": {
+    "commit": "ba38bfd937421ce23bb97e2db1fc570c281c5975",
+    "file": "services/alerts/src/notification-decisions/configured-provider-execution.mongo.spec.ts",
+    "scope": "fixture only; admission/worker completion race, cleanup, monotonic phase evidence, three explicit15s multistage budgets; product deadlines/authority/retry unchanged",
+    "earlyCompletionAndRejectionRegressions": 2,
+    "focusedSuiteAssertionsPassed": 22,
+    "observedCompletedPhaseElapsedMs": {
+      "quiesce": 4111,
+      "quiet_hours": 2403,
+      "expired_pre_call_permit": 3860
+    },
+    "interpretation": "All actual settlement/drain/current authority/permit assertions completed; this is not an assertion that previous timeouts proved a product defect or that every previous case was merely slow"
+  },
+  "mongoHealth": {
+    "runningBeforeTeardown": true,
+    "isWritablePrimary": true,
+    "oomKilled": false,
+    "nofileSoft": 64000,
+    "nofileHard": 64000
+  },
+  "derivedArtifacts": [
+    {
+      "sourcePath": "libs/contracts/src/generated/internal-command-catalog.ts",
+      "retainedName": "generated-internal-command-catalog.ts",
+      "sha256": "ffca1c5fe09e7f1298f969ddab55433b053891e489e476b097868c6c0c1280e5"
+    },
+    {
+      "sourcePath": "artifacts/architecture/latest/architecture-inventory.json",
+      "retainedName": "generated-architecture-inventory.json",
+      "sha256": "5b2e13e77dd3cf2e58a7c7392e28f7da8593bcffc972afd2514c7add733de77f"
+    },
+    {
+      "sourcePath": "artifacts/architecture/latest/architecture-inventory.md",
+      "retainedName": "generated-architecture-inventory.md",
+      "sha256": "02b1a9c1db10aa03dd6ff8eec83fc6b57100d4b72fe99fb3f64752a607ee4db0"
+    }
+  ],
+  "custody": {
+    "authenticatedOriginals": 109,
+    "generationPinnedDownloads": 51,
+    "sealedGeneration": "1794172641355434",
+    "sealedSha256": "9b2950797f0eaec138a3c7ba413aaa421e73f3b0d665cfe5817495a2b07f7fa9",
+    "allInventoryHashesVerified": true,
+    "all50RetainedStatuses": 0,
+    "all14ProviderSteps": "SUCCESS",
+    "preCleanupRetention": 0,
+    "guardedPrivateCleanup": 0,
+    "finalRetention": "SUCCESS",
+    "finalRequireSuccess": "SUCCESS"
+  },
+  "connectorReuse": {
+    "sourceRevision": "af667aef76f58f6f657b7a8625421aaa167cc194",
+    "buildId": "34903957-0a99-4c40-8058-e02f3ee25eca",
+    "passed": 110,
+    "skipped": 0,
+    "scope": "unchanged connector source fixtures, not merged/installed reader proof",
+    "receipt": "3490-connector-source-pass.json"
+  },
+  "sourceHandoff": "QUALIFIED on ba38bfd9; later documentation commits do not become a new qualification identity",
+  "deployedFeatureAcceptance": "NOT_RUN",
+  "fullArchiveAcceptance": "IN_PROGRESS; scoped staging/browser/phone/provider/NVR and release-owner integration proof remains",
+  "databaseRestartCrashDurability": "NOT_RUN; client-pool reconnect is separate narrow evidence",
+  "originalEngineeringAndReleaseAuthority": "preserved; file handoff only, no other-chat contact or runtime/provider/device effects"
+}
