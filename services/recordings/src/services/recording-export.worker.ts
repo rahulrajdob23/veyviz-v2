@@ -52,6 +52,7 @@ type RecordingExportWorkerClaim = {
 type LeaseMonitor = {
   stop: () => Promise<{ lost: boolean }>;
 };
+type NativeWriteState = 'not_started' | 'confirmed' | 'unknown';
 
 class ExportBindingError extends Error {
   readonly code = 'invalid_object_binding';
@@ -157,8 +158,8 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     try {
       this.assertClaimBindings(job);
     } catch (error) {
-      if (this.dateValue(job.leaseExpiresAt) <= Date.now()) await this.writerDrained(job);
-      else await this.failClaim(job, error, false, 'invalid_object_binding');
+      if (this.dateValue(job.leaseExpiresAt) <= Date.now()) await this.writerDrained(job, 'not_started');
+      else await this.failClaim(job, error, false, 'invalid_object_binding', 'not_started');
       return;
     }
 
@@ -166,32 +167,52 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     const bound = Boolean(job.source.reference || job.outputTarget.reference || job.selectedInterval);
     if (bound) this.activeBoundWriters.add(controller);
     const lease = this.startLeaseMonitor(job, () => controller.abort());
+    const nativeWrite: { state: NativeWriteState } = { state: 'not_started' };
+    const onNativeWriteStart = () => { nativeWrite.state = 'unknown'; };
+    const onNativeWriteConfirmed = () => { nativeWrite.state = 'confirmed'; };
     let copied: { sizeBytes: number; checksumSha256?: string; actualFrameBounds?: { from: number; to: number }; durationMs?: number };
     try {
       if (bound) {
         if (!job.source.reference || !job.outputTarget.reference || !job.source.sizeBytes) throw new RecordingIntervalExportError('export_source_binding_unsupported');
         const input = { source: { reference: job.source.reference, sizeBytes: job.source.sizeBytes, contentType: job.source.contentType },
-          output: { reference: job.outputTarget.reference, contentType: job.outputTarget.contentType }, signal: controller.signal };
+          output: { reference: job.outputTarget.reference, contentType: job.outputTarget.contentType }, signal: controller.signal,
+          onNativeWriteStart, onNativeWriteConfirmed };
         if (job.selectedInterval) {
           if (!job.source.capture) throw new RecordingIntervalExportError('export_capture_clock_unverified');
           copied = await this.intervalExporter.export({ ...input, source: { ...input.source, capture: job.source.capture }, selectedInterval: job.selectedInterval });
         } else copied = await this.intervalExporter.copy(input);
+        if (nativeWrite.state !== 'confirmed') {
+          // A helper returning bytes without a terminal provider witness cannot
+          // clear a writer fence, even if its local Promise fulfilled.
+          nativeWrite.state = 'unknown';
+          throw new RecordingIntervalExportError('export_native_receipt_unverified');
+        }
       } else {
+        onNativeWriteStart();
         copied = await this.storage.copyPrivateObject({
           sourceBucket: job.source.bucket!, sourceObjectKey: job.source.objectKey,
           destinationBucket: job.outputTarget.bucket!, destinationObjectKey: job.outputTarget.objectKey,
           contentType: job.outputTarget.contentType,
         });
+        if (!Number.isSafeInteger(copied.sizeBytes) || copied.sizeBytes <= 0) throw new RecordingIntervalExportError('export_native_receipt_unverified');
+        // This legacy method returns only after successful provider copy plus
+        // source-binding/size/CRC metadata verification. Rejection proves none of this.
+        onNativeWriteConfirmed();
       }
     } catch (error) {
       const leaseState = await lease.stop();
-      if (leaseState.lost) await this.writerDrained(job);
+      if (nativeWrite.state === 'unknown') {
+        // A timeout/abort/rejection after PUT/copy invocation does not prove
+        // that the provider cannot commit later. No retry or drained claim.
+        await this.failClaim(job, error, false, 'native_write_unknown', 'unknown');
+      } else if (leaseState.lost) await this.writerDrained(job, nativeWrite.state);
       else {
         await this.failClaim(
           job,
           error,
-          this.isTransientCopyFailure(error),
+          nativeWrite.state === 'not_started' && this.isTransientCopyFailure(error),
           this.failureCode(error),
+          nativeWrite.state,
         );
       }
       return;
@@ -202,7 +223,7 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     const leaseState = await lease.stop();
     if (leaseState.lost) {
       this.logSafe('lease_lost_after_copy', job.id);
-      await this.writerDrained(job);
+      await this.writerDrained(job, nativeWrite.state);
       return;
     }
     try {
@@ -212,14 +233,16 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
         jobId: job.id,
         claimToken: job.claimToken,
         sizeBytes: copied.sizeBytes,
+        nativeWriteState: 'confirmed',
         ...(copied.checksumSha256 ? { checksumSha256: copied.checksumSha256 } : {}),
         ...(copied.actualFrameBounds ? { actualFrameBounds: copied.actualFrameBounds, durationMs: copied.durationMs } : {}),
       });
     } catch (error) {
-      // Completion may have committed before its response was lost. Leave the
-      // leased job and idempotent output for durable lease recovery.
+      // Native success is already verified, independent of this RPC's result.
+      // Preserve that witness even if completion's response/commit was lost;
+      // do not invite another native writer by leaving only lease expiry.
       this.logSafe('completion_unconfirmed', job.id, error);
-      if (this.isLeaseLoss(error)) await this.writerDrained(job);
+      await this.writerDrained(job, 'confirmed');
     }
   }
 
@@ -320,10 +343,14 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async writerDrained(job: RecordingExportWorkerClaim) {
-    // Only after the actual read/encode/upload has settled. Lease expiry alone
-    // cannot authorize purge of an output which a writer may still recreate.
-    await this.failClaim(job, new RecordingIntervalExportError('writer_drained'), false, 'writer_drained');
+  private async writerDrained(job: RecordingExportWorkerClaim, nativeWriteState: NativeWriteState) {
+    if (nativeWriteState === 'unknown') {
+      await this.failClaim(job, new RecordingIntervalExportError('native_write_unknown'), false, 'native_write_unknown', 'unknown');
+      return;
+    }
+    // A locally settled Promise is insufficient: only no native invocation or
+    // a provider-confirmed successful terminal result can release this fence.
+    await this.failClaim(job, new RecordingIntervalExportError('writer_drained'), false, 'writer_drained', nativeWriteState);
   }
 
   private async failClaim(
@@ -331,6 +358,7 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     error: unknown,
     retryable: boolean,
     code: string,
+    nativeWriteState: NativeWriteState,
   ) {
     try {
       await this.jobs.fail({
@@ -340,6 +368,7 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
         claimToken: job.claimToken,
         retryable,
         code,
+        nativeWriteState,
         message: 'Recording export operation did not complete',
       });
     } catch (failureError) {

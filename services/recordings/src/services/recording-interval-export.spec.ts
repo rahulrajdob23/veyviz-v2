@@ -76,6 +76,37 @@ describe('selected Recording export bounds and private staging', () => {
     await expect(new RecordingIntervalExporter(storage).copy(input)).rejects.toMatchObject({ code: 'export_source_size_changed' });
     expect(storage.writeExportObjectCreateOnly).not.toHaveBeenCalled();
   });
+  it('emits write-start at the StorageService boundary, but no confirmation after an ambiguous upload rejection', async () => {
+    const { storage, input } = fixture();
+    const onNativeWriteStart = jest.fn(), onNativeWriteConfirmed = jest.fn();
+    storage.writeExportObjectCreateOnly.mockImplementation(async () => {
+      expect(onNativeWriteStart).toHaveBeenCalledTimes(1);
+      expect(onNativeWriteConfirmed).not.toHaveBeenCalled();
+      throw Object.assign(new Error('provider response lost'), { code: 'ETIMEDOUT' });
+    });
+    await expect(new RecordingIntervalExporter(storage).copy({ ...input, onNativeWriteStart, onNativeWriteConfirmed })).rejects.toMatchObject({ code: 'export_io_ETIMEDOUT' });
+    expect(onNativeWriteStart).toHaveBeenCalledTimes(1);
+    expect(onNativeWriteConfirmed).not.toHaveBeenCalled();
+  });
+  it('reports no native write allocation for a failed immutable source read', async () => {
+    const { storage, input } = fixture();
+    const onNativeWriteStart = jest.fn(), onNativeWriteConfirmed = jest.fn();
+    storage.openStoredObjectRead.mockRejectedValue(Object.assign(new Error('source denied'), { code: 403 }));
+    await expect(new RecordingIntervalExporter(storage).copy({ ...input, onNativeWriteStart, onNativeWriteConfirmed })).rejects.toThrow();
+    expect(storage.writeExportObjectCreateOnly).not.toHaveBeenCalled();
+    expect(onNativeWriteStart).not.toHaveBeenCalled(); expect(onNativeWriteConfirmed).not.toHaveBeenCalled();
+  });
+  it('confirms the native write only after exact checksum, size and immutable version agree', async () => {
+    const { storage, input } = fixture();
+    const onNativeWriteStart = jest.fn(), onNativeWriteConfirmed = jest.fn();
+    await new RecordingIntervalExporter(storage).copy({ ...input, onNativeWriteStart, onNativeWriteConfirmed });
+    expect(onNativeWriteStart).toHaveBeenCalledTimes(1); expect(onNativeWriteConfirmed).toHaveBeenCalledTimes(1);
+    expect(onNativeWriteStart.mock.invocationCallOrder[0]).toBeLessThan(onNativeWriteConfirmed.mock.invocationCallOrder[0]);
+    storage.writeExportObjectCreateOnly.mockImplementation(async (_reference, output) => ({ sizeBytes: output.expectedSizeBytes, version: 'wrong', checksumSha256: '0'.repeat(64) }));
+    onNativeWriteConfirmed.mockClear();
+    await expect(new RecordingIntervalExporter(storage).copy({ ...input, onNativeWriteStart, onNativeWriteConfirmed })).rejects.toThrow();
+    expect(onNativeWriteConfirmed).not.toHaveBeenCalled();
+  });
   it('rejects an output checksum mismatch instead of completing a different existing object', async () => {
     const { storage, input } = fixture();
     storage.writeExportObjectCreateOnly.mockImplementation(async (_reference, output) => ({ sizeBytes: output.expectedSizeBytes, version: 'wrong-object-version', checksumSha256: '0'.repeat(64) }));

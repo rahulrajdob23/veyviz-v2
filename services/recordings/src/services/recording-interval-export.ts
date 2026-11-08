@@ -25,6 +25,9 @@ export type IntervalExportInput = {
   output: { reference: StoredRecordingObject; contentType: string };
   selectedInterval: RecordingExportSelectedInterval;
   signal: AbortSignal;
+  /** Local worker witnesses only; never derived from a client or SDK rejection. */
+  onNativeWriteStart?: () => void;
+  onNativeWriteConfirmed?: () => void;
 };
 export type WholeObjectExportInput = Omit<IntervalExportInput, 'selectedInterval' | 'source'> & {
   source: Omit<IntervalExportInput['source'], 'capture'>;
@@ -163,8 +166,10 @@ export class RecordingIntervalExporter {
       await pipeline(opened.stream, meter, createWriteStream(filePath, { flags: 'wx', mode: 0o600 }), { signal: controller.signal });
       if (bytes !== input.source.sizeBytes) throw new RecordingIntervalExportError('export_source_size_changed');
       const checksumSha256 = hash.digest('hex');
+      input.onNativeWriteStart?.();
       const saved = await this.storage.writeExportObjectCreateOnly(input.output.reference, { filePath, contentType: 'video/mp4', expectedSizeBytes: bytes, checksumSha256, signal: controller.signal });
       if (saved.sizeBytes !== bytes || saved.checksumSha256 !== checksumSha256 || !saved.version) throw new RecordingIntervalExportError('export_output_version_unverified');
+      input.onNativeWriteConfirmed?.();
       return { sizeBytes: bytes, checksumSha256 };
     } catch (error) {
       if (controller.signal.aborted) throw new RecordingIntervalExportError(deadlineReached ? 'export_resource_deadline' : 'export_aborted');
@@ -252,10 +257,12 @@ export class RecordingIntervalExporter {
         digest.update(chunk);
       }
       const checksumSha256 = digest.digest('hex');
+      input.onNativeWriteStart?.();
       const saved = await this.storage.writeExportObjectCreateOnly(input.output.reference, {
         filePath: outputPath, contentType: 'video/mp4', expectedSizeBytes: outputStat.size, checksumSha256, signal: controller.signal,
       });
       if (saved.sizeBytes !== outputStat.size || saved.checksumSha256 !== checksumSha256 || !saved.version) throw new RecordingIntervalExportError('export_output_version_unverified');
+      input.onNativeWriteConfirmed?.();
       return { ...verified, sizeBytes: saved.sizeBytes, checksumSha256 };
     } catch (error) {
       if (controller.signal.aborted) throw new RecordingIntervalExportError(deadlineReached ? 'export_resource_deadline' : 'export_aborted');
