@@ -28,8 +28,8 @@ describe('Recordings composition source ownership', () => {
       authority: { ...authority, alertCameraIds: ['allowed-camera'] }, query: {} }))).rejects.toThrow('out-of-scope');
   });
   it('reads an exact Recording outside loaded pages with tenant and Recording-only camera authority', async () => {
-    const row = { _id: new Types.ObjectId('000000000000000000000001'), id: 'deep-link-file', cameraId: 'camera-a', tStart: 0, tEnd: 20, vaultKey: 'private-key' };
-    const query = { lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(row) };
+    const row = { tenantId: 'tenant-a', identityVersion: 1, _id: new Types.ObjectId('000000000000000000000001'), id: 'deep-link-file', cameraId: 'camera-a', tStart: 0, tEnd: 20, vaultKey: 'private-key' };
+    const query = { select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(row) };
     const recordings = { findOne: jest.fn().mockReturnValue(query) };
     const alerts = { read: jest.fn() };
     const service = new RecordingCatalogService(recordings as never, alerts as never);
