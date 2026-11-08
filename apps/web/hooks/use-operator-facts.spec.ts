@@ -54,15 +54,32 @@ describe('useOperatorFacts retained readings', () => {
   });
   afterEach(() => { global.fetch = originalFetch; });
 
+  it('reports success only for a validated current-scope owner read', async () => {
+    expect(await render().refetch()).toBe(true);
+    (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...facts, tenantId: 'foreign' }) });
+    expect(await render().refetch()).toBe(false);
+    (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    expect(await render().refetch()).toBe(false);
+    mockScope = null;
+    expect(await render().refetch()).toBe(false);
+  });
+
+  it('removes retained readings when current authority needs revalidation', async () => {
+    expect(await render().refetch()).toBe(true);
+    render().invalidateRetained();
+    mockStates = []; mockRefs = [];
+    expect(render().facts).toBeNull();
+  });
+
   it('retains the last authorized reading on a temporary failure and clears it on denial', async () => {
-    await render().refetch();
+    expect(await render().refetch()).toBe(true);
     expect(render().facts?.areas[0].value).toBe(0);
     (global.fetch as jest.Mock).mockResolvedValueOnce(response(503));
-    await render().refetch();
+    expect(await render().refetch()).toBe(false);
     expect(render()).toMatchObject({ facts: { siteId: 'site-a' }, loading: false });
     expect(render().error).not.toBeNull();
     (global.fetch as jest.Mock).mockResolvedValueOnce(response(403));
-    await render().refetch();
+    expect(await render().refetch()).toBe(false);
     expect(render().facts).toBeNull();
   });
 
@@ -82,7 +99,7 @@ describe('useOperatorFacts retained readings', () => {
     mockScope = 'demo:actor:session-b';
     render();
     resolve(response());
-    await pending;
+    expect(await pending).toBe(false);
     expect(render().facts).toBeNull();
   });
 

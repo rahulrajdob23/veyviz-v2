@@ -96,13 +96,12 @@ import {
   REPORT_EXECUTE_ACCESS,
   canReadDashboardStatsForSite,
   hasAccess,
-  hasDirectAccess,
   isForbiddenErrorMessage,
 } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
-import { selectCurrentSiteEstimate } from '@/components/dashboard/current-estimate';
+import { selectCurrentSiteEstimate, useCurrentEstimateRevalidation } from '@/components/dashboard/current-estimate';
 import { operatorReadingPolicy } from '@/lib/operator-reading-cache';
 import type { MallEstimateHistoryPoint } from '@/components/dashboard/hub-dashboard-charts';
 import {
@@ -1438,27 +1437,14 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
 
   const canReadCurrentEstimate = !accessLoading && hasAccess(access, { any: ['analytics.global_kpis.read'] });
   const { facts: currentFacts, loading: currentFactsLoading, error: currentFactsError,
-    refetch: refetchCurrentFacts, authenticatedScope } = useOperatorFacts(
+    refetch: refetchCurrentFacts, authenticatedScope, invalidateRetained } = useOperatorFacts(
     canReadCurrentEstimate ? operatorFactsSiteId : null, operatorReadingPolicy(access), access?.tenant?.realm,
   );
-  const canStreamCurrentAreas = canReadCurrentEstimate && hasDirectAccess(access, { any: ['ws.tickets.execute'] }) &&
-    Boolean(operatorFactsSiteId && (access?.runtimeCapabilities?.dashboardStatsSiteId === operatorFactsSiteId ||
-      access?.runtimeCapabilities?.dashboardStatsAllAuthorizedSites === true));
-  const areaStream = useDashboardStatsStream(
-    canStreamCurrentAreas ? operatorFactsSiteId : null,
-    { mode: 'rolling', durationMs: 60 * 60 * 1000 },
-    'areas-current', operatorReadingPolicy(access), access?.tenant?.realm,
-  );
-  const areaSignal = useRef<{ selectionKey: string | null; generation: number }>({ selectionKey: null, generation: 0 });
-  useEffect(() => {
-    if (areaSignal.current.selectionKey !== areaStream.selectionKey)
-      areaSignal.current = { selectionKey: areaStream.selectionKey, generation: 0 };
-    const next = areaStream.changeGeneration ?? 0;
-    if (next <= areaSignal.current.generation) return;
-    areaSignal.current.generation = next;
-    if (canStreamCurrentAreas && areaStream.siteId === operatorFactsSiteId && areaStream.data && document.visibilityState === 'visible')
-      void refetchCurrentFacts();
-  }, [areaStream.selectionKey, areaStream.changeGeneration, areaStream.siteId, areaStream.data, canStreamCurrentAreas, operatorFactsSiteId, refetchCurrentFacts]);
+  const authorityKey = JSON.stringify([authenticatedScope, operatorFactsSiteId, access?.tenant?.realm, operatorReadingPolicy(access)]);
+  const { verified: currentAuthorityVerified, refresh: refreshCurrentEstimate } = useCurrentEstimateRevalidation({
+    enabled: canReadCurrentEstimate, siteId: operatorFactsSiteId, authorityKey,
+    history: estimateStream, refetch: refetchCurrentFacts, invalidateRetained,
+  });
   const [estimateClock, setEstimateClock] = useState(Date.now);
   useEffect(() => {
     const now = Date.now();
@@ -1499,7 +1485,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       Promise.resolve(refetchAlertStats()),
       Promise.resolve(refetchIncidentStats()),
       Promise.resolve(refetchAttentionIncidentStats()),
-      Promise.resolve(refetchCurrentFacts()),
+      Promise.resolve(refreshCurrentEstimate()),
     ]).finally(() => {
       setRefreshingDashboard(false);
     });
@@ -1509,7 +1495,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     refetchAlertStats,
     refetchIncidentStats,
     refetchAttentionIncidentStats,
-    refetchCurrentFacts,
+    refreshCurrentEstimate,
     refetchAlerts,
     refetchInventory,
     refreshingDashboard,
@@ -1519,14 +1505,16 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   // page reload, so a transient blip cost the operator the rest of their shift. A denial is the
   // one failure that will not heal on its own, so that alone stops the poll.
   useEffect(() => {
-    if (isForbiddenErrorMessage(alertStatsError)) {
-      return;
-    }
     const refetchIfVisible = () => {
       if (document.visibilityState === 'visible') {
-        refetchAlertStats();
-        refetchIncidentStats();
-        refetchAttentionIncidentStats();
+        if (!isForbiddenErrorMessage(alertStatsError)) {
+          refetchAlertStats();
+          refetchIncidentStats();
+          refetchAttentionIncidentStats();
+        }
+        // Current-only readers cannot subscribe to the history stream.
+        if (canReadCurrentEstimate && (!canReadSiteEstimateHistory || estimateStream.status !== 'live' || !currentAuthorityVerified))
+          void refreshCurrentEstimate();
       }
     };
     const timer = window.setInterval(() => {
@@ -1535,7 +1523,8 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     return () => {
       window.clearInterval(timer);
     };
-  }, [alertStatsError, refetchAlertStats, refetchIncidentStats, refetchAttentionIncidentStats]);
+  }, [alertStatsError, refetchAlertStats, refetchIncidentStats, refetchAttentionIncidentStats,
+    canReadCurrentEstimate, canReadSiteEstimateHistory, estimateStream.status, currentAuthorityVerified, refreshCurrentEstimate]);
 
   const siteOptions = useMemo(() => {
     const map = new Map<string, SiteOption>();
@@ -1702,7 +1691,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   const mallEstimateFact = siteEstimateHistory?.current ?? null;
   const currentEstimate = selectCurrentSiteEstimate({
     facts: currentFacts, siteId: operatorFactsSiteId, tenantId: access?.tenant?.realm,
-    authenticatedScope, permitted: canReadCurrentEstimate, loading: currentFactsLoading, error: currentFactsError, now: Math.max(estimateClock, Date.now()),
+    authenticatedScope, permitted: canReadCurrentEstimate && currentAuthorityVerified, loading: currentFactsLoading, error: currentFactsError, now: Math.max(estimateClock, Date.now()),
   });
   const mallEstimate = currentEstimate?.value ?? null;
   const registeredSiteCapacity = filteredAgents.length > 0 &&

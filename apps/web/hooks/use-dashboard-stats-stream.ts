@@ -30,6 +30,7 @@ type State = {
   hideFallback: boolean;
   estimateExpired: boolean;
   changeGeneration?: number;
+  authorizationGeneration?: number;
 };
 type HistoryRange =
   | { mode: 'rolling'; durationMs: number }
@@ -68,7 +69,7 @@ export function useDashboardStatsStream(
   const retained = readOperatorSnapshot<State>(scope, accessPolicy, cacheKey);
   const scopeRef = useRef({ scope, selectionKey });
   scopeRef.current = { scope, selectionKey };
-  const [state, setState] = useState<State>(retained ? { ...retained, status: 'reconnecting', estimateExpired: true, changeGeneration: 0 } : EMPTY);
+  const [state, setState] = useState<State>(retained ? { ...retained, status: 'reconnecting', estimateExpired: true, changeGeneration: 0, authorizationGeneration: 0 } : EMPTY);
   const generationRef = useRef(0);
   const refreshRef = useRef<(() => void) | null>(null);
   const refetch = useCallback(() => refreshRef.current?.(), []);
@@ -83,7 +84,7 @@ export function useDashboardStatsStream(
     const updateState = (next: State | ((current: State) => State)) => {
       setState((current) => {
         if (!isCurrent()) return current;
-        const updated = typeof next === 'function' ? next(current) : next;
+        const updated = { ...(typeof next === 'function' ? next(current) : next), authorizationGeneration };
         if (updated.hideFallback || (updated.status === 'unavailable' && !updated.data)) removeOperatorSnapshot(cacheKey);
         else if (scope && updated.data) writeOperatorSnapshot(scope, accessPolicy, cacheKey, updated, cacheEpoch);
         return updated;
@@ -105,6 +106,7 @@ export function useDashboardStatsStream(
     let snapshotReady = false;
     let subscriptionId = '';
     let areaChanges = 0;
+    let authorizationGeneration = 0;
     const matchesTenant = (data: Partial<DashboardStatsData>) => !expectedTenantId ||
       ((!data.areas || data.areas.every((fact) => fact.tenantId === expectedTenantId)) &&
         (!data.siteEstimateHistory || data.siteEstimateHistory.current.tenantId === expectedTenantId));
@@ -277,6 +279,7 @@ export function useDashboardStatsStream(
           return resync();
         resetSnapshot();
         snapshotReady = true;
+        if (sections === 'site-estimate-history') areaChanges++;
         latestEstimateReadAt = next.siteEstimateHistory?.readAt ?? null;
         const estimateExpired = armEstimateExpiry(
           next.siteEstimateHistory?.current.observedAt ?? null,
@@ -307,6 +310,7 @@ export function useDashboardStatsStream(
           return;
         if (payload.siteEstimateHistory) latestEstimateReadAt = payload.siteEstimateHistory.readAt;
         if (sections === 'areas-current' && frame.section === 'areas') areaChanges++;
+        if (sections === 'site-estimate-history' && frame.section === 'site-estimate-history') areaChanges++;
         const estimateExpired = payload.siteEstimateHistory
           ? armEstimateExpiry(
               payload.siteEstimateHistory.current.observedAt,
@@ -338,6 +342,7 @@ export function useDashboardStatsStream(
           }));
         }
       } else if (frame.kind === 'resync_required') {
+        if (frame.reason === 'authorization_changed') authorizationGeneration++;
         resync(frame.reason === 'authorization_changed');
       } else if (frame.kind === 'error') {
         if (frame.code === 'denied' || frame.retryAllowed === false) {
