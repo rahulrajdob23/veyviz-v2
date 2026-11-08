@@ -7,8 +7,10 @@ import type {ClientSession,Connection,Model} from 'mongoose';
 import {hashDeliveryRecipient} from '@veyviz/shared/dist/domain/delivery-outbox-hash';
 import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
-import {ResponsePolicyV1Schema,policyHash,policyWithdrawalCutoff,type CaseState,type Head,type PolicyFact,type PolicyTransaction,type ResponsePolicyV1} from '../response-policy/response-policy.contract';
+import {PolicyFactSchema,policyHash,policyWithdrawalCutoff,type CaseState,type Head,type PolicyFact,type PolicyTransaction,type ResponsePolicyV1} from '../response-policy/response-policy.contract';
 import {ResponsePolicySchema,type ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import {isV2NativeNoEffectShape} from '../response-policy/response-policy-v2-native-shape';
+import {PolicyActionableCapture} from './policy-actionable-capture';
 import type {NotificationRoutingService} from '../services/notification-routing.service';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {ActionableFactSchema,ClosedOccurrenceSchema,occurrenceId,reasonDigest,type ClosedOccurrence,type Recipient,type RecipientCut,type RecipientOwner,type NotificationTransaction} from './notification-decisions.contract';
@@ -143,7 +145,7 @@ export class PolicyNotificationRoutes implements RecipientOwner{
       if(!('actionable' in reason))continue;const fact=ActionableFactSchema.parse(reason.actionable);
       const work=async(tx:PolicyTransaction)=>{
         const current=ActionableFactSchema.parse(await tx.get('actionable',fact.id)),head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',fact.caseId);
-        const policy=ResponsePolicyV1Schema.parse(await tx.get('revision',String(fact.policyRevision))),stage=policy.stages.find(stage=>stage.id===fact.stageId);
+        const policy=ResponsePolicySchema.parse(await tx.get('revision',String(fact.policyRevision))),stage=policy.stages.find(stage=>stage.id===fact.stageId);
         if(ruleEpisodeHash(current)!==ruleEpisodeHash(fact)||fact.tenantId!==cut.trigger.tenantId||!head?.enabled||!state||(fact.kind==='resolution'?!await resolutionCurrentInSession(tx,fact,this.connection):state.status!=='active')||
           state.tenantId!==fact.tenantId||state.policyId!==fact.policyId||state.id!==fact.caseId||policy.tenantId!==fact.tenantId||policy.policyId!==fact.policyId||policy.revision!==fact.policyRevision||
           state.revision!==fact.policyRevision||state.revision<=policyWithdrawalCutoff(head)||!stage||
@@ -159,6 +161,18 @@ export class PolicyNotificationRoutes implements RecipientOwner{
           const source=await this.source.readCurrentInSession(tx.session!,ref);if(!source||source.tenantId!==fact.tenantId||source.registryId!==identity.registryId||source.causalActionId!==identity.causalActionId)throw unavailable();types.push(source.typeKey);}
         const purposes:string[]=[];
         for(const id of fact.factIds){const verified=await tx.get<PolicyFact>('verified-fact',id);if(!verified||verified.tenantId!==fact.tenantId||!fact.registryIds.includes(verified.registryId))throw unavailable();purposes.push(verified.domainClass);}
+        if(policy.schemaVersion==='responsePolicyV2'){
+          const progress=state.v2,witness=progress?.committedStages[fact.stageId];
+          if(!isV2NativeNoEffectShape(policy)||fact.kind!=='stage'||fact.routeRefs.length!==0||!progress||!witness||progress.policyHash!==policyHash(policy)||
+            progress.contestedStages.includes(fact.stageId)||ruleEpisodeHash([...new Set(witness.factIds)].sort())!==ruleEpisodeHash([...fact.factIds].sort()))throw unavailable();
+          for(let i=0;i<witness.factIds.length;i++){
+            const verified=PolicyFactSchema.safeParse(await tx.get('verified-fact',witness.factIds[i]));
+            if(!verified.success||verified.data.kind!=='rule'||verified.data.simulation||!verified.data.clockVerified||!verified.data.qualifiedAtOpen||
+              policyHash(verified.data)!==witness.factHashes[i]||!progress.acceptedFacts.some(item=>item.id===verified.data.id&&item.payloadHash===witness.factHashes[i]))throw unavailable();
+          }
+          await new PolicyActionableCapture(this.connection,this.source).verifyRetainedOpening(tx,identity,fact);
+          return {reasonId:reason.id,fact,routes:[],typeKeys:[],purposes:[],head,state,policy,defaultsHash:null};
+        }
         const notification=policy.notifications,occasion=responsePolicyOccasion(policy,state,fact);
         if(notification&&(notification.mode==='disabled'||!occasion||!notification.occasions.includes(occasion)))
           return {reasonId:reason.id,fact,routes:[],typeKeys:[],purposes:[],head,state,policy,defaultsHash:null};

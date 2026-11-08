@@ -12,6 +12,7 @@ import type {PolicyTransaction,ResponsePolicyV1} from './response-policy.contrac
 import type {ResponsePolicySourceOwner} from './response-policy-source.owner';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import {isV2NativeOccurrence} from './response-policy-v2-native-capability';
+import {isV2NativeNoEffectShape} from './response-policy-v2-native-shape';
 
 // Without a fenced rule projection, an occurrence-bearing rule leaf may need a later predicate point.
 export function needsPredicateOwner(policy:ResponsePolicyV1){
@@ -34,12 +35,8 @@ export class ResponsePolicyRuntimeAdmission {
     return this.currentCut(tenantId,policy,tx,allowedCameraIds);
   }
   async currentV2(tenantId:string,policy:ResponsePolicyV2,tx?:PolicyTransaction,allowedCameraIds?:ReadonlySet<string>):Promise<boolean>{
-    const stage=policy.stages[0],selector=policy.selectors[0];
-    if(!isV2NativeOccurrence(this.v2NativeCapability(),this.connection)||policy.tenantId!==tenantId||policy.state!=='published'||
-      policy.location.kind!=='drawing'||policy.selectors.length!==1||selector.kind!=='rule'||selector.registryIds.length!==1||selector.predicateIndex!==0||policy.stages.length!==1||
-      stage.condition.root.kind!=='occurrence'||stage.condition.root.selectorId!==selector.id||stage.requires.length!==0||
-      stage.routeRefs.length!==0||stage.reminderMs!==undefined||policy.followUp||policy.notifications&&policy.notifications.mode!=='disabled'||
-      !allowedCameraIds||selector.registryIds.some(id=>!allowedCameraIds.has(id)))return false;
+    if(!isV2NativeOccurrence(this.v2NativeCapability(),this.connection)||policy.tenantId!==tenantId||!isV2NativeNoEffectShape(policy)||
+      !allowedCameraIds||policy.selectors[0].registryIds.some(id=>!allowedCameraIds.has(id)))return false;
     return this.currentCut(tenantId,undefined,tx,allowedCameraIds);
   }
   async currentForStaffHandoff(tenantId:string,policy:ResponsePolicyV1,tx:PolicyTransaction,allowedCameraIds:ReadonlySet<string>):Promise<boolean>{

@@ -5,7 +5,10 @@ import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-
 import {RuleActionableCutOperationV1Schema,ruleActionableOperationHash,type RuleActionableCutOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ResponsePolicyService} from '../response-policy/response-policy.service';
-import {ResponsePolicyV1Schema,PolicyFactSchema,policyHash,type PolicyAuthority,type PolicyStore,type PolicyTransaction,type CaseState,type ResponsePolicyV1,type VerifiedInput,type PolicyCoverageProof} from '../response-policy/response-policy.contract';
+import {PolicyFactSchema,policyHash,type PolicyAuthority,type PolicyStore,type PolicyTransaction,type CaseState,type ResponsePolicyV1,type VerifiedInput,type PolicyCoverageProof} from '../response-policy/response-policy.contract';
+import {ResponsePolicySchema,type ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import {isV2NativeNoEffectShape} from '../response-policy/response-policy-v2-native-shape';
+import type {ResponsePolicyV2EvidenceCut,ResponsePolicyV2EvidenceRequest} from '../response-policy/response-policy-v2-evidence.owner';
 import {evaluateResponsePolicy} from '../response-policy/response-policy-evaluator';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {ConfiguredPolicyProgress,PolicyProgressIdentitySchema} from './configured-policy-progress';
@@ -21,11 +24,13 @@ import type {PreparedPolicyOperation} from './prepared-policy-operation';
 import {openPolicyFacts} from './open-policy-clock';
 import {NativePolicyRuntimeEvidence,nativePolicyEvidenceFingerprint} from './native-policy-runtime-evidence';
 import type {PreparedNativePolicyEvidenceSet} from './native-policy-evidence';
-import {policyActionableLineageInSession,policyFactLineage} from './policy-actionable-capture';
+import {PolicyActionableCapture,policyActionableLineageInSession,policyFactLineage} from './policy-actionable-capture';
 
 const unavailable=()=>new ServiceUnavailableException('configured_policy_cut_unavailable');
 type Evidence=Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>;
 type Source={policyId:string;key:string;causalActionId:string};
+type V2Descriptor={policy:ResponsePolicyV2;identity:ReturnType<typeof PolicyProgressIdentitySchema.parse>};
+type V2Lease={check:(tx:PolicyTransaction)=>Promise<boolean>;readCurrent:(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest)=>Promise<ResponsePolicyV2EvidenceCut|null>};
 const canonicalSet=(values:unknown[])=>values.map(value=>ruleEpisodeHash(value)).sort();
 const sameSet=(a:unknown[],b:unknown[])=>ruleEpisodeHash(canonicalSet(a))===ruleEpisodeHash(canonicalSet(b));
 
@@ -34,8 +39,9 @@ export class ConfiguredPolicyCut{
   private readonly rows:Model<ResponsePolicyRecord>;private readonly policies:MongoResponsePolicyStore;private readonly notifications:MongoNotificationDecisionStore;
   private readonly progress:ConfiguredPolicyProgress;
   private readonly issued=new WeakMap<object,{hash:string;used:boolean;session?:ClientSession}>();
+  private readonly v2Active=new WeakMap<object,Record<string,V2Lease>>();
   constructor(private readonly connection:Connection,private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>,
-    private readonly prepared:Pick<PreparedPolicyMilestone,'prepareTimerEvidence'|'prepareRetainedNativeEvidence'|'withCutEvidence'|'withDispatchEvidence'|'sourceOpeningInSession'>,
+    private readonly prepared:Pick<PreparedPolicyMilestone,'prepareTimerEvidence'|'prepareRetainedNativeEvidence'|'withCutEvidence'|'withDispatchEvidence'|'sourceOpeningInSession'>&Partial<Pick<PreparedPolicyMilestone,'withNativeEvidence'>>,
     private readonly operations:Pick<PreparedPolicyOperation,'enrollCut'|'acquire'|'withCutPin'|'consumeCutInSession'|'abort'|'release'|'advanceCutSlot'>,
     private readonly recipients?:RecipientOwner,private readonly native?:NativePolicyRuntimeEvidence){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.policies=new MongoResponsePolicyStore(connection);
@@ -56,12 +62,32 @@ export class ConfiguredPolicyCut{
       if(identity.tenantId!==tenantId||identity.causalActionId!==causalActionId||typeof caseId!=='string'||sets[identity.policyId])throw unavailable();
       const state=await this.policies.transaction(tenantId,identity.policyId,tx=>tx.get<import('../response-policy/response-policy.contract').CaseState>('case',caseId));
       if(!state)throw unavailable();const policy=await this.policies.transaction(tenantId,identity.policyId,tx=>tx.get('revision',String(state.revision)));
-      sets[identity.policyId]=await this.native.prepare({policy:ResponsePolicyV1Schema.parse(policy),state,now:Date.now(),...(resolution?.policyId===identity.policyId&&resolution.caseId===state.id?{resolution}:{})});
+      const parsed=ResponsePolicySchema.parse(policy);
+      if(parsed.schemaVersion==='responsePolicyV2'){if(!isV2NativeNoEffectShape(parsed))throw unavailable();continue;}
+      sets[identity.policyId]=await this.native.prepare({policy:parsed,state,now:Date.now(),...(resolution?.policyId===identity.policyId&&resolution.caseId===state.id?{resolution}:{})});
     }return sets;
+  }
+  private async v2Descriptors(tenantId:string,causalActionId:string){
+    const rows=await this.rows.find({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-progress-result','data.identity.causalActionId':causalActionId}).limit(65).readConcern('majority').lean().exec();
+    if(!rows.length||rows.length>64)throw unavailable();const found:V2Descriptor[]=[];
+    for(const row of rows){const identity=PolicyProgressIdentitySchema.parse(row.data?.identity),revision=row.data?.policyRevision;
+      if(identity.tenantId!==tenantId||identity.causalActionId!==causalActionId||!Number.isSafeInteger(revision))throw unavailable();
+      const stored=await this.rows.findOne({tenantId,policyId:identity.policyId,kind:'revision',key:String(revision)}).readConcern('majority').lean().exec();
+      const policy=ResponsePolicySchema.parse(stored?.data);if(policy.schemaVersion!=='responsePolicyV2')continue;
+      if(!isV2NativeNoEffectShape(policy)||found.some(item=>item.identity.policyId===identity.policyId))throw unavailable();found.push({identity,policy});
+    }return found;
+  }
+  private async withV2Leases<T>(descriptors:V2Descriptor[],receipt:Evidence['receipt'],source:Source,work:(leases:Record<string,V2Lease>)=>Promise<T>):Promise<T>{
+    if(descriptors.length&&!this.native)throw unavailable();const leases:Record<string,V2Lease>={};
+    const nest=async(index:number):Promise<T>=>{if(index===descriptors.length)return work(leases);
+      const item=descriptors[index];if(item.identity.actionId!==receipt.actionId||item.identity.receiptHash!==receipt.receiptHash||item.identity.causalActionId!==source.causalActionId)throw unavailable();
+      const evidence=await this.prepared.prepareRetainedNativeEvidence(receipt,item.identity.decisionId);
+      return this.native!.withV2OpeningInputs(item.policy,evidence,source,async(_inputs,check,readCurrent)=>{leases[item.identity.policyId]={check,readCurrent};try{return await nest(index+1);}finally{delete leases[item.identity.policyId];}});
+    };return nest(0);
   }
   private async withNativeSets<T>(sets:Record<string,PreparedNativePolicyEvidenceSet>|undefined,operation:any,
     fallback:(work:(check:(session:ClientSession)=>Promise<boolean>)=>Promise<T>)=>Promise<T>,work:(check:(session:ClientSession)=>Promise<boolean>)=>Promise<T>):Promise<T>{
-    if(!sets||!this.native){if(operation.predicateProofHash!==undefined)throw unavailable();return fallback(work);}
+    if(!sets||!Object.keys(sets).length||!this.native){if(operation.predicateProofHash!==undefined)throw unavailable();return fallback(work);}
     const keys=Object.keys(sets).sort(),values=keys.map(id=>sets[id]),aggregate=this.native.predicateAggregateFor(values);
     if(aggregate.hash!==operation.predicateProofHash)throw unavailable();
     const nest=(index:number,checks:Array<(session:ClientSession)=>Promise<boolean>>):Promise<T>=>index===values.length?work(async session=>{
@@ -114,8 +140,9 @@ export class ConfiguredPolicyCut{
     }
     const original=await this.original(trigger,head),evidence=await (this.native?this.prepared.prepareRetainedNativeEvidence(original.receipt,original.identity.decisionId):
       this.prepared.prepareTimerEvidence(original.receipt,original.identity.decisionId));
-    const nativeSets=await this.nativeSets(trigger.tenantId,original.identity.causalActionId,head);
-    const draft=await this.notifications.transaction(trigger.tenantId,id,tx=>this.reconstruct(tx,head,evidence,original.source,async()=>true,now,nativeSets));
+    const nativeSets=await this.nativeSets(trigger.tenantId,original.identity.causalActionId,head),v2Descriptors=await this.v2Descriptors(trigger.tenantId,original.identity.causalActionId);
+    const draft=await this.withV2Leases(v2Descriptors,original.receipt,original.source,leases=>
+      this.notifications.transaction(trigger.tenantId,id,tx=>this.reconstruct(tx,head,evidence,original.source,async()=>true,now,nativeSets,leases)));
     const predicateProofHash=nativeSets&&this.native?this.native.predicateAggregateFor(Object.values(nativeSets)).hash:undefined;
     const operation=await this.notifications.transaction(trigger.tenantId,id,async tx=>{
       const current=await tx.get<RoutingHead>('i4.intent','head');
@@ -135,7 +162,7 @@ export class ConfiguredPolicyCut{
     const enrolled=await this.operations.enrollCut(operation);
     if(enrolled==='aborted'){await this.operations.release(operation);await this.operations.advanceCutSlot(operation);throw unavailable();}
     if(enrolled!=='open')throw unavailable();
-    const value={trigger,head,evidence,source:original.source,operation,cut:draft.cut,nativeSets};
+    const value={trigger,head,evidence,source:original.source,operation,cut:draft.cut,nativeSets,v2Descriptors,v2Receipt:original.receipt};
     this.issued.set(value,{hash:this.fingerprint(value),used:false});return value;
   }
   async consume<T>(value:Awaited<ReturnType<ConfiguredPolicyCut['prepare']>>,work:(tx:NotificationTransaction,cut:typeof value.cut)=>Promise<T>){
@@ -144,15 +171,17 @@ export class ConfiguredPolicyCut{
     issued.used=true;let committed=false;
     const session=await this.connection.startSession();
     try{
+      const result=await this.withV2Leases(value.v2Descriptors,value.v2Receipt,value.source,async leases=>{
       const pin=await this.operations.acquire(value.operation);
-      const result=await this.operations.withCutPin<{value:T;active:boolean}|undefined>(value.operation,pin,()=>this.withNativeSets<{value:T;active:boolean}|undefined>(value.nativeSets,value.operation,work=>this.prepared.withCutEvidence(value.evidence,value.operation,work),check=>
+      return this.operations.withCutPin<{value:T;active:boolean}|undefined>(value.operation,pin,()=>this.withNativeSets<{value:T;active:boolean}|undefined>(value.nativeSets,value.operation,work=>value.v2Descriptors.length?
+        this.prepared.withNativeEvidence?.(value.evidence,value.operation,work)??Promise.reject(unavailable()):this.prepared.withCutEvidence(value.evidence,value.operation,work),check=>
         session.withTransaction(async()=>{
           if(issued.hash!==this.fingerprint(value)||(issued.session&&issued.session!==session))throw unavailable();issued.session??=session;
           let output:T|undefined;
           await this.operations.consumeCutInSession(session,value.operation,pin,()=>this.notifications.inSession(value.trigger.tenantId,occurrenceId(value.trigger),session,async tx=>{
             const current=await tx.get<RoutingHead>('i4.intent','head');
             if(!current||current.version!==value.head.version||ruleEpisodeHash(current.references)!==ruleEpisodeHash(value.head.references)||!await check(session))throw unavailable();
-            const actual=await this.reconstruct(tx,value.head,value.evidence,value.source,check,Date.now(),value.nativeSets);
+            const actual=await this.reconstruct(tx,value.head,value.evidence,value.source,check,Date.now(),value.nativeSets,leases);
             for(const field of ['sourceCompletionHash','candidateSetHash','progressSetHash','actionableSetHash'] as const)
               if(actual[field]!==value.operation[field])throw unavailable();
             if(!sameSet(actual.heads,value.operation.heads)||!sameSet(actual.immutableCuts,value.operation.immutableCuts??[])||actual.cut.validUntil<=Date.now()||
@@ -163,6 +192,7 @@ export class ConfiguredPolicyCut{
           }));
           return {value:output as T,active:session.inTransaction()};
         },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000})));
+      });
       if(!result?.active)throw unavailable();committed=true;return result.value;
     }finally{
       this.issued.delete(value);await session.endSession();
@@ -192,8 +222,9 @@ export class ConfiguredPolicyCut{
     if(!head?.cut||head.status!=='resolved'||hash(head.cut)!==hash(cut))throw unavailable();
     const original=await this.original(trigger,head),evidence=await (this.native?this.prepared.prepareRetainedNativeEvidence(original.receipt,original.identity.decisionId):
       this.prepared.prepareTimerEvidence(original.receipt,original.identity.decisionId));
-    const nativeSets=await this.nativeSets(trigger.tenantId,original.identity.causalActionId,head);
-    const draft=await this.notifications.transaction(trigger.tenantId,occurrenceId(trigger),tx=>this.reconstruct(tx,head,evidence,original.source,async()=>true,now,nativeSets));
+    const nativeSets=await this.nativeSets(trigger.tenantId,original.identity.causalActionId,head),v2Descriptors=await this.v2Descriptors(trigger.tenantId,original.identity.causalActionId);
+    const draft=await this.withV2Leases(v2Descriptors,original.receipt,original.source,leases=>
+      this.notifications.transaction(trigger.tenantId,occurrenceId(trigger),tx=>this.reconstruct(tx,head,evidence,original.source,async()=>true,now,nativeSets,leases)));
     // A later attributed timer is a distinct occurrence; retain the sealed identity only after its exact original reasons are current again.
     const currentCut={...draft.cut,authorityRef:cut.authorityRef,reasonCut:{...draft.cut.reasonCut,ownerRef:cut.reasonCut.ownerRef}};
     if(hash(currentCut)!==hash(cut))throw unavailable();
@@ -201,12 +232,15 @@ export class ConfiguredPolicyCut{
     const value={head,evidence,source:original.source,cut:currentCut,heads:draft.heads,immutableCuts:draft.immutableCuts,
       proof:{sourceCausalActionId:original.identity.causalActionId,sourceCompletionHash:draft.sourceCompletionHash,
         candidateSetHash:draft.candidateSetHash,progressSetHash:draft.progressSetHash,actionableSetHash:draft.actionableSetHash,
-        ...(predicateProofHash?{predicateProofHash}:{})},nativeSets};
+        ...(predicateProofHash?{predicateProofHash}:{})},nativeSets,v2Descriptors,v2Receipt:original.receipt};
     this.issued.set(value,{hash:this.fingerprint(value),used:false});return value;
   }
   async withCurrentEvidence<T>(value:Awaited<ReturnType<ConfiguredPolicyCut['prepareCurrent']>>,operation:unknown,work:(check:(session:ClientSession)=>Promise<boolean>)=>Promise<T>){
     const issued=this.issued.get(value);if(!issued||issued.used||issued.hash!==this.fingerprint(value))throw unavailable();issued.used=true;
-    try{return await this.withNativeSets(value.nativeSets,operation,callback=>this.prepared.withDispatchEvidence(value.evidence,operation,callback),work);}finally{this.issued.delete(value);}
+    try{return await this.withV2Leases(value.v2Descriptors,value.v2Receipt,value.source,leases=>{
+      this.v2Active.set(value,leases);return this.withNativeSets(value.nativeSets,operation,callback=>value.v2Descriptors.length?
+        this.prepared.withNativeEvidence?.(value.evidence,operation,callback)??Promise.reject(unavailable()):this.prepared.withDispatchEvidence(value.evidence,operation,callback),work);
+    });}finally{this.v2Active.delete(value);this.issued.delete(value);}
   }
   async assertCurrentInSession(tx:NotificationTransaction,value:Awaited<ReturnType<ConfiguredPolicyCut['prepareCurrent']>>,cut:typeof value.cut,check:(session:ClientSession)=>Promise<boolean>){
     const issued=this.issued.get(value);if(!issued?.used||issued.hash!==this.fingerprint(value)||(issued.session&&issued.session!==tx.session))return false;issued.session??=tx.session;
@@ -214,18 +248,19 @@ export class ConfiguredPolicyCut{
     const hash=(value:typeof cut)=>ruleEpisodeHash({trigger:value.trigger,reasonCut:value.reasonCut,reasons:value.reasons});
     if(!head||head.status!=='resolved'||head.version!==value.head.version||!retained||hash(retained)!==hash(cut)||
       ruleEpisodeHash(head.references)!==ruleEpisodeHash(value.head.references)||cut.validUntil<=Date.now()||!await check(tx.session))return false;
-    const actual=await this.reconstruct(tx,head,value.evidence,value.source,check,Date.now(),value.nativeSets);
+    const leases=this.v2Active.get(value);if(value.v2Descriptors.length&&!leases)return false;
+    const actual=await this.reconstruct(tx,head,value.evidence,value.source,check,Date.now(),value.nativeSets,leases);
     for(const field of ['sourceCompletionHash','candidateSetHash','progressSetHash','actionableSetHash'] as const)if(actual[field]!==value.proof[field])return false;
     return sameSet(actual.heads,value.heads)&&sameSet(actual.immutableCuts,value.immutableCuts)&&
       hash({...actual.cut,authorityRef:cut.authorityRef,reasonCut:{...actual.cut.reasonCut,ownerRef:cut.reasonCut.ownerRef}})===hash(cut);
   }
-  private async reconstruct(tx:NotificationTransaction,head:RoutingHead,evidence:Evidence,source:Source,check:(session:ClientSession)=>Promise<boolean>,now:number,nativeSets?:Record<string,PreparedNativePolicyEvidenceSet>){
+  private async reconstruct(tx:NotificationTransaction,head:RoutingHead,evidence:Evidence,source:Source,check:(session:ClientSession)=>Promise<boolean>,now:number,nativeSets?:Record<string,PreparedNativePolicyEvidenceSet>,v2Leases:Record<string,V2Lease>={}){
     let resolution:import('../response-policy/response-policy.contract').ActionableFact|undefined;
     if(head.trigger.kind==='scheduled_transition'&&head.references.length===1){const ref=head.references[0];if(ref.kind==='i3_actionable'){
       const row=await this.rows.findOne({tenantId:head.trigger.tenantId,policyId:ref.policyId,kind:'actionable',key:ref.id}).session(tx.session).lean().exec();
       const parsed=ActionableFactSchema.safeParse(row?.data);if(parsed.success&&parsed.data.kind==='resolution'&&policyHash(parsed.data)===ref.hash)resolution=parsed.data;}}
-    const primary=await this.reconstructOriginal(tx,head,evidence,source,check,now,nativeSets,resolution);
-    if(!nativeSets||!this.native)return primary;
+    const primary=await this.reconstructOriginal(tx,head,evidence,source,check,now,nativeSets,resolution,v2Leases);
+    if(!nativeSets||!Object.keys(nativeSets).length||!this.native)return primary;
     // The private issued set was reconstructed from every retained case occurrence.
     // Each contribution must independently close its original SOURCE enrollment,
     // including candidates, progress and actionables. A selected hash is insufficient.
@@ -247,7 +282,7 @@ export class ConfiguredPolicyCut{
       const trigger=TriggerSchema.parse({version:1,tenantId:fact.tenantId,causalActionId,kind:'source_event',triggerEventId:fact.eventId,registryIds:[fact.registryId]});
       const retained=await this.notifications.inSession(trigger.tenantId,occurrenceId(trigger),tx.session,inner=>inner.get<RoutingHead>('i4.intent','head'));
       if(!retained||ruleEpisodeHash(retained.trigger)!==ruleEpisodeHash(trigger))throw unavailable();
-      contributions.push({causalActionId,value:await this.reconstructOriginal(tx,retained,original.evidence,original.source,check,now,nativeSets,resolution)});
+      contributions.push({causalActionId,value:await this.reconstructOriginal(tx,retained,original.evidence,original.source,check,now,nativeSets,resolution,{})});
     }
     if(contributions.length===1)return primary;
     const complete=contributions.sort((a,b)=>a.causalActionId.localeCompare(b.causalActionId));
@@ -258,7 +293,7 @@ export class ConfiguredPolicyCut{
     const ownerRef=`i4-configured-cut:${ruleEpisodeHash([head.trigger,hashes])}`;
     return {...primary,...hashes,cut:{...primary.cut,authorityRef:ownerRef,reasonCut:{...primary.cut.reasonCut,ownerRef}}};
   }
-  private async reconstructOriginal(tx:NotificationTransaction,head:RoutingHead,evidence:Evidence,source:Source,check:(session:ClientSession)=>Promise<boolean>,now:number,nativeSets?:Record<string,PreparedNativePolicyEvidenceSet>,resolution?:import('../response-policy/response-policy.contract').ActionableFact){
+  private async reconstructOriginal(tx:NotificationTransaction,head:RoutingHead,evidence:Evidence,source:Source,check:(session:ClientSession)=>Promise<boolean>,now:number,nativeSets?:Record<string,PreparedNativePolicyEvidenceSet>,resolution?:import('../response-policy/response-policy.contract').ActionableFact,v2Leases:Record<string,V2Lease>={}){
     const trigger=TriggerSchema.parse(head.trigger),tenantId=trigger.tenantId,session=tx.session,receipt=evidence.receipt,milestone=evidence.milestone;
     const issuedRegistryIds=nativeSets&&this.native?new Set(Object.values(nativeSets).flatMap(set=>[...set.inputs,...this.native!.healthInputsFor(set),...this.native!.visitInputsFor(set),...this.native!.predicateInputsFor(set)].filter(input=>input.fact.tenantId===tenantId).map(input=>input.fact.registryId))):undefined;
     if(!session.inTransaction()||(!nativeSets&&(!evidence.clockProof||evidence.clockProof.validUntil<=Math.max(now,Date.now())))||
@@ -282,7 +317,7 @@ export class ConfiguredPolicyCut{
     const entries=await this.rows.find({...scope,kind:'i4.policy-progress-entry','data.identity.causalActionId':source.causalActionId}).sort({'data.sequence':1}).limit(1001).session(session).lean().exec();
     if(!entries.length||entries.length>1000)throw unavailable();
     const allStages:NotificationReason[]=[],originalStages:NotificationReason[]=[],verifiedResults:unknown[]=[];
-    let opening:Awaited<ReturnType<PreparedPolicyMilestone['sourceOpeningInSession']>>=null;
+    let opening:Awaited<ReturnType<PreparedPolicyMilestone['sourceOpeningInSession']>>=null,v2Until=Number.MAX_SAFE_INTEGER;
     const checkedPolicyIds=new Set<string>();
     for(const row of results){
       const identity=PolicyProgressIdentitySchema.parse(row.data?.identity);
@@ -301,8 +336,28 @@ export class ConfiguredPolicyCut{
       await this.policies.inSession(tenantId,identity.policyId,session,async policyTx=>{
         opening??=await this.prepared.sourceOpeningInSession(policyTx,evidence,source);
         if(!opening)throw unavailable();
-        const policy=ResponsePolicyV1Schema.parse(await policyTx.get('revision',String(result.policyRevision)));
+        const policy=ResponsePolicySchema.parse(await policyTx.get('revision',String(result.policyRevision)));
         if(![...snapshot.candidates,...pinned].some(item=>item.policyId===identity.policyId&&item.revision===result.policyRevision&&item.policyHash===policyHash(policy)))throw unavailable();
+        if(policy.schemaVersion==='responsePolicyV2'){
+          const lease=v2Leases[identity.policyId],state=await policyTx.get<CaseState>('case',result.caseId!);
+          if(!lease||!state||!isV2NativeNoEffectShape(policy)||state.status!=='active'||state.revision!==policy.revision||
+            now<policy.effectiveFrom||policy.effectiveUntil!==undefined&&now>=policy.effectiveUntil||
+            result.disposition!=='evaluated'||trigger.kind!=='source_event'||!await lease.check(policyTx))throw unavailable();
+          const writes=result.writes.filter(write=>write.kind==='actionable');if(writes.length!==1)throw unavailable();
+          const fact=ActionableFactSchema.parse(await policyTx.get('actionable',writes[0].key));
+          if(fact.kind!=='stage'||fact.policyId!==policy.policyId||fact.caseId!==state.id||fact.factIds.length!==1||fact.routeRefs.length||policyHash(fact)!==writes[0].afterHash)throw unavailable();
+          const request:ResponsePolicyV2EvidenceRequest={policy,caseId:state.id,caseVersion:state.version,caseHash:policyHash(state),operation:'event',eventRef:fact.factIds[0]};
+          const cut=await lease.readCurrent(policyTx,request);if(!cut||cut.validUntil<=Date.now())throw unavailable();
+          const reason=evaluateResponsePolicy(policy,state,now,cut.context).reasons.find(value=>value.stageId===fact.stageId);
+          if(reason?.state!=='qualified'||!sameSet(reason.factIds,fact.factIds))throw unavailable();
+          const retained=await new PolicyActionableCapture(this.connection,this.source).verifyRetainedOpening(policyTx,identity,fact);
+          const origin=await policyTx.get<any>('i4.policy-actionable-origin',fact.id);
+          if(origin?.version!==1||origin.parentId!==fact.id||origin.parentHash!==ruleEpisodeHash(fact)||
+            ruleEpisodeHash(origin.identity)!==ruleEpisodeHash(identity)||ruleEpisodeHash(origin.source)!==ruleEpisodeHash(source)||
+            origin.sourceCompletionHash!==ruleEpisodeHash(completion)||origin.snapshotHash!==ruleEpisodeHash(snapshot)||origin.joinHash!==ruleEpisodeHash(retained.join.data)||
+            !await lease.check(policyTx))throw unavailable();
+          v2Until=Math.min(v2Until,cut.validUntil);allStages.push({id:fact.id,actionable:fact});originalStages.push({id:fact.id,actionable:fact});return;
+        }
         const native=nativeSets?.[identity.policyId];
         if(this.native&&(!native||native.policyHash!==policyHash(policy)||native.validUntil<=Date.now()))throw unavailable();
         const inputs:VerifiedInput[]|null=native&&this.native?[...native.inputs,...this.native.healthInputsFor(native),...this.native.visitInputsFor(native),...this.native.predicateInputsFor(native)]:openPolicyFacts(evidence.clockProof!,milestone,policy,opening.opening,opening.hash,opening.incidentId,opening.severity,opening.sourceRevision);
@@ -398,7 +453,7 @@ export class ConfiguredPolicyCut{
       reasons.push({id:ref.id,actionable:ActionableFactSchema.parse(row?.data)});
     }
     if(!reasons.length||!sameSet(head.references,reasons.map(reason=>actionableReference('actionable' in reason?reason.actionable:reason.sourceActionable))))throw unavailable();
-    const heads=nativeSets?[...new Map(Object.values(nativeSets).flatMap(set=>set.currentHeads).map(head=>[ruleEpisodeHash(head),head])).values()]:
+    const heads=nativeSets&&Object.keys(nativeSets).length?[...new Map(Object.values(nativeSets).flatMap(set=>set.currentHeads).map(head=>[ruleEpisodeHash(head),head])).values()]:
       [{tenantId,registryId:receipt.registryId,ruleId:milestone.ruleId,episodeId:milestone.episodeId,streamGeneration:milestone.streamGeneration,
       decisionThrough:milestone.checkpoint.decisionThrough,checkpointId:milestone.checkpoint.checkpointId,checkpointHash:milestone.checkpoint.payloadHash}];
     const immutableCuts=[...new Map(Object.values(nativeSets??{}).flatMap(set=>set.closedCuts).map(cut=>[ruleEpisodeHash(cut),cut])).values()];
@@ -412,7 +467,7 @@ export class ConfiguredPolicyCut{
       progressSetHash:healthBindings.some(value=>value.inputs.length)?ruleEpisodeHash({results:verifiedResults,entries:entries.map(row=>row.data),healthBindings}):ruleEpisodeHash({results:verifiedResults,entries:entries.map(row=>row.data)}),
       actionableSetHash:ruleEpisodeHash([...new Set(canonicalSet([...allStages,...reasons]))])};
     const ownerRef=`i4-configured-cut:${ruleEpisodeHash([trigger,hashes])}`;
-    const cut=ClosedOccurrenceSchema.parse({version:1,trigger,authorityRef:ownerRef,validUntil:Math.min(nativeSets?Number.MAX_SAFE_INTEGER:evidence.clockProof!.validUntil,
+    const cut=ClosedOccurrenceSchema.parse({version:1,trigger,authorityRef:ownerRef,validUntil:Math.min(v2Until,nativeSets?Number.MAX_SAFE_INTEGER:evidence.clockProof!.validUntil,
       ...Object.values(nativeSets??{}).map(set=>set.validUntil),Math.max(now,Date.now())+5000),
       reasonCut:{ownerRef,version:1,through:completion.sourceRevision,expectedCount:reasons.length,reasonDigest:reasonDigest(reasons)},reasons});
     return {...hashes,heads,immutableCuts,cut};

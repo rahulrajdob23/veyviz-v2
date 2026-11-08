@@ -385,7 +385,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(scenario&&scenario!=='ledger'&&scenario!=='resolution'&&scenario!=='predicate'&&scenario!=='predicate_unknown'){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
     if(scenario==='visit'&&visitVariant==='unrelated_native'){await native.addRegistry('resource-c');allowed=[registryId,'resource-b','resource-c'];}
     visitNativeRegistry=scenario==='visit'&&visitVariant==='unrelated_native'?'resource-c':registryId;
-    selected=policy();selected.tenantId=tenantId;selected.effectiveFrom=start-1000;selected.freshnessMs=10000;
+    selected=policy();selected.tenantId=tenantId;selected.effectiveFrom=start-1000;selected.freshnessMs=10000;const legacyPolicyId=selected.policyId;
     selected.location={kind:'drawing',id:'geometry-a',siteId:'site-a',revision:'geometry-rev1'};
     selected.selectors=[{id:'crowd',kind:'rule',sourceId:'native-rule',domainClass:'operational',registryIds:[registryId],ruleRevisions:['native-rule-revision'],predicateIndex:0}];
     selected.stages[0].condition=mode==='duration'?{kind:'duration',selectorId:'crowd',minimumMs:2000}:{kind:'occurrence',selectorId:'crowd'};selected.stages[0].reminderMs=1000;
@@ -501,6 +501,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(scenario==='ledger'||threeEnabled||scenario==='resolution')ledgerPolicyOwner=publication;
     await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
     if(v2Fixture){
+      const routingVersion=await routing.readVersioned(tenantId);if(!routingVersion)throw new Error('fixture_routing_version_missing');
+      await routing.setI4Binding(tenantId,{recipientId:'recipient',principalId:'principal',consent:'opted_in',subscriptions:{groupOpen:true,eventTypes:['person_down']},
+        expectedRevision:routingVersion.routingRevision,commandId:'v2-source-recipient'},'fixture-admin');
       const {windowMs:unused,notifications:_notifications,followUp:_followUp,...base}=selected;void unused;void _notifications;void _followUp;
       const {reminderMs:_reminder,...stage}=base.stages[0];void _reminder;
       selected.policyId='native-v2-fixture';
@@ -606,8 +609,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const joined=await rows().findById(candidate._id).lean().exec();sourceOrigin={policyId:candidate.policyId,key:candidate.key,causalActionId:joined!.data.join.sourceCausalActionId};
     }finally{intake.onModuleDestroy();join.onModuleDestroy();}
     await decision.retain(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin);
+    if(v2Fixture)expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,legacyPolicyId)).data.status).toBe('accepted');
     expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,selected.policyId)).data.status).toBe(v2Held?'held':'accepted');
-    expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe(mode==='occurrence'&&!scenario&&!v2Held?1:0); // duration/corroboration/recurrence cannot fire on the opening alone
+    expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe((mode==='occurrence'&&!scenario&&!v2Held?1:0)+(v2Fixture?1:0)); // duration/corroboration/recurrence cannot fire on the opening alone
     expect(await jobs().countDocuments()).toBe(0);
   }
   async function nextOriginal(offset:number,registry:string){
@@ -1058,6 +1062,17 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,selected.policyId)).data.status).toBe('duplicate');
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(1);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'response-result-decision'})).toBe(1);
+    const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,
+      triggerEventId:ruleEpisodeEventId(opening.open,'open'),registryIds:[registryId]};
+    expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+    const sealed=await new MongoNotificationDecisionStore(connection).transaction(tenantId,occurrenceId(actual),tx=>tx.get<any>('i4.intent','head'));
+    const sourceReasons=sealed.cut.reasons.filter((reason:any)=>reason.sourceActionable).map((reason:any)=>reason.id);
+    expect(sourceReasons.length).toBeGreaterThan(0);expect(sealed.cut.reasons.some((reason:any)=>reason.actionable?.id===action?.data.id)).toBe(true);
+    expect(sealed.recipientCut.recipients).toHaveLength(1);expect(sealed.recipientCut.recipients[0].eligibleReasonIds).not.toContain(action?.data.id);
+    expect(sealed.recipientCut.recipients[0].eligibleReasonIds.some((id:string)=>sourceReasons.includes(id))).toBe(true);
+    const send=provider();await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
+    await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date());
+    expect(send).toHaveBeenCalledTimes(1);expect(await jobs().countDocuments()).toBe(1);
   });
   it('retains a V2 opening as held without acknowledging or multiplying progress on replay',async()=>{
     await setup('drawing','occurrence',undefined,false,false,true,true);
@@ -1067,6 +1082,24 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,selected.policyId)).data.status).toBe('held');
     expect(await rows().countDocuments({tenantId,kind:'i4.policy-progress-entry'})).toBe(before);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(0);
+  });
+  it('holds the original SOURCE delivery when its V2 publication authority changes before the cut',async()=>{
+    await setup('drawing','occurrence',undefined,false,false,true);
+    await rows().updateOne({tenantId,policyId:selected.policyId,kind:'head',key:'head'},{$set:{'data.enabled':false}});
+    const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,
+      triggerEventId:ruleEpisodeEventId(opening.open,'open'),registryIds:[registryId]};
+    expect((await notifications.resolve(actual)).status).toBe('held');expect(await jobs().countDocuments()).toBe(0);
+  });
+  it('holds the mixed SOURCE cut when V2 authority changes after pin acquisition',async()=>{
+    await setup('drawing','occurrence',undefined,false,false,true);
+    const acquire=operations.acquire.bind(operations),spy=jest.spyOn(operations,'acquire').mockImplementation(async operation=>{
+      const pin=await acquire(operation);
+      await rows().updateOne({tenantId,policyId:selected.policyId,kind:'head',key:'head'},{$set:{'data.enabled':false}});return pin;
+    });
+    try{const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,
+      triggerEventId:ruleEpisodeEventId(opening.open,'open'),registryIds:[registryId]};
+      expect((await notifications.resolve(actual)).status).toBe('held');expect(await jobs().countDocuments()).toBe(0);
+    }finally{spy.mockRestore();}
   });
   it('joins a genuine later member SOURCE to one native case and seals every original cause before one actual outbox invocation',async()=>{
     // Configure consent before either SOURCE capture; changing it later invalidates the retained SOURCE revision.

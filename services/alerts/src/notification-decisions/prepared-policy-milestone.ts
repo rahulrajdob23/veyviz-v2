@@ -17,7 +17,7 @@ import {AlertEntity} from '../models/alert.model';
 import {AlertIncidentEntity} from '../models/alert-incident.model';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,policyCatalogFenceScope} from '../response-policy/response-policy.store';
 import {ResponsePolicyService} from '../response-policy/response-policy.service';
-import {ResponsePolicyV1Schema,locationKey,policyHash,policyWithdrawalCutoff,type CaseState,type Head,type PolicyAuthority,type PolicyStore,type PolicyTransaction} from '../response-policy/response-policy.contract';
+import {locationKey,policyHash,policyWithdrawalCutoff,type CaseState,type Head,type PolicyAuthority,type PolicyStore,type PolicyTransaction} from '../response-policy/response-policy.contract';
 import {ResponsePolicySchema,type ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import {ResponsePolicyV2EvidenceOwner} from '../response-policy/response-policy-v2-evidence.owner';
 import {ResponsePolicyV2ActionableCapture} from '../response-policy/response-policy-v2-actionable-capture';
@@ -416,7 +416,7 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
   }
   private async fingerprint(tx:PolicyTransaction,milestone:{registryId:string;ruleId:string;episodeId:string;streamGeneration:number;milestoneId:string}){
     const head=await tx.get<Head>('head','head');if(!head?.enabled||!head.publishedRevision)throw new ServiceUnavailableException('prepared_policy_unavailable');
-    const raw=await tx.get<unknown>('revision',String(head.publishedRevision)),published=ResponsePolicyV1Schema.safeParse(raw);
+    const raw=await tx.get<unknown>('revision',String(head.publishedRevision)),published=ResponsePolicySchema.safeParse(raw);
     if(!published.success||published.data.state!=='published')throw new ServiceUnavailableException('prepared_policy_unavailable');
     const state=await tx.latestCase(locationKey(published.data.location));
     const pinned=state?.status==='active'?await tx.get<unknown>('revision',String(state.revision)):raw;
