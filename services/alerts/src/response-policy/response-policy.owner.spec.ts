@@ -2,7 +2,11 @@ import { ResponsePolicyOwner } from './response-policy.owner';
 import { MongoResponsePolicyCatalog } from './response-policy.store';
 import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
 import type { ResponsePolicySourceOwner } from './response-policy-source.owner';
+import type { ResponsePolicyRuntimeAdmission } from './response-policy-runtime-admission';
+import type { PolicyTransaction } from './response-policy.contract';
 import { fixture, policy, T0 } from './response-policy.test-fixtures';
+import { namedLocationFixture } from './response-policy-named-location.test-fixtures';
+import { ruleEpisodeHash } from '../dto/rule-episode.dto';
 
 describe('response policy owner boundary', () => {
   const previous = process.env.INTERNAL_SERVICE_TOKEN;
@@ -97,7 +101,12 @@ describe('response policy owner boundary', () => {
 
   it('filters through the trusted catalog and refuses cross-tenant policy payloads', async () => {
     const f = setup();
-    const first = { ...policy(), state: 'draft' as const };
+    const { payloadHash: _hash, revisionId: _revision, ...fixtureLocation } = namedLocationFixture().location;
+    const body = { ...fixtureLocation, members: fixtureLocation.members.filter(member => member.registryId === 'camera-a') };
+    const payloadHash = ruleEpisodeHash(body);
+    const location = { ...body, payloadHash, revisionId: `policy-location-revision:${payloadHash}` };
+    const first = { ...policy(), state: 'draft' as const,
+      location: { ...policy().location, revision: location.revisionId } };
     await f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' });
     await expect(f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' }))
       .resolves.toMatchObject({ data: { revision: 1 }, runtimeAvailable: false });
@@ -107,8 +116,34 @@ describe('response policy owner boundary', () => {
     jest.mocked(f.topology.allows).mockResolvedValue(false);
     await expect(f.owner.list(f.read)).resolves.toEqual({ data: { policies: [], nextCursor: '' }, runtimeAvailable: false });
     jest.mocked(f.topology.allows).mockResolvedValue(true);
-    await expect(f.owner.save({ ...f.write, policy: { ...first, revision: 2, state: 'published' }, expectedRevision: 1, commandId: 'publish' }))
-      .resolves.toMatchObject({ data: { revision: 2 }, runtimeAvailable: false });
+    const published = { ...first, revision: 2, state: 'published' as const };
+    const publish = { ...f.write, policy: published, expectedRevision: 1, commandId: 'publish' };
+    const before = structuredClone([...f.store.rows]);
+    await expect(f.owner.save(publish)).rejects.toThrow('response_policy_unavailable');
+    expect([...f.store.rows]).toEqual(before);
+    const runtime = { current: jest.fn(async () => true) } as unknown as ResponsePolicyRuntimeAdmission;
+    f.topology.namedLocationSnapshot = jest.fn().mockResolvedValue(location);
+    const noSessionOwner = new ResponsePolicyOwner(f.store, f.catalog, f.topology, runtime);
+    await expect(noSessionOwner.save(publish)).rejects.toThrow('response_policy_unavailable');
+    expect(f.topology.namedLocationSnapshot).not.toHaveBeenCalled();
+    expect([...f.store.rows]).toEqual(before);
+    const inTransaction = jest.fn(() => true);
+    const transactionStore = Object.create(f.store) as typeof f.store;
+    transactionStore.transaction = async <T>(tenantId: string, policyId: string, work: (tx: PolicyTransaction) => Promise<T>) =>
+      f.store.transaction(tenantId, policyId, tx => work({ ...tx,
+        session: { inTransaction } as unknown as NonNullable<PolicyTransaction['session']> }));
+    const admittedOwner = new ResponsePolicyOwner(transactionStore, f.catalog, f.topology, runtime);
+    jest.mocked(f.topology.namedLocationSnapshot).mockResolvedValueOnce(null);
+    await expect(admittedOwner.save(publish)).rejects.toThrow('response_policy_unavailable');
+    expect([...f.store.rows]).toEqual(before);
+    await expect(admittedOwner.save(publish))
+      .resolves.toMatchObject({ data: { revision: 2 }, runtimeAvailable: true });
+    expect(inTransaction).toHaveBeenCalled();
+    expect(f.topology.allows).toHaveBeenCalledWith(published, new Set(['camera-a']), true, 'operator');
+    expect(runtime.current).toHaveBeenCalledWith('tenant', published,
+      expect.objectContaining({ session: expect.objectContaining({ inTransaction: expect.any(Function) }) }), new Set(['camera-a']));
+    expect(f.topology.namedLocationSnapshot).toHaveBeenCalledWith(published, 'operator', new Set(['camera-a']));
+    expect(f.store.values('i3.location-membership')[0]).toMatchObject({ policyRevision: 2, location });
     expect(f.store.values('head')[0]).toMatchObject({ revision: 2, publishedRevision: 2, enabled: true });
     expect(f.store.values('actionable')).toEqual([]);
     await expect(f.owner.withdraw({ ...f.write, policyId: first.policyId, expectedRevision: 2 }))
