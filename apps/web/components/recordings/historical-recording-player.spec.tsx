@@ -13,7 +13,8 @@ const source = { protocol: 'recording-historical-v1', cameraResourceId: 'camera-
 let host: HTMLDivElement; let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   host = document.createElement('div'); root = createRoot(host);
-  Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => uuid });
+  let nonce = 0;
+  Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `12345678-1234-4234-8234-${String(++nonce).padStart(12, '0')}` });
   jest.mocked(historicalJson).mockImplementation(async (_scope, path) => path.startsWith('/sources?') ? { sources: [source] } : { available: true, protocol: source.protocol, codec: 'h264', sourceId: source.sourceId, sourceVersion: source.sourceVersion, seek: true, pause: true, maxPauseMs: 30000, rates: [1, 2], from: 0, to: 60000, transportPolicy: 'direct_then_turn' });
 });
 afterEach(async () => { await act(async () => root.unmount()); jest.resetAllMocks(); mockScope = 'scope-a'; });
@@ -30,8 +31,11 @@ it('discovers/capability-checks actual metadata without a peer and requires Play
   expect(jest.mocked(openHistoricalPeer).mock.calls[0][0].request).toMatchObject({ cameraResourceId: 'camera-a', sourceId: 'actual-source', sourceVersion: 'version-1', from: 0, to: 60000 });
   expect(host.textContent).toContain('Historical frames displayed'); expect(host.textContent).toContain('1.234 s');
   expect(host.querySelector('time')!.dateTime).toBe('1970-01-01T00:00:05.000Z');
+  await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Stop recorder history')!.click());
+  await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Play recorder history')!.click());
+  expect(jest.mocked(openHistoricalPeer).mock.calls[1][0].request.idempotencyKey).not.toBe(jest.mocked(openHistoricalPeer).mock.calls[0][0].request.idempotencyKey);
   mockScope = 'scope-b'; await act(async () => root.render(<HistoricalRecordingPlayer cameraResourceId="camera-a" from={0} to={60000} canPlayback locale="ar" />));
-  expect(close).toHaveBeenCalled(); expect(host.querySelector('video')).toBeNull(); expect(openHistoricalPeer).toHaveBeenCalledTimes(1);
+  expect(close).toHaveBeenCalled(); expect(host.querySelector('video')).toBeNull(); expect(openHistoricalPeer).toHaveBeenCalledTimes(2);
 });
 it('keeps missing/unauthorized historical sources honest without creating a session or falling back', async () => {
   jest.mocked(historicalJson).mockResolvedValue({ sources: [] });

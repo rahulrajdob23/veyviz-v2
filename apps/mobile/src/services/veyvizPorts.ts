@@ -312,6 +312,7 @@ export type MobileSdPreviewTicket = {
 
 export type MobileRecordingExportInput = {
   idempotencyKey: string;
+  selectedInterval?: { from: number; to: number };
   format?: 'mp4' | 'zip';
   includeWatermark?: boolean;
 };

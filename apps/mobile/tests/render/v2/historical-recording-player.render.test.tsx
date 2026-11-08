@@ -4,8 +4,9 @@ import { HistoricalRecordingPlayer } from '../../../src/redesign-v2/more/Histori
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { nativeHistoricalCodecs, openMobileHistoricalRecording } from '../../../src/services/mobileHistoricalRecordingRuntime';
+import { randomUUID } from 'expo-crypto';
 jest.mock('../../../src/services/mobileHistoricalRecordingRuntime', () => ({ nativeHistoricalCodecs: jest.fn(() => ['h264']), openMobileHistoricalRecording: jest.fn() }));
-jest.mock('expo-crypto', () => ({ randomUUID: () => '12345678-1234-4234-8234-123456789012' }));
+jest.mock('expo-crypto', () => ({ randomUUID: jest.fn() }));
 jest.mock('../../../src/native/media/NativeLiveVideoSurface', () => ({ RawLiveVideoView: () => {
   const React = require('react'); const { Text } = require('react-native'); return React.createElement(Text, null, 'Native historical view');
 } }));
@@ -20,6 +21,7 @@ function node(currentSession = session, allowed = true, subscribeBlur?: (callbac
   </ServicesProvider></ThemeProvider>;
 }
 beforeEach(() => {
+  let nonce = 0; jest.mocked(randomUUID).mockImplementation(() => `12345678-1234-4234-8234-${String(++nonce).padStart(12, '0')}`);
   jest.mocked(nativeHistoricalCodecs).mockReturnValue(['h264']); jest.mocked(openMobileHistoricalRecording).mockReset();
   api.getHistoricalRecordingSources.mockReset().mockResolvedValue(ok({ sources: [source] }));
   api.getHistoricalRecordingCapability.mockReset().mockResolvedValue(ok(capability));
@@ -37,6 +39,9 @@ test('native historical browsing is passive and Play uses actual source identity
   expect(jest.mocked(openMobileHistoricalRecording).mock.calls[0][0].request).toMatchObject({ cameraResourceId: 'canonical', sourceId: 'actual-source', sourceVersion: 'version-1' });
   expect(view.getByText('1970-01-01T00:00:05.000Z UTC')).toBeTruthy(); expect(view.getByText('Acknowledged media position: 1.234 s')).toBeTruthy();
   fireEvent.press(view.getByText('Forward 10 seconds')); expect(control).toHaveBeenCalledWith('seek', 15000);
+  fireEvent.press(view.getByText('Stop recorder history')); fireEvent.press(await view.findByText('Play recorder history'));
+  await view.findByText('Historical video decoded');
+  expect(jest.mocked(openMobileHistoricalRecording).mock.calls[1][0].request.idempotencyKey).not.toBe(jest.mocked(openMobileHistoricalRecording).mock.calls[0][0].request.idempotencyKey);
   view.unmount(); expect(close).toHaveBeenCalled();
 });
 test('blur and a new authenticated session release historical playback and require another Play', async () => {

@@ -59,7 +59,8 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, locale, sc
   useEffect(() => {
     if (!started || !request || !scope || !video.current) return;
     const controller = new AbortController(); setDisplayed(false); setView(null); setFailed(false); setEnded(false);
-    void openHistoricalPeer({ scope, request, signal: controller.signal, video: video.current,
+    const playbackRequest = { ...request, idempotencyKey: crypto.randomUUID() };
+    void openHistoricalPeer({ scope, request: playbackRequest, signal: controller.signal, video: video.current,
       onView: value => { if (!controller.signal.aborted) { setView(value); if (value.sourceUtcMs !== undefined) setSeekTo(value.sourceUtcMs); } },
       onReady: () => { if (!controller.signal.aborted) setDisplayed(true); },
       onFailure: () => { if (!controller.signal.aborted) { setStarted(false); setFailed(true); } },
@@ -94,7 +95,7 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, locale, sc
       {view.mediaPositionMs !== undefined ? <p className="text-xs">{ar ? 'موضع الوسائط المؤكد' : 'Acknowledged media position'}: {view.mediaPositionMs / 1000} s</p> : null}
       {view.pause ? <Button variant="outline" onClick={() => { void runtime.current?.control(view.state === 'paused' ? 'resume' : 'pause'); }}>{view.state === 'paused' ? (ar ? 'استئناف المصدر' : 'Resume source') : (ar ? 'إيقاف المصدر مؤقتاً' : 'Pause source')}</Button> : null}
       {view.seek ? <div className="space-y-2"><label className="block text-sm">{ar ? 'وقت المصدر' : 'Source time'}<input type="range" className="min-h-11 w-full" min={view.from} max={view.to - 1} step={1000} value={Math.max(view.from, Math.min(seekTo, view.to - 1))} onChange={event => setSeekTo(Number(event.target.value))} /></label><Button variant="outline" onClick={() => { void runtime.current?.control('seek', seekTo); }}>{ar ? 'الانتقال إلى الوقت المحدد' : 'Seek to selected time'}</Button></div> : null}
-      {view.rates.length > 1 ? <label className="block text-sm">{ar ? 'سرعة المصدر' : 'Source speed'}<select className="min-h-11 rounded border bg-background p-2" defaultValue="1" onChange={event => { void runtime.current?.control('rate', Number(event.target.value)); }}>{view.rates.map(rate => <option value={rate} key={rate}>{rate}×</option>)}</select></label> : null}
+      {view.rates.length > 1 ? <div role="group" aria-label={ar ? 'ضبط سرعة المصدر' : 'Set source speed'} className="flex flex-wrap gap-2">{view.rates.map(rate => <Button key={rate} variant="outline" onClick={() => { void runtime.current?.control('rate', rate); }}>{rate}×</Button>)}</div> : null}
     </div> : null}
   </section>;
 }

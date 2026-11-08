@@ -61,7 +61,8 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, subscribeB
   useEffect(() => {
     if (!started || !request || !canPlayback) return;
     const controller = new AbortController(); setDecoded(false); setStreamUrl(undefined); setView(null); setFailed(false); setEnded(false);
-    void openMobileHistoricalRecording({ api: services.api, session: services.session, request, signal: controller.signal,
+    const playbackRequest = { ...request, idempotencyKey: (require('expo-crypto') as { randomUUID(): string }).randomUUID() };
+    void openMobileHistoricalRecording({ api: services.api, session: services.session, request: playbackRequest, signal: controller.signal,
       onStream: value => { if (!controller.signal.aborted) setStreamUrl(value); },
       onView: value => { if (!controller.signal.aborted) setView(value); },
       onReady: () => { if (!controller.signal.aborted) setDecoded(true); },
