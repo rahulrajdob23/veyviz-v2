@@ -18,6 +18,8 @@ import { ZodValidationPipe } from '../../common/zod.pipe';
 import {
   RedisPublisherCreateInput,
   RedisPublisherCreateSchema,
+  RedisPublisherAlertAttachSchema,
+  RedisPublisherAlertAttachInput,
 } from '../../dto/redis-publisher.dto';
 import { RedisPublishersService } from './redis-publishers.service';
 
@@ -44,9 +46,22 @@ export class RedisPublishersController {
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
   ) {
+    if(body.alertServiceClientId&&(!req.user?.sub?.trim()||req.user.principalType!=='user'||req.user.tenantId!==tenantId))
+      throw new UnauthorizedException('An authenticated tenant administrator is required');
     if(body.measurementServiceClientId&&(!req.user?.sub?.trim()||req.user.principalType&&req.user.principalType!=='user'||
       req.user.tenantId!==undefined&&req.user.tenantId!==tenantId))throw new UnauthorizedException('An authenticated tenant administrator is required');
     return this.redisPublishers.create(tenantId, body, req.user?.sub);
+  }
+
+  @Post(':publisherId/alert-mapping')
+  @Roles('admin')
+  @RequirePermission('topology.service_identity.configure')
+  @ApiOperation({summary:'Attach an existing tenant service client to a Redis alert publisher mapping'})
+  attachAlertMapping(@Body(new ZodValidationPipe(RedisPublisherAlertAttachSchema)) body:RedisPublisherAlertAttachInput,
+    @Tenant() tenantId:string,@Param('publisherId') publisherId:string,@Req() req:Request & {user?:RequestUser}){
+    if(!req.user?.sub?.trim()||req.user.principalType!=='user'||req.user.tenantId!==tenantId)
+      throw new UnauthorizedException('An authenticated tenant administrator is required');
+    return this.redisPublishers.attachAlertMapping(tenantId,publisherId,body,req.user.sub);
   }
 
   @Get('acl-fragment')

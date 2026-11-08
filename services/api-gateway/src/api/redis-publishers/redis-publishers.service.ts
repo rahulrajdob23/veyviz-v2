@@ -66,6 +66,10 @@ export class RedisPublishersService implements OnModuleDestroy {
     );
   }
 
+  attachAlertMapping(tenantId:string,publisherId:string,body:Record<string,unknown>,actorId:string){
+    return this.sendLifecycle('redis-publisher-access.alert-mapping.attach.v1',this.withInternalToken({tenantId,publisherId,actorId,body}) satisfies RedisPublisherCommandMessage);
+  }
+
   get(tenantId: string, publisherId: string) {
     return this.sendLifecycle(
       'redis-publisher-access.get',
