@@ -31,6 +31,7 @@ import {
   RecordingMediaUploadUrlSchema,
 } from '../../dto/media.dto';
 import { MediaService } from './media.service';
+import { pipeline } from 'node:stream/promises';
 import { ForensicsMediaPathSchema } from '@veyviz/contracts';
 
 type MediaResult = Awaited<ReturnType<MediaService['streamAlertMedia']>>;
@@ -49,9 +50,8 @@ export class MediaController {
     try { parsed = JSON.parse(path); } catch { throw new BadRequestException('Invalid Forensics evidence path'); }
     const mediaPath = ForensicsMediaPathSchema.safeParse(parsed);
     if (!mediaPath.success) throw new BadRequestException('Invalid Forensics evidence path');
-    const result = await this.mediaService.streamForensicsEvidence({searchId, mediaPath:mediaPath.data,
-      tenantId, user:req.user, sourceIp:req.ip ?? req.socket?.remoteAddress, rangeHeader:req.headers.range});
-    this.pipeMediaResult(res, result);
+    return this.serveMedia(req, res, signal => this.mediaService.streamForensicsEvidence({searchId, mediaPath:mediaPath.data,
+      tenantId, user:req.user, sourceIp:req.ip ?? req.socket?.remoteAddress, rangeHeader:req.headers.range, signal }));
   }
 
   @Get('alerts/:alertId/preview')
@@ -66,15 +66,13 @@ export class MediaController {
     @Req() req: Request & { user?: RequestUser },
     @Res() res: Response,
   ) {
-    const result = await this.mediaService.streamAlertMedia({
+    return this.serveMedia(req, res, signal => this.mediaService.streamAlertMedia({
       alertId,
       kind: 'preview',
       tenantId,
       user: req.user,
       sourceIp: req.ip ?? req.socket?.remoteAddress,
-      rangeHeader: req.headers.range,
-    });
-    this.pipeMediaResult(res, result);
+      rangeHeader: req.headers.range, signal }));
   }
 
   @Get('alerts/:alertId/download')
@@ -87,15 +85,13 @@ export class MediaController {
     @Req() req: Request & { user?: RequestUser },
     @Res() res: Response,
   ) {
-    const result = await this.mediaService.streamAlertMedia({
+    return this.serveMedia(req, res, signal => this.mediaService.streamAlertMedia({
       alertId,
       kind: 'download',
       tenantId,
       user: req.user,
       sourceIp: req.ip ?? req.socket?.remoteAddress,
-      rangeHeader: req.headers.range,
-    });
-    this.pipeMediaResult(res, result);
+      rangeHeader: req.headers.range, signal }));
   }
 
   @Get('alerts/:alertId/clip')
@@ -110,15 +106,13 @@ export class MediaController {
     @Req() req: Request & { user?: RequestUser },
     @Res() res: Response,
   ) {
-    const result = await this.mediaService.streamAlertMedia({
+    return this.serveMedia(req, res, signal => this.mediaService.streamAlertMedia({
       alertId,
       kind: 'clip',
       tenantId,
       user: req.user,
       sourceIp: req.ip ?? req.socket?.remoteAddress,
-      rangeHeader: req.headers.range,
-    });
-    this.pipeMediaResult(res, result);
+      rangeHeader: req.headers.range, signal }));
   }
 
   @Get('recordings/:recordingId/clip')
@@ -133,14 +127,12 @@ export class MediaController {
     @Req() req: Request & { user?: RequestUser },
     @Res() res: Response,
   ) {
-    const result = await this.mediaService.streamRecordingClip({
+    return this.serveMedia(req, res, signal => this.mediaService.streamRecordingClip({
       recordingId,
       tenantId,
       user: req.user,
       sourceIp: req.ip ?? req.socket?.remoteAddress,
-      rangeHeader: req.headers.range,
-    });
-    this.pipeMediaResult(res, result);
+      rangeHeader: req.headers.range, signal }));
   }
 
   @Get('recordings/:recordingId/thumbnail')
@@ -156,13 +148,11 @@ export class MediaController {
     @Req() req: Request & { user?: RequestUser },
     @Res() res: Response,
   ) {
-    const result = await this.mediaService.streamRecordingThumbnail({
+    return this.serveMedia(req, res, signal => this.mediaService.streamRecordingThumbnail({
       recordingId,
       tenantId,
       user: req.user,
-      sourceIp: req.ip ?? req.socket?.remoteAddress,
-    });
-    this.pipeMediaResult(res, result);
+      sourceIp: req.ip ?? req.socket?.remoteAddress, signal }));
   }
 
   @Get('lpr/visits/:visitId/snapshot')
@@ -183,14 +173,12 @@ export class MediaController {
       throw new BadRequestException('kind must be entry or exit');
     }
     res.setHeader('Cache-Control', 'no-store');
-    const result = await this.mediaService.streamLprVisitSnapshot({
+    return this.serveMedia(req, res, signal => this.mediaService.streamLprVisitSnapshot({
       visitId,
       kind,
       tenantId,
       user: req.user,
-      sourceIp: req.ip ?? req.socket?.remoteAddress,
-    });
-    this.pipeMediaResult(res, result);
+      sourceIp: req.ip ?? req.socket?.remoteAddress, signal }));
   }
   @Post('recordings')
   @ApiOperation({ summary: 'Ingest recording metadata and storage pointers' })
@@ -243,16 +231,27 @@ export class MediaController {
     return this.mediaService.createRecordingMediaUploadUrl(body, tenantId);
   }
 
-  private pipeMediaResult(res: Response, result: MediaResult) {
-    res.status(result.statusCode);
-    res.setHeader('Content-Type', result.contentType);
-    if (result.contentLength !== undefined) {
-      res.setHeader('Content-Length', String(result.contentLength));
-    }
-    res.setHeader('Content-Disposition', result.contentDisposition);
-    for (const [name, value] of Object.entries(result.headers)) {
-      res.setHeader(name, value);
-    }
-    result.stream.pipe(res);
+  private async serveMedia(req: Request, res: Response, open: (signal: AbortSignal) => Promise<MediaResult>) {
+    const abort = new AbortController();
+    let stream: MediaResult['stream'] | undefined;
+    const close = () => { abort.abort(); stream?.destroy(); };
+    req.once('aborted', close); res.once('close', close);
+    if (req.aborted || res.destroyed) close();
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    try {
+      if (abort.signal.aborted) return;
+      const result = await open(abort.signal);
+      stream = result.stream;
+      if (abort.signal.aborted || res.destroyed) { stream.destroy(); return; }
+      res.status(result.statusCode);
+      res.setHeader('Content-Type', result.contentType);
+      if (result.contentLength !== undefined) res.setHeader('Content-Length', String(result.contentLength));
+      res.setHeader('Content-Disposition', result.contentDisposition);
+      for (const [name, value] of Object.entries(result.headers)) res.setHeader(name, value);
+      try { await pipeline(stream, res, { signal: abort.signal }); }
+      catch { stream.destroy(); if (!res.destroyed) res.destroy(); }
+    } catch (error) { if (!abort.signal.aborted) throw error; }
+    finally { req.off('aborted', close); res.off('close', close); }
   }
 }
