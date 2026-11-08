@@ -1,4 +1,6 @@
 import { RecordingExportsController } from './api/recordings/recording-exports.controller';
+import { ForensicsEvidenceDisposalInternalController } from './api/forensics/forensics-evidence-disposal.internal.controller';
+import { ForensicsEvidenceDisposalService } from './api/forensics/forensics-evidence-disposal.service';
 import { HistoricalDeviceSessionsController } from './api/recordings/historical/historical-device-sessions.controller';
 import { HistoricalDeviceSessionsService } from './api/recordings/historical/historical-device-sessions.service';
 import { GatewayRecordingCatalogController } from './api/recordings/catalog/recording-catalog.controller';
@@ -180,6 +182,7 @@ const CORE_BUNDLE: RouteBundle = {
     ReportCameraHealthInternalController,
     AiSessionInternalController,
     InternalMediaProofController,
+    ForensicsEvidenceDisposalInternalController,
     RtspAuthInternalController,
     RecordingExportsController,
     MobileReadController,
@@ -195,6 +198,7 @@ const CORE_BUNDLE: RouteBundle = {
     PlatformOperatorsController,
   ],
   providers: [
+    ForensicsEvidenceDisposalService,
     DashboardService,
     RealtimeWsService,
     DashboardStatsAuthorizer,
