@@ -49,7 +49,7 @@ describe('RecordingsService', () => {
     const send = jest.fn().mockReturnValue(of(response));
     mockedCreateInternalTcpClient.mockReturnValue({ send, close: jest.fn() } as never);
     const service = new RecordingsService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['resource-a']) } as never);
-    await expect(service.list({ page: 2, limit: 200, siteId: 'site-a', floorId: 'floor-a', zoneId: 'zone-a', from: 0, to: 100 }, 'tenant-a')).resolves.toEqual(response);
+    await expect(service.list({ page: 2, limit: 200, siteId: 'site-a', floorId: 'floor-a', zoneId: 'zone-a', from: 0, to: 100 }, 'tenant-a', human())).resolves.toEqual(response);
     expect(send).toHaveBeenCalledWith({ cmd: 'recordings.list' }, expect.objectContaining({ tenantId: 'tenant-a',
       query: expect.objectContaining({ page: 2, limit: 100, siteId: 'site-a', floorId: 'floor-a', zoneId: 'zone-a', from: 0, to: 100, cameraIds: ['resource-a'] }) }));
   });
@@ -58,7 +58,7 @@ describe('RecordingsService', () => {
     const send = jest.fn();
     mockedCreateInternalTcpClient.mockReturnValue({ send, close: jest.fn() } as never);
     const service = new RecordingsService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['resource-a']) } as never);
-    await expect(service.list({ page: 1, limit: 200, cameraId: 'resource-b', cameraIds: ['resource-b'], siteId: 'site-b', floorId: 'floor-b' }, 'tenant-a'))
+    await expect(service.list({ page: 1, limit: 200, cameraId: 'resource-b', cameraIds: ['resource-b'], siteId: 'site-b', floorId: 'floor-b' }, 'tenant-a', human()))
       .resolves.toEqual({ data: [], meta: { page: 1, limit: 100, total: 0, hasNext: false, hasNextPage: false } });
     expect(send).not.toHaveBeenCalled();
   });
