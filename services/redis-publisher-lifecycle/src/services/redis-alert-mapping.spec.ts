@@ -18,7 +18,7 @@ describe('Redis alert publisher mapping (model doubles)',()=>{
         row.alertAssociation===undefined&&(!row.expiresAt||new Date(row.expiresAt).getTime()>Date.now());
         if(eligible)Object.assign(row!,structuredClone(update.$set));return {matchedCount:eligible?1:0,modifiedCount:eligible?1:0,options};})}};
     const registry={requireTenantClient:jest.fn(async ():Promise<void>=>{})},audit={record:jest.fn(async()=>undefined)};
-    const authority={authorize:jest.fn(async(_intent:unknown,_bearer:unknown,_actor:unknown)=>undefined)};
+    const authority={authorize:jest.fn(async(_intent:unknown,_bearer:unknown,_actor:unknown)=>()=>{})};
     const service=new RedisPublisherAccessService(model as never,audit as never,registry as never,authority as never);
     return {service,model,registry,audit,authority,get:()=>snapshot(),set:(next:Record<string,any>|null)=>{row=next;}};
   };
@@ -87,7 +87,17 @@ describe('Redis alert publisher mapping (model doubles)',()=>{
   });
   it('does not attach when revocation or replacement happens during human authorization',async()=>{
     for(const kind of ['revoked','replacement']){const f=h();f.authority.authorize.mockImplementationOnce(async()=>{
-      const old=f.get()!;f.set(kind==='revoked'?{...old,status:'revoked'}:{...old,_id:'replacement'});
+      const old=f.get()!;f.set(kind==='revoked'?{...old,status:'revoked'}:{...old,_id:'replacement'});return ()=>{};
     });await expect(attach(f.service)).rejects.toThrow();expect(f.get()?.alertAssociation).toBeUndefined();}
+  });
+  it('denies an expired authorization after the final awaited client recheck without a write',async()=>{
+    const f=h();let now=0;f.authority.authorize.mockImplementationOnce(async()=>()=>{if(now>5000)throw new Error('stale');});
+    f.registry.requireTenantClient.mockImplementationOnce(async()=>{}).mockImplementationOnce(async()=>{now=5001;});
+    await expect(attach(f.service)).rejects.toThrow('stale');expect(f.model.collection.updateOne).not.toHaveBeenCalled();
+    const g=h();g.set(null);let elapsed=0;g.authority.authorize.mockImplementationOnce(async()=>()=>{if(elapsed>5000)throw new Error('stale');});
+    g.registry.requireTenantClient.mockImplementationOnce(async()=>{}).mockImplementationOnce(async()=>{elapsed=5001;});
+    const createBody={publisherId:publisher,displayName:'Broker',allowedStreams:['analytics:stream'],alertServiceClientId:'client-a'};
+    await expect(g.service.create(tenant,createBody,'admin','bearer',hash(RedisAlertPublisherCreateBodyV1Schema.parse(createBody)))).rejects.toThrow('stale');
+    expect(g.model.create).not.toHaveBeenCalled();
   });
 });

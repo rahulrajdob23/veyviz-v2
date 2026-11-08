@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   Post,
   Req,
@@ -57,6 +58,7 @@ export class RedisPublishersController {
   }
 
   @Post('mapping-authorization')
+  @HttpCode(200)
   async mappingAuthorization(@Body(new ZodValidationPipe(RedisAlertPublisherAuthorizationIntentV1Schema)) body:unknown,
     @Tenant() tenantId:string,@Req() req:Request & {user?:RequestUser},@Res({passthrough:true}) res:Response){
     res.setHeader('Cache-Control','no-store');
