@@ -32,6 +32,9 @@ class CurrentFactoryTests(unittest.TestCase):
     bootstrap=next(x for x in result['steps'] if x['id']=='current-native-derivation-and-request-validation')['args'][-1]
     self.assertIn('command -v git python3 node gcloud',bootstrap);self.assertIn('git rev-parse --verify HEAD',bootstrap)
     self.assertNotIn('basic.python_location',bootstrap);self.assertNotIn('ln -s',bootstrap)
+    carrier=next(x for x in result['steps'] if x['id']=='current-original-carrier')['args'][-1]
+    self.assertIn('request.json:i5-successor-request.json provider.json:i5-successor-provider.json proof.json:i5-successor-defaults.json',carrier)
+    self.assertIn('test -d "$$proof" && test ! -L "$$proof"',carrier);self.assertIn('test -f "$$src" && test ! -L "$$src"',carrier);self.assertIn('cmp -s "$$src" "$$dst"',carrier);self.assertIn('cp -n "$$src" "$$dst"',carrier)
     env=next(x for x in result['steps'] if x['id']=='fetch-authentic-private-current')['env'];obj=admission['recipe']['currentSourceFixture']['privateMembers'];self.assertIn('I5_CURRENT_SOURCE_FIXTURE_URI='+obj['uri'],env);self.assertIn('I5_CURRENT_SOURCE_FIXTURE_GENERATION='+obj['generation'],env);self.assertIn('I5_CURRENT_SOURCE_FIXTURE_SHA256='+obj['sha256'],env);self.assertIn('I5_CURRENT_SOURCE_FIXTURE_BYTES='+str(obj['bytes']),env)
  def test_current_mismatch_refusals_begin_from_valid_request(self):
   for mode,reason in [('descriptor','I5_CURRENT_QUALIFICATION_DESCRIPTOR_CHANGED'),('image','I5_QUALIFICATION_IMAGE_DESCRIPTOR_CHANGED'),('binding','I5_CURRENT_PRODUCER_BINDING_CHANGED'),('plan','I5_CURRENT_FLOOR_PLAN_REQUIRED'),('uri','I5_CURRENT_SOURCE_OBJECT_PIN_REQUIRED'),('generation','I5_CURRENT_SOURCE_OBJECT_PIN_REQUIRED'),('sha','I5_CURRENT_SOURCE_OBJECT_PIN_REQUIRED'),('bytes','I5_CURRENT_SOURCE_OBJECT_PIN_REQUIRED'),('name','I5_CURRENT_SOURCE_OBJECT_NAME_CHANGED')]:

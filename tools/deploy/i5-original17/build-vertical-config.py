@@ -562,6 +562,12 @@ printf '%s' "$$?" >/workspace/results/current.status; exit 0'''
     carrier=r'''set +e
 (set -euo pipefail; test "$$(cat /workspace/results/current.status)" = 0
 export PATH=/workspace/i5-current-tools:$$PATH
+proof=/run/veyviz-private/capture-proof-$$BUILD_ID
+test -d "$$proof" && test ! -L "$$proof"
+for pair in request.json:i5-successor-request.json provider.json:i5-successor-provider.json proof.json:i5-successor-defaults.json; do
+  src="/run/veyviz-private/i5-successor-image-$$BUILD_ID/$${pair%%:*}"; dst="$$proof/$${pair#*:}"
+  test -f "$$src" && test ! -L "$$src"; if test -e "$$dst"; then test -f "$$dst" && test ! -L "$$dst" && cmp -s "$$src" "$$dst"; else cp -n "$$src" "$$dst"; fi
+done
 NODE_PATH=/workspace/node_modules node tools/deploy/i5-original17/carrier-execution-fixture.cjs /run/veyviz-private/i5-current-fixture/selected-request.json /run/veyviz-private/i5-current-fixture/selected-projection /workspace/results/current-carrier.json /workspace/results/race-auto.native.log /run/veyviz-private/i5-current-fixture/selected-admission.json
 ) >/run/veyviz-private/i5-current-fixture/selected-source.private.log 2>&1
 printf '%s' "$$?" >/workspace/results/current-carrier.status; exit 0'''
