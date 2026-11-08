@@ -1,5 +1,5 @@
 import { Schema, type ClientSession, type Connection, type Model } from 'mongoose';
-import { CaseState, PolicyStore, PolicyTransaction, policyHash, ref } from './response-policy.contract';
+import { CaseState, PolicyStore, PolicyTransaction, ResponseV2ProgressSchema, policyHash, ref } from './response-policy.contract';
 import type { RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 
 export type ResponsePolicyRecord<T=Record<string,any>> = { tenantId: string; policyId: string; kind: string; key: string; data: T; fence?: number };
@@ -22,6 +22,21 @@ ResponsePolicyRecordSchema.index({ 'data.dueAt': 1, _id: 1 }, { name: 'response_
   partialFilterExpression: { kind: 'count_progress', key: 'head', 'data.status': 'pending' } });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.locationKey': 1, 'data.openedAt': -1 }, { name: 'response_policy_case_location' });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.status': 1, key: 1 }, { name: 'response_policy_held' });
+
+/** V1 rows are unchanged; V2 rows retain exact witness and timer identities. */
+export function validateV2CaseProgress(state:Partial<CaseState>):boolean {
+  if(state.v2===undefined)return true;
+  const parsed=ResponseV2ProgressSchema.safeParse(state.v2);if(!parsed.success||parsed.data.policyRevision!==state.revision||
+    !state.stages||typeof state.stages!=='object'||Array.isArray(state.stages))return false;
+  const progress=parsed.data,stageIds=Object.keys(progress.committedStages).sort();
+  if(policyHash(Object.keys(state.stages).sort())!==policyHash(stageIds)||progress.contestedStages.some(id=>!stageIds.includes(id)))return false;
+  if(progress.absenceDeadlines.some(deadline=>deadline.finalized&&!stageIds.includes(deadline.stageId)))return false;
+  for(const [id,witness] of Object.entries(progress.committedStages)){
+    const stage=state.stages[id];if(!stage||!Array.isArray(stage.factIds)||!Number.isSafeInteger(stage.at)||
+      stage.at!==witness.completion.upper||policyHash(stage.factIds)!==policyHash([...new Set(witness.factIds)]))return false;
+  }
+  return true;
+}
 
 /** Internal candidates only: callers must authorize every policy before returning it. */
 export class MongoResponsePolicyCatalog {
@@ -67,7 +82,7 @@ export class MongoResponsePolicyStore implements PolicyStore {
                 !Number.isSafeInteger(state.revision) || (state.revision ?? 0) < 1 ||
                 !Number.isSafeInteger(state.version) || (state.version ?? -1) < 0 ||
                 !Number.isSafeInteger(state.timerGeneration) || (state.timerGeneration ?? -1) < 0 ||
-                (state.dueAt !== undefined && (!Number.isSafeInteger(state.dueAt) || state.dueAt < 0)))
+                (state.dueAt !== undefined && (!Number.isSafeInteger(state.dueAt) || state.dueAt < 0))||!validateV2CaseProgress(state))
                 throw new Error('response_policy_case_invalid');
               const dueScope={...scope,kind:'i3.timer-due',key};
               const pending=state.status==='active' && state.dueAt!==undefined;

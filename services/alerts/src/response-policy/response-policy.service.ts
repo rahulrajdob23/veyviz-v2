@@ -8,6 +8,32 @@ import {
   ResponsePolicyV1, ResponsePolicyV1Schema, VerifiedInput, locationKey, policyHash, ref, policyWithdrawalCutoff,
 } from './response-policy.contract';
 import { durationSelectors, evaluateResponsePolicy, visibleCase } from './response-policy-evaluator';
+import {ResponsePolicyV2Schema,type ResponseConditionNodeV2,type ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import {ResponsePolicyV2EvidenceOwner,type ResponsePolicyV2EvidenceCut,type ResponsePolicyV2EvidenceRequest} from './response-policy-v2-evidence.owner';
+import {validateV2CaseProgress} from './response-policy.store';
+
+type V2Operation={kind:'event';eventRef:string;expectedCaseVersion:number}|{kind:'timer';expectedCaseVersion:number;timerGeneration:number;dueAt:number};
+type V2Capture=(tx:PolicyTransaction,policy:ResponsePolicyV2,before:CaseState,after:CaseState,fact:ActionableFact,cut:ResponsePolicyV2EvidenceCut)=>Promise<unknown>;
+type V2Project=(tx:PolicyTransaction,policy:ResponsePolicyV2,before:CaseState,after:CaseState,facts:ActionableFact[],cut:ResponsePolicyV2EvidenceCut)=>Promise<void>;
+
+function v2ProgressMatchesPolicy(policy:ResponsePolicyV2,state:CaseState,cut:ResponsePolicyV2EvidenceCut):boolean {
+  const progress=state.v2;if(!progress)return true;
+  const stages=new Map(policy.stages.map(stage=>[stage.id,stage]));
+  if(Object.keys(progress.committedStages).some(id=>!stages.has(id)))return false;
+  for(const deadline of progress.absenceDeadlines){
+    const stage=stages.get(deadline.stageId);if(!stage)return false;
+    const stack:Array<{node:ResponseConditionNodeV2;path:string}>=[{node:stage.condition.root,path:JSON.stringify([stage.id])}];
+    let selected:ResponseConditionNodeV2|undefined;
+    while(stack.length){const value=stack.pop()!;if(value.path===deadline.path){selected=value.node;break;}
+      if('children' in value.node)value.node.children.forEach((node,index)=>stack.push({node,path:`${value.path}.${index}`}));}
+    if(!selected||selected.kind!=='absence'||selected.timing.kind!=='within'||selected.missingSelectorId!==deadline.missingSelectorId)return false;
+    const trigger=cut.context.facts.find(fact=>fact.id===deadline.triggerId);
+    if(!trigger||trigger.selectorId!==selected.triggerSelectorId||trigger.payloadHash!==deadline.triggerHash)return false;
+    const lower=trigger.onset.lower+selected.timing.durationMs,upper=trigger.onset.upper+selected.timing.durationMs,dueAt=upper+policy.allowedLatenessMs;
+    if(!Number.isSafeInteger(lower)||!Number.isSafeInteger(upper)||!Number.isSafeInteger(dueAt)||deadline.lower!==lower||deadline.upper!==upper||deadline.dueAt!==dueAt)return false;
+  }
+  return true;
+}
 
 export class ResponsePolicyService {
   constructor(private readonly store: PolicyStore, private readonly authority: PolicyAuthority,
@@ -17,7 +43,77 @@ export class ResponsePolicyService {
     private readonly projectResult?: (tx: PolicyTransaction, policy: ResponsePolicyV1, state: CaseState, actionables: ActionableFact[]) => Promise<void>,
     private readonly effectiveRoots?: (tx: PolicyTransaction, policy: ResponsePolicyV1, facts: PolicyFact[]) => Promise<ReadonlyMap<string,LedgerEffectiveRootsProof>>,
     private readonly resolutionCapability?:ResolutionExecutionCapability,
-    private readonly predicateProofs?: (tx:PolicyTransaction,policy:ResponsePolicyV1,facts:PolicyFact[])=>Promise<ReadonlyMap<string,PredicateTransitionProof>>) {}
+    private readonly predicateProofs?: (tx:PolicyTransaction,policy:ResponsePolicyV1,facts:PolicyFact[])=>Promise<ReadonlyMap<string,PredicateTransitionProof>>,
+    private readonly v2EvidenceOwner?:ResponsePolicyV2EvidenceOwner,private readonly captureV2?:V2Capture,private readonly projectV2?:V2Project) {}
+
+  /** Existing cases only: the separately authorized owner creates and associates new cases. */
+  async advanceV2Case(tenantId:string,policyId:string,caseId:string,operation:V2Operation,now=this.clock()){
+    this.scope(tenantId,policyId);ref.parse(caseId);
+    const observed=this.clock();
+    if(!operation||typeof operation!=='object'||!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(observed)||now>observed||!Number.isSafeInteger(operation.expectedCaseVersion)||operation.expectedCaseVersion<0)throw new Error('response_policy_v2_unavailable');
+    if(operation.kind==='event'){
+      if(Object.keys(operation).sort().join(',')!=='eventRef,expectedCaseVersion,kind'||!ref.safeParse(operation.eventRef).success)throw new Error('response_policy_v2_unavailable');
+    }else if(operation.kind==='timer'){
+      if(Object.keys(operation).sort().join(',')!=='dueAt,expectedCaseVersion,kind,timerGeneration'||!Number.isSafeInteger(operation.timerGeneration)||operation.timerGeneration<0||!Number.isSafeInteger(operation.dueAt)||operation.dueAt<0||now<operation.dueAt)throw new Error('response_policy_v2_unavailable');
+    }else throw new Error('response_policy_v2_unavailable');
+    if(!(this.v2EvidenceOwner instanceof ResponsePolicyV2EvidenceOwner))throw new Error('response_policy_v2_owner_unavailable');
+    const owner=this.v2EvidenceOwner;
+    return this.store.transaction(tenantId,policyId,async tx=>{
+      if(!tx.session?.inTransaction())throw new Error('response_policy_v2_unavailable');
+      const head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',caseId);
+      if(!head?.enabled||!state||state.id!==caseId||state.tenantId!==tenantId||state.policyId!==policyId||state.status!=='active'||
+        !Number.isSafeInteger(state.revision)||state.revision<1||!Number.isSafeInteger(state.version)||state.version<0||!Number.isSafeInteger(state.timerGeneration)||state.timerGeneration<0||
+        !Number.isSafeInteger(state.openedAt)||state.openedAt<0||!Number.isSafeInteger(state.updatedAt)||state.updatedAt<0||!Array.isArray(state.facts)||
+        !Array.isArray(state.registryIds)||state.registryIds.some(id=>!ref.safeParse(id).success)||new Set(state.registryIds).size!==state.registryIds.length||
+        !state.stages||typeof state.stages!=='object'||Array.isArray(state.stages)||
+        state.dueAt!==undefined&&(!Number.isSafeInteger(state.dueAt)||state.dueAt<0)||
+        !Number.isSafeInteger(head.revision)||head.revision<state.revision||state.revision<=policyWithdrawalCutoff(head)||!validateV2CaseProgress(state))throw new Error('response_policy_v2_unavailable');
+      if(operation.kind==='timer'&&(state.version!==operation.expectedCaseVersion||state.timerGeneration!==operation.timerGeneration||state.dueAt!==operation.dueAt))throw new Error('response_policy_v2_stale_timer');
+      const parsed=ResponsePolicyV2Schema.safeParse(await tx.get<unknown>('revision',String(state.revision)));
+      if(!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.policyId!==policyId||parsed.data.revision!==state.revision||parsed.data.state!=='published'||
+        state.locationKey!==locationKey(parsed.data.location)||state.v2&&state.v2.policyHash!==policyHash(parsed.data))throw new Error('response_policy_v2_unavailable');
+      const policy=parsed.data,request:ResponsePolicyV2EvidenceRequest={policy,caseId,caseVersion:state.version,caseHash:policyHash(state),
+        operation:operation.kind,...(operation.kind==='event'?{eventRef:operation.eventRef}:{timerGeneration:operation.timerGeneration,dueAt:operation.dueAt})};
+      const capability=await owner.prepareInSession(tx,request);if(!capability)throw new Error('response_policy_v2_owner_unavailable');
+      const cut=owner.inspect(capability);if(!cut)throw new Error('response_policy_v2_owner_unavailable');
+      const cutHash=(value:ResponsePolicyV2EvidenceCut)=>policyHash({...value,context:{...value.context,retainedFactHashes:[...value.context.retainedFactHashes].sort()}});
+      const current=async()=>{const verified=await owner.currentInSession(tx,capability,request);return !!verified&&Number.isSafeInteger(verified.validUntil)&&verified.validUntil>Math.max(now,this.clock())&&cutHash(verified)===cutHash(cut);};
+      if(!await current())throw new Error('response_policy_v2_authority_changed');
+      if(!Array.isArray(cut.facts)||cut.facts.length>256||!Array.isArray(cut.context.facts)||cut.context.facts.length>256)throw new Error('response_policy_v2_evidence_unavailable');
+      const facts=new Map<string,(typeof cut.facts)[number]>();for(const fact of cut.facts){
+        if(!ref.safeParse(fact.factId).success||!ref.safeParse(fact.incidentId).success||!ref.safeParse(fact.registryId).success||!/^[a-f0-9]{64}$/.test(fact.payloadHash)||facts.has(fact.factId))throw new Error('response_policy_v2_evidence_unavailable');facts.set(fact.factId,fact);
+      }
+      if(facts.size!==cut.context.facts.length||new Set(cut.context.facts.map(fact=>fact.id)).size!==cut.context.facts.length||cut.context.facts.some(fact=>{const mapped=facts.get(fact.id);return !mapped||mapped.payloadHash!==fact.payloadHash||mapped.registryId!==fact.registryId;}))throw new Error('response_policy_v2_evidence_unavailable');
+      if(!v2ProgressMatchesPolicy(policy,state,cut))throw new Error('response_policy_v2_evidence_unavailable');
+      let event:{factId:string;payloadHash:string}|undefined,receiptKey:string|undefined;
+      if(operation.kind==='event'){
+        const mapped=facts.get(operation.eventRef);if(!mapped)throw new Error('response_policy_v2_evidence_unavailable');event={factId:mapped.factId,payloadHash:mapped.payloadHash};receiptKey=policyHash([operation.eventRef]);
+        const prior=await tx.get<{caseId:string;revision:number;factId:string;payloadHash:string;beforeVersion:number;resultVersion:number}>('v2.event-receipt',receiptKey);
+        if(prior){if(prior.caseId!==caseId||prior.revision!==state.revision||prior.factId!==event.factId||prior.payloadHash!==event.payloadHash||prior.beforeVersion!==operation.expectedCaseVersion)throw new Error('response_policy_v2_input_conflict');
+          if(!await current())throw new Error('response_policy_v2_authority_changed');return {status:'duplicate' as const,caseId,version:prior.resultVersion};}
+        if(state.version!==operation.expectedCaseVersion)throw new Error('response_policy_v2_stale_event');
+      }
+      const result=evaluateResponsePolicy(policy,state,Math.max(now,this.clock()),cut.context);
+      if(result.state.version!==state.version+1||result.state.timerGeneration!==state.timerGeneration+1||!validateV2CaseProgress(result.state)||!v2ProgressMatchesPolicy(policy,result.state,cut))throw new Error('response_policy_v2_evidence_unavailable');
+      if(result.decisions.length&&(!this.captureV2||!this.projectV2))throw new Error('response_policy_v2_execution_unavailable');
+      const appended:ActionableFact[]=[];
+      for(const decision of result.decisions){
+        const stage=policy.stages.find(value=>value.id===decision.stageId),stageState=result.state.stages[decision.stageId];
+        if(!stage||!stageState||new Set(decision.factIds).size!==decision.factIds.length)throw new Error('response_policy_v2_evidence_unavailable');
+        const used=decision.factIds.map(id=>facts.get(id));if(used.some(value=>!value))throw new Error('response_policy_v2_evidence_unavailable');
+        const reminder=decision.kind==='reminder'?stageState.lastReminderAt:null;
+        const fact:ActionableFact={id:`response-occurrence:${policyHash([caseId,stage.id,reminder])}`,tenantId,policyId,policyRevision:state.revision,caseId,
+          stageId:stage.id,severity:stage.severity,occurredAt:reminder??stageState.at,factIds:decision.factIds,
+          incidentIds:[...new Set(used.map(value=>value!.incidentId))],registryIds:[...new Set(used.map(value=>value!.registryId))],routeRefs:stage.routeRefs,reason:decision.reason,kind:decision.kind};
+        await tx.append('actionable',fact.id,fact);appended.push(fact);
+      }
+      await tx.append('trace',`${caseId}:${result.state.version}`,{at:now,reasons:result.reasons});await tx.put('case',caseId,result.state);
+      if(event&&receiptKey)await tx.append('v2.event-receipt',receiptKey,{caseId,revision:state.revision,...event,beforeVersion:state.version,resultVersion:result.state.version});
+      if(appended.length){for(const fact of appended)await this.captureV2!(tx,policy,state,result.state,fact,cut);await this.projectV2!(tx,policy,state,result.state,appended,cut);}
+      if(!await current())throw new Error('response_policy_v2_authority_changed');
+      return {status:'applied' as const,caseId,version:result.state.version};
+    });
+  }
 
   async savePolicy(raw: unknown, expectedRevision: number, actorRef: string, commandId: string) {
     const policy = ResponsePolicyV1Schema.parse(raw);

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import type { RuleCheckpointV1, RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 import type { ClientSession } from 'mongoose';
+import type {ResponseV2Progress} from './response-policy-evaluator';
 
 import { ResponsePolicyV1Schema, ref, location, type ResponsePolicyV1, type Location } from '@veyviz/contracts/dist/response-policy-v1';
 export { ResponsePolicyV1Schema, ref, location };
@@ -82,11 +83,34 @@ export type ResolutionClosureProof = { beforeCaseVersion:number; caseVersion:num
 export type ActionableFact = { id: string; tenantId: string; policyId: string; policyRevision: number;
   caseId: string; stageId: string; severity: string; occurredAt: number; factIds: string[]; incidentIds: string[];
   registryIds: string[]; routeRefs: string[]; reason: string; kind: 'stage' | 'reminder' | 'resolution'; resolution?:ResolutionClosureProof };
+const hash256=z.string().regex(/^[a-f0-9]{64}$/),pathRef=z.string().min(1).max(1024);
+const v2Bounds=z.object({lower:time,upper:time}).strict().refine(value=>value.lower<=value.upper);
+const v2Witness=z.object({path:pathRef,nodePaths:z.array(pathRef).max(256),factIds:z.array(ref).max(256),factHashes:z.array(hash256).max(256),
+  start:v2Bounds,completion:v2Bounds}).strict().refine(value=>value.factIds.length>0&&value.factIds.length===value.factHashes.length&&
+    value.factIds.length===value.nodePaths.length&&value.start.lower<=value.completion.lower&&value.start.upper<=value.completion.upper);
+export const ResponseV2ProgressSchema=z.object({version:z.literal(2),policyRevision:z.number().int().positive().safe(),policyHash:hash256,
+  acceptedFacts:z.array(z.object({id:ref,payloadHash:hash256}).strict()).max(256),contestedStages:z.array(ref).max(4),
+  committedStages:z.record(ref,v2Witness).refine(value=>Object.keys(value).length<=4),
+  absenceDeadlines:z.array(z.object({path:pathRef,stageId:ref,missingSelectorId:ref,triggerId:ref,triggerHash:hash256,
+    lower:time,upper:time,dueAt:time,finalized:z.boolean().optional()}).strict().refine(value=>value.lower<=value.upper&&value.upper<=value.dueAt)).max(256),
+}).strict().superRefine((value,ctx)=>{
+  const facts=new Map(value.acceptedFacts.map(item=>[item.id,item.payloadHash]));
+  if(facts.size!==value.acceptedFacts.length||new Set(value.contestedStages).size!==value.contestedStages.length)ctx.addIssue({code:'custom',message:'duplicate V2 progress identity'});
+  const deadlines=new Set<string>();
+  for(const witness of Object.values(value.committedStages))for(let index=0;index<witness.factIds.length;index++)
+    if(facts.get(witness.factIds[index])!==witness.factHashes[index])ctx.addIssue({code:'custom',message:'V2 witness is not retained'});
+  for(const deadline of value.absenceDeadlines){
+    const identity=JSON.stringify([deadline.path,deadline.triggerId]);if(deadlines.has(identity))ctx.addIssue({code:'custom',message:'duplicate V2 deadline identity'});deadlines.add(identity);
+    if(facts.get(deadline.triggerId)!==deadline.triggerHash)ctx.addIssue({code:'custom',message:'V2 deadline trigger is not retained'});
+    const witness=value.committedStages[deadline.stageId];
+    if(deadline.finalized&&(!witness||!witness.factIds.some((id,index)=>id===deadline.triggerId&&witness.factHashes[index]===deadline.triggerHash&&witness.nodePaths[index]===deadline.path)))ctx.addIssue({code:'custom',message:'V2 finalized deadline lacks committed witness'});
+  }
+});
 export type CaseState = { id: string; policyId: string; revision: number; tenantId: string; locationKey: string;
   openedAt: number; updatedAt: number; status: 'active' | 'closed' | 'withdrawn'; version: number;
   facts: PolicyFact[]; stages: Record<string, { at: number; factIds: string[]; lastReminderAt: number }>;
   registryIds: string[];
-  acknowledged: boolean; dueAt?: number; timerGeneration: number; closedAt?: number; cancelledAt?: number };
+  acknowledged: boolean; dueAt?: number; timerGeneration: number; closedAt?: number; cancelledAt?: number; v2?:ResponseV2Progress };
 export type Head = { revision: number; publishedRevision?: number; enabled: boolean;
   withdrawnThroughRevision?: number; withdrawnAt?: number };
 export function policyWithdrawalCutoff(head:Head|null|undefined){
