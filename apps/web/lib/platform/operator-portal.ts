@@ -1390,15 +1390,8 @@ export const LIFECYCLE_ACTION_PERMISSIONS: Record<TenantLifecycleAction, string>
   reactivate: 'platform.tenants.suspend',
   retry: 'platform.operations.retry',
   delete: 'platform.tenants.delete',
-  /**
-   * THE SAME KEY AS DELETE, and it is the contract's decision rather than this file's. A separate
-   * `platform.tenants.purge` would need a catalogue entry, an IAM canonical entry and a grant on the
-   * operator role, so until that whole chain deployed nobody could purge anything — including the
-   * customers already sitting in `DELETION_REQUESTED`. What separates the two authorisations is the
-   * owner's second-person rule, not a second key. Restated from the controller's own
-   * `@RequirePermission('platform.tenants.delete')`, like every other row here.
-   */
-  purge: 'platform.tenants.delete',
+  /** Physical erasure requires an explicit purge grant in addition to second-person approval. */
+  purge: 'platform.tenants.purge',
   'accept-verification': 'platform.tenants.verify',
 };
 

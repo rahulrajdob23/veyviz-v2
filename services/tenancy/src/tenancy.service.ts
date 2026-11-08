@@ -7,6 +7,7 @@ import {
   Logger,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
   type OnModuleInit,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -22,6 +23,10 @@ import {
   type TenancyTenantPlanFeatures,
   type TenancyTenantRecord,
   type TenantLifecycleState,
+  type TenancyPurgeOwnerAuthorizationRequest,
+  type TenancyPurgeOwnerAuthorizationResponse,
+  type TenancyRecordingWriteAuthorizationRequest,
+  type TenancyRecordingWriteAuthorizationResponse,
 } from '@veyviz/contracts';
 import type { Model } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
@@ -55,6 +60,7 @@ import {
   TenantEntity,
 } from './models/tenant.model';
 import { TENANT_APPROVAL_STATE, isLegalLifecycleTransition } from './tenant-lifecycle';
+import { TENANCY_IDENTITY_PROVISIONER, type TenancyIdentityProvisioner } from './identity-provisioner';
 import {
   BOOTSTRAP_IAM_ROLES_STEP,
   PROVISION_IDENTITY_STEP,
@@ -696,6 +702,9 @@ export class TenancyService implements OnModuleInit {
     @Optional()
     @Inject(PLAN_CATALOGUE)
     private readonly catalogue: PlanCatalogue = EMPTY_PLAN_CATALOGUE,
+    @Optional()
+    @Inject(TENANCY_IDENTITY_PROVISIONER)
+    private readonly identity?: TenancyIdentityProvisioner,
   ) {}
 
   /**
@@ -1546,7 +1555,71 @@ export class TenancyService implements OnModuleInit {
       });
     }
     await this.requirePurgeSecondPerson(id, input.actorId);
-    return this.openLifecycleOperation(id, 'purge', input);
+    return this.openLifecycleOperation(id, 'purge', input, {
+      purgeApprovalRealm: process.env.PLATFORM_OPERATOR_REALM?.trim(),
+      purgeApprovalPermission: 'platform.tenants.purge',
+      purgeApprovalPrincipalType: 'user',
+      purgeConfirmedSlugHash: createHash('sha256').update(input.confirmSlug.trim()).digest('hex'),
+    });
+  }
+
+  /** An internal mesh credential is transport authentication, never approval to destroy data. */
+  async authorizeOwnerPurge(input: TenancyPurgeOwnerAuthorizationRequest): Promise<TenancyPurgeOwnerAuthorizationResponse> {
+    const deny = (): TenancyPurgeOwnerAuthorizationResponse => ({ allowed: false, reasonCode: 'PURGE_NOT_AUTHORIZED' });
+    const operatorRealm = process.env.PLATFORM_OPERATOR_REALM?.trim();
+    if (!operatorRealm || !this.identity?.resolvePurgeOperatorPermission) {
+      throw new ServiceUnavailableException({ code: 'tenancy_purge_authorization_unavailable' });
+    }
+    const readProof = async () => {
+      const operation = await this.operationModel.findOne({ operationId: input.purgeId, operationType: TENANCY_OPERATION_TYPES.tenantPurge }).lean().exec();
+      if (!operation || operation.state !== TENANCY_OPERATION_STATES.running ||
+          operation.currentStep !== 'purge-recordings' || !operation.claimOwner?.trim() ||
+          !operation.claimExpiresAt || new Date(operation.claimExpiresAt).getTime() <= Date.now()) return undefined;
+      const expires = new Date(operation.claimExpiresAt).getTime();
+      if (!Number.isSafeInteger(expires)) return undefined;
+      const ownerStep = (operation.stepResults ?? []).filter(step => step.step === 'purge-recordings');
+      const approved = (operation.stepResults ?? []).filter(step => step.step === 'record-purge-approval' && step.state === TENANCY_STEP_STATES.succeeded);
+      if (ownerStep.length !== 1 || ownerStep[0].state !== TENANCY_STEP_STATES.running || ownerStep[0].completedAt || approved.length !== 1) return undefined;
+      const ownerStarted = new Date(ownerStep[0].startedAt).getTime();
+      const approvedAt = approved[0].completedAt ? new Date(approved[0].completedAt).getTime() : Number.NaN;
+      if (!Number.isSafeInteger(ownerStarted) || !Number.isSafeInteger(approvedAt) || approvedAt > ownerStarted || ownerStarted > Date.now()) return undefined;
+      if (!operation.actorId?.trim() || !operation.reason?.trim() || operation.reason.trim().length > 1000 ||
+          operation.purgeApprovalRealm !== operatorRealm || operation.purgeApprovalPermission !== 'platform.tenants.purge' ||
+          operation.purgeApprovalPrincipalType !== 'user') return undefined;
+      const tenant = await this.tenantModel.findOne({ id: operation.tenantId, slug: input.targetTenantId }).lean().exec();
+      if (!tenant || tenant.lifecycleState !== 'PURGING' ||
+          operation.purgeConfirmedSlugHash !== createHash('sha256').update(tenant.slug).digest('hex')) return undefined;
+      try { await this.requirePurgeSecondPerson(tenant.id, operation.actorId); }
+      catch (error) {
+        if (error instanceof ForbiddenException || error instanceof ConflictException) return undefined;
+        throw error;
+      }
+      return { operation, expires };
+    };
+    if (input.owner !== 'recordings' || input.tenantId !== PLATFORM_TENANT_ID) return deny();
+    const before = await readProof();
+    if (!before) return deny();
+    let granted: boolean;
+    try { granted = await this.identity.resolvePurgeOperatorPermission(operatorRealm, before.operation.actorId); }
+    catch { throw new ServiceUnavailableException({ code: 'tenancy_purge_authorization_unavailable' }); }
+    if (!granted) return deny();
+    // IAM can take longer than a step lease. Re-read the persisted phase after it answers.
+    const after = await readProof();
+    if (!after || after.operation.actorId !== before.operation.actorId ||
+        after.operation.claimOwner !== before.operation.claimOwner ||
+        after.operation.reason !== before.operation.reason ||
+        after.operation.purgeConfirmedSlugHash !== before.operation.purgeConfirmedSlugHash) return deny();
+    const authorizedUntil = Math.min(Date.now() + 30_000, after.expires);
+    if (authorizedUntil <= Date.now()) return deny();
+    return { allowed: true, authorizedUntil };
+  }
+
+  /** Lifecycle eligibility only; Recordings still enforces actor permission and its local write fence. */
+  async authorizeRecordingWrite(input: TenancyRecordingWriteAuthorizationRequest): Promise<TenancyRecordingWriteAuthorizationResponse> {
+    if (input.tenantId !== PLATFORM_TENANT_ID || !TENANT_SLUG_PATTERN.test(input.targetTenantId)) return { allowed: false };
+    const tenant = await this.tenantModel.findOne({ slug: input.targetTenantId }).lean().exec();
+    if (!tenant || tenant.lifecycleState !== 'ACTIVE') return { allowed: false };
+    return { allowed: true, state: 'ACTIVE', authorizedUntil: Date.now() + 30_000 };
   }
 
   /**
@@ -2062,6 +2135,7 @@ export class TenancyService implements OnModuleInit {
     id: string,
     command: TenancyLifecycleCommand,
     input: LifecycleCommandInput,
+    purgeApproval?: Pick<TenantOperationEntity, 'purgeApprovalRealm' | 'purgeApprovalPermission' | 'purgeApprovalPrincipalType' | 'purgeConfirmedSlugHash'>,
   ): Promise<TenancyOperationAccepted> {
     const { operationType, enterState, settledState } = lifecycleCommandSpec(command);
     const idempotencyKey = input.idempotencyKey.trim();
@@ -2089,8 +2163,14 @@ export class TenancyService implements OnModuleInit {
         );
       }
       const settled = (await this.requireTenant(id)).lifecycleState === settledState;
-      if (replay.state !== TENANCY_OPERATION_STATES.succeeded || settled)
+      if (replay.state !== TENANCY_OPERATION_STATES.succeeded || settled) {
+        // A verified, typed reconfirmation can refresh legacy proof. Background work cannot.
+        if (command === 'purge' && purgeApproval) await this.operationModel.updateOne(
+          { operationId: replay.operationId, tenantId: id, operationType, actorId, requestFingerprint: fingerprint },
+          { $set: purgeApproval },
+        ).exec();
         return acceptedFrom(replay);
+      }
       throw lifecycleIdempotencyKeyConflict(
         idempotencyKey,
         operationType,
@@ -2145,6 +2225,7 @@ export class TenancyService implements OnModuleInit {
         // `nextAttemptAt: { $lte: now }`, and a row that left it unset would never be claimed.
         nextAttemptAt: new Date(),
         actorId,
+        ...(command === 'purge' ? purgeApproval : {}),
         ...(reason ? { reason } : {}),
       });
       return acceptedFrom(created as unknown as TenantOperationEntity);

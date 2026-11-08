@@ -121,8 +121,8 @@ function harness(tenantId = 'customer-a') {
   const write = (permissionIds: string[], options?: { defaultGrant?: boolean }) => service.upsertRole(
     { name: 'Recording manager', permissionIds }, tenantId, 'authorized-role-editor', 'recording-manager', options,
   );
-  const resolve = (tenant = tenantId, actor = 'alice', actorType = 'user', cameraId?: string) =>
-    service.resolvePrincipalPermissions(tenant, actor, actorType, cameraId ? { cameraId } : undefined);
+  const resolve = async (tenant = tenantId, actor = 'alice', actorType = 'user', cameraId?: string) =>
+    (await service.resolvePrincipalPermissions(tenant, actor, actorType, cameraId ? { cameraId } : undefined)).data;
   const cameras = (permissionId = DELETE, tenant = tenantId, actorType: 'user' | 'client' | 'device' = 'user') =>
     service.resolveAllowedCameraIdsForPermission({
       tenantId: tenant, principalType: actorType, principalIds: ['alice'], permissionId,

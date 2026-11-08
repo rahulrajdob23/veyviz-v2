@@ -2,7 +2,7 @@ import { BadRequestException, Controller, UseGuards } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import type { TenancyTenantCreateInput } from '@veyviz/contracts';
 import { MeasurementPlanWithdrawRequestSchema, MeasurementPlanReleaseHoldRequestSchema } from '@veyviz/contracts/dist/measurement-plan-control-v1';
-import { TENANT_ID_PATTERN } from './models/tenant.model';
+import { TENANT_ID_PATTERN, TENANT_SLUG_PATTERN } from './models/tenant.model';
 import { requireOperatorAssertion } from './operator-assertion';
 import { PlatformCommandGuard } from './platform-command.guard';
 import { TENANCY_ERROR_CODES, TenancyService } from './tenancy.service';
@@ -59,6 +59,7 @@ const PLATFORM_TENANT_SUSPEND_PERMISSION = 'platform.tenants.suspend';
  */
 const PLATFORM_OPERATION_RETRY_PERMISSION = 'platform.operations.retry';
 const PLATFORM_TENANT_DELETE_PERMISSION = 'platform.tenants.delete';
+const PLATFORM_TENANT_PURGE_PERMISSION = 'platform.tenants.purge';
 
 /**
  * THE THIRD RECOVERY POWER, AND IT IS THE ONLY ONE THAT DECIDES SOMETHING ABOUT A CUSTOMER RATHER
@@ -310,31 +311,33 @@ export class TenancyCommandController {
     );
   }
 
-  /**
-   * THE DEEP PURGE — a SECOND operator authorises the destruction of a customer's data.
-   *
-   * IT SHARES `platform.tenants.delete` WITH THE FIRST HALF, AND THAT IS A DECISION RATHER THAN AN
-   * OVERSIGHT. A `platform.tenants.purge` key would have to be added to
-   * `CANONICAL_PERMISSION_CATALOG`, accepted by IAM's own canonical validator, and granted onto the
-   * operator role — three places, all of which reach a customer only through a deploy. Until that
-   * whole chain shipped, NOBODY could purge anything, including the customers already sitting in
-   * `DELETION_REQUESTED` that this lane exists to be able to finish.
-   *
-   * What makes the second half a distinct authorisation is the SECOND PERSON, enforced in
-   * `TenancyService.purgeTenant` against the delete operation's own recorded actor. That rule needs
-   * no deploy to be true, and it is a stronger control than a second key an operator would hold
-   * alongside the first anyway.
-   *
-   * THE ASSERTION PURPOSE IS STILL ITS OWN. `requireOperatorAssertion` compares `purpose` for
-   * equality against the command name, so a delete ticket cannot drive a purge even though the
-   * permission matches — the same separation `tenantReactivate` relies on.
-   *
-   * BOTH `confirmSlug` AND `reason` ARE REQUIRED HERE, and this is the only command on this
-   * controller where both are. Delete requires the token only for the dangerous act, because
-   * deleting a customer who never provisioned loses nothing; there is no such case for a purge. And
-   * `reason` joins `accept-verification` as required for the same reason that one gives: this is an
-   * irreversible decision taken by a named human, and the act alone does not say why.
-   */
+  /** Current owner authority comes from the stored purge phase and approving operator, not payload claims. */
+  @MessagePattern({ cmd: 'tenancy.tenant.purge_authorize_owner' })
+  async tenantPurgeAuthorizeOwner(@Payload() payload: TenancyCommandMessage) {
+    const targetTenantId = payload?.targetTenantId;
+    const purgeId = payload?.purgeId;
+    if (payload?.tenantId !== 'platform' || payload?.owner !== 'recordings' ||
+        typeof targetTenantId !== 'string' || !TENANT_SLUG_PATTERN.test(targetTenantId) ||
+        typeof purgeId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(purgeId) ||
+        typeof payload?.internalToken !== 'string' || !payload.internalToken.trim()) {
+      throw new BadRequestException({ code: TENANCY_ERROR_CODES.invalidRequest });
+    }
+    return this.tenancyService.authorizeOwnerPurge({
+      tenantId: 'platform', targetTenantId, purgeId, owner: 'recordings', internalToken: payload.internalToken,
+    });
+  }
+
+  @MessagePattern({ cmd: 'tenancy.tenant.recording_write_authorize' })
+  async tenantRecordingWriteAuthorize(@Payload() payload: TenancyCommandMessage) {
+    if (payload?.tenantId !== 'platform' || typeof payload?.targetTenantId !== 'string' ||
+        !TENANT_SLUG_PATTERN.test(payload.targetTenantId) || typeof payload?.internalToken !== 'string' ||
+        !payload.internalToken.trim()) throw new BadRequestException({ code: TENANCY_ERROR_CODES.invalidRequest });
+    return this.tenancyService.authorizeRecordingWrite({
+      tenantId: 'platform', targetTenantId: payload.targetTenantId, internalToken: payload.internalToken,
+    });
+  }
+
+  /** Physical purge requires its own target-bound assertion, typed confirmation and second person. */
   @MessagePattern({ cmd: 'tenancy.tenant.purge' })
   async tenantPurge(@Payload() payload: TenancyCommandMessage) {
     const confirmSlug = typeof payload?.confirmSlug === 'string' ? payload.confirmSlug.trim() : '';
@@ -358,7 +361,7 @@ export class TenancyCommandController {
       // optional and omits an empty one, which is right for every other command here and would make
       // this call site's required field silently absent if it were merely inherited.
       (id, input) => this.tenancyService.purgeTenant(id, { ...input, confirmSlug, reason }),
-      PLATFORM_TENANT_DELETE_PERMISSION,
+      PLATFORM_TENANT_PURGE_PERMISSION,
     );
   }
 
@@ -479,17 +482,8 @@ export class TenancyCommandController {
       input: { idempotencyKey: string; actorId: string; reason?: string },
     ) => Promise<unknown>,
     /**
-     * The permission the assertion must state. REQUIRED, and it used to be defaulted to the suspend
-     * key on the argument that two of three call sites share it and passing it twice invites drift.
-     *
-     * That is the wrong direction for an authorisation argument, and the failure it enables is silent:
-     * a fourth lifecycle command added without passing its own key would have been authorised by
-     * `platform.tenants.suspend` — not refused, not red, just quietly gated on somebody else's
-     * permission. Three call sites naming the same constant cannot drift; they name the constant. A
-     * refusal that got weaker by omission is the one kind of change nobody reviews.
-     *
-     * The COMMAND is still bound separately and always: the verifier compares `purpose` for equality,
-     * so a delete ticket cannot drive a suspend even where the permission happens to match.
+     * Every lifecycle command supplies its own canonical permission. The command is bound
+     * separately, so neither a shared lifecycle key nor an offboarding ticket authorizes purge.
      */
     permission: string,
   ) {
