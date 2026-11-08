@@ -277,8 +277,11 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
         withEvidence:async<T>(_evidence:unknown,_operation:unknown,work:(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>Promise<T>)=>work(async()=>true),
         runInSession:async<T>(tx:PolicyTransaction,_evidence:unknown,work:(wrapped:PolicyTransaction)=>Promise<T>)=>{wrappedTransactions.push(tx);return work(tx);},
         captureInSession:captured};
-      await new PreparedPolicyTimer(alerts,{} as NotificationRuntime,operations as unknown as PreparedPolicyOperation,owner).process(p.tenantId,p.policyId,value.id,
+      const unavailableSource=jest.fn(async()=>{throw new Error('fixture_source_unavailable');});
+      const runtime={timerOwners:()=>({source:{readCurrentInSession:unavailableSource}})} as unknown as NotificationRuntime;
+      await new PreparedPolicyTimer(alerts,runtime,operations as unknown as PreparedPolicyOperation,owner).process(p.tenantId,p.policyId,value.id,
         {caseVersion:value.version,timerGeneration:value.timerGeneration,dueAt:value.dueAt!,attemptGeneration:0});
+      expect(unavailableSource).not.toHaveBeenCalled();
     };
     for(let index=1;index<150;index++)await fresh('crowd',20+Math.round(index*480000/299),12,index);
     writer=new MeasurementV2Service(analytics,issuer);readback=new MeasurementRuleReadback(analytics);prepared=await adapter().prepare(p,projection,opening);

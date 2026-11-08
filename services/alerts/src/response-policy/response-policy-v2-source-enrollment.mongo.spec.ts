@@ -18,7 +18,7 @@ import {actionableReference} from '../notification-decisions/notification-decisi
 import {MongoNotificationSourceOwner} from '../notification-decisions/source-owner/notification-source-owner';
 import {snapshotPolicyCandidatesInSession} from '../notification-decisions/source-owner/notification-policy-manifest';
 import {sourceControlPolicyId,SOURCE_CONTROL_KIND} from '../notification-decisions/source-owner/notification-source-owner.contract';
-import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema} from './response-policy.store';
+import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,type ResponsePolicyRecord} from './response-policy.store';
 import {policy as legacyPolicy} from './response-policy.test-fixtures';
 import {ResponsePolicyV2SourceEnrollment} from './response-policy-v2-source-enrollment';
 
@@ -28,7 +28,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
   let connection:Connection,owner:MongoNotificationSourceOwner,subject:ResponsePolicyV2SourceEnrollment;
   let pendingKey='',callbackFailure=false,callbackObservations=0;
   const tenantId='tenant',cameraId='camera-a',incidentId='incident',eventId='event',base=Date.now()-5000;
-  const records=()=>connection.model(RESPONSE_POLICY_MODEL),alerts=()=>connection.model(AlertEntity.name);
+  const records=()=>connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL),alerts=()=>connection.model(AlertEntity.name);
   const transact=async<T>(work:(session:ClientSession)=>Promise<T>)=>{const session=await connection.startSession();try{
     const value=await session.withTransaction(async()=>({result:await work(session)}),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
     if(!value)throw new Error('fixture transaction unavailable');return value.result;
