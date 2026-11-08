@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { StoredRecordingObject } from '../storage/object-storage';
+import type { RecordingNativeUploadAbort, RecordingNativeUploadCompletion, RecordingNativeUploadSession } from '@veyviz/contracts/dist/recording-upload-grant';
 
 @Schema({ collection: 'recording_upload_grants', versionKey: false })
 export class RecordingUploadGrantEntity {
@@ -21,6 +22,11 @@ export class RecordingUploadGrantEntity {
   @Prop() captureFingerprint?: string;
   @Prop() objectVersion?: string;
   @Prop() consumedAt?: Date;
+  @Prop({ type: Object }) nativeSession?: { state: 'initializing' | 'issued' | 'settled' | 'aborted';
+    protocol: RecordingNativeUploadSession['protocol']; bindingHash: string; descriptor?: RecordingNativeUploadSession };
+  @Prop({ type: Object }) nativeCompletion?: RecordingNativeUploadCompletion;
+  @Prop() nativeWriteSettledAt?: Date;
+  @Prop({ type: Object }) nativeAbort?: RecordingNativeUploadAbort;
 }
 export const RecordingUploadGrantSchema = SchemaFactory.createForClass(RecordingUploadGrantEntity);
 RecordingUploadGrantSchema.index({ tenantId: 1, id: 1 }, { unique: true, name: 'recording_upload_grant_identity' });

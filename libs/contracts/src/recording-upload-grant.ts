@@ -2,6 +2,25 @@ import { z } from 'zod';
 
 const id = z.string().trim().min(1).max(160).regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/);
 const reference = z.object({ id, name: z.string().min(1).max(500).optional() }).strict();
+const nativeHash = z.string().regex(/^sha256:[a-f0-9]{64}$/);
+export const RecordingNativeUploadSessionSchema = z.object({
+  version: z.literal(1), protocol: z.enum(['gcs-resumable-v1', 's3-multipart-single-v1']),
+  bindingHash: nativeHash, sessionHash: nativeHash, targetHash: nativeHash, nonce: z.string().uuid(),
+  uploadId: z.string().min(1).max(2048).optional(),
+}).strict().refine(value => value.protocol === 's3-multipart-single-v1' ? Boolean(value.uploadId) : value.uploadId === undefined,
+  'only S3 sessions retain their private native upload ID');
+export const RecordingNativeUploadCompletionSchema = z.object({
+  nativeWriteSettled: z.literal(true), protocol: z.enum(['gcs-resumable-v1', 's3-multipart-single-v1']), bindingHash: nativeHash, sessionHash: nativeHash,
+  sizeBytes: z.number().int().positive().max(536_870_912), contentType: z.literal('video/mp4'),
+  md5Base64: z.string().regex(/^[A-Za-z0-9+/]{21}[AQgw]==$/), version: z.string().min(1).max(2048), timeCreated: z.string().datetime(),
+}).strict();
+export type RecordingNativeUploadSession = z.infer<typeof RecordingNativeUploadSessionSchema>;
+export type RecordingNativeUploadCompletion = z.infer<typeof RecordingNativeUploadCompletionSchema>;
+export const RecordingNativeUploadAbortSchema = z.object({
+  nativeWriteSettled: z.literal(true), protocol: z.enum(['gcs-resumable-v1', 's3-multipart-single-v1']), bindingHash: nativeHash, sessionHash: nativeHash,
+  outcome: z.enum(['aborted', 'completed']), completion: RecordingNativeUploadCompletionSchema.optional(),
+}).strict().refine(value => value.outcome === 'completed' ? value.completion !== undefined : value.completion === undefined, 'terminal abort outcome must be explicit');
+export type RecordingNativeUploadAbort = z.infer<typeof RecordingNativeUploadAbortSchema>;
 export const RecordingUploadRequestSchema = z.object({
   recordingId: id, camera: reference, floor: reference.optional(),
   contentType: z.literal('video/mp4').default('video/mp4'),
