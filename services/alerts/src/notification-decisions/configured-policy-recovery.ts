@@ -83,13 +83,13 @@ export class ConfiguredPolicyRecovery {
           for(const savedResult of policyResults){
             if(!matchesJoin(savedResult.identity))throw new ServiceUnavailableException('configured_policy_result_unavailable');
             const owned=await this.progress.resultInSession({session},savedResult.identity,parsedSnapshot.data);
-            if(!owned||owned.disposition!=='evaluated'||owned.entryHash!==savedResult.entryHash)
+            if(!owned||!['evaluated','not_applicable'].includes(owned.disposition)||owned.entryHash!==savedResult.entryHash)
               throw new ServiceUnavailableException('configured_policy_result_unavailable');
           }
           if(evaluatedIdentity){
             const owned=await this.progress.resultInSession({session},evaluatedIdentity,parsedSnapshot.data);
             if(!owned)throw new ServiceUnavailableException('configured_policy_result_unavailable');
-            if(owned.disposition==='evaluated'&&!policyResults.some(value=>value.identity.policyId===evaluatedIdentity!.policyId))
+            if(['evaluated','not_applicable'].includes(owned.disposition)&&!policyResults.some(value=>value.identity.policyId===evaluatedIdentity!.policyId))
               policyResults.push({identity:evaluatedIdentity,entryHash:owned.entryHash});
           }
           const nextPolicy=policyIndex+Number(policyIndex<policyIds.length),finished=nextPolicy===policyIds.length;

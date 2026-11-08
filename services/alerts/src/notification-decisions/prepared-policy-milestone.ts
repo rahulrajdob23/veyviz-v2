@@ -36,7 +36,7 @@ const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value))
 const plainObject=(value:unknown):Record<string,unknown>|null=>value instanceof Map?Object.fromEntries(value):
   value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:null;
 type Source={policyId:string;key:string;causalActionId:string};
-type NativeOpeningOwner=Pick<NativePolicyRuntimeEvidence,'openingInputs'|'withOpeningInputs'|'openingRetainedInput'|'openingContains'|'openingCoverage'|'runOpeningInSession'>&Partial<Pick<NativePolicyRuntimeEvidence,'withV2OpeningInputs'|'openingHealthCoverage'|'openingEffectiveLedgerRootsInSession'|'openingPredicateProofsInSession'>>;
+type NativeOpeningOwner=Pick<NativePolicyRuntimeEvidence,'openingInputs'|'withOpeningInputs'|'openingRetainedInput'|'openingContains'|'openingCoverage'|'runOpeningInSession'>&Partial<Pick<NativePolicyRuntimeEvidence,'withV2OpeningInputs'|'withV2UnrelatedSource'|'openingHealthCoverage'|'openingEffectiveLedgerRootsInSession'|'openingPredicateProofsInSession'>>;
 /** No sampled timestamp or frame receipt is a clock proof. These cache-only ports deliberately hold. */
 const unavailableAuthority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,
   assertCurrent:async()=>false,authorizePolicy:async()=>false};
@@ -268,6 +268,8 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
   /** The first V2 path accepts one genuine native opening through the same progress receipt boundary. */
   private async runV2Opening(receipt:ConfiguredActionReceipt,decisionId:string,source:Source,policy:ResponsePolicyV2,
     evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,fingerprint:string,ids:string[]){
+    if(policy.selectors.length===1&&policy.selectors[0].kind==='rule'&&policy.selectors[0].sourceId!==evidence.milestone.ruleId)
+      return this.runV2Unrelated(receipt,decisionId,source,policy,evidence,fingerprint,ids);
     if(!this.nativeOpening?.withV2OpeningInputs||!evidence.proof||policy.selectors.length!==1||policy.selectors[0].kind!=='rule')
       throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
     const completion=receipt.completions.find(item=>item.decisionId===decisionId);if(!completion)throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
@@ -354,6 +356,51 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
                 ...(held?{reason:'evidence_unavailable'}:{})}});
               if(result.status==='applied'){await wrapped.put('checkpoint',checkpointKey,next);await wrapped.put('receipt',milestone.milestoneId,{hash:milestone.payloadHash,status:held?'held':'accepted',result:finalReceipt});await wrapped.append('evidence',milestone.milestoneId,milestone);}
               return finalReceipt;
+            });
+          });return {value,active:session.inTransaction()};
+        },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
+        if(!committed?.active)throw new ServiceUnavailableException('prepared_policy_commit_unconfirmed');return committed.value;
+      });}finally{await session.endSession();}
+    });
+  }
+  /** One genuine unrelated opening is recorded as a snapshot-bound no-op; no case or fact is created. */
+  private async runV2Unrelated(receipt:ConfiguredActionReceipt,decisionId:string,source:Source,policy:ResponsePolicyV2,
+    evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,fingerprint:string,ids:string[]){
+    if(!this.nativeOpening?.withV2UnrelatedSource||!evidence.proof)throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
+    const milestone=evidence.milestone,completion=receipt.completions.find(value=>value.decisionId===decisionId);
+    if(!completion||completion.result!=='true')throw new ServiceUnavailableException('prepared_policy_positive_unavailable');
+    const identity={tenantId:receipt.tenantId,registryId:receipt.registryId,causalActionId:source.causalActionId,policyId:policy.policyId,
+      actionId:receipt.actionId,receiptHash:receipt.receiptHash,decisionId,decisionHash:completion.decisionHash,milestoneId:milestone.milestoneId,milestoneHash:milestone.payloadHash};
+    return this.nativeOpening.withV2UnrelatedSource(policy,evidence,source,async check=>{
+      const session=await this.connection.startSession();try{return await this.work.withPreparedWork(evidence.proof!,identity,async checkWork=>{
+        const committed=await session.withTransaction(async()=>{
+          const value=await this.store.inSession(receipt.tenantId,policy.policyId,session,async tx=>{
+            await touchActiveAlertsTenant(this.connection,session,receipt.tenantId);
+            if(!await checkWork(session)||!await check(tx)||await this.fingerprint(tx,milestone)!==fingerprint)throw new ServiceUnavailableException('prepared_policy_current_authority_unavailable');
+            const row=await this.records.findOne({tenantId:receipt.tenantId,policyId:sourceControlPolicyId(receipt.tenantId),kind:'i4.policy-candidates',key:source.causalActionId}).session(session).lean().exec();
+            const original=PolicyCandidateSnapshotSchema.safeParse(row?.data);
+            if(!original.success||ruleEpisodeHash([...new Set([...original.data.candidates.map(item=>item.policyId),...original.data.pinnedCases.map(item=>item.policyId)])].sort())!==ruleEpisodeHash(ids))
+              throw new ServiceUnavailableException('prepared_policy_manifest_unavailable');
+            await this.progress.assertManifest(tx,identity,original.data);
+            return this.progress.run(tx,identity,original.data,async wrapped=>{
+              const prior=await wrapped.get<{hash:string;result:unknown}>('v2.unrelated-receipt',milestone.milestoneId);
+              if(prior){const retained=RuleMilestoneReceiptV1Schema.safeParse(prior.result);
+                if(prior.hash!==milestone.payloadHash||!retained.success||retained.data.data.status!=='accepted'||!await check(wrapped))throw new ServiceUnavailableException('prepared_policy_v2_checkpoint_unavailable');
+                return RuleMilestoneReceiptV1Schema.parse({data:{...retained.data.data,status:'duplicate'}});}
+              const checkpointKey=policyHash([milestone.registryId,milestone.ruleId,milestone.episodeId,milestone.streamGeneration]);
+              const old=await wrapped.get<{received:number;applied:number;decisionThrough:number}>('checkpoint',checkpointKey)??{received:0,applied:0,decisionThrough:0};
+              if(milestone.previousOperationSequence!==old.applied||milestone.checkpoint.decisionThrough<=old.decisionThrough)throw new ServiceUnavailableException('prepared_policy_v2_checkpoint_unavailable');
+              const trace={schemaVersion:'responsePolicyV2',kind:'unrelated_source',tenantId:receipt.tenantId,policyId:policy.policyId,policyRevision:policy.revision,
+                policyHash:policyHash(policy),registryId:receipt.registryId,sourceRuleId:milestone.ruleId,selectorRuleId:policy.selectors[0].sourceId,
+                milestoneId:milestone.milestoneId,milestoneHash:milestone.payloadHash};
+              await wrapped.append('trace',`v2-unrelated:${policyHash([milestone.milestoneId,policy.revision])}`,trace);
+              const result=RuleMilestoneReceiptV1Schema.parse({data:{contractVersion:milestone.contractVersion,status:'accepted',tenantId:milestone.tenantId,
+                registryId:milestone.registryId,ruleId:milestone.ruleId,episodeId:milestone.episodeId,streamGeneration:milestone.streamGeneration,
+                operationSequence:milestone.operationSequence,milestoneId:milestone.milestoneId,payloadHash:milestone.payloadHash,
+                receivedThrough:Math.max(old.received,milestone.operationSequence),appliedThrough:milestone.operationSequence}});
+              await wrapped.put('checkpoint',checkpointKey,{received:result.data.receivedThrough,applied:result.data.appliedThrough,decisionThrough:milestone.checkpoint.decisionThrough});
+              await wrapped.put('v2.unrelated-receipt',milestone.milestoneId,{hash:milestone.payloadHash,result});
+              if(!await check(wrapped)||!await checkWork(session))throw new ServiceUnavailableException('prepared_policy_current_authority_unavailable');return result;
             });
           });return {value,active:session.inTransaction()};
         },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});

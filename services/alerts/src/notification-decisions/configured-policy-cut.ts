@@ -11,7 +11,7 @@ import {isV2NativeNoEffectShape} from '../response-policy/response-policy-v2-nat
 import type {ResponsePolicyV2EvidenceCut,ResponsePolicyV2EvidenceRequest} from '../response-policy/response-policy-v2-evidence.owner';
 import {evaluateResponsePolicy} from '../response-policy/response-policy-evaluator';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
-import {ConfiguredPolicyProgress,PolicyProgressIdentitySchema} from './configured-policy-progress';
+import {ConfiguredPolicyProgress,PolicyProgressIdentitySchema,V2UnrelatedSourceTraceSchema} from './configured-policy-progress';
 import {PolicyCandidateSnapshotSchema} from './source-owner/notification-policy-manifest';
 import {SOURCE_COMPLETION_KIND,SOURCE_CAPTURE_KIND,SourceProducerCompletionSchema,SourceCaptureRecordSchema,sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
 import type {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
@@ -29,8 +29,8 @@ import {PolicyActionableCapture,policyActionableLineageInSession,policyFactLinea
 const unavailable=()=>new ServiceUnavailableException('configured_policy_cut_unavailable');
 type Evidence=Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>;
 type Source={policyId:string;key:string;causalActionId:string};
-type V2Descriptor={policy:ResponsePolicyV2;identity:ReturnType<typeof PolicyProgressIdentitySchema.parse>};
-type V2Lease={check:(tx:PolicyTransaction)=>Promise<boolean>;readCurrent:(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest)=>Promise<ResponsePolicyV2EvidenceCut|null>;
+type V2Descriptor={policy:ResponsePolicyV2;identity:ReturnType<typeof PolicyProgressIdentitySchema.parse>;kind:'matched'|'unrelated'};
+type V2Lease={kind:'matched'|'unrelated';check:(tx:PolicyTransaction)=>Promise<boolean>;readCurrent?:(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest)=>Promise<ResponsePolicyV2EvidenceCut|null>;
   current:{heads:PreparedNativePolicyEvidenceSet['currentHeads'];validUntil:number}};
 const canonicalSet=(values:unknown[])=>values.map(value=>ruleEpisodeHash(value)).sort();
 const sameSet=(a:unknown[],b:unknown[])=>ruleEpisodeHash(canonicalSet(a))===ruleEpisodeHash(canonicalSet(b));
@@ -60,11 +60,12 @@ export class ConfiguredPolicyCut{
     if(!rows.length||rows.length>64)throw unavailable();
     const sets:Record<string,PreparedNativePolicyEvidenceSet>={};
     for(const row of rows){const identity=PolicyProgressIdentitySchema.parse(row.data?.identity),caseId=row.data?.caseId;
-      if(identity.tenantId!==tenantId||identity.causalActionId!==causalActionId||typeof caseId!=='string'||sets[identity.policyId])throw unavailable();
-      const state=await this.policies.transaction(tenantId,identity.policyId,tx=>tx.get<import('../response-policy/response-policy.contract').CaseState>('case',caseId));
-      if(!state)throw unavailable();const policy=await this.policies.transaction(tenantId,identity.policyId,tx=>tx.get('revision',String(state.revision)));
+      if(identity.tenantId!==tenantId||identity.causalActionId!==causalActionId||sets[identity.policyId])throw unavailable();
+      const revision=row.data?.policyRevision,policy=await this.policies.transaction(tenantId,identity.policyId,tx=>tx.get('revision',String(revision)));
       const parsed=ResponsePolicySchema.parse(policy);
       if(parsed.schemaVersion==='responsePolicyV2'){if(!isV2NativeNoEffectShape(parsed))throw unavailable();continue;}
+      if(typeof caseId!=='string')throw unavailable();const state=await this.policies.transaction(tenantId,identity.policyId,tx=>tx.get<import('../response-policy/response-policy.contract').CaseState>('case',caseId));
+      if(!state||state.revision!==revision)throw unavailable();
       sets[identity.policyId]=await this.native.prepare({policy:parsed,state,now:Date.now(),...(resolution?.policyId===identity.policyId&&resolution.caseId===state.id?{resolution}:{})});
     }return sets;
   }
@@ -75,7 +76,8 @@ export class ConfiguredPolicyCut{
       if(identity.tenantId!==tenantId||identity.causalActionId!==causalActionId||!Number.isSafeInteger(revision))throw unavailable();
       const stored=await this.rows.findOne({tenantId,policyId:identity.policyId,kind:'revision',key:String(revision)}).readConcern('majority').lean().exec();
       const policy=ResponsePolicySchema.parse(stored?.data);if(policy.schemaVersion!=='responsePolicyV2')continue;
-      if(!isV2NativeNoEffectShape(policy)||found.some(item=>item.identity.policyId===identity.policyId))throw unavailable();found.push({identity,policy});
+      if(!isV2NativeNoEffectShape(policy)||found.some(item=>item.identity.policyId===identity.policyId)||!['evaluated','not_applicable'].includes(row.data?.disposition))throw unavailable();
+      found.push({identity,policy,kind:row.data.disposition==='not_applicable'?'unrelated':'matched'});
     }return found;
   }
   private async withV2Leases<T>(descriptors:V2Descriptor[],receipt:Evidence['receipt'],source:Source,work:(leases:Record<string,V2Lease>)=>Promise<T>):Promise<T>{
@@ -83,7 +85,8 @@ export class ConfiguredPolicyCut{
     const nest=async(index:number):Promise<T>=>{if(index===descriptors.length)return work(leases);
       const item=descriptors[index];if(item.identity.actionId!==receipt.actionId||item.identity.receiptHash!==receipt.receiptHash||item.identity.causalActionId!==source.causalActionId)throw unavailable();
       const evidence=await this.prepared.prepareRetainedNativeEvidence(receipt,item.identity.decisionId);
-      return this.native!.withV2OpeningInputs(item.policy,evidence,source,async(_inputs,check,readCurrent,current)=>{leases[item.identity.policyId]={check,readCurrent,current};try{return await nest(index+1);}finally{delete leases[item.identity.policyId];}});
+      if(item.kind==='unrelated')return this.native!.withV2UnrelatedSource(item.policy,evidence,source,async(check,current)=>{leases[item.identity.policyId]={kind:'unrelated',check,current};try{return await nest(index+1);}finally{delete leases[item.identity.policyId];}});
+      return this.native!.withV2OpeningInputs(item.policy,evidence,source,async(_inputs,check,readCurrent,current)=>{leases[item.identity.policyId]={kind:'matched',check,readCurrent,current};try{return await nest(index+1);}finally{delete leases[item.identity.policyId];}});
     };return nest(0);
   }
   private async withNativeSets<T>(sets:Record<string,PreparedNativePolicyEvidenceSet>|undefined,operation:any,
@@ -117,7 +120,23 @@ export class ConfiguredPolicyCut{
   }
   private async original(trigger:Trigger,head:RoutingHead){
     const references=head.references.filter(ref=>ref.kind==='i3_actionable');
-    if(!references.length||!sameSet(head.trigger.registryIds,trigger.registryIds)||ruleEpisodeHash(head.trigger)!==ruleEpisodeHash(trigger))throw unavailable();
+    if(!sameSet(head.trigger.registryIds,trigger.registryIds)||ruleEpisodeHash(head.trigger)!==ruleEpisodeHash(trigger))throw unavailable();
+    if(!references.length){
+      if(trigger.kind!=='source_event'||trigger.registryIds.length!==1)throw unavailable();
+      const results=await this.rows.find({tenantId:trigger.tenantId,policyId:sourceControlPolicyId(trigger.tenantId),kind:'i4.policy-progress-result',
+        'data.identity.causalActionId':trigger.causalActionId,'data.disposition':'not_applicable'}).limit(65).readConcern('majority').lean().exec();
+      if(!results.length||results.length>64)throw unavailable();const identity=PolicyProgressIdentitySchema.parse(results[0].data?.identity);
+      if(identity.tenantId!==trigger.tenantId||identity.registryId!==trigger.registryIds[0]||identity.causalActionId!==trigger.causalActionId)throw unavailable();
+      const joins=await this.rows.find({tenantId:trigger.tenantId,kind:'i4.configured-effect-pending','data.status':'joined',
+        'data.join.sourceCausalActionId':identity.causalActionId,'data.join.actionId':identity.actionId,'data.join.receiptHash':identity.receiptHash,
+        'data.candidate.decisionId':identity.decisionId}).limit(2).readConcern('majority').lean().exec();
+      if(joins.length!==1||joins[0].data?.join?.detectionId!==trigger.triggerEventId)throw unavailable();
+      const receiptRow=await this.rows.findOne({tenantId:trigger.tenantId,policyId:`i4-configured-intake:${policyHash([trigger.tenantId,identity.registryId,identity.actionId])}`,
+        kind:'i4.configured-action-intake',key:'receipt'}).readConcern('majority').lean().exec();
+      const receipt=ConfiguredActionReceiptSchema.parse(receiptRow?.data?.receipt);
+      if(receipt.tenantId!==identity.tenantId||receipt.registryId!==identity.registryId||receipt.actionId!==identity.actionId||receipt.receiptHash!==identity.receiptHash)throw unavailable();
+      return {identity,source:{policyId:joins[0].policyId,key:joins[0].key,causalActionId:identity.causalActionId},receipt};
+    }
     const first=references[0];if(first.kind!=='i3_actionable'||first.tenantId!==trigger.tenantId)throw unavailable();
     const row=await this.rows.findOne({tenantId:first.tenantId,policyId:first.policyId,kind:'actionable',key:first.id}).readConcern('majority').lean().exec();
     const fact=ActionableFactSchema.parse(row?.data),parentId=fact.kind==='stage'?fact.id:`response-occurrence:${policyHash([fact.caseId,fact.stageId,null])}`;
@@ -329,6 +348,23 @@ export class ConfiguredPolicyCut{
         !policyIds.includes(identity.policyId)||checkedPolicyIds.has(identity.policyId))throw unavailable();
       checkedPolicyIds.add(identity.policyId);
       const result=await this.progress.resultInSession({session},identity,snapshot);
+      if(result?.disposition==='not_applicable'){
+        const lease=v2Leases[identity.policyId],writes=result.writes;
+        if(!lease||lease.kind!=='unrelated'||result.caseId!==null||result.receipt.data.ruleId!==milestone.ruleId||
+          writes.length!==1||writes[0].kind!=='trace'||head.references.some(ref=>ref.kind==='i3_actionable'&&ref.policyId===identity.policyId))throw unavailable();
+        await this.policies.inSession(tenantId,identity.policyId,session,async policyTx=>{
+          const policy=ResponsePolicySchema.parse(await policyTx.get('revision',String(result.policyRevision)));
+          const trace=V2UnrelatedSourceTraceSchema.parse(await policyTx.get('trace',writes[0].key));
+          if(policy.schemaVersion!=='responsePolicyV2'||!isV2NativeNoEffectShape(policy)||policyHash(trace)!==writes[0].afterHash||
+            trace.tenantId!==tenantId||trace.policyId!==identity.policyId||trace.registryId!==receipt.registryId||trace.policyRevision!==policy.revision||
+            trace.policyHash!==policyHash(policy)||trace.sourceRuleId!==milestone.ruleId||trace.selectorRuleId!==policy.selectors[0].sourceId||
+            trace.sourceRuleId===trace.selectorRuleId||trace.milestoneId!==milestone.milestoneId||trace.milestoneHash!==milestone.payloadHash||
+            ![...snapshot.candidates,...snapshot.pinnedCases].some(item=>item.policyId===identity.policyId&&item.revision===policy.revision&&item.policyHash===policyHash(policy))||
+            !await lease.check(policyTx))throw unavailable();
+          v2Until=Math.min(v2Until,lease.current.validUntil);v2Heads.push(...lease.current.heads);
+        });
+        verifiedResults.push(result);continue;
+      }
       if(!result||!result.caseId||(result.disposition!=='evaluated'&&(!nativeSets?.[identity.policyId]||
         result.receipt.data.status!=='accepted'||!this.native?.originalsForCut(nativeSets[identity.policyId]).some(value=>ruleEpisodeHash(value.identity)===ruleEpisodeHash(identity)))))throw unavailable();
       const pinned=snapshot.pinnedCases.filter(item=>item.policyId===identity.policyId);
@@ -342,7 +378,7 @@ export class ConfiguredPolicyCut{
         if(![...snapshot.candidates,...pinned].some(item=>item.policyId===identity.policyId&&item.revision===result.policyRevision&&item.policyHash===policyHash(policy)))throw unavailable();
         if(policy.schemaVersion==='responsePolicyV2'){
           const lease=v2Leases[identity.policyId],state=await policyTx.get<CaseState>('case',result.caseId!);
-          if(!lease||!state||!isV2NativeNoEffectShape(policy)||state.status!=='active'||state.revision!==policy.revision||
+          if(!lease||lease.kind!=='matched'||!lease.readCurrent||!state||!isV2NativeNoEffectShape(policy)||state.status!=='active'||state.revision!==policy.revision||
             now<policy.effectiveFrom||policy.effectiveUntil!==undefined&&now>=policy.effectiveUntil||
             result.disposition!=='evaluated'||trigger.kind!=='source_event'||!await lease.check(policyTx))throw unavailable();
           const writes=result.writes.filter(write=>write.kind==='actionable');if(writes.length!==1)throw unavailable();

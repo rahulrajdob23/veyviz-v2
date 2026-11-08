@@ -68,6 +68,14 @@ export class NativePolicyEvidenceAdapter{
   async prepare(policy:ResponsePolicy,projectionRaw:unknown,original:NativePolicyOpening){
     return this.prepareRead(policy,projectionRaw,original,false);
   }
+  /** Historical opening bytes prove their capture-time grant, not a current authority lease. */
+  async prepareRetainedOpening(policy:ResponsePolicy,projectionRaw:unknown,original:NativePolicyOpening){
+    return this.prepareRead(policy,projectionRaw,original,false,undefined,'opening');
+  }
+  /** Current cut still requires the latest grant; older verified captures need not renew their original grants. */
+  async prepareCurrentWithRetainedHistory(policy:ResponsePolicy,projectionRaw:unknown,original:NativePolicyOpening){
+    return this.prepareRead(policy,projectionRaw,original,false,undefined,'current');
+  }
   /** Historical candidates are not current inputs or authorization. The caller must separately
    * verify the accepted Alerts milestone and acquire/fence the real current native operation. */
   async preparePredicateTransitions(policy:ResponsePolicy,projectionRaw:unknown,original:NativePolicyOpening){
@@ -80,7 +88,7 @@ export class NativePolicyEvidenceAdapter{
     if(!('predicateTransitions' in result)||!('predicateDispositions' in result))throw unavailable();
     return {candidates:result.predicateTransitions,dispositions:result.predicateDispositions};
   }
-  private async prepareRead(policy:ResponsePolicy,projectionRaw:unknown,original:NativePolicyOpening,historicalPoint:boolean,target?:{milestoneId:string;indexes:number[]}){
+  private async prepareRead(policy:ResponsePolicy,projectionRaw:unknown,original:NativePolicyOpening,historicalPoint:boolean,target?:{milestoneId:string;indexes:number[]},retained?:'opening'|'current'){
     const now=this.clock(),opening=milestone(original.milestone),payload=RuleEpisodeOpenSchema.parse(original.payload);
     const projection=MeasurementConfigProjectionV2Schema.parse(projectionRaw);
     if(!Number.isSafeInteger(now)||opening.kind!=='opened'||opening.operationSequence!==1||
@@ -180,7 +188,11 @@ export class NativePolicyEvidenceAdapter{
             receipt.calibrationVersion!==projection.calibrationVersion||receipt.capturedAt!==Date.parse(source.occurredAt)||receipt.upperAt>now)throw unavailable();
           clocks.set(key,receipt);
         }
-        if(!historicalPoint||cut.payloadHash===latest.payloadHash)validUntil=Math.min(validUntil,Date.parse(source.configuredEvaluationExpiresAt));
+        const originalGrantExpiry=Date.parse(source.configuredEvaluationExpiresAt),captured=clocks.get(key);
+        if(retained&&(!Number.isSafeInteger(originalGrantExpiry)||!captured||captured.upperAt>originalGrantExpiry))throw unavailable();
+        if(retained==='opening')continue;
+        if(retained==='current'?cut.payloadHash===latest.payloadHash:!historicalPoint||cut.payloadHash===latest.payloadHash)
+          validUntil=Math.min(validUntil,originalGrantExpiry);
       }
     }
     await this.verifyLocation(policy,latest);

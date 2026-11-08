@@ -614,8 +614,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe((mode==='occurrence'&&!scenario&&!v2Held?1:0)+(v2Fixture&&!v2Only?1:0)); // duration/corroboration/recurrence cannot fire on the opening alone
     expect(await jobs().countDocuments()).toBe(0);
   }
-  async function nextOriginal(offset:number,registry:string){
-    const event=await native.fresh(offset,12,registry),opened=await native.opening(event,registry),fence=native.fences.get(registry)!;
+  async function nextOriginal(offset:number,registry:string,value=12){
+    const event=await native.fresh(offset,value,registry),opened=await native.opening(event,registry),fence=native.fences.get(registry)!;
     const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:`work-grant-${registry}`,expectedGeneration:0,fence,
       commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
     for(const record of [{tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:registry,
@@ -1106,6 +1106,44 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const send=provider();await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
     await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date());
     expect(send).toHaveBeenCalledTimes(1);expect(await jobs().countDocuments()).toBe(1);
+  });
+  it('retains an expired opening grant while requiring fresh current work for SOURCE delivery',async()=>{
+    await closeNative();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,false,false,5000);
+    await useOwnedDriverSessions(native.connection,native.name,/^i4_runtime_native_[a-f0-9]{32}$/);
+    Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
+    await setup('drawing','occurrence',undefined,false,false,true,false,true);
+    const fact=await rows().findOne({tenantId,policyId:selected.policyId,kind:'verified-fact'}).lean().exec();if(!fact)throw new Error('fixture_opening_fact_missing');
+    const initialHash=policyHash(fact.data),oldExpiry=Date.parse(native.fence.expiresAt),grant=await native.rotateWork(start+1800000);
+    const install={version:2,...grant,commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
+    await rows().updateOne({tenantId,policyId:policyCatalogFenceScope(tenantId).policyId,kind:'i4.work-head',key:workHeadKey(registryId,'crowd')},{$set:{data:{...install,payloadHash:ruleEpisodeHash(install)}}});
+    await native.fresh(6020,12);expect(Date.now()).toBeGreaterThan(oldExpiry);expect(Date.now()).toBeLessThan(Date.parse(native.fence.expiresAt));
+    const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,
+      triggerEventId:ruleEpisodeEventId(opening.open,'open'),registryIds:[registryId]};
+    expect((await notifications.resolve(actual)).status).toBe('resolved');
+    const workScope={tenantId,policyId:policyCatalogFenceScope(tenantId).policyId,kind:'i4.work-head',key:workHeadKey(registryId,'crowd')};
+    await rows().updateOne(workScope,{$set:{'data.fence.state':'revoked'}});await notifications.dispatch(actual);expect(await jobs().countDocuments()).toBe(0);
+    await rows().updateOne(workScope,{$set:{data:{...install,payloadHash:ruleEpisodeHash(install)}}});await notifications.dispatch(actual);
+    const send=provider();await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
+    expect(policyHash((await rows().findOne({tenantId,policyId:selected.policyId,kind:'verified-fact',key:fact.key}).lean().exec())?.data)).toBe(initialHash);
+  });
+  it('delivers a genuinely different rule SOURCE without changing an existing V2 case',async()=>{
+    await closeNative();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,false,true);
+    await useOwnedDriverSessions(native.connection,native.name,/^i4_runtime_native_[a-f0-9]{32}$/);
+    Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
+    await setup('drawing','occurrence',undefined,false,false,true,false,true);
+    const before=await rows().findOne({tenantId,policyId:selected.policyId,kind:'case'}).lean().exec();if(!before)throw new Error('fixture_case_missing');
+    const other=await nextOriginal(1020,registryId,25);expect(other.opening.milestone.ruleId).toBe('other-rule');
+    const after=await rows().findOne({tenantId,policyId:selected.policyId,kind:'case',key:before.key}).lean().exec();expect(after?.data).toEqual(before.data);
+    const progress=await rows().findOne({...sourceScope(),kind:'i4.policy-progress-result','data.identity.causalActionId':other.origin.causalActionId,'data.identity.policyId':selected.policyId}).lean().exec();
+    expect(progress?.data).toMatchObject({caseId:null,disposition:'not_applicable',receipt:{data:{status:'accepted',ruleId:'other-rule'}}});
+    const actual={version:1 as const,tenantId,causalActionId:other.origin.causalActionId,kind:'source_event' as const,triggerEventId:other.eventId,registryIds:[registryId]};
+    expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+    const sealed=await new MongoNotificationDecisionStore(connection).transaction(tenantId,occurrenceId(actual),tx=>tx.get<any>('i4.intent','head'));
+    expect(sealed.cut.reasons.every((reason:any)=>reason.sourceActionable)).toBe(true);expect(sealed.recipientCut.recipients).toHaveLength(1);
+    const send=provider();await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
+    expect((await prepared.run(other.opening.receipt,other.opening.milestone.checkpoint.checkpointId,other.origin,selected.policyId)).data.status).toBe('duplicate');
+    await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
+    expect((await rows().findOne({tenantId,policyId:selected.policyId,kind:'case',key:before.key}).lean().exec())?.data).toEqual(before.data);
   });
   it('holds the mixed SOURCE cut when V2 authority changes after pin acquisition',async()=>{
     await setup('drawing','occurrence',undefined,false,false,true);
