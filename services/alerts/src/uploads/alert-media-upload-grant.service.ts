@@ -182,6 +182,55 @@ export class AlertMediaUploadGrantService {
     if (saved.modifiedCount !== 1) throw new ConflictException('alert media upload grant changed');
   }
 
+  /** Private adapter-time read. The queue carries identity only, never provider coordinates. */
+  async readNotificationMedia(input: { tenantId: string; alertId: string; cameraId: string; kind: Kind; maxBytes: number; jpegOnly?: boolean }) {
+    if (!Number.isSafeInteger(input.maxBytes) || input.maxBytes <= 0 || input.maxBytes > 25 * 1024 * 1024) throw new BadRequestException('alert notification media bound invalid');
+    const alert = await this.alerts.findOne({ tenantId: input.tenantId, id: input.alertId, cameraId: input.cameraId }).lean().exec();
+    if (!alert) throw new NotFoundException('alert notification owner unavailable');
+    const reference = input.kind === 'snapshot' ? alert.snapshotStoredObject : alert.alertRecordingStoredObject;
+    if (!reference) return null;
+    const grantId = input.kind === 'snapshot' ? alert.snapshotUploadGrantId : alert.alertRecordingUploadGrantId;
+    const contentType = input.kind === 'snapshot' ? alert.snapshotContentType : alert.alertRecordingContentType;
+    const sizeBytes = input.kind === 'snapshot' ? alert.snapshotSizeBytes : alert.alertRecordingSizeBytes;
+    const permittedTypes = input.kind === 'snapshot' ? ['image/jpeg', 'image/png', 'image/webp'] : ['video/mp4'];
+    if (!permittedTypes.includes(contentType ?? '') || !Number.isSafeInteger(sizeBytes) || !sizeBytes || sizeBytes > input.maxBytes || input.jpegOnly && contentType !== 'image/jpeg') return undefined;
+    if (!grantId) throw new ConflictException('alert notification media binding unavailable');
+    const grant = await this.grants.findOne({ tenantId: input.tenantId, id: grantId, alertId: input.alertId, cameraId: input.cameraId, kind: input.kind, status: 'consumed' }).lean().exec();
+    if (!grant || grant.purpose !== `alert-${input.kind}` || grant.siteId !== alert.siteId || !grant.consumedAt || !grant.objectVersion || grant.sizeBytes !== sizeBytes || grant.contentType !== contentType ||
+        reference.owner !== 'alerts' || !['gcs', 's3'].includes(reference.provider ?? '') || !isDeepStrictEqual({ ...grant.object, version: grant.objectVersion }, reference))
+      throw new ConflictException('alert notification media binding unavailable');
+    await this.workspace.generation(input.tenantId);
+    await this.currentScope(input.tenantId, input.cameraId, alert.siteId);
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 5000);
+    let stream: Awaited<ReturnType<StorageService['openStoredObjectRead']>>['stream'] | undefined;
+    try {
+      const opened = await this.storage.openStoredObjectRead(reference, { expectedContentType: contentType, expectedSizeBytes: sizeBytes, signal: controller.signal });
+      stream = opened.stream;
+      if (opened.contentType !== contentType || opened.contentLength !== sizeBytes || opened.statusCode !== 200) throw new ConflictException('alert notification native media differs');
+      const chunks: Buffer[] = []; let length = 0;
+      for await (const part of stream) {
+        if (controller.signal.aborted) throw new ConflictException('alert notification media read timed out');
+        const chunk = Buffer.isBuffer(part) ? part : Buffer.from(part);
+        length += chunk.length;
+        if (length > input.maxBytes || length > sizeBytes) throw new ConflictException('alert notification media exceeds bound');
+        chunks.push(chunk);
+      }
+      if (length !== sizeBytes || controller.signal.aborted) throw new ConflictException('alert notification native media differs');
+      const content = Buffer.concat(chunks, length);
+      if (!grant.md5Base64 || createHash('md5').update(content).digest('base64') !== grant.md5Base64) throw new ConflictException('alert notification native checksum differs');
+      const valid = contentType === 'image/jpeg' ? content.length >= 3 && content.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))
+        : contentType === 'image/png' ? content.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+          : contentType === 'image/webp' ? content.toString('ascii', 0, 4) === 'RIFF' && content.toString('ascii', 8, 12) === 'WEBP'
+            : content.toString('ascii', 4, 8) === 'ftyp';
+      if (!valid) throw new ConflictException('alert notification media format invalid');
+      const extension = contentType === 'image/jpeg' ? 'jpg' : contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'mp4';
+      return { filename: `alert-${input.kind === 'snapshot' ? 'snapshot' : 'recording'}.${extension}`, content, contentType: contentType! };
+    } catch (error) {
+      if (error instanceof RecordingStorageError && error.code === 'STORAGE_OBJECT_MISSING') return undefined;
+      throw error;
+    } finally { clearTimeout(timer); stream?.destroy(); }
+  }
+
   async authorizePurge(tenantId: string, purgeId: string) {
     const proof = record(await this.rpc('tenancy', 'tenancy.tenant.purge_authorize_owner', { tenantId: 'platform', targetTenantId: tenantId, purgeId, owner: 'alerts' }));
     if (proof.allowed !== true || !Number.isSafeInteger(proof.authorizedUntil) || Number(proof.authorizedUntil) <= Date.now() || Number(proof.authorizedUntil) > Date.now() + 30000)

@@ -1988,7 +1988,7 @@ export class AppService {
       },
     );
     const snapshotUrl =
-      signedSnapshotUrl || (payload.snapshotUrl as string | undefined);
+      alert.snapshotStoredObject ? undefined : signedSnapshotUrl || (payload.snapshotUrl as string | undefined);
     const locale =
       typeof payload.locale === 'string' ? payload.locale : undefined;
     const preferredLanguage =

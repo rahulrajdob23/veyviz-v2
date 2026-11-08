@@ -51,3 +51,29 @@ return during quiesce and remains a required existing owner regression selector.
 The Mongo selector requires `ALERTS_INTEGRATION_MONGO_URI` for an isolated transactional
 fixture and must not be counted as qualified when skipped. Source prepared; execution
 and deployed machine-to-human media proof remain separate acceptance steps.
+
+## Notification attachment ports
+
+SMTP queues only tenant/Alert/canonical-camera identity for new owner media. Its
+existing adapter reads the persisted consumed grant at execution, under current
+ACTIVE site/tenant/workspace authority, and attaches bounded snapshot/MP4 bytes.
+The existing snapshot attachment budget applies to the combined attachments, capped
+at 25 MiB. Native version, MIME, size and MD5 must match; oversized media is omitted.
+Legacy queued GCS snapshot attachments remain supported.
+
+The existing Meta adapter uploads the private JPEG bytes to its authenticated media
+port and sends the returned opaque media ID through the approved image-header
+template. Its existing 5 MiB JPEG restriction remains. Neither provider receives
+storage coordinates, upload capabilities, private object URLs or the queue identity.
+Provider-backed Alert events suppress raw payload snapshot-URL fallback.
+
+The existing Twilio adapter accepts `messages.create({mediaUrl})`; the existing
+AiSensy adapter accepts `media: {url,filename}`. This repository has no private byte
+upload port for either adapter. New owner media therefore uses their existing
+authenticated Alert link/text behavior, without creating a public object URL.
+Meta's approved image template has no clip parameter; MP4 attachment delivery is
+supported through SMTP, not an invented WhatsApp template.
+
+Additional Cloud-only selectors: `uploads/alert-notification-media.spec.ts` (10 owner
+stream/purpose/checksum/fence tests) and `notification.service.private-media.spec.ts`
+(6 adapter/legacy/privacy tests). These remain NOT_RUN until Cloud qualification.
