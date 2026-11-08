@@ -137,7 +137,7 @@ for key in fail skipped todo; do grep -Fx "# $$key 0" /workspace/results/carrier
     printf %s "$$?" >/workspace/results/race.status; exit 0"""
     cleanup = _owned_mongo_cleanup_script()
     projection = r"""set +e
-    ( set -e; test "$$(cat /workspace/results/deps.status)" = 0; node --test tools/deploy/i5-original17/fixture-projection.test.cjs; python3 tools/deploy/i5-original17/representative259.test.py; python3 tools/deploy/i5-original17/representative259.py ) >/workspace/results/fixture-projection.log 2>&1
+    ( set -e; test "$$(cat /workspace/results/deps.status)" = 0; node --test tools/deploy/i5-original17/fixture-projection.test.cjs tools/deploy/i5-original17/carrier-current-byte-composition.test.cjs; python3 tools/deploy/i5-original17/representative259.test.py; python3 tools/deploy/i5-original17/representative259.py ) >/workspace/results/fixture-projection.log 2>&1
     printf %s "$$?" >/workspace/results/fixture-projection.status; exit 0"""
     helper = r"""set +e
     ( set -e
