@@ -1350,3 +1350,16 @@ mongodbIndexMigrations:
 forensicsIntegration:
   callbackClientIdsByTenantJson: '{"gated-community":"n100-local-ai-gated-community"}'
   evidencePolicyBindingsJson: '{"gated-community":{"bucket":"veyviz-staging-forensics","policyId":"standard-30d","retentionDays":30,"bindingRef":"user-approved-forensics-upload-20261015"}}'
+
+# Existing Gateway public signer; SPKI SHA-256 ff9eedfdca7c442c4cf6f34622b8298ec4af2d9755770cf0c42ac46e368bd77d.
+streamTicket:
+  publicKeyPem: |
+    -----BEGIN PUBLIC KEY-----
+    MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtfW2a+23WtZ7+zWdUOMc
+    BF9w90bNSal2ektjzsKpbQvPkkHX1zC88bTt/1LEh0/mjklnHm9ML8AI0rDz/yHG
+    M+etMIm0e1EAT9soR58SGWH5Ny7XtO3MysJVGRbF+IGKukxPjBY/Fq10ekqqgc0a
+    GujE2rZpl7RVjxyFf/fKacnvU5Bnrehh3n7/KD6XN/J/rRvfEydJltqF/a2lsMSq
+    Nle/mdykQ81uNleFWbXZ5GWKcG5jReioBlr1YWGEZULU1DsDKKaaFmaO61aF6beU
+    Cx+KpjtBGkR+6iETuaNCblmhlNTJ7ajCs+3JogxNy+u3KRRMLEqx2tkFFBzyai2E
+    4wIDAQAB
+    -----END PUBLIC KEY-----

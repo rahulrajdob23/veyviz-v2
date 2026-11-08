@@ -1,0 +1,31 @@
+{
+  "scope": "offline Helm preparation only; no application execution, runtime mutation or qualification",
+  "jwksSha256": "d42af1b4eb094a974c1ef2b250912e833cc60f885b3327f20c9047950aa3682d",
+  "spkiSha256": "ff9eedfdca7c442c4cf6f34622b8298ec4af2d9755770cf0c42ac46e368bd77d",
+  "profiles": [
+    {
+      "profile": "default",
+      "renderSha256": "c580a942fa8d4b4c693b83eda5cbfb360e042d6010cfee98556ae56e0bc702fb",
+      "bytes": 948832,
+      "ownerTransportMatches": true,
+      "CSIFiles": true,
+      "publicKeyConfigMapMatchesAuthenticatedJWK": true,
+      "operatorRealmConfigMapRef": true,
+      "exactIngressPolicies": 5,
+      "retentionEnabled": false,
+      "storageBindingsCount": 0
+    },
+    {
+      "profile": "cost-cell",
+      "renderSha256": "4d617f6c495ded69b7913e7a2f0b34f5838b34affca76deaa6b5d097dc09c45d",
+      "bytes": 961116,
+      "ownerTransportMatches": true,
+      "CSIFiles": true,
+      "publicKeyConfigMapMatchesAuthenticatedJWK": true,
+      "operatorRealmConfigMapRef": true,
+      "exactIngressPolicies": 5,
+      "retentionEnabled": false,
+      "storageBindingsCount": 0
+    }
+  ]
+}

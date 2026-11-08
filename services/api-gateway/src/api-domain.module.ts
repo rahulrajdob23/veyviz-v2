@@ -1,3 +1,5 @@
+import { HistoricalDeviceSessionsController } from './api/recordings/historical/historical-device-sessions.controller';
+import { HistoricalDeviceSessionsService } from './api/recordings/historical/historical-device-sessions.service';
 import { GatewayRecordingCatalogController } from './api/recordings/catalog/recording-catalog.controller';
 import { GatewayRecordingCatalogService } from './api/recordings/catalog/recording-catalog.service';
 import { HistoricalSessionsController } from './api/recordings/historical/historical-sessions.controller';
@@ -317,8 +319,8 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
 };
 
 const RECORDINGS_BUNDLE: RouteBundle = {
-  controllers: [RecordingsController, GatewayRecordingCatalogController, HistoricalSessionsController, MediaController],
-  providers: [RecordingsService, GatewayRecordingCatalogService, HistoricalSessionsService, MediaService, StorageService, RtspAuthService],
+  controllers: [RecordingsController, GatewayRecordingCatalogController, HistoricalSessionsController, HistoricalDeviceSessionsController, MediaController],
+  providers: [RecordingsService, GatewayRecordingCatalogService, HistoricalSessionsService, HistoricalDeviceSessionsService, MediaService, StorageService, RtspAuthService],
 };
 
 const WATCHLIST_BUNDLE: RouteBundle = {

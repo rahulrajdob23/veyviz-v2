@@ -942,6 +942,10 @@ const payloadSchemas = {
   [RECORDING_CATALOG_COMMANDS.alertClips]: CatalogSourceRequestSchema,
   [RECORDING_CATALOG_COMMANDS.alertRead]: CatalogAlertReadRequestSchema,
   [RECORDING_CATALOG_COMMANDS.alertEvents]: CatalogAlertEventsRequestSchema,
+  ['tenancy.tenant.recording_write_authorize']: z.object({
+    tenantId: z.literal('platform'), targetTenantId: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
+    internalToken: z.string().min(1).max(8192),
+  }).strict(),
   ['tenancy.tenant.purge_authorize_owner']: z.object({
     tenantId: z.literal('platform'), targetTenantId: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
     purgeId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/), owner: z.literal('recordings'),

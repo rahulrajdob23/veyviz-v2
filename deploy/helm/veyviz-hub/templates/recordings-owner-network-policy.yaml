@@ -1,0 +1,39 @@
+{{- if and .Values.runtimeBundle.enabled (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "recordings")) "true") }}
+{{- $root := . }}
+{{- $owners := list
+  (dict "name" "alerts" "service" "alerts-service" "pack" "alerts" "port" 7001 "enabled" true)
+  (dict "name" "iam" "service" "iam-service" "pack" "platform-core" "port" 7013 "enabled" true)
+  (dict "name" "device-identity" "service" "device-identity-service" "pack" "platform-core" "port" 7012 "enabled" true)
+  (dict "name" "topology" "service" "topology-service" "pack" "platform-core" "port" 7001 "enabled" true)
+  (dict "name" "tenancy" "service" "tenancy-service" "pack" "platform-core" "port" 7015 "enabled" (.Values.tenancy.enabled | default false))
+}}
+{{- range $owner := $owners }}
+{{- if and $owner.enabled (eq (include "veyviz-hub.servicePackEnabled" (dict "root" $root "servicePack" $owner.pack)) "true") }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: recordings-owner-read-{{ $owner.name }}
+  labels:
+    {{- include "veyviz-hub.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: network-policy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $owner.service }}
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/service-pack: {{ $owner.pack }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: recordings-service
+              app.kubernetes.io/part-of: veyviz-hub
+              veyviz.io/service-pack: recordings
+      ports:
+        - port: {{ $owner.port }}
+          protocol: TCP
+{{- end }}
+{{- end }}
+{{- end }}

@@ -1,7 +1,9 @@
+import { RecordingContentInternalHttpController } from '../domains/recordings/recording-content-internal-http.controller';
+import { EnrolledHistoricalSourceAdapter } from '../historical/enrolled-historical-source.adapter';
 import { RecordingCatalogService } from '../catalog/recording-catalog.service';
 import { AlertsCatalogClient } from '../catalog/alerts-catalog.client';
 import { HistoricalSessionStore } from '../historical/historical-session.store';
-import { HistoricalSessionService } from '../historical/historical-session.service';
+import { HistoricalSessionService, HISTORICAL_SOURCE_AUTHORITY, HISTORICAL_READER_CONTROL } from '../historical/historical-session.service';
 import { HistoricalSessionWorker } from '../historical/historical-session.worker';
 import { RecordingCleanupAuthorizer } from '../retention/recording-cleanup-authorizer.service';
 import { RecordingHumanActionVerifier } from '../retention/recording-human-action-verifier.service';
@@ -34,6 +36,7 @@ import {
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    RecordingContentInternalHttpController,
     RecordingCatalogController,
     HistoricalSessionController,
     RecordingRetentionController,
@@ -45,6 +48,9 @@ import {
     RecordingExportInternalHttpController,
   ],
   providers: [
+    EnrolledHistoricalSourceAdapter,
+    { provide: HISTORICAL_SOURCE_AUTHORITY, useExisting: EnrolledHistoricalSourceAdapter },
+    { provide: HISTORICAL_READER_CONTROL, useExisting: EnrolledHistoricalSourceAdapter },
     RecordingCatalogService,
     AlertsCatalogClient,
     HistoricalSessionStore,

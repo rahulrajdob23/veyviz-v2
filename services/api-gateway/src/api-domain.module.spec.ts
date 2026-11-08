@@ -141,13 +141,14 @@ describe('ApiDomainModule route wiring', () => {
     const providerNames = bundle.providers.map((provider) => provider.name);
 
     expect(controllerNames).toEqual(
-      expect.arrayContaining(['RecordingsController', 'GatewayRecordingCatalogController', 'HistoricalSessionsController', 'MediaController']),
+      expect.arrayContaining(['RecordingsController', 'GatewayRecordingCatalogController', 'HistoricalSessionsController', 'HistoricalDeviceSessionsController', 'MediaController']),
     );
     expect(providerNames).toEqual(
       expect.arrayContaining([
         'RecordingsService',
         'GatewayRecordingCatalogService',
         'HistoricalSessionsService',
+        'HistoricalDeviceSessionsService',
         'RtspAuthService',
         'MediaService',
         'StorageService',

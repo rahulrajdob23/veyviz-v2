@@ -1155,6 +1155,7 @@ data:
   REPORTS_SERVICE_HOST: reports-service
   REPORTS_SERVICE_PORT: '7001'
   REPORTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-service-tls-enabled") | quote }}
+  RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default "veyviz-hub" | quote }}
   RTSP_PUBLISH_BASE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "rtsp-publish-base") | quote }}
   RTSP_PUBLISH_PUBLIC_BASE: {{ include "veyviz-hub.machineIngressRtspPublicBase" . | quote }}
   RUNTIME_CONFIG_OWNER_BASE_URL: http://runtime-config-controller:4012
@@ -1841,12 +1842,31 @@ metadata:
 apiVersion: v1
 data:
   CONFIG_PROFILE: recordings
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
+  DEVICE_IDENTITY_SERVICE_HOST: device-identity-service
+  DEVICE_IDENTITY_SERVICE_PORT: '7012'
+  DEVICE_IDENTITY_SERVICE_TLS_ENABLED: 'true'
+  IAM_SERVICE_HOST: iam-service
+  IAM_SERVICE_PORT: '7013'
+  IAM_SERVICE_TLS_ENABLED: 'true'
+  TENANCY_SERVICE_HOST: tenancy-service
+  TENANCY_SERVICE_PORT: '7015'
+  TENANCY_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "internal-service-tls-enabled") | quote }}
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: '7001'
+  TOPOLOGY_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-service-tls-enabled") | quote }}
+  RECORDINGS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.recordingsStorageBindings | default list) | quote }}
+  RECORDING_RETENTION_WORKER_ENABLED: {{ ternary "true" "false" (.Values.recordingRetentionWorkerEnabled | default false) | quote }}
+  RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default "veyviz-hub" | quote }}
   GCS_PROJECT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-project-id") | quote }}
   GCS_PUBLIC_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-public-base-url") | quote }}
   GCS_PUBLIC_READ: 'false'
   GCS_RECORDINGS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-gcs-bucket") | quote }}
   GCS_RECORDINGS_PREFIX: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-or-cell-recordings-prefix") | quote }}
   GCS_SIGNED_URL_TTL_SEC: '300'
+  INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
   INTERNAL_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "internal-service-tls-enabled") | quote }}
   MONGO_ENDPOINT_REF: recordings-mongodb
@@ -7967,6 +7987,7 @@ spec:
 {{- if include "veyviz-hub.i5Admission" . }}
         checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
 {{- end }}
+        checksum.veyviz.com/stream-ticket-issuer: {{ .Values.streamTicket.issuer | default "veyviz-hub" | sha256sum | quote }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
 {{- if .Values.dashboardRuntime }}
         checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "api-gateway-core") }}'
@@ -9915,6 +9936,7 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        checksum.veyviz.com/recording-actions: {{ printf "%s\n%s\n%s\n%v\n" (.Values.streamTicket.issuer | default "veyviz-hub") (.Values.streamTicket.publicKeyPem | default "") (toJson (.Values.recordingsStorageBindings | default list)) (.Values.recordingRetentionWorkerEnabled | default false) | sha256sum | quote }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-recordings-service-config: sha256:e34c3fa18031beb3180e0f48a88c70a9d51983ca342f5632043f0f6df60eddcf
@@ -9934,6 +9956,18 @@ spec:
         - env:
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
+            - name: ALERTS_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/ALERTS_INTERNAL_SERVICE_TOKEN
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+            - name: RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM
+              valueFrom:
+                configMapKeyRef:
+                  key: publicKeyPem
+                  name: stream-ticket-verification
+                  optional: true
             - name: RECORDINGS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
           envFrom:
@@ -10575,6 +10609,7 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/gke-e2-standard-2-cost-cell.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        checksum.veyviz.com/operator-realm: {{ .Values.platformOperator.realm | default "" | sha256sum | quote }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-tenancy-config: sha256:aff8ce641d0567dd6d3db004b7bc3b7a01e4c48e0e8a3a414f85a238c9c0fea3
@@ -10600,6 +10635,12 @@ spec:
             - name: MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED
               value: {{ ternary "true" "false" (.Values.mobileApi.nativeCredentialLoginEnabled | default false) | quote }}
             {{ end }}
+            - name: PLATFORM_OPERATOR_REALM
+              valueFrom:
+                configMapKeyRef:
+                  key: realm
+                  name: platform-operator-realm
+                  optional: true
             - name: TENANCY_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: INTERNAL_SERVICE_TOKEN_FILE
@@ -14082,6 +14123,12 @@ spec:
         path: "INTERNAL_SERVICE_TOKEN"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-recordings-mongo-uri/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "MONGO_URI"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-iam-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "IAM_INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "ALERTS_INTERNAL_SERVICE_TOKEN"
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN"
   provider: gke
 {{- end }}
 ---

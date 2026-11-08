@@ -1,3 +1,4 @@
+import { HistoricalSourceEntity, HistoricalSourceSchema } from '../historical/historical-source.model';
 import { HistoricalSessionEntity, HistoricalSessionSchema } from '../historical/historical-session.model';
 import { RecordingDeletionIntentEntity, RecordingDeletionIntentSchema } from '../models/recording-deletion-intent.model';
 import { RecordingRetentionPolicyEntity, RecordingRetentionPolicySchema } from '../models/recording-retention-policy.model';
@@ -12,6 +13,7 @@ import {
 } from '../models/recording-export-job.model';
 
 const MODEL_DEFINITIONS = [
+  { name: HistoricalSourceEntity.name, schema: HistoricalSourceSchema },
   { name: HistoricalSessionEntity.name, schema: HistoricalSessionSchema },
   { name: RecordingDeletionIntentEntity.name, schema: RecordingDeletionIntentSchema },
   { name: RecordingRetentionPolicyEntity.name, schema: RecordingRetentionPolicySchema },

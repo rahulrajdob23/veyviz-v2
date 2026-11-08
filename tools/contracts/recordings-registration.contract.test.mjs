@@ -36,3 +36,12 @@ test('purge owner admission is platform scoped and binds the exact target and ow
     assert.throws(() => parseApiGatewayCommandPayload(command, { ...payload, ...patch }));
   }
 });
+
+test('recording writes require fresh platform-scoped tenant lifecycle authority', () => {
+  const command = 'tenancy.tenant.recording_write_authorize';
+  const payload = { tenantId: 'platform', targetTenantId: 'tenant-a', internalToken: 'internal' };
+  assert.deepEqual(parseApiGatewayCommandPayload(command, payload), payload);
+  for (const patch of [{ tenantId: 'tenant-a' }, { targetTenantId: 'tenant-a-' }, { lifecycleState: 'ACTIVE' }, { principalId: 'forged' }]) {
+    assert.throws(() => parseApiGatewayCommandPayload(command, { ...payload, ...patch }));
+  }
+});
