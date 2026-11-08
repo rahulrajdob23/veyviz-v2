@@ -34,6 +34,7 @@ import {NotificationDecisionsService} from '../notification-decisions.service';
 import {NotificationActionableAuthority} from '../notification-actionable-authority';
 import {actionableReference,occurrenceId,occurrencePolicyId,type SourceActionableReference,type Trigger} from '../notification-decisions.contract';
 import {MongoNotificationSourceOwner} from './notification-source-owner';
+import {CATALOG_EVENT_BINDING_KIND,validCatalogEventBinding} from './catalog-event-binding';
 import {NotificationService} from '../../notification.service';
 import {MongoSourceOnlyCut} from './notification-source-only-cut';
 import {sourceControlPolicyId,SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND,SOURCE_CAPTURE_KIND,SOURCE_FACT_KIND,SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,SourceFactRecordSchema,SourceDrainReceiptSchema,PendingSourceControlSchema} from './notification-source-owner.contract';
@@ -96,6 +97,57 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   },30000);
   beforeEach(async()=>{for(const model of Object.values(connection.models))await model.deleteMany({});});
   afterAll(async()=>{if(connection){try{if(connection.name!==dbName||!/^i4_source_[a-f0-9]{32}$/.test(dbName))throw new Error('Foreign fixture cleanup refused');await connection.dropDatabase();}finally{await connection.close();}}});
+
+  it('pins the raw catalog revision on only the new exact-type fact and preserves it on replay or label rename',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);
+    await types.create({tenantId,id:'custom-id',key:'custom',label:'Old name',category:'operational',enabled:true,scope:{cameraIds:[cameraId]}});
+    const selection=await new AlertTypesService(types as never).resolveCatalogSelection(tenantId,'custom',{cameraId,siteId:'site-a'});
+    if(!selection)throw new Error('missing fixture catalog selection');
+    await types.updateOne({tenantId,key:'custom'},{$set:{label:'New name'}});
+    const result=await transact(async session=>{await seed(session,'event-custom',true,false,owner,'custom');
+      await alerts().updateOne({tenantId,id:'event-custom'},{$set:{siteId:'site-a','payload.aiRule':{alertTypeKey:'custom'}}},{session});
+      return owner.captureInSession(session,{tenantId,eventId:'event-custom',incidentId,groupOpened:true},{eligible:true,selection});});
+    if(result.status!=='captured')throw new Error('fixture capture unavailable');
+    const bindings=await records().find({tenantId,kind:CATALOG_EVENT_BINDING_KIND}).lean().exec();expect(bindings).toHaveLength(1);
+    const exact=result.facts.find(fact=>fact.edge==='exact_type')!;
+    const saved=await records().findOne({tenantId,kind:SOURCE_FACT_KIND,key:exact.id}).lean().exec();
+    expect(validCatalogEventBinding(bindings[0].data,saved?.data,{tenantId,registryId:cameraId,siteId:'site-a',eventId:'event-custom',incidentId,typeKey:'custom',category:'operational',sourceRevision:exact.sourceRevision,occurredAt:exact.occurredAt,severity:exact.severity})).toBe(true);
+    await transact(session=>owner.captureInSession(session,{tenantId,eventId:'event-custom',incidentId,groupOpened:true},{eligible:true,selection}));
+    expect(await records().findOne({tenantId,kind:CATALOG_EVENT_BINDING_KIND,key:exact.id}).lean().exec()).toEqual(bindings[0]);
+    const group=result.facts.find(fact=>fact.edge==='group_open')!;
+    expect(await records().findOne({tenantId,kind:CATALOG_EVENT_BINDING_KIND,key:group.id}).lean().exec()).toBeNull();
+    await records().updateOne({tenantId,kind:CATALOG_EVENT_BINDING_KIND,key:exact.id},{$set:{'data.digest':'f'.repeat(64)}});
+    await expect(transact(session=>owner.captureInSession(session,{tenantId,eventId:'event-custom',incidentId,groupOpened:true},{eligible:true,selection}))).rejects.toThrow();
+  });
+
+  it('rolls back a new alert and journal if the selected catalog semantics change before capture',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);
+    await types.create({tenantId,id:'custom-id',key:'custom',label:'Custom',category:'operational',enabled:true});
+    const selection=await new AlertTypesService(types as never).resolveCatalogSelection(tenantId,'custom',{cameraId,siteId:'site-a'});
+    if(!selection)throw new Error('missing fixture catalog selection');
+    await types.updateOne({tenantId,key:'custom'},{$set:{enabled:false}});
+    await expect(transact(async session=>{await seed(session,'event-custom',true,false,owner,'custom');
+      await alerts().updateOne({tenantId,id:'event-custom'},{$set:{siteId:'site-a'}},{session});
+      return owner.captureInSession(session,{tenantId,eventId:'event-custom',incidentId,groupOpened:true},{eligible:true,selection});})).rejects.toThrow();
+    expect(await alerts().countDocuments({tenantId,id:'event-custom'})).toBe(0);
+    expect(await journals().countDocuments({tenantId,sourceEventId:'event-custom'})).toBe(0);
+    expect(await records().countDocuments({tenantId,kind:CATALOG_EVENT_BINDING_KIND})).toBe(0);
+  });
+
+  it('never grafts a new binding onto an already retained source fact',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);
+    await types.create({tenantId,id:'custom-id',key:'custom',label:'Custom',category:'operational',enabled:true});
+    const selection=await new AlertTypesService(types as never).resolveCatalogSelection(tenantId,'custom',{cameraId,siteId:'site-a'});
+    if(!selection)throw new Error('missing fixture catalog selection');
+    await transact(async session=>{await seed(session,'event-custom',true,false,owner,'custom');
+      await alerts().updateOne({tenantId,id:'event-custom'},{$set:{siteId:'site-a'}},{session});
+      return owner.captureInSession(session,{tenantId,eventId:'event-custom',incidentId,groupOpened:true});});
+    await transact(session=>owner.captureInSession(session,{tenantId,eventId:'event-custom',incidentId,groupOpened:true},{eligible:true,selection}));
+    expect(await records().countDocuments({tenantId,kind:CATALOG_EVENT_BINDING_KIND})).toBe(0);
+  });
 
   it.each(['missing','inactive','wrong-ack'])('keeps %s cutover at zero new metadata without seeding control or changing legacy alert persistence',async variant=>{
     if(variant!=='missing')await install(variant==='inactive'?{status:'inactive'}:{newAcknowledgedGeneration:6});

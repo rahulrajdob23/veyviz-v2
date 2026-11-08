@@ -143,6 +143,34 @@ describe('AppService.create re-drives notification for an already-stored alert',
     process.env.NODE_ENV = 'test';
   });
 
+  it('rejects conflicting external AI-rule catalog mappings before an alert is written', async () => {
+    const f = buildService({ findOneResults: [null] });
+    await expect(f.service.create({ ...(dto() as any), type:'custom', alertTypeKey:'custom',
+      payload:{aiRule:{alertTypeKey:'different'}} }, 'tenant-a', undefined, 'external'))
+      .rejects.toThrow('Alert type does not match the saved AI rule mapping');
+    expect(f.saved).toHaveLength(0);
+    expect(f.dailyUpdateOne).not.toHaveBeenCalled();
+  });
+
+  it('passes the selected raw revision for a camera-admitted external custom event with matching AI metadata', async () => {
+    const session={withTransaction:jest.fn(async(operation:()=>Promise<unknown>)=>operation())};
+    const connection={transaction:jest.fn(async(operation:(session:unknown)=>Promise<unknown>)=>session.withTransaction(()=>operation(session)))};
+    const f=buildService({findOneResults:[null],connection,camera:{siteId:'site-a'}});
+    const selection={definition:{tenantId:'tenant-a',key:'custom',label:'Custom',category:'operational',defaultSeverity:'high'},
+      revision:'a'.repeat(64),context:{cameraId:'cam-1',siteId:'site-a'}};
+    const resolveCatalogSelection=jest.fn().mockResolvedValue(selection);
+    Object.assign(f.alertTypes,{resolveCatalogSelection});
+    const capture={captureInSession:jest.fn().mockResolvedValue({status:'captured',trigger:{kind:'fixture'}}),process:jest.fn().mockResolvedValue(undefined)};
+    (f.service as any).notificationSourceCapture=capture;
+    jest.spyOn(f.service as any,'linkAlertToIncident').mockResolvedValue({id:'incident',groupOpened:true,shouldNotify:false});
+    const input={...(dto() as any),type:'custom',alertTypeKey:'custom',payload:{aiRule:{alertTypeKey:'custom'}}};
+    const preflight=await f.service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64));
+    await f.service.create(input,'tenant-a',undefined,'external',undefined,{...preflight,principalType:'client',principalId:'client-a'});
+    expect(resolveCatalogSelection).toHaveBeenCalledWith('tenant-a','custom',{cameraId:'cam-1',siteId:'site-a'});
+    expect(capture.captureInSession).toHaveBeenCalledWith(session,expect.objectContaining({tenantId:'tenant-a',eventId:'alert-1',incidentId:'incident'}),{eligible:true,selection});
+    expect(f.saved[0].type).toBe('custom');expect(f.saved[0].category).toBe('operational');
+  });
+
   it('persists registry camera names before producer names and never writes floor/zone IDs as names', async () => {
     const f = buildService({ findOneResults: [null], camera: { name: 'Authoritative entrance', floorLabel: 'floor-internal-id', zoneLabel: 'zone-internal-id' } });
     await f.service.create({ ...(dto() as any), cameraName: 'Producer spoof', payload: { floorName: 'producer-floor', zoneName: 'geometry-internal-id' } }, 'tenant-a');

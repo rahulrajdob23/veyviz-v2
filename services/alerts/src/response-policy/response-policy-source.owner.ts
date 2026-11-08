@@ -11,6 +11,7 @@ import {ConflictException,ForbiddenException} from '@nestjs/common';
 import type {Connection,Model,ClientSession} from 'mongoose';
 import {PolicySourceApprovalSchema,PolicySourceSaveRequestSchema,PolicySourceChoicesRequestSchema,PolicySourceManageRequestSchema,PolicySourceManageResultSchema,type PolicySourceApproval} from '@veyviz/contracts/dist/response-policy-source-approval-v1';
 import {scoreAlertTypeScope,selectAlertTypeForScope} from '@veyviz/shared/dist/domain/alert-type-scope';
+import {typeSemanticRevision} from './alert-type-catalog-selection';
 import {AlertTypeEntity} from '../models/alert-type.model';
 import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,policyCatalogFenceScope,type ResponsePolicyRecord} from './response-policy.store';
@@ -33,9 +34,6 @@ const partition=(tenantId:string)=>`i3-source-approval:${policyHash(tenantId)}`;
 const validTypeScope=(scope:AlertTypeEntity['scope'])=>scope===undefined||!!scope&&typeof scope==='object'&&!Array.isArray(scope)&&
   Object.entries(scope).every(([key,value])=>['siteIds','agentIds','floorIds','zoneIds','cameraIds'].includes(key)&&
     Array.isArray(value)&&value.every(item=>ref.safeParse(item).success));
-const typeSemanticRevision=(type:AlertTypeEntity)=>policyHash({id:type.id,key:type.key,category:type.category,
-  thresholds:type.thresholds,defaultSeverity:type.defaultSeverity,isDefault:type.isDefault,scope:type.scope,schedule:type.schedule,
-  alertTags:type.alertTags,enabled:type.enabled,notifications:type.notifications,policyOwner:type.policyOwner});
 export class ResponsePolicySourceOwner {
   private visitRuntime?:NotificationRuntime;
   private readonly watchlistPreflights=new WeakMap<object,WatchlistPreflight>();

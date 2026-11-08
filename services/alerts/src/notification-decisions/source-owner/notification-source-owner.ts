@@ -17,6 +17,8 @@ import {ruleEpisodeHash} from '../../dto/rule-episode.dto';
 import {touchActiveAlertsTenant} from '../alerts-tenant-fence';
 import {snapshotPolicyCandidatesInSession,PolicyCandidateSnapshotSchema,type PolicyCandidateSnapshot} from './notification-policy-manifest';
 import {isTestReplay} from '@veyviz/shared/dist/domain/operator-presentation';
+import {selectUniqueCatalogType,typeSemanticRevision,CatalogSelectionContextSchema} from '../../response-policy/alert-type-catalog-selection';
+import {catalogEventBinding,validCatalogEventBinding,CATALOG_EVENT_BINDING_KIND,type CatalogCaptureSelection} from './catalog-event-binding';
 import {alertEventSchema} from '@veyviz/shared/dist/schemas/alert';
 import type {NotificationDecisionsService} from '../notification-decisions.service';
 import type {SourceActionableOwner} from '../notification-actionable-authority';
@@ -56,7 +58,7 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
     this.journal=connection.model<AlertsIncidentJournalEntity>(AlertsIncidentJournalEntity.name);
   }
 
-  async captureInSession(session:ClientSession,raw:SourceCaptureInput){
+  async captureInSession(session:ClientSession,raw:SourceCaptureInput,catalog?:CatalogCaptureSelection){
     const input=SourceCaptureInputSchema.parse(raw);
     // The pinned MongoDB driver retains the creating client; reject before any owner write.
     if(!session.inTransaction()||Reflect.get(session,'client')!==this.connection.getClient())throw unavailable();
@@ -93,6 +95,26 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
     if(!incident)throw unavailable();
     const causalActionId=sourceCausalActionId(input.tenantId,alert.cameraId,input.eventId),scope=this.partition(input.tenantId);
     const prior=await this.records.findOne({...scope,kind:SOURCE_CAPTURE_KIND,key:causalActionId}).session(session).lean().exec();
+    const exactId=sourceFactId(input.tenantId,alert.cameraId,input.eventId,'exact_type');
+    const oldFact=await this.records.findOne({...scope,kind:SOURCE_FACT_KIND,key:exactId}).session(session).lean().exec();
+    const oldBinding=await this.records.findOne({...scope,kind:CATALOG_EVENT_BINDING_KIND,key:exactId}).session(session).lean().exec();
+    if(!prior&&(oldFact||oldBinding)||prior&&!oldFact)throw unavailable();
+    const anchor={tenantId:input.tenantId,registryId:alert.cameraId,siteId:alert.siteId??'',eventId:input.eventId,
+      agentId:alert.agentId,floorId:alert.floorId,zoneId:alert.zoneId,incidentId:input.incidentId,typeKey:alert.type,
+      category:alert.category??'',sourceRevision:alert.incidentJournalRevision!,occurredAt:alert.ts,severity:alert.severity};
+    if(prior&&oldBinding&&(!oldFact||!validCatalogEventBinding(oldBinding.data,oldFact.data,anchor)))throw unavailable();
+    let selectedCatalog:NonNullable<CatalogCaptureSelection['selection']>|undefined;
+    if(!prior&&catalog?.eligible){
+      const selection=catalog.selection;
+      if(!selection||!CatalogSelectionContextSchema.safeParse(selection.context).success||!legacySourceApplicable(alert)||
+        alert.ruleEpisodeOperation||isTestReplay(alert)||alert.cameraId!==selection.context.cameraId||alert.siteId!==selection.context.siteId||
+        alert.type!==selection.definition.key||alert.category!==selection.definition.category||selection.definition.tenantId!==input.tenantId||
+        (['agentId','zoneId','floorId'] as const).some(key=>alert[key]!==selection.context[key]))throw unavailable();
+      const rows=await this.types.find({tenantId:input.tenantId,key:selection.definition.key}).session(session).limit(1001).maxTimeMS(3000).lean().exec();
+      const current=selectUniqueCatalogType(rows,input.tenantId,selection.definition.key,selection.context);
+      if(!current||typeSemanticRevision(current)!==selection.revision)throw unavailable();
+      selectedCatalog=selection;
+    }
     if(!prior&&input.groupOpened&&(incident.detectionCount!==1||incident.firstSeenAt!==alert.ts||incident.sourceEventIds[0]!==input.eventId))throw unavailable();
     const routing=await this.routing.readVersioned(input.tenantId);
     if(!routing||!await this.routing.assertVersionInSession(session,routing)||!await this.fenceControl(session,input.tenantId,control))throw unavailable();
@@ -118,6 +140,16 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
     for(const fact of facts){
       const record=SourceFactRecordSchema.parse({version:1,fact,factHash:ruleEpisodeHash(fact),cutover});
       await this.append(session,input.tenantId,SOURCE_FACT_KIND,fact.id,record);
+      if(selectedCatalog&&fact.edge==='exact_type'){
+        const selectionContext=selectedCatalog.context;
+        const binding=catalogEventBinding({version:1,tenantId:input.tenantId,registryId:alert.cameraId,siteId:selectionContext.siteId,
+          eventId:input.eventId,incidentId:input.incidentId,sourceFactId:fact.id,sourceFactHash:record.factHash,
+          catalogKey:selectedCatalog.definition.key,catalogSemanticRevision:selectedCatalog.revision,
+          domainClass:selectedCatalog.definition.category==='operational'?'operational':'security',selectionContext,
+          selectionContextHash:ruleEpisodeHash(selectionContext)});
+        if(!validCatalogEventBinding(binding,record,anchor))throw unavailable();
+        await this.records.create([{...scope,kind:CATALOG_EVENT_BINDING_KIND,key:fact.id,data:binding}],{session,ordered:true});
+      }
       await this.decisions.captureInSession(session,fact,trigger);
     }
     const completion=SourceProducerCompletionSchema.parse({version:1,producer:'source',tenantId:input.tenantId,causalActionId,

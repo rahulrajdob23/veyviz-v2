@@ -42,6 +42,8 @@ import {
 } from '@veyviz/shared/dist/schemas/alert';
 import { displayResourceName, isTestReplay, resolveAlertDisplayLabel } from '@veyviz/shared/dist/domain/operator-presentation';
 import { selectAlertTypeForScope } from '@veyviz/shared/dist/domain/alert-type-scope';
+import type {CatalogCaptureSelection} from './notification-decisions/source-owner/catalog-event-binding';
+import {CatalogSelectionContextSchema,eligibleCatalogEvent} from './response-policy/alert-type-catalog-selection';
 import {
   DRAWING_PRESENTATION_BATCH_LIMIT, DRAWING_PRESENTATION_LIST,
   DrawingPresentationRequestSchema, DrawingPresentationResponseSchema,
@@ -613,7 +615,7 @@ export class AppService {
     private readonly notificationSourceCapture?: {
       captureInSession(session: ClientSession, input: {
         tenantId: string; eventId: string; incidentId: string; groupOpened: boolean;
-      }): Promise<{status:'captured';trigger:unknown}|{status:'legacy';admissionEventId?:string}|{status:'held';reason:string}>;
+      }, catalog?:CatalogCaptureSelection): Promise<{status:'captured';trigger:unknown}|{status:'legacy';admissionEventId?:string}|{status:'held';reason:string}>;
       captureUnlinkedInSession(session:ClientSession,input:{tenantId:string;eventId:string}):Promise<{status:'legacy';admissionEventId:string}>;
       classifyReplay(tenantId:string,eventId:string,registryId:string):Promise<{status:'captured';trigger:unknown}|{status:'legacy'}|{status:'unavailable'}>;
       process(trigger:unknown):Promise<unknown>;
@@ -1419,6 +1421,18 @@ export class AppService {
       normalizedType,
       context,
     );
+    const ordinaryCatalogEvent=eligibleCatalogEvent({source,cameraAdmitted:!!cameraAdmission,canonical:!!canonical,health:!!healthAdmission,
+      watchlistId:normalizedWatchlistId,type:normalizedType,payload});
+    let catalogCapture:CatalogCaptureSelection|undefined;
+    if(ordinaryCatalogEvent){
+      const authoritative={cameraId:resolvedCameraId,siteId:cameraSiteId,agentId:cameraAgentId,
+        zoneId:cameraZoneId,floorId:normalizeId(cameraDoc.floorLabel)??cameraAgentId};
+      const parsed=CatalogSelectionContextSchema.safeParse(authoritative);
+      const matches=parsed.success&&(['cameraId','siteId','agentId','zoneId','floorId'] as const).every(key=>context[key]===parsed.data[key]);
+      const selection=matches&&parsed.success?await this.alertTypes.resolveCatalogSelection(tenantId,normalizedType,parsed.data):null;
+      catalogCapture={eligible:true,selection};
+      if(selection)alertType=selection.definition;
+    }
     if (!alertType) {
       if (normalizedWatchlistId && BUILT_IN_ALERT_TYPES.has(normalizedType)) {
         return this.suppressAlert({
@@ -1707,7 +1721,7 @@ export class AppService {
         );
         const source=this.notificationSourceCapture?(linked?await this.notificationSourceCapture.captureInSession(session!, {
           tenantId,eventId:alertId,incidentId:linked.id,groupOpened:linked.groupOpened===true,
-        }):await this.notificationSourceCapture.captureUnlinkedInSession(session!,{tenantId,eventId:alertId})):undefined;
+        },catalogCapture):await this.notificationSourceCapture.captureUnlinkedInSession(session!,{tenantId,eventId:alertId})):undefined;
         if (healthAdmission && source?.status !== 'captured')
           throw new ServiceUnavailableException('health_source_capture_unavailable');
         if(source?.status==='held'&&source.reason!=='notification_test_replay'&&source.reason!=='notification_historical_count_projection')
