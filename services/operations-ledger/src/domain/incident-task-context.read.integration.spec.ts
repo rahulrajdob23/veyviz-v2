@@ -97,7 +97,8 @@ const latch = () => { let release!: () => void; const promise = new Promise<void
   });
   it('observes purge committed before the held reader fence acquisition', async () => {
     hold = { entered: latch(), release: latch() }; const pending = read(); await hold.entered.promise;
-    await fences.collection.updateOne({ _id: 'tenant' }, { $set: { purgedAt: new Date('2026-11-08T00:00:00Z') } });
+    await connection.db!.collection<OperationsAlertTriageTenantFenceEntity>(fences.collection.name)
+      .updateOne({ _id: 'tenant' }, { $set: { purgedAt: new Date('2026-11-08T00:00:00Z') } });
     hold.release.release(); await expect(pending).resolves.toBeNull();
     expect((await fences.findById('tenant').lean())?.version).toBe(1);
   }, 60000);
