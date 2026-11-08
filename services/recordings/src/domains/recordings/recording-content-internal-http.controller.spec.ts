@@ -1,7 +1,11 @@
 import { EventEmitter } from 'node:events';
 import { Readable, Writable } from 'node:stream';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
-import { PrivateObjectRangeError } from '../../services/storage.service';
+import { NotFoundException, type INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { PrivateObjectRangeError, StorageService } from '../../services/storage.service';
+import { RecordingsService } from '../../services/recordings.service';
 import { RecordingExportInternalHttpGuard } from '../recording-exports/recording-export-internal-http.controller';
 import { RecordingContentInternalHttpController } from './recording-content-internal-http.controller';
 
@@ -88,5 +92,39 @@ describe('RecordingContentInternalHttpController private owner boundary', () => 
       await expect(new RecordingContentInternalHttpController(recordings as never, storage as never).head('rec-A', f.request as never, f.response as never)).rejects.toMatchObject({ status: 404 });
       expect(storage.readStoredObjectMetadata).not.toHaveBeenCalled(); expect(storage.openStoredObjectRead).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe('Recording owner actual HEAD route dispatch', () => {
+  let app: INestApplication;
+  const environment = process.env;
+  const recordings = {
+    getMediaMetadata: jest.fn(async (_id: string, tenant: string, cameras: string[]) => {
+      if (tenant !== 'tenant-A' || !cameras.includes('resource-A')) throw new NotFoundException('Recording not found');
+      return { tenantId: 'tenant-A', cameraId: 'resource-A', objectKey: 'tenants/tenant-A/recordings/resource-A/rec-A.mp4', bucket: 'original-bucket' };
+    }), openOwnedMedia: jest.fn(),
+  };
+  const storage = { readStoredObjectMetadata: jest.fn(async () => ({ contentType: 'video/mp4', sizeBytes: 123 })), openStoredObjectRead: jest.fn(), createReadStream: jest.fn() };
+  beforeAll(async () => {
+    process.env = { ...environment, INTERNAL_SERVICE_TOKEN: 'unit-head-owner-token' }; delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const module = await Test.createTestingModule({ controllers: [RecordingContentInternalHttpController], providers: [RecordingExportInternalHttpGuard,
+      { provide: RecordingsService, useValue: recordings }, { provide: StorageService, useValue: storage }] }).compile();
+    app = module.createNestApplication(); await app.init();
+  });
+  beforeEach(() => jest.clearAllMocks());
+  afterAll(async () => { if (app) await app.close(); process.env = environment; });
+  it('dispatches HEAD before GET, returns native facts and never opens video', async () => {
+    const response = await request(app.getHttpServer()).head('/internal/recordings/rec-A/content')
+      .set('x-internal-token', 'unit-head-owner-token').set('x-veyviz-tenant-id', 'tenant-A').set('x-veyviz-camera-id', 'resource-A').expect(200);
+    expect(response.headers['content-length']).toBe('123'); expect(response.headers['accept-ranges']).toBe('bytes'); expect(response.text).toBeUndefined();
+    expect(recordings.openOwnedMedia).not.toHaveBeenCalled(); expect(storage.openStoredObjectRead).not.toHaveBeenCalled(); expect(storage.createReadStream).not.toHaveBeenCalled();
+    expect(storage.readStoredObjectMetadata).toHaveBeenCalledTimes(1);
+  });
+  it('enforces the actual HTTP token guard and current owner camera scope before provider metadata', async () => {
+    await request(app.getHttpServer()).head('/internal/recordings/rec-A/content').set('x-veyviz-tenant-id', 'tenant-A').set('x-veyviz-camera-id', 'resource-A').expect(403);
+    expect(recordings.getMediaMetadata).not.toHaveBeenCalled();
+    await request(app.getHttpServer()).head('/internal/recordings/rec-A/content').set('x-internal-token', 'unit-head-owner-token')
+      .set('x-veyviz-tenant-id', 'tenant-A').set('x-veyviz-camera-id', 'foreign-camera').expect(404);
+    expect(storage.readStoredObjectMetadata).not.toHaveBeenCalled(); expect(recordings.openOwnedMedia).not.toHaveBeenCalled();
   });
 });
