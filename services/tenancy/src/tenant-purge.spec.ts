@@ -554,6 +554,15 @@ test('a purge walks every owner service and lands the tenant in DELETED', async 
   assert.deepEqual(published?.allowlists.keycloakAllowedTenants, []);
 });
 
+test('the actual purge engine derives recording drain before source certificates, IAM and topology deletion', () => {
+  const ownerSteps = TENANT_PURGE_STEPS.filter(step => step.name.startsWith('purge-')).map(step => step.name);
+  const recordings = ownerSteps.indexOf('purge-recordings');
+  assert.ok(recordings >= 0);
+  for (const dependency of ['purge-device-identity', 'purge-iam', 'purge-topology', 'purge-alerts']) {
+    assert.ok(ownerSteps.indexOf(dependency) > recordings, `${dependency} must retain authority/source state until recording closure completes`);
+  }
+});
+
 // MUTATION PROOF (a failed service parks rather than skips): make the owner step swallow `ok: false`
 // and return an outcome instead of throwing, and this goes red on the lifecycle state — the tenant
 // reaches `DELETED` while a service that refused to delete anything is recorded as purged.
