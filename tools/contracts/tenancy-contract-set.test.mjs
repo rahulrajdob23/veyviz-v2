@@ -416,8 +416,10 @@ test('the platform permission block is exactly the pack 05 WI-1 key set', async 
     'platform.tenants.approve',
     'platform.tenants.suspend',
     'platform.tenants.delete',
-    // THE ONE KEY ON THIS LIST THAT IS NOT PACK 05 WI-1's, and it is listed as an addition rather
-    // than folded in silently. `platform.tenants.verify` gates the operator acceptance of a customer
+    // Physical purge is assignable only by an explicit grant; deletion-request authority does not include it.
+    'platform.tenants.purge',
+    // Further post-pack-05 additions remain listed explicitly rather than folded in silently.
+    // `platform.tenants.verify` gates the operator acceptance of a customer
     // whose provisioning verification could not be completed — the door out of `verify`'s park, which
     // on this cell held every customer ever created and which retry refuses by design. Pack 05
     // predates the saga having a verification step at all, so it could not have named it.
@@ -528,13 +530,11 @@ test('the platform permission block is exactly the pack 05 WI-1 key set', async 
 // names the same actor — so an operator cannot approve their own purge and no audit row is opened
 // for a request that was never authorised.
 //
-// IT ADDS NO PERMISSION KEY, which is why the platform-permission `deepEqual` above is untouched.
-// `platform.tenants.delete` gates both halves: a new key would need a catalogue entry, an IAM
-// canonical entry and a grant on the operator role, and until all three deployed nobody could purge
-// anything — including the customers already in `DELETION_REQUESTED` this command exists to finish.
+// Physical purge now requires the separate explicit-only platform.tenants.purge key. The
+// deletion-request key remains distinct, and bootstrap/default repair never grants physical purge.
 //
 // No other assertion in this file was relaxed to make any of these edits pass.
-test('tenancy owner commands are the declared twenty-four and are only ever owned by their service', async () => {
+test('tenancy owner commands match the declared lifecycle and owner-admission set and are only owned by their service', async () => {
   const tenancySource = await readRepoFile('libs/contracts/src/tenancy-commands.ts');
   const ownerBlock = sliceBetween(
     tenancySource,
@@ -560,6 +560,9 @@ test('tenancy owner commands are the declared twenty-four and are only ever owne
     // controller.
     'tenancy.entitlements.resolve',
     'tenancy.measurement-ai-plan.read-current.v1',
+    'tenancy.measurement-ai-plan.read-intent.v1',
+    'tenancy.measurement-ai-plan.release-hold.v1',
+    'tenancy.measurement-ai-plan.withdraw.v1',
     'tenancy.operation.get',
     'tenancy.operation.list',
     // Pack 03 step 2's operator approval. Platform-scope: the tenant it approves is named by `id`,
@@ -604,9 +607,12 @@ test('tenancy owner commands are the declared twenty-four and are only ever owne
     // The DEEP PURGE — the second half of a deletion, and the half that destroys data. It walks
     // TENANT_PURGE_COMMANDS one owner service at a time and lands the tenant in DELETED. A separate
     // command from delete because pack 06 requires a second-person approval and one command cannot
-    // carry two people's decisions; it shares platform.tenants.delete rather than adding a key,
-    // because the second person IS the distinct authorisation and needs no deploy to be true.
+    // carry two people's decisions. Physical purge also requires the explicit-only purge permission.
     'tenancy.tenant.purge',
+    // Fresh platform-scoped owner admission for the exact approved physical purge operation.
+    'tenancy.tenant.purge_authorize_owner',
+    // Fresh lifecycle admission before an owner allocates a recording writer or upload grant.
+    'tenancy.tenant.recording_write_authorize',
     // Pack 06 WI-3's two lifecycle writes. Platform-scope for the same reason `approve` is: the
     // tenant acted on is named by `id`, never by `tenantId`, so a customer tenant cannot suspend or
     // reactivate itself past PlatformCommandGuard. Both additionally require an operator assertion

@@ -33,6 +33,7 @@ const ADMIN_PERMISSIONS = [
   'alerts.stats.read',
   'alerts.types.configure',
   'recording.files.read',
+  'recording.retention.configure',
   'recording.signed_urls.export',
 ].sort();
 const VIEWER_PERMISSIONS = ['alerts.alerts.read', 'alerts.response_policies.read', 'alerts.stats.read', 'recording.files.read'];
@@ -1463,7 +1464,8 @@ describe('the derivation from the entitlement snapshot', () => {
     'iam.roles.delete',
     'iam.roles.write',
     'legal.acceptances.read',
-    'recording.files.delete',
+    // Retention configuration is a default management action; physical deletion remains explicit-only.
+    'recording.retention.configure',
     'topology.agents.delete',
     'topology.agents.write',
     // DEVICE ENROLMENT IS NOT HERE, and its absence is the assertion rather than an omission.

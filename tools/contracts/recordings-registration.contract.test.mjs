@@ -23,9 +23,21 @@ test('registered catalog commands apply their distinct strict schemas instead of
   }
 });
 
-test('historical, retention and delete registered commands reject a bare mesh envelope', () => {
-  for (const command of [...Object.values(RECORDING_HISTORICAL_COMMANDS), RECORDING_RETENTION_COMMAND, 'recordings.delete']) {
-    assert.throws(() => parseApiGatewayCommandPayload(command, { tenantId: 'tenant', internalToken: 'internal' }));
+test('actor and source historical commands, retention and delete reject a bare mesh envelope', () => {
+  const actorOrSourceCommands = Object.values(RECORDING_HISTORICAL_COMMANDS).filter(command => command !== RECORDING_HISTORICAL_COMMANDS.expire);
+  for (const command of [...actorOrSourceCommands, RECORDING_RETENTION_COMMAND, 'recordings.delete']) {
+    assert.throws(() => parseApiGatewayCommandPayload(command, { tenantId: 'tenant', internalToken: 'internal' }), command);
+  }
+});
+
+test('historical expiry uses a strict bounded owner-worker envelope with mandatory tenant and internal token', () => {
+  const command = RECORDING_HISTORICAL_COMMANDS.expire;
+  const payload = { tenantId: 'tenant', internalToken: 'internal' };
+  assert.deepEqual(parseApiGatewayCommandPayload(command, payload), { ...payload, limit: 20 });
+  assert.equal(parseApiGatewayCommandPayload(command, { ...payload, limit: 100 }).limit, 100);
+  for (const invalid of [{ internalToken: 'internal' }, { tenantId: 'tenant' }, { ...payload, internalToken: '' },
+    { ...payload, limit: 0 }, { ...payload, limit: 101 }, { ...payload, principalId: 'forged' }, { ...payload, rawStorageKey: 'private' }]) {
+    assert.throws(() => parseApiGatewayCommandPayload(command, invalid));
   }
 });
 
