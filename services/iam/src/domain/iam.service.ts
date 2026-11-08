@@ -1306,8 +1306,11 @@ export class IamService implements OnModuleInit {
       name,
       description: typeof input.description === 'string' ? input.description.trim() : undefined,
       builtIn: existingRole?.builtIn ?? false,
-      status:
-        typeof input.status === 'string' && input.status.trim() ? input.status.trim() : 'active',
+      // Defaults may preserve deliberate mappings, but may not reactivate their inactive role.
+      // Cosmetic manual edits also retain status; a fresh authorized status change is explicit.
+      status: options?.defaultGrant && existingRole && (existingRole.status ?? 'active') !== 'active'
+        ? existingRole.status
+        : typeof input.status === 'string' && input.status.trim() ? input.status.trim() : existingRole?.status ?? 'active',
       // Omitted, not written as undefined: Mongoose casts a plain update object to `$set`, and
       // `$set: { entitlementRevision: undefined }` would erase a stamp another path had placed.
       ...(entitlementRevision === undefined ? {} : { entitlementRevision }),
@@ -3008,6 +3011,11 @@ export class IamService implements OnModuleInit {
       .find({ tenantId, roleId: { $in: roleIds } }, { roleId: 1, permissionId: 1, explicitGrant: 1, _id: 0 })
       .lean()
       .exec()) as Array<{ roleId: string; permissionId: string; explicitGrant?: boolean }>;
+    const explicitRoleIds = [...new Set(mappingRows.filter(row => row.explicitGrant === true && isExplicitOnlyPermission(row.permissionId))
+      .map(row => row.roleId?.trim()).filter((id): id is string => Boolean(id)))];
+    const explicitRoles = explicitRoleIds.length ? await this.roleModel.find({ tenantId, id: { $in: explicitRoleIds } },
+      { id: 1, status: 1, builtIn: 1, _id: 0 }).lean().exec() as IamRoleEntity[] : [];
+    const activeExplicitRoles = new Set(explicitRoles.filter(role => !role.builtIn && (role.status ?? 'active') === 'active').map(role => role.id));
     const queryMs = elapsedDurationMs(startedAt);
 
     const permissionByRole = new Map<string, Set<string>>();
@@ -3016,7 +3024,7 @@ export class IamService implements OnModuleInit {
       const permission = row.permissionId?.trim().toLowerCase();
       if (!roleId || !permission) return;
       const explicit = explicitPermissionId(permission);
-      if (explicit && (row.explicitGrant !== true || permission !== explicit || this.isBuiltInRoleId(roleId))) return;
+      if (explicit && (row.explicitGrant !== true || permission !== explicit || this.isBuiltInRoleId(roleId) || !activeExplicitRoles.has(roleId))) return;
       const set = permissionByRole.get(roleId) ?? new Set<string>();
       set.add(permission);
       permissionByRole.set(roleId, set);

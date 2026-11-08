@@ -5,6 +5,8 @@ export type RecordingDeletionObject = {
   role: 'recording' | 'thumbnail';
   reference: StoredRecordingObject;
   requireHeadAbsence: boolean;
+  /** Observed conflicting version is recovery evidence, never a new delete target. */
+  replacementReference?: StoredRecordingObject;
   disposition: 'pending' | 'deleted' | 'missing';
 };
 export type RecordingDeletionMode = 'manual' | 'retention' | 'tenant_purge';

@@ -69,6 +69,31 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       expect(await f.intents.countDocuments({ tenantId: 'tenant-A' }).exec()).toBe(1);
     } finally { await f.close(); }
   });
+  it.each([false, true])('keeps both native references through Mongo restart after unknown head, old marker=%s', async legacyMarker => {
+    const f = await fixture();
+    try {
+      const read = f.storage.readStoredObjectMetadata.getMockImplementation()!;
+      const remove = f.storage.deleteStoredObject.getMockImplementation()!;
+      let removed = false, failHead = true;
+      f.storage.deleteStoredObject.mockImplementation(async reference => { await remove(reference); removed = true; });
+      f.storage.readStoredObjectMetadata.mockImplementation(async reference => {
+        if (removed && !reference.version && failHead) { failHead = false; throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE'); }
+        return read(reference);
+      });
+      const first = await f.service().remove(f.row, { mode: 'manual', actor: f.actor() });
+      expect(first.status).toBe('pending');
+      expect((await f.intents.findOne({ tenantId: 'tenant-A', id: first.operationId }).lean().exec())?.objects[0].disposition).toBe('pending');
+      if (legacyMarker) await f.intents.updateOne({ tenantId: 'tenant-A', id: first.operationId }, { $set: { 'objects.0.disposition': 'deleted' } }).exec();
+      f.replace();
+      const row = (await f.recordings.findOne({ tenantId: 'tenant-A' }).lean().exec())!;
+      const retry = await f.service().remove(row, { mode: 'manual', actor: f.actor() });
+      expect(retry).toMatchObject({ status: 'blocked', reasonCode: 'STORAGE_OBJECT_CHANGED' });
+      const persisted = await f.intents.findOne({ tenantId: 'tenant-A', id: first.operationId }).lean().exec();
+      expect(persisted?.objects[0]).toMatchObject({ disposition: 'pending', reference: { version: '7' }, replacementReference: { version: '8' } });
+      expect(await f.recordings.countDocuments({ tenantId: 'tenant-A' }).exec()).toBe(1);
+      expect(f.storage.deleteStoredObject).toHaveBeenCalledTimes(1);
+    } finally { await f.close(); }
+  });
 
   it('carries the original provider version into a later purge rather than deleting a replacement generation', async () => {
     const f = await fixture();
@@ -82,6 +107,19 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       expect(f.storage.deleteStoredObject.mock.calls.every(([ref]) => ref.version === '7')).toBe(true);
       expect(await f.recordings.countDocuments({ tenantId: 'tenant-A' }).exec()).toBe(1);
       expect(await f.intents.countDocuments({ tenantId: 'tenant-A' }).exec()).toBe(2);
+    } finally { await f.close(); }
+  });
+  it('does not mark an orphan recovery intent complete from an older deleted marker while a replacement exists', async () => {
+    const f = await fixture();
+    try {
+      f.storage.deleteStoredObject.mockRejectedValueOnce(new Error('provider unavailable'));
+      const first = await f.service().remove(f.row, { mode: 'manual', actor: f.actor() });
+      await f.recordings.deleteOne({ tenantId: 'tenant-A', id: 'recording-A' }).exec();
+      await f.intents.updateOne({ tenantId: 'tenant-A', id: first.operationId }, { $set: { 'objects.0.disposition': 'deleted' } }).exec();
+      f.replace();
+      const recovered = await f.service().completedManual('tenant-A', 'recording-A', ['resource-A'], f.actor());
+      expect(recovered).toMatchObject({ status: 'blocked', reasonCode: 'STORAGE_OBJECT_CHANGED' });
+      expect((await f.intents.findOne({ tenantId: 'tenant-A', id: first.operationId }).lean().exec())?.objects[0]).toMatchObject({ reference: { version: '7' }, replacementReference: { version: '8' }, disposition: 'pending' });
     } finally { await f.close(); }
   });
 });

@@ -92,6 +92,27 @@ describe('RecordingCleanupService durable disposition', () => {
     expect((await f.service().remove(f.getRow(), { mode: 'manual', actor: actor() })).deleted).toBe(true);
     expect(f.storage.deleteStoredObject).not.toHaveBeenCalled();
   });
+  it.each([false, true])('never skips an unproven head after restart, including old terminal marker=%s', async legacyMarker => {
+    const f = fixture();
+    const read = f.storage.readStoredObjectMetadata.getMockImplementation()!;
+    const remove = f.storage.deleteStoredObject.getMockImplementation()!;
+    let deleted = false, failHead = true;
+    f.storage.deleteStoredObject.mockImplementation(async () => { await remove(); deleted = true; });
+    f.storage.readStoredObjectMetadata.mockImplementation(async reference => {
+      if (deleted && !reference.version && failHead) { failHead = false; throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE'); }
+      return read(reference);
+    });
+    const first = await f.service().remove(f.getRow(), { mode: 'manual', actor: actor() });
+    expect(first.status).toBe('pending');
+    expect(f.getIntent().objects[0].disposition).toBe('pending');
+    if (legacyMarker) f.getIntent().objects[0].disposition = 'deleted';
+    f.replace();
+    const next = await f.service().remove(f.getRow(), { mode: 'manual', actor: actor() });
+    expect(next).toMatchObject({ status: 'blocked', reasonCode: 'STORAGE_OBJECT_CHANGED' });
+    expect(f.getIntent().objects[0]).toMatchObject({ disposition: 'pending', reference: { version: '7' }, replacementReference: { version: '8' } });
+    expect(f.storage.deleteStoredObject).toHaveBeenCalledTimes(1);
+    expect(f.recordings.deleteOne).not.toHaveBeenCalled();
+  });
   it('lets a fresh authorized purge take over dormant manual work without repinning a replacement', async () => {
     const f = fixture();
     f.storage.deleteStoredObject.mockRejectedValueOnce(new Error('provider down'));

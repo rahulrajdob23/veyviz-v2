@@ -189,6 +189,44 @@ describe('explicit-only IAM grants', () => {
     expect(await h.resolve()).toEqual([READ]);
     expect(h.state().mappings.every(row => !row.explicitGrant)).toBe(true);
   });
+  it('never automatically reactivates inactive role mappings during default rebootstrap', async () => {
+    const h = harness('operators');
+    await h.write([READ, DELETE, PURGE]);
+    h.state().roles[0].status = 'inactive';
+    expect(await h.resolve()).not.toContain(DELETE);
+    await h.service.upsertRole({ name: 'Recording manager', status: 'active', permissionIds: [READ, DELETE, PURGE] }, 'operators', 'bootstrap', 'recording-manager', { defaultGrant: true });
+    expect(h.state().roles[0].status).toBe('inactive');
+    expect(h.state().mappings).toEqual(expect.arrayContaining([
+      { tenantId: 'operators', roleId: 'recording-manager', permissionId: DELETE, explicitGrant: true },
+      { tenantId: 'operators', roleId: 'recording-manager', permissionId: PURGE, explicitGrant: true },
+    ]));
+    expect(await h.resolve()).not.toContain(DELETE); expect(await h.resolve()).not.toContain(PURGE);
+  });
+  it.each(['inactive', 'missing', 'built-in', 'legacy-active'])('rechecks %s custom-role status in every sensitive resolution path', async state => {
+    const h = harness(); await h.write([READ, DELETE]);
+    if (state === 'missing') h.state().roles = [];
+    else if (state === 'legacy-active') delete h.state().roles[0].status;
+    else if (state === 'built-in') h.state().roles[0].builtIn = true;
+    else h.state().roles[0].status = 'inactive';
+    const permissions = await h.resolve();
+    const cameras = await h.cameras();
+    const anyScope = (await h.service.resolvePrincipalPermissionsInAnyScope({ tenantId: 'customer-a', principalType: 'user', principalId: 'alice', requiredPermissions: [DELETE] })).data;
+    expect(permissions.includes(DELETE)).toBe(state === 'legacy-active');
+    expect(cameras.size > 0).toBe(state === 'legacy-active');
+    expect(anyScope.includes(DELETE)).toBe(state === 'legacy-active');
+    // This backstop is deliberately limited to explicit actions, preserving ordinary semantics.
+    expect(permissions).toContain(READ);
+  });
+  it('keeps rename-only status unchanged while permitting an explicit authorized manual reactivation', async () => {
+    const h = harness(); await h.write([READ, DELETE]); h.state().roles[0].status = 'inactive';
+    await h.service.upsertRole({ name: 'Renamed manager' }, 'customer-a', 'authorized-editor', 'recording-manager');
+    expect(h.state().roles[0].status).toBe('inactive'); expect(await h.resolve()).not.toContain(DELETE);
+    await h.service.upsertRole({ name: 'Renamed manager', status: 'active' }, 'customer-a', 'authorized-editor', 'recording-manager');
+    expect(h.state().roles[0].status).toBe('active'); expect(await h.resolve()).toContain(DELETE);
+    await h.service.upsertRole({ id: 'new-empty-role', name: 'New role' }, 'customer-a', 'authorized-editor', 'new-empty-role');
+    expect(h.state().roles.find(row => row.id === 'new-empty-role')?.status).toBe('active');
+    expect(h.state().mappings.filter(row => row.roleId === 'new-empty-role')).toEqual([]);
+  });
 
   it('ignores request-body provenance and default-mode fields', async () => {
     const h = harness();

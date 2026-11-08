@@ -71,8 +71,8 @@ export class PermissionsGuard implements CanActivate {
     // bootstrap allowance out on legitimate proxy-form traffic.
     const path = readRequestPath(req) ?? '';
     const requestAudit = getRequestAuditMetadata(req);
-    const sensitiveRoleWrite = required.includes('iam.roles.write') && Array.isArray(req.body?.permissionIds) && req.body.permissionIds.some(value => typeof value === 'string' && isExplicitOnlyPermission(value));
-    const currentGrantRequired = required.some(isExplicitOnlyPermission) || sensitiveRoleWrite || required.includes('iam.bindings.grant');
+    // A status/rename update can reactivate an existing role without sending permissionIds.
+    const currentGrantRequired = required.some(isExplicitOnlyPermission) || required.includes('iam.roles.write') || required.includes('iam.bindings.grant');
     const userAgent = requestAudit.userAgent;
     const auditSourceIp = permissionContext?.sourceIp ?? requestAudit.sourceIp;
     let cacheIdentity = this.authorizationCacheIdentity(

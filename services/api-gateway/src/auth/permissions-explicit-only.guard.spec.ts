@@ -121,6 +121,8 @@ describe('explicit-only PermissionsGuard authorization', () => {
     { required: 'iam.roles.write', body: { permissionIds: [DELETE] }, path: '/api/iam/roles/role-a', token: 'iam.roles.write' },
     { required: 'iam.roles.write', body: { permissionIds: ['recording.delete'] }, path: '/api/iam/roles/role-a', token: 'role.manage' },
     { required: 'iam.roles.write', body: { permissionIds: [PURGE] }, path: '/api/iam/roles/role-a', token: ' IAM.ROLES.WRITE ' },
+    { required: 'iam.roles.write', body: { name: 'Existing sensitive role', status: 'active' }, path: '/api/iam/roles/role-a', token: 'iam.roles.write' },
+    { required: 'iam.roles.write', body: { name: 'Rename only' }, path: '/api/iam/roles/role-a', token: 'role.manage' },
     { required: 'iam.bindings.grant', body: { roleId: 'role-a' }, path: '/api/iam/bindings', token: 'iam.bindings.grant' },
     { required: 'iam.bindings.grant', body: { roleId: 'role-a' }, path: '/api/iam/bindings', token: 'role.manage' },
   ])('requires current bound authority for $required with JWT $token', async ({ required, body, path, token }) => {

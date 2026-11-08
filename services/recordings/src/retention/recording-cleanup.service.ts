@@ -123,10 +123,21 @@ export class RecordingCleanupService {
         if (Date.now() >= deadline) throw new CleanupDeferred('CLEANUP_BUDGET_EXHAUSTED');
       };
       for (const object of intent.objects) {
-        if (object.disposition !== 'pending') continue;
+        if (object.disposition !== 'pending') {
+          if (!object.requireHeadAbsence && !object.replacementReference) continue;
+          const disposition = object.disposition;
+          // Older persisted deleted/missing markers did not prove current-head absence.
+          object.disposition = 'pending';
+          await boundary();
+          await this.confirmHeadAbsence(object, deadline);
+          object.disposition = disposition;
+          await this.saveObjects(lease, intent.objects);
+          continue;
+        }
         await boundary();
         const capabilities = this.storage.storedObjectCapabilities(object.reference);
         if (!capabilities.manualDelete || !capabilities.immutableVersions) throw new CleanupBlocked('STORAGE_CAPABILITY_UNSUPPORTED');
+        let disposition: 'deleted' | 'missing';
         try {
           const metadata = await this.providerCall(() => this.storage.readStoredObjectMetadata(object.reference), deadline);
           if (!metadata.immutableVersion || !metadata.version) throw new CleanupBlocked('STORAGE_CAPABILITY_UNSUPPORTED');
@@ -139,20 +150,14 @@ export class RecordingCleanupService {
           if (retention.state !== 'clear') throw new CleanupBlocked('STORAGE_RETENTION_UNKNOWN');
           await boundary();
           await this.providerCall(() => this.storage.deleteStoredObject(object.reference), deadline);
-          object.disposition = 'deleted';
+          disposition = 'deleted';
         } catch (error) {
-          if (error instanceof RecordingStorageError && error.code === 'STORAGE_OBJECT_MISSING') object.disposition = 'missing';
+          if (error instanceof RecordingStorageError && error.code === 'STORAGE_OBJECT_MISSING') disposition = 'missing';
           else throw error;
         }
-        if (object.requireHeadAbsence) {
-          try {
-            await this.providerCall(() => this.storage.readStoredObjectMetadata({ ...object.reference, version: undefined }), deadline);
-            object.disposition = 'pending';
-            throw new CleanupBlocked('STORAGE_OBJECT_CHANGED');
-          } catch (error) {
-            if (!(error instanceof RecordingStorageError) || error.code !== 'STORAGE_OBJECT_MISSING') throw error;
-          }
-        }
+        if (object.requireHeadAbsence || object.replacementReference) await this.confirmHeadAbsence(object, deadline);
+        // Persist terminal disposition only after every required absence proof succeeds.
+        object.disposition = disposition;
         await this.saveObjects(lease, intent.objects);
       }
       await boundary();
@@ -168,6 +173,25 @@ export class RecordingCleanupService {
       const receipt = this.failure(id, error);
       await this.intents.updateOne(lease, { $set: { status: receipt.status, reasonCode: receipt.reasonCode, objects: intent.objects }, $unset: { leaseToken: 1, leaseExpiresAt: 1 } }).exec();
       return receipt;
+    }
+  }
+
+  private async confirmHeadAbsence(object: RecordingDeletionObject, deadline: number) {
+    if (object.replacementReference) {
+      try {
+        await this.providerCall(() => this.storage.readStoredObjectMetadata(object.replacementReference!), deadline);
+        throw new CleanupBlocked('STORAGE_OBJECT_CHANGED');
+      } catch (error) {
+        if (!(error instanceof RecordingStorageError) || error.code !== 'STORAGE_OBJECT_MISSING') throw error;
+      }
+    }
+    try {
+      const head = await this.providerCall(() => this.storage.readStoredObjectMetadata({ ...object.reference, version: undefined }), deadline);
+      // Never repin the delete target to this replacement or erase its only observed reference.
+      object.replacementReference = { ...object.reference, version: head.version };
+      throw new CleanupBlocked('STORAGE_OBJECT_CHANGED');
+    } catch (error) {
+      if (!(error instanceof RecordingStorageError) || error.code !== 'STORAGE_OBJECT_MISSING') throw error;
     }
   }
 
@@ -229,16 +253,23 @@ export class RecordingCleanupService {
     if (!intent.objects.length || intent.leaseExpiresAt && dateMs(intent.leaseExpiresAt) > Date.now()) return;
     if (await this.recordings.exists({ tenantId: intent.tenantId, id: intent.recordingId })) return;
     for (const object of intent.objects) {
-      if (object.disposition !== 'pending') continue;
-      try { await this.providerCall(() => this.storage.readStoredObjectMetadata(object.reference), deadline); return; }
-      catch (error) {
-        if (!(error instanceof RecordingStorageError) || error.code !== 'STORAGE_OBJECT_MISSING') return;
-      }
-      if (object.requireHeadAbsence) {
-        try { await this.providerCall(() => this.storage.readStoredObjectMetadata({ ...object.reference, version: undefined }), deadline); return; }
+      const pending = object.disposition === 'pending';
+      if (pending) {
+        try { await this.providerCall(() => this.storage.readStoredObjectMetadata(object.reference), deadline); return; }
         catch (error) { if (!(error instanceof RecordingStorageError) || error.code !== 'STORAGE_OBJECT_MISSING') return; }
       }
-      object.disposition = 'missing';
+      if (object.requireHeadAbsence || object.replacementReference) {
+        try { await this.confirmHeadAbsence(object, deadline); }
+        catch (error) {
+          object.disposition = 'pending';
+          const receipt = this.failure(intent.id, error);
+          await this.intents.updateOne({ tenantId: intent.tenantId, id: intent.id, status: { $ne: 'completed' },
+            $or: [{ leaseExpiresAt: { $exists: false } }, { leaseExpiresAt: { $lte: new Date() } }] },
+            { $set: { objects: intent.objects, status: receipt.status, reasonCode: receipt.reasonCode } }).exec();
+          return;
+        }
+      }
+      if (pending) object.disposition = 'missing';
     }
     await this.intents.updateOne({ tenantId: intent.tenantId, id: intent.id, status: { $ne: 'completed' },
       $or: [{ leaseExpiresAt: { $exists: false } }, { leaseExpiresAt: { $lte: new Date() } }] },
