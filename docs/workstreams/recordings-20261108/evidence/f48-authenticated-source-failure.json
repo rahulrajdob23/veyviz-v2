@@ -1,0 +1,235 @@
+{
+  "kind": "recordings-compile-first-source-check",
+  "buildId": "f48b96c3-81b0-4fa9-be5e-e3da5d3e41ce",
+  "providerStatus": "FAILURE",
+  "sourceRevision": "1f489211b191674064ee019246809572a1553303",
+  "sourceTree": "d95b822b987b8ddf85652fae70871e433e7d378a",
+  "requestSha256": "944702c0995aeee095f19867423b88276fc1028c3f82e3113867906bf21a9aaa",
+  "selectedFiles": 160,
+  "selectedGroups": 14,
+  "allElevenCompilationChecks": "PASS",
+  "groupResults": [
+    {
+      "group": "recordings",
+      "files": 38,
+      "status": 0,
+      "passed": 473,
+      "failed": 0,
+      "skipped": 0,
+      "failedSuites": 0
+    },
+    {
+      "group": "gateway",
+      "files": 29,
+      "status": 0,
+      "passed": 692,
+      "failed": 0,
+      "skipped": 0,
+      "failedSuites": 0
+    },
+    {
+      "group": "iam",
+      "files": 3,
+      "status": 0,
+      "passed": 122,
+      "failed": 0,
+      "skipped": 0,
+      "failedSuites": 0
+    },
+    {
+      "group": "alerts",
+      "files": 17,
+      "status": 1,
+      "passed": 224,
+      "failed": 3,
+      "skipped": 0,
+      "failedSuites": 1
+    },
+    {
+      "group": "forensics",
+      "files": 13,
+      "status": 0,
+      "passed": 106,
+      "failed": 0,
+      "skipped": 0,
+      "failedSuites": 0
+    },
+    {
+      "group": "web",
+      "files": 19,
+      "status": 0,
+      "passed": 223,
+      "failed": 0,
+      "skipped": 0,
+      "failedSuites": 0
+    },
+    {
+      "group": "mobile-experience",
+      "files": 1,
+      "status": 0,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "failedSuites": 0
+    },
+    {
+      "group": "mobile-render",
+      "files": 3,
+      "status": 0,
+      "passed": 36,
+      "failed": 0,
+      "skipped": 0,
+      "failedSuites": 0
+    },
+    {
+      "group": "contracts-tap",
+      "files": 5,
+      "status": 0,
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "tools-tap",
+      "files": 7,
+      "status": 0,
+      "passed": 75,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-tap",
+      "files": 7,
+      "status": 0,
+      "passed": 102,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "signaling-tap",
+      "files": 6,
+      "status": 0,
+      "passed": 79,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "tenancy-tap",
+      "files": 5,
+      "status": 0,
+      "passed": 173,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "recordings-mongo",
+      "files": 7,
+      "status": 0,
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0,
+      "failedSuites": 0
+    }
+  ],
+  "statusResults": {
+    "alerts-tsc": 0,
+    "alerts": 1,
+    "check": 1,
+    "contracts-build": 0,
+    "contracts-tap": 0,
+    "data-authority-build": 0,
+    "derived-catalog": 0,
+    "forensics-tsc": 0,
+    "forensics": 0,
+    "gates": 1,
+    "gateway-tsc": 0,
+    "gateway": 0,
+    "iam-tsc": 0,
+    "iam": 0,
+    "mobile-experience-tsc": 0,
+    "mobile-experience": 0,
+    "mobile-render": 0,
+    "mobile-tap": 0,
+    "mobile-tsc": 0,
+    "mongo-fixture-logs": 0,
+    "mongo-fixture-ready": 0,
+    "mongo-fixture-start": 0,
+    "mongo-fixture-stop": 0,
+    "mongo-fixture": 0,
+    "postgres-fixture-logs": 0,
+    "postgres-fixture-ready": 0,
+    "postgres-fixture-start": 0,
+    "postgres-fixture-stop": 0,
+    "postgres-fixture": 0,
+    "pre-retention": 0,
+    "private-cleanup": 0,
+    "private-init": 0,
+    "private-seal": 0,
+    "recordings-mongo": 0,
+    "recordings-tsc": 0,
+    "recordings": 0,
+    "retention-key": 0,
+    "rpc-build": 0,
+    "setup": 0,
+    "shared-build": 0,
+    "signaling-tap": 0,
+    "signaling-tsc": 0,
+    "source": 0,
+    "tenancy-compile": 0,
+    "tenancy-tap": 0,
+    "tenancy-tsc": 0,
+    "tooling": 0,
+    "tools-tap": 0,
+    "web-tsc": 0,
+    "web": 0
+  },
+  "totals": {
+    "passed": 2377,
+    "failed": 3,
+    "skipped": 0,
+    "passedGroups": 13
+  },
+  "residuals": [
+    {
+      "file": "services/alerts/src/notification-decisions/configured-provider-execution.mongo.spec.ts",
+      "case": "quiesces new work while an already admitted provider request can settle and release before byte deletion",
+      "observed": "5000ms Jest timeout",
+      "classification": "INVESTIGATING: admission signaling/async fixture cleanup versus bounded multi-stage budget; not yet established product defect or fixture-only"
+    },
+    {
+      "file": "services/alerts/src/notification-decisions/configured-provider-execution.mongo.spec.ts",
+      "case": "holds a real queued job after current quiet_hours revocation, without an attempt/request",
+      "observed": "5000ms Jest timeout",
+      "classification": "INVESTIGATING: admission signaling/async fixture cleanup versus bounded multi-stage budget; not yet established product defect or fixture-only"
+    },
+    {
+      "file": "services/alerts/src/notification-decisions/configured-provider-execution.mongo.spec.ts",
+      "case": "consumes the private permit at the adapter boundary and renews an expired pre-call proof before a later request",
+      "observed": "5000ms Jest timeout",
+      "classification": "INVESTIGATING: admission signaling/async fixture cleanup versus bounded multi-stage budget; not yet established product defect or fixture-only"
+    }
+  ],
+  "mongoHealth": {
+    "runningBeforeTeardown": true,
+    "oomKilled": false,
+    "isWritablePrimary": true,
+    "replicaSet": "recordings_test_rs",
+    "nofileSoft": 64000,
+    "nofileHard": 64000,
+    "priorDescriptorCrash": "resolved on these inputs"
+  },
+  "custody": {
+    "authenticatedOriginals": 109,
+    "generationPinnedDownloads": 51,
+    "sealedGeneration": "1794170785348490",
+    "sealedSha256": "86e2ca6842daa81eb869537499a02a44e5a357b4f25ba5b7cc5de4fecdcb03cb",
+    "allInventoryHashesVerified": true,
+    "allThreeDerivedArtifactsVerified": true,
+    "privateCleanupStatus": 0,
+    "preCleanupRetentionStatus": 0,
+    "providerFinalRetentionStep": "SUCCESS"
+  },
+  "deployedFeatureAcceptance": "NOT_RUN",
+  "databaseRestartCrashDurability": "NOT_RUN; client reconnect is a separate narrow assertion",
+  "successorDisposition": "Astra bounded alternative review and finite repair of the one failing file; no unchanged resubmission or weakened gates"
+}
