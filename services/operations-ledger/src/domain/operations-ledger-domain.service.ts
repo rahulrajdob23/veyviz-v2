@@ -1276,7 +1276,6 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     if (this.eventModel.db !== this.outboxModel.db || this.eventModel.db !== this.settingsModel.db)
       throw new Error('operations_ledger_transaction_connection_mismatch');
     const validRef = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 200 && v.trim() === v && !/[\u0000-\u001f\u007f]/.test(v);
-    const canonical = (v: any) => v?.registryId === undefined ? v?.cameraId : v?.registryId;
     const cameraFilter = (prefix: string) => ({ $or: [
       { [`${prefix}registryId`]: opening.registryId },
       { [`${prefix}registryId`]: { $exists: false }, [`${prefix}cameraId`]: opening.registryId },
@@ -1288,13 +1287,14 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         ...cameraFilter('') }).limit(2).maxTimeMS(5000).session(session).lean().exec();
       if (candidates.length !== 1) return null;
       const event = candidates[0], task = event.task;
-      if (!validRef(event.id) || event.tenantId !== input.tenantId || event.siteId !== opening.siteId || canonical(event) !== opening.registryId ||
+      if (!validRef(event.id) || event.tenantId !== input.tenantId || event.siteId !== opening.siteId || this.taskCameraId(event) !== opening.registryId ||
           !Array.isArray(event.sourceEventIds) || !event.sourceEventIds.includes(opening.sourceEventId) ||
           !Number.isSafeInteger(event.version) || event.version < 1 || !task ||
           !['assigned', 'accepted', 'attended', 'resolved', 'verified'].includes(String(task.state)) ||
           !validRef(task.workflowId) || !validRef(task.policyRevision) || !validRef(task.cycleId)) return null;
       // shortcut: 500 related records bound the read; index and capacity qualification remain required.
-      const rows = await this.outboxModel.find({ tenantId: input.tenantId, $or: [
+      const rows = await this.outboxModel.find({ tenantId: input.tenantId, direction: 'outbound',
+        eventType: 'operations.ledger.task.transition.v1', $or: [
         { 'envelope.sourceEventIds': opening.sourceEventId, ...cameraFilter('envelope.') },
         { 'ledgerFactDelivery.body.sourceEventIds': opening.sourceEventId, ...cameraFilter('ledgerFactDelivery.body.') },
       ] }).limit(501).maxTimeMS(5000).session(session).lean().exec();
@@ -1305,8 +1305,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         if (row.direction !== 'outbound' || row.eventType !== 'operations.ledger.task.transition.v1' ||
             row.sourceService !== 'operations-ledger' || row.tenantId !== input.tenantId || row.eventId !== event.id ||
             !validRef(row.idempotencyKey) || !env || env.tenantId !== row.tenantId || env.eventId !== row.eventId ||
-            env.eventType !== row.eventType || canonical(env) !== opening.registryId || !validRef(env.cameraId) ||
+            env.eventType !== row.eventType || this.taskCameraId({ cameraId: env.cameraId, registryId: env.registryId }) !== opening.registryId || !validRef(env.cameraId) ||
             !Array.isArray(env.sourceEventIds) || !env.sourceEventIds.includes(opening.sourceEventId) ||
+            !isDeepStrictEqual(event.sourceEventIds, env.sourceEventIds) ||
             env.sourceEventIds.length > 100 || env.sourceEventIds.some((id: unknown) => !validRef(id)) ||
             !validRef(env.actorId) || !validRef(env.commandId) || !validRef(env.taskCycleId) ||
             !Number.isSafeInteger(env.taskVersion) || env.taskVersion < 1 || env.taskVersion > event.version ||
@@ -1586,7 +1587,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     return null;
   }
 
-  private taskCameraId(event: OperationsLedgerEventEntity): string | null {
+  private taskCameraId(event: Pick<OperationsLedgerEventEntity, 'cameraId' | 'registryId'>): string | null {
     const value = event.registryId === undefined ? event.cameraId : event.registryId;
     return typeof value === 'string' && value.trim() && value === value.trim() ? value : null;
   }

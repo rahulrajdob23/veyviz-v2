@@ -30,7 +30,8 @@ describe('readCommittedIncidentTask', () => {
     }, endSession: jest.fn() };
     const db = { model: () => ({ findOneAndUpdate: fenceWrite }), startSession: async () => session };
     const events = { db, find: jest.fn(() => query(candidates)) };
-    const outbox = { db, find: jest.fn(() => query(rows)) };
+    const outbox = { db, find: jest.fn((filter: { direction: string; eventType: string }) =>
+      query(rows.filter(item => item.direction === filter.direction && item.eventType === filter.eventType))) };
     const settings = { db, findOne: jest.fn(() => query({ enabled: true, enabledSiteIds: [] })) };
     const service = Object.create(OperationsLedgerDomainService.prototype) as OperationsLedgerDomainService;
     Object.assign(service, { eventModel: events, outboxModel: outbox, settingsModel: settings, auditModel: { db } });
@@ -46,7 +47,7 @@ describe('readCommittedIncidentTask', () => {
     expect(f.fenceWrite.mock.calls[0][2]).toEqual(expect.objectContaining({ upsert: false }));
   });
 
-  it.each(['zero', 'two', 'site', 'missing-task', 'invalid-version', 'foreign-registry'])('rejects candidate %s', async kind => {
+  it.each(['zero', 'two', 'site', 'missing-task', 'invalid-version', 'foreign-registry', 'changed-source-array'])('rejects candidate %s', async kind => {
     const f = fixture();
     if (kind === 'zero') f.setCandidates([]);
     if (kind === 'two') f.setCandidates([f.event, { ...f.event, id: 'other' }]);
@@ -54,6 +55,7 @@ describe('readCommittedIncidentTask', () => {
     if (kind === 'missing-task') delete f.event.task;
     if (kind === 'invalid-version') f.event.version = Number.MAX_SAFE_INTEGER + 1;
     if (kind === 'foreign-registry') { f.event.registryId = 'other'; f.event.cameraId = 'registry'; }
+    if (kind === 'changed-source-array') f.event.sourceEventIds = ['source', 'extra'];
     await expect(f.read()).resolves.toBeNull();
   });
 
@@ -82,6 +84,16 @@ describe('readCommittedIncidentTask', () => {
     delete old.envelope.registryId; old.envelope.cameraId = 'registry';
     delete old.ledgerFactDelivery.body.registryId; old.ledgerFactDelivery.body.cameraId = 'registry';
     f.setRows([old, f.row]); await expect(f.read()).resolves.toBe('event');
+  });
+
+  it('ignores coexisting overdue and inbound records but cannot use them as transition proof', async () => {
+    const f = fixture();
+    const overdue = { ...f.row, eventType: 'operations.ledger.action.overdue.v1' };
+    const inbound = { ...f.row, direction: 'inbound' };
+    f.setRows([f.row, overdue, inbound]);
+    await expect(f.read()).resolves.toBe('event');
+    f.setRows([overdue, inbound]);
+    await expect(f.read()).resolves.toBeNull();
   });
 
   it('denies wrong scope before any fence and returns unavailable for a missing fence', async () => {
