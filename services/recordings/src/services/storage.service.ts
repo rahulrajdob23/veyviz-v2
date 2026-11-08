@@ -339,6 +339,7 @@ export class StorageService {
       if (!adapter) { adapter = new S3RecordingObjectStorage(binding); this.s3Objects.set(identity, adapter); }
       return { adapter, object: { bucketName: binding.bucketName, objectKey: reference.objectKey, version: reference.version } };
     }
+    if (binding.provider !== 'nas' && binding.provider !== 'ssd') throw new RecordingStorageError('STORAGE_BINDING_INVALID');
     let adapter = this.filesystemObjects.get(identity);
     if (!adapter) {
       adapter = new FilesystemRecordingObjectStorage(binding.rootPath, binding.volumeId);
