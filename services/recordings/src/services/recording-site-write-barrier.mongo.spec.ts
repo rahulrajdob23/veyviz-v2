@@ -16,12 +16,16 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     const authorizer = { assertTenantWriteAllowed: jest.fn(async () => undefined), assertPurgeAllowed: jest.fn(async () => undefined) };
     const service = new RecordingSiteWriteBarrierService(barriers, authorizer as never);
     const ingester = new RecordingsService(recordings, {} as never,
-      { buildPublicUrl: () => undefined } as never, { assertIngestAllowed: () => undefined } as never, service);
+      { buildPublicUrl: () => undefined } as never, { assertIngestAllowed: () => undefined, consumeUpload: async () => undefined,
+        verifyIngest: async (dto: { recordingId: string; camera: { id: string } }, tenantId: string) => ({
+          reference: { tenantId, cameraId: dto.camera.id, bucketName: 'owner-bucket', objectKey: `tenants/${tenantId}/recordings/${dto.camera.id}/${dto.recordingId}/clip.mp4`, version: '7' },
+          grant: { id: '00000000-0000-4000-8000-000000000001' }, sizeBytes: 10, md5Base64: '1B2M2Y8AsgTpgAmY7PhCfg==', captureFingerprint: 'fixture' }),
+      } as never, service);
     const recording = { tenantId: 'tenant-a', siteId: 'site-a', id: 'recording-a', identityVersion: 1,
       cameraId: 'camera-a', tStart: 100, tEnd: 200, vaultKey: 'tenants/tenant-a/clip.mp4' };
     const input = { recordingId: recording.id, camera: { id: recording.cameraId }, site: { id: recording.siteId },
       floor: { id: 'floor-a' }, zone: { id: 'zone-a' }, time: { start: recording.tStart, end: recording.tEnd },
-      media: { bucket: 'bucket', objectKey: recording.vaultKey } };
+      media: { uploadGrantId: '00000000-0000-4000-8000-000000000001' } };
     return { connection, barriers, recordings, service, recording, ingester, input, authorizer };
   }
 

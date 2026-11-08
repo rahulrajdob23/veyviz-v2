@@ -435,6 +435,17 @@ export class StorageService {
     return metadata;
   }
 
+  /** Compatibility for existing GCS upload clients; native facts are pinned after PUT. */
+  async createLegacyStoredObjectUpload(reference: StoredRecordingObject, input: { expectedContentType: string; expiresAt: number }) {
+    const { adapter, object } = this.storedObject(reference);
+    if (adapter !== this.gcsObjects || !this.storage || !adapter.capabilities.verifiedUpload || reference.version ||
+      !object.bucketName || input.expectedContentType !== 'video/mp4' || !Number.isSafeInteger(input.expiresAt) ||
+      input.expiresAt <= Date.now() || input.expiresAt > Date.now() + 900000) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    const [url] = await this.storage.bucket(object.bucketName).file(object.objectKey).getSignedUrl({ version: 'v4', action: 'write',
+      expires: input.expiresAt, contentType: input.expectedContentType, queryParams: { ifGenerationMatch: '0' } });
+    return { url, method: 'PUT' as const, headers: { 'Content-Type': input.expectedContentType }, exp: input.expiresAt };
+  }
+
   async hasObject(bucketName: string, objectKey: string) {
     return this.objectExists(bucketName, objectKey);
   }
