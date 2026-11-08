@@ -28,6 +28,16 @@ describe('V2 case transaction seam (model doubles; no real owner or Mongo proof)
     expect(await subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0})).toMatchObject({status:'applied',version:1});
     const pending=db.read('case','case-a') as CaseState;expect(pending.dueAt).toBe(t+3000);expect(pending.v2?.acceptedFacts).toHaveLength(1);
     expect(await subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0})).toMatchObject({status:'duplicate',version:1});
+    const originalCut=cut;cut={...cut,context:{...cut.context,facts:[{...cut.context.facts[0],onset:{lower:t+1,upper:t+1}}]}};
+    await expect(subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0})).rejects.toThrow('response_policy_v2_evidence_unavailable');
+    expect(db.read('case','case-a')).toEqual(pending);cut=originalCut;
+    let reads=0;const changedDuringReplay=service(db.store,ownerFor(()=>++reads===3?{...cut,validUntil:cut.validUntil-1}:cut));
+    await expect(changedDuringReplay.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0})).rejects.toThrow('response_policy_v2_authority_changed');
+    expect(db.read('case','case-a')).toEqual(pending);
+    const unretained={...pending,v2:{...pending.v2!,acceptedFacts:[...pending.v2!.acceptedFacts,{id:'other',payloadHash:policyHash('other')}]}};
+    db.write('case','case-a',unretained);
+    await expect(subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0})).rejects.toThrow('response_policy_v2_evidence_unavailable');
+    expect(db.read('case','case-a')).toEqual(unretained);db.write('case','case-a',pending);
     clock=t+3000;cut={...cut,context:{...cut.context,completeness:[{selectorId:'b',sourceId:'custom-b',registryId:'camera-a',scopeHash:locationKey(p.location),sourceContract:'contract',sourceRevision:'a'.repeat(64),epoch:'e',checkpointId:'checkpoint',proofRef:'proof',gapFree:true,clockErrorMs:0,lower:t,upper:t+2000,lowerInclusive:true,upperInclusive:true,watermark:t+2000}]}};
     const resumed=service(db.store,owner,capture,project);expect(await resumed.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'timer',expectedCaseVersion:1,timerGeneration:1,dueAt:t+3000})).toMatchObject({status:'applied',version:2});
     expect(capture).toHaveBeenCalledTimes(1);expect(project).toHaveBeenCalledTimes(1);expect((db.read('case','case-a') as CaseState).v2?.committedStages.medium).toBeDefined();

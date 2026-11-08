@@ -34,7 +34,7 @@ describe('V2 transaction-bound owner evidence',()=>{
   });
   it('returns detached evidence and revalidates the exact cut in the same transaction',async()=>{
     const f=fixture(),cap=(await f.owner.prepareInSession(f.tx,f.request))!;
-    const inspected=f.owner.inspect(cap)!;inspected.facts[0].incidentId='changed';inspected.context.retainedFactHashes.clear();
+    const inspected=f.owner.inspect(cap)!;inspected.facts[0].incidentId='changed';inspected.context.retainedFactHashes=new Set();
     expect(f.owner.inspect(cap)?.facts[0].incidentId).toBe('incident');
     expect(await f.owner.currentInSession(f.tx,cap,f.request)).toEqual(f.cut);
     expect(await f.owner.currentInSession({...f.tx},cap,f.request)).toBeNull();
@@ -48,7 +48,7 @@ describe('V2 transaction-bound owner evidence',()=>{
   });
   it('includes retained evidence membership in the immutable cut digest',async()=>{
     const f=fixture(),cap=(await f.owner.prepareInSession(f.tx,f.request))!;
-    f.cut.context.retainedFactHashes.add('b'.repeat(64));
+    f.cut.context.retainedFactHashes=new Set([...f.cut.context.retainedFactHashes,'b'.repeat(64)]);
     expect(await f.owner.currentInSession(f.tx,cap,f.request)).toBeNull();
   });
   it('requires exact unique committed fact metadata and pinned source/scope bindings',async()=>{

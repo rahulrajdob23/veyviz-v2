@@ -32,7 +32,7 @@ it('adds, saves and reopens one owner type with both verified cameras through th
   expect(detail.sources).toEqual([expect.objectContaining({id: 'custom', sourceRevision: 'a'.repeat(64), registryIds: ['camera-a', 'camera-b']})]);
   const onSave = jest.fn(), host = document.createElement('div'), root = createRoot(host);
   const render = (policy: ResponsePolicyV2) => <ResponsePolicyV2Editor policy={policy} sources={detail.sources} cameras={detail.cameras}
-    supportedPolicySchemas={['responsePolicyV2']} scopeAvailable configurationAvailable={false} scopeKey="scope" canEdit onSave={onSave} />;
+    supportedPolicySchemas={['responsePolicyV2']} scopeAvailable configurationAvailable={false} scopeKey="scope" authorityKey="owner-snapshot" canEdit onSave={onSave} />;
   await act(async () => root.render(render(draft)));
   const select = async (name: string, value: string) => act(async () => {const field = host.querySelector<HTMLSelectElement>(`select[aria-label="${name}"]`)!; field.value = value; field.dispatchEvent(new Event('change', {bubbles: true}));});
   const click = async (name: string) => act(async () => Array.from(host.querySelectorAll('button')).find(item => item.textContent === name)!.click());
@@ -63,7 +63,7 @@ it('does not add a conflicting-revision type in the real editor', async () => {
   const detail = describeNamedV2Policy({...snapshot, catalogs: [catalog('camera-a'), changed]}, draft)!;
   const onDraftChange = jest.fn(), host = document.createElement('div'), root = createRoot(host);
   await act(async () => root.render(<ResponsePolicyV2Editor policy={draft} sources={detail.sources} cameras={detail.cameras}
-    supportedPolicySchemas={['responsePolicyV2']} scopeAvailable configurationAvailable={false} scopeKey="scope" canEdit onSave={jest.fn()} onDraftChange={onDraftChange} />));
+    supportedPolicySchemas={['responsePolicyV2']} scopeAvailable configurationAvailable={false} scopeKey="scope" authorityKey="owner-snapshot" canEdit onSave={jest.fn()} onDraftChange={onDraftChange} />));
   await act(async () => {const field = host.querySelector<HTMLSelectElement>('select[aria-label="Add alert type"]')!;
     field.value = JSON.stringify(['custom', 'operational']); field.dispatchEvent(new Event('change', {bubbles: true}));});
   await act(async () => Array.from(host.querySelectorAll('button')).find(item => item.textContent === 'Add type')!.click());

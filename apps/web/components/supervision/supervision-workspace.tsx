@@ -8,13 +8,16 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { hasAccess } from '@/lib/access-control';
 import { listPolicies, listPolicyCameras, readPolicy, readPolicyCatalog, type ResponsePolicyCatalog } from '@/components/alerts/response-policy/response-policy-client';
-import { describeCameraPolicy } from '@/components/alerts/response-policy/response-policy-camera-workspace';
+import { describeCameraPolicy, describeCameraV2Policy } from '@/components/alerts/response-policy/response-policy-camera-workspace';
 import { SupervisionLive } from './supervision-live';
 import { listConfigurations, readConfiguration, listRoles, listWorkflows, saveConfiguration, saveWorkflow, type Configuration, type SupervisionPage, type WorkflowPage, type WorkflowSave } from './supervision-client';
 
 type Cameras = Awaited<ReturnType<typeof listPolicyCameras>>['data'];
 type Policies = Awaited<ReturnType<typeof listPolicies>>['data'];
 type Roles = Awaited<ReturnType<typeof listRoles>>['data'];
+function describePolicy(catalog: ResponsePolicyCatalog, policy: Policies['policies'][number]) {
+  return policy.schemaVersion === 'responsePolicyV2' ? describeCameraV2Policy(catalog, policy) : describeCameraPolicy(catalog, policy);
+}
 const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'] as const;
 export function SupervisionWorkspace() {
   const scope = useAuthenticatedScope(); const { data: session, status } = useSession(); const tenantId = status === 'authenticated' ? session?.tenant?.trim() : undefined; const { access, loading, error } = useEffectiveAccess(); const site = useGlobalSiteScope(); const ar = useLocale().startsWith('ar');
@@ -93,7 +96,7 @@ function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; 
   const matchingDrawings = catalog?.drawings.filter(item => item.geometryRevisionId === drawing) ?? [];
   const chosenDrawing = matchingDrawings.length === 1 ? matchingDrawings[0] : undefined;
   const choices = catalog && chosenDrawing ? (policies?.policies ?? []).flatMap(policy => {
-    const description = describeCameraPolicy(catalog, policy);
+    const description = describePolicy(catalog, policy);
     return policy.tenantId === tenantId && description && policy.location.kind === 'drawing' && policy.location.revision === chosenDrawing.geometryRevisionId ? [{ id: policy.policyId, label: description.label }] : [];
   }) : [];
   const eligibleWorkflows = workflows?.items.filter(item => selectedCamera && item.cameraIds.includes(selectedCamera.registryId)) ?? [];
@@ -103,7 +106,7 @@ function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; 
     const value = opened.configuration;
     const drawings = catalog.drawings.filter(item => item.geometryRevisionId === value.cameras[0]?.geometryRevisionId);
     const policy = policies.policies.find(item => item.policyId === value.policyId);
-    if (value.cameras.length !== 1 || value.siteId !== selectedCamera.siteId || value.cameras[0].registryId !== selectedCamera.registryId || drawings.length !== 1 || !policy || policy.tenantId !== tenantId || !describeCameraPolicy(catalog, policy) || policy.location.kind !== 'drawing' || policy.location.revision !== drawings[0].geometryRevisionId || !workflows.items.some(item => item.workflowId === value.workflowId && item.cameraIds.includes(selectedCamera.registryId))) return;
+    if (value.cameras.length !== 1 || value.siteId !== selectedCamera.siteId || value.cameras[0].registryId !== selectedCamera.registryId || drawings.length !== 1 || !policy || policy.tenantId !== tenantId || !describePolicy(catalog, policy) || policy.location.kind !== 'drawing' || policy.location.revision !== drawings[0].geometryRevisionId || !workflows.items.some(item => item.workflowId === value.workflowId && item.cameraIds.includes(selectedCamera.registryId))) return;
     setDrawing(drawings[0].geometryRevisionId); setPolicyId(value.policyId); setWorkflowId(value.workflowId); setName(value.name);
   }, [opened, catalog, selectedCamera, workflows, policies]);
   async function send(attempt: NonNullable<typeof pending.current>) {
@@ -119,7 +122,7 @@ function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; 
         const body = attempt.body; const freshPolicy = await readPolicy(scope, body.configuration.policyId, undefined, controller.signal);
         const matches = freshCatalog.data.drawings.filter(item => item.geometryRevisionId === body.configuration.cameras[0].geometryRevisionId);
         const policy = freshPolicy.data;
-        if (!live.current || controller.signal.aborted || matches.length !== 1 || !policy || policy.policyId !== body.configuration.policyId || policy.tenantId !== tenantId || !describeCameraPolicy(freshCatalog.data, policy) || policy.location.kind !== 'drawing' || policy.location.revision !== matches[0].geometryRevisionId || !freshWorkflows.items.some(item => item.workflowId === body.configuration.workflowId && item.cameraIds.includes(selectedCamera.registryId))) throw new Error('Selection unavailable');
+        if (!live.current || controller.signal.aborted || matches.length !== 1 || !policy || policy.policyId !== body.configuration.policyId || policy.tenantId !== tenantId || !describePolicy(freshCatalog.data, policy) || policy.location.kind !== 'drawing' || policy.location.revision !== matches[0].geometryRevisionId || !freshWorkflows.items.some(item => item.workflowId === body.configuration.workflowId && item.cameraIds.includes(selectedCamera.registryId))) throw new Error('Selection unavailable');
         const result = await saveConfiguration(scope, body, controller.signal);
         if (JSON.stringify(result.configuration) !== JSON.stringify(body.configuration) || result.revision !== body.expectedRevision + 1) throw new Error('Result unavailable');
       } else {
