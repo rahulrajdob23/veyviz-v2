@@ -6,26 +6,57 @@ import { authenticatedFetch } from '@/lib/authenticated-fetch';
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
-let mockScope = 'scope-a'; let mockAllowed = true; let mockSite = 'site-a';
+let mockScope = 'scope-a'; let mockAllowed = true; let mockSite = 'site-a'; let mockAdmin = false; let mockConfigure = true;
 const mockPush = jest.fn();
 jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: { tenant: 'tenant-a' } }) }));
 const mockReadEvent = jest.fn(); const mockReadCapabilities = jest.fn();
 jest.mock('@/lib/operations-ledger', () => ({ readLinkedIncidentEvent: (...args: unknown[]) => mockReadEvent(...args), readLinkedTaskCapabilities: (...args: unknown[]) => mockReadCapabilities(...args) }));
-jest.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push: mockPush }), Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
-jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { scope: mockScope }, loading: false, error: null }) }));
+jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { scope: mockScope, roles: mockAdmin ? ['admin'] : ['staff'] }, loading: false, error: null }) }));
 jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({ siteId: mockSite, ready: true }) }));
-jest.mock('@/lib/access-control', () => ({ hasAccess: () => mockAllowed }));
+jest.mock('@/lib/access-control', () => ({ hasAccess: (_access: unknown, rule: { all?: string[] }) => mockAllowed && (!rule.all?.includes('alerts.response_policies.configure') || mockConfigure) }));
 jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
 const fetchMock = jest.mocked(authenticatedFetch);
 const response = (body: unknown) => ({ ok: true, json: async () => body }) as Response;
 let container: HTMLDivElement; let root: ReturnType<typeof createRoot>;
-beforeEach(() => { Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => '00000000-0000-4000-8000-000000000001' }); mockScope = 'scope-a'; mockAllowed = true; mockSite = 'site-a'; sessionStorage.clear(); mockPush.mockReset(); fetchMock.mockReset(); container = document.createElement('div'); document.body.append(container); root = createRoot(container); Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { value: true, configurable: true }); });
+beforeEach(() => { Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => '00000000-0000-4000-8000-000000000001' }); mockScope = 'scope-a'; mockAllowed = true; mockSite = 'site-a'; mockAdmin = false; mockConfigure = true; sessionStorage.clear(); mockPush.mockReset(); fetchMock.mockReset(); container = document.createElement('div'); document.body.append(container); root = createRoot(container); Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { value: true, configurable: true }); });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
 async function render() { await act(async () => root.render(<IncidentTaskEntry owner="owner-a" incidentId="incident-a" incidentSiteId="site-a" />)); }
 async function click() { await act(async () => { container.querySelector('button')!.click(); await Promise.resolve(); await Promise.resolve(); }); }
 async function status() { await act(async () => { Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Show staff response status')!.click(); for (let i=0;i<8;i++) await Promise.resolve(); }); }
+
+it('offers an authorized admin the existing editor and permits a fresh context retry on return', async () => {
+  mockAdmin = true;
+  fetchMock.mockResolvedValueOnce(response({ available: false, reason: 'configuration_required' })).mockResolvedValueOnce(response({ available: true, eventId: 'event-a' }));
+  await render(); await click(); expect(container.textContent).toContain('Staff response must be configured first.');
+  expect(container.querySelector('a')?.getAttribute('href')).toBe('/alerts/response-policies');
+  await act(async () => root.unmount()); root = createRoot(container); await render(); await click();
+  expect(mockPush).toHaveBeenCalledWith('/operations-ledger?eventId=event-a&siteId=site-a');
+  expect(JSON.parse(String(fetchMock.mock.calls[0][2]?.body))).toEqual(JSON.parse(String(fetchMock.mock.calls[1][2]?.body)));
+});
+
+it('shows staff safe guidance without configuration access or identifying details', async () => {
+  fetchMock.mockResolvedValueOnce(response({ available: false, reason: 'configuration_required' }));
+  await render(); await click(); expect(container.textContent).toContain('Staff response must be configured first.');
+  expect(container.textContent).not.toContain('Configure response policy'); expect(container.textContent).not.toContain('camera-a'); expect(mockPush).not.toHaveBeenCalled();
+});
+
+it('does not offer the editor to an admin without configure permission', async () => {
+  mockAdmin = true; mockConfigure = false; fetchMock.mockResolvedValueOnce(response({ available: false, reason: 'configuration_required' }));
+  await render(); await click(); expect(container.textContent).toContain('Staff response must be configured first.');
+  expect(container.textContent).not.toContain('Configure response policy');
+});
+
+it('treats ambiguous unavailable results as errors and discards late configuration results after a scope change', async () => {
+  mockAdmin = true; fetchMock.mockResolvedValueOnce(response({ available: false, reason: 'configuration_required', policyId: 'private' }));
+  await render(); await click(); expect(container.textContent).toContain('Staff response is unavailable.'); expect(container.textContent).not.toContain('Configure response policy');
+  let finish!: (value: Response) => void; fetchMock.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  await act(async () => { container.querySelector('button')!.click(); }); mockScope = 'scope-b'; await render();
+  await act(async () => { finish(response({ available: false, reason: 'configuration_required' })); await Promise.resolve(); });
+  expect(container.textContent).not.toContain('Configure response policy'); expect(container.textContent).not.toContain('configured first');
+});
 
 it('opens only the server-confirmed context and reuses its command on retry', async () => {
   fetchMock.mockResolvedValueOnce(response({ available: false })).mockResolvedValueOnce(response({ available: true, eventId: 'event-a' }));

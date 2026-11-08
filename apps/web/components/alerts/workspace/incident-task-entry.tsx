@@ -4,18 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { useSession } from 'next-auth/react';
 import { readLinkedIncidentEvent, readLinkedTaskCapabilities } from '@/lib/operations-ledger';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { hasAccess } from '@/lib/access-control';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { IncidentTaskContextResultSchema } from '@veyviz/contracts/dist/incident-task-context-v1';
 import { z } from 'zod';
-
-const resultSchema = z.discriminatedUnion('available', [
-  z.object({ available: z.literal(false) }).strict(),
-  z.object({ available: z.literal(true), eventId: z.string().trim().min(1).max(200) }).strict(),
-]);
 
 export function IncidentTaskEntry({ incidentId, incidentSiteId, owner }: { incidentId: string; incidentSiteId?: string; owner: string }) {
   const scope = useAuthenticatedScope();
@@ -32,7 +28,7 @@ export function IncidentTaskEntry({ incidentId, incidentSiteId, owner }: { incid
   const key = JSON.stringify([authority, lifetime.current.generation]);
   const current = useRef(key); current.current = key;
   const request = useRef<AbortController | null>(null);
-  const [state, setState] = useState<{ key: string; pending?: boolean; error?: boolean; task?: { state: string; assignee?: string; backup?: string; actions: string[]; available: boolean } } | null>(null);
+  const [state, setState] = useState<{ key: string; pending?: boolean; error?: boolean; configurationRequired?: boolean; task?: { state: string; assignee?: string; backup?: string; actions: string[]; available: boolean } } | null>(null);
   useEffect(() => () => request.current?.abort(), [key]);
   const visible = state?.key === key ? state : null;
   async function open(showStatus = false) {
@@ -49,9 +45,12 @@ export function IncidentTaskEntry({ incidentId, incidentSiteId, owner }: { incid
         body: JSON.stringify({ incidentId, commandId }),
       });
       if (!response.ok) throw new Error('Unavailable');
-      const result = resultSchema.parse(await response.json());
+      const result = IncidentTaskContextResultSchema.parse(await response.json());
       if (controller.signal.aborted || current.current !== requestKey) return;
-      if (!result.available) throw new Error('Unavailable');
+      if (!result.available) {
+        if (result.reason === 'configuration_required') { setState({ key: requestKey, configurationRequired: true }); return; }
+        throw new Error('Unavailable');
+      }
       if (showStatus) {
         const tenant = session?.tenant?.trim(); if (!tenant) throw new Error('Unavailable');
         const [event, capabilities] = await Promise.all([
@@ -85,6 +84,10 @@ export function IncidentTaskEntry({ incidentId, incidentSiteId, owner }: { incid
       <p>{locale.startsWith('ar') ? 'المسؤول' : 'Responsible person'}: {visible.task.assignee || (locale.startsWith('ar') ? 'غير متاح' : 'Unavailable')}</p>
       <p>{locale.startsWith('ar') ? 'البديل' : 'Backup'}: {visible.task.backup || (locale.startsWith('ar') ? 'غير متاح' : 'Unavailable')}</p>
       <p>{locale.startsWith('ar') ? 'الإجراءات المسموح بها' : 'Permitted actions'}: {visible.task.available && visible.task.actions.length ? visible.task.actions.join(', ') : (locale.startsWith('ar') ? 'غير متاح' : 'Unavailable')}</p>
+    </div>}
+    {visible?.configurationRequired && <div role="status"><p>{locale.startsWith('ar') ? 'يجب إعداد استجابة الموظفين أولاً.' : 'Staff response must be configured first.'}</p>
+      {access?.roles?.includes('admin') && hasAccess(access, { all: ['alerts.response_policies.read', 'alerts.response_policies.configure'] }) &&
+        <Link href="/alerts/response-policies">{locale.startsWith('ar') ? 'إعداد سياسة الاستجابة' : 'Configure response policy'}</Link>}
     </div>}
     {visible?.error && <p role="alert">{locale.startsWith('ar') ? 'سياق الاستجابة غير متاح.' : 'Staff response is unavailable.'}</p>}</div>;
 }
