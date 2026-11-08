@@ -7,6 +7,15 @@ import { RecordingStorageError, type StoredRecordingObject } from '../storage/ob
 
 const id = '00000000-0000-4000-8000-000000000001', md5 = 'AAAAAAAAAAAAAAAAAAAAAA==';
 const hash = (letter: string) => `sha256:${letter.repeat(64)}`;
+// Jest's host structuredClone creates foreign-realm Dates/objects; real Mongo lean rows use
+// this service's realm. Preserve that boundary so native Date and exact receipt checks run.
+function cloneFixture<T>(value: T): T {
+  if (value instanceof Date) return new Date(value.getTime()) as T;
+  if (Array.isArray(value)) return value.map(item => cloneFixture(item)) as T;
+  if (value !== null && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneFixture(item)])) as T;
+  return value;
+}
 function fixture() {
   const now = Date.now();
   const row: RecordingUploadGrantEntity = { id, tenantId: 'tenant', cameraId: 'camera', siteId: 'site', recordingId: 'recording', purpose: 'recording-capture',
@@ -22,13 +31,13 @@ function fixture() {
     return chain;
   };
   const model = {
-    create: jest.fn(async (rows: RecordingUploadGrantEntity[]) => { state.row = structuredClone(rows[0]); return []; }),
-    countDocuments: jest.fn(() => query(() => 0)), findOne: jest.fn(() => query(() => structuredClone(state.row))),
-    find: jest.fn(() => query(() => [structuredClone(state.row)])), exists: jest.fn(async () => state.deleted ? null : { id: state.row.id }),
+    create: jest.fn(async (rows: RecordingUploadGrantEntity[]) => { state.row = cloneFixture(rows[0]); return []; }),
+    countDocuments: jest.fn(() => query(() => 0)), findOne: jest.fn(() => query(() => cloneFixture(state.row))),
+    find: jest.fn(() => query(() => [cloneFixture(state.row)])), exists: jest.fn(async () => state.deleted ? null : { id: state.row.id }),
     updateOne: jest.fn((_filter: unknown, update: { $set: Record<string, unknown> }, _options?: unknown) => query(() => {
       const modifiedCount = state.results.shift() ?? 1;
       if (modifiedCount) {
-        const direct = structuredClone(update.$set);
+        const direct = cloneFixture(update.$set);
         if ('nativeSession.state' in direct) { state.row.nativeSession!.state = direct['nativeSession.state'] as NonNullable<RecordingUploadGrantEntity['nativeSession']>['state']; delete direct['nativeSession.state']; }
         Object.assign(state.row, direct);
       }

@@ -9,26 +9,36 @@ const principal = { tenantId: 'tenant', subject: 'person', principalType: 'user'
 const request = { cameraResourceId: 'canonical', sourceId: 'source', sourceVersion: 'v1', from: 0, to: 60000, idempotencyKey: uuid, acceptedCodecs: ['h264'] };
 const capability: HistoricalSourceCapability = { protocol: 'recording-historical-v1', binding: { tenantId: 'tenant', connectorId: 'connector', agentId: 'agent', connectorBootId: uuid, cameraResourceId: 'canonical', cameraId: 'camera', sourceId: 'source', sourceVersion: 'v1', recorderId: 'recorder', channelId: '101' }, buildId: 'build', revision: 1, observedAt: 90000, expiresAt: 200000, available: true, from: 0, to: 60000, maxRangeMs: 60000, maxSessions: 2, seek: true, pause: true, maxPauseMs: 5000, rates: [1, 2], codecs: ['h264'], routes: ['direct', 'turn'], livePriority: true };
 
+// Clone into the service's Jest realm, as real Mongo lean reads do. Host structuredClone
+// otherwise gives equal command fields foreign prototypes that exact authority checks reject.
+function cloneFixture<T>(value: T): T {
+  if (value instanceof Date) return new Date(value.getTime()) as T;
+  if (Array.isArray(value)) return value.map(item => cloneFixture(item)) as T;
+  if (value !== null && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneFixture(item)])) as T;
+  return value;
+}
+
 class MemoryStore {
   rows = new Map<string, HistoricalSessionRecord>();
-  async find(tenantId: string, id: string) { const row = this.rows.get(id); return row?.tenantId === tenantId ? structuredClone(row) : null; }
-  async findRequest(tenantId: string, actor: string, key: string) { return structuredClone([...this.rows.values()].find(row => row.tenantId === tenantId && row.principalBindingHash === actor && row.idempotencyKeyHash === key) ?? null); }
+  async find(tenantId: string, id: string) { const row = this.rows.get(id); return row?.tenantId === tenantId ? cloneFixture(row) : null; }
+  async findRequest(tenantId: string, actor: string, key: string) { return cloneFixture([...this.rows.values()].find(row => row.tenantId === tenantId && row.principalBindingHash === actor && row.idempotencyKeyHash === key) ?? null); }
   async reserve(row: NewHistoricalSession, capacity: number) {
     const existing = await this.findRequest(row.tenantId, row.principalBindingHash, row.idempotencyKeyHash); if (existing) return existing;
     const occupied = [...this.rows.values()].filter(value => value.tenantId === row.tenantId && value.connectorId === row.connectorId && value.capacityLeaseActive);
-    if (occupied.length >= capacity) return null; const saved = { ...row, slot: 0 }; this.rows.set(row.id, structuredClone(saved)); return structuredClone(saved);
+    if (occupied.length >= capacity) return null; const saved = { ...row, slot: 0 }; this.rows.set(row.id, cloneFixture(saved)); return cloneFixture(saved);
   }
   async compareAndSet(row: HistoricalSessionRecord, patch: Partial<HistoricalSessionRecord>, now: number) {
     const actual = this.rows.get(row.id); if (!actual || actual.tenantId !== row.tenantId || actual.revision !== row.revision) return null;
-    const saved = { ...actual, ...patch, revision: row.revision + 1, updatedAt: new Date(now) }; this.rows.set(row.id, structuredClone(saved)); return structuredClone(saved);
+    const saved = { ...actual, ...patch, revision: row.revision + 1, updatedAt: new Date(now) }; this.rows.set(row.id, cloneFixture(saved)); return cloneFixture(saved);
   }
-  async due(now: number, limit: number, tenantId?: string) { return structuredClone([...this.rows.values()].filter(row => (!tenantId || row.tenantId === tenantId) && row.capacityLeaseActive && (!row.nextCleanupAt || row.nextCleanupAt.getTime() <= now) && (row.state === 'closing' || row.leaseExpiresAt.getTime() <= now || row.state === 'opening' && row.startupExpiresAt.getTime() <= now)).slice(0, limit)); }
+  async due(now: number, limit: number, tenantId?: string) { return cloneFixture([...this.rows.values()].filter(row => (!tenantId || row.tenantId === tenantId) && row.capacityLeaseActive && (!row.nextCleanupAt || row.nextCleanupAt.getTime() <= now) && (row.state === 'closing' || row.leaseExpiresAt.getTime() <= now || row.state === 'opening' && row.startupExpiresAt.getTime() <= now)).slice(0, limit)); }
 }
 
 function fixture(reader?: HistoricalReaderControl) {
   const store = new MemoryStore();
   const authority: HistoricalSourceAuthority = {
-    readCapability: jest.fn(async () => structuredClone(capability)),
+    readCapability: jest.fn(async () => cloneFixture(capability)),
     verifyAcknowledgement: jest.fn(async proof => { if (proof !== 'verified-device') throw new ForbiddenException(); }),
     withActiveSource: async (_binding, write) => write(),
   };
