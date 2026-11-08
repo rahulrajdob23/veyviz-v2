@@ -1,5 +1,17 @@
 {{- $iam := .Values.iamService | default dict -}}
 {{- $lifecycle := .Values.redisPublisherLifecycleService | default dict -}}
+{{- $mappingAuthorization := $lifecycle.alertMappingAuthorization | default dict -}}
+{{- $mappingOrigin := $mappingAuthorization.origin | default "" -}}
+{{- $mappingEdgeIpv4 := $mappingAuthorization.edgeIpv4 | default "" -}}
+{{- $mappingAuthorizationConfigured := and $lifecycle.enabled (or $mappingOrigin $mappingEdgeIpv4) -}}
+{{- if $mappingAuthorizationConfigured -}}
+{{- if ne $mappingOrigin "https://staging.veyviz.com" -}}
+{{- fail "Alert mapping authorization requires the approved HTTPS staging origin" -}}
+{{- end -}}
+{{- if not (regexMatch `^((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])$` $mappingEdgeIpv4) -}}
+{{- fail "Alert mapping authorization requires one pinned edge IPv4 address" -}}
+{{- end -}}
+{{- end -}}
 {{- $redisGateway := .Values.redisPublisherGateway | default dict -}}
 {{- $redisGatewayTailscale := $redisGateway.tailscale | default dict -}}
 {{- $redisExternalHost := $redisGatewayTailscale.hostname | default "veyviz-redis-publisher" -}}
@@ -512,6 +524,8 @@ data:
   REDIS_PUBLISHER_LIFECYCLE_HOST: 0.0.0.0
   REDIS_PUBLISHER_LIFECYCLE_PORT: "7013"
   REDIS_PUBLISHER_LIFECYCLE_MONGO_DB: {{ $lifecycle.databaseName | default "veyviz_redis_publisher_lifecycle" | quote }}
+  REDIS_ALERT_MAPPING_AUTHORIZATION_ORIGIN: {{ $mappingOrigin | quote }}
+  REDIS_ALERT_MAPPING_AUTHORIZATION_EDGE_IPV4: {{ $mappingEdgeIpv4 | quote }}
   DEVICE_IDENTITY_SERVICE_HOST: device-identity-service
   DEVICE_IDENTITY_SERVICE_PORT: "7012"
   INTERNAL_SERVICE_TLS_ENABLED: "true"
@@ -737,6 +751,14 @@ spec:
       ports:
         - port: 7012
           protocol: TCP
+{{- if $mappingAuthorizationConfigured }}
+    - to:
+        - ipBlock:
+            cidr: {{ printf "%s/32" $mappingEdgeIpv4 | quote }}
+      ports:
+        - port: 443
+          protocol: TCP
+{{- end }}
 {{- end }}
 {{- if or $iam.enabled $lifecycle.enabled }}
 ---

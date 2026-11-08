@@ -14,6 +14,7 @@ type InternalTcpClientConfig = {
   tlsServername?: string;
   tlsEnabledEnvKeys?: string[];
   tlsDefault?: boolean;
+  tlsRequired?: boolean;
 };
 
 const DEFAULT_CA_CERT_FILE =
@@ -46,11 +47,12 @@ function buildInternalServiceTlsOptions(
   config: InternalTcpClientConfig,
 ): ConnectionOptions | undefined {
   if (!isTlsEnabled(config)) {
+    if (config.tlsRequired) throw new Error('Internal service TLS is required');
     return undefined;
   }
 
   if (!existsSync(DEFAULT_CA_CERT_FILE)) {
-    if (process.env.NODE_ENV === 'test') {
+    if (process.env.NODE_ENV === 'test' && !config.tlsRequired) {
       return undefined;
     }
     throw new Error(

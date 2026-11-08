@@ -1290,6 +1290,9 @@ iamService:
 
 redisPublisherLifecycleService:
   enabled: true
+  alertMappingAuthorization:
+    origin: https://staging.veyviz.com
+    edgeIpv4: 8.233.188.49
   migration:
     enabled: false
     sourceDatabase: veyviz_staging_topology
