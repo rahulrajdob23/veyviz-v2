@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { HistoricalOpenRequestSchema, HistoricalSourceCapabilitySchema, HistoricalControlGrantSchema, HistoricalReaderAcknowledgementSchema, assertHistoricalCapability, historicalAudience } from '../dist/recording-historical-session.js';
+
+const sessionId = '00000000-0000-4000-8000-000000000001';
+const commandId = '00000000-0000-4000-8000-000000000002';
+const binding = { tenantId: 'tenant', connectorId: 'connector', agentId: 'agent', connectorBootId: sessionId, cameraResourceId: 'camera', cameraId: 'channel-camera', sourceId: 'nvr-source', sourceVersion: 'v1', recorderId: 'nvr', channelId: '101' };
+const capability = () => HistoricalSourceCapabilitySchema.parse({ protocol: 'recording-historical-v1', binding, buildId: 'build', revision: 1, observedAt: 1000, expiresAt: 10000, available: true, from: 0, to: 100000, maxRangeMs: 100000, maxSessions: 1, seek: true, pause: true, maxPauseMs: 30000, rates: [1, 2], codecs: ['h264'], routes: ['direct', 'turn'], livePriority: true });
+const request = () => HistoricalOpenRequestSchema.parse({ cameraResourceId: 'camera', sourceId: 'nvr-source', sourceVersion: 'v1', from: 0, to: 10000, idempotencyKey: sessionId, acceptedCodecs: ['h264'] });
+const grant = () => ({ protocol: 'recording-historical-v1', ticketKind: 'recording_historical', principalType: 'user', subject: 'user', binding, capabilityRevision: 1, sessionId, commandId, revision: 1, action: 'open', from: 0, to: 10000, codec: 'h264', transportPolicy: 'direct_then_turn', issuedAt: 1000, expiresAt: 31000, leaseExpiresAt: 31000 });
+
+test('historical sessions bind source/time and a distinct audience without browser recorder locators', () => {
+  assert.equal(assertHistoricalCapability(capability(), request(), 'tenant', 2000), 'h264');
+  assert.equal(historicalAudience(binding), 'veyviz-recording-historical:tenant:connector');
+  for (const extra of [{ rtspUrl: 'rtsp://private' }, { tenantId: 'other' }, { recorderId: 'other' }, { channelId: 'other' }]) assert.equal(HistoricalOpenRequestSchema.safeParse({ ...request(), ...extra }).success, false);
+  assert.equal(HistoricalSourceCapabilitySchema.safeParse({ ...capability(), viewerPeer: true }).success, false);
+});
+
+test('old/live, stale, wrong scope/version/range, missing TURN and incompatible codecs never negotiate historical playback', () => {
+  assert.equal(HistoricalSourceCapabilitySchema.safeParse({ version: 2, variants: ['sd'], ready: true }).success, false);
+  for (const [cap, input, tenant, now] of [
+    [capability(), request(), 'other', 2000],
+    [capability(), { ...request(), sourceVersion: 'v2' }, 'tenant', 2000],
+    [capability(), { ...request(), cameraResourceId: 'other' }, 'tenant', 2000],
+    [capability(), request(), 'tenant', 10000],
+    [capability(), request(), 'tenant', 999],
+    [capability(), { ...request(), to: 100001 }, 'tenant', 2000],
+    [{ ...capability(), routes: ['direct'] }, request(), 'tenant', 2000],
+    [capability(), { ...request(), acceptedCodecs: ['vp9'] }, 'tenant', 2000],
+  ]) assert.throws(() => assertHistoricalCapability(cap, input, tenant, now));
+});
+
+test('control assertions cannot become Live tickets, broaden source/time, carry credentials or outlive thirty seconds', () => {
+  assert.deepEqual(HistoricalControlGrantSchema.parse(grant()), grant());
+  for (const change of [{ ticketKind: 'viewer_peer' }, { principalType: 'client' }, { expiresAt: 31001 }, { leaseExpiresAt: 31001 }, { transportPolicy: 'cloud_fallback' }, { from: 10000, to: 0 }, { rtspPassword: 'never' }]) assert.equal(HistoricalControlGrantSchema.safeParse({ ...grant(), ...change }).success, false);
+  assert.equal(HistoricalControlGrantSchema.safeParse({ ...grant(), action: 'seek', targetUtcMs: 10000 }).success, false);
+  assert.equal(HistoricalControlGrantSchema.safeParse({ ...grant(), action: 'seek', targetUtcMs: 0 }).success, true);
+});
+
+test('source acknowledgements distinguish real position acceptance from confirmed cleanup', () => {
+  const ack = { sessionId, commandId, revision: 1, binding, state: 'opened', readerClosed: false, sourceUtcMs: 0, mediaPositionMs: 0 };
+  assert.equal(HistoricalReaderAcknowledgementSchema.safeParse(ack).success, true);
+  assert.equal(HistoricalReaderAcknowledgementSchema.safeParse({ ...ack, sourceUtcMs: undefined }).success, false);
+  assert.equal(HistoricalReaderAcknowledgementSchema.safeParse({ ...ack, state: 'closed', readerClosed: false }).success, false);
+  assert.equal(HistoricalReaderAcknowledgementSchema.safeParse({ ...ack, state: 'closed', readerClosed: true }).success, true);
+});
