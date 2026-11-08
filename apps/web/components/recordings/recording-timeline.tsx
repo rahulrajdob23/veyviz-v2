@@ -3,9 +3,10 @@
 import { useMemo } from 'react';
 import type { RecordingSegment } from '@veyviz/shared';
 import { Button } from '@/components/ui/button';
+import type { CatalogSegment } from './catalog';
 
 export function loadedRecordingCoverage(segments: RecordingSegment[], cameraId: string) {
-  const files = segments.filter(segment => segment.cameraId === cameraId && Number.isFinite(Date.parse(segment.start))
+  const files = segments.filter(segment => (!(segment as CatalogSegment).catalog || Boolean((segment as CatalogSegment).catalog?.capture)) && segment.cameraId === cameraId && Number.isFinite(Date.parse(segment.start))
     && Number.isFinite(Date.parse(segment.end)) && Date.parse(segment.end) >= Date.parse(segment.start))
     .map(segment => ({ segment, from: Date.parse(segment.start), to: Date.parse(segment.end) }))
     .sort((a, b) => a.from - b.from || a.to - b.to || a.segment.id.localeCompare(b.segment.id));

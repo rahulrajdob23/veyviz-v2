@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Play, RefreshCw, Film } from 'lucide-react';
 import type { RecordingSegment } from '@veyviz/shared';
 import { Button } from '@/components/ui/button';
-import { recordingClipUrl, recordingThumbnailUrl } from '@/lib/media-proxy-url';
+import { catalogMedia, type CatalogSegment } from './catalog';
+import { RecordingEvents } from './recording-events';
 
 const copy = {
   en: { play: 'Play recording', still: 'Recording preview', missing: 'Preview unavailable', denied: 'Playback is not allowed.', failed: 'Playback is unavailable. Try again.', retry: 'Refresh link', loading: 'Loading recording…', position: 'Recording position', events: 'Events', unavailable: 'Media is unavailable.' },
@@ -26,7 +27,8 @@ export function RecordingPreview({ segment, canPlayback, locale }: {
 }) {
   const text = copy[locale === 'ar' ? 'ar' : 'en'];
   // Key the session by source and permission, so a changed recording cannot inherit Play.
-  return <PreviewSession key={JSON.stringify([segment.id, segment.cameraId, segment.start, segment.end, segment.hasMedia, segment.vaultKey, canPlayback])} segment={segment} canPlayback={canPlayback} locale={locale} text={text} />;
+  const catalog = (segment as CatalogSegment).catalog;
+  return <PreviewSession key={JSON.stringify([segment.id, catalog?.sourceOwner, catalog?.sourceId, segment.cameraId, segment.start, segment.end, segment.hasMedia, segment.vaultKey, canPlayback])} segment={segment} canPlayback={canPlayback} locale={locale} text={text} />;
 }
 
 function PreviewSession({ segment, canPlayback, locale, text }: {
@@ -43,9 +45,11 @@ function PreviewSession({ segment, canPlayback, locale, text }: {
   const [stillMissing, setStillMissing] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
-  const utcPosition = recordingPositionUtc(segment, position);
+  const catalog = (segment as CatalogSegment).catalog;
+  const utcPosition = catalog && !catalog.capture ? null : recordingPositionUtc(segment, position);
   const hasMedia = segment.hasMedia ?? Boolean(segment.vaultKey);
-  const clip = recordingClipUrl(segment.id);
+  const media = catalogMedia(segment);
+  const clip = media.clip;
   const markers = (segment.alertMarkers ?? []).filter(marker => Number.isFinite(Date.parse(marker.at)));
 
   useEffect(() => {
@@ -88,10 +92,10 @@ function PreviewSession({ segment, canPlayback, locale, text }: {
             onSeeked={event => setPosition(event.currentTarget.currentTime)}
             onError={() => { setError(true); setReady(false); }}
           />
-        ) : !stillMissing ? (
+        ) : !stillMissing && media.thumbnail ? (
           // A still is the only media element mounted before an explicit Play action.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={recordingThumbnailUrl(segment.id)} alt={text.still} className="h-full w-full object-contain" onError={() => setStillMissing(true)} />
+          <img src={media.thumbnail} alt={text.still} className="h-full w-full object-contain" onError={() => setStillMissing(true)} />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-300"><Film aria-hidden className="h-8 w-8" /><span>{text.missing}</span></div>
         )}
@@ -115,6 +119,9 @@ function PreviewSession({ segment, canPlayback, locale, text }: {
         const seconds = (Date.parse(marker.at) - Date.parse(segment.start)) / 1000;
         return <li key={marker.id} className="flex flex-wrap items-center gap-2 text-sm"><span>{marker.type}</span><time dateTime={marker.at}>{new Date(marker.at).toLocaleString(locale)}</time>{started && ready && seconds >= 0 && seconds <= duration ? <Button variant="ghost" size="sm" onClick={() => seek(seconds)} aria-label={`${text.position}: ${marker.type}`}>{Math.floor(seconds)} s</Button> : null}</li>;
       })}</ul></div> : null}
+      {catalog ? <RecordingEvents segment={segment} locale={locale}
+        seekWindow={started && ready && catalog.capture && duration > 0 ? { from: catalog.capture.from, to: Math.min(catalog.capture.to, catalog.capture.from + duration * 1000) } : undefined}
+        onSeekUtc={started && ready && catalog.capture ? at => seek((at - catalog.capture!.from) / 1000) : undefined} /> : null}
     </div>
   );
 }

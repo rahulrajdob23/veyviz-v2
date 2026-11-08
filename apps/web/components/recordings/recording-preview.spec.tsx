@@ -3,6 +3,10 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RecordingPreview, recordingPositionUtc } from './recording-preview';
 import type { RecordingSegment } from '@veyviz/shared';
+import { catalogSegment } from './catalog';
+import { catalogItem } from './catalog-test-data';
+jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
+jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'scope' }));
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
@@ -39,6 +43,19 @@ it('keeps selection/deep-link rendering still-only until Play, including a missi
   expect(host.textContent).toContain('Preview unavailable'); expect(host.querySelector('video')).toBeNull();
   await click('Play recording');
   expect(host.querySelector('video')?.getAttribute('src')).toBe('/web-api/media/recordings/rec-1/clip');
+});
+
+it('uses Alert owner proxies only after Play and never maps unknown clip capture to a fabricated UTC', async () => {
+  const alert = catalogSegment(catalogItem({ id: 'alerts:alert-1', sourceId: 'alert-1', sourceOwner: 'alerts', kind: 'event_clip', capture: null }));
+  await render(alert); expect(host.querySelector('video')).toBeNull();
+  expect(host.querySelector('img')?.getAttribute('src')).toBe('/web-api/media/alerts/alert-1/preview');
+  await click('Play recording'); const video = host.querySelector('video')!;
+  expect(video.getAttribute('src')).toBe('/web-api/media/alerts/alert-1/clip');
+  Object.defineProperty(video, 'duration', { configurable: true, value: 20 });
+  await act(async () => { video.dispatchEvent(new Event('loadedmetadata')); video.dispatchEvent(new Event('loadeddata')); video.dispatchEvent(new Event('timeupdate')); });
+  expect(host.querySelector('time')).toBeNull(); expect(host.querySelector('output')?.textContent).toBe('0 / 20 s');
+  await render(catalogSegment(catalogItem({ id: 'alerts:alert-1', sourceId: 'recording-2' })));
+  expect(video.getAttribute('src')).toBeNull(); expect(host.querySelector('video')).toBeNull();
 });
 
 it('resets the session on recording/source change and releases its reader', async () => {

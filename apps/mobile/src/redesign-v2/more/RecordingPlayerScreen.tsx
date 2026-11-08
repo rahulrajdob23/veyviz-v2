@@ -20,6 +20,7 @@ import { projectRecordingPlayerContext } from './recordingPlayerContext';
 import { readBoolean, readRecord, readString } from '../state/records';
 import { resolveMobileApiBaseUrl } from '../../services/mobileServerEndpoints';
 import { useScope } from '../state/ScopeContext';
+import { resolveAccess } from '../state/accessResolution';
 
 declare const require: (specifier: string) => unknown;
 
@@ -52,18 +53,20 @@ export function RecordingPlayerScreen({
   const { scope } = useScope();
   const siteScope = scope.kind === 'site' ? scope.siteId : null;
   const canRead = services.access?.granted.includes('recordings') === true;
+  const canDelete = services.access?.can?.('recording.files.delete') === true;
   // Old async source callbacks remain in the old session's unmounted screen.
-  const identity = useRef({ session: services.session, recordingId: route.params.recordingId, siteScope, canRead, generation: 0 });
-  if (identity.current.session !== services.session || identity.current.recordingId !== route.params.recordingId || identity.current.canRead !== canRead || identity.current.siteScope !== siteScope) {
-    identity.current = { session: services.session, recordingId: route.params.recordingId, siteScope, canRead, generation: identity.current.generation + 1 };
+  const identity = useRef({ session: services.session, recordingId: route.params.recordingId, siteScope, canRead, canDelete, generation: 0 });
+  if (identity.current.session !== services.session || identity.current.recordingId !== route.params.recordingId || identity.current.canRead !== canRead || identity.current.canDelete !== canDelete || identity.current.siteScope !== siteScope) {
+    identity.current = { session: services.session, recordingId: route.params.recordingId, siteScope, canRead, canDelete, generation: identity.current.generation + 1 };
   }
-  return <RecordingPlayerSession key={identity.current.generation} navigation={navigation} recordingId={route.params.recordingId} canRead={canRead} />;
+  return <RecordingPlayerSession key={identity.current.generation} navigation={navigation} recordingId={route.params.recordingId} canRead={canRead} canDelete={canDelete} />;
 }
 
-function RecordingPlayerSession({ navigation, recordingId, canRead }: {
+function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }: {
   navigation: NativeStackNavigationProp<MoreStackParamList, 'RecordingPlayer'>;
   recordingId: string;
   canRead: boolean;
+  canDelete: boolean;
 }) {
   const { t } = useTranslation('recordings');
   const { locale } = useAppLanguage();
@@ -79,6 +82,9 @@ function RecordingPlayerSession({ navigation, recordingId, canRead }: {
   const [metadataAttempt, setMetadataAttempt] = useState(0);
   const [stillMissing, setStillMissing] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [deleteState, setDeleteState] = useState<'idle' | 'checking' | 'confirm' | 'deleting' | 'failed' | 'denied'>('idle');
+  const deleteAttempt = useRef(0);
+  const deleteBusy = useRef(false);
   const [playbackOwner, setPlaybackOwner] = useState<{ session: typeof services.session; recordingId: string } | null>(null);
   const playbackAttempt = useRef(0);
   // Server selection signs out and unmounts this screen; each authenticated session owns its runtime.
@@ -93,7 +99,7 @@ function RecordingPlayerSession({ navigation, recordingId, canRead }: {
   }, [runtime]);
 
   const startPlayback = useCallback(() => {
-    if (!canRead || metadataState !== 'ready' || !hasClip) return;
+    if (!canRead || metadataState !== 'ready' || !hasClip || ['checking', 'confirm', 'deleting'].includes(deleteState)) return;
     const attempt = ++playbackAttempt.current;
     setErrorMessage(null);
     setPlaybackOwner(null);
@@ -106,21 +112,56 @@ function RecordingPlayerSession({ navigation, recordingId, canRead }: {
     }).catch(() => {
       if (attempt === playbackAttempt.current) { setOpening(false); setErrorMessage('openFailedBody'); }
     });
-  }, [runtime, services.session, recordingId, canRead, metadataState, hasClip]);
+  }, [runtime, services.session, recordingId, canRead, metadataState, hasClip, deleteState]);
 
   useEffect(() => {
     return () => {
+      ++deleteAttempt.current;
       ++playbackAttempt.current;
       runtime.clear();
     };
   }, [runtime]);
 
-  useEffect(() => navigation.addListener?.('blur', stopPlayback), [navigation, stopPlayback]);
+  const cancelDelete = useCallback(() => { ++deleteAttempt.current; deleteBusy.current = false; setDeleteState('idle'); }, []);
+
+  async function deleteRecording(confirmed: boolean) {
+    if (!canRead || !canDelete || metadataState !== 'ready' || deleteBusy.current || (confirmed && deleteState !== 'confirm')) return;
+    stopPlayback();
+    const attempt = ++deleteAttempt.current;
+    deleteBusy.current = true;
+    setDeleteState(confirmed ? 'deleting' : 'checking');
+    try {
+      // Never spend a permission cached in the tab bootstrap at this boundary.
+      const access = await services.api.me(services.session);
+      if (attempt !== deleteAttempt.current) return;
+      if (!access.ok || resolveAccess(access.data).can?.('recording.files.delete') !== true) { setDeleteState('denied'); return; }
+      if (!confirmed) { setDeleteState('confirm'); return; }
+      const key = `recording-delete-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const result = await services.api.deleteRecording(services.session, recordingId, key);
+      if (attempt !== deleteAttempt.current) return;
+      if (result.ok && result.data.deleted === true && result.data.status === 'completed' && result.data.operationId?.trim()) navigation.goBack();
+      else setDeleteState('failed');
+    } catch { if (attempt === deleteAttempt.current) setDeleteState('failed'); }
+    finally { if (attempt === deleteAttempt.current) deleteBusy.current = false; }
+  }
+
+  const deletion = canDelete && canRead && metadataState === 'ready' ? <View style={{ gap: theme.spacing.sm }}>
+    {deleteState === 'confirm' ? <>
+      <Text accessibilityRole="alert" style={{ color: theme.color.text }}>{t('deleteConfirmation')}</Text>
+      <SecondaryButton label={t('deletePermanently')} onPress={() => { void deleteRecording(true); }} />
+      <SecondaryButton label={t('cancelDelete')} onPress={cancelDelete} />
+    </> : deleteState === 'denied' ? <Text accessibilityRole="alert" style={{ color: theme.color.text }}>{t('deleteDenied')}</Text>
+      : deleteState === 'failed' ? <SecondaryButton label={t('refreshRecording')} onPress={() => { cancelDelete(); setMetadataAttempt(value => value + 1); }} />
+      : <SecondaryButton label={t('deleteRecording')} onPress={() => { void deleteRecording(false); }} disabled={deleteState === 'checking' || deleteState === 'deleting'} disabledHint={t('deleting')} />}
+    {deleteState === 'failed' ? <Text accessibilityRole="alert" style={{ color: theme.color.text }}>{t('deleteFailed')}</Text> : null}
+  </View> : null;
+
+  useEffect(() => navigation.addListener?.('blur', () => { stopPlayback(); cancelDelete(); }), [navigation, stopPlayback, cancelDelete]);
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => { if (state !== 'active') stopPlayback(); });
+    const subscription = AppState.addEventListener('change', state => { if (state !== 'active') { stopPlayback(); cancelDelete(); } });
     return () => subscription.remove();
-  }, [stopPlayback]);
+  }, [stopPlayback, cancelDelete]);
 
   useEffect(() => {
     if (source && (metadataState !== 'ready' || !hasClip || !canRead)) {
@@ -148,7 +189,7 @@ function RecordingPlayerSession({ navigation, recordingId, canRead }: {
     return () => { cancelled = true; };
   }, [canRead, services.api, services.session, recordingId, metadataAttempt]);
 
-  const goBack = () => { stopPlayback(); navigation.goBack(); };
+  const goBack = () => { cancelDelete(); stopPlayback(); navigation.goBack(); };
   const handlePlaybackError = useCallback(() => { stopPlayback(); setErrorMessage('alerts:protectedRecordingFailed'); }, [stopPlayback]);
 
   if (errorMessage || !source || playbackOwner?.session !== services.session || playbackOwner.recordingId !== recordingId || !canRead || !hasClip || metadataState !== 'ready') {
@@ -191,6 +232,7 @@ function RecordingPlayerSession({ navigation, recordingId, canRead }: {
               <Text style={{ color: theme.color.text2 }}>{t('pressPlay')}</Text>
               <SecondaryButton label={t('playRecording')} onPress={startPlayback} disabled={!hasClip} disabledHint={t('notReady')} />
               {!hasClip ? <Text style={{ color: theme.color.text2 }}>{t('notReady')}</Text> : null}
+              {deletion}
             </ScrollView>
           )}
         </View>
@@ -199,5 +241,5 @@ function RecordingPlayerSession({ navigation, recordingId, canRead }: {
   }
 
   const Surface = loadNativeRecordingVideoSurface();
-  return <Surface embedded hideCloseButton cameraName={recordingContext?.cameraName} momentLabel={recordingContext?.momentLabel} contextUnavailable={contextUnavailable} onClose={goBack} onPlaybackError={handlePlaybackError} source={source} />;
+  return <View style={{ flex: 1 }}><Surface embedded hideCloseButton cameraName={recordingContext?.cameraName} momentLabel={recordingContext?.momentLabel} contextUnavailable={contextUnavailable} onClose={goBack} onPlaybackError={handlePlaybackError} source={source} />{deletion}</View>;
 }

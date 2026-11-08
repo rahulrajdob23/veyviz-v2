@@ -5,6 +5,8 @@ import RecordingsPage from './page';
 import { useFiltersStore } from '@/store/filters';
 import { readRecordingDeepLink } from '@/lib/recordings-query';
 import { authenticatedScope } from '@/lib/authenticated-scope';
+import { catalogItem } from '@/components/recordings/catalog-test-data';
+import { catalogSegment } from '@/components/recordings/catalog';
 
 const nativeSizeDescriptor = Object.getOwnPropertyDescriptor(URLSearchParams.prototype, 'size');
 // The pinned jsdom 20 environment predates the target browser's size accessor.
@@ -42,6 +44,7 @@ const defaultMockCameras = [
 ];
 let mockCameras = defaultMockCameras;
 const mockSegment = { id: 'recording-1', cameraId: 'camera-01', siteId: 'site-a', floorId: 'agent-1', zoneId: 'zone-1', start: new Date(500).toISOString(), end: new Date(1500).toISOString(), tStart: 500, tEnd: 1500, hasMedia: true, label: 'owned clip', meta: {} };
+const mockItem = (id = 'recording-1') => catalogItem({ id, cameraId: 'camera-01', siteId: 'site-a', floorId: 'agent-1', zoneId: 'zone-1', capture: { from: 500, to: 1500 }, sortAt: 500 });
 const mockUseRecordings = jest.fn();
 jest.mock('@/hooks/use-mock-data', () => ({
   useCameras: () => ({ cameras: [] }), useInventoryCameras: () => ({ cameras: mockCameras }),
@@ -85,7 +88,7 @@ describe('Recordings filter and detail navigation', () => {
     mockRouter.push.mockImplementation(navigate); mockRouter.replace.mockImplementation(navigate);
     mockUseRecordings.mockImplementation((filters: { cameraId?: string }) => ({ segments: filters.cameraId === 'registry-2' ? [] : [mockSegment], loading: false, error: null, refetch: jest.fn() }));
     originalFetch = globalThis.fetch;
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: mockSegment }) } as Response));
+    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ item: mockItem() }) } as Response));
     jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
     jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
     useFiltersStore.getState().resetSiteFilter();
@@ -127,7 +130,7 @@ describe('Recordings filter and detail navigation', () => {
     let finishDelete: (value: Response) => void = () => undefined;
     globalThis.fetch = jest.fn(async (url, init) => {
       if (init?.method === 'DELETE') return new Promise<Response>(resolve => { finishDelete = resolve; });
-      return { ok: true, json: async () => ({ data: { ...mockSegment, id: String(url).endsWith('recording-2') ? 'recording-2' : 'recording-1' } }) } as Response;
+      return { ok: true, json: async () => ({ item: mockItem(String(url).endsWith('recording-2') ? 'recording-2' : 'recording-1') }) } as Response;
     });
     navigate('/ar/recordings?siteId=site-a&recordingId=recording-1'); await render();
     await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'deleteRecording')!.click());
@@ -151,7 +154,7 @@ describe('Recordings filter and detail navigation', () => {
     expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-2', floorId: 'agent-2', zoneId: 'zone-2', from: 0, to: 2000 });
     expect(container.querySelector('button[aria-label^="عرض تفاصيل التسجيل"]')).toBeNull();
     navigate(origin.replace('#position', '&recordingId=recording-1#position')); await render();
-    expect(globalThis.fetch).toHaveBeenCalledWith('/web-api/recordings/recording-1', expect.objectContaining({ cache: 'no-store' }));
+    expect(globalThis.fetch).toHaveBeenCalledWith('/web-api/recording-catalog/recordings/recording-1', expect.objectContaining({ cache: 'no-store' }));
     expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-2', floorId: 'agent-2', zoneId: 'zone-2', from: 0, to: 2000 });
     const close = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'close');
     expect(close).toBeDefined();
@@ -222,5 +225,39 @@ describe('Recordings filter and detail navigation', () => {
     mockCameras = [...defaultMockCameras, { ...defaultMockCameras[0], id: 'other-registry', site: 'other-site' }];
     navigate('/ar/recordings?siteId=site-a&from=0&to=2000'); await render();
     expect(container.querySelector('button[aria-label^="عرض تفاصيل التسجيل"]')).toBeNull();
+  });
+
+  it('opens an Alert catalog item with its own owner and never offers Recording delete or export identity', async () => {
+    mockAccess.roles = ['admin']; mockAccess.permissions = ['recording.files.read', 'recording.files.delete', 'recording.signed_urls.export', 'alerts.alerts.read'];
+    const item = catalogItem({ id: 'alerts:alert-1', sourceId: 'alert-1', sourceOwner: 'alerts', cameraId: 'camera-01', siteId: 'site-a', capture: null, kind: 'event_clip' });
+    mockUseRecordings.mockReturnValue({ segments: [catalogSegment(item)], ownerTotals: { recordings: 2, alerts: 3 }, occurrenceCount: 1, loading: false, error: null, refetch: jest.fn() });
+    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ item }) } as Response));
+    navigate('/ar/recordings?siteId=site-a'); await render();
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label^="عرض تفاصيل التسجيل"]')!.click()); await render();
+    expect(new URLSearchParams(mockSearch).get('sourceOwner')).toBe('alerts');
+    expect(new URLSearchParams(mockSearch).get('recordingId')).toBe('alert-1');
+    expect(globalThis.fetch).toHaveBeenCalledWith('/web-api/recording-catalog/alerts/alert-1', expect.objectContaining({ cache: 'no-store' }));
+    expect(Array.from(container.querySelectorAll('button')).some(button => button.textContent === 'deleteRecording')).toBe(false);
+    expect(container.textContent).toContain('حدود التقاط المقطع غير معروفة');
+    expect(container.querySelector('video')).toBeNull();
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'تشغيل التسجيل')!.click());
+    expect(container.querySelector('video')?.getAttribute('src')).toBe('/web-api/media/alerts/alert-1/clip');
+    expect(container.innerHTML).not.toContain('/media/recordings/alert-1');
+  });
+
+  it('keeps details open when a successful HTTP deletion lacks a completed owner receipt', async () => {
+    mockAccess.roles = ['admin']; mockAccess.permissions = ['recording.files.read', 'recording.files.delete'];
+    globalThis.fetch = jest.fn(async (_url, init) => ({ ok: true, json: async () => init?.method === 'DELETE' ? { deleted: false, status: 'pending', operationId: 'operation-1' } : { item: mockItem() } } as Response));
+    navigate('/ar/recordings?siteId=site-a&recordingId=recording-1'); await render();
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'deleteRecording')!.click());
+    const input = container.querySelector<HTMLInputElement>('#recording-delete-confirm')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'recording-1');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    mockRouter.replace.mockClear();
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'deletePermanently')!.click());
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    expect(new URLSearchParams(mockSearch).get('recordingId')).toBe('recording-1');
   });
 });

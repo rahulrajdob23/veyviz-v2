@@ -1,4 +1,12 @@
 export const en = {
+  "deleteRecording": "Delete recording",
+  "refreshRecording": "Refresh recording",
+  "deletePermanently": "Delete permanently",
+  "deleteConfirmation": "Permanently delete this recording and its owned media? This cannot be undone.",
+  "cancelDelete": "Cancel deletion",
+  "deleting": "Checking or deleting recording…",
+  "deleteDenied": "Deletion is not allowed. Your current permissions could not authorize this action.",
+  "deleteFailed": "Deletion was not confirmed complete. Refresh the recording before trying again.",
   "playRecording": "Play recording",
   "pressPlay": "Video starts only when you press Play.",
   "recordingPreview": "Recording preview",
@@ -31,6 +39,14 @@ export const en = {
 };
 
 export const ar = {
+  "deleteRecording": "حذف التسجيل",
+  "refreshRecording": "تحديث التسجيل",
+  "deletePermanently": "حذف نهائي",
+  "deleteConfirmation": "هل تريد حذف هذا التسجيل ووسائطه نهائياً؟ لا يمكن التراجع عن ذلك.",
+  "cancelDelete": "إلغاء الحذف",
+  "deleting": "جارٍ التحقق أو الحذف…",
+  "deleteDenied": "الحذف غير مسموح. تعذر تأكيد إذن الحذف الحالي.",
+  "deleteFailed": "لم يتم تأكيد اكتمال الحذف. حدّث التسجيل قبل المحاولة مجدداً.",
   "playRecording": "تشغيل التسجيل",
   "pressPlay": "يبدأ الفيديو فقط عند الضغط على تشغيل.",
   "recordingPreview": "معاينة التسجيل",

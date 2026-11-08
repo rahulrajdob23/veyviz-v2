@@ -37,12 +37,73 @@ const ready = (input: { session: typeof session; recordingId: string }, onSource
   return Promise.resolve({ ok: true, data: { recordingId: input.recordingId, status: 'ready' }, meta: {} });
 };
 
-function node(getRecordingDetail: jest.Mock, recordingId = 'recording-1', currentSession = session, canRead = true, navigation: unknown = { goBack: jest.fn() }) {
-  return <ThemeProvider scheme="dark"><ServicesProvider value={{ session: currentSession, access: { granted: canRead ? ['recordings'] : [] }, api: { getRecordingDetail }, names: { camera: new Map(), site: new Map(), zone: new Map() }, sites: [] } as never}>
+function node(getRecordingDetail: jest.Mock, recordingId = 'recording-1', currentSession = session, canRead = true, navigation: unknown = { goBack: jest.fn() }, deletion: { allowed?: boolean; me?: jest.Mock; deleteRecording?: jest.Mock } = {}) {
+  return <ThemeProvider scheme="dark"><ServicesProvider value={{ session: currentSession, access: { granted: canRead ? ['recordings'] : [], can: (permission: string) => permission === 'recording.files.delete' && deletion.allowed === true }, api: { getRecordingDetail, me: deletion.me, deleteRecording: deletion.deleteRecording }, names: { camera: new Map(), site: new Map(), zone: new Map() }, sites: [] } as never}>
     <RecordingPlayerScreen navigation={navigation as never} route={{ params: { recordingId } }} />
   </ServicesProvider></ThemeProvider>;
 }
 beforeEach(() => { mockStartPlayback.mockReset(); mockClear.mockReset(); mockSiteScope = { kind: 'all-sites' }; });
+
+test('confirmed deletion checks fresh explicit authority twice and returns only after completed owner receipt', async () => {
+  const me = jest.fn().mockResolvedValue({ ok: true, data: { permissions: ['recording.files.delete'] } });
+  const deleteRecording = jest.fn().mockResolvedValue({ ok: true, data: { deleted: true, status: 'completed', operationId: 'operation-1' } });
+  const navigation = { goBack: jest.fn() };
+  const view = render(node(jest.fn().mockResolvedValue(detail()), 'recording-1', session, true, navigation, { allowed: true, me, deleteRecording }));
+  fireEvent.press(await view.findByText('Delete recording'));
+  await view.findByText('Permanently delete this recording and its owned media? This cannot be undone.');
+  expect(deleteRecording).not.toHaveBeenCalled(); expect(navigation.goBack).not.toHaveBeenCalled();
+  fireEvent.press(view.getByText('Delete permanently'));
+  await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+  expect(me).toHaveBeenCalledTimes(2);
+  expect(deleteRecording).toHaveBeenCalledWith(session, 'recording-1', expect.stringMatching(/^recording-delete-/));
+  expect(mockStartPlayback).not.toHaveBeenCalled();
+});
+
+test.each(['missing', 'wildcard', 'failed'])('fresh %s authority does not inherit delete from the old profile', async kind => {
+  const me = jest.fn().mockResolvedValue(kind === 'failed' ? { ok: false, error: { status: 403 } } : { ok: true, data: { roles: ['admin'], permissions: kind === 'wildcard' ? ['*'] : ['recording.files.read'] } });
+  const deleteRecording = jest.fn();
+  const view = render(node(jest.fn().mockResolvedValue(detail()), 'recording-1', session, true, undefined, { allowed: true, me, deleteRecording }));
+  fireEvent.press(await view.findByText('Delete recording'));
+  await view.findByText('Deletion is not allowed. Your current permissions could not authorize this action.');
+  expect(view.queryByText('Delete permanently')).toBeNull(); expect(deleteRecording).not.toHaveBeenCalled();
+});
+
+test.each(['pending', 'malformed'])('a %s delete receipt keeps the recording context open', async kind => {
+  const me = jest.fn().mockResolvedValue({ ok: true, data: { permissions: ['recording.files.delete'] } });
+  const deleteRecording = jest.fn().mockResolvedValue({ ok: true, data: kind === 'pending' ? { deleted: false, status: 'pending', operationId: 'operation-1' } : {} });
+  const navigation = { goBack: jest.fn() };
+  const view = render(node(jest.fn().mockResolvedValue(detail()), 'recording-1', session, true, navigation, { allowed: true, me, deleteRecording }));
+  fireEvent.press(await view.findByText('Delete recording')); fireEvent.press(await view.findByText('Delete permanently'));
+  await view.findByText('Deletion was not confirmed complete. Refresh the recording before trying again.');
+  expect(navigation.goBack).not.toHaveBeenCalled(); expect(view.getByText('Loading Bay')).toBeTruthy();
+});
+
+test('a session/scope/recording change discards delete confirmation and ignores late owner completion', async () => {
+  const me = jest.fn().mockResolvedValue({ ok: true, data: { permissions: ['recording.files.delete'] } });
+  let finish: (value: unknown) => void = () => undefined;
+  const deleteRecording = jest.fn().mockReturnValue(new Promise(resolve => { finish = resolve; }));
+  const navigation = { goBack: jest.fn() }; const getDetail = jest.fn().mockImplementation((_session, id) => Promise.resolve(detail(id)));
+  const options = { allowed: true, me, deleteRecording };
+  const view = render(node(getDetail, 'recording-1', session, true, navigation, options));
+  fireEvent.press(await view.findByText('Delete recording')); fireEvent.press(await view.findByText('Delete permanently'));
+  await waitFor(() => expect(deleteRecording).toHaveBeenCalledTimes(1));
+  mockSiteScope = { kind: 'site', siteId: 'site-b', siteName: 'Other site' };
+  view.rerender(node(getDetail, 'recording-2', { ...session, accessToken: 'new-session' }, true, navigation, options));
+  await view.findByText('Delete recording');
+  await act(async () => finish({ ok: true, data: { deleted: true, status: 'completed', operationId: 'operation-old' } }));
+  expect(navigation.goBack).not.toHaveBeenCalled(); expect(view.queryByText('Delete permanently')).toBeNull();
+});
+
+test('read permission alone hides delete and revocation removes a pending confirmation', async () => {
+  const getDetail = jest.fn().mockResolvedValue(detail());
+  const me = jest.fn().mockResolvedValue({ ok: true, data: { permissions: ['recording.files.delete'] } });
+  const view = render(node(getDetail)); await view.findByText('Play recording');
+  expect(view.queryByText('Delete recording')).toBeNull();
+  view.rerender(node(getDetail, 'recording-1', session, true, undefined, { allowed: true, me }));
+  fireEvent.press(await view.findByText('Delete recording')); await view.findByText('Delete permanently');
+  view.rerender(node(getDetail)); await view.findByText('Play recording');
+  expect(view.queryByText('Delete permanently')).toBeNull(); expect(view.queryByText('Delete recording')).toBeNull();
+});
 
 test('retry reports the runtime validation result instead of leaving a permanent loading skeleton', async () => {
   const getRecordingDetail = jest.fn().mockResolvedValue(detail());

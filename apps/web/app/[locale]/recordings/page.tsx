@@ -39,11 +39,12 @@ import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { Link } from '@/i18n/navigation';
 import { toast } from '@/hooks/use-toast';
 import { normalizeId } from '@/lib/normalize-id';
-import { recordingClipUrl } from '@/lib/media-proxy-url';
+import { catalogMedia, catalogSegment, catalogSource, type CatalogSegment } from '@/components/recordings/catalog';
 import { type RecordingSegment, type CameraStatus } from '@veyviz/shared';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import {
   FORENSICS_SEARCH_ACCESS,
+  ALERTS_NAV_ACCESS,
   RECORDING_DELETE_ACCESS,
   RECORDING_EXPORT_ACCESS,
   RECORDINGS_NAV_ACCESS,
@@ -59,6 +60,7 @@ import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { RecordingBrowser } from '@/components/recordings/recording-browser';
 import { RecordingPreview } from '@/components/recordings/recording-preview';
 import { RecordingTimeline } from '@/components/recordings/recording-timeline';
+import { RecordingWindowCoverage } from '@/components/recordings/recording-window-coverage';
 import { useRecordingWorkspaceData } from '@/components/recordings/use-recording-workspace-data';
 import { buildAlertsCameraMetadataMap } from '@/lib/alerts-camera-scope';
 
@@ -88,6 +90,7 @@ type RecordingFilterState = {
   floorId: string;
   zoneId: string;
   label: string;
+  kind: 'all' | 'unknown' | 'event_clip';
   range: TimeRangeValue;
 };
 
@@ -98,6 +101,7 @@ const RECORDING_FILTER_DEFAULT: RecordingFilterState = {
   floorId: 'all',
   zoneId: 'all',
   label: '',
+  kind: 'all',
   range: { from: null, to: null },
 };
 
@@ -120,6 +124,7 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
       floorId: link.floorId ? normalizeId(link.floorId) : 'all',
       zoneId: link.zoneId ? normalizeId(link.zoneId) : 'all',
       label: link.label ?? '',
+      kind: link.kind,
       range: {
         from: link.from === undefined ? null : new Date(link.from),
         to: link.to === undefined ? null : new Date(link.to),
@@ -136,6 +141,7 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
       floorId: next.floorId,
       zoneId: next.zoneId,
       label: next.label,
+      kind: next.kind,
       from: next.range.from?.getTime(),
       to: next.range.to?.getTime(),
     }, query);
@@ -393,6 +399,7 @@ export default function RecordingsPage() {
   const authScope = useAuthenticatedScope();
   const { siteId, requestSiteId, hasExplicitSite, setSiteId } = useGlobalSiteScope();
   const linkedRecordingId = searchParams?.get('recordingId')?.trim();
+  const linkedOwner = searchParams?.get('sourceOwner') === 'alerts' ? 'alerts' : 'recordings';
   const t = useTranslations('recordings.page');
   const locale = useLocale();
   const { access } = useEffectiveAccess();
@@ -510,11 +517,12 @@ export default function RecordingsPage() {
 
   const recordingFilters = useRecordingFilters(filterCameras);
   const cameraLookup = useMemo(() => recordingCameraLookup(filterCameras), [filterCameras]);
-  const { segments, loading, error, refetch, page, total, hasNextPage, setPage } = useRecordingWorkspaceData({
+  const { segments, loading, error, refetch, page, ownerTotals, occurrenceCount, hasNextPage, setPage } = useRecordingWorkspaceData({
     siteId: recordingFilters.filters.site === 'All Sites' ? undefined : recordingFilters.filters.site,
     cameraId: recordingFilters.filters.cameraId,
     floorId: recordingFilters.filters.floorId,
     zoneId: recordingFilters.filters.zoneId,
+    ...(recordingFilters.filters.kind !== 'all' ? { kind: recordingFilters.filters.kind } : {}),
     from: recordingFilters.filters.range.from
       ? new Date(recordingFilters.filters.range.from).getTime()
       : undefined,
@@ -573,7 +581,8 @@ export default function RecordingsPage() {
     const listQuery = buildRecordingPageQueryString({
       ...readRecordingDeepLink(new URLSearchParams(query)), siteId,
     }, query);
-    router.push(`${pathname}${buildRecordingDetailQueryString(listQuery, segment.id)}${window.location.hash}` as Route, { scroll: false });
+    const source = catalogSource(segment);
+    router.push(`${pathname}${buildRecordingDetailQueryString(listQuery, source.id, source.owner)}${window.location.hash}` as Route, { scroll: false });
   }, [activeSegment, pathname, query, router, siteId]);
   const closeRecording = useCallback(() => {
     router.replace(`${pathname}${buildRecordingDetailQueryString(query)}${window.location.hash}` as Route, { scroll: false });
@@ -594,7 +603,7 @@ export default function RecordingsPage() {
     if (!linkedRecordingId || !authScope) return;
     const controller = new AbortController();
     setLinkedRecordingLoading(true);
-    void authenticatedFetch(authScope, `/web-api/recordings/${encodeURIComponent(linkedRecordingId)}`, {
+    void authenticatedFetch(authScope, `/web-api/recording-catalog/${linkedOwner}/${encodeURIComponent(linkedRecordingId)}`, {
       cache: 'no-store',
       signal: controller.signal,
     })
@@ -606,28 +615,16 @@ export default function RecordingsPage() {
               : 'The linked recording could not be loaded. Try again.',
           );
         }
-        const { data } = await response.json();
-        if (
-          !data?.id ||
-          !data.cameraId ||
-          !Number.isFinite(data.tStart) ||
-          !Number.isFinite(data.tEnd)
-        ) {
-          throw new Error('The linked recording has incomplete metadata.');
-        }
+        const { item } = await response.json();
+        const data = catalogSegment(item);
+        if (data.catalog?.sourceOwner !== linkedOwner || data.catalog.sourceId !== linkedRecordingId) throw new Error('The linked source does not match the request.');
         if (!controller.signal.aborted) {
-          const ownedSiteId = data.siteId ?? linkedInventoryRef.current.find((camera) => camera.id === data.cameraResourceId || camera.cameraId === data.cameraId)?.site;
+          const ownedSiteId = data.siteId ?? linkedInventoryRef.current.find((camera) => camera.id === data.cameraId || camera.cameraId === data.cameraId)?.site;
           if (hasExplicitSite && requestSiteId && ownedSiteId !== requestSiteId) {
             throw new Error('The linked recording belongs to a different site.');
           }
           if (!hasExplicitSite && ownedSiteId && ownedSiteId !== siteId) setSiteId(ownedSiteId);
-          setActiveSelection({ scope: authScope, site: ownedSiteId || siteId, segment: {
-            ...data,
-            start: new Date(data.tStart).toISOString(),
-            end: new Date(data.tEnd).toISOString(),
-            hasMedia: data.hasMedia ?? Boolean(data.vaultKey),
-            meta: data.meta ?? {},
-          } });
+          setActiveSelection({ scope: authScope, site: ownedSiteId || siteId, segment: data });
         }
       })
       .catch((error: Error) => {
@@ -637,7 +634,7 @@ export default function RecordingsPage() {
         if (!controller.signal.aborted) setLinkedRecordingLoading(false);
       });
     return () => controller.abort();
-  }, [linkedRecordingId, linkedRecordingAttempt, hasExplicitSite, requestSiteId, setSiteId, siteId, authScope]);
+  }, [linkedRecordingId, linkedOwner, linkedRecordingAttempt, hasExplicitSite, requestSiteId, setSiteId, siteId, authScope]);
   const activeForensicsHref = useMemo(
     () => resolveForensicsHref(activeSegment, filterCameras),
     [activeSegment, filterCameras],
@@ -763,6 +760,17 @@ export default function RecordingsPage() {
                   </div>
                 </div>
                 <div className="w-full">
+                  <Label>{locale === 'ar' ? 'نوع التسجيل' : 'Recording kind'}</Label>
+                  <Select value={recordingFilters.filters.kind} onValueChange={kind => recordingFilters.updateFilters({ kind: kind as RecordingFilterState['kind'] })}>
+                    <SelectTrigger aria-label={locale === 'ar' ? 'نوع التسجيل' : 'Recording kind'}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{locale === 'ar' ? 'جميع الأنواع' : 'All kinds'}</SelectItem>
+                      <SelectItem value="unknown">{locale === 'ar' ? 'نوع غير معروف' : 'Unknown kind'}</SelectItem>
+                      <SelectItem value="event_clip">{locale === 'ar' ? 'مقاطع الأحداث' : 'Event clips'}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="w-full">
                   <TimeRangePicker
                     value={recordingFilters.filters.range}
                     onChange={(range) => recordingFilters.updateFilters({ range })}
@@ -804,7 +812,8 @@ export default function RecordingsPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 text-sm sm:px-6">
           <p role="status" className="text-muted-foreground">
-            {locale === 'ar' ? `الصفحة ${page} · ${total === null ? 'الإجمالي غير متاح' : `${total} تسجيلات تطابق عوامل تصفية الخادم`}. ينطبق البحث عن الاسم على الصفحة المحملة فقط.` : `Page ${page} · ${total === null ? 'Total unavailable' : `${total} recordings match server filters`}. Label search applies only to the loaded page.`}
+            {locale === 'ar' ? `الصفحة ${page} · ${ownerTotals ? `${ownerTotals.recordings} سجلات تسجيل و${ownerTotals.alerts} مقاطع تنبيه` : 'الأعداد غير متاحة'}. أعداد المصادر ليست ملفات فريدة. البحث بالاسم للصفحة المحملة فقط.` : `Page ${page} · ${ownerTotals ? `${ownerTotals.recordings} Recording rows; ${ownerTotals.alerts} Alert clips` : 'Owner counts unavailable'}. Owner counts are not unique files. Label search applies only to the loaded page.`}
+            {occurrenceCount === null || occurrenceCount === undefined ? '' : ` · ${locale === 'ar' ? 'الأحداث المحملة' : 'Loaded occurrences'}: ${occurrenceCount}`}
           </p>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>{locale === 'ar' ? 'السابق' : 'Previous'}</Button>
@@ -836,9 +845,9 @@ export default function RecordingsPage() {
           segment={activeSegment}
           relatedSegments={scopedSegments}
           onSelectSegment={openRecording}
-          canDelete={hasAccess(access, RECORDING_DELETE_ACCESS)}
-          canExport={hasAccess(access, RECORDING_EXPORT_ACCESS)}
-          canPlayback={hasAccess(access, RECORDINGS_NAV_ACCESS)}
+          canDelete={hasAccess(access, RECORDING_DELETE_ACCESS) && (!(activeSegment as CatalogSegment | null)?.catalog || ((activeSegment as CatalogSegment).catalog?.sourceOwner === 'recordings' && (activeSegment as CatalogSegment).catalog?.actions.delete === true))}
+          canExport={hasAccess(access, RECORDING_EXPORT_ACCESS) && (!(activeSegment as CatalogSegment | null)?.catalog || (activeSegment as CatalogSegment).catalog?.actions.export === true)}
+          canPlayback={hasAccess(access, (activeSegment as CatalogSegment | null)?.catalog?.sourceOwner === 'alerts' ? ALERTS_NAV_ACCESS : RECORDINGS_NAV_ACCESS) && (!(activeSegment as CatalogSegment | null)?.catalog || (activeSegment as CatalogSegment).catalog?.media.playback === true)}
           canSendToForensics={canSendToForensics}
           isUnregisteredCamera={
             activeSegment
@@ -846,6 +855,8 @@ export default function RecordingsPage() {
               : false
           }
           forensicsHref={activeForensicsHref}
+          coverageFrom={recordingFilters.filters.range.from?.getTime()}
+          coverageTo={recordingFilters.filters.range.to?.getTime()}
           onClose={closeRecording}
           onDeleted={() => {
             closeRecording();
@@ -869,6 +880,8 @@ function RecordingDrawer({
   forensicsHref,
   onClose,
   onDeleted,
+  coverageFrom,
+  coverageTo,
 }: {
   segment: RecordingSegment | null;
   relatedSegments: RecordingSegment[];
@@ -881,13 +894,16 @@ function RecordingDrawer({
   forensicsHref?: string | null;
   onClose: () => void;
   onDeleted: () => void;
+  coverageFrom?: number;
+  coverageTo?: number;
 }) {
   const t = useTranslations('recordings.page.drawer');
   const locale = useLocale();
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteConfirmValue, setDeleteConfirmValue] = useState('');
-  const clipUrl = segment && canPlayback ? recordingClipUrl(segment.id) : null;
+  const source = segment ? catalogSource(segment) : null;
+  const clipUrl = segment && canExport ? catalogMedia(segment).download : null;
   const authScope = useAuthenticatedScope();
   const deleteScope = useRef('');
   deleteScope.current = JSON.stringify([authScope, segment?.id, canDelete]);
@@ -897,23 +913,27 @@ function RecordingDrawer({
     setDeleteLoading(false);
   }, [segment?.id, authScope, canDelete]);
 
-  const deleteConfirmationToken = segment?.id ?? segment?.label ?? '';
+  const deleteConfirmationToken = source?.id ?? segment?.label ?? '';
   const deleteConfirmationMatches =
     deleteConfirmationToken.length > 0 && deleteConfirmValue.trim() === deleteConfirmationToken;
 
   const handleDelete = useCallback(async () => {
-    if (!segment || !canDelete || !deleteConfirmationMatches) {
+    if (!segment || catalogSource(segment).owner !== 'recordings' || !canDelete || !deleteConfirmationMatches) {
       return;
     }
     const requestScope = deleteScope.current;
     try {
       setDeleteLoading(true);
-      const response = await authenticatedFetch(authScope, `/web-api/recordings/${encodeURIComponent(segment.id)}`, {
+      const response = await authenticatedFetch(authScope, `/web-api/recordings/${encodeURIComponent(catalogSource(segment).id)}`, {
         method: 'DELETE',
+        headers: { 'Idempotency-Key': `recording-delete-${Date.now()}-${Math.random().toString(36).slice(2)}` },
       });
       if (!response.ok) {
         throw new Error(`Delete failed with status ${response.status}`);
       }
+      if (deleteScope.current !== requestScope) return;
+      const receipt = await response.json();
+      if (receipt?.deleted !== true || receipt?.status !== 'completed' || typeof receipt?.operationId !== 'string' || !receipt.operationId.trim()) throw new Error('Deletion is not confirmed complete');
       if (deleteScope.current !== requestScope) return;
       toast({
         title: t('deleteSuccessTitle'),
@@ -976,8 +996,9 @@ function RecordingDrawer({
                 {segment.label ?? t('defaultClipName')}
               </DrawerTitle>
               <DrawerDescription className="text-muted-foreground text-sm">
-                {new Date(segment.start).toLocaleString()} —{' '}
-                {new Date(segment.end).toLocaleString()}
+                {(segment as CatalogSegment).catalog && !(segment as CatalogSegment).catalog?.capture
+                  ? (locale === 'ar' ? 'حدود التقاط المقطع غير معروفة' : 'Clip capture bounds unknown')
+                  : `${new Date(segment.start).toLocaleString(locale)} — ${new Date(segment.end).toLocaleString(locale)}`}
               </DrawerDescription>
             </DrawerHeader>
 
@@ -1007,6 +1028,7 @@ function RecordingDrawer({
 
             <div className="space-y-4 px-4 pb-4">
               <RecordingTimeline segment={segment} loadedSegments={relatedSegments} locale={locale} onSelect={onSelectSegment} />
+              <RecordingWindowCoverage cameraId={segment.cameraId} from={coverageFrom} to={coverageTo} locale={locale} />
               <RecordingPreview key={`${authScope}:${segment.id}`} segment={segment} canPlayback={canPlayback} locale={locale} />
 
               <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -1120,7 +1142,7 @@ function truncateUrl(url: string, max = 64) {
 }
 
 function resolveForensicsHref(segment: RecordingSegment | null, cameras: FilterCameraMeta[]) {
-  if (!segment) {
+  if (!segment || catalogSource(segment).owner !== 'recordings') {
     return null;
   }
 
@@ -1128,7 +1150,7 @@ function resolveForensicsHref(segment: RecordingSegment | null, cameras: FilterC
   const cameraMatch = (lookup.get(segment.cameraId) ?? lookup.get(normalizeId(segment.cameraId)))?.camera;
 
   const params = new URLSearchParams();
-  params.set('recordingId', segment.id);
+  params.set('recordingId', catalogSource(segment).id);
   params.set('cameraId', segment.cameraId);
   if (segment.zoneId || cameraMatch?.zoneId) {
     params.set('zoneId', segment.zoneId ?? cameraMatch?.zoneId ?? '');

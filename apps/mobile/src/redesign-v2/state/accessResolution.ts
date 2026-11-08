@@ -5,6 +5,7 @@ export type ResolvedAccess = {
   granted: CapabilityName[];
   canAcknowledge: boolean;
   canTriage: boolean;
+  can?: (permission: string) => boolean;
 };
 
 // The real permission catalogue is thirteen literal strings, enumerated in
@@ -70,11 +71,16 @@ function has(permissions: Set<string>, permission: string): boolean {
 
 export function resolveAccess(access: unknown): ResolvedAccess {
   const permissions = held(access);
+  // Destructive actions need the explicit permission from the current /me result.
+  // Wildcards, roles and scope-prefix aliases cannot grant an irreversible action.
+  const exact = new Set([...stringRows(access, 'permissions'), ...stringRows(access, 'scopedPermissions')]
+    .map(value => value.trim().toLowerCase()).filter(Boolean));
   return {
     granted: CAPABILITY_NAMES.filter((name) =>
       CAPABILITY_PERMISSIONS[name].every((permission) => has(permissions, permission)),
     ),
     canAcknowledge: has(permissions, ACKNOWLEDGE_PERMISSION),
     canTriage: has(permissions, TRIAGE_PERMISSION),
+    can: permission => exact.has(permission.trim().toLowerCase()),
   };
 }

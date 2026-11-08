@@ -7,6 +7,7 @@ export type RecordingsQueryInput = {
   limit?: number;
   from?: number;
   to?: number;
+  kind?: 'all' | 'unknown' | 'event_clip';
 };
 
 export function readRecordingDeepLink(params: Pick<URLSearchParams, 'get'>) {
@@ -22,6 +23,8 @@ export function readRecordingDeepLink(params: Pick<URLSearchParams, 'get'>) {
   const to = timestamp('to');
   return {
     recordingId: params.get('recordingId')?.trim() || undefined,
+    sourceOwner: params.get('sourceOwner') === 'alerts' ? 'alerts' as const : 'recordings' as const,
+    kind: params.get('kind') === 'unknown' ? 'unknown' as const : params.get('kind') === 'event_clip' ? 'event_clip' as const : 'all' as const,
     cameraId: params.get('cameraId')?.trim() || undefined,
     siteId: params.get('siteId')?.trim() || params.get('site')?.trim() || undefined,
     floorId: params.get('floorId')?.trim() || undefined,
@@ -34,12 +37,17 @@ export function readRecordingDeepLink(params: Pick<URLSearchParams, 'get'>) {
 
 export type RecordingPageQueryInput = Omit<RecordingsQueryInput, 'page' | 'limit'> & {
   recordingId?: string;
+  sourceOwner?: 'alerts' | 'recordings';
   label?: string;
 };
 
 export function buildRecordingPageQueryString(filters: RecordingPageQueryInput, search = '') {
   const q = new URLSearchParams(search);
   q.delete('site');
+  if (filters.recordingId && filters.sourceOwner === 'alerts') q.set('sourceOwner', 'alerts');
+  else q.delete('sourceOwner');
+  if (filters.kind && filters.kind !== 'all') q.set('kind', filters.kind);
+  else q.delete('kind');
   q.set('siteId', filters.siteId === 'All Sites' ? 'all' : filters.siteId?.trim() || 'all');
   for (const key of ['recordingId', 'cameraId', 'floorId', 'zoneId'] as const) {
     const value = filters[key]?.trim();
@@ -55,11 +63,22 @@ export function buildRecordingPageQueryString(filters: RecordingPageQueryInput, 
   return `?${q.toString()}`;
 }
 
-export function buildRecordingDetailQueryString(search: string, recordingId?: string) {
+export function buildRecordingDetailQueryString(search: string, recordingId?: string, sourceOwner: 'alerts' | 'recordings' = 'recordings') {
   const q = new URLSearchParams(search);
   if (recordingId) q.set('recordingId', recordingId);
   else q.delete('recordingId');
+  if (recordingId && sourceOwner === 'alerts') q.set('sourceOwner', sourceOwner);
+  else q.delete('sourceOwner');
   return q.size ? `?${q.toString()}` : '';
+}
+
+export function buildCatalogQueryString(filters: Omit<RecordingsQueryInput, 'page'> & { cursor?: string; kind?: 'all' | 'unknown' | 'event_clip' } = {}) {
+  const q = new URLSearchParams(buildRecordingsQueryString(filters));
+  q.delete('page');
+  q.set('limit', String(Math.min(filters.limit ?? 50, 100)));
+  if (filters.cursor) q.set('cursor', filters.cursor);
+  if (filters.kind && filters.kind !== 'all') q.set('kind', filters.kind);
+  return `?${q.toString()}`;
 }
 
 function shouldSendCameraFilter(cameraId?: string) {
