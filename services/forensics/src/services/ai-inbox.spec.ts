@@ -395,14 +395,14 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
       binding: { ...request('other').binding, tenantId: 'v41_inbox_other' },
     };
     await store.enqueue(other, now, 60000);
-    const purge = new ForensicsTenantPurgeService(adapter(db));
-    const result = await purge.purgeTenant(identity.tenantId);
+    const purge = new ForensicsTenantPurgeService(adapter(db), { send: jest.fn(async () => ({ allowed: true, authorizedUntil: Date.now() + 20000 })) } as never);
+    const result = await purge.purgeTenant(identity.tenantId, 'purge-inbox');
     expect(result).toMatchObject({
       ok: true,
       deleted: { forensicsAiJobs: 1, forensicsAiNotices: 1 },
     });
     await expect(store.enqueue(authorized, now, 60000)).rejects.toThrow(/permanently fenced/);
-    expect(await purge.purgeTenant(identity.tenantId)).toMatchObject({
+    expect(await purge.purgeTenant(identity.tenantId, 'purge-inbox')).toMatchObject({
       ok: true,
       deleted: { forensicsAiJobs: 0, forensicsAiNotices: 0 },
     });

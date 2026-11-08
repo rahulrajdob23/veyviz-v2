@@ -153,7 +153,7 @@ export interface TenancyPurgeOwnerAuthorizationRequest {
   tenantId: 'platform';
   targetTenantId: string;
   purgeId: string;
-  owner: 'recordings' | 'alerts';
+  owner: 'recordings' | 'alerts' | 'forensics';
   internalToken: string;
 }
 export interface TenancyPurgeOwnerAuthorizationResponse {
@@ -1322,7 +1322,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'visits',
     'alertTriageTransitions',
   ],
-  'recordings.tenant.purge': ['recordings', 'recording_deletion_intents', 'recording_retention_policies', 'recording_historical_sessions', 'recording_historical_sources', 'recording_export_jobs', 'recording_site_write_barriers', 'recording_upload_grants'],
+  'recordings.tenant.purge': ['recordings', 'recording_deletion_intents', 'recording_retention_policies', 'recording_historical_sessions', 'recording_historical_sources', 'recording_export_jobs', 'recording_site_write_barriers', 'recording_upload_grants', 'recording_thumbnail_jobs'],
   'reports.tenant.purge': ['reportSettings', 'reports', 'reportRuns'],
   // THE LAST THREE ARE `runtime-config`'s, NOT TOPOLOGY'S, and they are here because that authority
   // declares `tenantPurgeDelegatedTo: 'topology'` — see the header on `TENANT_PURGE_COMMANDS`. The

@@ -1,3 +1,4 @@
+import { RecordingThumbnailJobEntity, RecordingThumbnailJobSchema } from '../thumbnails/recording-thumbnail-job.model';
 import { RecordingUploadGrantEntity, RecordingUploadGrantSchema } from '../uploads/recording-upload-grant.model';
 import { HistoricalSourceEntity, HistoricalSourceSchema } from '../historical/historical-source.model';
 import { HistoricalSessionEntity, HistoricalSessionSchema } from '../historical/historical-session.model';
@@ -14,6 +15,7 @@ import {
 } from '../models/recording-export-job.model';
 
 const MODEL_DEFINITIONS = [
+  { name: RecordingThumbnailJobEntity.name, schema: RecordingThumbnailJobSchema },
   { name: RecordingUploadGrantEntity.name, schema: RecordingUploadGrantSchema },
   { name: HistoricalSourceEntity.name, schema: HistoricalSourceSchema },
   { name: HistoricalSessionEntity.name, schema: HistoricalSessionSchema },

@@ -951,7 +951,7 @@ const payloadSchemas = {
   }).strict(),
   ['tenancy.tenant.purge_authorize_owner']: z.object({
     tenantId: z.literal('platform'), targetTenantId: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
-    purgeId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/), owner: z.enum(['recordings', 'alerts']),
+    purgeId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/), owner: z.enum(['recordings', 'alerts', 'forensics']),
     internalToken: z.string().min(1).max(8192),
   }).strict(),
 

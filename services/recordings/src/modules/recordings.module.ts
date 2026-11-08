@@ -1,3 +1,5 @@
+import { RecordingThumbnailService } from '../thumbnails/recording-thumbnail.service';
+import { RecordingThumbnailWorker } from '../thumbnails/recording-thumbnail.worker';
 import { RecordingUploadGrantService } from '../uploads/recording-upload-grant.service';
 import { RecordingContentInternalHttpController } from '../domains/recordings/recording-content-internal-http.controller';
 import { EnrolledHistoricalSourceAdapter } from '../historical/enrolled-historical-source.adapter';
@@ -49,6 +51,8 @@ import {
     RecordingExportInternalHttpController,
   ],
   providers: [
+    RecordingThumbnailService,
+    RecordingThumbnailWorker,
     RecordingUploadGrantService,
     EnrolledHistoricalSourceAdapter,
     { provide: HISTORICAL_SOURCE_AUTHORITY, useExisting: EnrolledHistoricalSourceAdapter },

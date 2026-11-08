@@ -1864,6 +1864,7 @@ data:
   TOPOLOGY_SERVICE_PORT: '7001'
   TOPOLOGY_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-service-tls-enabled") | quote }}
   RECORDINGS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.recordingsStorageBindings | default list) | quote }}
+  RECORDING_THUMBNAIL_WORKER_ENABLED: 'false'
   RECORDING_RETENTION_WORKER_ENABLED: {{ ternary "true" "false" (.Values.recordingRetentionWorkerEnabled | default false) | quote }}
   RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default "veyviz-hub" | quote }}
   GCS_PROJECT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-project-id") | quote }}
