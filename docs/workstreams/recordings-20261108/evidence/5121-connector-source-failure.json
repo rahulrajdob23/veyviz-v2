@@ -1,0 +1,32 @@
+{
+  "kind": "recordings-connector-focused-source-check",
+  "buildId": "5121d0c2-043a-456b-8c1c-3735f1ba30b0",
+  "providerStatus": "FAILURE",
+  "sourceRevision": "416187b0237f139496b5fffe219cb85a0c8b3d51",
+  "sourceTree": "4dbc8c5fc8a6fd63295fd379b99c9417a12d44a7",
+  "requestSha256": "3bffb9745cb6454ba1e0becdfdf2c1dd49bab7bfe6cc327c2c2f009f80a5f0c0",
+  "counts": {
+    "tests": 43,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "failure": {
+    "test": "tests.test_historical_media::test_unknown_post_orphan_is_cleared_before_another_peer_can_open",
+    "reason": "Fixture reads request.method on a GET urllib Request, which exposes get_method().",
+    "fixRevision": "451da52d3682764634fcf327413e08ef5f5c1377",
+    "productCodeChanged": false
+  },
+  "custody": {
+    "authenticatedOriginals": 19,
+    "allInventoryHashesVerified": true,
+    "generationPinnedDownloads": 15,
+    "rawOriginalsRemainPrivate": true,
+    "privateCleanupStatus": 0,
+    "preCleanupRetentionStatus": 0,
+    "providerFinalRetentionStep": "SUCCESS"
+  },
+  "applicationScope": "four connector fixture suites; one failed, not qualified",
+  "installedConnector": "UNKNOWN",
+  "stagingDeviceRecorderProviderProof": "NOT_RUN"
+}
