@@ -9,7 +9,7 @@ import {ResponsePolicyV1Schema,policyWithdrawalCutoff,type Head} from './respons
 import {ConflictException,ForbiddenException} from '@nestjs/common';
 import type {Connection,Model,ClientSession} from 'mongoose';
 import {PolicySourceApprovalSchema,PolicySourceSaveRequestSchema,PolicySourceChoicesRequestSchema,PolicySourceManageRequestSchema,PolicySourceManageResultSchema,type PolicySourceApproval} from '@veyviz/contracts/dist/response-policy-source-approval-v1';
-import {selectAlertTypeForScope} from '@veyviz/shared/dist/domain/alert-type-scope';
+import {scoreAlertTypeScope,selectAlertTypeForScope} from '@veyviz/shared/dist/domain/alert-type-scope';
 import {AlertTypeEntity} from '../models/alert-type.model';
 import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,policyCatalogFenceScope,type ResponsePolicyRecord} from './response-policy.store';
@@ -21,6 +21,7 @@ import {assertWorkspaceActive} from '../services/alerts-workspace.store';
 
 type Envelope=InternalMessage&{actorId?:string;actorType?:string;permissionId?:string;allowedCameraIds?:string[];body:unknown};
 type Provider={supports(kind:PolicySourceApproval['definition']['kind']):boolean};
+type GenericEventCapability={supportsAlertType(input:{tenantId:string;registryId:string;siteId:string;typeKey:string}):boolean};
 type WatchlistSelectionScope={tenantId:string;registryId:string;occurrenceId:string;receiptHash:string;parentAlertHash:string;typeKey:string;sourceFactId:string};
 type CameraContext=NonNullable<Awaited<ReturnType<ResponsePolicyTopologyScope['currentCameraContext']>>>;
 type WatchlistSelectorPreflight={selectorId:string;sourceId:string;approval?:PolicySourceApproval;contexts?:CameraContext[]};
@@ -28,13 +29,19 @@ type WatchlistPolicyPreflight={policy:ResponsePolicyV1;headData:unknown;membersh
 type WatchlistPreflight={scope:WatchlistSelectionScope;catalogHash:string;policies:WatchlistPolicyPreflight[]};
 
 const partition=(tenantId:string)=>`i3-source-approval:${policyHash(tenantId)}`;
+const validTypeScope=(scope:AlertTypeEntity['scope'])=>scope===undefined||!!scope&&typeof scope==='object'&&!Array.isArray(scope)&&
+  Object.entries(scope).every(([key,value])=>['siteIds','agentIds','floorIds','zoneIds','cameraIds'].includes(key)&&
+    Array.isArray(value)&&value.every(item=>ref.safeParse(item).success));
+const typeSemanticRevision=(type:AlertTypeEntity)=>policyHash({id:type.id,key:type.key,category:type.category,description:type.description,
+  thresholds:type.thresholds,defaultSeverity:type.defaultSeverity,isDefault:type.isDefault,scope:type.scope,schedule:type.schedule,
+  alertTags:type.alertTags,enabled:type.enabled,notifications:type.notifications,policyOwner:type.policyOwner});
 export class ResponsePolicySourceOwner {
   private visitRuntime?:NotificationRuntime;
   private readonly watchlistPreflights=new WeakMap<object,WatchlistPreflight>();
   bindVisitRuntime(runtime:NotificationRuntime){if(this.visitRuntime&&this.visitRuntime!==runtime)throw new Error('visit_runtime_owner_conflict');this.visitRuntime=runtime;}
   private supports(kind:PolicySourceApproval['definition']['kind']){if(kind!=='visit_state')return this.provider?.supports(kind)===true;const capability=this.visitRuntime?.visitSourceCapability();return isVisitRuntimeCapability(capability)&&capability.supportsVisitSource();}
   private readonly rows:Model<ResponsePolicyRecord<unknown>>;private readonly types:Model<AlertTypeEntity>;private readonly store:MongoResponsePolicyStore;
-  constructor(private readonly connection:Connection,private readonly topology:Pick<ResponsePolicyTopologyScope,'currentCameraContext'|'sourceLocationContext'>&Partial<Pick<ResponsePolicyTopologyScope,'bindExternalSources'|'publishedSourceLocationCurrent'>>,private readonly provider?:Provider){
+  constructor(private readonly connection:Connection,private readonly topology:Pick<ResponsePolicyTopologyScope,'currentCameraContext'|'sourceLocationContext'>&Partial<Pick<ResponsePolicyTopologyScope,'bindExternalSources'|'publishedSourceLocationCurrent'>>,private readonly provider?:Provider,private readonly genericEventCapability?:GenericEventCapability){
     this.rows=connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL);this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);this.store=new MongoResponsePolicyStore(connection);this.topology.bindExternalSources?.(this);
   }
   private actor(payload:Envelope,permission:'alerts.types.configure'|'alerts.response_policies.read'){
@@ -179,6 +186,35 @@ export class ResponsePolicySourceOwner {
   releaseWatchlistSelection(capability:object){this.watchlistPreflights.delete(capability);}
 
   async definition(tenantId:string,sourceId:string,allowed:ReadonlySet<string>){return (await this.current(tenantId,sourceId,allowed))?.definition??null;}
+  async catalogTypeChoices(payload:Envelope){
+    const actor=this.actor(payload,'alerts.response_policies.read'),registryId=PolicySourceChoicesRequestSchema.parse(payload.body).registryId;
+    if(!actor.allowed.has(registryId))throw new ForbiddenException('response_policy_denied');
+    const camera=await this.topology.currentCameraContext(actor.tenantId,registryId);
+    if(!camera||camera.tenantId!==actor.tenantId||camera.registryId!==registryId)throw new ForbiddenException('response_policy_denied');
+    const location={kind:'camera' as const,id:registryId,siteId:camera.siteId,revision:`camera-scope:${ruleEpisodeHash(camera)}`};
+    if(!await this.topology.sourceLocationContext(actor.tenantId,location,[registryId],actor.actorId,actor.allowed))throw new ForbiddenException('response_policy_denied');
+    const rows=await this.types.find({tenantId:actor.tenantId}).sort({_id:1}).limit(1001).lean().exec();
+    if(rows.length>1000)throw new Error('response_policy_unavailable');
+    const context={cameraId:camera.registryId,siteId:camera.siteId,agentId:camera.agentId,zoneId:camera.zoneId,floorId:camera.floorId};
+    for(const row of rows)if(row.tenantId!==actor.tenantId||!ref.safeParse(row.key).success||!validTypeScope(row.scope))throw new Error('response_policy_unavailable');
+    const data=[...new Set(rows.map(row=>row.key))].sort().flatMap(key=>{
+      const candidates=rows.filter(row=>row.key===key),scored=candidates.map(row=>scoreAlertTypeScope(row.scope,context));
+      const best=Math.max(...scored);if(best<0)return [];
+      if(scored.filter(score=>score===best).length!==1)throw new Error('response_policy_unavailable');
+      const selected=selectAlertTypeForScope(candidates,context);
+      if(!selected||!selected.label?.trim()||!['operational','suspicious'].includes(selected.category)||
+        (selected.enabled!==undefined&&typeof selected.enabled!=='boolean'))throw new Error('response_policy_unavailable');
+      const enabled=selected.enabled!==false;
+      const available=enabled&&!selected.schedule&&this.genericEventCapability?.supportsAlertType({tenantId:actor.tenantId,registryId,siteId:camera.siteId,typeKey:key})===true;
+      const unavailableReason=!enabled?'alert_type_disabled':selected.schedule?'alert_type_schedule_unavailable':available?undefined:'generic_event_receiver_unavailable';
+      return [{kind:'alert_type' as const,sourceId:key,sourceRevision:typeSemanticRevision(selected),name:selected.label.trim(),
+        domainClass:selected.category==='operational'?'operational' as const:'security' as const,siteId:camera.siteId,registryIds:[registryId],enabled,
+        providerAvailable:available,...(unavailableReason?{unavailableReason}:{})}];
+    });
+    const fresh=await this.topology.currentCameraContext(actor.tenantId,registryId);
+    if(!fresh||policyHash(fresh)!==policyHash(camera)||!await this.topology.sourceLocationContext(actor.tenantId,location,[registryId],actor.actorId,actor.allowed))throw new ForbiddenException('response_policy_denied');
+    return {data};
+  }
   async manage(payload:Envelope){
     const actor=this.actor(payload,'alerts.types.configure'),request=PolicySourceManageRequestSchema.parse(payload.body),registryId=request.registryId;
     const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId:actor.tenantId}).lean().exec();
