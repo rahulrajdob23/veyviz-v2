@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { connectorOfferTopic, parseConnectorTopic } from './connector-mqtt-routing.js';
-import { HistoricalTransportError, type HistoricalTransportRequest } from './historical-transport.js';
+import { HistoricalTransportError, historicalSourceResultCandidate, type HistoricalTransportRequest } from './historical-transport.js';
 
 type Pending = { request: HistoricalTransportRequest; operation: 'offer' | 'session'; resolve(value: Record<string, unknown>): void; reject(error: Error): void; release(): void };
 type MqttPort = {
@@ -56,7 +56,7 @@ export class HistoricalMqttTransport {
     let value: Record<string, unknown>;
     try { value = JSON.parse(bytes.toString('utf8')); }
     catch { return false; }
-    if (!value || typeof value !== 'object' || !value.commandId || !value.binding) return false;
+    if (!value || typeof value !== 'object' || Array.isArray(value) || !Object.hasOwn(value, 'commandId') || !Object.hasOwn(value, 'binding')) return false;
     const parsed = parseConnectorTopic(topic);
     if (!parsed || parsed.scope !== 'camera' || parsed.leaf !== 'webrtc/answer') return true;
     const id = JSON.stringify([parsed.tenantId, parsed.agentId, parsed.cameraId, value.sessionId, value.commandId, value.revision, value.route]);
@@ -65,18 +65,12 @@ export class HistoricalMqttTransport {
     const command = pending.request.command;
     if (!isDeepStrictEqual(value.binding, command.binding) || value.tenantId !== parsed.tenantId || value.agentId !== parsed.agentId || value.cameraId !== parsed.cameraId ||
         Date.now() >= command.expiresAt || command.action !== 'close' && Date.now() >= command.leaseExpiresAt) return true;
-    const expectedStates = command.action === 'close' ? ['closed'] : command.action === 'pause' ? ['paused'] : ['seek', 'rate'].includes(command.action) ? ['positioned'] : command.action === 'renew' ? ['opened', 'paused'] : ['opened'];
-    if (value.error || !expectedStates.includes(String(value.state)) || value.readerClosed !== (command.action === 'close') || value.reason !== 'none') {
-      pending.reject(new HistoricalTransportError(503, 'historical_source_refused'));
-      return true;
-    }
-    if (pending.operation === 'offer') {
-      if (typeof value.sdp !== 'string' || !value.sdp.startsWith('v=') || Buffer.byteLength(value.sdp) > 65536) {
-        pending.reject(new HistoricalTransportError(503, 'historical_answer_invalid'));
-        return true;
-      }
-      pending.resolve({ answer: { type: 'answer', sdp: value.sdp }, route: pending.request.route });
-    } else pending.resolve({ accepted: true, sessionId: command.sessionId, commandId: command.commandId, revision: command.revision, route: pending.request.route });
+    const candidate = historicalSourceResultCandidate(value);
+    if (!candidate) return true;
+    // This is a private candidate, never an authenticated SDP response. The
+    // bridge must await the human-scoped source-certificate owner verification.
+    // Refusal/error replies follow the same proof path before settling outward.
+    pending.resolve({ sourceResult: candidate });
     return true;
   }
   close() {

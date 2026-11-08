@@ -20,9 +20,17 @@ async function fixture() {
   let status = 200;
   const authority = new HistoricalTransportAuthority({
     key: createLocalJWKSet({ keys: [{ ...await exportJWK(pair.publicKey), kid: 'test', alg: 'RS256', use: 'sig' }] }),
-    fetch: async (url, init) => { calls.push({ url: String(url), init }); return Response.json({ data: owner }, { status }); },
+    fetch: async (url, init) => {
+      calls.push({ url: String(url), init });
+      if (init?.method === 'POST') {
+        const body = JSON.parse(String(init.body));
+        return Response.json({ data: { accepted: true, sessionId: body.command.sessionId, commandId: body.command.commandId, revision: body.command.revision, route: body.route, operation: body.operation } }, { status });
+      }
+      return Response.json({ data: owner }, { status });
+    },
   });
-  return { authority, request, owner, calls, status: (value: number) => { status = value; } };
+  const sourceResult = { sessionId: command.sessionId, commandId: command.commandId, revision: command.revision, binding: command.binding, state: 'opened', readerClosed: false, reason: 'none', error: '', route: request.route, tenantId: user.tenantId, agentId: command.binding.agentId, cameraId: command.binding.cameraId, sdp: 'v=0\r\n', answerType: 'answer' as const, sourceProof: 'signed.source.proof' };
+  return { authority, request, owner, sourceResult, calls, status: (value: number) => { status = value; } };
 }
 const denied = (status: number) => (error: unknown) => error instanceof HistoricalTransportError && error.status === status;
 
@@ -95,15 +103,17 @@ for (const changed of ['issuer', 'audience', 'audience-array', 'algorithm', 'exp
 test('bridge rechecks current owner after MQTT so revocation cannot disclose a completed SDP answer', async () => {
   const h = await fixture();
   let dispatched = false;
-  const bridge = new HistoricalTransportBridge({ verifyBearer: async () => user, authority: h.authority, ice: () => [], dispatch: async (_operation, actual) => {
+  let reads = 0;
+  const authority = { authorize: async (...args: Parameters<HistoricalTransportAuthority['authorize']>) => { reads += 1; if (reads === 2) h.status(403); await h.authority.authorize(...args); }, verifyTransportResult: h.authority.verifyTransportResult.bind(h.authority) };
+  const bridge = new HistoricalTransportBridge({ verifyBearer: async () => user, authority, ice: () => [], dispatch: async (_operation, actual) => {
     dispatched = true;
     assert.deepEqual(actual, h.request);
-    h.status(403);
-    return { answer: { type: 'answer', sdp: 'v=0' }, route: 'direct' };
+    return { sourceResult: h.sourceResult };
   } });
   await assert.rejects(() => bridge.handle('offer', h.request, 'bearer'), denied(403));
   assert.equal(dispatched, true);
-  assert.equal(h.calls.length, 2);
+  assert.equal(h.calls.length, 3);
+  assert.deepEqual(h.calls.map(call => call.init?.method), ['GET', 'POST', 'GET']);
 });
 
 test('strict historical boundary rejects caller topics, URLs, credentials, route substitutions and Live shapes', async () => {
@@ -144,9 +154,9 @@ test('a matching terminal close ACK succeeds even when the owner has removed its
   delete h.request.sdp;
   let checks = 0;
   const bridge = new HistoricalTransportBridge({
-    verifyBearer: async () => user, authority: { authorize: async () => { checks += 1; if (checks > 1) throw new Error('terminal command removed'); } },
-    dispatch: async () => ({ accepted: true }), ice: () => [],
+    verifyBearer: async () => user, authority: { authorize: async () => { checks += 1; if (checks > 1) throw new Error('terminal command removed'); }, verifyTransportResult: async (_bearer, _user, operation, actual, result) => { assert.equal(operation, 'session'); assert.equal(actual.command.commandId, h.request.command.commandId); assert.equal(result.readerClosed, true); } },
+    dispatch: async () => ({ sourceResult: { ...h.sourceResult, state: 'closed', readerClosed: true, sdp: undefined, answerType: undefined } }), ice: () => [],
   });
-  assert.deepEqual(await bridge.handle('session', h.request, 'bearer'), { accepted: true });
+  assert.deepEqual(await bridge.handle('session', h.request, 'bearer'), { accepted: true, sessionId: id, commandId: id, revision: 1, route: 'direct' });
   assert.equal(checks, 1);
 });

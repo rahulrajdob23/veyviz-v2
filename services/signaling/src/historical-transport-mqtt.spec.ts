@@ -15,7 +15,7 @@ function harness() {
   } };
   const transport = new HistoricalMqttTransport(() => mqtt);
   const topic = 'tenants/tenant-a/agents/agent-a/cameras/camera-a/webrtc/answer';
-  const answer = { ...request.command, sessionId: request.command.sessionId, commandId: request.command.commandId, revision: 1, binding: request.command.binding, state: 'opened', readerClosed: false, reason: 'none', route: 'direct', tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-a', sdp: 'v=0\r\n' };
+  const answer = { sessionId: request.command.sessionId, commandId: request.command.commandId, revision: 1, binding: request.command.binding, state: 'opened', readerClosed: false, reason: 'none', error: '', route: 'direct', tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-a', sdp: 'v=0\r\n', answerType: 'answer', sourceProof: 'signed.source.proof' };
   return { request, published, mqtt, transport, topic, answer, receive: (body: unknown, path = topic) => transport.onAnswer(path, Buffer.from(JSON.stringify(body))) };
 }
 const errorStatus = (status: number) => (error: unknown) => error instanceof HistoricalTransportError && error.status === status;
@@ -30,7 +30,7 @@ test('historical MQTT dispatch uses only the enrolled camera topic and exact bou
   assert.equal(options.retain, false);
   assert.ok(options.properties.messageExpiryInterval > 0 && options.properties.messageExpiryInterval <= 30);
   h.receive(h.answer);
-  assert.deepEqual(await pending, { answer: { type: 'answer', sdp: 'v=0\r\n' }, route: 'direct' });
+  assert.deepEqual(await pending, { sourceResult: h.answer });
 });
 
 test('historical answer correlation rejects wrong topic, route, command, revision and source binding', async () => {
@@ -65,7 +65,7 @@ test('session control waits for a matching real source acknowledgement rather th
   assert.equal(settled, false);
   assert.deepEqual(h.published[0].body, h.request);
   h.receive({ ...h.answer, state: 'paused' });
-  assert.deepEqual(await pending, { accepted: true, sessionId: h.request.command.sessionId, commandId: h.request.command.commandId, revision: 1, route: 'direct' });
+  assert.deepEqual(await pending, { sourceResult: { ...h.answer, state: 'paused' } });
 });
 
 test('cancelled historical offers release their waiter so a later bound attempt can proceed', async () => {
@@ -78,7 +78,7 @@ test('cancelled historical offers release their waiter so a later bound attempt 
   await retry;
 });
 
-test('unavailable source, rejected acknowledgement and invalid SDP never become fabricated success', async () => {
+test('source refusal is only an untrusted candidate and invalid SDP cannot become an authenticated answer', async () => {
   const h = harness();
   h.mqtt.connected = false;
   await assert.rejects(h.transport.dispatch('offer', h.request), errorStatus(503));
@@ -86,10 +86,12 @@ test('unavailable source, rejected acknowledgement and invalid SDP never become 
   h.mqtt.connected = true;
   const rejected = h.transport.dispatch('offer', h.request);
   h.receive({ ...h.answer, error: 'private provider details', state: 'rejected' });
-  await assert.rejects(rejected, error => error instanceof HistoricalTransportError && error.code === 'historical_source_refused' && !error.message.includes('private'));
+  assert.deepEqual(await rejected, { sourceResult: { ...h.answer, error: 'private provider details', state: 'rejected' } });
   const noSdp = h.transport.dispatch('offer', h.request);
-  h.receive({ ...h.answer, sdp: undefined });
-  await assert.rejects(noSdp, errorStatus(503));
+  h.receive({ ...h.answer, sdp: undefined, answerType: undefined });
+  const candidate = await noSdp;
+  assert.equal(candidate.answer, undefined);
+  assert.equal((candidate.sourceResult as Record<string, unknown>).sdp, undefined);
 });
 
 test('expired grants and runtime shutdown cannot leave an active historical waiter', async () => {
@@ -128,5 +130,23 @@ test('rate control accepts the actual positioned acknowledgement from the histor
   delete h.request.sdp;
   const pending = h.transport.dispatch('session', h.request);
   h.receive({ ...h.answer, state: 'positioned' });
-  assert.equal((await pending).accepted, true);
+  assert.equal(((await pending).sourceResult as Record<string, unknown>).state, 'positioned');
+});
+
+test('unsigned success and error echoes from another enrolled client cannot settle a historical waiter', async () => {
+  const h = harness();
+  let settled = false;
+  const pending = h.transport.dispatch('offer', h.request).then(value => { settled = true; return value; });
+  for (const patch of [{ sourceProof: undefined }, { sourceProof: 'not-a-jws' }, { sourceProof: undefined, error: 'refused', state: 'rejected' }]) assert.equal(h.receive({ ...h.answer, ...patch }), true);
+  await Promise.resolve();
+  assert.equal(settled, false);
+  h.receive(h.answer);
+  const candidate = await pending;
+  assert.equal(candidate.answer, undefined);
+  assert.equal((candidate.sourceResult as Record<string, unknown>).sourceProof, h.answer.sourceProof);
+});
+
+test('historical field presence is consumed even when forged null fields must never fall through to Live', () => {
+  const h = harness();
+  assert.equal(h.receive({ commandId: null, binding: null, sessionId: 'live', sdp: 'v=0' }), true);
 });

@@ -21,6 +21,13 @@ export type HistoricalTransportRequest = {
   command: HistoricalCommand; access: { ticket: string; expiresAt: number }; route: HistoricalRoute; sdp?: string;
 };
 export type HistoricalIceServer = { urls: string[]; username?: string; credential?: string };
+/** Untrusted MQTT candidate. Only the human-scoped owner's verification can authenticate it. */
+export type HistoricalSourceResult = Record<string, unknown> & {
+  sessionId: string; commandId: string; revision: number; binding: HistoricalBinding;
+  state: string; readerClosed: boolean; reason: string; error: string;
+  route: HistoricalRoute; tenantId: string; agentId: string; cameraId: string;
+  sourceProof: string; sdp?: string; answerType?: 'answer';
+};
 export class HistoricalTransportError extends Error {
   constructor(readonly status: number, readonly code: string) { super(code); }
 }
@@ -31,6 +38,21 @@ const object = (value: unknown): Record<string, unknown> => {
 };
 const identifier = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,255}$/.test(value);
 const uuid = (value: unknown) => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
+
+export function historicalSourceResultCandidate(value: unknown): HistoricalSourceResult | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const candidate = value as Record<string, unknown>;
+  const allowed = ['sessionId', 'commandId', 'revision', 'binding', 'state', 'readerClosed', 'reason', 'sourceUtcMs', 'mediaPositionMs', 'error', 'route', 'tenantId', 'agentId', 'cameraId', 'sdp', 'answerType', 'sourceProof'];
+  if (Object.keys(candidate).some(key => !allowed.includes(key)) || !uuid(candidate.sessionId) || !uuid(candidate.commandId) || !Number.isSafeInteger(candidate.revision) || Number(candidate.revision) < 1 ||
+      !candidate.binding || typeof candidate.binding !== 'object' || Array.isArray(candidate.binding) ||
+      !identifier(candidate.tenantId) || !identifier(candidate.agentId) || !identifier(candidate.cameraId) || !['direct', 'turn'].includes(String(candidate.route)) ||
+      typeof candidate.state !== 'string' || !candidate.state || candidate.state.length > 64 || typeof candidate.readerClosed !== 'boolean' ||
+      typeof candidate.reason !== 'string' || !candidate.reason || candidate.reason.length > 128 || typeof candidate.error !== 'string' || candidate.error.length > 256 ||
+      typeof candidate.sourceProof !== 'string' || candidate.sourceProof.length > 32768 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(candidate.sourceProof) ||
+      ['sourceUtcMs', 'mediaPositionMs'].some(key => candidate[key] !== undefined && (!Number.isSafeInteger(candidate[key]) || Number(candidate[key]) < 0)) ||
+      (candidate.sdp === undefined ? candidate.answerType !== undefined : typeof candidate.sdp !== 'string' || !candidate.sdp.startsWith('v=') || Buffer.byteLength(candidate.sdp) > 65536 || candidate.answerType !== 'answer')) return undefined;
+  return candidate as HistoricalSourceResult;
+}
 
 export function parseHistoricalTransportRequest(operation: HistoricalOperation, input: unknown): HistoricalTransportRequest {
   const body = object(input), access = object(body.access), command = object(body.command), binding = object(command.binding);
@@ -103,12 +125,51 @@ export class HistoricalTransportAuthority {
         !['opening', 'ready', 'paused', ...(command.action === 'close' ? ['closing'] : [])].includes(String(owner.state))) return refuse(403, 'historical_command_superseded');
     if (Date.now() >= command.expiresAt || command.action !== 'close' && Date.now() >= command.leaseExpiresAt) return refuse(403, 'historical_grant_expired');
   }
+
+  async verifyTransportResult(bearer: string, user: VerifiedUser, operation: 'offer' | 'session', request: HistoricalTransportRequest, candidate: HistoricalSourceResult, signal?: AbortSignal) {
+    if (!this.base || !this.key) return refuse(503, 'historical_authority_unavailable');
+    const command = request.command;
+    if (command.subject !== user.sub || command.binding.tenantId !== user.tenantId || Date.now() >= command.expiresAt || command.action !== 'close' && Date.now() >= command.leaseExpiresAt) return refuse(403, 'historical_grant_expired');
+    const body = JSON.stringify({ operation, command, route: request.route, ...(operation === 'offer' ? { offerSdp: request.sdp } : {}), result: candidate });
+    if (Buffer.byteLength(body) > 262144) return refuse(400, 'historical_result_invalid');
+    let response: Response;
+    try {
+      response = await this.fetchImpl(`${this.base}/api/recordings/historical/sessions/${command.sessionId}/transport-result`, {
+        method: 'POST', headers: { authorization: `Bearer ${bearer}`, accept: 'application/json', 'content-type': 'application/json' }, body,
+        cache: 'no-store', redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(3000)]) : AbortSignal.timeout(3000),
+      });
+    } catch { return refuse(503, 'historical_authority_unavailable'); }
+    if (!response.ok) {
+      try { await response.body?.cancel(); } catch { /* No private owner body is exposed. */ }
+      return refuse([401, 403, 404, 409].includes(response.status) ? 403 : 503, 'historical_source_proof_denied');
+    }
+    let receipt: Record<string, unknown>;
+    const reader = response.body?.getReader();
+    if (!reader) return refuse(503, 'historical_authority_invalid');
+    try {
+      let size = 0;
+      const chunks: Buffer[] = [];
+      while (true) {
+        const next = await reader.read();
+        if (next.done) break;
+        size += next.value.byteLength;
+        if (size > 8192) { await reader.cancel(); return refuse(503, 'historical_authority_invalid'); }
+        chunks.push(Buffer.from(next.value));
+      }
+      receipt = object(object(JSON.parse(Buffer.concat(chunks).toString('utf8'))).data);
+    } catch { return refuse(503, 'historical_authority_invalid'); }
+    finally { reader.releaseLock(); }
+    const keys = ['accepted', 'sessionId', 'commandId', 'revision', 'route', 'operation'];
+    if (Object.keys(receipt).some(key => !keys.includes(key)) || receipt.accepted !== true || receipt.sessionId !== command.sessionId || receipt.commandId !== command.commandId ||
+        receipt.revision !== command.revision || receipt.route !== request.route || receipt.operation !== operation) return refuse(403, 'historical_source_proof_denied');
+    if (Date.now() >= command.expiresAt || command.action !== 'close' && Date.now() >= command.leaseExpiresAt) return refuse(403, 'historical_grant_expired');
+  }
 }
 
 export class HistoricalTransportBridge {
   constructor(private readonly ports: {
     verifyBearer: (bearer: string) => Promise<VerifiedUser>;
-    authority: Pick<HistoricalTransportAuthority, 'authorize'>;
+    authority: Pick<HistoricalTransportAuthority, 'authorize' | 'verifyTransportResult'>;
     dispatch: (operation: 'offer' | 'session', request: HistoricalTransportRequest, signal?: AbortSignal) => Promise<Record<string, unknown>>;
     ice: (request: HistoricalTransportRequest) => HistoricalIceServer[];
   }) {}
@@ -123,9 +184,21 @@ export class HistoricalTransportBridge {
       return { iceServers: this.ports.ice(request), route: request.route, expiresAt: request.route === 'turn' ? Math.floor(expiresAt / 1000) * 1000 : expiresAt };
     }
     const result = await this.ports.dispatch(operation, request, signal);
+    const candidate = historicalSourceResultCandidate(result.sourceResult);
+    if (!candidate || candidate.sessionId !== request.command.sessionId || candidate.commandId !== request.command.commandId || candidate.revision !== request.command.revision ||
+        candidate.route !== request.route || !isDeepStrictEqual(candidate.binding, request.command.binding) || candidate.tenantId !== user.tenantId ||
+        candidate.agentId !== request.command.binding.agentId || candidate.cameraId !== request.command.binding.cameraId) return refuse(403, 'historical_source_proof_denied');
+    await this.ports.authority.verifyTransportResult(bearer, user, operation, request, candidate, signal);
     // A terminal source ACK removes the owner's command. It proves cleanup, never media access.
     if (request.command.action !== 'close') await this.ports.authority.authorize(bearer, user, request, signal);
-    return result;
+    const command = request.command;
+    const states = command.action === 'close' ? ['closed'] : command.action === 'pause' ? ['paused'] : ['seek', 'rate'].includes(command.action) ? ['positioned'] : command.action === 'renew' ? ['opened', 'paused'] : ['opened'];
+    if (candidate.error || !states.includes(candidate.state) || candidate.readerClosed !== (command.action === 'close') || candidate.reason !== 'none') return refuse(503, 'historical_source_refused');
+    if (operation === 'offer') {
+      if (candidate.answerType !== 'answer' || !candidate.sdp) return refuse(503, 'historical_answer_invalid');
+      return { answer: { type: 'answer', sdp: candidate.sdp }, route: request.route };
+    }
+    return { accepted: true, sessionId: command.sessionId, commandId: command.commandId, revision: command.revision, route: request.route };
   }
 }
 
