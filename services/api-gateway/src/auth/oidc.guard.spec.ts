@@ -77,7 +77,7 @@ describe('OidcGuard', () => {
     return tenantState;
   }
 
-  async function createGuard() {
+  async function createGuard(certificateStatus?: { assertServiceClientCertificateActive: jest.Mock }) {
     process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
     await stubCatalogRealms();
     const { OidcGuard } = await import('./oidc.guard');
@@ -94,7 +94,7 @@ describe('OidcGuard', () => {
         protectedHeaderAlg: 'RS256',
       }),
     };
-    return new OidcGuard(revocations, audit, verifier);
+    return new OidcGuard(revocations, audit, verifier, certificateStatus as never);
   }
 
   async function createGuardWithVerifierMock(
@@ -931,7 +931,8 @@ describe('OidcGuard', () => {
   it('accepts service-client ingest requests when mTLS identity headers are present', async () => {
     process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
-    const guard = await createGuard();
+    const certificateStatus = { assertServiceClientCertificateActive: jest.fn().mockResolvedValue(['alerts.ingest.write']) };
+    const guard = await createGuard(certificateStatus);
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/media/alerts',
@@ -950,6 +951,7 @@ describe('OidcGuard', () => {
       guard.canActivate(createContext(request) as never),
     ).resolves.toBe(true);
 
+    expect(certificateStatus.assertServiceClientCertificateActive).toHaveBeenCalledWith('tenant-a', 'ai-service', 'aabbcc', true);
     expect(request.user).toMatchObject({
       sub: 'ai-service',
       principalType: 'client',
@@ -961,7 +963,8 @@ describe('OidcGuard', () => {
   it('accepts service-client alert media upload-url requests when mTLS identity headers are present', async () => {
     process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
-    const guard = await createGuard();
+    const certificateStatus = { assertServiceClientCertificateActive: jest.fn().mockResolvedValue(['alerts.ingest.write']) };
+    const guard = await createGuard(certificateStatus);
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/media/alerts/upload-url',
@@ -980,6 +983,7 @@ describe('OidcGuard', () => {
       guard.canActivate(createContext(request) as never),
     ).resolves.toBe(true);
 
+    expect(certificateStatus.assertServiceClientCertificateActive).toHaveBeenCalledWith('tenant-a', 'ai-service', 'aabbcc', true);
     expect(request.user).toMatchObject({
       sub: 'ai-service',
       principalType: 'client',

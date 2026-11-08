@@ -11,10 +11,12 @@ jest.mock('../common/internal-tcp-client', () => ({
 
 const DELETE = 'recording.files.delete';
 const PURGE = 'platform.tenants.purge';
+const REQUEST_ID = '11111111-1111-4111-8111-111111111111';
 type Request = {
   user: RequestUser;
   path: string;
   method: string;
+  headers: Record<string, string>;
   body?: Record<string, unknown>;
   query?: Record<string, unknown>;
 };
@@ -32,6 +34,7 @@ function request(overrides: Partial<Request> = {}, userOverrides: Partial<Reques
   return {
     path: '/api/recordings/recording-a',
     method: 'DELETE',
+    headers: { 'x-request-id': REQUEST_ID },
     ...overrides,
     user: {
       sub: 'alice', tenantId: 'customer-a', principalType: 'user', roles: ['admin'],
@@ -78,7 +81,7 @@ describe('explicit-only PermissionsGuard authorization', () => {
     });
     await expect(h.guard.canActivate(context(req))).rejects.toBeInstanceOf(ForbiddenException);
     expect(h.resolver.resolvePermissions).toHaveBeenCalledWith(
-      req.user.tenantId, 'user', 'alice', undefined, undefined,
+      req.user.tenantId, 'user', 'alice', undefined, REQUEST_ID,
       expect.objectContaining({ operation: 'mutation', sessionId: 'session-a', sessionVersion: 7 }),
     );
     expect(h.resolver.recordPolicyDecision).toHaveBeenLastCalledWith(expect.objectContaining({ decision: 'deny', reason: 'missing_required_permission' }));
@@ -105,7 +108,7 @@ describe('explicit-only PermissionsGuard authorization', () => {
     await expect(h.guard.canActivate(context(req))).resolves.toBe(true);
     await expect(h.guard.canActivate(context(req))).rejects.toBeInstanceOf(ForbiddenException);
     expect(h.resolver.hasAnyScopedPermission).toHaveBeenLastCalledWith(
-      'customer-a', 'user', 'alice', [DELETE], undefined, undefined,
+      'customer-a', 'user', 'alice', [DELETE], undefined, REQUEST_ID,
       expect.objectContaining({ operation: 'mutation' }),
     );
   });
