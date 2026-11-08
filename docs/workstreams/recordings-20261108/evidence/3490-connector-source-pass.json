@@ -1,0 +1,53 @@
+{
+  "kind": "recordings-connector-focused-source-check",
+  "buildId": "34903957-0a99-4c40-8058-e02f3ee25eca",
+  "providerStatus": "SUCCESS",
+  "sourceRevision": "af667aef76f58f6f657b7a8625421aaa167cc194",
+  "sourceTree": "5b8e10414cf73a0d26e9252f2ec0a969f854e09f",
+  "requestSha256": "d7d9d0add5ec36174e566149406db7e12290fae405319d702083d7466f021144",
+  "archiveSha256": "82c0e7a35d948b8c63b3eb293639fffb81281f248bdc6b676f98da501326612d",
+  "archiveGeneration": "1794164592569655",
+  "counts": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 110
+  },
+  "selectors": [
+    "tests/test_historical_rtsp.py",
+    "tests/test_historical_runtime.py",
+    "tests/test_historical_media.py",
+    "tests/test_historical_device.py",
+    "tests/test_historical_clock.py",
+    "tests/test_historical_frame_clock.py"
+  ],
+  "runtime": {
+    "image": "python@sha256:06bb5357fbe87fed6fd7793c8c525ba09417bb23361b161511bb2993e8f0a7e3",
+    "platform": "Linux-5.10.0-32-cloud-amd64-x86_64-with-glibc2.36",
+    "python": "3.11.14"
+  },
+  "dependencies": {
+    "cffi": "1.17.1",
+    "cryptography": "44.0.1",
+    "iniconfig": "2.0.0",
+    "packaging": "24.2",
+    "pluggy": "1.5.0",
+    "pycparser": "2.22",
+    "pytest": "8.3.5"
+  },
+  "custody": {
+    "authenticatedOriginals": 21,
+    "allInventoryHashesVerified": true,
+    "generationPinnedDownloads": 15,
+    "retainedStatusCount": 14,
+    "allRetainedStatuses": 0,
+    "providerFinalRetentionStep": "SUCCESS",
+    "providerFinalRequireAllStatusesStep": "SUCCESS",
+    "sealedReceiptSha256": "23488d7e01e1eb284c4aa3aba5b390c8a9aa6d114e1429f8e662e90b0c0ab91a",
+    "qualificationReceiptSha256": "fe9327e36a916b1709e7f68c8ece645df6d0803b14878fdc5bccf83087842b85"
+  },
+  "scope": "six connector source fixture suites including frame-clock epochs; previous source receipts preserved separately",
+  "installedConnector": "UNKNOWN",
+  "stagingDeviceRecorderProviderProof": "NOT_RUN",
+  "runtimeEffects": false
+}
