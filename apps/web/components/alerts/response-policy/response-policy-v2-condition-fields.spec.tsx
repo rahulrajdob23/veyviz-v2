@@ -134,6 +134,7 @@ it('withholds actions without capability, current configuration or scope and emi
   expect(h.host.textContent).toContain('server advertises support'); await h.click('Save policy'); await h.click('Preview'); expect(h.onSave).not.toHaveBeenCalled(); expect(h.onPreview).not.toHaveBeenCalled();
   await h.render({ configurationAvailable: false }); await h.click('Publish'); expect(h.onPublish).not.toHaveBeenCalled();
   await h.click('Save policy'); await h.click('Preview'); expect(h.onSave).toHaveBeenCalledTimes(1); expect(h.onPreview).toHaveBeenCalledTimes(1);
+  await h.render({ cameras: [] }); expect(h.host.textContent).toContain('unavailable for the current scope'); expect(h.onDraftChange).not.toHaveBeenCalled();
   await h.render({ scopeAvailable: false, scopeKey: 'scope-b' }); expect(h.host.textContent).toContain('unavailable for the current scope'); expect(h.onDraftChange).not.toHaveBeenCalled();
   await act(async () => h.root.unmount());
 });

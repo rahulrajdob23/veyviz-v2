@@ -136,7 +136,8 @@ function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailab
   const [invalid, setInvalid] = useState<Record<string, boolean>>({});
   const [newSource, setNewSource] = useState('');
   const supported = supportedPolicySchemas?.includes('responsePolicyV2') === true;
-  const editable = supported && scopeAvailable && canEdit && !pendingAction;
+  const cameraScope = draft.selectors.every(selector => selector.registryIds.every(id => cameras.some(camera => camera.id === id)));
+  const editable = supported && scopeAvailable && cameraScope && canEdit && !pendingAction;
   const change = (next: ResponsePolicyV2) => { if (!editable) return; setDraft(next); onDraftChange?.(next); };
   const choice = (selector: Selector) => sources.filter(item => item.id === selector.sourceId && item.kind === selector.kind && item.domainClass === selector.domainClass);
   const sourceAvailable = draft.selectors.every(selector => {
@@ -148,7 +149,7 @@ function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailab
   const validPolicy = ResponsePolicyV2Schema.safeParse(draft).success;
   const ready = editable && !Object.values(invalid).some(Boolean) && validPolicy;
   const publishReady = ready && configurationAvailable && sourceAvailable;
-  if (!scopeAvailable) return <p role="status">Policy details are unavailable for the current scope.</p>;
+  if (!scopeAvailable || !cameraScope) return <p role="status">Policy details are unavailable for the current scope.</p>;
   return <section aria-label="Version 2 response policy">
     {!supported && <p role="status">Version 2 policy editing is unavailable until the server advertises support.</p>}
     {!configurationAvailable && <p role="status">Current response configuration is unavailable.</p>}
