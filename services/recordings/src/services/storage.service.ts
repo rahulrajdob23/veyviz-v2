@@ -3,6 +3,10 @@ import type { Storage, StorageOptions, File, FileMetadata } from '@google-cloud/
 import { createHash } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { sanitizeObjectKey } from '../utils/storage';
+import { GcsRecordingObjectStorage } from '../storage/gcs-object-storage';
+import { FilesystemRecordingObjectStorage } from '../storage/filesystem-object-storage';
+import { S3RecordingObjectStorage } from '../storage/s3-object-storage';
+import { parseRecordingStorageBindings, RecordingStorageError, resolveRecordingStorageBinding, type RecordingObjectStorage, type RecordingStorageBinding, type StoredRecordingObject } from '../storage/object-storage';
 
 export type PrivateObjectCopyInput = {
   sourceBucket: string;
@@ -65,6 +69,10 @@ export class StorageService {
   private readonly publicBaseUrl?: string;
   private readonly publicRead: boolean;
   private readonly defaultSignedTtlSeconds: number;
+  private readonly bindings: RecordingStorageBinding[];
+  private readonly gcsObjects = new GcsRecordingObjectStorage(() => this.storage);
+  private readonly filesystemObjects = new Map<string, FilesystemRecordingObjectStorage>();
+  private readonly s3Objects = new Map<string, S3RecordingObjectStorage>();
 
   constructor() {
     const configuredProjectId = process.env.GCS_PROJECT_ID;
@@ -99,6 +107,7 @@ export class StorageService {
     const ttlSource =
       process.env.GCS_SIGNED_URL_TTL_SEC ?? process.env.SIGNED_URL_TTL_SECONDS ?? '3600';
     this.defaultSignedTtlSeconds = Number(ttlSource);
+    this.bindings = parseRecordingStorageBindings(process.env.RECORDINGS_STORAGE_BINDINGS_JSON);
   }
 
   // The Google Cloud Storage client costs about half a second and 18 MB of memory
@@ -185,14 +194,13 @@ export class StorageService {
 
   async deleteObject(bucketName: string, objectKey: string) {
     if (!this.storage) {
-      return;
+      throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
     }
     try {
       await this.storage.bucket(bucketName).file(objectKey).delete({ ignoreNotFound: true });
     } catch (error) {
-      this.logger.warn(
-        `Failed to delete gs://${bucketName}/${objectKey}: ${(error as Error).message}`,
-      );
+      this.logger.warn(`Recording object deletion failed (${this.errorCode(error) || 'unavailable'})`);
+      throw error;
     }
   }
 
@@ -287,15 +295,15 @@ export class StorageService {
       throw new PrivateObjectNotFoundError();
     }
 
-    const file = this.storage.bucket(input.bucketName).file(objectKey);
-    let metadata: FileMetadata;
+    const object = { bucketName: input.bucketName, objectKey };
+    let metadata: Awaited<ReturnType<GcsRecordingObjectStorage['metadata']>>;
     try {
-      [metadata] = await file.getMetadata();
+      metadata = await this.gcsObjects.metadata(object);
     } catch (error) {
-      if (this.errorCode(error) === '404') throw new PrivateObjectNotFoundError();
+      if (this.errorCode(error) === 'STORAGE_OBJECT_MISSING') throw new PrivateObjectNotFoundError();
       throw error;
     }
-    const sizeBytes = Number(metadata.size);
+    const sizeBytes = metadata.sizeBytes;
     if (
       !Number.isSafeInteger(sizeBytes) ||
       sizeBytes <= 0 ||
@@ -306,7 +314,7 @@ export class StorageService {
     }
 
     const range = this.privateReadRange(input.rangeHeader, sizeBytes);
-    const stream = file.createReadStream({ start: range.start, end: range.end });
+    const stream = await this.gcsObjects.read(object, { start: range.start, end: range.end, version: metadata.version });
     return {
       stream,
       statusCode: range.partial ? 206 : 200,
@@ -316,6 +324,71 @@ export class StorageService {
       ...(range.partial ? { contentRange: `bytes ${range.start}-${range.end}/${sizeBytes}` } : {}),
       ...(metadata.etag ? { etag: metadata.etag } : {}),
     };
+  }
+
+  private storedObject(reference: StoredRecordingObject): { adapter: RecordingObjectStorage; object: { bucketName?: string; objectKey: string; version?: string } } {
+    const binding = resolveRecordingStorageBinding(reference, this.bindings);
+    if (binding.provider === 'gcs') return { adapter: this.gcsObjects, object: { bucketName: binding.bucketName, objectKey: reference.objectKey, version: reference.version } };
+    const identity = `${binding.id}\0${binding.revision}`;
+    if (binding.provider === 's3' || binding.provider === 'b2') {
+      let adapter = this.s3Objects.get(identity);
+      if (!adapter) { adapter = new S3RecordingObjectStorage(binding); this.s3Objects.set(identity, adapter); }
+      return { adapter, object: { bucketName: binding.bucketName, objectKey: reference.objectKey, version: reference.version } };
+    }
+    let adapter = this.filesystemObjects.get(identity);
+    if (!adapter) {
+      adapter = new FilesystemRecordingObjectStorage(binding.rootPath, binding.volumeId);
+      this.filesystemObjects.set(identity, adapter);
+    }
+    return { adapter, object: { objectKey: reference.objectKey, version: reference.version } };
+  }
+
+  storedObjectCapabilities(reference: StoredRecordingObject) {
+    return this.storedObject(reference).adapter.capabilities;
+  }
+
+  onModuleDestroy() {
+    for (const adapter of this.s3Objects.values()) adapter.close();
+    this.s3Objects.clear();
+  }
+
+  async readStoredObjectMetadata(reference: StoredRecordingObject) {
+    const { adapter, object } = this.storedObject(reference);
+    const metadata = await adapter.metadata(object);
+    if (reference.version && metadata.version !== reference.version) throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
+    return metadata;
+  }
+
+  async inspectStoredObjectAvailability(reference: StoredRecordingObject): Promise<'available' | 'missing' | 'unknown'> {
+    const { adapter, object } = this.storedObject(reference);
+    try {
+      const metadata = await adapter.metadata(object);
+      if (reference.version && metadata.version !== reference.version) return 'unknown';
+      if (reference.bindingId && adapter.capabilities.immutableVersions && !metadata.immutableVersion) return 'unknown';
+      return Number.isSafeInteger(metadata.sizeBytes) && metadata.sizeBytes > 0 ? 'available' : 'unknown';
+    } catch (error) {
+      return this.errorCode(error) === 'STORAGE_OBJECT_MISSING' ? 'missing' : 'unknown';
+    }
+  }
+
+  async openStoredObjectRead(reference: StoredRecordingObject, input: Omit<PrivateObjectReadInput, 'bucketName' | 'objectKey'> & { signal?: AbortSignal }): Promise<PrivateObjectReadResult & { version?: string; immutableVersion: boolean }> {
+    const { adapter, object } = this.storedObject(reference);
+    if (!Number.isSafeInteger(input.expectedSizeBytes) || input.expectedSizeBytes <= 0 || !input.expectedContentType.trim()) throw new PrivateObjectNotFoundError();
+    if (reference.bindingId && !reference.version) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    const metadata = await adapter.metadata(object);
+    if (reference.version && metadata.version !== reference.version) throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
+    if (reference.bindingId && adapter.capabilities.immutableVersions && !metadata.immutableVersion) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    if (metadata.sizeBytes !== input.expectedSizeBytes || (metadata.contentType !== undefined && metadata.contentType !== input.expectedContentType)) throw new PrivateObjectNotFoundError();
+    const range = this.privateReadRange(input.rangeHeader, metadata.sizeBytes);
+    const stream = await adapter.read(object, { start: range.start, end: range.end, sizeBytes: metadata.sizeBytes, version: metadata.version, signal: input.signal });
+    return { stream, statusCode: range.partial ? 206 : 200, contentLength: range.end - range.start + 1, contentType: input.expectedContentType, acceptRanges: 'bytes', ...(range.partial ? { contentRange: `bytes ${range.start}-${range.end}/${metadata.sizeBytes}` } : {}), ...(metadata.etag ? { etag: metadata.etag } : {}), version: metadata.version, immutableVersion: metadata.immutableVersion };
+  }
+
+  async deleteStoredObject(reference: StoredRecordingObject) {
+    const { adapter, object } = this.storedObject(reference);
+    if (!adapter.capabilities.manualDelete) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    if (!reference.version) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    await adapter.delete(object, reference.version);
   }
 
   async hasObject(bucketName: string, objectKey: string) {
