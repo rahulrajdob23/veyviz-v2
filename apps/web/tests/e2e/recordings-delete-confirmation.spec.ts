@@ -135,14 +135,14 @@ test.describe('recordings destructive actions', () => {
 
     await page.goto('/en/recordings', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('Corridor').first()).toBeVisible();
-    await expect(page.getByText('Corridor - Camera 01')).toBeVisible();
+    await expect(page.getByText('Corridor - Camera 01').first()).toBeVisible();
     await expect(page.getByText('Corridoor')).toHaveCount(0);
     await expect(page.getByText('full-screen-cinemas-ground-cam-01')).toHaveCount(0);
     await expect(page.getByText(/^recordings\.page\./)).toHaveCount(0);
-    await expect(page.getByLabel(/Recording thumbnail:/)).toBeVisible();
+    await expect(page.locator('img[src$="/recording-1/thumbnail"]').first()).toBeVisible();
     await expect.poll(() => thumbnailRequests.length).toBeGreaterThan(0);
     const recordingCard = page.getByRole('button', {
-      name: /Open recording: Recording segment \(0m 10s\)/i,
+      name: /View recording details: Corridor - Camera 01/i,
     });
     await expect
       .poll(async () => (await recordingCard.boundingBox())?.height ?? 0)
@@ -159,6 +159,9 @@ test.describe('recordings destructive actions', () => {
     const recordingDialog = page.getByRole('dialog', { name: /Recording segment/i });
     await expect(recordingDialog).toBeVisible();
     await expect(page.getByRole('link', { name: /Send to Forensics/i })).toBeVisible();
+    await expect(recordingDialog.locator('video')).toHaveCount(0);
+    expect(mediaRequests).toEqual([]);
+    await recordingDialog.getByRole('button', { name: 'Play recording', exact: true }).click();
     await expect(recordingDialog.locator('video')).toHaveAttribute(
       'src',
       /\/web-api\/media\/recordings\/recording-1\/clip/,
