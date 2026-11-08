@@ -1,7 +1,8 @@
 import {z} from 'zod';
 import {ServiceUnavailableException} from '@nestjs/common';
 import type {ClientSession,Model} from 'mongoose';
-import {ResponsePolicyV1Schema,policyHash,policyWithdrawalCutoff,type Head} from '../../response-policy/response-policy.contract';
+import {ResponsePolicySchema} from '@veyviz/contracts/dist/response-policy-v2';
+import {policyHash,policyWithdrawalCutoff,type Head} from '../../response-policy/response-policy.contract';
 import {policyCatalogFenceScope, type ResponsePolicyRecord} from '../../response-policy/response-policy.store';
 
 const ref=z.string().min(1).max(200),hash=z.string().regex(/^[a-f0-9]{64}$/),positive=z.number().int().positive().safe();
@@ -30,7 +31,7 @@ export async function snapshotPolicyCandidatesInSession(records:Model<ResponsePo
     if(!Number.isSafeInteger(head.publishedRevision)||Number(head.publishedRevision)<1)throw new ServiceUnavailableException('notification_policy_revision_unavailable');
     const revision=Number(head.publishedRevision);
     const stored=await records.findOne({tenantId,policyId:row.policyId,kind:'revision',key:String(revision)}).session(session).lean().exec();
-    const parsed=ResponsePolicyV1Schema.safeParse(stored?.data);
+    const parsed=ResponsePolicySchema.safeParse(stored?.data);
     if(!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.policyId!==row.policyId||parsed.data.revision!==revision||parsed.data.state!=='published')
       throw new ServiceUnavailableException('notification_policy_revision_unavailable');
     const ruleIds=[...new Set(parsed.data.selectors.filter(s=>s.kind==='rule'&&s.registryIds.includes(registryId)).map(s=>s.sourceId))].sort();
@@ -57,7 +58,7 @@ export async function snapshotPolicyCandidatesInSession(records:Model<ResponsePo
     if(revision>head.revision)throw new ServiceUnavailableException('notification_policy_case_unavailable');
     if(revision<=policyWithdrawalCutoff(head))continue;
     const stored=await records.findOne({tenantId,policyId:row.policyId,kind:'revision',key:String(revision)}).session(session).lean().exec();
-    const parsed=ResponsePolicyV1Schema.safeParse(stored?.data);
+    const parsed=ResponsePolicySchema.safeParse(stored?.data);
     if(!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.policyId!==row.policyId||parsed.data.revision!==revision||parsed.data.state!=='published')
       throw new ServiceUnavailableException('notification_policy_case_revision_unavailable');
     pinnedCases.push({policyId:row.policyId,caseId:row.key,revision,policyHash:policyHash(parsed.data)});

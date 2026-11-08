@@ -50,7 +50,8 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
   private readonly incidents:Model<AlertIncidentEntity>;
   private readonly journal:Model<AlertsIncidentJournalEntity>;
   constructor(private readonly connection:Connection,private readonly routing:Routing,
-    private readonly decisions:Pick<NotificationDecisionsService,'captureInSession'>,private readonly approvals?:ResponsePolicySourceOwner){
+    private readonly decisions:Pick<NotificationDecisionsService,'captureInSession'>,private readonly approvals?:ResponsePolicySourceOwner,
+    private readonly enrollV2?:(session:ClientSession,reference:SourceActionableReference,snapshot:PolicyCandidateSnapshot)=>Promise<void>){
     this.records=connection.model<OwnerRow>(RESPONSE_POLICY_MODEL);
     this.alerts=connection.model<AlertEntity>(AlertEntity.name);
     this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);
@@ -131,10 +132,9 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
     // this snapshot is not itself evidence that an occurrence is closed.
     const snapshotKind='i4.policy-candidates';
     const existingSnapshot=await this.records.findOne({...scope,kind:snapshotKind,key:causalActionId}).session(session).lean().exec();
-    if(!existingSnapshot){
-      const snapshot=await snapshotPolicyCandidatesInSession(this.records,session,input.tenantId,alert.cameraId,causalActionId);
-      await this.append(session,input.tenantId,snapshotKind,causalActionId,snapshot);
-    }
+    const snapshot=existingSnapshot?PolicyCandidateSnapshotSchema.parse(existingSnapshot.data):
+      await snapshotPolicyCandidatesInSession(this.records,session,input.tenantId,alert.cameraId,causalActionId);
+    if(!existingSnapshot)await this.append(session,input.tenantId,snapshotKind,causalActionId,snapshot);
     await this.append(session,input.tenantId,SOURCE_CAPTURE_KIND,causalActionId,capture);
     const trigger=TriggerSchema.parse({version:1,tenantId:input.tenantId,causalActionId,kind:'source_event',triggerEventId:input.eventId,registryIds:[alert.cameraId]});
     for(const fact of facts){
@@ -162,6 +162,11 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
       ...(alert.i4SourceCapture?{i4SourceCapture:alert.i4SourceCapture}:{i4SourceCapture:{$exists:false}})},
       {$set:{i4SourceCapture:captureRef},$inc:{notificationSelectionUseFence:1}},{session}).exec();
     if(recorded.matchedCount!==1)throw unavailable();
+    if(this.enrollV2&&(selectedCatalog||oldBinding)){
+      const exact=facts.find(fact=>fact.edge==='exact_type');if(!exact)throw unavailable();
+      const reference=actionableReference(exact);if(reference.kind!=='source_actionable')throw unavailable();
+      await this.enrollV2(session,reference,snapshot);
+    }
     return {status:'captured' as const,trigger,facts,writerGeneration:control.control.writerGeneration};
   }
 
