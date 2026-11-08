@@ -173,7 +173,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     const operation=RuleActionableNativeSourceOperationV1Schema.parse(this.checked(raw)),scope=this.scope(operation);
     return this.transaction(operation.tenantId,async session=>{
       const record=await this.records.findOne(scope).session(session).lean().exec(),ack=RuleActionableReleaseResultV1Schema.safeParse({data:record?.data?.releaseAck}),terminal=RuleActionableOwnedTerminalV1Schema.safeParse(record?.data?.terminal);
-      if(!['aborted','committed'].includes(record?.data?.state)||record.data.releasePending!==false||record.data.status!=='complete'||policyHash(record.data.operation)!==policyHash(operation)||!terminal.success||terminal.data.status!==record.data.state||
+      if(!record||!['aborted','committed'].includes(record.data?.state)||record.data.releasePending!==false||record.data.status!=='complete'||policyHash(record.data.operation)!==policyHash(operation)||!terminal.success||terminal.data.status!==record.data.state||
         ruleActionableTerminalHash(operation,terminal.data)!==terminal.data.terminalHash||!ack.success||ack.data.data.tenantId!==operation.tenantId||ack.data.data.operationId!==operation.operationId||ack.data.data.inputHash!==operation.inputHash||ack.data.data.terminal!==record.data.state||operation.attemptGeneration>=Number.MAX_SAFE_INTEGER)throw unavailable();
       const slot={tenantId:operation.tenantId,policyId:operation.policyId,kind:'native-source-evaluation-slot',key:operation.milestoneId};
       const existing=await this.records.findOne(slot).session(session).lean().exec();
