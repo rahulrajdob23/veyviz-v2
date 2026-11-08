@@ -54,6 +54,7 @@ const legacyShape = ResponsePolicyV1Schema.innerType();
 const selector = legacyShape.shape.selectors.element.extend({
   // For alert_type, sourceId is the existing admin catalog key, not an approval ID.
   kind: z.enum(['rule', 'alert_type', 'external_alert', 'ledger_overdue']),
+  sourceRevision: z.string().regex(/^[a-f0-9]{64}$/).optional(),
 });
 const stage = legacyShape.shape.stages.element.omit({ condition: true }).extend({
   condition: z.object({ kind: z.literal('expression'), version: z.literal(2), root: ResponseConditionNodeV2Schema }).strict(),
@@ -71,6 +72,9 @@ export const ResponsePolicyV2Schema = legacyShape.omit({ windowMs: true, stages:
   }
   if (policy.selectors.some(item => item.kind !== 'rule' && (item.ruleRevisions !== undefined || item.predicateIndex !== undefined))) {
     ctx.addIssue({ code: 'custom', message: 'rule-only fields on a non-rule selector' });
+  }
+  if (policy.selectors.some(item => item.kind === 'alert_type' ? item.sourceRevision === undefined : item.sourceRevision !== undefined)) {
+    ctx.addIssue({ code: 'custom', message: 'catalog semantic revision required only for an alert-type selector' });
   }
   for (const item of policy.stages) {
     const stack = [item.condition.root];

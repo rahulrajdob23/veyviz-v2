@@ -8,7 +8,7 @@ const occurrence = selectorId => ({ kind: 'occurrence', selectorId });
 const policy = root => ({
   schemaVersion: 'responsePolicyV2', tenantId: 'tenant', policyId: 'custom-policy', revision: 2,
   state: 'draft', effectiveFrom: 0, location: { kind: 'camera', id: 'camera', siteId: 'site', revision: 'location-1' },
-  selectors: ['customer-a', 'customer-b'].map(id => ({ id, kind: 'alert_type', sourceId: id, domainClass: 'operational', registryIds: ['camera'] })),
+  selectors: ['customer-a', 'customer-b'].map(id => ({ id, kind: 'alert_type', sourceId: id, sourceRevision: 'a'.repeat(64), domainClass: 'operational', registryIds: ['camera'] })),
   stages: [{ id: 'stage', severity: 'medium', requires: [], condition: { kind: 'expression', version: 2, root }, routeRefs: [] }],
   freshnessMs: 180000, maxGapMs: 2000, maxClockErrorMs: 1000, allowedLatenessMs: 180000,
   maxSources: 64, crossClassReasons: [], clear: 'manual', acknowledgement: 'stop_reminders', cooldownMs: 0,
@@ -55,6 +55,9 @@ test('rejects unknown references, confused timing operators and duplicate state 
     { kind: 'overlapping_states', selectorIds: ['customer-a', 'customer-a'], timing: unrestricted() },
   ];
   for (const root of roots) assert.equal(ResponsePolicyV2Schema.safeParse(policy(root)).success, false);
+  const missingRevision = policy(occurrence('customer-a'));
+  delete missingRevision.selectors[0].sourceRevision;
+  assert.equal(ResponsePolicyV2Schema.safeParse(missingRevision).success, false);
 });
 test('bounds hostile recursion and does not invent nested absence anchors', () => {
   const circular = { kind: 'all', children: [], timing: unrestricted() };
