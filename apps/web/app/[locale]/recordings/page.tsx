@@ -60,7 +60,7 @@ import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { RecordingBrowser } from '@/components/recordings/recording-browser';
-import { RecordingPreview } from '@/components/recordings/recording-preview';
+import { RecordingFilePlayback, type RecordingFileFilters } from '@/components/recordings/recording-file-playback';
 import { RecordingTimeline } from '@/components/recordings/recording-timeline';
 import { RecordingWindowCoverage } from '@/components/recordings/recording-window-coverage';
 import { HistoricalRecordingPlayer } from '@/components/recordings/historical-recording-player';
@@ -577,6 +577,7 @@ export default function RecordingsPage() {
   }, [recordingFilters.filters.floorId, zoneOptions]);
 
   const [activeSelection, setActiveSelection] = useState<{ segment: RecordingSegment; scope: string; site: string } | null>(null);
+  const continuedFile = useRef<{ scope: string; site: string; owner: string; id: string } | null>(null);
   const activeSegment = activeSelection?.scope === authScope && activeSelection.site === siteId ? activeSelection.segment : null;
   const displayedSegment = useMemo(() => {
     if (!activeSegment) return null;
@@ -605,6 +606,7 @@ export default function RecordingsPage() {
   }, [liveDestination, router]);
   const recordingTrigger = useRef<HTMLElement | null>(null);
   const openRecording = useCallback((segment: RecordingSegment) => {
+    continuedFile.current = null;
     if (!activeSegment && document.activeElement instanceof HTMLElement) recordingTrigger.current = document.activeElement;
     setActiveSelection(null);
     const listQuery = buildRecordingPageQueryString({
@@ -613,7 +615,19 @@ export default function RecordingsPage() {
     const source = catalogSource(segment);
     router.push(`${pathname}${buildRecordingDetailQueryString(listQuery, source.id, source.owner)}${window.location.hash}` as Route, { scroll: false });
   }, [activeSegment, pathname, query, router, siteId]);
+  const continueRecording = useCallback((segment: RecordingSegment) => {
+    const source = catalogSource(segment);
+    if (!authScope || !activeSegment || segment.cameraId !== activeSegment.cameraId ||
+        ((segment as CatalogSegment).siteId && (segment as CatalogSegment).siteId !== siteId) ||
+        !hasAccess(access, source.owner === 'alerts' ? ALERTS_NAV_ACCESS : RECORDINGS_NAV_ACCESS) ||
+        !(segment as CatalogSegment).catalog?.media.playback) return false;
+    continuedFile.current = { scope: authScope, site: siteId, owner: source.owner, id: source.id };
+    setActiveSelection({ scope: authScope, site: siteId, segment });
+    router.replace(`${pathname}${buildRecordingDetailQueryString(query, source.id, source.owner)}${window.location.hash}` as Route, { scroll: false });
+    return true;
+  }, [authScope, activeSegment, siteId, access, pathname, query, router]);
   const closeRecording = useCallback(() => {
+    continuedFile.current = null;
     router.replace(`${pathname}${buildRecordingDetailQueryString(query)}${window.location.hash}` as Route, { scroll: false });
     setActiveSelection(null);
     const trigger = recordingTrigger.current;
@@ -626,7 +640,9 @@ export default function RecordingsPage() {
   const linkedInventoryRef = useRef(inventoryCameras);
   linkedInventoryRef.current = inventoryCameras;
   useEffect(() => {
-    setActiveSelection(null);
+    const continued = continuedFile.current;
+    const isContinuation = continued?.scope === authScope && continued.site === siteId && continued.owner === linkedOwner && continued.id === linkedRecordingId;
+    if (!isContinuation) { continuedFile.current = null; setActiveSelection(null); }
     setLinkedRecordingError(null);
     setLinkedRecordingLoading(false);
     if (!linkedRecordingId || !authScope) return;
@@ -657,10 +673,10 @@ export default function RecordingsPage() {
         }
       })
       .catch((error: Error) => {
-        if (!controller.signal.aborted) setLinkedRecordingError(error.message);
+        if (!controller.signal.aborted) { continuedFile.current = null; setActiveSelection(null); setLinkedRecordingError(error.message); }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLinkedRecordingLoading(false);
+        if (!controller.signal.aborted) { continuedFile.current = null; setLinkedRecordingLoading(false); }
       });
     return () => controller.abort();
   }, [linkedRecordingId, linkedOwner, linkedRecordingAttempt, hasExplicitSite, requestSiteId, setSiteId, siteId, authScope]);
@@ -874,6 +890,11 @@ export default function RecordingsPage() {
           segment={displayedSegment}
           relatedSegments={scopedSegments}
           onSelectSegment={openRecording}
+          onTransitionSegment={continueRecording}
+          fileFilters={{ siteId: recordingFilters.filters.site === 'All Sites' ? undefined : recordingFilters.filters.site,
+            floorId: recordingFilters.filters.floorId === 'all' ? undefined : recordingFilters.filters.floorId,
+            zoneId: recordingFilters.filters.zoneId === 'all' ? undefined : recordingFilters.filters.zoneId,
+            kind: recordingFilters.filters.kind, from: recordingFilters.filters.range.from?.getTime(), to: recordingFilters.filters.range.to?.getTime() }}
           canDelete={access?.roles?.includes('admin') === true && hasAccess(access, RECORDING_DELETE_ACCESS) && (!(activeSegment as CatalogSegment | null)?.catalog || ((activeSegment as CatalogSegment).catalog?.sourceOwner === 'recordings' && (activeSegment as CatalogSegment).catalog?.actions.delete === true))}
           canExport={hasAccess(access, RECORDING_EXPORT_ACCESS) && (!(activeSegment as CatalogSegment | null)?.catalog || (activeSegment as CatalogSegment).catalog?.actions.export === true)}
           canPlayback={hasAccess(access, (activeSegment as CatalogSegment | null)?.catalog?.sourceOwner === 'alerts' ? ALERTS_NAV_ACCESS : RECORDINGS_NAV_ACCESS) && (!(activeSegment as CatalogSegment | null)?.catalog || (activeSegment as CatalogSegment).catalog?.media.playback === true)}
@@ -906,6 +927,8 @@ function RecordingDrawer({
   segment,
   relatedSegments,
   onSelectSegment,
+  onTransitionSegment,
+  fileFilters,
   canDelete,
   canExport,
   canPlayback,
@@ -925,6 +948,8 @@ function RecordingDrawer({
   segment: RecordingSegment | null;
   relatedSegments: RecordingSegment[];
   onSelectSegment: (segment: RecordingSegment) => void;
+  onTransitionSegment: (segment: RecordingSegment) => boolean;
+  fileFilters: RecordingFileFilters;
   canDelete: boolean;
   canExport: boolean;
   canPlayback: boolean;
@@ -1083,13 +1108,13 @@ function RecordingDrawer({
             )}
 
             <div className="space-y-4 px-4 pb-4">
-              <RecordingTimeline segment={segment} loadedSegments={relatedSegments} locale={locale} onSelect={onSelectSegment} />
+              {playbackSource === 'historical' ? <RecordingTimeline segment={segment} loadedSegments={relatedSegments} locale={locale} onSelect={onSelectSegment} /> : null}
               <RecordingWindowCoverage cameraId={segment.cameraId} from={coverageFrom} to={coverageTo} locale={locale} />
               <div role="group" aria-label={locale === 'ar' ? 'مصدر التشغيل' : 'Playback source'} className="flex flex-wrap gap-2">
                 <Button variant={playbackSource === 'clip' ? 'secondary' : 'outline'} aria-pressed={playbackSource === 'clip'} onClick={() => setPlaybackSource('clip')}>{locale === 'ar' ? 'المقطع المحفوظ' : 'Saved clip'}</Button>
                 <Button variant={playbackSource === 'historical' ? 'secondary' : 'outline'} aria-pressed={playbackSource === 'historical'} onClick={() => setPlaybackSource('historical')}>{locale === 'ar' ? 'سجل المسجل' : 'Recorder history'}</Button>
               </div>
-              {playbackSource === 'clip' ? <RecordingPreview key={`${authScope}:${segment.id}`} segment={segment} canPlayback={canPlayback} canReadEvents={canReadEvents} locale={locale} />
+              {playbackSource === 'clip' ? <RecordingFilePlayback key={JSON.stringify([authScope, segment.cameraId, canPlayback])} segment={segment} loadedSegments={relatedSegments} canPlayback={canPlayback} canReadEvents={canReadEvents} locale={locale} filters={fileFilters} onSelect={onSelectSegment} onTransition={onTransitionSegment} />
                 : <HistoricalRecordingPlayer cameraResourceId={segment.cameraId}
                   from={coverageFrom ?? (segment as CatalogSegment).catalog?.capture?.from ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.start))}
                   to={coverageTo ?? (segment as CatalogSegment).catalog?.capture?.to ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.end))}

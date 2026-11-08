@@ -43,3 +43,17 @@ it('selects a loaded file passively and labels gaps as incomplete metadata, incl
     expect(host.querySelectorAll('button')).toHaveLength(2);
   } finally { await act(async () => root.unmount()); }
 });
+
+it('exposes a keyboard UTC value and actual media position without starting a passive file selection', async () => {
+  const host = document.createElement('div'); const root = createRoot(host); const onSeekUtc = jest.fn();
+  try {
+    await act(async () => root.render(<RecordingTimeline segment={file('first', 0, 2000)} loadedSegments={[]} locale="ar" onSelect={() => undefined}
+      seekFrom={0} seekTo={10_000} positionUtc={1000} canSeekUtc onSeekUtc={onSeekUtc} />));
+    const input = host.querySelector('input')!;
+    expect(input.getAttribute('dir')).toBe('ltr'); expect(input.getAttribute('aria-valuetext')).toBe('1970-01-01T00:00:00.000Z');
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '5000'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(input.getAttribute('aria-valuetext')).toBe('1970-01-01T00:00:05.000Z');
+    await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'الانتقال إلى الوقت')!.click());
+    expect(onSeekUtc).toHaveBeenCalledWith(5000); expect(host.querySelector('time')?.dateTime).toBeDefined(); expect(host.querySelector('video')).toBeNull();
+  } finally { await act(async () => root.unmount()); }
+});

@@ -55,6 +55,7 @@ jest.mock('@/hooks/use-mock-data', () => ({
   useSites: () => ({ sites: [] }),
 }));
 jest.mock('@/components/recordings/use-recording-workspace-data', () => ({
+  readCatalogPage: jest.requireActual('@/components/recordings/use-recording-workspace-data').readCatalogPage,
   useRecordingWorkspaceData: (filters: unknown) => ({ page: 1, total: null, hasNextPage: false, setPage: jest.fn(), ...mockUseRecordings(filters) }),
 }));
 jest.mock('@/components/ui/select', () => {
@@ -326,5 +327,24 @@ describe('Recordings filter and detail navigation', () => {
     await act(async () => finish({ ok: true, json: async () => ({ deleted: true, status: 'completed', operationId: 'operation-1' }) } as Response));
     expect(mockRouter.replace).not.toHaveBeenCalled(); expect(new URLSearchParams(mockSearch).get('recordingId')).toBe('recording-1');
     expect(container.querySelector('video')).toBeNull();
+  });
+
+  it('keeps an explicitly started UTC file transition through the real detail URL while Back remains passive', async () => {
+    const second = catalogItem({ id: 'recording-2', cameraId: 'camera-01', siteId: 'site-a', floorId: 'agent-1', zoneId: 'zone-1', capture: { from: 1500, to: 2500 }, sortAt: 1500 });
+    mockUseRecordings.mockReturnValue({ segments: [mockSegment, catalogSegment(second)], loading: false, error: null, refetch: jest.fn() });
+    globalThis.fetch = jest.fn(async url => ({ ok: true, json: async () => ({ item: String(url).endsWith('/recording-2') ? second : mockItem() }) } as Response));
+    navigate('/ar/recordings?siteId=site-a&recordingId=recording-1&from=0&to=3000'); await render();
+    await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent?.includes('تشغيل التسجيل'))!.click());
+    const old = container.querySelector('video')!;
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="وقت الانتقال المحدد"]')!;
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '1800'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'الانتقال إلى الوقت')!.click()); await render();
+    expect(new URLSearchParams(mockSearch).get('recordingId')).toBe('recording-2'); expect(old.getAttribute('src')).toBeNull();
+    const video = container.querySelector('video')!; expect(video.getAttribute('src')).toBe('/web-api/media/recordings/recording-2/clip'); expect(video.hasAttribute('autoplay')).toBe(false);
+    Object.defineProperty(video, 'duration', { configurable: true, value: 1 });
+    Object.defineProperty(video, 'seekable', { configurable: true, value: { length: 1, start: () => 0, end: () => 1 } });
+    await act(async () => video.dispatchEvent(new Event('loadedmetadata'))); expect(video.currentTime).toBeCloseTo(0.3);
+    navigate('/ar/recordings?siteId=site-a&recordingId=recording-1&from=0&to=3000'); await render();
+    expect(container.querySelector('video')).toBeNull(); expect(video.getAttribute('src')).toBeNull();
   });
 });

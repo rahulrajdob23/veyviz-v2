@@ -18,6 +18,7 @@ beforeEach(() => {
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
   jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
   jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
+  jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); jest.restoreAllMocks(); });
 const render = (value = segment, canPlayback = true, canReadEvents = false) => act(async () => root.render(<RecordingPreview segment={value} canPlayback={canPlayback} canReadEvents={canReadEvents} locale="en" />));
@@ -112,4 +113,27 @@ it('uses actual media duration/position and seeks markers only inside reported s
   expect(host.querySelector('time')?.getAttribute('datetime')).toBe('2026-11-08T00:00:10.000Z');
   await render({ ...segment, alertMarkers: [{ id: 'event-1', at: '2026-11-08T00:00:10Z', type: 'Configured event' }] }, true, false);
   expect(host.textContent).not.toContain('Configured event'); expect(host.querySelector('video')).toBe(video);
+});
+
+it('buffers an explicit file continuation until the requested offset is actually seekable and acknowledged', async () => {
+  await act(async () => root.render(<RecordingPreview segment={segment} canPlayback locale="en" startRequest={{ id: 1, at: Date.parse(segment.start) + 10_000 }} />));
+  const video = host.querySelector('video')!;
+  Object.defineProperty(video, 'duration', { configurable: true, value: 60 });
+  Object.defineProperty(video, 'readyState', { configurable: true, value: 2 });
+  Object.defineProperty(video, 'seekable', { configurable: true, value: { length: 1, start: () => 0, end: () => 5 } });
+  await act(async () => { video.dispatchEvent(new Event('loadedmetadata')); video.dispatchEvent(new Event('loadeddata')); });
+  expect(video.currentTime).toBe(0); expect(video.hasAttribute('autoplay')).toBe(false); expect(video.className).toContain('invisible'); expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  Object.defineProperty(video, 'seekable', { configurable: true, value: { length: 1, start: () => 0, end: () => 60 } });
+  await act(async () => video.dispatchEvent(new Event('progress'))); expect(video.currentTime).toBe(10);
+  await act(async () => video.dispatchEvent(new Event('seeked')));
+  expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1); expect(video.className).not.toContain('invisible');
+  await render({ ...segment, id: 'unrelated' }); expect(host.querySelector('video')).toBeNull(); expect(video.getAttribute('src')).toBeNull();
+});
+
+it('cannot turn unknown Alert capture or an out-of-bounds continuation into autoplay', async () => {
+  const unknown = catalogSegment(catalogItem({ id: 'alerts:a', sourceId: 'a', sourceOwner: 'alerts', capture: null }));
+  await act(async () => root.render(<RecordingPreview segment={unknown} canPlayback locale="en" startRequest={{ id: 1, at: 0 }} />));
+  expect(host.querySelector('video')).toBeNull();
+  await act(async () => root.render(<RecordingPreview segment={segment} canPlayback locale="en" startRequest={{ id: 2, at: Date.parse(segment.end) + 1 }} />));
+  expect(host.querySelector('video')).toBeNull();
 });
