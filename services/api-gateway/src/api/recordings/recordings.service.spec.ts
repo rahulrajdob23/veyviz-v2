@@ -13,6 +13,10 @@ const mockedCreateInternalTcpClient =
   >;
 
 describe('RecordingsService', () => {
+  const completed = { deleted: true, status: 'completed' as const, operationId: 'operation-A' };
+  const human = () => ({ sub: 'user-1', tenantId: 'tenant-a', principalType: 'user' as const, authnMethod: 'bearer' as const,
+    roles: ['admin'], permissions: ['recording.files.delete'], raw: { exp: Math.floor(Date.now() / 1000) + 60 } });
+  const issuer = () => ({ issueRecordingManualActionTicket: jest.fn().mockResolvedValue('signed-human-action') });
   it('accepts a site refinement without accepting caller-provided authorized cameras', () => {
     expect(RecordingListQuerySchema.parse({ siteId: 'site-b', cameraIds: ['forged'] }))
       .toEqual({ page: 1, limit: 50, siteId: 'site-b' });
@@ -117,11 +121,11 @@ describe('RecordingsService', () => {
 
   it('resolves recordings delete RPC responses before returning to HTTP', async () => {
     const close = jest.fn();
-    const send = jest.fn().mockReturnValue(of({ deleted: true }));
+    const send = jest.fn().mockReturnValue(of(completed));
     mockedCreateInternalTcpClient.mockReturnValue({ send, close } as never);
     const service = new RecordingsService({
       resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-1']),
-    } as never);
+    } as never, issuer() as never);
 
     await expect(
       service.delete(
@@ -131,13 +135,14 @@ describe('RecordingsService', () => {
           sub: 'user-1',
           tenantId: 'tenant-a',
           principalType: 'user',
+          authnMethod: 'bearer',
           roles: ['admin'],
           permissions: ['recording.files.delete'],
-          raw: {},
+          raw: { exp: Math.floor(Date.now() / 1000) + 60 },
         },
         '127.0.0.1',
       ),
-    ).resolves.toEqual({ deleted: true });
+    ).resolves.toEqual(completed);
 
     expect(send).toHaveBeenCalledWith(
       { cmd: 'recordings.delete' },
@@ -146,6 +151,7 @@ describe('RecordingsService', () => {
         id: 'recording-1',
         allowedCameraIds: ['cam-1'],
         internalToken: 'test-token',
+        actor: expect.objectContaining({ principalId: 'user-1', sourceIp: '127.0.0.1', assertion: 'signed-human-action', authorizedUntil: expect.any(Number) }),
       }),
     );
     expect(close).toHaveBeenCalledTimes(1);
@@ -189,7 +195,7 @@ describe('RecordingsService', () => {
       close: jest.fn(),
     };
     const secondClient = {
-      send: jest.fn().mockReturnValue(of({ deleted: true })),
+      send: jest.fn().mockReturnValue(of(completed)),
       close: jest.fn(),
     };
     mockedCreateInternalTcpClient
@@ -197,7 +203,7 @@ describe('RecordingsService', () => {
       .mockReturnValueOnce(secondClient as never);
     const service = new RecordingsService({
       resolveAllowedCameraIds: jest.fn().mockResolvedValue(undefined),
-    } as never);
+    } as never, issuer() as never);
 
     await expect(
       service.list({ page: 1, limit: 50 }, 'tenant-a'),
@@ -205,9 +211,7 @@ describe('RecordingsService', () => {
       data: [],
       meta: { page: 1, limit: 50, total: 0 },
     });
-    await expect(service.delete('recording-1', 'tenant-a')).resolves.toEqual({
-      deleted: true,
-    });
+    await expect(service.delete('recording-1', 'tenant-a', human())).resolves.toEqual(completed);
 
     expect(firstClient.close).toHaveBeenCalledTimes(1);
     expect(secondClient.close).toHaveBeenCalledTimes(1);
@@ -301,4 +305,41 @@ describe('RecordingsService', () => {
       }),
     );
   });
+  it.each([{ status: 'blocked', code: 409 }, { status: 'pending', code: 503 }])('does not turn a $status owner disposition into HTTP success', async ({ status, code }) => {
+    const close = jest.fn();
+    const receipt = { deleted: false, status, operationId: 'operation-A', reasonCode: 'STORAGE_SOURCE_UNAVAILABLE' };
+    mockedCreateInternalTcpClient.mockReturnValue({ send: jest.fn(() => of(receipt)), close } as never);
+    const service = new RecordingsService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['resource-A']) } as never, issuer() as never);
+    await expect(service.delete('recording-1', 'tenant-a', human())).rejects.toMatchObject({ status: code, response: receipt });
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([undefined, { deleted: true }, { deleted: true, status: 'pending', operationId: 'operation-A' }])('rejects an invalid or legacy deletion receipt %j', async receipt => {
+    mockedCreateInternalTcpClient.mockReturnValue({ send: jest.fn(() => of(receipt)), close: jest.fn() } as never);
+    const service = new RecordingsService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['resource-A']) } as never, issuer() as never);
+    await expect(service.delete('recording-1', 'tenant-a', human())).rejects.toMatchObject({ status: 502 });
+  });
+
+  it.each([undefined, { ...human(), principalType: 'client' }, { ...human(), principalType: 'device' },
+    { ...human(), authnMethod: undefined }, { ...human(), tenantId: 'tenant-b' }, { ...human(), raw: { exp: 1 } }])('rejects missing, machine, cross-tenant or expired human origin before RPC', async user => {
+    const signer = issuer();
+    const service = new RecordingsService({ resolveAllowedCameraIds: jest.fn() } as never, signer as never);
+    await expect(service.delete('recording-1', 'tenant-a', user as never)).rejects.toMatchObject({ status: 403 });
+    expect(mockedCreateInternalTcpClient).not.toHaveBeenCalled();
+    expect(signer.issueRecordingManualActionTicket).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when no signer exists and binds source, resource, purpose and confirmation to a short human proof', async () => {
+    const resolver = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['resource-A']) };
+    await expect(new RecordingsService(resolver as never).delete('recording-1', 'tenant-a', human())).rejects.toMatchObject({ status: 503 });
+    const signer = issuer();
+    mockedCreateInternalTcpClient.mockReturnValue({ send: jest.fn(() => of(completed)), close: jest.fn() } as never);
+    await new RecordingsService(resolver as never, signer as never).delete('recording-1', 'tenant-a', human(), '127.0.0.1', 'confirmation-A');
+    expect(signer.issueRecordingManualActionTicket).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', resourceId: 'recording-1', purpose: 'recording.delete',
+      actor: expect.objectContaining({ principalId: 'user-1', idempotencyKey: 'confirmation-A', sourceIp: '127.0.0.1', authorizedUntil: expect.any(Number) }), requestedBy: expect.objectContaining({ principalType: 'user', sub: 'user-1' }) }));
+    const proof = signer.issueRecordingManualActionTicket.mock.calls[0][0] as any;
+    expect(proof.actor.authorizedUntil).toBeLessThanOrEqual(Date.now() + 30_000);
+    expect(proof.actor.authorizedUntil % 1000).toBe(0);
+  });
+
 });

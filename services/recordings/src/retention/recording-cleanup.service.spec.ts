@@ -37,6 +37,7 @@ describe('RecordingCleanupService durable disposition', () => {
     let generation = '7';
     const storage = {
       storedObjectCapabilities: jest.fn(() => ({ manualDelete: true, immutableVersions: true })),
+      inspectStoredObjectRetention: jest.fn(async () => ({ state: 'clear' })),
       readStoredObjectMetadata: jest.fn(async (reference) => {
         if (!headExists || reference.version && reference.version !== generation) throw new RecordingStorageError('STORAGE_OBJECT_MISSING');
         return { immutableVersion: true, version: generation, sizeBytes: 100 };
@@ -70,6 +71,19 @@ describe('RecordingCleanupService durable disposition', () => {
     const second = await f.service().remove(f.getRow(), { mode: 'manual', actor: actor() });
     expect(second.operationId).toBe(first.operationId);
     expect(second.status).toBe('completed');
+  });
+
+  it('bounds a hung provider attempt without losing the version or claiming metadata completion', async () => {
+    jest.useFakeTimers();
+    try {
+      const f = fixture();
+      f.storage.deleteStoredObject.mockImplementationOnce(() => new Promise<void>(() => undefined));
+      const pending = f.service().remove(f.getRow(), { mode: 'manual', actor: actor() });
+      await jest.runAllTimersAsync();
+      expect(await pending).toMatchObject({ status: 'pending', reasonCode: 'STORAGE_OPERATION_TIMEOUT' });
+      expect(f.getIntent().objects[0].reference.version).toBe('7');
+      expect(f.recordings.deleteOne).not.toHaveBeenCalled();
+    } finally { jest.useRealTimers(); }
   });
 
   it('treats only actual provider absence as idempotent success', async () => {
@@ -121,6 +135,15 @@ describe('RecordingCleanupService durable disposition', () => {
     const f = fixture();
     f.storage.storedObjectCapabilities.mockReturnValue({ manualDelete: false, immutableVersions: false });
     expect((await f.service().remove(f.getRow(), { mode: 'manual', actor: actor() })).reasonCode).toBe('STORAGE_CAPABILITY_UNSUPPORTED');
+    expect(f.recordings.deleteOne).not.toHaveBeenCalled();
+  });
+  it.each(['held', 'unknown'])('blocks provider retention %s independently from app TTL and explicit manual grants', async state => {
+    const f = fixture();
+    f.storage.inspectStoredObjectRetention.mockResolvedValue({ state });
+    const receipt = await f.service().remove(f.getRow(), { mode: 'manual', actor: actor() });
+    expect(receipt.deleted).toBe(false);
+    expect(receipt.reasonCode).toBe(state === 'held' ? 'STORAGE_OBJECT_HELD' : 'STORAGE_RETENTION_UNKNOWN');
+    expect(f.storage.deleteStoredObject).not.toHaveBeenCalled();
     expect(f.recordings.deleteOne).not.toHaveBeenCalled();
   });
 

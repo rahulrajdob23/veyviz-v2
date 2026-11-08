@@ -4,7 +4,9 @@ import { pathToFileURL } from 'node:url';
 
 export async function removeUnsafeRecordingExportTtl(db, apply = false) {
   const collection = db.collection('recording_export_jobs');
-  const indexes = await collection.listIndexes().toArray();
+  let indexes;
+  try { indexes = await collection.listIndexes().toArray(); }
+  catch (error) { if (error?.code === 26 || error?.codeName === 'NamespaceNotFound') return { status: 'already_absent' }; throw error; }
   const index = indexes.find(candidate => candidate.name === 'recording_export_purge_ttl');
   if (!index) return { status: 'already_absent' };
   if (JSON.stringify(index.key) !== JSON.stringify({ purgeAt: 1 }) || index.expireAfterSeconds !== 0 || index.partialFilterExpression || index.unique) {
@@ -22,8 +24,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const uri = process.env.RECORDINGS_MONGO_URI;
   const database = process.env.RECORDINGS_MONGO_DB;
   if (!uri || !database) throw new Error('Explicit Recordings owner database binding is required');
-  const require = createRequire(import.meta.url);
-  const { MongoClient } = require('mongodb');
+  const require = createRequire(new URL('../../services/recordings/package.json', import.meta.url));
+  const { MongoClient } = require('mongoose').mongo;
   const client = new MongoClient(uri);
   try {
     await client.connect();

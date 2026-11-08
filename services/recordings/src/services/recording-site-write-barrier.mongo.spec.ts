@@ -13,7 +13,8 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     const barriers = connection.model(RecordingSiteWriteBarrierEntity.name, RecordingSiteWriteBarrierSchema);
     const recordings = connection.model(RecordingEntity.name, RecordingSchema);
     await Promise.all([barriers.init(), recordings.init()]);
-    const service = new RecordingSiteWriteBarrierService(barriers);
+    const authorizer = { assertTenantWriteAllowed: jest.fn(async () => undefined), assertPurgeAllowed: jest.fn(async () => undefined) };
+    const service = new RecordingSiteWriteBarrierService(barriers, authorizer as never);
     const ingester = new RecordingsService(recordings, {} as never,
       { buildPublicUrl: () => undefined } as never, { assertIngestAllowed: () => undefined } as never, service);
     const recording = { tenantId: 'tenant-a', siteId: 'site-a', id: 'recording-a', identityVersion: 1,
@@ -21,7 +22,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     const input = { recordingId: recording.id, camera: { id: recording.cameraId }, site: { id: recording.siteId },
       floor: { id: 'floor-a' }, zone: { id: 'zone-a' }, time: { start: recording.tStart, end: recording.tEnd },
       media: { bucket: 'bucket', objectKey: recording.vaultKey } };
-    return { connection, barriers, recordings, service, recording, ingester, input };
+    return { connection, barriers, recordings, service, recording, ingester, input, authorizer };
   }
 
   it('commits an in-flight ingest before close acknowledges and refuses all later writes without erasing history', async () => {
@@ -49,6 +50,22 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     } finally { await f.connection.dropDatabase(); await f.connection.close(); }
   });
 
+  it('drains real tenant barriers and cannot recreate owner writes after authoritative lifecycle deletion', async () => {
+    const f = await fixture();
+    try {
+      await f.service.withActiveWrite('tenant-a', 'site-a', async () => undefined);
+      await f.service.beginTenantPurge('tenant-a', 'operation-a');
+      expect(await f.barriers.countDocuments({ tenantId: 'tenant-a', archived: false }).exec()).toBe(0);
+      expect(await f.service.finishTenantPurge('tenant-a', 'operation-a')).toBe(2);
+      expect(await f.barriers.countDocuments({ tenantId: 'tenant-a' }).exec()).toBe(0);
+      f.authorizer.assertTenantWriteAllowed.mockRejectedValue(new Error('lifecycle is PURGING'));
+      const write = jest.fn();
+      await expect(f.service.withActiveWrite('tenant-a', 'site-b', write)).rejects.toThrow('PURGING');
+      expect(write).not.toHaveBeenCalled();
+      expect(await f.barriers.countDocuments({ tenantId: 'tenant-a' }).exec()).toBe(0);
+    } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
   it('rejects a snapshot started before archive when it attempts the active-site fence', async () => {
     const f = await fixture(); const session = await f.connection.startSession();
     try {
@@ -72,7 +89,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       expect(await f.recordings.countDocuments().exec()).toBe(0);
       const expiresAt = Date.now() + 60_000;
       await f.service.reserveUpload('tenant-a', 'site-a', expiresAt);
-      const cold = new RecordingSiteWriteBarrierService(f.barriers);
+      const cold = new RecordingSiteWriteBarrierService(f.barriers, f.authorizer as never);
       await expect(cold.archive('tenant-a', 'site-a')).resolves.toMatchObject({ state: 'pending', uploadsExpireAt: expiresAt });
       await expect(cold.archive('tenant-a', 'site-a')).resolves.toMatchObject({ state: 'pending', uploadsExpireAt: expiresAt });
       await expect(cold.reserveUpload('tenant-a', 'site-a', Date.now() + 60_000)).rejects.toMatchObject({ status: 403 });

@@ -2,9 +2,13 @@ import { of, throwError } from 'rxjs';
 import { RecordingCleanupAuthorizer } from './recording-cleanup-authorizer.service';
 
 describe('RecordingCleanupAuthorizer current permission at destructive boundary', () => {
-  const saved = process.env.IAM_INTERNAL_SERVICE_TOKEN;
-  beforeEach(() => { process.env.IAM_INTERNAL_SERVICE_TOKEN = 'test-iam-token'; });
-  afterAll(() => { saved === undefined ? delete process.env.IAM_INTERNAL_SERVICE_TOKEN : process.env.IAM_INTERNAL_SERVICE_TOKEN = saved; });
+  const environment = process.env;
+  beforeEach(() => {
+    process.env = { ...environment, IAM_INTERNAL_SERVICE_TOKEN: 'test-iam-token', INTERNAL_SERVICE_TOKEN: 'test-owner-token', TENANCY_SERVICE_HOST: 'tenancy.internal', TENANCY_SERVICE_PORT: '7015' };
+    delete process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE;
+    delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  });
+  afterEach(() => { process.env = environment; });
   function fixture() {
     const proof = { verify: jest.fn(async () => undefined) };
     const client = { send: jest.fn(() => of({ data: ['resource-A'] })) };
@@ -31,5 +35,23 @@ describe('RecordingCleanupAuthorizer current permission at destructive boundary'
     await expect(f.service.assertAllowed('tenant-A', 'resource-A', { ...f.actor, authorizedUntil: Date.now() - 1 })).rejects.toMatchObject({ code: 'ACTION_AUTHORIZATION_EXPIRED' });
     expect(f.proof.verify).not.toHaveBeenCalled();
     expect(f.client.send).not.toHaveBeenCalled();
+  });
+  it('requires a current active persisted purge operation, owner phase and deadline attestation', async () => {
+    const f = fixture();
+    const tenancy = { send: jest.fn(() => of({ allowed: true, authorizedUntil: Date.now() + 25_000 })) };
+    (f.service as unknown as { tenancy: unknown }).tenancy = tenancy;
+    await f.service.assertPurgeAllowed('tenant-realm-A', 'operation-A');
+    expect(tenancy.send).toHaveBeenCalledWith({ cmd: 'tenancy.tenant.purge_authorize_owner' }, { tenantId: 'platform', targetTenantId: 'tenant-realm-A', purgeId: 'operation-A', owner: 'recordings', internalToken: 'test-owner-token' });
+    tenancy.send.mockReturnValueOnce(of({ allowed: true, authorizedUntil: Date.now() - 1 }));
+    await expect(f.service.assertPurgeAllowed('tenant-realm-A', 'operation-A')).rejects.toMatchObject({ code: 'ACTION_NOT_AUTHORIZED' });
+  });
+  it('allows writes only against fresh ACTIVE lifecycle and cannot use purge authority as write authority', async () => {
+    const f = fixture();
+    const tenancy = { send: jest.fn(() => of({ allowed: true, state: 'ACTIVE', authorizedUntil: Date.now() + 25_000 })) };
+    (f.service as unknown as { tenancy: unknown }).tenancy = tenancy;
+    await f.service.assertTenantWriteAllowed('tenant-A');
+    expect(tenancy.send).toHaveBeenCalledWith({ cmd: 'tenancy.tenant.recording_write_authorize' }, expect.objectContaining({ tenantId: 'platform', targetTenantId: 'tenant-A' }));
+    tenancy.send.mockReturnValueOnce(of({ allowed: true, state: 'PURGING', authorizedUntil: Date.now() + 25_000 }));
+    await expect(f.service.assertTenantWriteAllowed('tenant-A')).rejects.toMatchObject({ code: 'ACTION_NOT_AUTHORIZED' });
   });
 });

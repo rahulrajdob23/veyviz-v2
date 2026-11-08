@@ -10,7 +10,7 @@ import { RecordingStorageError, assertRecordingObjectScope } from '../storage/ob
 import { RecordingCleanupAuthorizer, RecordingCleanupAuthorizationError, type RecordingManualActionActor } from './recording-cleanup-authorizer.service';
 
 export type RecordingDeletionReceipt = { deleted: boolean; status: 'completed' | 'pending' | 'blocked'; operationId: string; reasonCode?: string };
-type CleanupContext = { mode: RecordingDeletionMode; actor?: RecordingManualActionActor; purgeId?: string };
+type CleanupContext = { mode: RecordingDeletionMode; actor?: RecordingManualActionActor; purgeId?: string; deadline?: number };
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const dateMs = (value: unknown) => value instanceof Date ? value.getTime() : new Date(value as string).getTime();
 
@@ -75,6 +75,7 @@ export class RecordingCleanupService {
   }
 
   async remove(row: RecordingEntity, context: CleanupContext): Promise<RecordingDeletionReceipt> {
+    const deadline = context.deadline ?? Date.now() + 20_000;
     const id = this.operationId(row.tenantId, row.id, context, row.retentionPolicyRevision);
     if (!row.id || !row.tenantId || !row.cameraId || row.identityVersion !== 1) return this.failure(id, new CleanupBlocked('RECORDING_IDENTITY_UNVERIFIED'));
     // Scope and original authority are checked even when a previous attempt completed.
@@ -113,11 +114,13 @@ export class RecordingCleanupService {
         $or: [{ cleanupOperationId: { $exists: false } }, { cleanupOperationId: id }, ...(previousOperationId ? [{ cleanupOperationId: previousOperationId }] : [])] }, { $set: { cleanupOperationId: id } }).exec();
       if (!claimed.matchedCount) throw new CleanupBlocked('RECORDING_CHANGED');
       const boundary = async () => {
+        if (Date.now() >= deadline) throw new CleanupDeferred('CLEANUP_BUDGET_EXHAUSTED');
         const renewed = await this.intents.updateOne({ ...lease, leaseExpiresAt: { $gt: new Date() } }, { $set: { leaseExpiresAt: new Date(Date.now() + 30_000) } }).exec();
         if (!renewed.matchedCount) throw new CleanupBlocked('CLEANUP_LEASE_LOST');
         const current = await this.recordings.findOne({ tenantId: row.tenantId, id: row.id, cameraId: row.cameraId, cleanupOperationId: id }).lean().exec();
         if (!current || this.fingerprint(current) !== intent.recordFingerprint) throw new CleanupBlocked('RECORDING_CHANGED');
         await this.authorize(current, context);
+        if (Date.now() >= deadline) throw new CleanupDeferred('CLEANUP_BUDGET_EXHAUSTED');
       };
       for (const object of intent.objects) {
         if (object.disposition !== 'pending') continue;
@@ -125,14 +128,17 @@ export class RecordingCleanupService {
         const capabilities = this.storage.storedObjectCapabilities(object.reference);
         if (!capabilities.manualDelete || !capabilities.immutableVersions) throw new CleanupBlocked('STORAGE_CAPABILITY_UNSUPPORTED');
         try {
-          const metadata = await this.storage.readStoredObjectMetadata(object.reference);
+          const metadata = await this.providerCall(() => this.storage.readStoredObjectMetadata(object.reference), deadline);
           if (!metadata.immutableVersion || !metadata.version) throw new CleanupBlocked('STORAGE_CAPABILITY_UNSUPPORTED');
           if (object.reference.version && object.reference.version !== metadata.version) throw new CleanupBlocked('STORAGE_OBJECT_CHANGED');
           object.reference.version = metadata.version;
           // Persist exact provider identity before the irreversible operation; restart never repins a different version.
           await this.saveObjects(lease, intent.objects);
+          const retention = await this.providerCall(() => this.storage.inspectStoredObjectRetention(object.reference), deadline);
+          if (retention.state === 'held') throw new CleanupBlocked('STORAGE_OBJECT_HELD');
+          if (retention.state !== 'clear') throw new CleanupBlocked('STORAGE_RETENTION_UNKNOWN');
           await boundary();
-          await this.storage.deleteStoredObject(object.reference);
+          await this.providerCall(() => this.storage.deleteStoredObject(object.reference), deadline);
           object.disposition = 'deleted';
         } catch (error) {
           if (error instanceof RecordingStorageError && error.code === 'STORAGE_OBJECT_MISSING') object.disposition = 'missing';
@@ -140,7 +146,7 @@ export class RecordingCleanupService {
         }
         if (object.requireHeadAbsence) {
           try {
-            await this.storage.readStoredObjectMetadata({ ...object.reference, version: undefined });
+            await this.providerCall(() => this.storage.readStoredObjectMetadata({ ...object.reference, version: undefined }), deadline);
             object.disposition = 'pending';
             throw new CleanupBlocked('STORAGE_OBJECT_CHANGED');
           } catch (error) {
@@ -170,11 +176,24 @@ export class RecordingCleanupService {
     if (!result.matchedCount) throw new CleanupBlocked('CLEANUP_LEASE_LOST');
   }
 
+  private async providerCall<T>(operation: () => Promise<T>, deadline: number): Promise<T> {
+    const remaining = Math.min(2_000, deadline - Date.now());
+    if (remaining <= 0) throw new CleanupDeferred('CLEANUP_BUDGET_EXHAUSTED');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([operation(), new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new CleanupDeferred('STORAGE_OPERATION_TIMEOUT')), remaining);
+      })]);
+    } finally { if (timer) clearTimeout(timer); }
+    // A provider may finish later. Its exact version remains durably pinned;
+    // timeout never erases that recovery binding or completes metadata deletion.
+  }
+
   private receipt(intent: RecordingDeletionIntentEntity): RecordingDeletionReceipt {
     return { deleted: intent.status === 'completed', status: intent.status, operationId: intent.id, ...(intent.reasonCode ? { reasonCode: intent.reasonCode } : {}) };
   }
   private failure(operationId: string, error: unknown): RecordingDeletionReceipt {
-    const known = error instanceof CleanupBlocked || error instanceof RecordingCleanupAuthorizationError || error instanceof RecordingStorageError;
+    const known = error instanceof CleanupBlocked || error instanceof CleanupDeferred || error instanceof RecordingCleanupAuthorizationError || error instanceof RecordingStorageError;
     const reasonCode = known ? error.code : 'CLEANUP_UNAVAILABLE';
     const blocked = error instanceof CleanupBlocked || error instanceof RecordingCleanupAuthorizationError && error.code !== 'ACTION_AUTHORIZATION_UNAVAILABLE' ||
       error instanceof RecordingStorageError && ['STORAGE_BINDING_INVALID', 'STORAGE_OBJECT_CHANGED', 'STORAGE_CAPABILITY_UNSUPPORTED'].includes(error.code);
@@ -189,12 +208,13 @@ export class RecordingCleanupService {
     return receipts;
   }
 
-  async finishTenantPurge(tenantId: string, purgeId?: string) {
+  async finishTenantPurge(tenantId: string, purgeId?: string, deadline = Date.now() + 20_000) {
     await this.authorizer.assertPurgeAllowed(tenantId, purgeId);
     const unresolved = await this.intents.find({ tenantId, status: { $ne: 'completed' } }).limit(100).lean().exec();
     for (const intent of unresolved) {
+      if (Date.now() >= deadline) return { complete: false, deletedIntents: 0, deletedPolicies: 0 };
       await this.authorizer.assertPurgeAllowed(tenantId, purgeId);
-      await this.recoverAbsentRecord(intent);
+      await this.recoverAbsentRecord(intent, deadline);
     }
     if (await this.intents.exists({ tenantId, status: { $ne: 'completed' } })) return { complete: false, deletedIntents: 0, deletedPolicies: 0 };
     const policies = await this.policies.deleteMany({ tenantId }).exec();
@@ -203,19 +223,19 @@ export class RecordingCleanupService {
     return { complete: true, deletedIntents: intents.deletedCount, deletedPolicies: policies.deletedCount };
   }
 
-  private async recoverAbsentRecord(intent: RecordingDeletionIntentEntity) {
+  private async recoverAbsentRecord(intent: RecordingDeletionIntentEntity, deadline = Date.now() + 20_000) {
     // Crash between metadata removal and marking the intent complete: all object dispositions
     // were durably saved first. Never infer absence from an unknown provider result.
     if (!intent.objects.length || intent.leaseExpiresAt && dateMs(intent.leaseExpiresAt) > Date.now()) return;
     if (await this.recordings.exists({ tenantId: intent.tenantId, id: intent.recordingId })) return;
     for (const object of intent.objects) {
       if (object.disposition !== 'pending') continue;
-      try { await this.storage.readStoredObjectMetadata(object.reference); return; }
+      try { await this.providerCall(() => this.storage.readStoredObjectMetadata(object.reference), deadline); return; }
       catch (error) {
         if (!(error instanceof RecordingStorageError) || error.code !== 'STORAGE_OBJECT_MISSING') return;
       }
       if (object.requireHeadAbsence) {
-        try { await this.storage.readStoredObjectMetadata({ ...object.reference, version: undefined }); return; }
+        try { await this.providerCall(() => this.storage.readStoredObjectMetadata({ ...object.reference, version: undefined }), deadline); return; }
         catch (error) { if (!(error instanceof RecordingStorageError) || error.code !== 'STORAGE_OBJECT_MISSING') return; }
       }
       object.disposition = 'missing';
@@ -227,3 +247,4 @@ export class RecordingCleanupService {
 }
 
 class CleanupBlocked extends Error { constructor(readonly code: string) { super(code); } }
+class CleanupDeferred extends Error { constructor(readonly code: string) { super(code); } }

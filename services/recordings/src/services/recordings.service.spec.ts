@@ -690,8 +690,8 @@ describe('RecordingsService.purgeTenant truthful bounded progress', () => {
     const f = fixture([[row], []]);
     expect(await f.service.purgeTenant('tenant-A', 'operation-A')).toEqual({ deleted: 1, complete: true, deletedIntents: 1, deletedPolicies: 1 });
     expect(f.recordingModel.find).toHaveBeenNthCalledWith(1, { tenantId: 'tenant-A' });
-    expect(f.cleanup.remove).toHaveBeenCalledWith(row, { mode: 'tenant_purge', purgeId: 'operation-A' });
-    expect(f.cleanup.finishTenantPurge).toHaveBeenCalledWith('tenant-A', 'operation-A');
+    expect(f.cleanup.remove).toHaveBeenCalledWith(row, { mode: 'tenant_purge', purgeId: 'operation-A', deadline: expect.any(Number) });
+    expect(f.cleanup.finishTenantPurge).toHaveBeenCalledWith('tenant-A', 'operation-A', expect.any(Number));
   });
   it('reports incomplete on byte failure and preserves successful progress without deleting the failed metadata', async () => {
     const f = fixture([[{ id: 'rec-A' }, { id: 'rec-B' }]]);

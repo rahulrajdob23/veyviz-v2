@@ -12,6 +12,8 @@ import type { RecordingManualActionActor } from '../../retention/recording-clean
 import { RecordingsService } from '../../services/recordings.service';
 import { resolveRecordingWriteCamera } from '../../services/recording-write-scope';
 import { RecordingSiteWriteBarrierService } from '../../services/recording-site-write-barrier.service';
+import { HistoricalSessionService } from '../../historical/historical-session.service';
+import { RecordingExportJobsService } from '../../services/recording-export-jobs.service';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
 
 type RecordingsListMessage = InternalMessage & {
@@ -67,7 +69,9 @@ export class RecordingsDomainService {
   private readonly logger = new Logger(RecordingsDomainService.name);
 
   constructor(private readonly recordings: RecordingsService, @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
-    @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService) {
+    @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService,
+    @Optional() private readonly historical?: HistoricalSessionService,
+    @Optional() private readonly exports?: RecordingExportJobsService) {
     this.topologyClient = topologyClient ?? createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service' });
   }
@@ -212,14 +216,24 @@ export class RecordingsDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     try {
-      const { deleted, complete, deletedIntents = 0, deletedPolicies = 0 } = await this.recordings.purgeTenant(tenantId, payload.purgeId);
+      const deadline = Date.now() + 20_000;
+      if (!this.siteWrites || !this.historical || !this.exports) throw new ServiceUnavailableException('Recording purge owners unavailable');
+      await this.siteWrites.beginTenantPurge(tenantId, payload.purgeId);
+      const historical = await this.historical.purgeTenant(tenantId, payload.purgeId);
+      const exports = await this.exports.purgeTenant(tenantId, payload.purgeId);
+      if (!exports.complete) return { ok: false, reason: 'recordings_export_purge_incomplete', retryable: true };
+      if (Date.now() >= deadline) return { ok: false, reason: 'recordings_purge_incomplete', retryable: true };
+      const { deleted, complete, deletedIntents = 0, deletedPolicies = 0 } = await this.recordings.purgeTenant(tenantId, payload.purgeId, deadline - Date.now());
       if (!complete) {
         this.logger.warn(
           `recordings.tenant.purge removed ${deleted} rows for tenant ${tenantId} and has more to do; answering retryable`,
         );
         return { ok: false, reason: 'recordings_purge_incomplete', retryable: true };
       }
-      return { ok: true, deleted: { recordings: deleted, recording_deletion_intents: deletedIntents, recording_retention_policies: deletedPolicies } };
+      const barriers = await this.siteWrites.finishTenantPurge(tenantId, payload.purgeId);
+      return { ok: true, deleted: { recordings: deleted, recording_deletion_intents: deletedIntents, recording_retention_policies: deletedPolicies,
+        recording_historical_sessions: historical.sessions, recording_historical_sources: historical.sources,
+        recording_export_jobs: exports.deleted, recording_site_write_barriers: barriers } };
     } catch (error) {
       this.logger.error(
         'recordings.tenant.purge incomplete; owner bindings preserved',

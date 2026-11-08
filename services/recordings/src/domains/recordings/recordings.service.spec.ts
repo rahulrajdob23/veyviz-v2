@@ -93,9 +93,26 @@ describe('RecordingsDomainService', () => {
   });
 
   describe('purgeTenant (recordings.tenant.purge)', () => {
+    const makeService = (recordings: unknown) => new RecordingsDomainService(recordings as never, {} as never,
+      { beginTenantPurge: jest.fn(async () => undefined), finishTenantPurge: jest.fn(async () => 0) } as never,
+      { purgeTenant: jest.fn(async () => ({ sessions: 0, sources: 0 })) } as never,
+      { purgeTenant: jest.fn(async () => ({ deleted: 0, complete: true })) } as never);
+    it('does not touch source rows while upload drain, historical closure or export byte disposal remains pending', async () => {
+      const recordings = { purgeTenant: jest.fn() };
+      const barriers = { beginTenantPurge: jest.fn().mockRejectedValueOnce(new Error('upload drain')), finishTenantPurge: jest.fn() };
+      const historical = { purgeTenant: jest.fn().mockResolvedValue({ sessions: 0, sources: 0 }) };
+      const exports = { purgeTenant: jest.fn().mockResolvedValue({ deleted: 0, complete: false }) };
+      const service = new RecordingsDomainService(recordings as never, {} as never, barriers as never, historical as never, exports as never);
+      expect(await service.purgeTenant({ internalToken, tenantId: 'tenant-A', purgeId: 'operation-A' })).toMatchObject({ ok: false });
+      expect(historical.purgeTenant).not.toHaveBeenCalled();
+      barriers.beginTenantPurge.mockResolvedValue(undefined);
+      expect(await service.purgeTenant({ internalToken, tenantId: 'tenant-A', purgeId: 'operation-A' })).toMatchObject({ ok: false, reason: 'recordings_export_purge_incomplete' });
+      expect(recordings.purgeTenant).not.toHaveBeenCalled();
+      expect(barriers.finishTenantPurge).not.toHaveBeenCalled();
+    });
     it('refuses a call with no valid internal token, before touching the store', async () => {
       const recordings = { purgeTenant: jest.fn() };
-      const service = new RecordingsDomainService(recordings as never);
+      const service = makeService(recordings);
 
       await expect(
         service.purgeTenant({ internalToken: 'wrong', tenantId: 'kgf-studio', purgeId: 'op-1' }),
@@ -111,7 +128,7 @@ describe('RecordingsDomainService', () => {
       const recordings = {
         purgeTenant: jest.fn().mockResolvedValue({ deleted: 7, complete: true }),
       };
-      const service = new RecordingsDomainService(recordings as never);
+      const service = makeService(recordings);
 
       const result = await service.purgeTenant({
         internalToken,
@@ -119,8 +136,8 @@ describe('RecordingsDomainService', () => {
         purgeId: 'op-1',
       });
 
-      expect(recordings.purgeTenant).toHaveBeenCalledWith('kgf-studio', 'op-1');
-      expect(result).toEqual({ ok: true, deleted: { recordings: 7, recording_deletion_intents: 0, recording_retention_policies: 0 } });
+      expect(recordings.purgeTenant).toHaveBeenCalledWith('kgf-studio', 'op-1', expect.any(Number));
+      expect(result).toEqual({ ok: true, deleted: { recordings: 7, recording_deletion_intents: 0, recording_retention_policies: 0, recording_historical_sessions: 0, recording_historical_sources: 0, recording_export_jobs: 0, recording_site_write_barriers: 0 } });
     });
 
     // A PARTIAL RUN IS NOT `ok`. This owner pages its work because every row points at a GCS
@@ -133,7 +150,7 @@ describe('RecordingsDomainService', () => {
       const recordings = {
         purgeTenant: jest.fn().mockResolvedValue({ deleted: 250, complete: false }),
       };
-      const service = new RecordingsDomainService(recordings as never);
+      const service = makeService(recordings);
 
       const result = await service.purgeTenant({
         internalToken,
@@ -154,7 +171,7 @@ describe('RecordingsDomainService', () => {
       const recordings = {
         purgeTenant: jest.fn().mockResolvedValue({ deleted: 0, complete: true }),
       };
-      const service = new RecordingsDomainService(recordings as never);
+      const service = makeService(recordings);
 
       const result = await service.purgeTenant({
         internalToken,
@@ -162,14 +179,14 @@ describe('RecordingsDomainService', () => {
         purgeId: 'op-2',
       });
 
-      expect(result).toEqual({ ok: true, deleted: { recordings: 0, recording_deletion_intents: 0, recording_retention_policies: 0 } });
+      expect(result).toEqual({ ok: true, deleted: { recordings: 0, recording_deletion_intents: 0, recording_retention_policies: 0, recording_historical_sessions: 0, recording_historical_sources: 0, recording_export_jobs: 0, recording_site_write_barriers: 0 } });
     });
 
     it('answers a retryable ok:false, never a thrown error, when the store is unavailable', async () => {
       const recordings = {
         purgeTenant: jest.fn().mockRejectedValue(new Error('mongo connection closed')),
       };
-      const service = new RecordingsDomainService(recordings as never);
+      const service = makeService(recordings);
 
       const result = await service.purgeTenant({
         internalToken,
@@ -186,7 +203,7 @@ describe('RecordingsDomainService', () => {
 
     it('requires tenantId before calling the store', async () => {
       const recordings = { purgeTenant: jest.fn() };
-      const service = new RecordingsDomainService(recordings as never);
+      const service = makeService(recordings);
 
       await expect(
         service.purgeTenant({ internalToken, tenantId: '', purgeId: 'op-4' }),

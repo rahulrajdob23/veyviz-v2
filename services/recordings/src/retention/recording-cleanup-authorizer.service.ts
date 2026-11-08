@@ -68,6 +68,20 @@ export class RecordingCleanupAuthorizer implements OnModuleDestroy {
     }
   }
 
+  async assertTenantWriteAllowed(tenantId: string) {
+    try {
+      if (!process.env.TENANCY_SERVICE_HOST?.trim() || !process.env.TENANCY_SERVICE_PORT?.trim()) throw new RecordingCleanupAuthorizationError('ACTION_AUTHORIZATION_UNAVAILABLE');
+      this.tenancy ??= createInternalTcpClient({ hostEnvKeys: ['TENANCY_SERVICE_HOST'], portEnvKeys: ['TENANCY_SERVICE_PORT'] });
+      const reply = await firstValueFrom(this.tenancy.send({ cmd: 'tenancy.tenant.recording_write_authorize' }, {
+        tenantId: 'platform', targetTenantId: tenantId, internalToken: this.token('INTERNAL_SERVICE_TOKEN'),
+      }).pipe(timeout(2_000)));
+      if (!reply || reply.allowed !== true || reply.state !== 'ACTIVE' || !Number.isSafeInteger(reply.authorizedUntil) || reply.authorizedUntil <= Date.now() || reply.authorizedUntil > Date.now() + 30_000) throw new RecordingCleanupAuthorizationError('ACTION_NOT_AUTHORIZED');
+    } catch (error) {
+      if (error instanceof RecordingCleanupAuthorizationError) throw error;
+      throw new RecordingCleanupAuthorizationError('ACTION_AUTHORIZATION_UNAVAILABLE');
+    }
+  }
+
   private token(name: string) {
     const file = process.env[`${name}_FILE`]?.trim();
     const token = file ? readFileSync(file, 'utf8').trim() : process.env[name]?.trim();
