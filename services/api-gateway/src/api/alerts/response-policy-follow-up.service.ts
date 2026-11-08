@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { z } from 'zod';
-import type { ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
+import type { ResponsePolicy } from '@veyviz/contracts/dist/response-policy-v2';
 import { StaffEnabledReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { StaffLabelReadResultSchema } from '@veyviz/contracts/dist/staff-label-read-v1';
 import type { RequestUser } from '../../auth/types';
@@ -18,7 +18,7 @@ const taskPolicy = z.object({ policy: z.object({ revision: ref, attendanceDueMs:
 export class ResponsePolicyFollowUpChoicesService {
   constructor(private readonly ledger: OperationsLedgerService, private readonly iam: IamService, private readonly permissions: PermissionsResolverService) {}
 
-  private async validatedSelection(policy: ResponsePolicyV1, tenantId: string, user?: RequestUser, sourceIp?: string): Promise<z.infer<typeof taskPolicy> | null> {
+  private async validatedSelection(policy: ResponsePolicy, tenantId: string, user?: RequestUser, sourceIp?: string): Promise<z.infer<typeof taskPolicy> | null> {
     const followUp = policy.followUp;
     if (!followUp?.workflowId || policy.tenantId !== tenantId || !user?.roles?.includes('admin') || user.principalType && user.principalType !== 'user') return null;
     try {
@@ -55,11 +55,11 @@ export class ResponsePolicyFollowUpChoicesService {
   }
 
 
-  async validate(policy: ResponsePolicyV1, tenantId: string, user?: RequestUser, sourceIp?: string): Promise<boolean> {
+  async validate(policy: ResponsePolicy, tenantId: string, user?: RequestUser, sourceIp?: string): Promise<boolean> {
     return !!await this.validatedSelection(policy,tenantId,user,sourceIp);
   }
 
-  async list(body: { policy: ResponsePolicyV1; cursor?: string; query?: string; validateSelection?: boolean }, tenantId: string, user?: RequestUser, sourceIp?: string) {
+  async list(body: { policy: ResponsePolicy; cursor?: string; query?: string; validateSelection?: boolean }, tenantId: string, user?: RequestUser, sourceIp?: string) {
     if (!tenantId || body.policy.tenantId !== tenantId || !user?.roles?.includes('admin') || user.principalType && user.principalType !== 'user') throw new ForbiddenException('Staff choices unavailable');
     const principalIds = getPrincipalIds(user);
     const grants = await Promise.all(principalIds.map(id => this.permissions.resolvePermissions(tenantId, 'user', id, sourceIp ? { sourceIp } : undefined, user.jti)));

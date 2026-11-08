@@ -2,7 +2,8 @@ import { BadRequestException, Body, Controller, Get, Param, Post, Put, Query, Re
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import type { Request } from 'express';
-import { ResponsePolicyV1Schema, ref } from '@veyviz/contracts/dist/response-policy-v1';
+import { ref } from '@veyviz/contracts/dist/response-policy-v1';
+import { ResponsePolicySchema } from '@veyviz/contracts/dist/response-policy-v2';
 import { Tenant } from '../../auth/tenant.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
@@ -16,9 +17,10 @@ export const ResponsePolicyReadQuerySchema = z.object({ revision: z.coerce.numbe
 export const ResponsePolicyCamerasSchema = z.object({ cursor: z.string().min(1).max(1024).optional(), limit: z.number().int().min(1).max(10).optional() }).strict();
 export const ResponsePolicyCatalogSchema = z.object({ registryId: ref }).strict();
 export const ResponsePolicyLookupSchema = z.object({ policyId: ref, revision: z.number().int().positive().safe().optional() }).strict();
-export const ResponsePolicySaveSchema = z.object({ policy: ResponsePolicyV1Schema, expectedRevision: z.number().int().nonnegative().safe(), commandId: ref }).strict();
+export const ResponsePolicySaveSchema = z.object({ policy: ResponsePolicySchema, expectedRevision: z.number().int().nonnegative().safe(), commandId: ref }).strict();
 export const ResponsePolicyWithdrawSchema = z.object({ expectedRevision: z.number().int().positive().safe() }).strict();
-export const ResponsePolicyPreviewSchema = z.object({ policy: ResponsePolicyV1Schema, facts: z.array(z.unknown()).max(64), now: z.number().int().nonnegative().safe() }).strict();
+export const ResponsePolicyPreviewSchema = z.object({ policy: ResponsePolicySchema, facts: z.array(z.unknown()).max(64), now: z.number().int().nonnegative().safe() }).strict()
+  .refine(value=>value.policy.schemaVersion!=='responsePolicyV2'||value.facts.length===0,{message:'V2 preview evidence unavailable',path:['facts']});
 
 type UserRequest = Request & { user?: RequestUser };
 const sourceIp = (req: UserRequest) => req.ip ?? req.socket?.remoteAddress;

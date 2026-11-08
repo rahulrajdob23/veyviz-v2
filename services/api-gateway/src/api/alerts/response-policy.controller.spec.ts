@@ -6,6 +6,7 @@ import { ROLES_KEY } from '../../auth/roles.decorator';
 import { flattenCanonicalPermissionCatalog } from '@veyviz/shared/dist/domain/permission-catalog';
 import { CAPABILITY_PACK_CATALOG_BY_ID } from '@veyviz/shared/dist/domain/capability-pack-catalog';
 import { ResponsePolicyController, ResponsePolicyListQuerySchema, ResponsePolicyReadQuerySchema, ResponsePolicyCamerasSchema, ResponsePolicyCatalogSchema, ResponsePolicyLookupSchema, ResponsePolicySaveSchema, ResponsePolicyPreviewSchema } from './response-policy.controller';
+import {FollowUpChoicesRequestSchema} from './response-policy-follow-up.controller';
 
 describe('ResponsePolicyController', () => {
   it.each([
@@ -49,6 +50,24 @@ describe('ResponsePolicyController', () => {
       maxSources: 1, crossClassReasons: [], clear: 'manual', acknowledgement: 'record_only', cooldownMs: 0,
       inFlightRevision: 'pinned_until_case_close', withdrawal: 'suppress_actions_retain_case', staleEmergency: 'history_only' },
     expectedRevision: 0, commandId: 'command-a',
+  });
+
+  const validV2=()=>{
+    const original=validSave().policy;if(original.schemaVersion!=='responsePolicyV1')throw new Error('fixture mismatch');
+    const {windowMs:unused,...base}=original;void unused;
+    return {...base,schemaVersion:'responsePolicyV2' as const,
+      selectors:[{id:'source-a',kind:'alert_type' as const,sourceId:'custom-a',sourceRevision:'a'.repeat(64),domainClass:'operational' as const,registryIds:['camera-a']}],
+      stages:[{id:'stage-a',severity:'medium' as const,requires:[],condition:{kind:'expression' as const,version:2 as const,root:{kind:'occurrence' as const,selectorId:'source-a'}},routeRefs:[]}],clear:'manual' as const};
+  };
+
+  it('accepts strict V2 configuration and follow-up choices but rejects forged preview evidence',()=>{
+    const policy=validV2();expect(ResponsePolicySaveSchema.safeParse({policy,expectedRevision:0,commandId:'command-a'}).success).toBe(true);
+    expect(FollowUpChoicesRequestSchema.safeParse({policy,validateSelection:true}).success).toBe(true);
+    expect(ResponsePolicyPreviewSchema.safeParse({policy,facts:[],now:1}).success).toBe(true);
+    expect(ResponsePolicyPreviewSchema.safeParse({policy,facts:[{selectorId:'source-a'}],now:1}).success).toBe(false);
+    expect(ResponsePolicyPreviewSchema.safeParse({policy:validSave().policy,facts:[{hypothetical:true}],now:1}).success).toBe(true);
+    expect(ResponsePolicySaveSchema.safeParse({policy:{...policy,windowMs:0},expectedRevision:0,commandId:'command-a'}).success).toBe(false);
+    expect(FollowUpChoicesRequestSchema.safeParse({policy,actorId:'forged'}).success).toBe(false);
   });
 
   it.each(['actorId', 'actorType', 'tenantId', 'permissionId', 'allowedCameraIds', 'internalToken'])(

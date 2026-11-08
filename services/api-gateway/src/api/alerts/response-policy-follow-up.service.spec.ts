@@ -1,4 +1,5 @@
 import { ResponsePolicyFollowUpChoicesService } from './response-policy-follow-up.service';
+import {ResponsePolicyV2Schema} from '@veyviz/contracts/dist/response-policy-v2';
 
 describe('staff follow-up choices', () => {
   const policy = { tenantId: 'tenant', selectors: [{ registryIds: ['camera'] }] } as never;
@@ -64,6 +65,20 @@ describe('staff follow-up choices', () => {
     f.iam.readStaffLabels.mockImplementationOnce(async()=>{f.ledger.taskPolicyRead.mockResolvedValue({...selected,policy:{...selected.policy,revision:'r2'}});return {available:true,items:[{id:'staff',label:'Alice'},{id:'backup',label:'Backup'}]};});
     const changed=await f.service.list({policy:configured,validateSelection:true},'tenant',user);expect(changed).toMatchObject({selectionValid:false});expect(changed).not.toHaveProperty('selectedLabels');
     await expect(f.service.list({policy:configured,validateSelection:true},'foreign',user)).rejects.toThrow('Staff choices unavailable');
+  });
+
+  it('validates a V2 workflow through current tenant, camera and exact workflow revision checks',async()=>{
+    const f=fixture();const configured=ResponsePolicyV2Schema.parse({schemaVersion:'responsePolicyV2',tenantId:'tenant',policyId:'policy',revision:1,state:'draft',effectiveFrom:0,
+      location:{kind:'camera',id:'camera',siteId:'site',revision:'revision'},selectors:[{id:'a',kind:'alert_type',sourceId:'custom-a',sourceRevision:'a'.repeat(64),domainClass:'operational',registryIds:['camera']}],
+      stages:[{id:'stage',severity:'medium',requires:[],condition:{kind:'expression',version:2,root:{kind:'occurrence',selectorId:'a'}},routeRefs:[]}],
+      freshnessMs:60000,maxGapMs:1000,maxClockErrorMs:1000,allowedLatenessMs:1000,maxSources:1,crossClassReasons:[],clear:'manual',acknowledgement:'record_only',cooldownMs:0,
+      inFlightRevision:'pinned_until_case_close',withdrawal:'suppress_actions_retain_case',staleEmergency:'history_only',
+      followUp:{workflow:'operations_ledger',workflowId:'north',taskPolicyRevision:'r1',ownerId:'staff',verificationRequired:true}});
+    await expect(f.service.list({policy:configured,validateSelection:true},'tenant',user)).resolves.toMatchObject({selectionValid:true,items:[{workflowId:'north',revision:'r1'}]});
+    await expect(f.service.list({policy:configured,validateSelection:true},'foreign',user)).rejects.toThrow('Staff choices unavailable');
+    f.permissions.resolveAllowedCameraIds.mockResolvedValueOnce(['other']);await expect(f.service.list({policy:configured,validateSelection:true},'tenant',user)).rejects.toThrow('Staff choices unavailable');
+    f.ledger.taskPolicyRead.mockResolvedValueOnce({workflow:{id:'north',name:'North',cameraIds:['camera']},policy:{revision:'r2',attendanceDueMs:60000,transitionRoles:{accept:['worker'],attend:['worker'],resolve:['worker']}}});
+    await expect(f.service.list({policy:configured,validateSelection:true},'tenant',user)).resolves.toMatchObject({selectionValid:false});
   });
 
 });
