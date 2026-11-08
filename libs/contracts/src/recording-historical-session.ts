@@ -10,6 +10,9 @@ export const RECORDING_HISTORICAL_COMMANDS = {
   control: 'recordings.historical.control',
   acknowledge: 'recordings.historical.acknowledge',
   expire: 'recordings.historical.expire',
+  advertise: 'recordings.historical.source.advertise',
+  commands: 'recordings.historical.source.commands',
+  sources: 'recordings.historical.sources',
 } as const;
 
 const id = z.string().trim().min(1).max(256).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
@@ -51,6 +54,15 @@ export const HistoricalOpenRequestSchema = z.object({
   acceptedCodecs: z.array(z.enum(['h264', 'h265', 'vp8', 'vp9', 'av1'])).min(1).max(5),
 }).strict().refine(validInterval, 'invalid requested interval');
 export type HistoricalOpenRequest = z.infer<typeof HistoricalOpenRequestSchema>;
+export const HistoricalSourceDiscoveryRequestSchema = z.object({ cameraResourceId: id, ...interval }).strict().refine(validInterval, 'invalid requested interval');
+export type HistoricalSourceDiscoveryRequest = z.infer<typeof HistoricalSourceDiscoveryRequestSchema>;
+export const HistoricalSourceDiscoveryReplySchema = z.object({ sources: z.array(z.object({
+  protocol: z.literal(RECORDING_HISTORICAL_PROTOCOL), cameraResourceId: id, sourceId: id, sourceVersion: id,
+  available: z.boolean(), ...interval, maxRangeMs: z.number().int().positive(), seek: z.boolean(), pause: z.boolean(),
+  maxPauseMs: z.number().int().nonnegative(), rates: z.array(z.number().positive().max(16)).max(16),
+  codecs: z.array(z.enum(['h264', 'h265', 'vp8', 'vp9', 'av1'])).max(5),
+  routes: z.array(z.enum(['direct', 'turn'])).max(2), expiresAt: timestamp,
+}).strict().refine(validInterval, 'invalid source interval')).max(32) }).strict();
 
 const versionedControl = { sessionId: z.string().uuid(), expectedRevision: z.number().int().positive() };
 export const HistoricalControlRequestSchema = z.discriminatedUnion('action', [
@@ -100,6 +112,12 @@ export const HistoricalReaderAcknowledgementSchema = z.object({
   .refine(value => !['opened', 'positioned'].includes(value.state) || (value.sourceUtcMs !== undefined && value.mediaPositionMs !== undefined && !value.readerClosed), 'reader position acknowledgement required');
 export type HistoricalReaderAcknowledgement = z.infer<typeof HistoricalReaderAcknowledgementSchema>;
 
+export const HistoricalSourcePollSchema = z.object({ tenantId: id, connectorId: id }).strict();
+export const HistoricalSourceProofSchema = z.object({
+  kind: z.enum(['capability', 'acknowledgement', 'poll']), tenantId: id, connectorId: id,
+  issuedAt: timestamp, expiresAt: timestamp, nonce: z.string().uuid(), document: z.unknown(),
+}).strict().refine(value => value.expiresAt > value.issuedAt && value.expiresAt - value.issuedAt <= 30_000, 'invalid source proof lifetime');
+
 export const HistoricalSessionViewSchema = z.object({
   sessionId: z.string().uuid(), revision: z.number().int().positive(),
   state: z.enum(['opening', 'ready', 'paused', 'closing', 'closed']), cleanupPending: z.boolean(),
@@ -125,6 +143,9 @@ export const HistoricalSessionInternalSchemas = {
   [RECORDING_HISTORICAL_COMMANDS.control]: z.object({ ...internalBase, principal: HistoricalPrincipalSchema, request: HistoricalControlRequestSchema }).strict(),
   [RECORDING_HISTORICAL_COMMANDS.acknowledge]: z.object({ ...internalBase, sourceProof: z.string().min(1).max(16384), acknowledgement: HistoricalReaderAcknowledgementSchema }).strict(),
   [RECORDING_HISTORICAL_COMMANDS.expire]: z.object({ ...internalBase, limit: z.number().int().min(1).max(100).default(20) }).strict(),
+  [RECORDING_HISTORICAL_COMMANDS.advertise]: z.object({ ...internalBase, sourceProof: z.string().min(1).max(16384), capability: HistoricalSourceCapabilitySchema }).strict(),
+  [RECORDING_HISTORICAL_COMMANDS.commands]: z.object({ ...internalBase, sourceProof: z.string().min(1).max(16384), connectorId: id }).strict(),
+  [RECORDING_HISTORICAL_COMMANDS.sources]: z.object({ ...internalBase, principal: HistoricalPrincipalSchema, request: HistoricalSourceDiscoveryRequestSchema }).strict(),
 } as const;
 
 export function historicalAudience(binding: Pick<HistoricalSourceBinding, 'tenantId' | 'connectorId'>) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HistoricalOpenRequestSchema, HistoricalSourceCapabilitySchema, HistoricalControlGrantSchema, HistoricalReaderAcknowledgementSchema, assertHistoricalCapability, historicalAudience } from '../dist/recording-historical-session.js';
+import { HistoricalOpenRequestSchema, HistoricalSourceCapabilitySchema, HistoricalSourceProofSchema, HistoricalSourcePollSchema, HistoricalControlGrantSchema, HistoricalReaderAcknowledgementSchema, assertHistoricalCapability, historicalAudience } from '../dist/recording-historical-session.js';
 
 const sessionId = '00000000-0000-4000-8000-000000000001';
 const commandId = '00000000-0000-4000-8000-000000000002';
@@ -43,4 +43,12 @@ test('source acknowledgements distinguish real position acceptance from confirme
   assert.equal(HistoricalReaderAcknowledgementSchema.safeParse({ ...ack, sourceUtcMs: undefined }).success, false);
   assert.equal(HistoricalReaderAcknowledgementSchema.safeParse({ ...ack, state: 'closed', readerClosed: false }).success, false);
   assert.equal(HistoricalReaderAcknowledgementSchema.safeParse({ ...ack, state: 'closed', readerClosed: true }).success, true);
+});
+
+test('enrolled source proofs bind a bounded purpose, tenant, connector and exact signed document', () => {
+  const document = HistoricalSourcePollSchema.parse({ tenantId: 'tenant', connectorId: 'connector' });
+  const proof = { kind: 'poll', tenantId: 'tenant', connectorId: 'connector', issuedAt: 1000, expiresAt: 31000, nonce: sessionId, document };
+  assert.deepEqual(HistoricalSourceProofSchema.parse(proof), proof);
+  for (const patch of [{ kind: 'viewer_peer' }, { nonce: 'reusable' }, { expiresAt: 31001 }, { expiresAt: 1000 }, { privateKey: 'never' }]) assert.equal(HistoricalSourceProofSchema.safeParse({ ...proof, ...patch }).success, false);
+  assert.equal(HistoricalSourcePollSchema.safeParse({ ...document, rtspUrl: 'rtsp://private' }).success, false);
 });

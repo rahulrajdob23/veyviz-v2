@@ -4,11 +4,12 @@ import { HistoricalSessionInternalSchemas, RECORDING_HISTORICAL_COMMANDS } from 
 import { requireInternalServiceToken } from '../domains/internal-auth';
 import { HttpRpcExceptionFilter } from '../http-rpc-exception.filter';
 import { HistoricalSessionService } from './historical-session.service';
+import { EnrolledHistoricalSourceAdapter } from './enrolled-historical-source.adapter';
 
 @Controller()
 @UseFilters(HttpRpcExceptionFilter)
 export class HistoricalSessionController {
-  constructor(private readonly sessions: HistoricalSessionService) {}
+  constructor(private readonly sessions: HistoricalSessionService, private readonly sources: EnrolledHistoricalSourceAdapter) {}
 
   @MessagePattern({ cmd: RECORDING_HISTORICAL_COMMANDS.capability })
   capability(@Payload() input: unknown) {
@@ -40,6 +41,22 @@ export class HistoricalSessionController {
   expire(@Payload() input: unknown) {
     const value = this.parse(RECORDING_HISTORICAL_COMMANDS.expire, input);
     return this.sessions.expireTenant(value.tenantId, value.limit);
+  }
+  @MessagePattern({ cmd: RECORDING_HISTORICAL_COMMANDS.advertise })
+  advertise(@Payload() input: unknown) {
+    const value = this.parse(RECORDING_HISTORICAL_COMMANDS.advertise, input);
+    if (value.capability.binding.tenantId !== value.tenantId) throw new ForbiddenException('historical source tenant mismatch');
+    return this.sources.advertise(value.sourceProof, value.capability);
+  }
+  @MessagePattern({ cmd: RECORDING_HISTORICAL_COMMANDS.commands })
+  commands(@Payload() input: unknown) {
+    const value = this.parse(RECORDING_HISTORICAL_COMMANDS.commands, input);
+    return this.sources.commands(value.tenantId, value.connectorId, value.sourceProof);
+  }
+  @MessagePattern({ cmd: RECORDING_HISTORICAL_COMMANDS.sources })
+  sourcesForCamera(@Payload() input: unknown) {
+    const value = this.parse(RECORDING_HISTORICAL_COMMANDS.sources, input);
+    return this.sources.discover(value.principal, value.request);
   }
 
   private parse<K extends keyof typeof HistoricalSessionInternalSchemas>(command: K, input: unknown): ReturnType<(typeof HistoricalSessionInternalSchemas)[K]['parse']> {

@@ -29,6 +29,7 @@ function fixture(reader?: HistoricalReaderControl) {
   const authority: HistoricalSourceAuthority = {
     readCapability: jest.fn(async () => structuredClone(capability)),
     verifyAcknowledgement: jest.fn(async proof => { if (proof !== 'verified-device') throw new ForbiddenException(); }),
+    withActiveSource: async (_binding, write) => write(),
   };
   const service = new HistoricalSessionService(store as unknown as HistoricalSessionStore, authority, reader);
   const acknowledge = async (sessionId: string, state: HistoricalReaderAcknowledgement['state'], now: number, extra: Partial<HistoricalReaderAcknowledgement> = {}) => {
@@ -113,10 +114,13 @@ it('startup expiry and cleanup failures survive restart until a source confirms 
   expect(store.rows.get(opened.sessionId)).toMatchObject({ state: 'closed', capacityLeaseActive: false });
 });
 
-it('superseded acknowledgements cannot reopen a closing session and late authenticated closure releases its slot', async () => {
+it('superseded opened or closed acknowledgements cannot change a newer cleanup command or release its slot', async () => {
   const { service, store } = fixture(); const opened = await service.open(principal, request, 100000); const old = opened.command!;
   await service.control(principal, { action: 'close', sessionId: opened.sessionId }, 100001);
   await expect(service.acknowledge('verified-device', { sessionId: old.sessionId, commandId: old.commandId, revision: old.revision, binding: old.binding, state: 'opened', sourceUtcMs: 0, mediaPositionMs: 0, readerClosed: false }, 100002)).rejects.toBeInstanceOf(ConflictException);
-  await service.acknowledge('verified-device', { sessionId: old.sessionId, commandId: old.commandId, revision: old.revision, binding: old.binding, state: 'closed', readerClosed: true }, 100003);
+  await expect(service.acknowledge('verified-device', { sessionId: old.sessionId, commandId: old.commandId, revision: old.revision, binding: old.binding, state: 'closed', readerClosed: true }, 100003)).rejects.toBeInstanceOf(ConflictException);
+  expect(store.rows.get(opened.sessionId)?.capacityLeaseActive).toBe(true);
+  const current = store.rows.get(opened.sessionId)!.command;
+  await service.acknowledge('verified-device', { sessionId: current.sessionId, commandId: current.commandId, revision: current.revision, binding: current.binding, state: 'closed', readerClosed: true }, 100004);
   expect(store.rows.get(opened.sessionId)?.capacityLeaseActive).toBe(false);
 });

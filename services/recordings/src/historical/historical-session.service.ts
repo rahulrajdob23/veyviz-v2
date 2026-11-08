@@ -1,14 +1,16 @@
 import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
+import type { ClientSession } from 'mongoose';
 import {
   HistoricalControlGrantSchema, HistoricalControlRequestSchema, HistoricalOpenRequestSchema,
   HistoricalPrincipalSchema, HistoricalReaderAcknowledgementSchema, HistoricalSourceCapabilitySchema,
   RECORDING_HISTORICAL_CONTROL_TTL_MS, RECORDING_HISTORICAL_PROTOCOL, RECORDING_HISTORICAL_STARTUP_MS,
   assertHistoricalCapability,
   type HistoricalControlGrant, type HistoricalOpenRequest, type HistoricalPrincipal,
-  type HistoricalReaderAcknowledgement, type HistoricalSourceCapability,
+  type HistoricalReaderAcknowledgement, type HistoricalSourceBinding, type HistoricalSourceCapability,
 } from '@veyviz/contracts/dist/recording-historical-session';
 import { HistoricalSessionStore, type HistoricalSessionRecord, type NewHistoricalSession } from './historical-session.store';
+import { RecordingCleanupAuthorizer } from '../retention/recording-cleanup-authorizer.service';
 
 export const HISTORICAL_SOURCE_AUTHORITY = Symbol('HISTORICAL_SOURCE_AUTHORITY');
 export const HISTORICAL_READER_CONTROL = Symbol('HISTORICAL_READER_CONTROL');
@@ -18,6 +20,8 @@ export interface HistoricalSourceAuthority {
   readCapability(principal: HistoricalPrincipal, request: HistoricalOpenRequest, now: number): Promise<unknown | undefined>;
   /** Validate actual enrolled-device proof, not a human token or claimed device body. */
   verifyAcknowledgement(proof: unknown, acknowledgement: HistoricalReaderAcknowledgement): Promise<void>;
+  purgeSources?(tenantId: string, purgeId?: string): Promise<number>;
+  withActiveSource<T>(binding: HistoricalSourceBinding, write: (session?: ClientSession) => Promise<T>): Promise<T>;
 }
 
 export interface HistoricalReaderControl {
@@ -28,7 +32,8 @@ export interface HistoricalReaderControl {
 export class HistoricalSessionService {
   constructor(private readonly store: HistoricalSessionStore,
     @Optional() @Inject(HISTORICAL_SOURCE_AUTHORITY) private readonly authority?: HistoricalSourceAuthority,
-    @Optional() @Inject(HISTORICAL_READER_CONTROL) private readonly reader?: HistoricalReaderControl) {}
+    @Optional() @Inject(HISTORICAL_READER_CONTROL) private readonly reader?: HistoricalReaderControl,
+    @Optional() private readonly purgeAuthorizer?: RecordingCleanupAuthorizer) {}
 
   async capability(actor: unknown, input: unknown, now = Date.now()) {
     const principal = this.principal(actor), request = HistoricalOpenRequestSchema.parse(input);
@@ -62,7 +67,12 @@ export class HistoricalSessionService {
       createdAt: new Date(now), updatedAt: new Date(now),
     };
     // shortcut: one historical reader per connector until multi-reader hardware budgets are qualified.
-    const saved = await this.store.reserve(row, 1);
+    let saved: HistoricalSessionRecord | null;
+    try { saved = await this.authority!.withActiveSource(capability.binding, session => this.store.reserve(row, 1, session)); }
+    catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error;
+      saved = await this.store.findRequest(principal.tenantId, principalBindingHash, idempotencyKeyHash);
+    }
     if (!saved) throw new ServiceUnavailableException('historical reader resource pressure');
     return this.idempotent(saved, requestFingerprint, capability, now);
   }
@@ -110,8 +120,8 @@ export class HistoricalSessionService {
     if (leaseExpiresAt <= now) { await this.beginClose(row, 'pause_expired', now); throw new ConflictException('historical pause expired'); }
     const command = this.grant(principal.subject, capability, row.request, row.id, row.revision + 1, request.action, now, leaseExpiresAt, codec,
       request.action === 'seek' ? request.targetUtcMs : undefined, request.action === 'rate' ? request.rate : undefined);
-    const saved = await this.store.compareAndSet(row, { command, capability, leaseExpiresAt: new Date(leaseExpiresAt), pausedAt,
-      state: row.state }, now);
+    const saved = await this.authority!.withActiveSource(capability.binding, session => this.store.compareAndSet(row, { command, capability, leaseExpiresAt: new Date(leaseExpiresAt), pausedAt,
+      state: row.state }, now, session));
     if (!saved) throw new ConflictException('historical session revision changed');
     return this.view(saved);
   }
@@ -124,15 +134,14 @@ export class HistoricalSessionService {
     if (!row || JSON.stringify(row.command.binding) !== JSON.stringify(ack.binding)) throw new NotFoundException('historical session not found');
     if (row.lastAcknowledgedCommandId === ack.commandId) return this.view(row);
     const terminal = ack.state === 'closed' || ack.state === 'rejected';
-    const lateCleanup = terminal && ack.readerClosed && row.state === 'closing' && ack.revision <= row.command.revision;
-    if (!lateCleanup && (row.command.commandId !== ack.commandId || row.command.revision !== ack.revision)) throw new ConflictException('historical acknowledgement superseded');
+    if (row.command.commandId !== ack.commandId || row.command.revision !== ack.revision) throw new ConflictException('historical acknowledgement superseded');
     const acceptedStates: Record<HistoricalControlGrant['action'], HistoricalReaderAcknowledgement['state'][]> = {
       open: ['opened', 'closed', 'rejected'], renew: ['opened', 'paused', 'closed', 'rejected'],
       pause: ['paused', 'closed', 'rejected'], resume: ['opened', 'closed', 'rejected'],
       seek: ['positioned', 'paused', 'closed', 'rejected'], rate: ['positioned', 'paused', 'closed', 'rejected'],
       close: ['closed', 'rejected'],
     };
-    if (!lateCleanup && !acceptedStates[row.command.action].includes(ack.state)) throw new ConflictException('historical acknowledgement does not match command');
+    if (!acceptedStates[row.command.action].includes(ack.state)) throw new ConflictException('historical acknowledgement does not match command');
     if (!terminal && (row.state === 'closing' || row.state === 'closed' || row.leaseExpiresAt.getTime() <= now || (row.state === 'opening' && row.startupExpiresAt.getTime() <= now))) throw new ConflictException('historical acknowledgement expired');
     if (ack.sourceUtcMs !== undefined && (ack.sourceUtcMs < row.request.from || ack.sourceUtcMs >= row.request.to)) throw new ConflictException('historical source position outside authorized interval');
     const saved = await this.store.compareAndSet(row, { lastAcknowledgedCommandId: ack.commandId,
@@ -147,6 +156,21 @@ export class HistoricalSessionService {
   }
 
   expireTenant(tenantId: string, limit = 20, now = Date.now()) { return this.expire(now, limit, tenantId); }
+
+  async purgeTenant(tenantId: string, purgeId?: string): Promise<{ sessions: number; sources: number }> {
+    if (!this.purgeAuthorizer) throw new ServiceUnavailableException('historical purge authority unavailable');
+    await this.purgeAuthorizer.assertPurgeAllowed(tenantId, purgeId);
+    for (const row of await this.store.activeTenant(tenantId)) {
+      await this.purgeAuthorizer.assertPurgeAllowed(tenantId, purgeId);
+      await this.beginClose(row, 'tenant_purge', Date.now());
+    }
+    await this.expireTenant(tenantId);
+    if ((await this.store.activeTenant(tenantId, 1)).length) throw new ConflictException('historical reader cleanup pending');
+    if (!this.authority?.purgeSources) throw new ServiceUnavailableException('historical source purge authority unavailable');
+    const sources = await this.authority.purgeSources(tenantId, purgeId);
+    await this.purgeAuthorizer.assertPurgeAllowed(tenantId, purgeId);
+    return { sessions: await this.store.deleteClosedTenant(tenantId), sources };
+  }
 
   async expire(now = Date.now(), limit = 20, tenantId?: string) {
     const rows = await this.store.due(now, Math.max(1, Math.min(100, Math.trunc(limit))), tenantId);

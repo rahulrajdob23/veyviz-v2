@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { HistoricalControlRequestSchema, HistoricalOpenRequestSchema } from '@veyviz/contracts/dist/recording-historical-session';
@@ -11,10 +11,18 @@ import { HistoricalSessionsService } from './historical-sessions.service';
 
 type HumanRequest = Request & { user?: RequestUser };
 const sessionIdSchema = z.object({ sessionId: z.string().uuid() });
+const sourceQuerySchema = z.object({ cameraResourceId: z.string().min(1).max(256),
+  from: z.string().regex(/^\d{1,16}$/).transform(Number), to: z.string().regex(/^\d{1,16}$/).transform(Number) }).strict();
 
 @Controller('api/recordings/historical')
 export class HistoricalSessionsController {
   constructor(private readonly sessions: HistoricalSessionsService) {}
+  @Get('sources')
+  @Roles('admin', 'viewer')
+  @RequirePermission('recording.files.read')
+  sources(@Tenant() tenantId: string, @Req() req: HumanRequest, @Query(new ZodValidationPipe(sourceQuerySchema)) query: z.infer<typeof sourceQuerySchema>) {
+    return this.sessions.sources(tenantId, req.user, req.ip ?? req.socket?.remoteAddress, query).then(data => ({ data }));
+  }
   @Post('capability')
   @Roles('admin', 'viewer')
   @RequirePermission('recording.files.read')

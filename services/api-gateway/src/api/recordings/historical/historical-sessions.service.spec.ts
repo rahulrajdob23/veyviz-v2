@@ -20,6 +20,15 @@ it('capability discovery is metadata-only and old connector capability is an hon
   await expect(new HistoricalSessionsService(rpc as never).capability('tenant', user, undefined, input)).resolves.toEqual({ available: false, reason: 'connector_update_required' });
   expect(rpc.send).toHaveBeenCalledWith({ cmd: 'recordings.historical.capability' }, expect.objectContaining({ tenantId: 'tenant', principal: expect.objectContaining({ subject: 'person', principalType: 'user' }), request: input }));
 });
+it('uses actual passive source discovery and rejects owner metadata from another camera or interval', async () => {
+  const source = { protocol: 'recording-historical-v1', cameraResourceId: 'canonical', sourceId: 'actual-source', sourceVersion: 'v1', available: true, from: 0, to: 60000,
+    maxRangeMs: 60000, seek: true, pause: false, maxPauseMs: 0, rates: [1], codecs: ['h264'], routes: ['direct', 'turn'], expiresAt: 130000 };
+  const rpc = { send: jest.fn().mockReturnValue(of({ sources: [source] })) }, service = new HistoricalSessionsService(rpc as never);
+  await expect(service.sources('tenant', user, undefined, { cameraResourceId: 'canonical', from: 0, to: 60000 })).resolves.toEqual({ sources: [source] });
+  expect(rpc.send).toHaveBeenCalledWith({ cmd: 'recordings.historical.sources' }, expect.objectContaining({ principal: expect.objectContaining({ principalType: 'user', subject: 'person' }) }));
+  rpc.send.mockReturnValue(of({ sources: [{ ...source, cameraResourceId: 'other' }] }));
+  await expect(service.sources('tenant', user, undefined, { cameraResourceId: 'canonical', from: 0, to: 60000 })).rejects.toBeInstanceOf(BadGatewayException);
+});
 
 it('refuses opening without the configured existing signer before it can reserve a reader', async () => {
   const rpc = { send: jest.fn() };
@@ -39,7 +48,7 @@ it('returns only the exact historical assertion and target, without an HTTP or L
   const rpc = { send: jest.fn().mockReturnValue(of(result())) }; const issuer = { issueHistoricalSessionTicket: jest.fn().mockResolvedValue({ ticket: 'signed-historical', expiresAt: new Date(130000).toISOString() }) };
   const opened = await new HistoricalSessionsService(rpc as never, issuer).open('tenant', user, undefined, input);
   expect(issuer.issueHistoricalSessionTicket).toHaveBeenCalledWith(grant); expect(opened).toMatchObject({ sessionId, access: { ticket: 'signed-historical' }, target: { connectorId: 'connector', sourceId: 'source', commandId, action: 'open' } });
-  expect(opened).not.toHaveProperty('command'); expect(opened).not.toHaveProperty('url');
+  expect(opened).toHaveProperty('command', grant); expect(opened).not.toHaveProperty('url');
 });
 
 it('an authenticated former reader can request bound cleanup without receiving another media grant', async () => {

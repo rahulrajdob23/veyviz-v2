@@ -5,6 +5,7 @@ import { z } from 'zod';
 import {
   HistoricalCapabilityReplySchema, HistoricalControlRequestSchema, HistoricalOpenRequestSchema,
   HistoricalPrincipalSchema, HistoricalSessionViewSchema, RECORDING_HISTORICAL_COMMANDS,
+  HistoricalSourceDiscoveryRequestSchema, HistoricalSourceDiscoveryReplySchema,
   type HistoricalControlGrant, type HistoricalPrincipal,
 } from '@veyviz/contracts/dist/recording-historical-session';
 import type { RequestUser } from '../../../auth/types';
@@ -29,6 +30,12 @@ export class HistoricalSessionsService {
     const principal = this.principal(tenantId, user, sourceIp), request = HistoricalOpenRequestSchema.parse(input);
     const result = HistoricalCapabilityReplySchema.parse(await this.send(RECORDING_HISTORICAL_COMMANDS.capability, { tenantId, principal, request }));
     if (result.available && (result.sourceId !== request.sourceId || result.sourceVersion !== request.sourceVersion || result.from !== request.from || result.to !== request.to)) throw new BadGatewayException('historical capability reply binding mismatch');
+    return result;
+  }
+  async sources(tenantId: string, user: RequestUser | undefined, sourceIp: string | undefined, input: unknown) {
+    const principal = this.principal(tenantId, user, sourceIp), request = HistoricalSourceDiscoveryRequestSchema.parse(input);
+    const result = HistoricalSourceDiscoveryReplySchema.parse(await this.send(RECORDING_HISTORICAL_COMMANDS.sources, { tenantId, principal, request }));
+    if (result.sources.some(source => source.cameraResourceId !== request.cameraResourceId || source.from < request.from || source.to > request.to)) throw new BadGatewayException('historical discovery binding mismatch');
     return result;
   }
   async open(tenantId: string, user: RequestUser | undefined, sourceIp: string | undefined, input: unknown) {
@@ -76,6 +83,6 @@ export class HistoricalSessionsService {
     if (!command) return view;
     if (command.subject !== principal.subject || command.binding.tenantId !== principal.tenantId || command.sessionId !== result.sessionId || command.from !== result.from || command.to !== result.to || command.binding.cameraResourceId !== result.cameraResourceId || command.binding.sourceId !== result.sourceId || command.binding.sourceVersion !== result.sourceVersion) throw new BadGatewayException('historical assertion reply binding mismatch');
     const issued = await this.requireIssuer().issueHistoricalSessionTicket(command);
-    return { ...view, access: issued, target: { ...command.binding, sessionId: command.sessionId, commandId: command.commandId, revision: command.revision, action: command.action } };
+    return { ...view, command, access: issued, target: { ...command.binding, sessionId: command.sessionId, commandId: command.commandId, revision: command.revision, action: command.action } };
   }
 }
