@@ -1218,7 +1218,7 @@ export class AlertsDomainService {
     let deletedMediaGrants = 0;
     const workspace = await this.workspace.purgeTenant(tenantId, async session => {
       await this.preparedPolicyOperation!.requireDrained(session, tenantId);
-      deletedMediaGrants = await this.mediaOwner!.purgeConfirmedInSession(tenantId, session);
+      deletedMediaGrants = await this.mediaOwner!.purgeConfirmedInSession(tenantId, session, payload.purgeId);
       deletedAlerts = (await this.alertModel!.deleteMany({ tenantId }, { session }).exec()).deletedCount ?? 0;
     });
     const [alertTypes, taxonomyOperations, , workflowOutbox, policyRecords] = await Promise.all([

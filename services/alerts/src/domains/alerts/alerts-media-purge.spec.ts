@@ -41,7 +41,7 @@ describe('Alerts native media purge join', () => {
   it('deletes native-confirmed grant records and Alert references inside the same workspace transaction', async () => {
     const f = fixture(); const result = await f.service.purgeTenant(payload);
     expect(f.events).toEqual(['native_confirmed', 'transaction', 'drained', 'grants_deleted', 'alerts_deleted']);
-    expect(f.mediaOwner.purgeConfirmedInSession).toHaveBeenCalledWith('tenant-a', f.session);
+    expect(f.mediaOwner.purgeConfirmedInSession).toHaveBeenCalledWith('tenant-a', f.session, 'purge-1');
     expect(f.removeAlerts).toHaveBeenCalledWith({ tenantId: 'tenant-a' }, { session: f.session });
     expect(result).toMatchObject({ ok: true, deleted: { alerts: 3, alert_media_upload_grants: 2 } });
   });
