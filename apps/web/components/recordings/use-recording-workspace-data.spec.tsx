@@ -50,5 +50,8 @@ it('aborts old pages/scopes and prevents late responses from exposing prior tena
     await act(async () => root.render(<Harness cameraId="camera-2" />)); expect(latest!.page).toBe(1); expect(host.textContent).toBe('');
     expect(String(jest.mocked(authenticatedFetch).mock.calls.at(-1)?.[1])).toContain('/web-api/recording-catalog?');
     expect(String(jest.mocked(authenticatedFetch).mock.calls.at(-1)?.[1])).not.toContain('cursor=');
+    mockScope = 'tenant-a'; await act(async () => root.render(<Harness cameraId="camera-1" />));
+    expect(latest!.page).toBe(1);
+    expect(String(jest.mocked(authenticatedFetch).mock.calls.at(-1)?.[1])).not.toContain('cursor=');
   } finally { await act(async () => root.unmount()); host.remove(); mockScope = 'tenant-a'; jest.resetAllMocks(); }
 });

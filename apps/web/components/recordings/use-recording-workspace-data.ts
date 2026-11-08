@@ -57,6 +57,7 @@ export function useRecordingWorkspaceData(filters: Omit<RecordingsQueryInput, 'p
   const scope = useAuthenticatedScope();
   const filterKey = JSON.stringify([scope, buildCatalogQueryString(filters)]);
   const [pagination, setPagination] = useState<{ key: string; page: number; cursors: Array<string | undefined> }>({ key: filterKey, page: 1, cursors: [undefined] });
+  useEffect(() => setPagination({ key: filterKey, page: 1, cursors: [undefined] }), [filterKey]);
   const page = pagination.key === filterKey ? pagination.page : 1;
   const query = buildCatalogQueryString({ ...filters, cursor: pagination.key === filterKey ? pagination.cursors[page - 1] : undefined, limit: PAGE_SIZE });
   const key = JSON.stringify([scope, query]);
@@ -81,7 +82,7 @@ export function useRecordingWorkspaceData(filters: Omit<RecordingsQueryInput, 'p
     ...current.data, loading: current.loading, error: current.error, page,
     refetch: () => { setPagination({ key: filterKey, page: 1, cursors: [undefined] }); setAttempt(value => value + 1); },
     setPage: (next: number) => {
-      if (!Number.isSafeInteger(next) || next < 1 || next > page + 1 || (next > page && !current.data.nextCursor)) return;
+      if (!Number.isSafeInteger(next) || next < 1 || next > page + 1 || (next > page && (!current.data.hasNextPage || !current.data.nextCursor))) return;
       setPagination({ key: filterKey, page: next, cursors: [...(pagination.key === filterKey ? pagination.cursors : [undefined]).slice(0, page), current.data.nextCursor ?? undefined] });
     },
   };

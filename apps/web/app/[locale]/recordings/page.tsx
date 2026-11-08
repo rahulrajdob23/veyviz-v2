@@ -862,6 +862,7 @@ export default function RecordingsPage() {
             closeRecording();
             refetch();
           }}
+          onRefresh={() => { refetch(); setLinkedRecordingAttempt(value => value + 1); }}
         />
       </div>
     </MenuRouteGate>
@@ -882,6 +883,7 @@ function RecordingDrawer({
   onDeleted,
   coverageFrom,
   coverageTo,
+  onRefresh,
 }: {
   segment: RecordingSegment | null;
   relatedSegments: RecordingSegment[];
@@ -896,12 +898,14 @@ function RecordingDrawer({
   onDeleted: () => void;
   coverageFrom?: number;
   coverageTo?: number;
+  onRefresh: () => void;
 }) {
   const t = useTranslations('recordings.page.drawer');
   const locale = useLocale();
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteConfirmValue, setDeleteConfirmValue] = useState('');
+  const [deleteFeedback, setDeleteFeedback] = useState<'blocked' | 'pending' | 'unconfirmed' | null>(null);
   const source = segment ? catalogSource(segment) : null;
   const clipUrl = segment && canExport ? catalogMedia(segment).download : null;
   const authScope = useAuthenticatedScope();
@@ -911,6 +915,7 @@ function RecordingDrawer({
     setDeleteConfirmOpen(false);
     setDeleteConfirmValue('');
     setDeleteLoading(false);
+    setDeleteFeedback(null);
   }, [segment?.id, authScope, canDelete]);
 
   const deleteConfirmationToken = source?.id ?? segment?.label ?? '';
@@ -918,7 +923,7 @@ function RecordingDrawer({
     deleteConfirmationToken.length > 0 && deleteConfirmValue.trim() === deleteConfirmationToken;
 
   const handleDelete = useCallback(async () => {
-    if (!segment || catalogSource(segment).owner !== 'recordings' || !canDelete || !deleteConfirmationMatches) {
+    if (!segment || catalogSource(segment).owner !== 'recordings' || !canDelete || deleteFeedback || !deleteConfirmationMatches) {
       return;
     }
     const requestScope = deleteScope.current;
@@ -929,6 +934,7 @@ function RecordingDrawer({
         headers: { 'Idempotency-Key': `recording-delete-${Date.now()}-${Math.random().toString(36).slice(2)}` },
       });
       if (!response.ok) {
+        if (deleteScope.current === requestScope) setDeleteFeedback(response.status === 409 ? 'blocked' : response.status === 503 ? 'pending' : 'unconfirmed');
         throw new Error(`Delete failed with status ${response.status}`);
       }
       if (deleteScope.current !== requestScope) return;
@@ -945,6 +951,7 @@ function RecordingDrawer({
       onClose();
     } catch {
       if (deleteScope.current !== requestScope) return;
+      setDeleteFeedback(current => current ?? 'unconfirmed');
       // The failure reason is for the log, not for the person: a status code tells them nothing
       // they can act on, so the toast says what happened and who can help instead.
       toast({
@@ -955,7 +962,7 @@ function RecordingDrawer({
     } finally {
       if (deleteScope.current === requestScope) setDeleteLoading(false);
     }
-  }, [canDelete, authScope, deleteConfirmationMatches, segment, onClose, onDeleted, t]);
+  }, [canDelete, authScope, deleteFeedback, deleteConfirmationMatches, segment, onClose, onDeleted, t]);
 
   const tags = useMemo(() => {
     if (!segment?.meta) return [] as string[];
@@ -1048,6 +1055,10 @@ function RecordingDrawer({
             </div>
 
             <DrawerFooter className="flex flex-col gap-3 px-4">
+              {deleteFeedback ? <div role="alert" className="space-y-2 text-sm">
+                <p>{locale === 'ar' ? (deleteFeedback === 'blocked' ? 'الحذف محظور. لم يتم تأكيد أي حذف.' : 'لم يتم تأكيد اكتمال الحذف. حدّث التفاصيل قبل المحاولة مجدداً.') : (deleteFeedback === 'blocked' ? 'Deletion is blocked. No deletion was confirmed.' : 'Deletion has not been confirmed complete. Refresh details before trying again.')}</p>
+                <Button variant="outline" onClick={onRefresh}>{locale === 'ar' ? 'تحديث التفاصيل' : 'Refresh details'}</Button>
+              </div> : null}
               {canDelete && deleteConfirmOpen ? (
                 <div className="border-destructive/30 bg-destructive/5 space-y-3 rounded-lg border p-3">
                   <div className="space-y-1">
@@ -1082,7 +1093,7 @@ function RecordingDrawer({
                       type="button"
                       variant="destructive"
                       onClick={handleDelete}
-                      disabled={deleteLoading || !deleteConfirmationMatches}
+                      disabled={deleteLoading || Boolean(deleteFeedback) || !deleteConfirmationMatches}
                       className="flex items-center gap-2"
                     >
                       {deleteLoading ? (
@@ -1112,7 +1123,7 @@ function RecordingDrawer({
                       variant="destructive"
                       type="button"
                       onClick={() => setDeleteConfirmOpen(true)}
-                      disabled={deleteLoading || deleteConfirmOpen}
+                      disabled={deleteLoading || Boolean(deleteFeedback) || deleteConfirmOpen}
                       className="flex items-center gap-2"
                     >
                       <Trash2 className="h-4 w-4" />
