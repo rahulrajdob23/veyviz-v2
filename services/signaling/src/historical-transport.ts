@@ -56,6 +56,7 @@ function ownerApprovedFrameClock(value: unknown, command: HistoricalCommand, rou
       map.protocol !== 'rtp-capture-utc-v1' || !uuid(map.epochId) || map.clockRate !== 90000 || map.route !== route ||
       ['sourceRtpAnchor', 'outputRtpAnchor'].some(key => !Number.isSafeInteger(map[key]) || Number(map[key]) < 0 || Number(map[key]) > 0xffffffff) ||
       ['captureUtcAnchorMs', 'captureToUtcMs', 'maxDeltaTicks'].some(key => !Number.isSafeInteger(map[key]) || Number(map[key]) < 0) ||
+      ['captureUtcAnchorMs', 'captureToUtcMs'].some(key => Number(map[key]) > 8_640_000_000_000_000) ||
       Number(map.captureUtcAnchorMs) < Number(command.from) || Number(map.captureToUtcMs) > Number(command.to) ||
       Number(map.maxDeltaTicks) < 1 || Number(map.maxDeltaTicks) > 324000000 || Number(map.maxDeltaTicks) !== (Number(map.captureToUtcMs) - Number(map.captureUtcAnchorMs)) * 90 ||
       typeof map.sourceBuildId !== 'string' || !/^historical-[a-f0-9]{64}$/.test(map.sourceBuildId) || engine.name !== 'mediamtx' ||
