@@ -100,6 +100,10 @@ test('explicit purge approval records the verified second person and replay stay
   const payload = { ...BODY, operatorAssertion: sign(), actorId: 'forged-body-actor' };
   const accepted = await h.controller.tenantPurge(payload);
   const replay = await h.controller.tenantPurge(payload);
+  assert.ok(accepted !== null && typeof accepted === 'object' && 'operationId' in accepted);
+  assert.ok(replay !== null && typeof replay === 'object' && 'operationId' in replay);
+  assert.equal(typeof accepted.operationId, 'string');
+  assert.equal(typeof replay.operationId, 'string');
   assert.equal(accepted.operationId, replay.operationId);
   const purges = h.operations.documents.filter(row => row.operationType === TENANCY_OPERATION_TYPES.tenantPurge);
   assert.equal(purges.length, 1);

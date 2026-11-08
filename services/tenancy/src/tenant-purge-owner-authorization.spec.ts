@@ -6,6 +6,7 @@ import { TenancyService } from './tenancy.service';
 import { TenancyCommandController } from './tenancy-command.controller';
 import { PlatformCommandGuard } from './platform-command.guard';
 import { TENANCY_OPERATION_STATES, TENANCY_OPERATION_TYPES, TENANCY_STEP_STATES } from './tenant-operation.engine';
+import type { TenantOperationStepResultEntity } from './models/tenant-operation.model';
 import { createRequestCollection, fakeModel, operationCollection, tenantCollection } from './testing/fake-mongo';
 
 const TARGET = '11111111-1111-4111-8111-111111111111';
@@ -41,15 +42,15 @@ async function harness() {
     } } as never,
   );
   const accepted = await service.purgeTenant(TARGET, { actorId: 'operator-b', idempotencyKey: 'purge-1', confirmSlug: input.targetTenantId, reason: 'customer requested erasure' });
-  const operation = operations.documents.find(row => row.operationId === accepted.operationId)!;
+  const stepResults: TenantOperationStepResultEntity[] = [
+    { step: 'record-purge-approval', state: TENANCY_STEP_STATES.succeeded, startedAt: new Date(), completedAt: new Date() },
+    { step: 'purge-recordings', state: TENANCY_STEP_STATES.running, startedAt: new Date() },
+  ];
+  const operation = Object.assign(operations.documents.find(row => row.operationId === accepted.operationId)!, { stepResults });
   operation.state = TENANCY_OPERATION_STATES.running;
   operation.currentStep = 'purge-recordings';
   operation.claimOwner = 'tenancy-worker-1';
   operation.claimExpiresAt = new Date(Date.now() + 60_000);
-  operation.stepResults = [
-    { step: 'record-purge-approval', state: TENANCY_STEP_STATES.succeeded, startedAt: new Date(), completedAt: new Date() },
-    { step: 'purge-recordings', state: TENANCY_STEP_STATES.running, startedAt: new Date() },
-  ];
   tenants.documents[0].lifecycleState = 'PURGING';
   const request = { ...input, purgeId: accepted.operationId };
   return { service, operation, operations, tenants, calls, iam, request };
@@ -77,8 +78,8 @@ for (const [label, mutate] of [
   ['expired lease', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.claimExpiresAt = new Date(Date.now() - 1); }],
   ['missing lease owner', (h: Awaited<ReturnType<typeof harness>>) => { delete h.operation.claimOwner; }],
   ['wrong phase', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.currentStep = 'purge-reports'; }],
-  ['completed owner work', (h: Awaited<ReturnType<typeof harness>>) => { (h.operation.stepResults as Array<Record<string, unknown>>)[1].completedAt = new Date(); }],
-  ['unrecorded approval step', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.stepResults = (h.operation.stepResults as unknown[]).slice(1); }],
+  ['completed owner work', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.stepResults[1].completedAt = new Date(); }],
+  ['unrecorded approval step', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.stepResults = h.operation.stepResults.slice(1); }],
   ['old operation without confirmed slug proof', (h: Awaited<ReturnType<typeof harness>>) => { delete h.operation.purgeConfirmedSlugHash; }],
   ['delete-only approval', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.purgeApprovalPermission = 'platform.tenants.delete'; }],
   ['machine approval', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.purgeApprovalPrincipalType = 'client'; }],
