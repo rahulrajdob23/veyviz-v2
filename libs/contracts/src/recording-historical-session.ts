@@ -106,7 +106,7 @@ export const HistoricalReaderAcknowledgementSchema = z.object({
   state: z.enum(['opened', 'paused', 'positioned', 'closed', 'rejected']),
   sourceUtcMs: timestamp.optional(), mediaPositionMs: z.number().int().nonnegative().optional(),
   readerClosed: z.boolean(),
-  reason: z.enum(['none', 'source_unavailable', 'range_unavailable', 'codec_unsupported', 'resource_pressure', 'expired', 'revoked', 'reader_failed']).default('none'),
+  reason: z.enum(['none', 'end_of_range', 'source_unavailable', 'range_unavailable', 'codec_unsupported', 'resource_pressure', 'expired', 'revoked', 'reader_failed']).default('none'),
 }).strict()
   .refine(value => !['closed', 'rejected'].includes(value.state) || value.readerClosed, 'terminal acknowledgement must confirm reader release')
   .refine(value => !['opened', 'positioned'].includes(value.state) || (value.sourceUtcMs !== undefined && value.mediaPositionMs !== undefined && !value.readerClosed), 'reader position acknowledgement required');
@@ -124,6 +124,7 @@ export const HistoricalSessionViewSchema = z.object({
   leaseExpiresAt: timestamp, ...interval, sourceId: id, sourceVersion: id, cameraResourceId: id,
   seek: z.boolean(), pause: z.boolean(), rates: z.array(z.number().positive().max(16)),
   sourceUtcMs: timestamp.optional(), mediaPositionMs: z.number().int().nonnegative().optional(),
+  reason: z.string().min(1).max(128).optional(),
   command: HistoricalControlGrantSchema.optional(),
 }).strict().refine(validInterval, 'invalid session interval');
 export type HistoricalSessionView = z.infer<typeof HistoricalSessionViewSchema>;

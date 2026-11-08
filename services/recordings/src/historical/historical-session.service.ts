@@ -252,6 +252,7 @@ export class HistoricalSessionService {
       sourceId: row.capability.binding.sourceId, sourceVersion: row.capability.binding.sourceVersion,
       cameraResourceId: row.capability.binding.cameraResourceId, seek: row.capability.seek, pause: row.capability.pause,
       rates: row.capability.rates, sourceUtcMs: row.sourceUtcMs, mediaPositionMs: row.mediaPositionMs,
+      ...(row.reason ? { reason: row.reason } : {}),
       ...(row.state === 'closed' ? {} : { command: row.command }) };
   }
 }

@@ -124,3 +124,10 @@ it('superseded opened or closed acknowledgements cannot change a newer cleanup c
   await service.acknowledge('verified-device', { sessionId: current.sessionId, commandId: current.commandId, revision: current.revision, binding: current.binding, state: 'closed', readerClosed: true }, 100004);
   expect(store.rows.get(opened.sessionId)?.capacityLeaseActive).toBe(false);
 });
+
+it('reports source end-of-range separately from reader failure after exact current-command release', async () => {
+  const { service, acknowledge, store } = fixture();
+  const opened = await service.open(principal, request, 100000);
+  await expect(acknowledge(opened.sessionId, 'closed', 100001, { reason: 'end_of_range' })).resolves.toMatchObject({ state: 'closed', cleanupPending: false, reason: 'end_of_range' });
+  expect(store.rows.get(opened.sessionId)?.capacityLeaseActive).toBe(false);
+});

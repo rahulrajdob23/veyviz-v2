@@ -43,6 +43,7 @@ test('source acknowledgements distinguish real position acceptance from confirme
   assert.equal(HistoricalReaderAcknowledgementSchema.safeParse({ ...ack, sourceUtcMs: undefined }).success, false);
   assert.equal(HistoricalReaderAcknowledgementSchema.safeParse({ ...ack, state: 'closed', readerClosed: false }).success, false);
   assert.equal(HistoricalReaderAcknowledgementSchema.safeParse({ ...ack, state: 'closed', readerClosed: true }).success, true);
+  assert.equal(HistoricalReaderAcknowledgementSchema.safeParse({ ...ack, state: 'closed', readerClosed: true, reason: 'end_of_range' }).success, true);
 });
 
 test('enrolled source proofs bind a bounded purpose, tenant, connector and exact signed document', () => {
