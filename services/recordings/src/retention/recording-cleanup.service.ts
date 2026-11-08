@@ -26,7 +26,7 @@ export class RecordingCleanupService {
   private fingerprint(row: RecordingEntity) {
     return hash([row.tenantId, row.id, row.cameraId, row.identityVersion, row.vaultKey, row.storageBucket,
       row.storageProvider, row.storageBindingId, row.storageBindingRevision, row.storageObjectVersion,
-      row.thumbnailBucket, row.thumbnailKey, row.thumbnailObjectVersion, row.tStart, row.tEnd,
+      row.thumbnailBucket, row.thumbnailKey, row.thumbnailObjectVersion, row.thumbnailReference, row.thumbnailJobId, row.tStart, row.tEnd,
       row.retentionPolicyRevision, row.retentionBoundAt, row.retainUntil]);
   }
 
@@ -39,7 +39,11 @@ export class RecordingCleanupService {
       ...(row.storageObjectVersion ? { version: row.storageObjectVersion } : {}) };
     assertRecordingObjectScope(reference);
     const result: RecordingDeletionObject[] = [{ role: 'recording', reference, requireHeadAbsence: !reference.version, disposition: 'pending' }];
-    if (row.thumbnailKey) {
+    if (row.thumbnailReference) {
+      assertRecordingObjectScope(row.thumbnailReference);
+      if (row.thumbnailReference.tenantId !== row.tenantId || row.thumbnailReference.cameraId !== row.cameraId || (row.thumbnailReference.owner ?? 'recordings') !== 'recordings' || row.thumbnailReference.purpose || !row.thumbnailReference.version) throw new CleanupBlocked('STORAGE_BINDING_INVALID');
+      result.push({ role: 'thumbnail', reference: row.thumbnailReference, requireHeadAbsence: false, disposition: 'pending' });
+    } else if (row.thumbnailKey) {
       const thumbnail = { tenantId: row.tenantId, cameraId: row.cameraId, objectKey: row.thumbnailKey,
         bucketName: row.thumbnailBucket, ...(row.thumbnailObjectVersion ? { version: row.thumbnailObjectVersion } : {}) };
       assertRecordingObjectScope(thumbnail);
@@ -49,6 +53,7 @@ export class RecordingCleanupService {
   }
 
   private async authorize(row: RecordingEntity, context: CleanupContext) {
+    if (row.thumbnailWriteFence === 'active') throw new CleanupDeferred('THUMBNAIL_WRITER_PENDING');
     if (row.retentionHold || row.thumbnailRetentionHold) throw new CleanupBlocked('RECORDING_HELD');
     if (context.mode === 'manual') return this.authorizer.assertAllowed(row.tenantId, row.cameraId, context.actor, 'recording.files.delete', row.id);
     if (context.mode === 'tenant_purge') return this.authorizer.assertPurgeAllowed(row.tenantId, context.purgeId);
@@ -118,7 +123,7 @@ export class RecordingCleanupService {
         await this.saveObjects(lease, intent.objects);
         previousOperationId = previous.id;
       }
-      const claimed = await this.recordings.updateOne({ tenantId: row.tenantId, id: row.id, cameraId: row.cameraId,
+      const claimed = await this.recordings.updateOne({ tenantId: row.tenantId, id: row.id, cameraId: row.cameraId, thumbnailWriteFence: { $ne: 'active' },
         $or: [{ cleanupOperationId: { $exists: false } }, { cleanupOperationId: id }, ...(previousOperationId ? [{ cleanupOperationId: previousOperationId }] : [])] }, { $set: { cleanupOperationId: id } }).exec();
       if (!claimed.matchedCount) throw new CleanupBlocked('RECORDING_CHANGED');
       const boundary = async () => {
@@ -171,10 +176,10 @@ export class RecordingCleanupService {
       }
       await boundary();
       const sourceCas = Object.fromEntries(['identityVersion', 'vaultKey', 'storageBucket', 'storageProvider', 'storageBindingId', 'storageBindingRevision',
-        'storageObjectVersion', 'thumbnailBucket', 'thumbnailKey', 'thumbnailObjectVersion', 'tStart', 'tEnd', 'retentionPolicyRevision', 'retentionBoundAt', 'retainUntil']
+        'storageObjectVersion', 'thumbnailBucket', 'thumbnailKey', 'thumbnailObjectVersion', 'thumbnailReference', 'thumbnailJobId', 'tStart', 'tEnd', 'retentionPolicyRevision', 'retentionBoundAt', 'retainUntil']
         .map(key => [key, (row as unknown as Record<string, unknown>)[key] ?? { $exists: false }]));
       const result = await this.recordings.deleteOne({ tenantId: row.tenantId, id: row.id, cameraId: row.cameraId, cleanupOperationId: id,
-        ...sourceCas, retentionHold: { $ne: true }, thumbnailRetentionHold: { $ne: true } }).exec();
+        ...sourceCas, thumbnailWriteFence: { $ne: 'active' }, retentionHold: { $ne: true }, thumbnailRetentionHold: { $ne: true } }).exec();
       if (!result.deletedCount) throw new CleanupBlocked('RECORDING_CHANGED');
       await this.intents.updateOne(lease, { $set: { status: 'completed', completedAt: new Date() }, $unset: { reasonCode: 1, leaseToken: 1, leaseExpiresAt: 1 } }).exec();
       return { deleted: true, status: 'completed', operationId: id };

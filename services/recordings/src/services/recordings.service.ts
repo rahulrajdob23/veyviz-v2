@@ -1,3 +1,4 @@
+import { RecordingThumbnailService } from '../thumbnails/recording-thumbnail.service';
 import type { StoredRecordingObject } from '../storage/object-storage';
 import {
   BadRequestException,
@@ -65,6 +66,7 @@ export class RecordingsService {
     @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService,
     @Optional() private readonly cleanup?: RecordingCleanupService,
     @Optional() private readonly retentionPolicies?: RecordingRetentionPolicyService,
+    @Optional() private readonly thumbnails?: RecordingThumbnailService,
   ) {}
 
   async summarizeReportScope(scope: ReportOwnerScope, cameraKeys: string[], canonicalByKey: Record<string, string>,
@@ -174,7 +176,7 @@ export class RecordingsService {
     const doc = await this.siteWrites.withActiveWrite(normalizedTenantId, siteId, async (session) => {
       const retentionBinding = await this.retentionPolicies?.bindNewCapture(normalizedTenantId, cameraId, dto.time.start, dto.time.end) ?? {};
       await this.mediaOwner!.consumeUpload(upload, session);
-      return this.recordingModel
+      const admitted = await this.recordingModel
       .findOneAndUpdate(
         { id: recordingId, tenantId: normalizedTenantId, identityVersion: 1, cameraId, siteId,
           vaultKey: tenantScopedObjectKey, storageObjectVersion: reference.version, cleanupOperationId: { $exists: false } },
@@ -213,6 +215,8 @@ export class RecordingsService {
         }
         throw error;
       });
+      if (admitted) await this.thumbnails?.admit(admitted, session);
+      return admitted;
     });
 
     return { id: doc?.id ?? recordingId };
@@ -446,6 +450,15 @@ export class RecordingsService {
       tenantId,
       allowedCameraIds,
     );
+    if (record.thumbnailReference) {
+      const reference = record.thumbnailReference;
+      if (!reference.version || reference.tenantId !== normalizedTenantId || reference.cameraId !== record.cameraId ||
+        (reference.owner ?? 'recordings') !== 'recordings' || !this.isTenantScopedObjectKey(normalizedTenantId, reference.objectKey)) throw new NotFoundException('Recording thumbnail unavailable');
+      const metadata = await this.storage.readStoredObjectMetadata(reference);
+      if (!metadata.immutableVersion || metadata.version !== reference.version || metadata.contentType !== 'image/jpeg' || metadata.sizeBytes <= 0 || metadata.sizeBytes > 512 * 1024) throw new NotFoundException('Recording thumbnail unavailable');
+      return { id: record.id ?? id, tenantId: normalizedTenantId, cameraId: record.cameraId, bucket: reference.bucketName,
+        objectKey: reference.objectKey, storedObject: reference, sizeBytes: metadata.sizeBytes, contentType: 'image/jpeg', fileName: 'thumbnail.jpg' };
+    }
     if (record.storageBindingId || (record.storageProvider && record.storageProvider !== 'gcs')) {
       if (!record.thumbnailBucket || !record.thumbnailKey || !this.isTenantScopedObjectKey(normalizedTenantId, record.thumbnailKey)) {
         throw new NotFoundException('Recording thumbnail unavailable');

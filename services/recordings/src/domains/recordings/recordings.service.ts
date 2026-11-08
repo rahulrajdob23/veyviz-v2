@@ -1,3 +1,4 @@
+import { RecordingThumbnailService } from '../../thumbnails/recording-thumbnail.service';
 import { BadRequestException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
@@ -73,7 +74,8 @@ export class RecordingsDomainService {
     @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService,
     @Optional() private readonly historical?: HistoricalSessionService,
     @Optional() private readonly exports?: RecordingExportJobsService,
-    @Optional() private readonly uploadGrants?: RecordingUploadGrantService) {
+    @Optional() private readonly uploadGrants?: RecordingUploadGrantService,
+    @Optional() private readonly thumbnails?: RecordingThumbnailService) {
     this.topologyClient = topologyClient ?? createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service' });
   }
@@ -219,8 +221,9 @@ export class RecordingsDomainService {
     const tenantId = this.requireTenant(payload);
     try {
       const deadline = Date.now() + 20_000;
-      if (!this.siteWrites || !this.historical || !this.exports || !this.uploadGrants) throw new ServiceUnavailableException('Recording purge owners unavailable');
+      if (!this.siteWrites || !this.historical || !this.exports || !this.uploadGrants || !this.thumbnails) throw new ServiceUnavailableException('Recording purge owners unavailable');
       await this.siteWrites.beginTenantPurge(tenantId, payload.purgeId);
+      await this.thumbnails.prepareTenantPurge(tenantId, payload.purgeId);
       const historical = await this.historical.purgeTenant(tenantId, payload.purgeId);
       const exports = await this.exports.purgeTenant(tenantId, payload.purgeId);
       if (!exports.complete) return { ok: false, reason: 'recordings_export_purge_incomplete', retryable: true };
@@ -233,10 +236,11 @@ export class RecordingsDomainService {
         return { ok: false, reason: 'recordings_purge_incomplete', retryable: true };
       }
       const uploadGrants = await this.uploadGrants.purgeTenant(tenantId, payload.purgeId);
+      const thumbnailJobs = await this.thumbnails.finishTenantPurge(tenantId, payload.purgeId);
       const barriers = await this.siteWrites.finishTenantPurge(tenantId, payload.purgeId);
       return { ok: true, deleted: { recordings: deleted, recording_deletion_intents: deletedIntents, recording_retention_policies: deletedPolicies,
         recording_historical_sessions: historical.sessions, recording_historical_sources: historical.sources,
-        recording_export_jobs: exports.deleted, recording_site_write_barriers: barriers, recording_upload_grants: uploadGrants } };
+        recording_export_jobs: exports.deleted, recording_thumbnail_jobs: thumbnailJobs, recording_site_write_barriers: barriers, recording_upload_grants: uploadGrants } };
     } catch (error) {
       if (error instanceof RecordingSourceDeletePendingError) return { ok: false, reason: 'recordings_upload_disposition_pending', retryable: true };
       this.logger.error(

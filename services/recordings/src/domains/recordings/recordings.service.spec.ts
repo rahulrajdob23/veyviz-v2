@@ -94,18 +94,19 @@ describe('RecordingsDomainService', () => {
   });
 
   describe('purgeTenant (recordings.tenant.purge)', () => {
+    const thumbnails = () => ({ prepareTenantPurge: jest.fn(async () => undefined), finishTenantPurge: jest.fn(async () => 0) });
     const makeService = (recordings: unknown) => new RecordingsDomainService(recordings as never, {} as never,
       { beginTenantPurge: jest.fn(async () => undefined), finishTenantPurge: jest.fn(async () => 0) } as never,
       { purgeTenant: jest.fn(async () => ({ sessions: 0, sources: 0 })) } as never,
       { purgeTenant: jest.fn(async () => ({ deleted: 0, complete: true })) } as never,
-      { purgeTenant: jest.fn(async () => 0) } as never);
+      { purgeTenant: jest.fn(async () => 0) } as never, thumbnails() as never);
     it('reports known upload disposition pending without erasing the tenant fence or leaking provider details', async () => {
       const recordings = { purgeTenant: jest.fn(async () => ({ deleted: 0, complete: true })) };
       const barriers = { beginTenantPurge: jest.fn(async () => undefined), finishTenantPurge: jest.fn(async () => 0) };
       const historical = { purgeTenant: jest.fn(async () => ({ sessions: 0, sources: 0 })) };
       const exports = { purgeTenant: jest.fn(async () => ({ deleted: 0, complete: true })) };
       const uploads = { purgeTenant: jest.fn(async () => { throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN'); }) };
-      const service = new RecordingsDomainService(recordings as never, {} as never, barriers as never, historical as never, exports as never, uploads as never);
+      const service = new RecordingsDomainService(recordings as never, {} as never, barriers as never, historical as never, exports as never, uploads as never, thumbnails() as never);
       expect(await service.purgeTenant({ internalToken, tenantId: 'tenant-A', purgeId: 'operation-A' })).toEqual({ ok: false, reason: 'recordings_upload_disposition_pending', retryable: true });
       expect(barriers.finishTenantPurge).not.toHaveBeenCalled();
     });
@@ -115,7 +116,7 @@ describe('RecordingsDomainService', () => {
       const barriers = { beginTenantPurge: jest.fn().mockRejectedValueOnce(new Error('upload drain')), finishTenantPurge: jest.fn() };
       const historical = { purgeTenant: jest.fn().mockResolvedValue({ sessions: 0, sources: 0 }) };
       const exports = { purgeTenant: jest.fn().mockResolvedValue({ deleted: 0, complete: false }) };
-      const service = new RecordingsDomainService(recordings as never, {} as never, barriers as never, historical as never, exports as never, { purgeTenant: jest.fn(async () => 0) } as never);
+      const service = new RecordingsDomainService(recordings as never, {} as never, barriers as never, historical as never, exports as never, { purgeTenant: jest.fn(async () => 0) } as never, thumbnails() as never);
       expect(await service.purgeTenant({ internalToken, tenantId: 'tenant-A', purgeId: 'operation-A' })).toMatchObject({ ok: false });
       expect(historical.purgeTenant).not.toHaveBeenCalled();
       barriers.beginTenantPurge.mockResolvedValue(undefined);
@@ -129,7 +130,7 @@ describe('RecordingsDomainService', () => {
       const historical = { purgeTenant: jest.fn(async () => ({ sessions: 0, sources: 0 })) };
       const exports = { purgeTenant: jest.fn(async () => ({ deleted: 0, complete: true })) };
       const uploads = { purgeTenant: jest.fn().mockRejectedValueOnce(new Error('uploaded version held')).mockResolvedValueOnce(3) };
-      const service = new RecordingsDomainService(recordings as never, {} as never, barriers as never, historical as never, exports as never, uploads as never);
+      const service = new RecordingsDomainService(recordings as never, {} as never, barriers as never, historical as never, exports as never, uploads as never, thumbnails() as never);
       expect(await service.purgeTenant({ internalToken, tenantId: 'tenant-A', purgeId: 'operation-A' })).toMatchObject({ ok: false });
       expect(barriers.finishTenantPurge).not.toHaveBeenCalled();
       expect(await service.purgeTenant({ internalToken, tenantId: 'tenant-A', purgeId: 'operation-A' })).toMatchObject({ ok: true, deleted: { recording_upload_grants: 3, recording_site_write_barriers: 2 } });
@@ -162,7 +163,7 @@ describe('RecordingsDomainService', () => {
       });
 
       expect(recordings.purgeTenant).toHaveBeenCalledWith('kgf-studio', 'op-1', expect.any(Number));
-      expect(result).toEqual({ ok: true, deleted: { recordings: 7, recording_deletion_intents: 0, recording_retention_policies: 0, recording_historical_sessions: 0, recording_historical_sources: 0, recording_export_jobs: 0, recording_site_write_barriers: 0, recording_upload_grants: 0 } });
+      expect(result).toEqual({ ok: true, deleted: { recordings: 7, recording_deletion_intents: 0, recording_retention_policies: 0, recording_historical_sessions: 0, recording_historical_sources: 0, recording_export_jobs: 0, recording_thumbnail_jobs: 0, recording_site_write_barriers: 0, recording_upload_grants: 0 } });
     });
 
     // A PARTIAL RUN IS NOT `ok`. This owner pages its work because every row points at a GCS
@@ -204,7 +205,7 @@ describe('RecordingsDomainService', () => {
         purgeId: 'op-2',
       });
 
-      expect(result).toEqual({ ok: true, deleted: { recordings: 0, recording_deletion_intents: 0, recording_retention_policies: 0, recording_historical_sessions: 0, recording_historical_sources: 0, recording_export_jobs: 0, recording_site_write_barriers: 0, recording_upload_grants: 0 } });
+      expect(result).toEqual({ ok: true, deleted: { recordings: 0, recording_deletion_intents: 0, recording_retention_policies: 0, recording_historical_sessions: 0, recording_historical_sources: 0, recording_export_jobs: 0, recording_thumbnail_jobs: 0, recording_site_write_barriers: 0, recording_upload_grants: 0 } });
     });
 
     it('answers a retryable ok:false, never a thrown error, when the store is unavailable', async () => {

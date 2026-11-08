@@ -51,16 +51,17 @@ describe('RecordingsService tenant safety', () => {
     const session = {};
     const siteWrites = { withActiveWrite: jest.fn(async (_tenant, _site, write) => write(session)) };
 
+    const thumbnails = { admit: jest.fn(async () => undefined) };
     const cleanup = { remove: jest.fn().mockResolvedValue({ deleted: true, status: 'completed', operationId: 'operation-A' }), completedManual: jest.fn() };
     return {
-      cleanup,
+      cleanup, thumbnails,
       service: new RecordingsService(
         recordingModel as never,
         vaultService as never,
         storage as never,
         mediaOwner as never,
         siteWrites as never,
-        cleanup as never,
+        cleanup as never, undefined, thumbnails as never,
       ),
       recordingModel,
       storage,
@@ -70,6 +71,14 @@ describe('RecordingsService tenant safety', () => {
       session,
     };
   };
+
+  it('admits background thumbnail work inside the verified ingest transaction, never as a browse effect', async () => {
+    const f = makeService();
+    await f.service.ingest({ recordingId: 'rec-A', camera: { id: 'resource-A' }, site: { id: 'site-A' }, floor: { id: 'floor-A' }, zone: { id: 'zone-A' },
+      time: { start: 1, end: 2 }, media: { uploadGrantId } }, 'tenant-A');
+    expect(f.thumbnails.admit).toHaveBeenCalledWith(expect.objectContaining({ id: 'rec-1' }), f.session);
+    expect(f.mediaOwner.consumeUpload).toHaveBeenCalledWith(expect.anything(), f.session);
+  });
 
   it('preserves mixed-case identities and stamps only owner insert provenance', async () => {
     const { service, recordingModel } = makeService();
