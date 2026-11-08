@@ -1307,6 +1307,34 @@ describe('OidcGuard', () => {
       'tenant-a', 'ai-worker', 'aabbcc', false);
   });
 
+  it.each(['/api/media/alerts', '/api/media/alerts/upload-url', '/api/media/recordings', '/api/media/recordings/upload-url']
+    .flatMap(path => ['active', 'revoked', 'unavailable'].map(state => [path, state])))('requires fresh certificate authority for media capture %s: %s', async (path, state) => {
+    process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
+    process.env.INGEST_API_BASE = 'https://ingest-staging.veyviz.com/ingest-api';
+    process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
+    await stubCatalogRealms();
+    const { OidcGuard } = await import('./oidc.guard');
+    const certificateStatus = { assertServiceClientCertificateActive: jest.fn() };
+    if (state === 'revoked') certificateStatus.assertServiceClientCertificateActive.mockRejectedValue(new Error('revoked'));
+    else certificateStatus.assertServiceClientCertificateActive.mockResolvedValue(['recordings.ingest.write']);
+    const guard = new OidcGuard({ isRevoked: jest.fn() } as never, { recordAuditEvent: jest.fn() } as never,
+      { verifyAssertion: jest.fn() } as never, (state === 'unavailable' ? undefined : certificateStatus) as never);
+    const request: Record<string, any> = { method: 'POST', url: path, headers: {
+      host: 'ingest-staging.veyviz.com', 'x-veyviz-ingest-edge-proof': 'edge-proof-test',
+      'x-client-cert-verified': 'SUCCESS', 'x-client-cert-fingerprint': 'AA:BB:CC',
+      'x-client-cert-tenant': 'tenant-a', 'x-client-cert-subject': 'CN=ai-worker,O=Veyviz',
+    } };
+    if (state === 'active') {
+      await expect(guard.canActivate(createContext(request) as never)).resolves.toBe(true);
+      expect(request.user).toMatchObject({ sub: 'ai-worker', tenantId: 'tenant-a', principalType: 'client', authnMethod: 'service-client-mtls' });
+    } else {
+      await expect(guard.canActivate(createContext(request) as never)).rejects.toBeDefined();
+      expect(request.user).toBeUndefined();
+    }
+    if (state === 'unavailable') expect(certificateStatus.assertServiceClientCertificateActive).not.toHaveBeenCalled();
+    else expect(certificateStatus.assertServiceClientCertificateActive).toHaveBeenCalledWith('tenant-a', 'ai-worker', 'aabbcc', true);
+  });
+
   it('accepts AI synchronization reports through the trusted service-client mTLS ingress', async () => {
     process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
     process.env.INGEST_API_BASE =

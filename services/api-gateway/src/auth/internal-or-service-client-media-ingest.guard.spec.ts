@@ -27,6 +27,44 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
   });
 
   it.each([
+    ['/api/media/alerts/upload-url', 'alerts.ingest.write'],
+    ['/ingest-api/api/media/recordings/upload-url', 'recordings.ingest.write'],
+    ['/api/media/recordings', 'recordings.ingest.write'],
+  ])('binds machine media capture to fresh permission and the exact canonical camera: %s', async (path, permission) => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+    const resolver = { resolvePermissions: jest.fn().mockResolvedValue([permission]), resolveAllowedCameraIds: jest.fn().mockResolvedValue(['canonical-camera']) };
+    const guard = new InternalOrServiceClientMediaIngestGuard(resolver as never);
+    const request = { path, headers: {}, ip: '10.1.2.3', body: { camera: { id: 'canonical-camera' }, floor: { id: 'agent' } },
+      user: { sub: 'worker', tenantId: 'tenant-a', principalType: 'client', authnMethod: 'service-client-mtls', permissions: [permission], principalIds: ['foreign-client'] } };
+    await expect(guard.canActivate(createContext(request) as never)).resolves.toBe(true);
+    expect(resolver.resolvePermissions).toHaveBeenCalledWith('tenant-a', 'client', 'worker', { cameraId: 'canonical-camera', sourceIp: '10.1.2.3' }, undefined, { operation: 'mutation' });
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a', 'client', ['worker'], permission, '10.1.2.3', undefined, { operation: 'mutation' });
+    resolver.resolvePermissions.mockResolvedValueOnce([]);
+    await expect(guard.canActivate(createContext(request) as never)).rejects.toThrow('service client media permission denied');
+    expect(resolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(1);
+    resolver.resolveAllowedCameraIds.mockResolvedValueOnce(['camera']);
+    await expect(guard.canActivate(createContext(request) as never)).rejects.toThrow('service client media camera scope denied');
+    resolver.resolvePermissions.mockRejectedValueOnce(new Error('current IAM unavailable'));
+    await expect(guard.canActivate(createContext(request) as never)).rejects.toThrow('current IAM unavailable');
+    const before = resolver.resolvePermissions.mock.calls.length;
+    await expect(guard.canActivate(createContext({ ...request, headers: { 'x-machine-ingress-kind': 'service-client' },
+      user: { ...request.user, authnMethod: 'bearer' } }) as never)).rejects.toThrow('current service client mTLS media authority required');
+    expect(resolver.resolvePermissions).toHaveBeenCalledTimes(before);
+  });
+
+  it.each([
+    {}, { registryId: 'canonical-camera' }, { camera: { id: 'canonical-camera', cameraId: 'other' } },
+    { camera: { id: 'canonical-camera' }, cameraId: 'other' }, { camera: { id: 'x'.repeat(161) } },
+  ])('rejects missing, aliased or conflicting media capture identity before owner authorization: %j', async body => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+    const resolver = { resolvePermissions: jest.fn(), resolveAllowedCameraIds: jest.fn() };
+    const guard = new InternalOrServiceClientMediaIngestGuard(resolver as never);
+    await expect(guard.canActivate(createContext({ path: '/api/media/recordings/upload-url', headers: {}, body,
+      user: { sub: 'worker', tenantId: 'tenant-a', principalType: 'client', authnMethod: 'service-client-mtls' } }) as never)).rejects.toMatchObject({ name: 'BadRequestException' });
+    expect(resolver.resolvePermissions).not.toHaveBeenCalled(); expect(resolver.resolveAllowedCameraIds).not.toHaveBeenCalled();
+  });
+
+  it.each([
     ['/api/topology/measurement-frames/v2/capture-challenge', { registryId: 'camera-a' }],
     ['/ingest-api/api/topology/measurement-frames/v2/assigned/fresh', { frame: { registryId: 'camera-a' } }],
   ])('requires current machine permission and exact camera for capture path %s', async (path, body) => {
@@ -167,13 +205,14 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
     const permissionsResolver = {
       resolvePermissions: jest.fn().mockResolvedValue(['alerts.ingest.write']),
-      resolveAllowedCameraIds: jest.fn(),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['canonical-camera']),
     };
     const guard = new InternalOrServiceClientMediaIngestGuard(
       permissionsResolver as never,
     );
     const request: Record<string, unknown> = {
       path: '/api/media/alerts/upload-url',
+      body: { camera: { id: 'canonical-camera' } },
       headers: {},
       user: {
         sub: 'ai-alert-worker',
@@ -194,7 +233,7 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
       'tenant-a',
       'client',
       'ai-alert-worker',
-      undefined,
+      { cameraId: 'canonical-camera' }, undefined, { operation: 'mutation' },
     );
   });
 
@@ -204,13 +243,14 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
       resolvePermissions: jest
         .fn()
         .mockResolvedValue(['recordings.ingest.write']),
-      resolveAllowedCameraIds: jest.fn(),
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue(['canonical-camera']),
     };
     const guard = new InternalOrServiceClientMediaIngestGuard(
       permissionsResolver as never,
     );
     const request: Record<string, unknown> = {
       path: '/api/media/recordings/upload-url',
+      body: { camera: { id: 'canonical-camera' } },
       headers: {},
       user: {
         sub: 'ai-recording-worker',
@@ -231,7 +271,7 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
       'tenant-a',
       'client',
       'ai-recording-worker',
-      undefined,
+      { cameraId: 'canonical-camera' }, undefined, { operation: 'mutation' },
     );
   });
 
@@ -246,6 +286,7 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
     );
     const request: Record<string, unknown> = {
       path: '/api/media/recordings/upload-url',
+      body: { camera: { id: 'canonical-camera' } },
       headers: {},
       user: {
         sub: 'ai-alert-worker',

@@ -149,6 +149,9 @@ const MTLS_SERVICE_CLIENT_PATHS = [
   '/api/forensics/evidence/upload-url',
   '/api/forensics/evidence/upload-complete',
 ];
+const FRESH_MEDIA_CAPTURE_PATHS = new Set([
+  '/api/media/alerts', '/api/media/alerts/upload-url', '/api/media/recordings', '/api/media/recordings/upload-url',
+]);
 
 @Injectable()
 export class OidcGuard implements CanActivate {
@@ -279,7 +282,8 @@ export class OidcGuard implements CanActivate {
     }
 
     if (this.isMtlsServiceClientPath(path, req.headers)) {
-      if (path === '/api/topology/crossing-observations/v1' && !this.certificateStatus) {
+      const freshMediaCapture = FRESH_MEDIA_CAPTURE_PATHS.has(path.toLowerCase().replace(/\/+$/, ''));
+      if ((path === '/api/topology/crossing-observations/v1' || freshMediaCapture) && !this.certificateStatus) {
         throw new UnauthorizedException('Current service client certificate status is required');
       }
       const identity = resolveServiceClientMtlsIdentity(req.headers);
@@ -315,7 +319,7 @@ export class OidcGuard implements CanActivate {
           tenantId,
           clientId,
           identity.fingerprint,
-          path === '/api/live/ai-sessions' ||
+          freshMediaCapture || path === '/api/live/ai-sessions' ||
             path.startsWith('/api/live/ai-sessions/'),
         )) ?? [];
       req.user = {
