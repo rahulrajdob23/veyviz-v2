@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RecordingUploadRequestSchema, RecordingUploadMediaSchema, RecordingLegacyUploadMediaSchema, RecordingIngestUploadMediaSchema, RecordingUploadGrantReplySchema } from '../dist/recording-upload-grant.js';
+import { RecordingUploadRequestSchema, RecordingUploadMediaSchema, RecordingLegacyUploadMediaSchema, RecordingIngestUploadMediaSchema, RecordingUploadGrantReplySchema,
+  RecordingNativeUploadSessionSchema, RecordingNativeUploadCompletionSchema, RecordingNativeUploadAbortSchema } from '../dist/recording-upload-grant.js';
 
 const id = '00000000-0000-4000-8000-000000000001';
 const md5 = 'AAAAAAAAAAAAAAAAAAAAAA==';
@@ -43,4 +44,30 @@ test('signed-upload replies preserve explicit PUT headers and ingest identity wi
   assert.deepEqual(RecordingUploadGrantReplySchema.parse(reply), reply);
   assert.equal(RecordingUploadGrantReplySchema.safeParse({ ...reply, method: 'POST' }).success, false);
   assert.equal(RecordingUploadGrantReplySchema.safeParse({ ...reply, secretAccessKey: 'never' }).success, false);
+});
+
+test('private native descriptors require exact protocol/session identity and never retain a GCS resumable URI', () => {
+  const session = { version: 1, protocol: 's3-multipart-single-v1', bindingHash: `sha256:${'a'.repeat(64)}`, sessionHash: `sha256:${'b'.repeat(64)}`, targetHash: `sha256:${'c'.repeat(64)}`, nonce: id, uploadId: 'private-s3-upload-id' };
+  assert.deepEqual(RecordingNativeUploadSessionSchema.parse(session), session);
+  assert.equal(RecordingNativeUploadSessionSchema.safeParse({ ...session, uploadId: undefined }).success, false);
+  const gcs = { ...session, protocol: 'gcs-resumable-v1' }; delete gcs.uploadId;
+  assert.deepEqual(RecordingNativeUploadSessionSchema.parse(gcs), gcs);
+  for (const patch of [{ uploadId: 'not-gcs' }, { uri: 'https://upload.invalid/bearer-session' }, { uploadUrl: 'https://upload.invalid' }, { extra: true }, { sessionHash: 'not-a-sha256' }, { nonce: 'reusable' }]) {
+    assert.equal(RecordingNativeUploadSessionSchema.safeParse({ ...gcs, ...patch }).success, false);
+  }
+});
+
+test('native completion and abort require explicit terminal outcomes with bounded native byte facts', () => {
+  const completion = { nativeWriteSettled: true, protocol: 's3-multipart-single-v1', bindingHash: `sha256:${'a'.repeat(64)}`, sessionHash: `sha256:${'b'.repeat(64)}`,
+    sizeBytes: 42, contentType: 'video/mp4', md5Base64: md5, version: '17', timeCreated: '2026-11-08T02:00:00.000Z' };
+  assert.deepEqual(RecordingNativeUploadCompletionSchema.parse(completion), completion);
+  for (const patch of [{ nativeWriteSettled: false }, { protocol: 'signed-put-v1' }, { sessionHash: 'unbound' }, { version: '' }, { sizeBytes: 536870913 }, { uri: 'https://upload.invalid' }]) {
+    assert.equal(RecordingNativeUploadCompletionSchema.safeParse({ ...completion, ...patch }).success, false);
+  }
+  const abort = { nativeWriteSettled: true, protocol: completion.protocol, bindingHash: completion.bindingHash, sessionHash: completion.sessionHash, outcome: 'aborted' };
+  assert.deepEqual(RecordingNativeUploadAbortSchema.parse(abort), abort);
+  assert.equal(RecordingNativeUploadAbortSchema.safeParse({ ...abort, completion }).success, false);
+  assert.equal(RecordingNativeUploadAbortSchema.safeParse({ ...abort, outcome: 'completed' }).success, false);
+  assert.equal(RecordingNativeUploadAbortSchema.safeParse({ ...abort, outcome: 'completed', completion }).success, true);
+  assert.equal(RecordingNativeUploadAbortSchema.safeParse({ ...abort, nativeWriteSettled: false }).success, false);
 });

@@ -10,6 +10,8 @@ const request = () => RecordingUploadRequestSchema.parse({ recordingId: 'recordi
 const ingest = (): RecordingIngestInput => ({ recordingId: 'recording', camera: { id: 'camera' }, site: { id: 'site' }, floor: { id: 'floor' }, zone: { id: 'zone' },
   time: { start: now - 60000, end: now - 1000 }, media: { uploadGrantId: id, sizeBytes: 42, durationSeconds: 59 } });
 const object = (): StoredRecordingObject => ({ tenantId: 'tenant', cameraId: 'camera', provider: 's3', bindingId: 'binding', bindingRevision: 'r1', objectKey: 'tenants/tenant/recordings/camera/recording/opaque/clip.mp4' });
+const nativeDescriptor = (bindingHash: string) => ({ version: 1 as const, protocol: 's3-multipart-single-v1' as const, bindingHash,
+  sessionHash: `sha256:${'a'.repeat(64)}`, targetHash: `sha256:${'b'.repeat(64)}`, nonce: id, uploadId: 'private-native-upload-id' });
 function fixture() {
   const row: RecordingUploadGrantEntity = { id, tenantId: 'tenant', cameraId: 'camera', siteId: 'site', recordingId: 'recording', purpose: 'recording-capture',
     object: object(), createOnly: true, sizeBytes: 42, contentType: 'video/mp4', md5Base64: md5, mode: 'verified',
@@ -26,6 +28,7 @@ function fixture() {
   const storage = {
     resolveUploadObjectReference: jest.fn((input: { tenantId: string; cameraId: string; objectKey: string }) => ({ ...object(), ...input })),
     createStoredObjectUpload: jest.fn(async (_reference: StoredRecordingObject, input: { expiresAt: number }) => ({ url: 'https://upload.invalid/opaque', method: 'PUT', headers: { 'Content-Type': 'video/mp4', 'Content-MD5': md5 }, exp: input.expiresAt })),
+    createNativeUploadSession: jest.fn(async (_reference: StoredRecordingObject, input: { expiresAt: number; bindingHash: string }) => ({ url: 'https://upload.invalid/one-shot', method: 'PUT', headers: { 'Content-Type': 'video/mp4', 'Content-MD5': md5 }, exp: input.expiresAt, session: nativeDescriptor(input.bindingHash) })),
     createLegacyStoredObjectUpload: jest.fn(async (_reference: StoredRecordingObject, input: { expiresAt: number }) => ({ url: 'https://upload.invalid/legacy', method: 'PUT', headers: { 'Content-Type': 'video/mp4' }, exp: input.expiresAt })),
     inspectStoredObjectUpload: jest.fn(async (_reference: StoredRecordingObject) => ({ sizeBytes: 42, contentType: 'video/mp4', md5Base64: md5, version: '17', timeCreated: new Date(now - 5000).toISOString() })),
     inspectStoredObjectRetention: jest.fn(async () => ({ state: 'clear' })), deleteStoredObject: jest.fn(async () => undefined),
@@ -42,17 +45,21 @@ beforeEach(() => { jest.spyOn(Date, 'now').mockReturnValue(now); delete process.
 afterEach(() => { jest.restoreAllMocks(); if (originalBinding === undefined) delete process.env.RECORDING_MEDIA_UPLOAD_BINDING_ID; else process.env.RECORDING_MEDIA_UPLOAD_BINDING_ID = originalBinding;
   if (originalRevision === undefined) delete process.env.RECORDING_MEDIA_UPLOAD_BINDING_REVISION; else process.env.RECORDING_MEDIA_UPLOAD_BINDING_REVISION = originalRevision; });
 
-it('reserves the owner-selected binding before signing exact bytes/type/hash and expiry', async () => {
+it('reserves initialization before the native provider call and persists its descriptor before exposing the URL', async () => {
   const f = fixture(); process.env.RECORDING_MEDIA_UPLOAD_BINDING_ID = 'binding'; process.env.RECORDING_MEDIA_UPLOAD_BINDING_REVISION = 'r1';
   const reply = await f.service.issue('tenant', 'camera', 'site', request());
   expect(f.storage.resolveUploadObjectReference).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant', cameraId: 'camera', bindingId: 'binding', bindingRevision: 'r1' }));
   const [rows, options] = f.grants.create.mock.calls[0] as unknown as [RecordingUploadGrantEntity[], { session: unknown }];
-  expect(rows[0]).toMatchObject({ tenantId: 'tenant', cameraId: 'camera', siteId: 'site', purpose: 'recording-capture', status: 'reserved', createOnly: true, mode: 'verified', sizeBytes: 42, md5Base64: md5 });
+  expect(rows[0]).toMatchObject({ tenantId: 'tenant', cameraId: 'camera', siteId: 'site', purpose: 'recording-capture', status: 'reserved', createOnly: true, mode: 'verified', sizeBytes: 42, md5Base64: md5, nativeSession: { state: 'initializing', protocol: 's3-multipart-single-v1' } });
   expect(options.session).toBe(f.session);
   expect(rows[0].object.objectKey).toBe(`tenants/tenant/recordings/camera/recording/${reply.uploadGrantId}/clip.mp4`);
-  expect(f.storage.createStoredObjectUpload).toHaveBeenCalledWith(rows[0].object, { expectedContentType: 'video/mp4', expectedSizeBytes: 42, md5Base64: md5, expiresAt: now + 60000 });
-  expect(f.grants.create.mock.invocationCallOrder[0]).toBeLessThan(f.storage.createStoredObjectUpload.mock.invocationCallOrder[0]);
+  expect(f.storage.createNativeUploadSession).toHaveBeenCalledWith(rows[0].object, { expectedContentType: 'video/mp4', expectedSizeBytes: 42, md5Base64: md5, expiresAt: now + 60000, bindingHash: rows[0].nativeSession!.bindingHash });
+  expect(f.grants.create.mock.invocationCallOrder[0]).toBeLessThan(f.storage.createNativeUploadSession.mock.invocationCallOrder[0]);
+  expect(f.storage.createNativeUploadSession.mock.invocationCallOrder[0]).toBeLessThan(f.grants.updateOne.mock.invocationCallOrder[0]);
+  expect(f.grants.updateOne).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant', id: reply.uploadGrantId, 'nativeSession.state': 'initializing' }),
+    { $set: { nativeSession: expect.objectContaining({ state: 'issued', descriptor: nativeDescriptor(rows[0].nativeSession!.bindingHash) }) } }, { session: f.session });
   expect(reply.recordingMedia).toEqual({ uploadGrantId: reply.uploadGrantId });
+  expect(reply).not.toHaveProperty('session'); expect(reply).not.toHaveProperty('nativeSession'); expect(f.storage.createStoredObjectUpload).not.toHaveBeenCalled();
 });
 
 it('denies partial owner binding configuration and exhausted tenant admission before issuing a capability', async () => {
@@ -61,14 +68,14 @@ it('denies partial owner binding configuration and exhausted tenant admission be
   delete process.env.RECORDING_MEDIA_UPLOAD_BINDING_ID;
   f.grants.countDocuments.mockImplementation(() => f.query(() => 32));
   await expect(f.service.issue('tenant', 'camera', 'site', request())).rejects.toBeInstanceOf(ServiceUnavailableException);
-  expect(f.grants.create).not.toHaveBeenCalled(); expect(f.storage.createStoredObjectUpload).not.toHaveBeenCalled();
+  expect(f.grants.create).not.toHaveBeenCalled(); expect(f.storage.createNativeUploadSession).not.toHaveBeenCalled();
 });
 
 it('retains the reservation if signing fails or attempts to extend the reserved expiry', async () => {
-  const f = fixture(); f.storage.createStoredObjectUpload.mockRejectedValueOnce(new Error('provider unavailable'));
+  const f = fixture(); f.storage.createNativeUploadSession.mockRejectedValueOnce(new Error('provider unavailable'));
   await expect(f.service.issue('tenant', 'camera', 'site', request())).rejects.toThrow('provider unavailable');
   expect(f.grants.create).toHaveBeenCalled(); expect(f.grants.deleteOne).not.toHaveBeenCalled();
-  f.storage.createStoredObjectUpload.mockImplementationOnce(async () => ({ url: 'https://upload.invalid', method: 'PUT', headers: { 'Content-Type': 'video/mp4', 'Content-MD5': md5 }, exp: now + 61000 }));
+  f.storage.createNativeUploadSession.mockImplementationOnce(async (_reference, input) => ({ url: 'https://upload.invalid', method: 'PUT', headers: { 'Content-Type': 'video/mp4', 'Content-MD5': md5 }, exp: now + 61000, session: nativeDescriptor(input.bindingHash) }));
   await expect(f.service.issue('tenant', 'camera', 'site', request())).rejects.toBeInstanceOf(ConflictException);
 });
 
@@ -204,7 +211,8 @@ it.each([{ cameraId: 'other-camera' }, { recordingId: 'other-recording' }, { sit
 
 it('checks outstanding legacy site capabilities even if no durable grant can match', async () => {
   const f = fixture(); f.writes.hasOutstandingUploadCapability.mockResolvedValue(true);
+  f.grants.findOne.mockImplementation(() => f.query(() => null));
   await expect(f.service.assertSourceDeleteAllowed({ tenantId: 'tenant', cameraId: 'camera', recordingId: 'recording', siteId: 'site', reference: { ...object(), version: '17' } }, now))
     .rejects.toMatchObject({ code: 'RECORDING_UPLOAD_CAPABILITY_PENDING' });
-  expect(f.grants.findOne).not.toHaveBeenCalled();
+  expect(f.grants.findOne).toHaveBeenCalledWith({ tenantId: 'tenant', 'object.objectKey': object().objectKey });
 });
