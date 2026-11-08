@@ -768,6 +768,7 @@ export class DashboardStatsSubscriptions
             if (
               event.epoch !== this.epoch ||
               (event.section !== 'areas' &&
+                event.section !== 'area-history' &&
                 event.section !== 'site-estimate-history')
             )
               continue;
@@ -780,9 +781,9 @@ export class DashboardStatsSubscriptions
               sub.cursorId = id;
               for (const section of sub.scope.sections) {
                 if (
-                  event.section === 'site-estimate-history'
-                    ? section !== 'site-estimate-history'
-                    : section === 'site-estimate-history'
+                  event.section === 'areas'
+                    ? section === 'site-estimate-history'
+                    : section !== event.section
                 )
                   continue;
                 if (

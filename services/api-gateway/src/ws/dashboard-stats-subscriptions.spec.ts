@@ -1118,6 +1118,50 @@ describe('dashboard stats scope', () => {
       return { service, state, authorize, replies, send, makeSub, frames };
     }
 
+    it('routes Redis area history notices only to authorized history reads and keeps legacy area invalidation', async () => {
+      process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
+      const f = await fixture();
+      const state = f.state as typeof f.state & { running: boolean; readLoop: () => Promise<void>; redis: object };
+      const allowed = f.makeSub('areas', { sections: ['areas', 'area-history'] });
+      const cameraDenied = f.makeSub('area-history', { camerasBySection: { areas: [], 'area-history': ['camera-b'], 'site-estimate-history': [] } });
+      const siteDenied = f.makeSub('area-history', { siteId: 'site-b' });
+      const tenantDenied = f.makeSub('area-history', {}, { tenantId: 'tenant-b' });
+      const noHistory = f.makeSub('areas');
+      const record = (id: string, section: string, cameraId = 'camera-a'): [string, string[]] => [id, [
+        'epoch', 'epoch-a', 'tenantId', 'tenant-a', 'siteId', 'site-a',
+        'cameraId', cameraId, 'section', section, 'changeId', id,
+      ]];
+      const runBatch = async (entries: [string, string[]][]) => {
+        Object.assign(state, {
+          running: true, ready: true,
+          redis: {
+            status: 'ready', get: jest.fn().mockResolvedValue('epoch-a'),
+            xrange: jest.fn().mockResolvedValue([]), disconnect: jest.fn(),
+            xread: jest.fn(async () => { state.running = false; return [['stream', entries]]; }),
+          },
+        });
+        await state.readLoop();
+      };
+      try {
+        await runBatch([record('123-1', 'area-history'), record('123-2', 'area-history', '*')]);
+        await tick();
+        expect(f.send).toHaveBeenCalledTimes(1);
+        expect(f.send.mock.calls[0][0]).toEqual({ cmd: 'analytics.dashboard.areas.history' });
+        f.replies[0].next(historyResult);
+        await allowed.chain;
+        expect(f.frames(allowed).filter((frame) => frame.kind === 'section.replace').map((frame) => frame.section)).toEqual(['area-history']);
+        for (const denied of [cameraDenied, siteDenied, tenantDenied, noHistory]) {
+          expect(denied.pending.size).toBe(0);
+          expect(f.frames(denied)).toEqual([]);
+        }
+
+        // Bootstrap holds the legacy invalidations in pending without issuing owner reads.
+        for (const sub of f.state.subscriptions) sub.bootstrapping = true;
+        await runBatch([record('123-3', 'areas')]);
+        expect([...allowed.pending]).toEqual(['areas', 'area-history']);
+      } finally { await f.service.onModuleDestroy(); }
+    });
+
     it('shares twenty identical session reads, isolates two scopes, and retains no settled result', async () => {
       process.env.WS_TICKET_SECRET = 'test-only-dashboard-stats-secret';
       const f = await fixture();
