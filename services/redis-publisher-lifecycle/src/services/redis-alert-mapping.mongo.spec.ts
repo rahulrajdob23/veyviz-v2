@@ -2,6 +2,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {createConnection,type Connection,type Model} from 'mongoose';
 import {RedisPublisherAccessEntity,RedisPublisherAccessSchema} from '../models/redis-publisher-access.model';
 import {RedisPublisherAccessService} from './redis-publisher-access.service';
+import {RedisAlertPublisherCreateBodyV1Schema} from '@veyviz/shared/dist/domain/redis-publisher-input';
 
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
 const dbName=`veyviz_i4_mapping_${randomUUID().replace(/-/g,'')}`;
@@ -82,5 +83,21 @@ const source=()=>({tenantId:tenant,publisherId:publisher,displayName:'Broker',st
     await model.collection.updateOne({tenantId:tenant,publisherId:publisher},{$set:{alertAssociation:{version:1,associationId:'bad'}}});
     const malformed=await businessRows();await expect(attach()).rejects.toThrow();expect(await businessRows()).toEqual(malformed);
     expect(await model.countDocuments({})).toBe(1);
+  });
+  it('preserves measurement-only create and resolve without invoking alert authorization',async()=>{
+    const result=await service.create(tenant,{publisherId:'measurement',displayName:'Measurement',allowedStreams:['analytics:measurements:v2'],measurementServiceClientId:'client-a'},'admin');
+    const issued=result.data.publisher,stored=await model.findOne({tenantId:tenant,publisherId:'measurement'}).lean();
+    expect(stored?.measurementAssociation).toMatchObject({serviceClientId:'client-a',producerGeneration:issued.producerGeneration});
+    expect(stored?.alertAssociation).toBeUndefined();expect(human.authorize).not.toHaveBeenCalled();
+    const route=await service.resolveMeasurementRoute({tenantId:tenant,publisherId:'measurement',producerGeneration:issued.producerGeneration,
+      sourceStreamKey:`tenant:${tenant}:publisher:${issued.username}:analytics:measurements:v2`,sourceMessageId:'1-0'});
+    expect(route.data).toMatchObject({tenantId:tenant,publisherId:'client-a',brokerPublisherId:'measurement'});
+    await attach();expect((await model.findOne({tenantId:tenant,publisherId:publisher}).lean())?.measurementAssociation).toBeUndefined();
+    const dual={publisherId:'dual',displayName:'Dual',allowedStreams:['analytics:stream','analytics:measurements:v2'],
+      measurementServiceClientId:'client-a',alertServiceClientId:'client-b'};
+    await service.create(tenant,dual,'admin','fixture',hash(RedisAlertPublisherCreateBodyV1Schema.parse(dual)));
+    const both=await model.findOne({tenantId:tenant,publisherId:'dual'}).lean();
+    expect(both?.measurementAssociation?.serviceClientId).toBe('client-a');expect(both?.alertAssociation?.serviceClientId).toBe('client-b');
+    expect(human.authorize).toHaveBeenCalledTimes(2);
   });
 });
