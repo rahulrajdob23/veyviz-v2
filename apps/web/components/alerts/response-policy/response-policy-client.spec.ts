@@ -156,3 +156,21 @@ it('accepts the owner runtime capability without granting access or allowing eff
  fetch.mockResolvedValueOnce(response({data:{...preview,externalEffects:1},runtimeAvailable:true}));await expect(previewPolicyWithoutEvents('scope',policy,123)).rejects.toThrow();
  fetch.mockResolvedValueOnce(response({data:policy,runtimeAvailable:'true'}));await expect(readPolicy('scope',policy.policyId)).rejects.toThrow();
 });
+
+
+it('accepts only explicitly advertised version capabilities and preserves V2 payloads', async () => {
+  const v2 = { ...policy, schemaVersion: 'responsePolicyV2', selectors: [{ id: 's', kind: 'alert_type', sourceId: 'custom', sourceRevision: 'a'.repeat(64), domainClass: 'operational', registryIds: ['camera'] }],
+    stages: [{ id: 'stage', severity: 'high', requires: [], condition: { kind: 'expression', version: 2, root: { kind: 'occurrence', selectorId: 's' } }, routeRefs: [] }] };
+  const { windowMs: _windowMs, ...v2Policy } = v2;
+  const caps = ['responsePolicyV1', 'responsePolicyV2'];
+  fetch.mockResolvedValueOnce(response({ data: { policies: [v2Policy], nextCursor: '' }, runtimeAvailable: false, supportedPolicySchemas: caps }))
+    .mockResolvedValueOnce(response({ data: v2Policy, runtimeAvailable: false, supportedPolicySchemas: caps }));
+  expect((await listPolicies('scope')).data.policies).toEqual([v2Policy]);
+  expect((await readPolicy('scope', policy.policyId)).supportedPolicySchemas).toEqual(caps);
+  fetch.mockResolvedValueOnce(response({ data: policy, runtimeAvailable: false }));
+  expect((await readPolicy('scope', policy.policyId)).supportedPolicySchemas).toBeUndefined();
+  for (const invalid of [[], ['responsePolicyV2', 'responsePolicyV2'], ['responsePolicyV3']]) {
+    fetch.mockResolvedValueOnce(response({ data: policy, runtimeAvailable: false, supportedPolicySchemas: invalid }));
+    await expect(readPolicy('scope', policy.policyId)).rejects.toThrow();
+  }
+});

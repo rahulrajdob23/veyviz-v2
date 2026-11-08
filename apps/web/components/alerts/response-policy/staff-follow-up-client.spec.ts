@@ -22,3 +22,12 @@ it('opts into a current pair decision without changing legacy requests',async()=
   await expect(readStaffFollowUpChoices('scope',{} as never,undefined,undefined,undefined,true)).resolves.toMatchObject({selectionValid:true});
   expect(JSON.parse(String(fetch.mock.calls[fetch.mock.calls.length-1]![2]!.body))).toHaveProperty('validateSelection',true);
 });
+
+
+it('forwards the exact V2 policy to the existing staff owner validation', async () => {
+  const fetch = jest.mocked(authenticatedFetch);
+  const policy = {schemaVersion: 'responsePolicyV2', policyId: 'policy', selectors: [{id: 's', sourceId: 'custom'}]};
+  fetch.mockResolvedValueOnce({ok: true, json: async () => ({items: [], nextCursor: null, principalSearchLimited: false, selectionValid: false})} as Response);
+  await readStaffFollowUpChoices('scope', policy as never, undefined, undefined, undefined, true);
+  expect(JSON.parse(String(fetch.mock.calls[fetch.mock.calls.length - 1]![2]!.body))).toEqual({policy, validateSelection: true});
+});

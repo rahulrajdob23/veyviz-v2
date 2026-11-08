@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useLocale } from 'next-intl';
 import type { ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
+import type { ResponsePolicyV2 } from '@veyviz/contracts/dist/response-policy-v2';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { hasAccess } from '@/lib/access-control';
@@ -54,6 +55,47 @@ export function describeCameraPolicy(catalog: ResponsePolicyCatalog, policy: Res
   return { label: `${drawing.name} · ${policy.stages.map((stage) => `${conditionSummary(stage.condition)} ${stage.severity}`).join(', ')}`,
     choices: { locations: [{ id: 'selected', label: drawing.name, location: policy.location }], sources:[...sources,...ledger.map(selector=>({id:selector.sourceId,label:`${selector.sourceId.endsWith('acceptance')?'Missed acceptance':'Missed attendance'} · ${catalog.camera.name}`,kind:'ledger_overdue' as const,domainClass:'operational' as const,ledgerRegistryIds:selector.registryIds}))],
       cameras: [{ id: catalog.camera.registryId, label: catalog.camera.name }], routes: [] } };
+}
+
+function catalogUnavailableReason(enabled: boolean, reason?: string) {
+  if (!enabled || reason === 'alert_type_disabled') return 'This alert type is disabled.';
+  if (reason === 'alert_type_schedule_unavailable') return 'The alert type schedule is unavailable.';
+  if (reason === 'generic_event_receiver_unavailable') return 'Events from this alert type are not available for response policies yet.';
+  return reason ? 'This alert type is currently unavailable.' : undefined;
+}
+
+export function describeCameraV2Policy(catalog: ResponsePolicyCatalog, policy: ResponsePolicyV2) {
+  if (policy.location.siteId !== catalog.camera.siteId || policy.location.kind !== 'drawing') return null;
+  const drawings = catalog.drawings.filter(item => item.geometryId === policy.location.id && item.geometryRevisionId === policy.location.revision);
+  if (drawings.length !== 1 || policy.selectors.some(selector => selector.registryIds.length !== 1 || selector.registryIds[0] !== catalog.camera.registryId)) return null;
+  const sources = (catalog.catalogAlertTypesAvailable ? catalog.catalogAlertTypes ?? [] : []).map(item => ({
+    id: item.sourceId, label: item.name, kind: item.kind, domainClass: item.domainClass, sourceRevision: item.sourceRevision,
+    registryIds: item.registryIds, available: item.enabled && item.providerAvailable,
+    reason: catalogUnavailableReason(item.enabled, item.unavailableReason),
+  }));
+  return { label: drawings[0].name, sources, cameras: [{ id: catalog.camera.registryId, label: catalog.camera.name }] };
+}
+
+export function describeNamedV2Policy(snapshot: VerifiedPolicyLocationChoice, policy: ResponsePolicyV2) {
+  const {location, catalogs} = snapshot;
+  if (!location.enabled || policy.tenantId !== location.tenantId || policy.location.kind !== 'named_location' ||
+    policy.location.id !== location.locationId || policy.location.siteId !== location.siteId || policy.location.revision !== location.revisionId) return null;
+  const ids = [...new Set(location.members.map(member => member.registryId))];
+  if (!ids.length || ids.length !== catalogs.length || new Set(catalogs.map(item => item.camera.registryId)).size !== catalogs.length ||
+    catalogs.some(item => item.camera.siteId !== location.siteId || !ids.includes(item.camera.registryId)) ||
+    policy.selectors.some(selector => selector.registryIds.some(id => !ids.includes(id)))) return null;
+  for (const member of location.members) {
+    const catalog = catalogs.find(item => item.camera.registryId === member.registryId);
+    const drawings = catalog?.drawings.filter(item => item.geometryId === member.geometryId) ?? [];
+    if (drawings.length !== 1 || drawings[0].geometryRevisionId !== member.geometryRevisionId || drawings[0].geometryHash !== member.geometryHash || drawings[0].calibrationVersion !== member.calibrationVersion) return null;
+  }
+  // Keep each owner-projected camera binding intact; ambiguous repeated types remain unavailable to the editor.
+  const sources = catalogs.flatMap(catalog => (catalog.catalogAlertTypesAvailable ? catalog.catalogAlertTypes ?? [] : []).map(item => ({
+    id: item.sourceId, label: item.name, kind: item.kind, domainClass: item.domainClass, sourceRevision: item.sourceRevision,
+    registryIds: item.registryIds, available: item.enabled && item.providerAvailable,
+    reason: catalogUnavailableReason(item.enabled, item.unavailableReason),
+  })));
+  return {label: location.name, sources, cameras: catalogs.map(item => ({id: item.camera.registryId, label: item.camera.name}))};
 }
 
 export function classifiedDraftChoices(catalog: ResponsePolicyCatalog) {
@@ -123,10 +165,13 @@ function CameraCatalog({ scope, tenantId, registryId, allowed, canEdit,canManage
     {available&&tenantId&&(canEdit||references.length>0)&&<ResponsePolicyLocationChoices key={namedKey} scope={scope} tenantId={tenantId} siteId={available.camera.siteId}
       anchorCatalog={available} authority={namedKey} canEdit={canEdit} references={references} onSelection={selectNamed}/>}
     {available&&tenantId&&canManageSources&&<ResponsePolicySourceConfiguration key={JSON.stringify([version,verifiedNamed?.location.revisionId])} scope={scope} tenantId={tenantId} catalog={available} named={verifiedNamed} authority={version} onSaved={()=>setRetry(value=>value+1)}/>}
-    <ResponsePolicyWorkspace key={JSON.stringify([scope, registryId, tenantId, version, available])} enabled={allowed}
+    <ResponsePolicyWorkspace key={JSON.stringify([scope, registryId, tenantId, version, available])} enabled={allowed} sourceAuthority={JSON.stringify([version, available, verifiedNamed])}
       routeConfiguration
       onPolicyLocations={policyLocations} selectedLocation={verifiedNamed?{kind:'named_location',id:verifiedNamed.location.locationId,siteId:verifiedNamed.location.siteId,revision:verifiedNamed.location.revisionId}:undefined}
-      tenantId={tenantId} createChoices={createChoices} describePolicy={(policy) => available ? policy.location.kind==='named_location'?
+      tenantId={tenantId} createChoices={createChoices}
+      createV2Choices={[...(drawingAvailable?.drawings.map(drawing => ({label: drawing.name, location: {kind: 'drawing' as const, id: drawing.geometryId, siteId: drawingAvailable.camera.siteId, revision: drawing.geometryRevisionId}})) ?? []), ...(verifiedNamed ? [{label: verifiedNamed.location.name, location: {kind: 'named_location' as const, id: verifiedNamed.location.locationId, siteId: verifiedNamed.location.siteId, revision: verifiedNamed.location.revisionId}}] : [])]}
+      describeV2Policy={policy => policy.location.kind === 'named_location' ? verifiedNamed ? describeNamedV2Policy(verifiedNamed, policy) : null : drawingAvailable ? describeCameraV2Policy(drawingAvailable, policy) : null}
+      describePolicy={(policy) => available ? policy.location.kind==='named_location'?
         verifiedNamed?describeNamedLocationPolicy(verifiedNamed,policy):null:describeCameraPolicy(drawingAvailable!, policy) : null} />
   </>;
 }

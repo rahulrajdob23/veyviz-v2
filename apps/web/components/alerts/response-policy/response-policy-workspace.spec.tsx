@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { TextEncoder } from 'node:util';
 import type { ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
 import { ResponsePolicyWorkspace } from './response-policy-workspace';
-import { classifiedDraftChoices, describeCameraPolicy } from './response-policy-camera-workspace';
+import { classifiedDraftChoices, describeCameraPolicy, describeCameraV2Policy } from './response-policy-camera-workspace';
 import { listPolicies, PolicyRequestError, previewPolicyWithoutEvents, previewHypotheticalOccurrence, previewHypotheticalOccurrences, readPolicy, savePolicy } from './response-policy-client';
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
@@ -30,7 +30,7 @@ it('creates the first draft from an explicitly chosen classified source and retr
   Object.defineProperty(globalThis.crypto, 'randomUUID', { value: jest.fn(() => `id-${++nextId}`), configurable: true });
   jest.mocked(listPolicies).mockResolvedValue({ data: { policies: [], nextCursor: '' }, runtimeAvailable: false });
   let submitted: ResponsePolicyV1;
-  jest.mocked(savePolicy).mockImplementation(async (_scope, draft) => { submitted = draft; if (jest.mocked(savePolicy).mock.calls.length === 1) throw new Error('lost acknowledgement'); return { data: { hash: 'hash', revision: 1 }, runtimeAvailable: false }; });
+  jest.mocked(savePolicy).mockImplementation(async (_scope, draft) => { if (draft.schemaVersion !== 'responsePolicyV1') throw new Error('Unexpected policy version'); submitted = draft; if (jest.mocked(savePolicy).mock.calls.length === 1) throw new Error('lost acknowledgement'); return { data: { hash: 'hash', revision: 1 }, runtimeAvailable: false }; });
   jest.mocked(readPolicy).mockImplementation(async () => ({ data: submitted, runtimeAvailable: false }));
   const catalog = { camera: { registryId: 'camera', siteId: 'site', name: 'Entrance' }, drawings: [{ geometryId: 'drawing',
     geometryRevisionId: 'geometry-rev',geometryHash:'owner-geometry-hash', calibrationVersion: 4, name: 'Entrance drawing', rules: [{ ruleId: 'rule', ruleRevisionId: 'rev', name: 'Queue',
@@ -618,4 +618,32 @@ it('previews distinct episodes of one authorized source in explicit chronologica
     await act(async () => root.render(<ResponsePolicyWorkspace choices={{ ...available, sources: [] }} policyLabels={[{ id: 'policy', label: 'Queue response' }]} />));
     expect(host.querySelector('[aria-label="Response policy editor"]')).toBeNull(); expect(jest.mocked(previewHypotheticalOccurrences)).toHaveBeenCalledTimes(2);
   } finally { try { await act(async () => root.unmount()); } finally { if (previousUUID) Object.defineProperty(globalThis.crypto, 'randomUUID', previousUUID); else Reflect.deleteProperty(globalThis.crypto, 'randomUUID'); } }
+});
+
+
+it('offers a V2 draft only when the owner advertises V2 support', async () => {
+  jest.clearAllMocks(); permissions = ['alerts.response_policies.read', 'alerts.response_policies.configure'];
+  const location = {kind: 'drawing' as const, id: 'drawing', siteId: 'site', revision: 'rev'};
+  const host = document.createElement('div'), root = createRoot(host);
+  jest.mocked(listPolicies).mockResolvedValueOnce({data: {policies: [], nextCursor: ''}, runtimeAvailable: false});
+  await act(async () => root.render(<ResponsePolicyWorkspace tenantId="tenant" createV2Choices={[{label: 'Drawing', location}]} />));
+  expect(host.textContent).not.toContain('Create custom draft');
+  await act(async () => root.unmount());
+  const nextHost = document.createElement('div'), nextRoot = createRoot(nextHost);
+  jest.mocked(listPolicies).mockResolvedValueOnce({data: {policies: [], nextCursor: ''}, runtimeAvailable: false, supportedPolicySchemas: ['responsePolicyV1', 'responsePolicyV2']});
+  await act(async () => nextRoot.render(<ResponsePolicyWorkspace tenantId="tenant" createV2Choices={[{label: 'Drawing', location}]} />));
+  expect(nextHost.textContent).toContain('Create custom draft');
+  await act(async () => nextRoot.unmount());
+});
+
+it('maps only the authorized current camera and owner catalog types to V2 choices', () => {
+  const catalog = {camera: {registryId: 'camera', name: 'Entrance', siteId: 'site'}, drawings: [{geometryId: 'drawing', geometryRevisionId: 'rev', geometryHash: 'hash', calibrationVersion: 1, name: 'Drawing', rules: []}],
+    catalogAlertTypesAvailable: true, catalogAlertTypes: [{kind: 'alert_type' as const, sourceId: 'custom-a', sourceRevision: 'a'.repeat(64), name: 'Custom A', domainClass: 'operational' as const, siteId: 'site', registryIds: ['camera'], enabled: true, providerAvailable: false, unavailableReason: 'producer_unavailable'}]};
+  const {windowMs: _windowMs, ...legacy} = policy;
+  const v2 = {...legacy, schemaVersion: 'responsePolicyV2' as const, location: {kind: 'drawing' as const, id: 'drawing', siteId: 'site', revision: 'rev'},
+    selectors: [{id: 's', kind: 'alert_type' as const, sourceId: 'custom-a', sourceRevision: 'a'.repeat(64), domainClass: 'operational' as const, registryIds: ['camera']}],
+    stages: [{id: 'stage', severity: 'high' as const, requires: [], condition: {kind: 'expression' as const, version: 2 as const, root: {kind: 'occurrence' as const, selectorId: 's'}}, routeRefs: []}]};
+  expect(describeCameraV2Policy(catalog, v2)?.sources).toEqual([expect.objectContaining({id: 'custom-a', sourceRevision: 'a'.repeat(64), registryIds: ['camera'], available: false})]);
+  expect(describeCameraV2Policy(catalog, {...v2, selectors: [{...v2.selectors[0], registryIds: ['foreign']}]})).toBeNull();
+  expect(describeCameraV2Policy(catalog, {...v2, location: {...v2.location, revision: 'stale'}})).toBeNull();
 });
