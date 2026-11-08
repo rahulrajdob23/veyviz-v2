@@ -14,7 +14,7 @@ export const DASHBOARD_ANALYTICS_READY = 'dashboard:analytics:relay-ready:v1';
 const TOKEN = 'dashboard:analytics:resume-token:v1';
 const LEASE = 'dashboard:analytics:relay-lease:v1';
 
-const CHECKPOINT = `
+export const CHECKPOINT = `
 if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
 redis.call('XADD', KEYS[2], 'MAXLEN', '~', 100000, '*',
   'epoch', ARGV[2], 'changeId', ARGV[3], 'tenantId', ARGV[4],
