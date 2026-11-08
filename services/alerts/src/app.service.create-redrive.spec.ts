@@ -507,9 +507,13 @@ describe('AppService.create re-drives notification for an already-stored alert',
     const failure=Object.assign(new Error('fixture retry'),{hasErrorLabel:(label:string)=>label==='TransientTransactionError'}),session={withTransaction:jest.fn(async(operation:()=>Promise<unknown>)=>{try{return await operation();}catch(error){if((error as {hasErrorLabel?:(label:string)=>boolean}).hasErrorLabel?.('TransientTransactionError'))return operation();throw error;}})};
     let saved:Array<Record<string,any>>=[],operations:string[]=[],committed=0;const connection={transaction:jest.fn(async(operation:(session:unknown)=>Promise<unknown>)=>session.withTransaction(async()=>{const first=saved.length,start=operations.length;try{const value=await operation(session);committed+=operations.slice(start).filter(value=>value==='insert').length;return value;}catch(error){for(const doc of saved.slice(first))doc.isNew=true;throw error;}}))};
     const f=buildService({findOneResults:[null],connection,camera:{siteId:'site-a'}});saved=f.saveDocuments;operations=f.saveOperations;let counterAttempts=0;f.dailyUpdateOne.mockImplementation(async()=>{if(++counterAttempts===1)throw failure;});
+    const selection={definition:{tenantId:'tenant-a',key:'intrusion',label:'Intrusion',category:'suspicious',defaultSeverity:'high',
+      alertTags:[],thresholds:{},notifications:{email:['taxonomy-today@example.com']}},revision:'b'.repeat(64),context:{cameraId:'cam-1',siteId:'site-a'}};
+    const resolveCatalogSelection=jest.fn().mockResolvedValue(selection);Object.assign(f.alertTypes,{resolveCatalogSelection});
     const source={captureUnlinkedInSession:jest.fn().mockResolvedValue({status:'captured',trigger:{kind:'fixture'}}),process:jest.fn().mockResolvedValue(undefined)};(f.service as any).notificationSourceCapture=source;
     const input={...(dto() as any),...ownerMedia},preflight=await f.service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64)),admission={...preflight,principalType:'client' as const,principalId:'client-a'};
     await expect(f.service.create(input,'tenant-a',undefined,'external',undefined,admission)).resolves.toEqual({id:'alert-1'});expect(counterAttempts).toBe(2);expect(committed).toBe(1);expect(source.captureUnlinkedInSession).toHaveBeenCalledTimes(1);expect(source.process).toHaveBeenCalledTimes(1);expect(f.handleAlert).toHaveBeenCalledTimes(1);
+    expect(resolveCatalogSelection).toHaveBeenCalledTimes(1);expect(resolveCatalogSelection).toHaveBeenCalledWith('tenant-a','intrusion',selection.context);
   });
 
   describe('same-owner late media arrival', () => {
