@@ -32,7 +32,7 @@ const partition=(tenantId:string)=>`i3-source-approval:${policyHash(tenantId)}`;
 const validTypeScope=(scope:AlertTypeEntity['scope'])=>scope===undefined||!!scope&&typeof scope==='object'&&!Array.isArray(scope)&&
   Object.entries(scope).every(([key,value])=>['siteIds','agentIds','floorIds','zoneIds','cameraIds'].includes(key)&&
     Array.isArray(value)&&value.every(item=>ref.safeParse(item).success));
-const typeSemanticRevision=(type:AlertTypeEntity)=>policyHash({id:type.id,key:type.key,category:type.category,description:type.description,
+const typeSemanticRevision=(type:AlertTypeEntity)=>policyHash({id:type.id,key:type.key,category:type.category,
   thresholds:type.thresholds,defaultSeverity:type.defaultSeverity,isDefault:type.isDefault,scope:type.scope,schedule:type.schedule,
   alertTags:type.alertTags,enabled:type.enabled,notifications:type.notifications,policyOwner:type.policyOwner});
 export class ResponsePolicySourceOwner {

@@ -27,7 +27,7 @@ describe('catalog-derived alert type choices',()=>{
   });
   it('preserves semantic identity on display rename and changes it when configuration changes',async()=>{
     const owner=makeOwner(),first=(await owner.catalogTypeChoices(request)).data[0];
-    rows[0]={...rows[0],label:'Renamed',shortName:'short',iconKey:'bell',updatedAt:new Date(),policyRevision:99};
+    rows[0]={...rows[0],label:'Renamed',description:'Updated display description',shortName:'short',iconKey:'bell',updatedAt:new Date(),policyRevision:99};
     const renamed=(await owner.catalogTypeChoices(request)).data[0];expect(renamed.name).toBe('Renamed');expect(renamed.sourceRevision).toBe(first.sourceRevision);
     rows[0]={...rows[0],enabled:false};expect((await owner.catalogTypeChoices(request)).data[0].sourceRevision).not.toBe(first.sourceRevision);
   });
