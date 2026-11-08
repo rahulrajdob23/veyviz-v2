@@ -25,6 +25,7 @@ beforeEach(() => { Object.defineProperty(globalThis.crypto, 'randomUUID', { conf
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
 async function render() { await act(async () => root.render(<IncidentTaskEntry owner="owner-a" incidentId="incident-a" incidentSiteId="site-a" />)); }
 async function click() { await act(async () => { container.querySelector('button')!.click(); await Promise.resolve(); await Promise.resolve(); }); }
+async function status() { await act(async () => { Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Show staff response status')!.click(); for (let i=0;i<8;i++) await Promise.resolve(); }); }
 
 it('opens only the server-confirmed context and reuses its command on retry', async () => {
   fetchMock.mockResolvedValueOnce(response({ available: false })).mockResolvedValueOnce(response({ available: true, eventId: 'event-a' }));
@@ -32,6 +33,43 @@ it('opens only the server-confirmed context and reuses its command on retry', as
   const calls = fetchMock.mock.calls; const first = JSON.parse(String(calls[0][2]?.body)); const second = JSON.parse(String(calls[1][2]?.body));
   expect(first).toEqual({ incidentId: 'incident-a', commandId: expect.any(String) }); expect(second).toEqual(first);
   expect(mockPush).toHaveBeenCalledWith('/operations-ledger?eventId=event-a&siteId=site-a');
+});
+
+it('shows only trusted labels matching the current assignee and backup', async () => {
+  fetchMock.mockResolvedValue(response({ available: true, eventId: 'event-a' }));
+  mockReadEvent.mockResolvedValueOnce({ task: { state: 'assigned', assigneeId: 'private-a', backupId: 'private-b' }, taskLabels: [{ id: 'private-a', label: 'Alice' }, { id: 'private-b', label: 'Blair' }] });
+  mockReadCapabilities.mockResolvedValueOnce({ available: true, actions: [{ action: 'accept', evidenceRefs: {} }] });
+  await render(); await status();
+  expect(container.textContent).toContain('Responsible person: Alice'); expect(container.textContent).toContain('Backup: Blair');
+  expect(container.textContent).toContain('Permitted actions: accept'); expect(container.textContent).not.toContain('private-');
+});
+
+it.each([
+  { taskLabels: undefined },
+  { taskLabels: [{ id: 'other', label: 'Wrong person' }] },
+  { taskLabels: [{ id: 'private-a', label: 'Alice' }, { id: 'private-a', label: 'Other' }] },
+  { taskLabels: [{ id: 'private-a', label: '' }] },
+  { taskLabels: [{ id: 'private-a', label: 'private-a' }] },
+])('keeps unavailable names when labels are missing, mismatched, ambiguous or invalid', async ({ taskLabels }) => {
+  fetchMock.mockResolvedValue(response({ available: true, eventId: 'event-a' }));
+  mockReadEvent.mockResolvedValueOnce({ task: { state: 'assigned', assigneeId: 'private-a', backupId: 'private-b' }, taskLabels });
+  mockReadCapabilities.mockResolvedValueOnce({ available: true, actions: [] });
+  await render(); await status();
+  expect(container.textContent).toContain('Responsible person: Unavailable'); expect(container.textContent).toContain('Backup: Unavailable');
+  expect(container.textContent).not.toContain('private-'); expect(container.textContent).not.toContain('Wrong person'); expect(container.textContent).not.toContain('Alice');
+});
+
+it('does not show names from a denied or stale authority read', async () => {
+  fetchMock.mockResolvedValue(response({ available: true, eventId: 'event-a' }));
+  mockReadEvent.mockRejectedValueOnce(new Error('denied'));
+  mockReadCapabilities.mockResolvedValueOnce({ available: true, actions: [] });
+  await render(); await status(); expect(container.textContent).toContain('Staff response is unavailable.');
+  let finish!: (value: unknown) => void;
+  mockReadEvent.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  mockReadCapabilities.mockResolvedValueOnce({ available: true, actions: [{ action: 'resolve', evidenceRefs: {} }] });
+  await status(); mockScope = 'scope-b'; await render();
+  await act(async () => { finish({ task: { state: 'assigned', assigneeId: 'private-a' }, taskLabels: [{ id: 'private-a', label: 'Old name' }] }); for (let i=0;i<8;i++) await Promise.resolve(); });
+  expect(container.textContent).not.toContain('Old name'); expect(container.textContent).not.toContain('resolve'); expect(container.textContent).not.toContain('private-a');
 });
 it('hides the action on denial or a different site', async () => {
   mockAllowed = false; await render(); expect(container.querySelector('button')).toBeNull();

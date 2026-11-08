@@ -32,7 +32,7 @@ export function IncidentTaskEntry({ incidentId, incidentSiteId, owner }: { incid
   const key = JSON.stringify([authority, lifetime.current.generation]);
   const current = useRef(key); current.current = key;
   const request = useRef<AbortController | null>(null);
-  const [state, setState] = useState<{ key: string; pending?: boolean; error?: boolean; task?: { state: string; actions: string[]; available: boolean } } | null>(null);
+  const [state, setState] = useState<{ key: string; pending?: boolean; error?: boolean; task?: { state: string; assignee?: string; backup?: string; actions: string[]; available: boolean } } | null>(null);
   useEffect(() => () => request.current?.abort(), [key]);
   const visible = state?.key === key ? state : null;
   async function open(showStatus = false) {
@@ -60,7 +60,12 @@ export function IncidentTaskEntry({ incidentId, incidentSiteId, owner }: { incid
         ]);
         if (controller.signal.aborted || current.current !== requestKey) return;
         const state = z.string().trim().min(1).max(100).safeParse(event.task?.state);
+        const ids = [event.task?.assigneeId, event.task?.backupId].filter((id): id is string => typeof id === 'string' && id.length > 0);
+        const labels = z.array(z.object({ id: z.string().min(1).max(200), label: z.string().trim().min(1).max(200) }).strict()).max(2).safeParse(event.taskLabels);
+        const validLabels = labels.success && new Set(labels.data.map(item => item.id)).size === labels.data.length && labels.data.every(item => ids.includes(item.id) && !ids.includes(item.label)) ? labels.data : [];
+        const label = (id?: string) => id && ids.filter(value => value === id).length === 1 ? validLabels.find(item => item.id === id)?.label : undefined;
         setState({ key: requestKey, task: { state: state.success ? state.data : '',
+          assignee: label(event.task?.assigneeId), backup: label(event.task?.backupId),
           available: capabilities.available, actions: capabilities.actions.map(item => item.action) } });
         return;
       }
@@ -77,7 +82,8 @@ export function IncidentTaskEntry({ incidentId, incidentSiteId, owner }: { incid
       {locale.startsWith('ar') ? 'عرض حالة استجابة الموظفين' : 'Show staff response status'}</button>
     {visible?.task && <div>
       <p>{locale.startsWith('ar') ? 'حالة المهمة' : 'Task state'}: {visible.task.state || (locale.startsWith('ar') ? 'غير متاح' : 'Unavailable')}</p>
-      <p>{locale.startsWith('ar') ? 'المسؤول' : 'Responsible person'}: {locale.startsWith('ar') ? 'غير متاح' : 'Unavailable'}</p>
+      <p>{locale.startsWith('ar') ? 'المسؤول' : 'Responsible person'}: {visible.task.assignee || (locale.startsWith('ar') ? 'غير متاح' : 'Unavailable')}</p>
+      <p>{locale.startsWith('ar') ? 'البديل' : 'Backup'}: {visible.task.backup || (locale.startsWith('ar') ? 'غير متاح' : 'Unavailable')}</p>
       <p>{locale.startsWith('ar') ? 'الإجراءات المسموح بها' : 'Permitted actions'}: {visible.task.available && visible.task.actions.length ? visible.task.actions.join(', ') : (locale.startsWith('ar') ? 'غير متاح' : 'Unavailable')}</p>
     </div>}
     {visible?.error && <p role="alert">{locale.startsWith('ar') ? 'سياق الاستجابة غير متاح.' : 'Staff response is unavailable.'}</p>}</div>;
