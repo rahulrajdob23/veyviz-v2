@@ -13,6 +13,76 @@ const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const versionCode = Number(process.env.MOBILE_VERSION_CODE);
 if (!Number.isSafeInteger(versionCode) || versionCode <= 28) throw new Error('Update versionCode must exceed APK28');
 if (!/^[a-f0-9]{40}$/.test(process.env.MOBILE_SOURCE_REVISION ?? '')) throw new Error('Exact source revision required');
+
+// SOURCE_BINDING_START -- checked before reading signing inputs or mutating source.
+function verifySourceBinding({ workspace, manifestPath, executingHelper, environment, requestedVersion }) {
+  const digest = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  const sha256 = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  const sha1 = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
+  if (!sha1(environment.MOBILE_SOURCE_REVISION) || !sha1(environment.MOBILE_SOURCE_TREE) ||
+      !sha256(environment.MOBILE_MANIFEST_SHA256) || !sha256(environment.MOBILE_HELPER_SHA256) ||
+      !sha256(environment.MOBILE_ARCHIVE_SHA256) || !/^[1-9][0-9]*$/.test(environment.MOBILE_SOURCE_GENERATION ?? '') ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(environment.MOBILE_QUALIFICATION_BUILD_ID ?? '')) throw new Error('Source binding inputs missing');
+  if (fs.lstatSync(workspace).isSymbolicLink() || fs.realpathSync(workspace) !== workspace ||
+      fs.lstatSync(manifestPath).isSymbolicLink() || !fs.lstatSync(manifestPath).isFile() || digest(manifestPath) !== environment.MOBILE_MANIFEST_SHA256) throw new Error('Source manifest not authenticated');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  if (manifest.sourceRevision !== environment.MOBILE_SOURCE_REVISION || manifest.sourceTree !== environment.MOBILE_SOURCE_TREE ||
+      manifest.versionCode !== requestedVersion || manifest.fullGitArchive !== true || manifest.submodules !== 0 || manifest.lfsPointers !== 0 ||
+      !Array.isArray(manifest.files) || !manifest.files.length || manifest.files.length > 100000 ||
+      !Array.isArray(manifest.generatedDirectories) || manifest.generatedDirectories.length > 2048 || !Array.isArray(manifest.builtPackages)) throw new Error('Source manifest identity mismatch');
+  const expected = new Map(), directories = new Set(['']);
+  for (const item of manifest.files) {
+    const name = item && item.path;
+    if (typeof name !== 'string' || !name || name.startsWith('/') || name.includes('\\') || name.includes('\0') ||
+        name.split('/').some(segment => !segment || segment === '.' || segment === '..' || segment === 'node_modules') ||
+        name === 'source-manifest.json' || name === 'mobile-output' || name.startsWith('mobile-output/') || name === 'apps/mobile/android' || name.startsWith('apps/mobile/android/') ||
+        name.startsWith('libs/contracts/dist/') || name.startsWith('libs/shared/dist/') || !sha256(item.sha256) || expected.has(name)) throw new Error('Source manifest path refused');
+    expected.set(name, item.sha256); const segments = name.split('/'); segments.pop();
+    while (segments.length) { directories.add(segments.join('/')); segments.pop(); }
+  }
+  const helper = 'apps/mobile/tools/operator-label-android-build.cjs';
+  if (path.resolve(executingHelper) !== path.join(workspace, helper) || expected.get(helper) !== environment.MOBILE_HELPER_SHA256 ||
+      digest(executingHelper) !== environment.MOBILE_HELPER_SHA256) throw new Error('Executing helper mismatch');
+  const builds = new Set(manifest.builtPackages);
+  if (builds.size !== manifest.builtPackages.length || [...builds].some(name => !['libs/contracts', 'libs/shared', 'libs/internal-rpc'].includes(name))) throw new Error('Generated build declaration refused');
+  const generated = new Set(manifest.generatedDirectories);
+  if (generated.size !== manifest.generatedDirectories.length) throw new Error('Duplicate generated directory');
+  for (const name of generated) {
+    if (typeof name !== 'string' || !name || name.startsWith('/') || name.includes('\\') || name.includes('\0') ||
+        name.split('/').some(segment => !segment || segment === '.' || segment === '..')) throw new Error('Generated directory path refused');
+    const isDependency = name === 'node_modules' || name.endsWith('/node_modules');
+    const parent = isDependency && name !== 'node_modules' ? name.slice(0, -'/node_modules'.length) : '';
+    const isBuild = ['libs/contracts/dist', 'libs/shared/dist', 'libs/internal-rpc/dist'].includes(name);
+    if ((!isDependency && !isBuild) || (parent && !expected.has(`${parent}/package.json`)) ||
+        (isBuild && (!builds.has(name.slice(0, -'/dist'.length)) || !expected.has(`${name.slice(0, -'/dist'.length)}/package.json`))) ||
+        [...expected.keys()].some(item => item === name || item.startsWith(name + '/') || name.startsWith(item + '/')) ||
+        [...generated].some(other => other !== name && (other.startsWith(name + '/') || name.startsWith(other + '/')))) throw new Error('Generated directory refused');
+  }
+  const seen = new Set();
+  function visit(dir, relative) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const name = relative ? `${relative}/${entry.name}` : entry.name;
+      if (name === 'source-manifest.json') continue;
+      const target = path.join(dir, entry.name), stat = fs.lstatSync(target);
+      if (generated.has(name)) {
+        if (stat.isSymbolicLink() || !stat.isDirectory() || fs.realpathSync(target) !== target) throw new Error('Generated directory not contained');
+        continue;
+      }
+      if (stat.isSymbolicLink()) throw new Error('Source symlink refused');
+      if (stat.isDirectory()) { if (!directories.has(name)) throw new Error('Extra source directory'); visit(target, name); }
+      else if (stat.isFile()) { const bytes = fs.readFileSync(target); if (!expected.has(name) || seen.has(name) || bytes.subarray(0, 43).toString('utf8').startsWith('version https://git-lfs.github.com/spec/v1') || crypto.createHash('sha256').update(bytes).digest('hex') !== expected.get(name)) throw new Error('Source file mismatch'); seen.add(name); }
+      else throw new Error('Source entry refused');
+    }
+  }
+  visit(workspace, ''); if (seen.size !== expected.size) throw new Error('Source file missing');
+  return { sourceRevision: manifest.sourceRevision, sourceTree: manifest.sourceTree, manifestSHA256: environment.MOBILE_MANIFEST_SHA256,
+    helperSHA256: environment.MOBILE_HELPER_SHA256, archiveSHA256: environment.MOBILE_ARCHIVE_SHA256, sourceGeneration: environment.MOBILE_SOURCE_GENERATION,
+    qualificationBuildId: environment.MOBILE_QUALIFICATION_BUILD_ID, sourceFileCount: seen.size };
+}
+// SOURCE_BINDING_END
+const sourceBinding = verifySourceBinding({ workspace: root, manifestPath: path.join(root, 'source-manifest.json'), executingHelper: __filename,
+  environment: process.env, requestedVersion: versionCode });
+
 const appFile = path.join(mobile, 'app.json');
 const app = read(appFile);
 const profile = read(path.join(mobile, 'eas.json')).build['release-apk'];
@@ -83,6 +153,14 @@ const bundleDigest = bundleCert.stdout?.match(/SHA256:\s*([A-F0-9:]+)/i)?.[1]?.r
 if (bundleCheck.status !== 0 || bundleCert.status !== 0 || bundleDigest !== certificate) throw new Error('AAB must verify with the same update certificate');
 const identity = spawnSync(path.join(tools, 'aapt'), ['dump', 'badging', apk], { encoding: 'utf8' });
 if (identity.status !== 0 || !identity.stdout.includes("package: name='ai.veyviz.mobile.v1'") || !identity.stdout.includes(`versionCode='${versionCode}'`)) throw new Error('APK package/version inspection failed');
+const listed = spawnSync('unzip', ['-Z1', apk], { encoding: 'utf8' });
+const packagedABIs = [...new Set((listed.stdout ?? '').split('\n').map(entry => entry.match(/^lib\/([^/]+)\/.+\.so$/)?.[1]).filter(Boolean))].sort();
+const expectedABIs = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'].sort();
+if (listed.status !== 0 || JSON.stringify(packagedABIs) !== JSON.stringify(expectedABIs)) throw new Error('Actual APK must contain all four native ABIs');
+if (identity.stdout.includes('application-debuggable')) throw new Error('Release APK must not be debuggable');
+const dex = spawnSync(path.join(process.env.ANDROID_HOME, 'cmdline-tools/latest/bin/apkanalyzer'), ['dex', 'code', '--class', 'ai.veyviz.mobile.v1.MainActivity', apk], { encoding: 'utf8', env });
+if (dex.status !== 0 || !/onCreate/.test(dex.stdout) || !/setFlags/.test(dex.stdout) || !/(?:0x2000|8192)/i.test(dex.stdout)) throw new Error('Actual packaged MainActivity FLAG_SECURE proof required');
+fs.writeFileSync(path.join(output, 'MainActivity.packaged-dex.txt'), dex.stdout);
 const files = [apk, aab].map(file => {
   const name = `Veyviz-Mobile-operator-label-v${versionCode}${path.extname(file)}`;
   fs.copyFileSync(file, path.join(output, name));
@@ -91,6 +169,6 @@ const files = [apk, aab].map(file => {
 fs.writeFileSync(path.join(output, 'native-build-receipt.json'), JSON.stringify({
   sourceRevision: process.env.MOBILE_SOURCE_REVISION, cloudBuildId: process.env.MOBILE_CLOUD_BUILD_ID,
   versionCode, package: app.expo.android.package, certificateSHA256: certificate,
-  activitySHA256: activityHash, protectedActivityUnchanged: true, files,
+  activitySHA256: activityHash, protectedActivityUnchanged: true, packagedFlagSecureVerified: true, packagedABIs, sourceBinding, files,
   installed: false, nativeDeviceProof: false, fcmSendPerformed: false,
 }, null, 2) + '\n');
