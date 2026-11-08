@@ -365,7 +365,7 @@ export class StorageService {
     return adapter.abortNativeUploadSession(object, session, this.forensicsNativeInput(grant, bindingHash));
   }
 
-  async removeForensicsEvidence(grant: ForensicsEvidenceUploadGrant, reference: StoredRecordingObject): Promise<'removed' | 'missing'> {
+  async removeForensicsEvidence(grant: ForensicsEvidenceUploadGrant, reference: StoredRecordingObject, authorizeBeforeDelete?: () => Promise<void>): Promise<'removed' | 'missing'> {
     const receipt = grant.nativeCompletion, session = grant.nativeSession, bindingHash = grant.nativeInit?.bindingHash;
     const aborted = grant.nativeAbort;
     if (!receipt && session && bindingHash && !reference.version && grant.nativeInit?.state === 'aborted' && aborted?.nativeWriteSettled === true && aborted.outcome === 'aborted' && aborted.protocol === 's3-multipart-single-v1' && aborted.bindingHash === bindingHash && aborted.sessionHash === session.sessionHash) {
@@ -391,6 +391,9 @@ export class StorageService {
       const retention = await adapter.retention(object);
       if (retention.state === 'held') throw new RecordingStorageError('STORAGE_OBJECT_HELD');
       if (retention.state !== 'clear') throw new RecordingStorageError('STORAGE_RETENTION_UNKNOWN');
+      // Read-only provider checks can outlive the caller's lifecycle proof.
+      // Refresh that owner authorization at the irreversible native boundary.
+      await authorizeBeforeDelete?.();
       await adapter.delete(object, reference.version);
       try { await adapter.metadata(object); }
       catch (error) { if ((error as { code?: string })?.code === 'STORAGE_OBJECT_MISSING') return 'removed'; throw error; }

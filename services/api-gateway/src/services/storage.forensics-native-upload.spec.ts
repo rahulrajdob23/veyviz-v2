@@ -85,6 +85,23 @@ it('deletes only its exact terminal native version and requires actual absence a
   expect(h.grant.nativeCompletion).toEqual(h.completion);
 });
 
+it('refreshes owner authorization after provider checks immediately before native deletion', async () => {
+  const h = harness(); h.grant.nativeInit!.state = 'completed'; h.grant.nativeCompletion = h.completion;
+  h.adapter.metadata.mockResolvedValueOnce({ sizeBytes: 42, contentType: 'image/jpeg', version: '17', immutableVersion: true }).mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
+  const authorize = jest.fn().mockResolvedValue(undefined);
+  await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' }, authorize)).resolves.toBe('removed');
+  expect(h.adapter.retention.mock.invocationCallOrder[0]).toBeLessThan(authorize.mock.invocationCallOrder[0]);
+  expect(authorize.mock.invocationCallOrder[0]).toBeLessThan(h.adapter.delete.mock.invocationCallOrder[0]);
+});
+
+it('preserves native bytes and receipt if fresh authorization is revoked during provider checks', async () => {
+  const h = harness(); h.grant.nativeInit!.state = 'completed'; h.grant.nativeCompletion = h.completion;
+  const authorize = jest.fn().mockRejectedValue(new Error('tenant lifecycle changed'));
+  await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' }, authorize)).rejects.toMatchObject({ code: 'STORAGE_SOURCE_UNAVAILABLE' });
+  expect(authorize).toHaveBeenCalledTimes(1); expect(h.adapter.delete).not.toHaveBeenCalled();
+  expect(h.grant.nativeCompletion).toEqual(h.completion);
+});
+
 it('never authorizes physical disposal from a legacy reusable PUT, expiry, mismatched actor camera or target', async () => {
   const h = harness();
   await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' })).rejects.toMatchObject({ code: 'STORAGE_CAPABILITY_UNSUPPORTED' });
