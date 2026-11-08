@@ -28,6 +28,8 @@ import {
 } from '@veyviz/shared/dist/domain/operations-ledger';
 import type { ClientSession, Model } from 'mongoose';
 import { OperationsAlertTriageTenantFenceEntity } from '../models/operations-alert-triage-tenant-fence.model';
+import { IncidentTaskOpeningSchema, ResolveLedgerOpeningBodySchema, IncidentTaskCommittedTransitionSchema, type IncidentTaskOpening } from '@veyviz/contracts/dist/incident-task-context-v1';
+import { isDeepStrictEqual } from 'node:util';
 import { StaffEnabledReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { assertOperationsLedgerEnabled } from './operations-ledger-module-gate';
 import { computeOperationsEvidenceHealth } from './operations-ledger-evidence';
@@ -1238,7 +1240,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       }, { decision: input.decision, note: input.note, assignToUserId: input.assignToUserId });
   }
 
-  private async withActiveTenantFence<T>(tenantId: string, operation: (session: ClientSession) => Promise<T>): Promise<T | null> {
+  private async withActiveTenantFence<T>(tenantId: string, operation: (session: ClientSession) => Promise<T>, existingOnly = false): Promise<T | null> {
     const connection = this.eventModel.db;
     if (this.auditModel.db !== connection) throw new Error('operations_ledger_transaction_connection_mismatch');
     const fence = connection.model<OperationsAlertTriageTenantFenceEntity>(OperationsAlertTriageTenantFenceEntity.name);
@@ -1246,8 +1248,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const session = await connection.startSession();
       try {
         const result = await session.withTransaction(async () => {
-          const state = await fence.findOneAndUpdate({ _id: tenantId }, { $inc: { version: 1 } },
-            { upsert: true, new: true, setDefaultsOnInsert: false, session, maxTimeMS: 10000 }).lean().exec();
+          const state = await fence.findOneAndUpdate({ _id: tenantId, ...(existingOnly ? { purgedAt: { $exists: false } } : {}) }, { $inc: { version: 1 } },
+            { upsert: !existingOnly, new: true, setDefaultsOnInsert: false, session, maxTimeMS: 10000 }).lean().exec();
+          if (existingOnly && !state) throw new Error('operations_ledger_no_matching_write');
           if (!state || state.purgedAt) throw new Error('operations_ledger_tenant_purged');
           const value = await operation(session);
           if (value === null) throw new Error('operations_ledger_no_matching_write');
@@ -1262,6 +1265,74 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       } finally { await session.endSession(); }
     }
     throw new Error('operations_ledger_transaction_retry_exhausted');
+  }
+
+  async readCommittedIncidentTask(input: { tenantId: string; opening: IncidentTaskOpening; allowedCameraIds: string[] }): Promise<string | null> {
+    const openingResult = IncidentTaskOpeningSchema.safeParse(input?.opening);
+    const scope = ResolveLedgerOpeningBodySchema.safeParse({ incidentId: input?.opening?.incidentId, allowedCameraIds: input?.allowedCameraIds });
+    if (!openingResult.success || !scope.success || input.tenantId !== openingResult.data.tenantId ||
+        !scope.data.allowedCameraIds.includes(openingResult.data.registryId)) return null;
+    const opening = openingResult.data;
+    if (this.eventModel.db !== this.outboxModel.db || this.eventModel.db !== this.settingsModel.db)
+      throw new Error('operations_ledger_transaction_connection_mismatch');
+    const validRef = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 200 && v.trim() === v && !/[\u0000-\u001f\u007f]/.test(v);
+    const canonical = (v: any) => v?.registryId === undefined ? v?.cameraId : v?.registryId;
+    const cameraFilter = (prefix: string) => ({ $or: [
+      { [`${prefix}registryId`]: opening.registryId },
+      { [`${prefix}registryId`]: { $exists: false }, [`${prefix}cameraId`]: opening.registryId },
+    ] });
+    return this.withActiveTenantFence(input.tenantId, async session => {
+      const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).session(session).lean().exec();
+      assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, { siteId: opening.siteId });
+      const candidates = await this.eventModel.find({ tenantId: input.tenantId, sourceEventIds: opening.sourceEventId,
+        ...cameraFilter('') }).limit(2).maxTimeMS(5000).session(session).lean().exec();
+      if (candidates.length !== 1) return null;
+      const event = candidates[0], task = event.task;
+      if (!validRef(event.id) || event.tenantId !== input.tenantId || event.siteId !== opening.siteId || canonical(event) !== opening.registryId ||
+          !Array.isArray(event.sourceEventIds) || !event.sourceEventIds.includes(opening.sourceEventId) ||
+          !Number.isSafeInteger(event.version) || event.version < 1 || !task ||
+          !['assigned', 'accepted', 'attended', 'resolved', 'verified'].includes(String(task.state)) ||
+          !validRef(task.workflowId) || !validRef(task.policyRevision) || !validRef(task.cycleId)) return null;
+      // shortcut: 500 related records bound the read; index and capacity qualification remain required.
+      const rows = await this.outboxModel.find({ tenantId: input.tenantId, $or: [
+        { 'envelope.sourceEventIds': opening.sourceEventId, ...cameraFilter('envelope.') },
+        { 'ledgerFactDelivery.body.sourceEventIds': opening.sourceEventId, ...cameraFilter('ledgerFactDelivery.body.') },
+      ] }).limit(501).maxTimeMS(5000).session(session).lean().exec();
+      if (rows.length > 500) return null;
+      let proven = false;
+      for (const row of rows) {
+        const env = row.envelope as Record<string, any>;
+        if (row.direction !== 'outbound' || row.eventType !== 'operations.ledger.task.transition.v1' ||
+            row.sourceService !== 'operations-ledger' || row.tenantId !== input.tenantId || row.eventId !== event.id ||
+            !validRef(row.idempotencyKey) || !env || env.tenantId !== row.tenantId || env.eventId !== row.eventId ||
+            env.eventType !== row.eventType || canonical(env) !== opening.registryId || !validRef(env.cameraId) ||
+            !Array.isArray(env.sourceEventIds) || !env.sourceEventIds.includes(opening.sourceEventId) ||
+            env.sourceEventIds.length > 100 || env.sourceEventIds.some((id: unknown) => !validRef(id)) ||
+            !validRef(env.actorId) || !validRef(env.commandId) || !validRef(env.taskCycleId) ||
+            !Number.isSafeInteger(env.taskVersion) || env.taskVersion < 1 || env.taskVersion > event.version ||
+            env.occurredAt == null || !Number.isSafeInteger(new Date(env.occurredAt).getTime()) || new Date(env.occurredAt).getTime() < 0 ||
+            !['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].includes(env.action)) return null;
+        if (!row.ledgerFactDelivery) continue;
+        const delivery = row.ledgerFactDelivery;
+        if (delivery.state !== 'reserved' && delivery.state !== 'accepted') return null;
+        const parsed = IncidentTaskCommittedTransitionSchema.safeParse(delivery.body);
+        if (!parsed.success || !isDeepStrictEqual(parsed.data, delivery.body)) return null;
+        const body = parsed.data;
+        if (body.tenantId !== input.tenantId || body.factId !== row.idempotencyKey || body.eventId !== event.id ||
+            body.incidentId !== opening.incidentId || body.cameraId !== env.cameraId || body.registryId !== env.registryId ||
+            body.eventType !== env.eventType || body.actorId !== env.actorId || body.action !== env.action ||
+            body.occurredAt !== new Date(env.occurredAt).getTime() || body.taskVersion !== env.taskVersion ||
+            body.taskTransition.commandId !== env.commandId || body.taskTransition.taskCycleId !== env.taskCycleId ||
+            !isDeepStrictEqual(body.sourceEventIds, env.sourceEventIds) ||
+            !isDeepStrictEqual(body.evidenceRefs, env.evidenceRefs ?? {}) ||
+            (['ruleId', 'episodeId', 'registryId', 'openingAlertId', 'sourceEventId'] as const).some(key => body.opening[key] !== opening[key])) return null;
+        if (delivery.state === 'accepted') {
+          if (row.status !== 'processed') return null;
+          if (body.taskTransition.taskCycleId === task.cycleId) proven = true;
+        }
+      }
+      return proven ? event.id : null;
+    }, true);
   }
 
   private async touchActiveTenantFence(tenantId: string, session: ClientSession): Promise<void> {
