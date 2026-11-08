@@ -4,11 +4,15 @@ import { RecordingPlayerScreen } from '../../../src/redesign-v2/more/RecordingPl
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { I18nextProvider } from 'react-i18next';
+import { AppState } from 'react-native';
 import { changeAppLanguage, i18n } from '../../../src/redesign-v2/i18n/instance';
 
 const mockStartPlayback = jest.fn();
 const mockClear = jest.fn();
+let mockSiteScope: { kind: 'all-sites' } | { kind: 'site'; siteId: string; siteName: string } = { kind: 'all-sites' };
+jest.mock('../../../src/redesign-v2/state/ScopeContext', () => ({ useScope: () => ({ scope: mockSiteScope }) }));
 jest.mock('../../../src/services/mobileRecordingPlaybackRuntime', () => ({
+  recordingPlaybackUrl: (_base: string, id: string) => `https://staging.veyviz.com/api/mobile/v1/recordings/${encodeURIComponent(id)}/clip`,
   createExpoRecordingPlaybackRuntimeFromEnv: (onSource: (source: unknown) => void) => ({
     startPlayback: (input: unknown) => mockStartPlayback(input, onSource),
     clear: () => { mockClear(); onSource(undefined); },
@@ -27,37 +31,39 @@ jest.mock('../../../src/native/media/NativeRecordingVideoSurface', () => ({
 
 const session = { accessToken: 'private-token', tenantId: 'tenant-a', principalId: 'actor-a' };
 const source = { uri: 'https://staging.veyviz.com/api/mobile/v1/recordings/recording-1/clip', headers: { authorization: 'Bearer private-token', 'cache-control': 'no-store' }, contentType: 'progressive', useCaching: false };
-const detail = (id = 'recording-1', cameraName = 'Loading Bay') => ({ ok: true, data: { recording: { id, cameraId: 'camera-1', cameraName, startedAt: '2026-07-27T10:00:00Z', endedAt: '2026-07-27T10:05:05Z' } }, meta: {} });
+const detail = (id = 'recording-1', cameraName = 'Loading Bay') => ({ ok: true, data: { recording: { id, cameraId: 'camera-1', cameraName, hasClip: true, startedAt: '2026-07-27T10:00:00Z', endedAt: '2026-07-27T10:05:05Z' } }, meta: {} });
 const ready = (input: { session: typeof session; recordingId: string }, onSource: (value: unknown) => void) => {
   onSource({ ...source, uri: `https://staging.veyviz.com/api/mobile/v1/recordings/${encodeURIComponent(input.recordingId)}/clip`, headers: { ...source.headers, authorization: `Bearer ${input.session.accessToken}` } });
   return Promise.resolve({ ok: true, data: { recordingId: input.recordingId, status: 'ready' }, meta: {} });
 };
 
-function node(getRecordingDetail: jest.Mock, recordingId = 'recording-1', currentSession = session) {
-  return <ThemeProvider scheme="dark"><ServicesProvider value={{ session: currentSession, api: { getRecordingDetail }, names: { camera: new Map(), site: new Map(), zone: new Map() }, sites: [] } as never}>
-    <RecordingPlayerScreen navigation={{ goBack: jest.fn() } as never} route={{ params: { recordingId } }} />
+function node(getRecordingDetail: jest.Mock, recordingId = 'recording-1', currentSession = session, canRead = true, navigation: unknown = { goBack: jest.fn() }) {
+  return <ThemeProvider scheme="dark"><ServicesProvider value={{ session: currentSession, access: { granted: canRead ? ['recordings'] : [] }, api: { getRecordingDetail }, names: { camera: new Map(), site: new Map(), zone: new Map() }, sites: [] } as never}>
+    <RecordingPlayerScreen navigation={navigation as never} route={{ params: { recordingId } }} />
   </ServicesProvider></ThemeProvider>;
 }
-beforeEach(() => { mockStartPlayback.mockReset(); mockClear.mockReset(); });
+beforeEach(() => { mockStartPlayback.mockReset(); mockClear.mockReset(); mockSiteScope = { kind: 'all-sites' }; });
 
 test('retry reports the runtime validation result instead of leaving a permanent loading skeleton', async () => {
-  const getRecordingDetail = jest.fn();
+  const getRecordingDetail = jest.fn().mockResolvedValue(detail());
   mockStartPlayback.mockResolvedValueOnce({ ok: false, error: { message: 'Recording is unavailable.' } })
     .mockResolvedValueOnce({ ok: false, error: { code: 'MOBILE_VALIDATION_FAILED', message: 'Recording playback requires an authenticated HTTPS session.' } });
   const view = render(node(getRecordingDetail));
+  fireEvent.press(await view.findByText('Play recording'));
   await view.findByText('The recording could not be opened. Try again.');
   fireEvent.press(view.getByText('Try again'));
   await view.findByText('Sign in again and use a secure Veyviz server address to play recordings.');
   expect(view.queryByLabelText('Loading')).toBeNull();
   expect(mockStartPlayback).toHaveBeenCalledTimes(2);
   expect(mockStartPlayback.mock.calls[1][0]).toEqual({ session, recordingId: 'recording-1' });
-  expect(getRecordingDetail).not.toHaveBeenCalled();
+  expect(getRecordingDetail).toHaveBeenCalledTimes(1);
 });
 
 test('an unexpected retry rejection is bounded and does not expose its raw exception', async () => {
   mockStartPlayback.mockResolvedValueOnce({ ok: false, error: { message: 'Recording is unavailable.' } })
     .mockRejectedValueOnce(new Error('private-token unexpected backend exception'));
-  const view = render(node(jest.fn()));
+  const view = render(node(jest.fn().mockResolvedValue(detail())));
+  fireEvent.press(await view.findByText('Play recording'));
   await view.findByText('The recording could not be opened. Try again.');
   fireEvent.press(view.getByText('Try again'));
   await view.findByText('The recording could not be opened. Try again.');
@@ -70,6 +76,10 @@ test('valid playback loads supported detail context with the current human sessi
   const getRecordingDetail = jest.fn().mockResolvedValue(detail());
   const view = render(node(getRecordingDetail));
   await view.findByText('Loading Bay');
+  expect(mockStartPlayback).not.toHaveBeenCalled();
+  expect(view.queryByTestId('recording-test-surface')).toBeNull();
+  fireEvent.press(view.getByText('Play recording'));
+  await view.findByTestId('recording-test-surface');
   expect(view.getByText(/Started.*Ended/)).toBeTruthy();
   expect(view.getByTestId('recording-test-surface')).toBeTruthy();
   expect(getRecordingDetail).toHaveBeenCalledWith(session, 'recording-1');
@@ -82,6 +92,8 @@ test('changing display language translates recording context without restarting 
   const getRecordingDetail = jest.fn().mockResolvedValue(detail());
   const view = render(<I18nextProvider i18n={i18n}>{node(getRecordingDetail)}</I18nextProvider>);
   await view.findByText('Loading Bay');
+  fireEvent.press(view.getByText('Play recording'));
+  await view.findByTestId('recording-test-surface');
   expect(mockStartPlayback).toHaveBeenCalledTimes(1);
   try {
     await act(async () => { await changeAppLanguage('ar', 'ar-EG'); });
@@ -94,15 +106,15 @@ test('changing display language translates recording context without restarting 
   }
 });
 
-test.each(['denied', 'network'])('metadata %s failure stays separate from valid protected playback', async (failure) => {
+test.each(['denied', 'network'])('metadata %s failure offers metadata retry without allocating playback', async (failure) => {
   mockStartPlayback.mockImplementation(ready);
   const getRecordingDetail = failure === 'denied'
     ? jest.fn().mockResolvedValue({ ok: false, error: { code: 'FORBIDDEN', message: 'private backend detail' } })
     : jest.fn().mockRejectedValue(new Error('private network exception'));
   const view = render(node(getRecordingDetail));
-  await view.findByText('Recording details unavailable.');
-  expect(view.getByTestId('recording-test-surface')).toBeTruthy();
-  expect(view.queryByText('Could not open recording')).toBeNull();
+  await view.findByText('Recording details could not be loaded. Try again.');
+  expect(view.queryByTestId('recording-test-surface')).toBeNull();
+  expect(mockStartPlayback).not.toHaveBeenCalled();
   expect(view.queryByText(/private backend|private network/)).toBeNull();
 });
 
@@ -124,12 +136,83 @@ test('leaving the screen clears playback and ignores a late rejected startup', a
   let finish: (value: unknown) => void = () => undefined;
   const pending = new Promise((resolve) => { finish = resolve; });
   mockStartPlayback.mockReturnValue(pending);
-  const getRecordingDetail = jest.fn();
+  const getRecordingDetail = jest.fn().mockResolvedValue(detail());
   const view = render(node(getRecordingDetail));
+  fireEvent.press(await view.findByText('Play recording'));
   view.unmount();
   await act(async () => { finish({ ok: false, error: { message: 'Late validation failure' } }); await pending; });
   expect(mockClear).toHaveBeenCalledTimes(1);
-  expect(getRecordingDetail).not.toHaveBeenCalled();
+  expect(getRecordingDetail).toHaveBeenCalledTimes(1);
+});
+
+test('missing thumbnails remain placeholders until an explicit Play request', async () => {
+  mockStartPlayback.mockImplementation(ready);
+  const view = render(node(jest.fn().mockResolvedValue(detail())));
+  const image = await view.findByLabelText('Recording preview');
+  expect(image.props.source.uri).toContain('/recordings/recording-1/thumbnail');
+  fireEvent(image, 'error');
+  expect(view.getByText('Preview unavailable')).toBeTruthy();
+  expect(mockStartPlayback).not.toHaveBeenCalled();
+  fireEvent.press(view.getByText('Play recording'));
+  await view.findByTestId('recording-test-surface');
+});
+
+test('unavailable owner media never allocates a reader even after a Play press', async () => {
+  const unavailable = detail(); unavailable.data.recording.hasClip = false;
+  const view = render(node(jest.fn().mockResolvedValue(unavailable)));
+  const play = await view.findByText('Play recording');
+  fireEvent.press(play);
+  expect(view.getByText('Not ready')).toBeTruthy(); expect(mockStartPlayback).not.toHaveBeenCalled();
+});
+
+test.each(['recording', 'session', 'scope'])('a changed %s cannot inherit an already started native player', async change => {
+  mockStartPlayback.mockImplementation(ready);
+  const getRecordingDetail = jest.fn((_session: unknown, id: string) => Promise.resolve(detail(id, `Camera ${id}`)));
+  const view = render(node(getRecordingDetail));
+  fireEvent.press(await view.findByText('Play recording')); await view.findByTestId('recording-test-surface');
+  if (change === 'scope') mockSiteScope = { kind: 'site', siteId: 'other-site', siteName: 'Other site' };
+  view.rerender(node(getRecordingDetail, change === 'recording' ? 'recording-2' : 'recording-1',
+    change === 'session' ? { ...session, tenantId: 'tenant-b', accessToken: 'new-private-token' } : session));
+  await view.findByText('Play recording');
+  expect(view.queryByTestId('recording-test-surface')).toBeNull(); expect(mockStartPlayback).toHaveBeenCalledTimes(1);
+  expect(mockClear).toHaveBeenCalled();
+});
+
+test('read revocation releases playback and restoration does not restart it', async () => {
+  mockStartPlayback.mockImplementation(ready);
+  const getRecordingDetail = jest.fn().mockResolvedValue(detail());
+  const view = render(node(getRecordingDetail));
+  fireEvent.press(await view.findByText('Play recording')); await view.findByTestId('recording-test-surface');
+  view.rerender(node(getRecordingDetail, 'recording-1', session, false));
+  expect(view.getByText('You do not have permission to play recordings.')).toBeTruthy();
+  expect(view.queryByTestId('recording-test-surface')).toBeNull(); expect(mockClear).toHaveBeenCalled();
+  view.rerender(node(getRecordingDetail)); await view.findByText('Play recording');
+  expect(mockStartPlayback).toHaveBeenCalledTimes(1);
+});
+
+test('navigation blur releases its reader and returns to a still without restarting', async () => {
+  mockStartPlayback.mockImplementation(ready);
+  let blur: () => void = () => undefined;
+  const navigation = { goBack: jest.fn(), addListener: jest.fn((_event: string, listener: () => void) => { blur = listener; return jest.fn(); }) };
+  const view = render(node(jest.fn().mockResolvedValue(detail()), 'recording-1', session, true, navigation));
+  fireEvent.press(await view.findByText('Play recording')); await view.findByTestId('recording-test-surface');
+  act(() => blur()); await view.findByText('Play recording');
+  expect(view.queryByTestId('recording-test-surface')).toBeNull(); expect(mockClear).toHaveBeenCalled();
+  expect(mockStartPlayback).toHaveBeenCalledTimes(1);
+});
+
+test('backgrounding releases playback and returning active requires another Play press', async () => {
+  mockStartPlayback.mockImplementation(ready);
+  let changeState: (state: 'active' | 'background') => void = () => undefined;
+  const subscription = jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => { changeState = listener; return { remove: jest.fn() }; });
+  try {
+    const view = render(node(jest.fn().mockResolvedValue(detail())));
+    fireEvent.press(await view.findByText('Play recording')); await view.findByTestId('recording-test-surface');
+    act(() => changeState('background')); await view.findByText('Play recording');
+    act(() => changeState('active'));
+    expect(view.queryByTestId('recording-test-surface')).toBeNull(); expect(mockStartPlayback).toHaveBeenCalledTimes(1);
+    expect(mockClear).toHaveBeenCalled();
+  } finally { subscription.mockRestore(); }
 });
 
 test('a late detail from a previous tenant/session cannot label the same recording in the current session', async () => {

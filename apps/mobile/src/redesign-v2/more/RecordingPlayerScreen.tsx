@@ -1,20 +1,25 @@
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { AppState, Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAppLanguage } from '../i18n';
 
 import type { NativeRecordingVideoSurface as NativeRecordingVideoSurfaceComponent } from '../../native/media/NativeRecordingVideoSurface';
 import {
   createExpoRecordingPlaybackRuntimeFromEnv,
+  recordingPlaybackUrl,
   type PrivateRecordingVideoSource,
 } from '../../services/mobileRecordingPlaybackRuntime';
 import { ErrorState } from '../design-system/components/ErrorState';
 import { LoadingSkeleton } from '../design-system/components/LoadingSkeleton';
+import { SecondaryButton } from '../design-system/components/SecondaryButton';
 import { useTheme } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
 import type { MoreStackParamList } from './MoreNavigator';
 import { projectRecordingPlayerContext } from './recordingPlayerContext';
+import { readBoolean, readRecord, readString } from '../state/records';
+import { resolveMobileApiBaseUrl } from '../../services/mobileServerEndpoints';
+import { useScope } from '../state/ScopeContext';
 
 declare const require: (specifier: string) => unknown;
 
@@ -43,6 +48,23 @@ export function RecordingPlayerScreen({
   navigation: NativeStackNavigationProp<MoreStackParamList, 'RecordingPlayer'>;
   route: { params: { recordingId: string } };
 }) {
+  const services = useServices();
+  const { scope } = useScope();
+  const siteScope = scope.kind === 'site' ? scope.siteId : null;
+  const canRead = services.access?.granted.includes('recordings') === true;
+  // Old async source callbacks remain in the old session's unmounted screen.
+  const identity = useRef({ session: services.session, recordingId: route.params.recordingId, siteScope, canRead, generation: 0 });
+  if (identity.current.session !== services.session || identity.current.recordingId !== route.params.recordingId || identity.current.canRead !== canRead || identity.current.siteScope !== siteScope) {
+    identity.current = { session: services.session, recordingId: route.params.recordingId, siteScope, canRead, generation: identity.current.generation + 1 };
+  }
+  return <RecordingPlayerSession key={identity.current.generation} navigation={navigation} recordingId={route.params.recordingId} canRead={canRead} />;
+}
+
+function RecordingPlayerSession({ navigation, recordingId, canRead }: {
+  navigation: NativeStackNavigationProp<MoreStackParamList, 'RecordingPlayer'>;
+  recordingId: string;
+  canRead: boolean;
+}) {
   const { t } = useTranslation('recordings');
   const { locale } = useAppLanguage();
   const theme = useTheme();
@@ -51,69 +73,85 @@ export function RecordingPlayerScreen({
   const [source, setSource] = useState<PrivateRecordingVideoSource | undefined>(undefined);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recordingDetail, setRecordingDetail] = useState<unknown>(null);
-  const recordingContext = projectRecordingPlayerContext(recordingDetail, route.params.recordingId, services.names, new Date(), { locale }, t);
+  const recordingContext = projectRecordingPlayerContext(recordingDetail, recordingId, services.names, new Date(), { locale }, t);
   const [contextUnavailable, setContextUnavailable] = useState(false);
+  const [metadataState, setMetadataState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  const [metadataAttempt, setMetadataAttempt] = useState(0);
+  const [stillMissing, setStillMissing] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [playbackOwner, setPlaybackOwner] = useState<{ session: typeof services.session; recordingId: string } | null>(null);
   const playbackAttempt = useRef(0);
-  // Empty deps on purpose, and safe only because of what happens on a server switch. It is
-  // worth being exact about which way round the danger runs here, because the opposite was
-  // written down first: createExpoRecordingPlaybackRuntimeFromEnv resolves the address ONCE
-  // and keeps the string, so this runtime's host is frozen at mount, while services.session
-  // is the thing that can change underneath it. The untreated shape is therefore a NEW
-  // server's token being sent to the OLD captured host - not the old token to a new host.
-  //
-  // It cannot happen, because a token for a different server only exists after a fresh
-  // sign-in, and selecting a different server signs the phone out inside the same await
-  // that changes the address (RedesignV2App.tsx), which sends the app to the sign-in screen
-  // and unmounts this screen with it. Nothing below re-runs on its own in between -
-  // startPlayback fires from the effect's deps or from a tap, and both are behind that
-  // unmount. Keep any future runtime that outlives a sign-out re-resolving its own address.
+  // Server selection signs out and unmounts this screen; each authenticated session owns its runtime.
   const runtime = useMemo(() => createExpoRecordingPlaybackRuntimeFromEnv(setSource), []);
-  const recordingId = route.params.recordingId;
+  const hasClip = readBoolean(readRecord(recordingDetail, 'recording'), 'hasClip') === true;
+  const thumbnailUrl = useMemo(() => recordingPlaybackUrl(resolveMobileApiBaseUrl(), recordingId)?.replace(/\/clip$/, '/thumbnail'), [recordingId]);
+  const stopPlayback = useCallback(() => {
+    ++playbackAttempt.current;
+    runtime.clear();
+    setPlaybackOwner(null);
+    setOpening(false);
+  }, [runtime]);
 
   const startPlayback = useCallback(() => {
+    if (!canRead || metadataState !== 'ready' || !hasClip) return;
     const attempt = ++playbackAttempt.current;
     setErrorMessage(null);
     setPlaybackOwner(null);
+    setOpening(true);
     void runtime.startPlayback({ session: services.session, recordingId }).then((result) => {
       if (attempt !== playbackAttempt.current) return;
+      setOpening(false);
       if (!result.ok) setErrorMessage(result.error.code === 'MOBILE_VALIDATION_FAILED' ? 'secureSession' : 'openFailedBody');
       else setPlaybackOwner({ session: services.session, recordingId });
     }).catch(() => {
-      if (attempt === playbackAttempt.current) setErrorMessage('openFailedBody');
+      if (attempt === playbackAttempt.current) { setOpening(false); setErrorMessage('openFailedBody'); }
     });
-  }, [runtime, services.session, recordingId]);
+  }, [runtime, services.session, recordingId, canRead, metadataState, hasClip]);
 
   useEffect(() => {
-    startPlayback();
     return () => {
       ++playbackAttempt.current;
       runtime.clear();
     };
-  }, [runtime, startPlayback]);
+  }, [runtime]);
+
+  useEffect(() => navigation.addListener?.('blur', stopPlayback), [navigation, stopPlayback]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => { if (state !== 'active') stopPlayback(); });
+    return () => subscription.remove();
+  }, [stopPlayback]);
+
+  useEffect(() => {
+    if (source && (metadataState !== 'ready' || !hasClip || !canRead)) {
+      stopPlayback();
+    }
+  }, [source, metadataState, hasClip, canRead, stopPlayback]);
 
   useEffect(() => {
     let cancelled = false;
     setRecordingDetail(null);
     setContextUnavailable(false);
-    // A rejected authenticated source never starts a separate metadata request.
-    if (source && playbackOwner?.session === services.session && playbackOwner.recordingId === recordingId) {
+    setMetadataState('loading');
+    if (canRead) {
       void Promise.resolve().then(() => services.api.getRecordingDetail(services.session, recordingId)).then((result) => {
         if (cancelled) return;
-        const context = result.ok ? projectRecordingPlayerContext(result.data, recordingId, services.names) : null;
-        setRecordingDetail(context && result.ok ? result.data : null);
-        setContextUnavailable(context === null);
+        const row = result.ok ? readRecord(result.data, 'recording') : null;
+        if (!result.ok || readString(row, 'id', 'recordingId') !== recordingId) { setMetadataState('unavailable'); return; }
+        setRecordingDetail(result.data);
+        setContextUnavailable(projectRecordingPlayerContext(result.data, recordingId, services.names) === null);
+        setMetadataState('ready');
       }).catch(() => {
-        if (!cancelled) setContextUnavailable(true);
+        if (!cancelled) setMetadataState('unavailable');
       });
     }
     return () => { cancelled = true; };
-  }, [source, playbackOwner, services.api, services.session, services.names, recordingId]);
+  }, [canRead, services.api, services.session, recordingId, metadataAttempt]);
 
-  const goBack = () => navigation.goBack();
-  const handlePlaybackError = useCallback(() => setErrorMessage('alerts:protectedRecordingFailed'), []);
+  const goBack = () => { stopPlayback(); navigation.goBack(); };
+  const handlePlaybackError = useCallback(() => { stopPlayback(); setErrorMessage('alerts:protectedRecordingFailed'); }, [stopPlayback]);
 
-  if (errorMessage || !source) {
+  if (errorMessage || !source || playbackOwner?.session !== services.session || playbackOwner.recordingId !== recordingId || !canRead || !hasClip || metadataState !== 'ready') {
     return (
       <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
         {width > height ? <Pressable
@@ -132,13 +170,29 @@ export function RecordingPlayerScreen({
           <Text style={{ color: theme.color.text, fontFamily: theme.fontFamily.bold }}>{t('close')}</Text>
         </Pressable> : null}
         <View style={{ flex: 1, justifyContent: 'center' }}>
-          {errorMessage ? (
+          {!canRead ? <Text accessibilityRole="alert" style={{ color: theme.color.text, padding: theme.spacing.md }}>{t('playbackNotAllowed')}</Text>
+            : metadataState === 'loading' ? <LoadingSkeleton />
+            : metadataState === 'unavailable' ? <ErrorState body={t('detailsUnavailable')} title={t('openFailed')}
+              onRetry={() => setMetadataAttempt(value => value + 1)} />
+            : errorMessage ? (
             <ErrorState
               body={t(errorMessage)}
               onRetry={startPlayback}
               title={t('openFailed')}
             />
-          ) : <LoadingSkeleton />}
+          ) : opening ? <LoadingSkeleton /> : (
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+              {recordingContext?.cameraName ? <Text style={{ color: theme.color.text, fontFamily: theme.fontFamily.semibold, fontSize: theme.fontSize.body }}>{recordingContext.cameraName}</Text> : null}
+              {recordingContext?.momentLabel ? <Text style={{ color: theme.color.text2 }}>{recordingContext.momentLabel}</Text> : null}
+              {thumbnailUrl && !stillMissing ? <Image accessibilityLabel={t('recordingPreview')}
+                source={{ uri: thumbnailUrl, headers: { authorization: `Bearer ${services.session.accessToken}`, 'cache-control': 'no-store' }, cache: 'reload' }}
+                style={{ width: '100%', aspectRatio: 16 / 9, maxHeight: height * 0.45, borderRadius: theme.radius.md }} resizeMode="contain" onError={() => setStillMissing(true)} />
+                : <Text style={{ color: theme.color.text2 }}>{t('previewUnavailable')}</Text>}
+              <Text style={{ color: theme.color.text2 }}>{t('pressPlay')}</Text>
+              <SecondaryButton label={t('playRecording')} onPress={startPlayback} disabled={!hasClip} disabledHint={t('notReady')} />
+              {!hasClip ? <Text style={{ color: theme.color.text2 }}>{t('notReady')}</Text> : null}
+            </ScrollView>
+          )}
         </View>
       </View>
     );

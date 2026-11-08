@@ -1,6 +1,8 @@
 export type RecordingsQueryInput = {
   siteId?: string;
   cameraId?: string;
+  floorId?: string;
+  zoneId?: string;
   page?: number;
   limit?: number;
   from?: number;
@@ -32,8 +34,6 @@ export function readRecordingDeepLink(params: Pick<URLSearchParams, 'get'>) {
 
 export type RecordingPageQueryInput = Omit<RecordingsQueryInput, 'page' | 'limit'> & {
   recordingId?: string;
-  floorId?: string;
-  zoneId?: string;
   label?: string;
 };
 
@@ -74,6 +74,9 @@ export function buildRecordingsQueryString(filters: RecordingsQueryInput = {}) {
   }
   if (shouldSendCameraFilter(filters.cameraId)) {
     q.set('cameraId', filters.cameraId!.trim());
+  }
+  for (const key of ['floorId', 'zoneId'] as const) {
+    if (shouldSendCameraFilter(filters[key])) q.set(key, filters[key]!.trim());
   }
   q.set('page', String(filters.page ?? 1));
   q.set('limit', String(filters.limit ?? 50));

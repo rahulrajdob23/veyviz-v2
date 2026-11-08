@@ -14,7 +14,7 @@ export function readRecordingPage(payload: unknown): Page {
   if (!payload || typeof payload !== 'object' || !Array.isArray((payload as { data?: unknown }).data)) {
     throw new Error('Recording metadata is unavailable.');
   }
-  const { data, meta } = payload as { data: Array<Record<string, unknown>>; meta?: { total?: unknown; page?: unknown; limit?: unknown } };
+  const { data, meta } = payload as { data: Array<Record<string, unknown>>; meta?: { total?: unknown; page?: unknown; limit?: unknown; hasNext?: unknown; hasNextPage?: unknown } };
   const segments = data.map(item => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('Recording metadata is incomplete.');
     const id = typeof item.id === 'string' ? item.id : item.recordingId;
@@ -39,7 +39,9 @@ export function readRecordingPage(payload: unknown): Page {
   const total = typeof meta?.total === 'number' && Number.isSafeInteger(meta.total) && meta.total >= 0 ? meta.total : null;
   const page = typeof meta?.page === 'number' && Number.isSafeInteger(meta.page) && meta.page > 0 ? meta.page : null;
   const limit = typeof meta?.limit === 'number' && Number.isSafeInteger(meta.limit) && meta.limit > 0 ? meta.limit : null;
-  return { segments, total, hasNextPage: total !== null && page !== null && limit !== null ? page * limit < total : data.length >= PAGE_SIZE };
+  const hasNextPage = typeof meta?.hasNextPage === 'boolean' ? meta.hasNextPage : typeof meta?.hasNext === 'boolean' ? meta.hasNext :
+    total !== null && page !== null && limit !== null ? page * limit < total : data.length >= PAGE_SIZE;
+  return { segments, total, hasNextPage };
 }
 
 export function useRecordingWorkspaceData(filters: Omit<RecordingsQueryInput, 'page' | 'limit'>) {

@@ -1,4 +1,10 @@
 export const en = {
+  "playRecording": "Play recording",
+  "pressPlay": "Video starts only when you press Play.",
+  "recordingPreview": "Recording preview",
+  "previewUnavailable": "Preview unavailable",
+  "detailsUnavailable": "Recording details could not be loaded. Try again.",
+  "playbackNotAllowed": "You do not have permission to play recordings.",
   "showSites": "Show all sites",
   "singleCamera": "Showing recordings from one camera only.",
   "showAll": "Show all recordings",
@@ -25,6 +31,12 @@ export const en = {
 };
 
 export const ar = {
+  "playRecording": "تشغيل التسجيل",
+  "pressPlay": "يبدأ الفيديو فقط عند الضغط على تشغيل.",
+  "recordingPreview": "معاينة التسجيل",
+  "previewUnavailable": "المعاينة غير متاحة",
+  "detailsUnavailable": "تعذر تحميل تفاصيل التسجيل. حاول مرة أخرى.",
+  "playbackNotAllowed": "ليس لديك إذن لتشغيل التسجيلات.",
   "showSites": "عرض جميع المواقع",
   "singleCamera": "تُعرض تسجيلات كاميرا واحدة فقط.",
   "showAll": "عرض جميع التسجيلات",

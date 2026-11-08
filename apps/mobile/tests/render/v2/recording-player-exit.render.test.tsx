@@ -8,6 +8,7 @@ import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext
 
 const mockStartPlayback = jest.fn();
 jest.mock('../../../src/services/mobileRecordingPlaybackRuntime', () => ({
+  recordingPlaybackUrl: (_base: string, id: string) => `https://staging.veyviz.com/api/mobile/v1/recordings/${encodeURIComponent(id)}/clip`,
   createExpoRecordingPlaybackRuntimeFromEnv: (onSource: (source: undefined) => void) => ({
     startPlayback: (input: unknown) => mockStartPlayback(input),
     clear: () => onSource(undefined),
@@ -16,7 +17,9 @@ jest.mock('../../../src/services/mobileRecordingPlaybackRuntime', () => ({
 
 const services = {
   session: { accessToken: 'private-token', tenantId: 'tenant-a' },
-  api: {}, sites: [], onOpenAccount: jest.fn(),
+  access: { granted: ['recordings'] },
+  api: { getRecordingDetail: jest.fn().mockResolvedValue({ ok: true, data: { recording: { id: 'recording-1', cameraName: 'Entrance', hasClip: true } } }) },
+  names: { camera: new Map(), site: new Map(), zone: new Map() }, sites: [], onOpenAccount: jest.fn(),
 };
 
 function screen(goBack: jest.Mock) {
@@ -54,6 +57,7 @@ describe('recording player exit while landscape chrome is hidden', () => {
     try {
       const goBack = jest.fn();
       const view = screen(goBack);
+      fireEvent.press(await view.findByText('Play recording'));
       await waitFor(() => expect(view.getByText('Could not open recording')).toBeTruthy());
       fireEvent.press(view.getByLabelText('Close recording'));
       expect(goBack).toHaveBeenCalledTimes(1);

@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { RecordingPreview } from './recording-preview';
+import { RecordingPreview, recordingPositionUtc } from './recording-preview';
 import type { RecordingSegment } from '@veyviz/shared';
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
@@ -21,6 +21,14 @@ async function click(label: string) {
   const button = [...host.querySelectorAll('button')].find(item => item.textContent?.includes(label));
   expect(button).toBeDefined(); await act(async () => button!.click());
 }
+
+it('maps actual media seconds to the source UTC interval without inventing time beyond it', () => {
+  expect(recordingPositionUtc(segment, 0)).toBe('2026-11-08T00:00:00.000Z');
+  expect(recordingPositionUtc(segment, 10)).toBe('2026-11-08T00:00:10.000Z');
+  expect(recordingPositionUtc(segment, 60)).toBe('2026-11-08T00:01:00.000Z');
+  for (const seconds of [-1, 61, NaN, Infinity]) expect(recordingPositionUtc(segment, seconds)).toBeNull();
+  expect(recordingPositionUtc({ start: 'invalid', end: segment.end }, 0)).toBeNull();
+});
 
 it('keeps selection/deep-link rendering still-only until Play, including a missing still', async () => {
   await render();
@@ -84,4 +92,5 @@ it('uses actual media duration/position and seeks markers only inside reported s
   Object.defineProperty(video, 'seekable', { configurable: true, value: { length: 1, start: () => 5, end: () => 20 } });
   await act(async () => marker.click()); expect(video.currentTime).toBe(10);
   await act(async () => video.dispatchEvent(new Event('timeupdate'))); expect(host.querySelector('output')?.textContent).toBe('10 / 20 s');
+  expect(host.querySelector('time')?.getAttribute('datetime')).toBe('2026-11-08T00:00:10.000Z');
 });

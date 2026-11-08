@@ -34,7 +34,8 @@ jest.mock('next-intl', () => ({ useTranslations: () => mockTranslate, useLocale:
 jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
 jest.mock('@/components/layout/menu-route-gate', () => ({ MenuRouteGate: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('@/components/providers/menu-config-provider', () => ({ useMenuConfig: () => ({ topLevel: { forensics: false }, forensicsFeatures: { search: false } }) }));
-jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { principalType: 'user', principalIds: ['reader'], roles: [], permissions: ['recording.files.read'] } }) }));
+let mockAccess = { principalType: 'user', principalIds: ['reader'], roles: [] as string[], permissions: ['recording.files.read'] };
+jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: mockAccess }) }));
 const defaultMockCameras = [
   { id: 'registry-1', cameraId: 'camera-01', name: 'Camera01', site: 'site-a', agentId: 'agent-1', zoneId: 'zone-1', streamStatus: 'down' },
   { id: 'registry-2', cameraId: 'camera-02', name: 'Camera02', site: 'site-a', agentId: 'agent-2', zoneId: 'zone-2', streamStatus: 'down' },
@@ -46,9 +47,10 @@ jest.mock('@/hooks/use-mock-data', () => ({
   useCameras: () => ({ cameras: [] }), useInventoryCameras: () => ({ cameras: mockCameras }),
   useZonesRegistry: () => ({ zones: [] }), useAgents: () => ({ agents: [] }),
   useSites: () => ({ sites: [] }),
-  useRecordings: (filters: unknown) => mockUseRecordings(filters),
 }));
-jest.mock('@tanstack/react-virtual', () => ({ useVirtualizer: ({ count }: { count: number }) => ({ getTotalSize: () => count * 160, getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, key: index, start: index * 160, size: 160 })) }) }));
+jest.mock('@/components/recordings/use-recording-workspace-data', () => ({
+  useRecordingWorkspaceData: (filters: unknown) => ({ page: 1, total: null, hasNextPage: false, setPage: jest.fn(), ...mockUseRecordings(filters) }),
+}));
 jest.mock('@/components/ui/select', () => {
   const R = require('react') as typeof React;
   return {
@@ -79,10 +81,13 @@ describe('Recordings filter and detail navigation', () => {
     container = document.createElement('div'); document.body.append(container); root = createRoot(container);
     mockRouter.push.mockReset(); mockRouter.replace.mockReset();
     mockCameras = defaultMockCameras;
+    mockAccess = { principalType: 'user', principalIds: ['reader'], roles: [], permissions: ['recording.files.read'] };
     mockRouter.push.mockImplementation(navigate); mockRouter.replace.mockImplementation(navigate);
     mockUseRecordings.mockImplementation((filters: { cameraId?: string }) => ({ segments: filters.cameraId === 'registry-2' ? [] : [mockSegment], loading: false, error: null, refetch: jest.fn() }));
     originalFetch = globalThis.fetch;
     globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: mockSegment }) } as Response));
+    jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
     useFiltersStore.getState().resetSiteFilter();
     useFiltersStore.getState().setSiteAuthority(authenticatedScope(mockSession, 'authenticated'), [
       { id: 'site-a', name: 'Site A', registered: true },
@@ -91,17 +96,63 @@ describe('Recordings filter and detail navigation', () => {
     ], true);
     useFiltersStore.getState().setSiteId('stale-provider-site');
   });
-  afterEach(async () => { await act(async () => { root.unmount(); }); container.remove(); globalThis.fetch = originalFetch; });
+  afterEach(async () => { await act(async () => { root.unmount(); }); container.remove(); globalThis.fetch = originalFetch; jest.restoreAllMocks(); });
+
+  it('keeps an exact deep link passive until Play and closes its reader when the camera filter changes', async () => {
+    navigate('/ar/recordings?siteId=site-a&cameraId=camera-01&recordingId=recording-1'); await render();
+    expect(container.querySelector('video')).toBeNull();
+    const play = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.includes('تشغيل التسجيل'))!;
+    expect(play).toBeDefined();
+    await act(async () => play.click());
+    const video = container.querySelector('video')!;
+    expect(video.getAttribute('src')).toBe('/web-api/media/recordings/recording-1/clip');
+    const camera = Array.from(container.querySelectorAll('select')).find(select => Array.from(select.options).some(option => option.value === 'registry-2'))!;
+    await act(async () => { camera.value = 'registry-2'; camera.dispatchEvent(new Event('change', { bubbles: true })); }); await render();
+    expect(new URLSearchParams(mockSearch).has('recordingId')).toBe(false);
+    expect(container.querySelector('video')).toBeNull();
+    expect(video.getAttribute('src')).toBeNull();
+  });
+
+  it('returns keyboard focus to the recording card after closing details', async () => {
+    navigate('/ar/recordings?siteId=site-a'); await render();
+    const card = container.querySelector<HTMLButtonElement>('button[aria-label^="عرض تفاصيل التسجيل"]')!;
+    card.focus(); await act(async () => card.click()); await render();
+    const close = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'close')!;
+    await act(async () => { close.click(); await new Promise(resolve => window.setTimeout(resolve, 0)); }); await render();
+    expect(document.activeElement).toBe(card);
+  });
+
+  it('does not close a new selection when a previous recording delete finishes late', async () => {
+    mockAccess.roles = ['admin']; mockAccess.permissions = ['recording.files.read', 'recording.files.delete'];
+    let finishDelete: (value: Response) => void = () => undefined;
+    globalThis.fetch = jest.fn(async (url, init) => {
+      if (init?.method === 'DELETE') return new Promise<Response>(resolve => { finishDelete = resolve; });
+      return { ok: true, json: async () => ({ data: { ...mockSegment, id: String(url).endsWith('recording-2') ? 'recording-2' : 'recording-1' } }) } as Response;
+    });
+    navigate('/ar/recordings?siteId=site-a&recordingId=recording-1'); await render();
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'deleteRecording')!.click());
+    const input = container.querySelector<HTMLInputElement>('#recording-delete-confirm')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'recording-1');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'deletePermanently')!.click());
+    expect(globalThis.fetch).toHaveBeenCalledWith('/web-api/recordings/recording-1', expect.objectContaining({ method: 'DELETE' }));
+    navigate('/ar/recordings?siteId=site-a&recordingId=recording-2'); await render(); mockRouter.replace.mockClear();
+    await act(async () => finishDelete({ ok: true } as Response));
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    expect(readRecordingDeepLink(new URLSearchParams(mockSearch)).recordingId).toBe('recording-2');
+  });
 
   it('restores an empty originating list after off-page exact-ID details, Close and browser Back', async () => {
     const origin = '/ar/recordings?siteId=site-a&cameraId=camera-02&floorId=agent-2&zoneId=zone-2&from=0&to=2000&opaque=keep#position';
     navigate(origin); await render();
     expect(useFiltersStore.getState().siteId).toBe('site-a');
-    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-2', from: 0, to: 2000 });
-    expect(container.querySelector('[aria-label="row.openClipAria"]')).toBeNull();
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-2', floorId: 'agent-2', zoneId: 'zone-2', from: 0, to: 2000 });
+    expect(container.querySelector('button[aria-label^="عرض تفاصيل التسجيل"]')).toBeNull();
     navigate(origin.replace('#position', '&recordingId=recording-1#position')); await render();
     expect(globalThis.fetch).toHaveBeenCalledWith('/web-api/recordings/recording-1', expect.objectContaining({ cache: 'no-store' }));
-    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-2', from: 0, to: 2000 });
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-2', floorId: 'agent-2', zoneId: 'zone-2', from: 0, to: 2000 });
     const close = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'close');
     expect(close).toBeDefined();
     await act(async () => { close!.click(); }); await render();
@@ -110,14 +161,14 @@ describe('Recordings filter and detail navigation', () => {
     expect(readRecordingDeepLink(new URLSearchParams(mockSearch))).toMatchObject({ cameraId: 'camera-02', floorId: 'agent-2', zoneId: 'zone-2', from: 0, to: 2000 });
     navigate(origin.replace('#position', '&recordingId=recording-1#position')); await render();
     navigate(origin); await render(); // ordinary Back supplies the preceding URL
-    expect(container.querySelector('[aria-label="row.openClipAria"]')).toBeNull();
-    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-2', from: 0, to: 2000 });
+    expect(container.querySelector('button[aria-label^="عرض تفاصيل التسجيل"]')).toBeNull();
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-2', floorId: 'agent-2', zoneId: 'zone-2', from: 0, to: 2000 });
   });
 
   it('replaces filter history, pushes row detail once and restores explicit all on cold reload', async () => {
     navigate('/ar/recordings?siteId=all&from=0&to=2000&opaque=keep#position'); await render();
     expect(useFiltersStore.getState().siteId).toBe('all');
-    const row = container.querySelector<HTMLButtonElement>('[aria-label="row.openClipAria"]');
+    const row = container.querySelector<HTMLButtonElement>('button[aria-label^="عرض تفاصيل التسجيل"]');
     expect(row).not.toBeNull();
     await act(async () => { row!.click(); }); await render();
     expect(mockRouter.push).toHaveBeenCalledTimes(1);
@@ -130,7 +181,7 @@ describe('Recordings filter and detail navigation', () => {
     await act(async () => { root.unmount(); }); root = createRoot(container);
     useFiltersStore.getState().setSiteId('other-site'); await render();
     expect(useFiltersStore.getState().siteId).toBe('all');
-    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: undefined, cameraId: 'registry-2', from: 0, to: 2000 });
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: undefined, cameraId: 'registry-2', floorId: 'agent-2', zoneId: 'zone-2', from: 0, to: 2000 });
     expect(mockRouter.push).toHaveBeenCalledTimes(1);
     expect(mockRouter.replace).toHaveBeenCalledTimes(1);
   });
@@ -140,7 +191,7 @@ describe('Recordings filter and detail navigation', () => {
     navigate('/ar/recordings?siteId=site-a&cameraId=camera-02&floorId=agent-2&zoneId=zone-2&recordingId=denied');
     await render();
     expect(container.textContent).toContain('The linked recording is unavailable or you do not have access.');
-    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-2', from: undefined, to: undefined });
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-2', floorId: 'agent-2', zoneId: 'zone-2', from: undefined, to: undefined });
     expect(mockRouter.push).not.toHaveBeenCalled();
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
@@ -151,25 +202,25 @@ describe('Recordings filter and detail navigation', () => {
     const owned = { ...mockSegment, id: 'gated-demo-floor-entrance-20261029-v1', cameraId: camera.id, siteId: camera.site, floorId: camera.agentId, zoneId: camera.zoneId, start: new Date(1793278421088).toISOString(), end: new Date(1793278437555).toISOString(), tStart: 1793278421088, tEnd: 1793278437555 };
     mockUseRecordings.mockReturnValue({ segments: [owned, { ...owned, id: 'wrong-site', siteId: 'other-site' }], loading: false, error: null, refetch: jest.fn() });
     navigate('/ar/recordings?siteId=aluva-ekm&from=1793275341204&to=1793278941204'); await render();
-    expect(container.querySelectorAll('[aria-label="row.openClipAria"]')).toHaveLength(1);
+    expect(container.querySelectorAll('button[aria-label^="عرض تفاصيل التسجيل"]')).toHaveLength(1);
     expect(container.textContent).not.toContain('Other site camera');
     const select = Array.from(container.querySelectorAll('select')).find(entry => Array.from(entry.options).some(option => option.value === camera.id))!;
     expect(Array.from(select.options).filter(option => option.value === camera.id)).toHaveLength(1);
     await act(async () => { select.value = camera.id; select.dispatchEvent(new Event('change', { bubbles: true })); }); await render();
-    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: camera.site, cameraId: camera.id, from: 1793275341204, to: 1793278941204 });
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: camera.site, cameraId: camera.id, floorId: camera.agentId, zoneId: camera.zoneId, from: 1793275341204, to: 1793278941204 });
     expect(readRecordingDeepLink(new URLSearchParams(mockSearch)).cameraId).toBe(camera.id);
-    expect(container.querySelectorAll('[aria-label="row.openClipAria"]')).toHaveLength(1);
+    expect(container.querySelectorAll('button[aria-label^="عرض تفاصيل التسجيل"]')).toHaveLength(1);
   });
 
   it('resolves an unambiguous legacy camera URL and segment once without changing the site', async () => {
     navigate('/ar/recordings?siteId=site-a&cameraId=camera-01&from=0&to=2000'); await render();
-    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-1', from: 0, to: 2000 });
-    expect(container.querySelectorAll('[aria-label="row.openClipAria"]')).toHaveLength(1);
+    expect(mockUseRecordings).toHaveBeenLastCalledWith({ siteId: 'site-a', cameraId: 'registry-1', floorId: 'all', zoneId: 'all', from: 0, to: 2000 });
+    expect(container.querySelectorAll('button[aria-label^="عرض تفاصيل التسجيل"]')).toHaveLength(1);
   });
 
   it('does not join an ambiguous local camera alias across sites', async () => {
     mockCameras = [...defaultMockCameras, { ...defaultMockCameras[0], id: 'other-registry', site: 'other-site' }];
     navigate('/ar/recordings?siteId=site-a&from=0&to=2000'); await render();
-    expect(container.querySelector('[aria-label="row.openClipAria"]')).toBeNull();
+    expect(container.querySelector('button[aria-label^="عرض تفاصيل التسجيل"]')).toBeNull();
   });
 });

@@ -58,6 +58,7 @@ import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { RecordingBrowser } from '@/components/recordings/recording-browser';
 import { RecordingPreview } from '@/components/recordings/recording-preview';
+import { RecordingTimeline } from '@/components/recordings/recording-timeline';
 import { useRecordingWorkspaceData } from '@/components/recordings/use-recording-workspace-data';
 import { buildAlertsCameraMetadataMap } from '@/lib/alerts-camera-scope';
 
@@ -512,6 +513,8 @@ export default function RecordingsPage() {
   const { segments, loading, error, refetch, page, total, hasNextPage, setPage } = useRecordingWorkspaceData({
     siteId: recordingFilters.filters.site === 'All Sites' ? undefined : recordingFilters.filters.site,
     cameraId: recordingFilters.filters.cameraId,
+    floorId: recordingFilters.filters.floorId,
+    zoneId: recordingFilters.filters.zoneId,
     from: recordingFilters.filters.range.from
       ? new Date(recordingFilters.filters.range.from).getTime()
       : undefined,
@@ -563,15 +566,20 @@ export default function RecordingsPage() {
 
   const [activeSelection, setActiveSelection] = useState<{ segment: RecordingSegment; scope: string; site: string } | null>(null);
   const activeSegment = activeSelection?.scope === authScope && activeSelection.site === siteId ? activeSelection.segment : null;
+  const recordingTrigger = useRef<HTMLElement | null>(null);
   const openRecording = useCallback((segment: RecordingSegment) => {
+    if (!activeSegment && document.activeElement instanceof HTMLElement) recordingTrigger.current = document.activeElement;
+    setActiveSelection(null);
     const listQuery = buildRecordingPageQueryString({
       ...readRecordingDeepLink(new URLSearchParams(query)), siteId,
     }, query);
     router.push(`${pathname}${buildRecordingDetailQueryString(listQuery, segment.id)}${window.location.hash}` as Route, { scroll: false });
-  }, [pathname, query, router, siteId]);
+  }, [activeSegment, pathname, query, router, siteId]);
   const closeRecording = useCallback(() => {
     router.replace(`${pathname}${buildRecordingDetailQueryString(query)}${window.location.hash}` as Route, { scroll: false });
     setActiveSelection(null);
+    const trigger = recordingTrigger.current;
+    window.setTimeout(() => { if (trigger?.isConnected) trigger.focus(); }, 0);
   }, [pathname, query, router]);
   useEffect(() => setActiveSelection(null), [siteId, authScope]);
   const [linkedRecordingError, setLinkedRecordingError] = useState<string | null>(null);
@@ -787,15 +795,16 @@ export default function RecordingsPage() {
         {/* A failed recordings load still leaves every camera row on screen, each one showing
             "Segments: 0". Without this banner that reads as "nothing was recorded", which is a
             different — and much worse — answer than "we could not ask". */}
-        {error && !loading && timelineItems.length > 0 ? (
-          <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-700 sm:px-6 dark:text-amber-300">
+        {error && !loading ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-700 sm:px-6 dark:text-amber-300">
             {t('states.loadWarning')}
+            <Button type="button" size="sm" variant="outline" onClick={refetch}>{t('states.retry')}</Button>
           </div>
         ) : null}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 text-sm sm:px-6">
           <p role="status" className="text-muted-foreground">
-            {locale === 'ar' ? `الصفحة ${page} · ${total === null ? 'الإجمالي غير متاح' : `${total} تسجيلات`}. تنطبق مرشحات الطابق والمنطقة والبحث على الصفحة الحالية.` : `Page ${page} · ${total === null ? 'Total unavailable' : `${total} recordings`}. Floor, zone and search filters apply to this page.`}
+            {locale === 'ar' ? `الصفحة ${page} · ${total === null ? 'الإجمالي غير متاح' : `${total} تسجيلات تطابق عوامل تصفية الخادم`}. ينطبق البحث عن الاسم على الصفحة المحملة فقط.` : `Page ${page} · ${total === null ? 'Total unavailable' : `${total} recordings match server filters`}. Label search applies only to the loaded page.`}
           </p>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>{locale === 'ar' ? 'السابق' : 'Previous'}</Button>
@@ -825,6 +834,8 @@ export default function RecordingsPage() {
 
         <RecordingDrawer
           segment={activeSegment}
+          relatedSegments={scopedSegments}
+          onSelectSegment={openRecording}
           canDelete={hasAccess(access, RECORDING_DELETE_ACCESS)}
           canExport={hasAccess(access, RECORDING_EXPORT_ACCESS)}
           canPlayback={hasAccess(access, RECORDINGS_NAV_ACCESS)}
@@ -848,6 +859,8 @@ export default function RecordingsPage() {
 
 function RecordingDrawer({
   segment,
+  relatedSegments,
+  onSelectSegment,
   canDelete,
   canExport,
   canPlayback,
@@ -858,6 +871,8 @@ function RecordingDrawer({
   onDeleted,
 }: {
   segment: RecordingSegment | null;
+  relatedSegments: RecordingSegment[];
+  onSelectSegment: (segment: RecordingSegment) => void;
   canDelete: boolean;
   canExport: boolean;
   canPlayback: boolean;
@@ -874,10 +889,13 @@ function RecordingDrawer({
   const [deleteConfirmValue, setDeleteConfirmValue] = useState('');
   const clipUrl = segment && canPlayback ? recordingClipUrl(segment.id) : null;
   const authScope = useAuthenticatedScope();
+  const deleteScope = useRef('');
+  deleteScope.current = JSON.stringify([authScope, segment?.id, canDelete]);
   useEffect(() => {
     setDeleteConfirmOpen(false);
     setDeleteConfirmValue('');
-  }, [segment?.id, authScope]);
+    setDeleteLoading(false);
+  }, [segment?.id, authScope, canDelete]);
 
   const deleteConfirmationToken = segment?.id ?? segment?.label ?? '';
   const deleteConfirmationMatches =
@@ -887,6 +905,7 @@ function RecordingDrawer({
     if (!segment || !canDelete || !deleteConfirmationMatches) {
       return;
     }
+    const requestScope = deleteScope.current;
     try {
       setDeleteLoading(true);
       const response = await authenticatedFetch(authScope, `/web-api/recordings/${encodeURIComponent(segment.id)}`, {
@@ -895,6 +914,7 @@ function RecordingDrawer({
       if (!response.ok) {
         throw new Error(`Delete failed with status ${response.status}`);
       }
+      if (deleteScope.current !== requestScope) return;
       toast({
         title: t('deleteSuccessTitle'),
         description: t('deleteSuccessMessage'),
@@ -904,6 +924,7 @@ function RecordingDrawer({
       onDeleted();
       onClose();
     } catch {
+      if (deleteScope.current !== requestScope) return;
       // The failure reason is for the log, not for the person: a status code tells them nothing
       // they can act on, so the toast says what happened and who can help instead.
       toast({
@@ -912,7 +933,7 @@ function RecordingDrawer({
         variant: 'destructive',
       });
     } finally {
-      setDeleteLoading(false);
+      if (deleteScope.current === requestScope) setDeleteLoading(false);
     }
   }, [canDelete, authScope, deleteConfirmationMatches, segment, onClose, onDeleted, t]);
 
@@ -985,6 +1006,7 @@ function RecordingDrawer({
             )}
 
             <div className="space-y-4 px-4 pb-4">
+              <RecordingTimeline segment={segment} loadedSegments={relatedSegments} locale={locale} onSelect={onSelectSegment} />
               <RecordingPreview key={`${authScope}:${segment.id}`} segment={segment} canPlayback={canPlayback} locale={locale} />
 
               <div className="flex flex-wrap items-center gap-3 text-xs">

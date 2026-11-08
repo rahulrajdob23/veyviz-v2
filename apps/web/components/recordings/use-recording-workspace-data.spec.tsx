@@ -21,6 +21,11 @@ it('keeps an unknown total distinct from empty history and permits legacy full-p
   expect(readRecordingPage({ data: [] }).total).toBeNull();
   expect(readRecordingPage({ data: Array.from({ length: 50 }, () => row) }).hasNextPage).toBe(true);
 });
+it('retains explicit owner continuation independently of an unknown total', () => {
+  const fullPage = Array.from({ length: 50 }, () => row);
+  expect(readRecordingPage({ data: fullPage, meta: { hasNextPage: false } })).toMatchObject({ total: null, hasNextPage: false });
+  expect(readRecordingPage({ data: [], meta: { hasNext: true } }).hasNextPage).toBe(true);
+});
 it.each([null, {}, { data: null }, { data: [null] }, { data: [{ ...row, id: '', cameraId: '' }] }, { data: [{ ...row, tEnd: -1 }] }, { data: [{ ...row, tStart: Infinity }] }])('rejects malformed/incomplete history instead of reporting an empty result: %p', payload => {
   expect(() => readRecordingPage(payload)).toThrow();
 });

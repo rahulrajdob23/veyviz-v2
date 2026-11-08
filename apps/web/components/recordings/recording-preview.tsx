@@ -11,6 +11,14 @@ const copy = {
   ar: { play: 'تشغيل التسجيل', still: 'معاينة التسجيل', missing: 'المعاينة غير متاحة', denied: 'تشغيل التسجيل غير مسموح.', failed: 'التشغيل غير متاح. حاول مرة أخرى.', retry: 'تحديث الرابط', loading: 'جارٍ تحميل التسجيل…', position: 'موضع التسجيل', events: 'الأحداث', unavailable: 'الوسائط غير متاحة.' },
 };
 
+export function recordingPositionUtc(segment: Pick<RecordingSegment, 'start' | 'end'>, seconds: number) {
+  const start = Date.parse(segment.start);
+  const end = Date.parse(segment.end);
+  const position = start + seconds * 1000;
+  return Number.isFinite(seconds) && seconds >= 0 && Number.isFinite(start) && Number.isFinite(end)
+    && end >= start && position <= end && position <= 8_640_000_000_000_000 ? new Date(position).toISOString() : null;
+}
+
 export function RecordingPreview({ segment, canPlayback, locale }: {
   segment: RecordingSegment;
   canPlayback: boolean;
@@ -35,6 +43,7 @@ function PreviewSession({ segment, canPlayback, locale, text }: {
   const [stillMissing, setStillMissing] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
+  const utcPosition = recordingPositionUtc(segment, position);
   const hasMedia = segment.hasMedia ?? Boolean(segment.vaultKey);
   const clip = recordingClipUrl(segment.id);
   const markers = (segment.alertMarkers ?? []).filter(marker => Number.isFinite(Date.parse(marker.at)));
@@ -76,6 +85,7 @@ function PreviewSession({ segment, canPlayback, locale, text }: {
             }}
             onLoadedData={() => setReady(true)}
             onTimeUpdate={event => setPosition(event.currentTarget.currentTime)}
+            onSeeked={event => setPosition(event.currentTarget.currentTime)}
             onError={() => { setError(true); setReady(false); }}
           />
         ) : !stillMissing ? (
@@ -95,9 +105,10 @@ function PreviewSession({ segment, canPlayback, locale, text }: {
       {started && ready && duration > 0 ? (
         <div className="space-y-2">
           <label className="block text-xs">{text.position}
-            <input aria-label={text.position} type="range" min={0} max={duration} step={0.1} value={Math.min(position, duration)} onChange={event => seek(Number(event.target.value))} className="mt-2 w-full" />
+            <input aria-label={text.position} aria-valuetext={utcPosition ?? `${Math.floor(position)} s`} type="range" min={0} max={duration} step={0.1} value={Math.min(position, duration)} onChange={event => seek(Number(event.target.value))} className="mt-2 min-h-11 w-full" />
           </label>
           <output className="text-muted-foreground text-xs">{Math.floor(position)} / {Math.floor(duration)} s</output>
+          {utcPosition ? <p className="text-muted-foreground text-xs"><time dateTime={utcPosition}>{utcPosition} UTC</time></p> : null}
         </div>
       ) : null}
       {markers.length ? <div className="space-y-2"><h3 className="text-sm font-medium">{text.events}</h3><ul className="space-y-1">{markers.map(marker => {

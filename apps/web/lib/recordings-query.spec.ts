@@ -12,6 +12,13 @@ describe('recordings query builder', () => {
     );
   });
 
+  it('sends floor and zone to the owner before paging without forwarding local label search', () => {
+    const query = new URLSearchParams(buildRecordingsQueryString({ floorId: ' floor-a ', zoneId: ' zone-a ', page: 3, from: 0 }).slice(1));
+    expect(Object.fromEntries(query)).toEqual({ floorId: 'floor-a', zoneId: 'zone-a', page: '3', limit: '50', from: '0' });
+    expect(buildRecordingsQueryString({ floorId: 'all', zoneId: ' ALL ' })).toBe('?page=1&limit=50');
+    expect(query.has('label')).toBe(false);
+  });
+
   it('preserves range filters without adding an empty camera filter', () => {
     expect(buildRecordingsQueryString({ cameraId: 'all', from: 1000, to: 2000 })).toBe(
       '?page=1&limit=50&from=1000&to=2000',

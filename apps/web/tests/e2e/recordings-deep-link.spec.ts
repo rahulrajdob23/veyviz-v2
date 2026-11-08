@@ -93,10 +93,11 @@ test('uses one global site and drops incompatible camera scope when the header c
   await page.goto('/en/recordings?siteId=site-1&cameraId=cam-entrance&floorId=floor-1&zoneId=zone-1&from=0&to=2000');
   await expect(page.getByRole('combobox', { name: 'HQ', exact: true })).toBeVisible();
   await expect(page.locator('#recordings-site')).toHaveCount(0);
-  await expect.poll(() => queries.some((query) => query.get('siteId') === 'site-1' && query.get('cameraId') === 'cam-entrance')).toBe(true);
+  await expect.poll(() => queries.some((query) => query.get('siteId') === 'site-1' && query.get('cameraId') === 'cam-entrance'
+    && query.get('floorId') === 'floor-1' && query.get('zoneId') === 'zone-1' && query.get('from') === '0')).toBe(true);
   await page.getByRole('combobox', { name: 'HQ', exact: true }).click();
   await page.getByRole('option', { name: 'Annex', exact: true }).click();
-  await expect.poll(() => queries.some((query) => query.get('siteId') === 'site-2' && !query.has('cameraId'))).toBe(true);
+  await expect.poll(() => queries.some((query) => query.get('siteId') === 'site-2' && !query.has('cameraId') && !query.has('floorId') && !query.has('zoneId'))).toBe(true);
   releaseOld?.();
   await expect(page.getByRole('combobox', { name: 'Annex', exact: true })).toBeVisible();
   const url = new URL(page.url());
