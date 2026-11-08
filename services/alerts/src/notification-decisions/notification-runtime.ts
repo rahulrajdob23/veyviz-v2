@@ -123,6 +123,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       if(!configuredOperations)throw new Error('notification_configured_operation_owner_unavailable');
       this.nativeEvidence=new NativePolicyRuntimeEvidence(connection,this.preparedPolicy,this.source,this.policyWork,configuredOperations,this.healthEvidence,this.ledgerEvidence);
       configuredOperations.registerNativeTimerEvidenceOwner(this.nativeEvidence);
+      configuredOperations.registerNativeSourceEvidenceOwner(this.nativeEvidence);
       if(predicateQualified===true){
         configuredOperations.registerNativePredicateEvidenceOwner(this.nativeEvidence);
         this.predicateEvaluation=new PredicateSourceEvaluation(connection,this.nativeEvidence,configuredOperations);
