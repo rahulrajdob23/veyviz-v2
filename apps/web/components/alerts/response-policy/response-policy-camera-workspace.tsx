@@ -89,12 +89,24 @@ export function describeNamedV2Policy(snapshot: VerifiedPolicyLocationChoice, po
     const drawings = catalog?.drawings.filter(item => item.geometryId === member.geometryId) ?? [];
     if (drawings.length !== 1 || drawings[0].geometryRevisionId !== member.geometryRevisionId || drawings[0].geometryHash !== member.geometryHash || drawings[0].calibrationVersion !== member.calibrationVersion) return null;
   }
-  // Keep each owner-projected camera binding intact; ambiguous repeated types remain unavailable to the editor.
-  const sources = catalogs.flatMap(catalog => (catalog.catalogAlertTypesAvailable ? catalog.catalogAlertTypes ?? [] : []).map(item => ({
-    id: item.sourceId, label: item.name, kind: item.kind, domainClass: item.domainClass, sourceRevision: item.sourceRevision,
-    registryIds: item.registryIds, available: item.enabled && item.providerAvailable,
-    reason: catalogUnavailableReason(item.enabled, item.unavailableReason),
-  })));
+  // Combine only matching owner projections, retaining exactly their verified camera bindings.
+  const projections = catalogs.flatMap(catalog => (catalog.catalogAlertTypesAvailable ? catalog.catalogAlertTypes ?? [] : [])
+    .map(item => ({item, cameraId: catalog.camera.registryId})));
+  const keys = [...new Set(projections.map(({item}) => JSON.stringify([item.sourceId, item.domainClass])))];
+  const sources = keys.map(key => {
+    const group = projections.filter(({item}) => JSON.stringify([item.sourceId, item.domainClass]) === key);
+    const first = group[0].item;
+    const valid = group.every(({item, cameraId}) => item.kind === first.kind && item.siteId === location.siteId &&
+      item.sourceRevision === first.sourceRevision && item.name === first.name && item.enabled === first.enabled &&
+      item.providerAvailable === first.providerAvailable && item.unavailableReason === first.unavailableReason &&
+      item.registryIds.length === 1 && item.registryIds[0] === cameraId && ids.includes(cameraId)) &&
+      new Set(group.map(({cameraId}) => cameraId)).size === group.length;
+    if (!valid) return {id: first.sourceId, label: 'Alert type unavailable: conflicting camera configuration', kind: first.kind, domainClass: first.domainClass,
+      registryIds: [], available: false, reason: 'The alert type has conflicting or unauthorized camera configuration.'};
+    return {id: first.sourceId, label: first.name, kind: first.kind, domainClass: first.domainClass, sourceRevision: first.sourceRevision,
+      registryIds: group.map(({cameraId}) => cameraId).sort(), available: first.enabled && first.providerAvailable,
+      reason: catalogUnavailableReason(first.enabled, first.unavailableReason)};
+  });
   return {label: location.name, sources, cameras: catalogs.map(item => ({id: item.camera.registryId, label: item.camera.name}))};
 }
 
