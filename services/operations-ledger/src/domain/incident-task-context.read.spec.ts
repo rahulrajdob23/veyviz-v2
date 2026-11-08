@@ -41,7 +41,10 @@ describe('readCommittedIncidentTask', () => {
   }
 
   it('returns the existing event on accepted proof and coalesces same-cycle transitions without reading workflow policy', async () => {
-    const f = fixture(); f.setRows([f.row, structuredClone(f.row)]);
+    const f = fixture(); const next = structuredClone(f.row);
+    next.idempotencyKey = 'fact-next'; next.envelope.taskVersion = 3; next.envelope.commandId = 'command-next'; next.envelope.action = 'accept';
+    Object.assign(next.ledgerFactDelivery.body, { factId: 'fact-next', taskVersion: 3, action: 'accept', taskTransition: { taskCycleId: 'cycle', commandId: 'command-next' } });
+    f.setRows([f.row, next]);
     await expect(f.read()).resolves.toBe('event');
     expect(f.settings.findOne).toHaveBeenCalledTimes(1);
     expect(f.fenceWrite.mock.calls[0][2]).toEqual(expect.objectContaining({ upsert: false }));
@@ -77,6 +80,9 @@ describe('readCommittedIncidentTask', () => {
 
   it('ignores a valid old cycle when a current proof exists and accepts exact legacy camera fallback', async () => {
     const f = fixture(); const old = structuredClone(f.row);
+    old.idempotencyKey = 'old-fact'; old.envelope.taskVersion = 1; old.envelope.commandId = 'old-command';
+    old.ledgerFactDelivery.body.factId = 'old-fact'; old.ledgerFactDelivery.body.taskVersion = 1;
+    old.ledgerFactDelivery.body.taskTransition.commandId = 'old-command';
     old.envelope.taskCycleId = 'old'; old.ledgerFactDelivery.body.taskTransition.taskCycleId = 'old';
     delete f.event.registryId; f.event.cameraId = 'registry';
     delete f.envelope.registryId; f.envelope.cameraId = 'registry';
@@ -85,6 +91,19 @@ describe('readCommittedIncidentTask', () => {
     delete old.ledgerFactDelivery.body.registryId; old.ledgerFactDelivery.body.cameraId = 'registry';
     f.setRows([old, f.row]); await expect(f.read()).resolves.toBe('event');
   });
+
+  it.each(['same-version-command', 'same-version-action', 'same-version-cycle', 'same-version-fact', 'reused-command', 'reused-fact'])
+   ('rejects conflicting transition tuple %s even when the second row is pending', async kind => {
+      const f = fixture(); const other = structuredClone(f.row);
+      delete other.ledgerFactDelivery; other.status = 'pending';
+      if (kind === 'same-version-command') other.envelope.commandId = 'different';
+      if (kind === 'same-version-action') other.envelope.action = 'accept';
+      if (kind === 'same-version-cycle') other.envelope.taskCycleId = 'different';
+      if (kind === 'same-version-fact') other.idempotencyKey = 'different';
+      if (kind === 'reused-command') { other.envelope.taskVersion = 3; other.idempotencyKey = 'different'; }
+      if (kind === 'reused-fact') { other.envelope.taskVersion = 3; other.envelope.commandId = 'different'; }
+      f.setRows([f.row, other]); await expect(f.read()).resolves.toBeNull();
+    });
 
   it('ignores coexisting overdue and inbound records but cannot use them as transition proof', async () => {
     const f = fixture();

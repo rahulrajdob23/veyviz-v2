@@ -1300,6 +1300,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       ] }).limit(501).maxTimeMS(5000).session(session).lean().exec();
       if (rows.length > 500) return null;
       let proven = false;
+      const versions = new Map<unknown, unknown>(), commands = new Map<unknown, unknown>(), facts = new Map<unknown, unknown>();
       for (const row of rows) {
         const env = row.envelope as Record<string, any>;
         if (row.direction !== 'outbound' || row.eventType !== 'operations.ledger.task.transition.v1' ||
@@ -1313,6 +1314,14 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             !Number.isSafeInteger(env.taskVersion) || env.taskVersion < 1 || env.taskVersion > event.version ||
             env.occurredAt == null || !Number.isSafeInteger(new Date(env.occurredAt).getTime()) || new Date(env.occurredAt).getTime() < 0 ||
             !['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'].includes(env.action)) return null;
+        const tuple = { eventId: row.eventId, taskVersion: env.taskVersion, taskCycleId: env.taskCycleId,
+          commandId: env.commandId, factId: row.idempotencyKey, action: env.action, actorId: env.actorId,
+          occurredAt: new Date(env.occurredAt).getTime(), cameraId: env.cameraId, registryId: env.registryId,
+          sourceEventIds: env.sourceEventIds, evidenceRefs: env.evidenceRefs ?? {} };
+        for (const [map, key] of [[versions, env.taskVersion], [commands, env.commandId], [facts, row.idempotencyKey]] as const) {
+          if (map.has(key) && !isDeepStrictEqual(map.get(key), tuple)) return null;
+          map.set(key, tuple);
+        }
         if (!row.ledgerFactDelivery) continue;
         const delivery = row.ledgerFactDelivery;
         if (delivery.state !== 'reserved' && delivery.state !== 'accepted') return null;
