@@ -1170,6 +1170,33 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,selected.policyId)).data.status).toBe('duplicate');
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'response-result-decision'})).toBe(1);
   });
+  it('recovers a committed native SOURCE release after restart before an unchanged duplicate',async()=>{
+    const release=operations.release.bind(operations);let failed=false;
+    const spy=jest.spyOn(operations,'release').mockImplementation(async operation=>{
+      if(!failed&&operation&&typeof operation==='object'&&'purpose' in operation&&operation.purpose==='native_source_evaluation'){
+        failed=true;throw new Error('fixture_release_unavailable');
+      }
+      return release(operation);
+    });
+    try{await setup('drawing','occurrence',undefined,false,false,true,false,true);}finally{spy.mockRestore();}
+    expect(failed).toBe(true);
+    const pending=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'native_source_evaluation'}).lean().exec();
+    expect(pending?.data).toMatchObject({state:'committed',releasePending:true});if(!pending)throw new Error('fixture_operation_missing');
+    const prior=await rows().countDocuments({tenantId,kind:'i4.policy-progress-entry'}),results=await rows().countDocuments({tenantId,kind:'response-result-decision'});
+    const restarted=new PreparedPolicyOperation(connection);Reflect.set(restarted,'client',Reflect.get(operations,'client'));
+    Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(restarted.status(input)),close:()=>undefined});
+    try{await restarted.recover(pending.data.operation);const settled=await rows().findById(pending._id).lean().exec();
+      expect(settled?.data).toMatchObject({state:'committed',releasePending:false,status:'complete'});
+      expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,selected.policyId)).data.status).toBe('duplicate');
+      expect(await rows().countDocuments({tenantId,kind:'i4.policy-progress-entry'})).toBe(prior);
+      expect(await rows().countDocuments({tenantId,kind:'response-result-decision'})).toBe(results);
+      const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,
+        triggerEventId:ruleEpisodeEventId(opening.open,'open'),registryIds:[registryId]};
+      expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+      const send=provider();await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
+      await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
+    }finally{Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});}
+  });
   it('holds a closed V2 SOURCE when its immutable owner cut is changed or policy is withdrawn after pin',async()=>{
     await setup('drawing','occurrence',undefined,false,false,true,false,true);await native.closeEpisode(2020);
     const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,
