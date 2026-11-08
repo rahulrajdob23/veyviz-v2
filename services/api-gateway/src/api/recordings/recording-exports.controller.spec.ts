@@ -17,10 +17,22 @@ describe('explicit Recording export HTTP requests', () => {
   });
   it('rejects a different tenant or machine before any export request', () => {
     const recordings = { requestExport: jest.fn() }; const controller = new RecordingExportsController(recordings as never, {} as never);
-    for (const current of [{ ...user, tenantId: 'other' }, { ...user, principalType: 'client' }]) {
+    for (const current of [{ ...user, tenantId: 'other' }, { ...user, principalType: 'client' }, { ...user, principalType: 'device' },
+      { ...user, authnMethod: 'service-client-mtls' }, { ...user, authnMethod: 'device-mtls' }]) {
       expect(() => controller.request({ id: 'recording-a' }, 'tenant-a', { idempotencyKey: 'a' }, { user: current } as never)).toThrow();
     }
     expect(recordings.requestExport).not.toHaveBeenCalled();
+  });
+  it('blocks machine status, download and HEAD before owner or byte-reader calls', () => {
+    const recordings = { readExport: jest.fn() }; const content = { stream: jest.fn() };
+    const controller = new RecordingExportsController(recordings as never, content as never);
+    for (const current of [{ ...user, principalType: 'client' }, { ...user, principalType: 'device' }, { ...user, authnMethod: 'service-client-mtls' }]) {
+      const request = { user: current } as never;
+      expect(() => controller.status({ jobId: 'job-a' }, 'tenant-a', request)).toThrow();
+      expect(() => controller.download({ jobId: 'job-a' }, 'tenant-a', request, {} as never)).toThrow();
+      expect(() => controller.head({ jobId: 'job-a' }, 'tenant-a', request, {} as never)).toThrow();
+    }
+    expect(recordings.readExport).not.toHaveBeenCalled(); expect(content.stream).not.toHaveBeenCalled();
   });
   it('status and download retain the current principal and never mint a direct read URL', async () => {
     const recordings = { readExport: jest.fn().mockResolvedValue({ id: 'job-a', status: 'running' }) };
