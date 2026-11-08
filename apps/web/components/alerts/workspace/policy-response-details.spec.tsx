@@ -17,8 +17,35 @@ it('shows only the committed explanation, original times and authorized supporti
   const host=document.createElement('div'),root=createRoot(host),open=jest.fn();
   await act(async()=>root.render(<PolicyResponseDetails value={result} locale="en" onOpen={open}/>));
   expect(host.textContent).toContain(result.explanation);expect(host.textContent).toContain(result.staffInstruction);expect(host.textContent).not.toContain('responder');
+  expect(host.textContent).toContain('Response status: Active');expect(host.textContent).toContain('Priority: Critical');
+  expect(host.textContent).toContain('Original severity: Low');
   expect(host.querySelector('[data-task-event="task"]')).not.toBeNull();
   const buttons=host.querySelectorAll('button');expect(buttons).toHaveLength(2);await act(async()=>buttons[1].click());expect(open).toHaveBeenCalledWith('coverage','coverage-event');
-  await act(async()=>root.render(<PolicyResponseDetails value={{...result,registryIds:['camera-a']}} locale="en" onOpen={open}/>));expect(host.textContent).toBe('');
+  await act(async()=>root.render(<PolicyResponseDetails value={{...result,notification:{occasion:'initial',status:'unknown'}}} locale="en" onOpen={open}/>));
+  expect(host.textContent).toContain('Status unknown');expect(host.textContent).not.toContain('Notification: initial · sent');
+  await act(async()=>root.render(<PolicyResponseDetails value={{...result,registryIds:['camera-a']}} locale="en" onOpen={open}/>));expect(host.textContent).toContain('Committed response unavailable.');expect(host.textContent).not.toContain(result.explanation);
+  await act(async()=>root.unmount());
+});
+
+
+it('keeps committed priority distinct from each original fact and reports missing delivery status honestly',async()=>{
+  (globalThis as typeof globalThis&{IS_REACT_ACT_ENVIRONMENT:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
+  const host=document.createElement('div'),root=createRoot(host),open=jest.fn();
+  const committed={...result,state:'resolved' as const,severity:'medium' as const,notification:{occasion:'resolution' as const,status:'unknown' as const},
+    facts:[{...result.facts[0],originalSeverity:'high' as const,value:0,unit:'people'},result.facts[1]]};
+  await act(async()=>root.render(<PolicyResponseDetails value={committed} locale="en" onOpen={open}/>));
+  expect(host.textContent).toContain('Response status: Resolved');expect(host.textContent).toContain('Priority: Medium');
+  expect(host.textContent).toContain('Original severity: High');expect(host.textContent).toContain('0 people');
+  expect(host.textContent).toContain('Status unknown');expect(host.textContent).not.toContain('Notification: resolution · sent');
+  const buttons=host.querySelectorAll('button');await act(async()=>buttons[0].click());expect(open).toHaveBeenCalledWith('entry','entry-event');
+  await act(async()=>root.unmount());
+});
+
+it('does not expose unvalidated committed facts or explanation',async()=>{
+  (globalThis as typeof globalThis&{IS_REACT_ACT_ENVIRONMENT:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
+  const host=document.createElement('div'),root=createRoot(host),open=jest.fn();
+  await act(async()=>root.render(<PolicyResponseDetails value={{...result,incidentIds:['entry']}} locale="ar" onOpen={open}/>));
+  expect(host.textContent).toContain('تعذّر تأكيد نتيجة الاستجابة');expect(host.textContent).not.toContain(result.explanation);
+  expect(host.querySelector('button')).toBeNull();expect(open).not.toHaveBeenCalled();
   await act(async()=>root.unmount());
 });
