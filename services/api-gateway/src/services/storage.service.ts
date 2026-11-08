@@ -383,11 +383,28 @@ export class StorageService {
     if (provider !== 'gcs' && provider !== 's3') throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
     assertNativeUploadSession(provider, object, session, this.forensicsNativeInput(grant, bindingHash));
     if (!adapter.capabilities.manualDelete || !adapter.retention) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    const currentObject = { ...object }; delete currentObject.version;
+    // A historical version's absence says nothing about a replacement at this key.
+    // Never delete that replacement or acknowledge terminal cleanup while it exists.
+    const assertCurrentHead = async (allowOwnedVersion: boolean) => {
+      let metadata;
+      try { metadata = await adapter.metadata(currentObject); }
+      catch (error) {
+        if ((error as { code?: string })?.code === 'STORAGE_OBJECT_MISSING') return;
+        throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
+      }
+      if (allowOwnedVersion && metadata.version === reference.version && metadata.sizeBytes === receipt.sizeBytes && metadata.contentType === receipt.contentType) return;
+      throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
+    };
     try {
       try {
         const metadata = await adapter.metadata(object);
         if (metadata.version !== reference.version || metadata.sizeBytes !== receipt.sizeBytes || metadata.contentType !== receipt.contentType) throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
-      } catch (error) { if ((error as { code?: string })?.code === 'STORAGE_OBJECT_MISSING') return 'missing'; throw error; }
+      } catch (error) {
+        if ((error as { code?: string })?.code === 'STORAGE_OBJECT_MISSING') { await assertCurrentHead(false); return 'missing'; }
+        throw error;
+      }
+      await assertCurrentHead(true);
       const retention = await adapter.retention(object);
       if (retention.state === 'held') throw new RecordingStorageError('STORAGE_OBJECT_HELD');
       if (retention.state !== 'clear') throw new RecordingStorageError('STORAGE_RETENTION_UNKNOWN');
@@ -396,7 +413,10 @@ export class StorageService {
       await authorizeBeforeDelete?.();
       await adapter.delete(object, reference.version);
       try { await adapter.metadata(object); }
-      catch (error) { if ((error as { code?: string })?.code === 'STORAGE_OBJECT_MISSING') return 'removed'; throw error; }
+      catch (error) {
+        if ((error as { code?: string })?.code === 'STORAGE_OBJECT_MISSING') { await assertCurrentHead(false); return 'removed'; }
+        throw error;
+      }
       throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
     } catch (error) { if (error instanceof RecordingStorageError) throw error; throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE'); }
   }

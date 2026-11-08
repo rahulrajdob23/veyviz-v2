@@ -79,15 +79,21 @@ it.each(['held', 'unknown'])('keeps Forensics bytes and recovery metadata when n
 
 it('deletes only its exact terminal native version and requires actual absence afterward', async () => {
   const h = harness(); h.grant.nativeInit!.state = 'completed'; h.grant.nativeCompletion = h.completion;
-  h.adapter.metadata.mockResolvedValueOnce({ sizeBytes: 42, contentType: 'image/jpeg', version: '17', immutableVersion: true }).mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
+  h.adapter.metadata.mockResolvedValueOnce({ sizeBytes: 42, contentType: 'image/jpeg', version: '17', immutableVersion: true })
+    .mockResolvedValueOnce({ sizeBytes: 42, contentType: 'image/jpeg', version: '17', immutableVersion: true })
+    .mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING')).mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
   await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' })).resolves.toBe('removed');
   expect(h.adapter.delete).toHaveBeenCalledWith({ bucketName: 'private-evidence', objectKey: h.reference.objectKey, version: '17' }, '17');
   expect(h.grant.nativeCompletion).toEqual(h.completion);
+  expect(h.adapter.metadata).toHaveBeenNthCalledWith(2, { bucketName: 'private-evidence', objectKey: h.reference.objectKey });
+  expect(h.adapter.metadata).toHaveBeenNthCalledWith(4, { bucketName: 'private-evidence', objectKey: h.reference.objectKey });
 });
 
 it('refreshes owner authorization after provider checks immediately before native deletion', async () => {
   const h = harness(); h.grant.nativeInit!.state = 'completed'; h.grant.nativeCompletion = h.completion;
-  h.adapter.metadata.mockResolvedValueOnce({ sizeBytes: 42, contentType: 'image/jpeg', version: '17', immutableVersion: true }).mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
+  h.adapter.metadata.mockResolvedValueOnce({ sizeBytes: 42, contentType: 'image/jpeg', version: '17', immutableVersion: true })
+    .mockResolvedValueOnce({ sizeBytes: 42, contentType: 'image/jpeg', version: '17', immutableVersion: true })
+    .mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING')).mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
   const authorize = jest.fn().mockResolvedValue(undefined);
   await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' }, authorize)).resolves.toBe('removed');
   expect(h.adapter.retention.mock.invocationCallOrder[0]).toBeLessThan(authorize.mock.invocationCallOrder[0]);
@@ -99,6 +105,63 @@ it('preserves native bytes and receipt if fresh authorization is revoked during 
   const authorize = jest.fn().mockRejectedValue(new Error('tenant lifecycle changed'));
   await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' }, authorize)).rejects.toMatchObject({ code: 'STORAGE_SOURCE_UNAVAILABLE' });
   expect(authorize).toHaveBeenCalledTimes(1); expect(h.adapter.delete).not.toHaveBeenCalled();
+  expect(h.grant.nativeCompletion).toEqual(h.completion);
+});
+
+it('holds an out-of-band current replacement before deleting any historical native version', async () => {
+  const h = harness(); h.grant.nativeInit!.state = 'completed'; h.grant.nativeCompletion = h.completion;
+  h.adapter.metadata.mockResolvedValueOnce({ sizeBytes: 42, contentType: 'image/jpeg', version: '17', immutableVersion: true })
+    .mockResolvedValueOnce({ sizeBytes: 42, contentType: 'image/jpeg', version: '18', immutableVersion: true });
+  const authorize = jest.fn().mockResolvedValue(undefined);
+  await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' }, authorize)).rejects.toMatchObject({ code: 'STORAGE_OBJECT_CHANGED' });
+  expect(h.adapter.delete).not.toHaveBeenCalled(); expect(authorize).not.toHaveBeenCalled();
+  expect(h.adapter.retention).not.toHaveBeenCalled(); expect(h.grant.nativeCompletion).toEqual(h.completion);
+});
+
+it('does not mistake a missing pinned version for a missing key when a replacement exists', async () => {
+  const h = harness(); h.grant.nativeInit!.state = 'completed'; h.grant.nativeCompletion = h.completion;
+  h.adapter.metadata.mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING'))
+    .mockResolvedValueOnce({ sizeBytes: 42, contentType: 'image/jpeg', version: '18', immutableVersion: true });
+  await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' })).rejects.toMatchObject({ code: 'STORAGE_OBJECT_CHANGED' });
+  expect(h.adapter.delete).not.toHaveBeenCalled(); expect(h.grant.nativeCompletion).toEqual(h.completion);
+});
+
+it('holds a replacement detected after exact-version deletion and never deletes it on restart', async () => {
+  const h = harness(); h.grant.nativeInit!.state = 'completed'; h.grant.nativeCompletion = h.completion;
+  const owned = { sizeBytes: 42, contentType: 'image/jpeg', version: '17', immutableVersion: true };
+  const replacement = { ...owned, version: '18' };
+  h.adapter.metadata.mockResolvedValueOnce(owned).mockResolvedValueOnce(owned)
+    .mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING')).mockResolvedValueOnce(replacement);
+  await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' })).rejects.toMatchObject({ code: 'STORAGE_OBJECT_CHANGED' });
+  h.adapter.metadata.mockImplementation(async (object: { version?: string }) => {
+    if (object.version === '17') throw new RecordingStorageError('STORAGE_OBJECT_MISSING');
+    return replacement;
+  });
+  await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' })).rejects.toMatchObject({ code: 'STORAGE_OBJECT_CHANGED' });
+  expect(h.adapter.delete).toHaveBeenCalledTimes(1);
+  expect(h.adapter.delete).toHaveBeenCalledWith({ bucketName: 'private-evidence', objectKey: h.reference.objectKey, version: '17' }, '17');
+  expect(h.grant.nativeCompletion).toEqual(h.completion);
+});
+
+it('acknowledges an idempotent restart only when both exact native version and unversioned head are absent', async () => {
+  const h = harness(); h.grant.nativeInit!.state = 'completed'; h.grant.nativeCompletion = h.completion;
+  h.adapter.metadata.mockRejectedValue(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
+  await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' })).resolves.toBe('missing');
+  await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' })).resolves.toBe('missing');
+  expect(h.adapter.metadata).toHaveBeenCalledTimes(4); expect(h.adapter.delete).not.toHaveBeenCalled();
+  expect(h.adapter.metadata).toHaveBeenNthCalledWith(2, { bucketName: 'private-evidence', objectKey: h.reference.objectKey });
+});
+
+it.each(['before', 'after', 'missing-version'])('keeps cleanup pending when the %s current-head probe is denied or unknown', async stage => {
+  const h = harness(); h.grant.nativeInit!.state = 'completed'; h.grant.nativeCompletion = h.completion;
+  const owned = { sizeBytes: 42, contentType: 'image/jpeg', version: '17', immutableVersion: true };
+  if (stage === 'after') h.adapter.metadata.mockResolvedValueOnce(owned).mockResolvedValueOnce(owned)
+    .mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
+  else if (stage === 'missing-version') h.adapter.metadata.mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
+  else h.adapter.metadata.mockResolvedValueOnce(owned);
+  h.adapter.metadata.mockRejectedValueOnce(Object.assign(new Error('provider probe denied'), { code: 403 }));
+  await expect(h.service.removeForensicsEvidence(h.grant, { ...h.reference, version: '17' })).rejects.toMatchObject({ code: 'STORAGE_SOURCE_UNAVAILABLE' });
+  expect(h.adapter.delete).toHaveBeenCalledTimes(stage === 'after' ? 1 : 0);
   expect(h.grant.nativeCompletion).toEqual(h.completion);
 });
 
