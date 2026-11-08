@@ -93,11 +93,9 @@ export const PLATFORM_TENANT_ID = 'platform' as const;
  * at the door — the purge refuses when the tenant's own `tenant.delete` operation names the same
  * actor — so one operator cannot approve their own purge and no operation row is opened when they try.
  *
- * IT CARRIES NO NEW PERMISSION KEY. `platform.tenants.delete` gates both halves, deliberately: a new
- * key would need a catalogue entry, an IAM canonical entry and a grant on the operator role, so until
- * that whole chain deployed NOBODY could purge anything — including the customers already sitting in
- * `DELETION_REQUESTED`. The second-person rule is what makes the second half a distinct authorisation,
- * and it needs no deploy to be true.
+ * Physical purge requires the separately assignable explicit-only `platform.tenants.purge`.
+ * Nonphysical offboarding retains `platform.tenants.delete`. The Gateway and Tenancy owner
+ * bind the purge assertion to the command, target, principal and existing second-person control.
  *
  * WHAT IT ACTUALLY DOES is walk `TENANT_PURGE_COMMANDS` below, one owner service at a time, recording
  * each owner's answer as its own step on the operation timeline. That list still has almost no handler
@@ -141,12 +139,28 @@ export const TENANCY_OWNER_COMMANDS = [
   'tenancy.tenant.modules.compose',
   'tenancy.tenant.plan-features.get',
   'tenancy.tenant.purge',
+  'tenancy.tenant.purge_authorize_owner',
   'tenancy.tenant.reactivate',
   'tenancy.tenant.retry',
   'tenancy.tenant.suspend',
 ] as const;
 
 export type TenancyOwnerCommand = (typeof TENANCY_OWNER_COMMANDS)[number];
+
+/** Fresh owner admission for one persisted, approved physical purge operation. */
+export interface TenancyPurgeOwnerAuthorizationRequest {
+  tenantId: 'platform';
+  targetTenantId: string;
+  purgeId: string;
+  owner: 'recordings';
+  internalToken: string;
+}
+export interface TenancyPurgeOwnerAuthorizationResponse {
+  allowed: boolean;
+  reasonCode?: string;
+  authorizedUntil?: number;
+}
+
 
 /**
  * The tenant lifecycle state machine, exactly as pack 01 WI-2 specifies it.
@@ -1294,7 +1308,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'visits',
     'alertTriageTransitions',
   ],
-  'recordings.tenant.purge': ['recordings'],
+  'recordings.tenant.purge': ['recordings', 'recording_deletion_intents', 'recording_retention_policies', 'recording_historical_sessions'],
   'reports.tenant.purge': ['reportSettings', 'reports', 'reportRuns'],
   // THE LAST THREE ARE `runtime-config`'s, NOT TOPOLOGY'S, and they are here because that authority
   // declares `tenantPurgeDelegatedTo: 'topology'` — see the header on `TENANT_PURGE_COMMANDS`. The

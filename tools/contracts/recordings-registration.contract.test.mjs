@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { parseApiGatewayCommandPayload, RECORDING_CATALOG_COMMANDS, RECORDING_HISTORICAL_COMMANDS, RECORDING_RETENTION_COMMAND } = require('../../libs/contracts/dist/index.js');
+const authority = { principalId: 'viewer', recordingCameraIds: ['camera'], alertCameraIds: [], exportCameraIds: [], deleteCameraIds: [] };
+const base = { tenantId: 'tenant', internalToken: 'internal', authority };
+
+test('registered catalog commands apply their distinct strict schemas instead of fallback envelopes', () => {
+  const payloads = [
+    [RECORDING_CATALOG_COMMANDS.list, { ...base, query: {} }],
+    [RECORDING_CATALOG_COMMANDS.events, { ...base, owner: 'recordings', sourceId: 'recording', query: {} }],
+    [RECORDING_CATALOG_COMMANDS.read, { ...base, owner: 'recordings', sourceId: 'recording' }],
+    [RECORDING_CATALOG_COMMANDS.coverage, { ...base, query: { from: 0, to: 1000 } }],
+    [RECORDING_CATALOG_COMMANDS.alertClips, { ...base, query: {}, after: null, take: 10 }],
+    [RECORDING_CATALOG_COMMANDS.alertRead, { ...base, sourceId: 'event' }],
+    [RECORDING_CATALOG_COMMANDS.alertEvents, { ...base, cameraId: 'camera', from: 0, to: 1000, after: null, take: 10 }],
+  ];
+  for (const [command, payload] of payloads) {
+    assert.equal(parseApiGatewayCommandPayload(command, payload).tenantId, 'tenant');
+    assert.throws(() => parseApiGatewayCommandPayload(command, { ...payload, rawStorageKey: 'private' }));
+  }
+});
+
+test('historical, retention and delete registered commands reject a bare mesh envelope', () => {
+  for (const command of [...Object.values(RECORDING_HISTORICAL_COMMANDS), RECORDING_RETENTION_COMMAND, 'recordings.delete']) {
+    assert.throws(() => parseApiGatewayCommandPayload(command, { tenantId: 'tenant', internalToken: 'internal' }));
+  }
+});
+
+test('purge owner admission is platform scoped and binds the exact target and owner', () => {
+  const command = 'tenancy.tenant.purge_authorize_owner';
+  const payload = { tenantId: 'platform', targetTenantId: 'tenant-a', purgeId: 'purge:1', owner: 'recordings', internalToken: 'internal' };
+  assert.deepEqual(parseApiGatewayCommandPayload(command, payload), payload);
+  for (const patch of [{ tenantId: 'tenant-a' }, { targetTenantId: 'tenant-a-' }, { owner: 'alerts' }, { purgeId: 'bad/id' }, { principalId: 'forged' }]) {
+    assert.throws(() => parseApiGatewayCommandPayload(command, { ...payload, ...patch }));
+  }
+});

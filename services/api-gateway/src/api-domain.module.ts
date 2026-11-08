@@ -1,3 +1,7 @@
+import { GatewayRecordingCatalogController } from './api/recordings/catalog/recording-catalog.controller';
+import { GatewayRecordingCatalogService } from './api/recordings/catalog/recording-catalog.service';
+import { HistoricalSessionsController } from './api/recordings/historical/historical-sessions.controller';
+import { HistoricalSessionsService, HISTORICAL_GRANT_ISSUER } from './api/recordings/historical/historical-sessions.service';
 import {PolicyCoverageObservationController,PolicyCoverageObservationGuard} from './api/live/policy-coverage-observation.controller';
 import {PolicyCoverageObservationService} from './api/live/policy-coverage-observation.service';
 import {ResponsePolicySourcesController} from './api/alerts/response-policy-sources.controller';
@@ -199,6 +203,7 @@ const CORE_BUNDLE: RouteBundle = {
     LiveSdTranscodeLeaseService,
     RtspAuthService,
     CamerasService,
+    RecordingsService,
     MobileReadService,
     MobileExperienceClient,
     MobileRecordingExportProxyService,
@@ -312,8 +317,8 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
 };
 
 const RECORDINGS_BUNDLE: RouteBundle = {
-  controllers: [RecordingsController, MediaController],
-  providers: [RecordingsService, MediaService, StorageService],
+  controllers: [RecordingsController, GatewayRecordingCatalogController, HistoricalSessionsController, MediaController],
+  providers: [RecordingsService, GatewayRecordingCatalogService, HistoricalSessionsService, MediaService, StorageService, RtspAuthService],
 };
 
 const WATCHLIST_BUNDLE: RouteBundle = {
@@ -470,6 +475,12 @@ export function buildMobileLivePreviewTicketProviders(
     : [];
 }
 
+export function buildHistoricalGrantIssuerProviders(groups: readonly string[]) {
+  return groups.includes('recordings')
+    ? [{ provide: HISTORICAL_GRANT_ISSUER, useExisting: RtspAuthService }]
+    : [];
+}
+
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true })],
   controllers: ROUTE_BUNDLE.controllers,
@@ -481,6 +492,7 @@ export function buildMobileLivePreviewTicketProviders(
       useExisting: AlertTypesService,
     },
     ...buildMobileLivePreviewTicketProviders(ROUTE_GROUPS),
+    ...buildHistoricalGrantIssuerProviders(ROUTE_GROUPS),
     PermissionsResolverService,
     IamAuthorizationRevocationSubscriber,
     MtlsCertificateStatusService,

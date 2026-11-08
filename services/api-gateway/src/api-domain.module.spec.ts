@@ -23,6 +23,7 @@ describe('ApiDomainModule route wiring', () => {
     const { buildRouteBundle } = await import('./api-domain.module');
     const bundle = buildRouteBundle(['core']);
     const providerNames = bundle.providers.map((provider) => provider.name);
+    expect(providerNames).toEqual(expect.arrayContaining(['MobileReadService', 'RecordingsService', 'RtspAuthService']));
 
     expect(providerNames).toEqual(
       expect.arrayContaining([
@@ -132,7 +133,7 @@ describe('ApiDomainModule route wiring', () => {
     process.env.API_GATEWAY_ROUTE_GROUPS = 'recordings';
     process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
     jest.resetModules();
-    const { buildRouteBundle } = await import('./api-domain.module');
+    const { buildRouteBundle, buildHistoricalGrantIssuerProviders } = await import('./api-domain.module');
     const bundle = buildRouteBundle(['recordings']);
     const controllerNames = bundle.controllers.map(
       (controller) => controller.name,
@@ -140,15 +141,22 @@ describe('ApiDomainModule route wiring', () => {
     const providerNames = bundle.providers.map((provider) => provider.name);
 
     expect(controllerNames).toEqual(
-      expect.arrayContaining(['RecordingsController', 'MediaController']),
+      expect.arrayContaining(['RecordingsController', 'GatewayRecordingCatalogController', 'HistoricalSessionsController', 'MediaController']),
     );
     expect(providerNames).toEqual(
       expect.arrayContaining([
         'RecordingsService',
+        'GatewayRecordingCatalogService',
+        'HistoricalSessionsService',
+        'RtspAuthService',
         'MediaService',
         'StorageService',
       ]),
     );
+    const issuers = buildHistoricalGrantIssuerProviders(['recordings']);
+    expect(issuers).toHaveLength(1);
+    expect(issuers[0]?.useExisting.name).toBe('RtspAuthService');
+    expect(buildHistoricalGrantIssuerProviders(['alerts'])).toEqual([]);
   });
 
   it('registers the internal Reports-to-Forensics bridge with the Forensics service', async () => {

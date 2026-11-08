@@ -1,6 +1,10 @@
+import { HistoricalSessionInternalSchemas } from './recording-historical-session';
+import { RecordingRetentionCommandSchemas } from './recording-retention';
+import { RECORDING_CATALOG_COMMANDS, CatalogRequestSchema, CatalogEventsRequestSchema, CatalogReadRequestSchema, CatalogCoverageRequestSchema, CatalogSourceRequestSchema, CatalogAlertReadRequestSchema, CatalogAlertEventsRequestSchema } from './recording-catalog';
 import { AlertIngestCameraPreflightRequestSchema, AlertIngestRequestSchema } from './alert-ingest-camera-admission-v1';
 import { reportGenerationScopeSchema, reportGenerationQuerySchema } from './report-generation-scope';
 import { z } from 'zod';
+import { RecordingManualActorSchema } from './recording-deletion';
 import { ManualIncidentCommandSchema } from './manual-incident-v1';
 import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from './manual-guest-v1';
 import { RECORDING_SITE_ARCHIVE_COMMAND, RecordingsSiteArchiveRequestSchema } from './recording-site-archive';
@@ -499,6 +503,8 @@ const recordingsRecordSchema = scopedEnvelopeSchema.extend({
   ttl: z.number().int().positive().optional(),
 });
 
+const recordingsDeleteSchema = recordingsRecordSchema.extend({ actor: RecordingManualActorSchema });
+
 const liveCamerasSchema = internalRpcEnvelopeSchema
   .extend({
     siteId: optionalStringSchema,
@@ -927,6 +933,21 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
 export type CriticalApiGatewayCommandName = (typeof CRITICAL_API_GATEWAY_COMMANDS)[number];
 
 const payloadSchemas = {
+  ...HistoricalSessionInternalSchemas,
+  ...RecordingRetentionCommandSchemas,
+  [RECORDING_CATALOG_COMMANDS.list]: CatalogRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.events]: CatalogEventsRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.read]: CatalogReadRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.coverage]: CatalogCoverageRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.alertClips]: CatalogSourceRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.alertRead]: CatalogAlertReadRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.alertEvents]: CatalogAlertEventsRequestSchema,
+  ['tenancy.tenant.purge_authorize_owner']: z.object({
+    tenantId: z.literal('platform'), targetTenantId: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
+    purgeId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/), owner: z.literal('recordings'),
+    internalToken: z.string().min(1).max(8192),
+  }).strict(),
+
   [ALERTS_OBJECT_INTERNAL_COMMANDS.metaWebhookVerify]: metaWebhookVerifySchema,
   [ALERTS_OBJECT_INTERNAL_COMMANDS.metaWebhookIngest]: metaWebhookIngestSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.analytics.operatorFactsCurrent]: scopedEnvelopeSchema.extend({
@@ -1054,7 +1075,7 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.list]: recordingsListSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.signedUrl]: recordingsRecordSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.get]: recordingsRecordSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.recordings.delete]: recordingsRecordSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.recordings.delete]: recordingsDeleteSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.ingest]: mediaIngestSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.mediaMetadata]: mediaMetadataSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.thumbnailMetadata]: mediaMetadataSchema,

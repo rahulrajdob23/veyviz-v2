@@ -292,7 +292,7 @@ export const SERVICE_DATABASE_AUTHORITIES = [
     logicalUserName: 'veyviz_recordings_app',
     clusterRef: 'shared-managed-mongodb',
     secretRefs: ['RECORDINGS_MONGO_URI_FILE', 'RECORDINGS_MONGO_PASSWORD_FILE'],
-    ownsCollectionsOrTables: ['recordings'],
+    ownsCollectionsOrTables: ['recordings', 'recording_deletion_intents', 'recording_retention_policies', 'recording_historical_sessions'],
     readsForeignDataThrough: [
       'topology projection/API for camera validation',
       'object storage signed URL service',

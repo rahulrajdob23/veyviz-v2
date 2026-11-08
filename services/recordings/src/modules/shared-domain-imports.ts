@@ -1,3 +1,6 @@
+import { HistoricalSessionEntity, HistoricalSessionSchema } from '../historical/historical-session.model';
+import { RecordingDeletionIntentEntity, RecordingDeletionIntentSchema } from '../models/recording-deletion-intent.model';
+import { RecordingRetentionPolicyEntity, RecordingRetentionPolicySchema } from '../models/recording-retention-policy.model';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MongoModule } from '../config/mongo.module';
@@ -9,6 +12,10 @@ import {
 } from '../models/recording-export-job.model';
 
 const MODEL_DEFINITIONS = [
+  { name: HistoricalSessionEntity.name, schema: HistoricalSessionSchema },
+  { name: RecordingDeletionIntentEntity.name, schema: RecordingDeletionIntentSchema },
+  { name: RecordingRetentionPolicyEntity.name, schema: RecordingRetentionPolicySchema },
+
   { name: RecordingEntity.name, schema: RecordingSchema },
   { name: RecordingSiteWriteBarrierEntity.name, schema: RecordingSiteWriteBarrierSchema },
   { name: RecordingExportJobEntity.name, schema: RecordingExportJobSchema },

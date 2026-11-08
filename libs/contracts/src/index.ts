@@ -45,3 +45,7 @@ export * from './supervision-configuration-v1';
 export * from './manual-guest-v1';
 
 export * from './alert-ingest-camera-admission-v1';
+export * from './recording-deletion';
+export * from './recording-retention';
+export * from './recording-catalog';
+export * from './recording-historical-session';

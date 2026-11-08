@@ -1,3 +1,16 @@
+import { RecordingCatalogService } from '../catalog/recording-catalog.service';
+import { AlertsCatalogClient } from '../catalog/alerts-catalog.client';
+import { HistoricalSessionStore } from '../historical/historical-session.store';
+import { HistoricalSessionService } from '../historical/historical-session.service';
+import { HistoricalSessionWorker } from '../historical/historical-session.worker';
+import { RecordingCleanupAuthorizer } from '../retention/recording-cleanup-authorizer.service';
+import { RecordingHumanActionVerifier } from '../retention/recording-human-action-verifier.service';
+import { RecordingCleanupService } from '../retention/recording-cleanup.service';
+import { RecordingRetentionPolicyService } from '../retention/recording-retention-policy.service';
+import { RecordingRetentionWorker } from '../retention/recording-retention.worker';
+import { RecordingCatalogController } from '../catalog/recording-catalog.controller';
+import { HistoricalSessionController } from '../historical/historical-session.controller';
+import { RecordingRetentionController } from '../retention/recording-retention.controller';
 import { Module } from '@nestjs/common';
 import { DOMAIN_BASE_IMPORTS } from './shared-domain-imports';
 import { RecordingsDomainController } from '../domains/recordings/recordings.controller';
@@ -21,6 +34,10 @@ import {
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    RecordingCatalogController,
+    HistoricalSessionController,
+    RecordingRetentionController,
+
     RecordingsDomainController,
     RecordingsHealthController,
     RecordingsMediaOwnerController,
@@ -28,6 +45,17 @@ import {
     RecordingExportInternalHttpController,
   ],
   providers: [
+    RecordingCatalogService,
+    AlertsCatalogClient,
+    HistoricalSessionStore,
+    HistoricalSessionService,
+    HistoricalSessionWorker,
+    RecordingCleanupAuthorizer,
+    RecordingHumanActionVerifier,
+    RecordingCleanupService,
+    RecordingRetentionPolicyService,
+    RecordingRetentionWorker,
+
     StorageService,
     VaultService,
     RecordingsService,
