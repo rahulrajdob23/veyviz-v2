@@ -1,13 +1,24 @@
-import type { Storage, FileMetadata } from '@google-cloud/storage';
+import type { Storage, FileMetadata, StorageOptions } from '@google-cloud/storage';
+import { randomUUID } from 'node:crypto';
 import type { ObjectRead, RecordingObjectStorage, StorageObject } from './object-storage';
 import { RecordingStorageError } from './object-storage';
 import type { ObjectFileWrite, ObjectRetention, ObjectUploadReservation } from './object-storage';
 import { verifiedOutputFile } from './verified-output-file';
 import { pipeline } from 'node:stream/promises';
+import type { NativeUploadSessionInput, NativeUploadSession, NativeUploadCompletion, NativeUploadAbort } from './object-storage';
+import { assertNativeUploadInput, assertNativeUploadSession, assertNativeUploadMetadata, nativeUploadMetadata, nativeUploadSessionHash, nativeUploadTargetHash, nativeUploadSettlement, nativeUploadDeadline, withinNativeUploadDeadline } from './native-upload-session';
 
 export class GcsRecordingObjectStorage implements RecordingObjectStorage {
   readonly capabilities = { read: true as const, immutableVersions: true, manualDelete: true, verifiedUpload: true, retentionHolds: true };
-  constructor(private readonly client: () => Storage | null) {}
+  constructor(private readonly client: () => Storage | null, private readonly nativeClientFactory?: (options: StorageOptions) => Storage) {}
+
+  private nativeStorage(signal: AbortSignal) {
+    const base = this.client();
+    if (!base) throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
+      const sdk = require('@google-cloud/storage') as typeof import('@google-cloud/storage');
+      const options: StorageOptions = { projectId: base.projectId, authClient: base.authClient, apiEndpoint: base.apiEndpoint, timeout: 5000, interceptors_: [{ request: options => ({ ...options, timeout: 5000, signal }) }], retryOptions: { autoRetry: false, maxRetries: 0, totalTimeout: 5, idempotencyStrategy: sdk.IdempotencyStrategy.RetryNever } };
+      return this.nativeClientFactory ? this.nativeClientFactory(options) : new sdk.Storage(options);
+  }
 
   private file(object: StorageObject, generation?: string) {
     const storage = this.client();
@@ -96,5 +107,47 @@ export class GcsRecordingObjectStorage implements RecordingObjectStorage {
     const version = String(metadata.generation ?? ''), sizeBytes = Number(metadata.size);
     if (!/^[1-9][0-9]*$/.test(version) || !Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 || !metadata.contentType || !metadata.md5Hash || !metadata.timeCreated || !Number.isFinite(Date.parse(metadata.timeCreated))) throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
     return { sizeBytes, contentType: metadata.contentType, md5Base64: metadata.md5Hash, version, timeCreated: metadata.timeCreated };
+  }
+
+  async createNativeUploadSession(object: StorageObject, input: NativeUploadSessionInput) {
+    assertNativeUploadInput(input, true);
+    if (object.version || !object.bucketName) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    const session: NativeUploadSession = { version: 1, protocol: 'gcs-resumable-v1', bindingHash: input.bindingHash, targetHash: nativeUploadTargetHash('gcs', object), nonce: randomUUID(), sessionHash: '' };
+    const signal = nativeUploadDeadline(input);
+    try {
+      const [url] = await withinNativeUploadDeadline(signal, () => this.nativeStorage(signal).bucket(object.bucketName!).file(object.objectKey).createResumableUpload({ preconditionOpts: { ifGenerationMatch: 0 }, metadata: { contentType: input.expectedContentType, contentLength: input.expectedSizeBytes, md5Hash: input.md5Base64, cacheControl: 'private, no-store', metadata: nativeUploadMetadata(session) } }));
+      const uri = new URL(url);
+      if (url.length > 8192 || uri.protocol !== 'https:' || uri.hostname !== 'storage.googleapis.com' || uri.port || uri.username || uri.password || uri.hash || !uri.searchParams.get('upload_id')) throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
+      session.sessionHash = nativeUploadSessionHash(session.protocol, url);
+      if (Date.now() >= input.expiresAt) throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
+      return { url, method: 'PUT' as const, headers: { 'Content-Type': input.expectedContentType, 'Content-Length': String(input.expectedSizeBytes), 'Content-MD5': input.md5Base64, 'Content-Range': `bytes 0-${input.expectedSizeBytes - 1}/${input.expectedSizeBytes}` }, exp: input.expiresAt, session };
+    } catch { throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE'); }
+  }
+
+  async completeNativeUploadSession(object: StorageObject, session: NativeUploadSession, input: NativeUploadSessionInput): Promise<NativeUploadCompletion> {
+    assertNativeUploadSession('gcs', object, session, input);
+    let metadata: FileMetadata;
+    const signal = nativeUploadDeadline(input);
+    if (object.version && !/^[1-9][0-9]*$/.test(object.version)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    try { [metadata] = await withinNativeUploadDeadline(signal, () => this.nativeStorage(signal).bucket(object.bucketName!).file(object.objectKey, object.version ? { generation: object.version } : undefined).getMetadata()); }
+    catch (error) { if (String((error as { code?: unknown })?.code) === '404') throw new RecordingStorageError('STORAGE_OBJECT_MISSING'); throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE'); }
+    assertNativeUploadMetadata(metadata.metadata, session);
+    const version = String(metadata.generation ?? ''), sizeBytes = Number(metadata.size);
+    if (!/^[1-9][0-9]*$/.test(version) || (object.version && version !== object.version) || sizeBytes !== input.expectedSizeBytes || metadata.contentType !== input.expectedContentType || metadata.md5Hash !== input.md5Base64 || !metadata.timeCreated || !Number.isFinite(Date.parse(metadata.timeCreated))) throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
+    // Final object metadata exists only after this exclusive native resumable
+    // upload commits. The owner must have persisted ONE descriptor before exposure.
+    return { sizeBytes, contentType: metadata.contentType, md5Base64: metadata.md5Hash, version, timeCreated: metadata.timeCreated, ...nativeUploadSettlement(session) };
+  }
+
+  reconcileNativeUploadSession(object: StorageObject, session: NativeUploadSession, input: NativeUploadSessionInput) {
+    return this.completeNativeUploadSession(object, session, input); // GCS finalization is entirely native; HEAD is read-only.
+  }
+
+  async abortNativeUploadSession(object: StorageObject, session: NativeUploadSession, input: NativeUploadSessionInput): Promise<NativeUploadAbort> {
+    assertNativeUploadSession('gcs', object, session, input);
+    // The raw resumable URI is a bearer capability and is never persisted. A
+    // restart cannot safely invent its cancellation URL or infer it from expiry.
+    try { const completion = await this.completeNativeUploadSession(object, session, input); return { ...nativeUploadSettlement(session), outcome: 'completed', completion }; }
+    catch (error) { if ((error as { code?: string })?.code === 'STORAGE_OBJECT_MISSING') throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED'); throw error; }
   }
 }

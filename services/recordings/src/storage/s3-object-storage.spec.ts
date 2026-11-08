@@ -59,11 +59,16 @@ it.each([
 });
 
 it('preserves ambiguous HEAD 404 and access failure as unavailable, not object absence', async () => {
-  const send = jest.fn().mockRejectedValueOnce({ name: 'NotFound', $metadata: { httpStatusCode: 404 } }).mockRejectedValueOnce({ name: 'AccessDenied', $metadata: { httpStatusCode: 403 } }).mockRejectedValueOnce({ name: 'NoSuchKey', $metadata: { httpStatusCode: 404 } });
-  const { store } = make(send);
+  const { store } = make(jest.fn().mockRejectedValueOnce({ name: 'NotFound', $metadata: { httpStatusCode: 404 } }).mockRejectedValueOnce({ name: 'AccessDenied', $metadata: { httpStatusCode: 403 } }));
   await expect(store.metadata(object)).rejects.toMatchObject({ code: 'STORAGE_SOURCE_UNAVAILABLE' });
-  await expect(store.metadata(object)).rejects.toMatchObject({ code: 'STORAGE_SOURCE_UNAVAILABLE' });
-  await expect(store.metadata(object)).rejects.toMatchObject({ code: 'STORAGE_OBJECT_MISSING' });
+  await expect(make(jest.fn().mockRejectedValue({ name: 'AccessDenied', $metadata: { httpStatusCode: 403 } })).store.metadata(object)).rejects.toMatchObject({ code: 'STORAGE_SOURCE_UNAVAILABLE' });
+  await expect(make(jest.fn().mockRejectedValue({ name: 'NoSuchKey' })).store.metadata(object)).rejects.toMatchObject({ code: 'STORAGE_OBJECT_MISSING' });
+});
+
+it('classifies actual object HEAD404 as missing only after the exact configured bucket proves available', async () => {
+  const send = jest.fn().mockRejectedValueOnce({ name: 'NotFound', $metadata: { httpStatusCode: 404 } }).mockResolvedValueOnce({ $metadata: { httpStatusCode: 200 } });
+  await expect(make(send).store.metadata(object)).rejects.toMatchObject({ code: 'STORAGE_OBJECT_MISSING' });
+  expect(send.mock.calls[1][0].input).toEqual({ Bucket: object.bucketName });
 });
 
 it('reports unversioned object metadata honestly and never opens or deletes an unspecified version', async () => {

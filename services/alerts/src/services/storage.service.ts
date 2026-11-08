@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { errorMessage } from '../observability/alerts-log-safety';
 import { sanitizeObjectKey } from '../utils/storage';
 import { StoredObjectClient } from '@veyviz/data-authority/dist/storage/stored-object-client';
-import type { StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
+import { RecordingStorageError, type StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
 
 type UploadResult = { url: string; key: string };
 
@@ -59,6 +59,46 @@ export class StorageService {
     const metadata = await adapter.inspectUploadedObject(object);
     if (reference.version && metadata.version !== reference.version) throw new Error('Alert object version changed');
     return metadata;
+  }
+
+  async createNativeUploadSession(reference: StoredRecordingObject, input: import('@veyviz/data-authority/dist/storage/object-storage').NativeUploadSessionInput) {
+    if (reference.owner !== 'alerts') throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    const { adapter, object } = this.objects.resolve(reference);
+    if (!adapter.createNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    return adapter.createNativeUploadSession(object, input);
+  }
+
+  async completeNativeUploadSession(reference: StoredRecordingObject, session: import('@veyviz/data-authority/dist/storage/object-storage').NativeUploadSession, input: import('@veyviz/data-authority/dist/storage/object-storage').NativeUploadSessionInput) {
+    if (reference.owner !== 'alerts') throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    const { adapter, object } = this.objects.resolve(reference);
+    if (!adapter.completeNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    return adapter.completeNativeUploadSession(object, session, input);
+  }
+
+  async reconcileNativeUploadSession(reference: StoredRecordingObject, session: import('@veyviz/data-authority/dist/storage/object-storage').NativeUploadSession, input: import('@veyviz/data-authority/dist/storage/object-storage').NativeUploadSessionInput) {
+    if (reference.owner !== 'alerts') throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    const { adapter, object } = this.objects.resolve(reference);
+    if (!adapter.reconcileNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    return adapter.reconcileNativeUploadSession(object, session, input);
+  }
+
+  async abortNativeUploadSession(reference: StoredRecordingObject, session: import('@veyviz/data-authority/dist/storage/object-storage').NativeUploadSession, input: import('@veyviz/data-authority/dist/storage/object-storage').NativeUploadSessionInput) {
+    if (reference.owner !== 'alerts') throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    const { adapter, object } = this.objects.resolve(reference);
+    if (!adapter.abortNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    return adapter.abortNativeUploadSession(object, session, input);
+  }
+
+  async createLegacyStoredObjectUpload(reference: StoredRecordingObject, input: { expectedContentType: string; expiresAt: number }) {
+    if (reference.owner !== 'alerts' || reference.bindingId || reference.bindingRevision || reference.provider && reference.provider !== 'gcs' ||
+        reference.version || !reference.bucketName || !this.storage || !['image/jpeg', 'image/png', 'image/webp', 'video/mp4'].includes(input.expectedContentType) ||
+        !Number.isSafeInteger(input.expiresAt) || input.expiresAt <= Date.now() || input.expiresAt > Date.now() + 900000)
+      throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    const { adapter, object } = this.objects.resolve(reference);
+    if (!adapter.capabilities.verifiedUpload || !object.bucketName) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    const [url] = await this.storage.bucket(object.bucketName).file(object.objectKey).getSignedUrl({ version: 'v4', action: 'write',
+      expires: input.expiresAt, contentType: input.expectedContentType, queryParams: { ifGenerationMatch: '0' } });
+    return { url, method: 'PUT' as const, headers: { 'Content-Type': input.expectedContentType }, exp: input.expiresAt };
   }
 
   async inspectStoredObjectRetention(reference: StoredRecordingObject) {

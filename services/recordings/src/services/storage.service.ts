@@ -435,6 +435,30 @@ export class StorageService {
     return metadata;
   }
 
+  async createNativeUploadSession(reference: StoredRecordingObject, input: import('../storage/object-storage').NativeUploadSessionInput) {
+    const { adapter, object } = this.storedObject(reference);
+    if (!adapter.createNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    return adapter.createNativeUploadSession(object, input);
+  }
+
+  async completeNativeUploadSession(reference: StoredRecordingObject, session: import('../storage/object-storage').NativeUploadSession, input: import('../storage/object-storage').NativeUploadSessionInput) {
+    const { adapter, object } = this.storedObject(reference);
+    if (!adapter.completeNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    return adapter.completeNativeUploadSession(object, session, input);
+  }
+
+  async reconcileNativeUploadSession(reference: StoredRecordingObject, session: import('../storage/object-storage').NativeUploadSession, input: import('../storage/object-storage').NativeUploadSessionInput) {
+    const { adapter, object } = this.storedObject(reference);
+    if (!adapter.reconcileNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    return adapter.reconcileNativeUploadSession(object, session, input);
+  }
+
+  async abortNativeUploadSession(reference: StoredRecordingObject, session: import('../storage/object-storage').NativeUploadSession, input: import('../storage/object-storage').NativeUploadSessionInput) {
+    const { adapter, object } = this.storedObject(reference);
+    if (!adapter.abortNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    return adapter.abortNativeUploadSession(object, session, input);
+  }
+
   /** Compatibility for existing GCS upload clients; native facts are pinned after PUT. */
   async createLegacyStoredObjectUpload(reference: StoredRecordingObject, input: { expectedContentType: string; expiresAt: number }) {
     const { adapter, object } = this.storedObject(reference);

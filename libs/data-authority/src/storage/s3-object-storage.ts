@@ -1,9 +1,12 @@
 import type { GetObjectCommandOutput, S3Client, S3ClientConfig } from '@aws-sdk/client-s3';
 import { Readable } from 'node:stream';
+import { randomUUID } from 'node:crypto';
 import type { ObjectRead, RecordingObjectStorage, RecordingStorageBinding, StorageObject } from './object-storage';
 import { RecordingStorageError } from './object-storage';
 import type { ObjectFileWrite, ObjectRetention, ObjectUploadReservation } from './object-storage';
 import { verifiedOutputFile } from './verified-output-file';
+import type { NativeUploadSessionInput, NativeUploadSession, NativeUploadCompletion, NativeUploadAbort } from './object-storage';
+import { assertNativeUploadInput, assertNativeUploadSession, assertNativeUploadMetadata, nativeUploadMetadata, nativeUploadSessionHash, nativeUploadTargetHash, nativeUploadSettlement, singlePartMultipartEtag, nativeUploadDeadline, withinNativeUploadDeadline } from './native-upload-session';
 
 type Binding = Extract<RecordingStorageBinding, { provider: 's3' | 'b2' }>;
 
@@ -11,6 +14,7 @@ type Binding = Extract<RecordingStorageBinding, { provider: 's3' | 'b2' }>;
 export class S3RecordingObjectStorage implements RecordingObjectStorage {
   get capabilities() { return { read: true as const, immutableVersions: true, manualDelete: true, verifiedUpload: this.binding.provider === 's3', retentionHolds: this.binding.provider === 's3' }; }
   private client?: S3Client;
+  private nativeClient?: S3Client;
   constructor(private readonly binding: Binding, private readonly createClient?: (config: S3ClientConfig) => S3Client) {}
 
   private sdk() {
@@ -18,11 +22,11 @@ export class S3RecordingObjectStorage implements RecordingObjectStorage {
     return require('@aws-sdk/client-s3') as typeof import('@aws-sdk/client-s3');
   }
 
-  private storage() {
-    if (!this.client) {
+  private configuration(maxAttempts: number): S3ClientConfig {
       const { accessKeyIdEnv, secretAccessKeyEnv, sessionTokenEnv } = this.binding;
       const config: S3ClientConfig = {
-        region: this.binding.region, endpoint: this.binding.endpoint, forcePathStyle: this.binding.forcePathStyle, maxAttempts: 2,
+        region: this.binding.region, endpoint: this.binding.endpoint, forcePathStyle: this.binding.forcePathStyle, maxAttempts,
+        ...(maxAttempts === 1 ? { requestChecksumCalculation: 'WHEN_REQUIRED' as const } : {}),
         ...(accessKeyIdEnv && secretAccessKeyEnv ? { credentials: async () => {
           const accessKeyId = process.env[accessKeyIdEnv], secretAccessKey = process.env[secretAccessKeyEnv];
           const sessionToken = sessionTokenEnv ? process.env[sessionTokenEnv] : undefined;
@@ -30,9 +34,15 @@ export class S3RecordingObjectStorage implements RecordingObjectStorage {
           return { accessKeyId, secretAccessKey, ...(sessionToken ? { sessionToken } : {}) };
         } } : {}),
       };
-      this.client = this.createClient ? this.createClient(config) : new (this.sdk().S3Client)(config);
-    }
+      return config;
+  }
+  private storage() {
+    if (!this.client) this.client = this.createClient ? this.createClient(this.configuration(2)) : new (this.sdk().S3Client)(this.configuration(2));
     return this.client;
+  }
+  private nativeStorage() {
+    if (!this.nativeClient) this.nativeClient = this.createClient ? this.createClient(this.configuration(1)) : new (this.sdk().S3Client)(this.configuration(1));
+    return this.nativeClient;
   }
 
   private identity(object: StorageObject, version?: string) {
@@ -55,7 +65,16 @@ export class S3RecordingObjectStorage implements RecordingObjectStorage {
       const version = result.VersionId && result.VersionId !== 'null' ? result.VersionId : undefined;
       const checksumSha256 = result.ChecksumSHA256 && /^[A-Za-z0-9+/]{43}=$/.test(result.ChecksumSHA256) ? Buffer.from(result.ChecksumSHA256, 'base64').toString('hex') : undefined;
       return { sizeBytes: Number(result.ContentLength), contentType: result.ContentType, version, immutableVersion: Boolean(version), ...(result.ETag ? { etag: result.ETag } : {}), checksumSha256 };
-    } catch (error) { return this.failure(error); }
+    } catch (error) {
+      const status = (error as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode;
+      if (status === 404 && !['NoSuchBucket', 'NoSuchKey', 'NoSuchVersion'].includes(String((error as { name?: string })?.name))) {
+        try {
+          const available = await this.storage().send(new (this.sdk().HeadBucketCommand)({ Bucket: identity.Bucket }), { abortSignal: AbortSignal.timeout(5000) });
+          if (available.$metadata.httpStatusCode === 200) throw new RecordingStorageError('STORAGE_OBJECT_MISSING');
+        } catch (probeError) { if (probeError instanceof RecordingStorageError) throw probeError; return this.failure(probeError); }
+      }
+      return this.failure(error);
+    }
   }
 
   async read(object: StorageObject, input: ObjectRead) {
@@ -105,7 +124,9 @@ export class S3RecordingObjectStorage implements RecordingObjectStorage {
 
   close() {
     this.client?.destroy();
+    this.nativeClient?.destroy();
     this.client = undefined;
+    this.nativeClient = undefined;
   }
 
   async retention(object: StorageObject): Promise<ObjectRetention> {
@@ -192,5 +213,124 @@ export class S3RecordingObjectStorage implements RecordingObjectStorage {
     const md5Hex = /^"?([a-f0-9]{32})"?$/i.exec(result.ETag ?? '')?.[1];
     if (!result.VersionId || result.VersionId === 'null' || !result.LastModified || !md5Hex || result.ServerSideEncryption === 'aws:kms' || result.ServerSideEncryption === 'aws:kms:dsse' || !Number.isSafeInteger(result.ContentLength) || !result.ContentLength || !result.ContentType || result.ObjectLockMode !== 'COMPLIANCE' || !result.ObjectLockRetainUntilDate) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
     return { byteLength: result.ContentLength, contentType: result.ContentType, md5: Buffer.from(md5Hex, 'hex').toString('base64'), objectVersion: result.VersionId, timeCreated: result.LastModified.toISOString(), temporaryHold: result.ObjectLockLegalHoldStatus === 'ON', retainUntil: result.ObjectLockRetainUntilDate.toISOString() };
+  }
+
+  async inspectNativeEvidenceRetention(object: StorageObject, retentionDays: number, uploadedAt: string, signal?: AbortSignal) {
+    if (this.binding.provider !== 's3' || !object.version) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    const metadata = await this.nativeStorage().send(new (this.sdk().HeadObjectCommand)(this.identity(object, object.version)), { abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(5000)]) : AbortSignal.timeout(5000) });
+    if (metadata.VersionId !== object.version || metadata.ObjectLockMode !== 'COMPLIANCE' || !metadata.ObjectLockRetainUntilDate || metadata.ObjectLockRetainUntilDate.getTime() < Date.parse(uploadedAt) + retentionDays * 86400000) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+  }
+
+  async createNativeUploadSession(object: StorageObject, input: NativeUploadSessionInput) {
+    assertNativeUploadInput(input, true);
+    if (this.binding.provider !== 's3' || object.version) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    const identity = this.identity(object), client = this.nativeStorage(), signal = nativeUploadDeadline(input);
+    try {
+      const versioning = await withinNativeUploadDeadline(signal, () => client.send(new (this.sdk().GetBucketVersioningCommand)({ Bucket: identity.Bucket }), { abortSignal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) }));
+      if (versioning.Status !== 'Enabled') throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+      const nonce = randomUUID(), protocol = 's3-multipart-single-v1' as const;
+      const created = await withinNativeUploadDeadline(signal, () => client.send(new (this.sdk().CreateMultipartUploadCommand)({ Bucket: identity.Bucket, Key: identity.Key, ContentType: input.expectedContentType, CacheControl: 'private, no-store', Metadata: nativeUploadMetadata({ bindingHash: input.bindingHash, nonce, protocol }) }), { abortSignal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) }));
+      if (!created.UploadId || (created.ServerSideEncryption !== undefined && created.ServerSideEncryption !== 'AES256')) {
+        if (created.UploadId) { try { await withinNativeUploadDeadline(signal, () => client.send(new (this.sdk().AbortMultipartUploadCommand)({ ...identity, UploadId: created.UploadId }), { abortSignal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) })); } catch { /* No URL was exposed; owner retains the ambiguous initializer. */ } }
+        throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+      }
+      const session: NativeUploadSession = { version: 1, protocol, bindingHash: input.bindingHash, targetHash: nativeUploadTargetHash('s3', object), nonce, uploadId: created.UploadId, sessionHash: nativeUploadSessionHash(protocol, created.UploadId) };
+      assertNativeUploadSession('s3', object, session, input);
+      const part = new (this.sdk().UploadPartCommand)({ Bucket: identity.Bucket, Key: identity.Key, UploadId: created.UploadId, PartNumber: 1, ContentLength: input.expectedSizeBytes, ContentMD5: input.md5Base64 });
+      part.middlewareStack.add(next => async args => {
+        const request = args.request as { headers: Record<string, string> };
+        request.headers['content-type'] = input.expectedContentType;
+        return next(args);
+      }, { step: 'build', name: 'veyvizNativePartContentType' });
+      const headers: Record<string, string> = { 'content-type': input.expectedContentType, 'content-length': String(input.expectedSizeBytes), 'content-md5': input.md5Base64 };
+      const { getSignedUrl } = require('@aws-sdk/s3-request-presigner') as typeof import('@aws-sdk/s3-request-presigner');
+      const signingDate = new Date(), expiresIn = Math.floor((input.expiresAt - signingDate.getTime()) / 1000);
+      if (expiresIn < 1) throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
+      const url = await withinNativeUploadDeadline(signal, () => getSignedUrl(client, part, { expiresIn, signingDate, signableHeaders: new Set(Object.keys(headers)), unhoistableHeaders: new Set(Object.keys(headers)) }));
+      if (Date.now() >= input.expiresAt) throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
+      return { url, method: 'PUT' as const, headers, exp: input.expiresAt, session };
+    } catch (error) { return this.failure(error); }
+  }
+
+  private async nativeParts(object: StorageObject, session: NativeUploadSession, signal: AbortSignal) {
+    return withinNativeUploadDeadline(signal, () => this.nativeStorage().send(new (this.sdk().ListPartsCommand)({ ...this.identity(object), UploadId: session.uploadId, MaxParts: 2 }), { abortSignal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) }));
+  }
+
+  private async nativeCompletionMetadata(object: StorageObject, session: NativeUploadSession, input: NativeUploadSessionInput, signal: AbortSignal, version?: string): Promise<NativeUploadCompletion> {
+    const metadata = await withinNativeUploadDeadline(signal, () => this.nativeStorage().send(new (this.sdk().HeadObjectCommand)(this.identity(object, version ?? object.version)), { abortSignal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) }));
+    assertNativeUploadMetadata(metadata.Metadata, session);
+    const etag = (metadata.ETag ?? '').replace(/^"|"$/g, '');
+    if (!metadata.VersionId || metadata.VersionId === 'null' || (version && metadata.VersionId !== version) || (object.version && metadata.VersionId !== object.version) || metadata.ContentLength !== input.expectedSizeBytes || metadata.ContentType !== input.expectedContentType ||
+        (metadata.ServerSideEncryption !== undefined && metadata.ServerSideEncryption !== 'AES256') || etag !== singlePartMultipartEtag(input.md5Base64) || !metadata.LastModified || !Number.isFinite(metadata.LastModified.getTime())) throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
+    return { sizeBytes: metadata.ContentLength, contentType: metadata.ContentType, md5Base64: input.md5Base64, version: metadata.VersionId, timeCreated: metadata.LastModified.toISOString(), ...nativeUploadSettlement(session) };
+  }
+
+  async completeNativeUploadSession(object: StorageObject, session: NativeUploadSession, input: NativeUploadSessionInput): Promise<NativeUploadCompletion> {
+    if (this.binding.provider !== 's3') throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    assertNativeUploadSession('s3', object, session, input);
+    const signal = nativeUploadDeadline(input);
+    try {
+      let parts;
+      try { parts = await this.nativeParts(object, session, signal); }
+      catch (error) {
+        if ((error as { name?: string })?.name === 'NoSuchUpload') return await this.nativeCompletionMetadata(object, session, input, signal);
+        throw error;
+      }
+      if (!parts.Parts?.length) throw new RecordingStorageError('STORAGE_OBJECT_MISSING');
+      const part = parts.Parts[0], md5Hex = Buffer.from(input.md5Base64, 'base64').toString('hex');
+      if (parts.IsTruncated || parts.Parts.length !== 1 || part.PartNumber !== 1 || part.Size !== input.expectedSizeBytes || part.ETag?.replace(/^"|"$/g, '') !== md5Hex) throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
+      let version: string | undefined;
+      try {
+        const completed = await withinNativeUploadDeadline(signal, () => this.nativeStorage().send(new (this.sdk().CompleteMultipartUploadCommand)({ ...this.identity(object), UploadId: session.uploadId, IfNoneMatch: '*', MultipartUpload: { Parts: [{ PartNumber: 1, ETag: part.ETag }] } }), { abortSignal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) }));
+        version = completed.VersionId;
+        if (!version || version === 'null') throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
+      } catch (error) {
+        // A timeout/409/412 does not prove completion. Reconcile this exact ID,
+        // never allocate a new writer and never infer settlement from HEAD404.
+        let active = false;
+        try { await this.nativeParts(object, session, signal); active = true; }
+        catch (queryError) { if ((queryError as { name?: string })?.name === 'NoSuchUpload') return await this.nativeCompletionMetadata(object, session, input, signal); }
+        if (active) throw new RecordingStorageError('STORAGE_NATIVE_UPLOAD_PENDING');
+        throw error;
+      }
+      try { await this.nativeParts(object, session, signal); }
+      catch (error) {
+        if ((error as { name?: string })?.name === 'NoSuchUpload') return await this.nativeCompletionMetadata(object, session, input, signal, version);
+        throw error;
+      }
+      throw new RecordingStorageError('STORAGE_NATIVE_UPLOAD_PENDING');
+    } catch (error) { return this.failure(error); }
+  }
+
+  async abortNativeUploadSession(object: StorageObject, session: NativeUploadSession, input: NativeUploadSessionInput): Promise<NativeUploadAbort> {
+    if (this.binding.provider !== 's3') throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    assertNativeUploadSession('s3', object, session, input);
+    const signal = nativeUploadDeadline(input);
+    try {
+      try { await withinNativeUploadDeadline(signal, () => this.nativeStorage().send(new (this.sdk().AbortMultipartUploadCommand)({ ...this.identity(object), UploadId: session.uploadId }), { abortSignal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) })); }
+      catch (error) {
+        if ((error as { name?: string })?.name === 'NoSuchUpload') {
+          const completion = await this.nativeCompletionMetadata(object, session, input, signal);
+          return { ...nativeUploadSettlement(session), outcome: 'completed', completion };
+        }
+        throw error;
+      }
+      try { await this.nativeParts(object, session, signal); }
+      catch (error) { if ((error as { name?: string })?.name === 'NoSuchUpload') return { ...nativeUploadSettlement(session), outcome: 'aborted' }; throw error; }
+      throw new RecordingStorageError('STORAGE_NATIVE_UPLOAD_PENDING');
+    } catch (error) { return this.failure(error); }
+  }
+
+  async reconcileNativeUploadSession(object: StorageObject, session: NativeUploadSession, input: NativeUploadSessionInput): Promise<NativeUploadCompletion> {
+    if (this.binding.provider !== 's3') throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    assertNativeUploadSession('s3', object, session, input);
+    const signal = nativeUploadDeadline(input);
+    try {
+      try { await this.nativeParts(object, session, signal); }
+      catch (error) { if ((error as { name?: string })?.name === 'NoSuchUpload') return await this.nativeCompletionMetadata(object, session, input, signal); throw error; }
+      // Read-only recovery never restarts a potentially accepted completion,
+      // allocates another session, or aborts an unknown native mutation.
+      throw new RecordingStorageError('STORAGE_NATIVE_UPLOAD_PENDING');
+    } catch (error) { return this.failure(error); }
   }
 }

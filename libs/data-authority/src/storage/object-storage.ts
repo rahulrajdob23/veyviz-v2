@@ -43,6 +43,17 @@ export type ObjectFileWrite = { filePath: string; contentType: string; expectedS
 export type ObjectWriteResult = { sizeBytes: number; version: string; checksumSha256: string };
 export type ObjectUploadReservation = { expectedContentType: string; expectedSizeBytes: number; md5Base64: string; expiresAt: number };
 export type ObjectUploadMetadata = { sizeBytes: number; contentType: string; md5Base64: string; version: string; timeCreated: string };
+export type NativeUploadSessionInput = ObjectUploadReservation & { bindingHash: string; signal?: AbortSignal };
+export type NativeUploadProtocol = 'gcs-resumable-v1' | 's3-multipart-single-v1';
+export type NativeUploadSession = {
+  version: 1; protocol: NativeUploadProtocol; bindingHash: string; sessionHash: string; targetHash: string; nonce: string;
+  /** Private resource identifier, never returned in human media metadata. GCS URI is never stored. */
+  uploadId?: string;
+};
+export type NativeUploadSettlement = { nativeWriteSettled: true; protocol: NativeUploadProtocol; bindingHash: string; sessionHash: string };
+export type NativeUploadCompletion = ObjectUploadMetadata & NativeUploadSettlement;
+export type NativeUploadAbort = NativeUploadSettlement & { outcome: 'aborted' | 'completed'; completion?: NativeUploadCompletion };
+export type NativeUploadStart = { url: string; method: 'PUT'; headers: Record<string, string>; exp: number; session: NativeUploadSession };
 
 export interface RecordingObjectStorage {
   readonly capabilities: {
@@ -59,10 +70,14 @@ export interface RecordingObjectStorage {
   writeCreateOnly?(object: StorageObject, input: ObjectFileWrite): Promise<ObjectWriteResult>;
   createUpload?(object: StorageObject, input: ObjectUploadReservation): Promise<{ url: string; method: 'PUT'; headers: Record<string, string>; exp: number }>;
   inspectUploadedObject?(object: StorageObject): Promise<ObjectUploadMetadata>;
+  createNativeUploadSession?(object: StorageObject, input: NativeUploadSessionInput): Promise<NativeUploadStart>;
+  completeNativeUploadSession?(object: StorageObject, session: NativeUploadSession, input: NativeUploadSessionInput): Promise<NativeUploadCompletion>;
+  reconcileNativeUploadSession?(object: StorageObject, session: NativeUploadSession, input: NativeUploadSessionInput): Promise<NativeUploadCompletion>;
+  abortNativeUploadSession?(object: StorageObject, session: NativeUploadSession, input: NativeUploadSessionInput): Promise<NativeUploadAbort>;
 }
 
 export class RecordingStorageError extends Error {
-  constructor(readonly code: 'STORAGE_BINDING_INVALID' | 'STORAGE_BINDING_UNAVAILABLE' | 'STORAGE_OBJECT_MISSING' | 'STORAGE_OBJECT_CHANGED' | 'STORAGE_CAPABILITY_UNSUPPORTED' | 'STORAGE_SOURCE_UNAVAILABLE') {
+  constructor(readonly code: 'STORAGE_BINDING_INVALID' | 'STORAGE_BINDING_UNAVAILABLE' | 'STORAGE_OBJECT_MISSING' | 'STORAGE_OBJECT_CHANGED' | 'STORAGE_CAPABILITY_UNSUPPORTED' | 'STORAGE_SOURCE_UNAVAILABLE' | 'STORAGE_NATIVE_UPLOAD_PENDING' | 'STORAGE_OBJECT_HELD' | 'STORAGE_RETENTION_UNKNOWN') {
     super(code);
     this.name = 'RecordingStorageError';
   }
