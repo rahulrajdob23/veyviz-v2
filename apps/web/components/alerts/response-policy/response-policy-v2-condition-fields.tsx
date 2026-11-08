@@ -260,6 +260,14 @@ function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailab
         onChange={event => change({ ...draft, stages: draft.stages.map((old, at) => at === index ? { ...old, severity: event.target.value as typeof stage.severity } : old) })}>
         {['low', 'medium', 'high', 'critical'].map(level => <option key={level} value={level}>{level}</option>)}
       </select></label>
+      <label>Stage {index + 1} prerequisites <select multiple aria-label={`Stage ${index + 1} prerequisites`} disabled={!editable}
+        value={stage.requires} onChange={event => {
+          const requires = Array.from(event.target.selectedOptions, option => option.value);
+          if (!requires.every(id => draft.stages.slice(0, index).some(item => item.id === id))) return;
+          change({ ...draft, stages: draft.stages.map((old, at) => at === index ? { ...old, requires } : old) });
+        }}>
+        {draft.stages.slice(0, index).map((item, at) => <option key={item.id} value={item.id}>Stage {at + 1}</option>)}
+      </select></label>
       <label>Stage {index + 1} notification routes <select multiple aria-label={`Stage ${index + 1} notification routes`}
         disabled={!editable || choices?.stageRoutes.filter(item => item.stageId === stage.id).length !== 1}
         value={stage.routeRefs.filter(ref => choices?.stageRoutes.some(item => item.stageId === stage.id && item.choices.some(route => route.id === ref)))}
@@ -278,7 +286,15 @@ function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailab
         setInvalid={(path, bad) => setInvalid(previous => ({ ...previous, [path]: bad }))}
         clearInvalid={path => setInvalid(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== path && !key.startsWith(path + '.'))))}
         onChange={root => change({ ...draft, stages: draft.stages.map((old, at) => at === index ? { ...old, condition: { kind: 'expression', version: 2, root } } : old) })}/>
+      <Button type="button" disabled={!editable || draft.stages.length <= 1 || index !== draft.stages.length - 1 || draft.stages.some(item => item.requires.includes(stage.id))}
+        onClick={() => { const path = String(index + 1); setInvalid(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== path && !key.startsWith(path + '.')))); change({ ...draft, stages: draft.stages.slice(0, -1) }); }}>Remove stage {index + 1}</Button>
     </section>)}
+    <Button type="button" disabled={!editable || draft.stages.length >= 4 || !draft.selectors.length} onClick={() => {
+      if (!draft.selectors.length) return;
+      let index = 1; while (draft.stages.some(item => item.id === `stage-${index}`)) index++;
+      change({ ...draft, stages: [...draft.stages, { id: `stage-${index}`, severity: 'low', requires: [],
+        condition: { kind: 'expression', version: 2, root: { kind: 'occurrence', selectorId: draft.selectors[0].id } }, routeRefs: [] }] });
+    }}>Add stage</Button>
     <fieldset disabled={!editable}><legend>Notifications</legend>
       <label>Notification mode <select aria-label="Notification mode" value={draft.notifications?.mode ?? 'unchanged'} onChange={event => {
         const mode = event.target.value;

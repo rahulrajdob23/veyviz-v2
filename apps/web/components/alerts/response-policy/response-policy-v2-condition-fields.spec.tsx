@@ -137,6 +137,15 @@ it('keeps referenced sources and removes an unused owner-selected source', async
   await act(async () => h.root.unmount());
 });
 
+it('adds a later response stage without changing the source types', async () => {
+  const h = harness(); await h.render(); await h.click('Add stage');
+  await h.select('Stage 2 severity', 'critical'); await h.select('Stage 2 prerequisites', 'stage'); await h.click('Save policy');
+  const saved = h.onSave.mock.lastCall![0] as ResponsePolicyV2;
+  expect(saved.selectors.map(item => item.sourceId)).toEqual(['wet-floor', 'crowd-density']);
+  expect(saved.stages[1]).toMatchObject({ severity: 'critical', requires: ['stage'], condition: { kind: 'expression', version: 2, root: { kind: 'occurrence', selectorId: 'source-0' } } });
+  await act(async () => h.root.unmount());
+});
+
 it('withholds actions without capability, current configuration or scope and emits nothing on scope change', async () => {
   const h = harness(); await h.render({ supportedPolicySchemas: undefined });
   expect(h.host.textContent).toContain('server advertises support'); await h.click('Save policy'); await h.click('Preview'); expect(h.onSave).not.toHaveBeenCalled(); expect(h.onPreview).not.toHaveBeenCalled();
