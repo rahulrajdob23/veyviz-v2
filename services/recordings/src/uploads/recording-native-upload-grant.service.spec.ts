@@ -44,6 +44,7 @@ function fixture() {
     createNativeUploadSession: jest.fn(async (_reference: StoredRecordingObject, input: { expiresAt: number; bindingHash: string }) => ({ url: 'https://upload.invalid/one-shot', method: 'PUT', exp: input.expiresAt,
       headers: { 'Content-Type': 'video/mp4', 'Content-MD5': md5 }, session: descriptor(input.bindingHash) })),
     completeNativeUploadSession: jest.fn(async () => completion()),
+    reconcileNativeUploadSession: jest.fn(async () => completion()),
     abortNativeUploadSession: jest.fn(async () => ({ nativeWriteSettled: true, protocol: state.row.nativeSession!.protocol, bindingHash: state.row.nativeSession!.bindingHash,
       sessionHash: state.row.nativeSession!.descriptor!.sessionHash, outcome: 'aborted' as const })),
     inspectStoredObjectAvailability: jest.fn(async () => 'available'), inspectStoredObjectRetention: jest.fn(async () => ({ state: 'clear' })),
@@ -85,12 +86,14 @@ it('rejects an SDK descriptor from another binding before persisting issued stat
   expect(f.state.row.nativeSession?.state).toBe('initializing'); expect(f.model.updateOne).not.toHaveBeenCalled();
 });
 
-it('requires terminal native completion outside the capture transaction and persists it under the active owner fence', async () => {
+it('claims finalization durably before the single mutating completion, then persists its receipt before capture', async () => {
   const f = fixture(), upload = await f.service.verify('tenant', f.dto());
   expect(f.storage.completeNativeUploadSession).toHaveBeenCalledWith(f.state.row.object, f.state.row.nativeSession!.descriptor,
     { expectedContentType: 'video/mp4', expectedSizeBytes: 42, md5Base64: md5, expiresAt: f.state.row.expiresAt.getTime(), bindingHash: f.state.row.nativeSession!.bindingHash });
-  expect(f.storage.completeNativeUploadSession.mock.invocationCallOrder[0]).toBeLessThan(f.model.updateOne.mock.invocationCallOrder[0]);
-  expect(f.model.updateOne).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant', id, status: 'reserved', 'nativeSession.state': 'issued',
+  expect(f.model.updateOne.mock.invocationCallOrder[0]).toBeLessThan(f.storage.completeNativeUploadSession.mock.invocationCallOrder[0]);
+  expect(f.model.updateOne).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant', id, status: 'reserved', 'nativeSession.state': 'issued' }),
+    { $set: { 'nativeSession.state': 'finalizing' } }, { session: f.session });
+  expect(f.model.updateOne).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant', id, status: 'reserved', 'nativeSession.state': { $in: ['finalizing', 'completion_unknown'] },
     'nativeSession.descriptor.sessionHash': hash('a') }), { $set: expect.objectContaining({ 'nativeSession.state': 'settled', nativeCompletion: f.completion(), objectVersion: '17', nativeWriteSettledAt: expect.any(Date) }) }, { session: f.session });
   expect(f.state.row.nativeSession!.state).toBe('settled');
   await f.service.consume(upload, f.session as never);
@@ -101,23 +104,25 @@ it.each([{ nativeWriteSettled: false }, { protocol: 'gcs-resumable-v1' }, { bind
   { sizeBytes: 43 }, { md5Base64: 'AQEBAQEBAQEBAQEBAQEBAQ==' }, { contentType: 'text/plain' }, { timeCreated: 'invalid' }])('does not attach bytes from an unbound or nonterminal native receipt %j', async patch => {
   const f = fixture(), receipt = f.completion(); f.storage.completeNativeUploadSession.mockResolvedValue({ ...receipt, ...patch } as never);
   await expect(f.service.verify('tenant', f.dto())).rejects.toThrow();
-  expect(f.state.row.nativeSession!.state).toBe('issued'); expect(f.state.row.nativeCompletion).toBeUndefined(); expect(f.model.updateOne).not.toHaveBeenCalled();
+  expect(['finalizing', 'completion_unknown']).toContain(f.state.row.nativeSession!.state); expect(f.state.row.nativeCompletion).toBeUndefined();
+  expect(f.storage.abortNativeUploadSession).not.toHaveBeenCalled();
 });
 
 it('keeps a completed provider session recoverable when settlement persistence loses CAS, without creating another native session', async () => {
-  const f = fixture(); f.state.results.push(0);
+  const f = fixture(); f.state.results.push(1, 0);
   await expect(f.service.verify('tenant', f.dto())).rejects.toBeInstanceOf(ConflictException);
-  expect(f.state.row.nativeSession!.state).toBe('issued');
+  expect(f.state.row.nativeSession!.state).toBe('finalizing');
   const recovered = await f.cold().verify('tenant', f.dto());
   expect(recovered.reference.version).toBe('17'); expect(f.state.row.nativeSession!.state).toBe('settled');
-  expect(f.storage.createNativeUploadSession).not.toHaveBeenCalled(); expect(f.storage.completeNativeUploadSession).toHaveBeenCalledTimes(2);
+  expect(f.storage.createNativeUploadSession).not.toHaveBeenCalled(); expect(f.storage.completeNativeUploadSession).toHaveBeenCalledTimes(1);
+  expect(f.storage.reconcileNativeUploadSession).toHaveBeenCalledTimes(1);
 });
 
 it('cold retries retain one native session and reject a changed terminal receipt even for the same object version', async () => {
   const f = fixture(), dto = f.dto(); await f.service.verify('tenant', dto);
   await expect(f.cold().verify('tenant', dto)).resolves.toMatchObject({ reference: { version: '17' } });
   expect(f.storage.createNativeUploadSession).not.toHaveBeenCalled();
-  f.storage.completeNativeUploadSession.mockResolvedValue({ ...f.completion(), timeCreated: new Date(f.now - 4000).toISOString() });
+  f.storage.reconcileNativeUploadSession.mockResolvedValue({ ...f.completion(), timeCreated: new Date(f.now - 4000).toISOString() });
   await expect(f.cold().verify('tenant', dto)).rejects.toBeInstanceOf(ConflictException);
 });
 
@@ -134,10 +139,14 @@ it('leaves initialization uncertainty and abort-pending sessions bound to cleanu
   const f = fixture(); f.expire(); f.state.row.nativeSession!.state = 'initializing'; f.state.row.nativeSession!.descriptor = undefined;
   await expect(f.service.purgeTenant('tenant', 'purge')).rejects.toBeInstanceOf(ConflictException);
   expect(f.storage.completeNativeUploadSession).not.toHaveBeenCalled(); expect(f.storage.abortNativeUploadSession).not.toHaveBeenCalled(); expect(f.model.deleteOne).not.toHaveBeenCalled();
-  const pending = fixture(); pending.expire(); pending.storage.completeNativeUploadSession.mockRejectedValue(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
+  const pending = fixture(); pending.expire();
   pending.storage.abortNativeUploadSession.mockRejectedValue(new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED'));
   await expect(pending.service.purgeTenant('tenant', 'purge')).rejects.toBeInstanceOf(ConflictException);
   expect(pending.state.row.status).toBe('cleanup_pending'); expect(pending.state.row.nativeSession!.descriptor?.sessionHash).toBe(hash('a'));
+  expect(pending.state.row.nativeSession!.state).toBe('abort_unknown'); expect(pending.storage.completeNativeUploadSession).not.toHaveBeenCalled();
+  pending.storage.reconcileNativeUploadSession.mockRejectedValue(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
+  await expect(pending.cold().purgeTenant('tenant', 'purge')).rejects.toBeInstanceOf(ConflictException);
+  expect(pending.storage.abortNativeUploadSession).toHaveBeenCalledTimes(1); expect(pending.storage.reconcileNativeUploadSession).toHaveBeenCalledTimes(1);
   expect(pending.model.deleteOne).not.toHaveBeenCalled(); expect(pending.storage.deleteStoredObject).not.toHaveBeenCalled();
 });
 
@@ -145,6 +154,8 @@ it('allows only a bound terminal abort plus confirmed object absence to retire a
   const f = fixture(); f.expire(); f.storage.completeNativeUploadSession.mockRejectedValue(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
   f.storage.inspectStoredObjectAvailability.mockResolvedValue('missing');
   await expect(f.service.purgeTenant('tenant', 'purge')).resolves.toBe(1);
+  expect(f.storage.completeNativeUploadSession).not.toHaveBeenCalled();
+  expect(f.model.updateOne.mock.invocationCallOrder[1]).toBeLessThan(f.storage.abortNativeUploadSession.mock.invocationCallOrder[0]);
   expect(f.model.updateOne).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant', id, status: 'cleanup_pending', 'nativeSession.descriptor.sessionHash': hash('a') }),
     { $set: expect.objectContaining({ 'nativeSession.state': 'aborted', nativeAbort: expect.objectContaining({ outcome: 'aborted', nativeWriteSettled: true }) }) });
   expect(f.storage.deleteStoredObject).not.toHaveBeenCalled();
@@ -159,12 +170,61 @@ it.each(['available', 'unknown'])('retains an aborted native session when object
 });
 
 it('rejects late ingest while permitting terminal native cleanup of the same late object version', async () => {
-  const f = fixture(); f.expire();
+  const f = fixture(); f.expire(); f.state.row.nativeSession!.state = 'completion_unknown';
   await expect(f.service.verify('tenant', f.dto())).rejects.toBeInstanceOf(ConflictException);
   expect(f.storage.completeNativeUploadSession).not.toHaveBeenCalled();
   await expect(f.service.purgeTenant('tenant', 'purge')).resolves.toBe(1);
+  expect(f.storage.reconcileNativeUploadSession).toHaveBeenCalledTimes(1);
+  expect(f.storage.completeNativeUploadSession).not.toHaveBeenCalled(); expect(f.storage.abortNativeUploadSession).not.toHaveBeenCalled();
   expect(f.storage.deleteStoredObject).toHaveBeenCalledWith(expect.objectContaining({ bindingId: 'binding', bindingRevision: 'r1', version: '17' }));
   const receiptWrite = f.model.updateOne.mock.calls.findIndex(([, update]) => Boolean(update.$set.nativeCompletion));
   expect(receiptWrite).toBeGreaterThanOrEqual(0);
   expect(f.model.updateOne.mock.invocationCallOrder[receiptWrite]).toBeLessThan(f.storage.deleteStoredObject.mock.invocationCallOrder[0]);
+});
+
+it('reconciles a completion timeout read-only across cold retry and expired purge without repeating Complete or Abort', async () => {
+  const f = fixture(); f.storage.completeNativeUploadSession.mockRejectedValueOnce(new Error('provider response lost'));
+  await expect(f.service.verify('tenant', f.dto())).rejects.toThrow('provider response lost');
+  expect(f.state.row.nativeSession!.state).toBe('completion_unknown');
+  f.storage.reconcileNativeUploadSession.mockRejectedValue(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
+  await expect(f.cold().verify('tenant', f.dto())).rejects.toMatchObject({ code: 'STORAGE_OBJECT_MISSING' });
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(f.state.row.expiresAt.getTime() + 1);
+  try { await expect(f.cold().purgeTenant('tenant', 'purge')).rejects.toBeInstanceOf(ConflictException); }
+  finally { clock.mockRestore(); }
+  expect(f.storage.completeNativeUploadSession).toHaveBeenCalledTimes(1); expect(f.storage.abortNativeUploadSession).not.toHaveBeenCalled();
+  expect(f.storage.reconcileNativeUploadSession).toHaveBeenCalledTimes(2); expect(f.state.row.nativeSession!.state).toBe('completion_unknown');
+  expect(f.model.deleteOne).not.toHaveBeenCalled();
+});
+
+it('allows a competing verifier only read-only reconciliation while the claimed completion is in flight', async () => {
+  const f = fixture(); let release!: (value: RecordingNativeUploadCompletion) => void, entered!: () => void;
+  const started = new Promise<void>(resolve => { entered = resolve; });
+  const pending = new Promise<RecordingNativeUploadCompletion>(resolve => { release = resolve; });
+  f.storage.completeNativeUploadSession.mockImplementationOnce(async () => { entered(); return pending; });
+  f.storage.reconcileNativeUploadSession.mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
+  const first = f.service.verify('tenant', f.dto()); await started;
+  expect(f.state.row.nativeSession!.state).toBe('finalizing');
+  await expect(f.cold().verify('tenant', f.dto())).rejects.toMatchObject({ code: 'STORAGE_OBJECT_MISSING' });
+  expect(f.storage.completeNativeUploadSession).toHaveBeenCalledTimes(1); expect(f.storage.abortNativeUploadSession).not.toHaveBeenCalled();
+  release(f.completion()); await expect(first).resolves.toMatchObject({ reference: { version: '17' } });
+  expect(f.storage.reconcileNativeUploadSession).toHaveBeenCalledTimes(1);
+});
+
+it.each(['finalizing', 'completion_unknown', 'aborting', 'abort_unknown'] as const)('never reclaims expired %s for another provider mutation', async phase => {
+  const f = fixture(); f.expire(); f.state.row.nativeSession!.state = phase;
+  f.storage.reconcileNativeUploadSession.mockRejectedValue(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
+  await expect(f.cold().purgeTenant('tenant', 'purge')).rejects.toBeInstanceOf(ConflictException);
+  expect(f.storage.reconcileNativeUploadSession).toHaveBeenCalledTimes(1);
+  expect(f.storage.completeNativeUploadSession).not.toHaveBeenCalled(); expect(f.storage.abortNativeUploadSession).not.toHaveBeenCalled();
+  expect(f.state.row.nativeSession!.state).toBe(phase); expect(f.model.deleteOne).not.toHaveBeenCalled();
+});
+
+it('classifies explicit native-active reconciliation as pending without hiding provider outages', async () => {
+  const f = fixture(); f.state.row.nativeSession!.state = 'completion_unknown';
+  f.storage.reconcileNativeUploadSession.mockRejectedValue(new RecordingStorageError('STORAGE_NATIVE_UPLOAD_PENDING'));
+  await expect(f.cold().verify('tenant', f.dto())).rejects.toMatchObject({ status: 409, code: 'RECORDING_UPLOAD_DISPOSITION_UNKNOWN' });
+  f.storage.reconcileNativeUploadSession.mockRejectedValue(new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE'));
+  await expect(f.cold().verify('tenant', f.dto())).rejects.toMatchObject({ code: 'STORAGE_SOURCE_UNAVAILABLE' });
+  expect(f.state.row.nativeSession!.state).toBe('completion_unknown');
+  expect(f.storage.completeNativeUploadSession).not.toHaveBeenCalled(); expect(f.storage.abortNativeUploadSession).not.toHaveBeenCalled();
 });

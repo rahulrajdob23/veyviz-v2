@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createConnection } from 'mongoose';
-import { RecordingUploadRequestSchema } from '@veyviz/contracts/dist/recording-upload-grant';
+import { RecordingUploadRequestSchema, type RecordingNativeUploadCompletion } from '@veyviz/contracts/dist/recording-upload-grant';
 import { RecordingUploadGrantEntity, RecordingUploadGrantSchema } from './recording-upload-grant.model';
 import { RecordingUploadGrantService, recordingNativeGrantBindingHash } from './recording-upload-grant.service';
 import { RecordingSiteWriteBarrierEntity, RecordingSiteWriteBarrierSchema } from '../models/recording-site-write-barrier.model';
@@ -29,6 +29,10 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
         session: { version: 1, protocol: 's3-multipart-single-v1', bindingHash: input.bindingHash, sessionHash: `sha256:${'a'.repeat(64)}`, targetHash: `sha256:${'b'.repeat(64)}`, nonce: randomUUID(), uploadId: 'private-native-upload' } })),
       completeNativeUploadSession: jest.fn(async (reference: StoredRecordingObject, descriptor: { bindingHash: string; sessionHash: string; protocol: string }) => ({ nativeWriteSettled: true, protocol: descriptor.protocol, bindingHash: descriptor.bindingHash, sessionHash: descriptor.sessionHash,
         sizeBytes: 42, contentType: 'video/mp4', md5Base64: md5, version: '17', timeCreated: timeCreated(reference) })),
+      reconcileNativeUploadSession: jest.fn(async (reference: StoredRecordingObject, descriptor: { bindingHash: string; sessionHash: string; protocol: string }) => ({ nativeWriteSettled: true, protocol: descriptor.protocol, bindingHash: descriptor.bindingHash, sessionHash: descriptor.sessionHash,
+        sizeBytes: 42, contentType: 'video/mp4', md5Base64: md5, version: '17', timeCreated: timeCreated(reference) })),
+      abortNativeUploadSession: jest.fn(async (_reference: StoredRecordingObject, descriptor: { bindingHash: string; sessionHash: string; protocol: string }) => ({ nativeWriteSettled: true, protocol: descriptor.protocol, bindingHash: descriptor.bindingHash, sessionHash: descriptor.sessionHash, outcome: 'aborted' })),
+      inspectStoredObjectAvailability: jest.fn(async () => 'available'),
       inspectStoredObjectUpload: jest.fn(async (reference: StoredRecordingObject) => ({ sizeBytes: 42, contentType: 'video/mp4', md5Base64: md5, version: '17', timeCreated: timeCreated(reference) })),
       inspectStoredObjectRetention: jest.fn(async () => ({ state: 'clear' })), deleteStoredObject: jest.fn(async () => undefined),
       readStoredObjectMetadata: jest.fn(async () => { throw new RecordingStorageError('STORAGE_OBJECT_MISSING'); }),
@@ -87,7 +91,8 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       expect(await f.grants.findOne({ tenantId: 'tenant', id: issued.uploadGrantId }).lean().exec()).toMatchObject({ status: 'consumed', objectVersion: '17', captureFingerprint: verified.captureFingerprint, sizeBytes: 42, md5Base64: md5 });
       expect(f.storage.inspectStoredObjectUpload).not.toHaveBeenCalled();
       expect(f.storage.createNativeUploadSession).toHaveBeenCalledTimes(1);
-      expect(f.storage.completeNativeUploadSession).toHaveBeenLastCalledWith(expect.objectContaining({ bindingId: 'binding', bindingRevision: 'r1', version: '17' }), expect.any(Object), expect.objectContaining({ expectedSizeBytes: 42, md5Base64: md5 }));
+      expect(f.storage.completeNativeUploadSession).toHaveBeenCalledTimes(1);
+      expect(f.storage.reconcileNativeUploadSession).toHaveBeenLastCalledWith(expect.objectContaining({ bindingId: 'binding', bindingRevision: 'r1', version: '17' }), expect.any(Object), expect.objectContaining({ expectedSizeBytes: 42, md5Base64: md5 }));
     } finally { await f.connection.dropDatabase(); await f.connection.close(); }
   });
 
@@ -112,14 +117,17 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     const f = await fixture();
     try {
       const now = Date.now();
-      await f.grants.insertMany(Array.from({ length: 31 }, () => { const seedId = randomUUID(), grant: RecordingUploadGrantEntity = { id: seedId, tenantId: 'tenant', cameraId: 'camera', siteId: 'site', recordingId: 'seed', purpose: 'recording-capture',
+      const phases = ['initializing', 'issued', 'finalizing', 'completion_unknown', 'aborting', 'abort_unknown'] as const;
+      await f.grants.insertMany(Array.from({ length: 31 }, (_, index) => { const seedId = randomUUID(), phase = phases[index % phases.length]!, grant: RecordingUploadGrantEntity = { id: seedId, tenantId: 'tenant', cameraId: 'camera', siteId: 'site', recordingId: 'seed', purpose: 'recording-capture',
         object: { tenantId: 'tenant', cameraId: 'camera', provider: 's3', bindingId: 'binding', bindingRevision: 'r1', objectKey: `tenants/tenant/recordings/camera/seed/${seedId}/clip.mp4` },
-        mode: 'verified', createOnly: true, sizeBytes: 42, md5Base64: md5, contentType: 'video/mp4', createdAt: new Date(now - 120000), expiresAt: new Date(now - 1), status: 'reserved' };
-        grant.nativeSession = { state: 'initializing', protocol: 's3-multipart-single-v1', bindingHash: recordingNativeGrantBindingHash(grant) }; return grant; }));
+        mode: 'verified', createOnly: true, sizeBytes: 42, md5Base64: md5, contentType: 'video/mp4', createdAt: new Date(now - 120000), expiresAt: new Date(now - 1), status: index % 2 ? 'cleanup_pending' : 'reserved' };
+        const bindingHash = recordingNativeGrantBindingHash(grant);
+        grant.nativeSession = { state: phase, protocol: 's3-multipart-single-v1', bindingHash,
+          ...(phase === 'initializing' ? {} : { descriptor: { version: 1 as const, protocol: 's3-multipart-single-v1' as const, bindingHash, sessionHash: `sha256:${'a'.repeat(64)}`, targetHash: `sha256:${'b'.repeat(64)}`, nonce: seedId, uploadId: `private-${seedId}` } }) }; return grant; }));
       const results = await Promise.allSettled([f.service.issue('tenant', 'camera', 'site', f.request), f.service.issue('tenant', 'camera', 'site', f.request)]);
       expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
       expect(results.filter(result => result.status === 'rejected')).toHaveLength(1);
-      expect(await f.grants.countDocuments({ tenantId: 'tenant', status: 'reserved' }).exec()).toBe(32);
+      expect(await f.grants.countDocuments({ tenantId: 'tenant' }).exec()).toBe(32);
       expect(f.storage.createNativeUploadSession).toHaveBeenCalledTimes(1); expect(f.storage.createStoredObjectUpload).not.toHaveBeenCalled();
     } finally { await f.connection.dropDatabase(); await f.connection.close(); }
   });
@@ -150,5 +158,47 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       const indexes = await f.grants.collection.listIndexes().toArray();
       expect(indexes.some(index => Object.prototype.hasOwnProperty.call(index, 'expireAfterSeconds'))).toBe(false);
     } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
+  it('never aborts an in-flight completion and recovers its terminal proof through a cold owner using read-only reconciliation', async () => {
+    const f = await fixture();
+    let release!: (value: RecordingNativeUploadCompletion) => void;
+    let pending: Promise<{ value?: unknown; error?: unknown }> | undefined;
+    const response = new Promise<RecordingNativeUploadCompletion>(resolve => { release = resolve; });
+    const now = Date.now(), expiresAt = now + 3000, grantId = randomUUID();
+    const grant: RecordingUploadGrantEntity = { id: grantId, tenantId: 'tenant', cameraId: 'camera', siteId: 'site', recordingId: 'recording', purpose: 'recording-capture',
+      object: { tenantId: 'tenant', cameraId: 'camera', provider: 's3', bindingId: 'binding', bindingRevision: 'r1', objectKey: `tenants/tenant/recordings/camera/recording/${grantId}/clip.mp4` },
+      mode: 'verified', createOnly: true, sizeBytes: 42, md5Base64: md5, contentType: 'video/mp4', createdAt: new Date(expiresAt - 60000), expiresAt: new Date(expiresAt), status: 'reserved' };
+    const bindingHash = recordingNativeGrantBindingHash(grant);
+    const descriptor = { version: 1 as const, protocol: 's3-multipart-single-v1' as const, bindingHash, sessionHash: `sha256:${'a'.repeat(64)}`,
+      targetHash: `sha256:${'b'.repeat(64)}`, nonce: grantId, uploadId: `private-${grantId}` };
+    grant.nativeSession = { state: 'issued', protocol: descriptor.protocol, bindingHash, descriptor };
+    const receipt: RecordingNativeUploadCompletion = { nativeWriteSettled: true, protocol: descriptor.protocol, bindingHash, sessionHash: descriptor.sessionHash,
+      sizeBytes: 42, contentType: 'video/mp4', md5Base64: md5, version: '17', timeCreated: new Date(now).toISOString() };
+    try {
+      await f.grants.create(grant);
+      let entered!: () => void;
+      const started = new Promise<void>(resolve => { entered = resolve; });
+      f.storage.completeNativeUploadSession.mockImplementationOnce(async () => { entered(); return response; });
+      f.storage.reconcileNativeUploadSession.mockRejectedValue(new RecordingStorageError('STORAGE_NATIVE_UPLOAD_PENDING'));
+      pending = f.service.verify('tenant', f.dto(grantId)).then(value => ({ value }), error => ({ error }));
+      await Promise.race([started, pending.then(result => { throw result.error ?? new Error('native completion did not remain in flight'); })]);
+      expect(await f.grants.findOne({ tenantId: 'tenant', id: grantId }).lean().exec()).toMatchObject({ nativeSession: { state: 'finalizing' } });
+      await new Promise(resolve => setTimeout(resolve, Math.max(0, expiresAt - Date.now() + 10)));
+      await expect(f.service.purgeTenant('tenant', 'purge')).rejects.toMatchObject({ status: 409, code: 'RECORDING_UPLOAD_DISPOSITION_UNKNOWN' });
+      expect(f.storage.abortNativeUploadSession).not.toHaveBeenCalled(); expect(f.storage.completeNativeUploadSession).toHaveBeenCalledTimes(1);
+      expect(await f.grants.findOne({ tenantId: 'tenant', id: grantId }).lean().exec()).toMatchObject({ status: 'cleanup_pending', nativeSession: { state: 'finalizing' } });
+      release(receipt);
+      expect((await pending).error).toMatchObject({ status: 409 });
+      f.storage.reconcileNativeUploadSession.mockResolvedValue(receipt);
+      const cold = new RecordingUploadGrantService(f.grants, f.storage as never, f.barriers, f.authorizer as never);
+      await expect(cold.purgeTenant('tenant', 'purge')).resolves.toBe(1);
+      expect(await f.grants.countDocuments({ tenantId: 'tenant', id: grantId })).toBe(0);
+      expect(f.storage.completeNativeUploadSession).toHaveBeenCalledTimes(1); expect(f.storage.abortNativeUploadSession).not.toHaveBeenCalled();
+      expect(f.storage.deleteStoredObject).toHaveBeenCalledWith(expect.objectContaining({ bindingId: 'binding', bindingRevision: 'r1', version: '17' }));
+    } finally {
+      release(receipt); if (pending) await pending;
+      await f.connection.dropDatabase(); await f.connection.close();
+    }
   });
 });
