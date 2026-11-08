@@ -22,6 +22,14 @@ const names = ['wet-floor', 'crowd-density', 'smoke', 'door-open'];
 const choices: ResponsePolicyV2EditorProps['sources'] = names.map(id => ({ id, label: id, kind: 'alert_type', domainClass: 'operational', registryIds: ['camera'], available: true, sourceRevision: 'a'.repeat(64) }));
 const base = { supportedPolicySchemas: ['responsePolicyV2'], sources: choices, cameras: [{ id: 'camera', label: 'Entrance' }],
   scopeAvailable: true, configurationAvailable: true, scopeKey: 'scope-a', canEdit: true };
+const ownerChoices: NonNullable<ResponsePolicyV2EditorProps['ownerChoices']> = {
+  scopeKey: 'scope-a', authorityKey: 'owners-1', locations: [{ id: 'location', label: 'Entrance', location: makePolicy(names[0], names[1]).location }],
+  notificationTypes: [{ id: 'response-type', label: 'Response type' }, { id: 'other-type', label: 'Other type' }],
+  stageRoutes: [{ stageId: 'stage', choices: [{ id: 'route-a', label: 'Operations route' }] }],
+  workflows: [{ workflowId: 'workflow', name: 'Named response', revision: 'revision-1', cameraIds: ['camera'],
+    attendanceDueMs: 120000, acceptanceDueMs: 60000, reminderMs: 30000,
+    principals: [{ id: 'owner', label: 'Authorized owner' }, { id: 'backup', label: 'Authorized backup' }] }],
+};
 
 function harness(policy = makePolicy(names[0], names[1])) {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -136,5 +144,66 @@ it('withholds actions without capability, current configuration or scope and emi
   await h.click('Save policy'); await h.click('Preview'); expect(h.onSave).toHaveBeenCalledTimes(1); expect(h.onPreview).toHaveBeenCalledTimes(1);
   await h.render({ cameras: [] }); expect(h.host.textContent).toContain('unavailable for the current scope'); expect(h.onDraftChange).not.toHaveBeenCalled();
   await h.render({ scopeAvailable: false, scopeKey: 'scope-b' }); expect(h.host.textContent).toContain('unavailable for the current scope'); expect(h.onDraftChange).not.toHaveBeenCalled();
+  await act(async () => h.root.unmount());
+});
+
+it('saves and reopens the selected response type, occasions and authorized route without substituting a source type', async () => {
+  const h = harness(); await h.render({ ownerChoices });
+  await h.select('Response alert type', 'response-type'); await h.select('Notification mode', 'override');
+  for (const label of ['Initial', 'Escalation']) await act(async () => {
+    Array.from(h.host.querySelectorAll('label')).find(item => item.textContent === label)!.querySelector('input')!.click();
+  });
+  await h.select('Stage 1 notification routes', 'route-a'); await h.click('Save policy');
+  const saved = h.onSave.mock.lastCall![0] as ResponsePolicyV2;
+  expect(saved.notifications).toEqual({ mode: 'override', responseTypeKey: 'response-type', occasions: ['initial', 'escalation'] });
+  expect(saved.stages[0].routeRefs).toEqual(['route-a']); expect(saved.selectors.map(item => item.sourceId)).toEqual(['wet-floor', 'crowd-density']);
+  await h.click('Publish'); expect(h.onPublish).not.toHaveBeenCalled();
+  await h.render({ ownerChoices, selectionValidation: { scopeKey: 'scope-a', authorityKey: 'owners-1', policyJson: JSON.stringify(saved),
+    allowedNotificationTypeIds: ['response-type'], allowedRoutesByStage: [{ stageId: 'stage', refs: ['route-a'] }], staffSelectionValid: false } });
+  await h.click('Publish'); expect(h.onPublish).toHaveBeenCalledTimes(1);
+  expect(saved).not.toHaveProperty('authorityKey'); expect(saved).not.toHaveProperty('selectionValidation');
+  await h.render({ ownerChoices: { ...ownerChoices, stageRoutes: [{ stageId: 'stage', choices: [] }] }, selectionValidation: { scopeKey: 'scope-a', authorityKey: 'owners-1', policyJson: JSON.stringify(saved),
+    allowedNotificationTypeIds: ['response-type'], allowedRoutesByStage: [{ stageId: 'stage', refs: ['route-a'] }], staffSelectionValid: false } });
+  await h.click('Publish'); expect(h.onPublish).toHaveBeenCalledTimes(1);
+  await h.render({ ownerChoices: { ...ownerChoices, authorityKey: 'owners-2' }, selectionValidation: { scopeKey: 'scope-a', authorityKey: 'owners-1', policyJson: JSON.stringify(saved),
+    allowedNotificationTypeIds: ['response-type'], allowedRoutesByStage: [{ stageId: 'stage', refs: ['route-a'] }], staffSelectionValid: false } });
+  await h.click('Publish'); expect(h.onPublish).toHaveBeenCalledTimes(1);
+  await act(async () => h.root.unmount());
+  const reopened = harness(saved); await reopened.render({ ownerChoices });
+  expect(reopened.host.querySelector<HTMLSelectElement>('select[aria-label="Response alert type"]')?.value).toBe('response-type');
+  expect(reopened.host.querySelector<HTMLSelectElement>('select[aria-label="Notification mode"]')?.value).toBe('override');
+  await act(async () => reopened.root.unmount());
+});
+
+it('uses named workflow choices and fences publication on exact current staff authorization', async () => {
+  const h = harness(); await h.render({ ownerChoices });
+  await h.select('Existing task workflow', 'workflow'); await h.select('Responsible staff', 'owner'); await h.select('Backup staff', 'backup');
+  await h.click('Use staff workflow'); await h.click('Save policy');
+  const saved = h.onSave.mock.lastCall![0] as ResponsePolicyV2;
+  expect(saved.followUp).toMatchObject({ workflowId: 'workflow', taskPolicyRevision: 'revision-1', ownerId: 'owner', backupId: 'backup', acceptanceDueMs: 60000, attendanceDueMs: 120000, reminderMs: 30000 });
+  await h.render({ ownerChoices, selectionValidation: { scopeKey: 'scope-a', authorityKey: 'owners-1', policyJson: JSON.stringify(saved),
+    allowedNotificationTypeIds: [], allowedRoutesByStage: [], staffSelectionValid: true } });
+  await h.click('Publish'); expect(h.onPublish).toHaveBeenCalledTimes(1);
+  await h.render({ ownerChoices, selectionValidation: { scopeKey: 'scope-b', authorityKey: 'owners-1', policyJson: JSON.stringify(saved),
+    allowedNotificationTypeIds: [], allowedRoutesByStage: [], staffSelectionValid: true } });
+  await h.click('Publish'); expect(h.onPublish).toHaveBeenCalledTimes(1);
+  await act(async () => h.root.unmount());
+  const reopened = harness(saved); await reopened.render({ ownerChoices });
+  expect(reopened.host.querySelector<HTMLSelectElement>('select[aria-label="Existing task workflow"]')?.value).toBe('workflow');
+  expect(reopened.host.textContent).toContain('Authorized owner');
+  await act(async () => reopened.root.unmount());
+});
+
+it('does not show spoofed ambiguous staff labels or publish a revoked owner selection', async () => {
+  const policy = { ...makePolicy(names[0], names[1]), followUp: { workflow: 'operations_ledger' as const, workflowId: 'workflow',
+    taskPolicyRevision: 'revision-1', ownerId: 'owner', attendanceDueMs: 120000, verificationRequired: true } };
+  const h = harness(policy);
+  const duplicate = { ...ownerChoices, workflows: [{ ...ownerChoices.workflows[0], principals: [
+    { id: 'owner', label: 'False owner one' }, { id: 'owner', label: 'False owner two' },
+  ] }] };
+  await h.render({ ownerChoices: duplicate, selectionValidation: { scopeKey: 'scope-a', authorityKey: 'owners-1', policyJson: JSON.stringify(policy),
+    allowedNotificationTypeIds: [], allowedRoutesByStage: [], staffSelectionValid: false } });
+  expect(h.host.textContent).not.toContain('False owner one'); expect(h.host.textContent).not.toContain('False owner two');
+  await h.click('Publish'); expect(h.onPublish).not.toHaveBeenCalled(); await h.click('Save policy'); expect(h.onSave).toHaveBeenCalledTimes(1);
   await act(async () => h.root.unmount());
 });

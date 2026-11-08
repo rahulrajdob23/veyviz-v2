@@ -4,11 +4,28 @@ import { useState } from 'react';
 import { ResponsePolicyV2Schema, type ResponseConditionNodeV2, type ResponsePolicyV2 } from '@veyviz/contracts/dist/response-policy-v2';
 import { parseResponseConditionTimingV2, type ResponseConditionTimingV2 } from '@veyviz/contracts/dist/response-policy-timing-v2';
 import { Button } from '@/components/ui/button';
+import type { StaffFollowUpChoices } from './staff-follow-up-client';
 
 type Selector = ResponsePolicyV2['selectors'][number] & { sourceRevision?: string };
 export type V2SourceChoice = {
   id: string; label: string; kind: Selector['kind']; domainClass: Selector['domainClass'];
   registryIds: readonly string[]; available: boolean; reason?: string; sourceRevision?: string;
+};
+export type V2OwnerChoices = {
+  scopeKey: string;
+  authorityKey: string;
+  locations: readonly { id: string; label: string; location: ResponsePolicyV2['location'] }[];
+  notificationTypes: readonly { id: string; label: string }[];
+  stageRoutes: readonly { stageId: string; choices: readonly { id: string; label: string }[] }[];
+  workflows: StaffFollowUpChoices['items'];
+};
+export type V2SelectionValidation = {
+  scopeKey: string;
+  authorityKey: string;
+  policyJson: string;
+  allowedNotificationTypeIds: readonly string[];
+  allowedRoutesByStage: readonly { stageId: string; refs: readonly string[] }[];
+  staffSelectionValid: boolean;
 };
 export type ResponsePolicyV2EditorProps = {
   policy: ResponsePolicyV2;
@@ -18,6 +35,8 @@ export type ResponsePolicyV2EditorProps = {
   scopeAvailable: boolean;
   configurationAvailable: boolean;
   scopeKey: string;
+  ownerChoices?: V2OwnerChoices;
+  selectionValidation?: V2SelectionValidation;
   canEdit: boolean;
   pendingAction?: 'draft' | 'published';
   onSave: (policy: ResponsePolicyV2) => void;
@@ -131,10 +150,17 @@ export function ResponsePolicyV2Editor(props: ResponsePolicyV2EditorProps) {
   return <V2Form key={`${props.scopeKey}:${props.policy.policyId}:${props.policy.revision}`} {...props} />;
 }
 
-function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailable, configurationAvailable, canEdit, pendingAction, onSave, onPublish, onPreview, onDraftChange }: ResponsePolicyV2EditorProps) {
+function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailable, configurationAvailable, scopeKey, ownerChoices, selectionValidation, canEdit, pendingAction, onSave, onPublish, onPreview, onDraftChange }: ResponsePolicyV2EditorProps) {
   const [draft, setDraft] = useState(policy);
   const [invalid, setInvalid] = useState<Record<string, boolean>>({});
   const [newSource, setNewSource] = useState('');
+  const [notificationType, setNotificationType] = useState(policy.notifications?.responseTypeKey ?? '');
+  const [workflowId, setWorkflowId] = useState(policy.followUp?.workflowId ?? '');
+  const [ownerId, setOwnerId] = useState(policy.followUp?.ownerId ?? '');
+  const [backupId, setBackupId] = useState(policy.followUp?.backupId ?? '');
+  const [includeAcceptance, setIncludeAcceptance] = useState(policy.followUp?.acceptanceDueMs !== undefined);
+  const [includeAttendance, setIncludeAttendance] = useState(policy.followUp?.attendanceDueMs !== undefined);
+  const [includeReminder, setIncludeReminder] = useState(policy.followUp?.reminderMs !== undefined);
   const supported = supportedPolicySchemas?.includes('responsePolicyV2') === true;
   const cameraScope = draft.selectors.every(selector => selector.registryIds.every(id => cameras.some(camera => camera.id === id)));
   const editable = supported && scopeAvailable && cameraScope && canEdit && !pendingAction;
@@ -148,11 +174,41 @@ function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailab
   });
   const validPolicy = ResponsePolicyV2Schema.safeParse(draft).success;
   const ready = editable && !Object.values(invalid).some(Boolean) && validPolicy;
-  const publishReady = ready && configurationAvailable && sourceAvailable;
+  const choices = ownerChoices?.scopeKey === scopeKey ? ownerChoices : undefined;
+  const validation = selectionValidation?.scopeKey === scopeKey && !!choices?.authorityKey && selectionValidation.authorityKey === choices.authorityKey &&
+    selectionValidation.policyJson === JSON.stringify(draft) ? selectionValidation : undefined;
+  const selectedRoutes = draft.stages.filter(stage => stage.routeRefs.length);
+  const selectedStaff = draft.followUp && choices?.workflows.filter(item => item.workflowId === draft.followUp?.workflowId && item.revision === draft.followUp?.taskPolicyRevision);
+  const staffChoicesCurrent = !draft.followUp || selectedStaff?.length === 1 &&
+    [draft.followUp.ownerId, ...(draft.followUp.backupId ? [draft.followUp.backupId] : [])].every(id => selectedStaff[0].principals.filter(person => person.id === id).length === 1) &&
+    draft.selectors.every(selector => selector.registryIds.every(id => selectedStaff[0].cameraIds.includes(id)));
+  const selectionReady = (!draft.notifications && !draft.followUp && !selectedRoutes.length) || !!validation &&
+    (!draft.notifications || validation.allowedNotificationTypeIds.includes(draft.notifications.responseTypeKey) &&
+      choices?.notificationTypes.filter(item => item.id === draft.notifications?.responseTypeKey).length === 1) &&
+    (!draft.followUp || validation.staffSelectionValid && staffChoicesCurrent) &&
+    selectedRoutes.every(stage => {
+      const owner = validation.allowedRoutesByStage.filter(item => item.stageId === stage.id);
+      const routeChoices = choices?.stageRoutes.filter(item => item.stageId === stage.id);
+      return owner.length === 1 && routeChoices?.length === 1 &&
+        stage.routeRefs.every(ref => owner[0].refs.includes(ref) && routeChoices[0].choices.filter(item => item.id === ref).length === 1);
+    });
+  const publishReady = ready && configurationAvailable && sourceAvailable && selectionReady;
+  const selectedWorkflow = choices?.workflows.filter(item => item.workflowId === workflowId);
+  const workflow = selectedWorkflow?.length === 1 ? selectedWorkflow[0] : undefined;
+  const principals = workflow?.principals.filter(person => workflow.principals.filter(item => item.id === person.id).length === 1) ?? [];
+  const selectedLocation = choices?.locations.filter(item => JSON.stringify(item.location) === JSON.stringify(draft.location));
   if (!scopeAvailable || !cameraScope) return <p role="status">Policy details are unavailable for the current scope.</p>;
   return <section aria-label="Version 2 response policy">
     {!supported && <p role="status">Version 2 policy editing is unavailable until the server advertises support.</p>}
     {!configurationAvailable && <p role="status">Current response configuration is unavailable.</p>}
+    <label>SOP name <input aria-label="SOP name" maxLength={120} disabled={!editable} value={draft.name ?? ''}
+      onChange={event => change({ ...draft, name: event.target.value || undefined })}/></label>
+    <label>Staff instruction <textarea aria-label="Staff instruction" maxLength={2000} disabled={!editable} value={draft.staffInstruction ?? ''}
+      onChange={event => change({ ...draft, staffInstruction: event.target.value || undefined })}/></label>
+    <label>Location <select aria-label="Location" disabled={!editable || !choices} value={selectedLocation?.length === 1 ? selectedLocation[0].id : ''}
+      onChange={event => { const found = choices?.locations.filter(item => item.id === event.target.value); if (found?.length === 1) change({ ...draft, location: found[0].location }); }}>
+      <option value="">Location unavailable</option>{choices?.locations.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+    </select></label>
     {sources.some(item => item.kind === 'alert_type' && !item.available) && <ul aria-label="Unavailable alert types">
       {sources.filter(item => item.kind === 'alert_type' && !item.available).map(item => <li key={item.id}>{item.label}: {item.reason || 'Source is unavailable.'}</li>)}
     </ul>}
@@ -204,12 +260,97 @@ function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailab
         onChange={event => change({ ...draft, stages: draft.stages.map((old, at) => at === index ? { ...old, severity: event.target.value as typeof stage.severity } : old) })}>
         {['low', 'medium', 'high', 'critical'].map(level => <option key={level} value={level}>{level}</option>)}
       </select></label>
+      <label>Stage {index + 1} notification routes <select multiple aria-label={`Stage ${index + 1} notification routes`}
+        disabled={!editable || choices?.stageRoutes.filter(item => item.stageId === stage.id).length !== 1}
+        value={stage.routeRefs.filter(ref => choices?.stageRoutes.some(item => item.stageId === stage.id && item.choices.some(route => route.id === ref)))}
+        onChange={event => {
+          const owner = choices?.stageRoutes.filter(item => item.stageId === stage.id);
+          if (owner?.length !== 1) return;
+          const refs = Array.from(event.target.selectedOptions, option => option.value);
+          if (!refs.every(ref => owner[0].choices.filter(route => route.id === ref).length === 1)) return;
+          change({ ...draft, stages: draft.stages.map((old, at) => at === index ? { ...old, routeRefs: refs } : old) });
+        }}>
+        {choices?.stageRoutes.filter(item => item.stageId === stage.id).flatMap(item => item.choices.filter(route => item.choices.filter(other => other.id === route.id).length === 1)).map(route => <option key={route.id} value={route.id}>{route.label}</option>)}
+      </select></label>
+      {stage.routeRefs.some(ref => !choices?.stageRoutes.some(item => item.stageId === stage.id && item.choices.some(route => route.id === ref))) &&
+        <p role="status">A selected notification route is unavailable.</p>}
       <ConditionFields node={stage.condition.root} selectors={draft.selectors} path={String(index + 1)} disabled={!editable}
         setInvalid={(path, bad) => setInvalid(previous => ({ ...previous, [path]: bad }))}
         clearInvalid={path => setInvalid(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== path && !key.startsWith(path + '.'))))}
         onChange={root => change({ ...draft, stages: draft.stages.map((old, at) => at === index ? { ...old, condition: { kind: 'expression', version: 2, root } } : old) })}/>
     </section>)}
+    <fieldset disabled={!editable}><legend>Notifications</legend>
+      <label>Notification mode <select aria-label="Notification mode" value={draft.notifications?.mode ?? 'unchanged'} onChange={event => {
+        const mode = event.target.value;
+        if (mode === 'unchanged') { change({ ...draft, notifications: undefined }); return; }
+        const matches = choices?.notificationTypes.filter(item => item.id === notificationType);
+        if (matches?.length !== 1 || !['alert_type_defaults', 'override', 'disabled'].includes(mode)) return;
+        change({ ...draft, notifications: { mode: mode as NonNullable<ResponsePolicyV2['notifications']>['mode'],
+          responseTypeKey: notificationType, occasions: draft.notifications?.occasions ?? [] } });
+      }}>
+        <option value="unchanged">Keep existing behavior</option><option value="alert_type_defaults">Alert type defaults</option>
+        <option value="override">Explicit policy override</option><option value="disabled">No notifications</option>
+      </select></label>
+      <label>Response alert type <select aria-label="Response alert type" disabled={!choices?.notificationTypes.length}
+        value={choices?.notificationTypes.some(item => item.id === notificationType) ? notificationType : ''} onChange={event => {
+          const found = choices?.notificationTypes.filter(item => item.id === event.target.value); if (found?.length !== 1) return;
+          setNotificationType(found[0].id);
+          if (draft.notifications) change({ ...draft, notifications: { ...draft.notifications, responseTypeKey: found[0].id } });
+        }}>
+        <option value="">Choose an authorized alert type</option>{choices?.notificationTypes.filter(item => choices.notificationTypes.filter(other => other.id === item.id).length === 1).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+      </select></label>
+      {!choices?.notificationTypes.length && <p>Authorized alert-type choices and notification defaults are unavailable. Existing settings are preserved.</p>}
+      {(['initial', 'escalation', 'reminder', 'resolution'] as const).map(occasion => <label key={occasion}>
+        <input type="checkbox" disabled={!draft.notifications} checked={draft.notifications?.occasions.includes(occasion) ?? false} onChange={event => {
+          if (!draft.notifications) return;
+          const occasions = event.target.checked ? [...draft.notifications.occasions, occasion] : draft.notifications.occasions.filter(item => item !== occasion);
+          change({ ...draft, notifications: { ...draft.notifications, occasions } });
+        }}/>{occasion[0].toUpperCase() + occasion.slice(1)}
+      </label>)}
+      <p>Preview sends 0 notifications.</p>
+    </fieldset>
+    <fieldset disabled={!editable}><legend>Staff follow-up</legend>
+      <label>Existing task workflow <select aria-label="Existing task workflow" disabled={!choices?.workflows.length} value={workflow?.workflowId ?? ''}
+        onChange={event => {
+          const found = choices?.workflows.filter(item => item.workflowId === event.target.value);
+          const selected = found?.length === 1 ? found[0] : undefined;
+          setWorkflowId(event.target.value); setOwnerId(''); setBackupId('');
+          setIncludeAcceptance(selected?.acceptanceDueMs !== undefined); setIncludeAttendance(!!selected); setIncludeReminder(selected?.reminderMs !== undefined);
+        }}>
+        <option value="">Choose workflow</option>{choices?.workflows.map(item => <option key={`${item.workflowId}:${item.revision}`} value={item.workflowId}>{item.name}</option>)}
+      </select></label>
+      {!choices?.workflows.length && <p>Authorized staff workflows are unavailable. Existing settings are preserved.</p>}
+      {draft.followUp && !workflow && <p role="status">The saved staff workflow is unavailable.</p>}
+      {workflow && <>
+        <label>Responsible staff <select aria-label="Responsible staff" value={principals.some(person => person.id === ownerId) ? ownerId : ''} onChange={event => setOwnerId(event.target.value)}>
+          <option value="">Choose staff</option>{principals.map(person => <option key={person.id} value={person.id}>{person.label}</option>)}
+        </select></label>
+        <label>Backup staff <select aria-label="Backup staff" value={principals.some(person => person.id === backupId) ? backupId : ''} onChange={event => setBackupId(event.target.value)}>
+          <option value="">No backup</option>{principals.map(person => <option key={person.id} value={person.id}>{person.label}</option>)}
+        </select></label>
+        {workflow.acceptanceDueMs === undefined ? <p>Acceptance deadline: not configured</p> :
+          <label><input type="checkbox" checked={includeAcceptance} onChange={event => setIncludeAcceptance(event.target.checked)}/>Acceptance deadline: {workflow.acceptanceDueMs} ms</label>}
+        <label><input type="checkbox" checked={includeAttendance} onChange={event => setIncludeAttendance(event.target.checked)}/>Attendance deadline: {workflow.attendanceDueMs} ms</label>
+        {workflow.reminderMs === undefined ? <p>Reminder interval: not configured</p> :
+          <label><input type="checkbox" checked={includeReminder} onChange={event => setIncludeReminder(event.target.checked)}/>Reminder interval: {workflow.reminderMs} ms</label>}
+        <Button type="button" disabled={!ownerId} onClick={() => {
+          const owners = workflow.principals.filter(person => person.id === ownerId);
+          const backups = backupId ? workflow.principals.filter(person => person.id === backupId) : [];
+          if (owners.length !== 1 || backupId && (backups.length !== 1 || backupId === ownerId || !includeAcceptance || workflow.acceptanceDueMs === undefined) ||
+              !draft.selectors.every(selector => selector.registryIds.every(id => workflow.cameraIds.includes(id)))) return;
+          change({ ...draft, followUp: { workflow: 'operations_ledger', workflowId: workflow.workflowId,
+            taskPolicyRevision: workflow.revision, ownerId, ...(backupId ? { backupId } : {}),
+            ...(!includeAcceptance || workflow.acceptanceDueMs === undefined ? {} : { acceptanceDueMs: workflow.acceptanceDueMs }),
+            ...(includeAttendance ? { attendanceDueMs: workflow.attendanceDueMs } : {}),
+            ...(!includeReminder || workflow.reminderMs === undefined ? {} : { reminderMs: workflow.reminderMs }),
+            verificationRequired: true } });
+        }}>Use staff workflow</Button>
+      </>}
+      {draft.followUp && <Button type="button" onClick={() => change({ ...draft, followUp: undefined })}>Remove staff follow-up</Button>}
+      {draft.followUp && !validation?.staffSelectionValid && <p role="status">The selected staff workflow and people need current authorization before publishing.</p>}
+    </fieldset>
     {!sourceAvailable && <p role="status">Select available sources and authorized cameras before publishing.</p>}
+    {!selectionReady && <p role="status">Selected response configuration needs current authorization before publishing.</p>}
     {!validPolicy && <p role="status">Review the policy and condition fields before saving.</p>}
     <Button type="button" disabled={!ready} onClick={() => { if (ready) onSave(draft); }}>Save policy</Button>
     {onPublish && <Button type="button" disabled={!publishReady} onClick={() => { if (publishReady) onPublish(draft); }}>Publish</Button>}
