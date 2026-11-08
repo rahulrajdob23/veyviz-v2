@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
 import { AlertsRecordingCatalogService, alertCatalogItem } from './recording-catalog.service';
-import { CatalogSourceRequestSchema, CatalogAlertEventsRequestSchema } from '@veyviz/contracts/dist/recording-catalog';
+import { CatalogSourceRequestSchema, CatalogAlertEventsRequestSchema, CatalogAlertReadRequestSchema } from '@veyviz/contracts/dist/recording-catalog';
 
 const authority = { principalId: 'viewer', recordingCameraIds: ['recording-only'], alertCameraIds: ['alert-only'], exportCameraIds: [], deleteCameraIds: [] };
 function model(rows: unknown[] = [], total = rows.length) {
@@ -37,5 +37,13 @@ describe('Alerts catalog owner authorization and metadata-only browse', () => {
     expect(item.actions.delete).toBe(false);
     expect(JSON.stringify(item)).not.toContain('secret/file.mp4');
     expect(JSON.stringify(item)).not.toContain('private');
+  });
+  it('exact clip lookup applies tenant and current Alert camera scope plus retained-media predicate', async () => {
+    const query = { lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(null) };
+    const db = { findOne: jest.fn().mockReturnValue(query) };
+    const service = new AlertsRecordingCatalogService(db as never);
+    expect(await service.read(CatalogAlertReadRequestSchema.parse({ tenantId: 'tenant-a', internalToken: 'test', authority, sourceId: 'outside-loaded-page' }))).toEqual({ item: null });
+    expect(db.findOne).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', cameraId: { $in: ['alert-only'] },
+      $and: [ { $or: [{ id: 'outside-loaded-page' }] }, expect.objectContaining({ $or: expect.arrayContaining([{ alertRecordingUrl: { $type: 'string', $ne: '' } }]) }) ] }));
   });
 });

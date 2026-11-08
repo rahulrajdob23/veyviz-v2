@@ -10,6 +10,14 @@ import { AlertEntity } from '../../models/alert.model';
 import { incidentListPayload } from '../../incident-list-projection';
 
 type AlertRow = AlertEntity & { _id: Types.ObjectId };
+function retainedClipFilter() {
+  return { $or: [
+    { alertRecordingBucket: { $type: 'string', $ne: '' }, alertRecordingObjectKey: { $type: 'string', $ne: '' } },
+    { alertRecordingUrl: { $type: 'string', $ne: '' } },
+    { 'payload.alertRecordingBucket': { $type: 'string', $ne: '' }, 'payload.alertRecordingObjectKey': { $type: 'string', $ne: '' } },
+    { 'payload.alertRecordingUrl': { $type: 'string', $ne: '' } },
+  ] };
+}
 function occurrence(row: AlertRow): CatalogOccurrence {
   const summary = incidentListPayload((row.payload ?? {}) as Record<string, unknown>, row.type, row.typeLabel);
   return {
@@ -49,12 +57,7 @@ export class AlertsRecordingCatalogService {
     const { tenantId, authority, query, after, take } = message;
     const cameras = query.cameraId ? authority.alertCameraIds.filter(id => id === query.cameraId) : authority.alertCameraIds;
     if (!cameras.length || query.kind === 'unknown') return { data: [], total: 0 };
-    const base: Record<string, unknown> = { tenantId, cameraId: { $in: cameras }, $or: [
-      { alertRecordingBucket: { $type: 'string', $ne: '' }, alertRecordingObjectKey: { $type: 'string', $ne: '' } },
-      { alertRecordingUrl: { $type: 'string', $ne: '' } },
-      { 'payload.alertRecordingBucket': { $type: 'string', $ne: '' }, 'payload.alertRecordingObjectKey': { $type: 'string', $ne: '' } },
-      { 'payload.alertRecordingUrl': { $type: 'string', $ne: '' } },
-    ] };
+    const base: Record<string, unknown> = { tenantId, cameraId: { $in: cameras }, ...retainedClipFilter() };
     for (const name of ['siteId', 'floorId', 'zoneId'] as const) if (query[name]) base[name] = query[name];
     if (query.from !== undefined || query.to !== undefined) base.ts = { ...(query.from !== undefined ? { $gte: query.from } : {}), ...(query.to !== undefined ? { $lte: query.to } : {}) };
     const [rows, total] = await Promise.all([
@@ -67,7 +70,7 @@ export class AlertsRecordingCatalogService {
     const { tenantId, authority, sourceId } = message;
     if (!authority.alertCameraIds.length) return { item: null };
     const identity = [{ id: sourceId }, ...(Types.ObjectId.isValid(sourceId) ? [{ _id: new Types.ObjectId(sourceId) }] : [])];
-    const row = await this.alerts.findOne({ tenantId, cameraId: { $in: authority.alertCameraIds }, $or: identity }).lean<AlertRow>().exec();
+    const row = await this.alerts.findOne({ tenantId, cameraId: { $in: authority.alertCameraIds }, $and: [{ $or: identity }, retainedClipFilter()] }).lean<AlertRow>().exec();
     return { item: row ? alertCatalogItem(row, true) : null };
   }
   async events(message: z.infer<typeof CatalogAlertEventsRequestSchema>) {

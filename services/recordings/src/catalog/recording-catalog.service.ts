@@ -3,9 +3,11 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { z } from 'zod';
 import { CatalogRequestSchema, CatalogEventsRequestSchema, type CatalogCandidate, type RecordingCatalogItem, RecordingCatalogPageSchema, CatalogEventsPageSchema, catalogOccurrenceIdentity, uniqueCatalogOccurrences } from '@veyviz/contracts/dist/recording-catalog';
+import { CatalogReadRequestSchema, RecordingCatalogReadResponseSchema, CatalogCoverageRequestSchema, CatalogCoverageResponseSchema } from '@veyviz/contracts/dist/recording-catalog';
 import { RecordingEntity } from '../models/recording.model';
 import { AlertsCatalogClient } from './alerts-catalog.client';
 import { CatalogCursor, catalogScope, mergeCatalogCandidates, type CatalogKey } from './catalog-cursor';
+import { catalogCoverage, CATALOG_COVERAGE_SCAN_LIMIT, type CaptureBounds } from './catalog-coverage';
 
 type Row = RecordingEntity & { _id: Types.ObjectId };
 type Authority = z.infer<typeof CatalogRequestSchema>['authority'];
@@ -80,8 +82,8 @@ export class RecordingCatalogService {
     } });
   }
 
-  async events(message: z.infer<typeof CatalogEventsRequestSchema>) {
-    const { tenantId, authority, owner, sourceId, query } = message;
+  private async lookup(message: z.infer<typeof CatalogReadRequestSchema>): Promise<RecordingCatalogItem> {
+    const { tenantId, authority, owner, sourceId } = message;
     let selected: RecordingCatalogItem | null;
     if (owner === 'alerts') {
       selected = authority.alertCameraIds.length ? (await this.alerts.read({ tenantId, authority, sourceId })).item : null;
@@ -91,10 +93,43 @@ export class RecordingCatalogService {
       selected = row ? item(row, authority) : null;
     }
     if (!selected) throw new NotFoundException('Catalog source not found');
-    const selectedSource = selected;
-    if (owner === 'alerts' && (!selectedSource.occurrence || selectedSource.sourceOwner !== 'alerts' || selectedSource.sourceId !== sourceId)) {
+    const allowed = owner === 'alerts' ? authority.alertCameraIds : authority.recordingCameraIds;
+    if (selected.sourceOwner !== owner || !allowed.includes(selected.cameraId) || (owner === 'alerts' && !selected.occurrence)) {
       throw new BadGatewayException('Alert catalog owner returned an invalid source');
     }
+    return selected;
+  }
+
+  async read(message: z.infer<typeof CatalogReadRequestSchema>) {
+    return RecordingCatalogReadResponseSchema.parse({ item: await this.lookup(message) });
+  }
+
+  async coverage(message: z.infer<typeof CatalogCoverageRequestSchema>) {
+    const { tenantId, authority, query } = message;
+    const recordingCameras = query.cameraId ? authority.recordingCameraIds.filter(id => id === query.cameraId) : authority.recordingCameraIds;
+    const alertCameras = query.cameraId ? authority.alertCameraIds.filter(id => id === query.cameraId) : authority.alertCameraIds;
+    const base: Record<string, unknown> = { tenantId, identityVersion: 1, cameraId: { $in: recordingCameras }, tEnd: { $gte: query.from }, tStart: { $lte: query.to } };
+    for (const name of ['siteId', 'floorId', 'zoneId'] as const) if (query[name]) base[name] = query[name];
+    const [rows, alertCount] = await Promise.all([
+      recordingCameras.length ? this.recordings.find(base).select({ cameraId: 1, tStart: 1, tEnd: 1 })
+        .sort({ tStart: 1, _id: 1 }).limit(CATALOG_COVERAGE_SCAN_LIMIT + 1).maxTimeMS(5000).lean<CaptureBounds[]>().exec() : Promise.resolve([] as CaptureBounds[]),
+      alertCameras.length ? this.alerts.clips({ tenantId, authority, query: { ...query, kind: 'event_clip', limit: 1 }, after: null, take: 1 }).then(page => page.total) : Promise.resolve(null),
+    ]);
+    const coverage = catalogCoverage(rows, query.from, query.to);
+    return CatalogCoverageResponseSchema.parse({ data: coverage.data, meta: {
+      window: { from: query.from, to: query.to }, complete: recordingCameras.length > 0 && coverage.complete, partial: recordingCameras.length > 0 && coverage.partial,
+      dataThrough: recordingCameras.length ? coverage.dataThrough : null,
+      scannedRecords: coverage.scannedRecords, scanLimit: CATALOG_COVERAGE_SCAN_LIMIT,
+      consistency: 'live_metadata', intervalBasis: 'recording_capture_metadata_not_verified_media',
+      sources: { recordings: { authorized: recordingCameras.length > 0, unknownBounds: coverage.unknownBounds },
+        alerts: { authorized: alertCameras.length > 0, captureBounds: 'unknown', occurrenceWindowCount: alertCount } },
+    } });
+  }
+
+  async events(message: z.infer<typeof CatalogEventsRequestSchema>) {
+    const { tenantId, authority, owner, sourceId, query } = message;
+    const selected = await this.lookup({ tenantId, authority, owner, sourceId, internalToken: message.internalToken });
+    const selectedSource = selected;
     const authorized = authority.alertCameraIds.includes(selected.cameraId);
     const empty = { data: [], meta: { authorized, total: 0, hasNextPage: false, nextCursor: null, countConsistency: 'live_occurrences' } };
     if (!authorized) return CatalogEventsPageSchema.parse(empty);

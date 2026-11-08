@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { RecordingCatalogQuerySchema, CatalogRequestSchema, RecordingCatalogItemSchema, CatalogEventsRequestSchema, uniqueCatalogOccurrences, catalogOccurrenceIdentity } = require('../dist/recording-catalog.js');
+const { RecordingCatalogQuerySchema, CatalogRequestSchema, RecordingCatalogItemSchema, CatalogEventsRequestSchema, uniqueCatalogOccurrences, catalogOccurrenceIdentity, CatalogCoverageQuerySchema, CatalogReadRequestSchema } = require('../dist/recording-catalog.js');
 const authority = { principalId: 'viewer', recordingCameraIds: ['camera-a'], alertCameraIds: [], exportCameraIds: [], deleteCameraIds: [] };
 
 test('catalog preserves epoch zero and rejects inverted time or unsupported classification', () => {
@@ -33,4 +33,13 @@ test('the same occurrence on continuous marker and retained clip counts once, in
   const another = { ...event, eventId: 'another-occurrence' };
   assert.equal(uniqueCatalogOccurrences([event, { ...event }, another]).length, 2);
   assert.notEqual(catalogOccurrenceIdentity({ cameraId: 'a:b', eventId: 'c' }), catalogOccurrenceIdentity({ cameraId: 'a', eventId: 'b:c' }));
+});
+test('coverage requires an explicit bounded UTC window and deep links carry no list filters', () => {
+  assert.deepEqual(CatalogCoverageQuerySchema.parse({ from: '0', to: '0' }), { from: 0, to: 0 });
+  for (const query of [{}, { from: 20, to: 10 }, { from: 0, to: 32 * 86_400_000 }, { from: 0, to: 1, cursor: 'page' }]) {
+    assert.equal(CatalogCoverageQuerySchema.safeParse(query).success, false);
+  }
+  const request = { tenantId: 'tenant', internalToken: 'test', authority, owner: 'recordings', sourceId: 'deep-link-file' };
+  assert.equal(CatalogReadRequestSchema.safeParse(request).success, true);
+  assert.equal(CatalogReadRequestSchema.safeParse({ ...request, query: { page: 1 } }).success, false);
 });

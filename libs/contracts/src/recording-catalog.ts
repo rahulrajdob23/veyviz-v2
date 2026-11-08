@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const RECORDING_CATALOG_COMMANDS = {
   list: 'recordings.catalog.list.v1',
   events: 'recordings.catalog.events.v1',
+  read: 'recordings.catalog.read.v1',
+  coverage: 'recordings.catalog.coverage.v1',
   alertClips: 'alerts.recording_catalog.clips.v1',
   alertEvents: 'alerts.recording_catalog.events.v1',
   alertRead: 'alerts.recording_catalog.read.v1',
@@ -52,6 +54,30 @@ export const RecordingCatalogItemSchema = z.object({
   events: z.object({ authorized: z.boolean(), count: z.null(), deferred: z.literal(true) }).strict(),
 }).strict();
 export type RecordingCatalogItem = z.infer<typeof RecordingCatalogItemSchema>;
+export const RecordingCatalogReadResponseSchema = z.object({ item: RecordingCatalogItemSchema }).strict();
+export const CatalogReadRequestSchema = z.object({ tenantId: id, internalToken: id, authority: CatalogAuthoritySchema, owner: CatalogOwnerSchema, sourceId: id }).strict();
+
+export const CatalogCoverageQuerySchema = z.object({
+  from: z.coerce.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  to: z.coerce.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  cameraId: id.optional(), siteId: id.optional(), floorId: id.optional(), zoneId: id.optional(),
+}).strict().refine(q => q.from <= q.to && q.to - q.from <= 31 * 86_400_000, 'coverage requires an ordered window of at most 31 days');
+export type CatalogCoverageQuery = z.infer<typeof CatalogCoverageQuerySchema>;
+export const CatalogCoverageRequestSchema = z.object({ tenantId: id, internalToken: id, authority: CatalogAuthoritySchema, query: CatalogCoverageQuerySchema }).strict();
+export const CatalogCoverageResponseSchema = z.object({
+  data: z.array(z.object({ cameraId: id, from: epoch, to: epoch }).strict()).max(5000),
+  meta: z.object({
+    window: z.object({ from: epoch, to: epoch }).strict(),
+    complete: z.boolean(), partial: z.boolean(), dataThrough: epoch.nullable(),
+    scannedRecords: z.number().int().min(0).max(5000), scanLimit: z.literal(5000),
+    consistency: z.literal('live_metadata'), intervalBasis: z.literal('recording_capture_metadata_not_verified_media'),
+    sources: z.object({
+      recordings: z.object({ authorized: z.boolean(), unknownBounds: z.number().int().nonnegative() }).strict(),
+      alerts: z.object({ authorized: z.boolean(), captureBounds: z.literal('unknown'), occurrenceWindowCount: z.number().int().nonnegative().nullable() }).strict(),
+    }).strict(),
+  }).strict(),
+}).strict();
+export type CatalogCoverageResponse = z.infer<typeof CatalogCoverageResponseSchema>;
 export const RecordingCatalogPageSchema = z.object({
   data: z.array(RecordingCatalogItemSchema),
   meta: z.object({

@@ -3,6 +3,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { z } from 'zod';
 import {
   CatalogRequestSchema, CatalogEventsRequestSchema, RecordingCatalogPageSchema, CatalogEventsPageSchema,
+  CatalogReadRequestSchema, RecordingCatalogReadResponseSchema, CatalogCoverageRequestSchema, CatalogCoverageResponseSchema, type CatalogCoverageQuery,
   RECORDING_CATALOG_COMMANDS, type RecordingCatalogQuery,
 } from '@veyviz/contracts/dist/recording-catalog';
 import type { RequestUser } from '../../../auth/types';
@@ -35,6 +36,14 @@ export class GatewayRecordingCatalogService {
   async list(query: RecordingCatalogQuery, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const payload = CatalogRequestSchema.parse({ ...await this.context(tenantId, user, sourceIp), query });
     return this.send(RECORDING_CATALOG_COMMANDS.list, payload, RecordingCatalogPageSchema);
+  }
+  async read(owner: 'alerts' | 'recordings', sourceId: string, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const payload = CatalogReadRequestSchema.parse({ ...await this.context(tenantId, user, sourceIp), owner, sourceId });
+    return this.send(RECORDING_CATALOG_COMMANDS.read, payload, RecordingCatalogReadResponseSchema);
+  }
+  async coverage(query: CatalogCoverageQuery, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const payload = CatalogCoverageRequestSchema.parse({ ...await this.context(tenantId, user, sourceIp), query });
+    return this.send(RECORDING_CATALOG_COMMANDS.coverage, payload, CatalogCoverageResponseSchema);
   }
   async events(owner: 'alerts' | 'recordings', sourceId: string, query: { limit: number; cursor?: string }, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const payload = CatalogEventsRequestSchema.parse({ ...await this.context(tenantId, user, sourceIp), owner, sourceId, query });
