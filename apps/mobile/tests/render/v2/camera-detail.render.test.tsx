@@ -106,6 +106,10 @@ describe('CameraDetailScreen', () => {
     const view = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} />, api);
     expect((await view.findByRole('header', { name: /camera-1/ })).props.children).toBe('  camera-1  ');
     expect((await view.findByText(/operator_code_01/)).props.children).toBe('TEST REPLAY —   operator_code_01  ');
+    view.unmount();
+    const exactApi = buildApi({ getCameraDetail: jest.fn(() => apiResult({ id: 'camera-1', name: 'camera-1', status: 'online' })) });
+    const exact = wrap(<CameraDetailScreen cameraId="camera-1" onBack={jest.fn()} onOpenLive={jest.fn()} onOpenRecording={jest.fn()} />, exactApi);
+    expect((await exact.findByRole('header', { name: 'camera-1' })).props.children).toBe('camera-1');
   });
 
   it.each(['en', 'ar'] as const)('shows the matched aged receipt offline in %s', async (language) => {
@@ -260,12 +264,12 @@ describe('CameraDetailScreen', () => {
     expect(onOpenLive).toHaveBeenCalledWith('camera-1');
   });
 
-  it('never shows a raw camera id as the name, and omits an unresolvable floor', async () => {
+  it('uses the unnamed camera header for a missing name and omits an unresolvable floor', async () => {
+    await changeAppLanguage('en', 'en-US');
     const api = buildApi({
       getCameraDetail: jest.fn(() =>
         apiResult({
           id: 'camera-1',
-          name: 'camera-1',
           siteId: 'site-1',
           floorId: 'floor-1',
           status: 'offline',
@@ -286,6 +290,7 @@ describe('CameraDetailScreen', () => {
     );
 
     await waitFor(() => expect(view.getByText('Offline')).toBeTruthy());
+    expect(view.getByRole('header', { name: 'Unnamed camera' })).toBeTruthy();
     expect(view.queryByText('camera-1')).toBeNull();
     // No floor chip in the chain: there is no listFloors port to name floor-1.
     expect(view.queryByText(/floor-1/)).toBeNull();
