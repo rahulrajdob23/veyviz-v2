@@ -444,7 +444,7 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
   progress.contestedStages=[...contested].sort();
   progress.acceptedFacts=[...byId.values()].map(f=>({id:f.id,payloadHash:f.payloadHash})).sort((a,b)=>a.id.localeCompare(b.id));
   type Option={facts:ResponseV2OwnerFact[];nodePaths:string[];absences:string[];start:ResponseV2TimeBounds;completion:ResponseV2TimeBounds;path:string};
-  let searches=0,exhausted=false,progressInvalid=false,unknown='source_unknown';const due:number[]=[];
+  let searches=0,exhausted=false,progressInvalid=false,unknown='source_unknown',absenceAttempts=0,absencePrevented=0;const due:number[]=[];
   let currentStageId='';
   const spend=()=>{if(++searches>256){exhausted=true;unknown='bounded_evidence_search_exhausted';return false;}return true;};
   const add=(a:number,b:number)=>{const n=a+b;return Number.isSafeInteger(n)&&n>=0?n:null;};
@@ -475,6 +475,7 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
       return [{...option,completion:{lower,upper}}];
     });
     if(node.kind==='absence')return factOptions(node.triggerSelectorId,path).flatMap(option=>{
+      absenceAttempts++;
       if(node.timing.kind==='unrestricted'){unknown='absence_deadline_unrestricted';return [];}
       const f=option.facts[0],lower=add(f.onset.lower,node.timing.durationMs),upper=add(f.onset.upper,node.timing.durationMs);
       const at=upper===null?null:add(upper,policy.allowedLatenessMs);
@@ -486,7 +487,7 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
         progress.absenceDeadlines.push({path,stageId:currentStageId,missingSelectorId:node.missingSelectorId,triggerId:f.id,triggerHash:f.payloadHash,lower,upper,dueAt:at});
       }
       const other=factOptions(node.missingSelectorId,path).map(x=>x.facts[0]).filter(b=>occurrenceKey(b)!==occurrenceKey(f));
-      if(other.some(b=>b.onset.lower>=f.onset.upper&&b.onset.upper<=lower)){unknown='absence_prevented';return [];}
+      if(other.some(b=>b.onset.lower>=f.onset.upper&&b.onset.upper<=lower)){absencePrevented++;unknown='absence_prevented';return [];}
       if(other.some(b=>b.onset.upper>=f.onset.lower&&b.onset.lower<=upper)){unknown='absence_order_unproven';return [];}
       if(now<at){due.push(at);unknown='absence_pending';return [];}
       const source=policy.selectors.find(selector=>selector.id===node.missingSelectorId);
@@ -531,7 +532,7 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
   function combinations(choices:Option[][],path:string){const result:Option[]=[];const visit=(i:number,parts:Option[])=>{if(!spend())return;if(i===choices.length){if(compatible(parts))result.push(combine(parts,path));return;}for(const o of choices[i])visit(i+1,[...parts,o]);};visit(0,[]);return result;}
   for(const stage of policy.stages){
     currentStageId=stage.id;
-    unknown='source_unknown';
+    unknown='source_unknown';absenceAttempts=0;absencePrevented=0;
     if(progress.committedStages[stage.id]){
       const committed=progress.committedStages[stage.id],existing=state.stages[stage.id];
       if(!existing||existing.at!==committed.completion.upper||policyHash(existing.factIds)!==policyHash(committed.factIds))return unavailable('pinned_progress_unavailable');
@@ -551,7 +552,8 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
     })).sort((a,b)=>a.completion.upper-b.completion.upper||a.completion.lower-b.completion.lower||a.start.upper-b.start.upper||a.start.lower-b.start.lower||policyHash(a.facts.map((f,i)=>[a.nodePaths[i],f.occurrenceId]).sort()).localeCompare(policyHash(b.facts.map((f,i)=>[b.nodePaths[i],f.occurrenceId]).sort())));
     if(progressInvalid)return unavailable('pinned_progress_unavailable');
     if(exhausted)return unavailable('bounded_evidence_search_exhausted');
-    if(!choices.length){reasons.push({stageId:stage.id,state:'unknown',code:unknown,factIds:[]});continue;}
+    if(!choices.length){const prevented=stage.condition.root.kind==='absence'&&absenceAttempts>0&&absencePrevented===absenceAttempts;
+      reasons.push({stageId:stage.id,state:prevented?'not_matched':'unknown',code:prevented?'absence_prevented':unknown,factIds:[]});continue;}
     const chosen=choices[0],factIds=chosen.facts.map(f=>f.id),factHashes=chosen.facts.map(f=>f.payloadHash);
     if(factHashes.some(hash=>!context.retainedFactHashes.has(hash))){reasons.push({stageId:stage.id,state:'unknown',code:'evidence_unavailable',factIds:[]});continue;}
     due.splice(dueStart);

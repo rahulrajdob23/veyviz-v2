@@ -88,7 +88,7 @@ describe('V2 owner-evidence evaluation',()=>{
     const left={...common,lower:t,upper:t+1000,lowerInclusive:true,upperInclusive:false},right={...common,lower:t+1000,upper:t+2000,lowerInclusive:true,upperInclusive:true};
     expect(evaluateResponsePolicy(p,state(p),t+3000,{...ctx,completeness:[left,right]}).decisions).toHaveLength(1);
     expect(evaluateResponsePolicy(p,state(p),t+3000,{...ctx,completeness:[left,{...right,lowerInclusive:false}]}).reasons[0].code).toBe('negative_completeness_unavailable');
-    const b=fact(p,'b1','b',t+2000),withB=context(p,[a,b]);expect(evaluateResponsePolicy(p,state(p),t+3000,{...withB,completeness:[left,right]}).decisions).toHaveLength(0);
+    const b=fact(p,'b1','b',t+2000),withB=context(p,[a,b]),prevented=evaluateResponsePolicy(p,state(p),t+3000,{...withB,completeness:[left,right]});expect(prevented.decisions).toHaveLength(0);expect(prevented.reasons[0]).toMatchObject({state:'not_matched',code:'absence_prevented'});
   });
   it('holds uncertain order and schedules only an owner-supplied coverage retry',()=>{
     const p=makePolicy({kind:'absence',triggerSelectorId:'a',missingSelectorId:'b',timing:{kind:'within',durationMs:2000}}),a=fact(p,'a1','a',t),b=fact(p,'b1','b',t+2000,{onset:{lower:t+1999,upper:t+2001}});
