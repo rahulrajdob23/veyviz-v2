@@ -1,0 +1,32 @@
+{
+  "providerId": "3e465f6a-5148-42a3-a4c4-a56956a623a8",
+  "providerStatus": "SUCCESS",
+  "qualifiedSource": "24ec11c6ba6076be5451db5e15ee70be46b1a031",
+  "tree": "d148acf3637e4e3ea7fd7ca416514f5ba2f9a3a1",
+  "requestSha256": "e081b6a31169de02417ebdcdd69c8bc8598f1dbea23b79e7c1975c034172fc2f",
+  "authenticatedOriginals": 14,
+  "generationPinnedPublicObjects": 15,
+  "sealedSha256": "5319bf1854e27088823997b60632eeb80b787db3998300da890f9d45b17d2f47",
+  "numericStatuses": {
+    "check.status": "0",
+    "contracts-build.status": "0",
+    "final-retention.status": "0",
+    "gates.status": "0",
+    "pre-retention.status": "0",
+    "private-cleanup.status": "0",
+    "private-init.status": "0",
+    "private-seal.status": "0",
+    "retention-key.status": "0",
+    "setup.status": "0",
+    "shared-build.status": "0",
+    "source.status": "0",
+    "web-tsc.status": "0"
+  },
+  "typecheck": "Web tsc --noEmit --incremental false: exit0, empty diagnostic log",
+  "sourcePinsStillMatch": 30,
+  "unchangedAssertionsRetained": 119,
+  "newUiAssertions": 22,
+  "priorResult": "1bcc-authenticated-source-result.json",
+  "scope": "Current-source Web typecheck only plus setup/build prerequisites; no test rerun, no installed/browser/native/provider proof",
+  "runtimeEffects": false
+}

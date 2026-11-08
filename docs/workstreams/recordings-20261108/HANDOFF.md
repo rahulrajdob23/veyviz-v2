@@ -14,7 +14,11 @@ Deleted the old virtualized strip presentation and timer-free direct autoplay re
 
 Cloud Build `1bcc0b7e-fa04-4548-ad02-801118577cb3`, project `veyviz-staging`, region `asia-south1`. Request SHA-256 `f42f8d3a52f72ecae09cc157877581e19e590692c6890d808e37d84bc8904da0`. Submitted once after independent exact-byte readiness review, using the established private-custody source route. Twenty-seven source pins plus exact Git revision/tree, 24,115 request bytes, maximum argument 8,000 bytes. Provider result **FAILURE**: all 119 selected assertions passed, as did prerequisite builds and Recordings/Gateway typechecks; Web typecheck reported eight errors in the unchanged Alerts/Supervision baseline. All custody/retention/cleanup statuses were zero. Authenticated 29 sealed originals plus 21 generation-pinned public objects; safe receipt [1bcc-authenticated-source-result.json](evidence/1bcc-authenticated-source-result.json).
 
-The coordinator had already fixed those exact Web errors in `f0647cca6`. Merged the existing owner fixes rather than editing its files. All 27 selected pins and all selected application dependency roots are byte-identical after reconciliation; retain 119 passes and Recordings/Gateway typechecks for those unchanged inputs. **Current-source Web typecheck remains PENDING** and is the only check to rerun. The failed provider job stays failed; a later passing typecheck must be recorded separately.
+The coordinator had already fixed those exact Web errors in `f0647cca6`. Merged the existing owner fixes rather than editing its files. All 27 selected pins and all selected application dependency roots are byte-identical after reconciliation; retain 119 passes and Recordings/Gateway typechecks for those unchanged inputs. The failed provider job stays failed.
+
+**Current-source Web typecheck PASSED** separately in Cloud Build `3e465f6a-5148-42a3-a4c4-a56956a623a8`, on source `24ec11c6ba6076be5451db5e15ee70be46b1a031`, tree `d148acf3637e4e3ea7fd7ca416514f5ba2f9a3a1`. Exact request SHA-256 `e081b6a31169de02417ebdcdd69c8bc8598f1dbea23b79e7c1975c034172fc2f`. Only Web typecheck and its frozen setup/contracts/shared build prerequisites ran; no assertion suite repeated. All 13 numeric statuses are zero, including custody/retention/cleanup; authenticated 14 sealed originals and 15 generation-pinned public objects. Thirty source pins still match final application files. Safe receipt: [3e465-authenticated-web-typecheck.json](evidence/3e465-authenticated-web-typecheck.json). The final handoff-document update changes no application input.
+
+Result: 119 selected assertions (22 new UI assertions), Recordings/Gateway/Web typechecks and the required prerequisite builds qualified for the recorded source inputs. This is source qualification, not installed feature acceptance.
 
 Selected checks:
 
@@ -33,7 +37,7 @@ Latest direct human instruction authorizes this Recordings chat's parallel sourc
 
 Integrate the two UI commits onto the current engineering branch after checking intervening changes; `da8caebbe` may already have been integrated, so do not apply it twice. Reuse qualification only where consumed source/configuration inputs match. Qualify changed integrated inputs before installation through the existing release owner.
 
-The cloud transport product choice remains open. Existing HTTP compatibility is not approval of the redesigned cloud transport binding. No historical-peer activation, connector installation or field capability inferred. Visible browser/native acceptance needs the coordinator's matching installed build and actors; source jsdom tests do not replace it.
+**Direct human cloud transport decision, 8 November 2026:** “Keep private HTTP streaming.” The redesigned cloud recording path therefore uses explicit Play with the existing authenticated private HTTP proxy. REC-24 cloud-object peer is outside this selected scope, without any claim of peer support. This resolves the earlier transport HOLD in the original input plan and historical receipt. It does not authorize NVR-to-Live substitution, connector installation or a new field capability. Historical NVR direct WebRTC/TURN remains separate required work. Visible browser/native acceptance needs the coordinator's matching installed build and actors; source jsdom tests do not replace it.
 
 ## Remaining original scope
 
@@ -41,8 +45,13 @@ No whole REC row, E1 or final programme award. The complete revision-3 plan and 
 
 - REC-03..08: explicit-only IAM/default provenance, purge assertions and durable truthful deletion/retention remain unchanged and unproved. Current destructive action backend behavior must be corrected/qualified before advertising those revised guarantees.
 - REC-09..14: only cached-GCS thumbnail subflow and Web page metadata are implemented. Provider references/dual reads, server-wide floor/zone/label/type filters, tie-stable paging and authorized Alerts occurrence composition remain open. Client filtering is explicitly page-only; no complete filtered-history claim.
-- REC-15..19 and 32..33: browser/explicit legacy HTTP lifecycle source increment only. Actual marker/event ownership join, full timeline across files/gaps, transport choice/binding, all-path accessibility/responsive/native proof remain open.
+- REC-15..19 and 32..33: browser/explicit private HTTP lifecycle source increment only. Cloud HTTP transport is selected by the human. Actual marker/event ownership join, full timeline across files/gaps, all-path accessibility/responsive/native proof remain open.
 - REC-20..30 and CON-01..06: historical session authority, actual enrolled connector capability/reader, direct and forced TURN, selected-range export and individually qualified S3/B2/NAS/SSD remain open. Installed connector build/config is UNKNOWN. No field upgrade authorized by this source work.
 - REC-34..41: source review completed for this increment; focused Cloud pending. Integrated-source qualification, installation, real actor/security/browser/native/provider/hardware cases and final acceptance remain open. Do not relabel these as PASS from source checks.
+- REC-34..41 correction: focused source qualification is now complete for this increment with the two receipts above. Any changed integration inputs, installation, real actor/security/browser/native/provider/hardware cases and final acceptance remain open. No whole-row or E1 award.
+
+## File-based delivery
+
+Latest direct human correction: stop interrupting **Coordinate Veyviz handoff** with messages. No more messages, polling or notifications are required for this delivery. Use this pushed branch, the two authenticated safe receipts and this document as the reviewable handoff. Source and qualification are complete for this bounded increment; the remaining full-plan scope above stays explicit. This workstream does not require the other chat to stop its current work or perform a new microtask.
 
 No services restarted and no URLs exercised in a deployed browser. Source-only rollback is to omit/revert the two UI commits while retaining the independent cached-only thumbnail security change; an installed rollback remains the coordinator's responsibility and must preserve accepted data and compatible readers.
