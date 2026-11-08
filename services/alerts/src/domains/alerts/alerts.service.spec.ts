@@ -13,6 +13,22 @@ describe('AlertsDomainService media ingest', () => {
     process.env.INTERNAL_SERVICE_TOKEN = originalToken;
   });
 
+  it('resolves an opening only with the dedicated Ledger credential and strict scoped body', async () => {
+    const ledgerFacts = { authorizeLedgerFact: jest.fn((token) => { if (token !== 'dedicated') throw new Error('denied'); }) };
+    const triage = { resolveForLedger: jest.fn().mockResolvedValue({ version: 1 }) };
+    const service = Object.create(AlertsDomainService.prototype) as AlertsDomainService;
+    Object.assign(service, { ledgerFacts, triage });
+    const input = { tenantId: 'tenant-a', internalToken: 'dedicated',
+      body: { incidentId: 'incident-a', allowedCameraIds: ['cam-a'] } };
+    await expect(service.resolveLedgerOpening(input)).resolves.toEqual({ version: 1 });
+    expect(triage.resolveForLedger).toHaveBeenCalledWith({ tenantId: 'tenant-a', ...input.body });
+    triage.resolveForLedger.mockClear();
+    expect(() => service.resolveLedgerOpening({ ...input, internalToken: 'internal-test-token' })).toThrow('denied');
+    expect(() => service.resolveLedgerOpening({ ...input, body: { ...input.body, openingAlertId: 'forged' } })).toThrow('Invalid Ledger opening request');
+    expect(() => service.resolveLedgerOpening({ ...input, body: { ...input.body, allowedCameraIds: [] } })).toThrow('Invalid Ledger opening request');
+    expect(triage.resolveForLedger).not.toHaveBeenCalled();
+  });
+
   it('uses only the dedicated Ledger credential at the fact command boundary', async () => {
     const ledgerFacts = { authorizeLedgerFact: jest.fn((token) => { if (token !== 'dedicated') throw new Error('denied'); }), accept: jest.fn().mockResolvedValue({ accepted: true }) };
     const service = Object.create(AlertsDomainService.prototype) as AlertsDomainService;

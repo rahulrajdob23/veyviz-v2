@@ -6,6 +6,7 @@ import {ConfiguredActionIntake} from '../../notification-decisions/configured-ac
 import {PreparedPolicyOperation} from '../../notification-decisions/prepared-policy-operation';
 import {RuleActionableStatusV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import { AlertsLedgerFactsService } from '../../services/alerts-ledger-facts.service';
+import { ResolveLedgerOpeningBodySchema } from '@veyviz/contracts/dist/incident-task-context-v1';
 import {AlertsWorkCurrentProjection} from '../../notification-decisions/alerts-work-current-projection';
 import {RuntimeConfigInstallSchema} from '@veyviz/contracts/dist/runtime-config-projection-intent-v1';
 import { MeasurementRuleCountsService } from '../../measurement-rule-counts/measurement-rule-counts.service';
@@ -313,6 +314,16 @@ export class AlertsDomainService {
     if (!parsed.success) throw new BadRequestException('Invalid rule milestone request');
     if (!this.measurementCounts) throw new ServiceUnavailableException('Rule milestone owner unavailable');
     return this.measurementCounts.accept(parsed.data, {tenantId: parsed.data.tenantId});
+  }
+
+  resolveLedgerOpening(payload: InternalMessage & { body?: unknown }) {
+    const tenantId = this.requireTenant(payload);
+    if (!this.ledgerFacts || !this.triage)
+      throw new ServiceUnavailableException('Canonical incident opening is unavailable');
+    this.ledgerFacts.authorizeLedgerFact(payload.internalToken);
+    const parsed = ResolveLedgerOpeningBodySchema.safeParse(payload.body);
+    if (!parsed.success) throw new BadRequestException('Invalid Ledger opening request');
+    return this.triage.resolveForLedger({ tenantId, ...parsed.data });
   }
 
   openRuleEpisode(payload: RuleEpisodeMessage) {

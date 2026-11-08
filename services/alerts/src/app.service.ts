@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { AlertSearchTypeAliasesSchema } from '@veyviz/contracts/dist/alert-search';
+import type { IncidentTaskOpening } from '@veyviz/contracts/dist/incident-task-context-v1';
 import { AlertsWorkspaceStore } from './services/alerts-workspace.store';
 import type { ManualIncidentTransactionPort } from './manual-incident/manual-incident.service';
 import { ClientProxy } from '@nestjs/microservices';
@@ -827,6 +828,17 @@ export class AppService {
       throw new ConflictException('Canonical rule episode incident does not match');
     return { ruleId: input.ruleId, episodeId: input.episodeId, registryId: opening.cameraId,
       openingAlertId: opening.id, sourceEventId: opening.ruleEpisodeSourceEventId, severity: opening.severity, siteId: opening.siteId };
+  }
+
+  async verifiedRuleEpisodeTaskOpening(input: { tenantId: string; ruleId: string; episodeId: string; registryId: string; incidentId: string }, session: ClientSession): Promise<Omit<IncidentTaskOpening, 'workspaceGeneration'>> {
+    this.requireRuleEpisodePersistence();
+    const opening = (await this.ruleEpisodeOpening(input, true, session))!;
+    if (opening.incidentId !== input.incidentId)
+      throw new ConflictException('Canonical rule episode incident does not match');
+    return { version: 1, tenantId: input.tenantId, incidentId: input.incidentId,
+      siteId: opening.siteId!, registryId: opening.cameraId, ruleId: input.ruleId, episodeId: input.episodeId,
+      openingAlertId: opening.id!, sourceEventId: opening.ruleEpisodeSourceEventId!,
+      openedAt: new Date(opening.ts).toISOString(), openingHash: opening.ruleEpisodePayloadHash! };
   }
 
   async verifiedRuleEpisodeOpening(input: { tenantId: string; ruleId: string; episodeId: string; registryId: string; sourceEventId: string }) {

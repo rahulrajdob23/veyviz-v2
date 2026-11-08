@@ -1,4 +1,5 @@
 import { AppService } from '../app.service';
+import { IncidentTaskOpeningSchema } from '@veyviz/contracts/dist/incident-task-context-v1';
 import {
   BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException,
 } from '@nestjs/common';
@@ -115,6 +116,23 @@ export class AlertsTriageService {
           nextAttemptAt: new Date(occurredAt),
         }], { session });
         return receipt;
+    });
+  }
+
+  async resolveForLedger(input: { tenantId: string; incidentId: string; allowedCameraIds: string[] }) {
+    const tenantId = required(input.tenantId, 'tenantId');
+    const incidentId = required(input.incidentId, 'incidentId');
+    if (!this.appService || !this.appService.ruleEpisodeSharesConnection(this.incidents.db))
+      throw new ServiceUnavailableException('Canonical incident opening is unavailable');
+    return this.workspace.transaction(tenantId, async session => {
+      const incident = await this.authorizedIncident(tenantId, incidentId, input.allowedCameraIds, session);
+      if (incident.lifecycle !== 'rule_episode' || !incident.ruleId || !incident.episodeId)
+        throw new ServiceUnavailableException('Canonical incident opening is unavailable');
+      const opening = await this.appService!.verifiedRuleEpisodeTaskOpening({ tenantId, incidentId,
+        ruleId: incident.ruleId, episodeId: incident.episodeId, registryId: incident.registryId ?? incident.cameraId }, session);
+      const fence = await this.generations.findOne({ tenantId }).session(session).lean().exec();
+      if (!fence) throw new ServiceUnavailableException('Canonical incident fence is unavailable');
+      return IncidentTaskOpeningSchema.parse({ ...opening, workspaceGeneration: fence.generation });
     });
   }
 
