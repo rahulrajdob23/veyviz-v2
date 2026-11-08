@@ -24,8 +24,12 @@ export class ResponsePolicyConfigAuthority implements PolicyAuthority {
     return await this.authorizePolicyV2(tx,actorRef,policy)&&await this.followUp.validateConfigurator(policy,actorRef)&&await this.followUp.validate(policy);
   }
   async validateFollowUpPublicationV2(_tx:PolicyTransaction,_actorRef:string,_policy:ResponsePolicyV2){return false;}
-  // The genuine V2 source, timer, capture and delivery owners are not mounted yet.
-  async validatePublicationV2(_tx:PolicyTransaction,_actorRef:string,_policy:ResponsePolicyV2){return false;}
+  async validatePublicationV2(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2){
+    return actorRef===this.scope.actorRef&&policy.tenantId===this.scope.tenantId&&policy.state==='published'&&
+      !!this.runtime&&typeof this.runtime.currentV2==='function'&&typeof this.topology.allowsNativeOccurrenceV2==='function'&&
+      await this.topology.allowsNativeOccurrenceV2(policy,this.scope.allowedCameraIds,actorRef,tx)&&
+      await this.runtime.currentV2(policy.tenantId,policy,tx,this.scope.allowedCameraIds);
+  }
 
   async validateFollowUpChange(_tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {
     return actorRef === this.scope.actorRef && policy.tenantId === this.scope.tenantId &&

@@ -228,6 +228,18 @@ export class ResponsePolicyTopologyScope {
     return policy.selectors.filter(selector=>selector.kind==='rule').every(selector=>{const rule=this.rule(projection,selector,requirePurpose);return !!rule&&rule.geometryId===geometry.geometryId&&projection.geometryRevisionIdByRuleId[rule.ruleId]===geometry.geometryRevisionId;});
   }
 
+  /** The initial V2 runtime consumes only an opening of a single-predicate native rule. */
+  async allowsNativeOccurrenceV2(policy:ResponsePolicyV2,allowedCameraIds:ReadonlySet<string>,actorRef:string,tx?:PolicyTransaction):Promise<boolean>{
+    const selector=policy.selectors[0];
+    if(policy.location.kind!=='drawing'||policy.selectors.length!==1||selector.kind!=='rule'||selector.registryIds.length!==1||
+      selector.predicateIndex!==0||!await this.allowsV2(policy,allowedCameraIds,true,actorRef,tx))return false;
+    const first=await this.projection(policy.tenantId,policy.location.siteId,selector.registryIds[0]);
+    if(!first)return false;const rule=this.rule(first,selector,true);
+    if(!rule||rule.condition.predicates.length!==1||rule.geometryId!==policy.location.id)return false;
+    const second=await this.projection(policy.tenantId,policy.location.siteId,selector.registryIds[0]);
+    return !!second&&policyHash(first)===policyHash(second);
+  }
+
   /** Background current membership uses an actual stored published policy, never a human actor alias. */
   async publishedSourceLocationCurrent(policy:ResponsePolicyV1,storedLocation?:unknown){
     if(policy.location.kind==='named_location'){

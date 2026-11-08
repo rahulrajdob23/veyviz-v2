@@ -95,6 +95,8 @@ import {NotificationActionableAuthority as SourceAuthority} from './notification
 import {MongoSourceOnlyCut} from './source-owner/notification-source-only-cut';
 import {ResponsePolicyTopologyScope} from '../response-policy/response-policy.topology-scope';
 import {ResponsePolicyRuntimeAdmission} from '../response-policy/response-policy-runtime-admission';
+import {bindV2NativeOccurrence} from '../response-policy/response-policy-v2-native-capability';
+import {ResponsePolicyV2Schema} from '@veyviz/contracts/dist/response-policy-v2';
 import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
 import {HealthHistoricalAuthority} from './health-historical-authority';
 import {HealthCoverageCreateOwner} from './health-coverage-create.owner';
@@ -499,11 +501,28 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     if(scenario==='ledger'||threeEnabled||scenario==='resolution')ledgerPolicyOwner=publication;
     await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
     if(v2Fixture){
-      // This fixture seeds a V2 revision before the real SOURCE cut; it does not claim V2 publication admission.
-      const {windowMs:unused,...base}=selected;void unused;
-      const v2={...base,schemaVersion:'responsePolicyV2',clear:'manual',followUp:{workflow:'operations_ledger',workflowId:'north',taskPolicyRevision:'r1',ownerId:'fixture-staff',verificationRequired:true},stages:[{...base.stages[0],condition:{kind:'expression',version:2,
-        root:v2Held?{kind:'duration',selectorId:'crowd',timing:{kind:'active_for',durationMs:2000}}:{kind:'occurrence',selectorId:'crowd'}}}]};
-      await rows().updateOne({tenantId,policyId:selected.policyId,kind:'revision',key:'1'},{$set:{data:v2}});
+      const {windowMs:unused,notifications:_notifications,followUp:_followUp,...base}=selected;void unused;void _notifications;void _followUp;
+      const {reminderMs:_reminder,...stage}=base.stages[0];void _reminder;
+      selected.policyId='native-v2-fixture';
+      const v2={...base,policyId:selected.policyId,schemaVersion:'responsePolicyV2',clear:'manual',stages:[{...stage,routeRefs:[],condition:{kind:'expression',version:2,
+        root:{kind:'occurrence',selectorId:'crowd'}}}]};
+      const capability=bindV2NativeOccurrence(prepared,nativeEvidence),runtime=new ResponsePolicyRuntimeAdmission(connection,true,undefined,false,undefined,undefined,()=>false,()=>capability);
+      const v2Owner=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,runtime);
+      const parsedV2=ResponsePolicyV2Schema.parse(v2),allowedSet=new Set(allowed);
+      expect(await new ResponsePolicyRuntimeAdmission(connection,true).currentV2(tenantId,parsedV2,undefined,allowedSet)).toBe(false);
+      expect(await runtime.currentV2(tenantId,parsedV2,undefined,new Set(['foreign-camera']))).toBe(false);
+      expect(await runtime.currentV2('foreign',parsedV2,undefined,allowedSet)).toBe(false);
+      expect(await runtime.currentV2(tenantId,ResponsePolicyV2Schema.parse({...v2,stages:[{...v2.stages[0],
+        condition:{kind:'expression',version:2,root:{kind:'duration',selectorId:'crowd',timing:{kind:'active_for',durationMs:2000}}}}]}),undefined,allowedSet)).toBe(false);
+      await expect(v2Owner.save({...actor(true),tenantId:'foreign',policy:v2,expectedRevision:0,commandId:'foreign-v2'})).rejects.toThrow();
+      await expect(v2Owner.save({...actor(false),policy:v2,expectedRevision:0,commandId:'denied-v2'})).rejects.toThrow();
+      const saved=await v2Owner.save({...actor(true),policy:v2,expectedRevision:0,commandId:'publish-native-v2'});
+      expect(saved.runtimeAvailable).toBe(true);
+      if(v2Held){
+        // Held-only test uses a seeded unsupported duration; the published vertical above remains occurrence-only.
+        const held={...v2,stages:[{...v2.stages[0],condition:{kind:'expression',version:2,root:{kind:'duration',selectorId:'crowd',timing:{kind:'active_for',durationMs:2000}}}}]};
+        await rows().updateOne({tenantId,policyId:selected.policyId,kind:'revision',key:'1'},{$set:{data:held}});
+      }
     }
     if((scenario==='predicate'||scenario==='predicate_unknown')){await native.freshBinding('crowd',20,0);await native.freshBinding('queue',1020,6);}
     else await native.fresh(20,12,visitNativeRegistry);opening=await native.opening(undefined,visitNativeRegistry);
@@ -1028,7 +1047,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(physical).toHaveLength(2);expect(physical.every(row=>row.data.state==='committed'&&!row.data.releasePending)).toBe(true);
     expect(await native.model('MeasurementRuleCheckpoint').countDocuments({currentActionablePin:{$exists:true}})).toBe(0);
   },180000);
-  it('runs a seeded V2 native opening through actual SOURCE, progress, intent and result owners once',async()=>{
+  it('publishes a supported V2 native occurrence and runs SOURCE, progress, intent and result owners once',async()=>{
     await setup('drawing','occurrence',undefined,false,false,true);
     const action=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable'}).lean().exec();
     const result=await rows().findOne({tenantId,policyId:selected.policyId,kind:'response-result-decision'}).lean().exec();
@@ -1036,13 +1055,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(action?.data.caseId).toBeTruthy();expect(action?.data.incidentIds).toEqual([expect.any(String)]);
     expect(result?.data.decisionId).toBe(action?.data.id);expect(origin?.data.parentId).toBe(action?.data.id);
     expect(await rows().countDocuments({tenantId,kind:'i4.intent'})).toBeGreaterThan(0);
-    const staff=await connection.model<AlertsWorkflowOutboxEntity>(ALERTS_OUTBOX_MODEL).findOne({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:action?.data.id}).lean().exec();
-    expect(staff?.payload).toMatchObject({decisionId:action?.data.id,caseId:action?.data.caseId,incidentId:action?.data.incidentIds[0],
-      ruleId:opening.open.ruleId,episodeId:opening.open.episodeId,sourceEventId:opening.open.sourceEventId});
     expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,selected.policyId)).data.status).toBe('duplicate');
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(1);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'response-result-decision'})).toBe(1);
-    expect(await connection.model(ALERTS_OUTBOX_MODEL).countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:action?.data.id})).toBe(1);
   });
   it('retains a V2 opening as held without acknowledging or multiplying progress on replay',async()=>{
     await setup('drawing','occurrence',undefined,false,false,true,true);

@@ -33,8 +33,11 @@ export class ResponsePolicyOwner {
   private service(scope: { tenantId: string; actorRef: string; allowedCameraIds: ReadonlySet<string> }) {
     return new ResponsePolicyService(this.store, new ResponsePolicyConfigAuthority(scope, this.topology,this.runtime),undefined,undefined,Date.now,undefined,this.projectResult,undefined,this.resolutionCapability);
   }
-  private available(tenantId:string,policy:ResponsePolicy,allowed:ReadonlySet<string>){
-    return policy.schemaVersion==='responsePolicyV1'?this.runtime?.current(tenantId,policy,undefined,allowed)??Promise.resolve(false):Promise.resolve(false);
+  private async available(tenantId:string,policy:ResponsePolicy,allowed:ReadonlySet<string>,actorRef:string){
+    if(policy.schemaVersion==='responsePolicyV1')return this.runtime?.current(tenantId,policy,undefined,allowed)??false;
+    try{return !!this.runtime&&typeof this.runtime.currentV2==='function'&&typeof this.topology.allowsNativeOccurrenceV2==='function'&&
+      await this.topology.allowsNativeOccurrenceV2(policy,allowed,actorRef)&&await this.runtime.currentV2(tenantId,policy,undefined,allowed);}
+    catch{return false;}
   }
 
   async list(payload: PolicyRequest & { cursor?: string; limit?: number }) {
@@ -55,7 +58,7 @@ export class ResponsePolicyOwner {
   async read(payload: PolicyRequest & { policyId: string; revision?: number }) {
     const scope = this.actor(payload, 'alerts.response_policies.read');
     const data=await this.service(scope).readPolicy(scope.tenantId,ref.parse(payload.policyId),scope.actorRef,payload.revision);
-    return {data,runtimeAvailable:await this.available(scope.tenantId,data,scope.allowedCameraIds),supportedPolicySchemas:this.supportedPolicySchemas};
+    return {data,runtimeAvailable:await this.available(scope.tenantId,data,scope.allowedCameraIds,scope.actorRef),supportedPolicySchemas:this.supportedPolicySchemas};
   }
 
   async catalog(payload: PolicyRequest & { registryId: string }) {
@@ -112,7 +115,7 @@ export class ResponsePolicyOwner {
     const scope = this.actor(payload, 'alerts.response_policies.configure'), policy = ResponsePolicySchema.parse(payload.policy);
     if (policy.tenantId !== scope.tenantId) throw new ForbiddenException('response_policy_denied');
     return { data: await this.service(scope).savePolicy(policy, payload.expectedRevision, scope.actorRef, ref.parse(payload.commandId)),
-      runtimeAvailable: await this.available(scope.tenantId,policy,scope.allowedCameraIds),supportedPolicySchemas:this.supportedPolicySchemas };
+      runtimeAvailable: await this.available(scope.tenantId,policy,scope.allowedCameraIds,scope.actorRef),supportedPolicySchemas:this.supportedPolicySchemas };
   }
 
   async withdraw(payload: PolicyRequest & { policyId: string; expectedRevision: number }) {
@@ -126,6 +129,6 @@ export class ResponsePolicyOwner {
     if (policy.tenantId !== scope.tenantId || !Array.isArray(payload.facts) || !Number.isSafeInteger(payload.now) || payload.now < 0)
       throw new ForbiddenException('response_policy_denied');
     return { data: await this.service(scope).previewForActor(scope.actorRef, policy, payload.facts, payload.now),
-      runtimeAvailable: await this.available(scope.tenantId,policy,scope.allowedCameraIds),supportedPolicySchemas:this.supportedPolicySchemas };
+      runtimeAvailable: await this.available(scope.tenantId,policy,scope.allowedCameraIds,scope.actorRef),supportedPolicySchemas:this.supportedPolicySchemas };
   }
 }

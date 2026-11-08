@@ -78,6 +78,7 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
   private readonly visitEnrollment=new Map<string,{evidence:PreparedNativePolicyEvidenceSet;lease:Lease}>();
   private readonly predicateEnrollment=new Map<string,{evidence:PreparedNativePolicyEvidenceSet;lease:Lease;issued:PredicateIssued}>();
   sourceReader():Pick<MongoNotificationSourceOwner,'readCurrentInSession'>{return this.source;}
+  usesConnection(connection:Connection){return this.connection===connection;}
   constructor(private readonly connection:Connection,private readonly prepared:PreparedPolicyMilestone,
     private readonly source:MongoNotificationSourceOwner,private readonly work:AlertsWorkCurrentProjection,private readonly operations:PreparedPolicyOperation,
     private readonly health?:HealthHistoricalAuthority,private readonly ledger?:LedgerHistoricalAuthority){

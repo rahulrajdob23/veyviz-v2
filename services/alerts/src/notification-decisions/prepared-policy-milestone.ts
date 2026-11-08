@@ -50,6 +50,8 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
   installNativeOpeningOwner(owner:NativeOpeningOwner){
     if(this.nativeOpening)throw new ServiceUnavailableException('prepared_policy_native_owner_already_installed');this.nativeOpening=owner;
   }
+  nativeOwnerInstalled(owner:NativeOpeningOwner){return this.nativeOpening===owner;}
+  usesConnection(connection:Connection){return this.connection===connection;}
   /** Owner RPCs happen before the caller starts a Mongo transaction. */
   async prepareTimerEvidence(receipt:ConfiguredActionReceipt,decisionId:string,beforeWork?:(milestone:import('@veyviz/contracts/dist/rule-milestone-v1').RuleMilestoneV1)=>Promise<void>){
     return this.prepareEvidence(receipt,decisionId,beforeWork,'legacy');

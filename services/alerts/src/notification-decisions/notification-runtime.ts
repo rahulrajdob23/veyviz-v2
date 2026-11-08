@@ -13,6 +13,7 @@ import {HealthHistoricalAuthority} from './health-historical-authority';
 import {HealthSourceEvaluation} from './health-source-evaluation';
 import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
 import {ResponsePolicyV2SourceEnrollment} from '../response-policy/response-policy-v2-source-enrollment';
+import {bindV2NativeOccurrence} from '../response-policy/response-policy-v2-native-capability';
 import {PolicyNotificationTypes} from './policy-notification-types';
 import {Injectable,Inject,Optional,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
@@ -65,6 +66,7 @@ export function ledgerPolicyScopeAllowed(policy:import('../response-policy/respo
 export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly source:MongoNotificationSourceOwner;
   private readonly v2Source?:ResponsePolicyV2SourceEnrollment;
+  private readonly v2Native?:Readonly<object>;
   private readonly decisions:NotificationDecisionsService;
   private readonly recovery:NotificationDecisionRecovery;private readonly join:ConfiguredActionJoin;private readonly cutover:SourceCutoverCoordinator;private poller?:AdaptivePoller;
   private cursor:string|null=null;private joinCursor:string|null=null;private policyCursor:string|null=null;private recoveryTurn=0;
@@ -136,6 +138,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
         this.ledgerEvaluation=new LedgerSourceEvaluation(connection,this.nativeEvidence,configuredOperations,this.ledgerEvidence,this.healthEvidence);
       }
       this.preparedPolicy.installNativeOpeningOwner(this.nativeEvidence);
+      this.v2Native=bindV2NativeOccurrence(this.preparedPolicy,this.nativeEvidence);
       recipients=new PolicyNotificationRoutes(connection,routing,recipientAuthority,this.source,sourceRecipients,notificationTypes);
       configured=new ConfiguredPolicyCut(connection,this.source,this.preparedPolicy,configuredOperations,recipients,this.nativeEvidence);
       const historical=new HistoricalConfiguredExecution(configured,configuredOperations);
@@ -224,6 +227,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   ledgerPolicyCapability(){return this.ledgerCapability;}
   healthEvaluationOwner(){return this.healthEvaluation;}
   predicateEvaluationOwner(){return this.predicateEvaluation;}
+  v2NativeOccurrenceCapability(){return this.v2Native;}
   healthSourceOwner():Pick<MongoNotificationSourceOwner,'readCurrentInSession'>{return this.source;}
   publishWatchlistClassification(event:import('../workflow/alerts-outbox.store').ClaimedAlertCreatedWorkflowEvent,receipt:unknown){return this.source.publishWatchlistClassification(event,receipt);}
   onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:3000,maxIdleIntervalMs:30000},async()=>{
