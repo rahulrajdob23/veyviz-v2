@@ -46,7 +46,7 @@ export function RecordingTimeline({ segment, loadedSegments, locale, onSelect }:
           className={file.id === segment.id ? 'bg-primary absolute inset-y-1 rounded' : 'bg-primary/40 absolute inset-y-1 rounded'}
           style={{ left: `${((from - coverage.from!) / span) * 100}%`, width: `${((to - from) / span) * 100}%`, minWidth: 2 }} />)}
       </div>
-      <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+      <div dir="ltr" aria-label={arabic ? 'حدود المخطط الزمني' : 'Timeline bounds'} className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
         <time dateTime={new Date(coverage.from).toISOString()}>{format.format(coverage.from)}</time>
         <time dateTime={new Date(coverage.to).toISOString()}>{format.format(coverage.to)}</time>
       </div>

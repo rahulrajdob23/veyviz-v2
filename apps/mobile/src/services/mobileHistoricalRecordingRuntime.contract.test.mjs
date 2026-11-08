@@ -42,6 +42,7 @@ function harness({ failDirect = false, waitDecoded } = {}) {
 }
 test('metadata codecs and access validation fail closed for unsupported modules, wrong source and mismatched expiry', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(runtime.nativeHistoricalCodecs(() => { throw new Error('not installed'); }))), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(runtime.nativeHistoricalCodecs(() => ({ RTCRtpSender: { getCapabilities: () => ({ codecs: [{ mimeType: 'video/H264' }] }) } })))), []);
   assert.deepEqual(JSON.parse(JSON.stringify(runtime.nativeHistoricalCodecs(() => ({ RTCRtpReceiver: { getCapabilities: () => ({ codecs: [{ mimeType: 'video/H264' }] }) } })))), ['h264']);
   assert.equal(runtime.readMobileHistoricalAccess(view, request).sourceUtcMs, 5000);
   assert.throws(() => runtime.readMobileHistoricalAccess({ ...view, sourceVersion: 'other-version' }, request));

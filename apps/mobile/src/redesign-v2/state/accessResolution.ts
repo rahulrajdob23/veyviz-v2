@@ -5,11 +5,12 @@ export type ResolvedAccess = {
   granted: CapabilityName[];
   canAcknowledge: boolean;
   canTriage: boolean;
-  can?: (permission: string) => boolean;
+  can?: (permission: string, cameraId?: string) => boolean;
+  roles?: readonly string[];
 };
 
-// The real permission catalogue is thirteen literal strings, enumerated in
-// services/api-gateway/src/api/mobile/mobile-experience.client.ts:39-53.
+// The canonical mobile permission catalogue is enumerated in
+// services/api-gateway/src/api/mobile/mobile-experience.client.ts.
 // Do NOT pattern-match on segments like 'live' or 'acknowledge' - none of those
 // words appear in any real permission, so a matcher built on them grants nothing
 // and the app boots with every tab reporting the feature unavailable.
@@ -75,12 +76,22 @@ export function resolveAccess(access: unknown): ResolvedAccess {
   // Wildcards, roles and scope-prefix aliases cannot grant an irreversible action.
   const exact = new Set([...stringRows(access, 'permissions'), ...stringRows(access, 'scopedPermissions')]
     .map(value => value.trim().toLowerCase()).filter(Boolean));
+  const scopes = access && typeof access === 'object' && !Array.isArray(access)
+    ? (access as { permissionCameraIds?: unknown }).permissionCameraIds : undefined;
   return {
     granted: CAPABILITY_NAMES.filter((name) =>
       CAPABILITY_PERMISSIONS[name].every((permission) => has(permissions, permission)),
     ),
     canAcknowledge: has(permissions, ACKNOWLEDGE_PERMISSION),
     canTriage: has(permissions, TRIAGE_PERMISSION),
-    can: permission => exact.has(permission.trim().toLowerCase()),
+    roles: stringRows(access, 'roles'),
+    can: (permission, cameraId) => {
+      const key = permission.trim().toLowerCase();
+      if (!exact.has(key)) return false;
+      if (cameraId === undefined) return true;
+      if (!cameraId.trim() || !scopes || typeof scopes !== 'object' || Array.isArray(scopes)) return false;
+      const cameras = (scopes as Record<string, unknown>)[key];
+      return Array.isArray(cameras) && cameras.some(id => typeof id === 'string' && id === cameraId.trim());
+    },
   };
 }

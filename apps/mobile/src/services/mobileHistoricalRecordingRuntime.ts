@@ -12,8 +12,8 @@ type Access = HistoricalSessionView & { command: HistoricalControlGrant; access:
 declare const require: (specifier: string) => unknown;
 export function nativeHistoricalCodecs(moduleLoader = () => require('react-native-webrtc')): HistoricalOpenRequest['acceptedCodecs'] {
   try {
-    const native = moduleLoader() as { RTCRtpReceiver?: { getCapabilities?: (kind: string) => { codecs?: Array<{ mimeType?: string }> } }; RTCRtpSender?: { getCapabilities?: (kind: string) => { codecs?: Array<{ mimeType?: string }> } } };
-    const receiver = native.RTCRtpReceiver?.getCapabilities?.('video') ?? native.RTCRtpSender?.getCapabilities?.('video');
+    const native = moduleLoader() as { RTCRtpReceiver?: { getCapabilities?: (kind: string) => { codecs?: Array<{ mimeType?: string }> } } };
+    const receiver = native.RTCRtpReceiver?.getCapabilities?.('video');
     const names = new Set(receiver?.codecs?.map(codec => codec.mimeType?.toLowerCase().replace('video/', '')));
     return (['h264', 'h265', 'vp8', 'vp9', 'av1'] as const).filter(codec => names.has(codec));
   } catch { return []; }

@@ -8,7 +8,7 @@ import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { uniqueCatalogOccurrences } from '@veyviz/contracts/dist/recording-catalog';
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
-jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
+jest.mock('@/i18n/navigation', () => ({ Link: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => require('react').createElement('a', props) }));
 let mockScope: string | null = 'scope-a';
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
 jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
@@ -43,4 +43,29 @@ it('aborts and clears old scoped occurrences without requesting an unauthorized 
     expect(signal!.aborted).toBe(true); expect(host.textContent).not.toContain('Owner description');
     expect(authenticatedFetch).toHaveBeenCalledTimes(1);
   } finally { await act(async () => root.unmount()); mockScope = 'scope-a'; jest.resetAllMocks(); }
+});
+it('loads actual camera-window events lazily without inventing a Recording ID and preserves UTC zero', async () => {
+  const host = document.createElement('div'); const root = createRoot(host); const jump = jest.fn();
+  jest.mocked(authenticatedFetch).mockResolvedValue({ ok: true, json: async () => ({ data: [event, event], meta: { authorized: true, total: 1, hasNextPage: false, nextCursor: null, countConsistency: 'live_occurrences' } }) } as Response);
+  try {
+    await act(async () => root.render(<RecordingEvents window={{ cameraId: 'camera-1', from: 0, to: 2000 }} locale="en" seekWindow={{ from: 0, to: 1999 }} onSeekUtc={jump} />));
+    expect(authenticatedFetch).not.toHaveBeenCalled();
+    await act(async () => host.querySelector('button')!.click());
+    expect(authenticatedFetch).toHaveBeenCalledWith('scope-a', '/web-api/recording-catalog/events?cameraId=camera-1&from=0&to=2000&limit=100', expect.objectContaining({ cache: 'no-store' }));
+    expect(host.querySelectorAll('li')).toHaveLength(1);
+    await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Jump to event time')!.click());
+    expect(jump).toHaveBeenCalledWith(1000); expect(host.textContent).toContain('Original event severity');
+    expect(host.querySelector('video')).toBeNull();
+  } finally { await act(async () => root.unmount()); jest.resetAllMocks(); }
+});
+it('distinguishes current event-scope denial from empty history and clears previously authorized event data', async () => {
+  const host = document.createElement('div'); const root = createRoot(host);
+  jest.mocked(authenticatedFetch).mockResolvedValue({ ok: true, json: async () => ({ data: [], meta: { authorized: false, total: 0, hasNextPage: false, nextCursor: null, countConsistency: 'live_occurrences' } }) } as Response);
+  try {
+    await act(async () => root.render(<RecordingEvents segment={segment} locale="en" />));
+    await act(async () => host.querySelector('button')!.click());
+    expect(host.textContent).toContain('Event access for this camera is not authorized');
+    expect(host.textContent).not.toContain('Owner description'); expect(host.textContent).not.toContain('No related events');
+    expect(host.querySelectorAll('li')).toHaveLength(0);
+  } finally { await act(async () => root.unmount()); jest.resetAllMocks(); }
 });

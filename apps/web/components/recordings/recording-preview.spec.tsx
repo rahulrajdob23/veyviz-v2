@@ -20,7 +20,7 @@ beforeEach(() => {
   jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); jest.restoreAllMocks(); });
-const render = (value = segment, canPlayback = true) => act(async () => root.render(<RecordingPreview segment={value} canPlayback={canPlayback} locale="en" />));
+const render = (value = segment, canPlayback = true, canReadEvents = false) => act(async () => root.render(<RecordingPreview segment={value} canPlayback={canPlayback} canReadEvents={canReadEvents} locale="en" />));
 async function click(label: string) {
   const button = [...host.querySelectorAll('button')].find(item => item.textContent?.includes(label));
   expect(button).toBeDefined(); await act(async () => button!.click());
@@ -98,7 +98,7 @@ it('retries a failed started session only on explicit action, preserving the exa
 });
 
 it('uses actual media duration/position and seeks markers only inside reported seekable ranges', async () => {
-  await render({ ...segment, alertMarkers: [{ id: 'event-1', at: '2026-11-08T00:00:10Z', type: 'Configured event' }] });
+  await render({ ...segment, alertMarkers: [{ id: 'event-1', at: '2026-11-08T00:00:10Z', type: 'Configured event' }] }, true, true);
   expect(host.querySelector('input')).toBeNull(); await click('Play recording'); const video = host.querySelector('video')!;
   Object.defineProperty(video, 'duration', { configurable: true, value: 20 });
   Object.defineProperty(video, 'seekable', { configurable: true, value: { length: 1, start: () => 0, end: () => 5 } });
@@ -110,4 +110,6 @@ it('uses actual media duration/position and seeks markers only inside reported s
   await act(async () => marker.click()); expect(video.currentTime).toBe(10);
   await act(async () => video.dispatchEvent(new Event('timeupdate'))); expect(host.querySelector('output')?.textContent).toBe('10 / 20 s');
   expect(host.querySelector('time')?.getAttribute('datetime')).toBe('2026-11-08T00:00:10.000Z');
+  await render({ ...segment, alertMarkers: [{ id: 'event-1', at: '2026-11-08T00:00:10Z', type: 'Configured event' }] }, true, false);
+  expect(host.textContent).not.toContain('Configured event'); expect(host.querySelector('video')).toBe(video);
 });

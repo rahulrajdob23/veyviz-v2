@@ -39,6 +39,7 @@ it('selects a loaded file passively and labels gaps as incomplete metadata, incl
     await act(async () => root.render(<RecordingTimeline segment={active} loadedSegments={[next]} locale="ar" onSelect={onSelect} />));
     expect(host.textContent).toContain('الملفات المحملة');
     expect(host.firstElementChild?.getAttribute('dir')).toBe('rtl');
+    expect(host.querySelector('[aria-label="حدود المخطط الزمني"]')?.getAttribute('dir')).toBe('ltr');
     expect(host.querySelectorAll('button')).toHaveLength(2);
   } finally { await act(async () => root.unmount()); }
 });

@@ -5,13 +5,14 @@ import { HistoricalCapabilityReplySchema, HistoricalSourceDiscoveryReplySchema, 
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { Button } from '@/components/ui/button';
 import { browserHistoricalCodecs, historicalJson, openHistoricalPeer, type HistoricalSource } from './historical-client';
+import { RecordingEvents } from './recording-events';
 
-type Props = { cameraResourceId: string; from?: number; to?: number; canPlayback: boolean; locale: string };
+type Props = { cameraResourceId: string; from?: number; to?: number; canPlayback: boolean; canReadEvents?: boolean; locale: string };
 export function HistoricalRecordingPlayer(props: Props) {
   const scope = useAuthenticatedScope();
   return <HistoricalSession key={JSON.stringify([scope, props.cameraResourceId, props.from, props.to, props.canPlayback])} {...props} scope={scope} />;
 }
-function HistoricalSession({ cameraResourceId, from, to, canPlayback, locale, scope }: Props & { scope: string | null }) {
+function HistoricalSession({ cameraResourceId, from, to, canPlayback, canReadEvents = false, locale, scope }: Props & { scope: string | null }) {
   const ar = locale.startsWith('ar');
   const [sources, setSources] = useState<HistoricalSource[]>([]);
   const [selected, setSelected] = useState(0);
@@ -22,7 +23,9 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, locale, sc
   const [view, setView] = useState<HistoricalSessionView | null>(null);
   const [failed, setFailed] = useState(false);
   const [ended, setEnded] = useState(false);
+  const [fullscreenFailed, setFullscreenFailed] = useState(false);
   const [seekTo, setSeekTo] = useState(0);
+  const seekEdited = useRef(false);
   const video = useRef<HTMLVideoElement>(null);
   const runtime = useRef<Awaited<ReturnType<typeof openHistoricalPeer>> | null>(null);
   const codecs = useMemo(browserHistoricalCodecs, []);
@@ -58,10 +61,10 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, locale, sc
   }, [request, scope]);
   useEffect(() => {
     if (!started || !request || !scope || !video.current) return;
-    const controller = new AbortController(); setDisplayed(false); setView(null); setFailed(false); setEnded(false);
+    const controller = new AbortController(); setDisplayed(false); setView(null); setFailed(false); setEnded(false); seekEdited.current = false;
     const playbackRequest = { ...request, idempotencyKey: crypto.randomUUID() };
     void openHistoricalPeer({ scope, request: playbackRequest, signal: controller.signal, video: video.current,
-      onView: value => { if (!controller.signal.aborted) { setView(value); if (value.sourceUtcMs !== undefined) setSeekTo(value.sourceUtcMs); } },
+      onView: value => { if (!controller.signal.aborted) { setView(value); if (!seekEdited.current && value.sourceUtcMs !== undefined) setSeekTo(value.sourceUtcMs); } },
       onReady: () => { if (!controller.signal.aborted) setDisplayed(true); },
       onFailure: () => { if (!controller.signal.aborted) { setStarted(false); setFailed(true); } },
       onEnded: () => { if (!controller.signal.aborted) { setStarted(false); setEnded(true); } },
@@ -74,6 +77,7 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, locale, sc
     return () => { controller.abort(); runtime.current?.close(); runtime.current = null; window.removeEventListener('pagehide', leave); document.removeEventListener('visibilitychange', visibility); };
   }, [started, request, scope]);
   const ready = view && ((displayed && view.state === 'ready') || view.state === 'paused');
+  const canFullscreen = started && displayed && document.fullscreenEnabled && typeof video.current?.requestFullscreen === 'function';
   return <section className="space-y-3 [&_button]:min-h-11" dir={ar ? 'rtl' : 'ltr'} aria-label={ar ? 'سجل المسجل' : 'Recorder history'}>
     <p className="text-muted-foreground text-xs">{ar ? 'مصادر المسجل المعلنة فقط. يبدأ مصدر تاريخي مستقل بعد الضغط على تشغيل؛ لا يتم التحويل إلى البث المباشر.' : 'Advertised recorder sources only. Play opens a separate historical reader. Playback stays on that source.'}</p>
     {!canPlayback ? <p role="alert">{ar ? 'ليس لديك إذن لقراءة سجل المسجل.' : 'Recorder history is not allowed.'}</p>
@@ -89,13 +93,21 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, locale, sc
     {started && !ready ? <p role="status">{ar ? 'بانتظار إقرار المصدر وصورة مفكوكة فعلياً…' : 'Waiting for source acknowledgement and a displayed frame…'}</p> : null}
     {failed ? <p role="alert">{ar ? 'توقف التشغيل التاريخي. تحقق من المصدر ثم اضغط تشغيل للمحاولة مجدداً.' : 'Historical playback stopped. Check the source, then press Play to try again.'}</p> : null}
     {ended ? <p role="status">{ar ? 'اكتمل نطاق المصدر التاريخي.' : 'The historical source reached the end of its range.'}</p> : null}
+    {canFullscreen ? <Button variant="outline" onClick={() => {
+      setFullscreenFailed(false);
+      void video.current?.requestFullscreen().catch(() => setFullscreenFailed(true));
+    }}>{ar ? 'ملء الشاشة' : 'Fullscreen'}</Button> : null}
+    {fullscreenFailed ? <p role="alert">{ar ? 'تعذر فتح ملء الشاشة؛ يظل التشغيل هنا.' : 'Fullscreen could not be opened. Playback remains here.'}</p> : null}
+    {canReadEvents && request ? <RecordingEvents window={{ cameraId: request.cameraResourceId, from: request.from, to: request.to }} locale={locale}
+      seekWindow={ready && view.state !== 'paused' && view.seek ? { from: view.from, to: view.to - 1 } : undefined}
+      onSeekUtc={ready && view.state !== 'paused' && view.seek ? at => { void runtime.current?.control('seek', at); } : undefined} /> : null}
     {ready ? <div className="space-y-3">
       <p role="status">{view.state === 'paused' ? (ar ? 'المصدر متوقف مؤقتاً' : 'Source paused') : (ar ? 'تشغيل تاريخي مؤكد' : 'Historical frames displayed')}</p>
       {view.sourceUtcMs !== undefined ? <p className="text-xs">{ar ? 'رصد وقت قارئ المصدر' : 'Source reader time observation'}: <time dateTime={new Date(view.sourceUtcMs).toISOString()}>{new Date(view.sourceUtcMs).toISOString()} UTC</time></p> : null}
       <p className="text-muted-foreground text-xs">{ar ? 'لم تتم مطابقة وقت الإطار المعروض والتحقق منه.' : 'Displayed frame/time alignment has not been verified.'}</p>
       {view.mediaPositionMs !== undefined ? <p className="text-xs">{ar ? 'موضع الوسائط المؤكد' : 'Acknowledged media position'}: {view.mediaPositionMs / 1000} s</p> : null}
       {view.pause ? <Button variant="outline" onClick={() => { void runtime.current?.control(view.state === 'paused' ? 'resume' : 'pause'); }}>{view.state === 'paused' ? (ar ? 'استئناف المصدر' : 'Resume source') : (ar ? 'إيقاف المصدر مؤقتاً' : 'Pause source')}</Button> : null}
-      {view.seek && view.state !== 'paused' ? <div className="space-y-2"><label className="block text-sm">{ar ? 'وقت المصدر' : 'Source time'}<input type="range" className="min-h-11 w-full" min={view.from} max={view.to - 1} step={1000} value={Math.max(view.from, Math.min(seekTo, view.to - 1))} onChange={event => setSeekTo(Number(event.target.value))} /></label><Button variant="outline" onClick={() => { void runtime.current?.control('seek', seekTo); }}>{ar ? 'الانتقال إلى الوقت المحدد' : 'Seek to selected time'}</Button></div> : null}
+      {view.seek && view.state !== 'paused' ? <div className="space-y-2"><label className="block text-sm">{ar ? 'وقت المصدر المحدد' : 'Selected source time'}<input type="range" className="min-h-11 w-full" min={view.from} max={view.to - 1} step={1000} aria-valuetext={new Date(Math.max(view.from, Math.min(seekTo, view.to - 1))).toISOString()} value={Math.max(view.from, Math.min(seekTo, view.to - 1))} onChange={event => { seekEdited.current = true; setSeekTo(Number(event.target.value)); }} /></label><output className="block text-xs" dir="ltr">{new Date(Math.max(view.from, Math.min(seekTo, view.to - 1))).toISOString()} UTC</output><Button variant="outline" onClick={() => { void runtime.current?.control('seek', Math.max(view.from, Math.min(seekTo, view.to - 1))); }}>{ar ? 'الانتقال إلى الوقت المحدد' : 'Seek to selected time'}</Button></div> : null}
       {view.rates.length > 1 && view.state !== 'paused' ? <div role="group" aria-label={ar ? 'ضبط سرعة المصدر' : 'Set source speed'} className="flex flex-wrap gap-2">{view.rates.map(rate => <Button key={rate} variant="outline" onClick={() => { void runtime.current?.control('rate', rate); }}>{rate}×</Button>)}</div> : null}
     </div> : null}
   </section>;

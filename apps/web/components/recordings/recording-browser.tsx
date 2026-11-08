@@ -121,12 +121,12 @@ export function RecordingBrowser({ cameras, segments, onSelect, locale }: Record
   };
 
   return (
-    <div className="space-y-5 p-4 sm:p-6" dir={locale.startsWith('ar') ? 'rtl' : 'ltr'}>
+    <div className="space-y-5 p-4 sm:p-6 [&_button]:min-h-11" dir={locale.startsWith('ar') ? 'rtl' : 'ltr'}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-sm">
-          <Search aria-hidden="true" className="text-muted-foreground pointer-events-none absolute start-3 top-3 h-4 w-4" />
+          <Search aria-hidden="true" className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2" />
           <Input type="search" aria-label={copy.search} placeholder={copy.search} value={search}
-            onChange={event => setSearch(event.target.value)} className="ps-9" />
+            onChange={event => setSearch(event.target.value)} className="min-h-11 ps-9" />
         </div>
         <div role="group" aria-label={copy.layout} className="border-border flex shrink-0 self-start rounded-lg border p-1">
           <Button type="button" size="sm" variant={layout === 'grouped' ? 'secondary' : 'ghost'}

@@ -51,6 +51,7 @@ const MOBILE_PERMISSIONS = [
   'alerts.alerts.read',
   'alerts.alerts.write',
   'recording.files.read',
+  'recording.files.delete',
   'recording.signed_urls.export',
   'analytics.lnpr.read',
   'analytics.lnpr.full_plate.read',
@@ -221,7 +222,7 @@ export class MobileExperienceClient implements OnModuleDestroy {
       },
     );
     const displayName = tokenDisplayName(authenticated.raw);
-    return displayName ? { ...projection, displayName } : projection;
+    return { ...projection, permissionCameraIds, ...(displayName ? { displayName } : {}) };
   }
 
   async sites(

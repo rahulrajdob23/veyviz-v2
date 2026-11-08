@@ -20,20 +20,22 @@ export function recordingPositionUtc(segment: Pick<RecordingSegment, 'start' | '
     && end >= start && position <= end && position <= 8_640_000_000_000_000 ? new Date(position).toISOString() : null;
 }
 
-export function RecordingPreview({ segment, canPlayback, locale }: {
+export function RecordingPreview({ segment, canPlayback, canReadEvents = false, locale }: {
   segment: RecordingSegment;
   canPlayback: boolean;
+  canReadEvents?: boolean;
   locale: string;
 }) {
   const text = copy[locale === 'ar' ? 'ar' : 'en'];
   // Key the session by source and permission, so a changed recording cannot inherit Play.
   const catalog = (segment as CatalogSegment).catalog;
-  return <PreviewSession key={JSON.stringify([segment.id, catalog?.sourceOwner, catalog?.sourceId, segment.cameraId, segment.start, segment.end, segment.hasMedia, segment.vaultKey, canPlayback])} segment={segment} canPlayback={canPlayback} locale={locale} text={text} />;
+  return <PreviewSession key={JSON.stringify([segment.id, catalog?.sourceOwner, catalog?.sourceId, segment.cameraId, segment.start, segment.end, segment.hasMedia, segment.vaultKey, canPlayback])} segment={segment} canPlayback={canPlayback} canReadEvents={canReadEvents} locale={locale} text={text} />;
 }
 
-function PreviewSession({ segment, canPlayback, locale, text }: {
+function PreviewSession({ segment, canPlayback, canReadEvents, locale, text }: {
   segment: RecordingSegment;
   canPlayback: boolean;
+  canReadEvents: boolean;
   locale: string;
   text: typeof copy.en;
 }) {
@@ -50,7 +52,7 @@ function PreviewSession({ segment, canPlayback, locale, text }: {
   const hasMedia = segment.hasMedia ?? Boolean(segment.vaultKey);
   const media = catalogMedia(segment);
   const clip = media.clip;
-  const markers = (segment.alertMarkers ?? []).filter(marker => Number.isFinite(Date.parse(marker.at)));
+  const markers = canReadEvents ? (segment.alertMarkers ?? []).filter(marker => Number.isFinite(Date.parse(marker.at))) : [];
 
   useEffect(() => {
     const video = videoRef.current;
@@ -119,7 +121,7 @@ function PreviewSession({ segment, canPlayback, locale, text }: {
         const seconds = (Date.parse(marker.at) - Date.parse(segment.start)) / 1000;
         return <li key={marker.id} className="flex flex-wrap items-center gap-2 text-sm"><span>{marker.type}</span><time dateTime={marker.at}>{new Date(marker.at).toLocaleString(locale)}</time>{started && ready && seconds >= 0 && seconds <= duration ? <Button variant="ghost" size="sm" onClick={() => seek(seconds)} aria-label={`${text.position}: ${marker.type}`}>{Math.floor(seconds)} s</Button> : null}</li>;
       })}</ul></div> : null}
-      {catalog ? <RecordingEvents segment={segment} locale={locale}
+      {catalog && canReadEvents ? <RecordingEvents segment={segment} locale={locale}
         seekWindow={started && ready && catalog.capture && duration > 0 ? { from: catalog.capture.from, to: Math.min(catalog.capture.to, catalog.capture.from + duration * 1000) } : undefined}
         onSeekUtc={started && ready && catalog.capture ? at => seek((at - catalog.capture!.from) / 1000) : undefined} /> : null}
     </div>

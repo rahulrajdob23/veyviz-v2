@@ -54,11 +54,11 @@ export function RecordingPlayerScreen({
   const { scope } = useScope();
   const siteScope = scope.kind === 'site' ? scope.siteId : null;
   const canRead = services.access?.granted.includes('recordings') === true;
-  const canDelete = services.access?.can?.('recording.files.delete') === true;
+  const canDelete = services.access?.roles?.includes('admin') === true && services.access?.can?.('recording.files.delete') === true;
   // Old async source callbacks remain in the old session's unmounted screen.
-  const identity = useRef({ session: services.session, recordingId: route.params.recordingId, siteScope, canRead, canDelete, generation: 0 });
-  if (identity.current.session !== services.session || identity.current.recordingId !== route.params.recordingId || identity.current.canRead !== canRead || identity.current.canDelete !== canDelete || identity.current.siteScope !== siteScope) {
-    identity.current = { session: services.session, recordingId: route.params.recordingId, siteScope, canRead, canDelete, generation: identity.current.generation + 1 };
+  const identity = useRef({ session: services.session, access: services.access, recordingId: route.params.recordingId, siteScope, canRead, canDelete, generation: 0 });
+  if (identity.current.session !== services.session || identity.current.access !== services.access || identity.current.recordingId !== route.params.recordingId || identity.current.canRead !== canRead || identity.current.canDelete !== canDelete || identity.current.siteScope !== siteScope) {
+    identity.current = { session: services.session, access: services.access, recordingId: route.params.recordingId, siteScope, canRead, canDelete, generation: identity.current.generation + 1 };
   }
   return <RecordingPlayerSession key={identity.current.generation} navigation={navigation} recordingId={route.params.recordingId} canRead={canRead} canDelete={canDelete} />;
 }
@@ -94,6 +94,7 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
   const hasClip = readBoolean(readRecord(recordingDetail, 'recording'), 'hasClip') === true;
   const recordingRow = readRecord(recordingDetail, 'recording');
   const historicalCamera = readString(recordingRow, 'cameraResourceId', 'cameraId');
+  const canDeleteCamera = Boolean(canDelete && historicalCamera && services.access.can?.('recording.files.delete', historicalCamera) === true);
   const historicalFrom = Date.parse(readString(recordingRow, 'startedAt', 'start') ?? '');
   const historicalTo = Date.parse(readString(recordingRow, 'endedAt', 'end') ?? '');
   const subscribeHistoricalBlur = useCallback((listener: () => void) => navigation.addListener?.('blur', listener), [navigation]);
@@ -132,7 +133,7 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
   const cancelDelete = useCallback(() => { ++deleteAttempt.current; deleteBusy.current = false; setDeleteState('idle'); }, []);
 
   async function deleteRecording(confirmed: boolean) {
-    if (!canRead || !canDelete || metadataState !== 'ready' || deleteBusy.current || (confirmed && deleteState !== 'confirm')) return;
+    if (!canRead || !canDeleteCamera || !historicalCamera || metadataState !== 'ready' || deleteBusy.current || (confirmed && deleteState !== 'confirm')) return;
     stopPlayback();
     setPlaybackSource('clip');
     const attempt = ++deleteAttempt.current;
@@ -142,7 +143,8 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
       // Never spend a permission cached in the tab bootstrap at this boundary.
       const access = await services.api.me(services.session);
       if (attempt !== deleteAttempt.current) return;
-      if (!access.ok || resolveAccess(access.data).can?.('recording.files.delete') !== true) { setDeleteState('denied'); return; }
+      const fresh = access.ok ? resolveAccess(access.data) : null;
+      if (!fresh || fresh.roles?.includes('admin') !== true || fresh.can?.('recording.files.delete', historicalCamera) !== true) { setDeleteState('denied'); return; }
       if (!confirmed) { setDeleteState('confirm'); return; }
       const key = `recording-delete-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const result = await services.api.deleteRecording(services.session, recordingId, key);
@@ -153,7 +155,7 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
     finally { if (attempt === deleteAttempt.current) deleteBusy.current = false; }
   }
 
-  const deletion = canDelete && canRead && metadataState === 'ready' ? <View style={{ gap: theme.spacing.sm }}>
+  const deletion = canDeleteCamera && canRead && metadataState === 'ready' ? <View style={{ gap: theme.spacing.sm }}>
     {deleteState === 'confirm' ? <>
       <Text accessibilityRole="alert" style={{ color: theme.color.text }}>{t('deleteConfirmation')}</Text>
       <SecondaryButton label={t('deletePermanently')} onPress={() => { void deleteRecording(true); }} />

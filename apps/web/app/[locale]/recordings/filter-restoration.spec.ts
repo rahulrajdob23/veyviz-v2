@@ -35,7 +35,9 @@ jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams
 jest.mock('next-intl', () => ({ useTranslations: () => mockTranslate, useLocale: () => 'ar' }));
 jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
 jest.mock('@/components/layout/menu-route-gate', () => ({ MenuRouteGate: ({ children }: { children: React.ReactNode }) => children }));
-jest.mock('@/components/providers/menu-config-provider', () => ({ useMenuConfig: () => ({ topLevel: { forensics: false }, forensicsFeatures: { search: false } }) }));
+let mockLiveMenu = false;
+let mockForensicsMenu = false;
+jest.mock('@/components/providers/menu-config-provider', () => ({ useMenuConfig: () => ({ topLevel: { forensics: mockForensicsMenu, live: mockLiveMenu }, forensicsFeatures: { search: mockForensicsMenu } }) }));
 let mockAccess = { principalType: 'user', principalIds: ['reader'], roles: [] as string[], permissions: ['recording.files.read'] };
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: mockAccess }) }));
 const defaultMockCameras = [
@@ -43,11 +45,12 @@ const defaultMockCameras = [
   { id: 'registry-2', cameraId: 'camera-02', name: 'Camera02', site: 'site-a', agentId: 'agent-2', zoneId: 'zone-2', streamStatus: 'down' },
 ];
 let mockCameras = defaultMockCameras;
+let mockLiveCameras: Array<Record<string, unknown>> = [];
 const mockSegment = { id: 'recording-1', cameraId: 'camera-01', siteId: 'site-a', floorId: 'agent-1', zoneId: 'zone-1', start: new Date(500).toISOString(), end: new Date(1500).toISOString(), tStart: 500, tEnd: 1500, hasMedia: true, label: 'owned clip', meta: {} };
 const mockItem = (id = 'recording-1') => catalogItem({ id, cameraId: 'camera-01', siteId: 'site-a', floorId: 'agent-1', zoneId: 'zone-1', capture: { from: 500, to: 1500 }, sortAt: 500 });
 const mockUseRecordings = jest.fn();
 jest.mock('@/hooks/use-mock-data', () => ({
-  useCameras: () => ({ cameras: [] }), useInventoryCameras: () => ({ cameras: mockCameras }),
+  useCameras: () => ({ cameras: mockLiveCameras }), useInventoryCameras: () => ({ cameras: mockCameras }),
   useZonesRegistry: () => ({ zones: [] }), useAgents: () => ({ agents: [] }),
   useSites: () => ({ sites: [] }),
 }));
@@ -84,6 +87,7 @@ describe('Recordings filter and detail navigation', () => {
     container = document.createElement('div'); document.body.append(container); root = createRoot(container);
     mockRouter.push.mockReset(); mockRouter.replace.mockReset();
     mockCameras = defaultMockCameras;
+    mockLiveCameras = []; mockLiveMenu = false; mockForensicsMenu = false;
     mockAccess = { principalType: 'user', principalIds: ['reader'], roles: [], permissions: ['recording.files.read'] };
     mockRouter.push.mockImplementation(navigate); mockRouter.replace.mockImplementation(navigate);
     mockUseRecordings.mockImplementation((filters: { cameraId?: string }) => ({ segments: filters.cameraId === 'registry-2' ? [] : [mockSegment], loading: false, error: null, refetch: jest.fn() }));
@@ -259,5 +263,68 @@ describe('Recordings filter and detail navigation', () => {
     await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'deletePermanently')!.click());
     expect(mockRouter.replace).not.toHaveBeenCalled();
     expect(new URLSearchParams(mockSearch).get('recordingId')).toBe('recording-1');
+  });
+
+  it('hands off to the actual Live camera route after teardown and restores passive recording details on Back', async () => {
+    mockLiveMenu = true;
+    mockAccess.permissions = ['recording.files.read', 'camera.streams.read'];
+    mockLiveCameras = [{ id: 'camera-01', site: 'site-a', status: 'online', streamCapabilities: { sd: { browserPlayable: true, ready: true, preferredPlayback: 'whep' } } }];
+    const origin = '/ar/recordings?siteId=site-a&recordingId=recording-1&cameraId=camera-01&from=0&to=2000#position';
+    navigate(origin); await render();
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'تشغيل التسجيل')!.click());
+    const oldVideo = container.querySelector('video')!;
+    mockRouter.push.mockImplementation(href => { expect(oldVideo.getAttribute('src')).toBeNull(); navigate(href); });
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'عرض البث المباشر')!.click()); await render();
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/ar/live?cameraId=camera-01&siteId=site-a', { scroll: false });
+    expect(container.querySelector('video')).toBeNull();
+    navigate(origin); await render();
+    expect(readRecordingDeepLink(new URLSearchParams(mockSearch))).toMatchObject({ recordingId: 'recording-1', cameraId: 'camera-01', from: 0, to: 2000 });
+    expect(container.querySelector('video')).toBeNull();
+  });
+
+  it('hides Live without its separate current permission or an authorized playable camera capability', async () => {
+    mockLiveMenu = true;
+    mockLiveCameras = [{ id: 'camera-01', site: 'site-a', status: 'online', streamCapabilities: { sd: { browserPlayable: true, ready: true } } }];
+    navigate('/ar/recordings?siteId=site-a&recordingId=recording-1'); await render();
+    expect(container.textContent).not.toContain('عرض البث المباشر');
+    mockAccess.permissions = ['recording.files.read', 'camera.streams.read'];
+    mockLiveCameras = [{ id: 'camera-01', site: 'site-a', status: 'online', streamCapabilities: { sd: { browserPlayable: false, ready: false } } }];
+    await render(); expect(container.textContent).not.toContain('عرض البث المباشر');
+  });
+
+  it('keeps recorder-source export and Forensics separate from retained-file actions without starting either media path', async () => {
+    mockForensicsMenu = true; mockAccess.roles = ['admin'];
+    mockAccess.permissions = ['recording.files.read', 'recording.files.delete', 'recording.signed_urls.export', 'forensics.searches.execute'];
+    navigate('/ar/recordings?siteId=site-a&recordingId=recording-1&from=0&to=2000'); await render();
+    expect(container.querySelector('a[href^="/forensics?"]')).not.toBeNull(); expect(container.textContent).toContain('copyPrivateClipLink');
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'سجل المسجل')!.click());
+    expect(container.querySelector('a[href^="/forensics?"]')).toBeNull(); expect(container.textContent).not.toContain('copyPrivateClipLink');
+    expect(container.querySelector('section[aria-label="تصدير التسجيل"]')).toBeNull(); expect(container.textContent).toContain('تصدير مصدر المسجل');
+    expect(Array.from(container.querySelectorAll('button')).some(button => button.textContent === 'deleteRecording')).toBe(false);
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'المقطع المحفوظ')!.click());
+    expect(container.querySelector('a[href^="/forensics?"]')).not.toBeNull(); expect(container.querySelector('video')).toBeNull();
+  });
+
+  it('hides destructive controls for a non-admin human even when an explicit camera delete permission is present', async () => {
+    mockAccess.roles = ['viewer']; mockAccess.permissions = ['recording.files.read', 'recording.files.delete'];
+    navigate('/ar/recordings?siteId=site-a&recordingId=recording-1'); await render();
+    expect(Array.from(container.querySelectorAll('button')).some(button => button.textContent === 'deleteRecording')).toBe(false);
+  });
+
+  it('does not let an old deletion receipt close a fresh media context after a source-mode round trip', async () => {
+    mockAccess.roles = ['admin']; mockAccess.permissions = ['recording.files.read', 'recording.files.delete'];
+    let finish: (response: Response) => void = () => undefined;
+    globalThis.fetch = jest.fn(async (_url, init) => init?.method === 'DELETE' ? new Promise<Response>(resolve => { finish = resolve; }) : { ok: true, json: async () => ({ item: mockItem() }) } as Response);
+    navigate('/ar/recordings?siteId=site-a&recordingId=recording-1&from=0&to=2000'); await render();
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'deleteRecording')!.click());
+    const input = container.querySelector<HTMLInputElement>('#recording-delete-confirm')!;
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'recording-1'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'deletePermanently')!.click());
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'سجل المسجل')!.click());
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'المقطع المحفوظ')!.click());
+    mockRouter.replace.mockClear();
+    await act(async () => finish({ ok: true, json: async () => ({ deleted: true, status: 'completed', operationId: 'operation-1' }) } as Response));
+    expect(mockRouter.replace).not.toHaveBeenCalled(); expect(new URLSearchParams(mockSearch).get('recordingId')).toBe('recording-1');
+    expect(container.querySelector('video')).toBeNull();
   });
 });
