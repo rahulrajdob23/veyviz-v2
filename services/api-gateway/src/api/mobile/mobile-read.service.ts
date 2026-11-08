@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import type {
   MobileV1ListQuery,
   MobileV1RecordingQuery,
@@ -20,11 +20,18 @@ import type {
 } from '@veyviz/contracts';
 import type { RequestUser } from '../../auth/types';
 import { MobileExperienceClient } from './mobile-experience.client';
+import { RecordingsService } from '../recordings/recordings.service';
 import { tenantDisplayName } from './tenant-labels';
 
 @Injectable()
 export class MobileReadService {
-  constructor(private readonly experience: MobileExperienceClient) {}
+  constructor(private readonly experience: MobileExperienceClient,
+    @Optional() private readonly recordingActions?: RecordingsService) {}
+
+  deleteRecording(tenantId: string, id: string, user?: RequestUser, sourceIp?: string, idempotencyKey?: string) {
+    if (!this.recordingActions) throw new ServiceUnavailableException('Recording actions unavailable');
+    return this.recordingActions.delete(id, tenantId, user, sourceIp, idempotencyKey);
+  }
 
   async me(user?: RequestUser, sourceIp?: string, requestId?: string) {
     const me = await this.experience.me(user, sourceIp, requestId);

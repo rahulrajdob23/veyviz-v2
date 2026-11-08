@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadGatewayException, HttpException, HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { firstValueFrom } from 'rxjs';
 import type { RequestUser } from '../../auth/types';
@@ -8,10 +8,17 @@ import {
   RECORDING_EXPORT_INTERNAL_COMMANDS,
   type InternalCommandName,
   parseApiGatewayCommandPayload,
+  RecordingDeletionReceiptSchema,
+  type RecordingManualActor,
+  RECORDING_RETENTION_COMMAND,
+  RecordingRetentionConfigureInputSchema,
+  RecordingRetentionConfigureResponseSchema,
 } from '@veyviz/contracts';
 import { withInternalToken } from '../../common/internal-payload';
 import { getPrincipalIds, requireTenant } from '../../common/request-principal';
 import type { InternalMessage } from '../../common/internal-payload';
+import { RtspAuthService } from '../../services/rtsp-auth.service';
+import { recordingManualActor } from './recording-manual-actor';
 
 type RecordingsListQuery = {
   siteId?: string;
@@ -48,6 +55,7 @@ type RecordingGetMessage = InternalMessage & {
 type RecordingDeleteMessage = InternalMessage & {
   tenantId: string;
   id: string;
+  actor: RecordingManualActor;
   allowedCameraIds?: string[];
 };
 
@@ -55,6 +63,7 @@ type RecordingDeleteMessage = InternalMessage & {
 export class RecordingsService {
   constructor(
     private readonly permissionsResolver: PermissionsResolverService,
+    @Optional() private readonly actionIssuer?: RtspAuthService,
   ) {}
 
   private createRecordingsClient() {
@@ -197,26 +206,34 @@ export class RecordingsService {
   }
 
   async delete(
-    id: string,
-    tenantId: string,
-    user?: RequestUser,
-    sourceIp?: string,
+    id: string, tenantId: string, user?: RequestUser, sourceIp?: string, idempotencyKey?: string,
   ) {
-    const allowedCameraIds = await this.resolveAllowedCameraIds(
-      tenantId,
-      'recording.files.delete',
-      user,
-      sourceIp,
-    );
-    const payload: RecordingDeleteMessage = withInternalToken({
-      tenantId: requireTenant(tenantId),
-      id,
-      allowedCameraIds,
-    });
-    return this.sendRecordings(
-      API_GATEWAY_INTERNAL_COMMANDS.recordings.delete,
-      payload,
-    );
+    const tenant = requireTenant(tenantId);
+    const actor = await recordingManualActor(this.actionIssuer, user, tenant, id, 'recording.delete', sourceIp, idempotencyKey);
+    const allowedCameraIds = await this.resolveAllowedCameraIds(tenant, 'recording.files.delete', user, sourceIp);
+    const payload: RecordingDeleteMessage = withInternalToken({ tenantId: tenant, id, allowedCameraIds, actor });
+    const response = await this.sendRecordings<unknown>(API_GATEWAY_INTERNAL_COMMANDS.recordings.delete, payload);
+    const receipt = RecordingDeletionReceiptSchema.safeParse(response);
+    if (!receipt.success) throw new BadGatewayException('Invalid recording deletion receipt');
+    if (receipt.data.status !== 'completed') {
+      throw new HttpException(receipt.data, receipt.data.status === 'blocked' ? HttpStatus.CONFLICT : HttpStatus.SERVICE_UNAVAILABLE);
+    }
+    return receipt.data;
+  }
+
+  async configureRetention(
+    cameraId: string, input: unknown, tenantId: string, user?: RequestUser, sourceIp?: string, idempotencyKey?: string,
+  ) {
+    const tenant = requireTenant(tenantId);
+    const policy = RecordingRetentionConfigureInputSchema.parse(input);
+    const actor = await recordingManualActor(this.actionIssuer, user, tenant, cameraId, 'recording.retention.configure', sourceIp, idempotencyKey);
+    const allowed = await this.resolveAllowedCameraIds(tenant, 'recording.retention.configure', user, sourceIp);
+    if (!allowed?.includes(cameraId)) throw new HttpException('Camera not authorized', HttpStatus.FORBIDDEN);
+    const response = await this.sendRecordings<unknown>(RECORDING_RETENTION_COMMAND,
+      withInternalToken({ tenantId: tenant, cameraId, input: policy, actor }));
+    const result = RecordingRetentionConfigureResponseSchema.safeParse(response);
+    if (!result.success) throw new BadGatewayException('Invalid recording retention receipt');
+    return result.data;
   }
 
   async requestExport(
@@ -225,6 +242,7 @@ export class RecordingsService {
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,
+    selectedInterval?: { from: number; to: number },
   ) {
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
@@ -239,6 +257,7 @@ export class RecordingsService {
         principalId: user?.sub ?? '',
         recordingId,
         idempotencyKey,
+        ...(selectedInterval ? { selectedInterval } : {}),
         allowedCameraIds: allowedCameraIds ?? [],
       }),
     );

@@ -222,7 +222,7 @@ export const CAPABILITY_PACK_CATALOG = [
     version: 'v1',
     menuIds: ['recordings'],
     routes: ['/recordings'],
-    permissions: ['recording.files.read', 'recording.signed_urls.export', 'recording.files.delete'],
+    permissions: ['recording.files.read', 'recording.signed_urls.export', 'recording.files.delete', 'recording.retention.configure'],
     authSurface: 'human-and-machine',
     servicePackRefs: ['recordings'],
     connectivityModes: ['tailscale', 'customer-vpn', 'dual', 'public-mtls'],

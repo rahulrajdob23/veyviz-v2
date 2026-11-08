@@ -277,18 +277,9 @@ export class PlatformTenantsController {
    * `DELETED`. `PURGING` has exactly one edge out and it goes forward. There is no undo and no route
    * that puts any of it back.
    *
-   * `platform.tenants.delete`, THE SAME KEY AS DELETE, AND THAT IS THE CONTRACT'S DECISION RATHER THAN
-   * A SHORTCUT. `@veyviz/contracts` states it in as many words: a new key would need a catalogue entry,
-   * an IAM canonical entry and a grant on the operator role, so until that whole chain deployed nobody
-   * could purge anything — including the customers already sitting in `DELETION_REQUESTED`, who are the
-   * reason this route exists. What makes the second half a SEPARATE authorisation is the owner's
-   * second-person rule, which needs no deploy to be true: `services/tenancy` refuses a purge whose actor
-   * requested any of this tenant's deletions, so the operator who asked cannot also destroy.
-   *
-   * THE ASSERTION NAMES `tenancy.tenant.purge`, not the permission's namesake command. The owner binds
-   * an assertion to the command it was minted for, so holding the key is not the same as holding a
-   * ticket: a delete assertion cannot drive a purge. That is the second reason one key gates two routes
-   * without the two acts collapsing into one.
+   * Physical purge requires the separately assignable, explicit-only `platform.tenants.purge`.
+   * The assertion remains bound to `tenancy.tenant.purge`, target and actor; the owner also
+   * enforces second-person approval. Offboarding's `platform.tenants.delete` grants no purge.
    *
    * `POST`, NOT `DELETE`, for the reason `deleteTenant` gives one method up — the body carries an
    * idempotency key, a required reason and a required confirmation, and a `DELETE` with a required body
@@ -304,7 +295,7 @@ export class PlatformTenantsController {
    */
   @Post('tenants/:id/purge')
   @HttpCode(HttpStatus.ACCEPTED)
-  @RequirePermission('platform.tenants.delete')
+  @RequirePermission('platform.tenants.purge')
   @ApiOperation({
     summary:
       'Destroy a customer’s data across every owner service and return the operation (202)',

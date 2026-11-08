@@ -1,3 +1,4 @@
+import { isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
 import {
   CanActivate,
   ExecutionContext,
@@ -121,6 +122,9 @@ const MTLS_DEVICE_PATHS = [
   '/api/device/csr',
   '/api/device/rotate-cert',
   '/api/device/publish-ticket',
+  '/api/device/recording-historical/capabilities',
+  '/api/device/recording-historical/acknowledgements',
+  '/api/device/recording-historical/commands',
 ];
 const MTLS_SERVICE_CLIENT_PATHS = [
   '/api/ai-jobs',
@@ -471,7 +475,7 @@ export class OidcGuard implements CanActivate {
 
     const tenantId = this.resolveTenantId(payload as ClaimsSource);
     const roles = this.resolveRoles(payload as ClaimsSource);
-    const permissions = this.resolvePermissions(payload as ClaimsSource);
+    const permissions = this.resolvePermissions(payload as ClaimsSource).filter(permission => !isExplicitOnlyPermission(permission));
     const email = this.resolveEmail(payload as ClaimsSource);
     const principalType = this.resolvePrincipalType(payload as ClaimsSource);
     const principalIds = this.resolvePrincipalIds(

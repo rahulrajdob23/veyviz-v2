@@ -44,6 +44,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import { CANONICAL_PERMISSION_CATALOG } from '@veyviz/shared';
+import { isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
 
 type Permission = {
   key: string;
@@ -58,6 +59,7 @@ type Role = {
   description?: string;
   builtIn?: boolean;
   permissionIds?: string[];
+  explicitPermissionIds?: string[];
 };
 type Binding = {
   id: string;
@@ -1517,7 +1519,7 @@ export function IamPage() {
                             setEditingRole(role);
                             setRoleName(role.name);
                             setRoleDescription(role.description ?? '');
-                            setRolePermissionIds(role.permissionIds ?? []);
+                            setRolePermissionIds((role.permissionIds ?? []).filter(id => !isExplicitOnlyPermission(id) || role.explicitPermissionIds?.includes(id)));
                             setPermissionFilter('');
                             setIsRoleModalOpen(true);
                           }}
