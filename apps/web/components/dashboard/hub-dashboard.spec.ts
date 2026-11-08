@@ -19,7 +19,22 @@ describe('HubDashboardExperience', () => {
     expect(source.match(/<SiteScopedLink\b/g)).toHaveLength(5);
     expect(source).toContain('inventoryHref={inventoryHref}');
     expect(source).toContain('href={liveHref}');
-    expect(source.match(/registerZoneHref=\{registerZoneHref\}/g)).toHaveLength(3);
+    for (const [component, count] of [
+      ['UnassignedCameraSection', 1], ['CameraInventoryList', 2], ['ZoneTabs', 1], ['FloorMap', 1],
+    ] as const) {
+      const callers = [...source.matchAll(new RegExp(`<${component}\\b[\\s\\S]*?/>`, 'g'))];
+      expect(callers).toHaveLength(count);
+      for (const [caller] of callers) expect(caller).toContain('registerZoneHref={registerZoneHref}');
+    }
+    const unassigned = source.slice(source.indexOf('<UnassignedCameraSection'), source.indexOf('/>', source.indexOf('<UnassignedCameraSection')));
+    expect(unassigned).toContain('siteId={operatorFactsSiteId}');
+    const unassignedList = source.slice(source.indexOf('export function UnassignedCameraSection'), source.indexOf('export function buildFloors'));
+    expect(unassignedList).toContain('canManageInventory={false}');
+    const floorDetails = source.slice(source.indexOf('{selectedFloor && ('), source.indexOf('</main>'));
+    for (const component of ['CameraInventoryList', 'ZoneTabs', 'FloorMap']) {
+      const caller = floorDetails.match(new RegExp(`<${component}\\b[\\s\\S]*?/>`));
+      expect(caller?.[0]).toContain('canManageInventory={canManageInventory}');
+    }
     expect(source).not.toContain('href="/live"');
     expect(source).not.toContain('href="/inventory"');
     expect(source).not.toContain('href={REGISTER_ZONE_URL}');
