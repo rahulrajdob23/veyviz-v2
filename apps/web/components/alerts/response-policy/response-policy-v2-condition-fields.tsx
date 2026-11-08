@@ -104,6 +104,12 @@ function ConditionFields({ node, selectors, path, disabled, onChange, setInvalid
       <Button type="button" disabled={disabled || node.selectorIds.length >= 8 || !ids.some(id => !node.selectorIds.includes(id))}
         onClick={() => { const next = ids.find(id => !node.selectorIds.includes(id)); if (next) onChange({ ...node, selectorIds: [...node.selectorIds, next] }); }}>Add state</Button></>}
     {node.kind === 'recurrences' && <label>Condition {path} recurrence count <input aria-label={`Condition ${path} recurrence count`} type="number" min={1} max={64} disabled={disabled} value={node.minimum} onChange={event => onChange({ ...node, minimum: event.target.valueAsNumber })}/></label>}
+    {node.kind === 'all' && <p>All conditions must qualify; their order does not matter. A window measures from the earliest to the latest condition completion.</p>}
+    {node.kind === 'sequence' && <p>Each condition must complete before the next starts. Timing measures from the first completion to the last start.</p>}
+    {node.kind === 'any' && <p>Any one qualifying condition is sufficient.</p>}
+    {node.kind === 'overlapping_states' && <p>States must share a certified active time. A window measures their onset span, not their active duration.</p>}
+    {node.kind === 'recurrences' && <p>Count distinct occurrences. A window measures from the earliest to the latest completion.</p>}
+    {node.kind === 'duration' && <p>Active duration requires uninterrupted certified coverage.</p>}
     {'timing' in node && <TimingField key={`${path}:${node.kind}`} label={`Condition ${path} timing`} value={node.timing}
       operators={node.kind === 'sequence' ? ['within', 'after_at_least'] : node.kind === 'duration' ? ['active_for'] : ['within']}
       disabled={disabled} invalid={bad => setInvalid(path, bad)} onChange={timing => onChange({ ...node, timing } as ResponseConditionNodeV2)} />}
