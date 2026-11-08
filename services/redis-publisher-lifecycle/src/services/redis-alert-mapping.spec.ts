@@ -11,7 +11,7 @@ describe('Redis alert publisher mapping (model doubles)',()=>{
     let row:Record<string,any>|null=base();
     const snapshot=()=>row?structuredClone(row):null;
     const model={findOne:jest.fn((filter:Record<string,any>)=>({lean:()=>({exec:async()=>row&&filter.tenantId===row.tenantId&&filter.publisherId===row.publisherId?snapshot():null})})),
-      findOneAndUpdate:jest.fn((_filter:Record<string,any>,update:Record<string,any>)=>({lean:()=>({exec:async()=>{if(!row)return null;Object.assign(row,update.$set);for(const k of Object.keys(update.$unset??{}))delete row[k];return snapshot();}}})),
+      findOneAndUpdate:jest.fn((_filter:Record<string,any>,update:Record<string,any>)=>({lean:()=>({exec:async()=>{if(!row)return null;Object.assign(row,update.$set);for(const k of Object.keys(update.$unset??{}))delete row[k];return snapshot();}})})),
       create:jest.fn(async (value:Record<string,any>)=>{row={_id:'created',...value};return snapshot();}),
       collection:{updateOne:jest.fn(async(filter:Record<string,any>,update:Record<string,any>,options:Record<string,any>)=>{const eligible=!!row&&row._id===filter._id&&row.tenantId===filter.tenantId&&row.publisherId===filter.publisherId&&
         row.producerGeneration===filter.producerGeneration&&row.keySchema==='v2'&&row.status==='active'&&row.allowedStreams.includes('analytics:stream')&&
