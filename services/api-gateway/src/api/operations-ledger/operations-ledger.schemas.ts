@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { OperationsLedgerTaskPolicySchema } from '@veyviz/contracts';
 import { ManualGuestChoicesBodySchema, ManualGuestCreateBodySchema, ManualGuestListBodySchema, ManualGuestTransitionBodySchema } from '@veyviz/contracts/dist/manual-guest-v1';
+import { IncidentTaskContextBodySchema, IncidentTaskContextResultSchema } from '@veyviz/contracts/dist/incident-task-context-v1';
+
+export const OperationsLedgerIncidentTaskContextBodySchema = IncidentTaskContextBodySchema;
+export type OperationsLedgerIncidentTaskContextBody = z.infer<typeof OperationsLedgerIncidentTaskContextBodySchema>;
+export const OperationsLedgerIncidentTaskContextResultSchema = IncidentTaskContextResultSchema;
+export type OperationsLedgerIncidentTaskContextResult = z.infer<typeof OperationsLedgerIncidentTaskContextResultSchema>;
 
 export const OperationsLedgerTaskPolicyListBodySchema = z.object({ cursor: z.string().min(1).max(1024).optional(), limit: z.number().int().min(1).max(10).optional() }).strict();
 export type OperationsLedgerTaskPolicyListBody = z.infer<typeof OperationsLedgerTaskPolicyListBodySchema>;

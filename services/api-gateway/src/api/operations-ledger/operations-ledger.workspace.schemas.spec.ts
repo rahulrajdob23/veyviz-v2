@@ -11,11 +11,24 @@ import {
   OperationsLedgerReviewV2BodySchema,
   OperationsLedgerDecisionV2BodySchema,
   OperationsLedgerTaskActionBodySchema,
+  OperationsLedgerIncidentTaskContextBodySchema,
+  OperationsLedgerIncidentTaskContextResultSchema,
 } from './operations-ledger.schemas';
 
 const window = { from: '2026-10-01T00:00:00Z', to: '2026-10-02T00:00:00Z' };
 
 describe('Alerts triage Gateway boundary schemas', () => {
+  it('accepts only scoped incident context commands and safe owner results', () => {
+    const command = { incidentId: 'incident-a', commandId: 'command-a' };
+    expect(OperationsLedgerIncidentTaskContextBodySchema.parse(command)).toEqual(command);
+    for (const field of ['tenantId', 'actorId', 'actorRole', 'allowedCameraIds', 'opening', 'workflowId', 'staffId'])
+      expect(OperationsLedgerIncidentTaskContextBodySchema.safeParse({ ...command, [field]: 'forged' }).success).toBe(false);
+    for (const result of [{ available: false }, { available: false, reason: 'configuration_required' }, { available: true, eventId: 'event-a' }])
+      expect(OperationsLedgerIncidentTaskContextResultSchema.parse(result)).toEqual(result);
+    for (const result of [{ available: false, reason: 'private' }, { available: false, staffId: 'private' },
+      { available: false, incidentId: 'private' }, { available: true, eventId: 'event-a', tenantId: 'private' }])
+      expect(OperationsLedgerIncidentTaskContextResultSchema.safeParse(result).success).toBe(false);
+  });
   it('preserves old review bodies while requiring complete bounded identity for versioned commands', () => {
     expect(OperationsLedgerReviewBodySchema.parse({ status: 'reviewing' })).toEqual({ status: 'reviewing' });
     const valid = { status: 'reviewing', commandId: 'command-a', expectedVersion: 0 };
