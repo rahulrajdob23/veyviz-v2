@@ -23,7 +23,9 @@ export class ResponsePolicyRouteOwner{
       await this.topology.allows({...policy,stages:policy.stages.map(stage=>({...stage,routeRefs:[]}))},scope.allowedCameraIds,configure,scope.actorRef):
       await this.topology.allowsV2({...policy,stages:policy.stages.map(stage=>({...stage,routeRefs:[]}))},scope.allowedCameraIds,configure,scope.actorRef,undefined,false);
     if(!allowed)throw new ForbiddenException('response_policy_denied');
-    const location=policy.location.kind==='named_location'?await this.topology.namedLocationSnapshot(policy,scope.actorRef,scope.allowedCameraIds,configure,undefined,policy.schemaVersion==='responsePolicyV1'&&configure):null;
+    const location=policy.location.kind!=='named_location'?null:policy.schemaVersion==='responsePolicyV1'?
+      await this.topology.namedLocationSnapshot(policy,scope.actorRef,scope.allowedCameraIds,configure):
+      await this.topology.namedLocationSnapshot(policy,scope.actorRef,scope.allowedCameraIds,configure,undefined,false);
     if(policy.location.kind==='named_location'&&!location)throw new ForbiddenException('response_policy_denied');
     const registryIds=[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))].sort(),typeKeys=new Set<string>(),purposes=new Set<ResponsePolicyV1['selectors'][number]['domainClass']>();
     for(const registryId of registryIds){

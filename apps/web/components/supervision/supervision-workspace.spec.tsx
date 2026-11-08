@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import type { ResponsePolicyV2 } from '@veyviz/contracts/dist/response-policy-v2';
 import { SupervisionWorkspace } from './supervision-workspace';
 import * as api from './supervision-client';
 import * as policy from '@/components/alerts/response-policy/response-policy-client';
@@ -13,13 +14,19 @@ jest.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticate
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'tenant:actor' }));
 jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({ siteId: 'site', ready: true }) }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { roles: ['admin'], permissions: granted ? ['topology.supervision.read', 'topology.supervision.configure', 'alerts.response_policies.read', 'operations.rules.write'] : [], scopedPermissions: [] }, loading: false, error: null }) }));
-jest.mock('@/components/alerts/response-policy/response-policy-camera-workspace', () => ({ describeCameraPolicy: () => ({ label: 'Entrance policy' }) }));
+jest.mock('@/components/alerts/response-policy/response-policy-camera-workspace', () => ({ ...jest.requireActual('@/components/alerts/response-policy/response-policy-camera-workspace'), describeCameraPolicy: () => ({ label: 'Entrance policy' }) }));
 jest.mock('@/components/alerts/response-policy/response-policy-client', () => ({ listPolicies: jest.fn(), listPolicyCameras: jest.fn(), readPolicy: jest.fn(), readPolicyCatalog: jest.fn() }));
 jest.mock('./supervision-client', () => ({ listConfigurations: jest.fn(), listRoles: jest.fn(), listWorkflows: jest.fn(), saveConfiguration: jest.fn(), saveWorkflow: jest.fn() }));
 const mockLive = jest.fn();
 jest.mock('./supervision-live', () => ({ SupervisionLive: (props: { cameraIds: string[]; siteId: string }) => { mockLive(props); return <p>Scoped live view</p>; } }));
 const camera = { registryId: 'camera', name: 'Entrance', siteId: 'site' };
 const drawing = { geometryId: 'drawing', geometryRevisionId: 'revision', calibrationVersion: 1, name: 'Entrance drawing', rules: [] };
+const customPolicy: ResponsePolicyV2 = { schemaVersion: 'responsePolicyV2', policyId: 'policy', tenantId: 'tenant', revision: 1, state: 'draft', effectiveFrom: 0,
+  location: { kind: 'drawing', id: 'drawing', revision: 'revision', siteId: 'site' },
+  selectors: [{ id: 'custom', kind: 'alert_type', sourceId: 'custom-type', sourceRevision: 'a'.repeat(64), domainClass: 'operational', registryIds: ['camera'] }],
+  stages: [{ id: 'stage', severity: 'high', requires: [], condition: { kind: 'expression', version: 2, root: { kind: 'occurrence', selectorId: 'custom' } }, routeRefs: [] }],
+  freshnessMs: 1000, maxGapMs: 500, maxClockErrorMs: 0, allowedLatenessMs: 1000, maxSources: 8, crossClassReasons: [],
+  clear: 'manual', acknowledgement: 'record_only', cooldownMs: 0, inFlightRevision: 'pinned_until_case_close', withdrawal: 'suppress_actions_retain_case', staleEmergency: 'history_only' };
 function select(host: HTMLElement, label: string, value: string) {
   const control = [...host.querySelectorAll('label')].find(item => item.textContent?.startsWith(label))?.querySelector('select');
   if (!control) throw new Error(`missing ${label}`); control.value = value; control.dispatchEvent(new Event('change', { bubbles: true }));
@@ -157,8 +164,8 @@ it('makes no owner request without the required permissions', async () => {
 });
 
 
-it('loads an authorized later policy page and rechecks that exact policy before saving and reopening', async () => {
-  const later = { policyId:'later',tenantId:'tenant',location:{kind:'drawing',id:'drawing',revision:'revision',siteId:'site'} };
+it.each(['responsePolicyV1', 'responsePolicyV2'])('loads an authorized later %s policy page and rechecks that exact policy before saving and reopening', async version => {
+  const later = version === 'responsePolicyV2' ? { ...customPolicy, policyId: 'later' } : { policyId:'later',tenantId:'tenant',location:{kind:'drawing',id:'drawing',revision:'revision',siteId:'site'} };
   const foreign = {...later,policyId:'foreign',tenantId:'another-tenant'};
   jest.mocked(policy.listPolicies).mockImplementation(async (_scope,_signal,cursor) => ({data: cursor ? {policies:[later,foreign],nextCursor:''} : {policies:[],nextCursor:'next page'},runtimeAvailable:false} as never));
   jest.mocked(policy.readPolicy).mockResolvedValue({data:later,runtimeAvailable:false} as never);
@@ -183,6 +190,22 @@ it('loads an authorized later policy page and rechecks that exact policy before 
     const selector=[...host.querySelectorAll('label')].find(item=>item.textContent?.startsWith('Response policy'))!.querySelector('select')!;
     expect(selector.value).toBe('later'); expect(saved.configuration.policyId).toBe('later');
   } finally { await act(async()=>root.unmount()); }
+});
+
+it.each(['foreign-camera', 'stale-drawing'])('rejects a changed V2 %s binding before saving a configuration', async change => {
+  jest.mocked(policy.listPolicies).mockResolvedValue({ data: { policies: [customPolicy], nextCursor: '' }, runtimeAvailable: false });
+  const changed: ResponsePolicyV2 = change === 'foreign-camera'
+    ? { ...customPolicy, selectors: [{ ...customPolicy.selectors[0], registryIds: ['foreign'] }] }
+    : { ...customPolicy, location: { ...customPolicy.location, revision: 'stale' } };
+  jest.mocked(policy.readPolicy).mockResolvedValue({ data: changed, runtimeAvailable: false });
+  const host = document.createElement('div'), root = createRoot(host);
+  try {
+    await act(async () => root.render(<SupervisionWorkspace />));
+    await act(async () => select(host, 'Camera', 'camera')); await act(async () => select(host, 'Drawing', 'revision'));
+    await act(async () => select(host, 'Response policy', 'policy')); await act(async () => select(host, 'Workflow', 'one')); await act(async () => input(host, 'Configuration name', 'Desk'));
+    await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Save new configuration')!.click());
+    expect(api.saveConfiguration).not.toHaveBeenCalled(); expect(host.textContent).toContain('Data unavailable');
+  } finally { await act(async () => root.unmount()); }
 });
 
 

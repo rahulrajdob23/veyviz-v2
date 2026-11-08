@@ -640,7 +640,7 @@ it('maps only the authorized current camera and owner catalog types to V2 choice
   const catalog = {camera: {registryId: 'camera', name: 'Entrance', siteId: 'site'}, drawings: [{geometryId: 'drawing', geometryRevisionId: 'rev', geometryHash: 'hash', calibrationVersion: 1, name: 'Drawing', rules: []}],
     catalogAlertTypesAvailable: true, catalogAlertTypes: [{kind: 'alert_type' as const, sourceId: 'custom-a', sourceRevision: 'a'.repeat(64), name: 'Custom A', domainClass: 'operational' as const, siteId: 'site', registryIds: ['camera'], enabled: true, providerAvailable: false, unavailableReason: 'producer_unavailable'}]};
   const {windowMs: _windowMs, ...legacy} = policy;
-  const v2 = {...legacy, schemaVersion: 'responsePolicyV2' as const, location: {kind: 'drawing' as const, id: 'drawing', siteId: 'site', revision: 'rev'},
+  const v2 = {...legacy, schemaVersion: 'responsePolicyV2' as const, clear: 'manual' as const, location: {kind: 'drawing' as const, id: 'drawing', siteId: 'site', revision: 'rev'},
     selectors: [{id: 's', kind: 'alert_type' as const, sourceId: 'custom-a', sourceRevision: 'a'.repeat(64), domainClass: 'operational' as const, registryIds: ['camera']}],
     stages: [{id: 'stage', severity: 'high' as const, requires: [], condition: {kind: 'expression' as const, version: 2 as const, root: {kind: 'occurrence' as const, selectorId: 's'}}, routeRefs: []}]};
   expect(describeCameraV2Policy(catalog, v2)?.sources).toEqual([expect.objectContaining({id: 'custom-a', sourceRevision: 'a'.repeat(64), registryIds: ['camera'], available: false})]);
