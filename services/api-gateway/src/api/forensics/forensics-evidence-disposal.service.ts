@@ -51,7 +51,7 @@ export class ForensicsEvidenceDisposalService implements OnModuleDestroy {
         // Settled native bytes are cleanup facts; they do not approve display or set completedAt.
         return this.receipt(request, { action: 'settled', nativeCompletion });
       }
-      return this.receipt(request, { action: await this.storage.removeForensicsEvidence(grant, reference) });
+      return this.receipt(request, { action: await this.storage.removeForensicsEvidence(grant, reference, () => this.assertPurgeAllowed(tenantId, purgeId)) });
     } catch {
       throw new ConflictException('Forensics native disposal held');
     }

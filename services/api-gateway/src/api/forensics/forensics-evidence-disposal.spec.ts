@@ -61,7 +61,7 @@ describe('private Forensics native disposal', () => {
   it('requires a persisted terminal receipt and sends its exact immutable version to specialized deletion', async () => {
     const h = setup(); const value = { ...grant('completed'), nativeCompletion: completion };
     await expect(h.service.dispose(input('delete', value))).resolves.toEqual({ action: 'removed' });
-    expect(h.storage.removeForensicsEvidence).toHaveBeenCalledWith(value, { ...value.storedObject, version: completion.version });
+    expect(h.storage.removeForensicsEvidence).toHaveBeenCalledWith(value, { ...value.storedObject, version: completion.version }, expect.any(Function));
     h.storage.removeForensicsEvidence.mockResolvedValue('missing');
     await expect(h.service.dispose(input('delete', { ...grant('aborted'), nativeAbort: abort }))).resolves.toEqual({ action: 'missing' });
     expect(h.send).toHaveBeenCalledTimes(2);
@@ -88,5 +88,13 @@ describe('private Forensics native disposal', () => {
     const h = setup(); await h.service.dispose(input('abort')); h.send.mockReturnValue(of({ allowed: false }));
     await expect(h.service.dispose(input('delete', { ...grant('completed'), nativeCompletion: completion }))).rejects.toThrow('Forensics purge authority denied');
     expect(h.send).toHaveBeenCalledTimes(2); expect(h.storage.removeForensicsEvidence).not.toHaveBeenCalled();
+  });
+  it('passes a fresh proof callback for the final irreversible SDK boundary after slow metadata/retention reads', async () => {
+    const h = setup(); const physicalDelete = jest.fn();
+    h.storage.removeForensicsEvidence.mockImplementation(async (_grant, _reference, authorizeBeforeDelete) => {
+      h.send.mockReturnValue(of({ allowed: false })); await authorizeBeforeDelete(); physicalDelete(); return 'removed';
+    });
+    await expect(h.service.dispose(input('delete', { ...grant('completed'), nativeCompletion: completion }))).rejects.toThrow('Forensics native disposal held');
+    expect(h.send).toHaveBeenCalledTimes(2); expect(physicalDelete).not.toHaveBeenCalled();
   });
 });
