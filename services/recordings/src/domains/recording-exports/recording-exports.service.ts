@@ -112,6 +112,7 @@ export class RecordingExportsDomainService {
       jobId: payload.jobId,
       claimToken: payload.claimToken,
       retryable: payload.retryable,
+      nativeWriteState: payload.nativeWriteState,
       code: payload.code,
       message: payload.message,
     });

@@ -57,5 +57,8 @@ test('existing export commands retain selected UTC interval and actual decoded f
   const parsed = parseApiGatewayCommandPayload('recordings.export.worker.complete', completion);
   assert.deepEqual(parsed.actualFrameBounds, completion.actualFrameBounds);
   assert.equal(parsed.durationMs, 1960);
+  const failed = parseApiGatewayCommandPayload('recordings.export.worker.fail', { ...completion, retryable: true, nativeWriteState: 'unknown' });
+  assert.equal(failed.nativeWriteState, 'unknown');
+  assert.throws(() => parseApiGatewayCommandPayload('recordings.export.worker.fail', { ...completion, retryable: true, nativeWriteState: 'assumed_drained' }));
   assert.throws(() => parseApiGatewayCommandPayload('recordings.export.request', { ...request, selectedInterval: { from: 0, to: 900001 } }));
 });

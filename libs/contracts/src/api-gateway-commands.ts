@@ -1103,6 +1103,7 @@ const payloadSchemas = {
       .optional(),
   }),
   [RECORDING_EXPORT_INTERNAL_COMMANDS.fail]: recordingExportWorkerJobSchema.extend({
+    nativeWriteState: z.enum(['not_started', 'confirmed', 'unknown']).optional(),
     retryable: z.boolean(),
     code: z.string().trim().min(1).max(200).optional(),
     message: z.string().trim().min(1).max(1000).optional(),
