@@ -1146,7 +1146,7 @@ describe('dashboard stats scope', () => {
         await runBatch([record('123-1', 'area-history'), record('123-2', 'area-history', '*')]);
         await tick();
         expect(f.send).toHaveBeenCalledTimes(1);
-        expect(f.send.mock.calls[0][0]).toEqual({ cmd: 'analytics.dashboard.areas.history' });
+        expect(f.send).toHaveBeenCalledWith({ cmd: 'analytics.dashboard.areas.history' }, expect.anything());
         f.replies[0].next(historyResult);
         await allowed.chain;
         expect(f.frames(allowed).filter((frame) => frame.kind === 'section.replace').map((frame) => frame.section)).toEqual(['area-history']);
