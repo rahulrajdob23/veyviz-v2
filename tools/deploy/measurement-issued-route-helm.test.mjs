@@ -24,6 +24,9 @@ function networkAllows(docs,source,target,port){
 }
 function validate(docs){
   const analytics=resource(docs,'Deployment','analytics-service'),lifecycle=resource(docs,'Deployment','redis-publisher-lifecycle-service');
+  // Coverage reads add Gateway ingress; preserve Analytics' installed egress contract.
+  assert.equal(docs.filter(doc=>doc.kind==='NetworkPolicy'&&selected(doc.spec.podSelector,analytics.spec.template.metadata.labels)&&
+    (doc.spec.policyTypes??['Ingress',...(doc.spec.egress?['Egress']:[])]).includes('Egress')).length,0,'Coverage observation must not isolate Analytics egress');
   const mounts=(deployment,keys)=>{const env=deployment.spec.template.spec.containers[0].env??[];
     for(const key of keys){const entries=env.filter(value=>value.name===`${key}_FILE`);assert.equal(entries.length,1,`${key} dedicated file mount missing or duplicated`);
       assert.equal(entries[0].value,`/run/secrets/veyviz/${key}`);}
