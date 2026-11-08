@@ -1,3 +1,4 @@
+import { RecordingExportSelectedIntervalSchema } from './recording-export-interval';
 import { z } from 'zod';
 import { AlertSearchTypeAliasesSchema, AlertSearchTypeAliasesHttpSchema } from './alert-search';
 
@@ -717,6 +718,7 @@ export type MobileV1AlertAcknowledgeInput = z.infer<typeof MobileV1AlertAcknowle
 
 export const MobileV1RecordingExportSchema = z
   .object({
+    selectedInterval: RecordingExportSelectedIntervalSchema.optional(),
     idempotencyKey: z.string().trim().min(8).max(200),
   })
   .strict();

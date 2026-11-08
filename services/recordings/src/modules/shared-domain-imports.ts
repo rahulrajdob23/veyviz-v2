@@ -1,3 +1,4 @@
+import { RecordingUploadGrantEntity, RecordingUploadGrantSchema } from '../uploads/recording-upload-grant.model';
 import { HistoricalSourceEntity, HistoricalSourceSchema } from '../historical/historical-source.model';
 import { HistoricalSessionEntity, HistoricalSessionSchema } from '../historical/historical-session.model';
 import { RecordingDeletionIntentEntity, RecordingDeletionIntentSchema } from '../models/recording-deletion-intent.model';
@@ -13,6 +14,7 @@ import {
 } from '../models/recording-export-job.model';
 
 const MODEL_DEFINITIONS = [
+  { name: RecordingUploadGrantEntity.name, schema: RecordingUploadGrantSchema },
   { name: HistoricalSourceEntity.name, schema: HistoricalSourceSchema },
   { name: HistoricalSessionEntity.name, schema: HistoricalSessionSchema },
   { name: RecordingDeletionIntentEntity.name, schema: RecordingDeletionIntentSchema },

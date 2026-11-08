@@ -32,7 +32,8 @@ test('purge owner admission is platform scoped and binds the exact target and ow
   const command = 'tenancy.tenant.purge_authorize_owner';
   const payload = { tenantId: 'platform', targetTenantId: 'tenant-a', purgeId: 'purge:1', owner: 'recordings', internalToken: 'internal' };
   assert.deepEqual(parseApiGatewayCommandPayload(command, payload), payload);
-  for (const patch of [{ tenantId: 'tenant-a' }, { targetTenantId: 'tenant-a-' }, { owner: 'alerts' }, { purgeId: 'bad/id' }, { principalId: 'forged' }]) {
+  assert.equal(parseApiGatewayCommandPayload(command, { ...payload, owner: 'alerts' }).owner, 'alerts');
+  for (const patch of [{ tenantId: 'tenant-a' }, { targetTenantId: 'tenant-a-' }, { owner: 'unrelated' }, { purgeId: 'bad/id' }, { principalId: 'forged' }]) {
     assert.throws(() => parseApiGatewayCommandPayload(command, { ...payload, ...patch }));
   }
 });
@@ -44,4 +45,17 @@ test('recording writes require fresh platform-scoped tenant lifecycle authority'
   for (const patch of [{ tenantId: 'tenant-a' }, { targetTenantId: 'tenant-a-' }, { lifecycleState: 'ACTIVE' }, { principalId: 'forged' }]) {
     assert.throws(() => parseApiGatewayCommandPayload(command, { ...payload, ...patch }));
   }
+});
+
+test('existing export commands retain selected UTC interval and actual decoded frame evidence', () => {
+  const actor = { tenantId: 'tenant', internalToken: 'internal', principalId: 'viewer', allowedCameraIds: ['camera'] };
+  const selectedInterval = { from: 1000, to: 3000 };
+  const request = parseApiGatewayCommandPayload('recordings.export.request', { ...actor, recordingId: 'recording', idempotencyKey: 'request-key', selectedInterval });
+  assert.deepEqual(request.selectedInterval, selectedInterval);
+  const completion = { tenantId: 'tenant', internalToken: 'internal', workerId: 'worker', jobId: 'job', claimToken: 'claim',
+    sizeBytes: 42, checksumSha256: 'a'.repeat(64), actualFrameBounds: { from: 1020, to: 2980 }, durationMs: 1960 };
+  const parsed = parseApiGatewayCommandPayload('recordings.export.worker.complete', completion);
+  assert.deepEqual(parsed.actualFrameBounds, completion.actualFrameBounds);
+  assert.equal(parsed.durationMs, 1960);
+  assert.throws(() => parseApiGatewayCommandPayload('recordings.export.request', { ...request, selectedInterval: { from: 0, to: 900001 } }));
 });

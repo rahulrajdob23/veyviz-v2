@@ -499,6 +499,7 @@ export class MobileExperienceService {
         tenantId: request.tenantId,
         principalId: request.principal.sub,
         recordingId: request.recordingId,
+        selectedInterval: request.selectedInterval,
         idempotencyKey: request.idempotencyKey,
         allowedCameraIds: request.principal.allowedCameraIds,
       }),

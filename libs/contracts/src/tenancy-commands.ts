@@ -153,7 +153,7 @@ export interface TenancyPurgeOwnerAuthorizationRequest {
   tenantId: 'platform';
   targetTenantId: string;
   purgeId: string;
-  owner: 'recordings';
+  owner: 'recordings' | 'alerts';
   internalToken: string;
 }
 export interface TenancyPurgeOwnerAuthorizationResponse {
@@ -1212,6 +1212,9 @@ export const TENANT_PURGE_SURVIVORS = ['policy-audit', 'tenancy'] as const;
  * delegate fails. Do not hand-maintain this list against memory — the gate reads the authority file.
  */
 export const TENANT_PURGE_COMMANDS = [
+  // Drain recording readers/exports while their source mappings and device certificates
+  // can still authenticate physical closure. Certificate deletion must follow this owner.
+  'recordings.tenant.purge',
   'alerts.tenant.purge',
   'analytics.tenant.purge',
   'device-identity.tenant.purge',
@@ -1221,7 +1224,6 @@ export const TENANT_PURGE_COMMANDS = [
   'lpr.tenant.purge',
   'mobile-experience.tenant.purge',
   'operations-ledger.tenant.purge',
-  'recordings.tenant.purge',
   'reports.tenant.purge',
   'topology.tenant.purge',
   'watchlist.tenant.purge',
@@ -1320,7 +1322,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'visits',
     'alertTriageTransitions',
   ],
-  'recordings.tenant.purge': ['recordings', 'recording_deletion_intents', 'recording_retention_policies', 'recording_historical_sessions', 'recording_historical_sources', 'recording_export_jobs', 'recording_site_write_barriers'],
+  'recordings.tenant.purge': ['recordings', 'recording_deletion_intents', 'recording_retention_policies', 'recording_historical_sessions', 'recording_historical_sources', 'recording_export_jobs', 'recording_site_write_barriers', 'recording_upload_grants'],
   'reports.tenant.purge': ['reportSettings', 'reports', 'reportRuns'],
   // THE LAST THREE ARE `runtime-config`'s, NOT TOPOLOGY'S, and they are here because that authority
   // declares `tenantPurgeDelegatedTo: 'topology'` — see the header on `TENANT_PURGE_COMMANDS`. The

@@ -1,3 +1,4 @@
+import type { RecordingExportSelectedInterval } from '@veyviz/contracts/dist/recording-export-interval';
 import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import {
@@ -429,6 +430,7 @@ export class MobileExperienceClient implements OnModuleDestroy {
     user?: RequestUser,
     sourceIp?: string,
     requestId?: string,
+    selectedInterval?: RecordingExportSelectedInterval,
   ) {
     return this.sendWithScope(
       MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRequest,
@@ -437,7 +439,7 @@ export class MobileExperienceClient implements OnModuleDestroy {
       user,
       sourceIp,
       requestId,
-      { recordingId, idempotencyKey },
+      { recordingId, idempotencyKey, selectedInterval },
     );
   }
 

@@ -45,6 +45,8 @@ describe('ApiDomainModule route wiring', () => {
     for (const groups of [['core'], ['core', 'recordings']] as const) {
       const bundle = buildRouteBundle([...groups]);
       expect(bundle.controllers.filter(controller => controller.name === 'HistoricalSessionsController')).toHaveLength(1);
+      expect(bundle.controllers.filter(controller => controller.name === 'RecordingExportsController')).toHaveLength(1);
+      expect(bundle.providers.filter(provider => provider.name === 'MobileRecordingExportProxyService')).toHaveLength(1);
       expect(bundle.providers.filter(provider => provider.name === 'HistoricalSessionsService')).toHaveLength(1);
       expect(bundle.providers.filter(provider => provider.name === 'RtspAuthService')).toHaveLength(1);
       const aliases = buildHistoricalGrantIssuerProviders(groups);

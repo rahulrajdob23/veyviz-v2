@@ -1927,6 +1927,9 @@ metadata:
 apiVersion: v1
 data:
   CONFIG_PROFILE: live-video
+  API_GATEWAY_BASE: {{ printf "https://%s" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay")) | quote }}
+  RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default "veyviz-hub" | quote }}
+  NODE_EXTRA_CA_CERTS: /run/gateway-authority-ca/node-extra-ca-bundle.crt
   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "public-https-browser-origins-overlay") | quote }}
   ICE_STUNS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "stun-uris-overlay") | quote }}
   ICE_TURNS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "turn-uris-overlay") | quote }}
@@ -10219,6 +10222,7 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        checksum.veyviz.com/historical-authority: {{ printf "%s\n%s\n" (.Values.streamTicket.issuer | default "veyviz-hub") (include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay")) | sha256sum | quote }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-signaling-config: sha256:27a7c4b581841e37fc009353af1633ceba983bc667b40e1127f3e7378b50f6ac
@@ -10289,6 +10293,9 @@ spec:
                 - ALL
             readOnlyRootFilesystem: true
           volumeMounts:
+            - mountPath: /run/gateway-authority-ca
+              name: gateway-authority-ca
+              readOnly: true
             - mountPath: /tmp
               name: tmp
             - mountPath: /run/secrets/veyviz/live-video
@@ -10304,6 +10311,12 @@ spec:
           type: RuntimeDefault
       serviceAccountName: signaling
       volumes:
+        - name: gateway-authority-ca
+          secret:
+            secretName: '{{ .Values.internalHttpPki.secretName }}'
+            items:
+              - key: node-extra-ca-bundle.crt
+                path: node-extra-ca-bundle.crt
         - emptyDir: {}
           name: tmp
         - csi:

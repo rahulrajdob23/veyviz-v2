@@ -24,6 +24,16 @@ for (const profile of ['default', 'cost-cell']) {
     assert.equal(config.ALERTS_SERVICE_TLS_ENABLED, named('ConfigMap', 'alerts-service-config').data.ALERTS_SERVICE_TLS_ENABLED);
     for (const owner of ['IAM', 'DEVICE_IDENTITY', 'TENANCY', 'TOPOLOGY']) assert.equal(config[`${owner}_SERVICE_TLS_ENABLED`], 'true');
     assert.equal(config.RTSP_PUBLISH_JWT_ISSUER, core.RTSP_PUBLISH_JWT_ISSUER);
+    const signaling = named('ConfigMap', 'signaling-config').data;
+    assert.equal(signaling.RTSP_PUBLISH_JWT_ISSUER, core.RTSP_PUBLISH_JWT_ISSUER);
+    assert.equal(new URL(signaling.API_GATEWAY_BASE).protocol, 'https:');
+    assert.equal(new URL(signaling.API_GATEWAY_BASE).host, 'staging.veyviz.com');
+    assert.equal(signaling.NODE_EXTRA_CA_CERTS, '/run/gateway-authority-ca/node-extra-ca-bundle.crt');
+    const signalingPod = named('Deployment', 'signaling').spec.template.spec;
+    assert.deepEqual(signalingPod.volumes.find(volume => volume.name === 'gateway-authority-ca').secret.items,
+      [{ key: 'node-extra-ca-bundle.crt', path: 'node-extra-ca-bundle.crt' }]);
+    assert.equal(signalingPod.containers[0].env.find(entry => entry.name === 'TURN_STATIC_AUTH_SECRET_FILE').value,
+      '/run/secrets/veyviz/live-video/TURN_STATIC_AUTH_SECRET');
     assert.match(named('ConfigMap', 'stream-ticket-verification').data.publicKeyPem, /^-----BEGIN PUBLIC KEY-----/);
     assert.equal(config.RECORDING_RETENTION_WORKER_ENABLED, 'false');
     assert.deepEqual(JSON.parse(config.RECORDINGS_STORAGE_BINDINGS_JSON), []);

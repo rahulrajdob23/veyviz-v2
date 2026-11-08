@@ -1,3 +1,4 @@
+import { RecordingExportsController } from './api/recordings/recording-exports.controller';
 import { HistoricalDeviceSessionsController } from './api/recordings/historical/historical-device-sessions.controller';
 import { HistoricalDeviceSessionsService } from './api/recordings/historical/historical-device-sessions.service';
 import { GatewayRecordingCatalogController } from './api/recordings/catalog/recording-catalog.controller';
@@ -180,6 +181,7 @@ const CORE_BUNDLE: RouteBundle = {
     AiSessionInternalController,
     InternalMediaProofController,
     RtspAuthInternalController,
+    RecordingExportsController,
     MobileReadController,
     HistoricalSessionsController,
     MobileMediaController,
@@ -321,8 +323,8 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
 };
 
 const RECORDINGS_BUNDLE: RouteBundle = {
-  controllers: [RecordingsController, GatewayRecordingCatalogController, HistoricalSessionsController, HistoricalDeviceSessionsController, MediaController],
-  providers: [RecordingsService, GatewayRecordingCatalogService, HistoricalSessionsService, HistoricalDeviceSessionsService, MediaService, StorageService, RtspAuthService],
+  controllers: [RecordingsController, RecordingExportsController, GatewayRecordingCatalogController, HistoricalSessionsController, HistoricalDeviceSessionsController, MediaController],
+  providers: [RecordingsService, MobileRecordingExportProxyService, GatewayRecordingCatalogService, HistoricalSessionsService, HistoricalDeviceSessionsService, MediaService, StorageService, RtspAuthService],
 };
 
 const WATCHLIST_BUNDLE: RouteBundle = {

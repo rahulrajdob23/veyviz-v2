@@ -522,6 +522,7 @@ export class MobileReadController {
         req.user,
         requestIp(req),
         req.id,
+        input.selectedInterval,
       ),
       req,
     );

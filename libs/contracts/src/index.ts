@@ -49,3 +49,5 @@ export * from './recording-deletion';
 export * from './recording-retention';
 export * from './recording-catalog';
 export * from './recording-historical-session';
+export * from './recording-upload-grant';
+export * from './recording-export-interval';

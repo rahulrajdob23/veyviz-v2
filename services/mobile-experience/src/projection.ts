@@ -1,3 +1,4 @@
+import { RecordingExportSelectedIntervalSchema, RecordingExportIntervalResultSchema } from '@veyviz/contracts/dist/recording-export-interval';
 import { isTestReplay } from '@veyviz/shared/dist/domain/operator-presentation';
 import { RpcException } from '@nestjs/microservices';
 import {
@@ -183,8 +184,27 @@ export function projectExportJob(value: unknown, tenantId: string) {
   const parsed = ownerObjectResponseSchema.parse(value);
   const row = asRecord(responseData(parsed)) ?? asRecord(parsed) ?? {};
   assertOwnerTenant([row], tenantId);
+  const selected = RecordingExportSelectedIntervalSchema.safeParse(row.selectedInterval);
+  const rawOutput = asRecord(row.output);
+  const selectedResult = selected.success && rawOutput
+    ? RecordingExportIntervalResultSchema.safeParse({ selectedInterval: selected.data, actualFrameBounds: rawOutput.actualFrameBounds,
+        durationMs: rawOutput.durationMs, precision: 'decoded_frame_timestamps' })
+    : undefined;
+  const outputSize = rawOutput && numberField(rawOutput, 'sizeBytes');
+  const checksumSha256 = rawOutput && typeof rawOutput.checksumSha256 === 'string' && /^[a-f0-9]{64}$/i.test(rawOutput.checksumSha256) ? rawOutput.checksumSha256 : undefined;
+  const output = rawOutput && stringField(row, 'status') === 'completed' && !row.cleanupDisposition &&
+    (row.selectedInterval === undefined || selected.success) && rawOutput.contentType === 'video/mp4' &&
+    Number.isSafeInteger(outputSize) && outputSize! > 0 && (!selected.success || selectedResult?.success && checksumSha256 !== undefined)
+    ? { contentType: 'video/mp4', sizeBytes: outputSize!,
+        checksumSha256,
+        ...(selectedResult?.success ? { actualFrameBounds: selectedResult.data.actualFrameBounds, durationMs: selectedResult.data.durationMs,
+          precision: selectedResult.data.precision } : {}), createdAt: stringField(rawOutput, 'createdAt') }
+    : undefined;
   return {
     id: stringField(row, 'id'),
+    cameraId: stringField(row, 'cameraId'),
+    ...(selected.success ? { selectedInterval: selected.data } : {}),
+    ...(output ? { output } : {}),
     recordingId: stringField(row, 'recordingId'),
     status: stringField(row, 'status'),
     attemptCount: numberField(row, 'attemptCount'),
@@ -193,7 +213,7 @@ export function projectExportJob(value: unknown, tenantId: string) {
     updatedAt: stringField(row, 'updatedAt'),
     completedAt: stringField(row, 'completedAt'),
     expiresAt: stringField(row, 'expiresAt'),
-    downloadReady: stringField(row, 'status') === 'completed',
+    downloadReady: stringField(row, 'status') === 'completed' && output !== undefined,
   };
 }
 

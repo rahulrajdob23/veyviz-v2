@@ -1,3 +1,4 @@
+import { RecordingExportSelectedIntervalSchema, RecordingExportFrameBoundsSchema } from './recording-export-interval';
 import { HistoricalSessionInternalSchemas } from './recording-historical-session';
 import { RecordingRetentionCommandSchemas } from './recording-retention';
 import { RECORDING_CATALOG_COMMANDS, CatalogRequestSchema, CatalogEventsRequestSchema, CatalogReadRequestSchema, CatalogCoverageRequestSchema, CatalogSourceRequestSchema, CatalogAlertReadRequestSchema, CatalogAlertEventsRequestSchema } from './recording-catalog';
@@ -570,6 +571,7 @@ const recordingExportPrincipalSchema = scopedEnvelopeSchema.extend({
 const recordingExportRequestSchema = recordingExportPrincipalSchema.extend({
   recordingId: z.string().trim().min(1).max(512),
   idempotencyKey: z.string().trim().min(1).max(512),
+  selectedInterval: RecordingExportSelectedIntervalSchema.optional(),
 });
 
 const recordingExportReadSchema = recordingExportPrincipalSchema.extend({
@@ -948,7 +950,7 @@ const payloadSchemas = {
   }).strict(),
   ['tenancy.tenant.purge_authorize_owner']: z.object({
     tenantId: z.literal('platform'), targetTenantId: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
-    purgeId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/), owner: z.literal('recordings'),
+    purgeId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/), owner: z.enum(['recordings', 'alerts']),
     internalToken: z.string().min(1).max(8192),
   }).strict(),
 
@@ -1092,6 +1094,8 @@ const payloadSchemas = {
   [RECORDING_EXPORT_INTERNAL_COMMANDS.renew]: recordingExportWorkerJobSchema,
   [RECORDING_EXPORT_INTERNAL_COMMANDS.complete]: recordingExportWorkerJobSchema.extend({
     sizeBytes: z.number().int().positive(),
+    actualFrameBounds: RecordingExportFrameBoundsSchema.optional(),
+    durationMs: z.number().positive().max(900_100).optional(),
     checksumSha256: z
       .string()
       .trim()
@@ -1123,6 +1127,7 @@ const payloadSchemas = {
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingDetail]: mobileExperienceObjectSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRequest]: mobileExperienceBaseSchema.extend({
     recordingId: nonEmptyStringSchema,
+    selectedInterval: RecordingExportSelectedIntervalSchema.optional(),
     idempotencyKey: z.string().trim().min(8).max(512),
   }),
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRead]: mobileExperienceObjectSchema,

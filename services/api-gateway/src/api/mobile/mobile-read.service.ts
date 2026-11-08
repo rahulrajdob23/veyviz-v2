@@ -1,3 +1,4 @@
+import type { RecordingExportSelectedInterval } from '@veyviz/contracts/dist/recording-export-interval';
 import { Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import type {
   MobileV1ListQuery,
@@ -210,6 +211,7 @@ export class MobileReadService {
     user?: RequestUser,
     sourceIp?: string,
     requestId?: string,
+    selectedInterval?: RecordingExportSelectedInterval,
   ) {
     return this.experience.requestRecordingExport(
       tenantId,
@@ -218,6 +220,7 @@ export class MobileReadService {
       user,
       sourceIp,
       requestId,
+      selectedInterval,
     );
   }
 

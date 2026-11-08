@@ -179,3 +179,25 @@ describe('RecordingExportsDomainService', () => {
     expect(exports.openDownload).not.toHaveBeenCalled();
   });
 });
+
+describe('selected export interval owner projection', () => {
+  it('retains requested UTC interval and actual completed frame evidence', async () => {
+    const tokenBefore = process.env.INTERNAL_SERVICE_TOKEN;
+    process.env.INTERNAL_SERVICE_TOKEN = 'interval-test-token';
+    try {
+      const jobs = { request: jest.fn().mockResolvedValue({}), complete: jest.fn().mockResolvedValue({}) };
+      const service = new RecordingExportsDomainService(jobs as never);
+      const selectedInterval = { from: 1000, to: 3000 };
+      await service.request({ tenantId: 'tenant-a', internalToken: 'interval-test-token', principalId: 'viewer', recordingId: 'recording',
+        idempotencyKey: 'request-key', allowedCameraIds: ['camera'], selectedInterval });
+      expect(jobs.request).toHaveBeenCalledWith(expect.objectContaining({ selectedInterval }));
+      const actualFrameBounds = { from: 1020, to: 2980 };
+      await service.complete({ tenantId: 'tenant-a', internalToken: 'interval-test-token', workerId: 'worker', jobId: 'job', claimToken: 'claim',
+        sizeBytes: 42, checksumSha256: 'a'.repeat(64), actualFrameBounds, durationMs: 1960 });
+      expect(jobs.complete).toHaveBeenCalledWith(expect.objectContaining({ actualFrameBounds, durationMs: 1960 }));
+    } finally {
+      if (tokenBefore === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+      else process.env.INTERNAL_SERVICE_TOKEN = tokenBefore;
+    }
+  });
+});

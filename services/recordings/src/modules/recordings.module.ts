@@ -1,3 +1,4 @@
+import { RecordingUploadGrantService } from '../uploads/recording-upload-grant.service';
 import { RecordingContentInternalHttpController } from '../domains/recordings/recording-content-internal-http.controller';
 import { EnrolledHistoricalSourceAdapter } from '../historical/enrolled-historical-source.adapter';
 import { RecordingCatalogService } from '../catalog/recording-catalog.service';
@@ -48,6 +49,7 @@ import {
     RecordingExportInternalHttpController,
   ],
   providers: [
+    RecordingUploadGrantService,
     EnrolledHistoricalSourceAdapter,
     { provide: HISTORICAL_SOURCE_AUTHORITY, useExisting: EnrolledHistoricalSourceAdapter },
     { provide: HISTORICAL_READER_CONTROL, useExisting: EnrolledHistoricalSourceAdapter },
