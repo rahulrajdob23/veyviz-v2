@@ -274,7 +274,8 @@ export class RecordingUploadGrantService {
     const rows = await this.grants.find({ tenantId }).sort({ id: 1 }).limit(100).lean().exec();
     const deadline = Date.now() + 5_000;
     let deleted = 0;
-    for (let row of rows) {
+    for (const persisted of rows) {
+      let row: RecordingUploadGrantEntity = persisted;
       if (Date.now() >= deadline) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN');
       if (row.expiresAt.getTime() > Date.now()) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_CAPABILITY_PENDING');
       if (row.status === 'consumed' && !hasSettledRecordingNativeWrite(row)) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN');
