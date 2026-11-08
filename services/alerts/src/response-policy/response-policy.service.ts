@@ -8,7 +8,7 @@ import {
   ResponsePolicyV1, ResponsePolicyV1Schema, VerifiedInput, locationKey, policyHash, ref, policyWithdrawalCutoff,
 } from './response-policy.contract';
 import { durationSelectors, evaluateResponsePolicy, visibleCase } from './response-policy-evaluator';
-import {ResponsePolicyV2Schema,type ResponseConditionNodeV2,type ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import {ResponsePolicySchema,ResponsePolicyV2Schema,type ResponseConditionNodeV2,type ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import {ResponsePolicyV2EvidenceOwner,type ResponsePolicyV2EvidenceCut,type ResponsePolicyV2EvidenceRequest} from './response-policy-v2-evidence.owner';
 import {validateV2CaseProgress} from './response-policy.store';
 
@@ -116,35 +116,44 @@ export class ResponsePolicyService {
   }
 
   async savePolicy(raw: unknown, expectedRevision: number, actorRef: string, commandId: string) {
-    const policy = ResponsePolicyV1Schema.parse(raw);
+    const policy = ResponsePolicySchema.parse(raw);
     this.scope(policy.tenantId,policy.policyId);
     ref.parse(actorRef); ref.parse(commandId);
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || policy.revision !== expectedRevision + 1)
       throw new Error('response_policy_revision_conflict');
     return this.store.transaction(policy.tenantId, policy.policyId, async tx => {
-      if (!await this.authority.authorizePolicy(tx, actorRef, policy)) throw new Error('response_policy_denied');
+      if (!await this.authorizeConfiguredPolicy(tx,actorRef,policy)) throw new Error('response_policy_denied');
       const head = await tx.get<Head>('head', 'head');
-      let current: ResponsePolicyV1 | null = null;
+      let current: ResponsePolicyV1 | ResponsePolicyV2 | null = null;
       if (head) {
         const existing = await tx.get<unknown>('revision', String(head.revision));
-        current = existing == null ? null : ResponsePolicyV1Schema.parse(existing);
-        if (!current || !await this.authority.authorizePolicy(tx, actorRef, current))
+        current = existing == null ? null : ResponsePolicySchema.parse(existing);
+        if (!current||current.tenantId!==policy.tenantId||current.policyId!==policy.policyId||current.revision!==head.revision||!await this.authorizeConfiguredPolicy(tx,actorRef,current))
           throw new Error('response_policy_denied');
+        if(current.schemaVersion!==policy.schemaVersion)throw new Error('response_policy_version_migration_required');
       }
       const digest = policyHash([policy, expectedRevision, actorRef]);
       const previous = await tx.get<{ hash: string; revision: number }>('command', commandId);
       if (previous) { if (previous.hash !== digest) throw new Error('response_policy_command_conflict'); return previous; }
       if ((head?.revision ?? 0) !== expectedRevision) throw new Error('response_policy_revision_conflict');
-      if(policy.state==='published'&&policy.followUp&&(!this.authority.validateFollowUpPublication||
-        !await this.authority.validateFollowUpPublication(tx,actorRef,policy)))throw new Error('response_policy_follow_up_execution_unavailable');
-      if (policy.followUp && policyHash(policy.followUp) !== policyHash(current?.followUp ?? null) &&
-        (!this.authority.validateFollowUpChange || !await this.authority.validateFollowUpChange(tx, actorRef, policy)))
-        throw new Error('response_policy_follow_up_unavailable');
+      if(policy.schemaVersion==='responsePolicyV1'){
+        if(policy.state==='published'&&policy.followUp&&(!this.authority.validateFollowUpPublication||
+          !await this.authority.validateFollowUpPublication(tx,actorRef,policy)))throw new Error('response_policy_follow_up_execution_unavailable');
+        if(policy.followUp&&policyHash(policy.followUp)!==policyHash(current?.followUp??null)&&(!this.authority.validateFollowUpChange||
+          !await this.authority.validateFollowUpChange(tx,actorRef,policy)))throw new Error('response_policy_follow_up_unavailable');
+      }else{
+        if(policy.state==='published'&&policy.followUp&&(!this.authority.validateFollowUpPublicationV2||
+          !await this.authority.validateFollowUpPublicationV2(tx,actorRef,policy)))throw new Error('response_policy_follow_up_execution_unavailable');
+        if(policy.followUp&&policyHash(policy.followUp)!==policyHash(current?.followUp??null)&&(!this.authority.validateFollowUpChangeV2||
+          !await this.authority.validateFollowUpChangeV2(tx,actorRef,policy)))throw new Error('response_policy_follow_up_unavailable');
+      }
       if(policy.state==='published'&&policy.notifications?.mode!=='disabled'&&policy.notifications?.occasions.includes('resolution')&&!isResolutionExecutionCapability(this.resolutionCapability))
         throw new Error('response_policy_resolution_execution_unavailable');
-      if (policy.state === 'published' && (!this.authority.validatePublication ||
-        !await this.authority.validatePublication(tx, actorRef, policy)))
-        throw new Error('response_policy_unavailable');
+      if(policy.state==='published'){
+        const permitted=policy.schemaVersion==='responsePolicyV1'?await this.authority.validatePublication?.(tx,actorRef,policy):
+          await this.authority.validatePublicationV2?.(tx,actorRef,policy);
+        if(permitted!==true)throw new Error('response_policy_unavailable');
+      }
       await tx.append('revision', String(policy.revision), policy);
       await tx.put('head', 'head', { revision: policy.revision,
         publishedRevision: policy.state === 'published' ? policy.revision : head?.publishedRevision,
@@ -159,9 +168,10 @@ export class ResponsePolicyService {
   async withdraw(tenantId: string, policyId: string, actorRef: string, expectedRevision: number) {
     this.scope(tenantId, policyId);
     return this.store.transaction(tenantId, policyId, async tx => {
-      const policy = await this.policy(tx);
-      if (!policy || !await this.authority.authorizePolicy(tx, actorRef, policy)) throw new Error('response_policy_denied');
       const head = await tx.get<Head>('head', 'head');
+      const raw=head?.enabled&&head.publishedRevision!==undefined&&head.publishedRevision>policyWithdrawalCutoff(head)?await tx.get<unknown>('revision',String(head.publishedRevision)):null;
+      const policy=raw?ResponsePolicySchema.parse(raw):null;
+      if (!policy||policy.tenantId!==tenantId||policy.policyId!==policyId||policy.revision!==head?.publishedRevision||policy.state!=='published'||!await this.authorizeConfiguredPolicy(tx,actorRef,policy)) throw new Error('response_policy_denied');
       if (head?.revision !== expectedRevision) throw new Error('response_policy_revision_conflict');
       await tx.put('head', 'head', { ...head, enabled: false,
         withdrawnThroughRevision: Math.max(policyWithdrawalCutoff(head), head.revision),
@@ -463,7 +473,15 @@ export class ResponsePolicyService {
   }
 
   async preview(raw: unknown, facts: unknown[], now: number) {
-    const policy = ResponsePolicyV1Schema.parse(raw);
+    const policy = ResponsePolicySchema.parse(raw);
+    if(policy.schemaVersion==='responsePolicyV2'){
+      if(facts.length)throw new Error('response_policy_v2_preview_facts_unavailable');
+      const state=this.newCase(policy,'preview',now),sourceRevisions=Object.fromEntries(policy.selectors.filter(selector=>selector.sourceRevision!==undefined).map(selector=>[selector.id,selector.sourceRevision!]));
+      const result=evaluateResponsePolicy(policy,state,now,{tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,policyHash:policyHash(policy),
+        locationHash:locationKey(policy.location),sourceRevisions,facts:[],completeness:[],orderProofs:[],retainedFactHashes:new Set()});
+      if(result.decisions.length)throw new Error('response_policy_v2_preview_evidence_unavailable');
+      return {...result,decisions:[],hypothetical:true as const,externalEffects:0,recipientCounts:{state:'unavailable',reason:'I4_readonly_resolver_not_installed'}};
+    }
     if (facts.length > policy.maxSources) throw new Error('preview_source_limit');
     const accepted = facts.map(value => PolicyFactSchema.parse(value));
     const state = this.newCase(policy, accepted[0]?.id ?? 'preview', now);
@@ -491,12 +509,12 @@ export class ResponsePolicyService {
       const head = await tx.get<Head>('head', 'head');
       const raw = head && await tx.get<unknown>('revision', String(revision ?? head.revision));
       if (!raw) throw new Error('response_policy_denied');
-      const policy = ResponsePolicyV1Schema.parse(raw);
-      if (!await this.authority.authorizePolicy(tx, actorRef, policy)) throw new Error('response_policy_denied');
+      const policy = ResponsePolicySchema.parse(raw);
+      if (policy.tenantId!==tenantId||policy.policyId!==policyId||policy.revision!==(revision??head?.revision)||!await this.authorizeConfiguredPolicy(tx,actorRef,policy)) throw new Error('response_policy_denied');
       if (head && revision !== undefined && revision !== head.revision) {
         const latest = await tx.get<unknown>('revision', String(head.revision));
-        const current = latest == null ? null : ResponsePolicyV1Schema.parse(latest);
-        if (!current || !await this.authority.authorizePolicy(tx, actorRef, current))
+        const current = latest == null ? null : ResponsePolicySchema.parse(latest);
+        if (!current||current.tenantId!==tenantId||current.policyId!==policyId||current.revision!==head.revision||!await this.authorizeConfiguredPolicy(tx,actorRef,current))
           throw new Error('response_policy_denied');
       }
       return policy;
@@ -505,15 +523,15 @@ export class ResponsePolicyService {
 
   async previewForActor(actorRef: string, raw: unknown, facts: unknown[], now: number) {
     ref.parse(actorRef);
-    const policy = ResponsePolicyV1Schema.parse(raw);
+    const policy = ResponsePolicySchema.parse(raw);
     this.scope(policy.tenantId, policy.policyId);
     return this.store.transaction(policy.tenantId, policy.policyId, async tx => {
-      if (!await this.authority.authorizePolicy(tx, actorRef, policy)) throw new Error('response_policy_denied');
+      if (!await this.authorizeConfiguredPolicy(tx,actorRef,policy)) throw new Error('response_policy_denied');
       const head = await tx.get<Head>('head', 'head');
       if (head) {
         const existing = await tx.get<unknown>('revision', String(head.revision));
-        const current = existing == null ? null : ResponsePolicyV1Schema.parse(existing);
-        if (!current || !await this.authority.authorizePolicy(tx, actorRef, current))
+        const current = existing == null ? null : ResponsePolicySchema.parse(existing);
+        if (!current||current.tenantId!==policy.tenantId||current.policyId!==policy.policyId||current.revision!==head.revision||!await this.authorizeConfiguredPolicy(tx,actorRef,current))
           throw new Error('response_policy_denied');
       }
       return this.preview(policy, facts, now);
@@ -527,6 +545,7 @@ export class ResponsePolicyService {
     if (selected === undefined || selected <= policyWithdrawalCutoff(head)) return null;
     const value = await tx.get<unknown>('revision', String(selected));
     if (!value) return null;
+    if(typeof value==='object'&&value!==null&&Reflect.get(value,'schemaVersion')==='responsePolicyV2')return null;
     const policy = ResponsePolicyV1Schema.parse(value);
     return policy.state === 'published' ? policy : null;
   }
@@ -732,7 +751,7 @@ export class ResponsePolicyService {
     const { payloadHash, ...fields } = value;
     if (policyHash(fields) !== payloadHash) throw new Error('committed_source_digest_mismatch');
   }
-  private newCase(policy: ResponsePolicyV1, anchor: string, now: number): CaseState {
+  private newCase(policy: ResponsePolicyV1|ResponsePolicyV2, anchor: string, now: number): CaseState {
     return { id: `response-case:${policyHash([policy.tenantId, policy.policyId, locationKey(policy.location), anchor])}`,
       tenantId: policy.tenantId, policyId: policy.policyId, revision: policy.revision,
       locationKey: locationKey(policy.location), openedAt: now, updatedAt: now, status: 'active', version: 0,
@@ -779,6 +798,10 @@ export class ResponsePolicyService {
   private scope(tenantId: string, policyId: string) {
     ref.parse(tenantId); ref.parse(policyId);
     if(['d4-source:','i4-occurrence:','i4-tenant:','i3-ledger-deadline:'].some(prefix=>policyId.startsWith(prefix)))throw new Error('response_policy_reserved_identifier');
+  }
+  private async authorizeConfiguredPolicy(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV1|ResponsePolicyV2){
+    return policy.schemaVersion==='responsePolicyV1'?this.authority.authorizePolicy(tx,actorRef,policy):
+      await this.authority.authorizePolicyV2?.(tx,actorRef,policy)===true;
   }
   private async ownerRead<T>(read: () => Promise<T>, freshnessMs: number): Promise<T | null> {
     let timer: ReturnType<typeof setTimeout> | undefined;

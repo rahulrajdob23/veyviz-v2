@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type { RuleCheckpointV1, RuleMilestoneV1 } from '@veyviz/contracts/dist/rule-milestone-v1';
 import type { ClientSession } from 'mongoose';
 import type {ResponseV2Progress} from './response-policy-evaluator';
+import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 
 import { ResponsePolicyV1Schema, ref, location, type ResponsePolicyV1, type Location } from '@veyviz/contracts/dist/response-policy-v1';
 export { ResponsePolicyV1Schema, ref, location };
@@ -146,6 +147,10 @@ export interface PolicyAuthority {
   validateFollowUpPublication?(tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1): Promise<boolean>;
   validateFollowUpChange?(tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1): Promise<boolean>;
   validatePublication?(tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1): Promise<boolean>;
+  authorizePolicyV2?(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2):Promise<boolean>;
+  validatePublicationV2?(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2):Promise<boolean>;
+  validateFollowUpChangeV2?(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2):Promise<boolean>;
+  validateFollowUpPublicationV2?(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2):Promise<boolean>;
 }
 export interface CoverageOwner {
   current(input: { policy: ResponsePolicyV1; fact: PolicyFact; now: number }): Promise<unknown>;
