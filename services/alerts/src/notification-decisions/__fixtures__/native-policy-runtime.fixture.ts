@@ -121,11 +121,11 @@ export class NativePolicyRuntimeWriterFixture {
     const original=decision?.originalEffects?.effects.find((value:any)=>value.operation==='open');
     return {receipt,milestone,open:RuleEpisodeOpenSchema.parse(original?.legacyPayload)};
   }
-  async closeEpisode(offset:number,registryId=this.fence.registryId){
+  async closeEpisode(offset:number,registryId=this.fence.registryId,ruleId='native-rule'){
     await this.fresh(offset,0,registryId);
     const clearMs=this.projections.get(registryId)!.rules[0].episodePolicy.clearDurationSeconds*1000;
     if(clearMs>0)await this.fresh(offset+clearMs+1,0,registryId);
-    const row=await this.model('AnalyticsBusinessOutbox').findOne({protocol:'rule_milestone_v1',registryId,ruleId:'native-rule','payload.kind':'closed'}).sort({_id:-1}).lean().exec();
+    const row=await this.model('AnalyticsBusinessOutbox').findOne({protocol:'rule_milestone_v1',registryId,ruleId,'payload.kind':'closed'}).sort({_id:-1}).lean().exec();
     if(!row)throw new Error('fixture_native_close_missing');
     const decision=await this.model('MeasurementRuleDecision').findOne({decisionId:row.payload.checkpoint.checkpointId}).lean().exec();
     const effect=decision?.originalEffects?.effects.find((value:any)=>value.operation==='close');

@@ -31,7 +31,7 @@ type Evidence=Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']
 type Source={policyId:string;key:string;causalActionId:string};
 type V2Descriptor={policy:ResponsePolicyV2;identity:ReturnType<typeof PolicyProgressIdentitySchema.parse>;kind:'matched'|'unrelated'};
 type V2Lease={kind:'matched'|'unrelated';check:(tx:PolicyTransaction)=>Promise<boolean>;readCurrent?:(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest)=>Promise<ResponsePolicyV2EvidenceCut|null>;
-  current:{heads:PreparedNativePolicyEvidenceSet['currentHeads'];validUntil:number}};
+  current:{heads:PreparedNativePolicyEvidenceSet['currentHeads'];immutableCuts:PreparedNativePolicyEvidenceSet['closedCuts'];validUntil:number}};
 const canonicalSet=(values:unknown[])=>values.map(value=>ruleEpisodeHash(value)).sort();
 const sameSet=(a:unknown[],b:unknown[])=>ruleEpisodeHash(canonicalSet(a))===ruleEpisodeHash(canonicalSet(b));
 
@@ -85,8 +85,8 @@ export class ConfiguredPolicyCut{
     const nest=async(index:number):Promise<T>=>{if(index===descriptors.length)return work(leases);
       const item=descriptors[index];if(item.identity.actionId!==receipt.actionId||item.identity.receiptHash!==receipt.receiptHash||item.identity.causalActionId!==source.causalActionId)throw unavailable();
       const evidence=await this.prepared.prepareRetainedNativeEvidence(receipt,item.identity.decisionId);
-      if(item.kind==='unrelated')return this.native!.withV2UnrelatedSource(item.policy,evidence,source,async(check,current)=>{leases[item.identity.policyId]={kind:'unrelated',check,current};try{return await nest(index+1);}finally{delete leases[item.identity.policyId];}});
-      return this.native!.withV2OpeningInputs(item.policy,evidence,source,async(_inputs,check,readCurrent,current)=>{leases[item.identity.policyId]={kind:'matched',check,readCurrent,current};try{return await nest(index+1);}finally{delete leases[item.identity.policyId];}});
+      if(item.kind==='unrelated')return this.native!.withV2UnrelatedSource(item.policy,evidence,source,async(check,current)=>{leases[item.identity.policyId]={kind:'unrelated',check,current};try{return await nest(index+1);}finally{delete leases[item.identity.policyId];}},true);
+      return this.native!.withV2OpeningInputs(item.policy,evidence,source,async(_inputs,check,readCurrent,current)=>{leases[item.identity.policyId]={kind:'matched',check,readCurrent,current};try{return await nest(index+1);}finally{delete leases[item.identity.policyId];}},true);
     };return nest(0);
   }
   private async withNativeSets<T>(sets:Record<string,PreparedNativePolicyEvidenceSet>|undefined,operation:any,
@@ -338,7 +338,7 @@ export class ConfiguredPolicyCut{
     if(!entries.length||entries.length>1000)throw unavailable();
     const allStages:NotificationReason[]=[],originalStages:NotificationReason[]=[],verifiedResults:unknown[]=[];
     let opening:Awaited<ReturnType<PreparedPolicyMilestone['sourceOpeningInSession']>>=null,v2Until=Number.MAX_SAFE_INTEGER;
-    const v2Heads:PreparedNativePolicyEvidenceSet['currentHeads']=[];
+    const v2Heads:PreparedNativePolicyEvidenceSet['currentHeads']=[],v2Cuts:PreparedNativePolicyEvidenceSet['closedCuts']=[];
     const checkedPolicyIds=new Set<string>();
     for(const row of results){
       const identity=PolicyProgressIdentitySchema.parse(row.data?.identity);
@@ -361,7 +361,7 @@ export class ConfiguredPolicyCut{
             trace.sourceRuleId===trace.selectorRuleId||trace.milestoneId!==milestone.milestoneId||trace.milestoneHash!==milestone.payloadHash||
             ![...snapshot.candidates,...snapshot.pinnedCases].some(item=>item.policyId===identity.policyId&&item.revision===policy.revision&&item.policyHash===policyHash(policy))||
             !await lease.check(policyTx))throw unavailable();
-          v2Until=Math.min(v2Until,lease.current.validUntil);v2Heads.push(...lease.current.heads);
+          v2Until=Math.min(v2Until,lease.current.validUntil);v2Heads.push(...lease.current.heads);v2Cuts.push(...lease.current.immutableCuts);
         });
         verifiedResults.push(result);continue;
       }
@@ -394,7 +394,7 @@ export class ConfiguredPolicyCut{
             ruleEpisodeHash(origin.identity)!==ruleEpisodeHash(identity)||ruleEpisodeHash(origin.source)!==ruleEpisodeHash(source)||
             origin.sourceCompletionHash!==ruleEpisodeHash(completion)||origin.snapshotHash!==ruleEpisodeHash(snapshot)||origin.joinHash!==ruleEpisodeHash(retained.join.data)||
             !await lease.check(policyTx))throw unavailable();
-          v2Until=Math.min(v2Until,cut.validUntil,lease.current.validUntil);v2Heads.push(...lease.current.heads);
+          v2Until=Math.min(v2Until,cut.validUntil,lease.current.validUntil);v2Heads.push(...lease.current.heads);v2Cuts.push(...lease.current.immutableCuts);
           allStages.push({id:fact.id,actionable:fact});originalStages.push({id:fact.id,actionable:fact});return;
         }
         const native=nativeSets?.[identity.policyId];
@@ -496,10 +496,10 @@ export class ConfiguredPolicyCut{
     const identity=(head:PreparedNativePolicyEvidenceSet['currentHeads'][number])=>ruleEpisodeHash([head.tenantId,head.registryId,head.ruleId,head.episodeId,head.streamGeneration]);
     const headsByIdentity=new Map<string,PreparedNativePolicyEvidenceSet['currentHeads'][number]>();
     for(const head of nativeHeads){const key=identity(head),previous=headsByIdentity.get(key);if(previous&&ruleEpisodeHash(previous)!==ruleEpisodeHash(head))throw unavailable();headsByIdentity.set(key,head);}
-    const heads=nativeHeads.length||nativeSets&&Object.keys(nativeSets).length?[...headsByIdentity.values()]:
+    const heads=nativeHeads.length||v2Cuts.length||nativeSets&&Object.keys(nativeSets).length?[...headsByIdentity.values()]:
       [{tenantId,registryId:receipt.registryId,ruleId:milestone.ruleId,episodeId:milestone.episodeId,streamGeneration:milestone.streamGeneration,
       decisionThrough:milestone.checkpoint.decisionThrough,checkpointId:milestone.checkpoint.checkpointId,checkpointHash:milestone.checkpoint.payloadHash}];
-    const immutableCuts=[...new Map(Object.values(nativeSets??{}).flatMap(set=>set.closedCuts).map(cut=>[ruleEpisodeHash(cut),cut])).values()];
+    const immutableCuts=[...new Map([...Object.values(nativeSets??{}).flatMap(set=>set.closedCuts),...v2Cuts].map(cut=>[ruleEpisodeHash(cut),cut])).values()];
     const healthBindings=nativeSets&&this.native?(await Promise.all(Object.entries(nativeSets).map(async([policyId,set])=>{
       const lineage=this.native!.ledgerLineageProofsFor(set);
       return {policyId,inputs:[...this.native!.healthInputsFor(set),...this.native!.visitInputsFor(set)].map(input=>policyHash(input.fact)).sort(),

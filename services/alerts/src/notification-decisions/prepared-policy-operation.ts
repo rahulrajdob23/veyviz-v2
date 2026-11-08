@@ -1,4 +1,6 @@
 import {RuleActionableVisitOperationV1Schema,type RuleActionableVisitOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {RuleActionableNativeSourceOperationV1Schema,type RuleActionableNativeSourceOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {ResponsePolicySchema} from '@veyviz/contracts/dist/response-policy-v2';
 import {Injectable,ServiceUnavailableException,type OnModuleDestroy,type OnModuleInit} from '@nestjs/common';
 import {InjectConnection} from '@nestjs/mongoose';
 import type {ClientProxy} from '@nestjs/microservices';
@@ -44,6 +46,10 @@ export interface NativeLedgerEnrollmentOwner{
 export interface NativePredicateEnrollmentOwner{
   assertPredicateInSession(session:ClientSession,operation:RuleActionablePredicateTransitionOperationV1,phase:'enroll'|'consume'):Promise<boolean>;
 }
+export interface NativeSourceEnrollmentOwner{
+  assertNativeSourceInSession(session:ClientSession,operation:RuleActionableNativeSourceOperationV1,phase:'enroll'|'consume'):Promise<boolean>;
+  nativeSourceResultHashInSession(session:ClientSession,operation:RuleActionableNativeSourceOperationV1,result:unknown):Promise<string|null>;
+}
 export interface HistoricalAdmissionOwner{
   assertInSession(tx:NotificationTransaction,operation:RuleActionableCutOperationV1,decisionKey:string,cut:ClosedOccurrence):Promise<boolean>;
 }
@@ -59,6 +65,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
   private nativeLedgerOwner?:NativeLedgerEnrollmentOwner;
   private nativeVisitOwner?:NativeVisitEnrollmentOwner;
   private nativePredicateOwner?:NativePredicateEnrollmentOwner;
+  private nativeSourceOwner?:NativeSourceEnrollmentOwner;
   private historicalAdmissionOwner?:HistoricalAdmissionOwner;
   constructor(@InjectConnection() private readonly connection:Connection){this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);}
   registerNativeTimerEvidenceOwner(owner:NativeTimerEnrollmentOwner){
@@ -69,6 +76,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
   nativeVisitOwnerIs(owner:NativeVisitEnrollmentOwner){return this.nativeVisitOwner===owner;}
   registerNativeLedgerEvidenceOwner(owner:NativeLedgerEnrollmentOwner){if(this.nativeLedgerOwner)throw unavailable();this.nativeLedgerOwner=owner;}
   registerNativePredicateEvidenceOwner(owner:NativePredicateEnrollmentOwner){if(this.nativePredicateOwner)throw unavailable();this.nativePredicateOwner=owner;}
+  registerNativeSourceEvidenceOwner(owner:NativeSourceEnrollmentOwner){if(this.nativeSourceOwner)throw unavailable();this.nativeSourceOwner=owner;}
   registerHistoricalAdmissionOwner(owner:HistoricalAdmissionOwner){if(this.historicalAdmissionOwner)throw unavailable();this.historicalAdmissionOwner=owner;}
   private scope(operation:RuleActionableOwnedOperationV1){return {tenantId:operation.tenantId,policyId:sourceControlPolicyId(operation.tenantId),kind:'i4.actionable-operation',key:operation.operationId};}
   private checked(raw:unknown){const parsed=RuleActionableOwnedOperationV1Schema.parse(raw);if(ruleActionableOperationHash(parsed)!==parsed.inputHash)throw unavailable();return parsed;}
@@ -103,6 +111,75 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       const existing=await this.records.findOne(scope).session(session).maxTimeMS(3000).lean().exec();
       if(existing){if(ruleEpisodeHash(existing.data?.operation)!==ruleEpisodeHash(operation))throw unavailable();return existing.data.state;}
       await this.records.create([{...scope,data:{operation,state:'open',status:'pending',nextAttemptAt:Date.now()+30000,releasePending:false}}],{session});return 'open' as const;
+    });
+  }
+  private async nativeSourceCase(session:ClientSession,operation:RuleActionableNativeSourceOperationV1,phase:'enroll'|'consume'){
+    const scope={tenantId:operation.tenantId,policyId:operation.policyId};
+    const headRow=await this.records.findOne({...scope,kind:'head',key:'head'}).session(session).lean().exec();
+    const revisionRow=await this.records.findOne({...scope,kind:'revision',key:String(operation.policyRevision)}).session(session).lean().exec();
+    const association=await this.records.findOne({...scope,kind:'v2.active-case',key:operation.associationKey}).session(session).lean().exec();
+    const slot=await this.records.findOne({...scope,kind:'native-source-evaluation-slot',key:operation.milestoneId}).session(session).lean().exec();
+    const head=headRow?.data as Head|undefined,policy=ResponsePolicySchema.safeParse(revisionRow?.data);
+    if(operation.operationId!==`native-source-evaluation:${policyHash([operation.tenantId,operation.policyId,operation.milestoneId,operation.attemptGeneration])}`||
+      !head?.enabled||operation.policyRevision<=policyWithdrawalCutoff(head)||!policy.success||policy.data.schemaVersion!=='responsePolicyV2'||
+      policy.data.tenantId!==operation.tenantId||policy.data.policyId!==operation.policyId||policyHash(policy.data)!==operation.policyHash||
+      slot?.data?.attemptGeneration!==operation.attemptGeneration||slot.data.inputHash!==operation.inputHash||policyHash(slot.data.operation)!==policyHash(operation)||
+      !this.nativeSourceOwner||!await this.nativeSourceOwner.assertNativeSourceInSession(session,operation,phase))throw unavailable();
+    if(operation.priorCase.state==='absent'){if(association)throw unavailable();}
+    else{
+      const prior=operation.priorCase,state=await this.records.findOne({...scope,kind:'case',key:prior.caseId}).session(session).lean().exec();
+      if(!association||policyHash(association.data)!==prior.associationHash||!state||policyHash(state.data)!==prior.caseHash||
+        state.data?.id!==prior.caseId||state.data?.version!==prior.caseVersion)throw unavailable();
+    }
+  }
+  async enrollNativeSource(raw:unknown){
+    const operation=RuleActionableNativeSourceOperationV1Schema.parse(this.checked(raw)),scope=this.scope(operation);
+    return this.transaction(operation.tenantId,async session=>{
+      await this.nativeSourceCase(session,operation,'enroll');const existing=await this.records.findOne(scope).session(session).lean().exec();
+      if(existing){if(policyHash(existing.data?.operation)!==policyHash(operation))throw unavailable();return existing.data.state;}
+      const fenced=await this.records.updateOne({tenantId:operation.tenantId,policyId:operation.policyId,kind:'native-source-evaluation-slot',key:operation.milestoneId,
+        'data.inputHash':operation.inputHash,'data.attemptGeneration':operation.attemptGeneration},{$inc:{fence:1}},{session});
+      if(fenced.matchedCount!==1)throw unavailable();
+      await this.records.create([{...scope,data:{operation,state:'open',status:'pending',nextAttemptAt:Date.now()+30000,releasePending:false}}],{session});return 'open' as const;
+    });
+  }
+  async consumeNativeSourceInSession<T>(session:ClientSession,raw:unknown,pin:RuleActionablePinV1,work:()=>Promise<T>){
+    const operation=RuleActionableNativeSourceOperationV1Schema.parse(this.checked(raw)),issued=this.issued.get(pin);
+    if(!session.inTransaction()||!issued||issued.session&&issued.session!==session||issued.operationHash!==ruleEpisodeHash(operation)||issued.pinHash!==ruleEpisodeHash(pin)||
+      ruleActionablePinHash(pin)!==pin.pinHash||pin.validUntil<=Date.now())throw unavailable();
+    issued.session??=session;
+    await touchActiveAlertsTenant(this.connection,session,operation.tenantId);
+    const scope=this.scope(operation),row=await this.records.findOne(scope).session(session).lean().exec();
+    if(row?.data?.state!=='open'||policyHash(row.data.operation)!==policyHash(operation))throw unavailable();
+    await this.nativeSourceCase(session,operation,'consume');const result=await work();
+    const evaluationHash=await this.nativeSourceOwner?.nativeSourceResultHashInSession(session,operation,result);
+    if(!evaluationHash||!/^[a-f0-9]{64}$/.test(evaluationHash)||pin.validUntil<=Date.now()||
+      !await this.nativeSourceOwner!.assertNativeSourceInSession(session,operation,'consume'))throw unavailable();
+    const unsigned={status:'committed' as const,evaluationHash,terminalHash:'0'.repeat(64)},terminal={...unsigned,terminalHash:ruleActionableTerminalHash(operation,unsigned)};
+    const changed=await this.records.updateOne({...scope,'data.state':'open','data.operation.inputHash':operation.inputHash},
+      {$set:{'data.state':'committed','data.status':'pending','data.terminal':terminal,'data.releasePending':true,'data.nextAttemptAt':Date.now()+30000}},{session});
+    if(changed.matchedCount!==1)throw unavailable();return result;
+  }
+  async clearUnenrolledNativeSourceSlot(raw:unknown){
+    const operation=RuleActionableNativeSourceOperationV1Schema.parse(this.checked(raw));
+    return this.transaction(operation.tenantId,async session=>{
+      if(await this.records.findOne(this.scope(operation)).session(session).lean().exec()||operation.attemptGeneration>=Number.MAX_SAFE_INTEGER)throw unavailable();
+      const changed=await this.records.updateOne({tenantId:operation.tenantId,policyId:operation.policyId,kind:'native-source-evaluation-slot',key:operation.milestoneId,
+        'data.inputHash':operation.inputHash,'data.attemptGeneration':operation.attemptGeneration},{$inc:{'data.attemptGeneration':1,fence:1},$unset:{'data.inputHash':'','data.operation':''}},{session});
+      if(changed.matchedCount!==1)throw unavailable();return true;
+    });
+  }
+  async advanceNativeSourceSlot(raw:unknown){
+    const operation=RuleActionableNativeSourceOperationV1Schema.parse(this.checked(raw)),scope=this.scope(operation);
+    return this.transaction(operation.tenantId,async session=>{
+      const record=await this.records.findOne(scope).session(session).lean().exec(),ack=RuleActionableReleaseResultV1Schema.safeParse({data:record?.data?.releaseAck}),terminal=RuleActionableOwnedTerminalV1Schema.safeParse(record?.data?.terminal);
+      if(!['aborted','committed'].includes(record?.data?.state)||record.data.releasePending!==false||record.data.status!=='complete'||policyHash(record.data.operation)!==policyHash(operation)||!terminal.success||terminal.data.status!==record.data.state||
+        ruleActionableTerminalHash(operation,terminal.data)!==terminal.data.terminalHash||!ack.success||ack.data.data.tenantId!==operation.tenantId||ack.data.data.operationId!==operation.operationId||ack.data.data.inputHash!==operation.inputHash||ack.data.data.terminal!==record.data.state||operation.attemptGeneration>=Number.MAX_SAFE_INTEGER)throw unavailable();
+      const slot={tenantId:operation.tenantId,policyId:operation.policyId,kind:'native-source-evaluation-slot',key:operation.milestoneId};
+      const existing=await this.records.findOne(slot).session(session).lean().exec();
+      if(existing?.data?.attemptGeneration===operation.attemptGeneration+1&&!existing.data.inputHash&&!existing.data.operation)return true;
+      const changed=await this.records.updateOne({...slot,'data.attemptGeneration':operation.attemptGeneration,'data.inputHash':operation.inputHash},{$inc:{'data.attemptGeneration':1},$unset:{'data.inputHash':'','data.operation':''}},{session});
+      if(changed.matchedCount!==1)throw unavailable();return true;
     });
   }
   private async healthCase(session:ClientSession,operation:RuleActionableHealthOperationV1,phase:'enroll'|'consume'){
@@ -784,6 +861,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     if('purpose' in operation&&operation.purpose==='ledger_source_evaluation'&&current.data.status!=='committed')await this.advanceLedgerSlot(operation);
     if('purpose' in operation&&operation.purpose==='visit_source_evaluation'&&current.data.status!=='committed')await this.advanceVisitSlot(operation);
     if('purpose' in operation&&operation.purpose==='predicate_transition_evaluation'&&current.data.status!=='committed')await this.advancePredicateSlot(operation);
+    if('purpose' in operation&&operation.purpose==='native_source_evaluation')await this.advanceNativeSourceSlot(operation);
   }
   /** Called while the workspace purge owns its uncommitted tenant fence. */
   async requireDrained(session:ClientSession,tenantId:string){

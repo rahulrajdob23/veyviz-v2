@@ -243,6 +243,20 @@ export class ConfiguredPolicyProgress{
       policyHash(authoritative?.data)!==policyHash(parsed.data))throw unavailable();
     return parsed.data;
   }
+  /** Recheck the exact just-committed native SOURCE entry, including a held result, in its transaction. */
+  async nativeSourceEntryInSession(tx:PolicyTransaction,raw:PolicyProgressIdentity,original:PolicyCandidateSnapshot,receipt:unknown){
+    const identity=PolicyProgressIdentitySchema.parse(raw),parsedReceipt=RuleMilestoneReceiptV1Schema.parse(receipt);
+    if(!tx.session?.inTransaction()||parsedReceipt.data.milestoneId!==identity.milestoneId||parsedReceipt.data.payloadHash!==identity.milestoneHash)throw unavailable();
+    await this.assertManifest(tx,identity,original);
+    const rows=await this.rows.find({...this.scope(identity),kind:'i4.policy-progress-entry','data.identity.causalActionId':identity.causalActionId,
+      'data.identity.policyId':identity.policyId,'data.identity.milestoneId':identity.milestoneId,'data.receipt.data.status':parsedReceipt.data.status})
+      .limit(2).session(tx.session).lean().exec();
+    if(rows.length!==1)throw unavailable();const entry=entrySchema.parse(rows[0].data),{entryHash,...body}=entry;
+    if(rows[0].key!==`${identity.causalActionId}:${entry.sequence}`||policyHash(body)!==entryHash||policyHash(entry.identity)!==policyHash(identity)||
+      entry.originalSnapshotHash!==policyHash(original)||policyHash(entry.receipt)!==policyHash(parsedReceipt))throw unavailable();
+    for(const write of entry.writes)if(policyHash(await tx.get(write.kind,write.key))!==write.afterHash)throw unavailable();
+    return entry;
+  }
   async run<T>(tx:PolicyTransaction,raw:PolicyProgressIdentity,original:PolicyCandidateSnapshot,callback:(wrapped:PolicyTransaction)=>Promise<T>):Promise<T>{
     return this.record(tx,raw,original,callback,false);
   }
