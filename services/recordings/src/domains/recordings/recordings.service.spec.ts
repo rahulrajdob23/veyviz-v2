@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { RecordingSourceDeletePendingError } from '../../uploads/recording-upload-grant.service';
 import { RecordingsDomainService } from './recordings.service';
 import { of } from 'rxjs';
 
@@ -98,6 +99,17 @@ describe('RecordingsDomainService', () => {
       { purgeTenant: jest.fn(async () => ({ sessions: 0, sources: 0 })) } as never,
       { purgeTenant: jest.fn(async () => ({ deleted: 0, complete: true })) } as never,
       { purgeTenant: jest.fn(async () => 0) } as never);
+    it('reports known upload disposition pending without erasing the tenant fence or leaking provider details', async () => {
+      const recordings = { purgeTenant: jest.fn(async () => ({ deleted: 0, complete: true })) };
+      const barriers = { beginTenantPurge: jest.fn(async () => undefined), finishTenantPurge: jest.fn(async () => 0) };
+      const historical = { purgeTenant: jest.fn(async () => ({ sessions: 0, sources: 0 })) };
+      const exports = { purgeTenant: jest.fn(async () => ({ deleted: 0, complete: true })) };
+      const uploads = { purgeTenant: jest.fn(async () => { throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN'); }) };
+      const service = new RecordingsDomainService(recordings as never, {} as never, barriers as never, historical as never, exports as never, uploads as never);
+      expect(await service.purgeTenant({ internalToken, tenantId: 'tenant-A', purgeId: 'operation-A' })).toEqual({ ok: false, reason: 'recordings_upload_disposition_pending', retryable: true });
+      expect(barriers.finishTenantPurge).not.toHaveBeenCalled();
+    });
+
     it('does not touch source rows while upload drain, historical closure or export byte disposal remains pending', async () => {
       const recordings = { purgeTenant: jest.fn() };
       const barriers = { beginTenantPurge: jest.fn().mockRejectedValueOnce(new Error('upload drain')), finishTenantPurge: jest.fn() };

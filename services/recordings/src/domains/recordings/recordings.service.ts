@@ -14,7 +14,7 @@ import { resolveRecordingWriteCamera } from '../../services/recording-write-scop
 import { RecordingSiteWriteBarrierService } from '../../services/recording-site-write-barrier.service';
 import { HistoricalSessionService } from '../../historical/historical-session.service';
 import { RecordingExportJobsService } from '../../services/recording-export-jobs.service';
-import { RecordingUploadGrantService } from '../../uploads/recording-upload-grant.service';
+import { RecordingUploadGrantService, RecordingSourceDeletePendingError } from '../../uploads/recording-upload-grant.service';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
 
 type RecordingsListMessage = InternalMessage & {
@@ -238,6 +238,7 @@ export class RecordingsDomainService {
         recording_historical_sessions: historical.sessions, recording_historical_sources: historical.sources,
         recording_export_jobs: exports.deleted, recording_site_write_barriers: barriers, recording_upload_grants: uploadGrants } };
     } catch (error) {
+      if (error instanceof RecordingSourceDeletePendingError) return { ok: false, reason: 'recordings_upload_disposition_pending', retryable: true };
       this.logger.error(
         'recordings.tenant.purge incomplete; owner bindings preserved',
       );
