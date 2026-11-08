@@ -1157,6 +1157,9 @@ redisPublisherLifecycleService:
   enabled: false
   replicas: 1
   databaseName: veyviz_redis_publisher_lifecycle
+  alertMappingAuthorization:
+    origin: ''
+    edgeIpv4: ''
   resources:
     requests:
       cpu: 100m

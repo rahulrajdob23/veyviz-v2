@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { requireInternalServiceToken } from '../auth/internal-auth';
 import { RedisPublisherAccessService } from '../services/redis-publisher-access.service';
 import {RedisMeasurementRouteRequestV1Schema} from '@veyviz/contracts/dist/redis-measurement-route-v1';
+import {REDIS_ALERT_PUBLISHER_MAPPING_RESOLVE,RedisAlertPublisherMappingRequestV1Schema} from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
 
 type RedisPublisherMessage = {
   tenantId?: string;
@@ -10,11 +11,25 @@ type RedisPublisherMessage = {
   publisherId?: string;
   body?: Record<string, unknown>;
   internalToken?: string;
+  humanBearer?: string;
+  humanBodyHash?: string;
 };
 
 @Controller()
 export class RedisPublisherAccessDomainController {
   constructor(private readonly redisPublishers: RedisPublisherAccessService) {}
+
+  @MessagePattern({cmd:REDIS_ALERT_PUBLISHER_MAPPING_RESOLVE})
+  alertMapping(@Payload() raw:unknown){
+    const request=RedisAlertPublisherMappingRequestV1Schema.parse(raw);requireInternalServiceToken(request,'redis alert publisher mapping');
+    const {internalToken:_token,...scope}=request;return this.redisPublishers.resolveAlertMapping(scope);
+  }
+
+  @MessagePattern({cmd:'redis-publisher-access.alert-mapping.attach.v1'})
+  attachAlertMapping(@Payload() payload:RedisPublisherMessage){
+    requireInternalServiceToken(payload,'redis publisher lifecycle service');
+    return this.redisPublishers.attachAlertAssociation(this.requireTenant(payload),this.requirePublisherId(payload),payload.body,payload.actorId,payload.humanBearer,payload.humanBodyHash);
+  }
 
   @MessagePattern({cmd:'redis-publisher-access.measurement-route.resolve.v1'})
   measurementRoute(@Payload() raw:unknown){
@@ -31,6 +46,8 @@ export class RedisPublisherAccessDomainController {
   @MessagePattern({ cmd: 'redis-publisher-access.create' })
   create(@Payload() payload: RedisPublisherMessage) {
     requireInternalServiceToken(payload, 'redis publisher lifecycle service');
+    if(payload.body?.alertServiceClientId!==undefined)return this.redisPublishers.create(
+      this.requireTenant(payload),payload.body,payload.actorId,payload.humanBearer,payload.humanBodyHash);
     return this.redisPublishers.create(
       this.requireTenant(payload),
       payload.body ?? {},

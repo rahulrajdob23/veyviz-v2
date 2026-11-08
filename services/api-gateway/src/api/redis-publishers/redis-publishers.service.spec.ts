@@ -17,6 +17,19 @@ const mockedCreateInternalTcpClient =
   >;
 
 describe('RedisPublishersService', () => {
+  it('requires a fresh IAM permission for the verified human even when token roles claim admin',async()=>{
+    const resolvePermissions=jest.fn().mockResolvedValue([]);
+    const service=new RedisPublishersService({resolvePermissions} as never);
+    const intent={version:1,nonce:'1a2b3c4d-0000-4000-8000-000000000000',operation:'attach',tenantId:'tenant',publisherId:'publisher',
+      producerGeneration:'gen_1',serviceClientId:'client',bodyHash:'a'.repeat(64)};
+    const user={sub:'person',tenantId:'tenant',principalType:'user',roles:['admin'],permissions:['topology.service_identity.configure']} as never;
+    await expect(service.mappingAuthorization(intent,'tenant',user)).rejects.toThrow();
+    resolvePermissions.mockResolvedValueOnce(['topology.service_identity.configure']);
+    await expect(service.mappingAuthorization(intent,'tenant',user)).resolves.toMatchObject({intent,actorId:'person',runtimeAvailable:false});
+    expect(resolvePermissions).toHaveBeenCalledWith('tenant','user','person');
+    await expect(service.mappingAuthorization(intent,'other',user)).rejects.toThrow();
+    await expect(service.mappingAuthorization(intent,'tenant',{sub:'machine',tenantId:'tenant',principalType:'client'} as never)).rejects.toThrow();
+  });
   const originalEnv = process.env;
   const topologyClient = {
     send: jest.fn(),

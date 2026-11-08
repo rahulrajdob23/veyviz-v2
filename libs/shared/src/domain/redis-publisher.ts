@@ -66,6 +66,8 @@ export type RedisPublisherAccess = {
   /** Optional on old registry responses; current lifecycle responses always resolve it. */
   producerGeneration?: string;
   measurementServiceClientId?:string;
+  alertServiceClientId?:string;
+  alertAssociationId?:string;
   allowedStreams: RedisPublisherAllowedStream[];
   allowedCommands: RedisPublisherAllowedCommand[];
   redisDb: number;
@@ -91,6 +93,7 @@ export type RedisPublisherCreateInput = {
   redisDb?: number;
   expiresAt?: string;
   measurementServiceClientId?:string;
+  alertServiceClientId?:string;
 };
 
 export type RedisPublisherCreateResponse = {

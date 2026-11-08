@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import {RedisMeasurementAssociationV1Schema,type RedisMeasurementAssociationV1} from '@veyviz/contracts/dist/redis-measurement-route-v1';
+import {RedisAlertPublisherAssociationV1Schema,type RedisAlertPublisherAssociationV1} from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
 import {Schema as MongoSchema} from 'mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -19,6 +20,14 @@ const MeasurementAssociationSchema=new MongoSchema({version:{type:Number,enum:[1
 export function readRedisMeasurementAssociation(value:unknown){
   const plain=value&&typeof value==='object'&&'toObject' in value&&typeof value.toObject==='function'?value.toObject():value;
   return RedisMeasurementAssociationV1Schema.parse(plain);
+}
+const AlertAssociationSchema=new MongoSchema({version:{type:Number,enum:[1],required:true,immutable:true},
+  associationId:{type:String,required:true,immutable:true},serviceClientId:{type:String,required:true,immutable:true},
+  producerGeneration:{type:String,required:true,immutable:true},sourceStream:{type:String,enum:['analytics:stream'],required:true,immutable:true}},
+  {_id:false,versionKey:false,strict:'throw'});
+export function readRedisAlertAssociation(value:unknown){
+  const plain=value&&typeof value==='object'&&'toObject' in value&&typeof value.toObject==='function'?value.toObject():value;
+  return RedisAlertPublisherAssociationV1Schema.parse(plain);
 }
 
 @Schema({
@@ -62,6 +71,11 @@ export class RedisPublisherAccessEntity {
     if(value===undefined)return true;try{readRedisMeasurementAssociation(value);return true;}catch{return false;}
   }})
   measurementAssociation?: RedisMeasurementAssociationV1;
+
+  @Prop({type:AlertAssociationSchema,immutable:true,default:undefined,validate:(value:unknown)=>{
+    if(value===undefined)return true;try{readRedisAlertAssociation(value);return true;}catch{return false;}
+  }})
+  alertAssociation?:RedisAlertPublisherAssociationV1;
 
   @Prop({ required: true })
   passwordSha256Hex!: string;

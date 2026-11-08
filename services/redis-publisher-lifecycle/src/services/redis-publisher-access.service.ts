@@ -32,11 +32,14 @@ import {
   RedisPublisherRotatePasswordResponse,
   RedisPublisherRuntimeRegistry,
 } from '@veyviz/shared/dist/domain/redis-publisher';
-import { RedisPublisherAccessEntity,readRedisMeasurementAssociation } from '../models/redis-publisher-access.model';
+import { RedisPublisherAccessEntity,readRedisMeasurementAssociation,readRedisAlertAssociation } from '../models/redis-publisher-access.model';
 import { PolicyAuditClient } from './policy-audit.client';
-import {MeasurementServiceClient} from './measurement-service-client';
+import {MeasurementServiceClient as TenantServiceClientRegistry} from './measurement-service-client';
+import {RedisAlertHumanAuthorizationClient} from './redis-alert-human-authorization.client';
+import {RedisAlertPublisherCreateBodyV1Schema} from '@veyviz/shared/dist/domain/redis-publisher-input';
 import {RedisMeasurementAssociationV1Schema,RedisMeasurementSourceV1Schema,RedisMeasurementRouteResultV1Schema} from '@veyviz/contracts/dist/redis-measurement-route-v1';
 import {MEASUREMENT_V2_REDIS_STREAM} from '@veyviz/shared/dist/domain/redis-publisher';
+import {RedisAlertPublisherAssociationV1Schema,RedisAlertPublisherAttachV1Schema,RedisAlertPublisherMappingRequestV1Schema,RedisAlertPublisherMappingResultV1Schema} from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
 
 type RedisPublisherRecord = RedisPublisherAccessEntity & {
   createdAt?: Date;
@@ -97,7 +100,8 @@ export class RedisPublisherAccessService {
     @InjectModel(RedisPublisherAccessEntity.name)
     private readonly model: Model<RedisPublisherAccessEntity>,
     private readonly audit: PolicyAuditClient,
-    @Optional() private readonly measurementClients?:MeasurementServiceClient,
+    @Optional() private readonly tenantClients?:TenantServiceClientRegistry,
+    @Optional() private readonly humanAuthorization?:RedisAlertHumanAuthorizationClient,
   ) {}
 
   async list(tenantId: string) {
@@ -118,6 +122,8 @@ export class RedisPublisherAccessService {
     tenantId: string,
     body: Record<string, unknown>,
     actorId = 'system',
+    humanBearer?: string,
+    humanBodyHash?: string,
   ): Promise<RedisPublisherCreateResponse> {
     const resolvedTenantId = this.requireTenant(tenantId);
     const publisherId = this.requireNonEmptyString(body.publisherId, 'publisherId');
@@ -128,13 +134,29 @@ export class RedisPublisherAccessService {
 
     const allowedStreams=this.normalizeAllowedStreams(body.allowedStreams),producerGeneration=`gen_${randomBytes(16).toString('hex')}`;
     if(body.measurementAssociation!==undefined)throw new BadRequestException('measurement association is assigned by the owner');
+    if(body.alertAssociation!==undefined||body.actorId!==undefined||
+      (body.alertServiceClientId!==undefined&&['associationId','producerGeneration','sourceStream','runtimeAvailable'].some(key=>Reflect.get(body,key)!==undefined)))
+      throw new BadRequestException('publisher association is assigned by the owner');
     let measurementAssociation:RedisPublisherAccessEntity['measurementAssociation'];
     if(body.measurementServiceClientId!==undefined){
       if(!actorId?.trim()||actorId==='system'||!allowedStreams.includes(MEASUREMENT_V2_REDIS_STREAM))throw new BadRequestException('measurement association requires a named actor and measurement stream');
       const serviceClientId=this.requireNonEmptyString(body.measurementServiceClientId,'measurementServiceClientId');
-      if(!this.measurementClients)throw new ServiceUnavailableException('measurement_service_client_unavailable');
+      if(!this.tenantClients)throw new ServiceUnavailableException('measurement_service_client_unavailable');
       measurementAssociation=RedisMeasurementAssociationV1Schema.parse({version:1,associationId:`redis-measurement:${randomUUID()}`,serviceClientId,producerGeneration});
-      await this.measurementClients.requireTenantClient(resolvedTenantId,serviceClientId);
+      await this.tenantClients.requireTenantClient(resolvedTenantId,serviceClientId);
+    }
+    let alertAssociation:RedisPublisherAccessEntity['alertAssociation'];
+    if(body.alertServiceClientId!==undefined){
+      const actor=this.requireAlertActor(actorId);
+      void actor;
+      if(!allowedStreams.includes('analytics:stream'))throw new BadRequestException('alert association requires analytics stream');
+      const {serviceClientId}=RedisAlertPublisherAttachV1Schema.parse({serviceClientId:body.alertServiceClientId,expectedGeneration:producerGeneration});
+      await this.requireAlertClient(resolvedTenantId,serviceClientId);
+      const requireFresh=await this.requireHumanAuthorization('create',resolvedTenantId,publisherId,producerGeneration,serviceClientId,RedisAlertPublisherCreateBodyV1Schema.parse(body),humanBearer,actorId,humanBodyHash);
+      await this.requireAlertClient(resolvedTenantId,serviceClientId);
+      requireFresh();
+      alertAssociation=RedisAlertPublisherAssociationV1Schema.parse({version:1,associationId:`redis-alert:${randomUUID()}`,serviceClientId,
+        producerGeneration,sourceStream:'analytics:stream'});
     }
 
     const oneTimePassword = this.generatePassword();
@@ -152,6 +174,7 @@ export class RedisPublisherAccessService {
       username: this.toRedisUsername(resolvedTenantId, publisherId),
       producerGeneration,
       ...(measurementAssociation?{measurementAssociation}:{}),
+      ...(alertAssociation?{alertAssociation}:{}),
       passwordSha256Hex,
       allowedStreams,
       allowedCommands: DEFAULT_COMMANDS,
@@ -192,6 +215,91 @@ export class RedisPublisherAccessService {
       this.toPublisherStreamKey(row,MEASUREMENT_V2_REDIS_STREAM)!==source.sourceStreamKey)throw new ServiceUnavailableException('issued_broker_mapping_unavailable');
     return RedisMeasurementRouteResultV1Schema.parse({data:{tenantId:row.tenantId,publisherId:association.data.serviceClientId,brokerPublisherId:row.publisherId,
       producerGeneration:source.producerGeneration,sourceStreamKey:source.sourceStreamKey,credentialRef:association.data.associationId}});
+  }
+
+  /** Identity observation only: no credential presentation, camera grant, or delivery admission. */
+  async resolveAlertMapping(raw:unknown){
+    const request=RedisAlertPublisherMappingRequestV1Schema.omit({internalToken:true}).parse(raw);
+    const first=await this.findPublisher(request.tenantId,request.brokerPublisherId);
+    const association=this.currentAlertAssociation(first,request.producerGeneration);
+    if(!first||!Reflect.get(first,'_id')||this.toPublisherStreamKey(first,'analytics:stream')!==request.sourceStreamKey)throw this.alertMappingUnavailable();
+    await this.requireAlertClient(request.tenantId,association.serviceClientId);
+    const fresh=await this.findPublisher(request.tenantId,request.brokerPublisherId);
+    const current=this.currentAlertAssociation(fresh,request.producerGeneration);
+    if(!fresh||String(Reflect.get(first,'_id'))!==String(Reflect.get(fresh,'_id'))||first.username!==fresh.username||
+      JSON.stringify(current)!==JSON.stringify(association)||this.toPublisherStreamKey(fresh,'analytics:stream')!==request.sourceStreamKey)
+      throw this.alertMappingUnavailable();
+    const mappingRevision=createHash('sha256').update(JSON.stringify(['redis-alert-publisher-mapping.v1',fresh.tenantId,fresh.publisherId,fresh.username,current])).digest('hex');
+    return RedisAlertPublisherMappingResultV1Schema.parse({data:{tenantId:fresh.tenantId,brokerPublisherId:fresh.publisherId,username:fresh.username,
+      producerGeneration:current.producerGeneration,sourceStream:current.sourceStream,sourceStreamKey:request.sourceStreamKey,
+      serviceClientId:current.serviceClientId,associationId:current.associationId,mappingRevision,publisherStatus:'active',
+      ...(fresh.expiresAt?{expiresAt:this.toIsoString(fresh.expiresAt)}:{}),disposition:'mapping_only',runtimeAvailable:false}});
+  }
+
+  async attachAlertAssociation(tenantId:string,publisherId:string,raw:unknown,actorId?:string,humanBearer?:string,humanBodyHash?:string){
+    const actor=this.requireAlertActor(actorId),input=RedisAlertPublisherAttachV1Schema.parse(raw);
+    const tenant=this.requireTenant(tenantId),publisher=this.requireNonEmptyString(publisherId,'publisherId');
+    const first=await this.findPublisher(tenant,publisher);this.assertAlertPublisherCurrent(first,input.expectedGeneration);
+    await this.requireAlertClient(tenant,input.serviceClientId);
+    const requireFresh=await this.requireHumanAuthorization('attach',tenant,publisher,input.expectedGeneration,input.serviceClientId,input,humanBearer,actor,humanBodyHash);
+    await this.requireAlertClient(tenant,input.serviceClientId);
+    requireFresh();
+    if(!first)throw this.alertMappingUnavailable();
+    const rowId=Reflect.get(first,'_id');if(!rowId)throw this.alertMappingUnavailable();
+    if(first.alertAssociation!==undefined){
+      const existing=this.currentAlertAssociation(first,input.expectedGeneration);
+      if(existing.serviceClientId!==input.serviceClientId)throw new ConflictException('redis_alert_mapping_conflict');
+    }else{
+      const association=RedisAlertPublisherAssociationV1Schema.parse({version:1,associationId:`redis-alert:${randomUUID()}`,
+        serviceClientId:input.serviceClientId,producerGeneration:input.expectedGeneration,sourceStream:'analytics:stream'});
+      // Native guarded CAS is required: Mongoose immutable paths strip an absent-field attachment.
+      // Existing associations cannot be replaced, and _id fences delete/recreate races.
+      await this.model.collection.updateOne({_id:rowId,tenantId:tenant,publisherId:publisher,producerGeneration:input.expectedGeneration,
+        keySchema:'v2',status:'active',allowedStreams:'analytics:stream',alertAssociation:{$exists:false},
+        $or:[{expiresAt:{$exists:false}},{expiresAt:null},{expiresAt:{$gt:new Date()}}]},
+      {$set:{alertAssociation:association,updatedAt:new Date(),updatedBy:actor}},{upsert:false});
+    }
+    const fresh=await this.findPublisher(tenant,publisher);
+    if(!fresh||String(Reflect.get(fresh,'_id'))!==String(rowId))throw this.alertMappingUnavailable();
+    const saved=this.currentAlertAssociation(fresh,input.expectedGeneration);
+    if(saved.serviceClientId!==input.serviceClientId)throw new ConflictException('redis_alert_mapping_conflict');
+    await this.requireAlertClient(tenant,saved.serviceClientId);
+    const confirmed=await this.findPublisher(tenant,publisher);
+    if(!confirmed||String(Reflect.get(confirmed,'_id'))!==String(rowId)||
+      JSON.stringify(this.currentAlertAssociation(confirmed,input.expectedGeneration))!==JSON.stringify(saved))throw this.alertMappingUnavailable();
+    await this.auditLifecycle(tenant,actor,'attach-alert-mapping',publisher);
+    return {data:this.toResponse(confirmed)};
+  }
+
+  private alertMappingUnavailable(){return new ServiceUnavailableException('redis_alert_mapping_unavailable');}
+  private requireAlertActor(actorId:unknown){
+    if(typeof actorId!=='string'||!actorId.trim()||actorId.length>200||actorId!==actorId.trim()||actorId.toLowerCase()==='system'||/[\u0000-\u001f\u007f]/u.test(actorId))
+      throw new BadRequestException('named administrator required');
+    return actorId;
+  }
+  private async requireAlertClient(tenantId:string,clientId:string){
+    if(!this.tenantClients)throw this.alertMappingUnavailable();
+    try{await this.tenantClients.requireTenantClient(tenantId,clientId);}catch{throw this.alertMappingUnavailable();}
+  }
+  private async requireHumanAuthorization(operation:'create'|'attach',tenantId:string,publisherId:string,producerGeneration:string,
+    serviceClientId:string,body:unknown,bearer:unknown,actorId:string,expectedHash:unknown){
+    if(!this.humanAuthorization)throw this.alertMappingUnavailable();
+    const bodyHash=createHash('sha256').update(JSON.stringify(body)).digest('hex');
+    if(expectedHash!==bodyHash)throw this.alertMappingUnavailable();
+    return this.humanAuthorization.authorize({version:1,nonce:randomUUID(),operation,tenantId,publisherId,producerGeneration,
+      serviceClientId,bodyHash},bearer,actorId);
+  }
+  private assertAlertPublisherCurrent(row:RedisPublisherRecord|null,generation:string){
+    const expiry=row?.expiresAt,expiryMs=expiry instanceof Date?expiry.getTime():expiry?Date.parse(String(expiry)):undefined;
+    if(!row||row.status!=='active'||row.keySchema!=='v2'||typeof row.producerGeneration!=='string'||row.producerGeneration!==generation||
+      (expiryMs!==undefined&&(!Number.isFinite(expiryMs)||expiryMs<=Date.now()))||!this.normalizeAllowedStreams(row.allowedStreams).includes('analytics:stream'))
+      throw this.alertMappingUnavailable();
+  }
+  private currentAlertAssociation(row:RedisPublisherRecord|null,generation:string){
+    this.assertAlertPublisherCurrent(row,generation);
+    const parsed=RedisAlertPublisherAssociationV1Schema.safeParse(row?.alertAssociation);
+    if(!parsed.success||parsed.data.producerGeneration!==generation)throw this.alertMappingUnavailable();
+    return parsed.data;
   }
 
   async rotatePassword(
@@ -570,6 +678,8 @@ export class RedisPublisherAccessService {
       publisherId: row.publisherId,
       displayName: row.displayName,
       ...(row.measurementAssociation?{measurementServiceClientId:readRedisMeasurementAssociation(row.measurementAssociation).serviceClientId}:{}),
+      ...(row.alertAssociation?{alertServiceClientId:readRedisAlertAssociation(row.alertAssociation).serviceClientId}:{}),
+      ...(row.alertAssociation?{alertAssociationId:readRedisAlertAssociation(row.alertAssociation).associationId}:{}),
       vendor: row.vendor,
       owner: row.owner,
       contactEmail: row.contactEmail,
