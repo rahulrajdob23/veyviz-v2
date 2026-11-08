@@ -152,6 +152,7 @@ export class RecordingUploadGrantService {
         try { await this.grants.updateOne({ tenantId, id: grant.id, 'nativeSession.state': 'finalizing',
           'nativeSession.descriptor.sessionHash': descriptor!.sessionHash }, { $set: { 'nativeSession.state': 'completion_unknown' } }).exec(); } catch { /* The retained finalizing fence also forbids another mutation. */ }
       }
+      if (error instanceof RecordingStorageError && error.code === 'STORAGE_NATIVE_UPLOAD_PENDING') throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN');
       throw error;
     }
     const createdAt = Date.parse(actual.timeCreated);
@@ -239,14 +240,14 @@ export class RecordingUploadGrantService {
       } catch (error) {
         try { await this.grants.updateOne({ tenantId: grant.tenantId, id: grant.id, 'nativeSession.state': 'aborting',
           'nativeSession.descriptor.sessionHash': descriptor.data.sessionHash }, { $set: { 'nativeSession.state': 'abort_unknown' } }).exec(); } catch { /* The aborting fence remains durable. */ }
-        if (error instanceof RecordingStorageError && error.code === 'STORAGE_CAPABILITY_UNSUPPORTED') throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN');
+        if (error instanceof RecordingStorageError && ['STORAGE_CAPABILITY_UNSUPPORTED', 'STORAGE_NATIVE_UPLOAD_PENDING'].includes(error.code)) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN');
         throw error;
       }
     } else if (native.state !== 'aborted') {
       // An accepted completion may still be executing. Never race it with another
       // Complete/Abort request, even after its caller or operation lease expires.
       try { completion = RecordingNativeUploadCompletionSchema.parse(await this.storage.reconcileNativeUploadSession(grant.object, descriptor.data, this.nativeInput(grant))); }
-      catch (error) { if (error instanceof RecordingStorageError && error.code === 'STORAGE_OBJECT_MISSING') throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN'); throw error; }
+      catch (error) { if (error instanceof RecordingStorageError && ['STORAGE_OBJECT_MISSING', 'STORAGE_NATIVE_UPLOAD_PENDING'].includes(error.code)) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN'); throw error; }
     }
     if (completion) {
       const settled: RecordingUploadGrantEntity = { ...grant, nativeSession: { ...native, state: 'settled' }, nativeCompletion: completion,
