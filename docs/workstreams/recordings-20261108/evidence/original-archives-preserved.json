@@ -1,0 +1,20 @@
+{
+  "atUtc": "2026-11-08T19:09:59.480652+00:00",
+  "scope": "read-only original archive custody verification",
+  "archives": [
+    {
+      "archive": "Veyviz_Recordings_Complete_Handoff_R3_20261108.zip",
+      "sha256": "df8244839cca982039e7905ea2a00f924e820f6d2788548005e9a006e16979bb",
+      "bytes": 54030,
+      "originalUnchanged": true
+    },
+    {
+      "archive": "Veyviz_Engineering_Handoff_20261108.zip",
+      "sha256": "abc93e732c0b93f04fe7b563829b9e75d0306c5fb1c62bed90b16ecd420d6c6c",
+      "bytes": 404638,
+      "originalUnchanged": true
+    }
+  ],
+  "originalCheckoutWritesByThisWorkstream": false,
+  "engineeringReleaseAuthorityChanged": false
+}
