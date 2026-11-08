@@ -5,6 +5,7 @@ import {CaptureClockReceiptSchema,type CaptureClockReceipt} from '@veyviz/contra
 import {RuleImmutableOccurrenceReadResultV1Schema,verifyImmutableOccurrenceCut,type RuleImmutableOccurrenceCutV1,type RuleImmutableOccurrenceReadV1} from '@veyviz/contracts/dist/measurement-rule-immutable-cut-v1';
 import type {RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import type {ClientSession} from 'mongoose';
+import type {ResponsePolicy} from '@veyviz/contracts/dist/response-policy-v2';
 import {RuleCheckpointV1Schema,RuleMilestoneV1Schema,type RuleCheckpointV1,type RuleMilestoneV1} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {RuleEpisodeOpenSchema,ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {CoverageProofV1Schema,PolicyFactSchema,policyHash,type ActionableFact,type CaseState,type CoverageProofV1,type PolicyCoverageProof,type LedgerEffectiveRootsProof,type PredicateTransitionProof,type PolicyTransaction,type ResponsePolicyV1,type VerifiedInput} from '../response-policy/response-policy.contract';
@@ -30,7 +31,7 @@ export interface NativePolicyEvidencePorts{
   readImmutableOccurrence?(scope:Omit<RuleImmutableOccurrenceReadV1,'internalToken'>):Promise<unknown>;
   /** Trusted composition port: verify the actual published policy and complete current owner membership.
    * The returned mapping is a snapshot, never an action lease or a substitute for SOURCE/work/purge fences. */
-  resolveNamedLocation?(input:{policy:ResponsePolicyV1;checkpoint:RuleCheckpointV1}):Promise<ResponsePolicyV1['location']|null>;
+  resolveNamedLocation?(input:{policy:ResponsePolicy;checkpoint:RuleCheckpointV1}):Promise<ResponsePolicy['location']|null>;
 }
 export type NativePolicyOpening={milestone:RuleMilestoneV1;payload:unknown;payloadHash:string;incidentId:string;
   severity:'low'|'medium'|'high'|'critical';sourceRevision:number};
@@ -64,22 +65,22 @@ const quality=(value:Record<string,unknown>)=>{const parsed=z.object({status:z.e
 export class NativePolicyEvidenceAdapter{
   constructor(private readonly ports:NativePolicyEvidencePorts,private readonly clock:()=>number=Date.now){}
 
-  async prepare(policy:ResponsePolicyV1,projectionRaw:unknown,original:NativePolicyOpening){
+  async prepare(policy:ResponsePolicy,projectionRaw:unknown,original:NativePolicyOpening){
     return this.prepareRead(policy,projectionRaw,original,false);
   }
   /** Historical candidates are not current inputs or authorization. The caller must separately
    * verify the accepted Alerts milestone and acquire/fence the real current native operation. */
-  async preparePredicateTransitions(policy:ResponsePolicyV1,projectionRaw:unknown,original:NativePolicyOpening){
+  async preparePredicateTransitions(policy:ResponsePolicy,projectionRaw:unknown,original:NativePolicyOpening){
     const result=await this.prepareRead(policy,projectionRaw,original,true);
     if(!('predicateTransitions' in result))throw unavailable();
     return result.predicateTransitions;
   }
-  async discoverPredicateTransition(policy:ResponsePolicyV1,projectionRaw:unknown,original:NativePolicyOpening,milestoneId:string,indexes:number[]){
+  async discoverPredicateTransition(policy:ResponsePolicy,projectionRaw:unknown,original:NativePolicyOpening,milestoneId:string,indexes:number[]){
     const result=await this.prepareRead(policy,projectionRaw,original,true,{milestoneId,indexes});
     if(!('predicateTransitions' in result)||!('predicateDispositions' in result))throw unavailable();
     return {candidates:result.predicateTransitions,dispositions:result.predicateDispositions};
   }
-  private async prepareRead(policy:ResponsePolicyV1,projectionRaw:unknown,original:NativePolicyOpening,historicalPoint:boolean,target?:{milestoneId:string;indexes:number[]}){
+  private async prepareRead(policy:ResponsePolicy,projectionRaw:unknown,original:NativePolicyOpening,historicalPoint:boolean,target?:{milestoneId:string;indexes:number[]}){
     const now=this.clock(),opening=milestone(original.milestone),payload=RuleEpisodeOpenSchema.parse(original.payload);
     const projection=MeasurementConfigProjectionV2Schema.parse(projectionRaw);
     if(!Number.isSafeInteger(now)||opening.kind!=='opened'||opening.operationSequence!==1||
@@ -278,7 +279,7 @@ export class NativePolicyEvidenceAdapter{
         closingMilestoneHash:closed[0].payloadHash},opening,closed[0])]:[]};
   }
 
-  private async prepareClosed(policy:ResponsePolicyV1,original:NativePolicyOpening,opening:RuleMilestoneV1){
+  private async prepareClosed(policy:ResponsePolicy,original:NativePolicyOpening,opening:RuleMilestoneV1){
     const scope={tenantId:opening.tenantId,registryId:opening.registryId,ruleId:opening.ruleId,episodeId:opening.episodeId,
       streamGeneration:opening.streamGeneration,openingCheckpointHash:opening.checkpoint.payloadHash};
     const evidence=RuleImmutableOccurrenceReadResultV1Schema.parse(await this.ports.readImmutableOccurrence!(scope)).data;
@@ -319,7 +320,7 @@ export class NativePolicyEvidenceAdapter{
     if(!inputs.length)throw unavailable();
     return {inputs,coverage:new Map<string,CoverageProofV1>(),checkpoint,validUntil,currentHeads:[],closedCuts:[cut]};
   }
-  private async verifyLocation(policy:ResponsePolicyV1,checkpoint:RuleCheckpointV1){
+  private async verifyLocation(policy:ResponsePolicy,checkpoint:RuleCheckpointV1){
     const location=policy.location;
     if(location.siteId!==checkpoint.siteId)throw unavailable();
     if(location.kind==='drawing'){

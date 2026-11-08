@@ -1,3 +1,4 @@
+import type {ResponsePolicy} from '@veyviz/contracts/dist/response-policy-v2';
 import {RuleActionableVisitOperationV1Schema,type RuleActionableVisitOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import type {VisitHistoricalAuthority} from './visit-historical-authority';
 import {RuleActionablePredicateTransitionOperationV1Schema,type RuleActionablePredicateTransitionOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
@@ -111,7 +112,7 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
       (this.topology??=createInternalTcpClient({hostEnvKeys:['TOPOLOGY_SERVICE_HOST','TOPOLOGY_HOST'],portEnvKeys:['TOPOLOGY_SERVICE_PORT','TOPOLOGY_PORT'],defaultHost:'topology-service'}));
     return firstValueFrom(client.send({cmd},{...payload,internalToken}).pipe(timeout(5000)));
   }
-  private async namedLocation(expected:ResponsePolicyV1,checkpoint:RuleCheckpointV1){
+  private async namedLocation(expected:ResponsePolicy,checkpoint:RuleCheckpointV1){
           const row=await this.rows.findOne({tenantId:expected.tenantId,policyId:expected.policyId,kind:'i3.location-membership',key:String(expected.revision)}).readConcern('majority').lean().exec();
           const location=PolicyLocationV1Schema.parse(row?.data?.location);
           if(row?.data?.policyHash!==policyHash(expected)||row.data.policyRevision!==expected.revision||row.data.tenantId!==expected.tenantId||

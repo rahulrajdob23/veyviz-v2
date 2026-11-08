@@ -22,6 +22,8 @@ ResponsePolicyRecordSchema.index({ 'data.dueAt': 1, _id: 1 }, { name: 'response_
   partialFilterExpression: { kind: 'count_progress', key: 'head', 'data.status': 'pending' } });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.locationKey': 1, 'data.openedAt': -1 }, { name: 'response_policy_case_location' });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.status': 1, key: 1 }, { name: 'response_policy_held' });
+ResponsePolicyRecordSchema.index({ kind: 1, 'data.status': 1, 'data.nextAttemptAt': 1, _id: 1 }, { name: 'response_policy_v2_source_pending',
+  partialFilterExpression: { kind: 'i3.v2-source-pending', 'data.status': 'pending' } });
 
 /** V1 rows are unchanged; V2 rows retain exact witness and timer identities. */
 export function validateV2CaseProgress(state:Partial<CaseState>):boolean {

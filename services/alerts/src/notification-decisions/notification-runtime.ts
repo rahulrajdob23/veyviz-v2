@@ -12,6 +12,7 @@ import type {SourceReleaseWritePhase} from './source-owner/source-cutover-releas
 import {HealthHistoricalAuthority} from './health-historical-authority';
 import {HealthSourceEvaluation} from './health-source-evaluation';
 import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
+import {ResponsePolicyV2SourceEnrollment} from '../response-policy/response-policy-v2-source-enrollment';
 import {PolicyNotificationTypes} from './policy-notification-types';
 import {Injectable,Inject,Optional,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
@@ -63,6 +64,7 @@ export function ledgerPolicyScopeAllowed(policy:import('../response-policy/respo
 @Injectable()
 export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly source:MongoNotificationSourceOwner;
+  private readonly v2Source?:ResponsePolicyV2SourceEnrollment;
   private readonly decisions:NotificationDecisionsService;
   private readonly recovery:NotificationDecisionRecovery;private readonly join:ConfiguredActionJoin;private readonly cutover:SourceCutoverCoordinator;private poller?:AdaptivePoller;
   private cursor:string|null=null;private joinCursor:string|null=null;private policyCursor:string|null=null;private recoveryTurn=0;
@@ -94,7 +96,9 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     @Optional() @Inject('I3_PREDICATE_PATH_QUALIFIED') predicateQualified?:boolean){
     this.cutover=new SourceCutoverCoordinator(connection,notification);
     const store=new MongoNotificationDecisionStore(connection);let decisions:NotificationDecisionsService;
-    this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)},healthApprovals);
+    this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)},healthApprovals,
+      configuredQualified===true?async(session,reference,snapshot)=>{await this.v2Source!.enqueueSnapshotInSession(session,reference,snapshot);}:undefined);
+    this.v2Source=configuredQualified===true?new ResponsePolicyV2SourceEnrollment(connection,this.source):undefined;
     const cut=new MongoSourceOnlyCut(connection,store,this.source);
     this.visitOperations=configuredOperations;
     this.policyWork=new AlertsWorkCurrentProjection(connection);
@@ -223,10 +227,11 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   healthSourceOwner():Pick<MongoNotificationSourceOwner,'readCurrentInSession'>{return this.source;}
   publishWatchlistClassification(event:import('../workflow/alerts-outbox.store').ClaimedAlertCreatedWorkflowEvent,receipt:unknown){return this.source.publishWatchlistClassification(event,receipt);}
   onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:3000,maxIdleIntervalMs:30000},async()=>{
-    const turn=this.recoveryTurn++%(this.providerExecution?4:3);
+    const turn=this.recoveryTurn++%((this.providerExecution?4:3)+(this.v2Source?1:0));
     try{
       if(turn===0){const result=await this.recovery.recoverJoins(this.joinCursor);this.joinCursor=result.next;return result.status==='processed_batch'&&result.hasMore;}
       if(turn===1){const result=await this.recoverPolicy(this.policyCursor);this.policyCursor=result.next;return result.status==='processed_batch'&&result.hasMore;}
+      if(this.v2Source&&turn===(this.providerExecution?4:3)){const result=await this.v2Source.recoverPage();return result.processed===25;}
       if(turn===3)return this.providerExecution!.recoverPage();
       const result=await this.recovery.recover(this.cursor);this.cursor=result.next;return result.status==='processed_batch'&&result.hasMore;
     }catch{if(turn===0)this.joinCursor=null;else if(turn===1)this.policyCursor=null;else this.cursor=null;return false;}
