@@ -21,7 +21,7 @@ const makePolicy = (first: string, second: string): ResponsePolicyV2 => ({
 const names = ['wet-floor', 'crowd-density', 'smoke', 'door-open'];
 const choices: ResponsePolicyV2EditorProps['sources'] = names.map(id => ({ id, label: id, kind: 'alert_type', domainClass: 'operational', registryIds: ['camera'], available: true, sourceRevision: 'a'.repeat(64) }));
 const base = { supportedPolicySchemas: ['responsePolicyV2'], sources: choices, cameras: [{ id: 'camera', label: 'Entrance' }],
-  scopeAvailable: true, configurationAvailable: true, scopeKey: 'scope-a', canEdit: true };
+  scopeAvailable: true, configurationAvailable: true, scopeKey: 'scope-a', authorityKey: 'owners-1', canEdit: true };
 const ownerChoices: NonNullable<ResponsePolicyV2EditorProps['ownerChoices']> = {
   scopeKey: 'scope-a', authorityKey: 'owners-1', locations: [{ id: 'location', label: 'Entrance', location: makePolicy(names[0], names[1]).location }],
   notificationTypes: [{ id: 'response-type', label: 'Response type' }, { id: 'other-type', label: 'Other type' }],
@@ -35,7 +35,7 @@ function harness(policy = makePolicy(names[0], names[1])) {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement('div'), root = createRoot(host), onSave = jest.fn(), onPublish = jest.fn(), onPreview = jest.fn(), onDraftChange = jest.fn();
   const render = async (overrides: Partial<ResponsePolicyV2EditorProps> = {}) => act(async () => root.render(
-    <ResponsePolicyV2Editor {...base} policy={policy} onSave={onSave} onPublish={onPublish} onPreview={onPreview} onDraftChange={onDraftChange} {...overrides} />,
+    <ResponsePolicyV2Editor {...base} ownerChoices={ownerChoices} policy={policy} onSave={onSave} onPublish={onPublish} onPreview={onPreview} onDraftChange={onDraftChange} {...overrides} />,
   ));
   const select = async (name: string, value: string) => act(async () => {
     const el = host.querySelector<HTMLSelectElement>(`select[aria-label="${name}"]`)!; el.value = value; el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -107,6 +107,38 @@ it('requires an explicit owner revision refresh before publication', async () =>
   await h.click('Publish'); expect(h.onPublish).not.toHaveBeenCalled();
   await h.click('Use current type revision'); await h.click('Publish');
   expect((h.onPublish.mock.lastCall![0] as ResponsePolicyV2).selectors[0]).toMatchObject({ sourceId: 'wet-floor', sourceRevision: 'b'.repeat(64) });
+  await act(async () => h.root.unmount());
+});
+
+it.each(['absent', 'ambiguous', 'stale-location', 'wrong-site', 'wrong-id', 'wrong-kind', 'stale-authority'])('blocks publication for %s location authority but preserves draft save', async kind => {
+  const h = harness();
+  const location = ownerChoices.locations[0];
+  const current = kind === 'absent' ? undefined : kind === 'ambiguous' ? { ...ownerChoices, locations: [location, location] } :
+    kind === 'stale-location' ? { ...ownerChoices, locations: [{ ...location, location: { ...location.location, revision: 'old' } }] } :
+    kind === 'wrong-site' ? { ...ownerChoices, locations: [{ ...location, location: { ...location.location, siteId: 'other-site' } }] } :
+    kind === 'wrong-id' ? { ...ownerChoices, locations: [{ ...location, location: { ...location.location, id: 'other-location' } }] } :
+    kind === 'wrong-kind' ? { ...ownerChoices, locations: [{ ...location, location: { ...location.location, kind: 'floor' as const } }] } :
+    { ...ownerChoices, authorityKey: 'owners-old' };
+  await h.render({ ownerChoices: current });
+  expect(h.host.textContent).toContain('selected location needs current authorization');
+  await h.click('Save policy'); await h.click('Publish');
+  expect(h.onSave).toHaveBeenCalledTimes(1); expect(h.onPublish).not.toHaveBeenCalled();
+  await act(async () => h.root.unmount());
+});
+
+it.each([
+  { label: 'duplicate selected cameras', selected: ['camera', 'camera'], owner: ['camera', 'other'] },
+  { label: 'duplicate owner cameras', selected: ['camera', 'other'], owner: ['camera', 'camera'] },
+  { label: 'changed owner cameras', selected: ['camera'], owner: ['other'] },
+])('blocks publication for $label without changing the saved draft', async ({ selected, owner }) => {
+  const original = makePolicy(names[0], names[1]);
+  const policy = { ...original, selectors: original.selectors.map((item, index) => index === 0 ? { ...item, registryIds: selected } : item) };
+  const h = harness(policy);
+  await h.render({ cameras: [{ id: 'camera', label: 'Entrance' }, { id: 'other', label: 'Other' }],
+    sources: choices.map(item => item.id === 'wet-floor' ? { ...item, registryIds: owner } : item) });
+  await h.click('Save policy'); await h.click('Publish');
+  expect(h.onSave).toHaveBeenCalledTimes(1); expect(h.onPublish).not.toHaveBeenCalled();
+  expect((h.onSave.mock.lastCall![0] as ResponsePolicyV2).selectors[0].registryIds).toEqual(selected);
   await act(async () => h.root.unmount());
 });
 

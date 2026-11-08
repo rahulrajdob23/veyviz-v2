@@ -35,6 +35,7 @@ export type ResponsePolicyV2EditorProps = {
   scopeAvailable: boolean;
   configurationAvailable: boolean;
   scopeKey: string;
+  authorityKey: string;
   ownerChoices?: V2OwnerChoices;
   selectionValidation?: V2SelectionValidation;
   canEdit: boolean;
@@ -150,7 +151,7 @@ export function ResponsePolicyV2Editor(props: ResponsePolicyV2EditorProps) {
   return <V2Form key={`${props.scopeKey}:${props.policy.policyId}:${props.policy.revision}`} {...props} />;
 }
 
-function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailable, configurationAvailable, scopeKey, ownerChoices, selectionValidation, canEdit, pendingAction, onSave, onPublish, onPreview, onDraftChange }: ResponsePolicyV2EditorProps) {
+function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailable, configurationAvailable, scopeKey, authorityKey, ownerChoices, selectionValidation, canEdit, pendingAction, onSave, onPublish, onPreview, onDraftChange }: ResponsePolicyV2EditorProps) {
   const [draft, setDraft] = useState(policy);
   const [invalid, setInvalid] = useState<Record<string, boolean>>({});
   const [newSource, setNewSource] = useState('');
@@ -168,13 +169,20 @@ function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailab
   const choice = (selector: Selector) => sources.filter(item => item.id === selector.sourceId && item.kind === selector.kind && item.domainClass === selector.domainClass);
   const sourceAvailable = draft.selectors.every(selector => {
     const match = choice(selector);
-    return match.length === 1 && match[0].available && selector.registryIds.length === match[0].registryIds.length &&
-      selector.registryIds.every(id => match[0].registryIds.includes(id) && cameras.some(camera => camera.id === id))
+    const selectedIds = new Set(selector.registryIds);
+    const ownerIds = match.length === 1 ? new Set(match[0].registryIds) : new Set<string>();
+    return match.length === 1 && match[0].available && selectedIds.size === selector.registryIds.length &&
+      ownerIds.size === match[0].registryIds.length && selectedIds.size === ownerIds.size &&
+      [...selectedIds].every(id => ownerIds.has(id) && cameras.some(camera => camera.id === id)) &&
+      [...ownerIds].every(id => selectedIds.has(id))
       && (selector.kind !== 'alert_type' || /^[a-f0-9]{64}$/.test((selector as Selector).sourceRevision ?? '') && match[0].sourceRevision === (selector as Selector).sourceRevision);
   });
   const validPolicy = ResponsePolicyV2Schema.safeParse(draft).success;
   const ready = editable && !Object.values(invalid).some(Boolean) && validPolicy;
-  const choices = ownerChoices?.scopeKey === scopeKey ? ownerChoices : undefined;
+  const choices = ownerChoices?.scopeKey === scopeKey && !!authorityKey && ownerChoices.authorityKey === authorityKey ? ownerChoices : undefined;
+  const selectedLocation = choices?.locations.filter(item => item.location.kind === draft.location.kind &&
+    item.location.id === draft.location.id && item.location.siteId === draft.location.siteId && item.location.revision === draft.location.revision);
+  const locationCurrent = !!choices?.authorityKey && selectedLocation?.length === 1;
   const validation = selectionValidation?.scopeKey === scopeKey && !!choices?.authorityKey && selectionValidation.authorityKey === choices.authorityKey &&
     selectionValidation.policyJson === JSON.stringify(draft) ? selectionValidation : undefined;
   const selectedRoutes = draft.stages.filter(stage => stage.routeRefs.length);
@@ -192,11 +200,10 @@ function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailab
       return owner.length === 1 && routeChoices?.length === 1 &&
         stage.routeRefs.every(ref => owner[0].refs.includes(ref) && routeChoices[0].choices.filter(item => item.id === ref).length === 1);
     });
-  const publishReady = ready && configurationAvailable && sourceAvailable && selectionReady;
+  const publishReady = ready && configurationAvailable && sourceAvailable && selectionReady && locationCurrent;
   const selectedWorkflow = choices?.workflows.filter(item => item.workflowId === workflowId);
   const workflow = selectedWorkflow?.length === 1 ? selectedWorkflow[0] : undefined;
   const principals = workflow?.principals.filter(person => workflow.principals.filter(item => item.id === person.id).length === 1) ?? [];
-  const selectedLocation = choices?.locations.filter(item => JSON.stringify(item.location) === JSON.stringify(draft.location));
   if (!scopeAvailable || !cameraScope) return <p role="status">Policy details are unavailable for the current scope.</p>;
   return <section aria-label="Version 2 response policy">
     {!supported && <p role="status">Version 2 policy editing is unavailable until the server advertises support.</p>}
@@ -366,6 +373,7 @@ function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailab
       {draft.followUp && !validation?.staffSelectionValid && <p role="status">The selected staff workflow and people need current authorization before publishing.</p>}
     </fieldset>
     {!sourceAvailable && <p role="status">Select available sources and authorized cameras before publishing.</p>}
+    {!locationCurrent && <p role="status">The selected location needs current authorization before publishing.</p>}
     {!selectionReady && <p role="status">Selected response configuration needs current authorization before publishing.</p>}
     {!validPolicy && <p role="status">Review the policy and condition fields before saving.</p>}
     <Button type="button" disabled={!ready} onClick={() => { if (ready) onSave(draft); }}>Save policy</Button>
