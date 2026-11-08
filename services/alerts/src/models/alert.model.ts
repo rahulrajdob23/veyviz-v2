@@ -1,6 +1,7 @@
 import {LEGACY_INVENTORY_INDEX,LEGACY_INVENTORY_KEYS} from '../notification-decisions/source-owner/source-cutover-indexes';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { QueueProvenance } from '../queue-provenance';
+import type { StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
 import { HydratedDocument } from 'mongoose';
 
 import type { AlertCategory } from '@veyviz/shared';
@@ -122,6 +123,11 @@ export class AlertEntity {
   @Prop()
   snapshotObjectKey?: string;
 
+  @Prop({ type: Object }) snapshotStoredObject?: StoredRecordingObject;
+  @Prop() snapshotUploadGrantId?: string;
+  @Prop() snapshotContentType?: string;
+  @Prop() snapshotSizeBytes?: number;
+
   @Prop()
   watchlistPersonId?: string;
 
@@ -136,6 +142,11 @@ export class AlertEntity {
 
   @Prop()
   alertRecordingObjectKey?: string;
+
+  @Prop({ type: Object }) alertRecordingStoredObject?: StoredRecordingObject;
+  @Prop() alertRecordingUploadGrantId?: string;
+  @Prop() alertRecordingContentType?: string;
+  @Prop() alertRecordingSizeBytes?: number;
 
   @Prop({ type: Object })
   notifications?: {
