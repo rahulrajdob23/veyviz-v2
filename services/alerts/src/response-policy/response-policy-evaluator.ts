@@ -1,4 +1,59 @@
-import { CaseState, CoverageProofV1, PolicyCoverageProof, ExternalHistoricalCoverageProof, PolicyFact, LedgerEffectiveRootsProof, LedgerEffectiveRootsProofSchema, PredicateTransitionProof, Reason, ResponsePolicyV1, locationKey, policyHash } from './response-policy.contract';
+import { CaseState, CoverageProofV1, PolicyCoverageProof, ExternalHistoricalCoverageProof, PolicyFact, LedgerEffectiveRootsProof, LedgerEffectiveRootsProofSchema, PredicateTransitionProof, Reason, ResponsePolicyV1, locationKey, policyHash, ref } from './response-policy.contract';
+import type {ResponseConditionNodeV2,ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+
+// Internal owner-supplied evidence only. These shapes do not authorize a sender or UI to assert proof.
+export type ResponseV2TimeBounds = { lower: number; upper: number };
+export type ResponseV2OwnerFact = {
+  id: string; payloadHash: string; selectorId: string; occurrenceId: string; tenantId: string; registryId: string;
+  locationHash: string; sourceId: string; sourceKind: 'rule'|'alert_type'|'external_alert'|'ledger_overdue'; sourceRevision: string; domainClass: ResponsePolicyV2['selectors'][number]['domainClass'];
+  ruleRevisionId?:string; predicateIndex?:number;
+  entityKey?: string; caseCorrelationKey?: string; producerId?:string;
+  onset: ResponseV2TimeBounds; kind: 'point' | 'state';
+  stateCoverage?: { through: number; throughInclusive: boolean; proofRef: string };
+};
+export type ResponseV2Completeness = {
+  selectorId: string; sourceId: string; registryId: string; scopeHash: string; sourceContract: string; sourceRevision: string; epoch: string; checkpointId: string; proofRef: string;
+  entityKey?:string; caseCorrelationKey?:string;
+  gapFree: true; clockErrorMs: number;
+  lower: number; upper: number; lowerInclusive: boolean; upperInclusive: boolean; watermark: number;
+};
+export type ResponseV2OrderProof = { beforeOccurrenceId: string; afterOccurrenceId: string; producerId:string; proofRef: string };
+export type ResponseV2Witness = {
+  path: string; nodePaths: string[]; factIds: string[]; factHashes: string[]; start: ResponseV2TimeBounds; completion: ResponseV2TimeBounds;
+};
+export type ResponseV2Progress = {
+  version: 2; policyRevision: number; policyHash: string;
+  acceptedFacts: Array<{id:string;payloadHash:string}>;
+  contestedStages:string[];
+  committedStages: Record<string, ResponseV2Witness>;
+  absenceDeadlines: Array<{ path: string; stageId:string; missingSelectorId:string; triggerId: string; triggerHash: string; lower: number; upper: number; dueAt: number; finalized?:boolean }>;
+};
+export type ResponseV2OwnerContext = {
+  tenantId: string; policyId: string; policyRevision: number; policyHash: string; locationHash: string;
+  sourceRevisions:Readonly<Record<string,string>>;
+  facts: readonly ResponseV2OwnerFact[]; completeness: readonly ResponseV2Completeness[];
+  orderProofs: readonly ResponseV2OrderProof[]; retainedFactHashes: ReadonlySet<string>;
+  nextEvidenceRetryAt?:number;
+};
+
+/** Union coverage is sufficient only when every adjoining boundary is covered. */
+function v2CompleteInterval(proofs: readonly ResponseV2Completeness[], lower: number, upper: number): boolean {
+  const ordered = [...proofs].filter(p => p.gapFree && p.proofRef && p.checkpointId && p.sourceContract && p.sourceRevision &&
+    Number.isSafeInteger(p.lower) && Number.isSafeInteger(p.upper) && p.lower <= p.upper &&
+    Number.isSafeInteger(p.watermark) && p.watermark >= upper && Number.isSafeInteger(p.clockErrorMs) && p.clockErrorMs >= 0)
+    .sort((a,b)=>a.lower-b.lower||b.upper-a.upper);
+  let through=lower, covered=false, inclusive=false;
+  for(const proof of ordered){
+    if(!covered){if(proof.upper<lower||proof.upper===lower&&!proof.upperInclusive||proof.lower>lower||proof.lower===lower&&!proof.lowerInclusive)continue;covered=true;through=proof.upper;inclusive=proof.upperInclusive;}
+    else {
+      if(proof.lower>through||proof.lower===through&&!inclusive&&!proof.lowerInclusive)break;
+      if(proof.upper>through){through=proof.upper;inclusive=proof.upperInclusive;}
+      else if(proof.upper===through)inclusive=inclusive||proof.upperInclusive;
+    }
+    if(through>upper||through===upper&&inclusive)return true;
+  }
+  return false;
+}
 
 export function durationSelectors(condition: ResponsePolicyV1['stages'][number]['condition']): string[] {
   if (condition.kind === 'duration') return [condition.selectorId];
@@ -51,7 +106,7 @@ export function verifiedPolicyCoverage(policy:ResponsePolicyV1,fact:PolicyFact,p
   return proof.contractVersion==='alerts.response.historical-coverage-proof.v1'?verifiedHistoricalCoverage(policy,fact,proof,now):verifiedCoverage(policy,fact,proof,now);
 }
 
-export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseState, now: number,
+function evaluateResponsePolicyV1(policy: ResponsePolicyV1, original: CaseState, now: number,
   coverage: ReadonlyMap<string, PolicyCoverageProof> = new Map(), effectiveRoots: ReadonlyMap<string, LedgerEffectiveRootsProof> = new Map(),
   predicateProofs:ReadonlyMap<string,PredicateTransitionProof>=new Map()) {
   const state: CaseState = structuredClone(original);
@@ -317,6 +372,197 @@ export function evaluateResponsePolicy(policy: ResponsePolicyV1, original: CaseS
   state.version++;
   state.updatedAt = now;
   return { state, reasons, decisions };
+}
+
+export type ResponseV2CaseState = CaseState & {v2?: ResponseV2Progress};
+
+export function evaluateResponsePolicy(policy:ResponsePolicyV2,original:ResponseV2CaseState,now:number,
+  context:ResponseV2OwnerContext):{state:ResponseV2CaseState;reasons:Reason[];decisions:Array<{stageId:string;factIds:string[];reason:string;kind:'stage'|'reminder'}>};
+export function evaluateResponsePolicy(policy:ResponsePolicyV1,original:CaseState,now:number,
+  coverage?:ReadonlyMap<string,PolicyCoverageProof>,effectiveRoots?:ReadonlyMap<string,LedgerEffectiveRootsProof>,
+  predicateProofs?:ReadonlyMap<string,PredicateTransitionProof>):ReturnType<typeof evaluateResponsePolicyV1>;
+export function evaluateResponsePolicy(policy:ResponsePolicyV1|ResponsePolicyV2,original:ResponseV2CaseState,now:number,
+  fourth?:ReadonlyMap<string,PolicyCoverageProof>|ResponseV2OwnerContext,effectiveRoots?:ReadonlyMap<string,LedgerEffectiveRootsProof>,
+  predicateProofs?:ReadonlyMap<string,PredicateTransitionProof>){
+  if(policy.schemaVersion==='responsePolicyV1')return evaluateResponsePolicyV1(policy,original,now,fourth as ReadonlyMap<string,PolicyCoverageProof>|undefined,effectiveRoots,predicateProofs);
+  return evaluateResponsePolicyV2(policy,original,now,fourth as ResponseV2OwnerContext);
+}
+
+function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2CaseState,now:number,context:ResponseV2OwnerContext){
+  const state=structuredClone(original),reasons:Reason[]=[],decisions:Array<{stageId:string;factIds:string[];reason:string;kind:'stage'|'reminder'}>=[];
+  if(state.status!=='active')return {state,reasons,decisions};
+  const unavailable=(code:string)=>({state:structuredClone(original),reasons:[{stageId:'*',state:'unknown' as const,code,factIds:[]}],decisions:[]});
+  if(!context||context.tenantId!==policy.tenantId||context.policyId!==policy.policyId||context.policyRevision!==policy.revision||
+    context.policyHash!==policyHash(policy)||context.locationHash!==locationKey(policy.location)||!Number.isSafeInteger(now)||
+    state.tenantId!==policy.tenantId||state.policyId!==policy.policyId||state.revision!==policy.revision||state.locationKey!==context.locationHash||
+    !context.sourceRevisions||policy.selectors.some(selector=>!context.sourceRevisions[selector.id]||selector.sourceRevision!==undefined&&selector.sourceRevision!==context.sourceRevisions[selector.id])||
+    !Number.isSafeInteger(state.version)||state.version<0||state.version>=Number.MAX_SAFE_INTEGER||!Number.isSafeInteger(state.timerGeneration)||state.timerGeneration<0||state.timerGeneration>=Number.MAX_SAFE_INTEGER||
+    !Array.isArray(context.facts)||!Array.isArray(context.completeness)||!Array.isArray(context.orderProofs)||typeof context.retainedFactHashes?.has!=='function')return unavailable('owner_context_unavailable');
+  if(state.openedAt<policy.effectiveFrom||policy.effectiveUntil!==undefined&&state.openedAt>=policy.effectiveUntil)return unavailable('policy_not_effective');
+  if(context.facts.length>256||context.completeness.length>256||context.orderProofs.length>256)return unavailable('bounded_evidence_search_exhausted');
+  const prior=state.v2;
+  if(prior&&(prior.version!==2||prior.policyRevision!==policy.revision||prior.policyHash!==context.policyHash))return unavailable('pinned_policy_unavailable');
+  if(prior&&(!prior.committedStages||typeof prior.committedStages!=='object'||Array.isArray(prior.committedStages)||!Array.isArray(prior.absenceDeadlines)))return unavailable('pinned_progress_unavailable');
+  if(!prior&&Object.keys(state.stages).length)return unavailable('pinned_progress_unavailable');
+  if(prior&&policyHash(Object.keys(state.stages).sort())!==policyHash(Object.keys(prior.committedStages).sort()))return unavailable('pinned_progress_unavailable');
+  const byId=new Map<string,ResponseV2OwnerFact>(),occurrences=new Map<string,string>();
+  const occurrenceKey=(fact:ResponseV2OwnerFact)=>policyHash([fact.registryId,fact.sourceId,fact.occurrenceId]);
+  for(const fact of context.facts){
+    const selector=policy.selectors.find(s=>s.id===fact.selectorId);
+    if(!selector||fact.tenantId!==policy.tenantId||fact.locationHash!==context.locationHash||fact.sourceId!==selector.sourceId||fact.sourceKind!==selector.kind||!fact.sourceRevision||
+      fact.domainClass!==selector.domainClass||!selector.registryIds.includes(fact.registryId)||!state.registryIds.includes(fact.registryId)||
+      context.sourceRevisions[selector.id]!==fact.sourceRevision||
+      selector.ruleRevisions!==undefined&&(!fact.ruleRevisionId||!selector.ruleRevisions.includes(fact.ruleRevisionId))||
+      selector.predicateIndex!==undefined&&selector.predicateIndex!==fact.predicateIndex||
+      !ref.safeParse(fact.id).success||!ref.safeParse(fact.occurrenceId).success||!/^[a-f0-9]{64}$/.test(fact.payloadHash)||
+      fact.entityKey!==undefined&&!ref.safeParse(fact.entityKey).success||fact.caseCorrelationKey!==undefined&&!ref.safeParse(fact.caseCorrelationKey).success||fact.producerId!==undefined&&!ref.safeParse(fact.producerId).success||!Number.isSafeInteger(fact.onset.lower)||!Number.isSafeInteger(fact.onset.upper)||
+      fact.onset.lower<0||fact.onset.lower>fact.onset.upper||fact.onset.upper>now||!['point','state'].includes(fact.kind))return unavailable('owner_evidence_unavailable');
+    const old=byId.get(fact.id);if(old&&policyHash(old)!==policyHash(fact))return unavailable('conflicting_evidence');byId.set(fact.id,fact);
+    const occurrence=occurrenceKey(fact),oldHash=occurrences.get(occurrence);
+    if(oldHash&&oldHash!==fact.payloadHash)return unavailable('conflicting_evidence');occurrences.set(occurrence,fact.payloadHash);
+  }
+  for(const key of ['entityKey','caseCorrelationKey'] as const){const values=[...byId.values()].map(f=>f[key]);
+    if(values.some(Boolean)&&values.some(value=>!value))return unavailable('correlation_unavailable');
+    if(new Set(values.filter(Boolean)).size>1)return unavailable('correlation_unavailable');}
+  if([...byId.values()].some(f=>!context.retainedFactHashes.has(f.payloadHash)))return unavailable('evidence_unavailable');
+  if(prior&&(!Array.isArray(prior.acceptedFacts)||!Array.isArray(prior.contestedStages)))return unavailable('pinned_progress_unavailable');
+  const priorAcceptedIds=new Set(prior?.acceptedFacts.map(item=>item.id)??[]);
+  if(prior)for(const item of prior.acceptedFacts){if(!context.retainedFactHashes.has(item.payloadHash)||byId.get(item.id)?.payloadHash!==item.payloadHash)return unavailable('evidence_unavailable');}
+  if(prior)for(const deadline of prior.absenceDeadlines){
+    if(!context.retainedFactHashes.has(deadline.triggerHash)||byId.get(deadline.triggerId)?.payloadHash!==deadline.triggerHash)return unavailable('evidence_unavailable');
+  }
+  if(prior)for(const w of Object.values(prior.committedStages)){if(!Array.isArray(w.factIds)||!Array.isArray(w.factHashes)||!Array.isArray(w.nodePaths)||w.factIds.length!==w.factHashes.length||w.factIds.length!==w.nodePaths.length)return unavailable('pinned_progress_unavailable');for(let i=0;i<w.factIds.length;i++){
+    if(!context.retainedFactHashes.has(w.factHashes[i])||byId.get(w.factIds[i])?.payloadHash!==w.factHashes[i])return unavailable('evidence_unavailable');
+  }}
+  const contested=new Set<string>(prior?.contestedStages??[]);
+  if(prior)for(const deadline of prior.absenceDeadlines.filter(d=>d.finalized)){
+    const trigger=byId.get(deadline.triggerId);if(!trigger)return unavailable('evidence_unavailable');
+    if([...byId.values()].some(f=>f.selectorId===deadline.missingSelectorId&&occurrenceKey(f)!==occurrenceKey(trigger)&&
+      !priorAcceptedIds.has(f.id)&&f.onset.upper>=trigger.onset.lower&&f.onset.lower<=deadline.upper))contested.add(deadline.stageId);
+  }
+  const progress:ResponseV2Progress=prior??{version:2,policyRevision:policy.revision,policyHash:context.policyHash,acceptedFacts:[],contestedStages:[],committedStages:{},absenceDeadlines:[]};
+  progress.contestedStages=[...contested].sort();
+  progress.acceptedFacts=[...byId.values()].map(f=>({id:f.id,payloadHash:f.payloadHash})).sort((a,b)=>a.id.localeCompare(b.id));
+  type Option={facts:ResponseV2OwnerFact[];nodePaths:string[];absences:string[];start:ResponseV2TimeBounds;completion:ResponseV2TimeBounds;path:string};
+  let searches=0,exhausted=false,progressInvalid=false,unknown='source_unknown';const due:number[]=[];
+  let currentStageId='';
+  const spend=()=>{if(++searches>256){exhausted=true;unknown='bounded_evidence_search_exhausted';return false;}return true;};
+  const add=(a:number,b:number)=>{const n=a+b;return Number.isSafeInteger(n)&&n>=0?n:null;};
+  const point=(f:ResponseV2OwnerFact,path:string):Option=>({facts:[f],nodePaths:[path],absences:[],start:f.onset,completion:f.onset,path});
+  const combine=(parts:Option[],path:string):Option=>({facts:parts.flatMap(p=>p.facts),nodePaths:parts.flatMap(p=>p.nodePaths),absences:parts.flatMap(p=>p.absences),path,
+    start:{lower:Math.min(...parts.map(p=>p.start.lower)),upper:Math.min(...parts.map(p=>p.start.upper))},
+    completion:{lower:Math.max(...parts.map(p=>p.completion.lower)),upper:Math.max(...parts.map(p=>p.completion.upper))}});
+  const compatible=(parts:Option[])=>{
+    const facts=parts.flatMap(p=>p.facts),ids=new Set<string>();
+    for(const f of facts){const id=occurrenceKey(f);if(ids.has(id))return false;ids.add(id);}
+    for(let i=0;i<facts.length;i++)for(let j=i+1;j<facts.length;j++)if(facts[i].domainClass!==facts[j].domainClass&&
+      !policy.crossClassReasons.some(rule=>rule.classes.includes(facts[i].domainClass)&&rule.classes.includes(facts[j].domainClass)))return false;
+    for(const key of ['entityKey','caseCorrelationKey'] as const){const values=facts.map(f=>f[key]);
+      if(values.some(Boolean)&&values.some(v=>!v)){unknown='correlation_unavailable';return false;}
+      if(new Set(values.filter(Boolean)).size>1)return false;}
+    return true;
+  };
+  const factOptions=(id:string,path:string)=>[...byId.values()].filter(f=>f.selectorId===id).sort((a,b)=>a.occurrenceId.localeCompare(b.occurrenceId)||a.id.localeCompare(b.id)).map(f=>point(f,path));
+  const options=(node:ResponseConditionNodeV2,path:string):Option[]=>{
+    if(!spend())return [];
+    if(node.kind==='occurrence')return factOptions(node.selectorId,path);
+    if(node.kind==='duration')return factOptions(node.selectorId,path).flatMap(option=>{
+      const f=option.facts[0],proof=f.stateCoverage;
+      const duration=node.timing.kind==='active_for'?node.timing.durationMs:0,lower=add(f.onset.lower,duration),upper=add(f.onset.upper,duration);
+      if(lower===null||upper===null){unknown='time_unrepresentable';return [];}
+      if(f.kind!=='state'||!proof?.proofRef||!Number.isSafeInteger(proof.through)||proof.through>now) {if(f.kind==='state'&&upper>now)due.push(upper);unknown='certified_coverage_unavailable';return [];}
+      if(proof.through<upper||proof.through===upper&&!proof.throughInclusive){if(upper>now)due.push(upper);unknown='certified_coverage_unavailable';return [];}
+      return [{...option,completion:{lower,upper}}];
+    });
+    if(node.kind==='absence')return factOptions(node.triggerSelectorId,path).flatMap(option=>{
+      if(node.timing.kind==='unrestricted'){unknown='absence_deadline_unrestricted';return [];}
+      const f=option.facts[0],lower=add(f.onset.lower,node.timing.durationMs),upper=add(f.onset.upper,node.timing.durationMs);
+      const at=upper===null?null:add(upper,policy.allowedLatenessMs);
+      if(lower===null||upper===null||at===null){unknown='time_unrepresentable';return [];}
+      const existing=progress.absenceDeadlines.find(d=>d.path===path&&d.triggerId===f.id&&d.triggerHash===f.payloadHash);
+      if(existing&&(existing.stageId!==currentStageId||existing.missingSelectorId!==node.missingSelectorId||existing.lower!==lower||existing.upper!==upper||existing.dueAt!==at)){progressInvalid=true;return [];}
+      if(!existing){
+        if(progress.absenceDeadlines.length>=256){exhausted=true;unknown='bounded_evidence_search_exhausted';return [];}
+        progress.absenceDeadlines.push({path,stageId:currentStageId,missingSelectorId:node.missingSelectorId,triggerId:f.id,triggerHash:f.payloadHash,lower,upper,dueAt:at});
+      }
+      const other=factOptions(node.missingSelectorId,path).map(x=>x.facts[0]).filter(b=>occurrenceKey(b)!==occurrenceKey(f));
+      if(other.some(b=>b.onset.lower>=f.onset.upper&&b.onset.upper<=lower)){unknown='absence_prevented';return [];}
+      if(other.some(b=>b.onset.upper>=f.onset.lower&&b.onset.lower<=upper)){unknown='absence_order_unproven';return [];}
+      if(now<at){due.push(at);unknown='absence_pending';return [];}
+      const source=policy.selectors.find(selector=>selector.id===node.missingSelectorId);
+      const proofs=context.completeness.filter(p=>p.selectorId===node.missingSelectorId&&p.sourceId===source?.sourceId&&p.scopeHash===context.locationHash&&
+        p.entityKey===f.entityKey&&p.caseCorrelationKey===f.caseCorrelationKey&&p.epoch&&p.watermark<=now&&p.clockErrorMs<=policy.maxClockErrorMs&&p.sourceRevision===context.sourceRevisions[node.missingSelectorId]);
+      const complete=source?.registryIds.every(registryId=>{const groups=new Map<string,ResponseV2Completeness[]>();for(const p of proofs.filter(proof=>proof.registryId===registryId)){const key=policyHash([p.sourceContract,p.sourceRevision,p.epoch]);groups.set(key,[...(groups.get(key)??[]),p]);}return [...groups.values()].some(group=>v2CompleteInterval(group,f.onset.lower,upper));});
+      if(!complete){if(Number.isSafeInteger(context.nextEvidenceRetryAt)&&context.nextEvidenceRetryAt!>now)due.push(context.nextEvidenceRetryAt!);unknown='negative_completeness_unavailable';return [];}
+      return [{...option,absences:[policyHash([path,f.id,f.payloadHash])],completion:{lower,upper}}];
+    });
+    if(node.kind==='overlapping_states'){
+      const choices=node.selectorIds.map((id,i)=>factOptions(id,`${path}.${i}`).filter(p=>p.facts[0].kind==='state'));
+      return combinations(choices,path).filter(option=>{
+        const facts=option.facts,proofs=facts.map(f=>f.stateCoverage);if(proofs.some(p=>!p?.proofRef||!Number.isSafeInteger(p.through)||p.through>now)){unknown='certified_coverage_unavailable';return false;}
+        const lower=Math.max(...facts.map(f=>f.onset.lower)),upper=Math.max(...facts.map(f=>f.onset.upper));
+        if(proofs.some(p=>p!.through<upper||p!.through===upper&&!p!.throughInclusive)){unknown='state_overlap_unproven';return false;}
+        if(node.timing.kind==='within'&&Math.max(...facts.map(f=>f.onset.upper))-Math.min(...facts.map(f=>f.onset.lower))>node.timing.durationMs){unknown='overlap_window_unproven';return false;}
+        option.start={lower,upper};option.completion={lower,upper};return true;
+      });
+    }
+    if(node.kind==='recurrences'){
+      const facts=factOptions(node.selectorId,path),groups:Option[][]=[];
+      const choose=(start:number,chosen:Option[])=>{if(!spend())return;if(chosen.length===node.minimum){groups.push(chosen);return;}for(let i=start;i<facts.length&&!exhausted;i++)choose(i+1,[...chosen,facts[i]]);};choose(0,[]);
+      return groups.filter(compatible).map(parts=>combine(parts,path)).filter(o=>node.timing.kind==='unrestricted'||o.completion.upper-Math.min(...o.facts.map(f=>f.onset.lower))<=node.timing.durationMs);
+    }
+    if(node.kind==='any')return node.children.flatMap((child,i)=>options(child,`${path}.${i}`));
+    const choices=node.children.map((child,i)=>options(child,`${path}.${i}`));
+    const result:Option[]=[];const visit=(index:number,parts:Option[])=>{
+      if(!spend())return;if(index===choices.length){if(!compatible(parts))return;
+        if(node.kind==='sequence'){
+          for(let i=1;i<parts.length;i++){const a=parts[i-1],b=parts[i];const equal=a.completion.lower===a.completion.upper&&a.completion.upper===b.start.lower&&b.start.lower===b.start.upper;
+            const proved=equal&&a.facts.length===1&&b.facts.length===1&&a.facts[0].kind==='point'&&b.facts[0].kind==='point'&&
+              !!a.facts[0].producerId&&a.facts[0].producerId===b.facts[0].producerId&&a.facts[0].sourceId===b.facts[0].sourceId&&a.facts[0].registryId===b.facts[0].registryId&&context.orderProofs.some(p=>p.proofRef&&p.producerId===a.facts[0].producerId&&p.beforeOccurrenceId===a.facts[0].occurrenceId&&p.afterOccurrenceId===b.facts[0].occurrenceId);
+            if(a.completion.upper>=b.start.lower&&!proved){unknown='sequence_order_unproven';return;}}
+          const first=parts[0].completion,last=parts[parts.length-1].start;
+          if(node.timing.kind==='within'&&last.upper-first.lower>node.timing.durationMs){unknown='sequence_window_unproven';return;}
+          if(node.timing.kind==='after_at_least'&&last.lower-first.upper<node.timing.durationMs){unknown='sequence_delay_unproven';return;}
+        }else if(node.timing.kind==='within'&&Math.max(...parts.map(p=>p.completion.upper))-Math.min(...parts.map(p=>p.completion.lower))>node.timing.durationMs){unknown='all_window_unproven';return;}
+        result.push(combine(parts,path));return;}
+      for(const choice of choices[index]){visit(index+1,[...parts,choice]);if(exhausted)return;}
+    };visit(0,[]);return result;
+  };
+  function combinations(choices:Option[][],path:string){const result:Option[]=[];const visit=(i:number,parts:Option[])=>{if(!spend())return;if(i===choices.length){if(compatible(parts))result.push(combine(parts,path));return;}for(const o of choices[i])visit(i+1,[...parts,o]);};visit(0,[]);return result;}
+  for(const stage of policy.stages){
+    currentStageId=stage.id;
+    unknown='source_unknown';
+    if(progress.committedStages[stage.id]){
+      const committed=progress.committedStages[stage.id],existing=state.stages[stage.id];
+      if(!existing||existing.at!==committed.completion.upper||policyHash(existing.factIds)!==policyHash(committed.factIds))return unavailable('pinned_progress_unavailable');
+      if(contested.has(stage.id)){reasons.push({stageId:stage.id,state:'unknown',code:'late_evidence_contested',factIds:committed.factIds});continue;}
+      reasons.push({stageId:stage.id,state:'qualified',code:'nested_condition',factIds:committed.factIds});
+      if(stage.reminderMs&&!(state.acknowledged&&policy.acknowledgement==='stop_reminders')){
+        const reminder=add(existing.lastReminderAt,stage.reminderMs);if(reminder===null)return unavailable('time_unrepresentable');
+        if(now>=reminder){existing.lastReminderAt=now;decisions.push({stageId:stage.id,factIds:committed.factIds,reason:'nested_condition',kind:'reminder'});}
+        const next=add(existing.lastReminderAt,stage.reminderMs);if(next===null)return unavailable('time_unrepresentable');due.push(next);
+      }
+      continue;
+    }
+    if(stage.requires.some(id=>!progress.committedStages[id])){reasons.push({stageId:stage.id,state:'unknown',code:'prerequisite_unmet',factIds:[]});continue;}
+    const dueStart=due.length;
+    const choices=options(stage.condition.root,JSON.stringify([stage.id])).filter(option=>stage.requires.every(id=>{
+      const prerequisite=progress.committedStages[id];if(prerequisite.completion.upper>option.start.lower){unknown='prerequisite_order_unproven';return false;}return true;
+    })).sort((a,b)=>a.completion.upper-b.completion.upper||a.completion.lower-b.completion.lower||a.start.upper-b.start.upper||a.start.lower-b.start.lower||policyHash(a.facts.map((f,i)=>[a.nodePaths[i],f.occurrenceId]).sort()).localeCompare(policyHash(b.facts.map((f,i)=>[b.nodePaths[i],f.occurrenceId]).sort())));
+    if(progressInvalid)return unavailable('pinned_progress_unavailable');
+    if(exhausted)return unavailable('bounded_evidence_search_exhausted');
+    if(!choices.length){reasons.push({stageId:stage.id,state:'unknown',code:unknown,factIds:[]});continue;}
+    const chosen=choices[0],factIds=chosen.facts.map(f=>f.id),factHashes=chosen.facts.map(f=>f.payloadHash);
+    if(factHashes.some(hash=>!context.retainedFactHashes.has(hash))){reasons.push({stageId:stage.id,state:'unknown',code:'evidence_unavailable',factIds:[]});continue;}
+    due.splice(dueStart);
+    progress.absenceDeadlines=progress.absenceDeadlines.filter(d=>d.stageId!==stage.id||d.finalized||chosen.absences.includes(policyHash([d.path,d.triggerId,d.triggerHash])));
+    progress.committedStages[stage.id]={path:chosen.path,nodePaths:chosen.nodePaths,factIds,factHashes,start:chosen.start,completion:chosen.completion};
+    for(const deadline of progress.absenceDeadlines)if(chosen.absences.includes(policyHash([deadline.path,deadline.triggerId,deadline.triggerHash])))deadline.finalized=true;
+    state.stages[stage.id]={at:chosen.completion.upper,factIds,lastReminderAt:now};reasons.push({stageId:stage.id,state:'qualified',code:'nested_condition',factIds});decisions.push({stageId:stage.id,factIds,reason:'nested_condition',kind:'stage'});
+    if(stage.reminderMs&&!(state.acknowledged&&policy.acknowledgement==='stop_reminders')){const reminder=add(now,stage.reminderMs);if(reminder===null)return unavailable('time_unrepresentable');due.push(reminder);}
+  }
+  state.v2=progress;state.dueAt=due.length?Math.min(...due.filter(t=>t>now)):undefined;if(!Number.isFinite(state.dueAt))state.dueAt=undefined;
+  state.timerGeneration++;state.version++;state.updatedAt=now;return {state,reasons,decisions};
 }
 
 export function visibleCase(state: CaseState, allowedRegistryIds: ReadonlySet<string>) {

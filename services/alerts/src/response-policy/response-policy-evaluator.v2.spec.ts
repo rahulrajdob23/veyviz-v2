@@ -1,0 +1,108 @@
+import type {ResponseConditionNodeV2,ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import {evaluateResponsePolicy,type ResponseV2OwnerFact,type ResponseV2OwnerContext,type ResponseV2CaseState} from './response-policy-evaluator';
+import {locationKey,policyHash} from './response-policy.contract';
+import {policy as legacy} from './response-policy.test-fixtures';
+
+describe('V2 owner-evidence evaluation',()=>{
+  const t=Date.parse('2026-01-01T00:00:00Z'),unrestricted={kind:'unrestricted' as const};
+  const occurrence=(selectorId:string):ResponseConditionNodeV2=>({kind:'occurrence',selectorId});
+  const makePolicy=(root:ResponseConditionNodeV2,keys=['custom-alpha','custom-beta']):ResponsePolicyV2=>{
+    const {windowMs:unused,...base}=legacy();void unused;
+    return {...base,schemaVersion:'responsePolicyV2',effectiveFrom:t-1,allowedLatenessMs:1000,
+      selectors:keys.map((key,i)=>({id:i?'b':'a',kind:'alert_type' as const,sourceId:key,sourceRevision:'a'.repeat(64),domainClass:'operational' as const,registryIds:['camera-a']})),
+      stages:[{id:'medium',severity:'medium',requires:[],condition:{kind:'expression',version:2,root},routeRefs:[]}],clear:'manual'};
+  };
+  const state=(p:ResponsePolicyV2):ResponseV2CaseState=>({id:'case',policyId:p.policyId,revision:p.revision,tenantId:p.tenantId,locationKey:locationKey(p.location),openedAt:t,updatedAt:t,status:'active',version:1,facts:[],stages:{},registryIds:['camera-a'],acknowledged:false,timerGeneration:0});
+  const fact=(p:ResponsePolicyV2,id:string,selectorId:string,at:number,patch:Partial<ResponseV2OwnerFact>={}):ResponseV2OwnerFact=>{
+    const selector=p.selectors.find(s=>s.id===selectorId)!;return {id,payloadHash:policyHash(['fixture',id]),selectorId,occurrenceId:id,tenantId:p.tenantId,registryId:'camera-a',locationHash:locationKey(p.location),sourceId:selector.sourceId,sourceKind:selector.kind,sourceRevision:selector.sourceRevision!,domainClass:selector.domainClass,onset:{lower:at,upper:at},kind:'point',...patch};
+  };
+  const context=(p:ResponsePolicyV2,facts:ResponseV2OwnerFact[]):ResponseV2OwnerContext=>({tenantId:p.tenantId,policyId:p.policyId,policyRevision:p.revision,policyHash:policyHash(p),locationHash:locationKey(p.location),sourceRevisions:Object.fromEntries(p.selectors.map(s=>[s.id,s.sourceRevision??'revision'])),facts,completeness:[],orderProofs:[],retainedFactHashes:new Set(facts.map(f=>f.payloadHash))});
+  it.each([['custom-alpha','custom-beta'],['vehicle','gate']])('uses the same unrestricted evaluator for %s and %s after more than one minute',(a,b)=>{
+    const p=makePolicy({kind:'sequence',timing:unrestricted,children:[occurrence('a'),occurrence('b')]},[a,b]);
+    const facts=[fact(p,'a1','a',t),fact(p,'b1','b',t+120_000)];const result=evaluateResponsePolicy(p,state(p),t+120_001,context(p,facts));
+    expect(result.decisions).toHaveLength(1);expect(result.state.v2?.committedStages.medium.factIds).toEqual(['a1','b1']);
+  });
+  it('accepts finite inclusive sequence bounds and holds later or unordered evidence',()=>{
+    const p=makePolicy({kind:'sequence',timing:{kind:'within',durationMs:1000},children:[occurrence('a'),occurrence('b')]});
+    const run=(at:number)=>{const facts=[fact(p,'a1','a',t),fact(p,'b1','b',at)];return evaluateResponsePolicy(p,state(p),t+3000,context(p,facts));};
+    expect(run(t+1000).decisions).toHaveLength(1);expect(run(t+1001).decisions).toHaveLength(0);expect(run(t).reasons[0].state).toBe('unknown');
+  });
+  it('requires an actual same-producer order proof for equal timestamps',()=>{
+    const p=makePolicy({kind:'sequence',timing:unrestricted,children:[occurrence('a'),occurrence('b')]},['same-source','same-source']);
+    const facts=[fact(p,'a1','a',t,{producerId:'producer'}),fact(p,'b1','b',t,{producerId:'producer'})],ctx=context(p,facts);
+    expect(evaluateResponsePolicy(p,state(p),t+1,ctx).decisions).toHaveLength(0);
+    expect(evaluateResponsePolicy(p,state(p),t+1,{...ctx,orderProofs:[{producerId:'producer',beforeOccurrenceId:'a1',afterOccurrenceId:'b1',proofRef:'proof'}]}).decisions).toHaveLength(1);
+  });
+  it('does not confuse minimum delay with B active duration',()=>{
+    const p=makePolicy({kind:'sequence',timing:{kind:'after_at_least',durationMs:1000},children:[occurrence('a'),{kind:'duration',selectorId:'b',timing:{kind:'active_for',durationMs:2000}}]});
+    const b=fact(p,'b1','b',t+500,{kind:'state',stateCoverage:{through:t+5000,throughInclusive:true,proofRef:'state-proof'}}),facts=[fact(p,'a1','a',t),b];
+    expect(evaluateResponsePolicy(p,state(p),t+5000,context(p,facts)).decisions).toHaveLength(0);
+  });
+  it('treats all as unordered including equal timestamps, and retains a committed selection',()=>{
+    const p=makePolicy({kind:'all',timing:unrestricted,children:[occurrence('a'),occurrence('b')]});
+    const facts=[fact(p,'b1','b',t),fact(p,'a1','a',t)],ctx=context(p,facts);const first=evaluateResponsePolicy(p,state(p),t+1,ctx);
+    expect(first.decisions).toHaveLength(1);expect(evaluateResponsePolicy(p,first.state,t+2,ctx).decisions).toHaveLength(0);
+    expect(evaluateResponsePolicy(p,first.state,t+2,{...ctx,retainedFactHashes:new Set()}).reasons[0].code).toBe('evidence_unavailable');
+  });
+  it('retains A before B, tolerates reversed delivery order, and refuses lost or cross-entity evidence',()=>{
+    const p=makePolicy({kind:'sequence',timing:unrestricted,children:[occurrence('a'),occurrence('b')]}),a=fact(p,'a1','a',t),b=fact(p,'b1','b',t+2000);
+    const pending=evaluateResponsePolicy(p,state(p),t+1,context(p,[a]));expect(pending.decisions).toHaveLength(0);expect(pending.state.v2?.acceptedFacts).toEqual([{id:'a1',payloadHash:a.payloadHash}]);
+    expect(evaluateResponsePolicy(p,pending.state,t+2001,context(p,[b,a])).decisions).toHaveLength(1);
+    expect(evaluateResponsePolicy(p,pending.state,t+2001,context(p,[b])).reasons[0].code).toBe('evidence_unavailable');
+    expect(evaluateResponsePolicy(p,state(p),t+2001,context(p,[{...a,entityKey:'one'},{...b,entityKey:'two'}])).reasons[0].code).toBe('correlation_unavailable');
+    expect(evaluateResponsePolicy(p,state(p),t+2001,context(p,[{...a,entityKey:'one'},b])).reasons[0].code).toBe('correlation_unavailable');
+  });
+  it('supports ANY and nested alternatives without treating points as simultaneous state coverage',()=>{
+    const p=makePolicy({kind:'any',children:[{kind:'sequence',timing:unrestricted,children:[occurrence('a'),occurrence('b')]},occurrence('b')]});
+    const b=fact(p,'b1','b',t);expect(evaluateResponsePolicy(p,state(p),t+1,context(p,[b])).decisions).toHaveLength(1);
+    const q=makePolicy({kind:'overlapping_states',selectorIds:['a','b'],timing:unrestricted}),points=[fact(q,'a1','a',t),fact(q,'b1','b',t)];
+    expect(evaluateResponsePolicy(q,state(q),t+1,context(q,points)).decisions).toHaveLength(0);
+    const states=points.map(f=>({...f,kind:'state' as const,stateCoverage:{through:t+5000,throughInclusive:true,proofRef:'coverage'}}));
+    expect(evaluateResponsePolicy(q,state(q),t+5000,context(q,states)).decisions).toHaveLength(1);
+  });
+  it('does not turn repeated delivery into distinct recurrences',()=>{
+    const p=makePolicy({kind:'recurrences',selectorId:'a',minimum:2,timing:unrestricted}),a=fact(p,'a1','a',t),same={...a},later=fact(p,'a2','a',t+1000);
+    expect(evaluateResponsePolicy(p,state(p),t+1001,context(p,[a,same])).decisions).toHaveLength(0);
+    expect(evaluateResponsePolicy(p,state(p),t+1001,context(p,[a,later])).decisions).toHaveLength(1);
+  });
+  it('keeps withdrawal/cancellation from generating an action',()=>{
+    const p=makePolicy(occurrence('a')),a=fact(p,'a1','a',t),closed={...state(p),status:'withdrawn' as const};
+    expect(evaluateResponsePolicy(p,closed,t+1,context(p,[a])).decisions).toHaveLength(0);
+  });
+  it.each([2,5,10,15,7])('waits %i minutes and requires gap-free negative coverage',minutes=>{
+    const p=makePolicy({kind:'absence',triggerSelectorId:'a',missingSelectorId:'b',timing:{kind:'within',durationMs:minutes*60_000}});
+    const facts=[fact(p,'a1','a',t)],ctx=context(p,facts),deadline=t+minutes*60_000;
+    const pending=evaluateResponsePolicy(p,state(p),deadline,ctx);expect(pending.decisions).toHaveLength(0);expect(pending.state.dueAt).toBe(deadline+1000);
+    const proof={selectorId:'b',sourceId:p.selectors[1].sourceId,registryId:'camera-a',scopeHash:ctx.locationHash,sourceContract:'contract',sourceRevision:'a'.repeat(64),epoch:'epoch',checkpointId:'checkpoint',proofRef:'proof',gapFree:true as const,clockErrorMs:0,lower:t,upper:deadline,lowerInclusive:true,upperInclusive:true,watermark:deadline};
+    expect(evaluateResponsePolicy(p,pending.state,deadline+1000,{...ctx,completeness:[proof]}).decisions).toHaveLength(1);
+    expect(evaluateResponsePolicy(p,pending.state,deadline+1000,ctx).reasons[0].code).toBe('negative_completeness_unavailable');
+  });
+  it('never finalizes an unrestricted absence and fails closed on capacity',()=>{
+    const p=makePolicy({kind:'absence',triggerSelectorId:'a',missingSelectorId:'b',timing:unrestricted}),facts=[fact(p,'a1','a',t)],ctx=context(p,facts);
+    expect(evaluateResponsePolicy(p,state(p),t+999_999,ctx).reasons[0].code).toBe('absence_deadline_unrestricted');
+    expect(evaluateResponsePolicy(p,state(p),t+999_999,{...ctx,facts:Array.from({length:257},(_,i)=>fact(p,`a${i}`,'a',t))}).reasons[0].code).toBe('bounded_evidence_search_exhausted');
+  });
+  it('requires an inclusive gap-free union and lets an event at the deadline prevent absence',()=>{
+    const p=makePolicy({kind:'absence',triggerSelectorId:'a',missingSelectorId:'b',timing:{kind:'within',durationMs:2000}}),a=fact(p,'a1','a',t),ctx=context(p,[a]);
+    const common={selectorId:'b',sourceId:p.selectors[1].sourceId,registryId:'camera-a',scopeHash:ctx.locationHash,sourceContract:'contract',sourceRevision:'a'.repeat(64),epoch:'epoch',checkpointId:'checkpoint',proofRef:'proof',gapFree:true as const,clockErrorMs:0,watermark:t+2000};
+    const left={...common,lower:t,upper:t+1000,lowerInclusive:true,upperInclusive:false},right={...common,lower:t+1000,upper:t+2000,lowerInclusive:true,upperInclusive:true};
+    expect(evaluateResponsePolicy(p,state(p),t+3000,{...ctx,completeness:[left,right]}).decisions).toHaveLength(1);
+    expect(evaluateResponsePolicy(p,state(p),t+3000,{...ctx,completeness:[left,{...right,lowerInclusive:false}]}).reasons[0].code).toBe('negative_completeness_unavailable');
+    const b=fact(p,'b1','b',t+2000),withB=context(p,[a,b]);expect(evaluateResponsePolicy(p,state(p),t+3000,{...withB,completeness:[left,right]}).decisions).toHaveLength(0);
+  });
+  it('holds uncertain order and schedules only an owner-supplied coverage retry',()=>{
+    const p=makePolicy({kind:'absence',triggerSelectorId:'a',missingSelectorId:'b',timing:{kind:'within',durationMs:2000}}),a=fact(p,'a1','a',t),b=fact(p,'b1','b',t+2000,{onset:{lower:t+1999,upper:t+2001}});
+    expect(evaluateResponsePolicy(p,state(p),t+3001,context(p,[a,b])).reasons[0].code).toBe('absence_order_unproven');
+    const ctx=context(p,[a]);expect(evaluateResponsePolicy(p,state(p),t+3001,{...ctx,nextEvidenceRetryAt:t+5000}).state.dueAt).toBe(t+5000);
+  });
+  it('replays the original deadline without hot spinning and marks late evidence contested',()=>{
+    const p=makePolicy({kind:'absence',triggerSelectorId:'a',missingSelectorId:'b',timing:{kind:'within',durationMs:2000}}),a=fact(p,'a1','a',t),ctx=context(p,[a]);
+    const pending=evaluateResponsePolicy(p,state(p),t+1,ctx),replayed=evaluateResponsePolicy(p,pending.state,t+2,ctx);
+    expect(replayed.state.v2?.absenceDeadlines).toEqual(pending.state.v2?.absenceDeadlines);expect(replayed.state.dueAt).toBe(t+3000);
+    const stale=evaluateResponsePolicy(p,replayed.state,t+3001,{...ctx,nextEvidenceRetryAt:t+3000});expect(stale.state.dueAt).toBeUndefined();expect(stale.decisions).toHaveLength(0);
+    const proof={selectorId:'b',sourceId:p.selectors[1].sourceId,registryId:'camera-a',scopeHash:ctx.locationHash,sourceContract:'contract',sourceRevision:'a'.repeat(64),epoch:'epoch',checkpointId:'checkpoint',proofRef:'proof',gapFree:true as const,clockErrorMs:0,lower:t,upper:t+2000,lowerInclusive:true,upperInclusive:true,watermark:t+2000};
+    const committed=evaluateResponsePolicy(p,stale.state,t+3002,{...ctx,completeness:[proof]});expect(committed.decisions).toHaveLength(1);
+    const b=fact(p,'late-b','b',t+1000),late=evaluateResponsePolicy(p,committed.state,t+4000,context(p,[a,b]));expect(late.decisions).toHaveLength(0);expect(late.reasons).toContainEqual(expect.objectContaining({code:'late_evidence_contested'}));
+    expect(evaluateResponsePolicy(p,late.state,t+4001,context(p,[a,b])).reasons).toContainEqual(expect.objectContaining({code:'late_evidence_contested'}));
+  });
+});
