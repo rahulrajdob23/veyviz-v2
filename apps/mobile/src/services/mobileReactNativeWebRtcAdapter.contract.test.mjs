@@ -4,6 +4,14 @@ import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 const module = loadServiceModule('mobileReactNativeWebRtcAdapter.ts');
 
+test('an explicit historical TURN attempt enforces relay while existing callers keep their default', () => {
+  for (const policy of [undefined, 'relay']) {
+    const native = fakeWebRtcModule();
+    module.createReactNativeWebRtcVideoAdapter({ moduleLoader: () => native.module, onRemoteStreamUrl() {}, iceTransportPolicy: policy }).createPeerConnection([]);
+    assert.equal(native.peers[0].configuration.iceTransportPolicy, policy);
+  }
+});
+
 function fakeWebRtcModule() {
   const peers = [];
   class FakeSessionDescription {

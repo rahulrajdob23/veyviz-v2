@@ -5,6 +5,7 @@ import {
   mobileUnsupported,
 } from './mobileApiClient';
 import { resolveMobileApiBaseUrl } from './mobileServerEndpoints';
+import type { HistoricalOpenRequest, HistoricalControlRequest, HistoricalSourceDiscoveryRequest } from '../../../../libs/contracts/src/recording-historical-session';
 import {
   CanonicalAccess,
   CanonicalAlert,
@@ -396,6 +397,12 @@ export type MobileNotification = {
 };
 
 export type VeyvizApiPorts = {
+  getHistoricalRecordingSources(session: AuthSession, query: HistoricalSourceDiscoveryRequest, signal?: AbortSignal): Promise<MobileApiResult<unknown>>;
+  getHistoricalRecordingCapability(session: AuthSession, request: HistoricalOpenRequest, signal?: AbortSignal): Promise<MobileApiResult<unknown>>;
+  openHistoricalRecording(session: AuthSession, request: HistoricalOpenRequest, signal?: AbortSignal): Promise<MobileApiResult<unknown>>;
+  getHistoricalRecordingSession(session: AuthSession, sessionId: string, signal?: AbortSignal): Promise<MobileApiResult<unknown>>;
+  controlHistoricalRecording(session: AuthSession, request: Exclude<HistoricalControlRequest, { action: 'close' }>, signal?: AbortSignal): Promise<MobileApiResult<unknown>>;
+  closeHistoricalRecording(session: AuthSession, sessionId: string, signal?: AbortSignal): Promise<MobileApiResult<unknown>>;
   discoverTenants(input: { email: string }): Promise<MobileApiResult<MobileTenantDiscovery>>;
   getAuthConfig(tenantId: string): Promise<MobileApiResult<MobileAuthConfig>>;
   signIn(input: {
@@ -519,6 +526,7 @@ export type VeyvizApiPorts = {
     cameraId?: string,
     signal?: AbortSignal,
   ): Promise<MobileApiResult<CanonicalRecording[]>>;
+  deleteRecording(session: AuthSession, recordingId: string, idempotencyKey: string): Promise<MobileApiResult<{ deleted: true; status: 'completed'; operationId: string }>>;
   getRecordingDetail(
     session: AuthSession,
     recordingId: string,
@@ -1083,6 +1091,12 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           retry: false,
         },
       ),
+    getHistoricalRecordingSources: (session, query, signal) => clientFor(session).request(withQuery('/api/recordings/historical/sources', query), { signal, retry: false }),
+    getHistoricalRecordingCapability: (session, request, signal) => clientFor(session).request('/api/recordings/historical/capability', { method: 'POST', body: request, signal, retry: false }),
+    openHistoricalRecording: (session, request, signal) => clientFor(session).request('/api/recordings/historical/sessions', { method: 'POST', body: request, signal, retry: false }),
+    getHistoricalRecordingSession: (session, sessionId, signal) => clientFor(session).request(`/api/recordings/historical/sessions/${encodeURIComponent(requireIdentifier(sessionId))}`, { signal, retry: false }),
+    controlHistoricalRecording: (session, request, signal) => clientFor(session).request('/api/recordings/historical/control', { method: 'POST', body: request, signal, retry: false }),
+    closeHistoricalRecording: (session, sessionId, signal) => clientFor(session).request(`/api/recordings/historical/sessions/${encodeURIComponent(requireIdentifier(sessionId))}/close`, { method: 'POST', body: {}, signal, retry: false }),
     getRecordings: async (session, siteId, page = 1, cameraId, signal) => {
       const result = await mapRows<CanonicalRecording>(
         clientFor(session).request(
@@ -1099,6 +1113,10 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         ? { ...result, data: result.data.map(normalizeRecording) }
         : result;
     },
+    deleteRecording: (session, recordingId, idempotencyKey) => clientFor(session).request(
+      `/api/mobile/v1/recordings/${encodeURIComponent(requireIdentifier(recordingId))}`,
+      { method: 'DELETE', headers: { 'Idempotency-Key': requireIdempotencyKey(idempotencyKey) }, retry: false },
+    ),
     getRecordingDetail: async (session, recordingId) => {
       const id = requireIdentifier(recordingId);
       const result = await mapSingle<CanonicalRecording>(

@@ -61,6 +61,8 @@ import { RecordingBrowser } from '@/components/recordings/recording-browser';
 import { RecordingPreview } from '@/components/recordings/recording-preview';
 import { RecordingTimeline } from '@/components/recordings/recording-timeline';
 import { RecordingWindowCoverage } from '@/components/recordings/recording-window-coverage';
+import { HistoricalRecordingPlayer } from '@/components/recordings/historical-recording-player';
+import { RecordingExport } from '@/components/recordings/recording-export';
 import { useRecordingWorkspaceData } from '@/components/recordings/use-recording-workspace-data';
 import { buildAlertsCameraMetadataMap } from '@/lib/alerts-camera-scope';
 
@@ -849,6 +851,7 @@ export default function RecordingsPage() {
           canExport={hasAccess(access, RECORDING_EXPORT_ACCESS) && (!(activeSegment as CatalogSegment | null)?.catalog || (activeSegment as CatalogSegment).catalog?.actions.export === true)}
           canPlayback={hasAccess(access, (activeSegment as CatalogSegment | null)?.catalog?.sourceOwner === 'alerts' ? ALERTS_NAV_ACCESS : RECORDINGS_NAV_ACCESS) && (!(activeSegment as CatalogSegment | null)?.catalog || (activeSegment as CatalogSegment).catalog?.media.playback === true)}
           canSendToForensics={canSendToForensics}
+          canReadHistorical={hasAccess(access, RECORDINGS_NAV_ACCESS)}
           isUnregisteredCamera={
             activeSegment
               ? !(cameraLookup.has(activeSegment.cameraId) || cameraLookup.has(normalizeId(activeSegment.cameraId)))
@@ -884,6 +887,7 @@ function RecordingDrawer({
   coverageFrom,
   coverageTo,
   onRefresh,
+  canReadHistorical,
 }: {
   segment: RecordingSegment | null;
   relatedSegments: RecordingSegment[];
@@ -899,6 +903,7 @@ function RecordingDrawer({
   coverageFrom?: number;
   coverageTo?: number;
   onRefresh: () => void;
+  canReadHistorical: boolean;
 }) {
   const t = useTranslations('recordings.page.drawer');
   const locale = useLocale();
@@ -906,6 +911,7 @@ function RecordingDrawer({
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteConfirmValue, setDeleteConfirmValue] = useState('');
   const [deleteFeedback, setDeleteFeedback] = useState<'blocked' | 'pending' | 'unconfirmed' | null>(null);
+  const [playbackSource, setPlaybackSource] = useState<'clip' | 'historical'>('clip');
   const source = segment ? catalogSource(segment) : null;
   const clipUrl = segment && canExport ? catalogMedia(segment).download : null;
   const authScope = useAuthenticatedScope();
@@ -916,6 +922,7 @@ function RecordingDrawer({
     setDeleteConfirmValue('');
     setDeleteLoading(false);
     setDeleteFeedback(null);
+    setPlaybackSource('clip');
   }, [segment?.id, authScope, canDelete]);
 
   const deleteConfirmationToken = source?.id ?? segment?.label ?? '';
@@ -1036,7 +1043,16 @@ function RecordingDrawer({
             <div className="space-y-4 px-4 pb-4">
               <RecordingTimeline segment={segment} loadedSegments={relatedSegments} locale={locale} onSelect={onSelectSegment} />
               <RecordingWindowCoverage cameraId={segment.cameraId} from={coverageFrom} to={coverageTo} locale={locale} />
-              <RecordingPreview key={`${authScope}:${segment.id}`} segment={segment} canPlayback={canPlayback} locale={locale} />
+              <div role="group" aria-label={locale === 'ar' ? 'مصدر التشغيل' : 'Playback source'} className="flex flex-wrap gap-2">
+                <Button variant={playbackSource === 'clip' ? 'secondary' : 'outline'} aria-pressed={playbackSource === 'clip'} onClick={() => setPlaybackSource('clip')}>{locale === 'ar' ? 'المقطع المحفوظ' : 'Saved clip'}</Button>
+                <Button variant={playbackSource === 'historical' ? 'secondary' : 'outline'} aria-pressed={playbackSource === 'historical'} onClick={() => setPlaybackSource('historical')}>{locale === 'ar' ? 'سجل المسجل' : 'Recorder history'}</Button>
+              </div>
+              {playbackSource === 'clip' ? <RecordingPreview key={`${authScope}:${segment.id}`} segment={segment} canPlayback={canPlayback} locale={locale} />
+                : <HistoricalRecordingPlayer cameraResourceId={segment.cameraId}
+                  from={coverageFrom ?? (segment as CatalogSegment).catalog?.capture?.from ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.start))}
+                  to={coverageTo ?? (segment as CatalogSegment).catalog?.capture?.to ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.end))}
+                  canPlayback={canReadHistorical} locale={locale} />}
+              <RecordingExport segment={segment} canExport={canExport} locale={locale} />
 
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <span className="text-muted-foreground font-medium">{t('privateClipLink')}</span>
