@@ -290,6 +290,14 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
             if(!original.success||ruleEpisodeHash([...new Set([...original.data.candidates.map(item=>item.policyId),...original.data.pinnedCases.map(item=>item.policyId)])].sort())!==ruleEpisodeHash(ids))
               throw new ServiceUnavailableException('prepared_policy_manifest_unavailable');
             await this.progress.assertManifest(tx,identity,original.data);
+            const heldReceipt=await tx.get<{hash:string;status:string;result:unknown}>('receipt',milestone.milestoneId);
+            if(heldReceipt?.status==='held'){
+              const held=RuleMilestoneReceiptV1Schema.safeParse(heldReceipt.result);
+              if(heldReceipt.hash!==milestone.payloadHash||!held.success||held.data.data.status!=='held'||
+                held.data.data.milestoneId!==milestone.milestoneId||held.data.data.payloadHash!==milestone.payloadHash||!await check(tx)||!await checkWork(session))
+                throw new ServiceUnavailableException('prepared_policy_v2_checkpoint_unavailable');
+              return held.data;
+            }
             return this.progress.run(tx,identity,original.data,async wrapped=>{
               const head=await wrapped.get<Head>('head','head'),location=locationKey(policy.location),key=policyHash([location,'location']);
               if(!head?.enabled||policy.revision<=policyWithdrawalCutoff(head)||policyHash(await wrapped.get('revision',String(policy.revision)))!==policyHash(policy))
@@ -320,10 +328,6 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
               const previous=await wrapped.get<{hash:string;status:string}>('receipt',milestone.milestoneId);
               if(previous&&previous.hash!==milestone.payloadHash||!previous&&(milestone.previousOperationSequence!==checkpoint.applied||milestone.checkpoint.decisionThrough<=checkpoint.decisionThrough))
                 throw new ServiceUnavailableException('prepared_policy_v2_checkpoint_unavailable');
-              if(previous?.status==='held')return RuleMilestoneReceiptV1Schema.parse({data:{contractVersion:milestone.contractVersion,status:'held',
-                tenantId:milestone.tenantId,registryId:milestone.registryId,ruleId:milestone.ruleId,episodeId:milestone.episodeId,streamGeneration:milestone.streamGeneration,
-                operationSequence:milestone.operationSequence,milestoneId:milestone.milestoneId,payloadHash:milestone.payloadHash,
-                receivedThrough:checkpoint.received,appliedThrough:checkpoint.applied,reason:'evidence_unavailable'}});
               await wrapped.append('verified-fact',input.fact.id,input.fact);
               const evidenceOwner=new ResponsePolicyV2EvidenceOwner(this.connection,readCurrent);
               const capture=new ResponsePolicyV2ActionableCapture(this.connection,this.source),projection=new ResponsePolicyResultProjection(this.connection,this.source);
@@ -341,12 +345,13 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
               const held=!!trace?.reasons.some(reason=>reason.state==='unknown');
               const next=result.status==='duplicate'?checkpoint:{received:Math.max(checkpoint.received,milestone.operationSequence),
                 applied:held?checkpoint.applied:milestone.operationSequence,decisionThrough:held?checkpoint.decisionThrough:milestone.checkpoint.decisionThrough};
-              if(result.status==='applied'){await wrapped.put('checkpoint',checkpointKey,next);await wrapped.put('receipt',milestone.milestoneId,{hash:milestone.payloadHash,status:held?'held':'accepted'});await wrapped.append('evidence',milestone.milestoneId,milestone);}
               if(!await check(wrapped)||!await checkWork(session))throw new ServiceUnavailableException('prepared_policy_current_authority_unavailable');
-              return RuleMilestoneReceiptV1Schema.parse({data:{contractVersion:milestone.contractVersion,status:held?'held':result.status==='duplicate'?'duplicate':'accepted',
+              const finalReceipt=RuleMilestoneReceiptV1Schema.parse({data:{contractVersion:milestone.contractVersion,status:held?'held':result.status==='duplicate'?'duplicate':'accepted',
                 tenantId:milestone.tenantId,registryId:milestone.registryId,ruleId:milestone.ruleId,episodeId:milestone.episodeId,streamGeneration:milestone.streamGeneration,
                 operationSequence:milestone.operationSequence,milestoneId:milestone.milestoneId,payloadHash:milestone.payloadHash,receivedThrough:next.received,appliedThrough:next.applied,
                 ...(held?{reason:'evidence_unavailable'}:{})}});
+              if(result.status==='applied'){await wrapped.put('checkpoint',checkpointKey,next);await wrapped.put('receipt',milestone.milestoneId,{hash:milestone.payloadHash,status:held?'held':'accepted',result:finalReceipt});await wrapped.append('evidence',milestone.milestoneId,milestone);}
+              return finalReceipt;
             });
           });return {value,active:session.inTransaction()};
         },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
