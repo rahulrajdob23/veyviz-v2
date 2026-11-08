@@ -24,6 +24,7 @@ if [[ "$mode" == start ]]; then
   status mongo-fixture-ready 125
   timeout 120s docker run -d --name "$fixture" --network cloudbuild --network-alias recordings-test-mongo \
     --label "veyviz.fixture.build=$BUILD_ID" --label veyviz.fixture.kind=recordings-r3 \
+    --ulimit nofile=64000:64000 \
     --tmpfs /data/db:rw,nosuid,size=768m --tmpfs /data/configdb:rw,nosuid,size=32m \
     --memory=1200m --cpus=1 "$image" mongod --bind_ip_all --replSet recordings_test_rs \
     --wiredTigerCacheSizeGB 0.25 --oplogSize 32
@@ -33,6 +34,7 @@ if [[ "$mode" == start ]]; then
     sleep 1
   done
   [[ "$connected" == 1 ]]
+  timeout 5s docker exec "$fixture" sh -c 'printf "nofile.soft=%s nofile.hard=%s\n" "$(ulimit -Sn)" "$(ulimit -Hn)"; test "$(ulimit -Sn)" = 64000 && test "$(ulimit -Hn)" = 64000'
   timeout 10s docker exec "$fixture" mongosh --quiet --host 127.0.0.1 --eval 'const r=rs.initiate({_id:"recordings_test_rs",members:[{_id:0,host:"recordings-test-mongo:27017"}]});if(r.ok!==1)quit(22)'
   for attempt in $(seq 1 45); do
     [[ ! -L "$private/mongo-fixture-ready.json" ]] || exit 65
@@ -58,6 +60,12 @@ fi
 [[ "$(docker inspect --format '{{ index .Config.Labels "veyviz.fixture.kind" }}' "$fixture")" == recordings-r3 ]]
 [[ ! -e "$private/mongo-fixture-container.log" && ! -L "$private/mongo-fixture-container.log" ]] || exit 66
 set +e
+# Capture state before removal: successful log collection/removal must not hide
+# a server which aborted earlier in the campaign. These facts stay private.
+timeout 5s docker inspect --format '{"state":{{json .State}},"ulimits":{{json .HostConfig.Ulimits}}}' "$fixture"
+state_rc=$?
+timeout 5s docker exec "$fixture" mongosh --quiet --host 127.0.0.1 --eval 'const h=db.hello();if(h.setName!=="recordings_test_rs"||h.isWritablePrimary!==true)quit(26);print(JSON.stringify({setName:h.setName,isWritablePrimary:h.isWritablePrimary}))'
+health_rc=$?
 timeout 20s docker logs --timestamps "$fixture" > "$private/mongo-fixture-container.log" 2>&1
 logs_rc=$?
 timeout 25s docker rm --force --volumes "$fixture"
@@ -67,3 +75,4 @@ status mongo-fixture-logs "$logs_rc"
 [[ "$remove_rc" == 0 ]]
 [[ -z "$(docker ps -aq --filter "name=^/$fixture$")" ]]
 [[ "$logs_rc" == 0 ]]
+[[ "$state_rc" == 0 && "$health_rc" == 0 ]]
