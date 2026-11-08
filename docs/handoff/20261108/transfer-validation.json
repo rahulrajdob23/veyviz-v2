@@ -1,0 +1,30 @@
+{
+  "revision": "R2-RECONCILED",
+  "generatedAtUtc": "2026-11-08T02:53:07.450561+00:00",
+  "sourceBaseCommit": "fd9467a5b01f025807ce90952aa4aba22a3169f8",
+  "branch": "codex/veyviz-handoff-20261108",
+  "originalR1Sha256": "bf339ae867d6c845e5d065086659745cb6bd74e1e493caafab12eada1b8ce8f5",
+  "rcaFindings": 56,
+  "completeHistoricalChatAudit": false,
+  "scope": "Revised documentation/evidence/source-preservation package; no new application code or qualification",
+  "packWorkOrders": 28,
+  "packChecksumsVerified": 73,
+  "originalContinuationByteIdentical": true,
+  "untrackedSourceFilesPreserved": 54,
+  "historicalSourceHeadsPreserved": 272,
+  "heldDraftFilesPreserved": 20,
+  "sourceGapAndCustodyLimitsIncluded": true,
+  "knownCredentialAndPrivateKeyScan": {
+    "textFiles": 277,
+    "issues": 0
+  },
+  "applicationTestsRun": false,
+  "runtimeMutation": false,
+  "completeHistoricalEvidenceCustodyReverified": false,
+  "archiveSha256": "8cf1cb780a4c4123e88f204f6f6137ca4785e8d4b6b19ee3af5b006ac889c5b9",
+  "archiveBytes": 3669649,
+  "archiveMembers": 280,
+  "manifestVerifiedFromZip": true,
+  "gitPath": "docs/handoff/20261108/transfer-archive.zip",
+  "localPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\team-handoff-20261108.zip"
+}

@@ -1,3 +1,5 @@
+> Updated after Git reconciliation: this RCA contains **56 findings**. The revised R2 transfer contains this exact file plus the original282-entry failure index, source-gap reviews and recovered custody limits. The original53-finding archive is retained only as history. No additional application qualification or deployment is claimed.
+
 # Veyviz delivery failure — root-cause analysis and mistake register
 
 Prepared 8 November 2026 for the receiving team. This is separate from the continuation handoff. It does not award acceptance or authorize a changed release route.

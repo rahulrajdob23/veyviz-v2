@@ -16,6 +16,10 @@ Read:
 
 The earlier local-only transfer remains verbatim as [original-transfer-20261108.zip](original-transfer-20261108.zip). Its checksum manifest verified the copied bytes, but its internal pack checksum file was stale. Use the corrected tracked `docs/veyviz-packs/SHA256SUMS` in this branch. The new Git records and RCA addendum supersede old local-only source and custody assumptions without relabelling historical tests.
 
+## Revised transfer archive
+
+Use **[transfer-archive.zip](transfer-archive.zip)**, revision **R2 — reconciled**, and [its validation receipt](transfer-validation.json). It includes the updated56-finding RCA, complete handoff and original continuation, corrected73-entry pack checksums, source-history bundle, all three chat audits, task-context gap review, held drafts, recovered custody metadata, original patches/untracked source and scoped evidence. The original archive below is retained as a historical version, not the current continuation packet.
+
 ## What was actually reconciled
 
 | Requested chat | Source and evidence disposition |

@@ -15,6 +15,21 @@ The handoff preserves source references, uncommitted tracked changes, current in
 
 A separate [delivery RCA and mistake register](DELIVERY_RCA_20261108.md) records 56 identified findings, an explicit audit limit, and the complete captured ledger failure index. It does not claim every historical chat was independently reviewed.
 
+## Reconciliation updates included in the revised transfer
+
+The current transfer archive is `E:/vw/veyviz-mobile-app-v2/artifacts/veyviz-readiness-963d39125/team-handoff-20261108.zip`, revision **R2 — reconciled**. The same revised package is tracked at `docs/handoff/20261108/transfer-archive.zip` on `codex/veyviz-handoff-20261108`. The original53-finding/1.76MB package remains in Git as `docs/handoff/20261108/original-transfer-20261108.zip` for history; it is superseded for continuation.
+
+Updates found during reconciliation are included, not left only in this chat:
+
+- The separate RCA now has **56 findings**, retaining all53 original findings and adding the stale internal pack checksums, missing Ledger task-context integration and evidence-custody limitation.
+- All **73** declared current pack hashes are corrected and checked against the exact amended files. The earlier package copied the files faithfully but missed11 stale hashes in the bundle's own SHA256SUMS.
+- The current application, Ledger controls and three qualified role files are combined in Git. All272 noncombined historical candidate heads are preserved in the verified1.22MB history bundle, including work not reachable through the remote at audit time. The archive includes that bundle, all three thread audits,109 file dispositions and20 held draft/review files. Held and superseded variants are not silently activated.
+- The actual task-context source gap and original complete dd0 reference are documented below and in the full reconciliation review. Whole older-branch restoration is unsafe and remains an explicit integration task.
+- Older compact retention/custody/cleanup metadata was recovered through the archive's hash-addressed index. Complete6589-file payload custody was not independently reverified; one indexed hash remains unlocated. The recovered metadata and limits are included.
+- Original continuation, source patches,54 untracked files, original28 work orders, ledger, scoped app evidence and all earlier failure annexes remain included. Source-only and historical evidence retain their original limits.
+
+The revised archive is a documented continuation packet, not a full repository clone. Fetch the Git handoff branch for active application source and bundle prerequisites. Private credentials/runtime captures remain in their authorized secured locations.
+
 ## Current position, with evidence limits
 
 | Item | Verified position |
@@ -108,6 +123,14 @@ Previously assigned roles, to adopt or reassign explicitly:
 The programme chat was idle after completing its handoff. Its latest inventory said prior workers were completed. Agent handles are not portable ownership locks. Do not assume an old agent remains active in a new chat.
 
 ## Ledger: exact first missing step
+
+### Additional required source reconciliation: incident task context
+
+The source audit found a mounted Alerts `IncidentTaskEntry` caller for `POST /web-api/operations-ledger/v1/incidents/task-context` whose matching Gateway/Ledger/Alerts opening resolver, routes and strict message contracts are absent from the latest application lineage. Therefore Ledger is **not waiting only on the Git-less Cloud worker**.
+
+The complete existing candidate is `dd0a9fa9033d73d17310bca2427333815c6c66fd`, branch `codex/i5-j4-native-source-capture-20261104`, preserved in the history bundle. Its original record reports503 source checks, real Mongo and cleanup0; that historical receipt was not independently reauthenticated in this audit. It is not combined-version or staging acceptance.
+
+A whole older-branch merge yields47 conflicts and would discard newer named workflows, camera scopes, deadlines, Visit follow-up and dispatcher-owner safeguards. Reconcile the bounded31-file existing delta and original tests deliberately while retaining the newer contracts. See [the exact source/dependency review](../docs/handoff/20261108/task-context-review.json). No missing source is discarded or falsely called integrated. This integration must be resolved before claiming that incident-to-staff task flow works.
 
 ### Preserve the passed prerequisite
 
