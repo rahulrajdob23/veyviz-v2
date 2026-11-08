@@ -368,7 +368,7 @@ export class DashboardChangeRelay implements OnModuleInit, OnModuleDestroy {
           row.sourceEventId ?? '',
           observedAt,
           mongo.BSON.EJSON.stringify(change._id),
-          siteEstimate ? 'site-estimate-history' : 'areas',
+          siteEstimate ? 'site-estimate-history' : change.ns?.coll === 'measurement_history' ? 'area-history' : 'areas',
         );
         if (committed !== 1) break;
         if (

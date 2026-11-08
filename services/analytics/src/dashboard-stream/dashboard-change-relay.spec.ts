@@ -29,6 +29,7 @@ describe('dashboard committed change relay', () => {
     const first=committedAppliedAreas(row as never);
     expect(first).toEqual([expect.objectContaining({tenantId:p.tenantId,cameraId:p.registryId,
       perimeterId:`measurement-v2:${p.registryId}:crowd`,sourceEventId:'mixed-current',observedAt:at})]);
+    expect(committedAppliedAreas({...row,appliedBindingChanges:applied.map(item=>({...item,result:'stale',currentAdvanced:false,historyRecorded:true}))} as never)).toEqual([]);
     applied[0].result='advanced';applied[0].currentAdvanced=true;
     const both=committedAppliedAreas(row as never);expect(both).toHaveLength(2);expect(new Set(both.map(item=>item.changeId)).size).toBe(2);
     expect(committedAppliedAreas(row as never)).toEqual(both);
@@ -305,6 +306,15 @@ describe('dashboard committed change relay', () => {
       expect(await relay.canonicalArea(mismatched, collection)).toBeUndefined();
     }
     const history={_id:'row-1',tenantId:p.tenantId,siteId:p.siteId,registryId:p.registryId,geometryId:b.geometryId,measurementKind:'occupancy',measurementBindingId:b.measurementBindingId,bindingRevisionId:b.bindingRevisionId,bindingHash:b.bindingHash,eventId:frame.eventId,occurredAt:Date.parse(at),observation};
+    if (collection === 'measurement_history') {
+      const payloadHash=measurementPayloadHash({tenantId:p.tenantId,publisherId:'worker-a',body:CanonicalCameraMeasurementFrameV2Schema.parse(frame)});
+      const historyOnly={_id:{toString:()=> 'inbox-history'},tenantId:p.tenantId,publisherId:'worker-a',payloadHash,frame,outcome:{result:'accepted'},
+        appliedBindingChanges:[{version:1,tenantId:p.tenantId,siteId:p.siteId,registryId:p.registryId,eventId:frame.eventId,payloadHash,
+          calibrationVersion:p.calibrationVersion,projectionSeq:p.projectionSeq,geometryId:b.geometryId,measurementBindingId:b.measurementBindingId,
+          bindingRevisionId:b.bindingRevisionId,bindingHash:b.bindingHash,measurementKind:'occupancy',occurredAt:Date.parse(at),
+          result:'stale',currentAdvanced:false,historyRecorded:true,observation}]};
+      expect(committedAppliedAreas(historyOnly as never)).toEqual([]);
+    }
     const document=collection==='measurement_history'?history:{_id:'row-1',tenantId:p.tenantId,frame,outcome:{result:'accepted'}};
     const watch={tryNext:jest.fn().mockResolvedValue({operationType:'insert',ns:{coll:collection},_id:{_data:'canonical-resume'},fullDocument:document})};
     const findOne=jest.fn().mockResolvedValue({projection:p});
@@ -316,7 +326,7 @@ describe('dashboard committed change relay', () => {
         .canonicalArea({ tenantId: p.tenantId, frame: { ...frame, observations: [] }, outcome: { result: 'accepted' } }, collection)).toBeUndefined();
     }
     await (relay as unknown as {relay(owner:string):Promise<void>}).relay('lease-a');
-    expect(redis.eval.mock.calls[1].slice(5)).toEqual(['lease-a','epoch-a','row-1',p.tenantId,p.siteId,p.registryId,'measurement-v2:resource-a:crowd','zero-event',at,'{"_data":"canonical-resume"}','areas']);
+    expect(redis.eval.mock.calls[1].slice(5)).toEqual(['lease-a','epoch-a','row-1',p.tenantId,p.siteId,p.registryId,'measurement-v2:resource-a:crowd','zero-event',at,'{"_data":"canonical-resume"}',collection==='measurement_history'?'area-history':'areas']);
     if(collection==='measurement_inbox')expect(findOne).toHaveBeenCalledWith({tenantId:p.tenantId,registryId:p.registryId,projectionSeq:p.projectionSeq,calibrationVersion:p.calibrationVersion},expect.objectContaining({maxTimeMS:3000}));
     else expect(findOne).not.toHaveBeenCalled();
   });
