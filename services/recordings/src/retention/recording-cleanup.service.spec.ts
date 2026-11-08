@@ -11,19 +11,22 @@ describe('RecordingCleanupService durable disposition', () => {
     let row: RecordingEntity | null = { id: 'recording-A', tenantId: 'tenant-A', cameraId: 'resource-A', identityVersion: 1,
       tStart: 1000, tEnd: 2000, storageBucket: 'old-bucket', vaultKey: 'tenants/tenant-A/recordings/resource-A/recording-A.mp4', ...overrides };
     let intent: any;
+    const persisted = new Map<string, any>();
     const recordings = {
       findOne: jest.fn(() => query(row)), exists: jest.fn(async () => row),
       updateOne: jest.fn((_filter, update) => { if (row) Object.assign(row, update.$set); return query({ matchedCount: row ? 1 : 0 }); }),
       deleteOne: jest.fn(() => { row = null; return query({ deletedCount: 1 }); }),
     };
     const intents = {
-      findOneAndUpdate: jest.fn((_filter, update) => {
-        if (update.$setOnInsert) intent ??= structuredClone(update.$setOnInsert);
+      findOneAndUpdate: jest.fn((filter, update) => {
+        intent = persisted.get(filter.id);
+        if (update.$setOnInsert) { intent ??= structuredClone(update.$setOnInsert); persisted.set(filter.id, intent); }
         if (update.$set) Object.assign(intent, update.$set);
         return query(structuredClone(intent));
       }),
-      findOne: jest.fn(() => query(intent)),
-      updateOne: jest.fn((_filter, update) => {
+      findOne: jest.fn(filter => query(persisted.get(filter.id))),
+      updateOne: jest.fn((filter, update) => {
+        intent = persisted.get(filter.id);
         if (update.$set) Object.assign(intent, structuredClone(update.$set));
         if (update.$unset) for (const key of Object.keys(update.$unset)) delete intent[key];
         return query({ matchedCount: 1 });
@@ -74,6 +77,18 @@ describe('RecordingCleanupService durable disposition', () => {
     f.storage.readStoredObjectMetadata.mockRejectedValue(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
     expect((await f.service().remove(f.getRow(), { mode: 'manual', actor: actor() })).deleted).toBe(true);
     expect(f.storage.deleteStoredObject).not.toHaveBeenCalled();
+  });
+  it('lets a fresh authorized purge take over dormant manual work without repinning a replacement', async () => {
+    const f = fixture();
+    f.storage.deleteStoredObject.mockRejectedValueOnce(new Error('provider down'));
+    const first = await f.service().remove(f.getRow(), { mode: 'manual', actor: actor() });
+    expect(first.status).toBe('pending');
+    f.replace();
+    const purge = await f.service().remove(f.getRow(), { mode: 'tenant_purge', purgeId: 'purge-A' });
+    expect(purge.operationId).not.toBe(first.operationId);
+    expect(purge.reasonCode).toBe('STORAGE_OBJECT_CHANGED');
+    expect(f.getIntent().objects[0].reference.version).toBe('7');
+    expect(f.recordings.deleteOne).not.toHaveBeenCalled();
   });
 
   it('blocks replacement generation and preserves the pinned recovery binding', async () => {

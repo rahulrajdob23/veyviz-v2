@@ -99,8 +99,18 @@ export class RecordingCleanupService {
     if (!intent) return { deleted: false, status: 'pending', operationId: id, reasonCode: 'CLEANUP_IN_PROGRESS' };
     const lease = { tenantId: row.tenantId, id, leaseToken: token };
     try {
+      let previousOperationId: string | undefined;
+      if (row.cleanupOperationId && row.cleanupOperationId !== id) {
+        const previous = await this.intents.findOne({ tenantId: row.tenantId, id: row.cleanupOperationId }).lean().exec();
+        if (!previous || previous.recordFingerprint !== intent.recordFingerprint || previous.leaseExpiresAt && dateMs(previous.leaseExpiresAt) > Date.now()) throw new CleanupBlocked('CLEANUP_IN_PROGRESS');
+        // An independently authorized retry may take over a dormant operation, but never repin
+        // an object which the previous intent already fenced to a provider generation.
+        intent.objects = previous.objects;
+        await this.saveObjects(lease, intent.objects);
+        previousOperationId = previous.id;
+      }
       const claimed = await this.recordings.updateOne({ tenantId: row.tenantId, id: row.id, cameraId: row.cameraId,
-        $or: [{ cleanupOperationId: { $exists: false } }, { cleanupOperationId: id }] }, { $set: { cleanupOperationId: id } }).exec();
+        $or: [{ cleanupOperationId: { $exists: false } }, { cleanupOperationId: id }, ...(previousOperationId ? [{ cleanupOperationId: previousOperationId }] : [])] }, { $set: { cleanupOperationId: id } }).exec();
       if (!claimed.matchedCount) throw new CleanupBlocked('RECORDING_CHANGED');
       const boundary = async () => {
         const renewed = await this.intents.updateOne({ ...lease, leaseExpiresAt: { $gt: new Date() } }, { $set: { leaseExpiresAt: new Date(Date.now() + 30_000) } }).exec();
@@ -196,11 +206,23 @@ export class RecordingCleanupService {
   private async recoverAbsentRecord(intent: RecordingDeletionIntentEntity) {
     // Crash between metadata removal and marking the intent complete: all object dispositions
     // were durably saved first. Never infer absence from an unknown provider result.
-    if (!intent.objects.length || intent.objects.some(object => object.disposition === 'pending')) return;
+    if (!intent.objects.length || intent.leaseExpiresAt && dateMs(intent.leaseExpiresAt) > Date.now()) return;
     if (await this.recordings.exists({ tenantId: intent.tenantId, id: intent.recordingId })) return;
+    for (const object of intent.objects) {
+      if (object.disposition !== 'pending') continue;
+      try { await this.storage.readStoredObjectMetadata(object.reference); return; }
+      catch (error) {
+        if (!(error instanceof RecordingStorageError) || error.code !== 'STORAGE_OBJECT_MISSING') return;
+      }
+      if (object.requireHeadAbsence) {
+        try { await this.storage.readStoredObjectMetadata({ ...object.reference, version: undefined }); return; }
+        catch (error) { if (!(error instanceof RecordingStorageError) || error.code !== 'STORAGE_OBJECT_MISSING') return; }
+      }
+      object.disposition = 'missing';
+    }
     await this.intents.updateOne({ tenantId: intent.tenantId, id: intent.id, status: { $ne: 'completed' },
       $or: [{ leaseExpiresAt: { $exists: false } }, { leaseExpiresAt: { $lte: new Date() } }] },
-      { $set: { status: 'completed', completedAt: new Date() }, $unset: { reasonCode: 1, leaseToken: 1, leaseExpiresAt: 1 } }).exec();
+      { $set: { objects: intent.objects, status: 'completed', completedAt: new Date() }, $unset: { reasonCode: 1, leaseToken: 1, leaseExpiresAt: 1 } }).exec();
   }
 }
 
