@@ -41,7 +41,7 @@ describe('readCommittedIncidentTask', () => {
   }
 
   it('returns the existing event on accepted proof and coalesces same-cycle transitions without reading workflow policy', async () => {
-    const f = fixture(); const next = structuredClone(f.row);
+    const f = fixture(); const next = fixture().row;
     next.idempotencyKey = 'fact-next'; next.envelope.taskVersion = 3; next.envelope.commandId = 'command-next'; next.envelope.action = 'accept';
     Object.assign(next.ledgerFactDelivery.body, { factId: 'fact-next', taskVersion: 3, action: 'accept', taskTransition: { taskCycleId: 'cycle', commandId: 'command-next' } });
     f.setRows([f.row, next]);
@@ -79,7 +79,7 @@ describe('readCommittedIncidentTask', () => {
   });
 
   it('ignores a valid old cycle when a current proof exists and accepts exact legacy camera fallback', async () => {
-    const f = fixture(); const old = structuredClone(f.row);
+    const f = fixture(); const old = fixture().row;
     old.idempotencyKey = 'old-fact'; old.envelope.taskVersion = 1; old.envelope.commandId = 'old-command';
     old.ledgerFactDelivery.body.factId = 'old-fact'; old.ledgerFactDelivery.body.taskVersion = 1;
     old.ledgerFactDelivery.body.taskTransition.commandId = 'old-command';
@@ -94,7 +94,7 @@ describe('readCommittedIncidentTask', () => {
 
   it.each(['same-version-command', 'same-version-action', 'same-version-cycle', 'same-version-fact', 'reused-command', 'reused-fact'])
    ('rejects conflicting transition tuple %s even when the second row is pending', async kind => {
-      const f = fixture(); const other = structuredClone(f.row);
+      const f = fixture(); const other = fixture().row;
       delete other.ledgerFactDelivery; other.status = 'pending';
       if (kind === 'same-version-command') other.envelope.commandId = 'different';
       if (kind === 'same-version-action') other.envelope.action = 'accept';
