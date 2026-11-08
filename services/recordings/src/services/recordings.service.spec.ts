@@ -46,13 +46,16 @@ describe('RecordingsService tenant safety', () => {
     const session = {};
     const siteWrites = { withActiveWrite: jest.fn(async (_tenant, _site, write) => write(session)) };
 
+    const cleanup = { remove: jest.fn().mockResolvedValue({ deleted: true, status: 'completed', operationId: 'operation-A' }), completedManual: jest.fn() };
     return {
+      cleanup,
       service: new RecordingsService(
         recordingModel as never,
         vaultService as never,
         storage as never,
         mediaOwner as never,
         siteWrites as never,
+        cleanup as never,
       ),
       recordingModel,
       storage,
@@ -70,7 +73,7 @@ describe('RecordingsService tenant safety', () => {
       time: { start: 1, end: 2 }, media: { bucket: 'bucket', objectKey: 'tenants/tenant-A/recordings/rec-A.mp4' },
       metadata: { identityVersion: 99 } }, ' tenant-A ');
     const [filter, update] = recordingModel.findOneAndUpdate.mock.calls[0];
-    expect(filter).toEqual({ tenantId: 'tenant-A', id: 'rec-A', identityVersion: 1, cameraId: 'resource-A', siteId: 'site-A' });
+    expect(filter).toEqual({ tenantId: 'tenant-A', id: 'rec-A', identityVersion: 1, cameraId: 'resource-A', siteId: 'site-A', cleanupOperationId: { $exists: false } });
     expect(update).toEqual(expect.objectContaining({ $setOnInsert: { identityVersion: 1 },
       $set: expect.objectContaining({ cameraId: 'resource-A', siteId: 'site-A', floorId: 'floor-A', zoneId: 'zone-A',
         id: 'rec-A', meta: { identityVersion: 99 } }) }));
@@ -86,7 +89,7 @@ describe('RecordingsService tenant safety', () => {
       media: { bucket: 'bucket', objectKey: 'tenants/tenant-A/recordings/rec-A.mp4' } };
     recordingModel.findOneAndUpdate.mockReturnValue({ lean: () => ({ exec: jest.fn().mockRejectedValue({ code: 11000 }) }) });
     await expect(service.ingest(input, 'tenant-A')).rejects.toThrow('unverified historical recording');
-    expect(recordingModel.findOneAndUpdate.mock.calls[0][0]).toEqual({ tenantId: 'tenant-A', id: 'rec-A', identityVersion: 1, cameraId: 'resource-A', siteId: 'site-A' });
+    expect(recordingModel.findOneAndUpdate.mock.calls[0][0]).toEqual({ tenantId: 'tenant-A', id: 'rec-A', identityVersion: 1, cameraId: 'resource-A', siteId: 'site-A', cleanupOperationId: { $exists: false } });
     expect(JSON.stringify(legacy)).toBe(before);
     expect(recordingModel.updateOne).not.toHaveBeenCalled();
     recordingModel.findOneAndUpdate.mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue({ ...legacy, cameraId: 'resource-A', siteId: 'site-A', identityVersion: 1 }) }) });
@@ -176,7 +179,7 @@ describe('RecordingsService tenant safety', () => {
     );
 
     expect(recordingModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { id: 'rec-1', tenantId: 'tenant-a', identityVersion: 1, cameraId: 'floor-1-cam-1', siteId: 'site-a' },
+      { id: 'rec-1', tenantId: 'tenant-a', identityVersion: 1, cameraId: 'floor-1-cam-1', siteId: 'site-a', cleanupOperationId: { $exists: false } },
       expect.objectContaining({
         $setOnInsert: { identityVersion: 1 },
         $set: expect.objectContaining({
@@ -523,20 +526,13 @@ describe('RecordingsService tenant safety', () => {
     );
   });
 
-  it('rejects deletion when storage resolution returns an object outside tenant scope', async () => {
-    const { service, storage, recordingModel } = makeService({
-      id: 'rec-1',
-      tenantId: 'tenant-a',
-      cameraId: 'cam-1',
-      storageBucket: 'recordings-bucket',
-      vaultKey: 'tenants/tenant-a/recordings/floor-1-cam-1/rec-1.mp4',
-    });
-    storage.isEnabled.mockReturnValue(true);
-    storage.resolveObjectKey.mockResolvedValue(
-      'tenants/tenant-b/recordings/floor-1-cam-1/rec-1.mp4',
-    );
-
-    await expect(service.delete('rec-1', 'tenant-a')).rejects.toThrow(/outside tenant scope/i);
+  it('routes deletion through persisted cleanup authority without resolving a replacement storage alias', async () => {
+    const { service, cleanup, storage, recordingModel } = makeService({ id: 'rec-1', tenantId: 'tenant-a', cameraId: 'resource-A',
+      storageBucket: 'old-bucket', vaultKey: 'tenants/tenant-a/recordings/resource-A/rec-1.mp4' });
+    const actor = { principalId: 'human-A', assertion: 'proof', authorizedUntil: Date.now() + 29_000 };
+    await expect(service.delete('rec-1', 'tenant-a', ['resource-A'], actor)).resolves.toMatchObject({ status: 'completed' });
+    expect(cleanup.remove).toHaveBeenCalledWith(expect.objectContaining({ storageBucket: 'old-bucket' }), { mode: 'manual', actor });
+    expect(storage.resolveObjectKey).not.toHaveBeenCalled();
     expect(storage.deleteObject).not.toHaveBeenCalled();
     expect(recordingModel.deleteOne).not.toHaveBeenCalled();
   });
@@ -563,36 +559,12 @@ describe('RecordingsService tenant safety', () => {
     expect(item.hasMedia).toBe(false);
   });
 
-  it('deletes by tenantId + id', async () => {
-    const { service, recordingModel } = makeService({
-      id: 'rec-1',
-      tenantId: 'tenant-a',
-      vaultKey: 'tenants/tenant-a/recordings/rec-1.mp4',
-    });
-
-    await service.delete('rec-1', 'tenant-a');
-
-    expect(recordingModel.deleteOne).toHaveBeenCalledWith({
-      tenantId: 'tenant-a',
-      id: 'rec-1',
-    });
-  });
-
-  it('deletes by tenantId + _id when id is unavailable', async () => {
-    const objectId = new Types.ObjectId();
-    const { service, recordingModel } = makeService({
-      _id: objectId,
-      id: undefined,
-      tenantId: 'tenant-b',
-      vaultKey: 'tenants/tenant-b/recordings/rec-2.mp4',
-    });
-
-    await service.delete(objectId.toString(), 'tenant-b');
-
-    expect(recordingModel.deleteOne).toHaveBeenCalledWith({
-      tenantId: 'tenant-b',
-      _id: objectId,
-    });
+  it('preserves tenant, canonical recording, camera scope and actor when delegating deletion', async () => {
+    const { service, cleanup, recordingModel } = makeService({ id: 'rec-1', tenantId: 'tenant-a', cameraId: 'resource-A', vaultKey: 'tenants/tenant-a/recordings/rec-1.mp4' });
+    const actor = { principalId: 'human-A', assertion: 'proof', authorizedUntil: Date.now() + 29_000 };
+    await service.delete('rec-1', 'tenant-a', ['resource-A'], actor);
+    expect(cleanup.remove).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', id: 'rec-1', cameraId: 'resource-A' }), { mode: 'manual', actor });
+    expect(recordingModel.deleteOne).not.toHaveBeenCalled();
   });
 
   it('uses canonical camera, site, overlap, page, and order filters without ID construction', async () => {
@@ -704,159 +676,32 @@ describe('RecordingsService tenant safety', () => {
   });
 });
 
-describe('RecordingsService.purgeTenant', () => {
-  /** The page size `RecordingsService.purgeTenant` walks with. A shorter page ends the walk. */
-  const PAGE_SIZE = 250;
-  /** A full page of rows carrying no media, so the walk sees a FULL page and asks for another. */
-  const fullPage = () =>
-    Array.from({ length: PAGE_SIZE }, (unused, index) => ({ _id: `rec-${index}` }));
-
-  // `pages` drives one `find` per entry so the paged walk can be exercised without a database; a
-  // single array is the one-page shorthand every pre-existing test here uses.
-  const buildService = (
-    rows: Array<{ storageBucket?: string; vaultKey?: string }> | Array<Array<unknown>>,
-    options: { multiPage?: boolean } = {},
-  ) => {
-    const pages = (options.multiPage ? rows : [rows]) as unknown[][];
+describe('RecordingsService.purgeTenant truthful bounded progress', () => {
+  function fixture(pages: unknown[][]) {
     let page = 0;
-    const recordingModel = {
-      find: jest.fn().mockImplementation(() => {
-        const current = pages[Math.min(page++, pages.length - 1)];
-        return {
-          limit: () => ({ lean: () => ({ exec: jest.fn().mockResolvedValue(current) }) }),
-        };
-      }),
-      deleteMany: jest.fn().mockImplementation((filter: { _id?: { $in: unknown[] } }) => ({
-        exec: jest.fn().mockResolvedValue({ deletedCount: filter?._id?.$in?.length ?? 0 }),
-      })),
-    };
-    const storage = {
-      isEnabled: jest.fn().mockReturnValue(true),
-      resolveObjectKey: jest.fn().mockImplementation(async (_b: string, key: string) => key),
-      deleteObject: jest.fn().mockResolvedValue(undefined),
-    };
-    const vaultService = { getSignedUrl: jest.fn() };
-    const mediaOwner = { assertIngestAllowed: jest.fn(), assertReadAllowed: jest.fn() };
-    return {
-      service: new RecordingsService(
-        recordingModel as never,
-        vaultService as never,
-        storage as never,
-        mediaOwner as never,
-      ),
-      recordingModel,
-      storage,
-    };
-  };
-
-  // SCOPING PROOF: another tenant's rows must survive. The filter passed to both the lookup and
-  // the delete is pinned to the exact literal { tenantId: 'tenant-a' } — a filter widened to `{}`,
-  // to `{ tenantId: { $ne: 'other-tenant' } }`, or to any form that would also match tenant-b's
-  // rows fails this assertion. MUTATION PROOF (run by hand, not committed): replacing either
-  // `{ tenantId: normalizedTenantId }` in `RecordingsService.purgeTenant` with `{}` turns this RED
-  // immediately — `toHaveBeenCalledWith` fails on the widened object — then the source was
-  // reverted and `git status` confirmed clean before the real commit.
-  it('scopes both the media lookup and the delete to the exact tenant id', async () => {
-    const rows = [
-      {
-        _id: 'rec-1',
-        storageBucket: 'recordings-bucket',
-        vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
-      },
-    ];
-    const { service, recordingModel, storage } = buildService(rows);
-
-    const result = await service.purgeTenant('tenant-a');
-
-    expect(recordingModel.find).toHaveBeenCalledWith(
-      { tenantId: 'tenant-a' },
-      { storageBucket: 1, vaultKey: 1 },
-    );
-    // The tenant term is still exactly `tenant-a`; the id list can only NARROW it to this page.
-    expect(recordingModel.deleteMany).toHaveBeenCalledWith({
-      tenantId: 'tenant-a',
-      _id: { $in: ['rec-1'] },
-    });
-    expect(storage.deleteObject).toHaveBeenCalledWith(
-      'recordings-bucket',
-      'tenants/tenant-a/recordings/cam-1/rec-1.mp4',
-    );
-    expect(result).toEqual({ deleted: 1, complete: true });
+    const recordingModel = { find: jest.fn(() => ({ limit: () => ({ lean: () => ({ exec: async () => pages[page++] ?? [] }) }) })) };
+    const cleanup = { remove: jest.fn().mockResolvedValue({ deleted: true, status: 'completed' }),
+      finishTenantPurge: jest.fn().mockResolvedValue({ complete: true, deletedIntents: 1, deletedPolicies: 1 }) };
+    const service = new RecordingsService(recordingModel as never, {} as never, {} as never, undefined, undefined, cleanup as never);
+    return { service, recordingModel, cleanup };
+  }
+  it('scopes every page to the exact tenant and completes only after durable byte disposition and auxiliary cleanup', async () => {
+    const row = { id: 'rec-A', tenantId: 'tenant-A' };
+    const f = fixture([[row], []]);
+    expect(await f.service.purgeTenant('tenant-A', 'operation-A')).toEqual({ deleted: 1, complete: true, deletedIntents: 1, deletedPolicies: 1 });
+    expect(f.recordingModel.find).toHaveBeenNthCalledWith(1, { tenantId: 'tenant-A' });
+    expect(f.cleanup.remove).toHaveBeenCalledWith(row, { mode: 'tenant_purge', purgeId: 'operation-A' });
+    expect(f.cleanup.finishTenantPurge).toHaveBeenCalledWith('tenant-A', 'operation-A');
   });
-
-  it('is idempotent: a re-drive that finds nothing left reports a legitimate zero', async () => {
-    const { service, recordingModel } = buildService([]);
-
-    const result = await service.purgeTenant('tenant-a');
-
-    expect(result).toEqual({ deleted: 0, complete: true });
-    // Nothing came back, so there is nothing to delete — an empty page ends the walk without a
-    // deleteMany rather than issuing one that could only ever be a no-op.
-    expect(recordingModel.deleteMany).not.toHaveBeenCalled();
+  it('reports incomplete on byte failure and preserves successful progress without deleting the failed metadata', async () => {
+    const f = fixture([[{ id: 'rec-A' }, { id: 'rec-B' }]]);
+    f.cleanup.remove.mockResolvedValueOnce({ deleted: true, status: 'completed' }).mockResolvedValueOnce({ deleted: false, status: 'pending' });
+    expect(await f.service.purgeTenant('tenant-A', 'operation-A')).toEqual({ deleted: 1, complete: false });
+    expect(f.cleanup.finishTenantPurge).not.toHaveBeenCalled();
   });
-
-  it('does not let one bad media object key abort the purge of the rest', async () => {
-    const rows = [
-      {
-        _id: 'rec-1',
-        storageBucket: 'recordings-bucket',
-        vaultKey: 'tenants/other-tenant/recordings/cam-1/rec-1.mp4',
-      },
-    ];
-    const { service, recordingModel } = buildService(rows);
-
-    const result = await service.purgeTenant('tenant-a');
-
-    // The stored vaultKey is outside tenant-a's scope, so resolving it throws — the row is still a
-    // real document for tenant-a and still gets deleted; only its media-object cleanup is skipped.
-    expect(recordingModel.deleteMany).toHaveBeenCalledWith({
-      tenantId: 'tenant-a',
-      _id: { $in: ['rec-1'] },
-    });
-    expect(result).toEqual({ deleted: 1, complete: true });
-  });
-
-  // PROGRESS PROOF, AND THE WHOLE REASON THIS OWNER IS PAGED. Every recording row points at a GCS
-  // object, so the purge is a scan plus one network round trip per object — not the "bounded set of
-  // deleteMany calls" the driver's 30 s budget assumes. The previous shape read every row, deleted
-  // every object one at a time and only THEN issued a single deleteMany, so a tenant with a few
-  // thousand recordings timed out having deleted NOTHING and repeated the identical scan on each of
-  // eight attempts: the deletion could never finish. MUTATION PROOF: collapse the loop back to one
-  // find and one delete and the second page is never asked for.
-  it('keeps paging while a full page comes back, deleting each page as it goes', async () => {
-    const { service, recordingModel } = buildService([fullPage(), [{ _id: 'tail-1' }]] as never, {
-      multiPage: true,
-    });
-
-    const result = await service.purgeTenant('tenant-a');
-
-    expect(recordingModel.find).toHaveBeenCalledTimes(2);
-    expect(recordingModel.deleteMany).toHaveBeenCalledTimes(2);
-    expect(recordingModel.deleteMany.mock.calls[1][0]).toEqual({
-      tenantId: 'tenant-a',
-      _id: { $in: ['tail-1'] },
-    });
-    expect(result).toEqual({ deleted: PAGE_SIZE + 1, complete: true });
-  });
-
-  // THE DEADLINE BRANCH. A run that stops with rows behind it must report `complete: false`; the
-  // domain handler turns that into a retryable refusal rather than an `ok` the driver would advance
-  // the whole fan-out on. MUTATION PROOF: return `complete: true` unconditionally and this reddens.
-  it('stops on its soft deadline and says so, having deleted the page it finished', async () => {
-    const { service, recordingModel } = buildService([fullPage()] as never, { multiPage: true });
-    // Read once for the deadline, then once after each page. Anchored on the real clock: Nest's
-    // logger formats a timestamp from the same `Date.now`, and an unrepresentable date throws
-    // there instead of failing the assertion under test.
-    const realNow = Date.now();
-    jest
-      .spyOn(Date, 'now')
-      .mockReturnValueOnce(realNow)
-      .mockReturnValue(realNow + 60_000);
-
-    const result = await service.purgeTenant('tenant-a');
-
-    expect(result).toEqual({ deleted: PAGE_SIZE, complete: false });
-    expect(recordingModel.find).toHaveBeenCalledTimes(1);
-    jest.restoreAllMocks();
+  it('keeps a zero-row re-drive subject to current purge authorization and unresolved-intent checks', async () => {
+    const f = fixture([[]]);
+    f.cleanup.finishTenantPurge.mockRejectedValueOnce(new Error('not authorized'));
+    await expect(f.service.purgeTenant('tenant-A', 'operation-A')).rejects.toThrow('not authorized');
   });
 });

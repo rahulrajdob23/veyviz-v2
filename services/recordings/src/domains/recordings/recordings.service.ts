@@ -8,6 +8,7 @@ import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { RpcException } from '@nestjs/microservices';
 import type { TenantPurgeResult } from '@veyviz/contracts';
 import { RecordingIngestInput } from '../../dto/media.dto';
+import type { RecordingManualActionActor } from '../../retention/recording-cleanup-authorizer.service';
 import { RecordingsService } from '../../services/recordings.service';
 import { resolveRecordingWriteCamera } from '../../services/recording-write-scope';
 import { RecordingSiteWriteBarrierService } from '../../services/recording-site-write-barrier.service';
@@ -49,6 +50,7 @@ type RecordingsMediaMetadataMessage = InternalMessage & {
 
 type RecordingsDeleteMessage = InternalMessage & {
   id: string;
+  actor?: RecordingManualActionActor;
   allowedCameraIds?: string[];
 };
 
@@ -169,6 +171,7 @@ export class RecordingsDomainService {
       payload.id,
       tenantId,
       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
+      payload.actor,
     );
   }
 
@@ -209,19 +212,17 @@ export class RecordingsDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     try {
-      const { deleted, complete } = await this.recordings.purgeTenant(tenantId);
+      const { deleted, complete, deletedIntents = 0, deletedPolicies = 0 } = await this.recordings.purgeTenant(tenantId, payload.purgeId);
       if (!complete) {
         this.logger.warn(
           `recordings.tenant.purge removed ${deleted} rows for tenant ${tenantId} and has more to do; answering retryable`,
         );
         return { ok: false, reason: 'recordings_purge_incomplete', retryable: true };
       }
-      return { ok: true, deleted: { recordings: deleted } };
+      return { ok: true, deleted: { recordings: deleted, recording_deletion_intents: deletedIntents, recording_retention_policies: deletedPolicies } };
     } catch (error) {
       this.logger.error(
-        `recordings.tenant.purge failed for tenant ${tenantId}: ${
-          error instanceof Error ? error.message : 'unknown error'
-        }`,
+        'recordings.tenant.purge incomplete; owner bindings preserved',
       );
       return { ok: false, reason: 'recordings_purge_store_unavailable', retryable: true };
     }

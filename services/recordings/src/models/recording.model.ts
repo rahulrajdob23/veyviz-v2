@@ -54,6 +54,18 @@ export class RecordingEntity {
   @Prop()
   storageBucket?: string;
 
+  @Prop({ enum: ['gcs', 's3', 'b2', 'nas', 'ssd'] }) storageProvider?: 'gcs' | 's3' | 'b2' | 'nas' | 'ssd';
+  @Prop() storageBindingId?: string;
+  @Prop() storageBindingRevision?: string;
+  @Prop() storageObjectVersion?: string;
+  @Prop() thumbnailObjectVersion?: string;
+  @Prop() retentionPolicyRevision?: number;
+  @Prop() retentionBoundAt?: Date;
+  @Prop({ index: true }) retainUntil?: Date;
+  @Prop({ default: false }) retentionHold?: boolean;
+  @Prop() thumbnailRetentionHold?: boolean;
+  @Prop() cleanupOperationId?: string;
+
   @Prop()
   publicUrl?: string;
 

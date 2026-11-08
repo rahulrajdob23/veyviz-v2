@@ -156,10 +156,8 @@ RecordingExportJobSchema.index(
   { tenantId: 1, status: 1, expiresAt: 1 },
   { name: 'recording_export_due_expiry' },
 );
-RecordingExportJobSchema.index(
-  { purgeAt: 1 },
-  { name: 'recording_export_purge_ttl', expireAfterSeconds: 0 },
-);
+// Recovery bindings outlive ticket/metadata expiry until their owner confirms byte disposition.
+// Existing deployments must explicitly drop the exact old recording_export_purge_ttl index.
 // Matches the exact sort of nextWorkerTenant(), so its every-2s findOne walks in index order
 // and stops at the first match instead of collection-scanning and blocking-sorting. The $expr
 // branches of that query remain residual filters by construction.

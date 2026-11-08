@@ -119,8 +119,8 @@ describe('RecordingsDomainService', () => {
         purgeId: 'op-1',
       });
 
-      expect(recordings.purgeTenant).toHaveBeenCalledWith('kgf-studio');
-      expect(result).toEqual({ ok: true, deleted: { recordings: 7 } });
+      expect(recordings.purgeTenant).toHaveBeenCalledWith('kgf-studio', 'op-1');
+      expect(result).toEqual({ ok: true, deleted: { recordings: 7, recording_deletion_intents: 0, recording_retention_policies: 0 } });
     });
 
     // A PARTIAL RUN IS NOT `ok`. This owner pages its work because every row points at a GCS
@@ -162,7 +162,7 @@ describe('RecordingsDomainService', () => {
         purgeId: 'op-2',
       });
 
-      expect(result).toEqual({ ok: true, deleted: { recordings: 0 } });
+      expect(result).toEqual({ ok: true, deleted: { recordings: 0, recording_deletion_intents: 0, recording_retention_policies: 0 } });
     });
 
     it('answers a retryable ok:false, never a thrown error, when the store is unavailable', async () => {
