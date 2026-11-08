@@ -502,6 +502,7 @@ def _build_current_qualification_request(admission, inputs, read_pin):
     if any(len(value)>9000 for value in control_env):raise ValueError('I5_CURRENT_CONTROL_INPUT_TOO_LARGE')
     node='node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8'
     sdk='gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0'
+    kube='gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae'
     volume=[{'name':'veyviz-private','path':'/run/veyviz-private'}]
     env=['BUILD_ID=${BUILD_ID}',*control_env,'I5_CURRENT_REQUEST_SHA256='+inputs['sha256'],
          'I5_CURRENT_SOURCE_FIXTURE_URI='+obj['uri'],'I5_CURRENT_SOURCE_FIXTURE_GENERATION='+obj['generation'],
@@ -530,8 +531,9 @@ test "$$(cat /workspace/results/current-fetch.status)" = 0
 test "$$(cat /workspace/results/successor-image-proof.status)" = 0
 test "$$(cat /workspace/results/carrier-execution.status)" = 0
 export PATH=/workspace/i5-current-tools:$$PATH
-python=$$(gcloud info --format='value(basic.python_location)'); test -x "$$python"; test ! -e /workspace/i5-current-tools/python3 && test ! -L /workspace/i5-current-tools/python3
-ln -s "$$python" /workspace/i5-current-tools/python3
+command -v git python3 node gcloud >/dev/null
+git rev-parse --verify HEAD >/dev/null
+python3 --version; node --version; gcloud --version
 python3 - <<'PY'
 import base64,hashlib,json,os,pathlib,subprocess
 root=pathlib.Path('/workspace/inputs/current-source');assert root.is_dir() and not root.is_symlink() and (root/'owner.marker').read_text()==os.environ['BUILD_ID'];env=dict(os.environ);pins={}
@@ -598,7 +600,7 @@ for(const [p,marker] of [['/run/veyviz-private/i5-current-fixture','owner.marker
 const staged='/workspace/inputs/current-source';if(fs.existsSync(staged)){a(fs.lstatSync(staged).isDirectory()&&!fs.lstatSync(staged).isSymbolicLink());a(fs.lstatSync(staged+'/owner.marker').isFile()&&!fs.lstatSync(staged+'/owner.marker').isSymbolicLink());a.equal(fs.readFileSync(staged+'/owner.marker','utf8'),id);for(const name of fs.readdirSync(staged)){a(['owner.marker','descriptor.json','current-binding.json','baseline.json','scope.json','qualification-plan.json','selected-request.json','selected-admission.json'].includes(name));const p=staged+'/'+name;a(fs.lstatSync(p).isFile()&&!fs.lstatSync(p).isSymbolicLink());fs.unlinkSync(p);}fs.rmdirSync(staged);}
 const fetch='/run/veyviz-private/i5-current-fixture-fetch-'+id+'.log';if(fs.existsSync(fetch)){a(fs.lstatSync(fetch).isFile()&&!fs.lstatSync(fetch).isSymbolicLink());fs.unlinkSync(fetch);}fs.writeFileSync('/workspace/results/current-private-cleanup.status','0');'''
     anchor=next(i for i,step in enumerate(request['steps']) if step['id']=='cleanup')
-    new=[('fetch-authentic-private-current',sdk,'bash',['-c',fetch]),('current-native-derivation-and-request-validation',sdk,'bash',['-c',run]),('current-original-carrier',sdk,'bash',['-c',carrier]),('current-floor-drain-source-fixture',sdk,'bash',['-c',phase]),('seal-current-source-diagnostics',node,'bash',['-c',seal]),('retain-current-source-diagnostics',sdk,'bash',['-c',retain]),('cleanup-current-source-inputs',node,'node',['-e',clean.replace('$','$$')])]
+    new=[('fetch-authentic-private-current',sdk,'bash',['-c',fetch]),('current-native-derivation-and-request-validation',kube,'bash',['-c',run]),('current-original-carrier',kube,'bash',['-c',carrier]),('current-floor-drain-source-fixture',kube,'bash',['-c',phase]),('seal-current-source-diagnostics',node,'bash',['-c',seal]),('retain-current-source-diagnostics',sdk,'bash',['-c',retain]),('cleanup-current-source-inputs',node,'node',['-e',clean.replace('$','$$')])]
     request['steps'][anchor:anchor]=[{'id':name,'name':image,'entrypoint':entry,'args':args,'env':env,'volumes':volume,**({'waitFor':['original-wrapper-execution']} if index==0 else {})} for index,(name,image,entry,args) in enumerate(new)]
     request['steps'][anchor+len(new)]['waitFor']=['cleanup-current-source-inputs']
     join=r'''set +e

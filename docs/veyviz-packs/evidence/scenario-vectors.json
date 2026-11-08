@@ -3,6 +3,30 @@
   "timezone": "UTC",
   "cases": [
     {
+      "id": "C1-configure-first-incident-task",
+      "given": "Authenticated current tenant/camera/incident opening; existing ResponsePolicyV1 followUp and named Ledger workflow owners remain authoritative.",
+      "input": [
+        "No existing canonical task and no unique effective published policy with a named workflow",
+        "One current published policy selects workflowId and exact taskPolicyRevision",
+        "Policy is changed or removed after the task is committed",
+        "Actor/camera authority is revoked before a refreshed open"
+      ],
+      "expect": [
+        "Safe configuration-required result; zero business event, task or transition-audit writes; authorized admin can reach the existing editor",
+        "Explicit refreshed open creates or reuses one canonical event/task against the selected current workflow; no cached negative blocks publication repair",
+        "Existing task retains its committed workflow and version; current authorization still applies",
+        "Denied read/action discloses no forbidden incident, workflow or staff identity; security/access-denial logging remains allowed"
+      ],
+      "variants": [
+        "Absent, draft, disabled, expired or ambiguous policy never selects a default workflow",
+        "Concurrent tabs return the same canonical event/task; stale selected policy conflicts before effects",
+        "Canonical tenant, registry camera, rule/episode/opening hash come from authenticated owner reads; request body contains only incidentId and commandId",
+        "Legacy/in-flight optional fields remain readable; unavailable responses preserve the old available:false form and may carry only a safe configuration_required reason"
+      ],
+      "proof_tasks": ["I5-06", "I5-07", "I5-08", "I5-27", "I5-28", "I5-29", "U4-06", "U4-07", "U4-10"],
+      "qualification": "SOURCE_CONTRACT_FIXTURE_ONLY; Cloud, database, installed and actor outcomes NOT_RUN"
+    },
+    {
       "id": "I1-registry-isolation",
       "given": "T1/A and T1/B share ruleId queue-1, threshold 5. T2 also uses A/queue-1.",
       "input": [
