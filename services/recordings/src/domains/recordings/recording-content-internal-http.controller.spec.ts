@@ -63,4 +63,30 @@ describe('RecordingContentInternalHttpController private owner boundary', () => 
     expect(f.source.destroyed).toBe(true); expect(f.chunks).toEqual([]);
     expect(f.request.listenerCount('aborted')).toBe(0);
   });
+  it.each(['legacy', 'bound'])('serves %s HEAD from private metadata only, with zero video readers', async kind => {
+    const f = fixture({ 'x-veyviz-bucket-id': 'forged-current-default' });
+    const reference = { owner: 'recordings', tenantId: 'tenant-A', cameraId: 'resource-A', objectKey: 'tenants/tenant-A/recordings/resource-A/rec-A.mp4',
+      ...(kind === 'bound' ? { provider: 's3', bindingId: 'original-binding', bindingRevision: 'v1', version: 'old-version' } : { bucketName: 'original-bucket' }) };
+    const metadata = { id: 'rec-A', tenantId: 'tenant-A', cameraId: 'resource-A', objectKey: reference.objectKey,
+      ...(kind === 'bound' ? { storedObject: reference } : { bucket: 'original-bucket' }) };
+    const recordings = { getMediaMetadata: jest.fn().mockResolvedValue(metadata), openOwnedMedia: jest.fn() };
+    const storage = { readStoredObjectMetadata: jest.fn().mockResolvedValue({ contentType: 'video/mp4', sizeBytes: 123, etag: 'verified-etag' }), openStoredObjectRead: jest.fn(), createReadStream: jest.fn() };
+    const controller = new RecordingContentInternalHttpController(recordings as never, storage as never);
+    await controller.head('rec-A', f.request as never, f.response as never);
+    expect(recordings.getMediaMetadata).toHaveBeenCalledWith('rec-A', 'tenant-A', ['resource-A']);
+    expect(storage.readStoredObjectMetadata).toHaveBeenCalledWith(reference);
+    expect(f.response.status).toHaveBeenCalledWith(200);
+    expect(f.responseHeaders).toMatchObject({ 'content-length': '123', 'content-type': 'video/mp4', 'accept-ranges': 'bytes', etag: 'verified-etag' });
+    expect(f.responseHeaders['content-range']).toBeUndefined(); expect(f.chunks).toEqual([]);
+    expect(recordings.openOwnedMedia).not.toHaveBeenCalled(); expect(storage.openStoredObjectRead).not.toHaveBeenCalled(); expect(storage.createReadStream).not.toHaveBeenCalled();
+  });
+  it('denies wrong-camera or missing original-bucket HEAD metadata before provider I/O', async () => {
+    for (const change of [{ cameraId: 'foreign-camera' }, { bucket: undefined }]) {
+      const f = fixture();
+      const recordings = { getMediaMetadata: jest.fn().mockResolvedValue({ tenantId: 'tenant-A', cameraId: 'resource-A', objectKey: 'tenants/tenant-A/recordings/resource-A/rec-A.mp4', bucket: 'original-bucket', ...change }), openOwnedMedia: jest.fn() };
+      const storage = { readStoredObjectMetadata: jest.fn(), openStoredObjectRead: jest.fn() };
+      await expect(new RecordingContentInternalHttpController(recordings as never, storage as never).head('rec-A', f.request as never, f.response as never)).rejects.toMatchObject({ status: 404 });
+      expect(storage.readStoredObjectMetadata).not.toHaveBeenCalled(); expect(storage.openStoredObjectRead).not.toHaveBeenCalled();
+    }
+  });
 });

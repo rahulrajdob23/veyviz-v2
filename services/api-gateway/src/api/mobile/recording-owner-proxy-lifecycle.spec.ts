@@ -3,11 +3,11 @@ import { openRecordingOwnerMediaStream } from './mobile-recording-export-proxy.s
 
 describe('Recordings owner HTTP cancellation', () => {
   let server: Server;
-  let handler: (response: ServerResponse) => void;
+  let handler: (response: ServerResponse, method?: string) => void;
   let port: number;
   const environment = process.env;
   beforeAll(async () => {
-    server = createServer((_request, response) => handler(response));
+    server = createServer((request, response) => handler(response, request.method));
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
     port = (server.address() as { port: number }).port;
   });
@@ -42,5 +42,13 @@ describe('Recordings owner HTTP cancellation', () => {
     const readerClosed = new Promise<void>(resolve => upstream.once('close', resolve));
     abort.abort(); await readerClosed; await ownerClosed;
     expect(upstream.destroyed).toBe(true);
+  });
+  it('uses an actual owner HEAD request and receives zero media bytes', async () => {
+    let method: string | undefined;
+    handler = (response, actualMethod) => { method = actualMethod; response.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': '123' }); response.end(); };
+    const upstream = await openRecordingOwnerMediaStream({ tenantId: 'tenant-A', recordingId: 'rec-A', cameraId: 'resource-A', headOnly: true });
+    let bytes = 0;
+    for await (const chunk of upstream) bytes += Buffer.byteLength(chunk);
+    expect(method).toBe('HEAD'); expect(upstream.headers['content-length']).toBe('123'); expect(bytes).toBe(0);
   });
 });

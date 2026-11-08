@@ -58,6 +58,7 @@ type MediaStreamInput = {
   sourceIp?: string;
   rangeHeader?: string;
   signal?: AbortSignal;
+  headOnly?: boolean;
 };
 
 type InternalMessage<T> = {
@@ -287,14 +288,16 @@ export class MediaService {
         }),
       },
     );
-    if (metadata.ownerStream === true) {
-      if (metadata.tenantId !== tenantId || typeof metadata.id !== 'string' || !metadata.id || metadata.id.length > 256 || !metadata.cameraId || !metadata.storedObject ||
-        metadata.storedObject.tenantId !== tenantId || metadata.storedObject.cameraId !== metadata.cameraId ||
-        metadata.storedObject.objectKey !== metadata.objectKey || !this.isTenantScopedObjectKey(tenantId, metadata.objectKey ?? '')) {
+    if (metadata.ownerStream === true || input.headOnly) {
+      if (metadata.tenantId !== tenantId || typeof metadata.id !== 'string' || !metadata.id || metadata.id.length > 256 || !metadata.cameraId ||
+        !this.isTenantScopedObjectKey(tenantId, metadata.objectKey ?? '') ||
+        (metadata.ownerStream === true && (!metadata.storedObject || metadata.storedObject.tenantId !== tenantId ||
+          metadata.storedObject.cameraId !== metadata.cameraId || metadata.storedObject.objectKey !== metadata.objectKey)) ||
+        (metadata.ownerStream !== true && !metadata.bucket)) {
         throw new NotFoundException('Recording source unavailable');
       }
       this.ensureCameraAllowed(metadata.cameraId, allowedCameraIds);
-      const upstream = await openRecordingOwnerMediaStream({ tenantId, recordingId: metadata.id, cameraId: metadata.cameraId, range: input.rangeHeader, ...(input.signal ? { signal: input.signal } : {}) });
+      const upstream = await openRecordingOwnerMediaStream({ tenantId, recordingId: metadata.id, cameraId: metadata.cameraId, range: input.headOnly ? undefined : input.rangeHeader, ...(input.signal ? { signal: input.signal } : {}), ...(input.headOnly ? { headOnly: true } : {}) });
       this.bindStreamAbort(upstream, input.signal);
       const status = upstream.statusCode;
       if (status !== 200 && status !== 206) {
@@ -315,14 +318,14 @@ export class MediaService {
       if (typeof length !== 'string' || !/^\d+$/.test(length) || !Number.isSafeInteger(Number(length)) || Number(length) <= 0) {
         upstream.destroy(); throw new ServiceUnavailableException('Recording media length unavailable');
       }
-      try { this.validateRecordingOwnerRange(status, Number(length), upstream.headers, input.rangeHeader); }
+      try { this.validateRecordingOwnerRange(status, Number(length), upstream.headers, input.headOnly ? undefined : input.rangeHeader); }
       catch (error) { upstream.destroy(); throw error; }
       const headers: Record<string, string> = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
       for (const name of ['content-length', 'content-range', 'accept-ranges', 'etag']) {
         const value = upstream.headers[name]; if (typeof value === 'string') headers[name] = value;
       }
       return { stream: upstream, statusCode: status as 200 | 206, contentType: 'video/mp4', headers,
-        contentLength: Number(length), contentDisposition: 'inline' };
+        contentLength: Number(length), contentDisposition: 'inline', headOnly: input.headOnly ?? false };
     }
     return this.streamResolvedMedia(metadata, {
       signal: input.signal,

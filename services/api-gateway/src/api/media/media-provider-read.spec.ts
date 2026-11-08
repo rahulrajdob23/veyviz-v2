@@ -78,4 +78,12 @@ describe('provider owner stream proxy', () => {
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ signal: abort.signal }));
     abort.abort(); expect(result.stream.destroyed).toBe(true);
   });
+  it.each(['legacy', 'bound'])('routes %s HEAD through authenticated owner metadata without a Gateway video read', async kind => {
+    const { service, storage } = fixture(kind === 'legacy' ? { ownerStream: false, storedObject: undefined, bucket: 'original-bucket' } : {});
+    const data = upstream(200); delete (data.headers as Record<string, string>)['content-range']; open.mockResolvedValueOnce(data as never);
+    const result = await service.streamRecordingClip({ tenantId: 'tenant-a', recordingId: 'rec-a', user, rangeHeader: 'bytes=0-4', headOnly: true });
+    expect(open).toHaveBeenCalledWith({ tenantId: 'tenant-a', recordingId: 'rec-a', cameraId: 'cam-a', headOnly: true, range: undefined });
+    expect(result).toMatchObject({ headOnly: true, statusCode: 200, contentLength: 5 });
+    expect(storage.createReadStream).not.toHaveBeenCalled(); result.stream.destroy();
+  });
 });

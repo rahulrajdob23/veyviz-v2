@@ -285,6 +285,6 @@ function safeFilename(value: string) {
   return safe || 'export';
 }
 
-export function openRecordingOwnerMediaStream(input: { tenantId: string; recordingId: string; cameraId: string; range?: string; signal?: AbortSignal }) {
-  return openOwnerStream({ ...input, principalId: 'gateway-recording-reader', allowedCameraIds: [input.cameraId], headOnly: false });
+export function openRecordingOwnerMediaStream(input: { tenantId: string; recordingId: string; cameraId: string; range?: string; signal?: AbortSignal; headOnly?: boolean }) {
+  return openOwnerStream({ ...input, principalId: 'gateway-recording-reader', allowedCameraIds: [input.cameraId], headOnly: input.headOnly ?? false });
 }

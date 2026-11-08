@@ -34,7 +34,7 @@ import { MediaService } from './media.service';
 import { pipeline } from 'node:stream/promises';
 import { ForensicsMediaPathSchema } from '@veyviz/contracts';
 
-type MediaResult = Awaited<ReturnType<MediaService['streamAlertMedia']>>;
+type MediaResult = Awaited<ReturnType<MediaService['streamAlertMedia']>> & { headOnly?: boolean };
 
 @ApiTags('media')
 @Controller('api/media')
@@ -132,7 +132,7 @@ export class MediaController {
       tenantId,
       user: req.user,
       sourceIp: req.ip ?? req.socket?.remoteAddress,
-      rangeHeader: req.headers.range, signal }));
+      rangeHeader: req.headers.range, ...(req.method === 'HEAD' ? { headOnly: true } : {}), signal }));
   }
 
   @Get('recordings/:recordingId/thumbnail')
@@ -249,6 +249,7 @@ export class MediaController {
       if (result.contentLength !== undefined) res.setHeader('Content-Length', String(result.contentLength));
       res.setHeader('Content-Disposition', result.contentDisposition);
       for (const [name, value] of Object.entries(result.headers)) res.setHeader(name, value);
+      if (result.headOnly) { stream.destroy(); res.end(); return; }
       try { await pipeline(stream, res, { signal: abort.signal }); }
       catch { stream.destroy(); if (!res.destroyed) res.destroy(); }
     } catch (error) { if (!abort.signal.aborted) throw error; }

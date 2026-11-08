@@ -50,4 +50,13 @@ describe('MediaController cancellation and stream lifecycle', () => {
     await f.controller.streamRecordingClip('rec-A', 'tenant-A', f.request as never, f.response as never);
     expect(f.media.streamRecordingClip).not.toHaveBeenCalled();
   });
+  it('marks only a Recording HEAD as metadata-only and never pipes a body', async () => {
+    const f = fixture();
+    Object.assign(f.request, { method: 'HEAD' });
+    const source = Readable.from('must-not-be-read');
+    f.media.streamRecordingClip.mockResolvedValue({ ...f.result(source), headOnly: true });
+    await f.controller.streamRecordingClip('rec-A', 'tenant-A', f.request as never, f.response as never);
+    expect(f.media.streamRecordingClip).toHaveBeenCalledWith(expect.objectContaining({ headOnly: true, signal: expect.any(AbortSignal) }));
+    expect(f.chunks).toEqual([]); expect(source.destroyed).toBe(true);
+  });
 });
