@@ -121,3 +121,12 @@ test('renew reoffers keep the same source session and cannot consume the precedi
   await pending;
   assert.deepEqual((h.published[0].body as HistoricalTransportRequest).command.binding, h.answer.binding);
 });
+
+test('rate control accepts the actual positioned acknowledgement from the historical reader', async () => {
+  const h = harness();
+  h.request.command = { ...h.request.command, action: 'rate', rate: 2 };
+  delete h.request.sdp;
+  const pending = h.transport.dispatch('session', h.request);
+  h.receive({ ...h.answer, state: 'positioned' });
+  assert.equal((await pending).accepted, true);
+});

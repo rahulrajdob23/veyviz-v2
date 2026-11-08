@@ -65,7 +65,7 @@ export class HistoricalMqttTransport {
     const command = pending.request.command;
     if (!isDeepStrictEqual(value.binding, command.binding) || value.tenantId !== parsed.tenantId || value.agentId !== parsed.agentId || value.cameraId !== parsed.cameraId ||
         Date.now() >= command.expiresAt || command.action !== 'close' && Date.now() >= command.leaseExpiresAt) return true;
-    const expectedStates = command.action === 'close' ? ['closed'] : command.action === 'pause' ? ['paused'] : command.action === 'seek' ? ['positioned'] : command.action === 'renew' ? ['opened', 'paused'] : ['opened'];
+    const expectedStates = command.action === 'close' ? ['closed'] : command.action === 'pause' ? ['paused'] : ['seek', 'rate'].includes(command.action) ? ['positioned'] : command.action === 'renew' ? ['opened', 'paused'] : ['opened'];
     if (value.error || !expectedStates.includes(String(value.state)) || value.readerClosed !== (command.action === 'close') || value.reason !== 'none') {
       pending.reject(new HistoricalTransportError(503, 'historical_source_refused'));
       return true;
