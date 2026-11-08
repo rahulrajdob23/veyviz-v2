@@ -1,0 +1,53 @@
+{
+  "kind": "recordings-expanded-source-check",
+  "buildId": "7dc84ad1-7748-4cef-ae07-a7f31e04b0b3",
+  "providerStatus": "FAILURE",
+  "sourceRevision": "84247cc1bfd2c5c13fbf2d796f358b695e945463",
+  "sourceTree": "a519ec4365f948c6bd11502c73f1f5eb49c5bcad",
+  "requestSha256": "88057afef103535d472ab69e3941da9dacbbe8efed31d406d9a6318586ae808a",
+  "selectedFiles": 157,
+  "selectedGroups": 14,
+  "failedPhase": "data-authority-build",
+  "exitCode": 2,
+  "diagnostics": [
+    {
+      "path": "libs/data-authority/src/storage/gcs-object-storage.ts",
+      "line": 19,
+      "code": "TS2322",
+      "reason": "GCS auth client generic and interceptor request union SDK types"
+    },
+    {
+      "path": "libs/data-authority/src/storage/object-storage.ts",
+      "line": 100,
+      "code": "TS7006",
+      "reason": "Unannotated camera binding validation callback"
+    },
+    {
+      "path": "libs/data-authority/src/storage/stored-object-client.ts",
+      "line": 26,
+      "code": "TS2339",
+      "reason": "Provider union does not narrow filesystem fields"
+    }
+  ],
+  "applicationSuites": "NOT_RUN: blocked by prerequisite data-authority compile",
+  "completedPreparationAndBuilds": [
+    "source",
+    "setup",
+    "tooling",
+    "derived-catalog",
+    "contracts-build",
+    "shared-build",
+    "rpc-build"
+  ],
+  "custody": {
+    "authenticatedOriginals": 73,
+    "generationPinnedDownloads": 51,
+    "allInventoryHashesVerified": true,
+    "allEightExternalFixtureStatuses": 0,
+    "privateCleanupStatus": 0,
+    "preCleanupRetentionStatus": 0,
+    "providerFinalRetentionStep": "SUCCESS"
+  },
+  "deployedFeatureAcceptance": "NOT_RUN",
+  "scope": "exact expanded source prerequisite failure only; no tests claimed passed"
+}

@@ -1,0 +1,25 @@
+{
+  "sourceRevision": "84247cc1bfd2c5c13fbf2d796f358b695e945463",
+  "sourceTree": "a519ec4365f948c6bd11502c73f1f5eb49c5bcad",
+  "buildId": "7dc84ad1-7748-4cef-ae07-a7f31e04b0b3",
+  "files": [
+    {
+      "sourcePath": "libs/contracts/src/generated/internal-command-catalog.ts",
+      "retainedName": "generated-internal-command-catalog.ts",
+      "sha256": "ffca1c5fe09e7f1298f969ddab55433b053891e489e476b097868c6c0c1280e5",
+      "bytes": 124742
+    },
+    {
+      "sourcePath": "artifacts/architecture/latest/architecture-inventory.json",
+      "retainedName": "generated-architecture-inventory.json",
+      "sha256": "f018f4e0f700c6f7a79a930bbe3fa1272f472566b6dc6bbab35107b6a95b5172",
+      "bytes": 136206
+    },
+    {
+      "sourcePath": "artifacts/architecture/latest/architecture-inventory.md",
+      "retainedName": "generated-architecture-inventory.md",
+      "sha256": "02b1a9c1db10aa03dd6ff8eec83fc6b57100d4b72fe99fb3f64752a607ee4db0",
+      "bytes": 97869
+    }
+  ]
+}
