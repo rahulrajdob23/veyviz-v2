@@ -2,15 +2,16 @@ import { ConflictException, ForbiddenException, Injectable, ServiceUnavailableEx
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { ClientSession, Model } from 'mongoose';
-import { X509Certificate, verify } from 'node:crypto';
+import { createHash, X509Certificate, verify } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { firstValueFrom, timeout } from 'rxjs';
 import { DEVICE_IDENTITY_COMMANDS } from '@veyviz/contracts';
 import {
   HistoricalSourceCapabilitySchema, HistoricalSourceDiscoveryRequestSchema, HistoricalSourceDiscoveryReplySchema, HistoricalSourcePollSchema, HistoricalSourceProofSchema,
+  HistoricalTransportResultDocumentSchema, HistoricalTransportVerificationRequestSchema,
   type HistoricalControlGrant, type HistoricalOpenRequest, type HistoricalPrincipal,
-  type HistoricalReaderAcknowledgement, type HistoricalSourceBinding, type HistoricalSourceCapability,
+  type HistoricalReaderAcknowledgement, type HistoricalSourceBinding, type HistoricalSourceCapability, type HistoricalTransportVerificationRequest,
 } from '@veyviz/contracts/dist/recording-historical-session';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { resolveRecordingWriteCamera } from '../services/recording-write-scope';
@@ -88,6 +89,26 @@ export class EnrolledHistoricalSourceAdapter implements HistoricalSourceAuthorit
     await this.verifySource(proof, 'acknowledgement', acknowledgement, acknowledgement.binding, Date.now(), true);
   }
 
+  async verifyTransportResult(input: HistoricalTransportVerificationRequest, now = Date.now()) {
+    const request = HistoricalTransportVerificationRequestSchema.parse(input), { command, result } = request;
+    if (result.sessionId !== command.sessionId || result.commandId !== command.commandId || result.revision !== command.revision ||
+      !isDeepStrictEqual(result.binding, command.binding) || result.route !== request.route || result.tenantId !== command.binding.tenantId ||
+      result.agentId !== command.binding.agentId || result.cameraId !== command.binding.cameraId) throw new ForbiddenException('historical transport result binding denied');
+    if (request.operation === 'session' && result.sdp !== undefined || result.error && result.sdp !== undefined ||
+      request.operation === 'offer' && !result.error && result.sdp === undefined) throw new ForbiddenException('historical transport answer invalid');
+    if (result.sourceUtcMs !== undefined && (result.sourceUtcMs < command.from || result.sourceUtcMs >= command.to) ||
+      result.mediaPositionMs !== undefined && result.mediaPositionMs > command.to - command.from) throw new ForbiddenException('historical transport position outside grant');
+    const { sourceProof, sdp: answerSdp, answerType: _answerType, ...fields } = result;
+    const digest = (value: string | undefined) => value === undefined ? null : createHash('sha256').update(value, 'utf8').digest('hex');
+    const document = HistoricalTransportResultDocumentSchema.parse({ ...fields, operation: request.operation,
+      offerSdpSha256: digest(request.offerSdp), answerSdpSha256: digest(answerSdp), answerType: answerSdp === undefined ? null : 'answer' });
+    const maximumExpiry = command.action === 'close' ? command.expiresAt : Math.min(command.expiresAt, command.leaseExpiresAt);
+    // Media results require the current source mapping; terminal cleanup can only release
+    // its already-bound session and remains signed by the actual enrolled certificate.
+    await this.verifySource(sourceProof, 'transport-result', document, command.binding, now, result.readerClosed,
+      { issuedAt: command.issuedAt, expiresAt: maximumExpiry });
+  }
+
   async commands(tenantId: string, connectorId: string, proof: unknown, now = Date.now()) {
     const document = HistoricalSourcePollSchema.parse({ tenantId, connectorId });
     await this.verifyEnvelope(proof, 'poll', document, tenantId, connectorId, now);
@@ -115,8 +136,9 @@ export class EnrolledHistoricalSourceAdapter implements HistoricalSourceAuthorit
     return this.writes.withActiveWrite(binding.tenantId, scope.siteId, write);
   }
 
-  private async verifySource(proof: unknown, kind: 'capability' | 'acknowledgement', document: unknown, binding: HistoricalSourceBinding, now: number, cleanup = false) {
-    const device = await this.verifyEnvelope(proof, kind, document, binding.tenantId, binding.connectorId, now);
+  private async verifySource(proof: unknown, kind: 'capability' | 'acknowledgement' | 'transport-result', document: unknown, binding: HistoricalSourceBinding, now: number, cleanup = false,
+    bounds?: { issuedAt: number; expiresAt: number }) {
+    const device = await this.verifyEnvelope(proof, kind, document, binding.tenantId, binding.connectorId, now, bounds);
     // Terminal release proofs may outlive a mapping removal; they may only release the already-bound session.
     if (cleanup && ['closed', 'rejected'].includes(String(object(document).state))) return;
     const cameras = device.cameras;
@@ -126,7 +148,8 @@ export class EnrolledHistoricalSourceAdapter implements HistoricalSourceAuthorit
     await this.camera(binding);
   }
 
-  private async verifyEnvelope(proof: unknown, kind: 'capability' | 'acknowledgement' | 'poll', document: unknown, tenantId: string, connectorId: string, now: number) {
+  private async verifyEnvelope(proof: unknown, kind: 'capability' | 'acknowledgement' | 'poll' | 'transport-result', document: unknown, tenantId: string, connectorId: string, now: number,
+    bounds?: { issuedAt: number; expiresAt: number }) {
     if (typeof proof !== 'string' || proof.length > 16384) throw new ForbiddenException('historical enrolled source proof required');
     const parts = proof.split('.');
     if (parts.length !== 3 || parts.some(part => !/^[A-Za-z0-9_-]+$/.test(part))) throw new ForbiddenException('historical source proof malformed');
@@ -137,6 +160,7 @@ export class EnrolledHistoricalSourceAdapter implements HistoricalSourceAuthorit
       payload = HistoricalSourceProofSchema.parse(JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')));
     } catch { throw new ForbiddenException('historical source proof malformed'); }
     if (payload.kind !== kind || payload.tenantId !== tenantId || payload.connectorId !== connectorId || payload.issuedAt > now || payload.expiresAt <= now || !isDeepStrictEqual(payload.document, document)) throw new ForbiddenException('historical source proof binding denied');
+    if (bounds && (payload.issuedAt < bounds.issuedAt || payload.expiresAt > bounds.expiresAt)) throw new ForbiddenException('historical transport proof outlives grant');
     const [deviceReply, certificateReply] = await Promise.all([
       this.rpc('device', DEVICE_IDENTITY_COMMANDS.get, { tenantId, id: connectorId }),
       this.rpc('device', DEVICE_IDENTITY_COMMANDS.activeCertificate, { tenantId, id: connectorId }),

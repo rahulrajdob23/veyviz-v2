@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HistoricalOpenRequestSchema, HistoricalSourceCapabilitySchema, HistoricalSourceProofSchema, HistoricalSourcePollSchema, HistoricalControlGrantSchema, HistoricalReaderAcknowledgementSchema, assertHistoricalCapability, historicalAudience } from '../dist/recording-historical-session.js';
+import { HistoricalOpenRequestSchema, HistoricalSourceCapabilitySchema, HistoricalSourceProofSchema, HistoricalSourcePollSchema, HistoricalControlGrantSchema, HistoricalReaderAcknowledgementSchema, HistoricalTransportVerificationRequestSchema, HistoricalTransportResultDocumentSchema, assertHistoricalCapability, historicalAudience } from '../dist/recording-historical-session.js';
 
 const sessionId = '00000000-0000-4000-8000-000000000001';
 const commandId = '00000000-0000-4000-8000-000000000002';
@@ -52,4 +52,19 @@ test('enrolled source proofs bind a bounded purpose, tenant, connector and exact
   assert.deepEqual(HistoricalSourceProofSchema.parse(proof), proof);
   for (const patch of [{ kind: 'viewer_peer' }, { nonce: 'reusable' }, { expiresAt: 31001 }, { expiresAt: 1000 }, { privateKey: 'never' }]) assert.equal(HistoricalSourceProofSchema.safeParse({ ...proof, ...patch }).success, false);
   assert.equal(HistoricalSourcePollSchema.safeParse({ ...document, rtspUrl: 'rtsp://private' }).success, false);
+});
+
+test('transport proof verification binds a strict complete source result and does not allow a raw SDP in its signed digest document', () => {
+  const fields = { sessionId, commandId, revision: 1, binding, state: 'opened', readerClosed: false, reason: 'none',
+    sourceUtcMs: 0, mediaPositionMs: 0, error: '', route: 'direct', tenantId: binding.tenantId, agentId: binding.agentId, cameraId: binding.cameraId };
+  const result = { ...fields, sdp: 'v=0\r\ns=answer\r\n', answerType: 'answer', sourceProof: 'source-signed-proof' };
+  const request = { operation: 'offer', command: grant(), route: 'direct', offerSdp: 'v=0\r\ns=offer\r\n', result };
+  assert.equal(HistoricalTransportVerificationRequestSchema.safeParse(request).success, true);
+  for (const patch of [{ offerSdp: undefined }, { result: { ...result, sourceProof: undefined } }, { result: { ...result, answerType: 'offer' } }, { principalType: 'device' }, { rtspUrl: 'rtsp://private' }]) {
+    assert.equal(HistoricalTransportVerificationRequestSchema.safeParse({ ...request, ...patch }).success, false);
+  }
+  const document = { ...fields, operation: 'offer', offerSdpSha256: '0'.repeat(64), answerSdpSha256: '1'.repeat(64), answerType: 'answer' };
+  assert.equal(HistoricalTransportResultDocumentSchema.safeParse(document).success, true);
+  assert.equal(HistoricalTransportResultDocumentSchema.safeParse({ ...document, sdp: result.sdp }).success, false);
+  assert.equal(HistoricalSourceProofSchema.safeParse({ kind: 'transport-result', tenantId: binding.tenantId, connectorId: binding.connectorId, issuedAt: 1000, expiresAt: 31000, nonce: sessionId, document }).success, true);
 });

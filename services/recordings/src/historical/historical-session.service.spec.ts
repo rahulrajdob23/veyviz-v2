@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException, NotFoundException, ServiceUnavai
 import { HistoricalSessionService, type HistoricalReaderControl, type HistoricalSourceAuthority } from './historical-session.service';
 import type { HistoricalSessionRecord, HistoricalSessionStore, NewHistoricalSession } from './historical-session.store';
 import type { HistoricalControlGrant, HistoricalReaderAcknowledgement, HistoricalSourceCapability } from '@veyviz/contracts/dist/recording-historical-session';
+import type { HistoricalTransportVerificationRequest } from '@veyviz/contracts/dist/recording-historical-session';
 
 const uuid = '00000000-0000-4000-8000-000000000001';
 const principal = { tenantId: 'tenant', subject: 'person', principalType: 'user', principalIds: ['person'] };
@@ -130,4 +131,43 @@ it('reports source end-of-range separately from reader failure after exact curre
   const opened = await service.open(principal, request, 100000);
   await expect(acknowledge(opened.sessionId, 'closed', 100001, { reason: 'end_of_range' })).resolves.toMatchObject({ state: 'closed', cleanupPending: false, reason: 'end_of_range' });
   expect(store.rows.get(opened.sessionId)?.capacityLeaseActive).toBe(false);
+});
+
+function transportRequest(command: HistoricalControlGrant): HistoricalTransportVerificationRequest {
+  return { operation: command.action === 'open' ? 'offer' : 'session', command, route: 'direct', ...(command.action === 'open' ? { offerSdp: 'v=0\r\ns=offer\r\n' } : {}),
+    result: { sessionId: command.sessionId, commandId: command.commandId, revision: command.revision, binding: command.binding,
+      state: command.action === 'close' ? 'closed' : 'opened', readerClosed: command.action === 'close', reason: 'none', error: '', route: 'direct',
+      tenantId: command.binding.tenantId, agentId: command.binding.agentId, cameraId: command.binding.cameraId,
+      ...(command.action === 'close' ? {} : { sourceUtcMs: 1000, mediaPositionMs: 1000 }),
+      ...(command.action === 'open' ? { sdp: 'v=0\r\ns=answer\r\n', answerType: 'answer' as const } : {}), sourceProof: 'source-signed' } };
+}
+it('verifies enrolled transport proof after an opened ACK advances row revision without changing dispatched command', async () => {
+  const { service, authority, acknowledge } = fixture(), opened = await service.open(principal, request, 100000);
+  const ready = await acknowledge(opened.sessionId, 'opened', 100001);
+  expect(ready.revision).toBeGreaterThan(opened.command!.revision);
+  authority.verifyTransportResult = jest.fn(async value => { if (value.result.sourceProof !== 'source-signed') throw new ForbiddenException(); });
+  await expect(service.verifyTransport(principal, transportRequest(opened.command!), 100002)).resolves.toMatchObject({ accepted: true,
+    commandId: opened.command!.commandId, revision: opened.command!.revision, operation: 'offer', route: 'direct' });
+  expect(authority.verifyTransportResult).toHaveBeenCalled();
+});
+it('rejects foreign actors and never approves SDP when the current enrolled source verifier refuses it', async () => {
+  const { service, authority } = fixture(), opened = await service.open(principal, request, 100000);
+  authority.verifyTransportResult = jest.fn(async () => { throw new ForbiddenException(); });
+  await expect(service.verifyTransport({ ...principal, subject: 'other', principalIds: ['other'] }, transportRequest(opened.command!), 100001)).rejects.toBeInstanceOf(ForbiddenException);
+  await expect(service.verifyTransport(principal, transportRequest(opened.command!), 100001)).rejects.toBeInstanceOf(ForbiddenException);
+});
+it('rechecks the current dispatch after certificate verification so a superseding control cannot disclose an old answer', async () => {
+  const { service, authority, store } = fixture(), opened = await service.open(principal, request, 100000);
+  authority.verifyTransportResult = jest.fn(async () => {
+    await service.control(principal, { action: 'renew', sessionId: opened.sessionId, expectedRevision: store.rows.get(opened.sessionId)!.revision }, 100002);
+  });
+  await expect(service.verifyTransport(principal, transportRequest(opened.command!), 100001)).rejects.toBeInstanceOf(ConflictException);
+});
+it('can verify exact current terminal close proof after its ACK closes the owner row without granting media access', async () => {
+  const { service, authority, acknowledge, store } = fixture(), opened = await service.open(principal, request, 100000);
+  await service.control(principal, { action: 'close', sessionId: opened.sessionId }, 100001);
+  const command = store.rows.get(opened.sessionId)!.command;
+  await acknowledge(opened.sessionId, 'closed', 100002);
+  authority.verifyTransportResult = jest.fn(async () => undefined);
+  await expect(service.verifyTransport(principal, transportRequest(command), 100003)).resolves.toMatchObject({ accepted: true, commandId: command.commandId, operation: 'session' });
 });

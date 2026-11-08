@@ -13,6 +13,7 @@ export const RECORDING_HISTORICAL_COMMANDS = {
   advertise: 'recordings.historical.source.advertise',
   commands: 'recordings.historical.source.commands',
   sources: 'recordings.historical.sources',
+  verifyTransport: 'recordings.historical.transport-result.verify',
 } as const;
 
 const id = z.string().trim().min(1).max(256).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
@@ -114,9 +115,39 @@ export type HistoricalReaderAcknowledgement = z.infer<typeof HistoricalReaderAck
 
 export const HistoricalSourcePollSchema = z.object({ tenantId: id, connectorId: id }).strict();
 export const HistoricalSourceProofSchema = z.object({
-  kind: z.enum(['capability', 'acknowledgement', 'poll']), tenantId: id, connectorId: id,
+  kind: z.enum(['capability', 'acknowledgement', 'poll', 'transport-result']), tenantId: id, connectorId: id,
   issuedAt: timestamp, expiresAt: timestamp, nonce: z.string().uuid(), document: z.unknown(),
 }).strict().refine(value => value.expiresAt > value.issuedAt && value.expiresAt - value.issuedAt <= 30_000, 'invalid source proof lifetime');
+
+const transportResultFields = {
+  sessionId: z.string().uuid(), commandId: z.string().uuid(), revision: z.number().int().positive(),
+  binding: HistoricalSourceBindingSchema,
+  state: z.enum(['opened', 'paused', 'positioned', 'closed', 'rejected']), readerClosed: z.boolean(),
+  reason: z.enum(['none', 'end_of_range', 'source_unavailable', 'range_unavailable', 'codec_unsupported', 'resource_pressure', 'expired', 'revoked', 'reader_failed']),
+  sourceUtcMs: timestamp.optional(), mediaPositionMs: z.number().int().nonnegative().optional(),
+  error: z.string().max(128).regex(/^[a-z0-9_]*$/), route: z.enum(['direct', 'turn']),
+  tenantId: id, agentId: id, cameraId: id,
+};
+const sdp = z.string().min(2).max(65536).refine(value => value.startsWith('v='));
+const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
+export const HistoricalTransportResultSchema = z.object({ ...transportResultFields,
+  sdp: sdp.optional(), answerType: z.literal('answer').optional(), sourceProof: z.string().min(1).max(16384),
+}).strict().refine(value => (value.sdp !== undefined) === (value.answerType !== undefined), 'answer SDP/type must be paired')
+  .refine(value => !['closed', 'rejected'].includes(value.state) || value.readerClosed, 'terminal result must confirm reader release')
+  .refine(value => !['opened', 'positioned'].includes(value.state) || (!value.readerClosed && value.sourceUtcMs !== undefined && value.mediaPositionMs !== undefined), 'actual source position required');
+export const HistoricalTransportResultDocumentSchema = z.object({ ...transportResultFields,
+  operation: z.enum(['offer', 'session']), offerSdpSha256: sha256.nullable(), answerSdpSha256: sha256.nullable(), answerType: z.literal('answer').nullable(),
+}).strict();
+export const HistoricalTransportVerificationRequestSchema = z.object({
+  operation: z.enum(['offer', 'session']), command: HistoricalControlGrantSchema, route: z.enum(['direct', 'turn']),
+  offerSdp: sdp.optional(), result: HistoricalTransportResultSchema,
+}).strict().refine(value => (value.operation === 'offer') === (value.offerSdp !== undefined), 'offer SDP must match operation')
+  .refine(value => value.operation === 'offer' ? ['open', 'renew'].includes(value.command.action) : value.command.action !== 'open', 'invalid transport operation');
+export type HistoricalTransportVerificationRequest = z.infer<typeof HistoricalTransportVerificationRequestSchema>;
+export const HistoricalTransportVerificationReplySchema = z.object({ accepted: z.literal(true),
+  sessionId: z.string().uuid(), commandId: z.string().uuid(), revision: z.number().int().positive(),
+  route: z.enum(['direct', 'turn']), operation: z.enum(['offer', 'session']),
+}).strict();
 
 export const HistoricalSessionViewSchema = z.object({
   sessionId: z.string().uuid(), revision: z.number().int().positive(),
@@ -147,6 +178,7 @@ export const HistoricalSessionInternalSchemas = {
   [RECORDING_HISTORICAL_COMMANDS.advertise]: z.object({ ...internalBase, sourceProof: z.string().min(1).max(16384), capability: HistoricalSourceCapabilitySchema }).strict(),
   [RECORDING_HISTORICAL_COMMANDS.commands]: z.object({ ...internalBase, sourceProof: z.string().min(1).max(16384), connectorId: id }).strict(),
   [RECORDING_HISTORICAL_COMMANDS.sources]: z.object({ ...internalBase, principal: HistoricalPrincipalSchema, request: HistoricalSourceDiscoveryRequestSchema }).strict(),
+  [RECORDING_HISTORICAL_COMMANDS.verifyTransport]: z.object({ ...internalBase, principal: HistoricalPrincipalSchema, request: HistoricalTransportVerificationRequestSchema }).strict(),
 } as const;
 
 export function historicalAudience(binding: Pick<HistoricalSourceBinding, 'tenantId' | 'connectorId'>) {

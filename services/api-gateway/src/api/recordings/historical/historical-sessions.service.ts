@@ -6,6 +6,7 @@ import {
   HistoricalCapabilityReplySchema, HistoricalControlRequestSchema, HistoricalOpenRequestSchema,
   HistoricalPrincipalSchema, HistoricalSessionViewSchema, RECORDING_HISTORICAL_COMMANDS,
   HistoricalSourceDiscoveryRequestSchema, HistoricalSourceDiscoveryReplySchema,
+  HistoricalTransportVerificationRequestSchema, HistoricalTransportVerificationReplySchema,
   type HistoricalControlGrant, type HistoricalPrincipal,
 } from '@veyviz/contracts/dist/recording-historical-session';
 import type { RequestUser } from '../../../auth/types';
@@ -37,6 +38,14 @@ export class HistoricalSessionsService {
     const result = HistoricalSourceDiscoveryReplySchema.parse(await this.send(RECORDING_HISTORICAL_COMMANDS.sources, { tenantId, principal, request }));
     if (result.sources.some(source => source.cameraResourceId !== request.cameraResourceId || source.from < request.from || source.to > request.to)) throw new BadGatewayException('historical discovery binding mismatch');
     return result;
+  }
+  async verifyTransport(tenantId: string, user: RequestUser | undefined, sourceIp: string | undefined, sessionId: string, input: unknown) {
+    const principal = this.principal(tenantId, user, sourceIp), request = HistoricalTransportVerificationRequestSchema.parse(input);
+    if (request.command.sessionId !== sessionId || request.command.subject !== principal.subject || request.command.binding.tenantId !== principal.tenantId) throw new ForbiddenException('historical transport session binding denied');
+    const receipt = HistoricalTransportVerificationReplySchema.parse(await this.send(RECORDING_HISTORICAL_COMMANDS.verifyTransport, { tenantId, principal, request }));
+    if (receipt.sessionId !== sessionId || receipt.commandId !== request.command.commandId || receipt.revision !== request.command.revision ||
+      receipt.route !== request.route || receipt.operation !== request.operation) throw new BadGatewayException('historical transport proof receipt mismatch');
+    return receipt;
   }
   async open(tenantId: string, user: RequestUser | undefined, sourceIp: string | undefined, input: unknown) {
     this.requireIssuer();

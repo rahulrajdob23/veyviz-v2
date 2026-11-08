@@ -1,7 +1,8 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { generateKeyPairSync, sign, X509Certificate } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign, X509Certificate } from 'node:crypto';
 import type { HistoricalSourceCapability } from '@veyviz/contracts/dist/recording-historical-session';
 import { EnrolledHistoricalSourceAdapter } from './enrolled-historical-source.adapter';
+import type { HistoricalTransportVerificationRequest } from '@veyviz/contracts/dist/recording-historical-session';
 
 jest.mock('node:crypto', () => ({ ...jest.requireActual('node:crypto'), X509Certificate: jest.fn() }));
 const uuid = '00000000-0000-4000-8000-000000000001';
@@ -9,10 +10,10 @@ const capability: HistoricalSourceCapability = { protocol: 'recording-historical
 const principal = { tenantId: 'tenant', subject: 'person', principalType: 'user' as const, principalIds: ['person'] };
 const request = { cameraResourceId: 'canonical', sourceId: 'source', sourceVersion: 'v1', from: 0, to: 60000, idempotencyKey: uuid, acceptedCodecs: ['h264' as const] };
 const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
-function proof(document: unknown, kind = 'capability', extra = {}) {
+function proof(document: unknown, kind = 'capability', extra = {}, key = keys.privateKey) {
   const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'veyviz-recording-source+jwt' })).toString('base64url');
   const payload = Buffer.from(JSON.stringify({ kind, tenantId: 'tenant', connectorId: 'connector', issuedAt: 100000, expiresAt: 125000, nonce: uuid, document, ...extra })).toString('base64url');
-  return `${header}.${payload}.${sign('RSA-SHA256', Buffer.from(`${header}.${payload}`), keys.privateKey).toString('base64url')}`;
+  return `${header}.${payload}.${sign('RSA-SHA256', Buffer.from(`${header}.${payload}`), key).toString('base64url')}`;
 }
 function fixture() {
   const chain = (value: unknown) => ({ lean: () => ({ exec: jest.fn().mockResolvedValue(value) }) });
@@ -92,4 +93,45 @@ it('does not disclose source inventory to an actor denied current recording read
 it('omits revoked signed observations instead of exposing stale metadata or hiding a replacement source', async () => {
   const { service, device } = fixture(); device.cameras = [];
   await expect(service.discover(principal, { cameraResourceId: 'canonical', from: 0, to: 50000 }, 101000)).resolves.toEqual({ sources: [] });
+});
+
+function transportFixture() {
+  const command = { protocol: 'recording-historical-v1' as const, ticketKind: 'recording_historical' as const, principalType: 'user' as const,
+    subject: 'person', binding: capability.binding, capabilityRevision: 1, sessionId: uuid, commandId: uuid, revision: 1, action: 'open' as const,
+    from: 0, to: 60000, codec: 'h264' as const, transportPolicy: 'direct_then_turn' as const, issuedAt: 100000, expiresAt: 130000, leaseExpiresAt: 130000 };
+  const offerSdp = 'v=0\r\ns=original-offer\r\n', sdp = 'v=0\r\ns=actual-source-answer\r\n';
+  const fields = { sessionId: uuid, commandId: uuid, revision: 1, binding: command.binding, state: 'opened' as const, readerClosed: false,
+    reason: 'none' as const, sourceUtcMs: 1000, mediaPositionMs: 1000, error: '', route: 'direct' as const, tenantId: 'tenant', agentId: 'agent', cameraId: 'camera' };
+  const hash = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
+  const document = { ...fields, operation: 'offer' as const, offerSdpSha256: hash(offerSdp), answerSdpSha256: hash(sdp), answerType: 'answer' as const };
+  const request: HistoricalTransportVerificationRequest = { command, operation: 'offer', route: 'direct', offerSdp,
+    result: { ...fields, sdp, answerType: 'answer', sourceProof: proof(document, 'transport-result') } };
+  return { request, document };
+}
+it('verifies current enrolled source signature over original offer and exact answer digests before approving transport', async () => {
+  const { service, rpc } = fixture(), { request } = transportFixture();
+  await expect(service.verifyTransportResult(request, 101000)).resolves.toBeUndefined();
+  expect(rpc).toHaveBeenCalledWith('device', 'device.certificate.active', { tenantId: 'tenant', id: 'connector' });
+});
+it.each(['offer', 'answer', 'route', 'revision', 'binding'] as const)('rejects an altered transport %s even when the broker echo looks correctly scoped', async field => {
+  const { service } = fixture(), { request } = transportFixture();
+  if (field === 'offer') request.offerSdp = (request.offerSdp ?? '') + 'a=changed\r\n';
+  if (field === 'answer') request.result.sdp = (request.result.sdp ?? '') + 'a=changed\r\n';
+  if (field === 'route') { request.route = 'turn'; request.result.route = 'turn'; }
+  if (field === 'revision') { request.command.revision = 2; request.result.revision = 2; }
+  if (field === 'binding') { request.command.binding = { ...request.command.binding, channelId: 'other' }; request.result.binding = request.command.binding; }
+  await expect(service.verifyTransportResult(request, 101000)).rejects.toBeInstanceOf(ForbiddenException);
+});
+it('rejects a same-agent device signature that does not belong to the designated enrolled connector', async () => {
+  const { service } = fixture(), { request, document } = transportFixture(), other = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  request.result.sourceProof = proof(document, 'transport-result', {}, other.privateKey);
+  await expect(service.verifyTransportResult(request, 101000)).rejects.toBeInstanceOf(ForbiddenException);
+});
+it('rejects proof predating or outliving the exact dispatched media lease', async () => {
+  const { service } = fixture(), { request, document } = transportFixture();
+  request.command.leaseExpiresAt = 120000;
+  await expect(service.verifyTransportResult(request, 101000)).rejects.toBeInstanceOf(ForbiddenException);
+  request.command.leaseExpiresAt = 130000;
+  request.result.sourceProof = proof(document, 'transport-result', { issuedAt: 99999 });
+  await expect(service.verifyTransportResult(request, 101000)).rejects.toBeInstanceOf(ForbiddenException);
 });

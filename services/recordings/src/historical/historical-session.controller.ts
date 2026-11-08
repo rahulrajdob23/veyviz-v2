@@ -58,6 +58,11 @@ export class HistoricalSessionController {
     const value = this.parse(RECORDING_HISTORICAL_COMMANDS.sources, input);
     return this.sources.discover(value.principal, value.request);
   }
+  @MessagePattern({ cmd: RECORDING_HISTORICAL_COMMANDS.verifyTransport })
+  verifyTransport(@Payload() input: unknown) {
+    const value = this.parse(RECORDING_HISTORICAL_COMMANDS.verifyTransport, input);
+    return this.sessions.verifyTransport(value.principal, value.request);
+  }
 
   private parse<K extends keyof typeof HistoricalSessionInternalSchemas>(command: K, input: unknown): ReturnType<(typeof HistoricalSessionInternalSchemas)[K]['parse']> {
     requireInternalServiceToken(input as Parameters<typeof requireInternalServiceToken>[0], 'recordings historical service');

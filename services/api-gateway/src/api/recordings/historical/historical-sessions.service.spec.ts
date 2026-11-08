@@ -62,3 +62,26 @@ it('reuses the established signer with a distinct historical audience, single co
   expect(() => historicalTicketClaims(grant, 130000)).toThrow('clock');
   expect(() => historicalTicketClaims({ ...grant, issuedAt: 100001 }, 100001)).toThrow('clock');
 });
+
+const transport = () => ({ operation: 'offer', command: grant, route: 'direct', offerSdp: 'v=0\r\ns=offer\r\n', result: {
+  sessionId, commandId, revision: grant.revision, binding: grant.binding, state: 'opened', readerClosed: false, reason: 'none',
+  sourceUtcMs: 1000, mediaPositionMs: 1000, error: '', route: 'direct', tenantId: grant.binding.tenantId, agentId: grant.binding.agentId,
+  cameraId: grant.binding.cameraId, sdp: 'v=0\r\ns=answer\r\n', answerType: 'answer', sourceProof: 'enrolled-source-proof',
+} });
+it('forwards transport verification only under the actual human actor and requires the exact owner receipt', async () => {
+  const receipt = { accepted: true, sessionId, commandId, revision: grant.revision, route: 'direct', operation: 'offer' };
+  const rpc = { send: jest.fn().mockReturnValue(of(receipt)) }, service = new HistoricalSessionsService(rpc as never);
+  await expect(service.verifyTransport('tenant', user, 'source-ip', sessionId, transport())).resolves.toEqual(receipt);
+  expect(rpc.send).toHaveBeenCalledWith({ cmd: 'recordings.historical.transport-result.verify' }, expect.objectContaining({
+    tenantId: 'tenant', principal: expect.objectContaining({ subject: 'person', principalType: 'user', sourceIp: 'source-ip' }), request: transport(),
+  }));
+  rpc.send.mockReturnValue(of({ ...receipt, commandId: sessionId }));
+  await expect(service.verifyTransport('tenant', user, undefined, sessionId, transport())).rejects.toBeInstanceOf(BadGatewayException);
+});
+it('denies machine callers and a mismatched human/session before forwarding private transport SDP', async () => {
+  const rpc = { send: jest.fn() }, service = new HistoricalSessionsService(rpc as never);
+  await expect(service.verifyTransport('tenant', { ...user, principalType: 'device' }, undefined, sessionId, transport())).rejects.toBeInstanceOf(ForbiddenException);
+  await expect(service.verifyTransport('tenant', user, undefined, commandId, transport())).rejects.toBeInstanceOf(ForbiddenException);
+  await expect(service.verifyTransport('tenant', { ...user, sub: 'other' }, undefined, sessionId, transport())).rejects.toBeInstanceOf(ForbiddenException);
+  expect(rpc.send).not.toHaveBeenCalled();
+});

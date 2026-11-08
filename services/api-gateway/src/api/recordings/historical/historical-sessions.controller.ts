@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { z } from 'zod';
-import { HistoricalControlRequestSchema, HistoricalOpenRequestSchema } from '@veyviz/contracts/dist/recording-historical-session';
+import { HistoricalControlRequestSchema, HistoricalOpenRequestSchema, HistoricalTransportVerificationRequestSchema } from '@veyviz/contracts/dist/recording-historical-session';
 import { RequirePermission } from '../../../auth/permissions.decorator';
 import { Roles } from '../../../auth/roles.decorator';
 import { Tenant } from '../../../auth/tenant.decorator';
@@ -52,5 +52,13 @@ export class HistoricalSessionsController {
   @Post('sessions/:sessionId/close')
   close(@Tenant() tenantId: string, @Req() req: HumanRequest, @Param(new ZodValidationPipe(sessionIdSchema)) params: z.infer<typeof sessionIdSchema>) {
     return this.sessions.control(tenantId, req.user, req.ip ?? req.socket?.remoteAddress, { action: 'close', sessionId: params.sessionId }).then(data => ({ data }));
+  }
+  // Human OIDC and exact owner binding still apply. Terminal cleanup may be verified
+  // after a read grant is revoked; media results recheck current permission in the owner.
+  @Post('sessions/:sessionId/transport-result')
+  verifyTransport(@Tenant() tenantId: string, @Req() req: HumanRequest,
+    @Param(new ZodValidationPipe(sessionIdSchema)) params: z.infer<typeof sessionIdSchema>,
+    @Body(new ZodValidationPipe(HistoricalTransportVerificationRequestSchema)) body: z.infer<typeof HistoricalTransportVerificationRequestSchema>) {
+    return this.sessions.verifyTransport(tenantId, req.user, req.ip ?? req.socket?.remoteAddress, params.sessionId, body).then(data => ({ data }));
   }
 }

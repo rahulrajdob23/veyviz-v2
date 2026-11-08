@@ -1,13 +1,15 @@
 import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type { ClientSession } from 'mongoose';
 import {
   HistoricalControlGrantSchema, HistoricalControlRequestSchema, HistoricalOpenRequestSchema,
   HistoricalPrincipalSchema, HistoricalReaderAcknowledgementSchema, HistoricalSourceCapabilitySchema,
   RECORDING_HISTORICAL_CONTROL_TTL_MS, RECORDING_HISTORICAL_PROTOCOL, RECORDING_HISTORICAL_STARTUP_MS,
   assertHistoricalCapability,
+  HistoricalTransportVerificationRequestSchema, HistoricalTransportVerificationReplySchema,
   type HistoricalControlGrant, type HistoricalOpenRequest, type HistoricalPrincipal,
-  type HistoricalReaderAcknowledgement, type HistoricalSourceBinding, type HistoricalSourceCapability,
+  type HistoricalReaderAcknowledgement, type HistoricalSourceBinding, type HistoricalSourceCapability, type HistoricalTransportVerificationRequest,
 } from '@veyviz/contracts/dist/recording-historical-session';
 import { HistoricalSessionStore, type HistoricalSessionRecord, type NewHistoricalSession } from './historical-session.store';
 import { RecordingCleanupAuthorizer } from '../retention/recording-cleanup-authorizer.service';
@@ -22,6 +24,7 @@ export interface HistoricalSourceAuthority {
   verifyAcknowledgement(proof: unknown, acknowledgement: HistoricalReaderAcknowledgement): Promise<void>;
   purgeSources?(tenantId: string, purgeId?: string): Promise<number>;
   withActiveSource<T>(binding: HistoricalSourceBinding, write: (session?: ClientSession) => Promise<T>): Promise<T>;
+  verifyTransportResult?(request: HistoricalTransportVerificationRequest, now?: number): Promise<void>;
 }
 
 export interface HistoricalReaderControl {
@@ -153,6 +156,27 @@ export class HistoricalSessionService {
     }, now);
     if (!saved) throw new ConflictException('historical session revision changed');
     return this.view(saved);
+  }
+
+  async verifyTransport(actor: unknown, input: unknown, now = Date.now()) {
+    const principal = this.principal(actor), request = HistoricalTransportVerificationRequestSchema.parse(input);
+    const command = request.command;
+    if (command.subject !== principal.subject || command.binding.tenantId !== principal.tenantId || command.expiresAt <= now ||
+      command.action !== 'close' && command.leaseExpiresAt <= now) throw new ForbiddenException('historical transport grant denied');
+    let row = await this.owned(principal, command.sessionId);
+    if (!isDeepStrictEqual(row.command, command)) throw new ConflictException('historical transport command superseded');
+    const mediaAccess = command.action !== 'close' && request.result.error === '';
+    if (mediaAccess) {
+      await this.read(principal, command.sessionId, now); // Current IAM, source, boot, certificate and UTC interval.
+      row = await this.owned(principal, command.sessionId);
+      if (row.state === 'closed' || row.state === 'closing') throw new ForbiddenException('historical transport session ended');
+    }
+    if (!this.authority?.verifyTransportResult) throw new ServiceUnavailableException('historical transport proof authority unavailable');
+    await this.authority.verifyTransportResult(request, now);
+    row = await this.owned(principal, command.sessionId);
+    if (!isDeepStrictEqual(row.command, command) || mediaAccess && ['closed', 'closing'].includes(row.state)) throw new ConflictException('historical transport command superseded');
+    return HistoricalTransportVerificationReplySchema.parse({ accepted: true, sessionId: command.sessionId, commandId: command.commandId,
+      revision: command.revision, route: request.route, operation: request.operation });
   }
 
   expireTenant(tenantId: string, limit = 20, now = Date.now()) { return this.expire(now, limit, tenantId); }
