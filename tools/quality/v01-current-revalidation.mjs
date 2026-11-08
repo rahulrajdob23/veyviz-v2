@@ -13,6 +13,7 @@ import https from 'node:https';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { prepareNativeMedia, putNativeMedia } from '../external-service/native-media-upload.mjs';
 
 const webRequire = createRequire(new URL('../../apps/web/package.json', import.meta.url));
 const { chromium, expect } = webRequire('@playwright/test');
@@ -351,6 +352,7 @@ async function main() {
         ingestEndpoint.pathname !== '/ingest-api/api/media/recordings') {
       throw new Error('The V01 owner returned an unapproved recording ingest endpoint');
     }
+    const nativeFacts = prepareNativeMedia(inputClip, 'video/mp4');
     const uploadDecisionResponse = await machinePost(`${ingestEndpoint}${ingestEndpoint.pathname.endsWith('/') ? '' : ''}/upload-url`, {
       certificate,
       privateKey: keyPair.key,
@@ -361,6 +363,8 @@ async function main() {
         contentType: 'video/mp4',
         fileName: 'synthetic-people-vehicles.mp4',
         ttlSeconds: 300,
+        sizeBytes: nativeFacts.sizeBytes,
+        md5Base64: nativeFacts.md5Base64,
       },
     });
     proof.writes += 1;
@@ -369,17 +373,7 @@ async function main() {
     if (uploadDecisionResponse.status !== 201 || typeof uploadDecision?.uploadUrl !== 'string') {
       throw new Error(`V01 upload decision failed HTTP ${uploadDecisionResponse.status}`);
     }
-    const signedUpload = new URL(uploadDecision.uploadUrl);
-    if (signedUpload.protocol !== 'https:' || signedUpload.hostname !== 'storage.googleapis.com') {
-      throw new Error('The V01 owner returned an unapproved signed upload target');
-    }
-    const uploadResponse = await fetch(signedUpload, {
-      method: 'PUT',
-      headers: uploadDecision.headers ?? { 'content-type': 'video/mp4' },
-      body: inputClip,
-      redirect: 'error',
-      signal: AbortSignal.timeout(60_000),
-    });
+    const uploadResponse = await putNativeMedia(uploadDecision, nativeFacts, { mediaKind: 'recording', allowedHosts: ['storage.googleapis.com'] });
     proof.writes += 1;
     proof.ownerOperations.push({ method: 'PUT', route: 'signed-object-upload', status: uploadResponse.status, responseStored: false });
     if (![200, 201].includes(uploadResponse.status)) {
@@ -388,10 +382,7 @@ async function main() {
 
     expected.to = Date.now();
     expected.from = expected.to - 16_467;
-    const recordingMedia = uploadDecision.recordingMedia ?? {
-      bucket: uploadDecision.bucket,
-      objectKey: uploadDecision.objectKey,
-    };
+    const recordingMedia = uploadResponse.media;
     const ingestResponse = await machinePost(ingestEndpoint, {
       certificate,
       privateKey: keyPair.key,
