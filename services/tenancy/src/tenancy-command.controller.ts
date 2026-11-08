@@ -316,14 +316,15 @@ export class TenancyCommandController {
   async tenantPurgeAuthorizeOwner(@Payload() payload: TenancyCommandMessage) {
     const targetTenantId = payload?.targetTenantId;
     const purgeId = payload?.purgeId;
-    if (payload?.tenantId !== 'platform' || payload?.owner !== 'recordings' ||
+    const owner = payload?.owner;
+    if (payload?.tenantId !== 'platform' || (owner !== 'recordings' && owner !== 'alerts') ||
         typeof targetTenantId !== 'string' || !TENANT_SLUG_PATTERN.test(targetTenantId) ||
         typeof purgeId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(purgeId) ||
         typeof payload?.internalToken !== 'string' || !payload.internalToken.trim()) {
       throw new BadRequestException({ code: TENANCY_ERROR_CODES.invalidRequest });
     }
     return this.tenancyService.authorizeOwnerPurge({
-      tenantId: 'platform', targetTenantId, purgeId, owner: 'recordings', internalToken: payload.internalToken,
+      tenantId: 'platform', targetTenantId, purgeId, owner, internalToken: payload.internalToken,
     });
   }
 

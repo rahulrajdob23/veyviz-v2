@@ -1570,14 +1570,16 @@ export class TenancyService implements OnModuleInit {
     if (!operatorRealm || !this.identity?.resolvePurgeOperatorPermission) {
       throw new ServiceUnavailableException({ code: 'tenancy_purge_authorization_unavailable' });
     }
+    if (!['recordings', 'alerts'].includes(input.owner) || input.tenantId !== PLATFORM_TENANT_ID) return deny();
+    const ownerPhase = input.owner === 'recordings' ? 'purge-recordings' : 'purge-alerts';
     const readProof = async () => {
       const operation = await this.operationModel.findOne({ operationId: input.purgeId, operationType: TENANCY_OPERATION_TYPES.tenantPurge }).lean().exec();
       if (!operation || operation.state !== TENANCY_OPERATION_STATES.running ||
-          operation.currentStep !== 'purge-recordings' || !operation.claimOwner?.trim() ||
+          operation.currentStep !== ownerPhase || !operation.claimOwner?.trim() ||
           !operation.claimExpiresAt || new Date(operation.claimExpiresAt).getTime() <= Date.now()) return undefined;
       const expires = new Date(operation.claimExpiresAt).getTime();
       if (!Number.isSafeInteger(expires)) return undefined;
-      const ownerStep = (operation.stepResults ?? []).filter(step => step.step === 'purge-recordings');
+      const ownerStep = (operation.stepResults ?? []).filter(step => step.step === ownerPhase);
       const approved = (operation.stepResults ?? []).filter(step => step.step === 'record-purge-approval' && step.state === TENANCY_STEP_STATES.succeeded);
       if (ownerStep.length !== 1 || ownerStep[0].state !== TENANCY_STEP_STATES.running || ownerStep[0].completedAt || approved.length !== 1) return undefined;
       const ownerStarted = new Date(ownerStep[0].startedAt).getTime();
@@ -1596,7 +1598,6 @@ export class TenancyService implements OnModuleInit {
       }
       return { operation, expires };
     };
-    if (input.owner !== 'recordings' || input.tenantId !== PLATFORM_TENANT_ID) return deny();
     const before = await readProof();
     if (!before) return deny();
     let granted: boolean;

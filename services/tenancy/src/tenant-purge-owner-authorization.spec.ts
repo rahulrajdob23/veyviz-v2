@@ -164,3 +164,23 @@ test('recording write eligibility uses only the current aggregate ACTIVE state a
   assert.equal((await controller.tenantRecordingWriteAuthorize({ ...request, targetTenantId: 'missing-corp' })).allowed, false);
   await assert.rejects(() => controller.tenantRecordingWriteAuthorize({ ...request, targetTenantId: 'acme-corp ' }), BadRequestException);
 });
+
+
+test('each physical media owner is authorized only in its own active phase with fresh operator proof', async () => {
+  for (const owner of ['recordings', 'alerts'] as const) {
+    const h = await harness();
+    const phase = owner === 'recordings' ? 'purge-recordings' : 'purge-alerts';
+    h.operation.currentStep = phase;
+    h.operation.stepResults![1].step = phase;
+    const request = { ...h.request, owner };
+    const controller = new TenancyCommandController(h.service, {} as never);
+    assert.equal((await controller.tenantPurgeAuthorizeOwner(request)).allowed, true);
+    assert.deepEqual(h.calls, [['operators', 'operator-b']]);
+    const other = owner === 'recordings' ? 'alerts' : 'recordings';
+    assert.equal((await controller.tenantPurgeAuthorizeOwner({ ...request, owner: other })).allowed, false);
+    assert.equal(h.calls.length, 1);
+    h.iam.grant = false;
+    assert.equal((await controller.tenantPurgeAuthorizeOwner(request)).allowed, false);
+    assert.equal(h.calls.length, 2);
+  }
+});

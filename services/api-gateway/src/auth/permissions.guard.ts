@@ -308,7 +308,8 @@ export class PermissionsGuard implements CanActivate {
   }
 
   private isScopeAwareRoute(path: string, method?: string): boolean {
-    const normalizedMethod = (method ?? 'GET').toUpperCase();
+    const requestedMethod = (method ?? 'GET').toUpperCase();
+    const normalizedMethod = requestedMethod === 'HEAD' ? 'GET' : requestedMethod;
     if (this.isOpaqueOwnerCheckedRoute(path, normalizedMethod)) return true;
     const isMobileOwnerRoute =
       path.startsWith('/api/mobile/v1/') &&
@@ -621,10 +622,14 @@ export class PermissionsGuard implements CanActivate {
     if (this.responsePolicyRoutePermission(normalized, verb)) return true;
     if (verb === 'POST') return (
       /^\/api\/forensics\/searches\/[^/]+\/(?:cancel|retry)$/.test(normalized) ||
-      /^\/api\/reports\/[^/]+\/artifact\/refresh$/.test(normalized)
+      /^\/api\/reports\/[^/]+\/artifact\/refresh$/.test(normalized) ||
+      /^\/api\/recordings\/[^/]+\/exports$/.test(normalized) ||
+      /^\/api\/recordings\/historical\/(?:capability|sessions|control)$/.test(normalized)
     );
+    if (verb === 'PUT' && /^\/api\/recordings\/cameras\/[^/]+\/retention$/.test(normalized)) return true;
     if (verb === 'DELETE') return /^\/api\/recordings\/[^/]+$/.test(normalized);
-    return verb === 'GET' && (
+    return (verb === 'GET' || verb === 'HEAD') && (
+      /^\/api\/recordings\/exports\/[^/]+(?:\/content)?$/.test(normalized) ||
       /^\/api\/media\/lpr\/visits\/[^/]+\/snapshot$/.test(normalized) ||
       normalized === '/api/reports/history' ||
       /^\/api\/reports\/[^/]+\/artifact$/.test(normalized)

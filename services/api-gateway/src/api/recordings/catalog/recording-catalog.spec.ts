@@ -15,11 +15,21 @@ describe('catalog Gateway current actor authority', () => {
     const service = new GatewayRecordingCatalogService({ resolveAllowedCameraIds: resolve } as never);
     const send = jest.fn().mockResolvedValue({ data: [] });
     (service as unknown as { send: typeof send }).send = send;
-    await service.list({ limit: 40, kind: 'all' }, 'tenant-a', user, '127.0.0.2');
+    await service.list({ limit: 40, kind: 'all' }, 'tenant-a', { ...user, roles: ['admin'] }, '127.0.0.2');
     expect(resolve).toHaveBeenCalledTimes(4);
     expect(resolve).toHaveBeenCalledWith('tenant-a', 'user', ['human', 'group'], 'alerts.alerts.read', '127.0.0.2');
     const payload = send.mock.calls[0][1] as { authority: { recordingCameraIds: string[]; alertCameraIds: string[] }; tenantId: string };
     expect(payload).toMatchObject({ tenantId: 'tenant-a', authority: { recordingCameraIds: ['recording-camera'], alertCameraIds: [] } });
+  });
+  it.each(['viewer', 'admin'])('advertises Delete only for the existing eligible %s actor with a fresh canonical grant', async role => {
+    const resolve = jest.fn(async (_tenant: string, _type: string, _principals: string[], permission: string) =>
+      permission === 'recording.files.delete' ? ['canonical-camera'] : []);
+    const service = new GatewayRecordingCatalogService({ resolveAllowedCameraIds: resolve } as never);
+    const send = jest.fn().mockResolvedValue({ data: [] });
+    (service as unknown as { send: typeof send }).send = send;
+    await service.list({ limit: 40, kind: 'all' }, 'tenant-a', { ...user, roles: [role] });
+    expect(send.mock.calls[0][1].authority.deleteCameraIds).toEqual(role === 'admin' ? ['canonical-camera'] : []);
+    expect(resolve.mock.calls.some(call => call[3] === 'recording.files.delete')).toBe(role === 'admin');
   });
   it.each([undefined, { ...user, tenantId: 'other' }, { ...user, principalType: 'device' }, { ...user, principalType: 'client' }])('rejects absent/wrong tenant or machine actor before IAM or owner calls', async actor => {
     const resolve = jest.fn();

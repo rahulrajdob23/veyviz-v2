@@ -25,7 +25,8 @@ export class GatewayRecordingCatalogService {
     // an error, never misreported as an empty successful catalog.
     const [recordingCameraIds, alertCameraIds, exportCameraIds, deleteCameraIds] = await Promise.all([
       alertsOnly ? Promise.resolve([]) : resolve('recording.files.read'), resolve('alerts.alerts.read'),
-      alertsOnly ? Promise.resolve([]) : resolve('recording.signed_urls.export'), alertsOnly ? Promise.resolve([]) : resolve('recording.files.delete'),
+      alertsOnly ? Promise.resolve([]) : resolve('recording.signed_urls.export'),
+      alertsOnly || !user.roles?.includes('admin') ? Promise.resolve([]) : resolve('recording.files.delete'),
     ]);
     return { tenantId, authority: { principalId: user.sub, recordingCameraIds, alertCameraIds, exportCameraIds, deleteCameraIds },
       internalToken: requireOwnerInternalToken('Recordings', 'RECORDINGS_INTERNAL_SERVICE_TOKEN', 'RECORDINGS_INTERNAL_SERVICE_TOKEN_FILE') };

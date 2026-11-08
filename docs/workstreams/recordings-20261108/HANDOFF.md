@@ -1,3 +1,5 @@
+> Historical first-increment evidence only. Expanded full-archive implementation is in progress; see [current status](STATUS.md) and [scope matrix](SCOPE-MATRIX.md). New source has not yet passed application qualification. The dependency-lock preparation result is recorded separately in evidence/2e56-lock-preparation.json. No new staging deployment or complete archive acceptance is claimed.
+
 # Recordings parallel source handoff
 
 Initial qualified assertion source: `333367bd74a2f44c172e808ab48807ab16280c7c`, tree `d7da7d62e9e6ce4e8126c2b61a4d0c3c67c80dbb`, branch `codex/recordings-ui-storage-playback-20261108`. Engineering fixes through `f0647cca6` were subsequently merged as `ebab5c0f2` to resolve the failed shared Web typecheck without competing edits. This document is a workstream receipt, not the operational ledger.
