@@ -407,7 +407,6 @@ export class RecordingsService {
       throw new ServiceUnavailableException('recording media owner policy is unavailable');
     }
     this.mediaOwner.assertReadAllowed(bucket);
-    this.ensureThumbnailGenerationAllowed(bucket, record.id ?? id);
     const mediaObjectKey = record.vaultKey
       ? await this.resolveTenantScopedStorageObjectKey(
           normalizedTenantId,
@@ -448,18 +447,8 @@ export class RecordingsService {
       'recording thumbnail',
     );
     if (!(await this.storage.hasObject(bucket, tenantScopedThumbnailKey))) {
-      await this.generateAndStoreThumbnail(bucket, mediaObjectKey, tenantScopedThumbnailKey);
+      throw new NotFoundException(`Recording ${canonicalId} thumbnail unavailable`);
     }
-    await this.recordingModel
-      .updateOne(
-        { tenantId: normalizedTenantId, id: canonicalId },
-        {
-          thumbnailBucket: bucket,
-          thumbnailKey: tenantScopedThumbnailKey,
-          thumbnailGeneratedAt: Date.now(),
-        },
-      )
-      .exec();
 
     return this.buildThumbnailMetadata(
       canonicalId,

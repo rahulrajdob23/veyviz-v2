@@ -376,7 +376,7 @@ describe('RecordingsService tenant safety', () => {
   });
 
   it('returns cached tenant-scoped thumbnail metadata when the thumbnail object already exists', async () => {
-    const { service, storage } = makeService({
+    const { service, storage, recordingModel } = makeService({
       id: 'rec-1',
       tenantId: 'tenant-a',
       cameraId: 'cam-1',
@@ -398,110 +398,113 @@ describe('RecordingsService tenant safety', () => {
     });
     expect(storage.createReadStream).not.toHaveBeenCalled();
     expect(storage.saveBuffer).not.toHaveBeenCalled();
+    expect(recordingModel.updateOne).not.toHaveBeenCalled();
   });
 
-  it('generates and stores a tenant-scoped thumbnail when one is missing', async () => {
+  it('returns unavailable for a missing still without reading video or mutating state', async () => {
     const { service, storage, recordingModel } = makeService({
-      id: 'rec-1',
-      tenantId: 'tenant-a',
-      cameraId: 'cam-1',
+      id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1',
       storageBucket: 'recordings-bucket',
       vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1/clip.mp4',
     });
-    storage.isEnabled.mockReturnValue(true);
-    jest
-      .spyOn(service as never, 'extractJpegThumbnail' as never)
-      .mockResolvedValue(Buffer.from('jpeg') as never);
-
-    await expect(service.getThumbnailMetadata('rec-1', 'tenant-a', ['cam-1'])).resolves.toEqual({
-      id: 'rec-1',
-      tenantId: 'tenant-a',
-      cameraId: 'cam-1',
-      bucket: 'recordings-bucket',
-      objectKey: 'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg',
-      contentType: 'image/jpeg',
-      fileName: 'thumbnail.jpg',
-    });
-    expect(storage.createReadStream).toHaveBeenCalledWith(
-      'recordings-bucket',
-      'tenants/tenant-a/recordings/cam-1/rec-1/clip.mp4',
-    );
-    expect(storage.saveBuffer).toHaveBeenCalledWith(
-      'recordings-bucket',
-      'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg',
-      Buffer.from('jpeg'),
-      'image/jpeg',
-    );
-    expect(recordingModel.updateOne).toHaveBeenCalledWith(
-      { tenantId: 'tenant-a', id: 'rec-1' },
-      expect.objectContaining({
-        thumbnailBucket: 'recordings-bucket',
-        thumbnailKey: 'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg',
-      }),
-    );
+    const extract = jest.spyOn(service as never, 'extractJpegThumbnail' as never);
+    await expect(service.getThumbnailMetadata('rec-1', 'tenant-a', ['cam-1']))
+      .rejects.toThrow(/thumbnail unavailable/i);
+    expect(storage.hasObject).toHaveBeenCalledWith('recordings-bucket',
+      'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg');
+    expect(storage.createReadStream).not.toHaveBeenCalled();
+    expect(extract).not.toHaveBeenCalled();
+    expect(storage.saveBuffer).not.toHaveBeenCalled();
+    expect(recordingModel.updateOne).not.toHaveBeenCalled();
   });
 
-  it('rejects thumbnail generation for recordings outside the current recordings bucket', async () => {
+  it('reads an owner-approved legacy bucket still without a generation write gate', async () => {
     const previousBucket = process.env.GCS_RECORDINGS_BUCKET;
     process.env.GCS_RECORDINGS_BUCKET = 'recordings-bucket';
-    const { service, storage, recordingModel } = makeService({
-      id: 'rec-1',
-      tenantId: 'tenant-a',
-      cameraId: 'cam-1',
+    const { service, storage, recordingModel, mediaOwner } = makeService({
+      id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1',
       storageBucket: 'legacy-recordings-bucket',
       vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1/clip.mp4',
+      thumbnailBucket: 'legacy-recordings-bucket',
+      thumbnailKey: 'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg',
     });
-
+    storage.hasObject.mockResolvedValue(true);
     try {
-      await expect(service.getThumbnailMetadata('rec-1', 'tenant-a', ['cam-1'])).rejects.toThrow(
-        /thumbnail unavailable/i,
-      );
-      expect(storage.hasObject).not.toHaveBeenCalled();
+      await expect(service.getThumbnailMetadata('rec-1', 'tenant-a', ['cam-1']))
+        .resolves.toEqual(expect.objectContaining({ bucket: 'legacy-recordings-bucket',
+          objectKey: 'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg' }));
+      expect(mediaOwner.assertReadAllowed).toHaveBeenCalledWith('legacy-recordings-bucket');
       expect(storage.createReadStream).not.toHaveBeenCalled();
       expect(storage.saveBuffer).not.toHaveBeenCalled();
       expect(recordingModel.updateOne).not.toHaveBeenCalled();
     } finally {
-      if (previousBucket === undefined) {
-        delete process.env.GCS_RECORDINGS_BUCKET;
-      } else {
-        process.env.GCS_RECORDINGS_BUCKET = previousBucket;
-      }
+      if (previousBucket === undefined) delete process.env.GCS_RECORDINGS_BUCKET;
+      else process.env.GCS_RECORDINGS_BUCKET = previousBucket;
     }
   });
 
-  it('ignores cached thumbnails stored outside the recording media bucket', async () => {
+  it('rejects a foreign thumbnail bucket without reading or writing it', async () => {
     const { service, storage, recordingModel } = makeService({
-      id: 'rec-1',
-      tenantId: 'tenant-a',
-      cameraId: 'cam-1',
+      id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1',
       storageBucket: 'recordings-bucket',
       vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1/clip.mp4',
-      thumbnailBucket: 'legacy-thumbnail-bucket',
+      thumbnailBucket: 'foreign-bucket',
       thumbnailKey: 'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg',
     });
-    storage.isEnabled.mockReturnValue(true);
-    jest
-      .spyOn(service as never, 'extractJpegThumbnail' as never)
-      .mockResolvedValue(Buffer.from('jpeg') as never);
+    await expect(service.getThumbnailMetadata('rec-1', 'tenant-a', ['cam-1']))
+      .rejects.toThrow(/thumbnail unavailable/i);
+    expect(storage.hasObject).not.toHaveBeenCalledWith('foreign-bucket',
+      'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg');
+    expect(storage.createReadStream).not.toHaveBeenCalled();
+    expect(storage.saveBuffer).not.toHaveBeenCalled();
+    expect(recordingModel.updateOne).not.toHaveBeenCalled();
+  });
 
-    await expect(service.getThumbnailMetadata('rec-1', 'tenant-a', ['cam-1'])).resolves.toEqual(
-      expect.objectContaining({
-        bucket: 'recordings-bucket',
-        objectKey: 'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg',
-      }),
-    );
-    expect(storage.hasObject).toHaveBeenCalledWith(
-      'recordings-bucket',
-      'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg',
-    );
-    expect(storage.hasObject).not.toHaveBeenCalledWith(
-      'legacy-thumbnail-bucket',
-      'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg',
-    );
-    expect(recordingModel.updateOne).toHaveBeenCalledWith(
-      { tenantId: 'tenant-a', id: 'rec-1' },
-      expect.objectContaining({ thumbnailBucket: 'recordings-bucket' }),
-    );
+  it('uses a legacy derived still without updating recording metadata', async () => {
+    const { service, storage, recordingModel } = makeService({
+      id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1',
+      storageBucket: 'recordings-bucket',
+      vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1/clip.mp4',
+    });
+    storage.hasObject.mockResolvedValue(true);
+    await expect(service.getThumbnailMetadata('rec-1', 'tenant-a', ['cam-1']))
+      .resolves.toEqual(expect.objectContaining({ bucket: 'recordings-bucket',
+        objectKey: 'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg' }));
+    expect(storage.createReadStream).not.toHaveBeenCalled();
+    expect(storage.saveBuffer).not.toHaveBeenCalled();
+    expect(recordingModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('never looks up a cached still belonging to another tenant', async () => {
+    const { service, storage, recordingModel } = makeService({
+      id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1',
+      storageBucket: 'recordings-bucket',
+      vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1/clip.mp4',
+      thumbnailBucket: 'recordings-bucket',
+      thumbnailKey: 'tenants/tenant-b/recordings/cam-1/rec-1/thumbnail.jpg',
+    });
+    await expect(service.getThumbnailMetadata('rec-1', 'tenant-a', ['cam-1']))
+      .rejects.toThrow(/thumbnail unavailable/i);
+    expect(storage.hasObject).not.toHaveBeenCalledWith('recordings-bucket',
+      'tenants/tenant-b/recordings/cam-1/rec-1/thumbnail.jpg');
+    expect(storage.createReadStream).not.toHaveBeenCalled();
+    expect(storage.saveBuffer).not.toHaveBeenCalled();
+    expect(recordingModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('enforces the current owner read policy before looking up a cached still', async () => {
+    const { service, storage, mediaOwner, recordingModel } = makeService({
+      id: 'rec-1', tenantId: 'tenant-a', cameraId: 'cam-1',
+      storageBucket: 'legacy-recordings-bucket',
+      vaultKey: 'tenants/tenant-a/recordings/cam-1/rec-1/clip.mp4',
+      thumbnailBucket: 'legacy-recordings-bucket',
+      thumbnailKey: 'tenants/tenant-a/recordings/cam-1/rec-1/thumbnail.jpg',
+    });
+    mediaOwner.assertReadAllowed.mockImplementation(() => { throw new Error('owner denied'); });
+    await expect(service.getThumbnailMetadata('rec-1', 'tenant-a', ['cam-1'])).rejects.toThrow('owner denied');
+    expect(storage.hasObject).not.toHaveBeenCalled();
+    expect(storage.createReadStream).not.toHaveBeenCalled();
+    expect(recordingModel.updateOne).not.toHaveBeenCalled();
   });
   it('rejects recording media metadata when the object key belongs to another tenant', async () => {
     const { service, storage } = makeService({
