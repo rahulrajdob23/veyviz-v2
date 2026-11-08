@@ -9,20 +9,25 @@ import { createInternalTcpClient } from '../common/internal-tcp-client';
 import {ref,policyHash,type ResponsePolicyV1} from './response-policy.contract';
 import {POLICY_LOCATION_COMMANDS,PolicyLocationCurrentRequestV1Schema,PolicyLocationCurrentResultV1Schema,type PolicyLocationV1} from '@veyviz/contracts/dist/policy-location-v1';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import type {PolicyTransaction} from './response-policy.contract';
 type Projection=z.infer<typeof MeasurementConfigProjectionV2Schema>;
 
 const CameraMetadata = z.object({ id: z.string(), tenantId: z.string(), siteId: z.string(), cameraId: z.string(),
   name: z.string().trim().min(1) }).passthrough();
 
 export interface PolicyLedgerSourceScope {allows(policy:ResponsePolicyV1,allowed:ReadonlySet<string>,requireProvider:boolean):Promise<boolean>;}
+export interface PolicyCatalogTypeScope {allowsCatalogTypes(policy:ResponsePolicyV2,allowed:ReadonlySet<string>,requireProvider:boolean,actorId:string,tx?:PolicyTransaction,requireCurrent?:boolean):Promise<boolean>;}
 export interface PolicyExternalSourceScope { allows(policy:ResponsePolicyV1,allowed:ReadonlySet<string>,requireProvider:boolean):Promise<boolean>; definition?(tenantId:string,sourceId:string,allowed:ReadonlySet<string>):Promise<{typeKey:string;domainClass:ResponsePolicyV1['selectors'][number]['domainClass']}|null>; }
 export class ResponsePolicyTopologyScope {
   private client?: ClientProxy;
   private externalSources?:PolicyExternalSourceScope;
   private ledgerSources?:PolicyLedgerSourceScope;
+  private catalogTypes?:PolicyCatalogTypeScope;
+  bindCatalogTypes(owner:PolicyCatalogTypeScope){if(this.catalogTypes&&this.catalogTypes!==owner)throw new Error('response_policy_catalog_owner_already_bound');this.catalogTypes=owner;}
   bindLedgerSources(owner:PolicyLedgerSourceScope){if(this.ledgerSources&&this.ledgerSources!==owner)throw new Error('response_policy_ledger_owner_already_bound');this.ledgerSources=owner;}
   bindExternalSources(owner:PolicyExternalSourceScope){if(this.externalSources&&this.externalSources!==owner)throw new Error('response_policy_source_owner_already_bound');this.externalSources=owner;}
-  constructor(private routes?:{allows(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requireActive?:boolean):Promise<boolean>}){}
+  constructor(private routes?:{allows(policy:ResponsePolicyV1|ResponsePolicyV2,allowedCameraIds:ReadonlySet<string>,requireActive?:boolean):Promise<boolean>}){}
 
   bindNotificationRoutes(routes:NonNullable<ResponsePolicyTopologyScope['routes']>){if(this.routes&&this.routes!==routes)throw new Error('response_policy_routes_already_bound');this.routes=routes;}
 
@@ -122,10 +127,10 @@ export class ResponsePolicyTopologyScope {
     return { camera: { registryId, name: camera.name, siteId: projection.siteId }, drawings };
   }
 
-  private selectorIds(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requirePurpose:boolean){
+  private selectorIds(policy:ResponsePolicyV1|ResponsePolicyV2,allowedCameraIds:ReadonlySet<string>,requirePurpose:boolean){
     if(policy.selectors.some(selector=>!selector.registryIds.length||new Set(selector.registryIds).size!==selector.registryIds.length||
       (selector.kind==='rule'?((requirePurpose&&selector.predicateIndex===undefined)||selector.ruleRevisions?.length!==1):
-      !['external_alert','ledger_overdue'].includes(selector.kind)||selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined)))return null;
+      !['external_alert','ledger_overdue',...(policy.schemaVersion==='responsePolicyV2'?['alert_type']:[])].includes(selector.kind)||selector.ruleRevisions!==undefined||selector.predicateIndex!==undefined)))return null;
     const ids=[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))].sort();
     return ids.length>0&&ids.length<=64&&ids.every(id=>allowedCameraIds.has(id))?ids:null;
   }
@@ -134,7 +139,7 @@ export class ResponsePolicyTopologyScope {
     const parsed=MeasurementConfigProjectionV2Schema.safeParse(response?.data);
     return parsed.success&&parsed.data.tenantId===tenantId&&parsed.data.siteId===siteId&&parsed.data.registryId===registryId?parsed.data:null;
   }
-  private rule(projection:Projection,selector:ResponsePolicyV1['selectors'][number],requirePurpose:boolean){
+  private rule(projection:Projection,selector:Pick<ResponsePolicyV1['selectors'][number],'sourceId'|'ruleRevisions'|'predicateIndex'|'domainClass'>,requirePurpose:boolean){
     const rules=projection.rules.filter(rule=>rule.ruleId===selector.sourceId),rule=rules[0],index=selector.predicateIndex??0;
     return rules.length===1&&rule.ruleRevisionId===selector.ruleRevisions![0]&&rule.tenantId===projection.tenantId&&rule.registryId===projection.registryId&&
       rule.cameraId===projection.cameraId&&rule.calibrationVersion===projection.calibrationVersion&&rule.active&&rule.enabled&&rule.reviewStatus==='approved'&&Number.isSafeInteger(index)&&index>=0&&index<rule.condition.predicates.length&&
@@ -166,10 +171,15 @@ export class ResponsePolicyTopologyScope {
     const geometries=projection?.geometries.filter(item=>item.geometryId===location.id&&item.geometryRevisionId===location.revision)??[];
     return geometries.length===1?geometries[0]:null;
   }
-  async namedLocationSnapshot(policy:ResponsePolicyV1,actorRef:string|undefined,allowedCameraIds:ReadonlySet<string>,requirePurpose=true):Promise<PolicyLocationV1|null>{
+  async namedLocationSnapshot(policy:ResponsePolicyV1|ResponsePolicyV2,actorRef:string|undefined,allowedCameraIds:ReadonlySet<string>,requirePurpose=true,tx?:PolicyTransaction,requireProvider=requirePurpose):Promise<PolicyLocationV1|null>{
     if(policy.location.kind!=='named_location'||!ref.safeParse(actorRef).success||!this.selectorIds(policy,allowedCameraIds,requirePurpose))return null;
-    if(policy.selectors.some(selector=>selector.kind==='ledger_overdue')&&(!this.ledgerSources||!await this.ledgerSources.allows(policy,allowedCameraIds,requirePurpose)))return null;
-    if(policy.selectors.some(selector=>selector.kind==='external_alert')&&(!this.externalSources||!await this.externalSources.allows(policy,allowedCameraIds,requirePurpose)))return null;
+    if(policy.schemaVersion==='responsePolicyV2'){
+      if(policy.selectors.some(selector=>!['rule','alert_type'].includes(selector.kind))||
+        policy.selectors.some(selector=>selector.kind==='alert_type')&&(!this.catalogTypes||!await this.catalogTypes.allowsCatalogTypes(policy,allowedCameraIds,requireProvider,actorRef!,tx,requirePurpose)))return null;
+    }else{
+      if(policy.selectors.some(selector=>selector.kind==='ledger_overdue')&&(!this.ledgerSources||!await this.ledgerSources.allows(policy,allowedCameraIds,requirePurpose)))return null;
+      if(policy.selectors.some(selector=>selector.kind==='external_alert')&&(!this.externalSources||!await this.externalSources.allows(policy,allowedCameraIds,requirePurpose)))return null;
+    }
     const location=await this.currentLocation(policy,actorRef!,allowedCameraIds);if(!location)return null;
     if(policy.selectors.some(selector=>selector.registryIds.some(id=>!location.members.some(member=>member.registryId===id))))return null;
     const registryIds=[...new Set(location.members.map(member=>member.registryId))],projections=new Map<string,Projection>();
@@ -194,6 +204,22 @@ export class ResponsePolicyTopologyScope {
     if(policy.selectors.some(selector=>selector.kind==='external_alert')&&(!this.externalSources||!await this.externalSources.allows(policy,allowedCameraIds,requirePurpose)))return false;
     if((policy.notifications!==undefined||policy.stages.some(stage=>stage.routeRefs.length))&&(!this.routes||!await this.routes.allows(policy,allowedCameraIds,requirePurpose)))return false;
     if(policy.location.kind==='named_location')return !!await this.namedLocationSnapshot(policy,actorRef,allowedCameraIds,requirePurpose);
+    if(policy.location.kind!=='drawing'||ids.length!==1||policy.selectors.some(selector=>selector.registryIds.length!==1))return false;
+    const projection=await this.projection(policy.tenantId,policy.location.siteId,ids[0]);if(!projection)return false;
+    const geometries=projection.geometries.filter(item=>item.geometryId===policy.location.id),geometry=geometries[0];
+    if(geometries.length!==1||geometry.geometryRevisionId!==policy.location.revision||geometry.tenantId!==policy.tenantId||geometry.siteId!==policy.location.siteId||
+      geometry.registryId!==ids[0]||geometry.cameraId!==projection.cameraId||geometry.calibrationVersion!==projection.calibrationVersion)return false;
+    return policy.selectors.filter(selector=>selector.kind==='rule').every(selector=>{const rule=this.rule(projection,selector,requirePurpose);return !!rule&&rule.geometryId===geometry.geometryId&&projection.geometryRevisionIdByRuleId[rule.ruleId]===geometry.geometryRevisionId;});
+  }
+
+  async allowsV2(policy:ResponsePolicyV2,allowedCameraIds:ReadonlySet<string>,requirePurpose=false,actorRef?:string,tx?:PolicyTransaction,requireProvider=requirePurpose):Promise<boolean>{
+    const ids=this.selectorIds(policy,allowedCameraIds,requirePurpose);
+    if(!ids||!ref.safeParse(actorRef).success||policy.selectors.some(selector=>!['rule','alert_type'].includes(selector.kind)))return false;
+    if(policy.selectors.some(selector=>selector.kind==='alert_type')&&(!this.catalogTypes||!await this.catalogTypes.allowsCatalogTypes(policy,allowedCameraIds,requireProvider,actorRef!,tx,requirePurpose)))return false;
+    if((policy.notifications!==undefined||policy.stages.some(stage=>stage.routeRefs.length))&&(!this.routes||!await this.routes.allows(policy,allowedCameraIds,requirePurpose)))return false;
+    if(policy.location.kind==='named_location')return !!await this.namedLocationSnapshot(policy,actorRef,allowedCameraIds,requirePurpose,tx,requireProvider);
+    if(policy.location.kind==='camera')return !policy.selectors.some(selector=>selector.kind==='rule')&&
+      !!await this.sourceLocationContext(policy.tenantId,policy.location,ids,actorRef!,allowedCameraIds);
     if(policy.location.kind!=='drawing'||ids.length!==1||policy.selectors.some(selector=>selector.registryIds.length!==1))return false;
     const projection=await this.projection(policy.tenantId,policy.location.siteId,ids[0]);if(!projection)return false;
     const geometries=projection.geometries.filter(item=>item.geometryId===policy.location.id),geometry=geometries[0];

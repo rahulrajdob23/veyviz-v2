@@ -38,7 +38,8 @@ export class ResponsePolicyOwnerController {
       if (['response_policy_revision_conflict', 'response_policy_command_conflict', 'response_policy_case_conflict',
         'response_policy_input_conflict', 'response_policy_immutable_conflict'].includes(error.message))
         throw new ConflictException('Response policy conflict');
-      if (['preview_source_limit', 'response_policy_record_too_large'].includes(error.message))
+      if(error.message==='response_policy_version_migration_required')throw new BadRequestException('This policy keeps its original timing version. Create a new configuration to use unrestricted timing.');
+      if (['preview_source_limit', 'response_policy_record_too_large','response_policy_v2_preview_facts_unavailable'].includes(error.message))
         throw new BadRequestException('Invalid response policy request');
       if (['response_policy_unavailable', 'response_policy_transaction_unconfirmed', 'response_policy_transaction_conflict',
         'response_policy_transaction_ended_by_callback'].includes(error.message))

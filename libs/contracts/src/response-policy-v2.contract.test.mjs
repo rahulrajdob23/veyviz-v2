@@ -1,10 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ResponseConditionNodeV2Schema, ResponsePolicySchema, ResponsePolicyV2Schema } from '../dist/response-policy-v2.js';
+import { ResponseConditionNodeV2Schema, ResponsePolicySchema, ResponsePolicyV2Schema,ResponsePolicySupportedSchemasSchema } from '../dist/response-policy-v2.js';
 import { ResponsePolicyV1Schema } from '../dist/response-policy-v1.js';
 
 const unrestricted = () => ({ kind: 'unrestricted' });
 const occurrence = selectorId => ({ kind: 'occurrence', selectorId });
+test('advertises only explicit distinct configuration schema versions',()=>{
+  assert.deepEqual(ResponsePolicySupportedSchemasSchema.parse(['responsePolicyV1','responsePolicyV2']),['responsePolicyV1','responsePolicyV2']);
+  for(const value of [[],['responsePolicyV2','responsePolicyV2'],['other']])assert.equal(ResponsePolicySupportedSchemasSchema.safeParse(value).success,false);
+});
 const policy = root => ({
   schemaVersion: 'responsePolicyV2', tenantId: 'tenant', policyId: 'custom-policy', revision: 2,
   state: 'draft', effectiveFrom: 0, location: { kind: 'camera', id: 'camera', siteId: 'site', revision: 'location-1' },

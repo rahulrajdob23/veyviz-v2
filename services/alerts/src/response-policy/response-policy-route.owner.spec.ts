@@ -6,6 +6,7 @@ import {ResponsePolicyRouteOwner} from './response-policy-route.owner';
 import {ResponsePolicyRouteOwnerController} from './response-policy-route.owner.controller';
 import {policy} from './response-policy.test-fixtures';
 import type {PolicyLocationV1} from '@veyviz/contracts/dist/policy-location-v1';
+import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 describe('policy route owner envelope and contract',()=>{
   const oldToken=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
   const selected=()=>{const value=policy();value.location={kind:'drawing',siteId:'site',id:'drawing',revision:'drawing-revision'};value.selectors[0].ruleRevisions=['rule-rev'];return value;};
@@ -14,7 +15,7 @@ describe('policy route owner envelope and contract',()=>{
   function setup(){
     const routes={configurationChoices:jest.fn(async()=>({routingRevision:2,recipients:[{recipientId:'recipient',principalId:'principal',label:'Security desk',channel:'email'}],routes:[]})),
       saveConfiguration:jest.fn(async()=>({routeRef:`i4-policy-route:${'a'.repeat(64)}`,revision:1}))};
-    const topology={allows:jest.fn(async()=>true),namedLocationSnapshot:jest.fn(async()=>null as PolicyLocationV1|null),catalog:jest.fn(async()=>({drawings:[{geometryId:'drawing',geometryRevisionId:'drawing-revision',geometryHash:'owner-hash',calibrationVersion:4,rules:[{ruleId:'crowd-rule',ruleRevisionId:'rule-rev',alertTypeKey:'person_down',predicates:[{predicateIndex:0,predicate:{purpose:'operational'}}]}]}]}))};
+    const topology={allows:jest.fn(async()=>true),allowsV2:jest.fn(async()=>true),namedLocationSnapshot:jest.fn(async()=>null as PolicyLocationV1|null),catalog:jest.fn(async()=>({drawings:[{geometryId:'drawing',geometryRevisionId:'drawing-revision',geometryHash:'owner-hash',calibrationVersion:4,rules:[{ruleId:'crowd-rule',ruleRevisionId:'rule-rev',alertTypeKey:'person_down',predicates:[{predicateIndex:0,predicate:{purpose:'operational'}}]}]}]}))};
     const owner=new ResponsePolicyRouteOwner(routes as never,topology as never);return {routes,topology,owner,controller:new ResponsePolicyRouteOwnerController(owner)};
   }
   beforeEach(()=>{process.env.INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;});
@@ -38,6 +39,24 @@ describe('policy route owner envelope and contract',()=>{
     await expect(owner.save({...request,body:{...request.body,configuration:{...configuration,registryIds:['foreign-camera']}}})).rejects.toBeInstanceOf(ForbiddenException);
     expect(PolicyRouteSaveRequestSchema.safeParse({...request.body,configuration:{...configuration,principalId:'spoof'}}).success).toBe(false);
     expect(PolicyRouteChoicesResponseSchema.safeParse({data:{recipients:[{recipientId:'email-contact@example.invalid',label:'contact@example.invalid',channel:'email'}]},runtimeAvailable:false}).success).toBe(false);
+  });
+  it('configures a V2 custom source through the same routes and uses the selected Response type',async()=>{
+    const f=setup(),{windowMs:unused,...base}=selected();void unused;
+    const custom:ResponsePolicyV2={...base,schemaVersion:'responsePolicyV2',clear:'manual',notifications:{mode:'alert_type_defaults',responseTypeKey:'response-separate',occasions:['initial']},
+      selectors:[{id:'custom',kind:'alert_type',sourceId:'custom-input',sourceRevision:'a'.repeat(64),domainClass:'operational',registryIds:['camera-a']}],
+      stages:[{id:'medium',severity:'medium',requires:[],condition:{kind:'expression',version:2,root:{kind:'occurrence',selectorId:'custom'}},routeRefs:[]}]};
+    const types={resolve:jest.fn(async()=>({hash:'defaults'})),choices:jest.fn(async()=>[])};
+    const owner=new ResponsePolicyRouteOwner(f.routes as never,f.topology as never,types as never);
+    const request={...envelope(),body:{policy:custom,stageId:'medium'}};
+    const result=await owner.choices(request);expect(result.data.typeKeys).toEqual(['response-separate']);
+    expect(types.resolve).toHaveBeenCalledWith('tenant',['camera-a'],'response-separate','medium');
+    expect(f.topology.catalog).not.toHaveBeenCalled();expect(f.topology.allows).not.toHaveBeenCalled();
+    const config={...configuration,typeKeys:['response-separate']};
+    await owner.save({...envelope(true),body:{policy:custom,stageId:'medium',configuration:config,expectedRevision:0,expectedRoutingRevision:2}});
+    expect(f.topology.allowsV2).toHaveBeenLastCalledWith(expect.objectContaining({schemaVersion:'responsePolicyV2'}),new Set(['camera-a']),true,'human',undefined,false);
+    expect(f.routes.saveConfiguration).toHaveBeenCalledTimes(1);
+    await expect(owner.choices({...request,tenantId:'other'})).rejects.toBeInstanceOf(ForbiddenException);
+    expect(f.routes.configurationChoices).toHaveBeenCalledTimes(1);
   });
   it('offers only native-anchored deadline cameras through the mounted capability',async()=>{
     const {owner,topology}=setup(),request=envelope(true);

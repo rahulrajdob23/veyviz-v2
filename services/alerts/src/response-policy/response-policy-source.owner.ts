@@ -1,4 +1,5 @@
 import {SourceActionableV1Schema} from '../notification-decisions/notification-decisions.contract';
+import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {PolicyLocationV1Schema} from '@veyviz/contracts/dist/policy-location-v1';
 import {visitPublicationSupported} from '@veyviz/contracts/dist/visit-publication-guard-v1';
@@ -41,8 +42,8 @@ export class ResponsePolicySourceOwner {
   bindVisitRuntime(runtime:NotificationRuntime){if(this.visitRuntime&&this.visitRuntime!==runtime)throw new Error('visit_runtime_owner_conflict');this.visitRuntime=runtime;}
   private supports(kind:PolicySourceApproval['definition']['kind']){if(kind!=='visit_state')return this.provider?.supports(kind)===true;const capability=this.visitRuntime?.visitSourceCapability();return isVisitRuntimeCapability(capability)&&capability.supportsVisitSource();}
   private readonly rows:Model<ResponsePolicyRecord<unknown>>;private readonly types:Model<AlertTypeEntity>;private readonly store:MongoResponsePolicyStore;
-  constructor(private readonly connection:Connection,private readonly topology:Pick<ResponsePolicyTopologyScope,'currentCameraContext'|'sourceLocationContext'>&Partial<Pick<ResponsePolicyTopologyScope,'bindExternalSources'|'publishedSourceLocationCurrent'>>,private readonly provider?:Provider,private readonly genericEventCapability?:GenericEventCapability){
-    this.rows=connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL);this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);this.store=new MongoResponsePolicyStore(connection);this.topology.bindExternalSources?.(this);
+  constructor(private readonly connection:Connection,private readonly topology:Pick<ResponsePolicyTopologyScope,'currentCameraContext'|'sourceLocationContext'>&Partial<Pick<ResponsePolicyTopologyScope,'bindExternalSources'|'bindCatalogTypes'|'publishedSourceLocationCurrent'>>,private readonly provider?:Provider,private readonly genericEventCapability?:GenericEventCapability){
+    this.rows=connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL);this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);this.store=new MongoResponsePolicyStore(connection);this.topology.bindExternalSources?.(this);this.topology.bindCatalogTypes?.(this);
   }
   private actor(payload:Envelope,permission:'alerts.types.configure'|'alerts.response_policies.read'){
     requireInternalServiceToken(payload);if(payload.actorType!=='user'||payload.permissionId!==permission||!Array.isArray(payload.allowedCameraIds)||payload.allowedCameraIds.length>1000)throw new ForbiddenException('response_policy_denied');
@@ -188,15 +189,21 @@ export class ResponsePolicySourceOwner {
   async definition(tenantId:string,sourceId:string,allowed:ReadonlySet<string>){return (await this.current(tenantId,sourceId,allowed))?.definition??null;}
   async catalogTypeChoices(payload:Envelope){
     const actor=this.actor(payload,'alerts.response_policies.read'),registryId=PolicySourceChoicesRequestSchema.parse(payload.body).registryId;
+    const result=await this.catalogTypesForScope(actor,registryId);
+    return {data:result.data};
+  }
+  private async catalogTypesForScope(actor:{tenantId:string;actorId:string;allowed:ReadonlySet<string>},registryId:string,session?:ClientSession,keys?:ReadonlySet<string>){
     if(!actor.allowed.has(registryId))throw new ForbiddenException('response_policy_denied');
     const camera=await this.topology.currentCameraContext(actor.tenantId,registryId);
     if(!camera||camera.tenantId!==actor.tenantId||camera.registryId!==registryId)throw new ForbiddenException('response_policy_denied');
     const location={kind:'camera' as const,id:registryId,siteId:camera.siteId,revision:`camera-scope:${ruleEpisodeHash(camera)}`};
     if(!await this.topology.sourceLocationContext(actor.tenantId,location,[registryId],actor.actorId,actor.allowed))throw new ForbiddenException('response_policy_denied');
-    const rows=await this.types.find({tenantId:actor.tenantId}).sort({_id:1}).limit(1001).lean().exec();
+    const query=this.types.find({tenantId:actor.tenantId,...(keys?{key:{$in:[...keys]}}:{})}).sort({_id:1});
+    const rows=await (session?query.session(session):query).limit(1001).lean().exec();
     if(rows.length>1000)throw new Error('response_policy_unavailable');
     const context={cameraId:camera.registryId,siteId:camera.siteId,agentId:camera.agentId,zoneId:camera.zoneId,floorId:camera.floorId};
     for(const row of rows)if(row.tenantId!==actor.tenantId||!ref.safeParse(row.key).success||!validTypeScope(row.scope))throw new Error('response_policy_unavailable');
+    const selectedTypes:typeof rows=[];
     const data=[...new Set(rows.map(row=>row.key))].sort().flatMap(key=>{
       const candidates=rows.filter(row=>row.key===key),scored=candidates.map(row=>scoreAlertTypeScope(row.scope,context));
       const best=Math.max(...scored);if(best<0)return [];
@@ -207,13 +214,35 @@ export class ResponsePolicySourceOwner {
       const enabled=selected.enabled!==false;
       const available=enabled&&!selected.schedule&&this.genericEventCapability?.supportsAlertType({tenantId:actor.tenantId,registryId,siteId:camera.siteId,typeKey:key})===true;
       const unavailableReason=!enabled?'alert_type_disabled':selected.schedule?'alert_type_schedule_unavailable':available?undefined:'generic_event_receiver_unavailable';
+      selectedTypes.push(selected);
       return [{kind:'alert_type' as const,sourceId:key,sourceRevision:typeSemanticRevision(selected),name:selected.label.trim(),
         domainClass:selected.category==='operational'?'operational' as const:'security' as const,siteId:camera.siteId,registryIds:[registryId],enabled,
         providerAvailable:available,...(unavailableReason?{unavailableReason}:{})}];
     });
     const fresh=await this.topology.currentCameraContext(actor.tenantId,registryId);
     if(!fresh||policyHash(fresh)!==policyHash(camera)||!await this.topology.sourceLocationContext(actor.tenantId,location,[registryId],actor.actorId,actor.allowed))throw new ForbiddenException('response_policy_denied');
-    return {data};
+    return {data,selectedTypes};
+  }
+  /** Read access retains stale/disabled type meaning; publication requires the exact current configuration. */
+  async allowsCatalogTypes(policy:ResponsePolicyV2,allowed:ReadonlySet<string>,requireProvider:boolean,actorId:string,tx?:PolicyTransaction,requireCurrent=requireProvider){
+    const selectors=policy.selectors.filter(selector=>selector.kind==='alert_type');
+    if(!selectors.length)return true;
+    if(!ref.safeParse(actorId).success||selectors.some(selector=>selector.registryIds.some(id=>!allowed.has(id))))return false;
+    if(tx&&(!tx.session?.inTransaction()||Reflect.get(tx.session,'client')!==this.connection.getClient()))return false;
+    if(tx)await touchActiveAlertsTenant(this.connection,tx.session!,policy.tenantId);
+    for(const registryId of [...new Set(selectors.flatMap(selector=>selector.registryIds))]){
+      const selected=selectors.filter(selector=>selector.registryIds.includes(registryId));
+      const current=await this.catalogTypesForScope({tenantId:policy.tenantId,actorId,allowed},registryId,tx?.session,new Set(selected.map(selector=>selector.sourceId)));
+      for(const selector of selected){
+        const matches=current.data.filter(type=>type.sourceId===selector.sourceId),type=matches[0];
+        if(matches.length!==1||type.siteId!==policy.location.siteId||requireCurrent&&(!type.enabled||type.sourceRevision!==selector.sourceRevision||type.domainClass!==selector.domainClass)||requireProvider&&!type.providerAvailable)return false;
+      }
+      if(tx)for(const type of current.selectedTypes){
+        const touched=await this.types.collection.updateOne({_id:type._id,tenantId:policy.tenantId,key:type.key},{$inc:{i3SourceApprovalFence:1}},{session:tx.session});
+        if(touched.matchedCount!==1)return false;
+      }
+    }
+    return true;
   }
   async manage(payload:Envelope){
     const actor=this.actor(payload,'alerts.types.configure'),request=PolicySourceManageRequestSchema.parse(payload.body),registryId=request.registryId;

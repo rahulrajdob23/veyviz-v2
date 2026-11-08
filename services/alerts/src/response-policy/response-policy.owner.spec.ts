@@ -7,6 +7,7 @@ import type { PolicyTransaction } from './response-policy.contract';
 import { fixture, policy, T0 } from './response-policy.test-fixtures';
 import { namedLocationFixture } from './response-policy-named-location.test-fixtures';
 import { ruleEpisodeHash } from '../dto/rule-episode.dto';
+import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 
 describe('response policy owner boundary', () => {
   const previous = process.env.INTERNAL_SERVICE_TOKEN;
@@ -114,7 +115,7 @@ describe('response policy owner boundary', () => {
     expect(f.catalog.listCandidates).toHaveBeenCalledWith('tenant');
     await expect(f.owner.save({ ...f.write, policy: { ...first, tenantId: 'other' }, expectedRevision: 0, commandId: 'cross' })).rejects.toThrow('response_policy_denied');
     jest.mocked(f.topology.allows).mockResolvedValue(false);
-    await expect(f.owner.list(f.read)).resolves.toEqual({ data: { policies: [], nextCursor: '' }, runtimeAvailable: false });
+    await expect(f.owner.list(f.read)).resolves.toEqual({ data: { policies: [], nextCursor: '' }, runtimeAvailable: false,supportedPolicySchemas:['responsePolicyV1','responsePolicyV2'] });
     jest.mocked(f.topology.allows).mockResolvedValue(true);
     const published = { ...first, revision: 2, state: 'published' as const };
     const publish = { ...f.write, policy: published, expectedRevision: 1, commandId: 'publish' };
@@ -150,12 +151,28 @@ describe('response policy owner boundary', () => {
       .resolves.toMatchObject({ data: { revision: 2, enabled: false }, runtimeAvailable: false });
   });
 
+  it('round-trips a V2 draft and zero-effect preview without advertising execution or reinterpreting a legacy policy',async()=>{
+    const f=setup();f.topology.allowsV2=jest.fn(async()=>true);
+    const {windowMs:unused,...base}=policy();void unused;
+    const draft:ResponsePolicyV2={...base,policyId:'custom-policy',schemaVersion:'responsePolicyV2',state:'draft',clear:'manual',
+      selectors:[{id:'custom',kind:'alert_type',sourceId:'custom-a',sourceRevision:'a'.repeat(64),domainClass:'operational',registryIds:['camera-a']}],
+      stages:[{id:'stage',severity:'medium',requires:[],condition:{kind:'expression',version:2,root:{kind:'occurrence',selectorId:'custom'}},routeRefs:[]}]};
+    await expect(f.owner.save({...f.write,policy:draft,expectedRevision:0,commandId:'new-custom'})).resolves.toMatchObject({data:{revision:1},runtimeAvailable:false,supportedPolicySchemas:['responsePolicyV1','responsePolicyV2']});
+    await expect(f.owner.read({...f.read,policyId:draft.policyId})).resolves.toMatchObject({data:draft,runtimeAvailable:false});
+    const before=structuredClone([...f.store.rows]);
+    await expect(f.owner.preview({...f.read,policy:draft,facts:[],now:T0})).resolves.toMatchObject({data:{decisions:[],externalEffects:0,hypothetical:true},runtimeAvailable:false});
+    await expect(f.owner.save({...f.write,policy:{...draft,revision:2,state:'published'},expectedRevision:1,commandId:'publish-custom'})).rejects.toThrow('response_policy_unavailable');
+    expect([...f.store.rows]).toEqual(before);expect(f.store.values('actionable')).toEqual([]);
+    jest.mocked(f.topology.allowsV2).mockResolvedValue(false);
+    await expect(f.owner.read({...f.read,policyId:draft.policyId})).rejects.toThrow('response_policy_denied');
+  });
+
   it('rechecks current Topology scope for reads, previews and both sides of a change', async () => {
     const f = setup(), first = { ...policy(), state: 'draft' as const };
     await f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' });
     jest.mocked(f.topology.allows).mockImplementation(async candidate => candidate.revision !== 1);
     await expect(f.owner.read({ ...f.read, policyId: first.policyId })).rejects.toThrow('response_policy_denied');
-    await expect(f.owner.list(f.read)).resolves.toEqual({ data: { policies: [], nextCursor: '' }, runtimeAvailable: false });
+    await expect(f.owner.list(f.read)).resolves.toEqual({ data: { policies: [], nextCursor: '' }, runtimeAvailable: false,supportedPolicySchemas:['responsePolicyV1','responsePolicyV2'] });
     await expect(f.owner.save({ ...f.write, policy: { ...first, revision: 2 }, expectedRevision: 1, commandId: 'replace' })).rejects.toThrow('response_policy_denied');
     await expect(f.owner.preview({ ...f.read, policy: { ...first, revision: 2 }, facts: [], now: T0 })).rejects.toThrow('response_policy_denied');
   });

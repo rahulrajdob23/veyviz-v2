@@ -97,6 +97,8 @@ export const ResponsePolicyV2Schema = legacyShape.omit({ windowMs: true, stages:
 export const ResponsePolicySchema = z.union([ResponsePolicyV1Schema, ResponsePolicyV2Schema]);
 export type ResponsePolicyV2 = z.infer<typeof ResponsePolicyV2Schema>;
 export type ResponsePolicy = z.infer<typeof ResponsePolicySchema>;
+export const ResponsePolicySupportedSchemasSchema=z.array(z.enum(['responsePolicyV1','responsePolicyV2'])).min(1).max(2)
+  .refine(values=>new Set(values).size===values.length,'duplicate policy schema');
 
 export const ResponsePolicyCatalogAlertTypeV2Schema = z.object({
   kind: z.literal('alert_type'), sourceId: ref, sourceRevision: z.string().regex(/^[a-f0-9]{64}$/),

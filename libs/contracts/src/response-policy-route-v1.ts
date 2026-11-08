@@ -1,5 +1,6 @@
 import {z} from 'zod';
-import {ResponsePolicyV1Schema,ref} from './response-policy-v1';
+import {ref} from './response-policy-v1';
+import {ResponsePolicySchema} from './response-policy-v2';
 
 const opaque=ref.refine(value=>!/@|https?:\/\/|\s/.test(value));
 const integer=z.number().int().nonnegative().safe(),unique=(values:string[])=>new Set(values).size===values.length;
@@ -14,7 +15,7 @@ export type PolicyRouteConfiguration=z.infer<typeof PolicyRouteConfigurationSche
 export const PolicyNotificationRouteSchema=PolicyRouteConfigurationSchema.extend({version:z.literal(1),tenantId:ref,policyId:ref,stageId:ref,
   routeRef,principalId:opaque,revision:integer.positive()}).strict();
 export type PolicyNotificationRoute=z.infer<typeof PolicyNotificationRouteSchema>;
-export const PolicyRouteChoicesRequestSchema=z.object({policy:ResponsePolicyV1Schema,stageId:ref}).strict();
+export const PolicyRouteChoicesRequestSchema=z.object({policy:ResponsePolicySchema,stageId:ref}).strict();
 export const PolicyRouteSaveRequestSchema=PolicyRouteChoicesRequestSchema.extend({configuration:PolicyRouteConfigurationSchema,
   expectedRevision:integer,expectedRoutingRevision:integer.positive()}).strict();
 const safeLabel=z.string().trim().min(1).max(160).refine(value=>!/@|https?:\/\/|[+\d][\d\s().-]{5,}/i.test(value));

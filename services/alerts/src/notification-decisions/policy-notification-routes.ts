@@ -8,6 +8,7 @@ import {hashDeliveryRecipient} from '@veyviz/shared/dist/domain/delivery-outbox-
 import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ResponsePolicyV1Schema,policyHash,policyWithdrawalCutoff,type CaseState,type Head,type PolicyFact,type PolicyTransaction,type ResponsePolicyV1} from '../response-policy/response-policy.contract';
+import {ResponsePolicySchema,type ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import type {NotificationRoutingService} from '../services/notification-routing.service';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {ActionableFactSchema,ClosedOccurrenceSchema,occurrenceId,reasonDigest,type ClosedOccurrence,type Recipient,type RecipientCut,type RecipientOwner,type NotificationTransaction} from './notification-decisions.contract';
@@ -62,7 +63,7 @@ export class PolicyNotificationRoutes implements RecipientOwner{
       await tx.append('i4.policy-route-audit',`${route.routeRef}:${route.revision}`,{actorId:payload.actorId,routeHash:ruleEpisodeHash(route),at:Date.now()});return {routeRef:route.routeRef,revision:route.revision};
     });
   }
-  async saveConfiguration(payload:Parameters<PolicyNotificationRoutes['save']>[0],policy:ResponsePolicyV1,stageId:string,raw:unknown,expectedRevision:number,expectedRoutingRevision:number){
+  async saveConfiguration(payload:Parameters<PolicyNotificationRoutes['save']>[0],policy:ResponsePolicyV1|ResponsePolicyV2,stageId:string,raw:unknown,expectedRevision:number,expectedRoutingRevision:number){
     const configuration=PolicyRouteConfigurationSchema.parse(raw),book=await this.routing.readVersioned(policy.tenantId);
     if(!book||book.routingRevision!==expectedRoutingRevision)throw new Error('notification_policy_route_conflict');
     const routeRef=policyRouteRef(policy.tenantId,policy.policyId,stageId,configuration.recipientId);
@@ -74,7 +75,7 @@ export class PolicyNotificationRoutes implements RecipientOwner{
     }
     return this.save(payload,{...configuration,version:1,tenantId:policy.tenantId,policyId:policy.policyId,stageId,routeRef,principalId,revision:expectedRevision+1},expectedRevision,expectedRoutingRevision);
   }
-  async allows(policy:ResponsePolicyV1,allowedCameraIds:ReadonlySet<string>,requireActive=true){
+  async allows(policy:ResponsePolicyV1|ResponsePolicyV2,allowedCameraIds:ReadonlySet<string>,requireActive=true){
     if(policy.notifications?.mode==='disabled')return true;
     if(policy.notifications){if(!this.typeDefaults)return false;for(const stage of policy.stages)if(!await this.typeDefaults.resolve(policy.tenantId,[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))],policy.notifications.responseTypeKey,stage.severity))return false;
       if(policy.notifications.mode==='alert_type_defaults')return true;}
@@ -106,10 +107,10 @@ export class PolicyNotificationRoutes implements RecipientOwner{
     const after=await this.routing.readVersioned(tenantId);if(!after||after.routingRevision!==book.routingRevision||after.routingAuthorityRef!==book.routingAuthorityRef)throw unavailable();
     return {routingRevision:book.routingRevision,recipients,routes};
   }
-  async defaultRecipientLabels(tenantId:string,policy:ResponsePolicyV1,stageId:string,defaults:{email:string[];whatsapp:string[]}){
+  async defaultRecipientLabels(tenantId:string,policy:ResponsePolicyV1|ResponsePolicyV2,stageId:string,defaults:{email:string[];whatsapp:string[]}){
     const current=async()=>this.policies.transaction(tenantId,policy.policyId,async tx=>{
       const head=await tx.get<Head>('head','head'),raw=head&&await tx.get<unknown>('revision',String(head.revision));
-      return !!raw&&policyHash(ResponsePolicyV1Schema.parse(raw))===policyHash(policy);
+      return !!raw&&policyHash(ResponsePolicySchema.parse(raw))===policyHash(policy);
     });
     if(!policy.stages.some(stage=>stage.id===stageId)||!await current())throw unavailable();const book=await this.routing.readVersioned(tenantId);
     if(!book||book.recipients.length>100)throw unavailable();const registryIds=[...new Set(policy.selectors.flatMap(selector=>selector.registryIds))].sort();

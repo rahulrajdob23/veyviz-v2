@@ -3,6 +3,7 @@ import type { PolicyAuthority, PolicyTransaction, ResponsePolicyV1 } from './res
 import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
 import {policyHash} from './response-policy.contract';
 import { ResponsePolicyFollowUpAuthorizer } from './response-policy-follow-up-authorizer';
+import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 
 /** Configuration-only authority bound to the verified Gateway envelope for one request. */
 export class ResponsePolicyConfigAuthority implements PolicyAuthority {
@@ -14,6 +15,17 @@ export class ResponsePolicyConfigAuthority implements PolicyAuthority {
     return actorRef === this.scope.actorRef && policy.tenantId === this.scope.tenantId &&
       this.topology.allows(policy, this.scope.allowedCameraIds,false,this.scope.actorRef);
   }
+
+  async authorizePolicyV2(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2){
+    return actorRef===this.scope.actorRef&&policy.tenantId===this.scope.tenantId&&
+      this.topology.allowsV2(policy,this.scope.allowedCameraIds,false,this.scope.actorRef,tx);
+  }
+  async validateFollowUpChangeV2(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2){
+    return await this.authorizePolicyV2(tx,actorRef,policy)&&await this.followUp.validateConfigurator(policy,actorRef)&&await this.followUp.validate(policy);
+  }
+  async validateFollowUpPublicationV2(_tx:PolicyTransaction,_actorRef:string,_policy:ResponsePolicyV2){return false;}
+  // The genuine V2 source, timer, capture and delivery owners are not mounted yet.
+  async validatePublicationV2(_tx:PolicyTransaction,_actorRef:string,_policy:ResponsePolicyV2){return false;}
 
   async validateFollowUpChange(_tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {
     return actorRef === this.scope.actorRef && policy.tenantId === this.scope.tenantId &&

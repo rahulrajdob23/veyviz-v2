@@ -20,7 +20,7 @@ function fixture(){
   const client={},inTransaction=jest.fn(()=>true),session={client,inTransaction};
   const tx={session} as unknown as PolicyTransaction;
   const connection={getClient:()=>client} as unknown as Connection;
-  const read=jest.fn(async()=>structuredClone(cut));
+  const read=jest.fn(async()=>({...structuredClone(cut),context:{...structuredClone(cut.context),retainedFactHashes:new Set(cut.context.retainedFactHashes)}}));
   const owner=new ResponsePolicyV2EvidenceOwner(connection,read,()=>now);
   return {owner,tx,session,request,cut,read,expire:()=>{now=2000;}};
 }

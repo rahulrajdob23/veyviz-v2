@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { StaffEnabledReadResultSchema, StaffWorkflowReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import type { ResponsePolicyV1 } from './response-policy.contract';
+import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 
 type Owner = 'iam' | 'ledger';
 type Read = (owner: Owner, command: string, tenantId: string, body: Record<string, unknown>) => Promise<unknown>;
@@ -22,7 +23,7 @@ const permissions = z.object({ data: z.array(z.string()) }).passthrough();
 
 export class ResponsePolicyFollowUpAuthorizer {
   constructor(private readonly read: Read = readStaffOwner) {}
-  async validateConfigurator(policy: ResponsePolicyV1, actorId: string): Promise<boolean> {
+  async validateConfigurator(policy: ResponsePolicyV1|ResponsePolicyV2, actorId: string): Promise<boolean> {
     const registryIds = [...new Set(policy.selectors.flatMap(selector => selector.registryIds))];
     if (!actorId || !registryIds.length || registryIds.length > 64) return false;
     try {
@@ -36,7 +37,7 @@ export class ResponsePolicyFollowUpAuthorizer {
       return true;
     } catch { return false; }
   }
-  async validate(policy: ResponsePolicyV1): Promise<boolean> {
+  async validate(policy: ResponsePolicyV1|ResponsePolicyV2): Promise<boolean> {
     const followUp = policy.followUp;
     if (!followUp?.workflowId) return false;
     const registryIds = [...new Set(policy.selectors.flatMap(selector => selector.registryIds))];
