@@ -35,6 +35,7 @@ describe('RecordingExportJobsService', () => {
     outputBucket: 'approved-recordings',
     outputObjectKey: 'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4',
     status: 'queued',
+    nativeWriteState: 'not_started',
     attemptCount: 0,
     maxAttempts: 3,
     availableAt: now,
@@ -500,6 +501,7 @@ describe('RecordingExportJobsService', () => {
           workerId: 'worker-a',
           jobId: 'job-1',
           claimToken: 'claim-secret',
+          nativeWriteState: 'confirmed',
           sizeBytes: 4096,
           checksumSha256: 'a'.repeat(64),
         },
@@ -527,6 +529,57 @@ describe('RecordingExportJobsService', () => {
       createdAt: now,
     }));
     expect(JSON.stringify(update)).not.toContain('claim-secret');
+  });
+
+  it.each([undefined, 'unknown'] as const)('retains the original writer fence for unknown failure state %s, even after expiry', async nativeWriteState => {
+    const { service, findOneAndUpdate, storage } = makeService();
+    findOneAndUpdate.mockResolvedValue(baseJob({ status: 'failed', nativeWriteState: 'unknown', attemptCount: 1 }));
+    const result = await service.fail({ tenantId: 'tenant-a', workerId: 'worker-a', jobId: 'job-1', claimToken: 'original-token',
+      retryable: true, code: 'writer_drained', nativeWriteState }, now);
+    expect(result.status).toBe('failed');
+    const [filter, update] = findOneAndUpdate.mock.calls[0];
+    expect(filter).toEqual(expect.objectContaining({ tenantId: 'tenant-a', identityVersion: 1, status: { $in: ['running', 'failed'] } }));
+    expect(filter.leaseTokenHash).toMatch(/^sha256:/);
+    expect(filter.leaseOwnerHash).toMatch(/^sha256:/);
+    expect(filter).not.toHaveProperty('leaseExpiresAt');
+    expect(update.$set).toEqual(expect.objectContaining({ nativeWriteState: 'unknown', status: 'failed', failureCode: 'native_write_unknown' }));
+    expect(update.$set).not.toHaveProperty('writerDrainedAt');
+    expect(update.$unset).toEqual({ writerDrainedAt: '' });
+    expect(storage.readStoredObjectMetadata).not.toHaveBeenCalled();
+  });
+
+  it('does not treat an unmarked complete call as native settlement proof', async () => {
+    const { service, findOneAndUpdate, storage } = makeService();
+    findOneAndUpdate.mockResolvedValue(baseJob({ status: 'failed', nativeWriteState: 'unknown' }));
+    await expect(service.complete({ tenantId: 'tenant-a', workerId: 'worker-a', jobId: 'job-1', claimToken: 'original-token', sizeBytes: 4096 }, now))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(findOneAndUpdate.mock.calls[0][1].$unset).toEqual({ writerDrainedAt: '' });
+    expect(storage.readStoredObjectMetadata).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, 'unknown'] as const)('never uses HEAD404 or old completed cleanup to discard unknown native writer %s', async nativeWriteState => {
+    const { service, findExec, model, storage } = makeService();
+    const due = baseJob({ nativeWriteState, expiresAt: new Date(now.getTime() - 1), status: 'failed',
+      writerDrainedAt: now, outputCleanup: { state: 'completed', completedAt: now } });
+    findExec.mockResolvedValue([due]);
+    await expect(service.expire({ tenantId: 'tenant-a', workerId: 'worker-a' }, now)).resolves.toEqual({ expired: 0 });
+    expect(storage.readStoredObjectMetadata).not.toHaveBeenCalled();
+    expect(storage.deleteStoredObject).not.toHaveBeenCalled();
+    expect(model.updateOne).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ $set: expect.objectContaining({ outputCleanup: expect.objectContaining({ state: 'blocked', reasonCode: 'native_write_unknown' }) }) }));
+    expect(model.deleteOne).not.toHaveBeenCalled();
+  });
+
+  it.each(['confirmed', 'not_started'] as const)('accepts only matching original late known-settled acknowledgement %s', async nativeWriteState => {
+    const { service, findOneExec, findOneAndUpdate, storage } = makeService();
+    findOneExec.mockResolvedValue(baseJob({ status: 'failed', nativeWriteState: 'unknown', purgeId: 'purge-1', leaseExpiresAt: new Date(now.getTime() - 1) }));
+    findOneAndUpdate.mockResolvedValue(baseJob({ status: 'failed', nativeWriteState }));
+    await service.fail({ tenantId: 'tenant-a', workerId: 'worker-a', jobId: 'job-1', claimToken: 'original-token', retryable: false, code: 'writer_drained', nativeWriteState }, now);
+    const [filter, update] = findOneAndUpdate.mock.calls[0];
+    expect(filter.leaseTokenHash).toMatch(/^sha256:/);
+    expect(filter.leaseOwnerHash).toMatch(/^sha256:/);
+    expect(update.$set).toEqual(expect.objectContaining({ writerDrainedAt: now, nativeWriteState }));
+    expect(update.$unset).toHaveProperty('leaseTokenHash');
+    expect(storage.deleteStoredObject).not.toHaveBeenCalled();
   });
 
   it('renews only an active matching lease without rotating or exposing its token', async () => {
@@ -584,6 +637,7 @@ describe('RecordingExportJobsService', () => {
         jobId: 'job-1',
         claimToken: 'claim-secret',
         retryable: true,
+        nativeWriteState: 'not_started',
         code: 'provider timeout',
         message:
           'GET https://storage.googleapis.com/b/o?X-Goog-Signature=raw Bearer abc.def token=top-secret',
@@ -623,6 +677,7 @@ describe('RecordingExportJobsService', () => {
           jobId: 'job-1',
           claimToken: 'claim-secret',
           retryable: true,
+          nativeWriteState: 'not_started',
           code: 'timeout',
         },
         now,

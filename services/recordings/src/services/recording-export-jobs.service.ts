@@ -53,11 +53,14 @@ export type ClaimRecordingExportInput = {
   workerId: string;
 };
 
+export type RecordingNativeWriteState = 'not_started' | 'confirmed' | 'unknown';
+
 export type CompleteRecordingExportInput = {
   tenantId: string;
   workerId: string;
   jobId: string;
   claimToken: string;
+  nativeWriteState?: RecordingNativeWriteState;
   sizeBytes: number;
   checksumSha256?: string;
   actualFrameBounds?: { from: number; to: number };
@@ -77,6 +80,7 @@ export type FailRecordingExportInput = {
   jobId: string;
   claimToken: string;
   retryable: boolean;
+  nativeWriteState?: RecordingNativeWriteState;
   code?: string;
   message?: string;
 };
@@ -185,6 +189,7 @@ export class RecordingExportJobsService {
       outputBucket,
       outputObjectKey,
       status: 'queued',
+      nativeWriteState: 'not_started',
       attemptCount: 0,
       maxAttempts: this.maxAttempts(),
       availableAt: now,
@@ -287,7 +292,7 @@ export class RecordingExportJobsService {
               { identityVersion: 1 },
               { expiresAt: { $gt: now } },
               { $expr: { $lt: ['$attemptCount', '$maxAttempts'] } },
-              { status: 'queued', availableAt: { $lte: now } },
+              { status: 'queued', nativeWriteState: { $in: ['not_started', 'confirmed'] }, availableAt: { $lte: now } },
             ],
           },
           {
@@ -328,11 +333,12 @@ export class RecordingExportJobsService {
           outputCleanup: { $exists: false },
           expiresAt: { $gt: now },
           $expr: { $lt: ['$attemptCount', '$maxAttempts'] },
-          status: 'queued', availableAt: { $lte: now },
+          status: 'queued', nativeWriteState: { $in: ['not_started', 'confirmed'] }, availableAt: { $lte: now },
         },
         {
           $set: {
             status: 'running',
+            nativeWriteState: 'unknown',
             leaseTokenHash,
             leaseOwnerHash: workerHash,
             leaseExpiresAt,
@@ -391,7 +397,12 @@ export class RecordingExportJobsService {
     const binding = this.requireWorkerMutationBinding(input);
     const sizeBytes = this.requirePositiveInteger(input.sizeBytes, 'sizeBytes');
     const checksumSha256 = this.optionalChecksum(input.checksumSha256);
-    if (await this.acknowledgeDrainedWriter(binding, now)) return { id: binding.jobId, status: 'failed' as const };
+    const nativeWriteState = this.nativeWriteState(input.nativeWriteState);
+    if (nativeWriteState !== 'confirmed') {
+      await this.recordUnknownWriter(binding, now);
+      throw new ConflictException('recording export native writer disposition unknown');
+    }
+    if (await this.acknowledgeDrainedWriter(binding, nativeWriteState, now)) return { id: binding.jobId, status: 'failed' as const };
     const job = await this.findActiveClaim(binding, now);
     this.assertWorkerObjectBindings(job);
     const reference = this.outputObjectReference(job);
@@ -430,6 +441,7 @@ export class RecordingExportJobsService {
         {
           $set: {
             status: 'completed',
+            nativeWriteState: 'confirmed',
             output,
             outputReference: reference,
             writerDrainedAt: now,
@@ -491,7 +503,9 @@ export class RecordingExportJobsService {
 
   async fail(input: FailRecordingExportInput, now = new Date()) {
     const binding = this.requireWorkerMutationBinding(input);
-    if (input.code === 'writer_drained' && await this.acknowledgeDrainedWriter(binding, now)) return { id: binding.jobId, status: 'failed' as const, attemptCount: 0, maxAttempts: 0 };
+    const nativeWriteState = this.nativeWriteState(input.nativeWriteState);
+    if (nativeWriteState === 'unknown') return this.recordUnknownWriter(binding, now);
+    if (input.code === 'writer_drained' && await this.acknowledgeDrainedWriter(binding, nativeWriteState, now)) return { id: binding.jobId, status: 'failed' as const, attemptCount: 0, maxAttempts: 0 };
     const job = await this.findActiveClaim(binding, now);
     const failureCode = this.sanitizeFailureCode(input.code);
     const failureMessage = sanitizeRecordingExportAuditText(input.message);
@@ -518,6 +532,7 @@ export class RecordingExportJobsService {
         {
           $set: {
             status,
+            nativeWriteState,
             availableAt,
             failureCode,
             failureMessage,
@@ -622,11 +637,13 @@ export class RecordingExportJobsService {
         {
           $set: {
             status: 'failed',
+            nativeWriteState: 'unknown',
             failureCode: 'writer_not_drained',
             failureMessage: 'Worker lease expired before its writer acknowledged completion',
             failedAt: now,
             updatedAt: now,
           },
+          $unset: { writerDrainedAt: '' },
           // Keep the saved token hashes for the eventual settled writer acknowledgement.
           $push: {
             auditTrail: this.auditEvent(
@@ -649,6 +666,8 @@ export class RecordingExportJobsService {
         {
           $set: {
             status: 'failed',
+            nativeWriteState: 'not_started',
+            writerDrainedAt: now,
             failureCode: 'invalid_object_binding',
             failureMessage: 'Export object metadata is outside the recording owner boundary',
             failedAt: now,
@@ -750,6 +769,7 @@ export class RecordingExportJobsService {
       await this.exec(this.jobModel.updateOne(filter, { $set: { outputCleanup: { state: 'blocked', reference, reasonCode, nextAttemptAt: new Date(now.getTime() + 60000) }, updatedAt: now } }));
       return undefined;
     };
+    if (job.nativeWriteState !== 'not_started' && job.nativeWriteState !== 'confirmed') return block('native_write_unknown', job.outputCleanup?.reference ?? job.outputReference);
     // A timed-out lease is not evidence that an SDK copy/upload has stopped.
     if ((job.status === 'running' || job.failureCode === 'lease_attempts_exhausted' || job.failureCode === 'writer_not_drained') && !job.writerDrainedAt) return block('writer_not_drained', job.outputCleanup?.reference);
     let reference: StoredRecordingObject | undefined;
@@ -782,10 +802,27 @@ export class RecordingExportJobsService {
     }
   }
 
-  private async acknowledgeDrainedWriter(binding: ReturnType<RecordingExportJobsService['requireWorkerMutationBinding']>, now: Date) {
+  private nativeWriteState(value: unknown): RecordingNativeWriteState {
+    if (value === undefined || value === 'unknown') return 'unknown';
+    if (value === 'not_started' || value === 'confirmed') return value;
+    throw new BadRequestException('recording export native writer state is invalid');
+  }
+
+  private async recordUnknownWriter(binding: ReturnType<RecordingExportJobsService['requireWorkerMutationBinding']>, now: Date) {
+    // An expired lease may report its own uncertainty; it cannot renew or transfer ownership.
+    const updated = await this.exec(this.jobModel.findOneAndUpdate({ tenantId: binding.tenantId, id: binding.jobId, identityVersion: 1,
+      status: { $in: ['running', 'failed'] }, leaseTokenHash: binding.leaseTokenHash, leaseOwnerHash: binding.workerHash },
+    { $set: { nativeWriteState: 'unknown', status: 'failed', failureCode: 'native_write_unknown',
+      failureMessage: 'Native write completion is not established', failedAt: now, updatedAt: now }, $unset: { writerDrainedAt: '' } }, { new: true }));
+    if (!updated) throw new NotFoundException('recording export claim binding not found');
+    const job = this.toPlain(updated);
+    return { id: job.id, status: 'failed' as const, attemptCount: job.attemptCount, maxAttempts: job.maxAttempts };
+  }
+
+  private async acknowledgeDrainedWriter(binding: ReturnType<RecordingExportJobsService['requireWorkerMutationBinding']>, nativeWriteState: Exclude<RecordingNativeWriteState, 'unknown'>, now: Date) {
     const job = await this.findOne({ tenantId: binding.tenantId, id: binding.jobId, leaseTokenHash: binding.leaseTokenHash, leaseOwnerHash: binding.workerHash });
     if (!job || (!job.purgeId && !job.outputCleanup && job.expiresAt.getTime() > now.getTime() && (!job.leaseExpiresAt || job.leaseExpiresAt.getTime() > now.getTime()))) return false;
-    const drained = await this.exec(this.jobModel.findOneAndUpdate({ tenantId: binding.tenantId, id: binding.jobId, identityVersion: 1, leaseTokenHash: binding.leaseTokenHash, leaseOwnerHash: binding.workerHash, $or: [{ purgeId: { $exists: true } }, { outputCleanup: { $exists: true } }, { expiresAt: { $lte: now } }, { leaseExpiresAt: { $lte: now } }] }, { $set: { writerDrainedAt: now, status: 'failed', failureCode: 'writer_drained', updatedAt: now }, $unset: { leaseTokenHash: '', leaseOwnerHash: '', leaseExpiresAt: '' } }, { new: true }));
+    const drained = await this.exec(this.jobModel.findOneAndUpdate({ tenantId: binding.tenantId, id: binding.jobId, identityVersion: 1, leaseTokenHash: binding.leaseTokenHash, leaseOwnerHash: binding.workerHash, $or: [{ purgeId: { $exists: true } }, { outputCleanup: { $exists: true } }, { expiresAt: { $lte: now } }, { leaseExpiresAt: { $lte: now } }] }, { $set: { nativeWriteState, writerDrainedAt: now, status: 'failed', failureCode: 'writer_drained', updatedAt: now }, $unset: { leaseTokenHash: '', leaseOwnerHash: '', leaseExpiresAt: '' } }, { new: true }));
     return Boolean(drained);
   }
 

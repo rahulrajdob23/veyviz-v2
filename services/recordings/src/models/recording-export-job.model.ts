@@ -95,6 +95,9 @@ export class RecordingExportJobEntity {
   @Prop()
   purgeId?: string;
 
+  @Prop({ enum: ['not_started', 'confirmed', 'unknown'] })
+  nativeWriteState?: 'not_started' | 'confirmed' | 'unknown';
+
   @Prop()
   writerDrainedAt?: Date;
 
