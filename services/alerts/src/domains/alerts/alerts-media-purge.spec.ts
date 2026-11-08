@@ -18,7 +18,7 @@ describe('Alerts native media purge join', () => {
       prepareTenantPurge: jest.fn(async () => { events.push('native_confirmed'); }),
       purgeConfirmedInSession: jest.fn(async () => { events.push('grants_deleted'); return 2; }),
     };
-    const workspace = { beginPurge: jest.fn(async () => { events.push('quiesced'); }),
+    const workspace = { beginPurge: jest.fn(async () => { events.push('quiesced'); return { alreadyPurged: false }; }),
       assertPurgeDrained: jest.fn(async (_tenant: string, check: (session: unknown) => Promise<void>) => { events.push('drain_transaction'); await check(session); }),
       purgeTenant: jest.fn(async (_tenant: string, beforePurge: (session: unknown) => Promise<void>) => {
       events.push('transaction'); await beforePurge(session);
@@ -61,5 +61,14 @@ describe('Alerts native media purge join', () => {
     await expect(f.service.purgeTenant(payload)).rejects.toThrow('authority denied');
     expect(f.workspace.beginPurge).not.toHaveBeenCalled();
     expect(f.mediaOwner.prepareTenantPurge).not.toHaveBeenCalled();
+  });
+  it('resumes remaining metadata cleanup after a final workspace commit and repeats the atomic safety gate', async () => {
+    const f = fixture(); f.workspace.beginPurge.mockResolvedValueOnce({ alreadyPurged: true });
+    await expect(f.service.purgeTenant(payload)).resolves.toMatchObject({ ok: true });
+    expect(f.mediaOwner.authorizeTenantPurge).toHaveBeenCalledWith('tenant-a', 'purge-1');
+    expect(f.workspace.assertPurgeDrained).not.toHaveBeenCalled();
+    expect(f.mediaOwner.prepareTenantPurge).not.toHaveBeenCalled();
+    expect(f.preparedPolicyOperation.requireDrained).toHaveBeenCalledWith(f.session, 'tenant-a');
+    expect(f.mediaOwner.purgeConfirmedInSession).toHaveBeenCalledWith('tenant-a', f.session, 'purge-1');
   });
 });

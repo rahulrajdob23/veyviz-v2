@@ -45,7 +45,7 @@ Cloud-only selectors: `alert-media-upload-grant.spec.ts` (21 tests),
 `app.service.media-provider.spec.ts` (7), `media-owner.service.spec.ts` (3),
 `alert-media-storage-bridge.spec.ts` (2),
 `incident-list-projection.spec.ts` (6, including retained provider projection).
-`domains/alerts/alerts-media-purge.spec.ts` has four ordering/retention cases;
+`domains/alerts/alerts-media-purge.spec.ts` has five ordering/retention cases;
 `configured-provider-execution.mongo.spec.ts` includes the real admitted-provider
 return during quiesce and remains a required existing owner regression selector.
 The Mongo selector requires `ALERTS_INTEGRATION_MONGO_URI` for an isolated transactional

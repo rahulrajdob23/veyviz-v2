@@ -1214,9 +1214,11 @@ export class AlertsDomainService {
     if(!this.preparedPolicyOperation)return {ok:false,reason:'alerts_purge_actionable_operation_owner_not_wired'};
     if (!this.mediaOwner) return { ok: false, reason: 'alerts_purge_media_owner_not_wired', retryable: true };
     await this.mediaOwner.authorizeTenantPurge(tenantId, payload.purgeId);
-    await this.workspace.beginPurge(tenantId);
-    await this.workspace.assertPurgeDrained(tenantId, session => this.preparedPolicyOperation!.requireDrained(session, tenantId));
-    await this.mediaOwner.prepareTenantPurge(tenantId, payload.purgeId);
+    const quiesced = await this.workspace.beginPurge(tenantId);
+    if (!quiesced.alreadyPurged) {
+      await this.workspace.assertPurgeDrained(tenantId, session => this.preparedPolicyOperation!.requireDrained(session, tenantId));
+      await this.mediaOwner.prepareTenantPurge(tenantId, payload.purgeId);
+    }
     let deletedAlerts = 0;
     let deletedMediaGrants = 0;
     const workspace = await this.workspace.purgeTenant(tenantId, async session => {

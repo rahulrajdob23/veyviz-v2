@@ -101,8 +101,13 @@ export class AlertsWorkspaceStore {
   }
 
   /** Commit the existing owner fence before waiting for admitted work or deleting bytes. */
-  beginPurge(tenantId: string) {
-    return this.transaction(tenantId, async () => undefined, false, 'begin-purge');
+  async beginPurge(tenantId: string) {
+    const existing = await this.generations.findOne({ tenantId }).readConcern('majority').lean().exec();
+    // Final workspace cleanup may precede a failed outer metadata owner. Resume that
+    // authorized purge without admitting any new application or recovery mutation.
+    if (existing?.purgedAt) return { alreadyPurged: true };
+    await this.transaction(tenantId, async () => undefined, false, 'begin-purge');
+    return { alreadyPurged: false };
   }
 
   assertPurgeDrained(tenantId: string, check: (session: ClientSession) => Promise<void>) {

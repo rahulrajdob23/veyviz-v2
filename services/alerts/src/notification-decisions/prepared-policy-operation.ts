@@ -762,6 +762,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     // it does not enqueue or activate notification work during purge quiesce.
     const operation=this.checked(raw),current=await this.status({tenantId:operation.tenantId,operationId:operation.operationId,inputHash:operation.inputHash});
     if(!current.data||current.data.status==='open'||!current.data.terminal)throw unavailable();
+    await this.transaction(operation.tenantId,async()=>undefined,true);
     const response=RuleActionableReleaseResultV1Schema.parse(await firstValueFrom(this.owner().send({cmd:RULE_ACTIONABLE_PIN_COMMANDS.release},
       {tenantId:operation.tenantId,internalToken:this.token(),operationId:operation.operationId,inputHash:operation.inputHash,terminal:current.data.status}).pipe(timeout(5000))));
     if(response.data.tenantId!==operation.tenantId||response.data.operationId!==operation.operationId||response.data.inputHash!==operation.inputHash||response.data.terminal!==current.data.status)throw unavailable();

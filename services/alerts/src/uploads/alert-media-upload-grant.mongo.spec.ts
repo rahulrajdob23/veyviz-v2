@@ -327,11 +327,16 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     await owner.abort(operation);
     const oldToken = process.env.INTERNAL_SERVICE_TOKEN, oldFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
     process.env.INTERNAL_SERVICE_TOKEN = 'synthetic-alert-media-drain'; delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
-    Reflect.set(owner, 'client', { send: () => of({ data: { version: 1, tenantId, operationId: operation.operationId, inputHash: operation.inputHash, terminal: 'aborted' } }), close: () => undefined });
+    const send = jest.fn(() => of({ data: { version: 1, tenantId, operationId: operation.operationId, inputHash: operation.inputHash, terminal: 'aborted' } }));
+    Reflect.set(owner, 'client', { send, close: () => undefined });
     try { await owner.release(operation); } finally { if (oldToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = oldToken; if (oldFile !== undefined) process.env.INTERNAL_SERVICE_TOKEN_FILE = oldFile; }
     await workspace.assertPurgeDrained(tenantId, session => owner.requireDrained(session, tenantId));
     await workspace.purgeTenant(tenantId, session => owner.requireDrained(session, tenantId));
     await expect(owner.abort(operation)).rejects.toThrow('has been purged');
+    await expect(owner.release(operation)).rejects.toThrow('has been purged');
+    expect(send).toHaveBeenCalledTimes(1);
+    await expect(workspace.beginPurge(tenantId)).resolves.toEqual({ alreadyPurged: true });
+    await expect(workspace.assertPurgeDrained(tenantId, session => owner.requireDrained(session, tenantId))).rejects.toThrow('has been purged');
     const session = await connection.startSession(); session.startTransaction();
     try { await expect(touchActiveAlertsTenant(connection, session, tenantId, { allowQuiescing: true })).rejects.toThrow('has been purged'); }
     finally { await session.abortTransaction(); await session.endSession(); }
