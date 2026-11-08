@@ -1475,6 +1475,14 @@ describe('OidcGuard', () => {
     ).rejects.toMatchObject({ name: 'UnauthorizedException' });
     expect(verifier.verifyAssertion).not.toHaveBeenCalled();
   });
+  it('bypasses only the exact POST evidence disposal bridge, whose handler retains internal-token and fresh purge authorization', async () => {
+    const guard = await createGuard();
+    const url = '/api/internal/forensics/evidence-disposal';
+    await expect(guard.canActivate(createContext({ method: 'POST', url, headers: {} }) as never)).resolves.toBe(true);
+    for (const request of [{ method: 'GET', url }, { method: 'HEAD', url }, { method: 'DELETE', url }, { method: 'POST', url: url + '/extra' }])
+      await expect(guard.canActivate(createContext({ ...request, headers: {} }) as never)).rejects.toMatchObject({ name: 'UnauthorizedException' });
+  });
+
   it('bypasses only the exact POST generation authority path, whose handler retains internal-token authorization', async () => {
     const guard = await createGuard();
     const url='/api/internal/reports/generation-authority';

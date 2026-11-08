@@ -1570,8 +1570,8 @@ export class TenancyService implements OnModuleInit {
     if (!operatorRealm || !this.identity?.resolvePurgeOperatorPermission) {
       throw new ServiceUnavailableException({ code: 'tenancy_purge_authorization_unavailable' });
     }
-    if (!['recordings', 'alerts'].includes(input.owner) || input.tenantId !== PLATFORM_TENANT_ID) return deny();
-    const ownerPhase = input.owner === 'recordings' ? 'purge-recordings' : 'purge-alerts';
+    if (!['recordings', 'alerts', 'forensics'].includes(input.owner) || input.tenantId !== PLATFORM_TENANT_ID) return deny();
+    const ownerPhase = input.owner === 'recordings' ? 'purge-recordings' : input.owner === 'alerts' ? 'purge-alerts' : 'purge-forensics';
     const readProof = async () => {
       const operation = await this.operationModel.findOne({ operationId: input.purgeId, operationType: TENANCY_OPERATION_TYPES.tenantPurge }).lean().exec();
       if (!operation || operation.state !== TENANCY_OPERATION_STATES.running ||

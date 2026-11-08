@@ -167,9 +167,9 @@ test('recording write eligibility uses only the current aggregate ACTIVE state a
 
 
 test('each physical media owner is authorized only in its own active phase with fresh operator proof', async () => {
-  for (const owner of ['recordings', 'alerts'] as const) {
+  for (const owner of ['recordings', 'alerts', 'forensics'] as const) {
     const h = await harness();
-    const phase = owner === 'recordings' ? 'purge-recordings' : 'purge-alerts';
+    const phase = owner === 'recordings' ? 'purge-recordings' : owner === 'alerts' ? 'purge-alerts' : 'purge-forensics';
     h.operation.currentStep = phase;
     h.operation.stepResults![1].step = phase;
     const request = { ...h.request, owner };

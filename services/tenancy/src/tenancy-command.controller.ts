@@ -317,7 +317,7 @@ export class TenancyCommandController {
     const targetTenantId = payload?.targetTenantId;
     const purgeId = payload?.purgeId;
     const owner = payload?.owner;
-    if (payload?.tenantId !== 'platform' || (owner !== 'recordings' && owner !== 'alerts') ||
+    if (payload?.tenantId !== 'platform' || (owner !== 'recordings' && owner !== 'alerts' && owner !== 'forensics') ||
         typeof targetTenantId !== 'string' || !TENANT_SLUG_PATTERN.test(targetTenantId) ||
         typeof purgeId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(purgeId) ||
         typeof payload?.internalToken !== 'string' || !payload.internalToken.trim()) {

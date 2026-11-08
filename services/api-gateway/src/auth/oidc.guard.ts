@@ -101,6 +101,7 @@ const INTERNAL_BYPASS_PATHS = new Set([
   '/api/internal/reports/forensics/site-summary',
   '/api/internal/reports/camera-status',
   '/api/internal/reports/generation-authority',
+  '/api/internal/forensics/evidence-disposal',
   '/api/internal/live/ai-sessions/revoke',
   '/api/internal/audit',
   '/api/internal/iam/demo-access-bootstrap',
@@ -1004,7 +1005,8 @@ export class OidcGuard implements CanActivate {
     if (!url) return false;
     const path = url.split('?')[0]?.toLowerCase() ?? '';
     if (path === '/internal/policy-coverage/observe') return method?.toUpperCase() === 'POST';
-    if (path === '/api/internal/reports/generation-authority') return method?.toUpperCase() === 'POST';
+    if (path === '/api/internal/reports/generation-authority' || path === '/api/internal/forensics/evidence-disposal')
+      return method?.toUpperCase() === 'POST';
     return INTERNAL_BYPASS_PATHS.has(path);
   }
 
