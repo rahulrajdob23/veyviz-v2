@@ -21,6 +21,7 @@ const source=()=>({tenantId:tenant,publisherId:publisher,displayName:'Broker',st
   const human={authorize:jest.fn(async()=>{if(duringAuthorization)await duringAuthorization();return ()=>{};})};
   const audit={record:jest.fn(async()=>undefined)};
   const attach=(id='client-a',gen=generation,scope=tenant)=>{const input=body(id,gen);return service.attachAlertAssociation(scope,publisher,input,'admin','fixture',hash(input));};
+  const businessRows=()=>model.find({}).select({_id:1,tenantId:1,publisherId:1,status:1,producerGeneration:1,keySchema:1,expiresAt:1,allowedStreams:1,alertAssociation:1}).sort({_id:1}).lean();
   beforeAll(async()=>{
     if(!owned.test(dbName))throw new Error('Refusing non-fixture database');
     connection=await createConnection(uri!,{dbName,autoIndex:false,autoCreate:false}).asPromise();
@@ -55,25 +56,31 @@ const source=()=>({tenantId:tenant,publisherId:publisher,displayName:'Broker',st
     const result=await Promise.allSettled([attach('client-a'),attach('client-b')]);
     expect(result.filter(x=>x.status==='fulfilled')).toHaveLength(1);expect(result.filter(x=>x.status==='rejected')).toHaveLength(1);
     expect(['client-a','client-b']).toContain((await model.findOne({tenantId:tenant,publisherId:publisher}).lean())?.alertAssociation?.serviceClientId);
+    expect(await model.countDocuments({})).toBe(1);
   });
   it('does not attach after revocation, expiry or generation change during the authorization cut',async()=>{
     for(const update of [{status:'revoked'},{expiresAt:new Date(0)},{producerGeneration:'gen_other'}]){
       await model.deleteMany({});await model.create(source());
-      duringAuthorization=async()=>{await model.collection.updateOne({tenantId:tenant,publisherId:publisher},{$set:update});};
+      let expected:unknown;duringAuthorization=async()=>{await model.collection.updateOne({tenantId:tenant,publisherId:publisher},{$set:update});expected=await businessRows();};
       await expect(attach()).rejects.toThrow();expect((await model.findOne({tenantId:tenant,publisherId:publisher}).lean())?.alertAssociation).toBeUndefined();
+      expect(await businessRows()).toEqual(expected);expect(await model.countDocuments({})).toBe(1);
     }
   });
   it('does not upsert deleted rows or attach to replacement rows with the same natural key',async()=>{
     duringAuthorization=async()=>{await model.deleteMany({tenantId:tenant,publisherId:publisher});};
     await expect(attach()).rejects.toThrow();expect(await model.countDocuments({})).toBe(0);
-    await model.create(source());duringAuthorization=async()=>{await model.deleteMany({tenantId:tenant,publisherId:publisher});await model.create(source());};
+    await model.create(source());let expected:unknown;duringAuthorization=async()=>{await model.deleteMany({tenantId:tenant,publisherId:publisher});await model.create(source());expected=await businessRows();};
     await expect(attach()).rejects.toThrow();expect(await model.countDocuments({})).toBe(1);
     expect((await model.findOne({tenantId:tenant,publisherId:publisher}).lean())?.alertAssociation).toBeUndefined();
+    expect(await businessRows()).toEqual(expected);
   });
   it('rejects foreign tenant, stale generation, missing client and malformed existing association',async()=>{
-    await expect(attach('client-a',generation,'tenant-b')).rejects.toThrow();
-    await expect(attach('client-a','gen_other')).rejects.toThrow();await expect(attach('missing')).rejects.toThrow();
+    const before=await businessRows();
+    await expect(attach('client-a',generation,'tenant-b')).rejects.toThrow();expect(await businessRows()).toEqual(before);
+    await expect(attach('client-a','gen_other')).rejects.toThrow();expect(await businessRows()).toEqual(before);
+    await expect(attach('missing')).rejects.toThrow();expect(await businessRows()).toEqual(before);expect(await model.countDocuments({})).toBe(1);
     await model.collection.updateOne({tenantId:tenant,publisherId:publisher},{$set:{alertAssociation:{version:1,associationId:'bad'}}});
-    await expect(attach()).rejects.toThrow();expect((await model.collection.findOne({tenantId:tenant,publisherId:publisher}))?.alertAssociation).toEqual({version:1,associationId:'bad'});
+    const malformed=await businessRows();await expect(attach()).rejects.toThrow();expect(await businessRows()).toEqual(malformed);
+    expect(await model.countDocuments({})).toBe(1);
   });
 });
