@@ -2,6 +2,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
@@ -17,6 +18,9 @@ import { randomUUID } from 'node:crypto';
 import { RecordingExportJobsService } from './recording-export-jobs.service';
 import { RecordingsMediaOwnerService } from './media-owner.service';
 import { StorageService } from './storage.service';
+import { RecordingIntervalExporter, RecordingIntervalExportError } from './recording-interval-export';
+import { assertRecordingObjectScope, type StoredRecordingObject } from '../storage/object-storage';
+import type { RecordingExportSelectedInterval } from '@veyviz/contracts/dist/recording-export-interval';
 
 type RecordingExportWorkerClaim = {
   id: string;
@@ -28,15 +32,20 @@ type RecordingExportWorkerClaim = {
   maxAttempts: number;
   claimToken: string;
   leaseExpiresAt?: Date;
+  selectedInterval?: RecordingExportSelectedInterval;
   source: {
-    bucket: string;
+    bucket?: string;
     objectKey: string;
     contentType: string;
+    reference?: StoredRecordingObject;
+    capture?: { from: number; to: number };
+    sizeBytes?: number;
   };
   outputTarget: {
-    bucket: string;
+    bucket?: string;
     objectKey: string;
     contentType: string;
+    reference?: StoredRecordingObject;
   };
 };
 
@@ -67,12 +76,15 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
   private poller?: AdaptivePoller;
   private drainPromise?: Promise<number>;
   private stopping = true;
+  private readonly intervalExporter: RecordingIntervalExporter;
+  private readonly activeBoundWriters = new Set<AbortController>();
 
   constructor(
     private readonly jobs: RecordingExportJobsService,
     private readonly storage: StorageService,
     private readonly mediaOwner: RecordingsMediaOwnerService,
-  ) {}
+    @Optional() intervalExporter?: RecordingIntervalExporter,
+  ) { this.intervalExporter = intervalExporter ?? new RecordingIntervalExporter(storage); }
 
   onModuleInit() {
     if (!this.enabled) return;
@@ -91,11 +103,13 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     this.stopping = true;
     this.poller?.stop();
     this.poller = undefined;
+    for (const controller of this.activeBoundWriters) controller.abort();
     await this.drainPromise;
   }
 
   async processNext() {
-    if (!process.env.GCS_RECORDINGS_BUCKET?.trim() || !this.storage.isEnabled()) {
+    const storage = this.storage as StorageService & { isExportEnabled?: () => boolean };
+    if (!(storage.isExportEnabled?.() ?? (Boolean(process.env.GCS_RECORDINGS_BUCKET?.trim()) && storage.isEnabled()))) {
       return false;
     }
     const tenantId = await this.jobs.nextWorkerTenant();
@@ -143,23 +157,36 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     try {
       this.assertClaimBindings(job);
     } catch (error) {
-      await this.failClaim(job, error, false, 'invalid_object_binding');
+      if (this.dateValue(job.leaseExpiresAt) <= Date.now()) await this.writerDrained(job);
+      else await this.failClaim(job, error, false, 'invalid_object_binding');
       return;
     }
 
-    const lease = this.startLeaseMonitor(job);
-    let copied: { sizeBytes: number };
+    const controller = new AbortController();
+    const bound = Boolean(job.source.reference || job.outputTarget.reference || job.selectedInterval);
+    if (bound) this.activeBoundWriters.add(controller);
+    const lease = this.startLeaseMonitor(job, () => controller.abort());
+    let copied: { sizeBytes: number; checksumSha256?: string; actualFrameBounds?: { from: number; to: number }; durationMs?: number };
     try {
-      copied = await this.storage.copyPrivateObject({
-        sourceBucket: job.source.bucket,
-        sourceObjectKey: job.source.objectKey,
-        destinationBucket: job.outputTarget.bucket,
-        destinationObjectKey: job.outputTarget.objectKey,
-        contentType: job.outputTarget.contentType,
-      });
+      if (bound) {
+        if (!job.source.reference || !job.outputTarget.reference || !job.source.sizeBytes) throw new RecordingIntervalExportError('export_source_binding_unsupported');
+        const input = { source: { reference: job.source.reference, sizeBytes: job.source.sizeBytes, contentType: job.source.contentType },
+          output: { reference: job.outputTarget.reference, contentType: job.outputTarget.contentType }, signal: controller.signal };
+        if (job.selectedInterval) {
+          if (!job.source.capture) throw new RecordingIntervalExportError('export_capture_clock_unverified');
+          copied = await this.intervalExporter.export({ ...input, source: { ...input.source, capture: job.source.capture }, selectedInterval: job.selectedInterval });
+        } else copied = await this.intervalExporter.copy(input);
+      } else {
+        copied = await this.storage.copyPrivateObject({
+          sourceBucket: job.source.bucket!, sourceObjectKey: job.source.objectKey,
+          destinationBucket: job.outputTarget.bucket!, destinationObjectKey: job.outputTarget.objectKey,
+          contentType: job.outputTarget.contentType,
+        });
+      }
     } catch (error) {
       const leaseState = await lease.stop();
-      if (!leaseState.lost) {
+      if (leaseState.lost) await this.writerDrained(job);
+      else {
         await this.failClaim(
           job,
           error,
@@ -168,11 +195,14 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
         );
       }
       return;
+    } finally {
+      this.activeBoundWriters.delete(controller);
     }
 
     const leaseState = await lease.stop();
     if (leaseState.lost) {
       this.logSafe('lease_lost_after_copy', job.id);
+      await this.writerDrained(job);
       return;
     }
     try {
@@ -182,20 +212,27 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
         jobId: job.id,
         claimToken: job.claimToken,
         sizeBytes: copied.sizeBytes,
+        ...(copied.checksumSha256 ? { checksumSha256: copied.checksumSha256 } : {}),
+        ...(copied.actualFrameBounds ? { actualFrameBounds: copied.actualFrameBounds, durationMs: copied.durationMs } : {}),
       });
     } catch (error) {
       // Completion may have committed before its response was lost. Leave the
       // leased job and idempotent output for durable lease recovery.
       this.logSafe('completion_unconfirmed', job.id, error);
+      if (this.isLeaseLoss(error)) await this.writerDrained(job);
     }
   }
 
-  private startLeaseMonitor(job: RecordingExportWorkerClaim): LeaseMonitor {
+  private startLeaseMonitor(job: RecordingExportWorkerClaim, onLost: () => void): LeaseMonitor {
     let leaseLost = false;
     let knownLeaseExpiresAt = this.dateValue(job.leaseExpiresAt);
     let renewalInFlight: Promise<void> | undefined;
     const intervalMs = this.renewIntervalMs(knownLeaseExpiresAt);
     const renew = () => {
+      if (!leaseLost && Date.now() >= knownLeaseExpiresAt) {
+        leaseLost = true; onLost(); clearInterval(timer);
+        this.logSafe('lease_expired', job.id);
+      }
       if (leaseLost || renewalInFlight) return;
       const renewal = this.jobs
         .renew({
@@ -210,6 +247,7 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
         .catch((error) => {
           if (this.isLeaseLoss(error) || Date.now() >= knownLeaseExpiresAt) {
             leaseLost = true;
+            onLost();
             clearInterval(timer);
             this.logSafe('lease_lost', job.id);
             return;
@@ -237,6 +275,24 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     const jobId = this.requireSegment(job.id);
     const approvedOutputBucket = process.env.GCS_RECORDINGS_BUCKET?.trim();
     const expectedOutputPrefix = `tenants/${tenantId}/recordings/exports/${jobId}/`;
+    if (job.source.reference || job.outputTarget.reference || job.selectedInterval) {
+      const source = job.source.reference, output = job.outputTarget.reference;
+      try {
+        if (!source || !output || source.tenantId !== tenantId || source.cameraId !== job.cameraId ||
+          output.tenantId !== tenantId || output.cameraId !== job.cameraId || source.objectKey !== job.source.objectKey || output.objectKey !== job.outputTarget.objectKey ||
+          (source.owner ?? 'recordings') !== 'recordings' || (output.owner ?? 'recordings') !== 'recordings' || source.purpose !== undefined ||
+          output.purpose !== 'recording-export' || output.exportJobId !== jobId ||
+          !output.objectKey.startsWith(expectedOutputPrefix) || !this.isCleanObjectKey(source.objectKey) || !this.isCleanObjectKey(output.objectKey) ||
+          output.objectKey === source.objectKey || output.version || job.source.contentType !== 'video/mp4' || job.outputTarget.contentType !== 'video/mp4' ||
+          this.dateValue(job.leaseExpiresAt) <= Date.now()) throw new Error();
+        assertRecordingObjectScope(source); assertRecordingObjectScope(output);
+        if (source.bucketName) this.mediaOwner.assertReadAllowed(source.bucketName);
+        // The writer resolves bound output locations from trusted configuration;
+        // legacy output keeps the pre-existing configured GCS bucket fence.
+        if (!output.bindingId && (output.bucketName !== approvedOutputBucket || output.bucketName !== job.outputTarget.bucket)) throw new Error();
+        return;
+      } catch { throw new ExportBindingError('recording export stored object binding is invalid'); }
+    }
     const sourceIsTenantScoped =
       job.source.objectKey.startsWith(`tenants/${tenantId}/recordings/`) ||
       job.source.objectKey.startsWith(`${tenantId}/recordings/`);
@@ -258,10 +314,16 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
       throw new ExportBindingError('recording export object binding is invalid');
     }
     try {
-      this.mediaOwner.assertReadAllowed(job.source.bucket);
+      this.mediaOwner.assertReadAllowed(job.source.bucket!);
     } catch {
       throw new ExportBindingError('recording export source bucket is not approved');
     }
+  }
+
+  private async writerDrained(job: RecordingExportWorkerClaim) {
+    // Only after the actual read/encode/upload has settled. Lease expiry alone
+    // cannot authorize purge of an output which a writer may still recreate.
+    await this.failClaim(job, new RecordingIntervalExportError('writer_drained'), false, 'writer_drained');
   }
 
   private async failClaim(
@@ -278,7 +340,7 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
         claimToken: job.claimToken,
         retryable,
         code,
-        message: error instanceof Error ? error.message : 'recording export copy failed',
+        message: 'Recording export operation did not complete',
       });
     } catch (failureError) {
       if (!this.isLeaseLoss(failureError)) {
@@ -288,7 +350,7 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private isTransientCopyFailure(error: unknown) {
-    const code = this.rawErrorCode(error).toUpperCase();
+    const code = this.rawErrorCode(error).replace(/^export_io_/, '').toUpperCase();
     return new Set([
       '408',
       '429',
@@ -300,6 +362,7 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
       'ETIMEDOUT',
       'EAI_AGAIN',
       'ENOTFOUND',
+      'EXPORT_ABORTED',
     ]).has(code);
   }
 
@@ -307,7 +370,7 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     const raw = this.rawErrorCode(error)
       .replace(/[^A-Za-z0-9_.-]+/g, '_')
       .slice(0, 48);
-    return raw ? `storage_${raw}` : 'storage_copy_failed';
+    return raw ? (error instanceof RecordingIntervalExportError ? raw : `storage_${raw}`) : 'storage_copy_failed';
   }
 
   private isLeaseLoss(error: unknown) {
@@ -333,7 +396,7 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     return normalized;
   }
 
-  private isBucketName(value: string) {
+  private isBucketName(value: string | undefined) {
     return Boolean(
       value && value.length <= 222 && !value.includes('://') && !/[/?#\\]/.test(value),
     );
