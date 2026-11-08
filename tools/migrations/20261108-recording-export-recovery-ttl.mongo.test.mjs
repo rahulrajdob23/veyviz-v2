@@ -13,7 +13,8 @@ async function withFixture(run) {
   const require = createRequire(new URL('../../services/recordings/package.json', import.meta.url));
   const { MongoClient } = require('mongoose').mongo;
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000, connectTimeoutMS: 5000 });
-  const name = `recordings_r3_migration_${process.env.BUILD_ID.replaceAll('-', '')}_${randomUUID().replaceAll('-', '')}`;
+  const name = `r3_mig_${process.env.BUILD_ID.replaceAll('-', '').slice(0, 8)}_${randomUUID().replaceAll('-', '')}`;
+  assert(Buffer.byteLength(name) <= 63, 'Mongo fixture database name limit');
   const db = client.db(name);
   try {
     await client.connect();

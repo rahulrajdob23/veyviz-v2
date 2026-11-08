@@ -320,11 +320,12 @@ export class MediaService {
       }
       try { this.validateRecordingOwnerRange(status, Number(length), upstream.headers, input.headOnly ? undefined : input.rangeHeader); }
       catch (error) { upstream.destroy(); throw error; }
-      const headers: Record<string, string> = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
+      const headers: Record<string, string> = {};
       for (const name of ['content-length', 'content-range', 'accept-ranges', 'etag']) {
         const value = upstream.headers[name]; if (typeof value === 'string') headers[name] = value;
       }
-      return { stream: upstream, statusCode: status as 200 | 206, contentType: 'video/mp4', headers,
+      return { stream: upstream, statusCode: status as 200 | 206, contentType: 'video/mp4',
+        headers: { ...headers, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' },
         contentLength: Number(length), contentDisposition: 'inline', headOnly: input.headOnly ?? false };
     }
     return this.streamResolvedMedia(metadata, {
