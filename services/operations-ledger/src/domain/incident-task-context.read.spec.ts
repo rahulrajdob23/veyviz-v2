@@ -85,8 +85,8 @@ describe('readCommittedIncidentTask', () => {
     old.ledgerFactDelivery.body.taskTransition.commandId = 'old-command';
     old.envelope.taskCycleId = 'old'; old.ledgerFactDelivery.body.taskTransition.taskCycleId = 'old';
     delete f.event.registryId; f.event.cameraId = 'registry';
-    delete f.envelope.registryId; f.envelope.cameraId = 'registry';
-    delete f.body.registryId; f.body.cameraId = 'registry';
+    Reflect.deleteProperty(f.envelope, 'registryId'); f.envelope.cameraId = 'registry';
+    Reflect.deleteProperty(f.body, 'registryId'); f.body.cameraId = 'registry';
     delete old.envelope.registryId; old.envelope.cameraId = 'registry';
     delete old.ledgerFactDelivery.body.registryId; old.ledgerFactDelivery.body.cameraId = 'registry';
     f.setRows([old, f.row]); await expect(f.read()).resolves.toBe('event');
