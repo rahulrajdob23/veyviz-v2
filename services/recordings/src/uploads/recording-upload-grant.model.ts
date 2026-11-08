@@ -22,7 +22,7 @@ export class RecordingUploadGrantEntity {
   @Prop() captureFingerprint?: string;
   @Prop() objectVersion?: string;
   @Prop() consumedAt?: Date;
-  @Prop({ type: Object }) nativeSession?: { state: 'initializing' | 'issued' | 'settled' | 'aborted';
+  @Prop({ type: Object }) nativeSession?: { state: 'initializing' | 'issued' | 'finalizing' | 'completion_unknown' | 'aborting' | 'abort_unknown' | 'settled' | 'aborted';
     protocol: RecordingNativeUploadSession['protocol']; bindingHash: string; descriptor?: RecordingNativeUploadSession };
   @Prop({ type: Object }) nativeCompletion?: RecordingNativeUploadCompletion;
   @Prop() nativeWriteSettledAt?: Date;

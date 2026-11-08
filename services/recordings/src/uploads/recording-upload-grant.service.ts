@@ -96,7 +96,7 @@ export class RecordingUploadGrantService {
     await this.writes.reserveUpload(tenantId, siteId, expiresAt);
     await this.writes.withActiveWrite(tenantId, siteId, async session => {
       const pending = await this.grants.countDocuments({ tenantId, status: { $in: ['reserved', 'cleanup_pending'] }, $or: [
-        { expiresAt: { $gt: new Date() } }, { 'nativeSession.state': { $in: ['initializing', 'issued'] } },
+        { expiresAt: { $gt: new Date() } }, { 'nativeSession.state': { $in: ['initializing', 'issued', 'finalizing', 'completion_unknown', 'aborting', 'abort_unknown'] } },
       ] }).session(session).exec();
       if (pending >= 32) throw new ServiceUnavailableException('recording upload admission limit reached');
       await this.grants.create([grant], { session });
@@ -130,11 +130,30 @@ export class RecordingUploadGrantService {
     if (grant.status !== 'consumed' && grant.expiresAt.getTime() <= Date.now()) throw new ConflictException('recording upload grant expired');
     const reference = { ...grant.object, ...(grant.objectVersion ? { version: grant.objectVersion } : {}) };
     const native = grant.nativeSession;
-    if (native && (native.state === 'initializing' || native.state === 'aborted' || native.bindingHash !== recordingNativeGrantBindingHash(grant))) throw new ConflictException('recording native upload unavailable');
+    if (native && (['initializing', 'aborting', 'abort_unknown', 'aborted'].includes(native.state) || native.bindingHash !== recordingNativeGrantBindingHash(grant))) throw new ConflictException('recording native upload unavailable');
     const descriptor = native ? RecordingNativeUploadSessionSchema.parse(native.descriptor) : undefined;
     if (descriptor && (descriptor.bindingHash !== native!.bindingHash || descriptor.protocol !== native!.protocol)) throw new ConflictException('recording native upload binding changed');
-    const actual = descriptor ? RecordingNativeUploadCompletionSchema.parse(await this.storage.completeNativeUploadSession(reference, descriptor, this.nativeInput(grant)))
-      : await this.storage.inspectStoredObjectUpload(reference);
+    let finalizer = false;
+    if (descriptor && native!.state === 'issued') {
+      const nativeGrant = grant;
+      finalizer = await this.writes.withActiveWrite(tenantId, nativeGrant.siteId, async session => {
+        const claimed = await this.grants.updateOne({ tenantId, id: nativeGrant.id, status: 'reserved', 'nativeSession.state': 'issued',
+          'nativeSession.descriptor.sessionHash': descriptor.sessionHash }, { $set: { 'nativeSession.state': 'finalizing' } }, { session }).exec();
+        return claimed.modifiedCount === 1;
+      });
+    }
+    let actual: Awaited<ReturnType<StorageService['inspectStoredObjectUpload']>>;
+    try {
+      actual = descriptor ? RecordingNativeUploadCompletionSchema.parse(await (finalizer
+        ? this.storage.completeNativeUploadSession(reference, descriptor, this.nativeInput(grant))
+        : this.storage.reconcileNativeUploadSession(reference, descriptor, this.nativeInput(grant)))) : await this.storage.inspectStoredObjectUpload(reference);
+    } catch (error) {
+      if (finalizer) {
+        try { await this.grants.updateOne({ tenantId, id: grant.id, 'nativeSession.state': 'finalizing',
+          'nativeSession.descriptor.sessionHash': descriptor!.sessionHash }, { $set: { 'nativeSession.state': 'completion_unknown' } }).exec(); } catch { /* The retained finalizing fence also forbids another mutation. */ }
+      }
+      throw error;
+    }
     const createdAt = Date.parse(actual.timeCreated);
     if (!Number.isSafeInteger(actual.sizeBytes) || actual.sizeBytes <= 0 || actual.sizeBytes > 536870912 ||
       (grant.sizeBytes !== undefined && actual.sizeBytes !== grant.sizeBytes) || (media.sizeBytes !== undefined && media.sizeBytes !== actual.sizeBytes) || actual.contentType !== grant.contentType ||
@@ -150,12 +169,12 @@ export class RecordingUploadGrantService {
       } else {
         const settledAt = new Date(Date.now()), nativeGrant = grant;
         await this.writes.withActiveWrite(nativeGrant.tenantId, nativeGrant.siteId, async session => {
-          const saved = await this.grants.updateOne({ tenantId, id: nativeGrant.id, status: 'reserved', 'nativeSession.state': 'issued',
+          const saved = await this.grants.updateOne({ tenantId, id: nativeGrant.id, status: 'reserved', 'nativeSession.state': { $in: ['finalizing', 'completion_unknown'] },
             'nativeSession.bindingHash': descriptor.bindingHash, 'nativeSession.descriptor.sessionHash': descriptor.sessionHash },
           { $set: { 'nativeSession.state': 'settled', nativeCompletion: completion, nativeWriteSettledAt: settledAt, objectVersion: completion.version } }, { session }).exec();
           if (saved.modifiedCount !== 1) {
             const current = await this.grants.findOne({ tenantId, id: nativeGrant.id }).session(session).lean().exec();
-            if (!current || !hasSettledRecordingNativeWrite(current) || !isDeepStrictEqual(current.nativeCompletion, completion))
+            if (!current || current.status === 'cleanup_pending' || !hasSettledRecordingNativeWrite(current) || !isDeepStrictEqual(current.nativeCompletion, completion))
               throw new ConflictException('recording native upload completion changed');
           }
         });
@@ -199,29 +218,35 @@ export class RecordingUploadGrantService {
     if (native.bindingHash !== recordingNativeGrantBindingHash(grant) || descriptor.data.bindingHash !== native.bindingHash || descriptor.data.protocol !== native.protocol)
       throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_BINDING_CHANGED');
     let completion: ReturnType<typeof RecordingNativeUploadCompletionSchema.parse> | undefined;
-    if (native.state !== 'aborted') {
+    if (native.state === 'issued') {
       await this.authorizer.assertPurgeAllowed(grant.tenantId, purgeId);
-      try { completion = RecordingNativeUploadCompletionSchema.parse(await this.storage.completeNativeUploadSession(grant.object, descriptor.data, this.nativeInput(grant))); }
-      catch (error) {
-        if (!(error instanceof RecordingStorageError) || error.code !== 'STORAGE_OBJECT_MISSING') throw error;
+      const claimed = await this.grants.updateOne({ tenantId: grant.tenantId, id: grant.id, status: 'cleanup_pending', 'nativeSession.state': 'issued',
+        'nativeSession.descriptor.sessionHash': descriptor.data.sessionHash }, { $set: { 'nativeSession.state': 'aborting' } }).exec();
+      if (claimed.modifiedCount !== 1) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN');
+      try {
         await this.authorizer.assertPurgeAllowed(grant.tenantId, purgeId);
-        let abort: ReturnType<typeof RecordingNativeUploadAbortSchema.parse>;
-        try { abort = RecordingNativeUploadAbortSchema.parse(await this.storage.abortNativeUploadSession(grant.object, descriptor.data, this.nativeInput(grant))); }
-        catch (abortError) {
-          if (abortError instanceof RecordingStorageError && abortError.code === 'STORAGE_CAPABILITY_UNSUPPORTED') throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN');
-          throw abortError;
-        }
+        const abort = RecordingNativeUploadAbortSchema.parse(await this.storage.abortNativeUploadSession(grant.object, descriptor.data, this.nativeInput(grant)));
         if (abort.protocol !== descriptor.data.protocol || abort.bindingHash !== native.bindingHash || abort.sessionHash !== descriptor.data.sessionHash)
           throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_BINDING_CHANGED');
         if (abort.outcome === 'completed') completion = abort.completion;
         else {
           await this.authorizer.assertPurgeAllowed(grant.tenantId, purgeId);
-          const saved = await this.grants.updateOne({ tenantId: grant.tenantId, id: grant.id, status: 'cleanup_pending',
+          const saved = await this.grants.updateOne({ tenantId: grant.tenantId, id: grant.id, status: 'cleanup_pending', 'nativeSession.state': 'aborting',
             'nativeSession.descriptor.sessionHash': descriptor.data.sessionHash }, { $set: { 'nativeSession.state': 'aborted', nativeAbort: abort } }).exec();
           if (saved.modifiedCount !== 1) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_BINDING_CHANGED');
           grant = { ...grant, nativeSession: { ...native, state: 'aborted' }, nativeAbort: abort };
         }
+      } catch (error) {
+        try { await this.grants.updateOne({ tenantId: grant.tenantId, id: grant.id, 'nativeSession.state': 'aborting',
+          'nativeSession.descriptor.sessionHash': descriptor.data.sessionHash }, { $set: { 'nativeSession.state': 'abort_unknown' } }).exec(); } catch { /* The aborting fence remains durable. */ }
+        if (error instanceof RecordingStorageError && error.code === 'STORAGE_CAPABILITY_UNSUPPORTED') throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN');
+        throw error;
       }
+    } else if (native.state !== 'aborted') {
+      // An accepted completion may still be executing. Never race it with another
+      // Complete/Abort request, even after its caller or operation lease expires.
+      try { completion = RecordingNativeUploadCompletionSchema.parse(await this.storage.reconcileNativeUploadSession(grant.object, descriptor.data, this.nativeInput(grant))); }
+      catch (error) { if (error instanceof RecordingStorageError && error.code === 'STORAGE_OBJECT_MISSING') throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN'); throw error; }
     }
     if (completion) {
       const settled: RecordingUploadGrantEntity = { ...grant, nativeSession: { ...native, state: 'settled' }, nativeCompletion: completion,
@@ -229,6 +254,7 @@ export class RecordingUploadGrantService {
       if (!hasSettledRecordingNativeWrite(settled, Date.now(), true)) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_BINDING_CHANGED');
       await this.authorizer.assertPurgeAllowed(grant.tenantId, purgeId);
       const saved = await this.grants.updateOne({ tenantId: grant.tenantId, id: grant.id, status: 'cleanup_pending',
+        'nativeSession.state': { $in: ['finalizing', 'completion_unknown', 'aborting', 'abort_unknown', 'settled'] },
         'nativeSession.descriptor.sessionHash': descriptor.data.sessionHash }, { $set: { 'nativeSession.state': 'settled', nativeCompletion: completion,
           nativeWriteSettledAt: settled.nativeWriteSettledAt, objectVersion: completion.version } }).exec();
       if (saved.modifiedCount !== 1) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_BINDING_CHANGED');
