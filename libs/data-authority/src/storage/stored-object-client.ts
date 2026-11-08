@@ -21,10 +21,10 @@ export class StoredObjectClient {
     let adapter = this.adapters.get(id);
     if (!adapter) {
       if (binding.provider === 's3' || binding.provider === 'b2') adapter = new S3RecordingObjectStorage(binding);
-      else {
+      else if (binding.provider === 'nas' || binding.provider === 'ssd') {
         if (!this.allowFilesystem) throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
         adapter = new FilesystemRecordingObjectStorage(binding.rootPath, binding.volumeId);
-      }
+      } else throw new RecordingStorageError('STORAGE_BINDING_INVALID');
       this.adapters.set(id, adapter);
     }
     return { adapter, object };

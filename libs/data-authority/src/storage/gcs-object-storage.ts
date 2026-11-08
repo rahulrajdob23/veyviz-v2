@@ -12,12 +12,21 @@ export class GcsRecordingObjectStorage implements RecordingObjectStorage {
   readonly capabilities = { read: true as const, immutableVersions: true, manualDelete: true, verifiedUpload: true, retentionHolds: true };
   constructor(private readonly client: () => Storage | null, private readonly nativeClientFactory?: (options: StorageOptions) => Storage) {}
 
-  private nativeStorage(signal: AbortSignal) {
+  private async nativeStorage(signal: AbortSignal) {
     const base = this.client();
     if (!base) throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
-      const sdk = require('@google-cloud/storage') as typeof import('@google-cloud/storage');
-      const options: StorageOptions = { projectId: base.projectId, authClient: base.authClient, apiEndpoint: base.apiEndpoint, timeout: 5000, interceptors_: [{ request: options => ({ ...options, timeout: 5000, signal }) }], retryOptions: { autoRetry: false, maxRetries: 0, totalTimeout: 5, idempotencyStrategy: sdk.IdempotencyStrategy.RetryNever } };
-      return this.nativeClientFactory ? this.nativeClientFactory(options) : new sdk.Storage(options);
+    // Reuse the original GoogleAuth's concrete client, including explicit keys
+    // and impersonation. Its wrapper's wider generic is not a StorageOptions type.
+    const authClient = await base.authClient.getClient();
+    if (signal.aborted) throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
+    const sdk = require('@google-cloud/storage') as typeof import('@google-cloud/storage');
+    const options: StorageOptions = { projectId: base.projectId, authClient, apiEndpoint: base.apiEndpoint, timeout: 5000,
+      interceptors_: [{ request: request => {
+        const uri = 'uri' in request ? request.uri : request.url;
+        if (typeof uri !== 'string' || !uri) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+        return { ...request, uri, timeout: 5000, signal };
+      } }], retryOptions: { autoRetry: false, maxRetries: 0, totalTimeout: 5, idempotencyStrategy: sdk.IdempotencyStrategy.RetryNever } };
+    return this.nativeClientFactory ? this.nativeClientFactory(options) : new sdk.Storage(options);
   }
 
   private file(object: StorageObject, generation?: string) {
@@ -115,7 +124,7 @@ export class GcsRecordingObjectStorage implements RecordingObjectStorage {
     const session: NativeUploadSession = { version: 1, protocol: 'gcs-resumable-v1', bindingHash: input.bindingHash, targetHash: nativeUploadTargetHash('gcs', object), nonce: randomUUID(), sessionHash: '' };
     const signal = nativeUploadDeadline(input);
     try {
-      const [url] = await withinNativeUploadDeadline(signal, () => this.nativeStorage(signal).bucket(object.bucketName!).file(object.objectKey).createResumableUpload({ preconditionOpts: { ifGenerationMatch: 0 }, metadata: { contentType: input.expectedContentType, contentLength: input.expectedSizeBytes, md5Hash: input.md5Base64, cacheControl: 'private, no-store', metadata: nativeUploadMetadata(session) } }));
+      const [url] = await withinNativeUploadDeadline(signal, async () => (await this.nativeStorage(signal)).bucket(object.bucketName!).file(object.objectKey).createResumableUpload({ preconditionOpts: { ifGenerationMatch: 0 }, metadata: { contentType: input.expectedContentType, contentLength: input.expectedSizeBytes, md5Hash: input.md5Base64, cacheControl: 'private, no-store', metadata: nativeUploadMetadata(session) } }));
       const uri = new URL(url);
       if (url.length > 8192 || uri.protocol !== 'https:' || uri.hostname !== 'storage.googleapis.com' || uri.port || uri.username || uri.password || uri.hash || !uri.searchParams.get('upload_id')) throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
       session.sessionHash = nativeUploadSessionHash(session.protocol, url);
@@ -129,7 +138,7 @@ export class GcsRecordingObjectStorage implements RecordingObjectStorage {
     let metadata: FileMetadata;
     const signal = nativeUploadDeadline(input);
     if (object.version && !/^[1-9][0-9]*$/.test(object.version)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
-    try { [metadata] = await withinNativeUploadDeadline(signal, () => this.nativeStorage(signal).bucket(object.bucketName!).file(object.objectKey, object.version ? { generation: object.version } : undefined).getMetadata()); }
+    try { [metadata] = await withinNativeUploadDeadline(signal, async () => (await this.nativeStorage(signal)).bucket(object.bucketName!).file(object.objectKey, object.version ? { generation: object.version } : undefined).getMetadata()); }
     catch (error) { if (String((error as { code?: unknown })?.code) === '404') throw new RecordingStorageError('STORAGE_OBJECT_MISSING'); throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE'); }
     assertNativeUploadMetadata(metadata.metadata, session);
     const version = String(metadata.generation ?? ''), sizeBytes = Number(metadata.size);

@@ -22,7 +22,9 @@ it('creates exactly one no-retry GCS session and retains only its hash and serve
   const createResumableUpload = jest.fn().mockResolvedValue([uri]);
   let metadata: Record<string, unknown> = {};
   const getMetadata = jest.fn().mockImplementation(async () => [metadata]);
-  const client = { projectId: 'fixture-project', authClient: {}, apiEndpoint: 'https://storage.googleapis.com', bucket: () => ({ file: () => ({ createResumableUpload, getMetadata }) }) } as unknown as Storage;
+  const credential = { syntheticCredentialIdentity: 'original-owner-key' };
+  const getClient = jest.fn().mockResolvedValue(credential);
+  const client = { projectId: 'fixture-project', authClient: { getClient }, apiEndpoint: 'https://storage.googleapis.com', bucket: () => ({ file: () => ({ createResumableUpload, getMetadata }) }) } as unknown as Storage;
   const factory = jest.fn((_options: StorageOptions) => client);
   const store = new GcsRecordingObjectStorage(() => client, factory), expected = input();
   const started = await store.createNativeUploadSession(object, expected);
@@ -31,6 +33,14 @@ it('creates exactly one no-retry GCS session and retains only its hash and serve
   expect(JSON.stringify(started.session)).not.toContain(uri);
   expect(started.session.sessionHash).toBe(nativeUploadSessionHash('gcs-resumable-v1', uri));
   expect(factory.mock.calls[0][0].retryOptions).toMatchObject({ autoRetry: false, maxRetries: 0 });
+  expect(factory.mock.calls[0][0]).toMatchObject({ projectId: 'fixture-project', apiEndpoint: 'https://storage.googleapis.com', timeout: 5000 });
+  expect(factory.mock.calls[0][0].authClient).toBe(credential);
+  expect(getClient).toHaveBeenCalledTimes(1);
+  const interceptor = factory.mock.calls[0][0].interceptors_![0];
+  const normalizedUrl = interceptor.request({ url: 'https://storage.googleapis.com/synthetic-url' });
+  const normalizedUri = interceptor.request({ uri: 'https://storage.googleapis.com/synthetic-uri' });
+  expect(normalizedUrl).toMatchObject({ uri: 'https://storage.googleapis.com/synthetic-url', timeout: 5000, signal: expect.any(AbortSignal) });
+  expect(normalizedUri).toMatchObject({ uri: 'https://storage.googleapis.com/synthetic-uri', timeout: 5000, signal: expect.any(AbortSignal) });
   expect(createResumableUpload).toHaveBeenCalledTimes(1);
   expect(createResumableUpload.mock.calls[0][0]).toMatchObject({ preconditionOpts: { ifGenerationMatch: 0 }, metadata: { contentLength: 42, md5Hash: expected.md5Base64, metadata: nativeUploadMetadata(started.session) } });
   metadata = { generation: '17', size: '42', contentType: expected.expectedContentType, md5Hash: expected.md5Base64, timeCreated: '2026-11-08T00:00:00Z', metadata: nativeUploadMetadata(started.session) };
@@ -41,12 +51,30 @@ it('creates exactly one no-retry GCS session and retains only its hash and serve
 
 it('never infers GCS cancellation or settlement from expiry/404 without its bearer URI', async () => {
   const getMetadata = jest.fn().mockRejectedValue({ code: 404 });
-  const client = { bucket: () => ({ file: () => ({ getMetadata }) }) } as unknown as Storage;
+  const client = { authClient: { getClient: jest.fn().mockResolvedValue({}) }, bucket: () => ({ file: () => ({ getMetadata }) }) } as unknown as Storage;
   const store = new GcsRecordingObjectStorage(() => client, () => client);
   const session: NativeUploadSession = { ...s3session(), protocol: 'gcs-resumable-v1', targetHash: nativeUploadTargetHash('gcs', object), uploadId: undefined };
   const expired = { ...input(), expiresAt: Date.now() - 1000 };
   await expect(store.completeNativeUploadSession(object, session, expired)).rejects.toMatchObject({ code: 'STORAGE_OBJECT_MISSING' });
   await expect(store.abortNativeUploadSession(object, session, expired)).rejects.toMatchObject({ code: 'STORAGE_CAPABILITY_UNSUPPORTED' });
+});
+
+it('never starts native GCS I/O after the aggregate deadline aborts a pending credential resolution', async () => {
+  let resolveCredential!: (value: object) => void;
+  const credential = new Promise<object>(resolve => { resolveCredential = resolve; });
+  const getClient = jest.fn().mockReturnValue(credential);
+  const client = { authClient: { getClient } } as unknown as Storage;
+  const factory = jest.fn((_options: StorageOptions) => client);
+  const store = new GcsRecordingObjectStorage(() => client, factory);
+  const controller = new AbortController();
+  const pending = store.createNativeUploadSession(object, { ...input(), signal: controller.signal });
+  await Promise.resolve();
+  expect(getClient).toHaveBeenCalledTimes(1);
+  controller.abort();
+  await expect(pending).rejects.toMatchObject({ code: 'STORAGE_SOURCE_UNAVAILABLE' });
+  resolveCredential({ originalOwnerCredential: true });
+  await Promise.resolve(); await Promise.resolve();
+  expect(factory).not.toHaveBeenCalled();
 });
 
 it('issues only part one of a private no-retry AWS multipart session with bounded signed headers', async () => {

@@ -97,7 +97,7 @@ export function parseRecordingStorageBindings(raw?: string): RecordingStorageBin
     const allowed = new Set(['id', 'revision', 'tenantId', 'cameraIds', 'owner', 'provider', 'bucketName', 'rootPath', 'volumeId', 'region', 'endpoint', 'forcePathStyle', 'accessKeyIdEnv', 'secretAccessKeyEnv', 'sessionTokenEnv']);
     if (Object.keys(value).some(key => !allowed.has(key)) || !segment(value.id) || !segment(value.revision) || !segment(value.tenantId)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
     if (value.owner !== undefined && !['recordings', 'alerts', 'forensics'].includes(value.owner)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
-    if (value.cameraIds !== undefined && (!Array.isArray(value.cameraIds) || !value.cameraIds.length || value.cameraIds.some(camera => !segment(camera)) || new Set(value.cameraIds).size !== value.cameraIds.length)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    if (value.cameraIds !== undefined && (!Array.isArray(value.cameraIds) || !value.cameraIds.length || value.cameraIds.some((camera: unknown) => !segment(camera)) || new Set(value.cameraIds).size !== value.cameraIds.length)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
     const identity = `${value.id}\0${value.revision}`;
     if (seen.has(identity)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
     seen.add(identity);
