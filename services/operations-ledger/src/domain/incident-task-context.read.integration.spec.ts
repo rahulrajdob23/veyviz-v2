@@ -5,6 +5,8 @@ import { OperationsLedgerEventEntity, OperationsLedgerEventSchema } from '../mod
 import { OperationsLedgerOutboxEventEntity, OperationsLedgerOutboxEventSchema } from '../models/operations-ledger-outbox-event.model';
 import { OperationsLedgerSettingsEntity, OperationsLedgerSettingsSchema } from '../models/operations-ledger-settings.model';
 import { OperationsAlertTriageTenantFenceEntity, OperationsAlertTriageTenantFenceSchema } from '../models/operations-alert-triage-tenant-fence.model';
+import { IncidentTaskCommittedTransitionSchema } from '@veyviz/contracts/dist/incident-task-context-v1';
+import { computeOperationsEvidenceHealth } from './operations-ledger-evidence';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 const databaseName = `veyviz_i5_reader_${randomUUID().replace(/-/g, '')}`;
@@ -55,9 +57,28 @@ const latch = () => { let release!: () => void; const promise = new Promise<void
     await settings.create({ tenantId: 'tenant', enabled: true, enabledSiteIds: [], updatedBy: 'fixture' });
     await events.create({ tenantId: 'tenant', id: 'event', siteId: 'site', areaId: 'area', ruleId: 'operations-rule', rulePackId: 'pack',
       title: 'title', plainLanguageIssue: 'issue', limitation: 'limit', status: 'open', occurredAt: new Date(), cameraId: 'camera', registryId: 'registry',
-      evidenceHealth: {}, financialBasisStatus: 'unknown', sourceEventIds: ['source'], version: 3,
+      idempotencyKey: 'fixture-event', evidenceHealth: computeOperationsEvidenceHealth({
+        cameraOnline: false, streamStable: false, clipAvailable: false, snapshotAvailable: false,
+        calibrationMatched: false, aiWorkerCurrent: false, frameDark: false, frameBlurred: false,
+        lensBlocked: false, cameraMovedAfterCalibration: false, warningPeriod: false, timestampDrift: false,
+      }), financialBasisStatus: 'unknown', sourceEventIds: ['source'], version: 3,
       task: { state: 'assigned', workflowId: 'saved', policyRevision: 'revision', cycleId: 'cycle' } });
-    await outbox.create(row());
+    const proof = row();
+    await outbox.create({ ...proof, ledgerFactDelivery: undefined });
+    // The dispatcher reserves Mixed delivery with $set; document save minimizes empty evidenceRefs.
+    const reserved = await outbox.updateOne({ tenantId: 'tenant', id: 'fact', ledgerFactDelivery: { $exists: false } },
+      { $set: { ledgerFactDelivery: { state: 'reserved', body: proof.ledgerFactDelivery.body } } });
+    expect(reserved.matchedCount).toBe(1); expect(reserved.modifiedCount).toBe(1);
+    const accepted = await outbox.updateOne({ tenantId: 'tenant', id: 'fact', 'ledgerFactDelivery.state': 'reserved' },
+      { $set: { 'ledgerFactDelivery.state': 'accepted' } });
+    expect(accepted.matchedCount).toBe(1); expect(accepted.modifiedCount).toBe(1);
+    const persisted = await outbox.findOne({ tenantId: 'tenant', id: 'fact' }).lean();
+    expect(persisted?.ledgerFactDelivery?.state).toBe('accepted');
+    const body = persisted?.ledgerFactDelivery?.body;
+    expect(Object.prototype.hasOwnProperty.call(body, 'evidenceRefs')).toBe(true);
+    expect(body?.evidenceRefs).toEqual({});
+    expect(IncidentTaskCommittedTransitionSchema.parse(body)).toEqual(body);
+    expect(body).toEqual(proof.ledgerFactDelivery.body);
   });
   afterEach(() => { hold?.release.release(); hold = undefined; });
   afterAll(async () => {
@@ -82,7 +103,12 @@ const latch = () => { let release!: () => void; const promise = new Promise<void
   });
   it('returns unavailable and rolls back the fence for two matching current events', async () => {
     const first: any = await events.findOne({ id: 'event' }).lean(); delete first._id; first.id = 'other';
-    await events.create(first); await expect(read()).resolves.toBeNull();
+    first.idempotencyKey = 'fixture-other-event';
+    await events.create(first);
+    expect(await events.countDocuments({ tenantId: 'tenant', sourceEventIds: 'source', $or: [
+      { registryId: 'registry' }, { registryId: { $exists: false }, cameraId: 'registry' },
+    ] })).toBe(2);
+    await expect(read()).resolves.toBeNull();
     expect((await fences.findById('tenant').lean())?.version).toBe(1);
   });
   it('rejects a conflicting pending tuple and rolls back the fence', async () => {
