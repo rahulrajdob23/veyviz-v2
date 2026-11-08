@@ -381,7 +381,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       topology=new ResponsePolicyTopologyScope(routes);topology.bindLedgerSources((ledgerRuntime as any).ledgerPolicyCapability());if(healthApprovals)topology.bindExternalSources(healthApprovals);
       Reflect.set(topology,'client',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
   }
-  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'|'predicate'|'predicate_unknown'|'visit',countFirstHold=false,twoSourceResolution=false,v2Fixture=false,v2Held=false){
+  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'|'predicate'|'predicate_unknown'|'visit',countFirstHold=false,twoSourceResolution=false,v2Fixture=false,v2Held=false,v2Only=false){
     if(scenario&&scenario!=='ledger'&&scenario!=='resolution'&&scenario!=='predicate'&&scenario!=='predicate_unknown'){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
     if(scenario==='visit'&&visitVariant==='unrelated_native'){await native.addRegistry('resource-c');allowed=[registryId,'resource-b','resource-c'];}
     visitNativeRegistry=scenario==='visit'&&visitVariant==='unrelated_native'?'resource-c':registryId;
@@ -499,7 +499,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     // Actual config authority/publication pins the complete owner-read named membership, before SOURCE enrollment.
     const publication=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:scenario==='visit'?visitSources:undefined,staffResolutionMode,(scenario==='ledger'||threeEnabled)?(ledgerRuntime as any).ledgerPolicyCapability():undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)),scenario==='health'?healthSources:scenario==='visit'?visitSources:undefined,undefined,resolutionCapability);
     if(scenario==='ledger'||threeEnabled||scenario==='resolution')ledgerPolicyOwner=publication;
-    await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
+    if(!v2Only)await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
     if(v2Fixture){
       const routingVersion=await routing.readVersioned(tenantId);if(!routingVersion)throw new Error('fixture_routing_version_missing');
       await routing.setI4Binding(tenantId,{recipientId:'recipient',principalId:'principal',consent:'opted_in',subscriptions:{groupOpen:true,eventTypes:['person_down']},
@@ -609,9 +609,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const joined=await rows().findById(candidate._id).lean().exec();sourceOrigin={policyId:candidate.policyId,key:candidate.key,causalActionId:joined!.data.join.sourceCausalActionId};
     }finally{intake.onModuleDestroy();join.onModuleDestroy();}
     await decision.retain(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin);
-    if(v2Fixture)expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,legacyPolicyId)).data.status).toBe('accepted');
+    if(v2Fixture&&!v2Only)expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,legacyPolicyId)).data.status).toBe('accepted');
     expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,selected.policyId)).data.status).toBe(v2Held?'held':'accepted');
-    expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe((mode==='occurrence'&&!scenario&&!v2Held?1:0)+(v2Fixture?1:0)); // duration/corroboration/recurrence cannot fire on the opening alone
+    expect(await rows().countDocuments({tenantId,kind:'actionable'})).toBe((mode==='occurrence'&&!scenario&&!v2Held?1:0)+(v2Fixture&&!v2Only?1:0)); // duration/corroboration/recurrence cannot fire on the opening alone
     expect(await jobs().countDocuments()).toBe(0);
   }
   async function nextOriginal(offset:number,registry:string){
@@ -1083,12 +1083,29 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(await rows().countDocuments({tenantId,kind:'i4.policy-progress-entry'})).toBe(before);
     expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(0);
   });
+  it('keeps the mounted V2 capability unavailable before configured SOURCE cut qualification',async()=>{
+    mountLedgerRuntime();expect(ledgerRuntime?.v2NativeOccurrenceCapability()).toBeUndefined();
+  });
   it('holds the original SOURCE delivery when its V2 publication authority changes before the cut',async()=>{
     await setup('drawing','occurrence',undefined,false,false,true);
     await rows().updateOne({tenantId,policyId:selected.policyId,kind:'head',key:'head'},{$set:{'data.enabled':false}});
     const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,
       triggerEventId:ruleEpisodeEventId(opening.open,'open'),registryIds:[registryId]};
     expect((await notifications.resolve(actual)).status).toBe('held');expect(await jobs().countDocuments()).toBe(0);
+  });
+  it('delivers an original SOURCE with V2 only after the genuine native head advances',async()=>{
+    await setup('drawing','occurrence',undefined,false,false,true,false,true);
+    const initial=opening.milestone.checkpoint;await native.fresh(1020,12);
+    const head=await native.model('MeasurementRuleCheckpoint').findOne({ruleId:'native-rule'}).lean().exec();
+    expect(head?.checkpoint.decisionThrough).toBeGreaterThan(initial.decisionThrough);
+    const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,
+      triggerEventId:ruleEpisodeEventId(opening.open,'open'),registryIds:[registryId]};
+    expect((await notifications.resolve(actual)).status).toBe('resolved');await notifications.dispatch(actual);
+    const cut=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'configured_cut'}).lean().exec();
+    expect(cut?.data.operation.heads[0].checkpointHash).toBe(head?.checkpoint.payloadHash);
+    const send=provider();await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
+    await notifications.resolve(actual);await notifications.dispatch(actual);await nativeOutbox.processDueJobs(new Date());
+    expect(send).toHaveBeenCalledTimes(1);expect(await jobs().countDocuments()).toBe(1);
   });
   it('holds the mixed SOURCE cut when V2 authority changes after pin acquisition',async()=>{
     await setup('drawing','occurrence',undefined,false,false,true);

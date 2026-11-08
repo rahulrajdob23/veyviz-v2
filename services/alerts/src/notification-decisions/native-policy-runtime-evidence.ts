@@ -132,7 +132,8 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
   /** Opening fact mapping uses the actual native drawing and authenticated complete location revision. */
   async withV2OpeningInputs<T>(policy:ResponsePolicyV2,evidence:OriginalEvidence,source:Source,
     work:(inputs:VerifiedInput[],check:(tx:PolicyTransaction)=>Promise<boolean>,
-      readCurrent:(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest)=>Promise<ResponsePolicyV2EvidenceCut|null>)=>Promise<T>):Promise<T>{
+      readCurrent:(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest)=>Promise<ResponsePolicyV2EvidenceCut|null>,
+      current:{heads:PreparedNativePolicyEvidenceSet['currentHeads'];validUntil:number})=>Promise<T>):Promise<T>{
     const opening=await this.store.transaction(policy.tenantId,policy.policyId,tx=>this.prepared.sourceOpeningInSession(tx,evidence,source));
     if(!opening)throw unavailable();
     const checkpoint=evidence.milestone.checkpoint;
@@ -146,14 +147,26 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
     const prepared=await adapter.prepare(policy,projection.data,{milestone:evidence.milestone,payload:opening.opening,payloadHash:opening.hash,
       incidentId:opening.incidentId,severity:opening.severity,sourceRevision:opening.sourceRevision});
     if(prepared.closedCuts.length||prepared.checkpoint.payloadHash!==checkpoint.payloadHash||prepared.validUntil<=Date.now())throw unavailable();
-    const inputs=prepared.inputs,hash=policyHash(inputs),expectedPolicy=policyHash(policy),works=await this.nativeWorks([prepared.checkpoint]);
+    // The immutable opening witness is separate from the current Analytics head used by cut/dispatch pins.
+    const currentAdapter=new NativePolicyEvidenceAdapter({
+      readCheckpoint:scope=>this.read('analytics',commands.checkpoint,scope),readEvidencePage:scope=>this.read('analytics',commands.evidence,scope),
+      readCountCut:scope=>this.read('analytics',commands.count,scope),readMilestones:scope=>this.read('analytics',commands.milestones,scope),
+      readSources:scope=>this.read('analytics',commands.sources,scope),readCaptureClockReceipt:scope=>this.read('analytics',CAPTURE_CLOCK_COMMANDS.read,scope),
+      readImmutableOccurrence:scope=>this.read('analytics',RULE_IMMUTABLE_OCCURRENCE_READ,scope),resolveNamedLocation:({policy:expected,checkpoint:cut})=>this.namedLocation(expected,cut),
+    });
+    const current=await currentAdapter.prepare(policy,projection.data,{milestone:evidence.milestone,payload:opening.opening,payloadHash:opening.hash,
+      incidentId:opening.incidentId,severity:opening.severity,sourceRevision:opening.sourceRevision});
+    // Closed V2 delivery requires its separately reviewed immutable-close owner path.
+    if(current.closedCuts.length||current.currentHeads.length!==1||current.validUntil<=Date.now())throw unavailable();
+    const currentProof={heads:structuredClone(current.currentHeads),validUntil:current.validUntil},currentHash=policyHash(currentProof);
+    const inputs=prepared.inputs,hash=policyHash(inputs),expectedPolicy=policyHash(policy),works=await this.nativeWorks([prepared.checkpoint,current.checkpoint]);
     const membership=policy.location.kind==='named_location'?await this.rows.findOne({tenantId:policy.tenantId,policyId:policy.policyId,
       kind:'i3.location-membership',key:String(policy.revision)}).readConcern('majority').lean().exec():null;
     let session:ClientSession|undefined,active=true;
     const invoke=(checks:Array<(session:ClientSession)=>Promise<boolean>>)=>{
       const checkCurrent=async(tx:PolicyTransaction)=>{
       if(!active||!tx.session?.inTransaction()||Reflect.get(tx.session,'client')!==this.connection.getClient()||session&&session!==tx.session||policyHash(inputs)!==hash||
-        inputs.some(input=>input.validUntil<=Date.now()))return false;
+        policyHash(currentProof)!==currentHash||currentProof.validUntil<=Date.now()||inputs.some(input=>input.validUntil<=Date.now()))return false;
       session??=tx.session;
       for(const check of checks)if(!await check(session))return false;
       const head=await tx.get<Head>('head','head'),revision=await tx.get('revision',String(policy.revision));
@@ -180,14 +193,14 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
         const lower=fact.firstSeenAt-fact.clockErrorMs,upper=fact.firstSeenAt+fact.clockErrorMs;
         if(!Number.isSafeInteger(lower)||lower<0||!Number.isSafeInteger(upper)||upper<lower||upper>Date.now())return null;
         const payloadHash=policyHash(fact),locationHash=locationKey(policy.location);
-        return {validUntil:input.validUntil,facts:[{factId:fact.id,payloadHash,incidentId:fact.incidentId,registryId:fact.registryId}],
+        return {validUntil:Math.min(input.validUntil,currentProof.validUntil),facts:[{factId:fact.id,payloadHash,incidentId:fact.incidentId,registryId:fact.registryId}],
           context:{tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,policyHash:expectedPolicy,locationHash,
             sourceRevisions:{[selector.id]:fact.ruleRevisionId},facts:[{id:fact.id,payloadHash,selectorId:selector.id,occurrenceId:fact.episodeId,
               tenantId:fact.tenantId,registryId:fact.registryId,locationHash,sourceId:fact.sourceId,sourceKind:'rule',sourceRevision:fact.ruleRevisionId,
               domainClass:fact.domainClass,ruleRevisionId:fact.ruleRevisionId,...(fact.predicateIndex===undefined?{}:{predicateIndex:fact.predicateIndex}),
               onset:{lower,upper},kind:'point'}],completeness:[],orderProofs:[],retainedFactHashes:new Set([payloadHash])}};
       };
-      return work(inputs,checkCurrent,readCurrent);
+      return work(inputs,checkCurrent,readCurrent,currentProof);
     };
     const nest=(index:number,checks:Array<(session:ClientSession)=>Promise<boolean>>):Promise<T>=>index===works.length?invoke(checks):
       this.work.withPreparedWork(works[index],{purpose:'native_policy_opening',policyHash:expectedPolicy,inputsHash:hash},check=>nest(index+1,[...checks,check]));
