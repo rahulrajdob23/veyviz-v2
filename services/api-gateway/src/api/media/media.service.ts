@@ -36,6 +36,12 @@ import { getPrincipalIds } from '../../common/request-principal';
 import { ForensicsService } from '../forensics/forensics.service';
 import type { ForensicsMediaPath } from '@veyviz/contracts';
 
+type PrivateMediaHeaders = Record<string, string> & {
+  'cache-control': string;
+  'referrer-policy': string;
+  'x-content-type-options': string;
+};
+
 type AlertMediaKind = 'preview' | 'clip' | 'download';
 type LprSnapshotKind = 'entry' | 'exit';
 
@@ -320,12 +326,12 @@ export class MediaService {
       }
       try { this.validateRecordingOwnerRange(status, Number(length), upstream.headers, input.headOnly ? undefined : input.rangeHeader); }
       catch (error) { upstream.destroy(); throw error; }
-      const headers: Record<string, string> = {};
+      const headers: PrivateMediaHeaders = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
       for (const name of ['content-length', 'content-range', 'accept-ranges', 'etag']) {
         const value = upstream.headers[name]; if (typeof value === 'string') headers[name] = value;
       }
       return { stream: upstream, statusCode: status as 200 | 206, contentType: 'video/mp4',
-        headers: { ...headers, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' },
+        headers,
         contentLength: Number(length), contentDisposition: 'inline', headOnly: input.headOnly ?? false };
     }
     return this.streamResolvedMedia(metadata, {
@@ -493,7 +499,7 @@ export class MediaService {
     const fileName = this.safeDownloadFileName(
       metadata.fileName ?? options.fallbackFileName,
     );
-    const headers = {
+    const headers: PrivateMediaHeaders = {
       ...result.headers,
       'cache-control': 'private, no-store',
       'referrer-policy': 'no-referrer',
