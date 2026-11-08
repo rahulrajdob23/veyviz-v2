@@ -3,6 +3,7 @@ import { createConnection } from 'mongoose';
 import { RecordingEntity, RecordingSchema } from '../models/recording.model';
 import { RecordingDeletionIntentEntity, RecordingDeletionIntentSchema } from '../models/recording-deletion-intent.model';
 import { RecordingRetentionPolicyEntity, RecordingRetentionPolicySchema } from '../models/recording-retention-policy.model';
+import { RecordingSourceDeletePendingError } from '../uploads/recording-upload-grant.service';
 import { RecordingStorageError } from '../storage/object-storage';
 import { RecordingCleanupService } from './recording-cleanup.service';
 
@@ -30,11 +31,24 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       deleteStoredObject: jest.fn(async reference => { versions.delete(reference.version); if (head === reference.version) head = undefined; }),
     };
     const authorizer = { assertAllowed: jest.fn(async () => undefined), assertActor: jest.fn(), assertPurgeAllowed: jest.fn(async () => undefined) };
-    const service = () => new RecordingCleanupService(recordings, intents, policies, storage as never, authorizer as never);
+    const uploadGrants = { assertSourceDeleteAllowed: jest.fn(async () => undefined) };
+    const service = () => new RecordingCleanupService(recordings, intents, policies, storage as never, authorizer as never, uploadGrants as never);
     const actor = () => ({ principalId: 'human-A', assertion: 'test-only-authority-stub', authorizedUntil: Date.now() + 29_000, idempotencyKey: 'confirmation-A' });
     const close = async () => { await connection.dropDatabase(); await connection.close(); };
-    return { recordings, intents, service, row, storage, actor, close, replace: () => { head = '8'; versions.add('8'); } };
+    return { recordings, intents, service, row, storage, actor, close, uploadGrants, replace: () => { head = '8'; versions.add('8'); } };
   }
+
+  it('preserves the source and durable pending intent across cold restart with unknown native writer', async () => {
+    const f = await fixture(); try {
+      f.uploadGrants.assertSourceDeleteAllowed.mockResolvedValueOnce(undefined).mockRejectedValue(new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN'));
+      const pending = await f.service().remove(f.row, { mode: 'manual', actor: f.actor() });
+      expect(pending).toMatchObject({ status: 'pending', reasonCode: 'RECORDING_UPLOAD_DISPOSITION_UNKNOWN' });
+      expect(await f.recordings.countDocuments({ tenantId: 'tenant-A' })).toBe(1);
+      expect((await f.intents.findOne({ id: pending.operationId }).lean().exec())?.status).toBe('pending');
+      expect((await f.service().remove(f.row, { mode: 'manual', actor: f.actor() })).status).toBe('pending');
+      expect(f.storage.deleteStoredObject).not.toHaveBeenCalled();
+    } finally { await f.close(); }
+  });
 
   it('persists a failed provider binding across a cold service instance and completes the same operation on retry', async () => {
     const f = await fixture();

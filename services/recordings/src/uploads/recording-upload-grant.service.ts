@@ -12,11 +12,35 @@ import { RecordingStorageError, type StoredRecordingObject } from '../storage/ob
 
 export type VerifiedRecordingUpload = { grant: RecordingUploadGrantEntity; reference: StoredRecordingObject; captureFingerprint: string; sizeBytes: number; md5Base64: string };
 
+export class RecordingSourceDeletePendingError extends Error {
+  constructor(readonly code: 'RECORDING_UPLOAD_CAPABILITY_PENDING' | 'RECORDING_UPLOAD_DISPOSITION_UNKNOWN' | 'RECORDING_UPLOAD_BINDING_CHANGED') { super(code); }
+}
+export type RecordingSourceDeleteScope = { tenantId: string; cameraId: string; recordingId: string; siteId?: string; reference: StoredRecordingObject };
+
 @Injectable()
 export class RecordingUploadGrantService {
   constructor(@InjectModel(RecordingUploadGrantEntity.name) private readonly grants: Model<RecordingUploadGrantEntity>,
     private readonly storage: StorageService, private readonly writes: RecordingSiteWriteBarrierService,
     private readonly authorizer: RecordingCleanupAuthorizer) {}
+
+  async assertSourceDeleteAllowed(scope: RecordingSourceDeleteScope, now = Date.now()): Promise<void> {
+    const { tenantId, cameraId, recordingId, siteId, reference } = scope;
+    if (reference.tenantId !== tenantId || reference.cameraId !== cameraId) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_BINDING_CHANGED');
+    if (await this.writes.hasOutstandingUploadCapability(tenantId, siteId, now)) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_CAPABILITY_PENDING');
+    const grant = await this.grants.findOne({ tenantId, 'object.objectKey': reference.objectKey }).lean().exec();
+    if (!grant) return; // Legacy source has no grant-backed writer; the site capability check still applies.
+    const object = grant.object;
+    if (grant.tenantId !== tenantId || grant.cameraId !== cameraId || grant.recordingId !== recordingId || siteId !== undefined && grant.siteId !== siteId ||
+      object.tenantId !== tenantId || object.cameraId !== cameraId || object.objectKey !== reference.objectKey ||
+      (object.provider ?? 'gcs') !== (reference.provider ?? 'gcs') || object.bindingId !== reference.bindingId || object.bindingRevision !== reference.bindingRevision ||
+      object.bucketName !== reference.bucketName || !grant.objectVersion || reference.version !== grant.objectVersion || grant.purpose !== 'recording-capture' || !grant.createOnly)
+      throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_BINDING_CHANGED');
+    if (grant.expiresAt.getTime() > now) throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_CAPABILITY_PENDING');
+    // Expiry prevents a new request. It does not settle a PUT accepted before expiry;
+    // consumed acknowledges ingest, not every possible replay of the native capability.
+    // No provider-qualified settlement receipt exists in this grant schema yet.
+    throw new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN');
+  }
 
   async issue(tenantId: string, cameraId: string, siteId: string, request: RecordingUploadRequest) {
     const id = randomUUID(), now = Date.now(), ttlSeconds = request.ttlSeconds ?? 300;

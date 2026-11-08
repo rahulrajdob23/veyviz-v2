@@ -34,6 +34,26 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     return { connection, grants, captures, authorizer, barriers, storage, service, request, dto };
   }
 
+  it('installs the exact source-reference index and preserves consumed writer uncertainty across restart', async () => {
+    const f = await fixture(); try {
+      const issued = await f.service.issue('tenant', 'camera', 'site', f.request), dto = f.dto(issued.uploadGrantId);
+      const verified = await f.service.verify('tenant', dto);
+      await f.barriers.withActiveWrite('tenant', 'site', session => f.service.consume(verified, session));
+      const gate = { tenantId: 'tenant', cameraId: 'camera', recordingId: 'recording', siteId: 'site', reference: verified.reference };
+      await expect(f.service.assertSourceDeleteAllowed(gate)).rejects.toMatchObject({ code: 'RECORDING_UPLOAD_CAPABILITY_PENDING' });
+      const future = Date.now() + 900000;
+      const cold = new RecordingUploadGrantService(f.grants, f.storage as never, f.barriers, f.authorizer as never);
+      await expect(cold.assertSourceDeleteAllowed(gate, future)).rejects.toMatchObject({ code: 'RECORDING_UPLOAD_DISPOSITION_UNKNOWN' });
+      await expect(cold.assertSourceDeleteAllowed({ ...gate, recordingId: 'other-recording' }, future)).rejects.toMatchObject({ code: 'RECORDING_UPLOAD_BINDING_CHANGED' });
+      const indexes = await f.grants.collection.indexes();
+      expect(indexes.find(index => index.name === 'recording_upload_source_reference')?.key).toEqual({ tenantId: 1, 'object.objectKey': 1 });
+      const found = await f.grants.findOne({ tenantId: 'tenant', 'object.objectKey': verified.reference.objectKey }).hint('recording_upload_source_reference').lean().exec();
+      expect(found?.objectVersion).toBe('17'); expect(found?.status).toBe('consumed');
+      expect(await f.grants.countDocuments({ tenantId: 'tenant' })).toBe(1);
+      expect(f.storage.deleteStoredObject).not.toHaveBeenCalled(); expect(f.storage.readStoredObjectMetadata).not.toHaveBeenCalled();
+    } finally { await f.connection.dropDatabase(); await f.connection.close(); }
+  });
+
   it('rolls consumption and capture attachment back together, then retries from a cold owner idempotently', async () => {
     const f = await fixture();
     try {

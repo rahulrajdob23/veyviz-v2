@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
@@ -6,6 +6,7 @@ import { RecordingEntity } from '../models/recording.model';
 import { RecordingDeletionIntentEntity, type RecordingDeletionMode, type RecordingDeletionObject } from '../models/recording-deletion-intent.model';
 import { RecordingRetentionPolicyEntity } from '../models/recording-retention-policy.model';
 import { StorageService } from '../services/storage.service';
+import { RecordingUploadGrantService, RecordingSourceDeletePendingError } from '../uploads/recording-upload-grant.service';
 import { RecordingStorageError, assertRecordingObjectScope } from '../storage/object-storage';
 import { RecordingCleanupAuthorizer, RecordingCleanupAuthorizationError, type RecordingManualActionActor } from './recording-cleanup-authorizer.service';
 
@@ -19,7 +20,8 @@ export class RecordingCleanupService {
   constructor(@InjectModel(RecordingEntity.name) private readonly recordings: Model<RecordingEntity>,
     @InjectModel(RecordingDeletionIntentEntity.name) private readonly intents: Model<RecordingDeletionIntentEntity>,
     @InjectModel(RecordingRetentionPolicyEntity.name) private readonly policies: Model<RecordingRetentionPolicyEntity>,
-    private readonly storage: StorageService, private readonly authorizer: RecordingCleanupAuthorizer) {}
+    private readonly storage: StorageService, private readonly authorizer: RecordingCleanupAuthorizer,
+    @Optional() private readonly uploadGrants?: RecordingUploadGrantService) {}
 
   private fingerprint(row: RecordingEntity) {
     return hash([row.tenantId, row.id, row.cameraId, row.identityVersion, row.vaultKey, row.storageBucket,
@@ -58,6 +60,12 @@ export class RecordingCleanupService {
       dateMs(row.retainUntil) !== row.tEnd + policy.retentionMs! || dateMs(row.retainUntil) > Date.now()) throw new CleanupBlocked('RETENTION_NOT_ELIGIBLE');
   }
 
+  private async assertSourceWriterDrained(row: RecordingEntity) {
+    if (!this.uploadGrants) throw new CleanupDeferred('RECORDING_UPLOAD_AUTHORITY_UNAVAILABLE');
+    await this.uploadGrants.assertSourceDeleteAllowed({ tenantId: row.tenantId, cameraId: row.cameraId, recordingId: row.id,
+      siteId: row.siteId, reference: this.objects(row)[0].reference });
+  }
+
   async completedManual(tenantId: string, recordingId: string, allowedCameraIds: string[] | undefined, actor: RecordingManualActionActor | undefined) {
     this.authorizer.assertActor(actor);
     const intent = await this.intents.findOne({ tenantId, recordingId, mode: 'manual', principalId: actor!.principalId,
@@ -79,7 +87,7 @@ export class RecordingCleanupService {
     const id = this.operationId(row.tenantId, row.id, context, row.retentionPolicyRevision);
     if (!row.id || !row.tenantId || !row.cameraId || row.identityVersion !== 1) return this.failure(id, new CleanupBlocked('RECORDING_IDENTITY_UNVERIFIED'));
     // Scope and original authority are checked even when a previous attempt completed.
-    try { await this.authorize(row, context); } catch (error) { return this.failure(id, error); }
+    try { await this.authorize(row, context); await this.assertSourceWriterDrained(row); } catch (error) { return this.failure(id, error); }
     let intent: RecordingDeletionIntentEntity;
     try {
       intent = (await this.intents.findOneAndUpdate({ tenantId: row.tenantId, id }, { $setOnInsert: {
@@ -120,6 +128,7 @@ export class RecordingCleanupService {
         const current = await this.recordings.findOne({ tenantId: row.tenantId, id: row.id, cameraId: row.cameraId, cleanupOperationId: id }).lean().exec();
         if (!current || this.fingerprint(current) !== intent.recordFingerprint) throw new CleanupBlocked('RECORDING_CHANGED');
         await this.authorize(current, context);
+        await this.assertSourceWriterDrained(current);
         if (Date.now() >= deadline) throw new CleanupDeferred('CLEANUP_BUDGET_EXHAUSTED');
       };
       for (const object of intent.objects) {
@@ -217,7 +226,7 @@ export class RecordingCleanupService {
     return { deleted: intent.status === 'completed', status: intent.status, operationId: intent.id, ...(intent.reasonCode ? { reasonCode: intent.reasonCode } : {}) };
   }
   private failure(operationId: string, error: unknown): RecordingDeletionReceipt {
-    const known = error instanceof CleanupBlocked || error instanceof CleanupDeferred || error instanceof RecordingCleanupAuthorizationError || error instanceof RecordingStorageError;
+    const known = error instanceof CleanupBlocked || error instanceof CleanupDeferred || error instanceof RecordingCleanupAuthorizationError || error instanceof RecordingStorageError || error instanceof RecordingSourceDeletePendingError;
     const reasonCode = known ? error.code : 'CLEANUP_UNAVAILABLE';
     const blocked = error instanceof CleanupBlocked || error instanceof RecordingCleanupAuthorizationError && error.code !== 'ACTION_AUTHORIZATION_UNAVAILABLE' ||
       error instanceof RecordingStorageError && ['STORAGE_BINDING_INVALID', 'STORAGE_OBJECT_CHANGED', 'STORAGE_CAPABILITY_UNSUPPORTED'].includes(error.code);
@@ -252,6 +261,19 @@ export class RecordingCleanupService {
     // were durably saved first. Never infer absence from an unknown provider result.
     if (!intent.objects.length || intent.leaseExpiresAt && dateMs(intent.leaseExpiresAt) > Date.now()) return;
     if (await this.recordings.exists({ tenantId: intent.tenantId, id: intent.recordingId })) return;
+    try {
+      if (!this.uploadGrants) throw new CleanupDeferred('RECORDING_UPLOAD_AUTHORITY_UNAVAILABLE');
+      const source = intent.objects.find(object => object.role === 'recording');
+      if (!source) throw new CleanupBlocked('RECORDING_IDENTITY_UNVERIFIED');
+      await this.uploadGrants.assertSourceDeleteAllowed({ tenantId: intent.tenantId, cameraId: intent.cameraId,
+        recordingId: intent.recordingId, reference: source.reference });
+    } catch (error) {
+      const receipt = this.failure(intent.id, error);
+      await this.intents.updateOne({ tenantId: intent.tenantId, id: intent.id, status: { $ne: 'completed' },
+        $or: [{ leaseExpiresAt: { $exists: false } }, { leaseExpiresAt: { $lte: new Date() } }] },
+        { $set: { status: receipt.status, reasonCode: receipt.reasonCode } }).exec();
+      return;
+    }
     for (const object of intent.objects) {
       const pending = object.disposition === 'pending';
       if (pending) {

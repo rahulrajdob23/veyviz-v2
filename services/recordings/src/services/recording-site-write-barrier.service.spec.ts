@@ -16,6 +16,13 @@ describe('Recordings owner site write barrier', () => {
     return { service: new RecordingSiteWriteBarrierService(model as never, authorizer as never), model, session, authorizer };
   };
 
+  it('reads the exact site capability deadline without changing lifecycle or clearing reservations', async () => {
+    const f = fixture(); f.model.exists.mockResolvedValueOnce({ _id: 'present' } as never);
+    await expect(f.service.hasOutstandingUploadCapability('tenant-a', 'site-a', 123)).resolves.toBe(true);
+    expect(f.model.exists).toHaveBeenCalledWith({ tenantId: 'tenant-a', siteId: 'site-a', uploadsExpireAt: { $gt: 123 } });
+    expect(f.model.updateOne).not.toHaveBeenCalled(); expect(f.model.deleteMany).not.toHaveBeenCalled();
+  });
+
   it('serializes a tenant/site write and always releases its owner session', async () => {
     const f = fixture(); const write = jest.fn().mockResolvedValue('saved');
     await expect(f.service.withActiveWrite('tenant-a', 'site-a', write)).resolves.toBe('saved');

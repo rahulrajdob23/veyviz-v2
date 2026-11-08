@@ -57,6 +57,13 @@ export class RecordingSiteWriteBarrierService {
     return { tenantId, siteId, state: uploadsExpireAt > Date.now() ? 'pending' as const : 'applied' as const, uploadsExpireAt };
   }
 
+  /** Legacy signed capabilities are not revoked by an ingest or a consumed grant. */
+  async hasOutstandingUploadCapability(tenantId: string, siteId?: string, now = Date.now()) {
+    if (typeof tenantId !== 'string' || !tenantId.trim() || tenantId !== tenantId.trim()) throw new BadRequestException('Canonical tenantId is required');
+    if (siteId !== undefined) this.scope(tenantId, siteId);
+    return Boolean(await this.barriers.exists({ tenantId, ...(siteId ? { siteId } : {}), uploadsExpireAt: { $gt: now } }));
+  }
+
   async beginTenantPurge(tenantId: string, purgeId?: string) {
     if (!this.authorizer) throw new ServiceUnavailableException('Recording purge authority unavailable');
     await this.authorizer.assertPurgeAllowed(tenantId, purgeId);

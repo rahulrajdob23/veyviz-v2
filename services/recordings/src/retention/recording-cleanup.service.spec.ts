@@ -1,5 +1,6 @@
 import { RecordingCleanupService } from './recording-cleanup.service';
 import { RecordingCleanupAuthorizationError } from './recording-cleanup-authorizer.service';
+import { RecordingSourceDeletePendingError } from '../uploads/recording-upload-grant.service';
 import { RecordingStorageError } from '../storage/object-storage';
 import type { RecordingEntity } from '../models/recording.model';
 
@@ -45,10 +46,25 @@ describe('RecordingCleanupService durable disposition', () => {
       deleteStoredObject: jest.fn(async () => { headExists = false; }),
     };
     const authorizer = { assertActor: jest.fn(), assertAllowed: jest.fn(async () => undefined), assertPurgeAllowed: jest.fn(async () => undefined) };
-    const service = () => new RecordingCleanupService(recordings as never, intents as never, policies as never, storage as never, authorizer as never);
-    return { service, recordings, intents, storage, authorizer, policies, getRow: () => row!, getIntent: () => intent,
+    const uploadGrants = { assertSourceDeleteAllowed: jest.fn(async () => undefined) };
+    const service = () => new RecordingCleanupService(recordings as never, intents as never, policies as never, storage as never, authorizer as never, uploadGrants as never);
+    return { service, recordings, intents, storage, authorizer, policies, uploadGrants, getRow: () => row!, getIntent: () => intent,
       replace: () => { headExists = true; generation = '8'; } };
   }
+
+  it('keeps live native upload capabilities ahead of manual deletion and metadata removal', async () => {
+    const f = fixture(); f.uploadGrants.assertSourceDeleteAllowed.mockRejectedValue(new RecordingSourceDeletePendingError('RECORDING_UPLOAD_CAPABILITY_PENDING'));
+    expect(await f.service().remove(f.getRow(), { mode: 'manual', actor: actor() })).toMatchObject({ deleted: false, status: 'pending', reasonCode: 'RECORDING_UPLOAD_CAPABILITY_PENDING' });
+    expect(f.authorizer.assertAllowed).toHaveBeenCalled();
+    expect(f.storage.deleteStoredObject).not.toHaveBeenCalled(); expect(f.recordings.deleteOne).not.toHaveBeenCalled();
+  });
+
+  it('rechecks writer drain at the irreversible boundary and keeps metadata after late uncertainty', async () => {
+    const f = fixture(); f.uploadGrants.assertSourceDeleteAllowed.mockResolvedValueOnce(undefined).mockRejectedValue(new RecordingSourceDeletePendingError('RECORDING_UPLOAD_DISPOSITION_UNKNOWN'));
+    expect(await f.service().remove(f.getRow(), { mode: 'manual', actor: actor() })).toMatchObject({ deleted: false, status: 'pending', reasonCode: 'RECORDING_UPLOAD_DISPOSITION_UNKNOWN' });
+    expect(f.storage.deleteStoredObject).not.toHaveBeenCalled(); expect(f.recordings.deleteOne).not.toHaveBeenCalled();
+    expect(f.getIntent().status).toBe('pending');
+  });
 
   it('pins the generation durably before deletion and retains the original bucket', async () => {
     const f = fixture();

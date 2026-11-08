@@ -26,3 +26,4 @@ export const RecordingUploadGrantSchema = SchemaFactory.createForClass(Recording
 RecordingUploadGrantSchema.index({ tenantId: 1, id: 1 }, { unique: true, name: 'recording_upload_grant_identity' });
 RecordingUploadGrantSchema.index({ tenantId: 1, status: 1, expiresAt: 1 }, { name: 'recording_upload_grant_cleanup' });
 // Never TTL a signed upload or its last object identity before physical disposition.
+RecordingUploadGrantSchema.index({ tenantId: 1, 'object.objectKey': 1 }, { name: 'recording_upload_source_reference' });

@@ -1,6 +1,6 @@
 import { ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { RecordingUploadRequestSchema } from '@veyviz/contracts/dist/recording-upload-grant';
-import { RecordingUploadGrantService } from './recording-upload-grant.service';
+import { RecordingUploadGrantService, RecordingSourceDeletePendingError } from './recording-upload-grant.service';
 import type { RecordingUploadGrantEntity } from './recording-upload-grant.model';
 import type { RecordingIngestInput } from '../dto/media.dto';
 import { RecordingStorageError, type StoredRecordingObject } from '../storage/object-storage';
@@ -31,7 +31,7 @@ function fixture() {
     inspectStoredObjectRetention: jest.fn(async () => ({ state: 'clear' })), deleteStoredObject: jest.fn(async () => undefined),
     readStoredObjectMetadata: jest.fn(async () => { throw new RecordingStorageError('STORAGE_OBJECT_MISSING'); }),
   };
-  const writes = { reserveUpload: jest.fn(async () => undefined), withActiveWrite: jest.fn(async (_tenant: string, _site: string, write: (session: never) => Promise<unknown>) => write(session as never)) };
+  const writes = { hasOutstandingUploadCapability: jest.fn(async () => false), reserveUpload: jest.fn(async () => undefined), withActiveWrite: jest.fn(async (_tenant: string, _site: string, write: (session: never) => Promise<unknown>) => write(session as never)) };
   const authorizer = { assertPurgeAllowed: jest.fn(async () => undefined) };
   const service = new RecordingUploadGrantService(grants as never, storage as never, writes as never, authorizer as never);
   return { service, row, grants, storage, writes, authorizer, session, query };
@@ -178,4 +178,33 @@ it('keeps an unexpired signed capability and never touches another tenant during
   expect(f.storage.inspectStoredObjectUpload).not.toHaveBeenCalled(); expect(f.grants.deleteOne).not.toHaveBeenCalled();
   f.authorizer.assertPurgeAllowed.mockRejectedValueOnce(new Error('purge not authorized'));
   await expect(f.service.purgeTenant('tenant', 'other')).rejects.toThrow('purge not authorized');
+});
+
+it('holds consumed source deletion while native URL remains live and preserves binding without provider mutation', async () => {
+  const f = fixture(); f.row.status = 'consumed'; f.row.objectVersion = '17';
+  await expect(f.service.assertSourceDeleteAllowed({ tenantId: 'tenant', cameraId: 'camera', recordingId: 'recording', siteId: 'site', reference: { ...object(), version: '17' } }, now))
+    .rejects.toMatchObject({ code: 'RECORDING_UPLOAD_CAPABILITY_PENDING' });
+  expect(f.storage.deleteStoredObject).not.toHaveBeenCalled(); expect(f.grants.deleteOne).not.toHaveBeenCalled();
+});
+
+it.each(['consumed', 'cleanup_pending', 'reserved'] as const)('does not invent native writer settlement from expired grant %s', async status => {
+  const f = fixture(); f.row.status = status; f.row.objectVersion = '17'; f.row.expiresAt = new Date(now - 1);
+  await expect(f.service.assertSourceDeleteAllowed({ tenantId: 'tenant', cameraId: 'camera', recordingId: 'recording', siteId: 'site', reference: { ...object(), version: '17' } }, now))
+    .rejects.toMatchObject({ code: 'RECORDING_UPLOAD_DISPOSITION_UNKNOWN' });
+  expect(f.storage.readStoredObjectMetadata).not.toHaveBeenCalled(); expect(f.storage.deleteStoredObject).not.toHaveBeenCalled();
+});
+
+it.each([{ cameraId: 'other-camera' }, { recordingId: 'other-recording' }, { siteId: 'other-site' },
+  { reference: { ...object(), version: '18' } }, { reference: { ...object(), version: '17', bindingRevision: 'r2' } }])('rejects source deletion binding substitution %p', async change => {
+  const f = fixture(); f.row.status = 'consumed'; f.row.objectVersion = '17'; f.row.expiresAt = new Date(now - 1);
+  await expect(f.service.assertSourceDeleteAllowed({ tenantId: 'tenant', cameraId: 'camera', recordingId: 'recording', siteId: 'site', reference: { ...object(), version: '17' }, ...change }, now))
+    .rejects.toBeInstanceOf(RecordingSourceDeletePendingError);
+  expect(f.storage.deleteStoredObject).not.toHaveBeenCalled();
+});
+
+it('checks outstanding legacy site capabilities even if no durable grant can match', async () => {
+  const f = fixture(); f.writes.hasOutstandingUploadCapability.mockResolvedValue(true);
+  await expect(f.service.assertSourceDeleteAllowed({ tenantId: 'tenant', cameraId: 'camera', recordingId: 'recording', siteId: 'site', reference: { ...object(), version: '17' } }, now))
+    .rejects.toMatchObject({ code: 'RECORDING_UPLOAD_CAPABILITY_PENDING' });
+  expect(f.grants.findOne).not.toHaveBeenCalled();
 });
