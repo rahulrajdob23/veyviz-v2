@@ -253,6 +253,8 @@ function useTimelineData(
         if (filters.cameraId !== 'all' && camera.segmentCameraId !== filters.cameraId) {
           return false;
         }
+        if (filters.floorId !== 'all' && camera.floorId !== filters.floorId) return false;
+        if (filters.zoneId !== 'all' && camera.zoneId !== filters.zoneId) return false;
         return true;
       })
       .sort((a, b) => {
@@ -277,11 +279,15 @@ function useTimelineData(
         // 4. Name
         return a.name.localeCompare(b.name);
       });
-  }, [cameras, filters.cameraId, filters.site]);
+  }, [cameras, filters.cameraId, filters.site, filters.floorId, filters.zoneId]);
 
   return useMemo(() => {
     const items: TimelineItem[] = [];
-    const matchesFilters = (segment: RecordingSegment) => {
+    const canonicalLineage = (segment: RecordingSegment, camera: FilterCameraMeta) => {
+      const catalog = (segment as CatalogSegment).catalog;
+      return Boolean(catalog && catalog.cameraId === camera.segmentCameraId && catalog.siteId && normalizeId(catalog.siteId) === camera.siteId && camera.siteId !== 'unassigned');
+    };
+    const matchesFilters = (segment: RecordingSegment, camera: FilterCameraMeta) => {
       const start = new Date(segment.start).getTime();
       const end = new Date(segment.end).getTime();
       if (rangeFrom !== null && end < rangeFrom) {
@@ -296,12 +302,12 @@ function useTimelineData(
         }
       }
       if (filters.floorId !== 'all') {
-        if (normalizeId(segment.floorId) !== filters.floorId) {
+        if (normalizeId(segment.floorId || (canonicalLineage(segment, camera) ? camera.floorId : undefined)) !== filters.floorId) {
           return false;
         }
       }
       if (filters.zoneId !== 'all') {
-        if (normalizeId(segment.zoneId) !== filters.zoneId) {
+        if (normalizeId(segment.zoneId || (canonicalLineage(segment, camera) ? camera.zoneId : undefined)) !== filters.zoneId) {
           return false;
         }
       }
@@ -316,15 +322,15 @@ function useTimelineData(
       const sourceSegments = grouped[camera.segmentCameraId] ?? [];
       const cameraSegments = sourceSegments
         .filter((segment) => {
-          if (camera.floorId && normalizeId(segment.floorId) !== camera.floorId) {
+          if (camera.floorId && normalizeId(segment.floorId || (canonicalLineage(segment, camera) ? camera.floorId : undefined)) !== camera.floorId) {
             return false;
           }
-          if (camera.zoneId && normalizeId(segment.zoneId) !== camera.zoneId) {
+          if (camera.zoneId && normalizeId(segment.zoneId || (canonicalLineage(segment, camera) ? camera.zoneId : undefined)) !== camera.zoneId) {
             return false;
           }
           return true;
         })
-        .filter(matchesFilters);
+        .filter(segment => matchesFilters(segment, camera));
 
       // Every camera that passes the filters gets a row, even with no segments in the window —
       // it renders as "No recordings". A camera silently missing from the list would read as a

@@ -232,12 +232,27 @@ describe('Recordings filter and detail navigation', () => {
     expect(container.querySelector('button[aria-label^="عرض تفاصيل التسجيل"]')).toBeNull();
   });
 
+  it('keeps explicit conflicting catalog lineage out of an authorized camera group', async () => {
+    const item = catalogItem({ id: 'conflicting', cameraId: 'registry-1', siteId: 'site-a', floorId: 'other-floor', zoneId: 'zone-1', capture: { from: 0, to: 2000 }, sortAt: 0 });
+    mockUseRecordings.mockReturnValue({ segments: [catalogSegment(item)], loading: false, error: null, refetch: jest.fn() });
+    navigate('/ar/recordings?siteId=site-a&from=0&to=2000'); await render();
+    expect(container.querySelector('button[aria-label^="عرض تفاصيل التسجيل"]')).toBeNull();
+  });
+
+  it.each(['different-floor', 'unknown-camera', 'alias-without-lineage'])('does not infer missing catalog lineage without matching scoped canonical identity: %s', async variant => {
+    const cameraId = variant === 'different-floor' ? 'registry-2' : variant === 'unknown-camera' ? 'not-in-current-scope' : 'camera-01';
+    const item = catalogItem({ id: 'unproven-lineage', cameraId, siteId: 'site-a', floorId: null, zoneId: null, capture: { from: 0, to: 2000 }, sortAt: 0 });
+    mockUseRecordings.mockReturnValue({ segments: [catalogSegment(item)], loading: false, error: null, refetch: jest.fn() });
+    navigate('/ar/recordings?siteId=site-a&floorId=agent-1&from=0&to=2000'); await render();
+    expect(container.querySelector('button[aria-label^="عرض تفاصيل التسجيل"]')).toBeNull();
+  });
+
   it('opens an Alert catalog item with its own owner and never offers Recording delete or export identity', async () => {
     mockAccess.roles = ['admin']; mockAccess.permissions = ['recording.files.read', 'recording.files.delete', 'recording.signed_urls.export', 'alerts.alerts.read'];
-    const item = catalogItem({ id: 'alerts:alert-1', sourceId: 'alert-1', sourceOwner: 'alerts', cameraId: 'camera-01', siteId: 'site-a', capture: null, kind: 'event_clip' });
+    const item = catalogItem({ id: 'alerts:alert-1', sourceId: 'alert-1', sourceOwner: 'alerts', cameraId: 'registry-1', siteId: 'site-a', capture: null, kind: 'event_clip' });
     mockUseRecordings.mockReturnValue({ segments: [catalogSegment(item)], ownerTotals: { recordings: 2, alerts: 3 }, occurrenceCount: 1, loading: false, error: null, refetch: jest.fn() });
     globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ item }) } as Response));
-    navigate('/ar/recordings?siteId=site-a'); await render();
+    navigate('/ar/recordings?siteId=site-a&floorId=agent-1&zoneId=zone-1&from=0&to=2000'); await render();
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label^="عرض تفاصيل التسجيل"]')!.click()); await render();
     expect(new URLSearchParams(mockSearch).get('sourceOwner')).toBe('alerts');
     expect(new URLSearchParams(mockSearch).get('recordingId')).toBe('alert-1');
@@ -330,9 +345,9 @@ describe('Recordings filter and detail navigation', () => {
   });
 
   it('keeps an explicitly started UTC file transition through the real detail URL while Back remains passive', async () => {
-    const second = catalogItem({ id: 'recording-2', cameraId: 'camera-01', siteId: 'site-a', floorId: 'agent-1', zoneId: 'zone-1', capture: { from: 1500, to: 2500 }, sortAt: 1500 });
+    const second = catalogItem({ id: 'recording-2', cameraId: 'registry-1', siteId: 'site-a', floorId: 'agent-1', zoneId: 'zone-1', capture: { from: 1500, to: 2500 }, sortAt: 1500 });
     mockUseRecordings.mockReturnValue({ segments: [mockSegment, catalogSegment(second)], loading: false, error: null, refetch: jest.fn() });
-    globalThis.fetch = jest.fn(async url => ({ ok: true, json: async () => ({ item: String(url).endsWith('/recording-2') ? second : mockItem() }) } as Response));
+    globalThis.fetch = jest.fn(async url => ({ ok: true, json: async () => ({ item: String(url).endsWith('/recording-2') ? second : { ...mockItem(), cameraId: 'registry-1' } }) } as Response));
     navigate('/ar/recordings?siteId=site-a&recordingId=recording-1&from=0&to=3000'); await render();
     await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent?.includes('تشغيل التسجيل'))!.click());
     const old = container.querySelector('video')!;
@@ -340,6 +355,7 @@ describe('Recordings filter and detail navigation', () => {
     await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '1800'); input.dispatchEvent(new Event('input', { bubbles: true })); });
     await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'الانتقال إلى الوقت')!.click()); await render();
     expect(new URLSearchParams(mockSearch).get('recordingId')).toBe('recording-2'); expect(old.getAttribute('src')).toBeNull();
+    expect(globalThis.fetch).toHaveBeenCalledWith('/web-api/recording-catalog/recordings/recording-2', expect.objectContaining({ cache: 'no-store' }));
     const video = container.querySelector('video')!; expect(video.getAttribute('src')).toBe('/web-api/media/recordings/recording-2/clip'); expect(video.hasAttribute('autoplay')).toBe(false);
     Object.defineProperty(video, 'duration', { configurable: true, value: 1 });
     Object.defineProperty(video, 'seekable', { configurable: true, value: { length: 1, start: () => 0, end: () => 1 } });

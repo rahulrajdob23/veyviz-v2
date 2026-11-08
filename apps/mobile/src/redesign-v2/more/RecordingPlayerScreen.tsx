@@ -89,8 +89,9 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
   const deleteBusy = useRef(false);
   const [playbackOwner, setPlaybackOwner] = useState<{ session: typeof services.session; recordingId: string } | null>(null);
   const playbackAttempt = useRef(0);
+  const mounted = useRef(true);
   // Server selection signs out and unmounts this screen; each authenticated session owns its runtime.
-  const runtime = useMemo(() => createExpoRecordingPlaybackRuntimeFromEnv(setSource), []);
+  const runtime = useMemo(() => createExpoRecordingPlaybackRuntimeFromEnv(value => { if (mounted.current) setSource(value); }), []);
   const hasClip = readBoolean(readRecord(recordingDetail, 'recording'), 'hasClip') === true;
   const recordingRow = readRecord(recordingDetail, 'recording');
   const historicalCamera = readString(recordingRow, 'cameraResourceId', 'cameraId');
@@ -123,7 +124,9 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
   }, [runtime, services.session, recordingId, canRead, metadataState, hasClip, deleteState]);
 
   useEffect(() => {
+    mounted.current = true;
     return () => {
+      mounted.current = false;
       ++deleteAttempt.current;
       ++playbackAttempt.current;
       runtime.clear();

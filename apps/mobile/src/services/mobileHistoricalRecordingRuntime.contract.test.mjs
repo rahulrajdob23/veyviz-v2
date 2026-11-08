@@ -12,6 +12,7 @@ const command = { protocol: 'recording-historical-v1', ticketKind: 'recording_hi
 const view = { sessionId: uuid, revision: 1, state: 'ready', cleanupPending: false, leaseExpiresAt: now + 30000, from: 0, to: 60000, cameraResourceId: 'canonical', sourceId: 'actual-source', sourceVersion: 'version-1', seek: true, pause: true, rates: [1, 2], sourceUtcMs: 5000, mediaPositionMs: 1234, command, access: { ticket: 'fixture-private-grant', expiresAt: new Date(now + 30000).toISOString() } };
 const ok = data => ({ ok: true, data, meta: {} });
 const flush = async () => { for (let index = 0; index < 30; index += 1) await Promise.resolve(); };
+const latch = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
 function harness({ failDirect = false, waitDecoded } = {}) {
   const calls = []; const policies = []; const attached = []; const closed = [];
   const api = {
@@ -49,11 +50,12 @@ test('metadata codecs and access validation fail closed for unsupported modules,
   assert.throws(() => runtime.readMobileHistoricalAccess({ ...view, access: { ...view.access, expiresAt: new Date(now + 29000).toISOString() } }, request));
 });
 test('native history waits for decoded media, uses exact private historical envelope, and closes its owner on exit', async () => {
-  let decode; const h = harness({ waitDecoded: () => new Promise(resolve => { decode = resolve; }) });
+  const decoding = latch(), decoded = latch();
+  const h = harness({ waitDecoded: () => { decoding.resolve(); return decoded.promise; } });
   let ready = false; h.input.onReady = () => { ready = true; };
   const controller = new AbortController(); h.input.signal = controller.signal;
-  const pending = runtime.openMobileHistoricalRecording(h.input); await flush();
-  assert.equal(ready, false); assert.equal(h.attached.length, 0); decode(); const handle = await pending;
+  const pending = runtime.openMobileHistoricalRecording(h.input); await decoding.promise;
+  assert.equal(ready, false); assert.equal(h.attached.length, 0); decoded.resolve(); const handle = await pending;
   assert.equal(ready, true); assert.equal(h.attached.length, 1);
   const offer = h.calls.find(call => String(call[0]).endsWith('/offer'));
   assert.equal(offer[1].command.ticketKind, 'recording_historical'); assert.equal(offer[1].access.expiresAt, command.expiresAt);
@@ -81,15 +83,15 @@ test('typed mobile historical metadata ports retain canonical authenticated HTTP
   assert.deepEqual(JSON.parse(requests[1][1].body), request); assert.equal(requests.length, 2);
 });
 test('renew replaces only the viewer peer and waits for a newly decoded stream before closing its predecessor', async () => {
-  let count = 0; let decode;
-  const h = harness({ waitDecoded: async () => { if (++count === 2) await new Promise(resolve => { decode = resolve; }); } });
+  let count = 0; const decodingReplacement = latch(), replacementDecoded = latch();
+  const h = harness({ waitDecoded: async () => { if (++count === 2) { decodingReplacement.resolve(); await replacementDecoded.promise; } } });
   const handle = await runtime.openMobileHistoricalRecording(h.input);
-  const renew = handle.control('renew'); await flush();
+  const renew = handle.control('renew'); await decodingReplacement.promise;
   assert.equal(h.policies.length, 2); assert.equal(h.closed.length, 0); assert.equal(h.attached.length, 1);
   assert.equal(h.calls.filter(call => call[0] === 'open-owner').length, 1);
   const offers = h.calls.filter(call => String(call[0]).endsWith('/offer'));
   assert.equal(offers[1][1].command.action, 'renew'); assert.equal(offers[1][1].command.revision, 2);
-  decode(); await renew; assert.equal(h.attached.length, 2); assert.equal(h.closed.length, 1); handle.close(); await flush();
+  replacementDecoded.resolve(); await renew; assert.equal(h.attached.length, 2); assert.equal(h.closed.length, 1); handle.close(); await flush();
 });
 test('normal authoritative range completion is not a source or decoder failure', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });

@@ -1116,7 +1116,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     },
     deleteRecording: (session, recordingId, idempotencyKey) => clientFor(session).request(
       `/api/mobile/v1/recordings/${encodeURIComponent(requireIdentifier(recordingId))}`,
-      { method: 'DELETE', headers: { 'Idempotency-Key': requireIdempotencyKey(idempotencyKey) }, retry: false },
+      { method: 'DELETE', idempotencyKey: requireIdempotencyKey(idempotencyKey), retry: false },
     ),
     getRecordingDetail: async (session, recordingId) => {
       const id = requireIdentifier(recordingId);

@@ -9,7 +9,7 @@ const uuid = '12345678-1234-4234-8234-123456789012';
 const request: HistoricalOpenRequest = { cameraResourceId: 'canonical', sourceId: 'recorder-source', sourceVersion: 'version-1', from: 0, to: 60000, idempotencyKey: uuid, acceptedCodecs: ['h264'] };
 const now = 1000000;
 const grant = { protocol: 'recording-historical-v1', ticketKind: 'recording_historical', principalType: 'user', subject: 'reader', binding: { tenantId: 'tenant', connectorId: 'connector', agentId: 'agent', connectorBootId: uuid, cameraResourceId: 'canonical', cameraId: 'local-camera', sourceId: 'recorder-source', sourceVersion: 'version-1', recorderId: 'recorder', channelId: 'channel' }, capabilityRevision: 1, sessionId: uuid, commandId: uuid, revision: 1, action: 'open', from: 0, to: 60000, codec: 'h264', transportPolicy: 'direct_then_turn', issuedAt: now, expiresAt: now + 30000, leaseExpiresAt: now + 30000 };
-const view = (action = 'open', revision = 1) => ({ sessionId: uuid, revision, state: 'ready', cleanupPending: false, leaseExpiresAt: now + 30000, from: 0, to: 60000, sourceId: request.sourceId, sourceVersion: request.sourceVersion, cameraResourceId: request.cameraResourceId, seek: true, pause: true, rates: [1, 2], sourceUtcMs: 5000, mediaPositionMs: 5000, command: { ...grant, action, revision }, access: { ticket: 'private-signed-grant', expiresAt: new Date(now + 30000).toISOString() } });
+const view = (action = 'open', revision = 1, control: { targetUtcMs?: number; rate?: number } = {}) => ({ sessionId: uuid, revision, state: 'ready', cleanupPending: false, leaseExpiresAt: now + 30000, from: 0, to: 60000, sourceId: request.sourceId, sourceVersion: request.sourceVersion, cameraResourceId: request.cameraResourceId, seek: true, pause: true, rates: [1, 2], sourceUtcMs: 5000, mediaPositionMs: 5000, command: { ...grant, action, revision, ...(action === 'seek' ? { targetUtcMs: control.targetUtcMs } : {}), ...(action === 'rate' ? { rate: control.rate } : {}) }, access: { ticket: 'private-signed-grant', expiresAt: new Date(now + 30000).toISOString() } });
 const configs: RTCConfiguration[] = [];
 const peers: Peer[] = [];
 class Track extends EventTarget { kind = 'video'; readyState = 'live'; stop = jest.fn(); }
@@ -38,7 +38,7 @@ beforeEach(() => {
     const data = String(path).endsWith('/sessions') ? { data: view() }
       : String(path).endsWith('/ice') ? { expiresAt: now + 29000, iceServers: [{ urls: body.route === 'turn' ? 'turn:private.example' : 'stun:private.example' }] }
         : String(path).endsWith('/offer') ? { answer: { type: 'answer', sdp: 'v=0\r\n' }, route: body.route }
-          : String(path).endsWith('/control') ? { data: view(body.action, body.expectedRevision + 1) }
+          : String(path).endsWith('/control') ? { data: view(body.action, body.expectedRevision + 1, body) }
             : String(path).endsWith('/session') ? { accepted: true, sessionId: uuid, commandId: uuid, revision: body.command.revision, route: body.route }
               : { data: view() };
     return { ok: true, json: async () => data } as Response;
@@ -165,6 +165,7 @@ it('clears before source seek, uses only the approved new transport epoch and re
   const seek = f.runtime.control('seek', 15_000); expect(f.onFrameUtc).toHaveBeenLastCalledWith(null);
   old(0, { rtpTimestamp: 181_000, presentedFrames: 99 } as never); expect(f.onFrameUtc).toHaveBeenLastCalledWith(null);
   await seek; f.emit(91_000); expect(f.onFrameUtc).toHaveBeenLastCalledWith(null);
+  expect(jest.mocked(authenticatedFetch).mock.calls.some(call => String(call[1]).endsWith('/session') && JSON.parse(String(call[2]!.body)).command.action === 'seek')).toBe(true);
   f.emit(271_000); expect(f.onFrameUtc).toHaveBeenLastCalledWith(16_000);
   jest.mocked(Date.now).mockReturnValue(now + 30_001); f.emit(361_000); expect(f.onFrameUtc).toHaveBeenLastCalledWith(null);
   f.runtime.close(); await flush();
@@ -173,6 +174,7 @@ it('clears before source seek, uses only the approved new transport epoch and re
 it('cannot revive an old epoch after seek from an ACK position or a same-epoch renew receipt', async () => {
   const f = await clockPlayback(); f.emit(91_000); f.setSessionMap(frameClock);
   const count = f.callbacks.length; await f.runtime.control('seek', 15_000);
+  expect(jest.mocked(authenticatedFetch).mock.calls.some(call => String(call[1]).endsWith('/session') && JSON.parse(String(call[2]!.body)).command.action === 'seek')).toBe(true);
   expect(f.onFrameUtc).toHaveBeenLastCalledWith(null); expect(f.callbacks).toHaveLength(count);
   await f.runtime.control('renew'); expect(f.onFrameUtc).toHaveBeenLastCalledWith(null); expect(f.callbacks).toHaveLength(count);
   f.runtime.close(); await flush();

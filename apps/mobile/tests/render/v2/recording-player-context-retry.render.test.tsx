@@ -49,8 +49,13 @@ test('confirmed deletion checks fresh explicit authority twice and returns only 
   const me = jest.fn().mockResolvedValue(freshDeleteAccess);
   const deleteRecording = jest.fn().mockResolvedValue({ ok: true, data: { deleted: true, status: 'completed', operationId: 'operation-1' } });
   const navigation = { goBack: jest.fn() };
-  const view = render(node(jest.fn().mockResolvedValue(detail()), 'recording-1', session, true, navigation, { allowed: true, me, deleteRecording }));
-  fireEvent.press(await view.findByText('Delete recording'));
+  let finishDetail!: (value: ReturnType<typeof detail>) => void;
+  const ownerDetail = new Promise<ReturnType<typeof detail>>(resolve => { finishDetail = resolve; });
+  const getDetail = jest.fn().mockReturnValue(ownerDetail);
+  const view = render(node(getDetail, 'recording-1', session, true, navigation, { allowed: true, me, deleteRecording }));
+  await act(async () => { finishDetail(detail()); await ownerDetail; });
+  expect(getDetail).toHaveBeenCalledWith(session, 'recording-1');
+  fireEvent.press(await view.findByRole('button', { name: 'Delete recording' }));
   await view.findByText('Permanently delete this recording and its owned media? This cannot be undone.');
   expect(deleteRecording).not.toHaveBeenCalled(); expect(navigation.goBack).not.toHaveBeenCalled();
   fireEvent.press(view.getByText('Delete permanently'));
@@ -318,11 +323,28 @@ test('a late detail from a previous tenant/session cannot label the same recordi
   const currentSession = { accessToken: 'new-private-token', tenantId: 'tenant-b', principalId: 'actor-b' };
   const view = render(node(getRecordingDetail));
   await waitFor(() => expect(getRecordingDetail).toHaveBeenCalledWith(session, 'recording-1'));
-  view.rerender(node(getRecordingDetail, 'recording-1', currentSession));
+  try { await act(async () => view.rerender(node(getRecordingDetail, 'recording-1', currentSession))); }
+  catch (error) {
+    if (error instanceof AggregateError) throw new Error(error.errors.map(entry => entry instanceof Error ? entry.stack : String(entry)).join('\n'), { cause: error });
+    throw error;
+  }
   await view.findByText('Current tenant gate');
   await act(async () => { finishOld(detail('recording-1', 'Previous tenant gate')); await old; });
   expect(getRecordingDetail).toHaveBeenLastCalledWith(currentSession, 'recording-1');
   expect(view.getByText('Current tenant gate')).toBeTruthy();
   expect(view.queryByText('Previous tenant gate')).toBeNull();
   expect(view.queryByText(/private-token/)).toBeNull();
+});
+
+test('a retired runtime source callback cannot attach private media to the current session', async () => {
+  let staleSource: (value: unknown) => void = () => undefined;
+  let finish: (value: unknown) => void = () => undefined;
+  mockStartPlayback.mockImplementation((_input, onSource) => { staleSource = onSource; return new Promise(resolve => { finish = resolve; }); });
+  const getDetail = jest.fn().mockResolvedValue(detail());
+  const view = render(node(getDetail)); fireEvent.press(await view.findByText('Play recording'));
+  await waitFor(() => expect(mockStartPlayback).toHaveBeenCalledTimes(1));
+  await act(async () => view.rerender(node(getDetail, 'recording-1', { ...session, tenantId: 'tenant-b', accessToken: 'new-private-token' })));
+  await view.findByText('Play recording');
+  await act(async () => { staleSource(source); finish({ ok: true, data: { status: 'ready', recordingId: 'recording-1' }, meta: {} }); });
+  expect(mockClear).toHaveBeenCalled(); expect(view.queryByTestId('recording-test-surface')).toBeNull(); expect(view.queryByText(/private-token/)).toBeNull();
 });
