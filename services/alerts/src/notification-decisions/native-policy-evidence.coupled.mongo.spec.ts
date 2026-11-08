@@ -1,5 +1,6 @@
 import {errorMonitor} from 'node:events';
 import {RuleMilestoneV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
+import {ResponsePolicyV2Schema} from '@veyviz/contracts/dist/response-policy-v2';
 import {mapPredicateTransition} from './predicate-transition-mapping';
 // Cloud-only real D4 writer/readback, capture receipt persistence, policy store and evaluator.
 // Configured issuer, kernel samples, human authorisation and Alerts incident/SOURCE binding are fixture boundaries.
@@ -175,6 +176,23 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     const stale=await new NativePolicyEvidenceAdapter(ports(),()=>wall).prepare(p,projection,opening);
     expect(stale.inputs[0].fact.status).toBe('unknown');expect(stale.coverage.size).toBe(0);
     expect(evaluateResponsePolicy(p,state(stale.inputs.map(input=>input.fact)),wall).decisions).toEqual([]);
+  },180000);
+
+  it('reads a V2 rule policy through the genuine native clock and rejects foreign or missing clock evidence',async()=>{
+    await configure(true);await fresh('crowd',20,12);await fresh('queue',1000,6);
+    const opening=await original(),legacy=selected(),{windowMs:unused,...base}=legacy;void unused;
+    const v2=ResponsePolicyV2Schema.parse({...base,schemaVersion:'responsePolicyV2',clear:'manual',stages:[{
+      ...base.stages[0],condition:{kind:'expression',version:2,root:{kind:'occurrence',selectorId:'crowd'}}
+    }]});
+    const adapter=new NativePolicyEvidenceAdapter(ports(),()=>wall),evidence=await adapter.prepare(v2,projection,opening);
+    expect(evidence.inputs).toHaveLength(1);
+    expect(evidence.inputs[0].fact.sourceId).toBe('native-rule');
+    expect(evidence.inputs[0].fact.registryId).toBe('resource-a');
+    expect(evidence.inputs[0].fact.status).toBe('active');
+    expect(evidence.inputs[0].fact.clockVerified).toBe(true);
+    await expect(adapter.prepare({...v2,tenantId:'foreign'},projection,opening)).rejects.toThrow();
+    await expect(new NativePolicyEvidenceAdapter({...ports(),readCaptureClockReceipt:async()=>({data:null})},()=>wall)
+      .prepare(v2,projection,opening)).rejects.toThrow();
   },180000);
 
   it('derives a bounded later ANY predicate point from real captured cuts without creating another episode',async()=>{

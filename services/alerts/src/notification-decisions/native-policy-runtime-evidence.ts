@@ -1,4 +1,5 @@
-import type {ResponsePolicy} from '@veyviz/contracts/dist/response-policy-v2';
+import type {ResponsePolicy,ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import type {ResponsePolicyV2EvidenceCut,ResponsePolicyV2EvidenceRequest} from '../response-policy/response-policy-v2-evidence.owner';
 import {RuleActionableVisitOperationV1Schema,type RuleActionableVisitOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import type {VisitHistoricalAuthority} from './visit-historical-authority';
 import {RuleActionablePredicateTransitionOperationV1Schema,type RuleActionablePredicateTransitionOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
@@ -128,6 +129,69 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
             geometryId:checkpoint.geometry.id,geometryRevisionId:checkpoint.geometry.revisionId,geometryHash:checkpoint.geometry.hash,calibrationVersion:checkpoint.geometry.calibrationVersion});
   }
   /** Opening fact mapping uses the actual native drawing and authenticated complete location revision. */
+  async withV2OpeningInputs<T>(policy:ResponsePolicyV2,evidence:OriginalEvidence,source:Source,
+    work:(inputs:VerifiedInput[],check:(tx:PolicyTransaction)=>Promise<boolean>,
+      readCurrent:(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest)=>Promise<ResponsePolicyV2EvidenceCut|null>)=>Promise<T>):Promise<T>{
+    const opening=await this.store.transaction(policy.tenantId,policy.policyId,tx=>this.prepared.sourceOpeningInSession(tx,evidence,source));
+    if(!opening)throw unavailable();
+    const checkpoint=evidence.milestone.checkpoint;
+    const projection=await this.read('topology','measurement-config-projection.read',{tenantId:policy.tenantId,registryId:evidence.receipt.registryId}) as {data?:unknown};
+    const adapter=new NativePolicyEvidenceAdapter({
+      readCheckpoint:scope=>this.read('analytics',commands.checkpoint,{...scope,streamGeneration:checkpoint.streamGeneration,throughDecision:checkpoint.decisionThrough}),
+      readEvidencePage:scope=>this.read('analytics',commands.evidence,scope),readCountCut:scope=>this.read('analytics',commands.count,scope),
+      readMilestones:scope=>this.read('analytics',commands.milestones,scope),readSources:scope=>this.read('analytics',commands.sources,scope),
+      readCaptureClockReceipt:scope=>this.read('analytics',CAPTURE_CLOCK_COMMANDS.read,scope),resolveNamedLocation:({policy:expected,checkpoint:cut})=>this.namedLocation(expected,cut),
+    });
+    const prepared=await adapter.prepare(policy,projection.data,{milestone:evidence.milestone,payload:opening.opening,payloadHash:opening.hash,
+      incidentId:opening.incidentId,severity:opening.severity,sourceRevision:opening.sourceRevision});
+    if(prepared.closedCuts.length||prepared.checkpoint.payloadHash!==checkpoint.payloadHash||prepared.validUntil<=Date.now())throw unavailable();
+    const inputs=prepared.inputs,hash=policyHash(inputs),expectedPolicy=policyHash(policy),works=await this.nativeWorks([prepared.checkpoint]);
+    const membership=policy.location.kind==='named_location'?await this.rows.findOne({tenantId:policy.tenantId,policyId:policy.policyId,
+      kind:'i3.location-membership',key:String(policy.revision)}).readConcern('majority').lean().exec():null;
+    let session:ClientSession|undefined,active=true;
+    const invoke=(checks:Array<(session:ClientSession)=>Promise<boolean>>)=>{
+      const checkCurrent=async(tx:PolicyTransaction)=>{
+      if(!active||!tx.session?.inTransaction()||Reflect.get(tx.session,'client')!==this.connection.getClient()||session&&session!==tx.session||policyHash(inputs)!==hash||
+        inputs.some(input=>input.validUntil<=Date.now()))return false;
+      session??=tx.session;
+      for(const check of checks)if(!await check(session))return false;
+      const head=await tx.get<Head>('head','head'),revision=await tx.get('revision',String(policy.revision));
+      if(!head?.enabled||policy.revision<=policyWithdrawalCutoff(head)||policyHash(revision)!==expectedPolicy)return false;
+      const current=await this.prepared.sourceOpeningInSession(tx,evidence,source);
+      if(!current||policyHash(current)!==policyHash(opening))return false;
+      if(policy.location.kind==='named_location'){
+        const row=await this.rows.findOne({tenantId:policy.tenantId,policyId:policy.policyId,kind:'i3.location-membership',key:String(policy.revision)}).session(session).lean().exec();
+        if(policyHash(row?.data)!==policyHash(membership?.data))return false;
+      }
+      return true;
+      };
+      // The first supported adapter is one native rule occurrence. A multi-selector cut
+      // needs each source's independently verified current config, not a made-up revision.
+      const readCurrent=async(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest):Promise<ResponsePolicyV2EvidenceCut|null>=>{
+        if(!await checkCurrent(tx)||policyHash(request.policy)!==expectedPolicy||policy.selectors.length!==1||inputs.length!==1)return null;
+        const selector=policy.selectors[0],input=inputs[0],fact=input.fact;
+        if(selector.kind!=='rule'||fact.kind!=='rule'||fact.status!=='active'||!fact.clockVerified||fact.simulation||!fact.qualifiedAtOpen||
+          fact.tenantId!==policy.tenantId||fact.sourceId!==selector.sourceId||fact.domainClass!==selector.domainClass||
+          !selector.registryIds.includes(fact.registryId)||!fact.ruleRevisionId||
+          selector.ruleRevisions&&!selector.ruleRevisions.includes(fact.ruleRevisionId)||
+          selector.predicateIndex!==undefined&&selector.predicateIndex!==fact.predicateIndex||
+          request.operation==='event'&&request.eventRef!==fact.id||policyHash(await tx.get('verified-fact',fact.id))!==policyHash(fact))return null;
+        const lower=fact.firstSeenAt-fact.clockErrorMs,upper=fact.firstSeenAt+fact.clockErrorMs;
+        if(!Number.isSafeInteger(lower)||lower<0||!Number.isSafeInteger(upper)||upper<lower||upper>Date.now())return null;
+        const payloadHash=policyHash(fact),locationHash=locationKey(policy.location);
+        return {validUntil:input.validUntil,facts:[{factId:fact.id,payloadHash,incidentId:fact.incidentId,registryId:fact.registryId}],
+          context:{tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,policyHash:expectedPolicy,locationHash,
+            sourceRevisions:{[selector.id]:fact.ruleRevisionId},facts:[{id:fact.id,payloadHash,selectorId:selector.id,occurrenceId:fact.episodeId,
+              tenantId:fact.tenantId,registryId:fact.registryId,locationHash,sourceId:fact.sourceId,sourceKind:'rule',sourceRevision:fact.ruleRevisionId,
+              domainClass:fact.domainClass,ruleRevisionId:fact.ruleRevisionId,...(fact.predicateIndex===undefined?{}:{predicateIndex:fact.predicateIndex}),
+              onset:{lower,upper},kind:'point'}],completeness:[],orderProofs:[],retainedFactHashes:new Set([payloadHash])}};
+      };
+      return work(inputs,checkCurrent,readCurrent);
+    };
+    const nest=(index:number,checks:Array<(session:ClientSession)=>Promise<boolean>>):Promise<T>=>index===works.length?invoke(checks):
+      this.work.withPreparedWork(works[index],{purpose:'native_policy_opening',policyHash:expectedPolicy,inputsHash:hash},check=>nest(index+1,[...checks,check]));
+    try{return await this.prepared.withOpeningEvidence(evidence,check=>nest(0,[check]));}finally{active=false;}
+  }
   async openingInputs(policy:ResponsePolicyV1,evidence:OriginalEvidence,opening:{opening:unknown;hash:string;incidentId:string;severity:'low'|'medium'|'high'|'critical';sourceRevision:number}){
     const checkpoint=evidence.milestone.checkpoint;
     const projection=await this.read('topology','measurement-config-projection.read',{tenantId:policy.tenantId,registryId:evidence.receipt.registryId}) as {data?:unknown};

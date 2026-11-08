@@ -379,7 +379,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       topology=new ResponsePolicyTopologyScope(routes);topology.bindLedgerSources((ledgerRuntime as any).ledgerPolicyCapability());if(healthApprovals)topology.bindExternalSources(healthApprovals);
       Reflect.set(topology,'client',{send:({cmd}:{cmd:string},input:any)=>from(topologyRead(cmd,input)),close:()=>undefined});
   }
-  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'|'predicate'|'predicate_unknown'|'visit',countFirstHold=false,twoSourceResolution=false){
+  async function setup(kind:'drawing'|'named_location'='drawing',mode:'duration'|'occurrence'='duration',scenario?:'cross_camera'|'recurrences'|'health'|'ledger'|'resolution'|'predicate'|'predicate_unknown'|'visit',countFirstHold=false,twoSourceResolution=false,v2Fixture=false){
     if(scenario&&scenario!=='ledger'&&scenario!=='resolution'&&scenario!=='predicate'&&scenario!=='predicate_unknown'){await native.addRegistry('resource-b');allowed=[registryId,'resource-b'];}
     if(scenario==='visit'&&visitVariant==='unrelated_native'){await native.addRegistry('resource-c');allowed=[registryId,'resource-b','resource-c'];}
     visitNativeRegistry=scenario==='visit'&&visitVariant==='unrelated_native'?'resource-c':registryId;
@@ -498,6 +498,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const publication=new ResponsePolicyOwner(store,new MongoResponsePolicyCatalog(connection),topology,new ResponsePolicyRuntimeAdmission(connection,true,scenario==='health'?healthSources:scenario==='visit'?visitSources:undefined,staffResolutionMode,(scenario==='ledger'||threeEnabled)?(ledgerRuntime as any).ledgerPolicyCapability():undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)),scenario==='health'?healthSources:scenario==='visit'?visitSources:undefined,undefined,resolutionCapability);
     if(scenario==='ledger'||threeEnabled||scenario==='resolution')ledgerPolicyOwner=publication;
     await publication.save({...actor(true),policy:selected,expectedRevision:0,commandId:`publish-${kind}`});
+    if(v2Fixture){
+      // This fixture seeds a V2 revision before the real SOURCE cut; it does not claim V2 publication admission.
+      const {windowMs:unused,...base}=selected;void unused;
+      const v2={...base,schemaVersion:'responsePolicyV2',clear:'manual',stages:[{...base.stages[0],condition:{kind:'expression',version:2,
+        root:{kind:'occurrence',selectorId:'crowd'}}}]};
+      await rows().updateOne({tenantId,policyId:selected.policyId,kind:'revision',key:'1'},{$set:{data:v2}});
+    }
     if((scenario==='predicate'||scenario==='predicate_unknown')){await native.freshBinding('crowd',20,0);await native.freshBinding('queue',1020,6);}
     else await native.fresh(20,12,visitNativeRegistry);opening=await native.opening(undefined,visitNativeRegistry);
     const openingAuthorities=[...new Set(opening.milestone.checkpoint.sources.map(source=>source.workAuthorityEventId))];
@@ -1021,6 +1028,18 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     expect(physical).toHaveLength(2);expect(physical.every(row=>row.data.state==='committed'&&!row.data.releasePending)).toBe(true);
     expect(await native.model('MeasurementRuleCheckpoint').countDocuments({currentActionablePin:{$exists:true}})).toBe(0);
   },180000);
+  it('runs a seeded V2 native opening through actual SOURCE, progress, intent and result owners once',async()=>{
+    await setup('drawing','occurrence',undefined,false,false,true);
+    const action=await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable'}).lean().exec();
+    const result=await rows().findOne({tenantId,policyId:selected.policyId,kind:'response-result-decision'}).lean().exec();
+    const origin=await rows().findOne({tenantId,policyId:selected.policyId,kind:'i4.policy-actionable-origin'}).lean().exec();
+    expect(action?.data.caseId).toBeTruthy();expect(action?.data.incidentIds).toEqual([expect.any(String)]);
+    expect(result?.data.decisionId).toBe(action?.data.id);expect(origin?.data.parentId).toBe(action?.data.id);
+    expect(await rows().countDocuments({tenantId,kind:'i4.intent'})).toBeGreaterThan(0);
+    expect((await prepared.run(opening.receipt,opening.milestone.checkpoint.checkpointId,sourceOrigin,selected.policyId)).data.status).toBe('duplicate');
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable'})).toBe(1);
+    expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'response-result-decision'})).toBe(1);
+  });
   it('joins a genuine later member SOURCE to one native case and seals every original cause before one actual outbox invocation',async()=>{
     // Configure consent before either SOURCE capture; changing it later invalidates the retained SOURCE revision.
     const routingVersion=await routing.readVersioned(tenantId);if(!routingVersion)throw new Error('fixture_routing_version_missing');

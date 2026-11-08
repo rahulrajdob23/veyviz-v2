@@ -4,7 +4,8 @@ import type {ClientSession,Connection,Model} from 'mongoose';
 import {RuleMilestoneReceiptV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
-import {policyHash,ResponsePolicyV1Schema,type CaseState,type Head,type PolicyTransaction} from '../response-policy/response-policy.contract';
+import {policyHash,type CaseState,type Head,type PolicyTransaction} from '../response-policy/response-policy.contract';
+import {ResponsePolicySchema} from '@veyviz/contracts/dist/response-policy-v2';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ActionableFactSchema} from './notification-decisions.contract';
 import {PolicyCandidateSnapshotSchema,snapshotPolicyCandidatesInSession,type PolicyCandidateSnapshot} from './source-owner/notification-policy-manifest';
@@ -292,9 +293,12 @@ export class ConfiguredPolicyProgress{
     const enrollment=[...original.candidates,...original.pinnedCases].filter(value=>value.policyId===i.policyId&&value.revision===policyRevision);
     if(!enrollment.length||selected&&original.pinnedCases.some(value=>value.policyId===i.policyId)&&
       !original.pinnedCases.some(value=>value.policyId===i.policyId&&value.caseId===selected.id&&value.revision===policyRevision))throw unavailable();
-    const rawPolicy=await tx.get('revision',String(policyRevision)),policy=ResponsePolicyV1Schema.safeParse(rawPolicy);
+    const rawPolicy=await tx.get('revision',String(policyRevision)),policy=ResponsePolicySchema.safeParse(rawPolicy);
     if(!policy.success||policy.data.tenantId!==i.tenantId||policy.data.policyId!==i.policyId||policyHash(policy.data)!==enrollment[0].policyHash)throw unavailable();
     const trace=writes.filter(value=>value.kind==='trace');
+    const v2Trace=z.object({schemaVersion:z.literal('responsePolicyV2'),at:z.number().int().nonnegative().safe(),
+      reasons:z.array(z.object({stageId:ref,state:z.enum(['qualified','not_matched','unknown']),code:ref,factIds:z.array(ref)}).strict())}).strict();
+    if(policy.data.schemaVersion==='responsePolicyV2'&&trace.some(value=>!v2Trace.safeParse(value.data).success))throw unavailable();
     const reasons=trace.length===1?(trace[0].data as {reasons?:unknown}).reasons:undefined;
     const determinate=z.array(z.object({stageId:ref,state:z.enum(['qualified','not_matched']),code:ref,factIds:z.array(ref)})).safeParse(reasons);
     const evaluated=parsed.data.data.status==='accepted'&&!!selected&&trace.length===1&&trace[0].key===`${selected.id}:${selected.version}`&&

@@ -4,7 +4,7 @@ import {ServiceUnavailableException} from '@nestjs/common';
 import type {Connection,Model} from 'mongoose';
 import {z} from 'zod';
 import {ResponsePolicyResultV1Schema,RESPONSE_POLICY_CHANGED_EVENT,RESPONSE_POLICY_STAFF_EVENT,type ResponsePolicyResultV1} from '@veyviz/contracts/dist/response-policy-result-v1';
-import {formatResponsePolicyExplanation,type ResponseExplanationFact} from '@veyviz/contracts/dist/response-policy-explanation-v1';
+import {formatResponsePolicyExplanation,formatResponsePolicyV2Explanation,type ResponseExplanationFact} from '@veyviz/contracts/dist/response-policy-explanation-v1';
 import {AlertIncidentEntity} from '../models/alert-incident.model';
 import {AlertEntity} from '../models/alert.model';
 import {AlertTriageGenerationEntity} from '../models/alert-triage.model';
@@ -12,6 +12,8 @@ import {ALERTS_OUTBOX_MODEL,type AlertsWorkflowOutboxEntity} from '../workflow/a
 import {assertWorkspaceActive} from '../services/alerts-workspace.store';
 import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from './response-policy.store';
 import {PolicyFactSchema,policyHash,type PolicyTransaction,type ResponsePolicyV1,type CaseState,type ActionableFact} from './response-policy.contract';
+import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import type {ResponsePolicyV2EvidenceCut} from './response-policy-v2-evidence.owner';
 
 const unavailable=()=>new ServiceUnavailableException('response_result_projection_unavailable');
 const displaySchema=z.object({eventName:z.string().min(1).max(200),locationName:z.string().max(200).optional(),
@@ -29,6 +31,15 @@ export class ResponsePolicyResultProjection{
     if([this.rows,this.incidents,this.alerts,this.generations,this.outbox].some(model=>model.db!==connection))throw unavailable();
   }
   async record(tx:PolicyTransaction,policy:ResponsePolicyV1,state:CaseState,actionables:ActionableFact[]){
+    return this.recordCommitted(tx,policy,state,actionables);
+  }
+  /** V2 facts must be retained native owner facts; a catalog SOURCE alone is not a clock proof. */
+  async recordV2(tx:PolicyTransaction,policy:ResponsePolicyV2,state:CaseState,actionables:ActionableFact[],cut:ResponsePolicyV2EvidenceCut){
+    if(cut.context.policyHash!==policyHash(policy)||cut.context.tenantId!==policy.tenantId||cut.context.policyId!==policy.policyId||
+      cut.context.policyRevision!==policy.revision||!state.v2)throw unavailable();
+    return this.recordCommitted(tx,policy,state,actionables,cut);
+  }
+  private async recordCommitted(tx:PolicyTransaction,policy:ResponsePolicyV1|ResponsePolicyV2,state:CaseState,actionables:ActionableFact[],cut?:ResponsePolicyV2EvidenceCut){
     const session=tx.session;if(!session?.inTransaction()||state.tenantId!==policy.tenantId||state.policyId!==policy.policyId||state.revision!==policy.revision||
       policyHash(await tx.get('case',state.id))!==policyHash(state)||policyHash(await tx.get('revision',String(policy.revision)))!==policyHash(policy))throw unavailable();
     const fence=await this.generations.findOneAndUpdate({tenantId:policy.tenantId},{$inc:{concurrencyVersion:1},$setOnInsert:{generation:0}},
@@ -44,12 +55,22 @@ export class ResponsePolicyResultProjection{
       if(actionable.kind==='resolution')throw unavailable();
       if(actionable.tenantId!==policy.tenantId||actionable.policyId!==policy.policyId||actionable.policyRevision!==policy.revision||actionable.caseId!==state.id||
         policyHash(await tx.get('actionable',actionable.id))!==policyHash(actionable)||!actionable.factIds.length||new Set(actionable.factIds).size!==actionable.factIds.length)throw unavailable();
+      if(policy.schemaVersion==='responsePolicyV2'){
+        const witness=state.v2?.committedStages[actionable.stageId];
+        if(!witness||policyHash([...new Set(witness.factIds)].sort())!==policyHash([...actionable.factIds].sort()))throw unavailable();
+      }
       const already=await tx.get<ResponsePolicyResultV1>('response-result-decision',actionable.id);if(already){const old=ResponsePolicyResultV1Schema.parse(already);if(old.decisionId!==actionable.id||old.tenantId!==policy.tenantId||old.policyId!==policy.policyId||old.policyRevision!==policy.revision||old.caseId!==state.id||old.stageId!==actionable.stageId)throw unavailable();continue;}
       const selected:ResponseExplanationFact[]=[];
       const staffAnchors:Array<{fact:ReturnType<typeof PolicyFactSchema.parse>;source:AlertEntity;incident:AlertIncidentEntity}>=[];
       for(const id of actionable.factIds){
         const fact=PolicyFactSchema.parse(await tx.get('verified-fact',id));
-        if(fact.tenantId!==policy.tenantId||!state.facts.some(value=>value.id===id&&policyHash(value)===policyHash(fact)))throw unavailable();
+        const retained=policy.schemaVersion==='responsePolicyV2'
+          ? !!cut&&state.v2?.acceptedFacts.some(value=>value.id===id&&value.payloadHash===policyHash(fact))&&
+            cut.context.facts.some(value=>value.id===id&&value.payloadHash===policyHash(fact))&&cut.context.retainedFactHashes.has(policyHash(fact))&&
+            cut.facts.some(value=>value.factId===id&&value.payloadHash===policyHash(fact)&&value.incidentId===fact.incidentId&&value.registryId===fact.registryId)
+          : state.facts.some(value=>value.id===id&&policyHash(value)===policyHash(fact));
+        if(fact.tenantId!==policy.tenantId||!retained||policy.schemaVersion==='responsePolicyV2'&&
+          (fact.kind!=='rule'||!fact.clockVerified||fact.simulation||!fact.qualifiedAtOpen))throw unavailable();
         const incident=await this.incidents.findOne({tenantId:policy.tenantId,id:fact.incidentId,cameraId:fact.registryId}).session(session).lean().exec();if(!incident)throw unavailable();
         const source=await this.alerts.findOne({tenantId:policy.tenantId,cameraId:fact.registryId,incidentId:fact.incidentId,$or:[{id:fact.openingSourceId},{ruleEpisodeSourceEventId:fact.openingSourceId}]}).session(session).lean().exec();
         if(!source?.id||source.severity!==fact.originalSeverity)throw unavailable();
@@ -68,7 +89,9 @@ export class ResponsePolicyResultProjection{
       const severity=[actionable.severity,...selected.map(fact=>fact.originalSeverity)].sort((a,b)=>severityRank(b)-severityRank(a))[0];
       const view=ResponsePolicyResultV1Schema.parse({version:1,decisionId:actionable.id,tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,
         caseId:state.id,stageId:actionable.stageId,state:'active',severity,occurredAt:actionable.occurredAt,policyName:policy.name??'Response policy',
-        ...(policy.staffInstruction?{staffInstruction:policy.staffInstruction}:{}),explanation:formatResponsePolicyExplanation(policy,actionable.stageId,selected,actionable.kind),registryIds,incidentIds,
+        ...(policy.staffInstruction?{staffInstruction:policy.staffInstruction}:{}),explanation:policy.schemaVersion==='responsePolicyV2'
+          ? formatResponsePolicyV2Explanation(policy,actionable.stageId,selected,actionable.kind)
+          : formatResponsePolicyExplanation(policy,actionable.stageId,selected,actionable.kind),registryIds,incidentIds,
         facts:selected.map(({sourceId:_source,episodeId:_episode,predicateIndex:_predicate,...fact})=>fact)});
       await tx.append('response-result-decision',actionable.id,view);await tx.append('response-result-history',actionable.id,view);
       if(policy.followUp&&actionable.kind==='stage'){

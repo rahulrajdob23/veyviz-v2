@@ -1,4 +1,5 @@
-import {formatResponsePolicyExplanation,type ResponseExplanationFact} from '@veyviz/contracts/dist/response-policy-explanation-v1';
+import {formatResponsePolicyExplanation,formatResponsePolicyV2Explanation,type ResponseExplanationFact} from '@veyviz/contracts/dist/response-policy-explanation-v1';
+import {ResponsePolicyV2Schema} from '@veyviz/contracts/dist/response-policy-v2';
 import {policy} from './response-policy.test-fixtures';
 const facts:ResponseExplanationFact[]=[{id:'entry',incidentId:'entry-incident',eventId:'entry-event',registryId:'camera-a',sourceId:'entry',episodeId:'entry-episode',
   eventName:'Unauthorized entry',sourceAt:1000,confirmedAt:1000,originalSeverity:'medium',locationName:'Rear door'},
@@ -7,6 +8,15 @@ const facts:ResponseExplanationFact[]=[{id:'entry',incidentId:'entry-incident',e
 const configured=()=>{const p=policy();p.name='Rear-door security response';p.selectors=['entry','loss'].map(id=>({id,kind:'external_alert' as const,sourceId:id,domainClass:'operational' as const,registryIds:['camera-a']}));
   p.stages[0].severity='critical';return p;};
 describe('committed response explanation templates',()=>{
+ it('formats V2 ordered timing without inventing a window for unrestricted conditions',()=>{
+  const {windowMs:unused,...base}=configured();void unused;
+  const stage={...base.stages[0],condition:{kind:'expression',version:2,root:{kind:'sequence',timing:{kind:'unrestricted'},children:[
+    {kind:'occurrence',selectorId:'entry'},{kind:'occurrence',selectorId:'loss'}]}}};
+  const v2=ResponsePolicyV2Schema.parse({...base,schemaVersion:'responsePolicyV2',clear:'manual',stages:[stage]});
+  const text=formatResponsePolicyV2Explanation(v2,stage.id,facts);expect(text).toContain('in order');expect(text).not.toContain('within');
+  const bounded=ResponsePolicyV2Schema.parse({...v2,stages:[{...stage,condition:{...stage.condition,root:{...stage.condition.root,timing:{kind:'within',durationMs:300000}}}}]});
+  expect(formatResponsePolicyV2Explanation(bounded,stage.id,facts)).toContain('within 5 minutes');
+ });
  it('uses original openings and the selected response, independently of delayed confirmation',()=>{const p=configured();
   p.stages[0].condition={kind:'expression',version:1,root:{kind:'event_delay',firstSelectorId:'entry',secondSelectorId:'loss',minDelayMs:1,maxDelayMs:300000}};
   const before=JSON.stringify(facts),text=formatResponsePolicyExplanation(p,p.stages[0].id,facts);

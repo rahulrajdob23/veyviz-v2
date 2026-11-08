@@ -10,6 +10,7 @@ import {SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,sourceControlPolic
 import type {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
 import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ResponsePolicyV1Schema,PolicyFactSchema,policyHash,type PolicyTransaction,type ActionableFact,type PolicyFact} from '../response-policy/response-policy.contract';
+import {ResponsePolicySchema} from '@veyviz/contracts/dist/response-policy-v2';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {configuredDetectionPolicyId} from './configured-action-intake';
 
@@ -49,7 +50,7 @@ export class PolicyActionableCapture{
     const intake=await this.rows.findOne({tenantId:identity.tenantId,policyId:intakePolicy,kind:'i4.configured-action-intake',key:'receipt'}).session(session).lean().exec();
     const decision=await this.rows.findOne({tenantId:identity.tenantId,policyId:intakePolicy,kind:'i4.configured-policy-decision',
       key:policyHash([identity.decisionId,identity.causalActionId])}).session(session).lean().exec();
-    const snapshot=PolicyCandidateSnapshotSchema.safeParse(snapshotRow?.data),completion=SourceProducerCompletionSchema.safeParse(completionRow?.data),policy=ResponsePolicyV1Schema.safeParse(policyRow?.data),receipt=ConfiguredActionReceiptSchema.safeParse(intake?.data?.receipt);
+    const snapshot=PolicyCandidateSnapshotSchema.safeParse(snapshotRow?.data),completion=SourceProducerCompletionSchema.safeParse(completionRow?.data),policy=ResponsePolicySchema.safeParse(policyRow?.data),receipt=ConfiguredActionReceiptSchema.safeParse(intake?.data?.receipt);
     if(!snapshot.success||!completion.success||!policy.success||!receipt.success||ruleEpisodeHash(persisted?.data)!==ruleEpisodeHash(fact)||
       snapshot.data.tenantId!==identity.tenantId||snapshot.data.registryId!==identity.registryId||snapshot.data.causalActionId!==identity.causalActionId||
       completion.data.tenantId!==identity.tenantId||completion.data.causalActionId!==identity.causalActionId||

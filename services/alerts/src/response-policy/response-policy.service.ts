@@ -12,8 +12,8 @@ import {ResponsePolicySchema,ResponsePolicyV2Schema,type ResponseConditionNodeV2
 import {ResponsePolicyV2EvidenceOwner,type ResponsePolicyV2EvidenceCut,type ResponsePolicyV2EvidenceRequest} from './response-policy-v2-evidence.owner';
 import {validateV2CaseProgress} from './response-policy.store';
 
-type V2Operation={kind:'event';eventRef:string;expectedCaseVersion:number}|{kind:'timer';expectedCaseVersion:number;timerGeneration:number;dueAt:number};
-type V2Capture=(tx:PolicyTransaction,policy:ResponsePolicyV2,before:CaseState,after:CaseState,fact:ActionableFact,cut:ResponsePolicyV2EvidenceCut)=>Promise<unknown>;
+export type V2Operation={kind:'event';eventRef:string;expectedCaseVersion:number}|{kind:'timer';expectedCaseVersion:number;timerGeneration:number;dueAt:number};
+export type V2Capture=(tx:PolicyTransaction,policy:ResponsePolicyV2,before:CaseState,after:CaseState,fact:ActionableFact,cut:ResponsePolicyV2EvidenceCut,operation:V2Operation)=>Promise<unknown>;
 type V2Project=(tx:PolicyTransaction,policy:ResponsePolicyV2,before:CaseState,after:CaseState,facts:ActionableFact[],cut:ResponsePolicyV2EvidenceCut)=>Promise<void>;
 
 function v2ProgressMatchesPolicy(policy:ResponsePolicyV2,state:CaseState,cut:ResponsePolicyV2EvidenceCut):boolean {
@@ -113,9 +113,9 @@ export class ResponsePolicyService {
           incidentIds:[...new Set(used.map(value=>value!.incidentId))],registryIds:[...new Set(used.map(value=>value!.registryId))],routeRefs:stage.routeRefs,reason:decision.reason,kind:decision.kind};
         await tx.append('actionable',fact.id,fact);appended.push(fact);
       }
-      await tx.append('trace',`${caseId}:${result.state.version}`,{at:now,reasons:result.reasons});await tx.put('case',caseId,result.state);
+      await tx.append('trace',`${caseId}:${result.state.version}`,{schemaVersion:'responsePolicyV2',at:now,reasons:result.reasons});await tx.put('case',caseId,result.state);
       if(event&&receiptKey)await tx.append('v2.event-receipt',receiptKey,{caseId,revision:state.revision,...event,beforeVersion:state.version,resultVersion:result.state.version});
-      if(appended.length){for(const fact of appended)await this.captureV2!(tx,policy,state,result.state,fact,cut);await this.projectV2!(tx,policy,state,result.state,appended,cut);}
+      if(appended.length){for(const fact of appended)await this.captureV2!(tx,policy,state,result.state,fact,cut,operation);await this.projectV2!(tx,policy,state,result.state,appended,cut);}
       if(!await current())throw new Error('response_policy_v2_authority_changed');
       return {status:'applied' as const,caseId,version:result.state.version};
     });
