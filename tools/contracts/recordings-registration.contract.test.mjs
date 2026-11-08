@@ -10,6 +10,7 @@ test('registered catalog commands apply their distinct strict schemas instead of
   const payloads = [
     [RECORDING_CATALOG_COMMANDS.list, { ...base, query: {} }],
     [RECORDING_CATALOG_COMMANDS.events, { ...base, owner: 'recordings', sourceId: 'recording', query: {} }],
+    [RECORDING_CATALOG_COMMANDS.windowEvents, { ...base, query: { cameraId: 'camera', from: 0, to: 1000 } }],
     [RECORDING_CATALOG_COMMANDS.read, { ...base, owner: 'recordings', sourceId: 'recording' }],
     [RECORDING_CATALOG_COMMANDS.coverage, { ...base, query: { from: 0, to: 1000 } }],
     [RECORDING_CATALOG_COMMANDS.alertClips, { ...base, query: {}, after: null, take: 10 }],
@@ -53,12 +54,14 @@ test('existing export commands retain selected UTC interval and actual decoded f
   const request = parseApiGatewayCommandPayload('recordings.export.request', { ...actor, recordingId: 'recording', idempotencyKey: 'request-key', selectedInterval });
   assert.deepEqual(request.selectedInterval, selectedInterval);
   const completion = { tenantId: 'tenant', internalToken: 'internal', workerId: 'worker', jobId: 'job', claimToken: 'claim',
-    sizeBytes: 42, checksumSha256: 'a'.repeat(64), actualFrameBounds: { from: 1020, to: 2980 }, durationMs: 1960 };
+    nativeWriteState: 'confirmed', sizeBytes: 42, checksumSha256: 'a'.repeat(64), actualFrameBounds: { from: 1020, to: 2980 }, durationMs: 1960 };
   const parsed = parseApiGatewayCommandPayload('recordings.export.worker.complete', completion);
   assert.deepEqual(parsed.actualFrameBounds, completion.actualFrameBounds);
+  assert.equal(parsed.nativeWriteState, 'confirmed');
   assert.equal(parsed.durationMs, 1960);
-  const failed = parseApiGatewayCommandPayload('recordings.export.worker.fail', { ...completion, retryable: true, nativeWriteState: 'unknown' });
+  const failure = { tenantId: 'tenant', internalToken: 'internal', workerId: 'worker', jobId: 'job', claimToken: 'claim', retryable: true, nativeWriteState: 'unknown' };
+  const failed = parseApiGatewayCommandPayload('recordings.export.worker.fail', failure);
   assert.equal(failed.nativeWriteState, 'unknown');
-  assert.throws(() => parseApiGatewayCommandPayload('recordings.export.worker.fail', { ...completion, retryable: true, nativeWriteState: 'assumed_drained' }));
+  assert.throws(() => parseApiGatewayCommandPayload('recordings.export.worker.fail', { ...failure, nativeWriteState: 'assumed_drained' }));
   assert.throws(() => parseApiGatewayCommandPayload('recordings.export.request', { ...request, selectedInterval: { from: 0, to: 900001 } }));
 });

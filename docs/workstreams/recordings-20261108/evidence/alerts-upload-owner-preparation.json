@@ -1,0 +1,19 @@
+{
+  "scope": "offline Helm preparation only; no application checks/runtime effects",
+  "profiles": [
+    {
+      "profile": "default",
+      "sha256": "4848bd4acbcfe609dddff7d853669d3740f42c377a4a04b4ebfc3b35104ad175",
+      "bytes": 951670,
+      "explicitOwnerTransports": true,
+      "exactAlertsIngressPolicies": 2
+    },
+    {
+      "profile": "cost-cell",
+      "sha256": "17624c092cea45ff81e40bade7811f5c82812bc2849ff4fb3c879d683e34dd61",
+      "bytes": 963926,
+      "explicitOwnerTransports": true,
+      "exactAlertsIngressPolicies": 2
+    }
+  ]
+}

@@ -88,6 +88,7 @@ export class RecordingExportsDomainService {
       jobId: payload.jobId,
       claimToken: payload.claimToken,
       sizeBytes: payload.sizeBytes,
+      nativeWriteState: payload.nativeWriteState,
       checksumSha256: payload.checksumSha256,
       actualFrameBounds: payload.actualFrameBounds,
       durationMs: payload.durationMs,

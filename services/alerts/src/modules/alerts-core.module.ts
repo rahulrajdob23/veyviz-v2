@@ -1,3 +1,4 @@
+import { AlertMediaUploadGrantService } from '../uploads/alert-media-upload-grant.service';
 import { AlertsRecordingCatalogController } from '../domains/recording-catalog/recording-catalog.controller';
 import { AlertsRecordingCatalogService } from '../domains/recording-catalog/recording-catalog.service';
 import {AlertsMeasurementProjectionController} from '../notification-decisions/alerts-measurement-projection.controller';
@@ -94,6 +95,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     ResponsePolicyRouteOwnerController,
   ],
   providers: [
+    AlertMediaUploadGrantService,
     AlertsRecordingCatalogService,
     {provide:ConfiguredCountReaderReleaseAuthority,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new ConfiguredCountReaderReleaseAuthority(connection)},
     {provide:D4_COUNT_READER_OWNER,inject:[getConnectionToken(),ConfiguredCountReaderReleaseAuthority],useFactory:(connection:Connection,authority:ConfiguredCountReaderReleaseAuthority)=>new CountReaderCompatibilityOwner(connection,authority)},

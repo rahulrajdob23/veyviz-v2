@@ -631,6 +631,8 @@ export class AlertsDomainService {
 
   private alertIngestInput(body: AlertIngestInput) {
     const metadata = body.metadata ?? {};
+    const payloadMetadata = { ...metadata };
+    for (const kind of ['snapshot', 'alertRecording']) for (const suffix of ['Url', 'Bucket', 'ObjectKey', 'StoredObject', 'UploadGrantId', 'ContentType', 'SizeBytes']) delete payloadMetadata[kind + suffix];
     const metadataWatchlist =
       metadata.watchlist &&
       typeof metadata.watchlist === 'object' &&
@@ -682,15 +684,17 @@ export class AlertsDomainService {
         agentId: body.floor.id,
         floorId: body.floor.id,
         zoneId: body.zone.id,
-        snapshotUrl: body.snapshot.publicUrl,
+        snapshotUrl: undefined,
         snapshotBucket: body.snapshot.bucket,
         snapshotObjectKey,
-        alertRecordingUrl: body.alertRecording?.publicUrl,
+        snapshotUpload: body.snapshot,
+        alertRecordingUrl: undefined,
         alertRecordingBucket: body.alertRecording?.bucket,
         alertRecordingObjectKey,
+        alertRecordingUpload: body.alertRecording,
         watchlistPersonId,
         payload: {
-          ...metadata,
+          ...payloadMetadata,
           aiReportedSeverity: body.severity,
           aiReportedCategory: body.category,
           watchlistPersonId,
@@ -714,6 +718,7 @@ export class AlertsDomainService {
   async alertsIngest(raw: IngestMessage<AlertIngestInput>) {
     requireInternalServiceToken(raw);const tenantId=this.requireTenant(raw);if(!raw.body)throw new BadRequestException('body is required');
     if(!this.mediaOwner)throw new ServiceUnavailableException('alert media owner policy is unavailable');
+    this.assertReferenceOnlyMachineMedia(raw.body);
     const admissionRaw=Reflect.get(raw,'cameraAdmission');
     if(admissionRaw===undefined){this.mediaOwner.assertIngestAllowed(raw.body);return this.appService.create(this.alertIngestInput(raw.body),tenantId,undefined,'external');}
     const request=AlertIngestRequestSchema.parse(raw);this.assertReferenceOnlyMachineMedia(request.body);this.mediaOwner.assertIngestAllowed(request.body);
@@ -1207,9 +1212,16 @@ export class AlertsDomainService {
     const responsePolicyRecords=this.alertModel.db?.models?.[RESPONSE_POLICY_MODEL];
     if(!responsePolicyRecords)return {ok:false,reason:'alerts_purge_response_policy_owner_not_wired'};
     if(!this.preparedPolicyOperation)return {ok:false,reason:'alerts_purge_actionable_operation_owner_not_wired'};
-    const workspace = await this.workspace.purgeTenant(tenantId,session=>this.preparedPolicyOperation!.requireDrained(session,tenantId));
-    const [alerts, alertTypes, taxonomyOperations, , workflowOutbox, policyRecords] = await Promise.all([
-      this.alertModel.deleteMany({ tenantId }).exec(),
+    if (!this.mediaOwner) return { ok: false, reason: 'alerts_purge_media_owner_not_wired', retryable: true };
+    await this.mediaOwner.prepareTenantPurge(tenantId, payload.purgeId);
+    let deletedAlerts = 0;
+    let deletedMediaGrants = 0;
+    const workspace = await this.workspace.purgeTenant(tenantId, async session => {
+      await this.preparedPolicyOperation!.requireDrained(session, tenantId);
+      deletedMediaGrants = await this.mediaOwner!.purgeConfirmedInSession(tenantId, session);
+      deletedAlerts = (await this.alertModel!.deleteMany({ tenantId }, { session }).exec()).deletedCount ?? 0;
+    });
+    const [alertTypes, taxonomyOperations, , workflowOutbox, policyRecords] = await Promise.all([
       this.alertTypeModel.deleteMany({ tenantId }).exec(),
       this.alertTypes.purgeTaxonomyOperations(tenantId),
       this.incidentChanges.purgeTenant(tenantId),
@@ -1219,7 +1231,8 @@ export class AlertsDomainService {
     return {
       ok: true,
       deleted: {
-        alerts: alerts.deletedCount ?? 0,
+        alerts: deletedAlerts,
+        alert_media_upload_grants: deletedMediaGrants,
         alertTypes: alertTypes.deletedCount ?? 0,
         taxonomyOperations: taxonomyOperations.deletedCount ?? 0,
         alertTriageReceipts: workspace.alertTriageReceipts,

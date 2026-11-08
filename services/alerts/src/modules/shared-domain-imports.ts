@@ -1,3 +1,4 @@
+import { AlertMediaUploadGrantEntity, AlertMediaUploadGrantSchema } from '../uploads/alert-media-upload-grant.model';
 import { ConfigModule } from '@nestjs/config';
 import { TaxonomyOperationEntity, TaxonomyOperationSchema } from '../models/taxonomy-operation.model';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -48,6 +49,7 @@ import { AlertPreferenceEntity, AlertPreferenceSchema, AlertPreferenceReceiptEnt
 import { RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema } from '../response-policy/response-policy.store';
 
 const MODEL_DEFINITIONS = [
+  { name: AlertMediaUploadGrantEntity.name, schema: AlertMediaUploadGrantSchema },
   { name: RESPONSE_POLICY_MODEL, schema: ResponsePolicyRecordSchema },
   { name: AlertTriageReceiptEntity.name, schema: AlertTriageReceiptSchema },
   { name: AlertTriageGenerationEntity.name, schema: AlertTriageGenerationSchema },

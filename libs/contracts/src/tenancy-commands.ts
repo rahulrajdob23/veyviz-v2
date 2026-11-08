@@ -1276,7 +1276,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
   Record<TenantPurgeCommand, readonly string[]>
 > = {
   // Workspace fields are unset on retained incidents; the minimal tenant fence is retained, not counted as a document deletion.
-  'alerts.tenant.purge': ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords'],
+  'alerts.tenant.purge': ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords', 'alert_media_upload_grants'],
   // 'analyticsRollups' was here until 2026-08-19 and had no model and no collection anywhere in
   // the analytics service; the handler returned a hard-coded 0 to satisfy the reply-shape check.
   // Declaration, purge list and handler now agree on something true (pack-14 ADR-009 decision 7).

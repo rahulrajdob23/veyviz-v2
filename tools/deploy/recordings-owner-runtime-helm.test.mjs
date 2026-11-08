@@ -51,6 +51,18 @@ for (const profile of ['default', 'cost-cell']) {
     assert.match(secret('IAM_INTERNAL_SERVICE_TOKEN'), /-iam-internal-service-token\/versions\//);
     assert.match(secret('DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN'), /-device-identity-internal-service-token\/versions\//);
     assert.equal(secret('ALERTS_INTERNAL_SERVICE_TOKEN'), secret('INTERNAL_SERVICE_TOKEN'));
+    const alertConfig = named('ConfigMap', 'alerts-service-config').data;
+    assert.equal(alertConfig.TENANCY_SERVICE_HOST, 'tenancy-service');
+    assert.equal(alertConfig.TENANCY_SERVICE_PORT, '7015');
+    assert.equal(alertConfig.TENANCY_SERVICE_TLS_ENABLED, 'true');
+    for (const [owner, service, port] of [['topology', 'topology-service', 7001], ['tenancy', 'tenancy-service', 7015]]) {
+      const rule = named('NetworkPolicy', `alerts-media-owner-read-${owner}`).spec;
+      assert.equal(rule.podSelector.matchLabels['app.kubernetes.io/name'], service);
+      assert.deepEqual(rule.policyTypes, ['Ingress']);
+      assert.deepEqual(rule.ingress, [{ from: [{ podSelector: { matchLabels: {
+        'app.kubernetes.io/name': 'alerts-service', 'app.kubernetes.io/part-of': 'veyviz-hub', 'veyviz.io/service-pack': 'alerts',
+      } } }], ports: [{ port, protocol: 'TCP' }] }]);
+    }
     const tenancyEnv = named('Deployment', 'tenancy-service').spec.template.spec.containers[0].env;
     assert.deepEqual(tenancyEnv.find(entry => entry.name === 'PLATFORM_OPERATOR_REALM').valueFrom.configMapKeyRef,
       { key: 'realm', name: 'platform-operator-realm', optional: true });

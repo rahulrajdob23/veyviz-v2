@@ -1,0 +1,32 @@
+{{- if and .Values.runtimeBundle.enabled (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "alerts")) "true") (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "platform-core")) "true") }}
+{{- $root := . }}
+{{- range $owner := list (dict "name" "topology" "service" "topology-service" "port" 7001 "enabled" true) (dict "name" "tenancy" "service" "tenancy-service" "port" 7015 "enabled" (.Values.tenancy.enabled | default false)) }}
+{{- if $owner.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: alerts-media-owner-read-{{ $owner.name }}
+  labels:
+    {{- include "veyviz-hub.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: network-policy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $owner.service }}
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/service-pack: platform-core
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alerts-service
+              app.kubernetes.io/part-of: veyviz-hub
+              veyviz.io/service-pack: alerts
+      ports:
+        - port: {{ $owner.port }}
+          protocol: TCP
+{{- end }}
+{{- end }}
+{{- end }}

@@ -1,7 +1,7 @@
 import { RecordingExportSelectedIntervalSchema, RecordingExportFrameBoundsSchema } from './recording-export-interval';
 import { HistoricalSessionInternalSchemas } from './recording-historical-session';
 import { RecordingRetentionCommandSchemas } from './recording-retention';
-import { RECORDING_CATALOG_COMMANDS, CatalogRequestSchema, CatalogEventsRequestSchema, CatalogReadRequestSchema, CatalogCoverageRequestSchema, CatalogSourceRequestSchema, CatalogAlertReadRequestSchema, CatalogAlertEventsRequestSchema } from './recording-catalog';
+import { RECORDING_CATALOG_COMMANDS, CatalogRequestSchema, CatalogEventsRequestSchema, CatalogWindowEventsRequestSchema, CatalogReadRequestSchema, CatalogCoverageRequestSchema, CatalogSourceRequestSchema, CatalogAlertReadRequestSchema, CatalogAlertEventsRequestSchema } from './recording-catalog';
 import { AlertIngestCameraPreflightRequestSchema, AlertIngestRequestSchema } from './alert-ingest-camera-admission-v1';
 import { reportGenerationScopeSchema, reportGenerationQuerySchema } from './report-generation-scope';
 import { z } from 'zod';
@@ -939,6 +939,7 @@ const payloadSchemas = {
   ...RecordingRetentionCommandSchemas,
   [RECORDING_CATALOG_COMMANDS.list]: CatalogRequestSchema,
   [RECORDING_CATALOG_COMMANDS.events]: CatalogEventsRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.windowEvents]: CatalogWindowEventsRequestSchema,
   [RECORDING_CATALOG_COMMANDS.read]: CatalogReadRequestSchema,
   [RECORDING_CATALOG_COMMANDS.coverage]: CatalogCoverageRequestSchema,
   [RECORDING_CATALOG_COMMANDS.alertClips]: CatalogSourceRequestSchema,
@@ -1093,6 +1094,7 @@ const payloadSchemas = {
   [RECORDING_EXPORT_INTERNAL_COMMANDS.claim]: recordingExportWorkerSchema,
   [RECORDING_EXPORT_INTERNAL_COMMANDS.renew]: recordingExportWorkerJobSchema,
   [RECORDING_EXPORT_INTERNAL_COMMANDS.complete]: recordingExportWorkerJobSchema.extend({
+    nativeWriteState: z.enum(['not_started', 'confirmed', 'unknown']).optional(),
     sizeBytes: z.number().int().positive(),
     actualFrameBounds: RecordingExportFrameBoundsSchema.optional(),
     durationMs: z.number().positive().max(900_100).optional(),

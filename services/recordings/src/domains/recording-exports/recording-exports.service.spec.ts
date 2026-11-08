@@ -193,8 +193,8 @@ describe('selected export interval owner projection', () => {
       expect(jobs.request).toHaveBeenCalledWith(expect.objectContaining({ selectedInterval }));
       const actualFrameBounds = { from: 1020, to: 2980 };
       await service.complete({ tenantId: 'tenant-a', internalToken: 'interval-test-token', workerId: 'worker', jobId: 'job', claimToken: 'claim',
-        sizeBytes: 42, checksumSha256: 'a'.repeat(64), actualFrameBounds, durationMs: 1960 });
-      expect(jobs.complete).toHaveBeenCalledWith(expect.objectContaining({ actualFrameBounds, durationMs: 1960 }));
+        nativeWriteState: 'confirmed', sizeBytes: 42, checksumSha256: 'a'.repeat(64), actualFrameBounds, durationMs: 1960 });
+      expect(jobs.complete).toHaveBeenCalledWith(expect.objectContaining({ actualFrameBounds, durationMs: 1960, nativeWriteState: 'confirmed' }));
     } finally {
       if (tokenBefore === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
       else process.env.INTERNAL_SERVICE_TOKEN = tokenBefore;
