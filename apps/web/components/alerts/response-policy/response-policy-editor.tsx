@@ -1,5 +1,8 @@
 'use client';
 
+export { ResponsePolicyV2Editor } from './response-policy-v2-condition-fields';
+export type { ResponsePolicyV2EditorProps, V2SourceChoice } from './response-policy-v2-condition-fields';
+
 import { useEffect, useRef, useState } from 'react';
 import { ResponsePolicyV1Schema, type Location, type ResponsePolicyV1, type ResponseConditionNode } from '@veyviz/contracts/dist/response-policy-v1';
 import {visitPublicationSupported} from '@veyviz/contracts/dist/visit-publication-guard-v1';
