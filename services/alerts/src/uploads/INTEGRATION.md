@@ -12,6 +12,9 @@ paired size and canonical base64 MD5. Each grant reserves a unique object key an
 native session. Initialization ambiguity retains that grant for recovery. The GCS
 resumable bearer URL is disclosed once to the uploader and is never stored. S3 upload
 IDs remain owner-private. Only non-secret descriptors and hashes are persisted.
+Durable `completing` and `aborting` CAS states serialize native mutations across
+workers. A timed-out request stays unknown; later attempts reconcile read-only and
+never restart Complete or race it with Abort based on a local lease or expiry.
 
 Ingest supplies `uploadGrantId`, or the original GCS `{bucket,objectKey}` tuple that
 must correlate exactly to a persisted owner grant. Native completion verifies the
@@ -26,14 +29,25 @@ fresh authorization for this persisted Alerts purge, exact-version deletion and 
 separate absence proof before metadata cleanup. S3 abort additionally requires an
 actual abort receipt and separate object absence; an abort never implies absence.
 The existing workspace transaction deletes confirmed grants and Alerts together.
+Before any physical preparation, fresh purge authorization commits `purgeStartedAt`
+on the existing retained workspace row. New captures, enrollment and provider begin
+then fail closed. The actual prepared-operation owner must drain under that same fence
+before storage cleanup starts. Already admitted provider returns, explicit abort and
+exact pin-release acknowledgements may settle during quiesce without dispatching new
+work. The final `purgedAt` tombstone rejects all such recovery writes too. The final
+metadata transaction repeats the prepared-operation drain check.
 Legacy reusable PUT grants, incomplete GCS sessions without a terminal receipt,
 ambiguous initialization and uncovered historical references remain pending with
 their original recovery bindings. No TTL or changed default bucket disposes of them.
 
 Cloud-only selectors: `alert-media-upload-grant.spec.ts` (21 tests),
-`alert-media-upload-grant.mongo.spec.ts` (16 actual replica-set tests),
+`alert-media-upload-grant.mongo.spec.ts` (21 actual replica-set tests),
 `app.service.media-provider.spec.ts` (7), `media-owner.service.spec.ts` (3),
-`incident-list-projection.spec.ts` (7, including retained provider projection).
+`alert-media-storage-bridge.spec.ts` (2),
+`incident-list-projection.spec.ts` (6, including retained provider projection).
+`domains/alerts/alerts-media-purge.spec.ts` has four ordering/retention cases;
+`configured-provider-execution.mongo.spec.ts` includes the real admitted-provider
+return during quiesce and remains a required existing owner regression selector.
 The Mongo selector requires `ALERTS_INTEGRATION_MONGO_URI` for an isolated transactional
 fixture and must not be counted as qualified when skipped. Source prepared; execution
 and deployed machine-to-human media proof remain separate acceptance steps.

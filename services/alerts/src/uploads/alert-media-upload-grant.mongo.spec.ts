@@ -11,6 +11,13 @@ import { ALERTS_OUTBOX_MODEL, AlertsWorkflowOutboxSchema } from '../workflow/ale
 import { AlertsWorkspaceStore } from '../services/alerts-workspace.store';
 import { AppService } from '../app.service';
 import { RecordingStorageError } from '@veyviz/data-authority/dist/storage/object-storage';
+import { RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema } from '../response-policy/response-policy.store';
+import { PreparedPolicyOperation } from '../notification-decisions/prepared-policy-operation';
+import { touchActiveAlertsTenant } from '../notification-decisions/alerts-tenant-fence';
+import { TriggerSchema, decisionKey, occurrenceId, occurrencePolicyId } from '../notification-decisions/notification-decisions.contract';
+import { RuleActionableOperationV1Schema, ruleActionableOperationHash } from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import { ruleEpisodeHash } from '../dto/rule-episode.dto';
+import { of } from 'rxjs';
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 (uri ? describe : describe.skip)('Alerts actual owner grant/native facts/transaction chain', () => {
@@ -27,6 +34,7 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     const hello = await connection.db!.admin().command({ hello: 1 });
     if (!hello.setName && hello.msg !== 'isdbgrid') throw new Error('Alerts media checks require a transactional isolated fixture');
     grants = connection.model(AlertMediaUploadGrantEntity.name, AlertMediaUploadGrantSchema);
+    connection.model(RESPONSE_POLICY_MODEL, ResponsePolicyRecordSchema);
     alerts = connection.model(AlertEntity.name, AlertSchema);
     const generations = connection.model(AlertTriageGenerationEntity.name, AlertTriageGenerationSchema);
     const incidents = connection.model(AlertIncidentEntity.name, AlertIncidentSchema);
@@ -56,8 +64,12 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
         return { url: 'https://synthetic-signer.invalid/one-native-session', method: 'PUT', headers: {}, exp: input.expiresAt,
           session: { version: 1, protocol: reference.provider === 's3' ? 's3-multipart-single-v1' : 'gcs-resumable-v1', bindingHash: input.bindingHash, sessionHash: 'sha256:' + 'a'.repeat(64), targetHash: 'sha256:' + 'b'.repeat(64), nonce: randomUUID() } };
       }),
-      completeNativeUploadSession: jest.fn(async (_reference, session, input) => ({ nativeWriteSettled: true, protocol: session.protocol,
-        bindingHash: input.bindingHash, sessionHash: session.sessionHash, version: 'native-generation-7', sizeBytes: 3, md5Base64: md5, contentType: 'image/jpeg', timeCreated: new Date().toISOString() })),
+      completeNativeUploadSession: jest.fn(async (reference, session, input) => ({ nativeWriteSettled: true, protocol: session.protocol,
+        bindingHash: input.bindingHash, sessionHash: session.sessionHash, version: 'native-generation-7', sizeBytes: 3, md5Base64: md5, contentType: 'image/jpeg',
+        timeCreated: (await grants.findOne({ 'object.objectKey': reference.objectKey }).lean())!.createdAt.toISOString() })),
+      reconcileNativeUploadSession: jest.fn(async (reference, session, input) => ({ nativeWriteSettled: true, protocol: session.protocol,
+        bindingHash: input.bindingHash, sessionHash: session.sessionHash, version: 'native-generation-7', sizeBytes: 3, md5Base64: md5, contentType: 'image/jpeg',
+        timeCreated: (await grants.findOne({ 'object.objectKey': reference.objectKey }).lean())!.createdAt.toISOString() })),
       abortNativeUploadSession: jest.fn(async (_reference, session, input) => ({ nativeWriteSettled: true, protocol: session.protocol,
         bindingHash: input.bindingHash, sessionHash: session.sessionHash, outcome: 'aborted' })),
       inspectStoredObjectUpload: jest.fn(async () => ({ version: 'native-generation-7', sizeBytes: 3, md5Base64: md5, contentType: 'image/jpeg', timeCreated: new Date().toISOString() })),
@@ -178,6 +190,16 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(await grants.countDocuments({ tenantId: 'tenant-a' })).toBe(1);
   });
 
+  it('replays consumed native sessions through the native receipt path rather than the legacy single-PUT checksum reader', async () => {
+    const { decision, upload } = await attach(true);
+    const replay = await service.verify('tenant-a', 'alert-a', 'camera-a', 'site-a', 'snapshot', { uploadGrantId: decision.uploadGrantId }, [123, 'intrusion']);
+    expect(replay.fingerprint).toBe(upload.fingerprint);
+    expect(storage.completeNativeUploadSession).toHaveBeenCalledTimes(1);
+    expect(storage.reconcileNativeUploadSession).toHaveBeenCalledTimes(1);
+    expect(storage.reconcileNativeUploadSession.mock.calls[0][0]).toMatchObject({ version: 'native-generation-7' });
+    expect(storage.inspectStoredObjectUpload).not.toHaveBeenCalled();
+  });
+
   it('deletes settled modern bytes by exact native version before atomic owner metadata cleanup', async () => {
     const { decision } = await attach(true);
     storage.readStoredObjectMetadata.mockResolvedValueOnce({ sizeBytes: 3 }).mockRejectedValueOnce(new RecordingStorageError('STORAGE_OBJECT_MISSING'));
@@ -243,5 +265,75 @@ const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
     })).rejects.toThrow('authority revoked');
     expect(await grants.countDocuments({ tenantId: 'tenant-a' })).toBe(1);
     expect(await alerts.countDocuments({ tenantId: 'tenant-a' })).toBe(1);
+  });
+
+  it('serializes an unknown native completion and never races it with abort or retries a mutating Complete', async () => {
+    storage.resolveUploadObjectReference.mockImplementation(input => ({ ...input, owner: 'alerts', provider: 's3', bindingId: 'archive', bindingRevision: 'r1' }));
+    const decision = await issue(true);
+    storage.completeNativeUploadSession.mockRejectedValueOnce(new Error('accepted Complete timed out'));
+    storage.reconcileNativeUploadSession.mockRejectedValue(new Error('native disposition still unknown'));
+    const ingest = () => service.verify('tenant-a', 'alert-a', 'camera-a', 'site-a', 'snapshot', { uploadGrantId: decision.uploadGrantId }, [123]);
+    await expect(ingest()).rejects.toThrow('Complete timed out');
+    expect(await grants.findOne({ id: decision.uploadGrantId }).lean()).toMatchObject({ nativeUploadState: 'completing', status: 'reserved' });
+    await expect(service.prepareTenantPurge('tenant-a', 'purge-a')).rejects.toThrow('disposition still unknown');
+    await expect(ingest()).rejects.toThrow('disposition still unknown');
+    expect(storage.completeNativeUploadSession).toHaveBeenCalledTimes(1);
+    expect(storage.abortNativeUploadSession).not.toHaveBeenCalled();
+    expect(await grants.countDocuments({ tenantId: 'tenant-a', cleanupConfirmedAt: { $exists: false } })).toBe(1);
+  });
+
+  it('does not infer a successful abort or retry Abort after the native abort request times out', async () => {
+    storage.resolveUploadObjectReference.mockImplementation(input => ({ ...input, owner: 'alerts', provider: 's3', bindingId: 'archive', bindingRevision: 'r1' }));
+    await issue(true);
+    storage.abortNativeUploadSession.mockRejectedValueOnce(new Error('accepted Abort timed out'));
+    storage.reconcileNativeUploadSession.mockRejectedValue(new Error('native disposition still unknown'));
+    await expect(service.prepareTenantPurge('tenant-a', 'purge-a')).rejects.toThrow('Abort timed out');
+    expect(await grants.findOne({ tenantId: 'tenant-a' }).lean()).toMatchObject({ nativeUploadState: 'aborting', status: 'cleanup_pending' });
+    await expect(service.prepareTenantPurge('tenant-a', 'purge-a')).rejects.toThrow('disposition still unknown');
+    expect(storage.abortNativeUploadSession).toHaveBeenCalledTimes(1);
+    expect(storage.completeNativeUploadSession).not.toHaveBeenCalled();
+    expect(await grants.countDocuments({ tenantId: 'tenant-a', cleanupConfirmedAt: { $exists: false } })).toBe(1);
+  });
+
+  it('commits the same owner quiesce fence, prevents new captures and preserves it across failed drain rollback', async () => {
+    await issue();
+    const generations = connection.model(AlertTriageGenerationEntity.name);
+    await workspace.beginPurge('tenant-a');
+    const quiesced = await generations.findOne({ tenantId: 'tenant-a' }).lean();
+    expect(quiesced).toMatchObject({ purgeStartedAt: expect.any(Date), generation: 1 });
+    expect(quiesced).not.toHaveProperty('purgedAt');
+    await expect(issue()).rejects.toThrow('quiescing');
+    await expect(workspace.assertPurgeDrained('tenant-a', async () => { throw new Error('actual drain pending'); })).rejects.toThrow('drain pending');
+    expect((await generations.findOne({ tenantId: 'tenant-a' }).lean())?.concurrencyVersion).toBe(quiesced?.concurrencyVersion);
+    expect(await grants.countDocuments({ tenantId: 'tenant-a' })).toBe(1);
+    await workspace.beginPurge('tenant-a');
+    expect((await generations.findOne({ tenantId: 'tenant-a' }).lean())?.generation).toBe(1);
+    await expect(workspace.assertPurgeDrained('tenant-b', async () => undefined)).rejects.toThrow('quiesce fence required');
+  });
+
+  it('blocks new enrollment while allowing actual admitted abort/release cleanup before the final tombstone', async () => {
+    const tenantId = 'tenant-a', trigger = TriggerSchema.parse({ version: 1, tenantId, causalActionId: 'source-action', kind: 'source_event', triggerEventId: 'alert-a', registryIds: ['camera-a'] });
+    const occurrence = occurrenceId(trigger), key = decisionKey(tenantId, occurrence, 'recipient-a', 'email'), rows = connection.model(RESPONSE_POLICY_MODEL);
+    await rows.create([{ tenantId, policyId: occurrencePolicyId(occurrence), kind: 'i4.intent', key: 'head', data: { trigger, decisionKeys: [key] } },
+      { tenantId, policyId: occurrencePolicyId(occurrence), kind: 'i4.decision', key, data: { tenantId, occurrenceId: occurrence, key, recipientKey: 'recipient-a', channel: 'email', payloadHash: 'b'.repeat(64), status: 'pending' } }]);
+    const raw = { version: 1 as const, tenantId, operationId: 'pin-operation', inputHash: '0'.repeat(64), sourceCausalActionId: trigger.causalActionId,
+      policyId: 'policy-a', caseId: 'case-a', notificationAttemptHash: ruleEpisodeHash(['i4-current-actionable', tenantId, trigger.causalActionId, key]),
+      heads: [{ tenantId, registryId: 'camera-a', ruleId: 'rule-a', episodeId: 'episode-a', streamGeneration: 1, decisionThrough: 1, checkpointId: 'checkpoint-a', checkpointHash: 'a'.repeat(64) }] };
+    const operation = RuleActionableOperationV1Schema.parse({ ...raw, inputHash: ruleActionableOperationHash(raw) }), owner = new PreparedPolicyOperation(connection);
+    await owner.enroll(operation, key);
+    await workspace.beginPurge(tenantId);
+    await expect(owner.enroll(operation, key)).rejects.toThrow('quiescing');
+    await expect(workspace.assertPurgeDrained(tenantId, session => owner.requireDrained(session, tenantId))).rejects.toThrow('drain_required');
+    await owner.abort(operation);
+    const oldToken = process.env.INTERNAL_SERVICE_TOKEN, oldFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN = 'synthetic-alert-media-drain'; delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    Reflect.set(owner, 'client', { send: () => of({ data: { version: 1, tenantId, operationId: operation.operationId, inputHash: operation.inputHash, terminal: 'aborted' } }), close: () => undefined });
+    try { await owner.release(operation); } finally { if (oldToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = oldToken; if (oldFile !== undefined) process.env.INTERNAL_SERVICE_TOKEN_FILE = oldFile; }
+    await workspace.assertPurgeDrained(tenantId, session => owner.requireDrained(session, tenantId));
+    await workspace.purgeTenant(tenantId, session => owner.requireDrained(session, tenantId));
+    await expect(owner.abort(operation)).rejects.toThrow('has been purged');
+    const session = await connection.startSession(); session.startTransaction();
+    try { await expect(touchActiveAlertsTenant(connection, session, tenantId, { allowQuiescing: true })).rejects.toThrow('has been purged'); }
+    finally { await session.abortTransaction(); await session.endSession(); }
   });
 });

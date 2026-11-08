@@ -268,6 +268,22 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   function workspace(){return new AlertsWorkspaceStore(connection.model(AlertTriageGenerationEntity.name) as never,connection.model(AlertIncidentEntity.name) as never,
     connection.model(AlertTriageReceiptEntity.name) as never,connection.model(AlertPreferenceEntity.name) as never,connection.model(AlertPreferenceReceiptEntity.name) as never,
     connection.model(ALERTS_OUTBOX_MODEL) as never);}
+  it('quiesces new work while an already admitted provider request can settle and release before byte deletion',async()=>{
+    await queued();let entered!:()=>void,finish!:()=>void;
+    const invoked=new Promise<void>(resolve=>{entered=resolve;}),returned=new Promise<void>(resolve=>{finish=resolve;});
+    const {send}=provider(jest.fn(async()=>{entered();await returned;return {providerMessageId:'synthetic-quiesced-return'};}));
+    const running=nativeOutbox.processDueJobs(new Date());
+    await invoked;
+    try{
+      await workspace().beginPurge(tenantId);
+      await expect(workspace().assertPurgeDrained(tenantId,session=>operations.requireDrained(session,tenantId))).rejects.toThrow('drain_required');
+      await expect(transaction(session=>touchActiveAlertsTenant(connection,session,tenantId))).rejects.toThrow('quiescing');
+    }finally{finish();await running;}
+    expect(send).toHaveBeenCalledTimes(1);
+    expect((await physicalRows())[0].data).toMatchObject({state:'committed',releasePending:false,status:'complete',providerExecution:{phase:'returned',outcome:'accepted'}});
+    await workspace().assertPurgeDrained(tenantId,session=>operations.requireDrained(session,tenantId));
+    await workspace().purgeTenant(tenantId,session=>operations.requireDrained(session,tenantId));
+  });
   it('uses fresh current evidence and one actual guarded adapter request, then commits the authentic physical terminal',async()=>{
     const job=await queued(),spy=jest.spyOn(prepared,'prepareTimerEvidence'),revalidated=jest.spyOn(operations,'revalidateExistingPin'),{send}=provider();spy.mockClear();
     await nativeOutbox.processDueJobs(new Date());

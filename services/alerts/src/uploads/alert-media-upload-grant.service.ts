@@ -4,6 +4,7 @@ import type { ClientProxy } from '@nestjs/microservices';
 import type { ClientSession, Model } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { firstValueFrom, timeout } from 'rxjs';
 import { alertMediaUploadRequestSchema, type AlertMediaUploadRequest } from '@veyviz/contracts';
 import { RecordingStorageError, type StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
@@ -107,9 +108,8 @@ export class AlertMediaUploadGrantService {
     if (media.bucket !== undefined && (media.bucket !== grant.object.bucketName || media.objectKey !== grant.object.objectKey)) throw new NotFoundException('alert media tuple does not match its owner grant');
     if (grant.status !== 'consumed' && grant.expiresAt.getTime() <= Date.now()) throw new ConflictException('alert media upload grant expired');
     const reference = { ...grant.object, ...(grant.objectVersion ? { version: grant.objectVersion } : {}) };
-    const actual = grant.mode === 'native' && !grant.nativeWriteSettledAt
-      ? await this.storage.completeNativeUploadSession(reference, this.nativeSession(grant), this.nativeInput(grant))
-      : await this.storage.inspectStoredObjectUpload(reference);
+    const nativeActual = grant.mode === 'native' ? await this.completeOrReconcile(grant, reference) : undefined;
+    const actual = nativeActual ?? await this.storage.inspectStoredObjectUpload(reference);
     const createdAt = Date.parse(actual.timeCreated);
     if (!actual.version || !Number.isSafeInteger(actual.sizeBytes) || actual.sizeBytes <= 0 || actual.sizeBytes > 536870912 ||
         grant.sizeBytes !== undefined && grant.sizeBytes !== actual.sizeBytes || media.sizeBytes !== undefined && media.sizeBytes !== actual.sizeBytes ||
@@ -117,14 +117,19 @@ export class AlertMediaUploadGrantService {
         !/^[A-Za-z0-9+/]{21}[AQgw]==$/.test(actual.md5Base64) || !Number.isFinite(createdAt) ||
         createdAt < grant.createdAt.getTime() - 5000 || createdAt > grant.expiresAt.getTime() || grant.objectVersion && grant.objectVersion !== actual.version)
       throw new ConflictException('alert native upload differs from owner grant');
-    if (grant.mode === 'native' && !grant.nativeWriteSettledAt) {
-      if (!('nativeWriteSettled' in actual) || actual.nativeWriteSettled !== true || actual.bindingHash !== grant.nativeBindingHash ||
-          actual.sessionHash !== grant.nativeSession?.sessionHash || actual.protocol !== grant.nativeSession?.protocol)
+    if (grant.mode === 'native') {
+      if (!nativeActual || nativeActual.nativeWriteSettled !== true || nativeActual.bindingHash !== grant.nativeBindingHash ||
+          nativeActual.sessionHash !== grant.nativeSession?.sessionHash || nativeActual.protocol !== grant.nativeSession?.protocol)
         throw new ConflictException('alert native write settlement unconfirmed');
-      const settled = await this.grants.updateOne({ tenantId, id: grant.id, nativeUploadState: 'issued', 'nativeSession.sessionHash': actual.sessionHash,
-        status: { $in: ['reserved', 'consumed'] } }, { $set: { nativeReceipt: actual, nativeWriteSettledAt: new Date(), nativeUploadState: 'settled' } }).exec();
-      if (settled.modifiedCount !== 1 && !await this.grants.exists({ tenantId, id: grant.id, nativeUploadState: 'settled', 'nativeReceipt.sessionHash': actual.sessionHash, 'nativeReceipt.version': actual.version }).exec())
-        throw new ConflictException('alert native settlement persistence unconfirmed');
+      if (grant.nativeWriteSettledAt && !isDeepStrictEqual(grant.nativeReceipt, actual)) throw new ConflictException('alert native completion receipt changed');
+      if (!grant.nativeWriteSettledAt) {
+        const settled = await this.grants.updateOne({ tenantId, id: grant.id, nativeUploadState: 'completing', 'nativeSession.sessionHash': nativeActual.sessionHash,
+          status: { $in: ['reserved', 'consumed'] } }, { $set: { nativeReceipt: actual, nativeWriteSettledAt: new Date(), nativeUploadState: 'settled' } }).exec();
+        if (settled.modifiedCount !== 1) {
+          const winner = await this.grants.findOne({ tenantId, id: grant.id, nativeUploadState: 'settled' }).lean().exec();
+          if (!isDeepStrictEqual(winner?.nativeReceipt, actual)) throw new ConflictException('alert native settlement persistence unconfirmed');
+        }
+      }
     }
     const fingerprint = createHash('sha256').update(JSON.stringify([tenantId, alertId, cameraId, scope.siteId, kind, event, grant.id])).digest('hex');
     if (grant.status === 'consumed' && grant.captureFingerprint !== fingerprint) throw new ConflictException('alert media upload grant already consumed');
@@ -133,8 +138,27 @@ export class AlertMediaUploadGrantService {
 
   private nativeSession(grant: AlertMediaUploadGrantEntity) {
     if (!grant.nativeSession || grant.nativeSession.bindingHash !== grant.nativeBindingHash ||
-        !['issued', 'settled'].includes(grant.nativeUploadState ?? '')) throw new ConflictException('alert native upload initiation unresolved');
+        !['issued', 'completing', 'aborting', 'settled'].includes(grant.nativeUploadState ?? '')) throw new ConflictException('alert native upload initiation unresolved');
     return grant.nativeSession;
+  }
+  private async completeOrReconcile(grant: AlertMediaUploadGrantEntity, reference: StoredRecordingObject) {
+    const session = this.nativeSession(grant), input = this.nativeInput(grant);
+    const claimed = grant.nativeUploadState === 'issued' ? await this.workspace.transaction(grant.tenantId, async ownerSession => {
+      await this.currentScope(grant.tenantId, grant.cameraId, grant.siteId);
+      return this.grants.updateOne({ tenantId: grant.tenantId, id: grant.id, status: 'reserved', nativeUploadState: 'issued',
+        'nativeSession.sessionHash': session.sessionHash }, { $set: { nativeUploadState: 'completing' } }, { session: ownerSession }).exec();
+    }) : undefined;
+    // A request already accepted by the provider cannot be cancelled by expiring a local lease.
+    // Unknown completion is reconciled read-only; it is never retried or raced by Abort.
+    return this.nativeResult(() => claimed?.modifiedCount === 1 ? this.storage.completeNativeUploadSession(reference, session, input)
+      : this.storage.reconcileNativeUploadSession(reference, session, input));
+  }
+  private async nativeResult<T>(operation: () => Promise<T>): Promise<T> {
+    try { return await operation(); }
+    catch (error) {
+      if (error instanceof RecordingStorageError && error.code === 'STORAGE_NATIVE_UPLOAD_PENDING') throw new ConflictException('alert native upload disposition pending');
+      throw error;
+    }
   }
   private nativeInput(grant: AlertMediaUploadGrantEntity) {
     if (!grant.nativeBindingHash || !grant.sizeBytes || !grant.md5Base64) throw new ConflictException('alert native reservation incomplete');
@@ -158,7 +182,7 @@ export class AlertMediaUploadGrantService {
     if (saved.modifiedCount !== 1) throw new ConflictException('alert media upload grant changed');
   }
 
-  private async authorizePurge(tenantId: string, purgeId: string) {
+  async authorizePurge(tenantId: string, purgeId: string) {
     const proof = record(await this.rpc('tenancy', 'tenancy.tenant.purge_authorize_owner', { tenantId: 'platform', targetTenantId: tenantId, purgeId, owner: 'alerts' }));
     if (proof.allowed !== true || !Number.isSafeInteger(proof.authorizedUntil) || Number(proof.authorizedUntil) <= Date.now() || Number(proof.authorizedUntil) > Date.now() + 30000)
       throw new ConflictException('alert media purge not authorized');
@@ -189,10 +213,8 @@ export class AlertMediaUploadGrantService {
   async prepareTenantPurge(tenantId: string, purgeId: string) {
     await this.authorizePurge(tenantId, purgeId);
     await this.assertCoveredAlertReferences(tenantId);
-    const rows = await this.grants.find({ tenantId }).sort({ id: 1 }).limit(1001).lean().exec();
-    if (rows.length > 1000) throw new ConflictException('alert media cleanup batch requires recovery');
+    const rows = await this.grants.find({ tenantId, cleanupConfirmedAt: { $exists: false } }).sort({ id: 1 }).limit(100).lean().exec();
     for (const row of rows) {
-      if (row.cleanupConfirmedAt) continue;
       if (row.mode !== 'native') {
         if (row.expiresAt.getTime() > Date.now()) throw new ConflictException('alert upload capability drain pending');
         await this.grants.updateOne({ tenantId, id: row.id }, { $set: { status: 'cleanup_pending' } }).exec();
@@ -200,26 +222,40 @@ export class AlertMediaUploadGrantService {
       }
       await this.authorizePurge(tenantId, purgeId);
       // A native terminal receipt closes the unique upload session; expiry alone never does.
-      let actual = row.nativeReceipt;
-      if (!actual) {
-        try { actual = await this.storage.completeNativeUploadSession(row.object, this.nativeSession(row), this.nativeInput(row)); }
-        catch (error) {
-          if (this.nativeSession(row).protocol !== 's3-multipart-single-v1') throw error;
+      let actual = row.nativeReceipt, aborted = row.nativeAbort;
+      if (!actual && !aborted) {
+        const session = this.nativeSession(row), input = this.nativeInput(row);
+        const claimed = session.protocol === 's3-multipart-single-v1' && row.nativeUploadState === 'issued'
+          ? await this.grants.updateOne({ tenantId, id: row.id, status: 'reserved', nativeUploadState: 'issued', 'nativeSession.sessionHash': session.sessionHash },
+            { $set: { nativeUploadState: 'aborting', status: 'cleanup_pending' } }).exec() : undefined;
+        if (claimed?.modifiedCount === 1) {
           await this.authorizePurge(tenantId, purgeId);
-          const terminal = await this.storage.abortNativeUploadSession(row.object, this.nativeSession(row), this.nativeInput(row));
+          const terminal = await this.nativeResult(() => this.storage.abortNativeUploadSession(row.object, session, input));
           if (terminal.nativeWriteSettled !== true || terminal.bindingHash !== row.nativeBindingHash ||
-              terminal.sessionHash !== row.nativeSession?.sessionHash || terminal.protocol !== row.nativeSession?.protocol)
-            throw new ConflictException('alert native abort unconfirmed');
+              terminal.sessionHash !== session.sessionHash || terminal.protocol !== session.protocol) throw new ConflictException('alert native abort unconfirmed');
           if (terminal.outcome === 'aborted') {
-            try { await this.storage.readStoredObjectMetadata(row.object); throw new ConflictException('alert aborted upload has unresolved object'); }
-            catch (readError) { if (!(readError instanceof RecordingStorageError) || readError.code !== 'STORAGE_OBJECT_MISSING') throw readError; }
-            await this.grants.updateOne({ tenantId, id: row.id, 'nativeSession.sessionHash': terminal.sessionHash },
-              { $set: { nativeAbort: terminal, nativeWriteSettledAt: new Date(), nativeUploadState: 'settled', cleanupConfirmedAt: new Date(), status: 'cleanup_pending' } }).exec();
-            continue;
-          }
-          if (terminal.outcome !== 'completed' || !terminal.completion) throw new ConflictException('alert native abort outcome unresolved');
-          actual = terminal.completion;
+            const saved = await this.grants.updateOne({ tenantId, id: row.id, nativeUploadState: 'aborting', 'nativeSession.sessionHash': terminal.sessionHash },
+              { $set: { nativeAbort: terminal, nativeWriteSettledAt: new Date(), nativeUploadState: 'settled' } }).exec();
+            if (saved.modifiedCount !== 1) throw new ConflictException('alert native abort persistence unconfirmed');
+            aborted = terminal;
+          } else if (terminal.outcome === 'completed' && terminal.completion) actual = terminal.completion;
+          else throw new ConflictException('alert native abort outcome unresolved');
+        } else {
+          // Completing/aborting uncertainty is not permission to issue another mutating request.
+          actual = await this.nativeResult(() => this.storage.reconcileNativeUploadSession(row.object, session, input));
         }
+      }
+      if (aborted?.outcome === 'aborted') {
+        if (aborted.nativeWriteSettled !== true || aborted.bindingHash !== row.nativeBindingHash || aborted.sessionHash !== row.nativeSession?.sessionHash ||
+            aborted.protocol !== row.nativeSession?.protocol) throw new ConflictException('alert native abort receipt unavailable');
+        await this.authorizePurge(tenantId, purgeId);
+        try { await this.storage.readStoredObjectMetadata(row.object); throw new ConflictException('alert aborted upload has unresolved object'); }
+        catch (readError) { if (!(readError instanceof RecordingStorageError) || readError.code !== 'STORAGE_OBJECT_MISSING') throw readError; }
+        await this.grants.updateOne({ tenantId, id: row.id, 'nativeAbort.sessionHash': aborted.sessionHash }, { $set: { cleanupConfirmedAt: new Date(), status: 'cleanup_pending' } }).exec();
+        continue;
+      }
+      if (!actual) throw new ConflictException('alert native terminal receipt unavailable');
+      if (!row.nativeReceipt) {
         if (actual.nativeWriteSettled !== true || actual.bindingHash !== row.nativeBindingHash || actual.sessionHash !== row.nativeSession?.sessionHash ||
             actual.protocol !== row.nativeSession?.protocol || actual.sizeBytes !== row.sizeBytes || actual.contentType !== row.contentType ||
             actual.md5Base64 !== row.md5Base64 || !actual.version) throw new ConflictException('alert native settlement unconfirmed');
@@ -243,6 +279,7 @@ export class AlertMediaUploadGrantService {
       }
       await this.grants.updateOne({ tenantId, id: row.id, 'nativeReceipt.version': actual.version }, { $set: { cleanupConfirmedAt: new Date(), status: 'cleanup_pending' } }).exec();
     }
+    if (await this.grants.exists({ tenantId, cleanupConfirmedAt: { $exists: false } }).exec()) throw new ConflictException('alert media cleanup batch pending');
   }
   async purgeConfirmedInSession(tenantId: string, session: ClientSession, purgeId: string) {
     if (!session?.inTransaction()) throw new ServiceUnavailableException('alert media purge transaction required');

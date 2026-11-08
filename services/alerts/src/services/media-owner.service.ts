@@ -21,6 +21,9 @@ export class AlertsMediaOwnerService {
   prepareTenantPurge(tenantId: string, purgeId: string) {
     return this.uploads.prepareTenantPurge(tenantId, purgeId);
   }
+  authorizeTenantPurge(tenantId: string, purgeId: string) {
+    return this.uploads.authorizePurge(tenantId, purgeId);
+  }
   purgeConfirmedInSession(tenantId: string, session: ClientSession, purgeId: string) {
     return this.uploads.purgeConfirmedInSession(tenantId, session, purgeId);
   }

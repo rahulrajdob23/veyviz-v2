@@ -62,7 +62,7 @@ describe('AlertsDomainService media ingest', () => {
     const body={alertId:'alert-1',type:'intrusion',timestamp:1,camera:{id:'camera'},floor:{id:'floor'},zone:{id:'zone'},snapshot:{bucket:'bucket',objectKey:'tenants/tenant-a/alerts/alert-1/snapshot.jpg',publicUrl:'data:image/jpeg;base64,AA=='}};
     const appService={preflightAlertIngestCamera:jest.fn(),create:jest.fn().mockResolvedValue({id:'alert-1'})};const service=new AlertsDomainService(appService as any,{} as any,{} as any,{} as any,{} as any,{assertIngestAllowed:jest.fn()} as any);
     await expect(service.alertIngestCameraPreflight({tenantId:'tenant-a',internalToken:'internal-test-token',body})).rejects.toThrow('alert_ingest_inline_media_unavailable');expect(appService.preflightAlertIngestCamera).not.toHaveBeenCalled();expect(appService.create).not.toHaveBeenCalled();
-    await expect(service.alertsIngest({tenantId:'tenant-a',internalToken:'internal-test-token',body})).resolves.toEqual({id:'alert-1'});expect(appService.create).toHaveBeenCalledWith(expect.objectContaining({snapshotUrl:'data:image/jpeg;base64,AA=='}),'tenant-a',undefined,'external');
+    await expect(service.alertsIngest({tenantId:'tenant-a',internalToken:'internal-test-token',body})).resolves.toEqual({id:'alert-1'});expect(appService.create).toHaveBeenCalledWith(expect.objectContaining({snapshotUpload:body.snapshot,snapshotBucket:'bucket',snapshotObjectKey:body.snapshot.objectKey}),'tenant-a',undefined,'external');expect(appService.create.mock.calls[0][0].snapshotUrl).toBeUndefined();
   });
 
   it('binds the exact parsed ingest body to owner camera preflight and rejects mutation',async()=>{

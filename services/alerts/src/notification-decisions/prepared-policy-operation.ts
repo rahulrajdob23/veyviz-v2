@@ -89,9 +89,9 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       operation.notificationAttemptHash!==ruleEpisodeHash(['i4-current-actionable',operation.tenantId,trigger.data.causalActionId,key]))throw unavailable();
     return decision;
   }
-  private async transaction<T>(tenantId:string,work:(session:ClientSession)=>Promise<T>){
+  private async transaction<T>(tenantId:string,work:(session:ClientSession)=>Promise<T>,recovery=false){
     const session=await this.connection.startSession();try{const result=await session.withTransaction(async()=>{
-      await touchActiveAlertsTenant(this.connection,session,tenantId);return {value:await work(session),active:session.inTransaction()};
+      await touchActiveAlertsTenant(this.connection,session,tenantId,{allowQuiescing:recovery});return {value:await work(session),active:session.inTransaction()};
     },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
       if(!result?.active)throw unavailable();return result.value;
     }finally{await session.endSession();}
@@ -745,7 +745,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       const changed=await this.records.updateOne({...scope,'data.state':'open','data.operation.inputHash':operation.inputHash},
         {$set:{'data.state':'aborted','data.status':'pending','data.terminal':terminal,'data.releasePending':true,'data.nextAttemptAt':Date.now()+30000}},{session}).exec();
       if(changed.matchedCount!==1)throw unavailable();return terminal;
-    });
+    },true);
   }
   async status(input:{tenantId:string;operationId:string;inputHash:string}){
     const scope={tenantId:input.tenantId,policyId:sourceControlPolicyId(input.tenantId),kind:'i4.actionable-operation',key:input.operationId};
@@ -758,6 +758,8 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
     return result;
   }
   async release(raw:unknown){
+    // This exact terminal acknowledgement clears the Analytics pin/tombstone only;
+    // it does not enqueue or activate notification work during purge quiesce.
     const operation=this.checked(raw),current=await this.status({tenantId:operation.tenantId,operationId:operation.operationId,inputHash:operation.inputHash});
     if(!current.data||current.data.status==='open'||!current.data.terminal)throw unavailable();
     const response=RuleActionableReleaseResultV1Schema.parse(await firstValueFrom(this.owner().send({cmd:RULE_ACTIONABLE_PIN_COMMANDS.release},
@@ -768,7 +770,7 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
       const changed=await this.records.updateOne({...this.scope(operation),'data.state':current.data!.status,'data.terminal.terminalHash':current.data!.terminal!.terminalHash},
         reconciliation?{$set:{'data.releasePending':false,'data.status':'reconciliation','data.releaseAck':response.data,'data.nextAttemptAt':Date.now()+30000}}:
         {$set:{'data.releasePending':false,'data.status':'complete','data.releaseAck':response.data},$unset:{'data.nextAttemptAt':1}},{session}).exec();if(changed.matchedCount!==1)throw unavailable();
-    });
+    },true);
   }
   /** A scheduler may call this after discovering an owned release obligation. */
   async recover(raw:unknown){

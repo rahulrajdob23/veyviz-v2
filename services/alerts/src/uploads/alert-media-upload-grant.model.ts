@@ -17,7 +17,7 @@ export class AlertMediaUploadGrantEntity {
   @Prop() md5Base64?: string;
   @Prop({ required: true, enum: ['native', 'verified', 'legacy-gcs'] }) mode!: 'native' | 'verified' | 'legacy-gcs';
   @Prop() nativeBindingHash?: string;
-  @Prop({ enum: ['initializing', 'issued', 'settled'] }) nativeUploadState?: 'initializing' | 'issued' | 'settled';
+  @Prop({ enum: ['initializing', 'issued', 'completing', 'aborting', 'settled'] }) nativeUploadState?: 'initializing' | 'issued' | 'completing' | 'aborting' | 'settled';
   @Prop({ type: Object }) nativeSession?: import('@veyviz/data-authority/dist/storage/object-storage').NativeUploadSession;
   @Prop({ type: Object }) nativeReceipt?: { nativeWriteSettled: true; protocol: string; bindingHash: string; sessionHash: string; version: string; sizeBytes: number; contentType: string; md5Base64: string; timeCreated: string };
   @Prop() nativeWriteSettledAt?: Date;
