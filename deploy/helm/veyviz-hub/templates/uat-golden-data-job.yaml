@@ -352,7 +352,8 @@ data:
     // configured anywhere today, so a UAT tenant role carrying the flattened catalog now fails
     // this Job outright.
     function tenantGrantableKeys(keys) {
-      return keys.filter((key) => !key.startsWith('platform.'));
+      const { isExplicitOnlyPermission } = require('@veyviz/shared/dist/domain/explicit-permission-policy');
+      return keys.filter((key) => !key.startsWith('platform.') && !isExplicitOnlyPermission(key));
     }
 
     function clientRepresentation(realm, clientId, secret, options = {}) {

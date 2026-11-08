@@ -1367,8 +1367,8 @@ test('neither identity bootstrap Job grants the flattened catalog to a tenant-re
     const source = codeWithoutComments(await readRepoFile(template));
     assert.match(
       source,
-      /function tenantGrantableKeys\(keys\) \{\s*return keys\.filter\(\(key\) => !key\.startsWith\('platform\.'\)\);/,
-      `${template}: the platform.* filter helper is missing or no longer filters platform.`,
+      /function tenantGrantableKeys\(keys\) \{[\s\S]*?return keys\.filter\(\(key\) => !key\.startsWith\('platform\.'\) && !isExplicitOnlyPermission\(key\)\);/,
+      `${template}: default grants must exclude platform and shared explicit-only actions.`,
     );
     // flattenCanonicalPermissionCatalog() includes all 14 platform.* keys. Handing that list
     // straight to a role in a CUSTOMER realm is the escalation the IAM guard now refuses — the
@@ -1382,6 +1382,22 @@ test('neither identity bootstrap Job grants the flattened catalog to a tenant-re
       source.includes(`permissionIds: tenantGrantableKeys(${adminVariable}),`),
       `${template}: the admin role must take its keys through tenantGrantableKeys()`,
     );
+  }
+});
+
+test('identity bootstrap default filters consume the shared explicit-only policy even on fallback catalogs', async () => {
+  for (const template of ['deploy/helm/veyviz-hub/templates/keycloak-prod-bootstrap.yaml', 'deploy/helm/veyviz-hub/templates/uat-golden-data-job.yaml']) {
+    const source = await readRepoFile(template);
+    const helper = source.match(/function tenantGrantableKeys\(keys\) \{[\s\S]*?\n    \}/)?.[0];
+    assert.ok(helper, `${template}: missing grant filter`);
+    const requested = [];
+    const filter = new Function('require', `return (${helper})`)((id) => {
+      requested.push(id);
+      assert.equal(id, '@veyviz/shared/dist/domain/explicit-permission-policy');
+      return { isExplicitOnlyPermission: key => ['recording.files.delete', 'recording.delete', 'future.explicit.action'].includes(key) };
+    });
+    assert.deepEqual(filter(['recording.files.read', 'recording.files.delete', 'recording.delete', 'platform.tenants.purge', 'future.explicit.action']), ['recording.files.read']);
+    assert.equal(requested.length, 1);
   }
 });
 

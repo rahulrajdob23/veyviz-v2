@@ -1,3 +1,5 @@
+import { isExplicitOnlyPermission } from './explicit-permission-policy';
+
 export const CONNECTIVITY_MODES = ['tailscale', 'customer-vpn', 'dual', 'public-mtls'] as const;
 
 export type ConnectivityMode = (typeof CONNECTIVITY_MODES)[number];
@@ -18,7 +20,7 @@ export interface CapabilityPackCatalogEntry {
 }
 
 /**
- * THE `permissions` ARRAY IS THE GRANT, NOT A SAMPLE OF IT.
+ * The permission array defines assignability; explicit-only actions are excluded from default grants.
  *
  * `deriveRoleSpecs` (services/iam/src/domain/tenant-role-bootstrap.service.ts:487) folds these
  * arrays into a provisioned tenant's `prod.admin`/`prod.viewer`, and `PermissionsGuard` refuses
@@ -555,7 +557,7 @@ export function capabilityGrantFingerprint(
   const material = catalog
     .filter(isHumanCapabilityPack)
     .map((entry) => {
-      const permissions = [...entry.permissions].sort();
+      const permissions = entry.permissions.filter((permission) => !isExplicitOnlyPermission(permission)).sort();
       return `${entry.id}=${permissions.join(',')};viewer=${permissions.filter((permission) => isViewerCapabilityPermission(permission, entry.id)).join(',')}`;
     })
     .sort()
