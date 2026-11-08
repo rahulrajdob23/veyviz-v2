@@ -118,6 +118,17 @@ it('adds owner-selected catalog types with exact authorized camera bindings and 
   await act(async () => h.root.unmount());
 });
 
+it('keeps referenced sources and removes an unused owner-selected source', async () => {
+  const h = harness(); await h.render();
+  expect(Array.from(h.host.querySelectorAll('button')).find(button => button.textContent === 'Remove source 1')?.disabled).toBe(true);
+  await h.select('Add alert type', JSON.stringify(['smoke', 'operational'])); await h.click('Add type');
+  await h.click('Remove source 3'); await h.click('Save policy');
+  const saved = h.onSave.mock.lastCall![0] as ResponsePolicyV2;
+  expect(saved.selectors.map(item => item.sourceId)).toEqual(['wet-floor', 'crowd-density']);
+  expect(saved.stages[0].condition.root).toMatchObject({ children: [{ selectorId: 'source-0' }, { selectorId: 'source-1' }] });
+  await act(async () => h.root.unmount());
+});
+
 it('withholds actions without capability, current configuration or scope and emits nothing on scope change', async () => {
   const h = harness(); await h.render({ supportedPolicySchemas: undefined });
   expect(h.host.textContent).toContain('server advertises support'); await h.click('Save policy'); await h.click('Preview'); expect(h.onSave).not.toHaveBeenCalled(); expect(h.onPreview).not.toHaveBeenCalled();

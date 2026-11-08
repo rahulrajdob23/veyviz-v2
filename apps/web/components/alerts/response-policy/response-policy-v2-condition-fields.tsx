@@ -68,6 +68,11 @@ function TimingField({ label, value, operators, disabled, onChange, invalid }: {
   </fieldset>;
 }
 
+function referencedSelectors(node: ResponseConditionNodeV2): string[] {
+  return 'children' in node ? node.children.flatMap(referencedSelectors) : node.kind === 'overlapping_states' ? node.selectorIds :
+    node.kind === 'absence' ? [node.triggerSelectorId, node.missingSelectorId] : [node.selectorId];
+}
+
 function ConditionFields({ node, selectors, path, disabled, onChange, setInvalid, clearInvalid }: {
   node: ResponseConditionNodeV2; selectors: Selector[]; path: string; disabled: boolean;
   onChange: (node: ResponseConditionNodeV2) => void; setInvalid: (path: string, bad: boolean) => void; clearInvalid: (path: string) => void;
@@ -189,6 +194,8 @@ function V2Form({ policy, supportedPolicySchemas, sources, cameras, scopeAvailab
         {revisionChanged && <Button type="button" disabled={!editable} onClick={() => change({
           ...draft, selectors: draft.selectors.map((old, at) => at === index ? { ...old, sourceRevision: matches[0].sourceRevision! } : old),
         })}>Use current type revision</Button>}
+        <Button type="button" disabled={!editable || draft.stages.some(stage => referencedSelectors(stage.condition.root).includes(selector.id))}
+          onClick={() => change({ ...draft, selectors: draft.selectors.filter(item => item.id !== selector.id) })}>Remove source {index + 1}</Button>
       </fieldset>;
     })}
     {draft.stages.map((stage, index) => <section key={stage.id} aria-label={`Stage ${index + 1}`}>
