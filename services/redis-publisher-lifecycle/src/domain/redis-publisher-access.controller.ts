@@ -11,6 +11,8 @@ type RedisPublisherMessage = {
   publisherId?: string;
   body?: Record<string, unknown>;
   internalToken?: string;
+  humanBearer?: string;
+  humanBodyHash?: string;
 };
 
 @Controller()
@@ -26,7 +28,7 @@ export class RedisPublisherAccessDomainController {
   @MessagePattern({cmd:'redis-publisher-access.alert-mapping.attach.v1'})
   attachAlertMapping(@Payload() payload:RedisPublisherMessage){
     requireInternalServiceToken(payload,'redis publisher lifecycle service');
-    return this.redisPublishers.attachAlertAssociation(this.requireTenant(payload),this.requirePublisherId(payload),payload.body,payload.actorId);
+    return this.redisPublishers.attachAlertAssociation(this.requireTenant(payload),this.requirePublisherId(payload),payload.body,payload.actorId,payload.humanBearer,payload.humanBodyHash);
   }
 
   @MessagePattern({cmd:'redis-publisher-access.measurement-route.resolve.v1'})
@@ -44,6 +46,8 @@ export class RedisPublisherAccessDomainController {
   @MessagePattern({ cmd: 'redis-publisher-access.create' })
   create(@Payload() payload: RedisPublisherMessage) {
     requireInternalServiceToken(payload, 'redis publisher lifecycle service');
+    if(payload.body?.alertServiceClientId!==undefined)return this.redisPublishers.create(
+      this.requireTenant(payload),payload.body,payload.actorId,payload.humanBearer,payload.humanBodyHash);
     return this.redisPublishers.create(
       this.requireTenant(payload),
       payload.body ?? {},

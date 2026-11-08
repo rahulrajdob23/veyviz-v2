@@ -7,9 +7,11 @@ import {
   OnModuleDestroy,
   ServiceUnavailableException,
   UnauthorizedException,
+  Optional,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
+import { createHash } from 'node:crypto';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { requireOwnerInternalToken } from '../../common/owner-internal-token';
 import {
@@ -17,6 +19,10 @@ import {
   recordProviderCanaryFailure,
 } from '../../common/production-observability';
 import type { InternalMessage } from '../../common/internal-payload';
+import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
+import type { RequestUser } from '../../auth/types';
+import { RedisAlertPublisherAuthorizationIntentV1Schema, RedisAlertPublisherAuthorizationResultV1Schema, RedisAlertPublisherAttachV1Schema, REDIS_ALERT_PUBLISHER_AUTHORIZATION_PERMISSION } from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
+import { RedisAlertPublisherCreateBodyV1Schema } from '@veyviz/shared/dist/domain/redis-publisher-input';
 
 type RedisPublisherCommandMessage = InternalMessage & {
   tenantId?: string;
@@ -29,7 +35,7 @@ type RedisPublisherCommandMessage = InternalMessage & {
 export class RedisPublishersService implements OnModuleDestroy {
   private readonly lifecycleClient: ClientProxy;
 
-  constructor() {
+  constructor(@Optional() private readonly permissions?:PermissionsResolverService) {
     this.lifecycleClient = createInternalTcpClient({
       hostEnvKeys: [
         'REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST',
@@ -55,7 +61,19 @@ export class RedisPublishersService implements OnModuleDestroy {
     );
   }
 
-  create(tenantId: string, body: Record<string, unknown>, actorId?: string) {
+  async mappingAuthorization(raw:unknown,tenantId:string,user?:RequestUser){
+    const intent=RedisAlertPublisherAuthorizationIntentV1Schema.parse(raw);
+    if(!user?.sub?.trim()||user.principalType!=='user'||user.tenantId!==tenantId||intent.tenantId!==tenantId||!this.permissions)
+      throw new UnauthorizedException('Human authorization unavailable');
+    const permissions=await this.permissions.resolvePermissions(tenantId,'user',user.sub);
+    if(!Array.isArray(permissions)||!permissions.every(x=>typeof x==='string')||!permissions.includes(REDIS_ALERT_PUBLISHER_AUTHORIZATION_PERMISSION))
+      throw new ForbiddenException('Human authorization unavailable');
+    return RedisAlertPublisherAuthorizationResultV1Schema.parse({version:1,intent,principalType:'user',actorId:user.sub,
+      permission:REDIS_ALERT_PUBLISHER_AUTHORIZATION_PERMISSION,authorizedAt:new Date().toISOString(),disposition:'mapping_only',runtimeAvailable:false});
+  }
+
+  create(tenantId: string, body: Record<string, unknown>, actorId?: string, bearer?:string) {
+    if(body.alertServiceClientId!==undefined)return this.sendMappedLifecycle('redis-publisher-access.create', {tenantId,actorId,body:RedisAlertPublisherCreateBodyV1Schema.parse(body)},bearer);
     return this.sendLifecycle(
       'redis-publisher-access.create',
       this.withInternalToken({
@@ -66,8 +84,18 @@ export class RedisPublishersService implements OnModuleDestroy {
     );
   }
 
-  attachAlertMapping(tenantId:string,publisherId:string,body:Record<string,unknown>,actorId:string){
-    return this.sendLifecycle('redis-publisher-access.alert-mapping.attach.v1',this.withInternalToken({tenantId,publisherId,actorId,body}) satisfies RedisPublisherCommandMessage);
+  attachAlertMapping(tenantId:string,publisherId:string,body:Record<string,unknown>,actorId:string,bearer:string){
+    return this.sendMappedLifecycle('redis-publisher-access.alert-mapping.attach.v1',{tenantId,publisherId,actorId,body:RedisAlertPublisherAttachV1Schema.parse(body)},bearer);
+  }
+
+  private async sendMappedLifecycle<T>(cmd:string,payload:RedisPublisherCommandMessage,bearer?:string):Promise<T>{
+    if(!bearer)throw new UnauthorizedException('Human authorization unavailable');
+    const client=createInternalTcpClient({hostEnvKeys:['REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST','REDIS_PUBLISHER_LIFECYCLE_HOST'],
+      portEnvKeys:['REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT','REDIS_PUBLISHER_LIFECYCLE_PORT'],defaultHost:'redis-publisher-lifecycle-service',defaultPort:7013,tlsRequired:true});
+    const humanBodyHash=createHash('sha256').update(JSON.stringify(payload.body)).digest('hex');
+    try{return await firstValueFrom(client.send<T>({cmd},this.withInternalToken({...payload,humanBearer:bearer,humanBodyHash})));}
+    catch{throw new ServiceUnavailableException('Human authorization unavailable');}
+    finally{await client.close();}
   }
 
   get(tenantId: string, publisherId: string) {

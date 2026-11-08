@@ -6,10 +6,12 @@ import {
   Param,
   Post,
   Req,
+  Res,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { RedisAlertPublisherAuthorizationIntentV1Schema } from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
@@ -50,7 +52,15 @@ export class RedisPublishersController {
       throw new UnauthorizedException('An authenticated tenant administrator is required');
     if(body.measurementServiceClientId&&(!req.user?.sub?.trim()||req.user.principalType&&req.user.principalType!=='user'||
       req.user.tenantId!==undefined&&req.user.tenantId!==tenantId))throw new UnauthorizedException('An authenticated tenant administrator is required');
-    return this.redisPublishers.create(tenantId, body, req.user?.sub);
+    if(body.alertServiceClientId)return this.redisPublishers.create(tenantId,body,req.user?.sub,this.bearer(req));
+    return this.redisPublishers.create(tenantId,body,req.user?.sub);
+  }
+
+  @Post('mapping-authorization')
+  async mappingAuthorization(@Body(new ZodValidationPipe(RedisAlertPublisherAuthorizationIntentV1Schema)) body:unknown,
+    @Tenant() tenantId:string,@Req() req:Request & {user?:RequestUser},@Res({passthrough:true}) res:Response){
+    res.setHeader('Cache-Control','no-store');
+    return this.redisPublishers.mappingAuthorization(body,tenantId,req.user);
   }
 
   @Post(':publisherId/alert-mapping')
@@ -61,7 +71,13 @@ export class RedisPublishersController {
     @Tenant() tenantId:string,@Param('publisherId') publisherId:string,@Req() req:Request & {user?:RequestUser}){
     if(!req.user?.sub?.trim()||req.user.principalType!=='user'||req.user.tenantId!==tenantId)
       throw new UnauthorizedException('An authenticated tenant administrator is required');
-    return this.redisPublishers.attachAlertMapping(tenantId,publisherId,body,req.user.sub);
+    return this.redisPublishers.attachAlertMapping(tenantId,publisherId,body,req.user.sub,this.bearer(req));
+  }
+
+  private bearer(req:Request):string {
+    const value=req.headers.authorization;
+    if(typeof value!=='string'||!/^Bearer [^\s]+$/.test(value)||value.length>8192)throw new UnauthorizedException('Human authorization unavailable');
+    return value.slice(7);
   }
 
   @Get('acl-fragment')

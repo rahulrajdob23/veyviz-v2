@@ -35,6 +35,8 @@ import {
 import { RedisPublisherAccessEntity,readRedisMeasurementAssociation,readRedisAlertAssociation } from '../models/redis-publisher-access.model';
 import { PolicyAuditClient } from './policy-audit.client';
 import {MeasurementServiceClient as TenantServiceClientRegistry} from './measurement-service-client';
+import {RedisAlertHumanAuthorizationClient} from './redis-alert-human-authorization.client';
+import {RedisAlertPublisherCreateBodyV1Schema} from '@veyviz/shared/dist/domain/redis-publisher-input';
 import {RedisMeasurementAssociationV1Schema,RedisMeasurementSourceV1Schema,RedisMeasurementRouteResultV1Schema} from '@veyviz/contracts/dist/redis-measurement-route-v1';
 import {MEASUREMENT_V2_REDIS_STREAM} from '@veyviz/shared/dist/domain/redis-publisher';
 import {RedisAlertPublisherAssociationV1Schema,RedisAlertPublisherAttachV1Schema,RedisAlertPublisherMappingRequestV1Schema,RedisAlertPublisherMappingResultV1Schema} from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
@@ -99,6 +101,7 @@ export class RedisPublisherAccessService {
     private readonly model: Model<RedisPublisherAccessEntity>,
     private readonly audit: PolicyAuditClient,
     @Optional() private readonly tenantClients?:TenantServiceClientRegistry,
+    @Optional() private readonly humanAuthorization?:RedisAlertHumanAuthorizationClient,
   ) {}
 
   async list(tenantId: string) {
@@ -119,6 +122,8 @@ export class RedisPublisherAccessService {
     tenantId: string,
     body: Record<string, unknown>,
     actorId = 'system',
+    humanBearer?: string,
+    humanBodyHash?: string,
   ): Promise<RedisPublisherCreateResponse> {
     const resolvedTenantId = this.requireTenant(tenantId);
     const publisherId = this.requireNonEmptyString(body.publisherId, 'publisherId');
@@ -146,6 +151,8 @@ export class RedisPublisherAccessService {
       void actor;
       if(!allowedStreams.includes('analytics:stream'))throw new BadRequestException('alert association requires analytics stream');
       const {serviceClientId}=RedisAlertPublisherAttachV1Schema.parse({serviceClientId:body.alertServiceClientId,expectedGeneration:producerGeneration});
+      await this.requireAlertClient(resolvedTenantId,serviceClientId);
+      await this.requireHumanAuthorization('create',resolvedTenantId,publisherId,producerGeneration,serviceClientId,RedisAlertPublisherCreateBodyV1Schema.parse(body),humanBearer,actorId,humanBodyHash);
       await this.requireAlertClient(resolvedTenantId,serviceClientId);
       alertAssociation=RedisAlertPublisherAssociationV1Schema.parse({version:1,associationId:`redis-alert:${randomUUID()}`,serviceClientId,
         producerGeneration,sourceStream:'analytics:stream'});
@@ -228,10 +235,12 @@ export class RedisPublisherAccessService {
       ...(fresh.expiresAt?{expiresAt:this.toIsoString(fresh.expiresAt)}:{}),disposition:'mapping_only',runtimeAvailable:false}});
   }
 
-  async attachAlertAssociation(tenantId:string,publisherId:string,raw:unknown,actorId?:string){
+  async attachAlertAssociation(tenantId:string,publisherId:string,raw:unknown,actorId?:string,humanBearer?:string,humanBodyHash?:string){
     const actor=this.requireAlertActor(actorId),input=RedisAlertPublisherAttachV1Schema.parse(raw);
     const tenant=this.requireTenant(tenantId),publisher=this.requireNonEmptyString(publisherId,'publisherId');
     const first=await this.findPublisher(tenant,publisher);this.assertAlertPublisherCurrent(first,input.expectedGeneration);
+    await this.requireAlertClient(tenant,input.serviceClientId);
+    await this.requireHumanAuthorization('attach',tenant,publisher,input.expectedGeneration,input.serviceClientId,input,humanBearer,actor,humanBodyHash);
     await this.requireAlertClient(tenant,input.serviceClientId);
     if(!first)throw this.alertMappingUnavailable();
     const rowId=Reflect.get(first,'_id');if(!rowId)throw this.alertMappingUnavailable();
@@ -269,6 +278,14 @@ export class RedisPublisherAccessService {
   private async requireAlertClient(tenantId:string,clientId:string){
     if(!this.tenantClients)throw this.alertMappingUnavailable();
     try{await this.tenantClients.requireTenantClient(tenantId,clientId);}catch{throw this.alertMappingUnavailable();}
+  }
+  private async requireHumanAuthorization(operation:'create'|'attach',tenantId:string,publisherId:string,producerGeneration:string,
+    serviceClientId:string,body:unknown,bearer:unknown,actorId:string,expectedHash:unknown){
+    if(!this.humanAuthorization)throw this.alertMappingUnavailable();
+    const bodyHash=createHash('sha256').update(JSON.stringify(body)).digest('hex');
+    if(expectedHash!==bodyHash)throw this.alertMappingUnavailable();
+    await this.humanAuthorization.authorize({version:1,nonce:randomUUID(),operation,tenantId,publisherId,producerGeneration,
+      serviceClientId,bodyHash},bearer,actorId);
   }
   private assertAlertPublisherCurrent(row:RedisPublisherRecord|null,generation:string){
     const expiry=row?.expiresAt,expiryMs=expiry instanceof Date?expiry.getTime():expiry?Date.parse(String(expiry)):undefined;

@@ -32,10 +32,14 @@ describe('RedisPublishersController', () => {
     const attach={serviceClientId:'client-a',expectedGeneration:'gen_0123456789abcdef0123456789abcdef'};
     expect(RedisPublisherAlertAttachSchema.safeParse({...attach,actorId:'forged'}).success).toBe(false);
     expect(RedisPublisherCreateSchema.safeParse({publisherId:'p',displayName:'P',allowedStreams:['analytics:stream'],alertServiceClientId:'client-a',associationId:'forged'}).success).toBe(false);
+    const create={publisherId:'p',displayName:'P',allowedStreams:['analytics:stream']};
+    for(const key of ['humanBearer','humanBodyHash','permissionId','actorType'])
+      expect(RedisPublisherCreateSchema.safeParse({...create,alertServiceClientId:'client-a',[key]:'forged'}).success).toBe(false);
+    expect(RedisPublisherCreateSchema.parse({...create,legacyExtra:'ignored'})).toEqual(create);
     const controller=new RedisPublishersController(service as never);
-    const req={user:{sub:'admin-a',principalType:'user',tenantId:'tenant-a'}} as never;
+    const req={user:{sub:'admin-a',principalType:'user',tenantId:'tenant-a'},headers:{authorization:'Bearer fixture'}} as never;
     controller.attachAlertMapping(attach,'tenant-a','publisher-a',req);
-    expect(service.attachAlertMapping).toHaveBeenCalledWith('tenant-a','publisher-a',attach,'admin-a');
+    expect(service.attachAlertMapping).toHaveBeenCalledWith('tenant-a','publisher-a',attach,'admin-a','fixture');
     expect(()=>controller.attachAlertMapping(attach,'other-tenant','publisher-a',req)).toThrow();
     expect(()=>controller.attachAlertMapping(attach,'tenant-a','publisher-a',{user:{sub:'machine',principalType:'service',tenantId:'tenant-a'}} as never)).toThrow();
   });
