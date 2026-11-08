@@ -810,8 +810,6 @@ data:
   SMTP_SECURE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-secure") | quote }}
   SMTP_USER: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-smtp-user") | quote }}
   TOPOLOGY_SERVICE_ENDPOINT_REF: topology-service-http
-  TOPOLOGY_SERVICE_HOST: topology-service
-  TOPOLOGY_SERVICE_PORT: '7001'
   TWILIO_ACCOUNT_SID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-account-sid") | quote }}
   TWILIO_WHATSAPP_FROM: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-whatsapp-from") | quote }}
   WATCHLIST_SERVICE_HOST: watchlist-service
