@@ -134,7 +134,7 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
     try {
       const result = await readPolicy(scope, id);
       if (generation !== lifetime.current) return;
-      if (result.data.policyId !== id || !policies?.some(item => item.policyId === id && item.tenantId === result.data.tenantId) || (tenantId && result.data.tenantId !== tenantId)) throw new Error('Policy identity mismatch');
+      if (result.data.policyId !== id || !policies?.some(item => item.policyId === id && item.tenantId === result.data.tenantId && item.schemaVersion === result.data.schemaVersion) || (tenantId && result.data.tenantId !== tenantId)) throw new Error('Policy identity mismatch');
       setSupported({authority: authorityVersion, schemas: result.supportedPolicySchemas ?? ['responsePolicyV1']});
       setCapability({ authority: authorityVersion, policy: JSON.stringify(result.data), available: result.runtimeAvailable });
       setSelected(result.data); setCreating(false); attempt.current = null; draftRef.current = null; setPreview(null);
@@ -186,6 +186,7 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
           const latest = await readPolicy(scope, current.policy.policyId);
           if (generation !== lifetime.current) return;
           if (latest.data.policyId !== current.policy.policyId || latest.data.tenantId !== current.policy.tenantId || (tenantId && latest.data.tenantId !== tenantId) || (latest.data.schemaVersion === 'responsePolicyV1' ? !!describePolicy && !describePolicy(latest.data) : !describeV2Policy?.(latest.data))) throw new Error('Current policy unavailable');
+          setSupported({authority: authorityVersion, schemas: latest.supportedPolicySchemas ?? ['responsePolicyV1']});
           if (JSON.stringify(latest.data) === current.serialized) complete(latest.data, latest.runtimeAvailable);
           else { setConflictCurrent({ authority: authorityVersion, policy: latest.data, runtimeAvailable: latest.runtimeAvailable }); setMessage('The saved configuration differs. Your draft is retained for review.'); }
         } catch (readError) {
