@@ -18,6 +18,8 @@ type V2Project=(tx:PolicyTransaction,policy:ResponsePolicyV2,before:CaseState,af
 
 function v2ProgressMatchesPolicy(policy:ResponsePolicyV2,state:CaseState,cut:ResponsePolicyV2EvidenceCut):boolean {
   const progress=state.v2;if(!progress)return true;
+  if(progress.acceptedFacts.some(item=>!cut.context.retainedFactHashes.has(item.payloadHash)||
+    !cut.context.facts.some(fact=>fact.id===item.id&&fact.payloadHash===item.payloadHash)))return false;
   const stages=new Map(policy.stages.map(stage=>[stage.id,stage]));
   if(Object.keys(progress.committedStages).some(id=>!stages.has(id)))return false;
   for(const deadline of progress.absenceDeadlines){
@@ -84,13 +86,17 @@ export class ResponsePolicyService {
         if(!ref.safeParse(fact.factId).success||!ref.safeParse(fact.incidentId).success||!ref.safeParse(fact.registryId).success||!/^[a-f0-9]{64}$/.test(fact.payloadHash)||facts.has(fact.factId))throw new Error('response_policy_v2_evidence_unavailable');facts.set(fact.factId,fact);
       }
       if(facts.size!==cut.context.facts.length||new Set(cut.context.facts.map(fact=>fact.id)).size!==cut.context.facts.length||cut.context.facts.some(fact=>{const mapped=facts.get(fact.id);return !mapped||mapped.payloadHash!==fact.payloadHash||mapped.registryId!==fact.registryId;}))throw new Error('response_policy_v2_evidence_unavailable');
-      if(!v2ProgressMatchesPolicy(policy,state,cut))throw new Error('response_policy_v2_evidence_unavailable');
       let event:{factId:string;payloadHash:string}|undefined,receiptKey:string|undefined;
+      type V2EventReceipt={caseId:string;revision:number;factId:string;payloadHash:string;beforeVersion:number;resultVersion:number};
+      let prior:V2EventReceipt|null=null;
       if(operation.kind==='event'){
         const mapped=facts.get(operation.eventRef);if(!mapped)throw new Error('response_policy_v2_evidence_unavailable');event={factId:mapped.factId,payloadHash:mapped.payloadHash};receiptKey=policyHash([operation.eventRef]);
-        const prior=await tx.get<{caseId:string;revision:number;factId:string;payloadHash:string;beforeVersion:number;resultVersion:number}>('v2.event-receipt',receiptKey);
-        if(prior){if(prior.caseId!==caseId||prior.revision!==state.revision||prior.factId!==event.factId||prior.payloadHash!==event.payloadHash||prior.beforeVersion!==operation.expectedCaseVersion)throw new Error('response_policy_v2_input_conflict');
-          if(!await current())throw new Error('response_policy_v2_authority_changed');return {status:'duplicate' as const,caseId,version:prior.resultVersion};}
+        prior=await tx.get<V2EventReceipt>('v2.event-receipt',receiptKey);
+        if(prior&&(prior.caseId!==caseId||prior.revision!==state.revision||prior.factId!==event.factId||prior.payloadHash!==event.payloadHash||prior.beforeVersion!==operation.expectedCaseVersion))throw new Error('response_policy_v2_input_conflict');
+      }
+      if(!v2ProgressMatchesPolicy(policy,state,cut))throw new Error('response_policy_v2_evidence_unavailable');
+      if(operation.kind==='event'){
+        if(prior){if(!await current())throw new Error('response_policy_v2_authority_changed');return {status:'duplicate' as const,caseId,version:prior.resultVersion};}
         if(state.version!==operation.expectedCaseVersion)throw new Error('response_policy_v2_stale_event');
       }
       const result=evaluateResponsePolicy(policy,state,Math.max(now,this.clock()),cut.context);

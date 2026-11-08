@@ -138,7 +138,7 @@ describe('response policy Topology scope', () => {
       selectors: [{ ...draft().selectors[0], predicateIndex: 1, domainClass: 'security' as const }],
       stages: [{ ...draft().stages[0], condition: { kind: 'occurrence' as const, selectorId: 'crowd' } }] };
     const check = async (candidate: ResponsePolicyV1, cameras: string[], expected: 'ok' | 'response_policy_unavailable' | 'response_policy_denied') => {
-      const store = new MemoryPolicyStore(), authority = new ResponsePolicyConfigAuthority({ tenantId: 'tenant', actorRef: 'admin', allowedCameraIds: new Set(cameras) }, scope);
+      const store = new MemoryPolicyStore(), runtime = { current: jest.fn(async () => true) }, authority = new ResponsePolicyConfigAuthority({ tenantId: 'tenant', actorRef: 'admin', allowedCameraIds: new Set(cameras) }, scope, runtime as never);
       const service = new ResponsePolicyService(store, authority, undefined, undefined, () => T0);
       const attempt = service.savePolicy(candidate, 0, 'admin', 'publish');
       if (expected === 'ok') await expect(attempt).resolves.toMatchObject({ revision: 1 });
@@ -149,6 +149,11 @@ describe('response policy Topology scope', () => {
     const good = await check(selected, ['camera-a'], 'ok');
     await expect(good.service.savePolicy(selected, 0, 'admin', 'publish')).resolves.toMatchObject({ revision: 1 });
     for (const kind of ['revision', 'head', 'command']) expect(good.store.values(kind)).toHaveLength(1);
+    const unavailableStore = new MemoryPolicyStore(), unavailableAuthority = new ResponsePolicyConfigAuthority(
+      { tenantId: 'tenant', actorRef: 'admin', allowedCameraIds: new Set(['camera-a']) }, scope);
+    await expect(new ResponsePolicyService(unavailableStore, unavailableAuthority, undefined, undefined, () => T0)
+      .savePolicy(selected, 0, 'admin', 'publish')).rejects.toThrow('response_policy_unavailable');
+    expect(unavailableStore.values('revision')).toHaveLength(0);
     const { predicateIndex: _omitted, ...withoutIndex } = selected.selectors[0];
     await check({ ...selected, selectors: [withoutIndex] }, ['camera-a'], 'response_policy_unavailable');
     await check({ ...selected, selectors: [{ ...selected.selectors[0], domainClass: 'operational' }] }, ['camera-a'], 'response_policy_unavailable');

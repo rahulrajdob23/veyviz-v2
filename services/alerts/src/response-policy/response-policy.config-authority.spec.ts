@@ -28,13 +28,16 @@ describe('request-bound configuration authority', () => {
   it('pins the complete owner snapshot and final published policy hash in the actual policy session',async()=>{
     const location={locationId:'owned-location',members:[{registryId:'camera-a'},{registryId:'camera-b'}]};
     const topology={allows:jest.fn(async()=>true),namedLocationSnapshot:jest.fn(async()=>location)} as unknown as ResponsePolicyTopologyScope;
-    const authority=new ResponsePolicyConfigAuthority({tenantId:'tenant',actorRef:'operator',allowedCameraIds:new Set(['camera-a','camera-b'])},topology);
+    const runtime={current:jest.fn(async()=>true)};
+    const authority=new ResponsePolicyConfigAuthority({tenantId:'tenant',actorRef:'operator',allowedCameraIds:new Set(['camera-a','camera-b'])},topology,runtime as never);
     const selected={...policy(),location:{kind:'named_location' as const,id:'owned-location',siteId:'site',revision:'owner-revision'}},append=jest.fn(async()=>undefined);
     const tx={session:{inTransaction:()=>true},append} as never;
     expect(await authority.validatePublication(tx,'operator',selected)).toBe(true);
     expect(topology.allows).toHaveBeenCalledWith(selected,new Set(['camera-a','camera-b']),true,'operator');
     expect(topology.namedLocationSnapshot).toHaveBeenCalledWith(selected,'operator',new Set(['camera-a','camera-b']));
     expect(append).toHaveBeenCalledWith('i3.location-membership',String(selected.revision),{version:1,tenantId:'tenant',policyId:selected.policyId,policyRevision:selected.revision,policyHash:policyHash(selected),location});
+    expect(runtime.current).toHaveBeenCalledWith('tenant',selected,tx,new Set(['camera-a','camera-b']));
+    runtime.current.mockResolvedValueOnce(false);expect(await authority.validatePublication(tx,'operator',selected)).toBe(false);
     expect(await authority.validatePublication({append} as never,'operator',selected)).toBe(false);
     jest.mocked(topology.namedLocationSnapshot).mockResolvedValueOnce(null);expect(await authority.validatePublication(tx,'operator',selected)).toBe(false);
     expect(append).toHaveBeenCalledTimes(1);
