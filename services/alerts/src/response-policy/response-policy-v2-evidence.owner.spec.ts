@@ -36,7 +36,13 @@ describe('V2 transaction-bound owner evidence',()=>{
     const f=fixture(),cap=(await f.owner.prepareInSession(f.tx,f.request))!;
     const inspected=f.owner.inspect(cap)!;inspected.facts[0].incidentId='changed';inspected.context.retainedFactHashes=new Set();
     expect(f.owner.inspect(cap)?.facts[0].incidentId).toBe('incident');
-    expect(await f.owner.currentInSession(f.tx,cap,f.request)).toEqual(f.cut);
+    const current=(await f.owner.currentInSession(f.tx,cap,f.request))!;
+    const {retainedFactHashes,...currentContext}=current.context,{retainedFactHashes:expectedHashes,...expectedContext}=f.cut.context;
+    expect({...current,context:currentContext}).toEqual({...f.cut,context:expectedContext});
+    // Native structuredClone returns a Set from outside Jest's comparison realm.
+    expect([...retainedFactHashes]).toEqual([...expectedHashes]);
+    expect(retainedFactHashes.has(f.cut.context.facts[0].payloadHash)).toBe(true);
+    expect(retainedFactHashes).not.toBe(expectedHashes);
     expect(await f.owner.currentInSession({...f.tx},cap,f.request)).toBeNull();
     expect(await f.owner.currentInSession(f.tx,cap,{...f.request,caseVersion:2})).toBeNull();
   });
