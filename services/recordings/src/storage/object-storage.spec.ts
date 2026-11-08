@@ -2,6 +2,13 @@ import { parseRecordingStorageBindings, resolveRecordingStorageBinding, type Sto
 
 const reference: StoredRecordingObject = { tenantId: 'tenant-a', cameraId: 'camera-a', objectKey: 'tenants/tenant-a/recordings/camera-a/rec-1/clip.mp4' };
 
+it('requires an owner-issued export purpose and exact job prefix without weakening camera source scope', () => {
+  const bindings = parseRecordingStorageBindings(JSON.stringify([{ id: 'aws', revision: 'r1', provider: 's3', tenantId: 'tenant-a', cameraIds: ['camera-a'], bucketName: 'private-recordings', region: 'ap-south-1' }]));
+  const output = { ...reference, provider: 's3' as const, bindingId: 'aws', bindingRevision: 'r1', objectKey: 'tenants/tenant-a/recordings/exports/job-a/output.mp4', purpose: 'recording-export' as const, exportJobId: 'job-a' };
+  expect(resolveRecordingStorageBinding(output, bindings)).toMatchObject({ id: 'aws' });
+  for (const patch of [{ purpose: undefined }, { exportJobId: 'job-b' }, { owner: 'alerts' as const }, { cameraId: 'camera-b' }]) expect(() => resolveRecordingStorageBinding({ ...output, ...patch }, bindings)).toThrow();
+});
+
 it('keeps missing-provider legacy objects on their recorded GCS bucket with no new default', () => {
   const binding = parseRecordingStorageBindings(JSON.stringify([{ id: 'current', revision: 'r1', provider: 'ssd', tenantId: 'tenant-a', rootPath: '/approved', volumeId: 'volume' }]));
   expect(resolveRecordingStorageBinding({ ...reference, bucketName: 'old-recordings' }, binding)).toEqual({ provider: 'gcs', bucketName: 'old-recordings' });

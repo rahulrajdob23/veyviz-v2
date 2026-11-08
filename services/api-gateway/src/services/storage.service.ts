@@ -13,8 +13,18 @@ import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { sanitizeObjectKey } from '../utils/storage';
 import type { ForensicsEvidenceUploadGrant, ForensicsEvidenceObjectMetadata } from '@veyviz/contracts';
+import { StoredObjectClient, mergeStorageBindingConfiguration } from '@veyviz/data-authority/dist/storage/stored-object-client';
+import { S3RecordingObjectStorage } from '@veyviz/data-authority/dist/storage/s3-object-storage';
+import type { StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
 
 type UploadResult = { url: string; key: string };
+function matchesEvidenceType(sample: Buffer, contentType: string) {
+  const header = sample.toString('hex');
+  return contentType === 'image/jpeg' ? header.startsWith('ffd8ff') :
+    contentType === 'image/png' ? header.startsWith('89504e470d0a1a0a') :
+    contentType === 'image/webp' ? sample.toString('ascii', 0, 4) === 'RIFF' && sample.toString('ascii', 8, 12) === 'WEBP' :
+    contentType === 'video/mp4' && sample.toString('ascii', 4, 8) === 'ftyp';
+}
 export class MediaRangeNotSatisfiableException extends HttpException {
   readonly contentRange?: string;
 
@@ -46,6 +56,20 @@ export class StorageService {
   private readonly publicBaseUrl?: string;
   private readonly publicRead: boolean;
   private readonly defaultSignedTtlSeconds: number;
+  private readonly objects = new StoredObjectClient(() => this.storage, mergeStorageBindingConfiguration(process.env.RECORDINGS_STORAGE_BINDINGS_JSON, process.env.ALERTS_STORAGE_BINDINGS_JSON, process.env.FORENSICS_STORAGE_BINDINGS_JSON), false);
+
+  onModuleDestroy() { this.objects.close(); }
+
+  async openStoredObjectRead(reference: StoredRecordingObject, options: { expectedContentType?: string; expectedSizeBytes?: number; rangeHeader?: string; signal?: AbortSignal }): Promise<StorageReadStreamResult> {
+    try { return await this.objects.openRead(reference, options); }
+    catch (error) {
+      if ((error as { statusCode?: number })?.statusCode === 416) {
+        const size = Number((error as { contentRange?: string }).contentRange?.split('/')[1]);
+        throw new MediaRangeNotSatisfiableException(size);
+      }
+      throw error;
+    }
+  }
 
   constructor() {
     const configuredProjectId = process.env.GCS_PROJECT_ID;
@@ -205,9 +229,11 @@ export class StorageService {
           : Number.NaN;
     const totalSize = Number.isSafeInteger(size) && size >= 0 ? size : undefined;
     const range = this.parseRangeHeader(options.rangeHeader, totalSize);
+    const generation = metadata.generation === undefined ? undefined : String(metadata.generation);
+    const pinnedFile = generation ? this.storage.bucket(bucketName).file(cleanedKey, { generation }) : file;
     const stream = range
-      ? file.createReadStream({ start: range.start, end: range.end })
-      : file.createReadStream();
+      ? pinnedFile.createReadStream({ start: range.start, end: range.end })
+      : pinnedFile.createReadStream();
     const contentLength = range ? range.end - range.start + 1 : totalSize;
     const headers: Record<string, string> = {
       'accept-ranges': 'bytes',
@@ -230,8 +256,17 @@ export class StorageService {
   }
 
   async createForensicsEvidenceUploadUrl(grant: ForensicsEvidenceUploadGrant) {
-    if (!this.storage) throw new ServiceUnavailableException('Storage not configured');
     if (grant.expiresAt <= Date.now()) throw new ConflictException('Forensics upload grant expired');
+    if (grant.storedObject) {
+      const { adapter, object } = this.forensicsStoredObject(grant);
+      if (adapter instanceof S3RecordingObjectStorage) {
+        await adapter.assertEvidenceRetention(object, grant.retentionDays, grant.tenantId);
+        const signed = await adapter.signedCreateOnlyUpload(object, { contentType: grant.request.contentType, byteLength: grant.request.byteLength, md5Base64: grant.request.md5, expiresAt: grant.expiresAt });
+        return { uploadUrl: signed.url, method: signed.method, headers: signed.headers, expiresAt: grant.expiresAt };
+      }
+      if (grant.storedObject.provider !== 'gcs' || object.bucketName !== grant.bucket) throw new ServiceUnavailableException('Forensics provider direct upload unsupported');
+    }
+    if (!this.storage) throw new ServiceUnavailableException('Storage not configured');
     await this.assertForensicsEvidenceRetention(grant);
     const headers = { 'Content-Type': grant.request.contentType, 'Content-MD5': grant.request.md5,
       'Content-Length': String(grant.request.byteLength), 'x-goog-if-generation-match': '0' };
@@ -244,6 +279,21 @@ export class StorageService {
   }
 
   async inspectForensicsEvidenceObject(grant: ForensicsEvidenceUploadGrant): Promise<ForensicsEvidenceObjectMetadata> {
+    if (grant.storedObject) {
+      const { adapter, object } = this.forensicsStoredObject(grant);
+      if (adapter instanceof S3RecordingObjectStorage) {
+        await adapter.assertEvidenceRetention(object, grant.retentionDays, grant.tenantId);
+        const metadata = await adapter.inspectEvidence(object);
+        if (Date.parse(metadata.retainUntil) < Date.parse(metadata.timeCreated) + grant.retentionDays * 86400000 || metadata.byteLength !== grant.request.byteLength || metadata.md5 !== grant.request.md5 || metadata.contentType !== grant.request.contentType) throw new ConflictException('Forensics evidence object does not match its retention-bound reservation');
+        const stream = await adapter.read({ ...object, version: metadata.objectVersion }, { start: 0, end: Math.min(15, metadata.byteLength - 1), sizeBytes: metadata.byteLength, version: metadata.objectVersion });
+        const chunks: Buffer[] = []; let bytes = 0;
+        try { for await (const chunk of stream) { bytes += chunk.length; if (bytes > 16) throw new Error('sample exceeded bound'); chunks.push(Buffer.from(chunk)); } } finally { stream.destroy(); }
+        if (!matchesEvidenceType(Buffer.concat(chunks), metadata.contentType)) throw new ConflictException('Forensics evidence bytes do not match declared content type');
+        const { retainUntil: _retainUntil, ...verified } = metadata;
+        return verified;
+      }
+      if (grant.storedObject.provider !== 'gcs' || object.bucketName !== grant.bucket) throw new ServiceUnavailableException('Forensics provider verification unsupported');
+    }
     if (!this.storage) throw new ServiceUnavailableException('Storage not configured');
     await this.assertForensicsEvidenceRetention(grant);
     let metadata;
@@ -259,7 +309,7 @@ export class StorageService {
       throw new ConflictException('Forensics evidence object metadata is incomplete');
     let sample: Buffer;
     try {
-      [sample] = await this.storage.bucket(grant.bucket).file(grant.objectKey).download({ start: 0, end: 15, validation: false });
+      [sample] = await this.storage.bucket(grant.bucket).file(grant.objectKey, { generation: String(metadata.generation) }).download({ start: 0, end: 15, validation: false });
     } catch { throw new ServiceUnavailableException('Forensics evidence format verification unavailable'); }
     const header = sample.toString('hex');
     const validType = metadata.contentType === 'image/jpeg' ? header.startsWith('ffd8ff') :
@@ -286,6 +336,14 @@ export class StorageService {
     const minimum = Number(metadata.retentionPolicy?.retentionPeriod ?? 0);
     if (!enforced || minimum > grant.retentionDays * 86400)
       throw new ServiceUnavailableException('Forensics evidence bucket does not enforce the bound tenant retention policy');
+  }
+
+  private forensicsStoredObject(grant: ForensicsEvidenceUploadGrant) {
+    const reference = grant.storedObject;
+    if (!reference || reference.owner !== 'forensics' || reference.tenantId !== grant.tenantId || reference.objectKey !== grant.objectKey || !reference.objectKey.startsWith(`tenants/${grant.tenantId}/forensics/uploads/${grant.request.searchId}/${grant.request.taskId}/${grant.request.resultId}/`)) throw new ConflictException('Forensics storage binding invalid');
+    const resolved = this.objects.resolve(reference);
+    if ((reference.provider === 'gcs' || reference.provider === 's3' || reference.provider === 'b2') && resolved.object.bucketName !== grant.bucket) throw new ConflictException('Forensics bucket policy binding changed');
+    return resolved;
   }
 
   private inferExt(contentType: string) {

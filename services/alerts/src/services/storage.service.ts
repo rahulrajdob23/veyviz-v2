@@ -3,6 +3,8 @@ import type { Storage, StorageOptions, File } from '@google-cloud/storage';
 import { randomUUID } from 'node:crypto';
 import { errorMessage } from '../observability/alerts-log-safety';
 import { sanitizeObjectKey } from '../utils/storage';
+import { StoredObjectClient } from '@veyviz/data-authority/dist/storage/stored-object-client';
+import type { StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
 
 type UploadResult = { url: string; key: string };
 
@@ -17,6 +19,53 @@ export class StorageService {
   private readonly publicBaseUrl?: string;
   private readonly publicRead: boolean;
   private readonly defaultSignedTtlSeconds: number;
+  private readonly objects = new StoredObjectClient(() => this.storage, process.env.ALERTS_STORAGE_BINDINGS_JSON, true);
+
+  onModuleDestroy() { this.objects.close(); }
+
+  openStoredObjectRead(reference: StoredRecordingObject, options: { expectedContentType?: string; expectedSizeBytes?: number; rangeHeader?: string; signal?: AbortSignal }) {
+    if (reference.owner !== 'alerts') throw new Error('Alert storage owner binding required');
+    return this.objects.openRead(reference, options);
+  }
+
+  async readStoredObjectMetadata(reference: StoredRecordingObject) {
+    if (reference.owner !== 'alerts') throw new Error('Alert storage owner binding required');
+    const { adapter, object } = this.objects.resolve(reference);
+    return adapter.metadata(object);
+  }
+
+  async deleteStoredObject(reference: StoredRecordingObject) {
+    if (reference.owner !== 'alerts' || !reference.version) throw new Error('Exact alert storage version required');
+    const { adapter, object } = this.objects.resolve(reference);
+    if (!adapter.capabilities.manualDelete) throw new Error('Alert provider manual deletion unsupported');
+    await adapter.delete(object, reference.version);
+  }
+
+  resolveUploadObjectReference(input: { tenantId: string; cameraId: string; objectKey: string; bindingId?: string; bindingRevision?: string }) {
+    return this.objects.resolveUploadReference({ ...input, owner: 'alerts' }, process.env.GCS_ALERTS_BUCKET?.trim());
+  }
+
+  async createStoredObjectUpload(reference: StoredRecordingObject, input: import('@veyviz/data-authority/dist/storage/object-storage').ObjectUploadReservation) {
+    if (reference.owner !== 'alerts') throw new Error('Alert storage owner binding required');
+    const { adapter, object } = this.objects.resolve(reference);
+    if (!adapter.createUpload) throw new Error('Alert provider upload unsupported');
+    return adapter.createUpload(object, input);
+  }
+
+  async inspectStoredObjectUpload(reference: StoredRecordingObject) {
+    if (reference.owner !== 'alerts') throw new Error('Alert storage owner binding required');
+    const { adapter, object } = this.objects.resolve(reference);
+    if (!adapter.inspectUploadedObject) throw new Error('Alert provider upload verification unsupported');
+    const metadata = await adapter.inspectUploadedObject(object);
+    if (reference.version && metadata.version !== reference.version) throw new Error('Alert object version changed');
+    return metadata;
+  }
+
+  async inspectStoredObjectRetention(reference: StoredRecordingObject) {
+    if (reference.owner !== 'alerts') throw new Error('Alert storage owner binding required');
+    const { adapter, object } = this.objects.resolve(reference);
+    return adapter.retention ? adapter.retention(object) : { state: 'unknown' as const, reasonCode: 'provider_hold_inspection_unsupported' };
+  }
 
   constructor() {
     const configuredProjectId = process.env.GCS_PROJECT_ID;
@@ -206,7 +255,7 @@ export class StorageService {
 
   async deleteObject(bucketName: string, objectKey: string) {
     if (!this.storage) {
-      return;
+      throw new Error('Alert storage unavailable');
     }
     try {
       await this.storage
@@ -217,6 +266,7 @@ export class StorageService {
       this.logger.warn(
         `Failed to delete gs://${bucketName}/${objectKey}: ${errorMessage(error)}`,
       );
+      throw error;
     }
   }
 

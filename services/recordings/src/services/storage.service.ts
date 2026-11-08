@@ -129,6 +129,10 @@ export class StorageService {
     return Boolean(this.storageOptions);
   }
 
+  isExportEnabled() {
+    return Boolean(this.isEnabled() && process.env.GCS_RECORDINGS_BUCKET) || this.bindings.some(binding => binding.provider === 's3' || (binding.provider === 'gcs' && this.isEnabled()));
+  }
+
   async signObject(bucketName: string, key: string, ttlSeconds?: number) {
     if (!this.storage) {
       throw new Error('Storage not configured');
@@ -389,6 +393,46 @@ export class StorageService {
     if (!adapter.capabilities.manualDelete) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
     if (!reference.version) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
     await adapter.delete(object, reference.version);
+  }
+
+  async inspectStoredObjectRetention(reference: StoredRecordingObject) {
+    const { adapter, object } = this.storedObject(reference);
+    if (!adapter.retention) return { state: 'unknown' as const, reasonCode: 'provider_hold_inspection_unsupported' };
+    return adapter.retention(object);
+  }
+
+  async writeExportObjectCreateOnly(reference: StoredRecordingObject, input: import('../storage/object-storage').ObjectFileWrite) {
+    const { adapter, object } = this.storedObject(reference);
+    if (!adapter.writeCreateOnly) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    return adapter.writeCreateOnly(object, input);
+  }
+
+  resolveUploadObjectReference(input: { tenantId: string; cameraId: string; objectKey: string; bindingId?: string; bindingRevision?: string }): StoredRecordingObject {
+    if (input.bindingId !== undefined || input.bindingRevision !== undefined) {
+      const binding = this.bindings.find(binding => binding.id === input.bindingId && binding.revision === input.bindingRevision && (binding.owner ?? 'recordings') === 'recordings');
+      if (!binding) throw new RecordingStorageError('STORAGE_BINDING_UNAVAILABLE');
+      const reference = { tenantId: input.tenantId, cameraId: input.cameraId, objectKey: input.objectKey, provider: binding.provider, bindingId: binding.id, bindingRevision: binding.revision };
+      const { adapter } = this.storedObject(reference);
+      if (!adapter.createUpload || !adapter.capabilities.verifiedUpload) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+      return reference;
+    }
+    const reference = { tenantId: input.tenantId, cameraId: input.cameraId, objectKey: input.objectKey, bucketName: process.env.GCS_RECORDINGS_BUCKET?.trim() };
+    this.storedObject(reference);
+    return reference;
+  }
+
+  async createStoredObjectUpload(reference: StoredRecordingObject, input: import('../storage/object-storage').ObjectUploadReservation) {
+    const { adapter, object } = this.storedObject(reference);
+    if (!adapter.createUpload) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    return adapter.createUpload(object, input);
+  }
+
+  async inspectStoredObjectUpload(reference: StoredRecordingObject) {
+    const { adapter, object } = this.storedObject(reference);
+    if (!adapter.inspectUploadedObject) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    const metadata = await adapter.inspectUploadedObject(object);
+    if (reference.version && metadata.version !== reference.version) throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
+    return metadata;
   }
 
   async hasObject(bucketName: string, objectKey: string) {

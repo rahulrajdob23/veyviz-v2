@@ -134,7 +134,7 @@ export class ForensicsService {
     const command = API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet;
     const payload = await this.withForensicsServiceJwt({tenantId, id, mediaPath, sourceIp}, command, principal);
     try {
-      const response = await firstValueFrom(this.client.send<{media?: {tenantId:string;bucket:string;objectKey:string}}>(
+      const response = await firstValueFrom(this.client.send<{media?: {tenantId:string;bucket?:string;objectKey:string;cameraId?:string;storedObject?: import('@veyviz/data-authority/dist/storage/object-storage').StoredRecordingObject;contentType?:string;sizeBytes?:number}}>(
         {cmd:command}, parseApiGatewayCommandPayload(command, payload)));
       if (!response?.media) throw new NotFoundException('Forensics evidence not found');
       return response.media;

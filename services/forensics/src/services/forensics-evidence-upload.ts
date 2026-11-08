@@ -55,9 +55,12 @@ export function reserveEvidenceUpload(record: ForensicsSearchRecord, request: Fo
   const retentionPolicyRef = `${binding.policyId}:${binding.bindingRef}`;
   const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4' }[request.contentType];
   const objectKey = `tenants/${record.tenantId}/forensics/uploads/${record.id}/${task.taskId}/${request.resultId}/${request.kind}-${request.requestId}.${extension}`;
+  if (binding.storageBinding && !record.source.cameraId) throw new ServiceUnavailableException('Forensics evidence camera binding unavailable');
+  const storedObject = binding.storageBinding ? { provider: binding.storageBinding.provider, bindingId: binding.storageBinding.id, bindingRevision: binding.storageBinding.revision, tenantId: record.tenantId, cameraId: record.source.cameraId!, owner: 'forensics' as const, objectKey } : undefined;
   const grant = ForensicsEvidenceUploadGrantSchema.parse({ request, tenantId: record.tenantId,
     serviceClientId: clientId, bucket, objectKey, retentionPolicyRef, retentionDays,
-    locator: `https://storage.googleapis.com/${bucket}/${objectKey}`, expiresAt: now + 300_000 });
+    storedObject,
+    locator: storedObject ? `veyviz-evidence://object/${encodeURIComponent(storedObject.bindingId)}/${objectKey}` : `https://storage.googleapis.com/${bucket}/${objectKey}`, expiresAt: now + 300_000 });
   (task.evidenceUploads ??= []).push(grant);
   return grant;
 }
@@ -79,9 +82,13 @@ export function completeEvidenceUpload(grant: ForensicsEvidenceUploadGrant, meta
     throw new ConflictException('Forensics evidence object does not match its reservation');
   if (grant.generation && grant.generation !== metadata.generation)
     throw new ConflictException('Forensics evidence object generation changed');
+  if (grant.objectVersion && grant.objectVersion !== metadata.objectVersion) throw new ConflictException('Forensics evidence object version changed');
+  if (grant.storedObject?.provider === 's3' && !metadata.objectVersion) throw new ConflictException('Forensics evidence native version unavailable');
   if (grant.uploadedAt && grant.uploadedAt !== metadata.timeCreated)
     throw new ConflictException('Forensics evidence object creation time changed');
   grant.generation = metadata.generation;
+  grant.objectVersion = metadata.objectVersion;
+  if (grant.storedObject) grant.storedObject.version = metadata.objectVersion ?? metadata.generation;
   grant.uploadedAt = metadata.timeCreated;
   grant.temporaryHold = metadata.temporaryHold;
   grant.eventBasedHold = metadata.eventBasedHold;

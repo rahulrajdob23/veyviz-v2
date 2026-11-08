@@ -171,7 +171,8 @@ export class ForensicsOwnerFacade {
 
   async readEvidence(tenantId: string, record: ForensicsSearchRecord, context: OwnerRequestContext, mediaPath: unknown) {
     const allowed = await this.authorizeRead(tenantId, record, context);
-    return readForensicsEvidence(this.projectScoped(record, allowed), mediaPath, tenantId);
+    const grants = record.tasks.flatMap(task => task.evidenceUploads ?? []).filter(grant => grant.storedObject && allowed.has(comparable(grant.storedObject.cameraId) ?? ''));
+    return readForensicsEvidence(this.projectScoped(record, allowed), mediaPath, tenantId, grants);
   }
 
   private async authorizeRead(tenantId: string, record: ForensicsSearchRecord, context: OwnerRequestContext) {

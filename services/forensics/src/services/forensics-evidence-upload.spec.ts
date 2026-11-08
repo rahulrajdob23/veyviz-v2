@@ -105,4 +105,17 @@ describe('Forensics private evidence reservation', () => {
     expect(reserveEvidenceUpload(search, request, 'client-a', 1000).serviceClientId).toBe('client-a');
     expect(search.tasks[0].assignedCallbackClientId).toBe('client-a');
   });
+
+  it('pins a provider reservation and opaque version without returning a provider read URL', () => {
+    process.env.FORENSICS_EVIDENCE_POLICY_BINDINGS_JSON = JSON.stringify({ 'tenant-a': { bucket: 'private-evidence', policyId: 'policy', retentionDays: 30, bindingRef: 'receipt', storageBinding: { provider: 's3', id: 'aws-evidence', revision: 'r1' } } });
+    const search = { ...record(), source: { type: 'recording', recordingId: 'rec-1', cameraId: 'cam-1' } } as ForensicsSearchRecord;
+    const grant = reserveEvidenceUpload(search, request, 'client-a', 1000);
+    expect(grant.storedObject).toMatchObject({ provider: 's3', bindingId: 'aws-evidence', bindingRevision: 'r1', tenantId: 'tenant-a', cameraId: 'cam-1', owner: 'forensics' });
+    expect(grant.locator).toMatch(/^veyviz-evidence:\/\/object\/aws-evidence\/tenants\/tenant-a\/forensics\/uploads\//);
+    expect(() => assertUploadedCallbackEvidence(search.tasks[0], { results: [{ id: 'result-1', frameUrl: grant.locator }] })).toThrow(ForbiddenException);
+    completeEvidenceUpload(grant, { ...metadata, generation: undefined, objectVersion: 'opaque-native-version' }, 2000);
+    expect(grant.storedObject?.version).toBe('opaque-native-version');
+    expect(() => assertUploadedCallbackEvidence(search.tasks[0], { results: [{ id: 'result-1', frameUrl: grant.locator }] })).not.toThrow();
+    expect(() => completeEvidenceUpload(grant, { ...metadata, generation: undefined, objectVersion: 'different-version' }, 3000)).toThrow(ConflictException);
+  });
 });

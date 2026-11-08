@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { StoredRecordingObject } from '../storage/object-storage';
 
 export const RECORDING_EXPORT_STATUSES = [
   'queued',
@@ -32,6 +33,9 @@ export type RecordingExportOutput = {
   sizeBytes: number;
   checksumSha256?: string;
   createdAt: Date;
+  reference?: StoredRecordingObject;
+  actualFrameBounds?: { from: number; to: number };
+  durationMs?: number;
 };
 
 @Schema({
@@ -64,13 +68,37 @@ export class RecordingExportJobEntity {
   @Prop({ required: true })
   requestFingerprint!: string;
 
-  @Prop({ required: true })
+  @Prop()
   sourceBucket!: string;
 
   @Prop({ required: true })
   sourceObjectKey!: string;
 
-  @Prop({ required: true })
+  @Prop({ type: Object })
+  sourceReference?: StoredRecordingObject;
+
+  @Prop()
+  sourceSizeBytes?: number;
+
+  @Prop({ type: Object })
+  sourceCapture?: { from: number; to: number };
+
+  @Prop({ type: Object })
+  selectedInterval?: { from: number; to: number };
+
+  @Prop({ type: Object })
+  outputReference?: StoredRecordingObject;
+
+  @Prop({ type: Object })
+  outputCleanup?: { state: 'pending' | 'blocked' | 'completed'; reference?: StoredRecordingObject; reasonCode?: string; nextAttemptAt?: Date; completedAt?: Date };
+
+  @Prop()
+  purgeId?: string;
+
+  @Prop()
+  writerDrainedAt?: Date;
+
+  @Prop()
   outputBucket!: string;
 
   @Prop({ required: true })

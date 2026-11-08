@@ -2,6 +2,18 @@ import { PassThrough } from 'node:stream';
 import type { Storage } from '@google-cloud/storage';
 import { GcsRecordingObjectStorage } from './gcs-object-storage';
 
+it.each([
+  [{ temporaryHold: true }, 'held'], [{ eventBasedHold: true }, 'held'],
+  [{ temporaryHold: null }, 'unknown'], [{ retentionExpirationTime: 'unreadable' }, 'unknown'],
+  [{ retention: { retainUntilTime: '2099-01-01T00:00:00Z' } }, 'held'],
+  [{ temporaryHold: false, eventBasedHold: false }, 'clear'],
+])('inspects exact native holds without treating unknown metadata as released: %p', async (metadata, state) => {
+  const select = jest.fn().mockReturnValue({ getMetadata: jest.fn().mockResolvedValue([metadata]) });
+  const store = new GcsRecordingObjectStorage(() => ({ bucket: () => ({ file: select }) } as unknown as Storage));
+  await expect(store.retention({ bucketName: 'recordings', objectKey: 'clip.mp4', version: '17' })).resolves.toMatchObject({ state });
+  expect(select).toHaveBeenCalledWith('clip.mp4', { generation: '17' });
+});
+
 it('reads an exact stored GCS generation without selecting the current bucket/default', async () => {
   const stream = new PassThrough();
   const file = { getMetadata: jest.fn().mockResolvedValue([{ generation: '17', size: '100', contentType: 'video/mp4', etag: 'etag' }]), createReadStream: jest.fn().mockReturnValue(stream) };

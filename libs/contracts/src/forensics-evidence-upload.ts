@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
 const segment = z.string().min(1).max(180).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
+export const ForensicsStoredEvidenceObjectSchema = z.object({
+  provider: z.enum(['gcs', 's3', 'b2', 'nas', 'ssd']), bindingId: segment, bindingRevision: segment,
+  tenantId: segment, cameraId: segment, owner: z.literal('forensics'), objectKey: z.string().min(1).max(4000),
+  version: z.string().min(1).max(2048).optional(),
+}).strict();
 export const ForensicsEvidenceUploadRequestSchema = z.object({
   searchId: segment,
   taskId: segment,
@@ -21,10 +26,10 @@ export const ForensicsEvidenceUploadLookupSchema = z.object({
 }).strict();
 export const ForensicsEvidenceObjectMetadataSchema = z.object({
   byteLength: z.number().int().positive(), contentType: z.string().min(1),
-  md5: z.string().min(1), generation: z.string().regex(/^\d+$/),
+  md5: z.string().min(1), generation: z.string().regex(/^\d+$/).optional(), objectVersion: z.string().min(1).max(2048).optional(),
   timeCreated: z.string().datetime({ offset: true }),
   temporaryHold: z.boolean().optional(), eventBasedHold: z.boolean().optional(),
-}).strict();
+}).strict().refine(value => Boolean(value.generation || value.objectVersion), 'native object version required');
 export const ForensicsEvidenceUploadGrantSchema = z.object({
   request: ForensicsEvidenceUploadRequestSchema,
   tenantId: segment, serviceClientId: z.string().min(1).max(200),
@@ -36,6 +41,8 @@ export const ForensicsEvidenceUploadGrantSchema = z.object({
   expiresAt: z.number().int().positive(),
   completedAt: z.number().int().positive().optional(),
   generation: z.string().regex(/^\d+$/).optional(),
+  objectVersion: z.string().min(1).max(2048).optional(),
+  storedObject: ForensicsStoredEvidenceObjectSchema.optional(),
 }).strict();
 export type ForensicsEvidenceUploadRequest = z.infer<typeof ForensicsEvidenceUploadRequestSchema>;
 export type ForensicsEvidenceUploadLookup = z.infer<typeof ForensicsEvidenceUploadLookupSchema>;
@@ -48,4 +55,5 @@ export const ForensicsEvidencePolicyBindingsSchema = z.record(segment, z.object(
   policyId: z.string().min(1).max(200),
   retentionDays: z.number().int().positive().max(36500),
   bindingRef: z.string().min(1).max(500),
+  storageBinding: z.object({ provider: z.enum(['gcs', 's3', 'b2', 'nas', 'ssd']), id: segment, revision: segment }).strict().optional(),
 }).strict());

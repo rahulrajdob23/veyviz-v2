@@ -53,6 +53,7 @@ describe('RecordingExportJobsService', () => {
     const model = {
       findOne: jest.fn().mockReturnValue({
         lean: () => ({ exec: findOneExec }),
+        select: () => ({ lean: () => ({ exec: findOneExec }) }),
         sort: () => ({
           select: () => ({
             lean: () => ({ exec: findOneExec }),
@@ -68,7 +69,8 @@ describe('RecordingExportJobsService', () => {
       }),
       findOneAndUpdate,
       updateMany: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
-      updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
+      updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1, matchedCount: 1 }),
+      deleteOne: jest.fn().mockResolvedValue({ deletedCount: 1 }),
       create: jest.fn(),
     };
     const recordings = {
@@ -82,6 +84,10 @@ describe('RecordingExportJobsService', () => {
       })),
     };
     const storage = {
+      storedObjectCapabilities: jest.fn().mockReturnValue({ verifiedUpload: true, immutableVersions: true, manualDelete: true }),
+      readStoredObjectMetadata: jest.fn().mockResolvedValue({ sizeBytes: 4096, contentType: 'video/mp4', version: '12345', immutableVersion: true, checksumSha256: 'a'.repeat(64) }),
+      inspectStoredObjectRetention: jest.fn().mockResolvedValue({ state: 'clear' }),
+      deleteStoredObject: jest.fn().mockResolvedValue(undefined),
       hasObject: jest.fn().mockResolvedValue(true),
       deleteObject: jest.fn().mockResolvedValue(undefined),
       openPrivateObjectRead: jest.fn().mockResolvedValue({
@@ -97,6 +103,7 @@ describe('RecordingExportJobsService', () => {
       model as never,
       recordings as never,
       storage as never,
+      { assertTenantWriteAllowed: jest.fn().mockResolvedValue(undefined), assertPurgeAllowed: jest.fn().mockResolvedValue(undefined) } as never,
     );
     return {
       service,
@@ -131,7 +138,7 @@ describe('RecordingExportJobsService', () => {
     findOneExec.mockResolvedValue({ tenantId: 'tenant-a' });
     await service.nextWorkerTenant(now);
     const selection = model.findOne.mock.calls[0][0];
-    expect(selection.$or[0]).toEqual({ $and: [{ status: { $ne: 'expired' } }, { expiresAt: { $lte: now } }] });
+    expect(selection.$or[0].$and).toEqual(expect.arrayContaining([{ status: { $ne: 'expired' } }, { expiresAt: { $lte: now } }]));
     expect(selection.$or.slice(1).every((branch: { $and: object[] }) => branch.$and.some((condition) => 'identityVersion' in condition))).toBe(true);
     findOneAndUpdate.mockResolvedValue(null);
     await expect(service.claim({ tenantId: 'tenant-a', workerId: 'worker-1' }, now)).resolves.toEqual({ job: null });
@@ -426,14 +433,11 @@ describe('RecordingExportJobsService', () => {
         now,
       ),
     ).rejects.toEqual(new NotFoundException('recording export job not found'));
-    expect(storage.deleteObject).toHaveBeenCalledWith(
-      'approved-recordings',
-      'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4',
-    );
+    expect(storage.deleteStoredObject).toHaveBeenCalledWith(expect.objectContaining({ bucketName: 'approved-recordings', objectKey: 'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4', version: '12345' }));
     expect(storage.openPrivateObjectRead).not.toHaveBeenCalled();
   });
 
-  it('atomically claims queued or stale-running work with a hashed lease token', async () => {
+  it('atomically claims only queued settled work with a hashed lease token', async () => {
     const { service, model, findOneAndUpdate } = makeService();
     findOneAndUpdate.mockImplementation(async (_filter, update) =>
       baseJob({
@@ -448,10 +452,9 @@ describe('RecordingExportJobsService', () => {
     const result = await service.claim({ tenantId: 'tenant-a', workerId: 'worker-a' }, now);
 
     const [filter, update] = findOneAndUpdate.mock.calls[0];
-    expect(filter.$or).toEqual([
-      { status: 'queued', availableAt: { $lte: now } },
-      { status: 'running', leaseExpiresAt: { $lte: now } },
-    ]);
+    expect(filter.status).toBe('queued');
+    expect(filter.availableAt).toEqual({ $lte: now });
+    expect(filter.$or).toBeUndefined();
     expect(filter.$expr).toEqual({ $lt: ['$attemptCount', '$maxAttempts'] });
     expect(update.$inc).toEqual({ attemptCount: 1 });
     expect(update.$set.leaseTokenHash).toMatch(/^sha256:[a-f0-9]{64}$/);
@@ -463,7 +466,7 @@ describe('RecordingExportJobsService', () => {
     expect(model.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         status: 'running',
-        $expr: { $gte: ['$attemptCount', '$maxAttempts'] },
+        leaseExpiresAt: { $lte: now },
       }),
       expect.objectContaining({ $set: expect.objectContaining({ status: 'failed' }) }),
     );
@@ -504,10 +507,7 @@ describe('RecordingExportJobsService', () => {
       ),
     ).resolves.toEqual({ id: 'job-1', status: 'completed' });
 
-    expect(storage.hasObject).toHaveBeenCalledWith(
-      'approved-recordings',
-      'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4',
-    );
+    expect(storage.readStoredObjectMetadata).toHaveBeenCalledWith(expect.objectContaining({ bucketName: 'approved-recordings', objectKey: 'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4' }));
     const [filter, update] = findOneAndUpdate.mock.calls[0];
     expect(filter).toEqual(
       expect.objectContaining({
@@ -518,14 +518,14 @@ describe('RecordingExportJobsService', () => {
       }),
     );
     expect(filter.leaseTokenHash).toMatch(/^sha256:[a-f0-9]{64}$/);
-    expect(update.$set.output).toEqual({
+    expect(update.$set.output).toEqual(expect.objectContaining({
       bucket: 'approved-recordings',
       objectKey: 'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4',
       contentType: 'video/mp4',
       sizeBytes: 4096,
       checksumSha256: 'a'.repeat(64),
       createdAt: now,
-    });
+    }));
     expect(JSON.stringify(update)).not.toContain('claim-secret');
   });
 
@@ -656,10 +656,7 @@ describe('RecordingExportJobsService', () => {
     await expect(
       service.expire({ tenantId: 'tenant-a', workerId: 'worker-a', limit: 10 }, now),
     ).resolves.toEqual({ expired: 1 });
-    expect(storage.deleteObject).toHaveBeenCalledWith(
-      'approved-recordings',
-      'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4',
-    );
+    expect(storage.deleteStoredObject).toHaveBeenCalledWith(expect.objectContaining({ bucketName: 'approved-recordings', objectKey: 'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4', version: '12345' }));
     expect(findOneAndUpdate.mock.calls[0][1]).toEqual(
       expect.objectContaining({
         $set: expect.objectContaining({ status: 'expired', expiredAt: now }),
@@ -678,5 +675,40 @@ describe('RecordingExportJobsService', () => {
     expect(sanitized).toContain('authorization=[REDACTED]');
     expect(sanitized).not.toMatch(/Credential=cred|Signature=sig|authorization=secret/);
     expect(sanitized?.length).toBeLessThanOrEqual(240);
+  });
+
+  it.each(['held', 'unknown'])('keeps the exact output recovery binding when provider retention is %s', async state => {
+    const { service, storage, model, findExec, findOneAndUpdate } = makeService();
+    findExec.mockResolvedValue([baseJob({ status: 'completed', expiresAt: new Date(now.getTime() - 1) })]);
+    storage.inspectStoredObjectRetention.mockResolvedValue({ state });
+    await expect(service.expire({ tenantId: 'tenant-a', workerId: 'worker-a' }, now)).resolves.toEqual({ expired: 0 });
+    expect(storage.deleteStoredObject).not.toHaveBeenCalled();
+    expect(findOneAndUpdate).not.toHaveBeenCalled();
+    expect(model.updateOne).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ $set: expect.objectContaining({ outputCleanup: expect.objectContaining({ state: 'blocked', reference: expect.objectContaining({ version: '12345' }), nextAttemptAt: new Date(now.getTime() + 60000) }) }) }));
+  });
+
+  it('persists the immutable version before deletion and retains it after a provider failure', async () => {
+    const { service, storage, model, findExec, findOneAndUpdate } = makeService();
+    findExec.mockResolvedValue([baseJob({ status: 'completed', expiresAt: new Date(now.getTime() - 1) })]);
+    storage.deleteStoredObject.mockRejectedValue({ code: 'STORAGE_SOURCE_UNAVAILABLE' });
+    await expect(service.expire({ tenantId: 'tenant-a', workerId: 'worker-a' }, now)).resolves.toEqual({ expired: 0 });
+    expect(model.updateOne.mock.invocationCallOrder[0]).toBeLessThan(storage.deleteStoredObject.mock.invocationCallOrder[0]);
+    expect(model.updateOne).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ $set: expect.objectContaining({ outputCleanup: expect.objectContaining({ state: 'blocked', reference: expect.objectContaining({ version: '12345' }) }) }) }));
+    expect(findOneAndUpdate).not.toHaveBeenCalled();
+    expect(model.deleteOne).not.toHaveBeenCalled();
+  });
+
+  it('does not infer a drained writer from lease expiry', async () => {
+    const { service, storage, findExec } = makeService();
+    findExec.mockResolvedValue([baseJob({ status: 'running', expiresAt: new Date(now.getTime() - 1), leaseExpiresAt: new Date(now.getTime() - 1000) })]);
+    await expect(service.expire({ tenantId: 'tenant-a', workerId: 'worker-a' }, now)).resolves.toEqual({ expired: 0 });
+    expect(storage.readStoredObjectMetadata).not.toHaveBeenCalled();
+    expect(storage.deleteStoredObject).not.toHaveBeenCalled();
+  });
+
+  it('rejects a selected interval without authoritative capture mapping before creating a job', async () => {
+    const { service, model } = makeService();
+    await expect(service.request({ tenantId: 'tenant-a', principalId: 'principal-1', recordingId: 'rec-1', idempotencyKey: 'range-1', selectedInterval: { from: 1, to: 1000 } }, now)).rejects.toThrow('authoritative capture');
+    expect(model.create).not.toHaveBeenCalled();
   });
 });
