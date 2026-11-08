@@ -234,13 +234,15 @@ describe('HubDashboardExperience', () => {
     expect(handler).not.toContain('/reports/recipients');
   });
 
-  it('keeps the original occupancy and floor layout with site-scoped verified estimate history', () => {
+  it('uses current owner facts independently while retaining site-scoped estimate history', () => {
     expect(source).toContain('current={mallEstimate}');
     expect(source).toContain("'site-estimate-history'");
     expect(source).toContain('siteEstimateHistory?.current');
-    expect(source).toContain("estimateStream.status === 'live'");
-    expect(source).toContain('!estimateStream.estimateExpired');
-    expect(source).not.toContain('useOperatorFacts(');
+    expect(source).toContain('useOperatorFacts(');
+    expect(source).toContain("'analytics.global_kpis.read'");
+    expect(source).toContain('selectCurrentSiteEstimate({');
+    expect(source).toContain('const mallEstimate = currentEstimate?.value ?? null');
+    expect(source).toContain('observedAt={currentEstimate?.observedAt ?? null}');
     expect(source).toContain('<FloorCarousel');
     expect(source).toContain('<FloorMap');
     expect(source).toContain('<SideAlertsPanel');
