@@ -27,7 +27,7 @@ describe('Forensics native upload durable PostgreSQL boundaries', () => {
     const request = { requestId: randomUUID(), searchId: id, taskId, resultId: 'result-1', kind: 'frame' as const,
       contentType: 'image/jpeg' as const, byteLength: 16, md5: 'AAAAAAAAAAAAAAAAAAAAAA==' };
     const grant: ForensicsEvidenceUploadGrant = { tenantId, cameraId: 'camera-1', serviceClientId: 'client-1', request,
-      bucket: 'fixture-bucket', objectKey: `tenants/${tenantId}/forensics/uploads/frame.jpg`, locator: `https://storage.googleapis.com/fixture-bucket/tenants/${tenantId}/forensics/uploads/frame.jpg`,
+      bucket: 'fixture-bucket', objectKey: `tenants/${tenantId}/forensics/uploads/${id}/${taskId}/result-1/frame.jpg`, locator: `https://storage.googleapis.com/fixture-bucket/tenants/${tenantId}/forensics/uploads/${id}/${taskId}/result-1/frame.jpg`,
       retentionPolicyRef: 'policy-1:binding-1', retentionDays: 1, expiresAt: Date.now() + 300000 };
     const record: ForensicsSearchRecord = { id, tenantId, status: 'queued', createdAt: now, updatedAt: now,
       source: { type: 'recording', recordingId: 'recording-1', cameraId: 'camera-1' },
