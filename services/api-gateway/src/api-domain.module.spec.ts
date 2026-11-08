@@ -37,6 +37,24 @@ describe('ApiDomainModule route wiring', () => {
     expect(providerNames).not.toContain('RedisLiveSdTranscodeLeaseStore');
   });
 
+  it('carries native historical routes and a single signer through core and combined Recordings groups', async () => {
+    process.env.API_GATEWAY_ROUTE_GROUPS = 'core';
+    process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
+    jest.resetModules();
+    const { buildRouteBundle, buildHistoricalGrantIssuerProviders } = await import('./api-domain.module');
+    for (const groups of [['core'], ['core', 'recordings']] as const) {
+      const bundle = buildRouteBundle([...groups]);
+      expect(bundle.controllers.filter(controller => controller.name === 'HistoricalSessionsController')).toHaveLength(1);
+      expect(bundle.providers.filter(provider => provider.name === 'HistoricalSessionsService')).toHaveLength(1);
+      expect(bundle.providers.filter(provider => provider.name === 'RtspAuthService')).toHaveLength(1);
+      const aliases = buildHistoricalGrantIssuerProviders(groups);
+      expect(aliases).toHaveLength(1);
+      expect(aliases[0]?.useExisting.name).toBe('RtspAuthService');
+    }
+    expect(buildRouteBundle(['alerts']).controllers.map(controller => controller.name)).not.toContain('HistoricalSessionsController');
+    expect(buildHistoricalGrantIssuerProviders(['alerts'])).toEqual([]);
+  });
+
   it('carries the platform operator console in core, so no capability flag can drop it', async () => {
     process.env.API_GATEWAY_ROUTE_GROUPS = 'core';
     process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';

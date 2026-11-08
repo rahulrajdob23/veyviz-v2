@@ -181,6 +181,7 @@ const CORE_BUNDLE: RouteBundle = {
     InternalMediaProofController,
     RtspAuthInternalController,
     MobileReadController,
+    HistoricalSessionsController,
     MobileMediaController,
     MobileAuthController,
     MobileLiveController,
@@ -206,6 +207,7 @@ const CORE_BUNDLE: RouteBundle = {
     RtspAuthService,
     CamerasService,
     RecordingsService,
+    HistoricalSessionsService,
     MobileReadService,
     MobileExperienceClient,
     MobileRecordingExportProxyService,
@@ -478,7 +480,7 @@ export function buildMobileLivePreviewTicketProviders(
 }
 
 export function buildHistoricalGrantIssuerProviders(groups: readonly string[]) {
-  return groups.includes('recordings')
+  return groups.some(group => group === 'core' || group === 'recordings')
     ? [{ provide: HISTORICAL_GRANT_ISSUER, useExisting: RtspAuthService }]
     : [];
 }
