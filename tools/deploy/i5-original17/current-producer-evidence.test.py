@@ -6,7 +6,7 @@ spec=importlib.util.spec_from_file_location('evidence',Path(__file__).with_name(
 ps=importlib.util.spec_from_file_location('normalizer',Path(__file__).with_name('current-prerequisite-producer.py'));normalizer=importlib.util.module_from_spec(ps);ps.loader.exec_module(normalizer)
 BUILD='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';RUN='i5-prerequisite-'+'a'*32
 class CollectorTests(unittest.TestCase):
- def fixture(self):
+ def fixture(self,kind='i5-current-prerequisite-effect-admission-v1'):
   tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);root=Path(tmp.name);repo=root/'repo';repo.mkdir();control=root/('i5-control-'+BUILD);proof=root/('capture-proof-'+BUILD);capture=root/('capture-'+BUILD);prepared=root/('i5-current-prerequisite-'+BUILD)
   for p in [control,proof,capture,prepared]:p.mkdir()
   (control/'owner').write_text(BUILD);verifier=repo/'tools/deploy/i5-original17/i5-current-prerequisite-verifier.cjs';verifier.parent.mkdir(parents=True);verifier.write_bytes(b'fixture-source-verifier')
@@ -21,7 +21,7 @@ class CollectorTests(unittest.TestCase):
    pods.append({'kind':'Pod','metadata':{'name':name+'-pod','uid':poduid,'ownerReferences':[{'kind':'Job','name':name,'uid':uid}]},'spec':{'template':{'spec':{'initContainers':[{'name':'init'+str(i),'env':[{'name':'I5_PRODUCER_BUILD_ID','value':BUILD}]} for i in range(4)],'containers':[{'name':'main','env':[{'name':'I5_PRODUCER_BUILD_ID','value':BUILD}]}]}}},'status':{'phase':'Succeeded'}})
   jobsraw=m.canonical({'checkpoint':jobs[0],'index':jobs[1]})+b'\n';(prepared/'expected-jobs.json').write_bytes(jobsraw)
   plan={'kind':'i5-current-prerequisite-prepared-v1','executionState':'PREPARED_NOT_ADMITTED','target':normalizer.TARGET,'source':source,'runId':RUN,'baselineRevision':262,'baselineMembers':{k:'a'*64 for k in ['release','values','manifest','hooks']},'charts':{role:str(prepared/role/'veyviz-hub') for role in ['on','off']},'values':{role:str(prepared/(role+'.values.json')) for role in ['on','off']},'expectedJobsSha256':m.sha(jobsraw),'expectedJobsTemplateSha256':m.sha(m.canonical(normalizer.normalize_jobs(json.loads(jobsraw),BUILD))),'archiveFormat':'tar-gzip-bson-directories-v1','archiveUri':'gs://veyviz-staging-mongodb-backups/ops-backups/mongodb/'+RUN+'/mongodb.archive.gz','proofUri':'gs://veyviz-staging-mongodb-backups/ops-backups/mongodb/'+RUN+'/restore-proof.json','normalEffectsRequire':'fixture reviewed controls','effectPerformed':False,'preservedTenantHook':{},'upgradeHookInventory':[{'name':x['metadata']['name'],'bodySha256':m.sha(m.canonical(x))} for x in jobs]};planraw=m.canonical(plan);(prepared/'prepared.json').write_bytes(planraw)
-  admission={'kind':'i5-current-prerequisite-effect-admission-v1','source':source,'runId':RUN,'producerRequestUri':prefix+'request.json','expectedIndexReadback':{'uri':prefix+'expected-indexes.json','generation':'12','sha256':m.sha(expected),'bytes':len(expected)},'prepared':{'planTemplateSha256':m.sha(m.canonical(normalizer.prepared_template(plan,json.loads(jobsraw),BUILD,root))),'expectedJobsTemplateSha256':plan['expectedJobsTemplateSha256']}};raw=m.canonical(admission);path=control/'effect-admission.json';path.write_bytes(raw)
+  admission={'kind':kind,'source':source,'runId':RUN,'producerRequestUri':prefix+'request.json','expectedIndexReadback':{'uri':prefix+'expected-indexes.json','generation':'12','sha256':m.sha(expected),'bytes':len(expected)},'prepared':{'planTemplateSha256':m.sha(m.canonical(normalizer.prepared_template(plan,json.loads(jobsraw),BUILD,root))),'expectedJobsTemplateSha256':plan['expectedJobsTemplateSha256']}};raw=m.canonical(admission);path=control/'effect-admission.json';path.write_bytes(raw)
   (proof/'current-runtime-preflight.private.json').write_bytes(m.canonical({'kind':'i5-current-prerequisite-runtime-preflight-v1','producerBuildId':BUILD,'source':source,'runId':RUN,'admissionSha256':m.sha(raw),'planSha256':m.sha(planraw)}))
   request={'source':{'connectedRepository':{'revision':source['revision']}},'serviceAccount':m.ACCOUNT,'timeout':'9000s','options':{'logging':'CLOUD_LOGGING_ONLY'},'substitutions':{'_I5_EFFECT_ADMISSION_SHA256':m.sha(raw),'_I5_EXPECTED_JOBS_TEMPLATE_SHA256':plan['expectedJobsTemplateSha256'],'_I5_RUN_ID':RUN,'_I5_SOURCE_TREE':source['tree'],'_I5_EXPECTED_INDEX_SHA256':m.sha(expected)},'steps':[{'id':'reviewed','args':['fixed']}]} 
   provider={**copy.deepcopy(request),'id':BUILD,'status':'WORKING','createTime':'2026-11-07T00:00:01Z','startTime':'2026-11-07T00:00:01Z'}
@@ -101,5 +101,13 @@ class CollectorTests(unittest.TestCase):
    self.assertEqual(state['uploads'],[])
   state,_,_,collect,_,_=self.fixture()
   with self.assertRaisesRegex(ValueError,'I5_COLLECT_FILE_REQUIRED'):collect()
+  self.assertEqual(state['uploads'],[])
+ def test_v2_preserves_nonterminal_request_and_same_run_collection(self):
+  state,_,pre,collect,_,_=self.fixture('i5-current-prerequisite-effect-admission-v2')
+  self.assertFalse(pre()['runtimeAcceptance']);self.assertEqual(state['uploads'],[])
+  self.assertFalse(collect()['inflightEvidence']['runtimeAcceptance']);self.assertEqual(len(state['uploads']),2)
+  self.assertFalse(any(word in command for command in state['commands'] for word in ['upgrade','install','rollback','apply','delete']))
+  state,_,pre,_,_,_=self.fixture('i5-current-prerequisite-effect-admission-v3')
+  with self.assertRaisesRegex(ValueError,'I5_COLLECT_ADMISSION_KIND'):pre()
   self.assertEqual(state['uploads'],[])
 if __name__=='__main__':unittest.main()

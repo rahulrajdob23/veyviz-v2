@@ -1,8 +1,10 @@
 """Reconstruct the fixed current producer Cloud request from reviewed references."""
 import base64,hashlib,json,re,subprocess
 from pathlib import Path
-SOURCE='8bc028a5b02a4ad48a5b7e2e50dc11392838614f'
-TREE='cf5fdc002d30a7c08ee64b57d86410bcb9e0cab5'
+SOURCE='c391a9c329a59e6aca7d2cb8d203f18723d864ff'
+TREE='6817962d538afe445ca3d5cbd92ffb1bb77b978b'
+# Hash-only admitted authority from authenticated e617/763f/8ec and installed renderer provenance.
+OWNER_ADMITTED={'authorityDatabaseSha256': '09c6662d88905ebddf0c2e9e7ebe957280a09c98bdc365c2551da172778c8957', 'authorityUriSha256': '0ab7fcd2186104ef010d3ffd680558cccabac6b7b00db3d600224e3bbee89da2', 'configSha256': '822b752254e09b105835ddc334852571a85ffe78b5ad85eb8780ccf78a260e88', 'controllerImage': 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/runtime-config-controller@sha256:4336ff4c0d6af7af38f527790297af236f9865c008b064a0df179cbce2646792', 'rendererSourceRevision': '734120b63855c64ca9f38bb5a540b16f8b05c6d5', 'tenantIdsSha256': 'c317091e03f9996aafac472cadfd584280df1575e351c3dc1ba3e63cd8678aa3'}
 REPOSITORY='projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
 ACCOUNT='projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com'
 KUBE='gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae'
@@ -10,7 +12,7 @@ DOCKER='gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c
 NODE='node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8'
 SDK='gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0'
 ASSETS=('current-producer-preflight-capture.py','current-producer-input-stage.py','current-producer-prepare.py','current-producer-run.sh','current-producer-diagnostic-seal.mjs','current-producer-retain.sh','current-producer-retain-clean.mjs','current-producer-final-gate.mjs')
-SOURCE_FILES=('tools/deploy/i5-original17/current-prerequisite-producer.py','tools/deploy/i5-original17/current-prerequisite-backup.cjs','tools/deploy/i5-original17/current-prerequisite-effect.py','tools/deploy/i5-original17/current-producer-evidence.py','tools/deploy/i5-original17/i5-current-prerequisite-verifier.cjs','tools/deploy/i5-original17/current-prerequisite-index-readback.py','tools/deploy/cloud-runtime/seal-runtime-originals.mjs','package.json','pnpm-lock.yaml')
+SOURCE_FILES=('tools/deploy/i5-original17/current-prerequisite-producer.py','tools/deploy/i5-original17/current-prerequisite-backup.cjs','tools/deploy/i5-original17/current-prerequisite-effect.py','tools/deploy/i5-original17/current-producer-evidence.py','tools/deploy/i5-original17/i5-current-prerequisite-verifier.cjs','tools/deploy/i5-original17/current-prerequisite-index-readback.py','tools/deploy/cloud-runtime/seal-runtime-originals.mjs','package.json','pnpm-lock.yaml','tools/deploy/i5-original17/runtime-owner-readonly.cjs','tools/deploy/i5-original17/runtime-owner-comparison.cjs','tools/deploy/i5-original17/runtime-owner-invariant.cjs','tools/deploy/i5-original17/runtime-owner-capture.py')
 def require(ok,code):
  if not ok:raise ValueError(code)
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -52,11 +54,19 @@ def assemble(recipe,repo,admission_raw):
   for key,value in pairs:require(key not in result,'I5_FACTORY_DUPLICATE_KEY');result[key]=value
   return result
  admission=json.loads(admission_raw,object_pairs_hook=unique)
- require(type(admission) is dict and set(admission)=={'kind','source','runId','lease','baseline','prepared','imageBindingSha256','audit','priorQualifications','producerRequestUri','expectedIndexReadback'} and admission['kind']=='i5-current-prerequisite-effect-admission-v1' and admission['source']=={'revision':SOURCE,'tree':TREE} and admission['runId']==run and admission['producerRequestUri']==prefix+'request.json' and admission['expectedIndexReadback']==recipe['expectedIndex'] and admission['prepared']['expectedJobsTemplateSha256']==recipe['expectedJobsTemplateSha256'],'I5_FACTORY_ADMISSION_JOIN')
+ owner_proof=type(admission) is dict and admission.get('kind')=='i5-current-prerequisite-effect-admission-v2'
+ require(type(admission) is dict and set(admission)==({'kind','source','runId','lease','baseline','prepared','imageBindingSha256','audit','priorQualifications','producerRequestUri','expectedIndexReadback'} | ({'ownerAuthority'} if owner_proof else set())) and admission['kind'] in ('i5-current-prerequisite-effect-admission-v1','i5-current-prerequisite-effect-admission-v2') and admission['source']=={'revision':SOURCE,'tree':TREE} and admission['runId']==run and admission['producerRequestUri']==prefix+'request.json' and admission['expectedIndexReadback']==recipe['expectedIndex'] and admission['prepared']['expectedJobsTemplateSha256']==recipe['expectedJobsTemplateSha256'],'I5_FACTORY_ADMISSION_JOIN')
+ if owner_proof:
+  authority=admission['ownerAuthority']
+  require(type(authority) is dict and set(authority)=={'admitted','renderer','workloadsInvariantSha256','runtimeInvariantSha256','effectInvariantSha256'},'I5_FACTORY_OWNER_FIELDS')
+  require(authority['admitted']==OWNER_ADMITTED and authority['renderer']=={'image':OWNER_ADMITTED['controllerImage'],'sourceRevision':OWNER_ADMITTED['rendererSourceRevision']},'I5_FACTORY_OWNER_AUTHORITY_CHANGED')
+  require(all(type(authority[field]) is str and re.fullmatch('[a-f0-9]{64}',authority[field]) for field in ('workloadsInvariantSha256','runtimeInvariantSha256','effectInvariantSha256')),'I5_FACTORY_OWNER_INVARIANT_HASH')
  require(admission['imageBindingSha256']=='9414b2f5ca04a9d23430966e3017b99c1377753151e41f9f69d2d1c4efc0bf31' and admission['audit']=={'sourceSha256':'7ebd762c4cbfe32c4fd67eacecbaeeb8ccc639f751ca7bfa665f260d56112bba'} and recipe['expectedIndex']['sha256']=='22de521712fa8ca6eecce85c5ce0b9c80088ec28ac23eba858b37fb3f4f60724' and recipe['expectedIndex']['bytes']==15985,'I5_FACTORY_FIXED_INPUT_CHANGED')
  require(re.fullmatch('[a-f0-9]{64}',recipe['expectedJobsTemplateSha256'] or '') and type(recipe['priorRequests']) is list and len(recipe['priorRequests'])>=3,'I5_FACTORY_PRIOR_REQUIRED')
  prior=admission['priorQualifications'];require(type(prior) is list and len(prior)==len(recipe['priorRequests']),'I5_FACTORY_PRIOR_REQUIRED')
  by_id={x['providerId']:x for x in prior};require(len(by_id)==len(prior),'I5_FACTORY_PRIOR_CHANGED')
+ if owner_proof:
+  require(by_id.get('b9938ff2-b26a-4fec-92b8-9937e361a508')=={'providerId':'b9938ff2-b26a-4fec-92b8-9937e361a508','requestSha256':'df63b9412cd51db81c3aa40f5d712a71e5cff783bb681424ed8bc91fe18724f2','sourceRevision':SOURCE},'I5_FACTORY_OWNER_QUALIFICATION_REQUIRED')
  seen=set()
  for entry in recipe['priorRequests']:
   require(type(entry) is dict and set(entry)=={'providerId','reference'} and re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',entry['providerId'] or '') and entry['providerId'] not in seen,'I5_FACTORY_PRIOR_CHANGED')

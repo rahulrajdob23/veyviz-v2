@@ -81,4 +81,55 @@ class CurrentFactoryTests(unittest.TestCase):
   passed=floor.call_args.args[0];self.assertEqual(passed['currentPrerequisite'],admission['currentPrerequisite']);self.assertEqual(passed['recipe']['currentPrerequisite'],admission['recipe']['currentPrerequisite']);self.assertEqual(passed['imageBinding'],image);self.assertEqual(passed['recipe']['imageBinding'],image);self.assertEqual(passed['recipe']['currentSourceFixture'],admission['recipe']['currentSourceFixture'])
   final=next(x for x in result['steps'] if x['id']=='require-complete-source-proof')['args'][-1];self.assertIn('CURRENT_GATE',final);self.assertIn('SUCCESSOR_GATE',final);self.assertIn('phase-fixtures.status',final)
   proof=next(x for x in result['steps'] if x['id']=='write-strict-phase-proof');self.assertIn('currentPrerequisiteSha256',proof['args'][-1]);self.assertIn('imageBindingSha256',proof['args'][-1]);self.assertIn('successor-image-proof.status',proof['args'][-1]);self.assertEqual(sum(x['id']=='write-strict-phase-proof' for x in result['steps']),1)
+ def test_control_transport_preserves_actual_size_and_refuses_tampering(self):
+  import base64
+  controls={'scope':b'S'*6803,'plan':b'P'*5200,'baseline':b'legacy-valid'}
+  def envmap(items):
+   pairs=[entry.split('=',1) for entry in items]
+   self.assertEqual(len(pairs),len({k for k,_ in pairs}))
+   self.assertTrue(all(len(entry)<=9000 for entry in items))
+   return dict(pairs)
+  env=envmap(m._current_control_env(controls))
+  namespace={'base64':base64,'json':json,'hashlib':hashlib}
+  exec(m._CURRENT_CONTROL_DECODER,namespace)
+  decode=namespace['_decode_current_control']
+  def verified(environment,key):
+   wrapper=decode(environment,key)
+   raw=base64.b64decode(wrapper['base64'],validate=True)
+   if hashlib.sha256(raw).hexdigest()!=wrapper['sha256']:raise ValueError('sha mismatch')
+   return raw
+  for key,value in controls.items():self.assertEqual(verified(env,key),value)
+  self.assertIn('I5_CURRENT_CONTROL_BASELINE',env)
+  prefix='I5_CURRENT_CONTROL_SCOPE';self.assertIn(prefix+'_COUNT',env)
+  count=int(env[prefix+'_COUNT']);self.assertGreaterEqual(count,2)
+  first=prefix+'_CHUNK_000';second=prefix+'_CHUNK_001'
+  variants=[]
+  missing=dict(env);del missing[first];variants.append(missing)
+  swapped=dict(env);swapped[first],swapped[second]=swapped[second],swapped[first];variants.append(swapped)
+  altered=dict(env);altered[first]=('A' if altered[first][0]!='A' else 'B')+altered[first][1:];variants.append(altered)
+  extra=dict(env);extra[prefix+'_CHUNK_%03d'%count]='QQ==';variants.append(extra)
+  for badcount in ('0','9','01','not-a-number'):
+   bad=dict(env);bad[prefix+'_COUNT']=badcount;variants.append(bad)
+  mixed=dict(env);mixed[prefix]='e30=';variants.append(mixed)
+  longpart=dict(env);longpart[first]='A'*7001;variants.append(longpart)
+  for bad in variants:
+   with self.subTest(keys=sorted(set(bad)-set(env))):
+    with self.assertRaises(Exception):verified(bad,'scope')
+  with self.assertRaises(Exception):m._current_control_env({'scope':b'X'*56001})
+  admission,inputs=self.fixture(265)
+  for key,padding in [('scope',6803),('qualificationPlan',5200)]:
+   value=json.loads(Path(admission['recipe'][key]['path']).read_bytes())
+   value['syntheticPadding']='X'*padding
+   admission['recipe'][key]=self.pin('large-'+key+'.json',value)
+  result=self.invoke(admission,inputs,public=True)
+  for step_id in ('current-native-derivation-and-request-validation','join-current-and-original-oracles'):
+   step=next(row for row in result['steps'] if row['id']==step_id)
+   script=''.join(step['args'])
+   self.assertIn(m._CURRENT_CONTROL_DECODER,script)
+   self.assertIn('_decode_current_control(',script)
+   self.assertNotIn("json.loads(base64.b64decode(os.environ['I5_CURRENT_CONTROL_'",script)
+   actual=envmap(step['env'])
+   for key in ('scope','plan'):
+    self.assertEqual(verified(actual,key),Path(admission['recipe']['scope' if key=='scope' else 'qualificationPlan']['path']).read_bytes())
+
 if __name__=='__main__':unittest.main()

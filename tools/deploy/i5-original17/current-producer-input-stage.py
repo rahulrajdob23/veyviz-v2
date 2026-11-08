@@ -26,7 +26,7 @@ def keep(path,raw):
  with path.open('xb') as f:f.write(raw)
 raw=fetch(descriptor['admission'],prefix+'effect-admission.json')
 require(sha(raw)==os.environ['I5_CURRENT_EFFECT_ADMISSION_SHA256'],'I5_INPUT_ADMISSION')
-admission=json.loads(raw,object_pairs_hook=unique);require(admission['kind']=='i5-current-prerequisite-effect-admission-v1' and admission['runId']==run and admission['expectedIndexReadback']==descriptor['expectedIndex'],'I5_INPUT_ADMISSION_CHANGED')
+admission=json.loads(raw,object_pairs_hook=unique);require(admission['kind'] in ('i5-current-prerequisite-effect-admission-v1','i5-current-prerequisite-effect-admission-v2') and admission['runId']==run and admission['expectedIndexReadback']==descriptor['expectedIndex'],'I5_INPUT_ADMISSION_CHANGED')
 require(admission['source']['tree']==os.environ.get('SOURCE_TREE'),'I5_INPUT_SOURCE_TREE_BINDING')
 require(descriptor['expectedIndex']['sha256']==os.environ.get('I5_CURRENT_EXPECTED_INDEX_SHA256'),'I5_INPUT_EXPECTED_INDEX_BINDING')
 require(admission['prepared']['expectedJobsTemplateSha256']==os.environ.get('I5_CURRENT_EXPECTED_JOBS_TEMPLATE_SHA256'),'I5_INPUT_EXPECTED_JOBS_BINDING')

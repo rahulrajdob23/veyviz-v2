@@ -87,7 +87,7 @@ def verify_current_request(repository,build_id,admission_path):
  repository=Path(repository);admission_path=Path(admission_path);control=PRIVATE/('i5-control-'+build_id)
  require(re.fullmatch('[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',build_id) and admission_path==control/'effect-admission.json' and control.is_dir() and not control.is_symlink() and read(control/'owner').decode()==build_id,'I5_COLLECT_OWNER')
  raw=read(admission_path);require(sha(raw)==os.environ.get('I5_CURRENT_EFFECT_ADMISSION_SHA256'),'I5_COLLECT_ADMISSION_CHANGED');admission=json.loads(raw)
- require(admission['kind']=='i5-current-prerequisite-effect-admission-v1' and re.fullmatch('i5-prerequisite-[a-f0-9]{32}',admission['runId']),'I5_COLLECT_ADMISSION_KIND')
+ require(admission['kind'] in ('i5-current-prerequisite-effect-admission-v1','i5-current-prerequisite-effect-admission-v2') and re.fullmatch('i5-prerequisite-[a-f0-9]{32}',admission['runId']),'I5_COLLECT_ADMISSION_KIND')
  prepared_state(repository,build_id,admission)
  provider,ref,request=current_request(repository,build_id,admission,raw)
  descriptor={'source':admission['source'],'runId':admission['runId'],'producer':{'id':build_id,'request':ref},'expectedIndexReadback':admission['expectedIndexReadback']}
@@ -101,7 +101,7 @@ def collect_current_run(capture_root,prepared_root,repository,build_id,admission
  require(capture_root==PRIVATE/('capture-'+build_id) and prepared_root==PRIVATE/('i5-current-prerequisite-'+build_id) and admission_path==control/'effect-admission.json','I5_COLLECT_PATH_SCOPE')
  require(all(p.is_dir() and not p.is_symlink() for p in [capture_root,prepared_root,control,proof]) and read(control/'owner').decode()==build_id,'I5_COLLECT_OWNER')
  admission_raw=read(admission_path);require(sha(admission_raw)==os.environ.get('I5_CURRENT_EFFECT_ADMISSION_SHA256'),'I5_COLLECT_ADMISSION_CHANGED');admission=json.loads(admission_raw)
- require(admission['kind']=='i5-current-prerequisite-effect-admission-v1','I5_COLLECT_ADMISSION_KIND')
+ require(admission['kind'] in ('i5-current-prerequisite-effect-admission-v1','i5-current-prerequisite-effect-admission-v2'),'I5_COLLECT_ADMISSION_KIND')
  plan,plan_raw,expected_jobs_raw=prepared_state(repository,build_id,admission)
  require(plan['source']==admission['source'] and plan['runId']==admission['runId'] and re.fullmatch('i5-prerequisite-[a-f0-9]{32}',plan['runId']),'I5_COLLECT_SOURCE_CHANGED')
  require(command(['git','-C',str(repository),'rev-parse','HEAD']).decode().strip()==admission['source']['revision'] and command(['git','-C',str(repository),'rev-parse','HEAD^{tree}']).decode().strip()==admission['source']['tree'],'I5_COLLECT_SOURCE_CHANGED')

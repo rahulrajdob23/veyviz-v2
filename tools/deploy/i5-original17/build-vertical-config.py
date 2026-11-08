@@ -409,6 +409,58 @@ printf %s "$$?" > /workspace/results/selected-cleanup.status; exit 0'''
     return request
 
 
+_CURRENT_CONTROL_DECODER = r'''def _decode_current_control(environ,key):
+    import base64,json
+    prefix='I5_CURRENT_CONTROL_'+key.upper().replace('-','_')
+    related={name for name in environ if name==prefix or name.startswith(prefix+'_')}
+    if prefix in environ:
+        if related!={prefix} or len(prefix+'='+environ[prefix])>9000:
+            raise ValueError('I5_CURRENT_CONTROL_TRANSPORT_INVALID')
+        encoded=environ[prefix]
+    else:
+        raw_count=environ.get(prefix+'_COUNT','')
+        if not raw_count.isascii() or not raw_count.isdigit() or str(int(raw_count))!=raw_count or not 1<=int(raw_count)<=8:
+            raise ValueError('I5_CURRENT_CONTROL_CHUNK_COUNT_INVALID')
+        count=int(raw_count)
+        names=[prefix+'_CHUNK_'+str(i).zfill(3) for i in range(count)]
+        if related!={prefix+'_COUNT',*names}:
+            raise ValueError('I5_CURRENT_CONTROL_CHUNKS_CHANGED')
+        chunks=[environ[name] for name in names]
+        if any(not 0<len(chunk)<=7000 for chunk in chunks) or any(len(chunk)!=7000 for chunk in chunks[:-1]):
+            raise ValueError('I5_CURRENT_CONTROL_CHUNK_SIZE_INVALID')
+        encoded=''.join(chunks)
+        if len(encoded)>56000:
+            raise ValueError('I5_CURRENT_CONTROL_TOTAL_TOO_LARGE')
+    wrapper=json.loads(base64.b64decode(encoded,validate=True))
+    if type(wrapper) is not dict or set(wrapper)!={'base64','sha256'}:
+        raise ValueError('I5_CURRENT_CONTROL_WRAPPER_CHANGED')
+    raw=base64.b64decode(wrapper['base64'],validate=True)
+    import hashlib
+    if type(wrapper['sha256']) is not str or hashlib.sha256(raw).hexdigest()!=wrapper['sha256']:
+        raise ValueError('I5_CURRENT_CONTROL_HASH_CHANGED')
+    return wrapper
+'''
+
+
+def _current_control_env(controls):
+    output=[]
+    for key,raw in controls.items():
+        if key not in ('descriptor','current-binding','baseline','scope','plan') or type(raw) is not bytes:
+            raise ValueError('I5_CURRENT_CONTROL_FIELDS_CHANGED')
+        prefix='I5_CURRENT_CONTROL_'+key.upper().replace('-','_')
+        wrapper={'base64':base64.b64encode(raw).decode(),'sha256':hashlib.sha256(raw).hexdigest()}
+        encoded=base64.b64encode(json.dumps(wrapper,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).decode()
+        if len(prefix+'='+encoded)<=9000:
+            output.append(prefix+'='+encoded)
+        else:
+            if len(encoded)>56000:raise ValueError('I5_CURRENT_CONTROL_INPUT_TOO_LARGE')
+            chunks=[encoded[i:i+7000] for i in range(0,len(encoded),7000)]
+            output.append(prefix+'_COUNT='+str(len(chunks)))
+            output.extend(prefix+'_CHUNK_'+str(i).zfill(3)+'='+chunk for i,chunk in enumerate(chunks))
+    if any(len(value)>9000 for value in output):raise ValueError('I5_CURRENT_CONTROL_INPUT_TOO_LARGE')
+    return output
+
+
 def _build_current_qualification_request(admission, inputs, read_pin):
     recipe=admission['recipe'];current=admission.get('currentPrerequisite')
     if current is None or recipe.get('currentPrerequisite')!=current:raise ValueError('I5_CURRENT_QUALIFICATION_DESCRIPTOR_CHANGED')
@@ -446,8 +498,7 @@ def _build_current_qualification_request(admission, inputs, read_pin):
     if dependencies['args'][-1].count(anchor)!=1:raise ValueError('I5_CURRENT_DEPENDENCY_SETUP_CHANGED')
     dependencies['args'][-1]=dependencies['args'][-1].replace(anchor,'pnpm --filter @veyviz/shared build; mkdir -m 700 /workspace/i5-current-tools; cp /usr/local/bin/node /workspace/i5-current-tools/node; chmod 755 /workspace/i5-current-tools/node )')
     controls['current-binding']=canonical(binding)
-    payload={key:{'base64':base64.b64encode(value).decode(),'sha256':hashlib.sha256(value).hexdigest()} for key,value in controls.items()}
-    control_env=['I5_CURRENT_CONTROL_'+key.upper().replace('-','_')+'='+base64.b64encode(canonical(value)).decode() for key,value in payload.items()]
+    control_env=_current_control_env(controls)
     if any(len(value)>9000 for value in control_env):raise ValueError('I5_CURRENT_CONTROL_INPUT_TOO_LARGE')
     node='node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8'
     sdk='gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0'
@@ -484,7 +535,8 @@ ln -s "$$python" /workspace/i5-current-tools/python3
 python3 - <<'PY'
 import base64,hashlib,json,os,pathlib,subprocess
 root=pathlib.Path('/workspace/inputs/current-source');assert root.is_dir() and not root.is_symlink() and (root/'owner.marker').read_text()==os.environ['BUILD_ID'];env=dict(os.environ);pins={}
-payload={key:json.loads(base64.b64decode(os.environ['I5_CURRENT_CONTROL_'+key.upper().replace('-','_')],validate=True)) for key in ('descriptor','current-binding','baseline','scope','plan')}
+@CONTROL_DECODER@
+payload={key:_decode_current_control(os.environ,key) for key in ('descriptor','current-binding','baseline','scope','plan')}
 names={'descriptor':'descriptor.json','current-binding':'current-binding.json','baseline':'baseline.json','scope':'scope.json','plan':'qualification-plan.json'}
 for key,name in names.items():
  raw=base64.b64decode(payload[key]['base64'],validate=True);assert hashlib.sha256(raw).hexdigest()==payload[key]['sha256'];p=root/name
@@ -504,6 +556,7 @@ subprocess.run(['node','tools/deploy/i5-original17/prepare-current-cloud-inputs.
 PY
 ) >/run/veyviz-private/i5-current-fixture/bootstrap.private.log 2>&1
 printf '%s' "$$?" >/workspace/results/current.status; exit 0'''
+    run=run.replace('@CONTROL_DECODER@',_CURRENT_CONTROL_DECODER)
     carrier=r'''set +e
 (set -euo pipefail; test "$$(cat /workspace/results/current.status)" = 0
 export PATH=/workspace/i5-current-tools:$$PATH
@@ -522,7 +575,7 @@ r=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsF
 PY
 ) >/run/veyviz-private/i5-current-fixture/phase.private.log 2>&1
 printf '%s' "$$?" >/workspace/results/current-phase.status; exit 0'''
-    for old,key in [('@BINDING@','current-binding'),('@BASELINE@','baseline'),('@SCOPE@','scope')]:phase=phase.replace(old,payload[key]['sha256'])
+    for old,key in [('@BINDING@','current-binding'),('@BASELINE@','baseline'),('@SCOPE@','scope')]:phase=phase.replace(old,hashlib.sha256(controls[key]).hexdigest())
     seal=r'''set +e
 (set -euo pipefail; test -d /run/veyviz-private/i5-current-fixture; test ! -L /run/veyviz-private/i5-current-fixture; test "$$(cat /run/veyviz-private/i5-current-fixture/owner.marker)" = "$$BUILD_ID"
 node --input-type=module - <<'JS'
@@ -554,7 +607,8 @@ for stage in source-proof current-fetch current current-carrier current-phase cu
 python3 - <<'PY'
 import base64,hashlib,importlib.util,json,os,pathlib
 root=pathlib.Path('/workspace/results');read=lambda name:json.loads((root/name).read_bytes())
-payload={key:json.loads(base64.b64decode(os.environ['I5_CURRENT_CONTROL_'+key.upper().replace('-','_')],validate=True)) for key in ('descriptor','current-binding','baseline','scope','plan')}
+@CONTROL_DECODER@
+payload={key:_decode_current_control(os.environ,key) for key in ('descriptor','current-binding','baseline','scope','plan')}
 original=read('carrier-execution.json');current=read('current-carrier.json')
 for report in (original,current):assert report['passed'] is True and report['caseCount']==18 and report['failedCount']==0 and not report.get('incomplete') and len(report['cases'])==18 and all(row['passed'] is True for row in report['cases'])
 assert [row['name'] for row in original['cases']]==[row['name'] for row in current['cases']]
@@ -571,6 +625,7 @@ with (root/'current-floor-profile.json').open('x') as f:f.write(json.dumps(profi
 PY
 ) >/dev/null 2>&1
 printf '%s' "$$?" >/workspace/results/current-proof.status; exit 0'''
+    join=join.replace('@CONTROL_DECODER@',_CURRENT_CONTROL_DECODER)
     anchor=next(i for i,step in enumerate(request['steps']) if step['id']=='retain-originals')
     request['steps'].insert(anchor,{'id':'join-current-and-original-oracles','name':node,'entrypoint':'bash','args':['-c',join],'env':env,'volumes':volume})
     request['steps'][-1]['args'][-1]+='; for stage in current-fetch current current-carrier current-phase current-seal current-retain current-private-cleanup current-proof; do test "$$(cat /workspace/results/$$stage.status)" = 0; done; test -s /workspace/results/current-floor-profile.json'
