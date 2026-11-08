@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { RecordingCatalogQuerySchema, CatalogRequestSchema, RecordingCatalogItemSchema, CatalogEventsRequestSchema, uniqueCatalogOccurrences, catalogOccurrenceIdentity, CatalogCoverageQuerySchema, CatalogReadRequestSchema } = require('../dist/recording-catalog.js');
+const { RecordingCatalogQuerySchema, CatalogRequestSchema, RecordingCatalogItemSchema, CatalogEventsRequestSchema, uniqueCatalogOccurrences, catalogOccurrenceIdentity, CatalogCoverageQuerySchema, CatalogReadRequestSchema, CatalogWindowEventsQuerySchema, CatalogWindowEventsRequestSchema } = require('../dist/recording-catalog.js');
 const authority = { principalId: 'viewer', recordingCameraIds: ['camera-a'], alertCameraIds: [], exportCameraIds: [], deleteCameraIds: [] };
 
 test('catalog preserves epoch zero and rejects inverted time or unsupported classification', () => {
@@ -42,4 +42,14 @@ test('coverage requires an explicit bounded UTC window and deep links carry no l
   const request = { tenantId: 'tenant', internalToken: 'test', authority, owner: 'recordings', sourceId: 'deep-link-file' };
   assert.equal(CatalogReadRequestSchema.safeParse(request).success, true);
   assert.equal(CatalogReadRequestSchema.safeParse({ ...request, query: { page: 1 } }).success, false);
+});
+test('independent camera-window events require no invented source and retain strict epoch-zero bounds', () => {
+  assert.deepEqual(CatalogWindowEventsQuerySchema.parse({ cameraId: 'canonical-camera', from: '0', to: '0' }), { cameraId: 'canonical-camera', from: 0, to: 0, limit: 100 });
+  for (const query of [{ from: 0, to: 1 }, { cameraId: 'camera', from: 2, to: 1 },
+    { cameraId: 'camera', from: 0, to: 32 * 86_400_000 }, { cameraId: 'camera', from: 0, to: 1, limit: 101 },
+    { cameraId: 'camera', from: 0, to: 1, sourceId: 'invented' }, { cameraId: 'camera', from: 0, to: 1, cameraIds: ['forged'] },
+    { cameraId: 'camera', from: Number.MAX_SAFE_INTEGER, to: Number.MAX_SAFE_INTEGER }]) {
+    assert.equal(CatalogWindowEventsQuerySchema.safeParse(query).success, false);
+  }
+  assert.equal(CatalogWindowEventsRequestSchema.safeParse({ tenantId: 'tenant', internalToken: 'test', authority, query: { cameraId: 'camera', from: 0, to: 1 } }).success, true);
 });

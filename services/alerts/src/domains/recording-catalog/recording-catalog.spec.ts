@@ -5,8 +5,8 @@ import { CatalogSourceRequestSchema, CatalogAlertEventsRequestSchema, CatalogAle
 const authority = { principalId: 'viewer', recordingCameraIds: ['recording-only'], alertCameraIds: ['alert-only'], exportCameraIds: [], deleteCameraIds: [] };
 function model(rows: unknown[] = [], total = rows.length) {
   const queries: unknown[] = [];
-  const query = { sort: jest.fn().mockReturnThis(), limit: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(rows) };
-  return { queries, query, find: jest.fn((filter: unknown) => { queries.push(filter); return query; }), countDocuments: jest.fn((filter: unknown) => { queries.push(filter); return { exec: jest.fn().mockResolvedValue(total) }; }) };
+  const query = { sort: jest.fn().mockReturnThis(), limit: jest.fn().mockReturnThis(), maxTimeMS: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(rows) };
+  return { queries, query, find: jest.fn((filter: unknown) => { queries.push(filter); return query; }), countDocuments: jest.fn((filter: unknown) => { queries.push(filter); return { maxTimeMS: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(total) }; }) };
 }
 describe('Alerts catalog owner authorization and metadata-only browse', () => {
   it('filters tenant, alert-authorized cameras, lineage and epoch-zero before paging/counting', async () => {
@@ -45,5 +45,16 @@ describe('Alerts catalog owner authorization and metadata-only browse', () => {
     expect(await service.read(CatalogAlertReadRequestSchema.parse({ tenantId: 'tenant-a', internalToken: 'test', authority, sourceId: 'outside-loaded-page' }))).toEqual({ item: null });
     expect(db.findOne).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', cameraId: { $in: ['alert-only'] },
       $and: [ { $or: [{ id: 'outside-loaded-page' }] }, expect.objectContaining({ $or: expect.arrayContaining([{ alertRecordingUrl: { $type: 'string', $ne: '' } }]) }) ] }));
+  });
+  it('queries the authorized camera UTC event window before bounded paging and scoped counts', async () => {
+    const db = model();
+    const service = new AlertsRecordingCatalogService(db as never);
+    expect(await service.events(CatalogAlertEventsRequestSchema.parse({ tenantId: 'tenant-a', internalToken: 'test', authority, cameraId: 'alert-only', from: 0, to: 0, after: null, take: 3 }))).toEqual({ data: [], total: 0 });
+    const base = { tenantId: 'tenant-a', cameraId: 'alert-only', ts: { $gte: 0, $lte: 0 } };
+    expect(db.find).toHaveBeenCalledWith({ $and: [base, {}] });
+    expect(db.countDocuments).toHaveBeenCalledWith(base);
+    expect(db.query.sort).toHaveBeenCalledWith({ ts: -1, _id: 1 });
+    expect(db.query.limit).toHaveBeenCalledWith(3);
+    expect(db.query.maxTimeMS).toHaveBeenCalledWith(5000);
   });
 });

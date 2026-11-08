@@ -1,6 +1,6 @@
 import { BadRequestException, Controller, Get, Param, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { CatalogEventsQuerySchema, CatalogOwnerSchema, RecordingCatalogQuerySchema, CatalogCoverageQuerySchema, type CatalogCoverageQuery, type RecordingCatalogQuery } from '@veyviz/contracts/dist/recording-catalog';
+import { CatalogEventsQuerySchema, CatalogOwnerSchema, RecordingCatalogQuerySchema, CatalogCoverageQuerySchema, CatalogWindowEventsQuerySchema, type CatalogWindowEventsQuery, type CatalogCoverageQuery, type RecordingCatalogQuery } from '@veyviz/contracts/dist/recording-catalog';
 import { Tenant } from '../../../auth/tenant.decorator';
 import { Roles } from '../../../auth/roles.decorator';
 import { RequirePermission } from '../../../auth/permissions.decorator';
@@ -13,6 +13,11 @@ import { GatewayRecordingCatalogService } from './recording-catalog.service';
 @RequirePermission('recording.files.read', 'alerts.alerts.read')
 export class GatewayRecordingCatalogController {
   constructor(private readonly catalog: GatewayRecordingCatalogService) {}
+  @Get('events')
+  windowEvents(@Query(new ZodValidationPipe(CatalogWindowEventsQuerySchema)) query: CatalogWindowEventsQuery,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.catalog.windowEvents(query, tenantId, req.user, req.ip ?? req.socket?.remoteAddress);
+  }
   @Get('coverage')
   coverage(@Query(new ZodValidationPipe(CatalogCoverageQuerySchema)) query: CatalogCoverageQuery,
     @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {

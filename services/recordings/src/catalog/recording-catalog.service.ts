@@ -3,12 +3,12 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { z } from 'zod';
 import { CatalogRequestSchema, CatalogEventsRequestSchema, type CatalogCandidate, type RecordingCatalogItem, RecordingCatalogPageSchema, CatalogEventsPageSchema, catalogOccurrenceIdentity, uniqueCatalogOccurrences } from '@veyviz/contracts/dist/recording-catalog';
-import { CatalogReadRequestSchema, RecordingCatalogReadResponseSchema, CatalogCoverageRequestSchema, CatalogCoverageResponseSchema } from '@veyviz/contracts/dist/recording-catalog';
+import { CatalogReadRequestSchema, RecordingCatalogReadResponseSchema, CatalogCoverageRequestSchema, CatalogCoverageResponseSchema, CatalogWindowEventsRequestSchema } from '@veyviz/contracts/dist/recording-catalog';
 import { RecordingEntity } from '../models/recording.model';
 import { StorageService } from '../services/storage.service';
 import type { StoredRecordingObject } from '../storage/object-storage';
 import { AlertsCatalogClient } from './alerts-catalog.client';
-import { CatalogCursor, catalogScope, mergeCatalogCandidates, type CatalogKey } from './catalog-cursor';
+import { CatalogCursor, catalogScope, compareCatalogKeys, mergeCatalogCandidates, type CatalogKey } from './catalog-cursor';
 import { catalogCoverage, CATALOG_COVERAGE_SCAN_LIMIT, type CaptureBounds } from './catalog-coverage';
 
 type Row = RecordingEntity & { _id: Types.ObjectId };
@@ -168,6 +168,33 @@ export class RecordingCatalogService {
       consistency: 'live_metadata', intervalBasis: 'recording_capture_metadata_not_verified_media',
       sources: { recordings: { authorized: recordingCameras.length > 0, unknownBounds: coverage.unknownBounds },
         alerts: { authorized: alertCameras.length > 0, captureBounds: 'unknown', occurrenceWindowCount: alertCount } },
+    } });
+  }
+
+  async windowEvents(message: z.infer<typeof CatalogWindowEventsRequestSchema>) {
+    const { tenantId, authority, query } = message;
+    // This is Alerts metadata authority. Recording or NVR playback permission
+    // never substitutes for it, including counts and empty-history claims.
+    if (!authority.alertCameraIds.includes(query.cameraId)) return CatalogEventsPageSchema.parse({ data: [],
+      meta: { authorized: false, total: 0, hasNextPage: false, nextCursor: null, countConsistency: 'live_occurrences' } });
+    const { cursor, ...window } = query;
+    const scope = catalogScope(tenantId, authority, window);
+    const after = this.cursors.decode(cursor, scope, 'window-events');
+    const response = await this.alerts.events({ tenantId, authority, cameraId: query.cameraId, from: query.from, to: query.to,
+      after, take: query.limit + 1 });
+    if (response.data.length > query.limit + 1 || response.data.some((row, index) => row.key.owner !== 'alerts' ||
+      row.key.at !== row.occurrence.occurredAt || row.occurrence.cameraId !== query.cameraId ||
+      row.occurrence.occurredAt < query.from || row.occurrence.occurredAt > query.to ||
+      (after && compareCatalogKeys(row.key, after) <= 0) ||
+      (index > 0 && compareCatalogKeys(response.data[index - 1].key, row.key) >= 0))) {
+      throw new BadGatewayException('Alert catalog owner returned an out-of-scope or unordered occurrence window');
+    }
+    const hasNextPage = response.data.length > query.limit;
+    const rows = response.data.slice(0, query.limit);
+    return CatalogEventsPageSchema.parse({ data: uniqueCatalogOccurrences(rows.map(row => row.occurrence)), meta: {
+      authorized: true, total: response.total, hasNextPage,
+      nextCursor: hasNextPage ? this.cursors.encode(rows[rows.length - 1].key, scope, 'window-events') : null,
+      countConsistency: 'live_occurrences',
     } });
   }
 

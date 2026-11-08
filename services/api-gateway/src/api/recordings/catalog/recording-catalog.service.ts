@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   CatalogRequestSchema, CatalogEventsRequestSchema, RecordingCatalogPageSchema, CatalogEventsPageSchema,
   CatalogReadRequestSchema, RecordingCatalogReadResponseSchema, CatalogCoverageRequestSchema, CatalogCoverageResponseSchema, type CatalogCoverageQuery,
+  CatalogWindowEventsRequestSchema, type CatalogWindowEventsQuery,
   RECORDING_CATALOG_COMMANDS, type RecordingCatalogQuery,
 } from '@veyviz/contracts/dist/recording-catalog';
 import type { RequestUser } from '../../../auth/types';
@@ -15,7 +16,7 @@ import { createInternalTcpClient } from '../../../common/internal-tcp-client';
 @Injectable()
 export class GatewayRecordingCatalogService {
   constructor(private readonly permissions: PermissionsResolverService) {}
-  private async context(tenant: string, user?: RequestUser, sourceIp?: string) {
+  private async context(tenant: string, user?: RequestUser, sourceIp?: string, alertsOnly = false) {
     const tenantId = requireTenant(tenant);
     if (!user?.sub || user.tenantId !== tenantId || (user.principalType && user.principalType !== 'user')) throw new UnauthorizedException('Human session required');
     const principalIds = getPrincipalIds(user);
@@ -23,7 +24,8 @@ export class GatewayRecordingCatalogService {
     // Resolve current IAM grants independently. A failed owner/IAM response is
     // an error, never misreported as an empty successful catalog.
     const [recordingCameraIds, alertCameraIds, exportCameraIds, deleteCameraIds] = await Promise.all([
-      resolve('recording.files.read'), resolve('alerts.alerts.read'), resolve('recording.signed_urls.export'), resolve('recording.files.delete'),
+      alertsOnly ? Promise.resolve([]) : resolve('recording.files.read'), resolve('alerts.alerts.read'),
+      alertsOnly ? Promise.resolve([]) : resolve('recording.signed_urls.export'), alertsOnly ? Promise.resolve([]) : resolve('recording.files.delete'),
     ]);
     return { tenantId, authority: { principalId: user.sub, recordingCameraIds, alertCameraIds, exportCameraIds, deleteCameraIds },
       internalToken: requireOwnerInternalToken('Recordings', 'RECORDINGS_INTERNAL_SERVICE_TOKEN', 'RECORDINGS_INTERNAL_SERVICE_TOKEN_FILE') };
@@ -48,5 +50,9 @@ export class GatewayRecordingCatalogService {
   async events(owner: 'alerts' | 'recordings', sourceId: string, query: { limit: number; cursor?: string }, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const payload = CatalogEventsRequestSchema.parse({ ...await this.context(tenantId, user, sourceIp), owner, sourceId, query });
     return this.send(RECORDING_CATALOG_COMMANDS.events, payload, CatalogEventsPageSchema);
+  }
+  async windowEvents(query: CatalogWindowEventsQuery, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const payload = CatalogWindowEventsRequestSchema.parse({ ...await this.context(tenantId, user, sourceIp, true), query });
+    return this.send(RECORDING_CATALOG_COMMANDS.windowEvents, payload, CatalogEventsPageSchema);
   }
 }

@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const RECORDING_CATALOG_COMMANDS = {
   list: 'recordings.catalog.list.v1',
   events: 'recordings.catalog.events.v1',
+  windowEvents: 'recordings.catalog.window_events.v1',
   read: 'recordings.catalog.read.v1',
   coverage: 'recordings.catalog.coverage.v1',
   alertClips: 'alerts.recording_catalog.clips.v1',
@@ -89,6 +90,14 @@ export const RecordingCatalogPageSchema = z.object({
 }).strict();
 export type RecordingCatalogPage = z.infer<typeof RecordingCatalogPageSchema>;
 export const CatalogEventsQuerySchema = z.object({ cursor: z.string().max(8192).optional(), limit: z.coerce.number().int().min(1).max(100).default(100) }).strict();
+export const CatalogWindowEventsQuerySchema = z.object({
+  cameraId: id,
+  from: z.coerce.number().int().nonnegative().max(8.64e15),
+  to: z.coerce.number().int().nonnegative().max(8.64e15),
+  cursor: z.string().max(8192).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(100),
+}).strict().refine(q => q.from <= q.to && q.to - q.from <= 31 * 86_400_000, 'events require an ordered UTC window of at most 31 days');
+export type CatalogWindowEventsQuery = z.infer<typeof CatalogWindowEventsQuerySchema>;
 export const CatalogEventsPageSchema = z.object({
   data: z.array(CatalogOccurrenceSchema),
   meta: z.object({ authorized: z.boolean(), total: z.number().int().nonnegative(), hasNextPage: z.boolean(), nextCursor: z.string().nullable(), countConsistency: z.literal('live_occurrences') }).strict(),
@@ -97,6 +106,7 @@ export const CatalogEventsPageSchema = z.object({
 // Internal metadata only. These messages never carry media bytes, signed URLs or storage credentials.
 export const CatalogRequestSchema = z.object({ tenantId: id, internalToken: id, authority: CatalogAuthoritySchema, query: RecordingCatalogQuerySchema }).strict();
 export const CatalogEventsRequestSchema = z.object({ tenantId: id, internalToken: id, authority: CatalogAuthoritySchema, owner: CatalogOwnerSchema, sourceId: id, query: CatalogEventsQuerySchema }).strict();
+export const CatalogWindowEventsRequestSchema = z.object({ tenantId: id, internalToken: id, authority: CatalogAuthoritySchema, query: CatalogWindowEventsQuerySchema }).strict();
 export const CatalogSourceRequestSchema = z.object({ tenantId: id, internalToken: id, authority: CatalogAuthoritySchema, query: RecordingCatalogQuerySchema, after: CatalogKeySchema.nullable(), take: z.number().int().min(1).max(101) }).strict();
 export const CatalogCandidateSchema = z.object({ key: CatalogKeySchema, item: RecordingCatalogItemSchema }).strict();
 export type CatalogCandidate = z.infer<typeof CatalogCandidateSchema>;

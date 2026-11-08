@@ -79,8 +79,8 @@ export class AlertsRecordingCatalogService {
     const base: Record<string, unknown> = { tenantId, cameraId, ts: { $gte: from, $lte: to } };
     if (eventId) base.$or = [{ id: eventId }, ...(Types.ObjectId.isValid(eventId) ? [{ _id: new Types.ObjectId(eventId) }] : [])];
     const [rows, total] = await Promise.all([
-      this.alerts.find({ $and: [base, afterFilter(after)] }).sort({ ts: -1, _id: 1 }).limit(take).lean<AlertRow[]>().exec(),
-      this.alerts.countDocuments(base).exec(),
+      this.alerts.find({ $and: [base, afterFilter(after)] }).sort({ ts: -1, _id: 1 }).limit(take).maxTimeMS(5000).lean<AlertRow[]>().exec(),
+      this.alerts.countDocuments(base).maxTimeMS(5000).exec(),
     ]);
     return { data: rows.map(row => ({ key: { at: row.ts, owner: 'alerts' as const, tie: row._id.toString() }, occurrence: occurrence(row) })), total };
   }

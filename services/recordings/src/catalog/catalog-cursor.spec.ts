@@ -33,6 +33,10 @@ describe('catalog keyset traversal and signed current authority', () => {
       expect(() => cursors.decode(cursor, changed, 'list')).toThrow();
     }
     expect(() => cursors.decode(cursor, scope, 'events')).toThrow();
+    expect(() => cursors.decode(cursor, scope, 'window-events')).toThrow();
+    const windowCursor = cursors.encode(row(0, 'alerts', 1).key, scope, 'window-events');
+    expect(cursors.decode(windowCursor, scope, 'window-events')).toEqual(row(0, 'alerts', 1).key);
+    expect(() => cursors.decode(windowCursor, scope, 'events')).toThrow();
     expect(() => cursors.decode(`${cursor.slice(0, -1)}!`, scope, 'list')).toThrow();
     now += 15 * 60_000;
     expect(() => cursors.decode(cursor, scope, 'list')).toThrow();

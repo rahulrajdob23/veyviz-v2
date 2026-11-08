@@ -31,4 +31,16 @@ describe('catalog Gateway current actor authority', () => {
     const service = new GatewayRecordingCatalogService({ resolveAllowedCameraIds: jest.fn().mockRejectedValue(new Error('IAM unavailable')) } as never);
     await expect(service.list({ limit: 40, kind: 'all' }, 'tenant-a', user)).rejects.toThrow('IAM unavailable');
   });
+  it('forwards a canonical camera window with freshly resolved independent Alert scope and no invented source ID', async () => {
+    const resolve = jest.fn(async (_tenant: string, _type: string, _principals: string[], permission: string) => permission === 'alerts.alerts.read' ? ['canonical-camera'] : []);
+    const service = new GatewayRecordingCatalogService({ resolveAllowedCameraIds: resolve } as never);
+    const send = jest.fn().mockResolvedValue({ data: [] });
+    (service as unknown as { send: typeof send }).send = send;
+    await service.windowEvents({ cameraId: 'canonical-camera', from: 0, to: 0, limit: 100 }, 'tenant-a', user, '127.0.0.2');
+    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(resolve).toHaveBeenCalledWith('tenant-a', 'user', ['human', 'group'], 'alerts.alerts.read', '127.0.0.2');
+    const payload = send.mock.calls[0][1];
+    expect(payload).toMatchObject({ tenantId: 'tenant-a', authority: { recordingCameraIds: [], alertCameraIds: ['canonical-camera'] }, query: { cameraId: 'canonical-camera', from: 0, to: 0 } });
+    expect(payload.sourceId).toBeUndefined(); expect(payload.owner).toBeUndefined();
+  });
 });

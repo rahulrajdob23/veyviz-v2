@@ -5,6 +5,7 @@ import { CatalogKeySchema } from '@veyviz/contracts/dist/recording-catalog';
 import type { CatalogAuthority, CatalogCandidate } from '@veyviz/contracts/dist/recording-catalog';
 
 export type CatalogKey = CatalogCandidate['key'];
+type CatalogCursorPurpose = 'list' | 'events' | 'window-events';
 export function compareCatalogKeys(a: CatalogKey, b: CatalogKey): number {
   return b.at - a.at || a.owner.localeCompare(b.owner) || a.tie.localeCompare(b.tie);
 }
@@ -26,11 +27,11 @@ export class CatalogCursor {
     return value;
   }, private readonly now: () => number = Date.now) {}
 
-  encode(key: CatalogKey, scope: string, purpose: 'list' | 'events'): string {
+  encode(key: CatalogKey, scope: string, purpose: CatalogCursorPurpose): string {
     const body = Buffer.from(JSON.stringify({ v: 1, key, scope, purpose, expires: this.now() + 15 * 60_000 })).toString('base64url');
     return `${body}.${this.sign(body)}`;
   }
-  decode(cursor: string | undefined, scope: string, purpose: 'list' | 'events'): CatalogKey | null {
+  decode(cursor: string | undefined, scope: string, purpose: CatalogCursorPurpose): CatalogKey | null {
     if (!cursor) return null;
     try {
       const parts = cursor.split('.');

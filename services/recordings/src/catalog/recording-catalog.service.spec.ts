@@ -1,7 +1,8 @@
 import { RecordingCatalogService } from './recording-catalog.service';
 import { CatalogRequestSchema, CatalogEventsRequestSchema } from '@veyviz/contracts/dist/recording-catalog';
-import { CatalogReadRequestSchema, CatalogCoverageRequestSchema } from '@veyviz/contracts/dist/recording-catalog';
+import { CatalogReadRequestSchema, CatalogCoverageRequestSchema, CatalogWindowEventsRequestSchema, type CatalogAuthority } from '@veyviz/contracts/dist/recording-catalog';
 import { Types } from 'mongoose';
+import { compareCatalogKeys } from './catalog-cursor';
 
 const authority = { principalId: 'viewer', recordingCameraIds: [], alertCameraIds: [], exportCameraIds: [], deleteCameraIds: [] };
 describe('Recordings composition source ownership', () => {
@@ -65,5 +66,68 @@ describe('Recordings composition source ownership', () => {
     const result = await service.coverage(CatalogCoverageRequestSchema.parse({ tenantId: 'tenant-a', internalToken: 'test', authority: { ...authority, recordingCameraIds: ['other'], alertCameraIds: ['other'] }, query: { from: 0, to: 40, cameraId: 'restricted' } }));
     expect(recordings.find).not.toHaveBeenCalled(); expect(alerts.clips).not.toHaveBeenCalled();
     expect(result).toMatchObject({ data: [], meta: { dataThrough: null, sources: { recordings: { authorized: false }, alerts: { authorized: false, occurrenceWindowCount: null } } } });
+  });
+});
+
+describe('independent authorized camera-window occurrences', () => {
+  const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+  const previousFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  beforeAll(() => { process.env.INTERNAL_SERVICE_TOKEN = 'window-events-test-only-token'; delete process.env.INTERNAL_SERVICE_TOKEN_FILE; });
+  afterAll(() => {
+    if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+    if (previousFile === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE; else process.env.INTERNAL_SERVICE_TOKEN_FILE = previousFile;
+  });
+  const row = (at: number, tie: number) => ({ key: { at, owner: 'alerts' as const, tie: tie.toString(16).padStart(24, '0') },
+    occurrence: { eventId: `event-${tie}`, incidentId: 'separate-incident', cameraId: 'canonical-camera', occurredAt: at,
+      typeKey: 'custom-owner-type', typeLabel: 'Actual type', description: 'Actual owner description', severity: 'high', severitySource: 'original_event' } });
+  const request = (query: Record<string, unknown> = {}, scoped: CatalogAuthority = { ...authority, alertCameraIds: ['canonical-camera'] }) => CatalogWindowEventsRequestSchema.parse({
+    tenantId: 'tenant-a', internalToken: 'test', authority: scoped, query: { cameraId: 'canonical-camera', from: 0, to: 20, limit: 2, ...query },
+  });
+  it('never queries or counts Alerts with only Recording permission or a foreign requested camera', async () => {
+    const alerts = { events: jest.fn() };
+    const service = new RecordingCatalogService({} as never, alerts as never);
+    for (const input of [request({}, { ...authority, recordingCameraIds: ['canonical-camera'] }), request({ cameraId: 'foreign-camera' })]) {
+      expect(await service.windowEvents(input)).toEqual({ data: [], meta: { authorized: false, total: 0, hasNextPage: false, nextCursor: null, countConsistency: 'live_occurrences' } });
+    }
+    expect(alerts.events).not.toHaveBeenCalled();
+  });
+  it('delegates the scoped inclusive UTC window before keyset paging and completely traverses timestamp ties', async () => {
+    const rows = [row(20, 1), row(20, 2), row(0, 3)];
+    const alerts = { events: jest.fn(async (input: { after: (typeof rows)[0]['key'] | null; take: number }) => ({ data: rows.filter(value => !input.after || compareCatalogKeys(value.key, input.after) > 0).slice(0, input.take), total: 3 })) };
+    const service = new RecordingCatalogService({} as never, alerts as never);
+    const first = await service.windowEvents(request());
+    expect(first.data.map(event => event.eventId)).toEqual(['event-1', 'event-2']);
+    expect(first.meta).toMatchObject({ total: 3, hasNextPage: true, authorized: true });
+    expect(alerts.events.mock.calls[0][0]).toMatchObject({ tenantId: 'tenant-a', authority: { alertCameraIds: ['canonical-camera'] }, cameraId: 'canonical-camera', from: 0, to: 20, after: null, take: 3 });
+    const second = await service.windowEvents(request({ cursor: first.meta.nextCursor }));
+    expect(second.data.map(event => event.eventId)).toEqual(['event-3']);
+    expect(second.meta).toMatchObject({ total: 3, hasNextPage: false, nextCursor: null });
+    expect(second.data[0]).toMatchObject({ occurredAt: 0, severitySource: 'original_event', incidentId: 'separate-incident' });
+  });
+  it('binds continuation to current principal, camera, requested window and limit before any owner call', async () => {
+    const alerts = { events: jest.fn().mockResolvedValue({ data: [row(20, 1), row(20, 2), row(0, 3)], total: 3 }) };
+    const service = new RecordingCatalogService({} as never, alerts as never);
+    const first = await service.windowEvents(request());
+    const cursor = first.meta.nextCursor;
+    const calls = alerts.events.mock.calls.length;
+    for (const input of [request({ cursor, from: 1 }), request({ cursor, limit: 1 }),
+      request({ cursor }, { ...authority, principalId: 'another-human', alertCameraIds: ['canonical-camera'] }),
+      request({ cursor, cameraId: 'another-camera' }, { ...authority, alertCameraIds: ['canonical-camera', 'another-camera'] })]) {
+      await expect(service.windowEvents(input)).rejects.toThrow('out-of-scope catalog cursor');
+    }
+    expect(alerts.events).toHaveBeenCalledTimes(calls);
+  });
+  it('rejects out-of-camera, out-of-window and unsorted owner results without returning their counts', async () => {
+    const alerts = { events: jest.fn() };
+    const service = new RecordingCatalogService({} as never, alerts as never);
+    for (const data of [[{ ...row(10, 1), occurrence: { ...row(10, 1).occurrence, cameraId: 'restricted' } }], [row(21, 1)], [row(0, 2), row(20, 1)]]) {
+      alerts.events.mockResolvedValue({ data, total: 999 });
+      await expect(service.windowEvents(request())).rejects.toThrow('out-of-scope or unordered');
+    }
+  });
+  it('distinguishes an authorized empty event window from absent Alert authority', async () => {
+    const alerts = { events: jest.fn().mockResolvedValue({ data: [], total: 0 }) };
+    const service = new RecordingCatalogService({} as never, alerts as never);
+    expect(await service.windowEvents(request({ from: 0, to: 0 }))).toEqual({ data: [], meta: { authorized: true, total: 0, hasNextPage: false, nextCursor: null, countConsistency: 'live_occurrences' } });
   });
 });
