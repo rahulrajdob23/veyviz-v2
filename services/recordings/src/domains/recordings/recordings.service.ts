@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
-import { reportOwnerSummaryRequestSchema, type ReportOwnerSummaryRequest,
+import { parseApiGatewayCommandPayload, reportOwnerSummaryRequestSchema, type ReportOwnerSummaryRequest,
   RecordingsSiteArchiveRequestSchema, RecordingsSiteArchiveReplySchema } from '@veyviz/contracts';
 import { resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
@@ -21,6 +21,8 @@ type RecordingsListMessage = InternalMessage & {
     cameraId?: string;
     cameraResourceId?: string;
     siteId?: string;
+    floorId?: string;
+    zoneId?: string;
     order?: 'startedAt_desc' | 'startedAt_asc';
     cameraIds?: string[];
     from?: number;
@@ -82,19 +84,13 @@ export class RecordingsDomainService {
   async list(payload: RecordingsListMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    const parsed = parseApiGatewayCommandPayload('recordings.list', {
+      ...payload,
+      tenantId,
+      query: { ...payload.query, page: Number(payload.query?.page ?? 1), limit: Math.min(Number(payload.query?.limit ?? 50), 100) },
+    }) as RecordingsListMessage;
     return this.recordings.list(
-      {
-        page: Number(payload.query?.page ?? 1),
-        limit: Number(payload.query?.limit ?? 50),
-        camera: payload.query?.camera,
-        cameraId: payload.query?.cameraId,
-        cameraResourceId: payload.query?.cameraResourceId,
-        siteId: payload.query?.siteId,
-        order: payload.query?.order,
-        cameraIds: Array.isArray(payload.query?.cameraIds) ? payload.query.cameraIds : undefined,
-        from: payload.query?.from,
-        to: payload.query?.to,
-      },
+      parsed.query,
       tenantId,
       payload.correlationId,
     );

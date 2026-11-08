@@ -222,7 +222,7 @@ export class RecordingsService {
   }
 
   async list(query: ScopedRecordingListQuery, tenantId?: string, correlationId?: string) {
-    const { page, limit, camera, cameraId, cameraResourceId, siteId, from, to, order } = query;
+    const { page, limit, camera, cameraId, cameraResourceId, siteId, floorId, zoneId, from, to, order } = query;
     const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
 
     const targetCamera = normalizeId(cameraResourceId ?? cameraId ?? camera);
@@ -230,6 +230,8 @@ export class RecordingsService {
 
     const normalizedSiteId = normalizeId(siteId);
     if (normalizedSiteId) filter.siteId = normalizedSiteId;
+    if (floorId !== undefined) filter.floorId = normalizeId(floorId);
+    if (zoneId !== undefined) filter.zoneId = normalizeId(zoneId);
 
     if (Array.isArray(query.cameraIds)) {
       const normalizedCameraIds = query.cameraIds
@@ -240,6 +242,7 @@ export class RecordingsService {
       filter.cameraId = targetCamera;
     }
 
+    // Browse includes touching endpoints; report coverage retains its separate half-open interval.
     if (from !== undefined) filter.tEnd = { $gte: from };
     if (to !== undefined) filter.tStart = { $lte: to };
 
@@ -247,9 +250,9 @@ export class RecordingsService {
     try {
       pageResult = await paginate<RecordingEntity>(this.recordingModel, {
         page,
-        limit,
+        limit: Math.min(limit ?? 50, 100),
         filter,
-        sort: { tStart: order === 'startedAt_asc' ? 1 : -1 },
+        sort: { tStart: order === 'startedAt_asc' ? 1 : -1, id: 1, _id: 1 },
       });
     } catch (error) {
       this.logger.error(
@@ -280,7 +283,7 @@ export class RecordingsService {
 
     return {
       data,
-      meta: pageResult.meta,
+      meta: { ...pageResult.meta, hasNextPage: pageResult.meta.hasNext },
     };
   }
 

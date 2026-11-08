@@ -631,8 +631,65 @@ describe('RecordingsService tenant safety', () => {
     expect(recordingModel.find).toHaveBeenCalledWith(filter, undefined, {
       skip: 10,
       limit: 10,
-      sort: { tStart: 1 },
+      sort: { tStart: 1, id: 1, _id: 1 },
     });
+  });
+
+  it('filters the complete authorized set before paging and uses stable identity ties', async () => {
+    const { service, recordingModel } = makeService();
+    const row = { tenantId: 'tenant-a', siteId: 'site-a', cameraId: 'resource-a', floorId: 'floor-a', zoneId: 'zone-a', identityVersion: 1, tStart: 100, tEnd: 200, vaultKey: '' };
+    const rows = [
+      { ...row, id: 'rec-c', _id: '3' }, { ...row, id: 'rec-a', _id: '1' }, { ...row, id: 'rec-b', _id: '2' },
+      { ...row, id: 'boundary', _id: '4', tStart: -100, tEnd: 0 },
+      { ...row, id: 'after', tStart: 201, tEnd: 300 },
+      { ...row, id: 'other-tenant', tenantId: 'tenant-b' }, { ...row, id: 'other-site', siteId: 'site-b' },
+      { ...row, id: 'other-camera', cameraId: 'resource-b' }, { ...row, id: 'other-floor', floorId: 'floor-b' },
+      { ...row, id: 'other-zone', zoneId: 'zone-b' }, { ...row, id: 'unverified', identityVersion: 0 },
+    ];
+    const filter = { tenantId: 'tenant-a', identityVersion: 1, siteId: 'site-a', floorId: 'floor-a', zoneId: 'zone-a',
+      cameraId: { $in: ['resource-a'] }, tEnd: { $gte: 0 }, tStart: { $lte: 200 } };
+    const matches = (candidate: Record<string, unknown>, criteria: Record<string, unknown>) => Object.entries(criteria).every(([key, value]) => {
+      if (value && typeof value === 'object') {
+        const condition = value as { $in?: unknown[]; $gte?: number; $lte?: number };
+        if (condition.$in) return condition.$in.includes(candidate[key]);
+        if (condition.$gte !== undefined) return Number(candidate[key]) >= condition.$gte;
+        if (condition.$lte !== undefined) return Number(candidate[key]) <= condition.$lte;
+      }
+      return candidate[key] === value;
+    });
+    recordingModel.countDocuments.mockImplementation(criteria => ({ exec: jest.fn().mockResolvedValue(rows.filter(candidate => matches(candidate, criteria)).length) }));
+    recordingModel.find.mockImplementation((criteria, _projection, options) => ({ lean: () => ({ exec: jest.fn().mockResolvedValue(
+      rows.filter(candidate => matches(candidate, criteria)).sort((a, b) => {
+        for (const [key, direction] of Object.entries(options.sort)) {
+          const left = (a as Record<string, unknown>)[key] as string | number;
+          const right = (b as Record<string, unknown>)[key] as string | number;
+          if (left !== right) return (left < right ? -1 : 1) * Number(direction);
+        }
+        return 0;
+      }).slice(options.skip, options.skip + options.limit),
+    ) }) }));
+    const query = { limit: 2, siteId: 'site-a', floorId: 'floor-a', zoneId: 'zone-a', cameraIds: ['resource-a'], from: 0, to: 200 };
+    const first = await service.list({ ...query, page: 1 }, 'tenant-a');
+    const second = await service.list({ ...query, page: 2 }, 'tenant-a');
+    const exhausted = await service.list({ ...query, page: 3 }, 'tenant-a');
+    expect(first.data.map(item => item.id)).toEqual(['rec-a', 'rec-b']);
+    expect(second.data.map(item => item.id)).toEqual(['rec-c', 'boundary']);
+    expect(exhausted.data).toEqual([]);
+    expect(first.meta).toMatchObject({ page: 1, limit: 2, total: 4, totalPages: 2, hasNext: true, hasNextPage: true });
+    expect(second.meta).toMatchObject({ page: 2, limit: 2, total: 4, hasNext: false, hasNextPage: false });
+    expect(exhausted.meta).toMatchObject({ page: 3, total: 4, hasNextPage: false });
+    expect(recordingModel.countDocuments).toHaveBeenCalledWith(filter);
+    expect(recordingModel.find).toHaveBeenNthCalledWith(2, filter, undefined, { skip: 2, limit: 2, sort: { tStart: -1, id: 1, _id: 1 } });
+  });
+
+  it('keeps inclusive UTC overlap across midnight and the internal effective limit truthful', async () => {
+    const { service, recordingModel } = makeService();
+    const from = Date.parse('2026-11-07T23:59:00Z');
+    const to = Date.parse('2026-11-08T00:01:00Z');
+    const result = await service.list({ page: 1, limit: 200, from, to, floorId: ' floor-a ', zoneId: ' zone-a ' }, 'tenant-a');
+    expect(recordingModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', identityVersion: 1, floorId: 'floor-a', zoneId: 'zone-a',
+      tEnd: { $gte: from }, tStart: { $lte: to } }, undefined, { skip: 0, limit: 100, sort: { tStart: -1, id: 1, _id: 1 } });
+    expect(result.meta).toMatchObject({ page: 1, limit: 100, total: 0, hasNext: false, hasNextPage: false });
   });
 
   it('returns a stable unavailable error when the recordings database query fails', async () => {

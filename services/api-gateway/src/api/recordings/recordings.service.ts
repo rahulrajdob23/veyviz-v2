@@ -15,6 +15,8 @@ import type { InternalMessage } from '../../common/internal-payload';
 
 type RecordingsListQuery = {
   siteId?: string;
+  floorId?: string;
+  zoneId?: string;
   page: number;
   limit: number;
   camera?: string;
@@ -22,6 +24,7 @@ type RecordingsListQuery = {
   cameraIds?: string[];
   from?: number;
   to?: number;
+  order?: 'startedAt_desc' | 'startedAt_asc';
 };
 
 type RecordingsListMessage = InternalMessage & {
@@ -84,6 +87,7 @@ export class RecordingsService {
     user?: RequestUser,
     sourceIp?: string,
   ) {
+    const limit = Math.min(query.limit, 100);
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
       'recording.files.read',
@@ -97,8 +101,10 @@ export class RecordingsService {
           data: [],
           meta: {
             page: query.page,
-            limit: query.limit,
+            limit,
             total: 0,
+            hasNext: false,
+            hasNextPage: false,
           },
         };
       }
@@ -107,6 +113,7 @@ export class RecordingsService {
       tenantId: requireTenant(tenantId),
       query: {
         ...query,
+        limit,
         cameraIds: allowedCameraIds,
       },
     });

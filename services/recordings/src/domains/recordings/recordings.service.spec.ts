@@ -3,6 +3,19 @@ import { RecordingsDomainService } from './recordings.service';
 import { of } from 'rxjs';
 
 describe('RecordingsDomainService', () => {
+  it('validates and forwards additive list filters without losing owner authorization or UTC zero', async () => {
+    const recordings = { list: jest.fn().mockResolvedValue({ data: [], meta: { total: 0 } }) };
+    const service = new RecordingsDomainService(recordings as never, {} as never);
+    const query = { page: 2, limit: 200, siteId: 'site-a', floorId: 'floor-a', zoneId: 'zone-a', cameraId: 'resource-a',
+      cameraIds: ['resource-a'], from: 0, to: 100, order: 'startedAt_asc' as const };
+    await service.list({ internalToken, tenantId: 'tenant-a', query });
+    expect(recordings.list).toHaveBeenCalledWith({ ...query, limit: 100 }, 'tenant-a', undefined);
+    await expect(service.list({ internalToken: 'wrong', tenantId: 'tenant-a', query })).rejects.toThrow();
+    await expect(service.list({ internalToken, tenantId: 'tenant-a', query: { ...query, from: 101 } })).rejects.toThrow();
+    await expect(service.list({ internalToken, tenantId: 'tenant-a', query: { ...query, kind: 'AI_EVENT_CLIP' } as never })).rejects.toThrow();
+    expect(recordings.list).toHaveBeenCalledTimes(1);
+  });
+
   it('validates optional recording site against canonical topology membership before ingest', async () => {
     const recordings = { ingest: jest.fn().mockResolvedValue({ id: 'recording-a' }) };
     const topology = { send: jest.fn((pattern) => of(pattern.cmd === 'sites.list' ?

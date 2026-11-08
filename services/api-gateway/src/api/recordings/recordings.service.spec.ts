@@ -18,6 +18,19 @@ describe('RecordingsService', () => {
       .toEqual({ page: 1, limit: 50, siteId: 'site-b' });
     expect(RecordingListQuerySchema.safeParse({ siteId: '' }).success).toBe(false);
   });
+  it('accepts supported location/order/UTC filters and bounds legacy public page-size requests', () => {
+    expect(RecordingListQuerySchema.parse({ page: '2', limit: '200', floorId: ' floor-a ', zoneId: ' zone-a ', from: '0', to: '100', order: 'startedAt_asc' }))
+      .toEqual({ page: 2, limit: 100, floorId: 'floor-a', zoneId: 'zone-a', from: 0, to: 100, order: 'startedAt_asc' });
+    for (const limit of [1, 50, 100, 101, 199, 200]) expect(RecordingListQuerySchema.parse({ limit }).limit).toBe(Math.min(limit, 100));
+    for (const query of [{ limit: 201 }, { page: 10_001 }, { from: -1 }, { from: 100, to: 0 }, { from: 8_640_000_000_000_001 }, { floorId: ' ' }]) {
+      expect(RecordingListQuerySchema.safeParse(query).success).toBe(false);
+    }
+  });
+  it.each(['kind', 'recordingType', 'type', 'label', 'onlyWithAlerts', 'severity'])('rejects unsupported %s rather than silently returning unfiltered recordings', field => {
+    const result = RecordingListQuerySchema.safeParse({ [field]: 'requested-filter' });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toContain('no authoritative kind/label or authorized alert join');
+  });
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
@@ -25,6 +38,25 @@ describe('RecordingsService', () => {
 
   afterEach(() => {
     delete process.env.INTERNAL_SERVICE_TOKEN;
+  });
+
+  it('clamps before strict RPC validation and preserves server-wide filtered totals', async () => {
+    const response = { data: [{ id: 'recording-a' }], meta: { page: 2, limit: 100, total: 151, hasNext: false, hasNextPage: false } };
+    const send = jest.fn().mockReturnValue(of(response));
+    mockedCreateInternalTcpClient.mockReturnValue({ send, close: jest.fn() } as never);
+    const service = new RecordingsService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['resource-a']) } as never);
+    await expect(service.list({ page: 2, limit: 200, siteId: 'site-a', floorId: 'floor-a', zoneId: 'zone-a', from: 0, to: 100 }, 'tenant-a')).resolves.toEqual(response);
+    expect(send).toHaveBeenCalledWith({ cmd: 'recordings.list' }, expect.objectContaining({ tenantId: 'tenant-a',
+      query: expect.objectContaining({ page: 2, limit: 100, siteId: 'site-a', floorId: 'floor-a', zoneId: 'zone-a', from: 0, to: 100, cameraIds: ['resource-a'] }) }));
+  });
+
+  it('does not dispatch a camera outside resolved authority even with forged cameraIds and new filters', async () => {
+    const send = jest.fn();
+    mockedCreateInternalTcpClient.mockReturnValue({ send, close: jest.fn() } as never);
+    const service = new RecordingsService({ resolveAllowedCameraIds: jest.fn().mockResolvedValue(['resource-a']) } as never);
+    await expect(service.list({ page: 1, limit: 200, cameraId: 'resource-b', cameraIds: ['resource-b'], siteId: 'site-b', floorId: 'floor-b' }, 'tenant-a'))
+      .resolves.toEqual({ data: [], meta: { page: 1, limit: 100, total: 0, hasNext: false, hasNextPage: false } });
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('resolves recordings list RPC responses before returning to HTTP', async () => {

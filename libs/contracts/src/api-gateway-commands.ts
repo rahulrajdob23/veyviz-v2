@@ -478,15 +478,20 @@ const recordingsListSchema = internalRpcEnvelopeSchema.extend({
       page: z.number().int().min(1).max(10_000),
       limit: z.number().int().min(1).max(100),
       siteId: nonEmptyStringSchema.optional(),
+      floorId: nonEmptyStringSchema.optional(),
+      zoneId: nonEmptyStringSchema.optional(),
       cameraResourceId: nonEmptyStringSchema.optional(),
       camera: nonEmptyStringSchema.optional(),
       cameraId: nonEmptyStringSchema.optional(),
       cameraIds: z.array(nonEmptyStringSchema).max(2_000).optional(),
-      from: z.number().int().nonnegative().optional(),
-      to: z.number().int().nonnegative().optional(),
+      from: z.number().int().nonnegative().max(8_640_000_000_000_000).optional(),
+      to: z.number().int().nonnegative().max(8_640_000_000_000_000).optional(),
       order: z.enum(['startedAt_desc', 'startedAt_asc']).default('startedAt_desc'),
     })
-    .strict(),
+    .strict()
+    .refine(query => query.from === undefined || query.to === undefined || query.from <= query.to, {
+      message: '`from` must be less than or equal to `to`', path: ['from'],
+    }),
 });
 
 const recordingsRecordSchema = scopedEnvelopeSchema.extend({
