@@ -9,6 +9,7 @@ import { ResponsePolicyService } from './response-policy.service';
 import { MongoResponsePolicyCatalog } from './response-policy.store';
 import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
 import { ResponsePolicyConfigAuthority } from './response-policy.config-authority';
+import { ResponsePolicyCatalogAlertTypeV2Schema } from '@veyviz/contracts/dist/response-policy-v2';
 
 type PolicyRequest = InternalMessage & { actorId?: string; actorType?: string; permissionId?: string; allowedCameraIds?: string[] };
 
@@ -59,7 +60,10 @@ export class ResponsePolicyOwner {
     if (!scope.allowedCameraIds.has(registryId)) throw new ForbiddenException('response_policy_denied');
     const catalog=await this.topology.catalog(scope.tenantId,registryId);
     const external=this.sources?await this.sources.choices({...payload,body:{registryId}}):{data:[]};
-    return {data:{...catalog,externalSources:external.data},runtimeAvailable:await this.runtime?.current(scope.tenantId)??false};
+    const types=this.sources?await this.sources.catalogTypeChoices({...payload,body:{registryId}}):{data:[]};
+    return {data:{...catalog,externalSources:external.data,
+      catalogAlertTypes:types.data.map(value=>ResponsePolicyCatalogAlertTypeV2Schema.parse(value)),
+      catalogAlertTypesAvailable:Boolean(this.sources)},runtimeAvailable:await this.runtime?.current(scope.tenantId)??false};
   }
 
   async cameras(payload: PolicyRequest & { cursor?: string; limit?: number }) {

@@ -34,6 +34,22 @@ it('requests a scoped camera catalog and rejects nonmatching runtime envelopes',
   await expect(readPolicyCatalog('scope', 'camera')).rejects.toThrow();
 });
 
+it('accepts catalog-derived custom types without treating missing producer capability as missing identity', async () => {
+  const type={kind:'alert_type',sourceId:'customer-a',sourceRevision:'a'.repeat(64),name:'Customer A',domainClass:'operational',siteId:'site',
+    registryIds:['camera'],enabled:true,providerAvailable:false,unavailableReason:'generic_event_receiver_unavailable'};
+  const data={camera:{registryId:'camera',name:'Entrance',siteId:'site'},drawings:[],catalogAlertTypes:[type],catalogAlertTypesAvailable:true};
+  fetch.mockResolvedValueOnce(response({data,runtimeAvailable:false}));
+  expect((await readPolicyCatalog('scope','camera')).data).toEqual(data);
+  for(const invalid of [{...type,sourceRevision:undefined},{...type,registryIds:['camera','camera']},{...type,registryIds:['foreign']},{...type,siteId:'foreign'},{...type,providerAvailable:true}]){
+    fetch.mockResolvedValueOnce(response({data:{...data,catalogAlertTypes:[invalid]},runtimeAvailable:false}));
+    await expect(readPolicyCatalog('scope','camera')).rejects.toThrow();
+  }
+  fetch.mockResolvedValueOnce(response({data:{...data,catalogAlertTypesAvailable:false},runtimeAvailable:false}));
+  await expect(readPolicyCatalog('scope','camera')).rejects.toThrow();
+  fetch.mockResolvedValueOnce(response({data,runtimeAvailable:false}));
+  await expect(readPolicyCatalog('scope','other-camera')).rejects.toThrow();
+});
+
 it('requests one policy-scoped camera page at a time and validates its envelope', async () => {
   const data = { items: [{ registryId: 'camera', name: 'Entrance', siteId: 'site' }], nextCursor: 'next' };
   fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: false })).mockResolvedValueOnce(response({ data: { items: [], nextCursor: null }, runtimeAvailable: false }));

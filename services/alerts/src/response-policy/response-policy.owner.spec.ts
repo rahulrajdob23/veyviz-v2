@@ -1,6 +1,7 @@
 import { ResponsePolicyOwner } from './response-policy.owner';
 import { MongoResponsePolicyCatalog } from './response-policy.store';
 import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
+import type { ResponsePolicySourceOwner } from './response-policy-source.owner';
 import { fixture, policy, T0 } from './response-policy.test-fixtures';
 
 describe('response policy owner boundary', () => {
@@ -40,6 +41,18 @@ describe('response policy owner boundary', () => {
     await expect(f.owner.catalog({ ...f.read, allowedCameraIds: [], registryId: 'camera-a' })).rejects.toThrow('response_policy_denied');
     await expect(f.owner.catalog({ ...f.read, internalToken: 'wrong', registryId: 'camera-a' })).rejects.toThrow();
     expect(catalog).toHaveBeenCalledTimes(1);
+  });
+
+  it('joins the existing scoped type catalog without granting producer capability', async () => {
+    const f=setup(), type={kind:'alert_type',sourceId:'customer-a',sourceRevision:'a'.repeat(64),name:'Customer A',
+      domainClass:'operational',siteId:'site',registryIds:['camera-a'],enabled:true,providerAvailable:false,unavailableReason:'generic_event_receiver_unavailable'};
+    f.topology.catalog=jest.fn().mockResolvedValue({camera:{registryId:'camera-a',name:'Entrance',siteId:'site'},drawings:[]});
+    const sources={choices:jest.fn().mockResolvedValue({data:[]}),catalogTypeChoices:jest.fn().mockResolvedValue({data:[type]})};
+    const owner=new ResponsePolicyOwner(f.store,f.catalog,f.topology,undefined,sources as unknown as ResponsePolicySourceOwner);
+    await expect(owner.catalog({...f.read,registryId:'camera-a'})).resolves.toMatchObject({data:{catalogAlertTypes:[type],catalogAlertTypesAvailable:true}});
+    expect(sources.catalogTypeChoices).toHaveBeenCalledWith(expect.objectContaining({tenantId:'tenant',body:{registryId:'camera-a'}}));
+    await expect(owner.catalog({...f.read,registryId:'foreign'})).rejects.toThrow('response_policy_denied');
+    expect(sources.catalogTypeChoices).toHaveBeenCalledTimes(1);
   });
 
   it('pages policy-authorized cameras without a registry grant and binds the cursor to the current actor and scope', async () => {

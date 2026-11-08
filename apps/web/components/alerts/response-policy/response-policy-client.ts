@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ResponsePolicyV1Schema, ref, location, type ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
 import { DrawingRulePredicateSchema } from '@veyviz/shared/dist/domain/measurement-v2';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { ResponsePolicyCatalogAlertTypeV2Schema } from '@veyviz/contracts/dist/response-policy-v2';
 
 const listSchema = z.object({ data: z.object({ policies: z.array(ResponsePolicyV1Schema), nextCursor: z.string() }).strict(), runtimeAvailable: z.boolean() }).strict();
 const readSchema = z.object({ data: ResponsePolicyV1Schema, runtimeAvailable: z.boolean() }).strict();
@@ -10,9 +11,17 @@ const catalogSchema = z.object({ data: z.object({ camera: z.object({ registryId:
   drawings: z.array(z.object({ geometryId: z.string().min(1), geometryRevisionId: z.string().min(1),geometryHash:z.string().min(1).max(200).refine(value=>value.trim().length>0), calibrationVersion: z.number().int().positive().safe(), name: z.string().trim().min(1),
     rules: z.array(z.object({ ruleId: z.string().min(1), ruleRevisionId: z.string().min(1), name: z.string().trim().min(1), alertTypeKey: z.string().optional(),
       predicates: z.array(z.object({ predicateIndex: z.number().int().nonnegative(), predicate: DrawingRulePredicateSchema }).strict()) }).strict()) }).strict()),
+  catalogAlertTypes: z.array(ResponsePolicyCatalogAlertTypeV2Schema).max(1000).optional(), catalogAlertTypesAvailable: z.boolean().optional(),
   externalSources: z.array(z.object({ sourceId: ref, sourceRevision: ref, name: z.string().trim().min(1).max(120),
     kind: z.enum(['legacy_alert','coverage_observation','watchlist_match','task_state','visit_state']), domainClass: z.enum(['security','health','operational']),
-    siteId: ref, registryIds: z.array(ref).min(1).max(64).refine(ids => new Set(ids).size === ids.length), location, providerAvailable: z.boolean() }).strict()).max(100).optional() }).strict(), runtimeAvailable: z.boolean() }).strict();
+    siteId: ref, registryIds: z.array(ref).min(1).max(64).refine(ids => new Set(ids).size === ids.length), location, providerAvailable: z.boolean() }).strict()).max(100).optional() }).strict(), runtimeAvailable: z.boolean() }).strict().superRefine((value, ctx) => {
+  const data=value.data;
+  if ((data.catalogAlertTypes===undefined)!==(data.catalogAlertTypesAvailable===undefined) ||
+      data.catalogAlertTypesAvailable===false && data.catalogAlertTypes?.length) ctx.addIssue({code:'custom',message:'inconsistent catalog availability'});
+  if (data.catalogAlertTypes?.some(type=>type.siteId!==data.camera.siteId || type.registryIds.length!==1 || type.registryIds[0]!==data.camera.registryId)) {
+    ctx.addIssue({code:'custom',message:'catalog type camera binding mismatch'});
+  }
+});
 export type ResponsePolicyCatalog = z.infer<typeof catalogSchema>['data'];
 const camerasSchema = z.object({ data: z.object({ items: z.array(z.object({ registryId: ref, name: z.string().trim().min(1), siteId: ref }).strict()).max(10),
   nextCursor: z.string().min(1).max(1024).nullable() }).strict(), runtimeAvailable: z.boolean() }).strict().superRefine((value, context) => {
@@ -41,7 +50,10 @@ export function listPolicies(scope: string, signal?: AbortSignal, cursor?: strin
 }
 export function readPolicyCatalog(scope: string, registryId: string, signal?: AbortSignal) {
   return request(scope, `${base}/catalog`, catalogSchema, { method: 'POST', signal,
-    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ registryId }) });
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ registryId }) }).then(result=>{
+      if(result.data.camera.registryId!==registryId)throw new Error('Catalog camera binding mismatch');
+      return result;
+    });
 }
 export function listPolicyCameras(scope: string, cursor: string | null, signal?: AbortSignal) {
   return request(scope, `${base}/cameras`, camerasSchema, { method: 'POST', signal,

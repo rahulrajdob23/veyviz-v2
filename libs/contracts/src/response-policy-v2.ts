@@ -97,3 +97,15 @@ export const ResponsePolicyV2Schema = legacyShape.omit({ windowMs: true, stages:
 export const ResponsePolicySchema = z.union([ResponsePolicyV1Schema, ResponsePolicyV2Schema]);
 export type ResponsePolicyV2 = z.infer<typeof ResponsePolicyV2Schema>;
 export type ResponsePolicy = z.infer<typeof ResponsePolicySchema>;
+
+export const ResponsePolicyCatalogAlertTypeV2Schema = z.object({
+  kind: z.literal('alert_type'), sourceId: ref, sourceRevision: z.string().regex(/^[a-f0-9]{64}$/),
+  name: z.string().trim().min(1), domainClass: z.enum(['operational', 'security']), siteId: ref,
+  registryIds: z.array(ref).min(1).max(64).refine(ids => new Set(ids).size === ids.length, 'duplicate camera identity'),
+  enabled: z.boolean(), providerAvailable: z.boolean(), unavailableReason: ref.optional(),
+}).strict().superRefine((value, ctx) => {
+  if (value.providerAvailable && (!value.enabled || value.unavailableReason !== undefined) ||
+      !value.providerAvailable && value.unavailableReason === undefined) {
+    ctx.addIssue({ code: 'custom', message: 'inconsistent alert-type capability' });
+  }
+});
