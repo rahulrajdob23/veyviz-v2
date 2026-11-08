@@ -19,6 +19,7 @@ import {
 // Same rule, one implementation: other services raising an alert resolve per-site configuration
 // through this exact function instead of guessing at whichever row came back first.
 import { selectAlertTypeForScope } from '@veyviz/shared/dist/domain/alert-type-scope';
+import {canonicalCatalogContext,selectUniqueCatalogType,typeSemanticRevision,type CatalogSelectionContext} from '../response-policy/alert-type-catalog-selection';
 // Type-only, so it is erased at emit and costs nothing at runtime.
 import type {
   AlertCategory,
@@ -267,6 +268,13 @@ export class AlertTypesService {
       .lean();
     const selected = selectAlertTypeForScope(rows, ctx);
     return selected ? this.serialize(selected) : null;
+  }
+
+  async resolveCatalogSelection(tenantId:string,key:string,context:CatalogSelectionContext) {
+    context=canonicalCatalogContext(context);
+    const rows=await this.model.find({tenantId,key}).limit(1001).maxTimeMS(3000).lean().exec();
+    const selected=selectUniqueCatalogType(rows,tenantId,key,context);
+    return selected?{definition:this.serialize(selected),revision:typeSemanticRevision(selected),context}:null;
   }
 
   resolveSeverity(

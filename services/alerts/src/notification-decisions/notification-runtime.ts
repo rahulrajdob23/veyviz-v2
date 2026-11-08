@@ -234,7 +234,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   onModuleDestroy(){this.poller?.stop();this.poller=undefined;this.join.onModuleDestroy();this.policyDecision.onModuleDestroy();this.nativeEvidence?.onModuleDestroy();this.preparedPolicy.onModuleDestroy();this.policyWork.onModuleDestroy();}
   /** One bounded owner recovery page, also used by the adaptive scheduler. */
   async recoverPolicy(after:string|null=null){return this.recovery.recoverPolicy(after);}
-  captureInSession(session:ClientSession,input:SourceCaptureInput){return this.source.captureInSession(session,input);}
+  captureInSession(session:ClientSession,input:SourceCaptureInput,catalog?:import('./source-owner/catalog-event-binding').CatalogCaptureSelection){return this.source.captureInSession(session,input,catalog);}
   captureUnlinkedInSession(session:ClientSession,input:{tenantId:string;eventId:string}){return this.source.captureUnlinkedInSession(session,input);}
   classifyReplay(tenantId:string,eventId:string,registryId:string){return this.source.classifyReplay(tenantId,eventId,registryId);}
   completeLegacyAdmission(tenantId:string,eventId:string){return this.cutover.completeLegacyAdmission(tenantId,eventId);}
