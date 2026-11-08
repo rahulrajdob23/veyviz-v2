@@ -3,8 +3,7 @@
 import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { Film, Lock, Loader2, RefreshCw, Trash2, ChevronRight } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { Route } from 'next';
@@ -14,7 +13,6 @@ import {
   useZonesRegistry,
   useAgents,
   useSites,
-  useRecordings,
 } from '@/hooks/use-mock-data';
 import { TimeRangePicker, type TimeRangeValue } from '@/components/atoms/time-range-picker';
 import { Label } from '@/components/ui/label';
@@ -36,14 +34,12 @@ import {
 } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { StatusDot } from '@/components/atoms/status-dot';
 import { CopyButton } from '@/components/CopyButton';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { Link } from '@/i18n/navigation';
 import { toast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 import { normalizeId } from '@/lib/normalize-id';
-import { recordingClipUrl, recordingThumbnailUrl } from '@/lib/media-proxy-url';
+import { recordingClipUrl } from '@/lib/media-proxy-url';
 import { type RecordingSegment, type CameraStatus } from '@veyviz/shared';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import {
@@ -58,6 +54,11 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { buildRecordingDetailQueryString, buildRecordingPageQueryString, readRecordingDeepLink } from '@/lib/recordings-query';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { RecordingBrowser } from '@/components/recordings/recording-browser';
+import { RecordingPreview } from '@/components/recordings/recording-preview';
+import { useRecordingWorkspaceData } from '@/components/recordings/use-recording-workspace-data';
 import { buildAlertsCameraMetadataMap } from '@/lib/alerts-camera-scope';
 
 type FilterCameraMeta = {
@@ -128,6 +129,7 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
   const replaceFilters = useCallback((next: RecordingFilterState) => {
     const search = buildRecordingPageQueryString({
       ...readRecordingDeepLink(new URLSearchParams(query)),
+      recordingId: undefined,
       siteId,
       cameraId: next.cameraId,
       floorId: next.floorId,
@@ -271,10 +273,10 @@ function useTimelineData(
     const matchesFilters = (segment: RecordingSegment) => {
       const start = new Date(segment.start).getTime();
       const end = new Date(segment.end).getTime();
-      if (rangeFrom && end < rangeFrom) {
+      if (rangeFrom !== null && end < rangeFrom) {
         return false;
       }
-      if (rangeTo && start > rangeTo) {
+      if (rangeTo !== null && start > rangeTo) {
         return false;
       }
       if (filters.label && filters.label.length > 0) {
@@ -387,6 +389,7 @@ export default function RecordingsPage() {
   const router = useRouter();
   const pathname = usePathname();
   const query = searchParams?.toString() ?? '';
+  const authScope = useAuthenticatedScope();
   const { siteId, requestSiteId, hasExplicitSite, setSiteId } = useGlobalSiteScope();
   const linkedRecordingId = searchParams?.get('recordingId')?.trim();
   const t = useTranslations('recordings.page');
@@ -506,7 +509,7 @@ export default function RecordingsPage() {
 
   const recordingFilters = useRecordingFilters(filterCameras);
   const cameraLookup = useMemo(() => recordingCameraLookup(filterCameras), [filterCameras]);
-  const { segments, loading, error, refetch } = useRecordings({
+  const { segments, loading, error, refetch, page, total, hasNextPage, setPage } = useRecordingWorkspaceData({
     siteId: recordingFilters.filters.site === 'All Sites' ? undefined : recordingFilters.filters.site,
     cameraId: recordingFilters.filters.cameraId,
     from: recordingFilters.filters.range.from
@@ -558,7 +561,8 @@ export default function RecordingsPage() {
     return zoneOptions.filter((zone) => zone.floorId === recordingFilters.filters.floorId);
   }, [recordingFilters.filters.floorId, zoneOptions]);
 
-  const [activeSegment, setActiveSegment] = useState<RecordingSegment | null>(null);
+  const [activeSelection, setActiveSelection] = useState<{ segment: RecordingSegment; scope: string; site: string } | null>(null);
+  const activeSegment = activeSelection?.scope === authScope && activeSelection.site === siteId ? activeSelection.segment : null;
   const openRecording = useCallback((segment: RecordingSegment) => {
     const listQuery = buildRecordingPageQueryString({
       ...readRecordingDeepLink(new URLSearchParams(query)), siteId,
@@ -567,22 +571,22 @@ export default function RecordingsPage() {
   }, [pathname, query, router, siteId]);
   const closeRecording = useCallback(() => {
     router.replace(`${pathname}${buildRecordingDetailQueryString(query)}${window.location.hash}` as Route, { scroll: false });
-    setActiveSegment(null);
+    setActiveSelection(null);
   }, [pathname, query, router]);
-  useEffect(() => setActiveSegment(null), [siteId]);
+  useEffect(() => setActiveSelection(null), [siteId, authScope]);
   const [linkedRecordingError, setLinkedRecordingError] = useState<string | null>(null);
   const [linkedRecordingLoading, setLinkedRecordingLoading] = useState(false);
   const [linkedRecordingAttempt, setLinkedRecordingAttempt] = useState(0);
   const linkedInventoryRef = useRef(inventoryCameras);
   linkedInventoryRef.current = inventoryCameras;
   useEffect(() => {
-    setActiveSegment(null);
+    setActiveSelection(null);
     setLinkedRecordingError(null);
     setLinkedRecordingLoading(false);
-    if (!linkedRecordingId) return;
+    if (!linkedRecordingId || !authScope) return;
     const controller = new AbortController();
     setLinkedRecordingLoading(true);
-    void fetch(`/web-api/recordings/${encodeURIComponent(linkedRecordingId)}`, {
+    void authenticatedFetch(authScope, `/web-api/recordings/${encodeURIComponent(linkedRecordingId)}`, {
       cache: 'no-store',
       signal: controller.signal,
     })
@@ -609,13 +613,13 @@ export default function RecordingsPage() {
             throw new Error('The linked recording belongs to a different site.');
           }
           if (!hasExplicitSite && ownedSiteId && ownedSiteId !== siteId) setSiteId(ownedSiteId);
-          setActiveSegment({
+          setActiveSelection({ scope: authScope, site: ownedSiteId || siteId, segment: {
             ...data,
             start: new Date(data.tStart).toISOString(),
             end: new Date(data.tEnd).toISOString(),
             hasMedia: data.hasMedia ?? Boolean(data.vaultKey),
             meta: data.meta ?? {},
-          });
+          } });
         }
       })
       .catch((error: Error) => {
@@ -625,76 +629,11 @@ export default function RecordingsPage() {
         if (!controller.signal.aborted) setLinkedRecordingLoading(false);
       });
     return () => controller.abort();
-  }, [linkedRecordingId, linkedRecordingAttempt, hasExplicitSite, requestSiteId, setSiteId, siteId]);
+  }, [linkedRecordingId, linkedRecordingAttempt, hasExplicitSite, requestSiteId, setSiteId, siteId, authScope]);
   const activeForensicsHref = useMemo(
     () => resolveForensicsHref(activeSegment, filterCameras),
     [activeSegment, filterCameras],
   );
-  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
-
-  const toggleCollapse = useCallback((id: string) => {
-    setCollapsedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  }, []);
-
-  const visibleItems = useMemo(() => {
-    const result = [];
-    let skipLevel = Infinity;
-    // Levels: Site=0, Floor=1, Zone=2, Row=3
-
-    const getLevel = (subtype: string) => {
-      if (subtype === 'site') return 0;
-      if (subtype === 'floor') return 1;
-      if (subtype === 'zone') return 2;
-      return 3;
-    };
-
-    for (const item of timelineItems) {
-      if (item.type === 'header') {
-        const level = getLevel(item.subtype);
-        if (level <= skipLevel) {
-          // New header at higher or same level -> stop skipping
-          skipLevel = Infinity;
-          result.push(item);
-
-          if (collapsedIds.has(item.id)) {
-            skipLevel = level;
-          }
-        }
-        // else: deeper header while parent collapsed -> skip
-      } else {
-        // Row is level 3
-        if (3 > skipLevel) {
-          // skipped
-        } else {
-          result.push(item);
-        }
-      }
-    }
-    return result;
-  }, [timelineItems, collapsedIds]);
-
-  const parentRef = useRef<HTMLDivElement | null>(null);
-  const rowVirtualizer = useVirtualizer({
-    count: visibleItems.length,
-    getScrollElement: () => parentRef.current,
-    estimateSize: (index) => {
-      const item = visibleItems[index];
-      if (item.type === 'header') {
-        return item.subtype === 'zone' ? 30 : 40;
-      }
-      return 160;
-    },
-    overscan: 6,
-  });
-
   if (isForbiddenErrorMessage(error)) {
     return (
       <MenuRouteGate menuId="recordings">
@@ -854,6 +793,15 @@ export default function RecordingsPage() {
           </div>
         ) : null}
 
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 text-sm sm:px-6">
+          <p role="status" className="text-muted-foreground">
+            {locale === 'ar' ? `الصفحة ${page} · ${total === null ? 'الإجمالي غير متاح' : `${total} تسجيلات`}. تنطبق مرشحات الطابق والمنطقة والبحث على الصفحة الحالية.` : `Page ${page} · ${total === null ? 'Total unavailable' : `${total} recordings`}. Floor, zone and search filters apply to this page.`}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>{locale === 'ar' ? 'السابق' : 'Previous'}</Button>
+            <Button variant="outline" size="sm" disabled={loading || !hasNextPage} onClick={() => setPage(page + 1)}>{locale === 'ar' ? 'التالي' : 'Next'}</Button>
+          </div>
+        </div>
         <section className="relative flex-1">
           {loading ? (
             <div className="text-muted-foreground flex h-full items-center justify-center gap-2">
@@ -865,72 +813,13 @@ export default function RecordingsPage() {
               {error ? t('states.loadError') : t('states.empty')}
             </div>
           ) : (
-            <div ref={parentRef} className="h-full overflow-auto">
-              <div style={{ height: `${rowVirtualizer.getTotalSize()}px` }} className="relative">
-                {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-                  const item = visibleItems[virtualRow.index];
-                  return (
-                    <div
-                      key={virtualRow.key}
-                      className="absolute left-0 top-0 w-full"
-                      style={{ transform: `translateY(${virtualRow.start}px)` }}
-                    >
-                      {item.type === 'header' ? (
-                        <div
-                          className={cn(
-                            'border-border/40 flex select-none items-center border-b px-4 text-xs font-semibold uppercase tracking-wide',
-                            item.subtype === 'site'
-                              ? 'bg-muted/50 text-foreground sticky top-0 z-10 h-[40px] pl-6'
-                              : item.subtype === 'floor'
-                                ? 'bg-muted/20 text-muted-foreground border-l-primary/10 ml-4 h-[40px] border-l'
-                                : 'text-primary border-l-primary/20 ml-8 h-[30px] border-l',
-                          )}
-                        >
-                          <button
-                            onClick={() => toggleCollapse(item.id)}
-                            className="focus-visible:ring-primary/20 flex h-full w-full items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
-                          >
-                            <span
-                              className={cn(
-                                'rounded-sm p-0.5 transition-transform hover:bg-black/5 dark:hover:bg-white/10',
-                                collapsedIds.has(item.id) ? '' : 'rotate-90',
-                              )}
-                            >
-                              <ChevronRight className="h-4 w-4" />
-                            </span>
-
-                            {item.subtype === 'site' && (
-                              <span className="bg-primary/10 text-primary rounded px-1.5 py-0.5 text-[10px]">
-                                {t('groups.site')}
-                              </span>
-                            )}
-                            {item.subtype === 'floor' && (
-                              <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]">
-                                {t('groups.floor')}
-                              </span>
-                            )}
-                            {item.subtype === 'zone' && (
-                              <span className="text-primary/70 text-[10px]">
-                                {t('groups.zone')}
-                              </span>
-                            )}
-
-                            <span>{item.label}</span>
-                          </button>
-                        </div>
-                      ) : (
-                        <TimelineRow
-                          camera={item.camera}
-                          segments={item.segments}
-                          onSelectSegment={openRecording}
-                          range={recordingFilters.filters.range}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <RecordingBrowser
+              key={`${authScope}:${siteId}`}
+              cameras={timelineItems.flatMap(item => item.type === 'row' ? [item.camera] : [])}
+              segments={timelineItems.flatMap(item => item.type === 'row' ? item.segments : [])}
+              locale={locale}
+              onSelect={openRecording}
+            />
           )}
         </section>
 
@@ -957,107 +846,6 @@ export default function RecordingsPage() {
   );
 }
 
-function TimelineRow({
-  camera,
-  segments,
-  onSelectSegment,
-  range,
-}: {
-  camera: FilterCameraMeta;
-  segments: RecordingSegment[];
-  onSelectSegment: (segment: RecordingSegment) => void;
-  range: TimeRangeValue;
-}) {
-  const t = useTranslations('recordings.page');
-  return (
-    <div className="flex gap-4 px-6 py-4">
-      <div className="w-48 space-y-1">
-        <div className="text-foreground flex items-center gap-2 text-sm font-medium">
-          <StatusDot status={camera.status} />
-          {camera.name}
-        </div>
-        <p className="text-muted-foreground text-xs">{camera.siteName}</p>
-        {camera.isFallback && (
-          <p className="text-muted-foreground text-xs">{t('row.cameraNotInList')}</p>
-        )}
-      </div>
-      <div className="border-border/60 bg-muted/10 relative flex-1 rounded-lg border p-3">
-        <div className="text-muted-foreground flex items-center gap-2 text-xs">
-          <Badge variant="outline">{t('row.clipCount', { count: segments.length })}</Badge>
-        </div>
-        <div className="mt-3 flex h-32 items-stretch gap-2 overflow-x-auto pb-1">
-          {segments.map((segment) => {
-            const labelLower = (segment.label ?? '').toLowerCase();
-            const isImportant =
-              labelLower.includes('threshold') ||
-              labelLower.includes('motion') ||
-              labelLower.includes('alert');
-            return (
-              <button
-                key={segment.id}
-                type="button"
-                onClick={() => onSelectSegment(segment)}
-                className={cn(
-                  'border-border/60 hover:bg-primary/20 focus-visible:ring-ring group relative flex h-full flex-1 scroll-mt-40 flex-col overflow-hidden rounded-md border text-left transition focus-visible:outline-none focus-visible:ring-2',
-                  isImportant
-                    ? 'border-l-2 border-l-red-500 bg-red-500/10'
-                    : 'bg-primary/10 border-l-2 border-l-sky-500',
-                )}
-                style={{
-                  flexBasis: `${calculateSegmentWidth(segment, range)}%`,
-                  minWidth: '120px',
-                }}
-                aria-label={t('row.openClipAria', {
-                  label: segment.label ?? t('row.defaultClipName'),
-                  duration: formatDuration(segment.start, segment.end),
-                })}
-              >
-                {(segment.hasMedia ?? Boolean(segment.vaultKey)) ? (
-                  <span
-                    className="from-primary/20 to-muted/30 text-muted-foreground relative flex aspect-video w-full items-center justify-center overflow-hidden border-b border-white/10 bg-gradient-to-br"
-                    aria-label={t('row.clipPreviewAria', {
-                      label: segment.label ?? t('row.defaultClipName'),
-                    })}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- Authenticated BFF media route cannot use Next image optimization. */}
-                    <img
-                      src={recordingThumbnailUrl(segment.id)}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="absolute inset-0 h-full w-full object-cover"
-                      onError={(event) => {
-                        event.currentTarget.style.display = 'none';
-                      }}
-                    />
-                    <Film className="h-5 w-5" aria-hidden />
-                  </span>
-                ) : null}
-                <span className="block px-3 py-2">
-                  <span
-                    className={cn(
-                      'flex items-center gap-1 text-xs font-semibold',
-                      isImportant ? 'text-red-800 dark:text-red-300' : 'text-foreground',
-                    )}
-                  >
-                    {segment.label ?? t('row.defaultClipName')}
-                    {(segment.hasMedia ?? Boolean(segment.vaultKey)) && (
-                      <Lock className="h-3 w-3" aria-hidden />
-                    )}
-                  </span>
-                  <span className="text-muted-foreground mt-1 block text-[11px]">
-                    {formatDuration(segment.start, segment.end)}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function RecordingDrawer({
   segment,
   canDelete,
@@ -1081,56 +869,27 @@ function RecordingDrawer({
 }) {
   const t = useTranslations('recordings.page.drawer');
   const locale = useLocale();
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-
-  const [clipReloadToken, setClipReloadToken] = useState(0);
-  const [urlError, setUrlError] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteConfirmValue, setDeleteConfirmValue] = useState('');
   const clipUrl = segment && canPlayback ? recordingClipUrl(segment.id) : null;
-
+  const authScope = useAuthenticatedScope();
   useEffect(() => {
-    if (!segment) {
-      setUrlError(null);
-      return;
-    }
-
-    if (!canPlayback) {
-      setUrlError(t('playbackNotAllowed'));
-      return;
-    }
-
-    if (typeof window !== 'undefined' && !window.navigator.onLine) {
-      setUrlError(t('playbackOffline'));
-      return;
-    }
-
-    setUrlError(null);
-  }, [canPlayback, segment, clipReloadToken, t]);
-
-  useEffect(() => {
-    setClipReloadToken(0);
     setDeleteConfirmOpen(false);
     setDeleteConfirmValue('');
-  }, [segment?.id]);
-
-  const refreshLink = useCallback(() => {
-    setClipReloadToken((value) => value + 1);
-    videoRef.current?.load();
-  }, []);
+  }, [segment?.id, authScope]);
 
   const deleteConfirmationToken = segment?.id ?? segment?.label ?? '';
   const deleteConfirmationMatches =
     deleteConfirmationToken.length > 0 && deleteConfirmValue.trim() === deleteConfirmationToken;
 
   const handleDelete = useCallback(async () => {
-    if (!segment || !deleteConfirmationMatches) {
+    if (!segment || !canDelete || !deleteConfirmationMatches) {
       return;
     }
     try {
       setDeleteLoading(true);
-      const response = await fetch(`/web-api/recordings/${encodeURIComponent(segment.id)}`, {
+      const response = await authenticatedFetch(authScope, `/web-api/recordings/${encodeURIComponent(segment.id)}`, {
         method: 'DELETE',
       });
       if (!response.ok) {
@@ -1155,7 +914,7 @@ function RecordingDrawer({
     } finally {
       setDeleteLoading(false);
     }
-  }, [deleteConfirmationMatches, segment, onClose, onDeleted, t]);
+  }, [canDelete, authScope, deleteConfirmationMatches, segment, onClose, onDeleted, t]);
 
   const tags = useMemo(() => {
     if (!segment?.meta) return [] as string[];
@@ -1188,7 +947,7 @@ function RecordingDrawer({
 
   return (
     <Drawer open={!!segment} onOpenChange={(open) => !open && onClose()}>
-      <DrawerContent side="right" className="w-full max-w-xl">
+      <DrawerContent side="right" className="w-full max-w-5xl overflow-y-auto">
         {segment && (
           <>
             <DrawerHeader>
@@ -1226,32 +985,12 @@ function RecordingDrawer({
             )}
 
             <div className="space-y-4 px-4 pb-4">
-              <div className="border-border/60 relative aspect-video w-full overflow-hidden rounded-lg border bg-black/40">
-                {clipUrl && !urlError ? (
-                  <video
-                    key={`${clipUrl}:${clipReloadToken}`}
-                    ref={videoRef}
-                    className="h-full w-full bg-black"
-                    src={clipReloadToken > 0 ? `${clipUrl}?retry=${clipReloadToken}` : clipUrl}
-                    controls
-                    autoPlay
-                    playsInline
-                    onError={() => setUrlError(t('playbackUnavailable'))}
-                  />
-                ) : (
-                  <div
-                    role="alert"
-                    className="text-muted-foreground flex h-full items-center justify-center"
-                  >
-                    <span className="text-sm">{urlError ?? t('playbackUnavailable')}</span>
-                  </div>
-                )}
-              </div>
+              <RecordingPreview key={`${authScope}:${segment.id}`} segment={segment} canPlayback={canPlayback} locale={locale} />
 
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <span className="text-muted-foreground font-medium">{t('privateClipLink')}</span>
                 <span className="text-foreground/80 font-mono text-xs" title={clipUrl ?? undefined}>
-                  {clipUrl ? truncateUrl(clipUrl) : (urlError ?? t('linkUnavailable'))}
+                  {clipUrl ? truncateUrl(clipUrl) : t('linkUnavailable')}
                 </span>
                 {canExport ? (
                   <CopyButton
@@ -1260,19 +999,7 @@ function RecordingDrawer({
                     disabled={!clipUrl}
                   />
                 ) : null}
-                {canPlayback ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={refreshLink}
-                    disabled={!clipUrl}
-                    className="gap-2"
-                  >
-                    <RefreshCw className="h-4 w-4" />
-                    {t('refreshLink')}
-                  </Button>
-                ) : null}
+
               </div>
             </div>
 
@@ -1359,34 +1086,6 @@ function RecordingDrawer({
       </DrawerContent>
     </Drawer>
   );
-}
-
-function calculateSegmentWidth(segment: RecordingSegment, range: TimeRangeValue) {
-  if (!range.from || !range.to) {
-    return 100;
-  }
-
-  const rangeStart = new Date(range.from).getTime();
-  const rangeEnd = new Date(range.to).getTime();
-  const totalRange = Math.max(rangeEnd - rangeStart, 1);
-
-  const segmentStart = new Date(segment.start).getTime();
-  const segmentEnd = new Date(segment.end).getTime();
-  const segmentDuration = Math.max(segmentEnd - segmentStart, 1);
-
-  return Math.max((segmentDuration / totalRange) * 100, 5);
-}
-
-function formatDuration(start: string, end: string) {
-  const startDate = new Date(start);
-  const endDate = new Date(end);
-  const durationMs = Math.abs(endDate.getTime() - startDate.getTime());
-  const minutes = Math.floor(durationMs / 60000);
-  const seconds = Math.floor((durationMs % 60000) / 1000)
-    .toString()
-    .padStart(2, '0');
-
-  return `${minutes}m ${seconds}s`;
 }
 
 function truncateUrl(url: string, max = 64) {

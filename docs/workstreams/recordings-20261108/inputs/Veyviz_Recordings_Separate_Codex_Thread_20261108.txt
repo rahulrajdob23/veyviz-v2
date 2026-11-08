@@ -1,0 +1,55 @@
+$agent-orchestrator
+
+VEYVIZ RECORDINGS — REVISION 3, 8 NOVEMBER 2026
+
+Apply this correction to the separate Recordings workstream. If that thread is already running, reconcile its current work and continue; do not restart it. If starting it now, use an isolated worktree under the existing programme coordinator. Preserve the current ZIP run, original task queue/ledger, full 28-pack scope, completed work, earlier custom-alert/follow-up correction, reporting clocks and release lease.
+
+REPOSITORIES AND BRANCHES
+Application: https://github.com/accumenbridge/veyviz-mobile-app-v2
+Existing receiving branch: codex/veyviz-handoff-20261108
+Reviewed application SHA: b3376b7ce1a7322433ca8bdcb0c9fa93eb6dec16
+Proposed isolated app branch: codex/recordings-ui-storage-playback-20261108
+Actual implementation base: the current coordinator-approved integration SHA after reconciling newer committed/uncommitted work; never reset to the reviewed reference.
+
+Connector: https://github.com/accumenbridge/connector_linux_bundle
+Reviewed connector branch/SHA: main at d181687b6277720b4eef8ece08acde0be97bb0a7
+Proposed connector branch, only if source changes are assigned: codex/recordings-historical-playback-20261108, in its own checkout under the same coordinator/lane limit.
+Repository HEAD does not identify the connector installed on the client's Raspberry Pi/server. Record that installed build/config separately, or UNKNOWN with owner/next step if the device is inaccessible; continue source/contract preparation and hold only dependent activation/device proof. No unattended device upgrade is authorized by this planning handoff.
+
+INPUTS AND CONTROLS
+Use Veyviz_Recordings_UI_Integration_Plan_20261108.md REVISION 3 and the supplied veyviz_recordings_ui_nvr_timeline (2).tsx as a design reference. The optional veyviz_recordings_engineering_integration_reference.md is an incomplete proposal excerpt, not an implementation contract.
+Read the app's .agents/skills/agent-orchestrator/SKILL.md, AGENTS.md, context/PROJECT.md, CURRENT_TASK.md, RUNBOOK.md, relevant DECISIONS.md, and docs/veyviz-packs/controls/RUN.md and ACCEPTANCE.md. Also read the actual connector checkout's applicable instructions before writing there.
+Resolve actual roster, operational ledger, integration HEAD, dirty paths, active worktrees and reservations. Do not execute the old ZIP startup or 02_COORDINATOR_START.md again. Do not edit the original ZIP or replace the current operational ledger.
+Use at most three active lanes across both repositories and the existing programme, including coordination/release. Reserve exact files/symbols/effects; shared contracts, catalogs, registrations, translations, manifests, migrations and deployment values have one integrator. A new thread adds no capacity. If no slot is available, queue this work without disrupting current owners.
+Keep one branch-local workstream receipt, not a competing operational ledger. Preserve task IDs and previous receipts; mark obsolete assertions superseded. REC-31 is retired, not reassigned. Do not overwrite another owner's worktree or force-push/reset/clean/stash their work.
+
+LATEST USER CORRECTIONS — THESE OVERRIDE REVISION 2
+1. REMOVE STORAGE-CONSUMPTION UI AND DISPLAY-ONLY WORK.
+No footage-storage totals, capacity/quota gauges, usage charts or new storage-consumption reporting endpoint. Retire REC-31 and remove its dependencies. Keep internal content lengths, disk-full detection, resource admission and retention/cleanup controls needed by existing media flows.
+
+2. KEEP DELETE AND TENANT PURGE FUNCTIONAL, EXPLICIT PERMISSION ONLY.
+The previous blanket ban on user/admin deletion is withdrawn. recording.files.delete already exists. Keep it canonical, visible/assignable in IAM and effective after deliberate assignment. No automatic/default grants to any role, including admin. An authorized IAM role manager may explicitly add it to the eligible admin role; the scoped action must then work with confirmation and truthful result.
+Audit and correct capability-derived prod.admin defaults, legacy Helm/all-catalog/fallback seeds, repair, aliases, inherited authority, admin shortcuts and cached token/bound permissions. Keep assignability separate from default grants; do not remove the canonical action or make explicit grants ineffective. Update the effective default-grant fingerprint and independently seed catalog rows. Prevent IAM_ADMIN_PERMISSION_BYPASS from authorizing explicit-only actions.
+Reconcile existing automatic versus documented deliberate grants. Do not wipe roles or unrelated permissions. Deliberate grants must survive normal rebootstrap/repair until revoked; do not let a default seed silently add or erase them.
+For tenant purge, use the proposed platform.tenants.purge action, or the reconciled current equivalent, as explicit-only/default-empty. Preserve nonphysical offboarding's platform.tenants.delete behavior. Wire the full catalog/role-editor/default policy, Gateway decorator and assertion minting, Tenancy assertion admission, platform UI and contract decision. The proposed purge key is not an existing-source claim. Preserve platform/operator realm, second-person control, reason, confirmation, target binding, idempotency and recovery; customer admin is not global platform-purge authority.
+Test default denial, authorized role assignment, real scoped success, revoke denial, grant persistence through repair, old-client/direct-API/alias/bypass negatives and wrong tenant/camera. Do not leave an unconditional human-denial barrier after granting permission.
+Automated TTL remains independent. A permitted manual action need not wait for automatic TTL, but actual holds/provider retention and source limitations still apply. An IAM grant does not create a nonexistent NVR delete function. Both manual and policy cleanup need durable intent/retry and honest completed/pending/blocked outcomes; current storage failure must not be reported as successful byte deletion.
+
+3. ENSURE DIRECT NVR/DVR HISTORICAL STREAMING CAPABILITY; SEPARATE CONNECTOR UPDATE.
+Use the named connector repository. Inspected viewer_peer.py provides signed renewable Live SD sessions, not an established historical interval/seek interface. Existing Live P2P alone does not prove historical playback.
+Prepare app-side source/time/session contract, authorization, UI and capability detection. Define separately owned connector historical-reader changes through CON-01 to CON-06. The intended path is NVR/DVR historical stream -> client connector -> browser/native over direct WebRTC, with TURN relay when direct cannot connect. Do not require full-file download or cloud storage/upload before playback. Deliberate export remains separate.
+Bind tenant/user, enrolled connector, canonical camera and trusted recorder/channel, authorized UTC interval, source/version and unique expiring session. No arbitrary browser RTSP URLs or exposed recorder credentials. Preserve signed scope, replay protection, renew/revoke/expiry, actual supported seek/pause/rate, UTC/media mapping and close/abort/orphan cleanup.
+Enable the path only when the actual installed connector and source advertise/negotiate supported historical capability. Otherwise show a clear connector-update/source-unavailable state, keep Live and old clients working, and do not substitute Live footage. Repository version alone is not capability proof.
+Honor existing host/NVR admission and five-SD-stream workload. Prefer compatible compressed copy/remux; no hidden Pi3B+ software transcoder. Real device/recorder proof must measure actual historical frames/time, direct and forced-TURN route, existing stream continuity, CPU/RAM/network/temperature/throttle/session use and release after close/failure. Acknowledge app prepared, connector qualified/installed and actual recorder playback proved as separate outcomes.
+This work may prepare a leased connector branch, but client installation and actual field tests follow separately authorized device/release controls. Do not update the running client connector merely because the app is updated.
+
+RETAIN THE PREVIOUS AGREED REQUIREMENTS
+AI overlays are unnecessary; use actual alert/type/description/time and timeline markers. Preserve the existing catalog and alert-policy correction.
+Browsing/hover/selection/deep links load metadata and existing still thumbnails only. Explicit Play starts media. Current thumbnail lookup can generate a thumbnail by reading video: use cached-only reads and placeholders; separately owned ingest/background derivation is allowed.
+Keep current authenticated HTTP cloud/native consumers compatible. The redesigned UI's cloud-object transport choice remains open from the prior handoff; do not silently decide it or block unrelated work on it. No silent HTTP/cloud-Live substitution in a declared peer-only session.
+Keep modular provider work across Recordings, Alerts, Gateway and relevant Forensics/export paths; preserve old GCS reads/grants/jobs and qualify S3/B2/NAS/SSD separately. Retain complete paging/filtering, cross-owner authorization, real media clocks, deep links, Forensics, actual export results, native compatibility, accessibility and RTL.
+
+DISPATCH AND ACCEPTANCE
+Use revised REC-01..REC-41 (REC-31 retired) and the separately scoped CON units. Return actual named coordinator, backend/connector owner, Web/native owner, unchanged release owner, exact worktrees/base/head, reserved paths and first ready assignments. Then continue eligible work without individual microtask instructions.
+Have IAM/retention and connector/playback reviewers challenge the implementation, dependencies and cross-workflow effects. Keep qualifying assertions current after integration: obtain passing receipts for actual integrated source/image inputs, not just a list of checks. Reuse valid unchanged-input evidence. Application checks use Cloud Build; real browser/device/provider proof follows authorized installation and reserved fixtures.
+No independent deployment from this thread. The existing sole release owner controls eventual veyviz-staging integration. Client connector installation is a separate controlled operation. Preserve recovery windows and five-minute reporting; report actual 60/120-minute outcomes against original clocks. Keep partial app capability separate from full E1/provider/connector completion and disclose every BLOCKED/NOT_RUN case.

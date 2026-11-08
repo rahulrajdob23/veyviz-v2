@@ -57,6 +57,9 @@ for (const failure of ['storage outage', 'corrupt media'] as const) {
     const scope =
       '/en/recordings?recordingId=recording-retry&cameraId=site-camera-001&from=1782954000000&to=1782954010000';
     await page.goto(scope);
+    await expect(page.locator('video')).toHaveCount(0);
+    expect(attempts).toBe(0);
+    await page.getByRole('button', { name: 'Play recording', exact: true }).click();
     const unavailable = page.getByRole('alert').filter({ hasText: 'Playback is unavailable' });
     await expect(unavailable).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy private clip link' })).toHaveCount(0);

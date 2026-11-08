@@ -1,0 +1,87 @@
+/** @jest-environment jsdom */
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { RecordingPreview } from './recording-preview';
+import type { RecordingSegment } from '@veyviz/shared';
+
+jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
+jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
+
+const segment: RecordingSegment = { id: 'rec-1', cameraId: 'camera-1', start: '2026-11-08T00:00:00Z', end: '2026-11-08T00:01:00Z', hasMedia: true };
+let host: HTMLDivElement;
+let root: ReturnType<typeof createRoot>;
+beforeEach(() => {
+  host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+  jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+  jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
+});
+afterEach(async () => { await act(async () => root.unmount()); host.remove(); jest.restoreAllMocks(); });
+const render = (value = segment, canPlayback = true) => act(async () => root.render(<RecordingPreview segment={value} canPlayback={canPlayback} locale="en" />));
+async function click(label: string) {
+  const button = [...host.querySelectorAll('button')].find(item => item.textContent?.includes(label));
+  expect(button).toBeDefined(); await act(async () => button!.click());
+}
+
+it('keeps selection/deep-link rendering still-only until Play, including a missing still', async () => {
+  await render();
+  expect(host.querySelector('video')).toBeNull();
+  expect(host.innerHTML).not.toContain('/clip');
+  expect(host.querySelector('img')?.getAttribute('src')).toBe('/web-api/media/recordings/rec-1/thumbnail');
+  await act(async () => host.querySelector('img')!.dispatchEvent(new Event('error')));
+  expect(host.textContent).toContain('Preview unavailable'); expect(host.querySelector('video')).toBeNull();
+  await click('Play recording');
+  expect(host.querySelector('video')?.getAttribute('src')).toBe('/web-api/media/recordings/rec-1/clip');
+});
+
+it('resets the session on recording/source change and releases its reader', async () => {
+  await render(); await click('Play recording'); const old = host.querySelector('video')!;
+  await render({ ...segment, id: 'rec-2' });
+  expect(old.getAttribute('src')).toBeNull(); expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+  expect(HTMLMediaElement.prototype.load).toHaveBeenCalled(); expect(host.querySelector('video')).toBeNull();
+  await click('Play recording'); expect(host.querySelector('video')?.getAttribute('src')).toContain('/rec-2/clip');
+  await render({ ...segment, id: 'rec-2', start: '2026-11-08T01:00:00Z', end: '2026-11-08T01:01:00Z' });
+  expect(host.querySelector('video')).toBeNull();
+});
+
+it('removes media immediately when access is lost and never restarts on access restoration', async () => {
+  await render(); await click('Play recording'); await render(segment, false);
+  expect(host.querySelector('video')).toBeNull(); expect(host.textContent).toContain('Playback is not allowed');
+  await render(); expect(host.querySelector('video')).toBeNull();
+});
+
+it('does not offer Play for missing media or a denied actor', async () => {
+  await render({ ...segment, hasMedia: false }); expect(host.querySelector('button')).toBeNull();
+  await render(segment, false); expect(host.querySelector('button')).toBeNull();
+});
+
+it('ends an existing session if its camera or availability changes with the same recording ID/time', async () => {
+  await render(); await click('Play recording');
+  await render({ ...segment, cameraId: 'other-camera' }); expect(host.querySelector('video')).toBeNull();
+  await click('Play recording'); const old = host.querySelector('video')!;
+  await render({ ...segment, cameraId: 'other-camera', hasMedia: false });
+  expect(host.querySelector('video')).toBeNull(); expect(old.getAttribute('src')).toBeNull();
+  await render({ ...segment, cameraId: 'other-camera' }); expect(host.querySelector('video')).toBeNull();
+});
+
+it('retries a failed started session only on explicit action, preserving the exact source', async () => {
+  await render(); await click('Play recording'); const old = host.querySelector('video')!;
+  await act(async () => old.dispatchEvent(new Event('error')));
+  expect(host.textContent).toContain('Playback is unavailable');
+  expect(host.querySelector('video')?.getAttribute('src')).toBe('/web-api/media/recordings/rec-1/clip');
+  await click('Refresh link'); expect(host.querySelector('video')?.getAttribute('src')).toBe('/web-api/media/recordings/rec-1/clip?retry=1');
+  expect(old.getAttribute('src')).toBeNull();
+});
+
+it('uses actual media duration/position and seeks markers only inside reported seekable ranges', async () => {
+  await render({ ...segment, alertMarkers: [{ id: 'event-1', at: '2026-11-08T00:00:10Z', type: 'Configured event' }] });
+  expect(host.querySelector('input')).toBeNull(); await click('Play recording'); const video = host.querySelector('video')!;
+  Object.defineProperty(video, 'duration', { configurable: true, value: 20 });
+  Object.defineProperty(video, 'seekable', { configurable: true, value: { length: 1, start: () => 0, end: () => 5 } });
+  await act(async () => { video.dispatchEvent(new Event('loadedmetadata')); video.dispatchEvent(new Event('loadeddata')); });
+  expect(host.querySelector('input')?.max).toBe('20');
+  const marker = host.querySelector('button[aria-label="Recording position: Configured event"]') as HTMLButtonElement;
+  await act(async () => marker.click()); expect(video.currentTime).toBe(0);
+  Object.defineProperty(video, 'seekable', { configurable: true, value: { length: 1, start: () => 5, end: () => 20 } });
+  await act(async () => marker.click()); expect(video.currentTime).toBe(10);
+  await act(async () => video.dispatchEvent(new Event('timeupdate'))); expect(host.querySelector('output')?.textContent).toBe('10 / 20 s');
+});

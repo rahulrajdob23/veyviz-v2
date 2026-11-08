@@ -40,6 +40,8 @@ test('opens an exact recording outside the list page and preserves camera/time s
   );
   const dialog = page.getByRole('dialog', { name: /Recording segment/i });
   await expect(dialog).toBeVisible();
+  await expect(dialog.locator('video')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Play recording', exact: true }).click();
   await expect(dialog.locator('video')).toHaveAttribute(
     'src',
     '/web-api/media/recordings/recording-linked/clip',
