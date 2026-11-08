@@ -66,7 +66,13 @@ export class EnrolledHistoricalSourceAdapter implements HistoricalSourceAuthorit
     const sources = [];
     for (const row of rows) {
       const capability = HistoricalSourceCapabilitySchema.parse(row.capability);
-      await this.verifySource(row.sourceProof, 'capability', capability, capability.binding, now);
+      try { await this.verifySource(row.sourceProof, 'capability', capability, capability.binding, now); }
+      catch (error) {
+        // A revoked/rotated source may remain until its short observation TTL. It
+        // cannot hide a different, currently enrolled source for the same camera.
+        if (error instanceof ForbiddenException) continue;
+        throw error; // Authority outages remain explicit rather than serving stale trust.
+      }
       if (capability.binding.tenantId !== principal.tenantId || capability.binding.cameraResourceId !== request.cameraResourceId || capability.observedAt > now || capability.expiresAt <= now) continue;
       const from = Math.max(request.from, capability.from), to = Math.min(request.to, capability.to);
       if (to <= from) continue;

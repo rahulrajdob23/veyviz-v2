@@ -89,3 +89,7 @@ it('does not disclose source inventory to an actor denied current recording read
   await expect(service.discover(principal, { cameraResourceId: 'canonical', from: 0, to: 50000 }, 101000)).rejects.toBeInstanceOf(ForbiddenException);
   expect(sources.find).not.toHaveBeenCalled();
 });
+it('omits revoked signed observations instead of exposing stale metadata or hiding a replacement source', async () => {
+  const { service, device } = fixture(); device.cameras = [];
+  await expect(service.discover(principal, { cameraResourceId: 'canonical', from: 0, to: 50000 }, 101000)).resolves.toEqual({ sources: [] });
+});
