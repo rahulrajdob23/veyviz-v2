@@ -453,8 +453,7 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
     start:{lower:Math.min(...parts.map(p=>p.start.lower)),upper:Math.min(...parts.map(p=>p.start.upper))},
     completion:{lower:Math.max(...parts.map(p=>p.completion.lower)),upper:Math.max(...parts.map(p=>p.completion.upper))}});
   const compatible=(parts:Option[])=>{
-    const facts=parts.flatMap(p=>p.facts),ids=new Set<string>();
-    for(const f of facts){const id=occurrenceKey(f);if(ids.has(id))return false;ids.add(id);}
+    const facts=parts.flatMap(p=>p.facts);
     for(let i=0;i<facts.length;i++)for(let j=i+1;j<facts.length;j++)if(facts[i].domainClass!==facts[j].domainClass&&
       !policy.crossClassReasons.some(rule=>rule.classes.includes(facts[i].domainClass)&&rule.classes.includes(facts[j].domainClass)))return false;
     for(const key of ['entityKey','caseCorrelationKey'] as const){const values=facts.map(f=>f[key]);
@@ -510,7 +509,7 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
     if(node.kind==='recurrences'){
       const facts=factOptions(node.selectorId,path),groups:Option[][]=[];
       const choose=(start:number,chosen:Option[])=>{if(!spend())return;if(chosen.length===node.minimum){groups.push(chosen);return;}for(let i=start;i<facts.length&&!exhausted;i++)choose(i+1,[...chosen,facts[i]]);};choose(0,[]);
-      return groups.filter(compatible).map(parts=>combine(parts,path)).filter(o=>node.timing.kind==='unrestricted'||o.completion.upper-Math.min(...o.facts.map(f=>f.onset.lower))<=node.timing.durationMs);
+      return groups.filter(parts=>compatible(parts)&&new Set(parts.flatMap(part=>part.facts.map(occurrenceKey))).size===parts.flatMap(part=>part.facts).length).map(parts=>combine(parts,path)).filter(o=>node.timing.kind==='unrestricted'||o.completion.upper-Math.min(...o.facts.map(f=>f.onset.lower))<=node.timing.durationMs);
     }
     if(node.kind==='any')return node.children.flatMap((child,i)=>options(child,`${path}.${i}`));
     const choices=node.children.map((child,i)=>options(child,`${path}.${i}`));
@@ -518,6 +517,7 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
       if(!spend())return;if(index===choices.length){if(!compatible(parts))return;
         if(node.kind==='sequence'){
           for(let i=1;i<parts.length;i++){const a=parts[i-1],b=parts[i];const equal=a.completion.lower===a.completion.upper&&a.completion.upper===b.start.lower&&b.start.lower===b.start.upper;
+            if(a.facts.some(x=>b.facts.some(y=>occurrenceKey(x)===occurrenceKey(y)))){unknown='sequence_order_unproven';return;}
             const proved=equal&&a.facts.length===1&&b.facts.length===1&&a.facts[0].kind==='point'&&b.facts[0].kind==='point'&&
               !!a.facts[0].producerId&&a.facts[0].producerId===b.facts[0].producerId&&a.facts[0].sourceId===b.facts[0].sourceId&&a.facts[0].registryId===b.facts[0].registryId&&context.orderProofs.some(p=>p.proofRef&&p.producerId===a.facts[0].producerId&&p.beforeOccurrenceId===a.facts[0].occurrenceId&&p.afterOccurrenceId===b.facts[0].occurrenceId);
             if(a.completion.upper>=b.start.lower&&!proved){unknown='sequence_order_unproven';return;}}
@@ -530,17 +530,21 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
     };visit(0,[]);return result;
   };
   function combinations(choices:Option[][],path:string){const result:Option[]=[];const visit=(i:number,parts:Option[])=>{if(!spend())return;if(i===choices.length){if(compatible(parts))result.push(combine(parts,path));return;}for(const o of choices[i])visit(i+1,[...parts,o]);};visit(0,[]);return result;}
+  const dedupeIds=(ids:string[])=>[...new Set(ids)];
+  const blockedStages=new Set(contested);
   for(const stage of policy.stages){
     currentStageId=stage.id;
     unknown='source_unknown';absenceAttempts=0;absencePrevented=0;
+    if(stage.requires.some(id=>blockedStages.has(id))){blockedStages.add(stage.id);reasons.push({stageId:stage.id,state:'unknown',code:'contested_prerequisite',factIds:[]});continue;}
     if(progress.committedStages[stage.id]){
       const committed=progress.committedStages[stage.id],existing=state.stages[stage.id];
-      if(!existing||existing.at!==committed.completion.upper||policyHash(existing.factIds)!==policyHash(committed.factIds))return unavailable('pinned_progress_unavailable');
-      if(contested.has(stage.id)){reasons.push({stageId:stage.id,state:'unknown',code:'late_evidence_contested',factIds:committed.factIds});continue;}
-      reasons.push({stageId:stage.id,state:'qualified',code:'nested_condition',factIds:committed.factIds});
+      const committedFactIds=dedupeIds(committed.factIds);
+      if(!existing||existing.at!==committed.completion.upper||policyHash(existing.factIds)!==policyHash(committedFactIds))return unavailable('pinned_progress_unavailable');
+      if(contested.has(stage.id)){reasons.push({stageId:stage.id,state:'unknown',code:'late_evidence_contested',factIds:committedFactIds});continue;}
+      reasons.push({stageId:stage.id,state:'qualified',code:'nested_condition',factIds:committedFactIds});
       if(stage.reminderMs&&!(state.acknowledged&&policy.acknowledgement==='stop_reminders')){
         const reminder=add(existing.lastReminderAt,stage.reminderMs);if(reminder===null)return unavailable('time_unrepresentable');
-        if(now>=reminder){existing.lastReminderAt=now;decisions.push({stageId:stage.id,factIds:committed.factIds,reason:'nested_condition',kind:'reminder'});}
+        if(now>=reminder){existing.lastReminderAt=now;decisions.push({stageId:stage.id,factIds:committedFactIds,reason:'nested_condition',kind:'reminder'});}
         const next=add(existing.lastReminderAt,stage.reminderMs);if(next===null)return unavailable('time_unrepresentable');due.push(next);
       }
       continue;
@@ -554,11 +558,11 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
     if(exhausted)return unavailable('bounded_evidence_search_exhausted');
     if(!choices.length){const prevented=stage.condition.root.kind==='absence'&&absenceAttempts>0&&absencePrevented===absenceAttempts;
       reasons.push({stageId:stage.id,state:prevented?'not_matched':'unknown',code:prevented?'absence_prevented':unknown,factIds:[]});continue;}
-    const chosen=choices[0],factIds=chosen.facts.map(f=>f.id),factHashes=chosen.facts.map(f=>f.payloadHash);
+    const chosen=choices[0],witnessFactIds=chosen.facts.map(f=>f.id),factIds=dedupeIds(witnessFactIds),factHashes=chosen.facts.map(f=>f.payloadHash);
     if(factHashes.some(hash=>!context.retainedFactHashes.has(hash))){reasons.push({stageId:stage.id,state:'unknown',code:'evidence_unavailable',factIds:[]});continue;}
     due.splice(dueStart);
     progress.absenceDeadlines=progress.absenceDeadlines.filter(d=>d.stageId!==stage.id||d.finalized||chosen.absences.includes(policyHash([d.path,d.triggerId,d.triggerHash])));
-    progress.committedStages[stage.id]={path:chosen.path,nodePaths:chosen.nodePaths,factIds,factHashes,start:chosen.start,completion:chosen.completion};
+    progress.committedStages[stage.id]={path:chosen.path,nodePaths:chosen.nodePaths,factIds:witnessFactIds,factHashes,start:chosen.start,completion:chosen.completion};
     for(const deadline of progress.absenceDeadlines)if(chosen.absences.includes(policyHash([deadline.path,deadline.triggerId,deadline.triggerHash])))deadline.finalized=true;
     state.stages[stage.id]={at:chosen.completion.upper,factIds,lastReminderAt:now};reasons.push({stageId:stage.id,state:'qualified',code:'nested_condition',factIds});decisions.push({stageId:stage.id,factIds,reason:'nested_condition',kind:'stage'});
     if(stage.reminderMs&&!(state.acknowledged&&policy.acknowledgement==='stop_reminders')){const reminder=add(now,stage.reminderMs);if(reminder===null)return unavailable('time_unrepresentable');due.push(reminder);}

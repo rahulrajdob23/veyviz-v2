@@ -63,7 +63,24 @@ describe('V2 owner-evidence evaluation',()=>{
   it('does not turn repeated delivery into distinct recurrences',()=>{
     const p=makePolicy({kind:'recurrences',selectorId:'a',minimum:2,timing:unrestricted}),a=fact(p,'a1','a',t),same={...a},later=fact(p,'a2','a',t+1000);
     expect(evaluateResponsePolicy(p,state(p),t+1001,context(p,[a,same])).decisions).toHaveLength(0);
+    expect(evaluateResponsePolicy(p,state(p),t+1001,context(p,[a,{...a,id:'another-delivery'}])).decisions).toHaveLength(0);
     expect(evaluateResponsePolicy(p,state(p),t+1001,context(p,[a,later])).decisions).toHaveLength(1);
+  });
+  it('allows one A witness to satisfy occurrence and its duration while deduplicating the action',()=>{
+    const p=makePolicy({kind:'all',timing:unrestricted,children:[occurrence('a'),{kind:'duration',selectorId:'a',timing:{kind:'active_for',durationMs:1000}}]});
+    const a=fact(p,'a1','a',t,{kind:'state',stateCoverage:{through:t+2000,throughInclusive:true,proofRef:'coverage'}}),ctx=context(p,[a]);
+    const result=evaluateResponsePolicy(p,state(p),t+2000,ctx);expect(result.decisions[0].factIds).toEqual(['a1']);
+    expect(result.state.v2?.committedStages.medium.factIds).toEqual(['a1','a1']);expect(new Set(result.state.v2?.committedStages.medium.nodePaths).size).toBe(2);
+    expect(evaluateResponsePolicy(p,result.state,t+2001,ctx).decisions).toHaveLength(0);
+  });
+  it('allows one A witness to trigger both an occurrence and absence in ALL',()=>{
+    const p=makePolicy({kind:'all',timing:unrestricted,children:[occurrence('a'),{kind:'absence',triggerSelectorId:'a',missingSelectorId:'b',timing:{kind:'within',durationMs:2000}}]});
+    const a=fact(p,'a1','a',t),ctx=context(p,[a]),proof={selectorId:'b',sourceId:p.selectors[1].sourceId,registryId:'camera-a',scopeHash:ctx.locationHash,sourceContract:'contract',sourceRevision:'a'.repeat(64),epoch:'epoch',checkpointId:'checkpoint',proofRef:'proof',gapFree:true as const,clockErrorMs:0,lower:t,upper:t+2000,lowerInclusive:true,upperInclusive:true,watermark:t+2000};
+    const result=evaluateResponsePolicy(p,state(p),t+3000,{...ctx,completeness:[proof]});expect(result.decisions[0].factIds).toEqual(['a1']);expect(result.state.v2?.committedStages.medium.factIds).toEqual(['a1','a1']);expect(new Set(result.state.v2?.committedStages.medium.nodePaths).size).toBe(2);
+  });
+  it('never accepts an order proof placing an occurrence strictly before itself',()=>{
+    const p=makePolicy({kind:'sequence',timing:unrestricted,children:[occurrence('a'),occurrence('a')]}),a=fact(p,'a1','a',t,{producerId:'producer'}),ctx=context(p,[a]);
+    const result=evaluateResponsePolicy(p,state(p),t+1,{...ctx,orderProofs:[{producerId:'producer',beforeOccurrenceId:'a1',afterOccurrenceId:'a1',proofRef:'proof'}]});expect(result.decisions).toHaveLength(0);
   });
   it('keeps withdrawal/cancellation from generating an action',()=>{
     const p=makePolicy(occurrence('a')),a=fact(p,'a1','a',t),closed={...state(p),status:'withdrawn' as const};
@@ -104,5 +121,13 @@ describe('V2 owner-evidence evaluation',()=>{
     const committed=evaluateResponsePolicy(p,stale.state,t+3002,{...ctx,completeness:[proof]});expect(committed.decisions).toHaveLength(1);
     const b=fact(p,'late-b','b',t+1000),late=evaluateResponsePolicy(p,committed.state,t+4000,context(p,[a,b]));expect(late.decisions).toHaveLength(0);expect(late.reasons).toContainEqual(expect.objectContaining({code:'late_evidence_contested'}));
     expect(evaluateResponsePolicy(p,late.state,t+4001,context(p,[a,b])).reasons).toContainEqual(expect.objectContaining({code:'late_evidence_contested'}));
+  });
+  it('blocks a new dependent stage when late evidence contests its committed prerequisite',()=>{
+    const p=makePolicy({kind:'absence',triggerSelectorId:'a',missingSelectorId:'b',timing:{kind:'within',durationMs:2000}});
+    p.stages.push({id:'escalation',severity:'high',requires:['medium'],condition:{kind:'expression',version:2,root:occurrence('a')},routeRefs:[]});
+    const a=fact(p,'a1','a',t),ctx=context(p,[a]),proof={selectorId:'b',sourceId:p.selectors[1].sourceId,registryId:'camera-a',scopeHash:ctx.locationHash,sourceContract:'contract',sourceRevision:'a'.repeat(64),epoch:'epoch',checkpointId:'checkpoint',proofRef:'proof',gapFree:true as const,clockErrorMs:0,lower:t,upper:t+2000,lowerInclusive:true,upperInclusive:true,watermark:t+2000};
+    const first=evaluateResponsePolicy(p,state(p),t+3000,{...ctx,completeness:[proof]});expect(first.decisions.map(x=>x.stageId)).toEqual(['medium']);
+    const b=fact(p,'late-b','b',t+1000),later=fact(p,'a2','a',t+4000),next=evaluateResponsePolicy(p,first.state,t+4001,context(p,[a,b,later]));
+    expect(next.decisions).toHaveLength(0);expect(next.reasons).toContainEqual(expect.objectContaining({stageId:'escalation',state:'unknown',code:'contested_prerequisite'}));expect(next.state.stages.medium).toEqual(first.state.stages.medium);
   });
 });
