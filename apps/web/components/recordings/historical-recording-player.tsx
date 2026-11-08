@@ -21,6 +21,7 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, canReadEve
   const [started, setStarted] = useState(false);
   const [displayed, setDisplayed] = useState(false);
   const [view, setView] = useState<HistoricalSessionView | null>(null);
+  const [frameUtc, setFrameUtc] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [ended, setEnded] = useState(false);
   const [fullscreenFailed, setFullscreenFailed] = useState(false);
@@ -61,14 +62,15 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, canReadEve
   }, [request, scope]);
   useEffect(() => {
     if (!started || !request || !scope || !video.current) return;
-    const controller = new AbortController(); setDisplayed(false); setView(null); setFailed(false); setEnded(false); seekEdited.current = false;
+    const controller = new AbortController(); setDisplayed(false); setView(null); setFrameUtc(null); setSeekTo(request.from); setFailed(false); setEnded(false); seekEdited.current = false;
     const playbackRequest = { ...request, idempotencyKey: crypto.randomUUID() };
     void openHistoricalPeer({ scope, request: playbackRequest, signal: controller.signal, video: video.current,
-      onView: value => { if (!controller.signal.aborted) { setView(value); if (!seekEdited.current && value.sourceUtcMs !== undefined) setSeekTo(value.sourceUtcMs); } },
+      onView: value => { if (!controller.signal.aborted) setView(value); },
+      onFrameUtc: value => { if (!controller.signal.aborted) { setFrameUtc(value); if (value !== null && !seekEdited.current) setSeekTo(value); } },
       onReady: () => { if (!controller.signal.aborted) setDisplayed(true); },
       onFailure: () => { if (!controller.signal.aborted) { setStarted(false); setFailed(true); } },
       onEnded: () => { if (!controller.signal.aborted) { setStarted(false); setEnded(true); } },
-      onBuffering: () => { if (!controller.signal.aborted) setDisplayed(false); },
+      onBuffering: () => { if (!controller.signal.aborted) { setDisplayed(false); setFrameUtc(null); } },
     }).then(value => { if (controller.signal.aborted) value.close(); else runtime.current = value; })
       .catch(() => { if (!controller.signal.aborted) { setStarted(false); setFailed(true); } });
     const leave = () => { controller.abort(); setStarted(false); };
@@ -104,7 +106,8 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, canReadEve
     {ready ? <div className="space-y-3">
       <p role="status">{view.state === 'paused' ? (ar ? 'المصدر متوقف مؤقتاً' : 'Source paused') : (ar ? 'تشغيل تاريخي مؤكد' : 'Historical frames displayed')}</p>
       {view.sourceUtcMs !== undefined ? <p className="text-xs">{ar ? 'رصد وقت قارئ المصدر' : 'Source reader time observation'}: <time dateTime={new Date(view.sourceUtcMs).toISOString()}>{new Date(view.sourceUtcMs).toISOString()} UTC</time></p> : null}
-      <p className="text-muted-foreground text-xs">{ar ? 'لم تتم مطابقة وقت الإطار المعروض والتحقق منه.' : 'Displayed frame/time alignment has not been verified.'}</p>
+      {frameUtc !== null ? <p className="text-xs">{ar ? 'وقت الإطار المعروض' : 'Presented frame UTC'}: <time dateTime={new Date(frameUtc).toISOString()}>{new Date(frameUtc).toISOString()} UTC</time></p>
+        : <p className="text-muted-foreground text-xs">{ar ? 'لم تتم مطابقة وقت الإطار المعروض والتحقق منه.' : 'Displayed frame/time alignment has not been verified.'}</p>}
       {view.mediaPositionMs !== undefined ? <p className="text-xs">{ar ? 'موضع الوسائط المؤكد' : 'Acknowledged media position'}: {view.mediaPositionMs / 1000} s</p> : null}
       {view.pause ? <Button variant="outline" onClick={() => { void runtime.current?.control(view.state === 'paused' ? 'resume' : 'pause'); }}>{view.state === 'paused' ? (ar ? 'استئناف المصدر' : 'Resume source') : (ar ? 'إيقاف المصدر مؤقتاً' : 'Pause source')}</Button> : null}
       {view.seek && view.state !== 'paused' ? <div className="space-y-2"><label className="block text-sm">{ar ? 'وقت المصدر المحدد' : 'Selected source time'}<input type="range" className="min-h-11 w-full" min={view.from} max={view.to - 1} step={1000} aria-valuetext={new Date(Math.max(view.from, Math.min(seekTo, view.to - 1))).toISOString()} value={Math.max(view.from, Math.min(seekTo, view.to - 1))} onChange={event => { seekEdited.current = true; setSeekTo(Number(event.target.value)); }} /></label><output className="block text-xs" dir="ltr">{new Date(Math.max(view.from, Math.min(seekTo, view.to - 1))).toISOString()} UTC</output><Button variant="outline" onClick={() => { void runtime.current?.control('seek', Math.max(view.from, Math.min(seekTo, view.to - 1))); }}>{ar ? 'الانتقال إلى الوقت المحدد' : 'Seek to selected time'}</Button></div> : null}

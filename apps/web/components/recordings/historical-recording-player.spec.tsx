@@ -94,3 +94,25 @@ it('joins authorized NVR-window events lazily and sends occurrence UTC to the ac
   await act(async () => root.render(<HistoricalRecordingPlayer cameraResourceId="camera-a" from={0} to={60000} canPlayback canReadEvents={false} locale="en" />));
   expect(host.textContent).not.toContain('Actual owner event'); expect(close).not.toHaveBeenCalled(); expect(openHistoricalPeer).toHaveBeenCalledTimes(1);
 });
+
+it('separates presented frame UTC from reader observations and clears it before source controls or context changes', async () => {
+  let callbacks!: Parameters<typeof openHistoricalPeer>[0];
+  const close = jest.fn();
+  const control = jest.fn(async () => { callbacks.onFrameUtc?.(null); });
+  const observation: HistoricalSessionView = { sessionId: uuid, revision: 2, state: 'ready', cleanupPending: false, leaseExpiresAt: Date.now() + 30000,
+    cameraResourceId: 'camera-a', sourceId: source.sourceId, sourceVersion: source.sourceVersion, from: 0, to: 60000, seek: true, pause: true, rates: [1], sourceUtcMs: 5000, mediaPositionMs: 5000 };
+  jest.mocked(openHistoricalPeer).mockImplementation(async input => { callbacks = input; input.onView(observation); input.onReady(); return { close, control }; });
+  await act(async () => root.render(<HistoricalRecordingPlayer cameraResourceId="camera-a" from={0} to={60000} canPlayback locale="en" />));
+  await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Play recorder history')!.click());
+  expect(host.textContent).not.toContain('Presented frame UTC'); expect(host.textContent).toContain('alignment has not been verified');
+  await act(async () => callbacks.onFrameUtc?.(10_000));
+  expect(host.textContent).toContain('Presented frame UTC'); expect(host.textContent).toContain('1970-01-01T00:00:10.000Z');
+  await act(async () => callbacks.onView({ ...observation, sourceUtcMs: 20_000 }));
+  expect(host.querySelector<HTMLInputElement>('input[type="range"]')!.value).toBe('10000');
+  await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Seek to selected time')!.click());
+  expect(control).toHaveBeenCalledWith('seek', 10_000); expect(host.textContent).not.toContain('Presented frame UTC');
+  expect(host.textContent).toContain('Source reader time observation'); expect(host.textContent).toContain('1970-01-01T00:00:20.000Z');
+  mockScope = 'scope-b'; await act(async () => root.render(<HistoricalRecordingPlayer cameraResourceId="camera-a" from={0} to={60000} canPlayback locale="en" />));
+  await act(async () => callbacks.onFrameUtc?.(30_000));
+  expect(close).toHaveBeenCalled(); expect(host.textContent).not.toContain('Presented frame UTC'); expect(host.querySelector('video')).toBeNull();
+});

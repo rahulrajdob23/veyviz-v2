@@ -2,9 +2,11 @@ import { z } from 'zod';
 import {
   HistoricalSessionViewSchema, HistoricalControlGrantSchema, HistoricalSourceDiscoveryReplySchema,
   type HistoricalOpenRequest, type HistoricalSessionView, type HistoricalControlGrant,
+  HistoricalFrameClockSchema, historicalFrameClockEngineRecognized,
 } from '@veyviz/contracts/dist/recording-historical-session';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { presentConnectorFrame } from '@/lib/live/connector-peer';
+import { observeHistoricalFrameClock } from './historical-frame-clock';
 
 export type HistoricalSource = z.infer<typeof HistoricalSourceDiscoveryReplySchema>['sources'][number];
 type AccessView = HistoricalSessionView & { command: HistoricalControlGrant; access: { ticket: string; expiresAt: number } };
@@ -38,6 +40,7 @@ export function browserHistoricalCodecs(): HistoricalOpenRequest['acceptedCodecs
 export async function openHistoricalPeer(input: {
   scope: string; request: HistoricalOpenRequest; signal: AbortSignal; video: HTMLVideoElement;
   onView: (view: HistoricalSessionView) => void; onReady: () => void; onFailure: () => void; onEnded?: () => void; onBuffering?: () => void;
+  onFrameUtc?: (at: number | null) => void;
 }) {
   let current: AccessView | null = null;
   let peer: RTCPeerConnection | null = null;
@@ -46,6 +49,12 @@ export async function openHistoricalPeer(input: {
   let rotating = false;
   let needsRotation = false;
   let route: 'direct' | 'turn' = 'direct';
+  let frameGeneration = 0;
+  let stopFrames: (() => void) | undefined;
+  let lastPlayEpoch: string | undefined;
+  let requiresNewEpoch = false;
+  type FrameBinding = { stream: MediaStream; receiver: RTCRtpReceiver; track: MediaStreamTrack; valid: boolean };
+  let activeFrameBinding: FrameBinding | undefined;
   let hardTimer: ReturnType<typeof setTimeout> | undefined;
   let renewTimer: ReturnType<typeof setTimeout> | undefined;
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
@@ -53,6 +62,24 @@ export async function openHistoricalPeer(input: {
   let relayTimer: ReturnType<typeof setTimeout> | undefined;
   const owned = new AbortController();
   const signal = owned.signal;
+  const clearFrameClock = () => { frameGeneration += 1; stopFrames?.(); stopFrames = undefined; input.onFrameUtc?.(null); };
+  const commandKey = (view: AccessView) => `${view.command.commandId}:${view.command.revision}`;
+  const installFrameClock = (raw: unknown, view: AccessView, boundPeer: RTCPeerConnection, binding: FrameBinding | undefined) => {
+    clearFrameClock();
+    const map = HistoricalFrameClockSchema.safeParse(raw);
+    if (!map.success || !historicalFrameClockEngineRecognized(map.data) || !binding?.valid || map.data.route !== route || map.data.captureUtcAnchorMs < input.request.from || map.data.captureToUtcMs > input.request.to ||
+        requiresNewEpoch && map.data.epochId === lastPlayEpoch || current && commandKey(current) !== commandKey(view)) return;
+    lastPlayEpoch = map.data.epochId; requiresNewEpoch = false;
+    const generation = frameGeneration, boundRoute = route;
+    stopFrames = observeHistoricalFrameClock({ video: input.video, peer: boundPeer, ...binding, frameClock: map.data,
+      window: { from: input.request.from, to: input.request.to }, signal,
+      isCurrent: () => !closed && generation === frameGeneration && peer === boundPeer && binding.valid && route === boundRoute && Boolean(current &&
+        commandKey(current) === commandKey(view) && !['closed', 'closing'].includes(current.state) &&
+        Date.now() < Math.min(current.leaseExpiresAt, current.command.leaseExpiresAt, current.command.expiresAt, current.access.expiresAt)),
+      onUtc: at => input.onFrameUtc?.(at),
+      onIdentityLost: () => { binding.valid = false; },
+    });
+  };
   const release = (view: AccessView) => {
     const cleanup = new AbortController(); const timeout = setTimeout(() => cleanup.abort(), 3000);
     void historicalJson(input.scope, `/sessions/${encodeURIComponent(view.sessionId)}/close`, cleanup.signal, {})
@@ -79,6 +106,7 @@ export async function openHistoricalPeer(input: {
   const close = () => {
     if (closed) return;
     closed = true;
+    clearFrameClock();
     clearTimeout(hardTimer); clearTimeout(renewTimer); clearTimeout(pollTimer); clearTimeout(startupTimer); clearTimeout(relayTimer);
     owned.abort(); peer?.close();
     const stream = input.video.srcObject;
@@ -91,21 +119,32 @@ export async function openHistoricalPeer(input: {
   const adopt = (view: AccessView) => {
     if (closed || signal.aborted) throw new Error('Cancelled');
     if (current && (view.sessionId !== current.sessionId || view.revision < current.revision)) throw new Error('Historical revision changed');
+    if (current && commandKey(current) !== commandKey(view)) clearFrameClock();
     current = view;
     const { command: _command, access: _access, ...publicView } = view; input.onView(publicView);
     clearTimeout(hardTimer);
     hardTimer = setTimeout(fail, Math.max(0, Math.min(view.leaseExpiresAt, view.command.leaseExpiresAt, view.access.expiresAt) - Date.now()));
   };
   const negotiate = async (view: AccessView, deadline: number) => {
-    rotating = true; input.onBuffering?.();
+    clearFrameClock(); rotating = true; input.onBuffering?.();
     const raw = await bridge('ice', view);
     const iceServers = z.array(z.object({ urls: z.union([z.string(), z.array(z.string())]), username: z.string().optional(), credential: z.string().optional() }).strict()).max(8).parse(raw.iceServers);
     if (typeof raw.expiresAt !== 'number' || raw.expiresAt <= Date.now() || raw.expiresAt > Math.min(view.command.expiresAt, view.leaseExpiresAt)
       || iceServers.some(server => [server.urls].flat().some(url => !/^(stun|turn|turns):/i.test(url))) || (route === 'turn' && !iceServers.some(server => [server.urls].flat().some(url => /^turns?:/i.test(url))))) throw new Error('Historical ICE unavailable');
     const candidate = new RTCPeerConnection({ iceServers, iceTransportPolicy: route === 'turn' ? 'relay' : 'all' });
     const abort = () => candidate.close(); signal.addEventListener('abort', abort, { once: true });
-    let stream: MediaStream | null = null; let accepted = false;
-    candidate.ontrack = event => { stream = event.streams[0] ?? null; };
+    let stream: MediaStream | null = null; let accepted = false; let frameBinding: FrameBinding | undefined;
+    candidate.ontrack = event => {
+      const incoming = event.streams[0] ?? null;
+      if (frameBinding) {
+        if (event.track !== frameBinding.track || event.receiver !== frameBinding.receiver || incoming !== frameBinding.stream) { frameBinding.valid = false; clearFrameClock(); }
+        return;
+      }
+      stream = incoming;
+      if (incoming && event.track?.kind === 'video' && event.receiver?.track === event.track) frameBinding = { stream: incoming, track: event.track, receiver: event.receiver, valid: true };
+      else if (accepted) clearFrameClock();
+    };
+    candidate.onnegotiationneeded = () => { if (accepted && peer === candidate) { if (frameBinding) frameBinding.valid = false; clearFrameClock(); } };
     candidate.onconnectionstatechange = () => { if (!rotating && peer === candidate && candidate.connectionState === 'failed') fail(); };
     try {
       candidate.addTransceiver('video', { direction: 'recvonly' });
@@ -123,11 +162,13 @@ export async function openHistoricalPeer(input: {
       await presentConnectorFrame(input.video, stream, signal, deadline);
       if (closed) throw new Error('Cancelled');
       peer = candidate; accepted = true; oldPeer?.close();
+      activeFrameBinding = frameBinding;
+      installFrameClock(rawAnswer.frameClock, view, candidate, frameBinding);
       if (oldStream instanceof MediaStream && oldStream !== stream) oldStream.getTracks().forEach(track => track.stop());
       clearTimeout(relayTimer);
       if (route === 'turn') relayTimer = setTimeout(() => {
         if (current?.state !== 'paused') { fail(); return; }
-        peer?.close(); peer = null; needsRotation = true; input.onBuffering?.();
+        clearFrameClock(); peer?.close(); peer = null; activeFrameBinding = undefined; needsRotation = true; input.onBuffering?.();
         const oldStream = input.video.srcObject; if (oldStream instanceof MediaStream) oldStream.getTracks().forEach(track => track.stop());
         input.video.pause(); input.video.srcObject = null;
       }, Math.max(0, raw.expiresAt - Date.now()));
@@ -136,6 +177,9 @@ export async function openHistoricalPeer(input: {
   };
   const control = async (action: 'renew' | 'pause' | 'resume' | 'seek' | 'rate', value?: number) => {
     if (!current || closed || busy) return;
+    // A source ACK or a requested time can never relabel a buffered frame from the previous PLAY.
+    clearFrameClock();
+    if (action === 'seek' || action === 'resume') requiresNewEpoch = true;
     busy = true;
     try {
       const next = parseHistoricalAccess(await historicalJson(input.scope, '/control', signal, {
@@ -152,7 +196,7 @@ export async function openHistoricalPeer(input: {
           const timeout = setTimeout(fail, 15000);
           try { await negotiate(next, performance.now() + 15000); } finally { clearTimeout(timeout); }
         }
-      }
+      } else if (peer) installFrameClock(result.frameClock, next, peer, activeFrameBinding);
     } catch { fail(); }
     finally { busy = false; }
   };
