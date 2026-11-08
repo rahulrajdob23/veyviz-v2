@@ -26,7 +26,7 @@ export function readMobileHistoricalAccess(payload: unknown, expected: Historica
   const access = rawAccess as { ticket?: unknown; expiresAt?: unknown } | undefined;
   const expiresAt = typeof access?.expiresAt === 'string' ? Date.parse(access.expiresAt) : NaN;
   if (typeof access?.ticket !== 'string' || !access.ticket || access.ticket.length > 16384 || expiresAt !== command.expiresAt || expiresAt <= Date.now()
-    || command.sessionId !== view.sessionId || command.revision !== view.revision || view.leaseExpiresAt > command.leaseExpiresAt
+    || command.sessionId !== view.sessionId || command.revision > view.revision || view.leaseExpiresAt > command.leaseExpiresAt
     || view.cameraResourceId !== expected.cameraResourceId || view.sourceId !== expected.sourceId || view.sourceVersion !== expected.sourceVersion || view.from !== expected.from || view.to !== expected.to
     || command.binding.cameraResourceId !== expected.cameraResourceId || command.binding.sourceId !== expected.sourceId || command.binding.sourceVersion !== expected.sourceVersion || command.from !== expected.from || command.to !== expected.to
     || (view.sourceUtcMs !== undefined && (view.sourceUtcMs < expected.from || view.sourceUtcMs > expected.to))) throw new Error('History source changed');
@@ -137,7 +137,7 @@ export async function openMobileHistoricalRecording(input: {
       const next = readMobileHistoricalAccess(result.data, request);
       if (next.command.action !== action) throw new Error('History action changed');
       adopt(next); const accepted = await bridge('session', next);
-      if (accepted.accepted !== true || accepted.sessionId !== next.sessionId || accepted.commandId !== next.command.commandId || accepted.revision !== next.revision || accepted.route !== route) throw new Error('History control not accepted');
+      if (accepted.accepted !== true || accepted.sessionId !== next.sessionId || accepted.commandId !== next.command.commandId || accepted.revision !== next.command.revision || accepted.route !== route) throw new Error('History control not accepted');
       if (action === 'renew') {
         if (next.state === 'paused') needsRotation = true;
         else { const timeout = setTimeout(fail, 15000); try { await negotiate(next, Date.now() + 15000); } finally { clearTimeout(timeout); } }

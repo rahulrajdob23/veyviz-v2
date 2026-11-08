@@ -3,6 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HistoricalRecordingPlayer } from './historical-recording-player';
 import { historicalJson, openHistoricalPeer } from './historical-client';
+import type { HistoricalSessionView } from '@veyviz/contracts/dist/recording-historical-session';
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
 jest.mock('./historical-client', () => ({ historicalJson: jest.fn(), openHistoricalPeer: jest.fn(), browserHistoricalCodecs: () => ['h264'] }));
@@ -20,8 +21,9 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); jest.resetAllMocks(); mockScope = 'scope-a'; });
 it('discovers/capability-checks actual metadata without a peer and requires Play plus source/frame proof', async () => {
   const close = jest.fn();
+  const observation: HistoricalSessionView = { sessionId: uuid, revision: 1, state: 'ready', cleanupPending: false, leaseExpiresAt: Date.now() + 30000, cameraResourceId: 'camera-a', sourceId: source.sourceId, sourceVersion: source.sourceVersion, from: 0, to: 60000, seek: true, pause: true, rates: [1, 2], sourceUtcMs: 5000, mediaPositionMs: 1234 };
   jest.mocked(openHistoricalPeer).mockImplementation(async input => {
-    input.onView({ sessionId: uuid, revision: 1, state: 'ready', cleanupPending: false, leaseExpiresAt: Date.now() + 30000, cameraResourceId: 'camera-a', sourceId: source.sourceId, sourceVersion: source.sourceVersion, from: 0, to: 60000, seek: true, pause: true, rates: [1, 2], sourceUtcMs: 5000, mediaPositionMs: 1234 });
+    input.onView(observation);
     input.onReady(); return { close, control: jest.fn() };
   });
   await act(async () => root.render(<HistoricalRecordingPlayer cameraResourceId="camera-a" from={0} to={60000} canPlayback locale="en" />));
@@ -31,6 +33,11 @@ it('discovers/capability-checks actual metadata without a peer and requires Play
   expect(jest.mocked(openHistoricalPeer).mock.calls[0][0].request).toMatchObject({ cameraResourceId: 'camera-a', sourceId: 'actual-source', sourceVersion: 'version-1', from: 0, to: 60000 });
   expect(host.textContent).toContain('Historical frames displayed'); expect(host.textContent).toContain('1.234 s');
   expect(host.querySelector('time')!.dateTime).toBe('1970-01-01T00:00:05.000Z');
+  expect(host.textContent).toContain('Source reader time observation'); expect(host.textContent).toContain('Displayed frame/time alignment has not been verified');
+  await act(async () => jest.mocked(openHistoricalPeer).mock.calls[0][0].onView({ ...observation, state: 'paused' }));
+  expect(host.querySelector('input[type="range"]')).toBeNull();
+  expect(Array.from(host.querySelectorAll('button')).some(button => button.textContent === '2×')).toBe(false);
+  expect(host.textContent).toContain('Resume source');
   await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Stop recorder history')!.click());
   await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Play recorder history')!.click());
   expect(jest.mocked(openHistoricalPeer).mock.calls[1][0].request.idempotencyKey).not.toBe(jest.mocked(openHistoricalPeer).mock.calls[0][0].request.idempotencyKey);

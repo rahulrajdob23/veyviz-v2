@@ -94,14 +94,15 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, subscribeB
     {ended ? <Text style={{ color: theme.color.text }}>{t('historyEnded')}</Text> : null}
     {ready ? <>
       <Text style={{ color: theme.color.text }}>{t(view.state === 'paused' ? 'historyPaused' : 'historyDecoded')}</Text>
-      {view.sourceUtcMs !== undefined ? <Text style={{ color: theme.color.text }}>{new Date(view.sourceUtcMs).toISOString()} UTC</Text> : null}
+      {view.sourceUtcMs !== undefined ? <><Text style={{ color: theme.color.text2 }}>{t('historyTimeObservation')}</Text><Text style={{ color: theme.color.text }}>{new Date(view.sourceUtcMs).toISOString()} UTC</Text></> : null}
+      <Text style={{ color: theme.color.text2 }}>{t('historyFrameTimeUnverified')}</Text>
       {view.mediaPositionMs !== undefined ? <Text style={{ color: theme.color.text2 }}>{t('historyPosition', { seconds: view.mediaPositionMs / 1000 })}</Text> : null}
       {view.pause ? <SecondaryButton label={t(view.state === 'paused' ? 'historyResume' : 'historyPause')} onPress={() => { void runtime.current?.control(view.state === 'paused' ? 'resume' : 'pause'); }} /> : null}
-      {view.seek && view.sourceUtcMs !== undefined ? <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+      {view.seek && view.state !== 'paused' && view.sourceUtcMs !== undefined ? <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
         <SecondaryButton label={t('historyBack10')} onPress={() => { void runtime.current?.control('seek', Math.max(view.from, view.sourceUtcMs! - 10000)); }} />
         <SecondaryButton label={t('historyForward10')} onPress={() => { void runtime.current?.control('seek', Math.min(view.to - 1, view.sourceUtcMs! + 10000)); }} />
       </View> : null}
-      {view.rates.length > 1 ? view.rates.map(rate => <SecondaryButton key={rate} label={`${rate}×`} onPress={() => { void runtime.current?.control('rate', rate); }} />) : null}
+      {view.rates.length > 1 && view.state !== 'paused' ? view.rates.map(rate => <SecondaryButton key={rate} label={`${rate}×`} onPress={() => { void runtime.current?.control('rate', rate); }} />) : null}
     </> : null}
   </View>;
 }

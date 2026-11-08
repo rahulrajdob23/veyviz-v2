@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { seedLocalSession } from './helpers/local-auth';
+import { catalogItem, catalogMeta } from '../../components/recordings/catalog-test-data';
 import {
   createAccessSummary,
   installForensicsBrowserStubs,
@@ -15,19 +16,14 @@ for (const failure of ['storage outage', 'corrupt media'] as const) {
     const access = createAccessSummary(['recording.files.read']);
     access.roles = ['viewer'];
     await mockForensicsApis(page, { accessSummary: access });
-    await page.route(/\/web-api\/recordings\?.*$/, (route) =>
-      route.fulfill({ json: { data: [] } }),
+    await page.route(/\/web-api\/recording-catalog\?.*$/, (route) =>
+      route.fulfill({ json: { data: [], meta: { ...catalogMeta, ownerTotals: { recordings: 0, alerts: 0 }, hasNextPage: false, nextCursor: null } } }),
     );
-    await page.route('**/web-api/recordings/recording-retry', (route) =>
+    await page.route('**/web-api/recording-catalog/recordings/recording-retry', (route) =>
       route.fulfill({
         json: {
-          data: {
-            id: 'recording-retry',
-            cameraId: 'site-camera-001',
-            tStart: 1782954000000,
-            tEnd: 1782954010000,
-            hasMedia: true,
-          },
+          item: catalogItem({ id: 'recording-retry', cameraId: 'site-camera-001', siteId: null,
+            capture: { from: 1782954000000, to: 1782954010000 }, sortAt: 1782954000000, actions: { export: false, delete: false } }),
         },
       }),
     );

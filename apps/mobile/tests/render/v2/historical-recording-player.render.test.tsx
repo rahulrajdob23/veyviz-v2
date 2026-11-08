@@ -3,7 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { HistoricalRecordingPlayer } from '../../../src/redesign-v2/more/HistoricalRecordingPlayer';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
-import { nativeHistoricalCodecs, openMobileHistoricalRecording } from '../../../src/services/mobileHistoricalRecordingRuntime';
+import { nativeHistoricalCodecs, openMobileHistoricalRecording, type HistoricalSessionView } from '../../../src/services/mobileHistoricalRecordingRuntime';
 import { randomUUID } from 'expo-crypto';
 jest.mock('../../../src/services/mobileHistoricalRecordingRuntime', () => ({ nativeHistoricalCodecs: jest.fn(() => ['h264']), openMobileHistoricalRecording: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn() }));
@@ -28,8 +28,9 @@ beforeEach(() => {
 });
 test('native historical browsing is passive and Play uses actual source identity before showing acknowledged clock', async () => {
   const close = jest.fn(); const control = jest.fn();
+  const observation: HistoricalSessionView = { sessionId: '12345678-1234-4234-8234-123456789012', revision: 1, state: 'ready', cleanupPending: false, leaseExpiresAt: Date.now() + 30000, cameraResourceId: 'canonical', sourceId: 'actual-source', sourceVersion: 'version-1', from: 0, to: 60000, seek: true, pause: true, rates: [1, 2], sourceUtcMs: 5000, mediaPositionMs: 1234 };
   jest.mocked(openMobileHistoricalRecording).mockImplementation(async input => {
-    input.onView({ sessionId: '12345678-1234-4234-8234-123456789012', revision: 1, state: 'ready', cleanupPending: false, leaseExpiresAt: Date.now() + 30000, cameraResourceId: 'canonical', sourceId: 'actual-source', sourceVersion: 'version-1', from: 0, to: 60000, seek: true, pause: true, rates: [1, 2], sourceUtcMs: 5000, mediaPositionMs: 1234 });
+    input.onView(observation);
     input.onStream('ephemeral-native-stream'); input.onReady(); return { close, control };
   });
   const view = render(node()); await view.findByText('Play recorder history');
@@ -39,6 +40,9 @@ test('native historical browsing is passive and Play uses actual source identity
   expect(jest.mocked(openMobileHistoricalRecording).mock.calls[0][0].request).toMatchObject({ cameraResourceId: 'canonical', sourceId: 'actual-source', sourceVersion: 'version-1' });
   expect(view.getByText('1970-01-01T00:00:05.000Z UTC')).toBeTruthy(); expect(view.getByText('Acknowledged media position: 1.234 s')).toBeTruthy();
   fireEvent.press(view.getByText('Forward 10 seconds')); expect(control).toHaveBeenCalledWith('seek', 15000);
+  expect(view.getByText('Source reader time observation')).toBeTruthy(); expect(view.getByText('Displayed frame/time alignment has not been verified.')).toBeTruthy();
+  await act(async () => jest.mocked(openMobileHistoricalRecording).mock.calls[0][0].onView({ ...observation, state: 'paused' }));
+  expect(view.queryByText('Forward 10 seconds')).toBeNull(); expect(view.queryByText('2×')).toBeNull(); expect(view.getByText('Resume source')).toBeTruthy();
   fireEvent.press(view.getByText('Stop recorder history')); fireEvent.press(await view.findByText('Play recorder history'));
   await view.findByText('Historical video decoded');
   expect(jest.mocked(openMobileHistoricalRecording).mock.calls[1][0].request.idempotencyKey).not.toBe(jest.mocked(openMobileHistoricalRecording).mock.calls[0][0].request.idempotencyKey);

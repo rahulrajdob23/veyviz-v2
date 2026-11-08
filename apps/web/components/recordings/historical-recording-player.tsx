@@ -91,11 +91,12 @@ function HistoricalSession({ cameraResourceId, from, to, canPlayback, locale, sc
     {ended ? <p role="status">{ar ? 'اكتمل نطاق المصدر التاريخي.' : 'The historical source reached the end of its range.'}</p> : null}
     {ready ? <div className="space-y-3">
       <p role="status">{view.state === 'paused' ? (ar ? 'المصدر متوقف مؤقتاً' : 'Source paused') : (ar ? 'تشغيل تاريخي مؤكد' : 'Historical frames displayed')}</p>
-      {view.sourceUtcMs !== undefined ? <time dateTime={new Date(view.sourceUtcMs).toISOString()}>{new Date(view.sourceUtcMs).toISOString()} UTC</time> : null}
+      {view.sourceUtcMs !== undefined ? <p className="text-xs">{ar ? 'رصد وقت قارئ المصدر' : 'Source reader time observation'}: <time dateTime={new Date(view.sourceUtcMs).toISOString()}>{new Date(view.sourceUtcMs).toISOString()} UTC</time></p> : null}
+      <p className="text-muted-foreground text-xs">{ar ? 'لم تتم مطابقة وقت الإطار المعروض والتحقق منه.' : 'Displayed frame/time alignment has not been verified.'}</p>
       {view.mediaPositionMs !== undefined ? <p className="text-xs">{ar ? 'موضع الوسائط المؤكد' : 'Acknowledged media position'}: {view.mediaPositionMs / 1000} s</p> : null}
       {view.pause ? <Button variant="outline" onClick={() => { void runtime.current?.control(view.state === 'paused' ? 'resume' : 'pause'); }}>{view.state === 'paused' ? (ar ? 'استئناف المصدر' : 'Resume source') : (ar ? 'إيقاف المصدر مؤقتاً' : 'Pause source')}</Button> : null}
-      {view.seek ? <div className="space-y-2"><label className="block text-sm">{ar ? 'وقت المصدر' : 'Source time'}<input type="range" className="min-h-11 w-full" min={view.from} max={view.to - 1} step={1000} value={Math.max(view.from, Math.min(seekTo, view.to - 1))} onChange={event => setSeekTo(Number(event.target.value))} /></label><Button variant="outline" onClick={() => { void runtime.current?.control('seek', seekTo); }}>{ar ? 'الانتقال إلى الوقت المحدد' : 'Seek to selected time'}</Button></div> : null}
-      {view.rates.length > 1 ? <div role="group" aria-label={ar ? 'ضبط سرعة المصدر' : 'Set source speed'} className="flex flex-wrap gap-2">{view.rates.map(rate => <Button key={rate} variant="outline" onClick={() => { void runtime.current?.control('rate', rate); }}>{rate}×</Button>)}</div> : null}
+      {view.seek && view.state !== 'paused' ? <div className="space-y-2"><label className="block text-sm">{ar ? 'وقت المصدر' : 'Source time'}<input type="range" className="min-h-11 w-full" min={view.from} max={view.to - 1} step={1000} value={Math.max(view.from, Math.min(seekTo, view.to - 1))} onChange={event => setSeekTo(Number(event.target.value))} /></label><Button variant="outline" onClick={() => { void runtime.current?.control('seek', seekTo); }}>{ar ? 'الانتقال إلى الوقت المحدد' : 'Seek to selected time'}</Button></div> : null}
+      {view.rates.length > 1 && view.state !== 'paused' ? <div role="group" aria-label={ar ? 'ضبط سرعة المصدر' : 'Set source speed'} className="flex flex-wrap gap-2">{view.rates.map(rate => <Button key={rate} variant="outline" onClick={() => { void runtime.current?.control('rate', rate); }}>{rate}×</Button>)}</div> : null}
     </div> : null}
   </section>;
 }

@@ -98,3 +98,22 @@ test('normal authoritative range completion is not a source or decoder failure',
   const handle = await runtime.openMobileHistoricalRecording(h.input);
   t.mock.timers.tick(2000); await flush(); assert.equal(ended, 1); assert.equal(failed, 0); handle.close(); await flush();
 });
+test('actual opened/pause/seek ACK CAS revisions can advance independently from command revisions', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = harness(); let acknowledged = { ...view, revision: 2 }; const expected = []; let failed = false; const seen = [];
+  h.api.getHistoricalRecordingSession = async () => ok(acknowledged);
+  h.api.controlHistoricalRecording = async (_session, input) => {
+    expected.push(input.expectedRevision);
+    acknowledged = { ...view, revision: input.expectedRevision + 2,
+      command: { ...command, action: input.action, revision: input.expectedRevision + 1, ...(input.action === 'seek' ? { targetUtcMs: input.targetUtcMs } : {}) },
+      ...(input.action === 'seek' ? { sourceUtcMs: input.targetUtcMs, mediaPositionMs: 0 } : {}),
+    }; return ok(acknowledged);
+  };
+  h.input.onFailure = () => { failed = true; }; h.input.onView = value => seen.push(value);
+  const handle = await runtime.openMobileHistoricalRecording(h.input);
+  t.mock.timers.tick(2000); await flush(); assert.equal(seen.at(-1).revision, 2);
+  await handle.control('pause'); t.mock.timers.tick(2000); await flush();
+  await handle.control('seek', 15000); t.mock.timers.tick(2000); await flush();
+  assert.deepEqual(expected, [2, 4]); assert.equal(seen.at(-1).revision, 6); assert.equal(seen.at(-1).sourceUtcMs, 15000); assert.equal(failed, false);
+  handle.close(); await flush();
+});

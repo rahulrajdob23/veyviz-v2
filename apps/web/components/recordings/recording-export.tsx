@@ -29,7 +29,7 @@ export function readRecordingExport(payload: unknown, segment: CatalogSegment, s
 }
 export function RecordingExport({ segment, canExport, locale }: { segment: CatalogSegment; canExport: boolean; locale: string }) {
   const scope = useAuthenticatedScope();
-  return <ExportSession key={JSON.stringify([scope, segment.id, segment.catalog?.sourceOwner, segment.catalog?.sourceId, canExport])} segment={segment} canExport={canExport} locale={locale} scope={scope} />;
+  return <ExportSession key={JSON.stringify([scope, segment.id, segment.catalog?.sourceOwner, segment.catalog?.sourceId, segment.cameraId, segment.start, segment.end, Boolean(segment.catalog?.capture), canExport])} segment={segment} canExport={canExport} locale={locale} scope={scope} />;
 }
 function ExportSession({ segment, canExport, locale, scope }: { segment: CatalogSegment; canExport: boolean; locale: string; scope: string | null }) {
   const ar = locale.startsWith('ar'); const source = catalogSource(segment);
@@ -41,6 +41,8 @@ function ExportSession({ segment, canExport, locale, scope }: { segment: Catalog
   const [refresh, setRefresh] = useState(0); const [paused, setPaused] = useState(false);
   const creating = useRef(false); const alive = useRef(true); const key = useRef<{ query: string; value: string }>();
   const createController = useRef<AbortController | null>(null);
+  const currentSegment = useRef(segment); currentSegment.current = segment;
+  const pollBudget = useRef({ key: '', count: 0 });
   useEffect(() => { alive.current = true; return () => { alive.current = false; createController.current?.abort(); }; }, []);
   let selected: { from: number; to: number } | undefined;
   let intervalValid = false;
@@ -52,24 +54,29 @@ function ExportSession({ segment, canExport, locale, scope }: { segment: Catalog
   const status = state.job?.status;
   useEffect(() => {
     if (!scope || !jobId || !['queued', 'running'].includes(status ?? '')) return;
-    const controller = new AbortController(); let timer: ReturnType<typeof setTimeout>; let count = 0;
+    const budgetKey = JSON.stringify([jobId, refresh]);
+    if (pollBudget.current.key !== budgetKey) pollBudget.current = { key: budgetKey, count: 0 };
+    const budget = pollBudget.current;
+    if (budget.count >= 60) { setPaused(true); return; }
+    const controller = new AbortController(); let timer: ReturnType<typeof setTimeout>;
     setPaused(false);
     const poll = async () => {
       try {
+        budget.count += 1;
         const response = await authenticatedFetch(scope, `/web-api/recordings/exports/${encodeURIComponent(jobId)}`, { cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error('Export status unavailable');
-        const job = readRecordingExport(await response.json(), segment, state.selected);
+        const job = readRecordingExport(await response.json(), currentSegment.current, state.selected);
         if (job.id !== jobId) throw new Error('Export job changed');
         if (!controller.signal.aborted) {
           setState(value => ({ ...value, job, error: false }));
-          if (['queued', 'running'].includes(job.status) && ++count < 60) timer = setTimeout(() => { void poll(); }, 2000);
-          else if (count >= 60) setPaused(true);
+          if (['queued', 'running'].includes(job.status) && budget.count < 60) timer = setTimeout(() => { void poll(); }, 2000);
+          else if (budget.count >= 60) setPaused(true);
         }
       } catch { if (!controller.signal.aborted) { setState(value => ({ ...value, error: true })); setPaused(true); } }
     };
     timer = setTimeout(() => { void poll(); }, 1000);
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [scope, jobId, status, refresh, segment, state.selected]);
+  }, [scope, jobId, status, refresh, state.selected]);
   const create = async () => {
     if (!scope || !canExport || source.owner !== 'recordings' || creating.current || (mode === 'selected' && !intervalValid)) return;
     const interval = mode === 'selected' ? selected : undefined;

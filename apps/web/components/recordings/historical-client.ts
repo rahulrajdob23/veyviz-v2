@@ -23,7 +23,7 @@ export function parseHistoricalAccess(payload: unknown, expected: HistoricalOpen
   const command = HistoricalControlGrantSchema.parse(view.command);
   const expiresAt = Date.parse(access.expiresAt);
   if (view.cameraResourceId !== expected.cameraResourceId || view.sourceId !== expected.sourceId || view.sourceVersion !== expected.sourceVersion || view.from !== expected.from || view.to !== expected.to
-    || command.sessionId !== view.sessionId || command.revision !== view.revision || command.binding.cameraResourceId !== expected.cameraResourceId || command.binding.sourceId !== expected.sourceId || command.binding.sourceVersion !== expected.sourceVersion
+    || command.sessionId !== view.sessionId || command.revision > view.revision || command.binding.cameraResourceId !== expected.cameraResourceId || command.binding.sourceId !== expected.sourceId || command.binding.sourceVersion !== expected.sourceVersion
     || command.from !== expected.from || command.to !== expected.to || expiresAt !== command.expiresAt || expiresAt <= Date.now() || view.leaseExpiresAt > command.leaseExpiresAt
     || (view.sourceUtcMs !== undefined && (view.sourceUtcMs < expected.from || view.sourceUtcMs > expected.to))) throw new Error('Recorder history binding changed');
   return { ...view, command, access: { ticket: access.ticket, expiresAt } };
@@ -145,7 +145,7 @@ export async function openHistoricalPeer(input: {
       if (next.command.action !== action) throw new Error('Historical action mismatch');
       adopt(next);
       const result = await bridge('session', next);
-      if (result.accepted !== true || result.sessionId !== next.sessionId || result.commandId !== next.command.commandId || result.revision !== next.revision || result.route !== route) throw new Error('Historical control was not accepted');
+      if (result.accepted !== true || result.sessionId !== next.sessionId || result.commandId !== next.command.commandId || result.revision !== next.command.revision || result.route !== route) throw new Error('Historical control was not accepted');
       if (action === 'renew') {
         if (next.state === 'paused') needsRotation = true;
         else {

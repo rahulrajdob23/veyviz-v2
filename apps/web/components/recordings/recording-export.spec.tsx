@@ -15,7 +15,7 @@ const segment = catalogSegment(catalogItem());
 const job = { id, recordingId: 'recording-1', cameraId: 'camera-1', status: 'completed', expiresAt: Date.now() + 60000, output: { contentType: 'video/mp4', sizeBytes: 1000 } };
 let host: HTMLDivElement; let root: ReturnType<typeof createRoot>;
 beforeEach(() => { host = document.createElement('div'); root = createRoot(host); Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => id }); });
-afterEach(async () => { await act(async () => root.unmount()); jest.resetAllMocks(); mockScope = 'scope-a'; });
+afterEach(async () => { await act(async () => root.unmount()); jest.useRealTimers(); jest.resetAllMocks(); mockScope = 'scope-a'; });
 const click = async (label: string) => act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === label)!.click());
 it('creates no export while browsing and exposes only a completed private owner download', async () => {
   jest.mocked(authenticatedFetch).mockResolvedValue({ ok: true, json: async () => job } as Response);
@@ -45,5 +45,18 @@ it('aborts a creation on scope change and ignores its late completion', async ()
   await act(async () => root.render(<RecordingExport segment={segment} canExport locale="en" />)); await click('Request export');
   mockScope = 'scope-b'; await act(async () => root.render(<RecordingExport segment={segment} canExport locale="en" />));
   expect(signal!.aborted).toBe(true); await act(async () => finish({ ok: true, json: async () => job } as Response));
+  expect(host.querySelector('a')).toBeNull();
+});
+it('stops the bounded status poll even when authorized topology names refresh on every poll', async () => {
+  jest.useFakeTimers({ doNotFake: ['Date', 'performance'] });
+  let reads = 0;
+  jest.mocked(authenticatedFetch).mockImplementation(async (_scope, _path, init) => ({ ok: true, json: async () => ({ ...job, status: init?.method === 'POST' ? 'queued' : ++reads % 2 ? 'running' : 'queued', output: undefined }) } as Response));
+  await act(async () => root.render(<RecordingExport segment={segment} canExport locale="en" />)); await click('Request export');
+  for (let index = 0; index < 70; index += 1) {
+    await act(async () => root.render(<RecordingExport segment={{ ...segment, cameraName: `Authorized name ${index}` }} canExport locale="en" />));
+    await act(async () => { jest.advanceTimersByTime(2000); });
+  }
+  expect(authenticatedFetch).toHaveBeenCalledTimes(61); // One explicit create, then at most 60 status reads.
+  expect(host.textContent).toContain('Automatic status checks stopped');
   expect(host.querySelector('a')).toBeNull();
 });

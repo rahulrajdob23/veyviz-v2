@@ -101,3 +101,28 @@ it('reports authoritative end-of-range separately from failure and releases the 
   const runtime = await openHistoricalPeer({ scope: 'scope', request, signal: new AbortController().signal, video: document.createElement('video'), onReady: jest.fn(), onView: jest.fn(), onFailure: failed, onEnded: ended });
   jest.advanceTimersByTime(2000); await flush(); expect(ended).toHaveBeenCalledTimes(1); expect(failed).not.toHaveBeenCalled(); runtime.close(); await flush();
 });
+it('keeps opened/pause/seek ACK polls alive when owner CAS revision advances beyond the dispatched command', async () => {
+  jest.useFakeTimers({ doNotFake: ['Date', 'performance'] });
+  let acknowledged = { ...view(), revision: 2 };
+  const implementation = jest.mocked(authenticatedFetch).getMockImplementation()!;
+  jest.mocked(authenticatedFetch).mockImplementation(async (...args) => {
+    if (String(args[1]).endsWith(`/sessions/${uuid}`)) return { ok: true, json: async () => ({ data: acknowledged }) } as Response;
+    if (String(args[1]).endsWith('/control')) {
+      const body = JSON.parse(String(args[2]!.body));
+      acknowledged = { ...view(body.action, body.expectedRevision + 1), revision: body.expectedRevision + 2,
+        ...(body.action === 'seek' ? { sourceUtcMs: body.targetUtcMs, mediaPositionMs: 0 } : {}),
+        command: { ...grant, action: body.action, revision: body.expectedRevision + 1, ...(body.action === 'seek' ? { targetUtcMs: body.targetUtcMs } : {}) } };
+      return { ok: true, json: async () => ({ data: acknowledged }) } as Response;
+    }
+    return implementation(...args);
+  });
+  const failed = jest.fn(); const onView = jest.fn();
+  const runtime = await openHistoricalPeer({ scope: 'scope', request, signal: new AbortController().signal, video: document.createElement('video'), onReady: jest.fn(), onView, onFailure: failed });
+  jest.advanceTimersByTime(2000); await flush(); expect(onView).toHaveBeenLastCalledWith(expect.objectContaining({ revision: 2 }));
+  await runtime.control('pause'); jest.advanceTimersByTime(2000); await flush();
+  await runtime.control('seek', 15000); jest.advanceTimersByTime(2000); await flush();
+  expect(onView).toHaveBeenLastCalledWith(expect.objectContaining({ revision: 6, sourceUtcMs: 15000 })); expect(failed).not.toHaveBeenCalled();
+  const controls = jest.mocked(authenticatedFetch).mock.calls.filter(call => String(call[1]).endsWith('/control')).map(call => JSON.parse(String(call[2]!.body)));
+  expect(controls.map(body => body.expectedRevision)).toEqual([2, 4]);
+  runtime.close(); await flush();
+});

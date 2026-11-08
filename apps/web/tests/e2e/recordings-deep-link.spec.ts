@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { seedLocalSession } from './helpers/local-auth';
+import { catalogItem, catalogMeta } from '../../components/recordings/catalog-test-data';
 import {
   createAccessSummary,
   installForensicsBrowserStubs,
@@ -7,28 +8,25 @@ import {
 } from './helpers/forensics-fixtures';
 
 test.use({ serviceWorkers: 'block' });
+const readPermissions = ['recording.files.read', 'camera.registry.read', 'topology.sites.read', 'topology.agents.read', 'topology.zones.read'];
+const emptyPage = { data: [], meta: { ...catalogMeta, ownerTotals: { recordings: 0, alerts: 0 }, hasNextPage: false, nextCursor: null } };
 
 test('opens an exact recording outside the list page and preserves camera/time scope', async ({
   page,
 }) => {
   await seedLocalSession(page.context(), 'admin');
   await installForensicsBrowserStubs(page);
-  await mockForensicsApis(page, { accessSummary: createAccessSummary(['recording.files.read']) });
+  await mockForensicsApis(page, { accessSummary: createAccessSummary(readPermissions) });
   const listQueries: URLSearchParams[] = [];
-  await page.route(/\/web-api\/recordings\?.*$/, async (route) => {
+  await page.route(/\/web-api\/recording-catalog\?.*$/, async (route) => {
     listQueries.push(new URL(route.request().url()).searchParams);
-    await route.fulfill({ json: { data: [] } });
+    await route.fulfill({ json: emptyPage });
   });
-  await page.route('**/web-api/recordings/recording-linked', async (route) => {
+  await page.route('**/web-api/recording-catalog/recordings/recording-linked', async (route) => {
     await route.fulfill({
       json: {
-        data: {
-          id: 'recording-linked',
-          cameraId: 'site-camera-001',
-          tStart: 1782954000000,
-          tEnd: 1782954010000,
-          hasMedia: true,
-        },
+        item: catalogItem({ id: 'recording-linked', cameraId: 'site-camera-001', siteId: null,
+          capture: { from: 1782954000000, to: 1782954010000 }, sortAt: 1782954000000, actions: { export: false, delete: false } }),
       },
     });
   });
@@ -62,9 +60,9 @@ test('shows a linked recording failure and retries without opening a different r
 }) => {
   await seedLocalSession(page.context(), 'admin');
   await installForensicsBrowserStubs(page);
-  await mockForensicsApis(page, { accessSummary: createAccessSummary(['recording.files.read']) });
+  await mockForensicsApis(page, { accessSummary: createAccessSummary(readPermissions) });
   let attempts = 0;
-  await page.route('**/web-api/recordings/recording-linked', async (route) => {
+  await page.route('**/web-api/recording-catalog/recordings/recording-linked', async (route) => {
     attempts += 1;
     await route.fulfill({ status: 404, json: { error: 'not found' } });
   });
@@ -80,15 +78,15 @@ test('shows a linked recording failure and retries without opening a different r
 test('uses one global site and drops incompatible camera scope when the header changes', async ({ page }) => {
   await seedLocalSession(page.context(), 'admin');
   await installForensicsBrowserStubs(page);
-  await mockForensicsApis(page, { accessSummary: createAccessSummary(['recording.files.read']) });
+  await mockForensicsApis(page, { accessSummary: createAccessSummary(readPermissions) });
   const queries: URLSearchParams[] = [];
   let releaseOld: (() => void) | undefined;
   const oldResponse = new Promise<void>((resolve) => { releaseOld = resolve; });
-  await page.route(/\/web-api\/recordings\?.*$/, async (route) => {
+  await page.route(/\/web-api\/recording-catalog\?.*$/, async (route) => {
     const query = new URL(route.request().url()).searchParams;
     queries.push(query);
     if (query.get('siteId') === 'site-1') await oldResponse;
-    await route.fulfill({ json: { data: [] } }).catch(() => undefined);
+    await route.fulfill({ json: emptyPage }).catch(() => undefined);
   });
   await page.goto('/en/recordings?siteId=site-1&cameraId=cam-entrance&floorId=floor-1&zoneId=zone-1&from=0&to=2000');
   await expect(page.getByRole('combobox', { name: 'HQ', exact: true })).toBeVisible();
@@ -113,15 +111,15 @@ for (const locale of ['en', 'ar'] as const) {
   test(`${locale} recording details preserve resource names and safely label deleted resources`, async ({ page }) => {
     await seedLocalSession(page.context(), 'admin');
     await installForensicsBrowserStubs(page);
-    await mockForensicsApis(page, { accessSummary: createAccessSummary(['recording.files.read']) });
+    await mockForensicsApis(page, { accessSummary: createAccessSummary(readPermissions) });
     let named = true;
-    await page.route('**/web-api/recordings/operator-name-proof', route => route.fulfill({ json: { data: {
-      id: 'operator-name-proof', cameraId: 'raw-private-camera', floorId: 'raw-private-floor', zoneId: 'raw-private-zone',
-      cameraName: named ? 'North-East Gate' : undefined,
-      floorName: named ? 'Floor-A' : undefined,
-      zoneName: named ? 'Entry-West' : undefined,
-      tStart: 1782954000000, tEnd: 1782954010000, hasMedia: false,
-    } } }));
+    await page.route('**/web-api/recording-catalog/recordings/operator-name-proof', route => route.fulfill({ json: { item: catalogItem({
+      id: 'operator-name-proof', cameraId: 'raw-private-camera', siteId: null, floorId: 'raw-private-floor', zoneId: 'raw-private-zone',
+      cameraName: named ? 'North-East Gate' : null, capture: { from: 1782954000000, to: 1782954010000 }, sortAt: 1782954000000,
+      media: { owner: 'recordings', sourceId: 'operator-name-proof', thumbnail: false, playback: false }, actions: { export: false, delete: false },
+    }) } }));
+    await page.route('**/web-api/agents*', route => route.fulfill({ json: { data: [{ id: 'raw-private-floor', name: named ? 'Floor-A' : undefined, siteId: 'site-1' }] } }));
+    await page.route('**/web-api/zones*', route => route.fulfill({ json: { data: [{ id: 'raw-private-zone', name: named ? 'Entry-West' : undefined }] } }));
     await page.goto(`/${locale}/recordings?recordingId=operator-name-proof`);
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();

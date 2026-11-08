@@ -576,6 +576,15 @@ export default function RecordingsPage() {
 
   const [activeSelection, setActiveSelection] = useState<{ segment: RecordingSegment; scope: string; site: string } | null>(null);
   const activeSegment = activeSelection?.scope === authScope && activeSelection.site === siteId ? activeSelection.segment : null;
+  const displayedSegment = useMemo(() => {
+    if (!activeSegment) return null;
+    const camera = (cameraLookup.get(activeSegment.cameraId) ?? cameraLookup.get(normalizeId(activeSegment.cameraId)))?.camera;
+    return { ...activeSegment,
+      cameraName: activeSegment.cameraName ?? camera?.name,
+      floorName: activeSegment.floorName ?? agentMap.get(normalizeId(activeSegment.floorId)),
+      zoneName: activeSegment.zoneName ?? zoneMap.get(normalizeId(activeSegment.zoneId)),
+    };
+  }, [activeSegment, cameraLookup, agentMap, zoneMap]);
   const recordingTrigger = useRef<HTMLElement | null>(null);
   const openRecording = useCallback((segment: RecordingSegment) => {
     if (!activeSegment && document.activeElement instanceof HTMLElement) recordingTrigger.current = document.activeElement;
@@ -844,7 +853,7 @@ export default function RecordingsPage() {
         </section>
 
         <RecordingDrawer
-          segment={activeSegment}
+          segment={displayedSegment}
           relatedSegments={scopedSegments}
           onSelectSegment={openRecording}
           canDelete={hasAccess(access, RECORDING_DELETE_ACCESS) && (!(activeSegment as CatalogSegment | null)?.catalog || ((activeSegment as CatalogSegment).catalog?.sourceOwner === 'recordings' && (activeSegment as CatalogSegment).catalog?.actions.delete === true))}

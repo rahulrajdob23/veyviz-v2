@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
+import { createAccessSummary } from './helpers/forensics-fixtures';
+import { catalogItem, catalogMeta } from '../../components/recordings/catalog-test-data';
 
 test.describe('recordings destructive actions', () => {
   test('requires typed confirmation before deleting a recording segment', async ({ page }) => {
@@ -10,6 +12,13 @@ test.describe('recordings destructive actions', () => {
     const mediaRequests: string[] = [];
     const thumbnailRequests: string[] = [];
     const signedUrlRequests: string[] = [];
+    const recording = catalogItem({ id: 'recording-1', cameraId: 'cam-05', cameraName: null,
+      siteId: 'kgf-studio', floorId: 'ground-floor', zoneId: 'ground-floor-corridoor',
+      capture: { from: Date.UTC(2026, 6, 2, 1, 0, 0), to: Date.UTC(2026, 6, 2, 1, 0, 10) }, sortAt: Date.UTC(2026, 6, 2, 1, 0, 0) });
+    await page.route('**/web-api/iam/me', route => route.fulfill({ json: createAccessSummary([
+      'recording.files.read', 'recording.files.delete', 'recording.signed_urls.export',
+      'camera.registry.read', 'topology.sites.read', 'topology.agents.read', 'topology.zones.read', 'forensics.searches.read', 'forensics.searches.execute',
+    ]) }));
 
     await page.route('**/web-api/agents?limit=200', async (route) => {
       await route.fulfill({
@@ -75,14 +84,14 @@ test.describe('recordings destructive actions', () => {
       thumbnailRequests.push(route.request().url());
       await route.fulfill({
         status: 200,
-        contentType: 'image/jpeg',
+        contentType: 'image/gif',
         headers: {
           'cache-control': 'private, no-store',
-          'content-disposition': 'inline; filename="thumbnail.jpg"',
+          'content-disposition': 'inline; filename="thumbnail.gif"',
           'referrer-policy': 'no-referrer',
           'x-content-type-options': 'nosniff',
         },
-        body: Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2w==', 'base64'),
+        body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
       });
     });
     await page.route('**/web-api/media/recordings/recording-1/clip', async (route) => {
@@ -104,31 +113,18 @@ test.describe('recordings destructive actions', () => {
     await page.route('**/web-api/recordings/recording-1', async (route) => {
       if (route.request().method() === 'DELETE') {
         deleteRequests.push(route.request().url());
-        await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+        await route.fulfill({ status: 200, json: { deleted: true, status: 'completed', operationId: '12345678-1234-4234-8234-123456789012' } });
         return;
       }
       await route.continue();
     });
-    await page.route(/\/web-api\/recordings(?:\?.*)?$/, async (route) => {
+    await page.route('**/web-api/recording-catalog/recordings/recording-1', route => route.fulfill({ json: { item: recording } }));
+    await page.route(/\/web-api\/recording-catalog(?:\?.*)?$/, async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          data: [
-            {
-              id: 'recording-1',
-              cameraId: 'cam-05',
-              cameraName: 'cam-05',
-              floorId: 'ground-floor',
-              floorName: 'Ground floor',
-              zoneId: 'ground-floor-corridoor',
-              zoneName: 'Corridoor',
-              tStart: Date.UTC(2026, 6, 2, 1, 0, 0),
-              tEnd: Date.UTC(2026, 6, 2, 1, 0, 10),
-              vaultKey: 'tenants/kgf-studio/recordings/recording-1.mp4',
-              hasMedia: true,
-            },
-          ],
+          data: [recording], meta: { ...catalogMeta, ownerTotals: { recordings: 1, alerts: 0 }, hasNextPage: false, nextCursor: null },
         }),
       });
     });
@@ -183,5 +179,6 @@ test.describe('recordings destructive actions', () => {
     await page.getByRole('button', { name: /^Delete permanently$/i }).click();
 
     await expect.poll(() => deleteRequests.length).toBe(1);
+    await expect(recordingDialog).not.toBeVisible();
   });
 });
