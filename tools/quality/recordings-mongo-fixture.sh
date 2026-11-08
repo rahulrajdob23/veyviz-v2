@@ -46,7 +46,14 @@ if [[ "$mode" == start ]]; then
 fi
 # Never remove another step's container, and preserve raw logs before fixture teardown.
 ids=$(docker ps -aq --filter "name=^/$fixture$")
-if [[ -z "$ids" ]]; then status mongo-fixture-logs 0; exit 0; fi
+if [[ -z "$ids" ]]; then
+  if [[ -f "$public/mongo-fixture-start.status" && "$(cat "$public/mongo-fixture-start.status")" == 0 ]]; then
+    status mongo-fixture-logs 1
+    exit 25
+  fi
+  status mongo-fixture-logs 0
+  exit 0
+fi
 [[ "$(docker inspect --format '{{ index .Config.Labels "veyviz.fixture.build" }}' "$fixture")" == "$BUILD_ID" ]]
 [[ "$(docker inspect --format '{{ index .Config.Labels "veyviz.fixture.kind" }}' "$fixture")" == recordings-r3 ]]
 [[ ! -e "$private/mongo-fixture-container.log" && ! -L "$private/mongo-fixture-container.log" ]] || exit 66
