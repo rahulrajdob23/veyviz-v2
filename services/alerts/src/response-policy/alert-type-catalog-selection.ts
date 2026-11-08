@@ -28,11 +28,15 @@ export const typeSemanticRevision=(type:AlertTypeEntity)=>policyHash({id:type.id
 export function selectUniqueCatalogType(rows:AlertTypeEntity[],tenantId:string,key:string,context:CatalogSelectionContext){
   CatalogSelectionContextSchema.parse(context);
   if(rows.length>1000||rows.some(row=>row.tenantId!==tenantId||row.key!==key||!validCatalogTypeScope(row.scope)))return null;
-  const dimensions=[['agentIds','agentId'],['floorIds','floorId'],['zoneIds','zoneId']] as const;
-  if(rows.some(row=>dimensions.some(([scopeKey,contextKey])=>!!row.scope?.[scopeKey]?.length&&!context[contextKey])))return null;
-  const scored=rows.map(row=>scoreAlertTypeScope(row.scope,context)),best=Math.max(-1,...scored);
+  const dimensions=[['cameraIds','cameraId'],['siteIds','siteId'],['agentIds','agentId'],['floorIds','floorId'],['zoneIds','zoneId']] as const;
+  const candidates=rows.filter(row=>dimensions.every(([scopeKey,contextKey])=>{
+    const allowed=row.scope?.[scopeKey],known=context[contextKey];
+    return !allowed?.length||!known||allowed.includes(known);
+  }));
+  if(candidates.some(row=>dimensions.some(([scopeKey,contextKey])=>!!row.scope?.[scopeKey]?.length&&!context[contextKey])))return null;
+  const scored=candidates.map(row=>scoreAlertTypeScope(row.scope,context)),best=Math.max(-1,...scored);
   if(best<0||scored.filter(score=>score===best).length!==1)return null;
-  const row=rows[scored.indexOf(best)];
+  const row=candidates[scored.indexOf(best)];
   if(row.enabled===false||(row.enabled!==undefined&&typeof row.enabled!=='boolean')||!['operational','suspicious'].includes(row.category))return null;
   return row;
 }

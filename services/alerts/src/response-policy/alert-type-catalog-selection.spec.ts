@@ -17,6 +17,9 @@ describe('generic event catalog selection',()=>{
     expect(selectUniqueCatalogType([{...row,scope:{unknown:['camera-a']} as never}],'tenant','custom-a',context)).toBeNull();
     expect(selectUniqueCatalogType([{...row,tenantId:'foreign'}],'tenant','custom-a',context)).toBeNull();
     expect(selectUniqueCatalogType([{...row,enabled:false}],'tenant','custom-a',context)).toBeNull();
+    const foreignCamera={...row,id:'foreign-camera',scope:{cameraIds:['camera-b'],zoneIds:['zone-b']}};
+    const foreignSite={...row,id:'foreign-site',scope:{siteIds:['site-b'],zoneIds:['zone-b']}};
+    expect(selectUniqueCatalogType([row,foreignCamera,foreignSite],'tenant','custom-a',context)).toBe(row);
     expect(selectUniqueCatalogType([row,{...row,id:'zone',scope:{zoneIds:['zone-a']}}],'tenant','custom-a',context)).toBeNull();
   });
   it('only admits ordinary camera-authorized external events',()=>{
