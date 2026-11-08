@@ -85,3 +85,19 @@ it('denies machine callers and a mismatched human/session before forwarding priv
   await expect(service.verifyTransport('tenant', { ...user, sub: 'other' }, undefined, sessionId, transport())).rejects.toBeInstanceOf(ForbiddenException);
   expect(rpc.send).not.toHaveBeenCalled();
 });
+
+it('returns only the owner-approved optional epoch and rejects another epoch substituted into the receipt', async () => {
+  const frameClock = { protocol: 'rtp-capture-utc-v1', epochId: sessionId, clockRate: 90000,
+    sourceRtpAnchor: 100, outputRtpAnchor: 200, captureUtcAnchorMs: 1000, captureToUtcMs: 50000, maxDeltaTicks: 4410000,
+    sourceBuildId: 'historical-' + 'a'.repeat(64), route: 'direct', engine: { name: 'mediamtx', version: '1.18.1',
+      sha256: 'efd7bed0530652bd58890411825b3591cca737fe813f5a4866c1a3a8ae93673a',
+      configSha256: 'afd6e2b222fe5c58594a8a7fc0b975864f89eb712bc3af909c597f498788f4a2' } };
+  const body = { ...transport(), result: { ...transport().result, frameClock } };
+  const receipt = { accepted: true, sessionId, commandId, revision: grant.revision, route: 'direct', operation: 'offer' };
+  const rpc = { send: jest.fn().mockReturnValue(of({ ...receipt, frameClock })) }, service = new HistoricalSessionsService(rpc as never);
+  await expect(service.verifyTransport('tenant', user, undefined, sessionId, body)).resolves.toEqual({ ...receipt, frameClock });
+  rpc.send.mockReturnValue(of(receipt));
+  await expect(service.verifyTransport('tenant', user, undefined, sessionId, body)).resolves.toEqual(receipt);
+  rpc.send.mockReturnValue(of({ ...receipt, frameClock: { ...frameClock, epochId: commandId } }));
+  await expect(service.verifyTransport('tenant', user, undefined, sessionId, body)).rejects.toBeInstanceOf(BadGatewayException);
+});

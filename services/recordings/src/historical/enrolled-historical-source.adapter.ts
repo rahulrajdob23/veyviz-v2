@@ -9,7 +9,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { DEVICE_IDENTITY_COMMANDS } from '@veyviz/contracts';
 import {
   HistoricalSourceCapabilitySchema, HistoricalSourceDiscoveryRequestSchema, HistoricalSourceDiscoveryReplySchema, HistoricalSourcePollSchema, HistoricalSourceProofSchema,
-  HistoricalTransportResultDocumentSchema, HistoricalTransportVerificationRequestSchema,
+  HistoricalTransportResultDocumentSchema, HistoricalTransportVerificationRequestSchema, historicalFrameClockEngineRecognized,
   type HistoricalControlGrant, type HistoricalOpenRequest, type HistoricalPrincipal,
   type HistoricalReaderAcknowledgement, type HistoricalSourceBinding, type HistoricalSourceCapability, type HistoricalTransportVerificationRequest,
 } from '@veyviz/contracts/dist/recording-historical-session';
@@ -98,6 +98,14 @@ export class EnrolledHistoricalSourceAdapter implements HistoricalSourceAuthorit
       request.operation === 'offer' && !result.error && result.sdp === undefined) throw new ForbiddenException('historical transport answer invalid');
     if (result.sourceUtcMs !== undefined && (result.sourceUtcMs < command.from || result.sourceUtcMs >= command.to) ||
       result.mediaPositionMs !== undefined && result.mediaPositionMs > command.to - command.from) throw new ForbiddenException('historical transport position outside grant');
+    if (result.frameClock) {
+      const map = result.frameClock;
+      if (command.action === 'close' || result.error || result.readerClosed || !['opened', 'positioned'].includes(result.state) ||
+          command.codec !== 'h264' || map.route !== request.route || map.captureUtcAnchorMs < command.from || map.captureToUtcMs > command.to ||
+          !historicalFrameClockEngineRecognized(map)) throw new ForbiddenException('historical frame clock is not a media result');
+      const observed = await this.frameClockCapability(request, now);
+      await this.verifySource(observed.sourceProof, 'capability', observed.capability, observed.capability.binding, now);
+    }
     const { sourceProof, sdp: answerSdp, answerType: _answerType, ...fields } = result;
     const digest = (value: string | undefined) => value === undefined ? null : createHash('sha256').update(value, 'utf8').digest('hex');
     const document = HistoricalTransportResultDocumentSchema.parse({ ...fields, operation: request.operation,
@@ -107,6 +115,21 @@ export class EnrolledHistoricalSourceAdapter implements HistoricalSourceAuthorit
     // its already-bound session and remains signed by the actual enrolled certificate.
     await this.verifySource(sourceProof, 'transport-result', document, command.binding, now, result.readerClosed,
       { issuedAt: command.issuedAt, expiresAt: maximumExpiry });
+    if (result.frameClock) await this.frameClockCapability(request, now); // Reject a superseding build/boot observation during verification.
+  }
+
+  private async frameClockCapability(request: HistoricalTransportVerificationRequest, now: number) {
+    const { command, result } = request, map = result.frameClock!;
+    const row = await this.sources.findOne({ tenantId: command.binding.tenantId, cameraResourceId: command.binding.cameraResourceId,
+      sourceId: command.binding.sourceId, expiresAt: { $gt: new Date(now) } }).lean().exec();
+    if (!row) throw new ForbiddenException('historical frame clock source observation unavailable');
+    const capability = HistoricalSourceCapabilitySchema.parse(row.capability);
+    if (!isDeepStrictEqual(capability.binding, command.binding) || !capability.available || capability.revision !== command.capabilityRevision ||
+        capability.buildId !== map.sourceBuildId || capability.observedAt > now || capability.expiresAt <= now ||
+        capability.expiresAt - capability.observedAt > 30000 || command.from < capability.from || command.to > capability.to ||
+        command.to - command.from > capability.maxRangeMs || !capability.routes.includes(request.route) || !capability.codecs.includes('h264'))
+      throw new ForbiddenException('historical frame clock current source binding denied');
+    return { capability, sourceProof: row.sourceProof };
   }
 
   async commands(tenantId: string, connectorId: string, proof: unknown, now = Date.now()) {

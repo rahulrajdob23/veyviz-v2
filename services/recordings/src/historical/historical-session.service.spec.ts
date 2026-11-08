@@ -171,3 +171,37 @@ it('can verify exact current terminal close proof after its ACK closes the owner
   authority.verifyTransportResult = jest.fn(async () => undefined);
   await expect(service.verifyTransport(principal, transportRequest(command), 100003)).resolves.toMatchObject({ accepted: true, commandId: command.commandId, operation: 'session' });
 });
+
+function validFrameClock() {
+  return { protocol: 'rtp-capture-utc-v1' as const, epochId: '00000000-0000-4000-8000-000000000001', clockRate: 90000 as const,
+    sourceRtpAnchor: 100, outputRtpAnchor: 200, captureUtcAnchorMs: 1000, captureToUtcMs: 50000, maxDeltaTicks: 4410000,
+    sourceBuildId: 'historical-' + 'a'.repeat(64), route: 'direct' as const, engine: { name: 'mediamtx' as const, version: '1.18.1' as const,
+      sha256: 'efd7bed0530652bd58890411825b3591cca737fe813f5a4866c1a3a8ae93673a',
+      configSha256: 'afd6e2b222fe5c58594a8a7fc0b975864f89eb712bc3af909c597f498788f4a2' } };
+}
+it('returns optional frame clock only after the current enrolled-source verifier approves the complete current dispatch', async () => {
+  const { service, authority } = fixture(), opened = await service.open(principal, request, 100000), transport = transportRequest(opened.command!);
+  transport.result.frameClock = validFrameClock();
+  authority.verifyTransportResult = jest.fn(async () => undefined);
+  const receipt = await service.verifyTransport(principal, transport, 100001);
+  expect(receipt.frameClock).toEqual(transport.result.frameClock);
+  expect(authority.verifyTransportResult).toHaveBeenCalledWith(expect.objectContaining({ result: expect.objectContaining({ frameClock: transport.result.frameClock }) }), 100001);
+  authority.verifyTransportResult = jest.fn(async () => { throw new ForbiddenException('source signature or build denied'); });
+  await expect(service.verifyTransport(principal, transport, 100001)).rejects.toBeInstanceOf(ForbiddenException);
+});
+it('never approves clock facts from a current close or terminal reader result', async () => {
+  const { service, authority, store } = fixture(), opened = await service.open(principal, request, 100000);
+  await service.control(principal, { action: 'close', sessionId: opened.sessionId }, 100001);
+  const transport = transportRequest(store.rows.get(opened.sessionId)!.command); transport.result.frameClock = validFrameClock();
+  authority.verifyTransportResult = jest.fn(async () => undefined);
+  await expect(service.verifyTransport(principal, transport, 100002)).rejects.toBeInstanceOf(ForbiddenException);
+  expect(authority.verifyTransportResult).not.toHaveBeenCalled();
+});
+it('withholds the verified epoch when another control supersedes its dispatch during verification', async () => {
+  const { service, authority, store } = fixture(), opened = await service.open(principal, request, 100000), transport = transportRequest(opened.command!);
+  transport.result.frameClock = validFrameClock();
+  authority.verifyTransportResult = jest.fn(async () => {
+    await service.control(principal, { action: 'renew', sessionId: opened.sessionId, expectedRevision: store.rows.get(opened.sessionId)!.revision }, 100002);
+  });
+  await expect(service.verifyTransport(principal, transport, 100001)).rejects.toBeInstanceOf(ConflictException);
+});

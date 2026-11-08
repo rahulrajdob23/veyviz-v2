@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { BadGatewayException, ForbiddenException, Inject, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
@@ -44,7 +45,8 @@ export class HistoricalSessionsService {
     if (request.command.sessionId !== sessionId || request.command.subject !== principal.subject || request.command.binding.tenantId !== principal.tenantId) throw new ForbiddenException('historical transport session binding denied');
     const receipt = HistoricalTransportVerificationReplySchema.parse(await this.send(RECORDING_HISTORICAL_COMMANDS.verifyTransport, { tenantId, principal, request }));
     if (receipt.sessionId !== sessionId || receipt.commandId !== request.command.commandId || receipt.revision !== request.command.revision ||
-      receipt.route !== request.route || receipt.operation !== request.operation) throw new BadGatewayException('historical transport proof receipt mismatch');
+      receipt.route !== request.route || receipt.operation !== request.operation ||
+      receipt.frameClock && !isDeepStrictEqual(receipt.frameClock, request.result.frameClock)) throw new BadGatewayException('historical transport proof receipt mismatch');
     return receipt;
   }
   async open(tenantId: string, user: RequestUser | undefined, sourceIp: string | undefined, input: unknown) {

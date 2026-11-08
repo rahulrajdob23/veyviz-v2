@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HistoricalOpenRequestSchema, HistoricalSourceCapabilitySchema, HistoricalSourceProofSchema, HistoricalSourcePollSchema, HistoricalControlGrantSchema, HistoricalReaderAcknowledgementSchema, HistoricalTransportVerificationRequestSchema, HistoricalTransportResultDocumentSchema, assertHistoricalCapability, historicalAudience } from '../dist/recording-historical-session.js';
+import { HistoricalOpenRequestSchema, HistoricalSourceCapabilitySchema, HistoricalSourceProofSchema, HistoricalSourcePollSchema, HistoricalControlGrantSchema, HistoricalReaderAcknowledgementSchema, HistoricalTransportVerificationRequestSchema, HistoricalTransportResultDocumentSchema, assertHistoricalCapability, historicalAudience, HistoricalFrameClockSchema, HistoricalTransportVerificationReplySchema, historicalFrameClockEngineRecognized, historicalPresentedFrameUtc } from '../dist/recording-historical-session.js';
 
 const sessionId = '00000000-0000-4000-8000-000000000001';
 const commandId = '00000000-0000-4000-8000-000000000002';
@@ -67,4 +67,39 @@ test('transport proof verification binds a strict complete source result and doe
   assert.equal(HistoricalTransportResultDocumentSchema.safeParse(document).success, true);
   assert.equal(HistoricalTransportResultDocumentSchema.safeParse({ ...document, sdp: result.sdp }).success, false);
   assert.equal(HistoricalSourceProofSchema.safeParse({ kind: 'transport-result', tenantId: binding.tenantId, connectorId: binding.connectorId, issuedAt: 1000, expiresAt: 31000, nonce: sessionId, document }).success, true);
+});
+
+const frameClock = () => ({ protocol: 'rtp-capture-utc-v1', epochId: sessionId, clockRate: 90000,
+  sourceRtpAnchor: 200, outputRtpAnchor: 0xfffffff0, captureUtcAnchorMs: 1000, captureToUtcMs: 2000, maxDeltaTicks: 90000,
+  sourceBuildId: 'historical-' + 'a'.repeat(64), route: 'direct', engine: { name: 'mediamtx', version: '1.18.1',
+    sha256: 'efd7bed0530652bd58890411825b3591cca737fe813f5a4866c1a3a8ae93673a',
+    configSha256: 'afd6e2b222fe5c58594a8a7fc0b975864f89eb712bc3af909c597f498788f4a2' } });
+test('presented RTP maps through a bounded source epoch, including unsigned wrap, with no wall clock', () => {
+  const map = frameClock(), window = { from: 1000, to: 3000 };
+  assert.equal(historicalFrameClockEngineRecognized(map), true);
+  assert.equal(historicalPresentedFrameUtc(map, map.outputRtpAnchor, window), 1000);
+  assert.equal(historicalPresentedFrameUtc(map, (map.outputRtpAnchor + 900) % 0x100000000, window), 1010);
+  for (const rtp of [map.outputRtpAnchor - 1, (map.outputRtpAnchor + 90000) % 0x100000000, -1, 0x100000000, 0.5, undefined])
+    assert.equal(historicalPresentedFrameUtc(map, rtp, window), null);
+  assert.equal(historicalPresentedFrameUtc(map, map.outputRtpAnchor, { from: 1001, to: 3000 }), null);
+  assert.equal(historicalPresentedFrameUtc(map, map.outputRtpAnchor, { from: 1000, to: 1999 }), null);
+});
+test('frame clock rejects inferred durations, unknown engine/profile and extra source locators', () => {
+  const map = frameClock();
+  for (const patch of [{ maxDeltaTicks: 89999 }, { captureToUtcMs: 1000 }, { sourceRtpAnchor: -1 }, { outputRtpAnchor: 0x100000000 },
+    { maxDeltaTicks: 324000001 }, { sourceBuildId: 'old-build' }, { rtspUrl: 'rtsp://private' }])
+    assert.equal(HistoricalFrameClockSchema.safeParse({ ...map, ...patch }).success, false);
+  for (const change of [{ sha256: '0'.repeat(64) }, { version: '1.18.2' }, { configSha256: '0'.repeat(64) }]) {
+    const unknown = { ...map, engine: { ...map.engine, ...change } };
+    assert.equal(historicalFrameClockEngineRecognized(unknown), false);
+    assert.equal(historicalPresentedFrameUtc(unknown, map.outputRtpAnchor, { from: 0, to: 3000 }), null);
+  }
+  assert.equal(historicalFrameClockEngineRecognized({ ...map, route: 'turn' }), false);
+});
+test('owner receipt accepts an optional strict frame clock without changing legacy acknowledgement or session shapes', () => {
+  const reply = { accepted: true, sessionId, commandId, revision: 1, route: 'direct', operation: 'offer' };
+  assert.deepEqual(HistoricalTransportVerificationReplySchema.parse(reply), reply);
+  assert.deepEqual(HistoricalTransportVerificationReplySchema.parse({ ...reply, frameClock: frameClock() }).frameClock, frameClock());
+  const ack = { sessionId, commandId, revision: 1, binding, state: 'opened', readerClosed: false, sourceUtcMs: 1000, mediaPositionMs: 1000 };
+  assert.equal(HistoricalReaderAcknowledgementSchema.safeParse({ ...ack, frameClock: frameClock() }).success, false);
 });

@@ -119,12 +119,52 @@ export const HistoricalSourceProofSchema = z.object({
   issuedAt: timestamp, expiresAt: timestamp, nonce: z.string().uuid(), document: z.unknown(),
 }).strict().refine(value => value.expiresAt > value.issuedAt && value.expiresAt - value.issuedAt <= 30_000, 'invalid source proof lifetime');
 
+/** Source-signed RTP epoch. It is usable only after the current owner verifies its transport result. */
+export const HistoricalFrameClockSchema = z.object({
+  protocol: z.literal('rtp-capture-utc-v1'), epochId: z.string().uuid(), clockRate: z.literal(90000),
+  sourceRtpAnchor: z.number().int().min(0).max(0xffffffff), outputRtpAnchor: z.number().int().min(0).max(0xffffffff),
+  captureUtcAnchorMs: timestamp, captureToUtcMs: timestamp,
+  maxDeltaTicks: z.number().int().min(1).max(324000000),
+  sourceBuildId: z.string().regex(/^historical-[a-f0-9]{64}$/), route: z.enum(['direct', 'turn']),
+  engine: z.object({ name: z.literal('mediamtx'), version: z.enum(['1.18.1', '1.18.2']),
+    sha256: z.string().regex(/^[a-f0-9]{64}$/), configSha256: z.string().regex(/^[a-f0-9]{64}$/) }).strict(),
+}).strict().refine(value => value.captureToUtcMs > value.captureUtcAnchorMs &&
+  value.maxDeltaTicks === (value.captureToUtcMs - value.captureUtcAnchorMs) * 90, 'invalid RTP capture interval');
+export type HistoricalFrameClock = z.infer<typeof HistoricalFrameClockSchema>;
+
+/** Exact runtime profile/build pairs reviewed with the source RTP-preservation implementation. */
+export function historicalFrameClockEngineRecognized(map: HistoricalFrameClock): boolean {
+  const builds: Record<string, string> = {
+    efd7bed0530652bd58890411825b3591cca737fe813f5a4866c1a3a8ae93673a: '1.18.1',
+    bf716415074a3848235423994e7d66d08df8904f0ab50f832a02061a44856928: '1.18.1',
+    d1465085c3c9bd211fd40fb863acfd8eef988ea6ea9e36422472659f82ed4aa9: '1.18.2',
+  };
+  const profiles = { direct: 'afd6e2b222fe5c58594a8a7fc0b975864f89eb712bc3af909c597f498788f4a2',
+    turn: '3f73fadd766fb5721d2f67e50490ce356217caef46c66e10444dacf2b686fc80' };
+  return map.engine.name === 'mediamtx' && builds[map.engine.sha256] === map.engine.version && profiles[map.route] === map.engine.configSha256;
+}
+
+/** Derives capture UTC exclusively from an actually presented frame's RTP timestamp; never wall time. */
+export function historicalPresentedFrameUtc(input: unknown, rtpTimestamp: unknown, window: { from: number; to: number }): number | null {
+  const parsed = HistoricalFrameClockSchema.safeParse(input);
+  if (!parsed.success || !historicalFrameClockEngineRecognized(parsed.data) || typeof rtpTimestamp !== 'number' ||
+      !Number.isInteger(rtpTimestamp) || rtpTimestamp < 0 || rtpTimestamp > 0xffffffff ||
+      !Number.isSafeInteger(window.from) || !Number.isSafeInteger(window.to) || window.to <= window.from) return null;
+  const map = parsed.data;
+  if (map.captureUtcAnchorMs < window.from || map.captureToUtcMs > window.to) return null;
+  const delta = (rtpTimestamp - map.outputRtpAnchor + 0x100000000) % 0x100000000;
+  if (delta >= map.maxDeltaTicks || delta >= 0x80000000) return null;
+  const utc = map.captureUtcAnchorMs + Math.floor(delta / 90);
+  return utc >= window.from && utc < window.to && utc >= map.captureUtcAnchorMs && utc < map.captureToUtcMs ? utc : null;
+}
+
 const transportResultFields = {
   sessionId: z.string().uuid(), commandId: z.string().uuid(), revision: z.number().int().positive(),
   binding: HistoricalSourceBindingSchema,
   state: z.enum(['opened', 'paused', 'positioned', 'closed', 'rejected']), readerClosed: z.boolean(),
   reason: z.enum(['none', 'end_of_range', 'source_unavailable', 'range_unavailable', 'codec_unsupported', 'resource_pressure', 'expired', 'revoked', 'reader_failed']),
   sourceUtcMs: timestamp.optional(), mediaPositionMs: z.number().int().nonnegative().optional(),
+  frameClock: HistoricalFrameClockSchema.optional(),
   error: z.string().max(128).regex(/^[a-z0-9_]*$/), route: z.enum(['direct', 'turn']),
   tenantId: id, agentId: id, cameraId: id,
 };
@@ -146,7 +186,7 @@ export const HistoricalTransportVerificationRequestSchema = z.object({
 export type HistoricalTransportVerificationRequest = z.infer<typeof HistoricalTransportVerificationRequestSchema>;
 export const HistoricalTransportVerificationReplySchema = z.object({ accepted: z.literal(true),
   sessionId: z.string().uuid(), commandId: z.string().uuid(), revision: z.number().int().positive(),
-  route: z.enum(['direct', 'turn']), operation: z.enum(['offer', 'session']),
+  route: z.enum(['direct', 'turn']), operation: z.enum(['offer', 'session']), frameClock: HistoricalFrameClockSchema.optional(),
 }).strict();
 
 export const HistoricalSessionViewSchema = z.object({

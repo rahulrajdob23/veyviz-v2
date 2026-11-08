@@ -166,6 +166,8 @@ export class HistoricalSessionService {
     let row = await this.owned(principal, command.sessionId);
     if (!isDeepStrictEqual(row.command, command)) throw new ConflictException('historical transport command superseded');
     const mediaAccess = command.action !== 'close' && request.result.error === '';
+    if (request.result.frameClock && (!mediaAccess || request.result.readerClosed || !['opened', 'positioned'].includes(request.result.state)))
+      throw new ForbiddenException('historical cleanup result cannot approve a frame clock');
     if (mediaAccess) {
       await this.read(principal, command.sessionId, now); // Current IAM, source, boot, certificate and UTC interval.
       row = await this.owned(principal, command.sessionId);
@@ -176,7 +178,8 @@ export class HistoricalSessionService {
     row = await this.owned(principal, command.sessionId);
     if (!isDeepStrictEqual(row.command, command) || mediaAccess && ['closed', 'closing'].includes(row.state)) throw new ConflictException('historical transport command superseded');
     return HistoricalTransportVerificationReplySchema.parse({ accepted: true, sessionId: command.sessionId, commandId: command.commandId,
-      revision: command.revision, route: request.route, operation: request.operation });
+      revision: command.revision, route: request.route, operation: request.operation,
+      ...(request.result.frameClock ? { frameClock: request.result.frameClock } : {}) });
   }
 
   expireTenant(tenantId: string, limit = 20, now = Date.now()) { return this.expire(now, limit, tenantId); }

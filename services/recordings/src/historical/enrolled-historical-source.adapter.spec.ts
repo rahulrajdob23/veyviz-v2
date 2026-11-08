@@ -135,3 +135,69 @@ it('rejects proof predating or outliving the exact dispatched media lease', asyn
   request.result.sourceProof = proof(document, 'transport-result', { issuedAt: 99999 });
   await expect(service.verifyTransportResult(request, 101000)).rejects.toBeInstanceOf(ForbiddenException);
 });
+
+function frameClockFixture() {
+  return { protocol: 'rtp-capture-utc-v1' as const, epochId: uuid, clockRate: 90000 as const,
+    sourceRtpAnchor: 10, outputRtpAnchor: 20, captureUtcAnchorMs: 1000, captureToUtcMs: 50000, maxDeltaTicks: 4410000,
+    sourceBuildId: 'historical-' + 'a'.repeat(64), route: 'direct' as const, engine: { name: 'mediamtx' as const, version: '1.18.1' as const,
+      sha256: 'efd7bed0530652bd58890411825b3591cca737fe813f5a4866c1a3a8ae93673a',
+      configSha256: 'afd6e2b222fe5c58594a8a7fc0b975864f89eb712bc3af909c597f498788f4a2' } };
+}
+function mappedTransportFixture() {
+  const f = fixture(), { request, document } = transportFixture(), frameClock = frameClockFixture();
+  const advertised = { ...capability, buildId: frameClock.sourceBuildId };
+  f.sources.findOne.mockImplementation(() => ({ lean: () => ({ exec: jest.fn().mockResolvedValue({ capability: advertised, sourceProof: proof(advertised) }) }) }));
+  request.result.frameClock = frameClock;
+  request.result.sourceProof = proof({ ...document, frameClock }, 'transport-result');
+  return { ...f, request, document, frameClock, advertised };
+}
+it('verifies the complete nested frame epoch against the current enrolled signature, advertised build and recognized runtime profile', async () => {
+  const { service, request } = mappedTransportFixture();
+  await expect(service.verifyTransportResult(request, 101000)).resolves.toBeUndefined();
+});
+it.each(['epochId', 'sourceRtpAnchor', 'outputRtpAnchor', 'captureUtcAnchorMs'] as const)('rejects frame clock %s tampering covered by the source result signature', async key => {
+  const { service, request } = mappedTransportFixture();
+  if (key === 'epochId') request.result.frameClock!.epochId = '00000000-0000-4000-8000-000000000002';
+  else request.result.frameClock![key] += 1;
+  if (key === 'captureUtcAnchorMs') request.result.frameClock!.maxDeltaTicks -= 90;
+  await expect(service.verifyTransportResult(request, 101000)).rejects.toBeInstanceOf(ForbiddenException);
+});
+it.each(['build', 'revision', 'binding', 'expired', 'unavailable', 'range', 'route', 'codec'] as const)('rejects frame clock with a signed current capability that changed %s', async change => {
+  const { service, request, sources, advertised } = mappedTransportFixture();
+  const next = structuredClone(advertised);
+  if (change === 'build') next.buildId = 'historical-' + 'b'.repeat(64);
+  if (change === 'revision') next.revision += 1;
+  if (change === 'binding') next.binding = { ...next.binding, connectorBootId: '00000000-0000-4000-8000-000000000002' };
+  if (change === 'expired') next.expiresAt = 101000;
+  if (change === 'unavailable') next.available = false;
+  if (change === 'range') next.from = 1001;
+  if (change === 'route') next.routes = ['turn'];
+  if (change === 'codec') next.codecs = ['vp9'];
+  sources.findOne.mockImplementation(() => ({ lean: () => ({ exec: jest.fn().mockResolvedValue({ capability: next, sourceProof: proof(next) }) }) }));
+  await expect(service.verifyTransportResult(request, 101000)).rejects.toBeInstanceOf(ForbiddenException);
+});
+it.each(['engine', 'profile', 'bounds', 'closed', 'error'] as const)('rejects signed frame clock with invalid %s without forwarding cleanup or unsupported runtime facts', async change => {
+  const { service, request, document, frameClock } = mappedTransportFixture();
+  if (change === 'engine') frameClock.engine.sha256 = '0'.repeat(64);
+  if (change === 'profile') frameClock.engine.configSha256 = '0'.repeat(64);
+  if (change === 'bounds') { frameClock.captureToUtcMs = 60001; frameClock.maxDeltaTicks = 5310090; }
+  if (change === 'closed') { request.result.state = 'closed'; request.result.readerClosed = true; }
+  if (change === 'error') request.result.error = 'source_unavailable';
+  request.result.sourceProof = proof({ ...document, frameClock, state: request.result.state, readerClosed: request.result.readerClosed, error: request.result.error }, 'transport-result');
+  await expect(service.verifyTransportResult(request, 101000)).rejects.toBeInstanceOf(ForbiddenException);
+});
+
+it('rechecks the source observation after cryptographic verification and denies a newly superseding build', async () => {
+  const { service, request, sources, advertised } = mappedTransportFixture();
+  const next = { ...advertised, buildId: 'historical-' + 'b'.repeat(64) }; let reads = 0;
+  sources.findOne.mockImplementation(() => ({ lean: () => ({ exec: jest.fn().mockResolvedValue(++reads === 1 ?
+    { capability: advertised, sourceProof: proof(advertised) } : { capability: next, sourceProof: proof(next) }) }) }));
+  await expect(service.verifyTransportResult(request, 101000)).rejects.toBeInstanceOf(ForbiddenException);
+  expect(reads).toBe(2);
+});
+it('denies an optional map when its current source observation disappears or codec is not H264', async () => {
+  const first = mappedTransportFixture(); first.sources.findOne.mockImplementation(() => ({ lean: () => ({ exec: jest.fn().mockResolvedValue(null) }) }));
+  await expect(first.service.verifyTransportResult(first.request, 101000)).rejects.toBeInstanceOf(ForbiddenException);
+  const second = mappedTransportFixture(); second.request.command.codec = 'h265';
+  await expect(second.service.verifyTransportResult(second.request, 101000)).rejects.toBeInstanceOf(ForbiddenException);
+});
