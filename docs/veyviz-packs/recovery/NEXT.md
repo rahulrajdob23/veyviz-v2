@@ -1,5 +1,8 @@
 # Finish the remaining Veyviz execution packs
 
+Use the two available product owners first for installed features that a scoped tester can finish now. Assign a person, the installed version, the remaining user action and its expected result. If a test fails, the same owner carries the demonstrated defect through repair and retest. If genuinely blocked by access, a shared fixture, or a changing service version, keep that test open and proceed with the next independent outcome. An additional proposed performance build does not erase checks on a valid installed version. Reuse unaffected results and measure the change on the target version before claiming a speed improvement. Every newly available slot goes to the next eligible unfinished pack until the whole programme is delivered.
+
+
 **R3.2 scheduling amendment.** All 28 packs remain in scope. Select the closest-to-delivery eligible work using current evidence and actual dependencies. One owner controls staged releases, with up to two disjoint productive implementation or feature-proof lanes, including development during a release wait. Limit work in progress to three total lanes and one active rollout. U1’s approved two-image pair authorizes only that rollout. Keep all actual dependency, field, authority and feature-proof gates.
 
 

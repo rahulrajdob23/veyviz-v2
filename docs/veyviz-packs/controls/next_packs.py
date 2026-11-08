@@ -157,6 +157,12 @@ def checked_dispatch(plan, view, mode, maximum=2, now=None):
     # Two product lanes plus one active release. A stalled release is not a gate for other owners.
     product_count = len(busy - release_owners)
     slots = max(0, min(maximum, 2 - product_count, plan["max_concurrent_children"] - len(busy)))
+    # Finish an installed feature's outstanding user tests before spending a slot
+    # on another candidate. Keep manifest order within a milestone.
+    milestone_priority = {
+        "ASSESSING": 0, "DEPLOYED": 0, "CLOUD_CHECKED": 1,
+        "CODED": 2, "LEASED": 3, "READY": 4,
+    }
     candidates = []
     for k, item in items.items():
         record = records[k]
@@ -164,14 +170,15 @@ def checked_dispatch(plan, view, mode, maximum=2, now=None):
             continue
         extra = record.get("extra_locks", [])
         require(isinstance(extra, list) and all(isinstance(v, str) and v for v in extra), "Invalid projected resource locks")
-        candidates.append((record["status"] == "READY", k, set(item["lease_classes"]) | set(extra)))
+        candidates.append((milestone_priority[record["status"]], k, set(item["lease_classes"]) | set(extra)))
     picks = []
-    for new, k, locks in sorted(candidates, key=lambda c: c[0]):
+    for _, k, locks in sorted(candidates, key=lambda c: c[0]):
         if len(picks) >= slots:
             break
         if locks & occupied.keys():
             continue
-        picks.append(f"{'START' if new else 'RESUME'} {k} {items[k]['lead_model']} {items[k]['reasoning']} {items[k]['file']}")
+        action = "START" if records[k]["status"] == "READY" else "RESUME"
+        picks.append(f"{action} {k} {items[k]['lead_model']} {items[k]['reasoning']} {items[k]['file']}")
         reserve(k, locks)
     return picks or ["No new slot. Progress an existing owner/job or resolve a verified blocker; do not relaunch."]
 

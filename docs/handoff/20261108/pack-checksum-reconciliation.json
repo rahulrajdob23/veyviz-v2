@@ -1,0 +1,61 @@
+{
+  "checked": 73,
+  "staleEntries": [
+    {
+      "path": "controls/ACCEPTANCE.md",
+      "before": "0cf60ab22aaa44a5fb2c33ce1ff75e2ead16e4492d8e31a435cddea2fbf9a5e1",
+      "actual": "abecbbb44ae52837b5181b50cb02d46c4b548e65b258d33f09ef056ffc0dd7ee"
+    },
+    {
+      "path": "packs/C1.md",
+      "before": "7bb90ff2e887df524cfd014009f8f4aca7fe1a75eb08a7a57d93ed86a9347ad3",
+      "actual": "76afbf74369611774c0d246ac940ad2e9d7ff889f763c2fcbc89e114963a0e0a"
+    },
+    {
+      "path": "packs/D4.md",
+      "before": "4db7951886e253811eee7a54a16ed8b0d3de184b6c81b90dc19b366434fbe94a",
+      "actual": "b812707c1dcb53fd78cd72e83a2bcde86c4836e98655a5d2b99c494f48143123"
+    },
+    {
+      "path": "packs/D5.md",
+      "before": "6b27c4bb4ca6b56f590817d3253bb71e89ccd4e36793a16018650e1400bcc5f2",
+      "actual": "0ba892ae3db78759c8bbc658fb1980e35c3897b7abf9c6a5add02606120beb56"
+    },
+    {
+      "path": "packs/E3.md",
+      "before": "5ffa7f794546b3487707f411e98bcb69cf1245e802bd31f7a46a47000c009dbe",
+      "actual": "80f41d3852184dc8293db46a4ebeb00437e6dfdb3408e1d110ac032b196a3ad2"
+    },
+    {
+      "path": "packs/I2.md",
+      "before": "ea229ef70ff2c4b14e96a1f83da341295b978fd2e7598b87a091111fa5d590af",
+      "actual": "70c0ba56303988c50da1837c462bb0a4886e73e2dfca77fb3df589c934feaa52"
+    },
+    {
+      "path": "packs/I3.md",
+      "before": "7d29f1d964d26a409f99b91a6042472487a9aff3b3c77b692f44473f9c9b69e7",
+      "actual": "234d96a33073380df5587ba78beeaba889a43cd0ad4f496df007e3942344ab52"
+    },
+    {
+      "path": "packs/I4.md",
+      "before": "f78b8caff480132f657a377ab9802e3ba9f21d7a11ff36e4c67c4b81c4fa8889",
+      "actual": "c3438ffd5e5974ca400d9fb25c4344c77a2b724fcc86589a955a40d92f6eaf6d"
+    },
+    {
+      "path": "packs/I5.md",
+      "before": "26ebc56d25ecf7c86ac0bb20c75fe7c9d45236b6deb3712678f1a29510b35e43",
+      "actual": "b75185804f4e7a292d269d5e09f47245f1123426971bac023c6717e5e8f77c96"
+    },
+    {
+      "path": "packs/J4.md",
+      "before": "39c056d242b3810d8d5bb4ffd8faa8b15dcf7618acf5880713c12cfd6df85744",
+      "actual": "a556fd1599d723e3957e9074dbc7585dc8312474f99604c0df1048ef3deb81a9"
+    },
+    {
+      "path": "packs/U4.md",
+      "before": "96013bfda8a30303af79286b0b488d0536add23130986a04146df1aa3563d640",
+      "actual": "5c2a0fec0d466e483e8f0cbbcaea455926c23370e8b4d88abb531e1493a5014e"
+    }
+  ],
+  "scope": "Update current declared pack hashes only. Original bytes retained. No pack scope or acceptance changes."
+}

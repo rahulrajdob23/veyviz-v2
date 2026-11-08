@@ -1,0 +1,45 @@
+{
+  "provider": "c0547863-b46f-4725-924c-8eed314ced2a",
+  "providerStatus": "FAILURE",
+  "source": "8f92922ef93d9e474ffc345e202fb7cd28fc342e",
+  "tree": "e1cc111884a49c537630ef65741dd969cb2d1a70",
+  "requestSha256": "e7ac0b9fa22e98829dd100d9f50ae27d3a1e0c9e5d69b62221c32d75f1f84413",
+  "providerStepArgumentsExactAfterCloudSubstitution": true,
+  "profile": {
+    "passed": 61,
+    "failed": 0,
+    "skipped": 0,
+    "requiredTitlePassed": true
+  },
+  "render": {
+    "passed": 1,
+    "failed": 2,
+    "skipped": 0,
+    "failures": [
+      {
+        "title": "D1 complete dedicated token and owner graph renders for staging default",
+        "reason": "analytics-service -> redis-publisher-lifecycle-service:7013 denied",
+        "sourceLine": 42
+      },
+      {
+        "title": "D1 complete dedicated token and owner graph renders for staging cost-cell",
+        "reason": "analytics-service -> redis-publisher-lifecycle-service:7013 denied",
+        "sourceLine": 42
+      }
+    ],
+    "newEdgeAssertionsReached": false
+  },
+  "setup": 0,
+  "helm": 0,
+  "renderDiff": 0,
+  "custody": {
+    "sealedGeneration": "1794093239030591",
+    "sealedMd5": "BhP8+7pp5kaJDb9SYEIvAA==",
+    "sealedSize": 7463593,
+    "gcmAndInventoryVerified": true,
+    "preRetention": 0,
+    "privateCleanup": 0,
+    "finalRetention": 0
+  },
+  "scope": "source-only; outer FAILURE, no installed network or runtime acceptance"
+}

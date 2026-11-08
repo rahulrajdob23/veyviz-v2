@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 1,
+  "auditedAt": "2026-11-08",
+  "candidate": "872e2de0b053e670d6c778236f4512f6599dc984",
+  "input": "working-deltas.reachability.json",
+  "scope": "19 noncombined reachable blobs in release-u1-controls; Guest/Ledger focus. Other worktrees and other13 entries not reaudited here.",
+  "counts": {
+    "audited": 19,
+    "superseded": 5,
+    "missingPrerequisiteVersions": 14
+  },
+  "files": [
+    {
+      "path": "apps/web/app/[locale]/operations-ledger/page.tsx",
+      "worktreeBlob": "bf4ae98a1cccb5586d1f2db88dc36bebd5ef14f4",
+      "combinedBlob": "0f6a7f708ae290a716272cf982336b0e0ab0f2de",
+      "classification": "superseded_historical_version",
+      "originalBlobHistory": [
+        "27836f49915d72f0d8125dcb5eaaecf73e86b148 feat(web): open scoped incident staff response",
+        "0ccefe51947f553ce14d1d1150c949a46af201db Add scoped manual guest desk"
+      ],
+      "currentPathHistory": [
+        "a208b6286aa6c83a5ce49ee0eae8da7eec7c0cc6 feat: compose reviewed manual and configured-owner source candidate",
+        "c37e4c908f5b33dbb7116eeaea09ae1b2e2005d3 fix(web): require the Ledger route props object",
+        "1bb8ddeeb17e0edc03c25411763a697a167e0f56 fix(alerts): open the selected incident's triage audit ledger"
+      ],
+      "reason": "Current candidate retains same manual guest entry and adds eventId routing for linked staff tasks. Old whole file would remove it.",
+      "recommendation": "Keep combined version; no replay."
+    },
+    {
+      "path": "apps/web/components/alerts/response-policy/response-policy-editor.spec.tsx",
+      "worktreeBlob": "578f34ef346d75c917baaffff11517b616272cb2",
+      "combinedBlob": "54a91edab1d3db99f95491a26de60dec4c85b6b0",
+      "classification": "superseded_historical_version",
+      "originalBlobHistory": [
+        "dca1f7c2d32c51edcfae67edbca243030c9f3f4c Support explicit response policy publication",
+        "694063483c9b8b47a7e5987bc2de59b7b155a63b Correct linked detail and predicate test selectors"
+      ],
+      "currentPathHistory": [
+        "3955e3c98e8c493ad7ab590401b8cce1db5d9e0b fix: reconstruct resolution cuts and reopen saved off-page staff workflows",
+        "d079b7d62081ffc7cf5470210bc80cf2204399de Allow safe policy source correction and isolate the captured-baseline negative fixture",
+        "7ebc67d3ecb842ea7e5adf155ed32a3607832baf Connect owner-proven Visit follow-up and scoped customer configuration"
+      ],
+      "reason": "Current candidate retains selector corrections and expands policy coverage; input duration now uses seconds300 versus historical300000ms. Old fixture would regress newer semantics.",
+      "recommendation": "Keep combined version; no replay."
+    },
+    {
+      "path": "services/api-gateway/src/api/operations-ledger/operations-ledger.controller.ts",
+      "worktreeBlob": "1e35c1a1ce49de99935b6b7060ac69d6ac3e3466",
+      "combinedBlob": "9421ac4ba5b0ffe9427636ee675f9f0c5442cebb",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "7ebc67d3ecb842ea7e5adf155ed32a3607832baf Connect owner-proven Visit follow-up and scoped customer configuration",
+        "00d62dbe53116176d9829e29448631539ea9a525 feat: connect scoped count ownership and staff assignment choices",
+        "379e6bb5236d676f244b1eb68a5920f296e81d22 feat: integrate configured delivery owners and scoped manual fallback source"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/api-gateway/src/api/operations-ledger/operations-ledger.service.spec.ts",
+      "worktreeBlob": "057c4858581006406edb344c8f243806a8506cba",
+      "combinedBlob": "932b40f712da4bea422f67938144100b000c39de",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "fed9ee79b9016538a00bbef7125a0766701fec14 Connect authorized task staff names and register exact IAM label sender",
+        "00d62dbe53116176d9829e29448631539ea9a525 feat: connect scoped count ownership and staff assignment choices",
+        "f647a3a14c498a799730eb3a3bc435bfa432de23 fix(ledger): preserve camera identity across staff tasks"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts",
+      "worktreeBlob": "4d2c6ee0cc4217a186132765959c34ef851ddf69",
+      "combinedBlob": "1fb2802a9b87104fbbdda6de6861b71e9ab78116",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "fed9ee79b9016538a00bbef7125a0766701fec14 Connect authorized task staff names and register exact IAM label sender",
+        "7ebc67d3ecb842ea7e5adf155ed32a3607832baf Connect owner-proven Visit follow-up and scoped customer configuration",
+        "f5c57b2db7e98025b4cab81840004b03fc9fe1bc fix: narrow optional rule authority and staff capability fields explicitly"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/operations-ledger/src/domain/operations-ledger-domain.service.ts",
+      "worktreeBlob": "bfed71a5a99e118c0e6c55e5686cef4be06c8276",
+      "combinedBlob": "2663a83824b5d5f6b958d3b18743fe8fd2d18d37",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "ffc1e72fd538777f7d77afc07a5ea81f8b465543 Recover due-task facts for legacy null markers under the original fences",
+        "44d0406ee45c4b0f1b330cba7766bc134b204aca Schedule Visit-only tenants through the normal bounded poller",
+        "7ebc67d3ecb842ea7e5adf155ed32a3607832baf Connect owner-proven Visit follow-up and scoped customer configuration"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/operations-ledger/src/models/operations-area-camera-mapping.model.ts",
+      "worktreeBlob": "5332da20d65cd8abe93a369e8d5c767f8e098126",
+      "combinedBlob": "75f32e14a6bc8a71423f17dccfcf1f69aba6ca57",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "93d605f3d14980b4450162e8a8ab9d56d8eb3c1b chore: mid-flight snapshot of the seven-track cleanup, paused at owner request",
+        "afcf20b690fce8c04641c53c29f60c52ad67c654 fix(mobile): complete standalone dependency closure"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/operations-ledger/src/models/operations-area.model.ts",
+      "worktreeBlob": "220ebd5a8f1c932b20fc63d606099adaebc1ed00",
+      "combinedBlob": "e848d5cc64f866d55a02e43ee4fcf0c03c520cb1",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "93d605f3d14980b4450162e8a8ab9d56d8eb3c1b chore: mid-flight snapshot of the seven-track cleanup, paused at owner request",
+        "afcf20b690fce8c04641c53c29f60c52ad67c654 fix(mobile): complete standalone dependency closure"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/operations-ledger/src/models/operations-ledger-event.model.ts",
+      "worktreeBlob": "a680e92eae51d21ed95dc2feb589f049993af750",
+      "combinedBlob": "4d106fa13ee8c0d122f5e8b036283d0ccb83d4af",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "3b763666ed4157ece785399274b8f612c3cf0789 feat: mount connected health owners and staff dispatch in the real service modules",
+        "ddd4a26af37ae52adc4dcd58f0264957d13d0a8e feat: register health delivery purge ownership and bounded staff acceptance index",
+        "64cfdb2cb227fa2369205f44a5e4d4ef22efa357 Add Ledger-owned named task workflows and scoped workflow queues"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/operations-ledger/src/models/operations-ledger-settings.model.ts",
+      "worktreeBlob": "ec7bbf7e91d8496cedc230f60643f3291c827b84",
+      "combinedBlob": "50ffaea9caf33ff7c078f078cb825344301c591a",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "3101f119e6179e41ccca320bb0e212639bca7902 feat(guest-visits): record explicit arrival deadlines from actual visit transitions",
+        "3a3dd650d9eab70579953c183e8c0f474ffe0e1e feat(ledger): track staff acceptance deadlines and reminders",
+        "64cfdb2cb227fa2369205f44a5e4d4ef22efa357 Add Ledger-owned named task workflows and scoped workflow queues"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/operations-ledger/src/operations-ledger-command.controller.ts",
+      "worktreeBlob": "a243fcb852feb5e10c65bb7e0d717fecfee27b78",
+      "combinedBlob": "03aed5f0e5e2488430191b2876bded2356f9be65",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "7ebc67d3ecb842ea7e5adf155ed32a3607832baf Connect owner-proven Visit follow-up and scoped customer configuration",
+        "e2804c0e4de12f9bc855d6b6e3d0369b69ea5dfe feat(ledger): assign staff tasks from verified source decisions",
+        "f36bdbd6e0c7c302bb182a5e04047c6ac74c90d7 feat(ledger): validate current staff workflow references"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/operations-ledger/src/operations-ledger.service.ts",
+      "worktreeBlob": "7622cb47dcc23ccadc8be7c692cba646e9a3003a",
+      "combinedBlob": "4674dc5af2cfcabd80137ab6a0e2f3d245acca8d",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "44d0406ee45c4b0f1b330cba7766bc134b204aca Schedule Visit-only tenants through the normal bounded poller",
+        "7ebc67d3ecb842ea7e5adf155ed32a3607832baf Connect owner-proven Visit follow-up and scoped customer configuration",
+        "3101f119e6179e41ccca320bb0e212639bca7902 feat(guest-visits): record explicit arrival deadlines from actual visit transitions"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "apps/web/components/operations-ledger/operations-ledger-entry.spec.tsx",
+      "worktreeBlob": "a230add4e2542c193852bc99cebd1f38a84ffe72",
+      "combinedBlob": "34b702858fadc275f6d0349f2657dfa668da7b41",
+      "classification": "superseded_historical_version",
+      "originalBlobHistory": [
+        "5b1989122378d4efedf5e98fd4efc604acbed6ca Mount scoped saved supervision configuration and named workflow controls",
+        "0ccefe51947f553ce14d1d1150c949a46af201db Add scoped manual guest desk"
+      ],
+      "currentPathHistory": [
+        "a208b6286aa6c83a5ce49ee0eae8da7eec7c0cc6 feat: compose reviewed manual and configured-owner source candidate"
+      ],
+      "reason": "Current candidate preserves guest-only denial checks and adds SupervisionWorkspace coverage.",
+      "recommendation": "Keep combined version; no replay."
+    },
+    {
+      "path": "apps/web/components/operations-ledger/operations-ledger-entry.tsx",
+      "worktreeBlob": "e2929be056f978214d60f04a3bc7c867b3e649d2",
+      "combinedBlob": "41718275e24440a6a4c2558a31b59eb7d69fea90",
+      "classification": "superseded_historical_version",
+      "originalBlobHistory": [
+        "27836f49915d72f0d8125dcb5eaaecf73e86b148 feat(web): open scoped incident staff response",
+        "0ccefe51947f553ce14d1d1150c949a46af201db Add scoped manual guest desk"
+      ],
+      "currentPathHistory": [
+        "a208b6286aa6c83a5ce49ee0eae8da7eec7c0cc6 feat: compose reviewed manual and configured-owner source candidate"
+      ],
+      "reason": "Current candidate preserves manual guest desk and adds LinkedIncidentTask and SupervisionWorkspace.",
+      "recommendation": "Keep combined version; no replay."
+    },
+    {
+      "path": "libs/contracts/src/manual-guest-v1.ts",
+      "worktreeBlob": "27686861c331357e5d2cee889e598ff7411882ca",
+      "combinedBlob": "701d00b2960f09c8e737e12bbab99c807306dadb",
+      "classification": "superseded_historical_version",
+      "originalBlobHistory": [
+        "3de795d772f01e7696eb40ac8c37f02d6269be0f fix(j3): represent explicitly unassigned manual visit hosts",
+        "a3e751505d09fec6c06acc06305061578fb99a3c Connect scoped guest choices and native Ledger companion contracts"
+      ],
+      "currentPathHistory": [
+        "7ebc67d3ecb842ea7e5adf155ed32a3607832baf Connect owner-proven Visit follow-up and scoped customer configuration",
+        "3101f119e6179e41ccca320bb0e212639bca7902 feat(guest-visits): record explicit arrival deadlines from actual visit transitions",
+        "4c897ea378ebd7e379f67e4cbdb0dd5b06ab261f feat(guest-visits): retain camera scope through ordinary visit workflows"
+      ],
+      "reason": "Current candidate adds nullable hostRef, camera binding and owner-proven arrival follow-up contracts with strict validation. Old contract removes supported current fields.",
+      "recommendation": "Keep combined version; no replay."
+    },
+    {
+      "path": "services/api-gateway/src/api/operations-ledger/operations-ledger.controller.spec.ts",
+      "worktreeBlob": "16c922ce187a6d8c380aa7135774f3930b2a6954",
+      "combinedBlob": null,
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "ee080eed03a045672423fada0cad71bbab6d54a4 Cover incident task HTTP contract"
+      ],
+      "currentPathHistory": [],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/operations-ledger/src/domain/operations-ledger-domain.mongo.spec.ts",
+      "worktreeBlob": "718024f20b6d8a4b5c2963a0df4548540773c2ee",
+      "combinedBlob": "37e235880f2b056ed99ff17ecc0f470115ae693f",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "ffc1e72fd538777f7d77afc07a5ea81f8b465543 Recover due-task facts for legacy null markers under the original fences",
+        "3e0993aa46b9a7962d57b4d5a52ca3f89f470984 Retain bounded due-task preconditions at the failing sweep boundary",
+        "7ebc67d3ecb842ea7e5adf155ed32a3607832baf Connect owner-proven Visit follow-up and scoped customer configuration"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/operations-ledger/src/services/ledger-fact-dispatcher.spec.ts",
+      "worktreeBlob": "f3aa0bc50c0bcea02a2fcb566c535a53197dfd48",
+      "combinedBlob": "b2852ed62eaa6c0e7162aeb4bdbce0e8068ce53d",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "36d961cc1692270c663fb12bcc71d519323e9dc3 Prepare evidenced resolution and verified task closure",
+        "71149ab35fffe7bc87271f525c305b01a0ed7171 Verify retained Ledger deadline receipt against original SOURCE",
+        "d29cfa21325986ffa8a3e265c90b885b8c1ed9de Retain authenticated task deadline owner receipts"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    },
+    {
+      "path": "services/operations-ledger/src/services/ledger-fact-dispatcher.ts",
+      "worktreeBlob": "ea8ddda1f9755f6d32320fcc34cd6e8a5b1d3c82",
+      "combinedBlob": "908fdd8580922f7f7f7b219bc5784df6ea282c6b",
+      "classification": "unique_incident_task_context_prerequisite_missing_from_combined",
+      "originalBlobHistory": [
+        "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed Add authorized incident task context"
+      ],
+      "currentPathHistory": [
+        "36d961cc1692270c663fb12bcc71d519323e9dc3 Prepare evidenced resolution and verified task closure",
+        "28c346bb761eca2045b5c3d518068cf4f101e00d Register bounded historical Ledger deadline occurrences",
+        "d29cfa21325986ffa8a3e265c90b885b8c1ed9de Retain authenticated task deadline owner receipts"
+      ],
+      "reason": "Historical incident-task association addition from2f31e223/ee080 is absent in current combined source. Preserve it through the existing dd0 successor history; do not replace newer complete files.",
+      "recommendation": "Preserve Git history and record source integration blocker. Recompose the bounded existing task-context dependency delta into modern code only in a separately owned integration task; do not whole-branch merge."
+    }
+  ],
+  "taskContextReview": "task-context-review.json",
+  "preservation": "Root reports all272 noncombined local codex histories preserved in a verified Git bundle; bundle itself was not reverified by this worker. No source changes or branch/index changes made.",
+  "limits": "Static source/blob/history review only. No application tests, builds, Cloud submissions, provider or staging effects. Distinguishes source incompleteness from deployment/acceptance."
+}

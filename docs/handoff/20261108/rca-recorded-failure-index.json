@@ -1,0 +1,3481 @@
+{
+  "scope": "Exhaustive traversal of the captured operational ledger for explicit failure/error/refusal/missing/blocked/not-run signals. These are recorded events, not automatic attribution of blame or distinct incident counts. Original full ledger retained.",
+  "ledgerEntries": [
+    {
+      "jsonPointer": "/packs/C0",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "control",
+        "status": "CONTROL_PASS",
+        "next_assertion": "Recheck after original I5 release",
+        "receipt": "baseline.json",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "full_acceptance_state": "ORIGINAL_CONTROL_GATE_RETAINED"
+      }
+    },
+    {
+      "jsonPointer": "/packs/C1/additive_contract_delta",
+      "signals": {
+        "state": "PARTIAL_SOURCE_CHECKED_CONSUMER_COHORT_FAILED"
+      },
+      "details": {
+        "state": "PARTIAL_SOURCE_CHECKED_CONSUMER_COHORT_FAILED"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I1/backup_preview",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "scope_proof_passed": true,
+        "unrelated_resources_and_secrets_preserved": true
+      }
+    },
+    {
+      "jsonPointer": "/packs/I1/backup_effect_attempt",
+      "signals": {
+        "status": "FAILURE",
+        "secondary_failure": "checkpointSDKexit127cannotexecpython3; notproven timeout"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source_config_sha256": "431e3933bbfbc033433dd52aacc33d6a9515e6aa28caa4b5527e70f6b593f729",
+        "secondary_failure": "checkpointSDKexit127cannotexecpython3; notproven timeout",
+        "upgrade_status_present": false,
+        "helm_invocation_occurred": false,
+        "generation_bound_objects_verified": 22,
+        "sealed_originals_authenticated": 48,
+        "receipt": "i1-compatible-sources/release-preparation/backup-authority-read/attempt2-native-file/backup-effect/de963-results/first-failure.actual.json"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I1/backup_attempt2",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "recovery_matches_pre243": true,
+        "authenticated_originals": 77,
+        "proof": "i1-compatible-sources/release-preparation/backup-authority-read/attempt2-native-file/backup-effect/fresh-attempt2/8bf-results/backup-attempt.actual.json"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I1/backup_hook_repair_attempt",
+      "signals": {
+        "status": "FAILURE",
+        "first_failure": "Both native mongodump init containers exited1; BackoffLimitExceeded. Exact command error not retained; read-only retrieval being prepared."
+      },
+      "details": {
+        "status": "FAILURE",
+        "current_status": "deployed",
+        "first_failure": "Both native mongodump init containers exited1; BackoffLimitExceeded. Exact command error not retained; read-only retrieval being prepared.",
+        "archive_or_proof_generation_observed": false,
+        "automatic_rollback": true,
+        "inner_recovery_check_exit": 1,
+        "recovery_check_reason": "retained failed hook Pods",
+        "authenticated_originals": 75,
+        "generation_bound_objects": 24,
+        "receipt": "i1-compatible-sources/release-preparation/backup-hook-repair/56c-results/actual-readback.receipt.json"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I1/backup_failure_read",
+      "signals": {
+        "cause": "Native mongodump TCP27017 timeout before authentication; actual proof Pod labels rejected by existing Mongo ingress peer. Two-label proposed repair preserves policies, credentials and job body. Proposed-label egress/service selection review required before qualification."
+      },
+      "details": {
+        "status": "SUCCESS",
+        "cause": "Native mongodump TCP27017 timeout before authentication; actual proof Pod labels rejected by existing Mongo ingress peer. Two-label proposed repair preserves policies, credentials and job body. Proposed-label egress/service selection review required before qualification.",
+        "running_pods_metadata_unchanged": 39,
+        "proof": "i1-compatible-sources/release-preparation/backup-hook-repair/56c-results/0bde-results/actual.receipt.json"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I1/latest_backup_effect",
+      "signals": {
+        "status": "FAILURE",
+        "restore_failure": "InvalidNamespace: full disposable Analytics DB name67chars exceeds63;0documents restored"
+      },
+      "details": {
+        "status": "FAILURE",
+        "restore_failure": "InvalidNamespace: full disposable Analytics DB name67chars exceeds63;0documents restored",
+        "automatic_rollback": true,
+        "inner_recovery_check_passed": false,
+        "inner_recovery_gap": "retained failed hook Pods",
+        "native_archive_generation": "1793637705288975",
+        "native_archive_bytes": 264361384,
+        "native_archive_md5": "3EZk4M4Lrmj/ek6DJ/y80w==",
+        "native_archive_crc32c": "0c7bCg==",
+        "source_log_evidence": "i1-compatible-sources/release-preparation/backup-hook-repair/56c-results/247-label-repair/c6d6-results/restore-cloudlogging.sanitized.actual.json",
+        "metadata_evidence": "i1-compatible-sources/release-preparation/backup-hook-repair/56c-results/247-label-repair/c6d6-results/archive-metadata.original.json"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I1/controlled_cutover_release",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "request_sha256": "79ad4486d4aee740691f052b8d1a5b928428208ecd2477ed15baeedc53347c14",
+        "create_time": "2026-11-02T20:20:02.543592115Z",
+        "reservation_deadline": "2026-11-02T21:50:02.543592Z",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/packs/I1/gateway_current_capture_check",
+      "signals": {
+        "state": "FAILED_NOT_QUALIFIED"
+      },
+      "details": {
+        "source": "a8d7f5bc00b9eccff1e9bb706d74d20e30d08175",
+        "state": "FAILED_NOT_QUALIFIED",
+        "privateCleanup": 0,
+        "next": "Review Node validation/retention and surviving phase evidence; fresh source authority required",
+        "unpostedBlockedRequest": "2b2d107ffd1a1c0fb084e5f5d322aeb1393b44720f57ee4f932a1aaeac7f7b15"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I1/source_window9",
+      "signals": {
+        "status": "FAILURE",
+        "firstSurvivingFailure": "ASSERTION_FAILURE in test_actual_native_chart_render_and_generated_helper_tamper_matrix; UNCLASSIFIED_PRIVATE_FOCUSED_FAILURE; exact assertion unavailable"
+      },
+      "details": {
+        "providerId": "17c9dc64-927a-4704-97b2-f7c34e8f0549",
+        "status": "FAILURE",
+        "source": "7be95950a40617dd9dc37e044f69ef606698cdf3",
+        "requestSha256": "ade5bcd6ab01e587ea0a9c1b942f0e759c11bdbe4247fb5c8a6a93f23ba798b4",
+        "firstSurvivingFailure": "ASSERTION_FAILURE in test_actual_native_chart_render_and_generated_helper_tamper_matrix; UNCLASSIFIED_PRIVATE_FOCUSED_FAILURE; exact assertion unavailable",
+        "negativeTamperMatrix24": "UNPROVEN_NO_RETAINED_MATRIX",
+        "sourceQualificationOnly": true,
+        "noRetry": true
+      }
+    },
+    {
+      "jsonPointer": "/packs/I1/source_window9/focused/failureMetadata/0",
+      "signals": {
+        "refusalCode": "UNCLASSIFIED_PRIVATE_FOCUSED_FAILURE"
+      },
+      "details": {
+        "refusalCode": "UNCLASSIFIED_PRIVATE_FOCUSED_FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I1/source_window10",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "fb348174-64dc-4056-8bd1-ba79dc8c2db9",
+        "source": "7be95950a40617dd9dc37e044f69ef606698cdf3",
+        "requestSha256": "c293a8738229defcd34b7586112aa99aeed02ba8da2f1452ad277d195e7600f6",
+        "status": "FAILURE",
+        "original24Matrix": "UNPROVEN; mutation4 threw before rejection assertion"
+      }
+    },
+    {
+      "jsonPointer": "/packs/U1",
+      "signals": {
+        "independent_reload_status": "First Analytics reload locator timed out at3449ms; first Home timeout retained. Not10qualifiedcoldloads/p95. Session interruption separately observed after~15min, causeunproved; credentialswork."
+      },
+      "details": {
+        "gate": "feature",
+        "status": "DEPLOYED_PARTIAL_LIVE_CAPTURE_AND_RETENTION_CHECKS",
+        "next_assertion": "Install qualified compatibleview then UI",
+        "integration_sha": "6306513396806db024f447f74a5410410cb25718",
+        "release_source": "fb613020222c4052e40f3fae179412717cb2c476",
+        "operator_session_usable": "Authorized ADMIN sign-in and actual Home/Analytics browser observations succeeded; credentials work.",
+        "independent_reload_status": "First Analytics reload locator timed out at3449ms; first Home timeout retained. Not10qualifiedcoldloads/p95. Session interruption separately observed after~15min, causeunproved; credentialswork.",
+        "active_work_state": "QUALIFIED_FOUR_IMAGE_BUILD_COMPLETE_CLOSED_ROLLOUT_QUALIFICATION",
+        "next_action": "Releaseowner qualifies closed four-image/five-slot route preserving all four hooks/sidecar/other images/settings; fresh baseline+71m30 reserve, installonce, Root verifies exact actual staff/admin flows and directly affected connections.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/U5/independent_web_fix/first_source_job",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "product_code_changed_for_fix": false
+      }
+    },
+    {
+      "jsonPointer": "/packs/U5/independent_web_fix/superseded_image",
+      "signals": {
+        "status": "TIMEOUT"
+      },
+      "details": {
+        "status": "TIMEOUT",
+        "native_step_seconds": 434.5
+      }
+    },
+    {
+      "jsonPointer": "/packs/U5/checkpointPosition",
+      "signals": {
+        "remainingBlocker": "Central8-image/9-slot compatible cohort replaces old U5-only route. Old Signaling reuse invalid because shared Docker inputs changed. Full canonical profile, actual IAM/index prereq receipts, final images, fresh admission/tamper/recovery qualification remain. Historical83/d242 evidence preserved only matching inputs."
+      },
+      "details": {
+        "atUtc": "2026-11-05T13:08:11.973268+05:30",
+        "remainingBlocker": "Central8-image/9-slot compatible cohort replaces old U5-only route. Old Signaling reuse invalid because shared Docker inputs changed. Full canonical profile, actual IAM/index prereq receipts, final images, fresh admission/tamper/recovery qualification remain. Historical83/d242 evidence preserved only matching inputs."
+      }
+    },
+    {
+      "jsonPointer": "/packs/U5/resumeDeliveryPosition/blockingDependency",
+      "signals": {
+        "specificBlocker": "Central8-image/9-slot compatible cohort replaces old U5-only route. Old Signaling reuse invalid because shared Docker inputs changed. Full canonical profile, actual IAM/index prereq receipts, final images, fresh admission/tamper/recovery qualification remain. Historical83/d242 evidence preserved only matching inputs."
+      },
+      "details": {
+        "specificBlocker": "Central8-image/9-slot compatible cohort replaces old U5-only route. Old Signaling reuse invalid because shared Docker inputs changed. Full canonical profile, actual IAM/index prereq receipts, final images, fresh admission/tamper/recovery qualification remain. Historical83/d242 evidence preserved only matching inputs."
+      }
+    },
+    {
+      "jsonPointer": "/packs/D3",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "CLOUD_CHECKED",
+        "next_assertion": "Qualify actual enabled dependencies",
+        "integration_sha": "2bc434c8e078fc9ccda3db5f8344ab1c370f1f5e",
+        "native_final_source": "727d0c2df5e2da58f590fc6ba13b58d435246095",
+        "native_binding_status": "Rootleased3Analytics-onlychartpaths; workerCloudrenderqualificationwithsyntheticfencedfixture, exactdefaultnochange/noeffects. RealD1mapping/cutover/scopes stillunproved.",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Read existing binding-job terminal receipts, integrate default-OFF native source and exact D1 activation prerequisites, then original two-replica/restart/partial-DB oracle.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D1/source_window11",
+      "signals": {
+        "providerStatus": "FAILURE"
+      },
+      "details": {
+        "atUtc": "2026-11-04T17:04:58.976607+05:30",
+        "providerId": "91fb548a-e6be-4b48-867b-04c438b0284e",
+        "providerStatus": "FAILURE",
+        "sourceRevision": "297f2435f6b840ce42b70a05e8a4db329bff001a",
+        "requestSha256": "67b7654c334e3e6f71d5dd9dda66b160d5442099c9dd036e326cc008f60ee055",
+        "sourceQualificationOnly": true
+      }
+    },
+    {
+      "jsonPointer": "/packs/D1/source_window11/firstSafeFailureDiagnostic",
+      "signals": {
+        "parseStatus": "REFUSED"
+      },
+      "details": {
+        "exitStatus": 1,
+        "parseStatus": "REFUSED"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D1/source_window12",
+      "signals": {
+        "status": "FAILURE",
+        "cause": "Chunk wrapper reconstructed entire script into one bash -ceu argument; OS refused invocation before script execution"
+      },
+      "details": {
+        "providerId": "54fab867-c058-4128-8342-356e38831275",
+        "source": "082a54831c9030079d773ed861e94e5994e1019b",
+        "requestSha256": "3d02f8fff93eecbe389d7fb88d3a8fd32a2b04e587c5dfb4fe37451793f392fa",
+        "status": "FAILURE",
+        "cause": "Chunk wrapper reconstructed entire script into one bash -ceu argument; OS refused invocation before script execution",
+        "privateCloudLogSha256": "21dc19ccee78ed57c0af022bd9b792326964e2287515d99ab5c5f267bfaecfe3",
+        "nextAction": "Bounded Astra review then exact-payload stdin wrapper; no retry authorized or submitted"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D1/source_window12_stdin",
+      "signals": {
+        "providerStatus": "FAILURE"
+      },
+      "details": {
+        "atUtc": "2026-11-04T18:47:04.199358+05:30",
+        "providerId": "8a3d2893-a38e-45b8-a9b6-2db3fb21d9fb",
+        "providerStatus": "FAILURE",
+        "sourceRevision": "082a54831c9030079d773ed861e94e5994e1019b",
+        "requestSha256": "9cf8d3377b5ae952908b8f195dd64ffa7cc18419fb64ddd324bc3a7d7efae468",
+        "sourceQualificationOnly": true
+      }
+    },
+    {
+      "jsonPointer": "/packs/D1/literal_fixture_attempt",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "018615b1a3b6886b0a9fa8aaa5ec82eb53a9aec4",
+        "providerId": "725409e5-9ccc-4898-9b29-43c8f431afc7",
+        "status": "FAILURE",
+        "metadata": 18,
+        "diagnosticFixtures": 2,
+        "catalogStrict476": true,
+        "nextCorrection": "d1-plan-brand/review.diff",
+        "correctionState": "SOURCE_DRAFT_UNRUN_NOT_PUBLISHED"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D1/source_window13_brand",
+      "signals": {
+        "providerStatus": "FAILURE"
+      },
+      "details": {
+        "atUtc": "2026-11-04T20:27:54.080908+05:30",
+        "providerId": "a84a2150-ad93-4356-8b18-bf72c9012999",
+        "providerStatus": "FAILURE",
+        "sourceRevision": "84a936c3c1e8b6265b5d6c37a03fe4aac9274525",
+        "requestSha256": "6d4e7f78e3896570c77b89e1e77cb477d75ba49dfd58dcb9a18cab92f0191307",
+        "sourceQualificationOnly": true
+      }
+    },
+    {
+      "jsonPointer": "/packs/D1/source_window13_brand/firstSafeFailureDiagnostic/records/0",
+      "signals": {
+        "failureType": "testCodeFailure"
+      },
+      "details": {
+        "failureType": "testCodeFailure"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D1/source_window13_brand/firstSafeFailureDiagnostic/records/1",
+      "signals": {
+        "failureType": "testCodeFailure"
+      },
+      "details": {
+        "failureType": "testCodeFailure"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D1/source_window13_brand/firstSafeFailureDiagnostic/records/2",
+      "signals": {
+        "failureType": "testCodeFailure"
+      },
+      "details": {
+        "failureType": "testCodeFailure"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D1/source_window13_brand/firstSafeFailureDiagnostic/records/3",
+      "signals": {
+        "failureType": "testCodeFailure"
+      },
+      "details": {
+        "failureType": "testCodeFailure"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D1/source_window13_brand/firstSafeFailureDiagnostic/records/4",
+      "signals": {
+        "failureType": "testCodeFailure"
+      },
+      "details": {
+        "failureType": "testCodeFailure"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I5/release_correction",
+      "signals": {
+        "draft_status": "FULL_Q3_FAILED; no runtime lease/effects; authority expired"
+      },
+      "details": {
+        "mandatoryControlSuite": "080b6cd0-ae25-4f71-a8f4-629909262fef",
+        "actualLedgerInstallation": "NOT_STARTED; current36c",
+        "draft_source_commit": "e8bea3f9a633a997262d8bb822373a85e29ba78f",
+        "draft_status": "FULL_Q3_FAILED; no runtime lease/effects; authority expired",
+        "qualificationSourceCommit": "9a3f26d0c3933c9c27eb4c0cdde47c3e646eb25c",
+        "sourceQualificationJob": "6162df82-70ee-4346-b4da-2e8cd594637b",
+        "astra_recommendation": "Corepackenable in consumingJest container; privateCJSmodulepath must be explicit at startup and actualMODULE_NOT_FOUND classified beforecallingpriorcauseproved. Verifyruntime dependencylocation, preserve18branches.",
+        "auditNodePathCommit": "93f52a09ff0f019bb34125789b80ce7958c5f8c4",
+        "auditQualification": "UNRUN; prepared requestSHA9629ed64c3bdd16b6d5193ae15cae2c60e9e128b2aa72943889c0c9d7742dc6b; exact-reason child pending",
+        "drainActivation": "SOURCE DESIGN ONLY; separateFLOOR/DRAIN/ACTIVE packet revised afterAstra; no executablephase admission",
+        "exactRejectionChildQualification": "UNRUN; separate prepared requestSHA7ac3f932174566b3eaf5ac91fb3936a82a50d094572889c631428a3c7917a0af; not substituted for approved93f"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I5/release_correction/previousQualification",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "correction": "73041 removes BUILD_ID only from first verify-connected-git-source step; exact validator unchanged"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I5/release_correction/latestFailedQualification",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "firstActualUnpassedGate": "real-mongo-jest exit127; exactjest.log neededbeforefix"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I5/release_correction/latestFullQualification",
+      "signals": {
+        "status": "FAILURE",
+        "firstError": "check-original17-assembly.py:16 AssertionError: (2, 'unexpected env')"
+      },
+      "details": {
+        "status": "FAILURE",
+        "firstError": "check-original17-assembly.py:16 AssertionError: (2, 'unexpected env')",
+        "nextOwner": "programme_coord",
+        "nextAction": "Narrow exact whitelist and assert missing/wrong/additional env rejections; preserve all original17 assertions. No new Cloud POST without fresh authority."
+      }
+    },
+    {
+      "jsonPointer": "/packs/I5/source_window8",
+      "signals": {
+        "result": "FAIL_BROWSER_FIXTURES"
+      },
+      "details": {
+        "result": "FAIL_BROWSER_FIXTURES",
+        "browserAttempted": 3,
+        "specificFailingLocatorOrCause": "NOT_RETAINED_UNKNOWN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I5/currentDeliveryPosition",
+      "signals": {
+        "implementationState": "Distinct qualified Ledger images and strict producer controls retained. Scoped immutable retrieval reuse corrects demonstrated admission exhaustion; all validation/source/tenant/owner/recovery guards preserved.",
+        "remainingBlocker": "Actual producer ON/OFF backup/restore/index/current18, original FLOOR/DRAIN/ACTIVE and operator journey still unperformed. fe0e refused before intent or POST after727.623s at third validation; cause established, no effect."
+      },
+      "details": {
+        "atUtc": "2026-11-07T15:26:25.615396+05:30",
+        "integratedCandidateSource": "9b44471fd8065328282634ad2ae4c1ad5d1920b4",
+        "implementationState": "Distinct qualified Ledger images and strict producer controls retained. Scoped immutable retrieval reuse corrects demonstrated admission exhaustion; all validation/source/tenant/owner/recovery guards preserved.",
+        "remainingBlocker": "Actual producer ON/OFF backup/restore/index/current18, original FLOOR/DRAIN/ACTIVE and operator journey still unperformed. fe0e refused before intent or POST after727.623s at third validation; cause established, no effect.",
+        "nextAction": "Sole release owner stages Root-reviewed f94 inner56b60, returns exactecd factory request; Root reviews final actual refs/providers/outer before one canonical Execute. Reservation10:18:12Z preserves8670s; no redundant preview or duplicate job."
+      }
+    },
+    {
+      "jsonPointer": "/packs/I5/source_window15",
+      "signals": {
+        "status": "FAILURE",
+        "firstFailure": "Missing SHA-bound baseline in helper fixture; old closed-recipe admission missing kind; inline carrier admission lacks source/account. Validators unchanged."
+      },
+      "details": {
+        "source": "10679e5dd42c12d4bcaabd4913f2b6fb0a5ddb07",
+        "requestSha256": "f4a4c3e78262d4a527a48f8d63fd60b4626417f4377ed4f4298f179a45e16fec",
+        "status": "FAILURE",
+        "firstFailure": "Missing SHA-bound baseline in helper fixture; old closed-recipe admission missing kind; inline carrier admission lacks source/account. Validators unchanged.",
+        "privateCleanup": 0,
+        "fixtureCleanup": 0,
+        "postAttempts": 1
+      }
+    },
+    {
+      "jsonPointer": "/packs/I5/checkpointHistory/0",
+      "signals": {
+        "remainingBlocker": "Exact assemblychecker env contract mismatches current valid request; bound correction then fullMongo/carrier/complete262 structural qualification before runtime phases and admin task workflow."
+      },
+      "details": {
+        "atUtc": "2026-11-05T08:09:03.587375+05:30",
+        "remainingBlocker": "Exact assemblychecker env contract mismatches current valid request; bound correction then fullMongo/carrier/complete262 structural qualification before runtime phases and admin task workflow."
+      }
+    },
+    {
+      "jsonPointer": "/packs/I5/connected_delivery_position",
+      "signals": {
+        "blocker": "Current full qualification pending; original FLOOR/DRAIN/ACTIVE not run"
+      },
+      "details": {
+        "atUtc": "2026-11-06T17:00:27.456692+05:30",
+        "integratedCandidateSource": "ceebbedd908ffd93343a0a6bc0f2d94d5cb490a1",
+        "implementation": "Full original phase/custody restored; a105 selected binding; ceebb valid fixture and request-owned macro normalization corrections",
+        "blocker": "Current full qualification pending; original FLOOR/DRAIN/ACTIVE not run",
+        "nextAction": "Close ac629 derivation, exact full qualification then fresh baseline/admission and phases"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I5/current_delivery_position/latestReleaseAttempt",
+      "signals": {
+        "result": "TERMINAL_FAILURE_PRECLAIM_NO_EFFECT"
+      },
+      "details": {
+        "atUtc": "2026-11-07T16:01:38.45129+05:30",
+        "source": "98e5a73d1617a92f6fce7374ba1129ae29c9a3ed",
+        "newInstallation": false,
+        "result": "TERMINAL_FAILURE_PRECLAIM_NO_EFFECT",
+        "proof": "current-prerequisite-root/producer-d880-authenticated-root-proof.json",
+        "nextRootAction": "Bracket owner-generation with authoritative input references, validate render/hash/rollout and narrow verified owned-field comparison; retain refusal meanwhile.",
+        "qualification": "Gateway685 build42 genuinePASS integrated98e; auth135659 unqualified c356 once admitted; images903/e26d unsubmitted."
+      }
+    },
+    {
+      "jsonPointer": "/packs/E1",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "CLOUD_CHECKED_INSTALLED_RECORDING_SUBFLOW_PROVED",
+        "next_assertion": "Preserve media path; installed smoke affectedconnections",
+        "integration_sha": "2bc434c8e078fc9ccda3db5f8344ab1c370f1f5e",
+        "current_runtime_fixture": "Actual retained synthetic16.466667s recording plays to end; Send toForensics retains camera/site/zone/time URL. Site-filtered Watchlist GET500 blocks person picker; exact cause under investigation.",
+        "fixture_evidence": "e1-delivery/root-browser/retained-recording-readiness.actual.json",
+        "comparison_correction": "Initialcomparisonmissed2actualimagealiases. PyYAML EOFscalarLF mismatch ledunnecessarySPChashassumption; actualjs-yaml loader addsEOF LF. Root/JevreturntooriginalstrictJSfullmultiset+3aliases. Correctedcomparisonstillmustexecute.",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Qualify coherent Forensics/Recordings source and approved provider/DVR interfaces; verify exactly-one accepted job/restart and scoped playback/cancel/resource release.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/E1/cloud_qualification",
+      "signals": {
+        "overall_build_status": "FAILURE"
+      },
+      "details": {
+        "source_sha": "d3012f0ae393f3a6b3b69c5229733e38714e3e25",
+        "overall_build_status": "FAILURE",
+        "gateway_build_passed": true,
+        "gateway_qualification_incomplete": true
+      }
+    },
+    {
+      "jsonPointer": "/packs/E1/native_owner_checks",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/packs/E1/checkpointPosition",
+      "signals": {
+        "remainingBlocker": "Actual accepted-provider→owner-restart exactly-one job, starvation/timeout sweep, expiry/revoke, direct protected media denial, approved DVR hardware/past-time seek/cancel/resource-release remain. Existing saved clip does not prove DVR or provider capability. C1-only lane can advance bounded existing-media assertions independently once Chrome lease is available."
+      },
+      "details": {
+        "atUtc": "2026-11-05T00:49:15.82937+05:30",
+        "remainingBlocker": "Actual accepted-provider→owner-restart exactly-one job, starvation/timeout sweep, expiry/revoke, direct protected media denial, approved DVR hardware/past-time seek/cancel/resource-release remain. Existing saved clip does not prove DVR or provider capability. C1-only lane can advance bounded existing-media assertions independently once Chrome lease is available."
+      }
+    },
+    {
+      "jsonPointer": "/packs/E1/resumeDeliveryPosition/blockingDependency",
+      "signals": {
+        "specificBlocker": "Actual accepted-provider→owner-restart exactly-one job, starvation/timeout sweep, expiry/revoke, direct protected media denial, approved DVR hardware/past-time seek/cancel/resource-release remain. Existing saved clip does not prove DVR or provider capability. C1-only lane can advance bounded existing-media assertions independently once Chrome lease is available."
+      },
+      "details": {
+        "specificBlocker": "Actual accepted-provider→owner-restart exactly-one job, starvation/timeout sweep, expiry/revoke, direct protected media denial, approved DVR hardware/past-time seek/cancel/resource-release remain. Existing saved clip does not prove DVR or provider capability. C1-only lane can advance bounded existing-media assertions independently once Chrome lease is available."
+      }
+    },
+    {
+      "jsonPointer": "/packs/D2",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "SOURCE_CLOUD_CHECKED_NOT_INSTALLED",
+        "next_assertion": "Installcompatiblequalifiedcontrol; originalcampaign deferred",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Reuse unchanged qualified renderer/bundle; integrate actual native writer authority with D1, then original broker/HTTP crash, lost-ACK and fairness acceptance.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D4/diagnostic_20261103",
+      "signals": {
+        "status": "FAILURE",
+        "root_cause": "unknown; previous connection timeout did not recur before pacing failure"
+      },
+      "details": {
+        "status": "FAILURE",
+        "root_cause": "unknown; previous connection timeout did not recur before pacing failure"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D4/diagnostic_20261103/different_experiment",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T12:17:58.947207+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false,
+        "maxSubmitDurationMs": 1262
+      }
+    },
+    {
+      "jsonPointer": "/packs/I2",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "CLOUD_CHECKED_PARTIAL_NOT_INSTALLED",
+        "source_preparation_only": true,
+        "next_assertion": "Release owner completes actual I5 prerequisite/phases then compatible central10-image cohort; A owns f755 five receipt cases; B original IAM-camera negative fixture and genuine missing live assertion. Root actual admin/staff UI after install.",
+        "source_commit": "7494c1f062359f6ae4139eea250f3aa908d827c1",
+        "integration_sha": "ec922d42bf6ff87ed0d7b5c70ea067376c25fb81",
+        "shared_candidate_sha256": "23d192b4d192e8f2d379faf2249dffe654b2ab0fb579e328fa784a9a0bdd1096",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Integrate exact qualified snapshot/cursor native source and images; complete remaining owner/taxonomy variants and actual two-camera custom-type flow.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/U2",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "CLOUD_CHECKED",
+        "source_preparation_only": true,
+        "next_assertion": "Reuse matching scope-sharing source evidence, then verify installed equivalent groups, revocation and slowhistory behavior",
+        "integration_sha": "5f1a9f3c6",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Integrate native Gateway with current-read contracts; actual equivalent-reader sharing and forbidden/revoked delivery assertions after install.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/U3",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "CLOUD_CHECKED",
+        "source_preparation_only": true,
+        "next_assertion": "Verify actualcurrent-first Home/Analytics and scoped delayedresponses aftercohort installation",
+        "integration_sha": "d04f4777a",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Integrate qualified Web/current-read dependencies; actual role/current-first/history-independent and cold timing flows after install.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/U3/checkpointPosition",
+      "signals": {
+        "remainingBlocker": "U1/U2 matching deployed contracts first; then eligible roles, independent history failure, observed-to-visible and cold first usable current view against original timing fixture."
+      },
+      "details": {
+        "atUtc": "2026-11-04T12:46:11.845412+05:30",
+        "remainingBlocker": "U1/U2 matching deployed contracts first; then eligible roles, independent history failure, observed-to-visible and cold first usable current view against original timing fixture."
+      }
+    },
+    {
+      "jsonPointer": "/packs/U3/resumeDeliveryPosition/blockingDependency",
+      "signals": {
+        "specificBlocker": "U1/U2 matching deployed contracts first; then eligible roles, independent history failure, observed-to-visible and cold first usable current view against original timing fixture."
+      },
+      "details": {
+        "specificBlocker": "U1/U2 matching deployed contracts first; then eligible roles, independent history failure, observed-to-visible and cold first usable current view against original timing fixture."
+      }
+    },
+    {
+      "jsonPointer": "/packs/I3/current_policy_owner_lane",
+      "signals": {
+        "latestResult": "a24: Mongo10/10, owner67/67 across7suites, DTO4/4; zero failed/skipped/pending; cleanup0/no remaining databases"
+      },
+      "details": {
+        "retainedStoreFix": "f87b3960524424c41258af99d1463900d85b07b4 exactcurrentstore/spec, realMongo8notyetqualified",
+        "sourceRequestSha256": "fa8415f063709025168e735516bce3f3cabef9a428c86ca260eb744026e82685",
+        "sourceCheckScope": "ActualdisposableMongo8+browser-safecontract4+zero-skipcleanup",
+        "ownerDraftStatus": "UNREGISTERED_UNRUN_UNPUSHED; unresolvedassertion/catalogports arenotrealproductionAPI; boundedAstradecisionrequested",
+        "latestSourceCommit": "035b006f68647e51ea941534edd6e7aaa8b51720",
+        "latestCloudJob": "a24ebe54-4a6a-4f8b-b7d5-10623cce1ea2",
+        "latestCloudStatus": "SUCCESS",
+        "latestResult": "a24: Mongo10/10, owner67/67 across7suites, DTO4/4; zero failed/skipped/pending; cleanup0/no remaining databases",
+        "qualificationLimit": "SOURCE CONFIGURATION ONLY; registration, integration, runtime and UI acceptance remain open",
+        "sourceIntegrationCommit": "545345d2eb8d1f7c78c01d473752c32a2a0de52b",
+        "scopedCatalogCommit": "2d24df42cd1b8f9d7b9fa8ed038d480fb17b5b00",
+        "integrationQualification": "UNRUN; earlier035b10Mongo+67owner+4DTO valid only originalclosure",
+        "integrationScope": "Gateway JSON read/catalog + canonical permissions; Alerts DI; additive4-index migration; currentTopology scopedlabels and drift rejection",
+        "currentSourceCheckRequestSha256": "da8af2fa3b6148df054711648114a519b9cfedc61a91daa5fbb3d2a168ce2e92",
+        "sourceCheckStatus": "PREPARED_UNRUN; explicitinternal-rpcbuild+namedcases addedafterstaticreview"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I3/checkpointPosition",
+      "signals": {
+        "remainingBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      },
+      "details": {
+        "atUtc": "2026-11-05T13:08:11.973268+05:30",
+        "remainingBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      }
+    },
+    {
+      "jsonPointer": "/packs/I3/source_window15_focused_initial",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "e62ac4928a2aedd373731acabc77c222a346be07",
+        "requestSha256": "1f3281298fba57eac0e485eac8e8c0d526afa5a88b7524de464c1b7a589ce899",
+        "status": "FAILURE",
+        "correctionSource": "36e55fd5640c0f19a1278bee3cc8e7eeda07e313",
+        "postAttempts": 1
+      }
+    },
+    {
+      "jsonPointer": "/packs/I3/resumeDeliveryPosition/blockingDependency",
+      "signals": {
+        "specificBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      },
+      "details": {
+        "specificBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      }
+    },
+    {
+      "jsonPointer": "/packs/I4/checkpointPosition",
+      "signals": {
+        "remainingBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      },
+      "details": {
+        "atUtc": "2026-11-05T13:08:11.973268+05:30",
+        "remainingBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      }
+    },
+    {
+      "jsonPointer": "/packs/I4/policy_progress_discovery",
+      "signals": {
+        "cause": "Recovery discards evaluator result; first accepted case changes the immutable manifest case hash and can block its own continuation. Source-only cut correctly refuses nonempty policy enrollment."
+      },
+      "details": {
+        "source": "998aaa34bbe772b2daa4b3c1ec28cba856ed4393",
+        "atUtc": "2026-11-04T23:44:53.609103+05:30",
+        "cause": "Recovery discards evaluator result; first accepted case changes the immutable manifest case hash and can block its own continuation. Source-only cut correctly refuses nonempty policy enrollment.",
+        "state": "PUBLISHED_UNRUN_UNINSTALLED"
+      }
+    },
+    {
+      "jsonPointer": "/packs/I4/source_window15_focused_initial",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "e62ac4928a2aedd373731acabc77c222a346be07",
+        "requestSha256": "1f3281298fba57eac0e485eac8e8c0d526afa5a88b7524de464c1b7a589ce899",
+        "status": "FAILURE",
+        "correctionSource": "36e55fd5640c0f19a1278bee3cc8e7eeda07e313",
+        "postAttempts": 1
+      }
+    },
+    {
+      "jsonPointer": "/packs/I4/resumeDeliveryPosition/blockingDependency",
+      "signals": {
+        "specificBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      },
+      "details": {
+        "specificBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      }
+    },
+    {
+      "jsonPointer": "/packs/U4/current_slice",
+      "signals": {
+        "fullPolicyInterfaceBlocker": "ResponsePolicyV1 is internal; public owner/Gateway policy CRUD/preview and authoritative notification-trigger attribution remain missing"
+      },
+      "details": {
+        "sourceFiles": 3,
+        "fullPolicyInterfaceBlocker": "ResponsePolicyV1 is internal; public owner/Gateway policy CRUD/preview and authoritative notification-trigger attribution remain missing",
+        "nativeSourceCommit": "87dff2916ca7e4580c5c2b11ed6f50d2476e2655",
+        "nativeCheckJob": "b8ade670-5451-4ba5-bf60-a3f6409f85e0",
+        "nativeCheckStatus": "SUCCESS 44/44 +typecheck",
+        "imageBuildStatus": "SUCCESS",
+        "latestSourceCommit": "57005ebe0db3153b00dc36b383959b6288fc9994",
+        "latestSourceStatus": "SUCCESS typecheck +3suites45/45; image packet preparing, not installed",
+        "latestCheckJob": "fdb8d328-c3a8-4584-bfec-cb2f7c526cf7",
+        "latestCheckStatus": "SUCCESS",
+        "latestTestsPassed": 45,
+        "latestImageJob": "c79e2bb6-d00d-4003-a676-c335f23e39eb",
+        "latestImageDigest": "sha256:38fc57b78cab0454543a2eb9deb06c8c1298815d9a8a667003271a0a21cffd9e",
+        "latestImageStatus": "SUCCESS; exactnative5703steprecipevalidated",
+        "normalAdmissionStatus": "QUALIFICATION_COMPLETE_AFTER_ADMISSION_CUTOFF; image38fc UNINSTALLED",
+        "mandatoryCheckRequestSha256": "57851201b3ecdfbf120b2afe6d606655268cad7e4669dfdeadcff6be995e4204",
+        "mandatoryCheckJob": "1a99509a-9929-4efd-a4da-4ea1d87df4fa",
+        "mandatoryCheckStatus": "SUCCESS53/3actualb9validatoraccepted"
+      }
+    },
+    {
+      "jsonPointer": "/packs/U4/current_slice/nextDrawingSource",
+      "signals": {
+        "firstCloudResult": "FAILURE:6/7tests; injectedforgedDOMoptionnotremovedbeforelaterassertion. Productguardrejectedforgedvalue. Testcleanupcorrectedonly, retriesunsubmitted."
+      },
+      "details": {
+        "status": "CODED_REVIEWED_PUSHED_CLOUD_PENDING",
+        "latestTestOnlyCommit": "1118c0cbbf9138430ae46b5ba5c094e2d487dce3",
+        "firstCloudResult": "FAILURE:6/7tests; injectedforgedDOMoptionnotremovedbeforelaterassertion. Productguardrejectedforgedvalue. Testcleanupcorrectedonly, retriesunsubmitted.",
+        "correctedRequestSha256": "20547ca9dbedd04bca93ebc3d7a9133f7557dc3749b5c5eb061dae37312e8f36"
+      }
+    },
+    {
+      "jsonPointer": "/packs/U4/installed_rtl_check",
+      "signals": {
+        "result": "FAIL_READABLE_ARABIC_DENIAL; PASS_bothstaff_Enter_exactearlierevent_parent_and_camera_denial"
+      },
+      "details": {
+        "result": "FAIL_READABLE_ARABIC_DENIAL; PASS_bothstaff_Enter_exactearlierevent_parent_and_camera_denial",
+        "fixSource": "ba388c91d223975efea711f78c6e5edb93fa4033",
+        "fixStatus": "CODED_UNRUN_UNINSTALLED"
+      }
+    },
+    {
+      "jsonPointer": "/packs/U4/checkpointPosition",
+      "signals": {
+        "remainingBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      },
+      "details": {
+        "atUtc": "2026-11-05T13:08:11.973268+05:30",
+        "remainingBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      }
+    },
+    {
+      "jsonPointer": "/packs/U4/currentDeliveryPosition",
+      "signals": {
+        "implementationState": "3955 authoritative pair/readable names; saved workflow read independent first10 directory; exactunchangedlegacy draft preservation only; strictpublication/currentpolicy/scope/stalereply checks. Preview scope error caught andfixed inRootreview."
+      },
+      "details": {
+        "atUtc": "2026-11-07T15:26:25.615396+05:30",
+        "integratedCandidateSource": "9b44471fd8065328282634ad2ae4c1ad5d1920b4",
+        "implementationState": "3955 authoritative pair/readable names; saved workflow read independent first10 directory; exactunchangedlegacy draft preservation only; strictpublication/currentpolicy/scope/stalereply checks. Preview scope error caught andfixed inRootreview.",
+        "nextAction": "Root/releasescompatiblecohortafterqualification/prereqs; Bordinaryadminsave/reopen/publish/staffsmoke."
+      }
+    },
+    {
+      "jsonPointer": "/packs/U4/resumeDeliveryPosition/blockingDependency",
+      "signals": {
+        "specificBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      },
+      "details": {
+        "specificBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+      }
+    },
+    {
+      "jsonPointer": "/packs/D5",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "PARTIAL_SOURCE_CHECKED",
+        "next_assertion": "Preserve model/index compatibility; install qualified cohort",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Integrate qualified non-destructive retention preview first; separately establish approved terms and genuine owner-release contract before authorized deletion.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D5/source_window3",
+      "signals": {
+        "result": "Prior8d494FAIL Alerts duplicate catalog before product tests; scanner10/catalog471/AnalyticsTopology builds PASS. New0ef private-field rename only; UNRUN"
+      },
+      "details": {
+        "latest_commit": "0ef9a112fba0bb2df96e537218babc7f0d18f476",
+        "result": "Prior8d494FAIL Alerts duplicate catalog before product tests; scanner10/catalog471/AnalyticsTopology builds PASS. New0ef private-field rename only; UNRUN",
+        "next_action": "Run exact five-suite native D5 packet including positive partial HELD real-Mongo regression after renewed source authority; no deletion authority"
+      }
+    },
+    {
+      "jsonPointer": "/packs/D5/resumeDeliveryPosition",
+      "signals": {
+        "implementationState": "0ef9a112fba0bb2df96e537218babc7f0d18f476; partial HELD regression + catalog compile fix Source51fae17 publishes private calibration-frame tenant-purge collection/count/owner-contract alignment, exact tenant isolation and failure refusal. Topology owner must deploy before new Tenancy contract; source-only, no actual purge."
+      },
+      "details": {
+        "implementationState": "0ef9a112fba0bb2df96e537218babc7f0d18f476; partial HELD regression + catalog compile fix Source51fae17 publishes private calibration-frame tenant-purge collection/count/owner-contract alignment, exact tenant isolation and failure refusal. Topology owner must deploy before new Tenancy contract; source-only, no actual purge.",
+        "nextAction": "Integrate qualified non-destructive retention preview first; separately establish approved terms and genuine owner-release contract before authorized deletion.",
+        "integratedSourceCandidate": "9db842c5d643ec61ee8e9c1adebecba9dd8b5d48",
+        "atUtc": "2026-11-06T01:23:31.078159+05:30",
+        "acceptanceState": "OPEN_BROADER_UNRUN_DEFERRED",
+        "nextActionCurrent": "Integrate qualified non-destructive retention preview first; separately establish approved terms and genuine owner-release contract before authorized deletion."
+      }
+    },
+    {
+      "jsonPointer": "/packs/E2",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "SOURCE_CHECKED_RUNTIME_HELD",
+        "source_preparation_only": true,
+        "next_assertion": "Qualifycohort and test actualPDF",
+        "integration_sha": "984b22870",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Integrate frozen allowed-fact Reports owner with I2; verify upstream-change snapshot/preview/PDF/fallback consistency and real scoped download.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/J2",
+      "signals": {
+        "status": "CODED_SOURCE_UI_CHECKS_FAILED",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "CODED_SOURCE_UI_CHECKS_FAILED",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Reuse exact e62 Forensics12/12 and Web typecheck; complete required installed provider/job lifecycle and privacy workflows without unchanged source reruns.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN",
+        "next_assertion": "Integrate compatiblecohort and ordinaryForensics"
+      }
+    },
+    {
+      "jsonPointer": "/packs/J2/source_window4",
+      "signals": {
+        "result": "SOURCE_TYPECHECK_PASS_UI_FAIL"
+      },
+      "details": {
+        "source": "a7123895d7934896b33496a378a14c06ef14c5f3",
+        "result": "SOURCE_TYPECHECK_PASS_UI_FAIL",
+        "observation": "Redis refused; session fixture lacks required login handle. Sole runtime cause unproved; DOM/trace not retained by original packet.",
+        "receipt": "source-window4/qualification.current.json"
+      }
+    },
+    {
+      "jsonPointer": "/packs/J2/combined_source_outcome",
+      "signals": {
+        "providerStatus": "FAILURE"
+      },
+      "details": {
+        "source": "2e1f30bf2cacb974e75722c89ac549edc5706603",
+        "requestSha256": "3f114869a563c3fd8a6e7cde4437e1810c9a30e439ae14694b37c9cb95729d82",
+        "providerStatus": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/packs/J2/source_window8",
+      "signals": {
+        "result": "DIAGNOSTIC_SAFE_SCHEMA_REFUSED_NO_RETAINED_PROOF",
+        "specificError": "FORENSICS_TRACE_SAFE_SCHEMA_REFUSED"
+      },
+      "details": {
+        "result": "DIAGNOSTIC_SAFE_SCHEMA_REFUSED_NO_RETAINED_PROOF",
+        "sourceProviderStep": "SUCCESS",
+        "specificError": "FORENSICS_TRACE_SAFE_SCHEMA_REFUSED",
+        "restoreCleanupStatuses": "UNPROVEN_NO_RETAINED_OUTPUT"
+      }
+    },
+    {
+      "jsonPointer": "/packs/J3",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "PARTIAL_SOURCE_CHECKED",
+        "next_assertion": "Health owner qualifies corrected real owner workflow; release owner assembles and installs the compatible cohort, then runs original scoped UI and provider oracles.",
+        "native_source_reconstruction": "j3-guest/native-source-reconstruction.json",
+        "gateway_source": "e5feb72f86cfd194feed0a2db6207bf727379bda",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Qualify additive visit indexes and native integration; install and verify complete host, vehicle, contractor, expiry and retention lifecycle.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/J3/source_window3",
+      "signals": {
+        "result": "Prior791FAIL only exemption sort guard after actual7objects/6edges and scanner9PASS; feature suites NOTRUN. New9f6 sorts keys only; reasons identical; prepared unsubmitted"
+      },
+      "details": {
+        "latest_commit": "9f6bad84b36727172a738594d24a7326fea64423",
+        "result": "Prior791FAIL only exemption sort guard after actual7objects/6edges and scanner9PASS; feature suites NOTRUN. New9f6 sorts keys only; reasons identical; prepared unsubmitted",
+        "next_action": "Run exact refreshed backend packet after renewed source authority; retain Web694245+DTO3+tsc scope. Add-only visit index authority, deployed user variants remain open"
+      }
+    },
+    {
+      "jsonPointer": "/packs/J4/backend_source_window4",
+      "signals": {
+        "result": "CATALOG_FAIL_BEFORE_BUILDS_FEATURE_TESTS_MONGO"
+      },
+      "details": {
+        "source": "ee080eed03a045672423fada0cad71bbab6d54a4",
+        "result": "CATALOG_FAIL_BEFORE_BUILDS_FEATURE_TESTS_MONGO",
+        "correction": "ff5f0e8015f2aee7dab987a5f52af136597c159a"
+      }
+    },
+    {
+      "jsonPointer": "/packs/J4/internal_dependency",
+      "signals": {
+        "state": "MISSING_IMPLEMENTATION"
+      },
+      "details": {
+        "state": "MISSING_IMPLEMENTATION",
+        "requiresHumanResource": false
+      }
+    },
+    {
+      "jsonPointer": "/packs/J4/checkpointPosition",
+      "signals": {
+        "remainingBlocker": "Central8-image/9-slot compatible cohort replaces old U5-only route. Old Signaling reuse invalid because shared Docker inputs changed. Full canonical profile, actual IAM/index prereq receipts, final images, fresh admission/tamper/recovery qualification remain. Historical83/d242 evidence preserved only matching inputs."
+      },
+      "details": {
+        "atUtc": "2026-11-05T13:08:11.973268+05:30",
+        "remainingBlocker": "Central8-image/9-slot compatible cohort replaces old U5-only route. Old Signaling reuse invalid because shared Docker inputs changed. Full canonical profile, actual IAM/index prereq receipts, final images, fresh admission/tamper/recovery qualification remain. Historical83/d242 evidence preserved only matching inputs."
+      }
+    },
+    {
+      "jsonPointer": "/packs/J4/source_window8",
+      "signals": {
+        "result": "FAIL_BEFORE_BUILD_OR_FEATURE_TESTS"
+      },
+      "details": {
+        "result": "FAIL_BEFORE_BUILD_OR_FEATURE_TESTS",
+        "catalogByteGuard": "PASS_EMPTY_DIFF",
+        "strictCatalogChecker": "FAIL_16_MISSING_GATEWAY_SENDERS"
+      }
+    },
+    {
+      "jsonPointer": "/packs/J4/source_window15_focused_initial",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "e62ac4928a2aedd373731acabc77c222a346be07",
+        "requestSha256": "1f3281298fba57eac0e485eac8e8c0d526afa5a88b7524de464c1b7a589ce899",
+        "status": "FAILURE",
+        "correctionSource": "36e55fd5640c0f19a1278bee3cc8e7eeda07e313",
+        "postAttempts": 1
+      }
+    },
+    {
+      "jsonPointer": "/packs/J4/resumeDeliveryPosition/blockingDependency",
+      "signals": {
+        "specificBlocker": "Central8-image/9-slot compatible cohort replaces old U5-only route. Old Signaling reuse invalid because shared Docker inputs changed. Full canonical profile, actual IAM/index prereq receipts, final images, fresh admission/tamper/recovery qualification remain. Historical83/d242 evidence preserved only matching inputs."
+      },
+      "details": {
+        "specificBlocker": "Central8-image/9-slot compatible cohort replaces old U5-only route. Old Signaling reuse invalid because shared Docker inputs changed. Full canonical profile, actual IAM/index prereq receipts, final images, fresh admission/tamper/recovery qualification remain. Historical83/d242 evidence preserved only matching inputs."
+      }
+    },
+    {
+      "jsonPointer": "/packs/J5",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "PARTIAL_SOURCE_CHECKED",
+        "next_assertion": "Qualify compatiblecohort thenordinaryreportworkflow",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Integrate exact frozen-report source and image, then actual saved report/download and remaining forecast/retention variants.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/J5/source_window3",
+      "signals": {
+        "result": "CORRECTED_SOURCE_PUSHED_EXACT_REQUEST_READY_UNRUN; preflightrefusedafter02:09:23,noPOST/nojob"
+      },
+      "details": {
+        "latest_commit": "14e45c958cb19e1749b6c36ca465b066c70b09f4",
+        "result": "CORRECTED_SOURCE_PUSHED_EXACT_REQUEST_READY_UNRUN; preflightrefusedafter02:09:23,noPOST/nojob"
+      }
+    },
+    {
+      "jsonPointer": "/packs/K1",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "qualification",
+        "status": "PARTIAL_SOURCE_CHECKED",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Prepare exact approved workload/resource envelope and forbidden fixture existence; execute real noisy-tenant/capacity/RPO/RTO campaign only under its authority.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN",
+        "next_assertion": "Run after requiredinstalledindividualclosures"
+      }
+    },
+    {
+      "jsonPointer": "/packs/M1",
+      "signals": {
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING"
+      },
+      "details": {
+        "gate": "feature",
+        "status": "PARTIAL_SOURCE_CHECKED",
+        "next_assertion": "Run handset campaign with actualdevice",
+        "active_work_state": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+        "next_action": "Build/install qualified native artifact and exercise actual authorized handset arrival/tap/private-media and isolated scopes against deployed dependencies.",
+        "full_acceptance_state": "OPEN_BROADER_ACCEPTANCE_DEFERRED_WHERE_UNRUN"
+      }
+    },
+    {
+      "jsonPointer": "/packs/M1/source_window3",
+      "signals": {
+        "result": "Prior3dcFAIL90/91 renders; tsc+notification22PASS. Reviewed24a controlled bootstrap fixture preserves visible baseline/401 concealment and adds actual reauth Password assertion; UNRUN"
+      },
+      "details": {
+        "latest_commit": "24a72b202ade8882559a93a05687665307086415",
+        "result": "Prior3dcFAIL90/91 renders; tsc+notification22PASS. Reviewed24a controlled bootstrap fixture preserves visible baseline/401 concealment and adds actual reauth Password assertion; UNRUN",
+        "next_action": "Run exact d589 source request after renewed source authority; same five render suites/typecheck/notification checks; actual native artifact/handset proof remains open"
+      }
+    },
+    {
+      "jsonPointer": "/packs/Z1/checkpointPosition",
+      "signals": {
+        "remainingBlocker": "M1 and all required delivered features first. Freeze source/digests/config/scopes/schema/hardware, run one actual integrated flow list, preserve PASS/FAIL/UNTESTED and rerun only affected failures. Do not substitute this inventory or a reduced demo for acceptance."
+      },
+      "details": {
+        "atUtc": "2026-11-04T12:46:11.845412+05:30",
+        "remainingBlocker": "M1 and all required delivered features first. Freeze source/digests/config/scopes/schema/hardware, run one actual integrated flow list, preserve PASS/FAIL/UNTESTED and rerun only affected failures. Do not substitute this inventory or a reduced demo for acceptance."
+      }
+    },
+    {
+      "jsonPointer": "/packs/Z1/resumeDeliveryPosition/blockingDependency",
+      "signals": {
+        "specificBlocker": "M1 and all required delivered features first. Freeze source/digests/config/scopes/schema/hardware, run one actual integrated flow list, preserve PASS/FAIL/UNTESTED and rerun only affected failures. Do not substitute this inventory or a reduced demo for acceptance."
+      },
+      "details": {
+        "specificBlocker": "M1 and all required delivered features first. Freeze source/digests/config/scopes/schema/hardware, run one actual integrated flow list, preserve PASS/FAIL/UNTESTED and rerun only affected failures. Do not substitute this inventory or a reduced demo for acceptance."
+      }
+    },
+    {
+      "jsonPointer": "/leases/U1-input-window",
+      "signals": {
+        "refusalEvidence": "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/input-window/auth-refusal/findings.json"
+      },
+      "details": {
+        "status": "STOPPED_BY_USER; preservation and cleanup only",
+        "refusalEvidence": "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/input-window/auth-refusal/findings.json",
+        "sourceProcessStopVerifiedAt": "2026-11-02T11:44:31.9912776Z",
+        "controlledFirstZeroAt": "2026-11-02T11:43:29.789Z",
+        "status_before_user_stop": "WINDOW_CLOSED_SENDER_STOPPED_BINDING_REMOVED"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/1",
+      "signals": {
+        "status": "FAILURE",
+        "result": "builds passed; relay passed;3 new history fixtures failed; no runtime mutation"
+      },
+      "details": {
+        "operation": "u1-checks-a2",
+        "status": "FAILURE",
+        "source_sha": "6306513396806db024f447f74a5410410cb25718",
+        "source_tree": "649a70f5e134257447ddde3d57585ab05e38d4c9",
+        "estimated_compute_usd_upper_bound": 0.06,
+        "provider_id": "b24dd670-8434-44e9-b17e-47a75b9d56b2",
+        "result": "builds passed; relay passed;3 new history fixtures failed; no runtime mutation"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/8",
+      "signals": {
+        "status": "FAILURE",
+        "result": "61pass1fail; delayedHD fixture URL matcher ignores query"
+      },
+      "details": {
+        "operation": "u5-web-checks-a1",
+        "source_sha": "dda6316a70a8740534096f555069033eff84ecd9",
+        "source_tree": "19f48a1f9b01755a3d2713aa20128fcff92a371f",
+        "status": "FAILURE",
+        "provider_id": "4901e0ed-39ce-4183-a790-f346999fc353",
+        "result": "61pass1fail; delayedHD fixture URL matcher ignores query"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/10",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "operation": "packs-owners-checks-a1",
+        "source_sha": "2bc434c8e078fc9ccda3db5f8344ab1c370f1f5e",
+        "source_tree": "71841b7bc099b23ab6bfedbb3f918d1c41654b88",
+        "status": "FAILURE",
+        "provider_id": "44e62e00-1e01-4508-8cf5-81da6bfd0d67",
+        "submission_receipt": "packs-owners-checks-a1.submit2.original.json"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/11",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "operation": "packs-edge-checks-a1",
+        "source_sha": "2bc434c8e078fc9ccda3db5f8344ab1c370f1f5e",
+        "source_tree": "71841b7bc099b23ab6bfedbb3f918d1c41654b88",
+        "status": "FAILURE",
+        "provider_id": "56eaf712-ac7f-4920-87ea-8fc0475c77ec",
+        "submission_receipt": "packs-edge-checks-a1.submit2.original.json"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/15",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "operation": "packs-edge-checks-a2",
+        "source_sha": "97baf25ca2016d85c79f799bba711fcae4f5ab29",
+        "source_tree": "ff0167e15ee6491f71141b441a23d1c1ac02e100",
+        "status": "FAILURE",
+        "provider_id": "b32c64be-455b-4418-92b7-2ccfc8cd9049"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/16",
+      "signals": {
+        "status": "FAILURE",
+        "failure_boundary": "Forensics8suites112assertions passed including actual PostgreSQL; Gateway build passed,5suites37tests passed and Ledger service suite blocked by missing required permissions[] in old fixture"
+      },
+      "details": {
+        "operation": "packs-edge-checks-a3",
+        "source_sha": "d3012f0ae393f3a6b3b69c5229733e38714e3e25",
+        "source_tree": "d329256f3935c879909386615b273b0f196f1265",
+        "status": "FAILURE",
+        "provider_id": "19fd4845-27a2-4942-812a-6de4ae4544bd",
+        "failure_boundary": "Forensics8suites112assertions passed including actual PostgreSQL; Gateway build passed,5suites37tests passed and Ledger service suite blocked by missing required permissions[] in old fixture",
+        "next_attempt_scope": "Only focused Gateway+newTopology/Identity seams; reuse E1 SQL proof without rerunning"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/18",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "operation": "packs-i2-owner-checks-a1",
+        "source_sha": "ec922d42bf6ff87ed0d7b5c70ea067376c25fb81",
+        "source_tree": "df434e620afe88f84c85b5278ed0e9a901d44bb5",
+        "status": "FAILURE",
+        "provider_id": "49b435af-46bf-46c4-a647-04bfb4e705cc"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/19",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "operation": "packs-i2-owner-checks-a2",
+        "source_sha": "3cf3263369ddaa980f0cf282ee8490cb5705dd5b",
+        "source_tree": "a5257f4bc57716fa649e343f7f4a635b45a914fd",
+        "status": "FAILURE",
+        "provider_id": "b0c7dee4-8f5c-4444-a8d6-d67509f7b7a5"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/21",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "operation": "packs-u3-web-checks-a1",
+        "source_sha": "2989320c9e473ab2e5695ca9e2a65cd5a1ba05b6",
+        "source_tree": "2485334c60490d08fae4a54f3474ac2dcb21f422",
+        "status": "FAILURE",
+        "provider_id": "843e7c68-8168-4255-87bb-428c73bca542"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/22",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "operation": "packs-i2-owner-checks-a3",
+        "source_sha": "6f66bc028e8562de26e4ee9b3b2af17e493ccc60",
+        "source_tree": "c466b35954c82b7fe18dae251258cd01f77bcea5",
+        "status": "FAILURE",
+        "provider_id": "053ff583-979d-44e6-a0cb-4c69c04403e7"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/25",
+      "signals": {
+        "status": "SUCCESS_QUALIFICATION_FAILED"
+      },
+      "details": {
+        "operation": "packs-d1-e2-gateway-reports-a1",
+        "source_sha": "f81299e9317ce1662a4f59fd15a18ef673cf6285",
+        "source_tree": "81d24c5cd2dd351c4fff75433759d54204f262b3",
+        "status": "SUCCESS_QUALIFICATION_FAILED",
+        "provider_id": "2726c726-5d23-4738-8e93-4210dfbfbf55",
+        "provider_status": "SUCCESS",
+        "qualification_passed": false,
+        "qualification_summary": "Provider SUCCESS masked failed contracts gate; no product test award. Chart default/cost render and cleanup passed separately."
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/26",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "operation": "packs-d1-identity-pg-a1",
+        "source_sha": "f81299e9317ce1662a4f59fd15a18ef673cf6285",
+        "source_tree": "81d24c5cd2dd351c4fff75433759d54204f262b3",
+        "status": "FAILURE",
+        "provider_id": "03133ebe-c3b4-4022-b619-3156ae992ab3"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/27",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "operation": "packs-d1-i2-mongo-callers-a1",
+        "source_sha": "f81299e9317ce1662a4f59fd15a18ef673cf6285",
+        "source_tree": "81d24c5cd2dd351c4fff75433759d54204f262b3",
+        "status": "FAILURE",
+        "provider_id": "2e73eacf-f236-4ee2-ac4c-c034e30499ef"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/31",
+      "signals": {
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF"
+      },
+      "details": {
+        "operation": "packs-d1-e3-topology-a1",
+        "source_sha": "646dc9e4410f44a5e548c120c5867ba7dba8f57b",
+        "source_tree": "b08cbcbe5cf50dd01a619ce99cd0e814430f6eda",
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF",
+        "provider_id": "8e3482b3-7b08-4bb6-897a-31a96477329d",
+        "qualification_summary": "Topology5 suites160 passed; three failed/compileblocked. Required draft/floor fixture fixes4c931; narrow retry1be69971."
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/32",
+      "signals": {
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF"
+      },
+      "details": {
+        "operation": "packs-e3-web-checks-a1",
+        "source_sha": "646dc9e4410f44a5e548c120c5867ba7dba8f57b",
+        "source_tree": "b08cbcbe5cf50dd01a619ce99cd0e814430f6eda",
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF",
+        "provider_id": "fffb8e96-1bea-4e1d-8287-06f263561953",
+        "qualification_summary": "Web4 suites13 passed; drawing-recovery stale caller+effect sentinel failed. Fix707442 integrated25955. Lint/build not reached."
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/33",
+      "signals": {
+        "status": "FAILURE_PRE_TEST_DEPENDENCY"
+      },
+      "details": {
+        "operation": "e2-reports-four-retry",
+        "provider_id": "166ebbc6-3ad8-4153-9ad6-cf008cf15f53",
+        "status": "FAILURE_PRE_TEST_DEPENDENCY",
+        "source_sha": "4c931e09a83cb7f6893c876e5e4c38984ead46f2",
+        "source_tree": "69ddc96aaf39682d8bd05c0540e7d236820ed5a3",
+        "qualification_summary": "Unused uninstalledinternalrpcbuild failed; no producttests. Correctedconfigf77 dropsunrelatedbuild; gatesunchanged"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/34",
+      "signals": {
+        "status": "FAILURE_PRE_TEST_LINT_DEPENDENCY"
+      },
+      "details": {
+        "operation": "d1-e3-topology-retry",
+        "provider_id": "1be69971-e838-4c97-ba4d-69b26965c422",
+        "status": "FAILURE_PRE_TEST_LINT_DEPENDENCY",
+        "source_sha": "4c931e09a83cb7f6893c876e5e4c38984ead46f2",
+        "source_tree": "69ddc96aaf39682d8bd05c0540e7d236820ed5a3",
+        "qualification_summary": "NativeTopologybuildpassed; ESLintNextconfigmissingbeforeJest. ExistingWebdependencyclosure providedunchangedrootconfig; retry596."
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/35",
+      "signals": {
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF"
+      },
+      "details": {
+        "operation": "reports-two-fixed-fixtures-retry",
+        "provider_id": "f77b5779-4018-4e65-a2c4-13a6da5ca75f",
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF",
+        "source_sha": "4c931e09a83cb7f6893c876e5e4c38984ead46f2"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/37",
+      "signals": {
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF"
+      },
+      "details": {
+        "operation": "e3-web-recovery-retry",
+        "provider_id": "1096dd52-39cb-4c38-99a3-daa145e44659",
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF",
+        "source_sha": "25955a43da56bcca3e6cf5d52ccf97a7e13402b9",
+        "qualification_summary": "Recovery3pass+focusedlintPASS; nativeWebcompilefoundliteralcopytype; fixed3caa. Actualnative3caaWebe5fPASS."
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/38",
+      "signals": {
+        "status": "FAILURE_SOURCE_COMPILE"
+      },
+      "details": {
+        "operation": "d2-gateway-qualified-source",
+        "provider_id": "a5e985c7-14c3-4a08-9377-3f1a778b851d",
+        "status": "FAILURE_SOURCE_COMPILE",
+        "source_sha": "4fc6c425c22182e2339243885137151d543a6d37",
+        "qualification_summary": "Catalog447 generated; Gatewayreqspreadstructuraltypefailure, fixed3caa precisePickfields."
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/41",
+      "signals": {
+        "status": "FAILURE_PRE_CHECK_TOOLCHAIN"
+      },
+      "details": {
+        "operation": "d2-source-first-attempt",
+        "provider_id": "80205d50-8be0-4033-bddb-f15ad18f98cd",
+        "status": "FAILURE_PRE_CHECK_TOOLCHAIN",
+        "source_sha": "0313f7fc8cedccd137fb8fad61b0cf383d99219d"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/42",
+      "signals": {
+        "status": "FAILURE_PRE_CHECK_TOOLCHAIN"
+      },
+      "details": {
+        "operation": "d2-source-toolchain-retry",
+        "provider_id": "8d30e1eb-0d46-439a-b5d8-441ce06fbb71",
+        "status": "FAILURE_PRE_CHECK_TOOLCHAIN",
+        "source_sha": "0313f7fc8cedccd137fb8fad61b0cf383d99219d"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/43",
+      "signals": {
+        "status": "FAILURE_QUALIFIER_FORMAT"
+      },
+      "details": {
+        "operation": "d2-gateway-parser-mismatch",
+        "provider_id": "4a4d7368-9323-4b63-9b60-01513b5a9793",
+        "status": "FAILURE_QUALIFIER_FORMAT",
+        "source_sha": "3caa50116d54ac4ed2336c7586024be41f851131"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/45",
+      "signals": {
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF"
+      },
+      "details": {
+        "operation": "u1-admission-first-source",
+        "provider_id": "4c6e3884-db43-48d5-8228-ae6517cb346d",
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF",
+        "source_sha": "0fd38edbeb2620104ff04fdedd6bd960faa47fa6"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/46",
+      "signals": {
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF"
+      },
+      "details": {
+        "operation": "u1-admission-second-source",
+        "provider_id": "05dd0dab-e670-42bd-8170-2b106a6d4691",
+        "status": "FAILURE_PARTIAL_SOURCE_PROOF",
+        "source_sha": "e5e6bd9d71d148e47f6c5accb3ab7a68af872801"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/48",
+      "signals": {
+        "status": "FAILURE_BEFORE_TESTS"
+      },
+      "details": {
+        "operation": "u1-retained-a3",
+        "provider_id": "654cddd4-2c43-45f0-8431-d5be8c0c5836",
+        "status": "FAILURE_BEFORE_TESTS",
+        "source_sha": "eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/49",
+      "signals": {
+        "status": "FAILURE_BEFORE_CAPTURE"
+      },
+      "details": {
+        "operation": "u1-readonly-capture-a1",
+        "provider_id": "272c332a-5f94-440c-87fc-8e23aba52510",
+        "status": "FAILURE_BEFORE_CAPTURE",
+        "source_sha": "eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/52",
+      "signals": {
+        "status": "FAILURE_NOT_QUALIFIED"
+      },
+      "details": {
+        "operation": "u1-original-proof-a1",
+        "provider_id": "89543c43-6c50-41ea-89fd-2318404d3593",
+        "status": "FAILURE_NOT_QUALIFIED",
+        "source_sha": "eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/53",
+      "signals": {
+        "status": "FAILURE_ACTUAL_BASELINE_MISMATCH"
+      },
+      "details": {
+        "operation": "u1-original-proof-a2",
+        "provider_id": "c13cb700-7a42-427c-851d-3875882477b1",
+        "status": "FAILURE_ACTUAL_BASELINE_MISMATCH",
+        "source_sha": "eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/56",
+      "signals": {
+        "status": "FAILURE_BEFORE_JEST"
+      },
+      "details": {
+        "operation": "i3-first-source",
+        "provider_id": "44cac3a5-99af-42fc-937c-aae9f567e254",
+        "status": "FAILURE_BEFORE_JEST",
+        "source_sha": "afc9a3caa0b9c738fd962b61d3849262eda91f3e"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/58",
+      "signals": {
+        "status": "FAILURE_BEFORE_JEST"
+      },
+      "details": {
+        "operation": "d4-integrated-source",
+        "provider_id": "5bad0443-1153-4068-ad75-7735cd112f22",
+        "status": "FAILURE_BEFORE_JEST",
+        "source_sha": "86659576e8498a1cab8bc02dadce230c3054b2e1"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/59",
+      "signals": {
+        "status": "FAILURE_BEFORE_JEST"
+      },
+      "details": {
+        "operation": "i3-counts-integrated-source",
+        "provider_id": "93c464d0-4b08-4ef1-820c-1bb77444ada0",
+        "status": "FAILURE_BEFORE_JEST",
+        "source_sha": "86659576e8498a1cab8bc02dadce230c3054b2e1"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/60",
+      "signals": {
+        "status": "FAILURE_ACTUAL_EXTERNAL_VARIANTS"
+      },
+      "details": {
+        "operation": "u1-original-five-proof",
+        "provider_id": "a37e7d9b-3234-4021-ac53-e67465e3aa8a",
+        "status": "FAILURE_ACTUAL_EXTERNAL_VARIANTS",
+        "source_sha": "eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/61",
+      "signals": {
+        "status": "FAILURE_OWNER_COMMAND_FIXTURE"
+      },
+      "details": {
+        "operation": "d4-integrated-source-a2",
+        "provider_id": "27bd86f4-a2bd-4ed6-8d1e-c6b98709aca0",
+        "status": "FAILURE_OWNER_COMMAND_FIXTURE",
+        "source_sha": "86659576e8498a1cab8bc02dadce230c3054b2e1"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/64",
+      "signals": {
+        "status": "FAILURE_ACTUAL_INSTALLED_CHART_DRIFT"
+      },
+      "details": {
+        "operation": "u1-original-five-tailscale",
+        "provider_id": "609b3265-e436-4005-85f8-a59ce2b7c7b6",
+        "status": "FAILURE_ACTUAL_INSTALLED_CHART_DRIFT",
+        "source_sha": "eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/68",
+      "signals": {
+        "status": "FAILED_BEFORE_EFFECT"
+      },
+      "details": {
+        "operation": "u1-original-flow-approved-pair-rollout",
+        "provider_id": "19a60417-d19d-4946-888e-cbda6a8fae98",
+        "status": "FAILED_BEFORE_EFFECT",
+        "source_sha": "eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/72",
+      "signals": {
+        "status": "FAILED_QUALIFIER_PENDING_DIAGNOSIS"
+      },
+      "details": {
+        "operation": "d4-two-suite-a4",
+        "provider_id": "1b617069-82ec-4001-851d-1d4bb1741cf0",
+        "status": "FAILED_QUALIFIER_PENDING_DIAGNOSIS"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/74",
+      "signals": {
+        "status": "FAILURE_BEFORE_HELM",
+        "first_failure": "CloudPython9digitISOrefusal; allprechecks0; upgrade78/noeffectmarker"
+      },
+      "details": {
+        "operation": "u1-original-flow-runtime-r3",
+        "provider_id": "1f90ed1f-1339-488a-a133-9c0e894ff147",
+        "status": "FAILURE_BEFORE_HELM",
+        "sourceRevision": "eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5",
+        "first_failure": "CloudPython9digitISOrefusal; allprechecks0; upgrade78/noeffectmarker"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/75",
+      "signals": {
+        "status": "FAILURE_BEFORE_GUARD_EXECUTION",
+        "first_failure": "Submitted Bash launcher expanded into invalidPython; guard/fixtures notexecuted"
+      },
+      "details": {
+        "operation": "u1-exact-image-clock-rehearsal",
+        "provider_id": "3d4e26fb-f1d7-4f55-994e-a990f6d2d02a",
+        "status": "FAILURE_BEFORE_GUARD_EXECUTION",
+        "first_failure": "Submitted Bash launcher expanded into invalidPython; guard/fixtures notexecuted"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/78",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-02T23:16:55.297338+05:30",
+        "status": "FAILURE",
+        "payload_regenerated_after_check": false,
+        "invalid_stub_provider_calls": 0,
+        "reservation_published": true,
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/81",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T02:15:48.813928+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/83",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T02:15:48.813928+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/87",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T02:15:48.813928+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/89",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T02:48:52.749472+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/92",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T02:48:52.749472+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/94",
+      "signals": {
+        "status": "TIMEOUT"
+      },
+      "details": {
+        "at": "2026-11-03T02:48:52.749472+05:30",
+        "status": "TIMEOUT",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/95",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T02:48:52.749472+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/106",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T04:10:03.443326+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/112",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T05:05:50.953507+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false,
+        "observed_at": "2026-11-03T05:43:30.386184+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/113",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T05:43:30.386184+05:30",
+        "feature_acceptance": false,
+        "status": "FAILURE",
+        "observed_at": "2026-11-03T05:43:30.386184+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/114",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T05:43:30.386184+05:30",
+        "feature_acceptance": false,
+        "status": "FAILURE",
+        "observed_at": "2026-11-03T05:43:30.386184+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/115",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T05:43:30.386184+05:30",
+        "feature_acceptance": false,
+        "status": "FAILURE",
+        "observed_at": "2026-11-03T05:43:30.386184+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/117",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T05:43:30.386184+05:30",
+        "feature_acceptance": false,
+        "status": "FAILURE",
+        "observed_at": "2026-11-03T05:43:30.386184+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/118",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T05:43:30.386184+05:30",
+        "feature_acceptance": false,
+        "status": "FAILURE",
+        "observed_at": "2026-11-03T05:43:30.386184+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/125",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T06:23:22.70646+05:30",
+        "feature_acceptance": false,
+        "status": "FAILURE",
+        "observed_at": "2026-11-03T06:23:22.70646+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/132",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T11:54:03.983739+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/133",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T12:17:58.947207+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/134",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T16:01:13.618873+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/138",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T16:01:13.618873+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/147",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T17:57:05.734624+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/150",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T18:12:21.650111+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/151",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T18:21:42.310869+05:30",
+        "status": "FAILURE",
+        "sourceCommit": "73041b06b67e6831b6bafec4314acaaac5219bef",
+        "feature_acceptance": false,
+        "finishedAt": "2026-11-03T13:01:32Z",
+        "mongoFixtureStarted": true,
+        "nativeRaceExitCode": 1,
+        "proofPassed": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/154",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T19:30:04.430502+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/159",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T20:37:23.066438+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/162",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T20:37:23.066438+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false,
+        "sourceCommit": "9a3f26d0c3933c9c27eb4c0cdde47c3e646eb25c",
+        "terminal_status_recorded_at": "2026-11-03T20:42:46.726574+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/cloud_submissions/164",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T21:34:08.783684+05:30",
+        "status": "FAILURE",
+        "sourceCommit": "93f52a09ff0f019bb34125789b80ce7958c5f8c4",
+        "requestSha256": "9629ed64c3bdd16b6d5193ae15cae2c60e9e128b2aa72943889c0c9d7742dc6b",
+        "feature_acceptance": false
+      }
+    },
+    {
+      "jsonPointer": "/events/40",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-02T23:25:58.568305+05:30",
+        "status": "FAILURE",
+        "upgrade_status": 78,
+        "authenticated_originals": 56,
+        "root_preparation_error": true,
+        "next": "Shared pure reservationconstructor checkedbeforePOST andusedafterprovider; canonicalalltimestamps6UTC; fullproviderstub9fraction input andcalendarbad0calls; freshnonce/URI only; no paidprobe.",
+        "source_archive_unchanged": true
+      }
+    },
+    {
+      "jsonPointer": "/events/88",
+      "signals": {
+        "results": "central70PASS; I5f604FAIL fixture/captured binding;9a64FAIL4/7; original evidence preserved"
+      },
+      "details": {
+        "at": "2026-11-06T18:25:02.113914+05:30",
+        "source": "002a72dc18e84b10776799372b4fc831a190f4df",
+        "results": "central70PASS; I5f604FAIL fixture/captured binding;9a64FAIL4/7; original evidence preserved",
+        "installation": "none; last observed262"
+      }
+    },
+    {
+      "jsonPointer": "/events/98/results/runtimeB66",
+      "signals": {
+        "result": "FAILURE: Alerts+Analyticsbuild0; evaluator38/38PASS; new timely-duration genuineNative1/72PASS (71unselected). Ledgernormal1/72FAIL held; original auto-resolution1/72FAIL response_policy_timer_unavailable. Cleanup/seal/privatecleanup0. No whole72pass."
+      },
+      "details": {
+        "provider": "b66c5502-9a67-46d9-ac07-cb7de8416911",
+        "source": "799ab7b6ebd7f290aae9d0e546b55b8012f076c7",
+        "result": "FAILURE: Alerts+Analyticsbuild0; evaluator38/38PASS; new timely-duration genuineNative1/72PASS (71unselected). Ledgernormal1/72FAIL held; original auto-resolution1/72FAIL response_policy_timer_unavailable. Cleanup/seal/privatecleanup0. No whole72pass.",
+        "correction": "81d09d2075eed39cdb658735dbdbc15560012227 fixtureonly pre-capture clock boundary and same-call observer at actualfailingclosuretimer. No guard/oracle/freshness relax; Cloud check pending."
+      }
+    },
+    {
+      "jsonPointer": "/events/98/results/helmCafb",
+      "signals": {
+        "result": "FAILURE: actualread-onlycapture/setup/producer4unit/seal/cleanup/publicvalidation0; realprepare1 I5_PREPARE_BASELINE_RENDER_CHANGED producer78. Actualbaseline262/OFF/pairedhistoriesidentical/32ready. OFFrendernotretained; differingfieldunknown. No effect."
+      },
+      "details": {
+        "provider": "cafb436e-997d-4f8b-95b4-907026ce8d6a",
+        "source": "799ab7b6ebd7f290aae9d0e546b55b8012f076c7",
+        "result": "FAILURE: actualread-onlycapture/setup/producer4unit/seal/cleanup/publicvalidation0; realprepare1 I5_PREPARE_BASELINE_RENDER_CHANGED producer78. Actualbaseline262/OFF/pairedhistoriesidentical/32ready. OFFrendernotretained; differingfieldunknown. No effect.",
+        "next": "0ef exactsame-call OFFstdout retained encrypted, then compare actualorderedgroup/fullbody/category with capture; equalitynotwaived."
+      }
+    },
+    {
+      "jsonPointer": "/events/99/results/runtimeE86",
+      "signals": {
+        "result": "FAILURE overall: Alerts+Analytics builds0 and whole policyMongo15/15PASS0pending. Original auto-resolution1/73 fails later at notifications.resolve held vs resolved (spec1609). Actual case CLOSED and exact committed resolution assertions passed; no provider/send assertion reached. New6negative case gated/unreached, notpassed. Cleanup/private seal/privatecleanup0."
+      },
+      "details": {
+        "provider": "e86c367e-2c96-494b-be41-e26c7dd8202c",
+        "source": "67c062f1a6ab41daedeb1728bbfc60810a46f663",
+        "result": "FAILURE overall: Alerts+Analytics builds0 and whole policyMongo15/15PASS0pending. Original auto-resolution1/73 fails later at notifications.resolve held vs resolved (spec1609). Actual case CLOSED and exact committed resolution assertions passed; no provider/send assertion reached. New6negative case gated/unreached, notpassed. Cleanup/private seal/privatecleanup0."
+      }
+    },
+    {
+      "jsonPointer": "/events/121/detail",
+      "signals": {
+        "result": "TERMINAL_FAILURE_PRECLAIM_NO_EFFECT"
+      },
+      "details": {
+        "atUtc": "2026-11-07T16:01:38.45129+05:30",
+        "source": "98e5a73d1617a92f6fce7374ba1129ae29c9a3ed",
+        "newInstallation": false,
+        "result": "TERMINAL_FAILURE_PRECLAIM_NO_EFFECT",
+        "proof": "current-prerequisite-root/producer-d880-authenticated-root-proof.json",
+        "nextRootAction": "Bracket owner-generation with authoritative input references, validate render/hash/rollout and narrow verified owned-field comparison; retain refusal meanwhile.",
+        "qualification": "Gateway685 build42 genuinePASS integrated98e; auth135659 unqualified c356 once admitted; images903/e26d unsubmitted."
+      }
+    },
+    {
+      "jsonPointer": "/events/123/details/terminalNewCheck",
+      "signals": {
+        "state": "FAILURE"
+      },
+      "details": {
+        "provider": "bc308832-121a-432b-a9d7-0b195585f56d",
+        "state": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/judgments/4",
+      "signals": {
+        "result": "Weak no-visible-violation0.49 vsviolation0.43/insufficient0.08; NOT corroboration; Astra subsequently found configured withdrawal predicate mismatch, fixed with3actualMongo cases071023a."
+      },
+      "details": {
+        "at": "2026-11-02T08:03:25.38545+05:30",
+        "provider": "TypeSafe",
+        "result": "Weak no-visible-violation0.49 vsviolation0.43/insufficient0.08; NOT corroboration; Astra subsequently found configured withdrawal predicate mismatch, fixed with3actualMongo cases071023a."
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/0/D4_result",
+      "signals": {
+        "status": "FAILURE",
+        "root_cause": "unknown; previous connection timeout did not recur before pacing failure"
+      },
+      "details": {
+        "status": "FAILURE",
+        "root_cause": "unknown; previous connection timeout did not recur before pacing failure"
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/0/D4_result/different_experiment",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "at": "2026-11-03T12:17:58.947207+05:30",
+        "status": "FAILURE",
+        "feature_acceptance": false,
+        "maxSubmitDurationMs": 1262
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/1/jobs/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/1/jobs/1",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/1/jobs/2",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/1/jobs/5",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/1/jobs/7",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/1/jobs/9",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/1/jobs/11",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/1/jobs/13",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/2/jobs/1",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "proof": "BASELINE_CHART_CHANGED caused by baseline metadata hash algorithm mismatch; fullchart equality proven, noHelm dispatch/mutations/effectLedgerempty"
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/2/jobs/2",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "proof": "Nodeimagehasnobash, nostartedtests/Mongo"
+      }
+    },
+    {
+      "jsonPointer": "/delivery_runs/2/jobs/3",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "proof": "10/11unitpass, testtargetPodsinputshapeerror;Mongonotstarted;cleanup0"
+      }
+    },
+    {
+      "jsonPointer": "/source_only_continuation/cloudApproval",
+      "signals": {
+        "state": "Completed approved93fsourcechecks; one necessary builder-only correction after0-testfailure; no further CloudPOST authorized"
+      },
+      "details": {
+        "at": "2026-11-03T21:15:20.546906+05:30",
+        "requestSha256": "9629ed64c3bdd16b6d5193ae15cae2c60e9e128b2aa72943889c0c9d7742dc6b",
+        "state": "Completed approved93fsourcechecks; one necessary builder-only correction after0-testfailure; no further CloudPOST authorized"
+      }
+    },
+    {
+      "jsonPointer": "/current_source_execution/latestClosedChecks/currentControl1dae",
+      "signals": {
+        "providerStatus": "FAILURE",
+        "firstFailure": "Verifier 20/21: request was not defined. One-line correction d883 qualified by 0a87 whole 21/21. Historical overall failure retained."
+      },
+      "details": {
+        "provider": "e7e619b7-89da-4447-82b5-c8325e3bfd6e",
+        "providerStatus": "FAILURE",
+        "providerSha256": "2202dac9a112107698ca389e8865e386ab60b139b8bd8c1891c3d2c9dd92fadc",
+        "providerRecord": "current-producer-factory-qualification/e7e619b7-89da-4447-82b5-c8325e3bfd6e.provider.final.original.json",
+        "source": "1dae5c3eb25483df19201c87f696415703910ea2",
+        "firstFailure": "Verifier 20/21: request was not defined. One-line correction d883 qualified by 0a87 whole 21/21. Historical overall failure retained."
+      }
+    },
+    {
+      "jsonPointer": "/current_source_execution/latestClosedChecks/humanClosure361",
+      "signals": {
+        "providerStatus": "FAILURE",
+        "firstFailure": "Two-source staff fixture did not authorize both cameras. ec25 corrected fixture scope, exposing the separate projection failure below."
+      },
+      "details": {
+        "provider": "1f40d89f-cdcd-460f-b024-358cac56d449",
+        "providerStatus": "FAILURE",
+        "providerSha256": "392e1aac82c7b3464ad6161140c44328f84fe605cc8e15c9910d3fccee18a021",
+        "providerRecord": "closure-progress-qualified-next/1f40d89f-cdcd-460f-b024-358cac56d449.provider.final.original.json",
+        "source": "3613690beabf8f0ab068afe8292a571aca6de97f",
+        "firstFailure": "Two-source staff fixture did not authorize both cameras. ec25 corrected fixture scope, exposing the separate projection failure below."
+      }
+    },
+    {
+      "jsonPointer": "/current_source_execution/latestClosedChecks/twoSourceStaffEc25",
+      "signals": {
+        "providerStatus": "FAILURE"
+      },
+      "details": {
+        "provider": "09454f4c-077e-4a05-ba8a-b67fb1b71fe5",
+        "providerStatus": "FAILURE",
+        "providerSha256": "b8c8b2eef136a9caa8f3e5fba0463255e29948152dc2e5980a849c4fee7f3f66",
+        "providerRecord": "closure-staff-two-next/09454f4c-077e-4a05-ba8a-b67fb1b71fe5.provider.final.original.json",
+        "source": "ec25dfb4d1478ef46f044f780359977f412ab86f",
+        "correction": "Lane A implements one authenticated SOURCE-origin resolver shared by projection and dispatcher, preserving both contributors and legacy executing-request recovery. Unrun/unpublished."
+      }
+    },
+    {
+      "jsonPointer": "/runtime_operation_history/1/firstPreparation",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "01c63d53-1cdb-4666-a405-a87b11aa3766",
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0",
+      "signals": {
+        "status": "CLOSED_ALL20_TERMINAL_4_SUCCESS_16_FAILURE"
+      },
+      "details": {
+        "status": "CLOSED_ALL20_TERMINAL_4_SUCCESS_16_FAILURE",
+        "closedAtUtc": "2026-11-04T02:09:23Z",
+        "terminalReceipt": "source-window3/window-close.current.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/0",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "8d494d1189d601b4aa645cf2535448e83c6cf92a",
+        "requestSha256": "d3789057afcf6ab1082631f42f3db5ff23dca2336c447ccf7da357f18850e451",
+        "postedAtUtc": "2026-11-04T07:30:11.033861+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\D5-catalog-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/1",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "d0788b7d7fd6e105f8cfe07b048057ac23e41f24",
+        "requestSha256": "31351936ac3cc06f14cfd15b997c7cfaa649ba8d47026e4d6f59c711ea93f473",
+        "postedAtUtc": "2026-11-04T07:03:23.284223+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\D5-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/2",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "cbdb829137670b9d21bbfec64d3d97095abfba6c",
+        "requestSha256": "4aedc6af0b7e61ccaef431fea8fc545c9ed3b517511ae00a43f9c2326fc37be6",
+        "postedAtUtc": "2026-11-04T07:09:09.921279+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\Gateway-path-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/3",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "cbdb829137670b9d21bbfec64d3d97095abfba6c",
+        "requestSha256": "ee97596094372320526a250d4d6d542a985f1eb19a6f31ef9170387eb4281e0f",
+        "postedAtUtc": "2026-11-04T06:55:22.75089+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\Gateway-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/4",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "cbdb829137670b9d21bbfec64d3d97095abfba6c",
+        "requestSha256": "a8e03ac8caac0bc1e73ab7052ec999b716fc03074b7b4177d78e178c2e86a5ad",
+        "postedAtUtc": "2026-11-04T07:22:48.879034+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\Gateway-same-container-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/6",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "7f525d1b5e1615fade9e343ec57b5bd64cad9b79",
+        "requestSha256": "19cc729c1f409d62221a14ad7519816dd3278da8ecac01a8a9ad5b240afad10e",
+        "postedAtUtc": "2026-11-04T07:07:11.978351+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\I3-fixed-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/7",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "d148888609ed7e55b15d5d9359d3226a6afddd20",
+        "requestSha256": "e20569f5a1932c6eb0d69f0bca0c54a85ca1619a3c8b0015071e307a0d143676",
+        "postedAtUtc": "2026-11-04T06:43:20.827125+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\I3-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/10",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "8c9ebbafb9e34ccaa545e4ffda591eff23bde60b",
+        "requestSha256": "9ec0503677c70c11321cc9f2bd017ab92e08884da13ac1adeb9a62106c218597",
+        "postedAtUtc": "2026-11-04T06:50:05.93177+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\I5-planner-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/11",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "3de795d772f01e7696eb40ac8c37f02d6269be0f",
+        "requestSha256": "4dbdd52667f97583fe52408fb5c0dd8e0a1a6f40b37bfd4fb74a148306e495ce",
+        "postedAtUtc": "2026-11-04T07:10:12.388721+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\J3-ancestry-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/12",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "791095bbe3f54c70126cc047108ad5b83148cda3",
+        "requestSha256": "c4ac5085b23d5c1e1b6f2bdf08b6783ceb32c66072e2e153a0e4835e89723070",
+        "postedAtUtc": "2026-11-04T07:37:37.655277+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\J3-native-catalog-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/13",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "3de795d772f01e7696eb40ac8c37f02d6269be0f",
+        "requestSha256": "a61f4d7221b186edc8afbaa883cf185b624be21168c27e7c91732172a9e4eb4c",
+        "postedAtUtc": "2026-11-04T06:56:11.094604+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\J3-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/14",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "5b7de29f7d00b4148946275be3d1b0d470996ca3",
+        "requestSha256": "c684d25923b656cb6adea2486766a3b736aef80bb82752655e850a93f3759c8c",
+        "postedAtUtc": "2026-11-04T07:05:07.516124+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\J5-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/15",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "722b31afd9b15421746ab082ee813f6f69858e82",
+        "requestSha256": "f29368fe7bff2663ecaefbb725d4182aa4a0d7ff714f46b793c3183d9bd6b51e",
+        "postedAtUtc": "2026-11-04T06:59:06.32186+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\M1-fixed-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/16",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "3dc4c91f283c2db27f5b7be36484f609364a5097",
+        "requestSha256": "768ac280060836333cbb134c9052018a9676ea5e896b34de08458e0f810ce39d",
+        "postedAtUtc": "2026-11-04T07:14:24.736199+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\M1-render-fixed-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/17",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "03f4f82d5db2bc5f2973e90e516d14daad0c7d13",
+        "requestSha256": "bd0cd4ecce4744b3034adb0e8adc842ee2ff1ea9d4965fc0280acf1c0f1c2043",
+        "postedAtUtc": "2026-11-04T06:44:49.90077+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\M1-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/0/jobs/18",
+      "signals": {
+        "statusAtLastRead": "FAILURE"
+      },
+      "details": {
+        "source": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+        "requestSha256": "d1c9900080e5b78a9f8727446b3263f5ee6accaf8b228a99135840614633f5d7",
+        "postedAtUtc": "2026-11-04T06:44:11.212222+05:30",
+        "statusAtLastRead": "FAILURE",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window3\\U4-J1-response.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/1",
+      "signals": {
+        "status": "WINDOW4_ALL_ELEVEN_TERMINAL_7_SUCCESS_4_FAILURE"
+      },
+      "details": {
+        "status": "WINDOW4_ALL_ELEVEN_TERMINAL_7_SUCCESS_4_FAILURE",
+        "providerSnapshotAt": "2026-11-04T09:04:33.542645+05:30",
+        "firstFourCompleteReceipt": "source-window4/four-approved-checks-complete.json",
+        "terminalReceipt": "source-window4/window-close.current.json",
+        "installations": 0,
+        "pendingAuthorizedRequests": 0,
+        "sourceAuthorityEndsUtc": "2026-11-04T03:49:25Z"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/1/jobs/2",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source": "a7123895d7934896b33496a378a14c06ef14c5f3",
+        "requestSha256": "324e9b1b9c3936ee15e96b2e7d121850043b8a99151e5ada1e569267aa7254e3"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/1/jobs/2/steps/1",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/1/jobs/2/steps/3",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/1/jobs/4",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source": "9f6bad84b36727172a738594d24a7326fea64423",
+        "requestSha256": "7f878a38b7b5bb3619a80c8aeffcfeaee2089a9909d9a78ef295b9fd145d6f51"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/1/jobs/4/steps/8",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/2",
+      "signals": {
+        "status": "EXPIRED_ALL_SEVEN_TERMINAL_4_SUCCESS_3_FAILURE"
+      },
+      "details": {
+        "status": "EXPIRED_ALL_SEVEN_TERMINAL_4_SUCCESS_3_FAILURE",
+        "installationsAuthorized": false,
+        "gatewayCaptureAuthorized": "CONSUMED_ONCE_PER_APPROVED_REQUEST",
+        "next": "Reconcile actual provider receipts/inner results; no duplicate or unapproved requests",
+        "terminalReceipt": "source-window5/window-close.current.json",
+        "lastActualInventoryAt": "2026-11-04T10:38:27.108129+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/2/jobs/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source": "a8d7f5bc00b9eccff1e9bb706d74d20e30d08175",
+        "requestSha256": "7c69c2ee8a0b24ea1c7e2141228ae1269e2cae8731caa00d0729dc93d3e66559"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/2/jobs/1",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source": "a8d7f5bc00b9eccff1e9bb706d74d20e30d08175",
+        "requestSha256": "6081c953d48c103ef35c09199da73c818dde321c3c2a79f32edca0f2057252c7"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/2/jobs/3",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source": "ff5f0e8015f2aee7dab987a5f52af136597c159a",
+        "requestSha256": "bb4545a9639d420e4f87c9fac59fbefd8f8385fe02eb10711a1ad9125354b404"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3",
+      "signals": {
+        "state": "EXPIRED_ALL_SEVEN_TERMINAL_ONE_PASS_SIX_FAIL"
+      },
+      "details": {
+        "state": "EXPIRED_ALL_SEVEN_TERMINAL_ONE_PASS_SIX_FAIL",
+        "installationsAuthorized": false,
+        "providerSnapshotAtUtc": "2026-11-04T12:07:19.641879+05:30",
+        "receipt": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window6\\five-approved-checks-complete.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source": "be8e932f7382093021ca3c6cac295aef37ab3c6a",
+        "requestSha256": "f59088cda94eecfb520c83d51b1595500d8c91946f1c10b7b3b0ca6da875a30f",
+        "readAtUtc": "2026-11-04T11:51:33.190674+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/0/steps/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/0/steps/1",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/0/steps/3",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/1",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source": "2e1f30bf2cacb974e75722c89ac549edc5706603",
+        "requestSha256": "3f114869a563c3fd8a6e7cde4437e1810c9a30e439ae14694b37c9cb95729d82",
+        "readAtUtc": "2026-11-04T12:07:19.6411+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/1/steps/1",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/1/steps/3",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/2",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source": "1fb5fc83480795a81086734e73417744b814c6f0",
+        "requestSha256": "4f22107e9530f3dc67d716f422e065738e02994c7da75b7334202a3435eca5fb",
+        "readAtUtc": "2026-11-04T12:33:22.247176+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/2/steps/1",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/2/steps/3",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/3",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source": "a8d7f5bc00b9eccff1e9bb706d74d20e30d08175",
+        "requestSha256": "2e7f2dd1d405d7eeaabdfcb94e18cc0a7b8caec517ff4c0f36623019fc3cae3b",
+        "readAtUtc": "2026-11-04T11:46:36.957395+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/3/steps/5",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/3/steps/8",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/4",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source": "eaaa0daa5f75a084feb1fb76518a0a1d2033ed45",
+        "requestSha256": "45c486859b4d8e84117a88ec1cf8704de9c7894914c360a5c0b97382113ecd67",
+        "readAtUtc": "2026-11-04T12:29:09.373437+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/4/steps/8",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/6",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE",
+        "source": "be8e932f7382093021ca3c6cac295aef37ab3c6a",
+        "requestSha256": "d3695b4303b1eea338b14ef4b03c586ed69ca5f0c152f13ed7ac1c132c977bb3",
+        "readAtUtc": "2026-11-04T11:46:36.913063+05:30"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/6/steps/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/3/jobs/6/steps/2",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/5/outcomes/J4",
+      "signals": {
+        "result": "FAIL_BEFORE_BUILD_OR_FEATURE_TESTS"
+      },
+      "details": {
+        "result": "FAIL_BEFORE_BUILD_OR_FEATURE_TESTS",
+        "catalogByteGuard": "PASS_EMPTY_DIFF",
+        "strictCatalogChecker": "FAIL_16_MISSING_GATEWAY_SENDERS"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/5/outcomes/I5",
+      "signals": {
+        "result": "FAIL_BROWSER_FIXTURES"
+      },
+      "details": {
+        "result": "FAIL_BROWSER_FIXTURES",
+        "browserAttempted": 3,
+        "specificFailingLocatorOrCause": "NOT_RETAINED_UNKNOWN"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/5/outcomes/J2",
+      "signals": {
+        "result": "DIAGNOSTIC_SAFE_SCHEMA_REFUSED_NO_RETAINED_PROOF",
+        "specificError": "FORENSICS_TRACE_SAFE_SCHEMA_REFUSED"
+      },
+      "details": {
+        "result": "DIAGNOSTIC_SAFE_SCHEMA_REFUSED_NO_RETAINED_PROOF",
+        "sourceProviderStep": "SUCCESS",
+        "specificError": "FORENSICS_TRACE_SAFE_SCHEMA_REFUSED",
+        "restoreCleanupStatuses": "UNPROVEN_NO_RETAINED_OUTPUT"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/6/outcome",
+      "signals": {
+        "status": "FAILURE",
+        "firstSurvivingFailure": "ASSERTION_FAILURE in test_actual_native_chart_render_and_generated_helper_tamper_matrix; UNCLASSIFIED_PRIVATE_FOCUSED_FAILURE; exact assertion unavailable"
+      },
+      "details": {
+        "providerId": "17c9dc64-927a-4704-97b2-f7c34e8f0549",
+        "status": "FAILURE",
+        "source": "7be95950a40617dd9dc37e044f69ef606698cdf3",
+        "requestSha256": "ade5bcd6ab01e587ea0a9c1b942f0e759c11bdbe4247fb5c8a6a93f23ba798b4",
+        "firstSurvivingFailure": "ASSERTION_FAILURE in test_actual_native_chart_render_and_generated_helper_tamper_matrix; UNCLASSIFIED_PRIVATE_FOCUSED_FAILURE; exact assertion unavailable",
+        "negativeTamperMatrix24": "UNPROVEN_NO_RETAINED_MATRIX",
+        "sourceQualificationOnly": true,
+        "noRetry": true
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/6/outcome/focused/failureMetadata/0",
+      "signals": {
+        "refusalCode": "UNCLASSIFIED_PRIVATE_FOCUSED_FAILURE"
+      },
+      "details": {
+        "refusalCode": "UNCLASSIFIED_PRIVATE_FOCUSED_FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/7/jobs/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "7be95950a40617dd9dc37e044f69ef606698cdf3",
+        "requestSha256": "c293a8738229defcd34b7586112aa99aeed02ba8da2f1452ad277d195e7600f6",
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/8/jobs/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "297f2435f6b840ce42b70a05e8a4db329bff001a",
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/9",
+      "signals": {
+        "latestStatus": "FAILURE"
+      },
+      "details": {
+        "source": "082a54831c9030079d773ed861e94e5994e1019b",
+        "requestSha256": "3d02f8fff93eecbe389d7fb88d3a8fd32a2b04e587c5dfb4fe37451793f392fa",
+        "state": "EXPIRED_THREE_ATTEMPTS_TERMINAL",
+        "latestAdditionalHumanReply": "call_612c455175714f86abb288f523488a23",
+        "latestProvider": "725409e5-9ccc-4898-9b29-43c8f431afc7",
+        "latestStatus": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/9/jobs/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "082a548",
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/9/jobs/1",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "082a548",
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_execution_history/9/jobs/2",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "018615b",
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/pending_i5_source_authorization",
+      "signals": {
+        "state": "APPROVED_PRIVATE_UPLOAD_VERIFIED_INITIAL_CHECK_FAILED_FIXTURE_CORRECTION_IN_PROGRESS"
+      },
+      "details": {
+        "initialReviewedSource": "419e4da9915bb9ef3c18e716855138fd6de0fc28",
+        "reviewedCorrectionSource": "10679e5dd42c12d4bcaabd4913f2b6fb0a5ddb07",
+        "reviewedCorrectionsWithinSameScopeAuthorized": true,
+        "createOnlyPrivateUploadAuthorized": true,
+        "privateCapsuleSha256": "b1077aa3870082b21798ed56ff8560420ab65952e2980ee42d057a25cd749197",
+        "privateObjectGeneration": "1793823098450188",
+        "existingPrivateSourceBucketOnly": true,
+        "runtimeMutationAuthorized": false,
+        "finalGenerationBoundRequestRequiresRootReview": true,
+        "state": "APPROVED_PRIVATE_UPLOAD_VERIFIED_INITIAL_CHECK_FAILED_FIXTURE_CORRECTION_IN_PROGRESS",
+        "privateUploadAttempts": 1
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0",
+      "signals": {
+        "state": "CLOSED_EXPIRED_ALL_SIX_TERMINAL_FAILURE_NO_REMAINING_POSTS"
+      },
+      "details": {
+        "state": "CLOSED_EXPIRED_ALL_SIX_TERMINAL_FAILURE_NO_REMAINING_POSTS",
+        "initialSource": "6843352a1a2c2503c89f6cc07d2b6de0d54385f7",
+        "initialRequestSha256": "e792afc93820b96494362bc194be21e91b09691dcbc5667eadb5f72ea6b0bb7b",
+        "correctedSource": "461e7379293b434a63b6b2b922bfc6caa63434aa"
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0/jobs/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "6843352a1a2c2503c89f6cc07d2b6de0d54385f7",
+        "requestSha256": "321e84584f4cd9c6f22e2bb46c240a6d92aa130cb648f61603aa6a671db58d08",
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0/closedChecks/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "5e08a8c4-35dc-4567-a506-b0eaa6b47b55",
+        "status": "FAILURE",
+        "source": "6843352a1a2c2503c89f6cc07d2b6de0d54385f7",
+        "requestSha256": "321e84584f4cd9c6f22e2bb46c240a6d92aa130cb648f61603aa6a671db58d08",
+        "generationStatus": 1,
+        "cleanupStatus": 0,
+        "generatedFileImportedByRootAs": "21124966857f939743fb0c3f1b12ace71cb9b809",
+        "noUnchangedRetry": true
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0/closedChecks/1",
+      "signals": {
+        "status": "FAILURE",
+        "cleanupFirstFailure": "BUILD_ID_ENV_MISSING"
+      },
+      "details": {
+        "providerId": "aeabacf2-14c8-4954-9b33-e8dd7dd52a73",
+        "status": "FAILURE",
+        "source": "21124966857f939743fb0c3f1b12ace71cb9b809",
+        "requestSha256": "4b5950a65dc7bdd1e8d08d7deb97e0f987109c8f200f327ea6fccea6d1d4480b",
+        "catalogPassed": true,
+        "mongoStatus": 0,
+        "checkStatus": 1,
+        "cleanupWrapperStatus": 1,
+        "cleanupStatusPresent": false,
+        "cleanupFirstFailure": "BUILD_ID_ENV_MISSING",
+        "noRetry": true
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0/windowCloseReceipt/jobs/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "5e08a8c4-35dc-4567-a506-b0eaa6b47b55",
+        "status": "FAILURE",
+        "requestSha256": "321e84584f4cd9c6f22e2bb46c240a6d92aa130cb648f61603aa6a671db58d08",
+        "terminalReceiptPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window14\\Catalog-684-terminal.json",
+        "terminalReceiptSha256": "96203b067f7f25f17e2f211f6f78767a4fbd682e83f5acf2687b2f4cf9d0b1a9"
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0/windowCloseReceipt/jobs/1",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "031d8416-5a19-4c94-896a-e8323a1ee508",
+        "status": "FAILURE",
+        "requestSha256": "40f239fce7a2ce127f6d5f37a84930d88606416635c7f1b862d8e58f03545a8e",
+        "terminalReceiptPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window14-j2\\J2-684-pointer-terminal.json",
+        "terminalReceiptSha256": "09be027dcf06e6f877862daa77c8b5e88c36e00c1d74d600a2440bb4c8f84a6f"
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0/windowCloseReceipt/jobs/2",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "aeabacf2-14c8-4954-9b33-e8dd7dd52a73",
+        "status": "FAILURE",
+        "requestSha256": "4b5950a65dc7bdd1e8d08d7deb97e0f987109c8f200f327ea6fccea6d1d4480b",
+        "terminalReceiptPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window14-focused\\Focused-211-full-D4-terminal.json",
+        "terminalReceiptSha256": "5099dbb7b0ccaa30a7badc921ffaf5928848483893a908a7ced17fa0c9c3d3de"
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0/windowCloseReceipt/jobs/3",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "8e5532fa-1c4d-42eb-b276-dcfd1b894fb2",
+        "status": "FAILURE",
+        "requestSha256": "aae3534ef703a9261251f15d610d3c2c060fe00d8a331e9b7fab8225c851ea1c",
+        "terminalReceiptPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window14-j2-corrected\\J2-211-pointer-terminal.json",
+        "terminalReceiptSha256": "b829ad5889823a0448ca36bc6042b67a367f0b6968ca81c8d34d8bf4473c5af9"
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0/windowCloseReceipt/jobs/4",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "36d3531a-b6a5-448c-a78d-445200e4658d",
+        "status": "FAILURE",
+        "requestSha256": "5eca7b8a4aaac71768a4b6ab3670a147c105b123b18f2215475b04f1f141c224",
+        "terminalReceiptPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window14-j2-461\\J2-461-pointer-terminal.json",
+        "terminalReceiptSha256": "abf17993ac53e513b513a9bda397e0c5e1eddd212fd9495c0c1bf6fe37f36055"
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0/windowCloseReceipt/jobs/5",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "a6b13473-9c1f-4834-9095-53c572e6c276",
+        "status": "FAILURE",
+        "requestSha256": "78ca0eba7fbb97d2a0c14bb0ace18179f42626a7b5d9accb7f490e4692638d8f",
+        "terminalReceiptPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window14-focused-461\\Focused-461-full-D4-terminal.json",
+        "terminalReceiptSha256": "30b922048187111ba03a4aadb50b15ade9709f82b1961146e9e22f0ef965a388"
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0/latestTerminalChecks/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "461e7379293b434a63b6b2b922bfc6caa63434aa",
+        "status": "FAILURE",
+        "mitigationCommit": "35057127d1c15b6be4392e5a1a9ef7ae4dd32449"
+      }
+    },
+    {
+      "jsonPointer": "/source_window_history/0/latestTerminalChecks/1",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "461e7379293b434a63b6b2b922bfc6caa63434aa",
+        "status": "FAILURE",
+        "mitigationCommit": "35057127d1c15b6be4392e5a1a9ef7ae4dd32449"
+      }
+    },
+    {
+      "jsonPointer": "/source_window15_results/jobs/0",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "source": "e62ac4928a2aedd373731acabc77c222a346be07",
+        "requestSha256": "1f3281298fba57eac0e485eac8e8c0d526afa5a88b7524de464c1b7a589ce899",
+        "status": "FAILURE",
+        "correctionSource": "36e55fd5640c0f19a1278bee3cc8e7eeda07e313",
+        "postAttempts": 1
+      }
+    },
+    {
+      "jsonPointer": "/source_window15_results/jobs/2",
+      "signals": {
+        "status": "FAILURE",
+        "firstFailure": "Missing SHA-bound baseline in helper fixture; old closed-recipe admission missing kind; inline carrier admission lacks source/account. Validators unchanged."
+      },
+      "details": {
+        "source": "10679e5dd42c12d4bcaabd4913f2b6fb0a5ddb07",
+        "requestSha256": "f4a4c3e78262d4a527a48f8d63fd60b4626417f4377ed4f4298f179a45e16fec",
+        "status": "FAILURE",
+        "firstFailure": "Missing SHA-bound baseline in helper fixture; old closed-recipe admission missing kind; inline carrier admission lacks source/account. Validators unchanged.",
+        "privateCleanup": 0,
+        "fixtureCleanup": 0,
+        "postAttempts": 1
+      }
+    },
+    {
+      "jsonPointer": "/source_window16_results/Ledger19",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "provider": "c2b5555c-0321-4c67-8775-c765ee322dc9",
+        "source": "19b62ea46d3358c06a57909f270b485d14f2827e",
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_window16_results/Focused411",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "provider": "341a3952-134e-45e3-9a35-0eff9f35e840",
+        "source": "411757bb8162ed60cf22dd17bb2fd40aa8b48314",
+        "status": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/source_window20_results",
+      "signals": {
+        "state": "FAILURE"
+      },
+      "details": {
+        "provider": "2d807d10-af19-4547-9bb1-a9b1a97b5706",
+        "source": "919001c23beed8d8cd8a50c1f8d83e3092724515",
+        "state": "FAILURE",
+        "receipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window20-timer919\\Timer-919-terminal.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_window21_results",
+      "signals": {
+        "state": "FAILURE",
+        "requestStatusDefect": "Bash dynamic local n overwritten by build loop; new packet statusName/buildPackageName fixes gate record; final original gate remained FAILURE"
+      },
+      "details": {
+        "provider": "bb2508c0-70d7-46d6-a914-c98d895e7b1e",
+        "source": "e9cf9bbcdc278e2664ce867579d1ba99c2d81052",
+        "state": "FAILURE",
+        "Gateway": "36/36 PASS",
+        "requestStatusDefect": "Bash dynamic local n overwritten by build loop; new packet statusName/buildPackageName fixes gate record; final original gate remained FAILURE",
+        "receipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window21-u5e9\\U5-e9-terminal.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_window22_results",
+      "signals": {
+        "status": "FAILURE",
+        "structuralControllerCause": "I5_STRUCTURAL_PHASE_CONTROLLER_FAILED_UNDERLYING_DIAGNOSTIC_NOT_RETAINED"
+      },
+      "details": {
+        "providerId": "49c7983c-d54b-48fb-ad7a-22e32052d1e7",
+        "status": "FAILURE",
+        "sourceRevision": "b304bfbeaa924fbbd98edf8e84aeedf91503b281",
+        "requestSha256": "f215421c831bd502f93502bc998a83adc15987db7b49ab9ab51b7363bd2ea5ce",
+        "providerSha256": "1044bd7650b24006d2054fb21439f3738a5e86d4b2aa7d97d5f4af5676ba8235",
+        "aggregateQualification": false,
+        "automaticRetry": false,
+        "structuralControllerCause": "I5_STRUCTURAL_PHASE_CONTROLLER_FAILED_UNDERLYING_DIAGNOSTIC_NOT_RETAINED"
+      }
+    },
+    {
+      "jsonPointer": "/source_window25_results",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "06119629-f6c8-46d3-abb0-6a88813b60d9",
+        "status": "FAILURE",
+        "sourceRevision": "83f5d1f17d3ce3beeff02485c569242ac1c7f9fe",
+        "aggregateQualification": false,
+        "automaticRetry": false,
+        "chartRawDiagnosticWasRemovedPrivately": true
+      }
+    },
+    {
+      "jsonPointer": "/source_window25_results_summary",
+      "signals": {
+        "state": "FAILURE",
+        "remainingFailureReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window25-remaining20\\safe-failed-assertions.json"
+      },
+      "details": {
+        "provider": "06119629-f6c8-46d3-abb0-6a88813b60d9",
+        "state": "FAILURE",
+        "Gateway": "379/379PASS6suites",
+        "remainingFailureReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window25-remaining20\\safe-failed-assertions.json"
+      }
+    },
+    {
+      "jsonPointer": "/source_window27_results",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "a40fd8ac-41aa-4187-b82e-dda30b72a52b",
+        "status": "FAILURE",
+        "sourceRevision": "2263f031aa0304142a7a370594cb1894c6cdb560",
+        "requestSha256": "34cfe99680aa1603510b6be2c990eb8fc1c944ab4218fd0bd15cf91b30905bd1",
+        "providerSha256": "c62ce8aa8e4ec2db382bf30a0031c0fb6ab7c81ba995ae29a7f1bd435445f0f8",
+        "aggregateQualification": false,
+        "automaticRetry": false
+      }
+    },
+    {
+      "jsonPointer": "/source_window28_results",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "d4362d87-488d-447c-9400-30e6b153df39",
+        "status": "FAILURE",
+        "sourceRevision": "b85ff6baf9a3bc04632a5595818be79ffa0db068",
+        "requestSha256": "bd3ac2998b5f997ec75128de238621b9cad9fd91a6ef46207836443d363fba63",
+        "privateCleanupStatus": "0",
+        "originalCleanupStatus": "0",
+        "noRuntimeQualification": true
+      }
+    },
+    {
+      "jsonPointer": "/source_window30_results",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "bbeaf5f5-1914-4d46-9647-bb3872aeda9a",
+        "status": "FAILURE",
+        "sourceRevision": "d242f8d2212d68a7c3322cd3a4fe7bd7f41faade",
+        "requestSha256": "622b11ac3d7f50bde3ee2360632d3207c46f7dee8e25f4c8aeb1e0c7ae0ff11a",
+        "diagnosticLimitation": "First path matched TAP location metadata before stack; these are test registration locations, not the actual failed assertion locations. No underlying chart cause is established."
+      }
+    },
+    {
+      "jsonPointer": "/source_window30_results/chartSummary/cases/0",
+      "signals": {
+        "status": "failed"
+      },
+      "details": {
+        "status": "failed"
+      }
+    },
+    {
+      "jsonPointer": "/source_window30_results/chartSummary/cases/1",
+      "signals": {
+        "status": "failed"
+      },
+      "details": {
+        "status": "failed"
+      }
+    },
+    {
+      "jsonPointer": "/source_window33_safe_diagnostic",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "f4e199d2-08a4-4f84-9cc9-08e5600f47fb",
+        "source": "d242f8d2212d68a7c3322cd3a4fe7bd7f41faade",
+        "requestSha256": "f2d876ac47606b785686e4773a4f31151570a8a9921a95e70ef531808c258cc9",
+        "status": "FAILURE",
+        "privateCleanup": 0,
+        "noUnchangedRetry": true
+      }
+    },
+    {
+      "jsonPointer": "/source_window29_results",
+      "signals": {
+        "providerStatus": "TIMEOUT",
+        "demonstratedCause": "Hung redirected inner process exhausted outer build. Last actual stdout does not distinguish build vs SOURCE. No inferred product cause."
+      },
+      "details": {
+        "providerId": "9658d08c-045f-4192-8e9a-2698fdc214a4",
+        "source": "5b9177d55b804358b869070f1c3c086756b9709e",
+        "requestSha256": "a3b1731b1c44f7eebdacd186666727e8ac0af2173c078598c48ad7a9e9056083",
+        "providerStatus": "TIMEOUT",
+        "sourceCheck": "CANCELLED",
+        "demonstratedCause": "Hung redirected inner process exhausted outer build. Last actual stdout does not distinguish build vs SOURCE. No inferred product cause.",
+        "nextDifferentAction": "Separate existing builds and unchanged suite groups into bounded stages with fixed safe breadcrumbs and incremental retention before cleanup reserve; preserve all 15 original suites/deadlines."
+      }
+    },
+    {
+      "jsonPointer": "/source_window34_results",
+      "signals": {
+        "status": "FAILURE"
+      },
+      "details": {
+        "providerId": "a46fe386-9506-4563-be9c-13dd4d666dc9",
+        "status": "FAILURE",
+        "sourceRevision": "6daab3089432dda3720ee3c2aaeed6102141a1f7",
+        "requestSha256": "78d78a6aedcf738674e0ede00f173ee8f0c26f8134afb41ebb721f4b6cb6e5f5",
+        "originalWrapperStatus": "0",
+        "privateCleanupStatus": "0",
+        "originalCleanupStatus": "0",
+        "sourceAggregateQualification": false,
+        "runtimeAdmissionOrInstallation": false
+      }
+    },
+    {
+      "jsonPointer": "/source_window34_results/realMongoJest/failedNamedCases/0",
+      "signals": {
+        "status": "failed"
+      },
+      "details": {
+        "status": "failed"
+      }
+    },
+    {
+      "jsonPointer": "/source_window34_results/realMongoJest/failedNamedCases/1",
+      "signals": {
+        "status": "failed"
+      },
+      "details": {
+        "status": "failed"
+      }
+    },
+    {
+      "jsonPointer": "/source_window34_results/realMongoJest/failedNamedCases/2",
+      "signals": {
+        "status": "failed"
+      },
+      "details": {
+        "status": "failed"
+      }
+    },
+    {
+      "jsonPointer": "/source_window37_results",
+      "signals": {
+        "result": "FAILURE",
+        "cause": "Seven private MessagePattern refs unresolved/catalogmissing; exemptions correctlypreserved; Roote042 makesactualsamewirecmdliteralsvisible."
+      },
+      "details": {
+        "providerId": "40769bba-7b12-46e3-b90f-fd225ead45b4",
+        "result": "FAILURE",
+        "metadata": "19PASS",
+        "cause": "Seven private MessagePattern refs unresolved/catalogmissing; exemptions correctlypreserved; Roote042 makesactualsamewirecmdliteralsvisible."
+      }
+    },
+    {
+      "jsonPointer": "/source_window39_results",
+      "signals": {
+        "result": "FAILURE"
+      },
+      "details": {
+        "providerId": "7363541b-699d-4a36-8618-d9f3588e1e00",
+        "source": "102d185973f57b8c0772aee012095bd0e1139060",
+        "result": "FAILURE"
+      }
+    },
+    {
+      "jsonPointer": "/connected_delivery_checkpoint",
+      "signals": {
+        "result": "TERMINAL_FAILURE_PRECLAIM_NO_EFFECT"
+      },
+      "details": {
+        "atUtc": "2026-11-07T16:28:49.407812+05:30",
+        "source": "0d966b2d43bf012858b25cec638bc88cfca31670",
+        "newInstallation": false,
+        "result": "TERMINAL_FAILURE_PRECLAIM_NO_EFFECT",
+        "proof": "current-prerequisite-root/producer-d880-authenticated-root-proof.json",
+        "nextRootAction": "Bracket owner-generation with authoritative input references, validate render/hash/rollout and narrow verified owned-field comparison; retain refusal meanwhile.",
+        "qualification": "Gateway685 build42 genuinePASS integrated98e; auth135659 unqualified c356 once admitted; images903/e26d unsubmitted."
+      }
+    },
+    {
+      "jsonPointer": "/historical_source_execution_snapshots/0/supersededLegacySnapshot/latestFocusedResult",
+      "signals": {
+        "state": "FAILURE",
+        "safeFailureReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window19-focused-e9\\safe-seven-failures.json"
+      },
+      "details": {
+        "provider": "8d5e42ca-e571-41e8-a51f-5412873c44f5",
+        "source": "e9cf9bbcdc278e2664ce867579d1ba99c2d81052",
+        "state": "FAILURE",
+        "safeFailureReceipt": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\source-window19-focused-e9\\safe-seven-failures.json"
+      }
+    },
+    {
+      "jsonPointer": "/historical_source_execution_snapshots/0/supersededLegacySnapshot/nextTimerRequest",
+      "signals": {
+        "state": "PREVIOUS_TIMER_TERMINAL_FAILURE_NEW_CORRECTION_PREPARING"
+      },
+      "details": {
+        "state": "PREVIOUS_TIMER_TERMINAL_FAILURE_NEW_CORRECTION_PREPARING",
+        "provider": "2d807d10-af19-4547-9bb1-a9b1a97b5706"
+      }
+    },
+    {
+      "jsonPointer": "/operational_ledger_recovery",
+      "signals": {
+        "cause": "Root write_text without explicit UTF8 failed Windows CP1252 encoding after truncating operational summary"
+      },
+      "details": {
+        "atUtc": "2026-11-06T09:26:30.468394+05:30",
+        "cause": "Root write_text without explicit UTF8 failed Windows CP1252 encoding after truncating operational summary",
+        "restoration": "Latest retained full ledger backup plus latest successfully-written complete28 export; all newer CURRENT_TASK amendments preserved verbatim in recovery companion; provider/submission journals and evidence unchanged and authoritative",
+        "backupPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\ledger-before-04-update.json",
+        "latestPackExportPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\current-28-pack-ledger-exchange.json",
+        "latestPackExportSha256": "9c09165e14823ddab8f7de4d83721252b19ec4fc3131348087410a2b44f6031a",
+        "contextPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\ledger-encoding-recovery\\retained-current-task.md",
+        "atomicUtf8WritesRequired": true
+      }
+    },
+    {
+      "jsonPointer": "/current_release_operation",
+      "signals": {
+        "state": "AUTHENTICATED_PRECLAIM_FAILURE_CURRENT262_HEALTHY_NO_RETRY",
+        "providerStatus": "FAILURE",
+        "failureReceipt": "resume-20261103-090312/resume-20261106-0015/i5-submit-fresh-time/owner-49f-authenticated-failure.json"
+      },
+      "details": {
+        "executorSource": "08191ffaae6cd82fc7d37cdd2aca77d16d8b0f3b",
+        "runtimeSource": "8bc028a5b02a4ad48a5b7e2e50dc11392838614f",
+        "runId": "i5-prerequisite-8853b13b7e1940fa9dc5ecb4bd2af9ab",
+        "state": "AUTHENTICATED_PRECLAIM_FAILURE_CURRENT262_HEALTHY_NO_RETRY",
+        "providerId": "49f28019-2a44-46ec-a90c-5a8ae071e040",
+        "automaticRetry": false,
+        "requestSha256": "b19846a035cba537e775d17bd67aa9f62175503f88d3a394b6a806b4f80e8a5d",
+        "requestGeneration": "1794056239718804",
+        "providerStatus": "FAILURE",
+        "innerEffectStatus": 1,
+        "sealStatus": 0,
+        "retentionStatus": 0,
+        "cleanupStatus": 0,
+        "sourceReviewOwner": "/root/astra_takeover",
+        "recoveryOwner": "/root/release_owner_resume",
+        "failureReceipt": "resume-20261103-090312/resume-20261106-0015/i5-submit-fresh-time/owner-49f-authenticated-failure.json",
+        "currentReadOnlyProvider": "763f710b-1d67-46fc-8c68-028c7856f676",
+        "currentReadOnlyReceipt": "resume-20261103-090312/resume-20261106-0015/763f-static-reference-authenticated-receipt.json"
+      }
+    },
+    {
+      "jsonPointer": "/astra_takeover/pendingStrictPrerequisite",
+      "signals": {
+        "state": "TERMINAL_FAILURE_HELD_FINAL_CAPTURE_RECOVERED_POINT_IN_TIME"
+      },
+      "details": {
+        "expiresAtUtc": "2026-11-07T17:57:21Z",
+        "state": "TERMINAL_FAILURE_HELD_FINAL_CAPTURE_RECOVERED_POINT_IN_TIME",
+        "provider": "73fa50ce-54ee-4000-a6ef-8c77ac245762"
+      }
+    },
+    {
+      "jsonPointer": "/astra_takeover/current_admission",
+      "signals": {
+        "state": "TERMINAL_FAILURE_HELD_FINAL_CAPTURE"
+      },
+      "details": {
+        "state": "TERMINAL_FAILURE_HELD_FINAL_CAPTURE",
+        "runId": "i5-prerequisite-173bbfa15cb44e01b68ccf138ca752f5",
+        "provider": "1c0928e4-543b-40aa-99bc-de515e15ca9e",
+        "providerCreateTime": "2026-11-07T18:17:11.554305233Z",
+        "requestSha256": "632d6e10a438eb7f9f89a8ac997d04d3cb51f282a14a1f562ddf16e254e76f32",
+        "requestGeneration": "1794074805175253",
+        "noAutomaticRetry": true,
+        "workerIntentGeneration": "1794075761149998",
+        "offEstablishedFromAuthenticatedStateMachine": true,
+        "freshReadonlyProvider": "81f2d495-89ff-4238-be0c-0518a8e4a54b"
+      }
+    }
+  ]
+}

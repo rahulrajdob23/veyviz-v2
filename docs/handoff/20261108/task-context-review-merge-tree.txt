@@ -1,0 +1,234 @@
+e33b36f9b273fdc0b5a070424051941e682b18cb
+100644 b31c40ceacd1d03ec1a30d8b2564e1c26e56e395 1	libs/contracts/src/api-gateway-commands.ts
+100644 b7204d4f2ac95b8fb40ef68dc7d51860b61e7881 2	libs/contracts/src/api-gateway-commands.ts
+100644 b823eac70e6da91ff8f970826e206dd034297c6d 3	libs/contracts/src/api-gateway-commands.ts
+100644 385359c3ce4bd9a0c7e248f5bcc3c2a6d06ddf24 1	libs/contracts/src/index.ts
+100644 f769c08d69b98eccf1665c86d6a343c389be2377 2	libs/contracts/src/index.ts
+100644 a03b1feb3192cbb73ab2f5bf4da5f6d1431cd3c3 3	libs/contracts/src/index.ts
+100644 d7be1de737503c2a2dccfe94af8a419fb8b5b7e6 2	libs/contracts/src/manual-guest-v1.contract.test.mjs
+100644 cdbca182070cafc251d26395a4566a4315cdea3c 3	libs/contracts/src/manual-guest-v1.contract.test.mjs
+100644 701d00b2960f09c8e737e12bbab99c807306dadb 2	libs/contracts/src/manual-guest-v1.ts
+100644 f544043046720f7c4e17e5c9ef22c3f36874b750 3	libs/contracts/src/manual-guest-v1.ts
+100644 b174be859815fe545e74e7c03b775cbe83161e5d 1	libs/contracts/src/operations-ledger-commands.ts
+100644 32ff2325816cb20e14f2f9429f93e2162ed83314 2	libs/contracts/src/operations-ledger-commands.ts
+100644 9fe6a7b8142bd76bb35c1e5bc0f362252bd8216e 3	libs/contracts/src/operations-ledger-commands.ts
+100644 897c851f82f28fcc6b54747ac49cc2b69e5a2efd 2	services/alerts/src/app.service.rule-episode-isolation.spec.ts
+100644 202a998ad5abbf7ed1f8345b22136b648035d613 3	services/alerts/src/app.service.rule-episode-isolation.spec.ts
+100644 6611f4253ad84eb6e133f48a5ef1e487b5f61e6f 1	services/alerts/src/app.service.ts
+100644 c6dc03dca3a6a7722661fd5b8625ef27fcbbd61b 2	services/alerts/src/app.service.ts
+100644 c4f6f22df45dbd99f05ca73868c6af5213fc751d 3	services/alerts/src/app.service.ts
+100644 ca58d22c016725e4faf7332c18b0b80044d6eb73 1	services/alerts/src/domains/alerts/alerts.controller.ts
+100644 f71552a96fc4dbd60009b5a85b9d347f2c27d0b6 2	services/alerts/src/domains/alerts/alerts.controller.ts
+100644 a1e936f9fba796a73111f9341d0ed03a8d586542 3	services/alerts/src/domains/alerts/alerts.controller.ts
+100644 b992d0cc5ce4341bb59c2b8d10fbc7fc909cc4c0 1	services/alerts/src/domains/alerts/alerts.service.spec.ts
+100644 39ef902153c15402d65967147ed024f58350e5ef 2	services/alerts/src/domains/alerts/alerts.service.spec.ts
+100644 f18550b8ee67aa522952c35af62a20cdd28c0ab3 3	services/alerts/src/domains/alerts/alerts.service.spec.ts
+100644 af931b621668185ef28a6e54165f6b20208e00bb 1	services/alerts/src/domains/alerts/alerts.service.ts
+100644 1f3384d482d6cd3c6cd13224f2f2a4269cce4a4e 2	services/alerts/src/domains/alerts/alerts.service.ts
+100644 f3132ff469d408d7c672b502ea65fa6161c53987 3	services/alerts/src/domains/alerts/alerts.service.ts
+100644 b87208d54d7787d1b2819bebfeeb0fb883d64dd8 1	services/alerts/src/dto/rule-episode.dto.ts
+100644 91d7ad27ccb21ba96f4cbad51756bf91aee59d0b 2	services/alerts/src/dto/rule-episode.dto.ts
+100644 c087cd7af364da5c3db209adaab4bb4400759a34 3	services/alerts/src/dto/rule-episode.dto.ts
+100644 4ede96b0485bc80a8d3edd59c08510a98923266e 1	services/alerts/src/modules/alerts-core.module.ts
+100644 5df119a1dab9ec3083014eb093a1b869a768c096 2	services/alerts/src/modules/alerts-core.module.ts
+100644 1c383bd747ba7feced235a9de5ac9b7d179ec418 3	services/alerts/src/modules/alerts-core.module.ts
+100644 f3b854174c73dbf965f2e8f228c097f22137fcd8 1	services/alerts/src/services/alerts-incident-journal.service.ts
+100644 2d5d0b677dd6ee894be5ede74f1a759cecabf3c3 2	services/alerts/src/services/alerts-incident-journal.service.ts
+100644 ea062c3475351efab1c2ba40ca76f135e4c8d908 3	services/alerts/src/services/alerts-incident-journal.service.ts
+100644 14c11b1d012776cda18125eb44d4e3dec2c3809e 2	services/alerts/src/services/alerts-ledger-facts.service.spec.ts
+100644 f6173a214d2ee06900a4d9f99e11fdfef1c40c8c 3	services/alerts/src/services/alerts-ledger-facts.service.spec.ts
+100644 04972942b02340cf7194411478f70499fae11d85 2	services/alerts/src/services/alerts-ledger-facts.service.ts
+100644 27fdff8ed67ddd89af50ff28543299cfd23515c7 3	services/alerts/src/services/alerts-ledger-facts.service.ts
+100644 88221fbc0d3caa33cce54078b7addc3c240e3393 1	services/alerts/src/services/alerts-triage.service.spec.ts
+100644 6343fed836a0f801d7ec66bf2e23db9c6f20b88e 2	services/alerts/src/services/alerts-triage.service.spec.ts
+100644 9113f6c0f9a102196f504e2f028d85d06345c780 3	services/alerts/src/services/alerts-triage.service.spec.ts
+100644 bf2e73bb4ccb2b1c462b1c12f67c60e29ef31d88 1	services/alerts/src/services/alerts-triage.service.ts
+100644 10c5e32b25767a4e494088d6700ff117ebc9bce7 2	services/alerts/src/services/alerts-triage.service.ts
+100644 b9ddc58faca18d89c5c7e7867e2075fa6d091f07 3	services/alerts/src/services/alerts-triage.service.ts
+100644 388bfb393a411a7252cc440a0c5f5271128b2d47 1	services/alerts/src/services/alerts-workspace.mongo.spec.ts
+100644 e8c7519783845a403b1c6c604fc55f3dfb54819e 2	services/alerts/src/services/alerts-workspace.mongo.spec.ts
+100644 4f81a6b128f24a943959b5b9b513d5418e711790 3	services/alerts/src/services/alerts-workspace.mongo.spec.ts
+100644 e75c161f8bf6bb8f136a4e8ce03c2f34de958663 1	services/api-gateway/src/api/operations-ledger/operations-ledger.controller.ts
+100644 9421ac4ba5b0ffe9427636ee675f9f0c5442cebb 2	services/api-gateway/src/api/operations-ledger/operations-ledger.controller.ts
+100644 1e35c1a1ce49de99935b6b7060ac69d6ac3e3466 3	services/api-gateway/src/api/operations-ledger/operations-ledger.controller.ts
+100644 0e0032c5568b87405b770ccac083c550d0971fbb 1	services/api-gateway/src/api/operations-ledger/operations-ledger.schemas.ts
+100644 65b9b837576d51e85087ddc92828f8cbb568f6c8 2	services/api-gateway/src/api/operations-ledger/operations-ledger.schemas.ts
+100644 a370b3f91d599dc775ff69b050baec253e6cd89e 3	services/api-gateway/src/api/operations-ledger/operations-ledger.schemas.ts
+100644 241e35f43df292e3168265fed876f53fcf8cd93b 1	services/api-gateway/src/api/operations-ledger/operations-ledger.service.spec.ts
+100644 932b40f712da4bea422f67938144100b000c39de 2	services/api-gateway/src/api/operations-ledger/operations-ledger.service.spec.ts
+100644 057c4858581006406edb344c8f243806a8506cba 3	services/api-gateway/src/api/operations-ledger/operations-ledger.service.spec.ts
+100644 34f5a02bdc66c8a3e60a80a7f7efe803b277820f 1	services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts
+100644 1fb2802a9b87104fbbdda6de6861b71e9ab78116 2	services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts
+100644 4d2c6ee0cc4217a186132765959c34ef851ddf69 3	services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts
+100644 5c31574ed3ba8f7a6aa9cbd42d79c1e9269f550c 2	services/api-gateway/src/api/operations-ledger/operations-ledger.visits.spec.ts
+100644 e8316acb8c4e630693f8cb51b5b6d7921caed254 3	services/api-gateway/src/api/operations-ledger/operations-ledger.visits.spec.ts
+100644 8c29fc477bdfa9b6811ca7d2f691402147e42136 1	services/api-gateway/src/auth/permissions.guard.spec.ts
+100644 bdda533582ccbf901283898e43a59ad59964add5 2	services/api-gateway/src/auth/permissions.guard.spec.ts
+100644 7fc06ee80b4f5276831c712a3361a04701ae69c5 3	services/api-gateway/src/auth/permissions.guard.spec.ts
+100644 bf51dd1c777d679b070e37407fec01e6aabff8a2 1	services/api-gateway/src/auth/permissions.guard.ts
+100644 583750d9cb472bf82bbdbbb122441b5210d03eed 2	services/api-gateway/src/auth/permissions.guard.ts
+100644 cb19351363d1bd352f9184b0f3cf1dfd12f5d97e 3	services/api-gateway/src/auth/permissions.guard.ts
+100644 17a27696756443d86d08227f774b41bc1370a732 1	services/operations-ledger/src/alerts-triage-projection.service.ts
+100644 a241517b4460d453719cb7478553b7243df36ee9 2	services/operations-ledger/src/alerts-triage-projection.service.ts
+100644 01fa0475a1b487167efef8d4cbb3f84f637fbcd0 3	services/operations-ledger/src/alerts-triage-projection.service.ts
+100644 ebbc65e2e3bf3d0fb372f8419f6f9cd8f10074d4 1	services/operations-ledger/src/alerts-triage-purge.integration.spec.ts
+100644 9e457cab49f9d1c9accaaa870368032aa0dc7a67 2	services/operations-ledger/src/alerts-triage-purge.integration.spec.ts
+100644 f3f701fe25e95cb0603a17b7484080faf27cd1b2 3	services/operations-ledger/src/alerts-triage-purge.integration.spec.ts
+100644 5f5239e274d5322fb94aec7392c13538ded31f10 1	services/operations-ledger/src/contracts/operations-ledger-command-contracts.spec.ts
+100644 e63cf8bc2a31d12769139085ae4685b085275bb9 2	services/operations-ledger/src/contracts/operations-ledger-command-contracts.spec.ts
+100644 d13296488e9f2682143ccdf83a12c5c83a6f073c 3	services/operations-ledger/src/contracts/operations-ledger-command-contracts.spec.ts
+100644 10a549312d3a66e949a5019d8743124c248a3a7d 2	services/operations-ledger/src/domain/manual-guest.mongo.spec.ts
+100644 6dcdcebb964f3bbe19db07e1422beaa12e1c1d7c 3	services/operations-ledger/src/domain/manual-guest.mongo.spec.ts
+100644 37e235880f2b056ed99ff17ecc0f470115ae693f 2	services/operations-ledger/src/domain/operations-ledger-domain.mongo.spec.ts
+100644 718024f20b6d8a4b5c2963a0df4548540773c2ee 3	services/operations-ledger/src/domain/operations-ledger-domain.mongo.spec.ts
+100644 bb4e0043f5e4f270a7172a889c7ee9a626ddf38d 2	services/operations-ledger/src/domain/operations-ledger-domain.service.spec.ts
+100644 5441013a364b006e70b3cd7fedcba68ff81f8ea2 3	services/operations-ledger/src/domain/operations-ledger-domain.service.spec.ts
+100644 7cb4f0aa895464dcad100cffd9b877d632c65cb5 1	services/operations-ledger/src/domain/operations-ledger-domain.service.ts
+100644 2663a83824b5d5f6b958d3b18743fe8fd2d18d37 2	services/operations-ledger/src/domain/operations-ledger-domain.service.ts
+100644 bfed71a5a99e118c0e6c55e5686cef4be06c8276 3	services/operations-ledger/src/domain/operations-ledger-domain.service.ts
+100644 0942adc7d3097bad45d1c0c2985f0c23aad0ab13 1	services/operations-ledger/src/domain/tenant-purge.service.spec.ts
+100644 650d6f042131bef0c4020773c1b139a51c093b2e 2	services/operations-ledger/src/domain/tenant-purge.service.spec.ts
+100644 39f7eb13fb07da5e357eea5212c97f614bab5846 3	services/operations-ledger/src/domain/tenant-purge.service.spec.ts
+100644 25559f06386464d8229a18582c8825656bb40486 1	services/operations-ledger/src/domain/tenant-purge.service.ts
+100644 006a7593dc9aa8a06ac0d05f056ae86408937ad6 2	services/operations-ledger/src/domain/tenant-purge.service.ts
+100644 fdac0a2806fea1117f35bba74839a4193b33704e 3	services/operations-ledger/src/domain/tenant-purge.service.ts
+100644 30cee5cf88d7edc69575f2fa74944261d7dc3c67 1	services/operations-ledger/src/models/operations-audit-log.model.ts
+100644 5e2adeb06dddd528c0b30ad62d9f2f5201b44d1a 2	services/operations-ledger/src/models/operations-audit-log.model.ts
+100644 a0af03f1ddfcaa152cb9310cea504a5a403cb90e 3	services/operations-ledger/src/models/operations-audit-log.model.ts
+100644 dfbbbb7dceb1ee5e546319347da7b49c9c0606ea 1	services/operations-ledger/src/models/operations-ledger-event.model.ts
+100644 4d106fa13ee8c0d122f5e8b036283d0ccb83d4af 2	services/operations-ledger/src/models/operations-ledger-event.model.ts
+100644 a680e92eae51d21ed95dc2feb589f049993af750 3	services/operations-ledger/src/models/operations-ledger-event.model.ts
+100644 242f20708482a94e60e38fe1fd5fff12ee226860 1	services/operations-ledger/src/models/operations-ledger-settings.model.ts
+100644 50ffaea9caf33ff7c078f078cb825344301c591a 2	services/operations-ledger/src/models/operations-ledger-settings.model.ts
+100644 ec7bbf7e91d8496cedc230f60643f3291c827b84 3	services/operations-ledger/src/models/operations-ledger-settings.model.ts
+100644 8930a48e05b34fce19be918dac44d3b0ebbab635 2	services/operations-ledger/src/models/operations-visit.model.ts
+100644 5c13c413ea1735163b4cdddf4ddd1728ea9b3514 3	services/operations-ledger/src/models/operations-visit.model.ts
+100644 55bc0ef8ee20551674891ff5ae886650f2e0dd23 1	services/operations-ledger/src/operations-ledger-command.controller.ts
+100644 03aed5f0e5e2488430191b2876bded2356f9be65 2	services/operations-ledger/src/operations-ledger-command.controller.ts
+100644 a243fcb852feb5e10c65bb7e0d717fecfee27b78 3	services/operations-ledger/src/operations-ledger-command.controller.ts
+100644 6fc6c3df21c15a1a312dafc9344b9ccb8c22aba9 1	services/operations-ledger/src/operations-ledger.module.ts
+100644 a0150970064493d83c7a8d246d3e47cc1dd1dfc8 2	services/operations-ledger/src/operations-ledger.module.ts
+100644 9e126e280058e3bebabd83bcbd31c25e8942100c 3	services/operations-ledger/src/operations-ledger.module.ts
+100644 aa69adab708c7abed7d9921cf9343118a5cde36b 2	services/operations-ledger/src/operations-ledger.service.spec.ts
+100644 5ad88831dbbe1a1a52489c793b4a24a1c753f6be 3	services/operations-ledger/src/operations-ledger.service.spec.ts
+100644 eeae888a330eb0989fb25e394a289c3d17459ee5 1	services/operations-ledger/src/operations-ledger.service.ts
+100644 4674dc5af2cfcabd80137ab6a0e2f3d245acca8d 2	services/operations-ledger/src/operations-ledger.service.ts
+100644 7622cb47dcc23ccadc8be7c692cba646e9a3003a 3	services/operations-ledger/src/operations-ledger.service.ts
+100644 b2852ed62eaa6c0e7162aeb4bdbce0e8068ce53d 2	services/operations-ledger/src/services/ledger-fact-dispatcher.spec.ts
+100644 f3aa0bc50c0bcea02a2fcb566c535a53197dfd48 3	services/operations-ledger/src/services/ledger-fact-dispatcher.spec.ts
+100644 908fdd8580922f7f7f7b219bc5784df6ea282c6b 2	services/operations-ledger/src/services/ledger-fact-dispatcher.ts
+100644 ea8ddda1f9755f6d32320fcc34cd6e8a5b1d3c82 3	services/operations-ledger/src/services/ledger-fact-dispatcher.ts
+100644 bad4813139340d50c1f17227224f407fdce9a2d2 1	tools/architecture/generate-architecture-inventory.mjs
+100644 99be5ba60b6b282000b421fd6a08caa005bf28b9 2	tools/architecture/generate-architecture-inventory.mjs
+100644 a03b401a0e3a698531a1b7102f4b3bf710b8b732 3	tools/architecture/generate-architecture-inventory.mjs
+100644 bf3b7da87621b04c01e4889320750a978bb50a80 1	tools/architecture/generate-architecture-inventory.test.mjs
+100644 9912d9302fcfb3943a76899c72bc583f404bccfa 2	tools/architecture/generate-architecture-inventory.test.mjs
+100644 fd75fc69e0355b7580b7f4e0b6c24d877d4a4cc4 3	tools/architecture/generate-architecture-inventory.test.mjs
+100644 a91001bca793181a6acbba1a7af4625f3e922e06 1	tools/contracts/internal-command-source-exemptions.json
+100644 2af6aeb3f1ff0ca2a066d5571c2c096fd074ba75 2	tools/contracts/internal-command-source-exemptions.json
+100644 33911c0cea2e0581062d0404ad80db8b4f801985 3	tools/contracts/internal-command-source-exemptions.json
+
+Auto-merging libs/contracts/src/api-gateway-commands.ts
+CONFLICT (content): Merge conflict in libs/contracts/src/api-gateway-commands.ts
+Auto-merging libs/contracts/src/index.ts
+CONFLICT (content): Merge conflict in libs/contracts/src/index.ts
+Auto-merging libs/contracts/src/manual-guest-v1.contract.test.mjs
+CONFLICT (add/add): Merge conflict in libs/contracts/src/manual-guest-v1.contract.test.mjs
+Auto-merging libs/contracts/src/manual-guest-v1.ts
+CONFLICT (add/add): Merge conflict in libs/contracts/src/manual-guest-v1.ts
+Auto-merging libs/contracts/src/operations-ledger-commands.ts
+CONFLICT (content): Merge conflict in libs/contracts/src/operations-ledger-commands.ts
+Auto-merging libs/contracts/src/tenancy-commands.ts
+Auto-merging libs/shared/src/domain/permission-catalog.ts
+Auto-merging services/alerts/src/app.service.rule-episode-isolation.spec.ts
+CONFLICT (add/add): Merge conflict in services/alerts/src/app.service.rule-episode-isolation.spec.ts
+Auto-merging services/alerts/src/app.service.ts
+CONFLICT (content): Merge conflict in services/alerts/src/app.service.ts
+Auto-merging services/alerts/src/domains/alerts/alerts.controller.ts
+CONFLICT (content): Merge conflict in services/alerts/src/domains/alerts/alerts.controller.ts
+Auto-merging services/alerts/src/domains/alerts/alerts.service.spec.ts
+CONFLICT (content): Merge conflict in services/alerts/src/domains/alerts/alerts.service.spec.ts
+Auto-merging services/alerts/src/domains/alerts/alerts.service.ts
+CONFLICT (content): Merge conflict in services/alerts/src/domains/alerts/alerts.service.ts
+Auto-merging services/alerts/src/dto/rule-episode.dto.ts
+CONFLICT (content): Merge conflict in services/alerts/src/dto/rule-episode.dto.ts
+Auto-merging services/alerts/src/models/alert-incident.model.ts
+Auto-merging services/alerts/src/models/alert.model.ts
+Auto-merging services/alerts/src/models/alerts-incident-journal.model.ts
+Auto-merging services/alerts/src/modules/alerts-core.module.ts
+CONFLICT (content): Merge conflict in services/alerts/src/modules/alerts-core.module.ts
+Auto-merging services/alerts/src/services/alerts-incident-journal.service.ts
+CONFLICT (content): Merge conflict in services/alerts/src/services/alerts-incident-journal.service.ts
+Auto-merging services/alerts/src/services/alerts-ledger-facts.service.spec.ts
+CONFLICT (add/add): Merge conflict in services/alerts/src/services/alerts-ledger-facts.service.spec.ts
+Auto-merging services/alerts/src/services/alerts-ledger-facts.service.ts
+CONFLICT (add/add): Merge conflict in services/alerts/src/services/alerts-ledger-facts.service.ts
+Auto-merging services/alerts/src/services/alerts-triage.service.spec.ts
+CONFLICT (content): Merge conflict in services/alerts/src/services/alerts-triage.service.spec.ts
+Auto-merging services/alerts/src/services/alerts-triage.service.ts
+CONFLICT (content): Merge conflict in services/alerts/src/services/alerts-triage.service.ts
+Auto-merging services/alerts/src/services/alerts-workspace.mongo.spec.ts
+CONFLICT (content): Merge conflict in services/alerts/src/services/alerts-workspace.mongo.spec.ts
+Auto-merging services/alerts/src/services/alerts-workspace.store.ts
+Auto-merging services/api-gateway/src/api/operations-ledger/operations-ledger.controller.ts
+CONFLICT (content): Merge conflict in services/api-gateway/src/api/operations-ledger/operations-ledger.controller.ts
+Auto-merging services/api-gateway/src/api/operations-ledger/operations-ledger.schemas.ts
+CONFLICT (content): Merge conflict in services/api-gateway/src/api/operations-ledger/operations-ledger.schemas.ts
+Auto-merging services/api-gateway/src/api/operations-ledger/operations-ledger.service.spec.ts
+CONFLICT (content): Merge conflict in services/api-gateway/src/api/operations-ledger/operations-ledger.service.spec.ts
+Auto-merging services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts
+CONFLICT (content): Merge conflict in services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts
+Auto-merging services/api-gateway/src/api/operations-ledger/operations-ledger.visits.spec.ts
+CONFLICT (add/add): Merge conflict in services/api-gateway/src/api/operations-ledger/operations-ledger.visits.spec.ts
+Auto-merging services/api-gateway/src/auth/permissions.guard.spec.ts
+CONFLICT (content): Merge conflict in services/api-gateway/src/auth/permissions.guard.spec.ts
+Auto-merging services/api-gateway/src/auth/permissions.guard.ts
+CONFLICT (content): Merge conflict in services/api-gateway/src/auth/permissions.guard.ts
+Auto-merging services/operations-ledger/Dockerfile
+Auto-merging services/operations-ledger/src/alerts-triage-projection.service.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/alerts-triage-projection.service.ts
+Auto-merging services/operations-ledger/src/alerts-triage-purge.integration.spec.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/alerts-triage-purge.integration.spec.ts
+Auto-merging services/operations-ledger/src/contracts/operations-ledger-command-contracts.spec.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/contracts/operations-ledger-command-contracts.spec.ts
+Auto-merging services/operations-ledger/src/domain/manual-guest.mongo.spec.ts
+CONFLICT (add/add): Merge conflict in services/operations-ledger/src/domain/manual-guest.mongo.spec.ts
+Auto-merging services/operations-ledger/src/domain/operations-ledger-domain.mongo.spec.ts
+CONFLICT (add/add): Merge conflict in services/operations-ledger/src/domain/operations-ledger-domain.mongo.spec.ts
+Auto-merging services/operations-ledger/src/domain/operations-ledger-domain.service.spec.ts
+CONFLICT (add/add): Merge conflict in services/operations-ledger/src/domain/operations-ledger-domain.service.spec.ts
+Auto-merging services/operations-ledger/src/domain/operations-ledger-domain.service.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/domain/operations-ledger-domain.service.ts
+Auto-merging services/operations-ledger/src/domain/tenant-purge.service.spec.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/domain/tenant-purge.service.spec.ts
+Auto-merging services/operations-ledger/src/domain/tenant-purge.service.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/domain/tenant-purge.service.ts
+Auto-merging services/operations-ledger/src/models/index.ts
+Auto-merging services/operations-ledger/src/models/operations-audit-log.model.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/models/operations-audit-log.model.ts
+Auto-merging services/operations-ledger/src/models/operations-ledger-event.model.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/models/operations-ledger-event.model.ts
+Auto-merging services/operations-ledger/src/models/operations-ledger-settings.model.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/models/operations-ledger-settings.model.ts
+Auto-merging services/operations-ledger/src/models/operations-visit.model.ts
+CONFLICT (add/add): Merge conflict in services/operations-ledger/src/models/operations-visit.model.ts
+Auto-merging services/operations-ledger/src/operations-ledger-command.controller.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/operations-ledger-command.controller.ts
+Auto-merging services/operations-ledger/src/operations-ledger.module.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/operations-ledger.module.ts
+Auto-merging services/operations-ledger/src/operations-ledger.service.spec.ts
+CONFLICT (add/add): Merge conflict in services/operations-ledger/src/operations-ledger.service.spec.ts
+Auto-merging services/operations-ledger/src/operations-ledger.service.ts
+CONFLICT (content): Merge conflict in services/operations-ledger/src/operations-ledger.service.ts
+Auto-merging services/operations-ledger/src/services/ledger-fact-dispatcher.spec.ts
+CONFLICT (add/add): Merge conflict in services/operations-ledger/src/services/ledger-fact-dispatcher.spec.ts
+Auto-merging services/operations-ledger/src/services/ledger-fact-dispatcher.ts
+CONFLICT (add/add): Merge conflict in services/operations-ledger/src/services/ledger-fact-dispatcher.ts
+Auto-merging tools/architecture/generate-architecture-inventory.mjs
+CONFLICT (content): Merge conflict in tools/architecture/generate-architecture-inventory.mjs
+Auto-merging tools/architecture/generate-architecture-inventory.test.mjs
+CONFLICT (content): Merge conflict in tools/architecture/generate-architecture-inventory.test.mjs
+Auto-merging tools/contracts/internal-command-source-exemptions.json
+CONFLICT (content): Merge conflict in tools/contracts/internal-command-source-exemptions.json
+
+STDERR

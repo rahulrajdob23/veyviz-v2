@@ -1,0 +1,22 @@
+{
+  "provider": "742f85f1-8d71-4c05-a8f0-4f9befd4068d",
+  "providerStatus": "SUCCESS",
+  "source": "78302e1cca8666bfc917b81a5cdded348ef950ae",
+  "tree": "41db5484b9a40758603ffcfa6fbb0e92d61449be",
+  "requestSha256": "42290c6c3ac92668fc1ee0748ec10abeca8c4ff7470417e24d659da3fc99b666",
+  "providerStepArgumentsExactAfterCloudSubstitution": true,
+  "stepsPassed": 5,
+  "imageDigest": "sha256:f4d0eee14c7c1ad8340f92be02449850cfd4f142080db3a448e4299058bbb9ae",
+  "registrySlsaLevel": 3,
+  "registrySubjectDigestMatches": true,
+  "registryInvocationMatches": true,
+  "registryResolvedGitCommitMatches": true,
+  "signatureIndependentlyVerified": false,
+  "imageProofGeneration": "1794091805150729",
+  "imageProofSha256": "fd53684b958be44d7e31baac897100f1a7a4bdfc5259f482717457b351c69cc5",
+  "metadataSizeAndMd5Verified": true,
+  "sourceTestsSeparate": "1e85 individual results; outer failure preserved",
+  "installed": false,
+  "runtimeAcceptance": false,
+  "originalsPrivate": "C:\\secure\\veyviz-tool-958-private\\alerts-image-742f"
+}

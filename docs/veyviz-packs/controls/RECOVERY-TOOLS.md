@@ -7,7 +7,7 @@ These run offline against sanitized input. They consume no Cloud budget, run no 
 
 ## Distinguish started work from a running worker
 
-Default mode (--mode continue) selects independent product work across all 28 packs. A saved milestone does not occupy an agent. Count real workers and provider jobs. Use --mode recovery only to examine the U1 release itself.
+Default mode (--mode continue) selects independent product work across all 28 packs. A saved milestone does not occupy an agent. Count real workers and provider jobs. Use --mode recovery only to examine the U1 release itself. Among eligible, nonconflicting work, the default ranks deployed or under-test packs before candidates that are built or still being coded. The coordinator checks that a particular test can actually run on a stable version with the available accounts and data.
 
 From PACK_ROOT:
 ```text

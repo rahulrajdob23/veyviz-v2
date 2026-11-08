@@ -6,3 +6,4 @@ u1_control_candidate=eb62eeb1e67c9424d347e3d6fee26c4a02fe90b5
 first_action=prompts/RECOVER-NOW.txt
 amendment=R3.1-PRE-SUBMIT
 programme_amendment=R3.2-ALL-PACKS
+dispatch_amendment=R3.3-INSTALLED-FEATURE-TESTS

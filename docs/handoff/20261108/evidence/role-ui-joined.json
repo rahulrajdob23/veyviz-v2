@@ -1,0 +1,25 @@
+{
+  "kind": "installed-role-save-ui-joined-v1",
+  "provider": "5454d666-fa91-46f6-baa4-173bf52101b6",
+  "revision": 267,
+  "webDigest": "sha256:19cad5bf62876438b59edc8221377f2a29118dc17c4881c391523498fa2829dc",
+  "source": "80a7b403631afefc5228b44f7779788afbedea17",
+  "observedAtUtc": "2026-11-07T20:01:06.715Z",
+  "runtimeReceiptSha256": "d12ed31867360e1690c4d8bedeecf28923fcea8df48db7fc4313f52bae618afd",
+  "uiReceiptSha256": "428c052d0daa3a3d49423c15a1676ed09603c1a4b75402c2fe7d45875b70fd08",
+  "uiReceiptPath": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\iam-role-save-diagnosis-20261103\\installed264\\role-save-acceptance.actual.json",
+  "invalidNameCases": 7,
+  "invalidNameWriteRequests": 0,
+  "createStatus": 201,
+  "editSameIdStatus": 201,
+  "refreshReopenPersistedSameRole": true,
+  "exactPermissions": [
+    "camera.streams.read"
+  ],
+  "unassignedQaRoleRetained": true,
+  "bindingWrites": 0,
+  "focusedRoleSaveFlow": "PASS",
+  "ledgerFlow": "OPEN",
+  "wholePackAcceptance": false,
+  "limitation": "Backend-error rendering has source-test evidence; this UI receipt exercises client validation and successful persistence, not a forced server rejection."
+}

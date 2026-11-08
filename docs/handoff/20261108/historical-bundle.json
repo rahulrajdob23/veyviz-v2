@@ -1,0 +1,9 @@
+{
+  "path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\git-reconciliation-20261108\\handoff-files\\historical-source.bundle",
+  "bytes": 1220774,
+  "sha256": "f18cfd582aeb2bf32dfee299534eb3f2a9dc36a7b90885872fc04c487a1dc3c0",
+  "headCount": 272,
+  "prerequisitesSatisfiedInCombinedSourceRepository": true,
+  "excludedCombinedCode": "872e2de0b053e670d6c778236f4512f6599dc984",
+  "scope": "Existing local codex histories outside the consolidated source ancestry; original branch refs retained inside the bundle. No historical variant is implicitly activated."
+}

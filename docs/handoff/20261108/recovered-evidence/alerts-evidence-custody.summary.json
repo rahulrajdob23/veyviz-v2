@@ -1,0 +1,11 @@
+{
+  "source": "C:\\Users\\rahul\\.codex\\worktrees\\alerts-workspace\\veyviz-mobile-app-v2",
+  "destination": "E:\\vw\\veyviz-mobile-app-v2",
+  "fileCount": 6589,
+  "bytes": 1307309033,
+  "allHashesMatch": true,
+  "handoffContextSha256": "bb1ed20e357bcfb181cf65f18d2c0eaf435d3055c30197292784dcf1d4f05c8e",
+  "omittedGeneratedCache": [
+    "tools/deploy/__pycache__/mobile-csa-bridge-control.cpython-314.pyc"
+  ]
+}

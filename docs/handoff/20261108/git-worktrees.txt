@@ -1,0 +1,24 @@
+worktree E:/vw/veyviz-mobile-app-v2
+HEAD 5224537e62c9f3606601797bbcc3e19bc14f86bb
+branch refs/heads/codex/consolidated-stop-20261103
+
+worktree C:/Users/rahul/.codex/worktrees/release-u1-controls/veyviz-mobile-app-v2
+HEAD 682c15f99a05658dc3732c25bd5084ddbbb9fdfa
+branch refs/heads/codex/j3-guest-desk-web-20261104
+
+worktree C:/Users/rahul/.codex/worktrees/veyviz-current-effect-executor/veyviz-mobile-app-v2
+HEAD ca7ce12d38dca41ff0a47e85c14cfbd223d9a195
+detached
+
+worktree C:/Users/rahul/.codex/worktrees/veyviz-gateway-release/veyviz-mobile-app-v2
+HEAD 77cd053732c80fde11b31bef930dff5b0a1b5cfa
+branch refs/heads/codex/u4-response-policies-20261103
+
+worktree C:/Users/rahul/.codex/worktrees/veyviz-reviewed-release-control/veyviz-mobile-app-v2
+HEAD 4113683b82da24f5828018b480d6cf3e3421f1e1
+detached
+
+worktree C:/Users/rahul/.codex/worktrees/veyviz-web-qualified-executor/veyviz-mobile-app-v2
+HEAD 209f9e7be410422c4793fcc4dd007b4efcbe9b30
+branch refs/heads/codex/staff-response-resume-20261106
+

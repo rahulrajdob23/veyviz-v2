@@ -1,0 +1,90 @@
+{
+  "observedAtUtc": "2026-11-08T02:08:23.772382+00:00",
+  "scope": "Provider metadata only; no Cloud submissions and no new runtime capture",
+  "results": [
+    {
+      "label": "active-regional",
+      "location": "asia-south1",
+      "exitCode": 0,
+      "metadata": [],
+      "error": null
+    },
+    {
+      "label": "active-global",
+      "location": "global",
+      "exitCode": 0,
+      "metadata": [],
+      "error": null
+    },
+    {
+      "label": "ledger-prerequisite",
+      "location": "asia-south1",
+      "exitCode": 0,
+      "metadata": {
+        "createTime": "2026-11-07T21:24:58.470010408Z",
+        "finishTime": "2026-11-07T21:42:48.380635Z",
+        "id": "d261e4dd-f07e-453a-9381-a0f502b58c90",
+        "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/d261e4dd-f07e-453a-9381-a0f502b58c90?project=687844045024",
+        "startTime": "2026-11-07T21:25:00.272824179Z",
+        "status": "SUCCESS"
+      },
+      "error": null
+    },
+    {
+      "label": "ledger-qualification",
+      "location": "asia-south1",
+      "exitCode": 0,
+      "metadata": {
+        "createTime": "2026-11-07T23:13:43.508563100Z",
+        "finishTime": "2026-11-07T23:20:20.128920Z",
+        "id": "ed9abe48-87a4-4599-bf4c-689c02501916",
+        "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/ed9abe48-87a4-4599-bf4c-689c02501916?project=687844045024",
+        "startTime": "2026-11-07T23:13:45.306089074Z",
+        "status": "FAILURE"
+      },
+      "error": null
+    },
+    {
+      "label": "network-render",
+      "location": "asia-south1",
+      "exitCode": 0,
+      "metadata": {
+        "createTime": "2026-11-07T23:09:52.627372379Z",
+        "finishTime": "2026-11-07T23:14:29.494334Z",
+        "id": "c0547863-b46f-4725-924c-8eed314ced2a",
+        "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/c0547863-b46f-4725-924c-8eed314ced2a?project=687844045024",
+        "startTime": "2026-11-07T23:09:54.417975060Z",
+        "status": "FAILURE"
+      },
+      "error": null
+    },
+    {
+      "label": "no-resend",
+      "location": "asia-south1",
+      "exitCode": 0,
+      "metadata": {
+        "createTime": "2026-11-07T23:14:32.683519439Z",
+        "finishTime": "2026-11-07T23:19:58.691786Z",
+        "id": "2d888a69-bac1-4415-acf6-d21d7a161261",
+        "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/2d888a69-bac1-4415-acf6-d21d7a161261?project=687844045024",
+        "startTime": "2026-11-07T23:14:34.462105544Z",
+        "status": "SUCCESS"
+      },
+      "error": null
+    },
+    {
+      "label": "alerts-image",
+      "location": "asia-south1",
+      "exitCode": 0,
+      "metadata": {
+        "createTime": "2026-11-07T22:45:45.764893976Z",
+        "finishTime": "2026-11-07T22:50:11.229080Z",
+        "id": "742f85f1-8d71-4c05-a8f0-4f9befd4068d",
+        "logUrl": "https://console.cloud.google.com/cloud-build/builds;region=asia-south1/742f85f1-8d71-4c05-a8f0-4f9befd4068d?project=687844045024",
+        "startTime": "2026-11-07T22:45:47.702586906Z",
+        "status": "SUCCESS"
+      },
+      "error": null
+    }
+  ]
+}

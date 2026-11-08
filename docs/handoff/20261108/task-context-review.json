@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "auditedAt": "2026-11-08",
+  "combinedCandidate": "872e2de0b053e670d6c778236f4512f6599dc984",
+  "verdict": "Existing source integration blocker. A mounted Alerts staff-response caller has no matching task-context backend in the combined candidate. Preserve historical source; do not mechanically merge or overwrite current Ledger/Alerts files.",
+  "mountedCallerEvidence": [
+    {"path": "apps/web/components/alerts/workspace/alerts-workspace.tsx", "line": 411, "assertion": "Mounts IncidentTaskEntry for the selected loaded incident and required Alerts/Ledger/review permissions"},
+    {"path": "apps/web/components/alerts/workspace/incident-task-entry.tsx", "line": 47, "assertion": "POSTs /web-api/operations-ledger/v1/incidents/task-context with incidentId and session-stable commandId; unavailable response produces user-visible failure"},
+    {"path": "apps/web/components/operations-ledger/operations-ledger-entry.tsx", "line": 18, "assertion": "Current eventId route mounts LinkedIncidentTask; replacing with old Guest entry would remove this integration"}
+  ],
+  "missingBackend": [
+    "Gateway POST v1/incidents/task-context and GET/PUT v1/incident-bindings",
+    "IncidentTaskOpening/Context/Binding strict contracts and Gateway internal command payload registrations",
+    "Ledger message handlers, resolver, explicit current bindings, immutable opening context, authority fences and HTTP/schema/real-Mongo regression tests",
+    "Alerts owner verified opening resolver and its registered internal command"
+  ],
+  "existingCompleteCandidate": {
+    "branch": "codex/i5-j4-native-source-capture-20261104",
+    "tip": "dd0a9fa9033d73d17310bca2427333815c6c66fd",
+    "ancestorOfCombined": false,
+    "boundaryBeforeTaskContext": "9f6bad84b canonical command exemption ordering correction",
+    "boundedExistingDelta": "31 files, 799 additions, 19 deletions from9f6bad84 to dd0a9fa9. This excludes older Guest prerequisite history but includes shared opening contracts, Ledger/Gateway, owner resolver and scanner/transaction-capture fixes.",
+    "dependencySequence": [
+      {"sha": "4284442598ab565664b4f36b914668181e4f5f35", "purpose": "Strict incident opening/context/binding contracts; owner-verified Alerts opening resolver and native command registrations"},
+      {"shaPrefix": "6d057f1c3", "purpose": "Canonical opening in native triage projection contract; merged through dee0898a71e5b5334d076b816998fe4ce5974cea"},
+      {"sha": "2f31e2231a36f7f287eeaa9d68a34ecfc30889ed", "purpose": "13 Ledger/Gateway implementation/model/test files for authorized incident task context"},
+      {"sha": "ee080eed03a045672423fada0cad71bbab6d54a4", "purpose": "HTTP route roles/permissions/schema-forgery contract coverage"},
+      {"sha": "ff5f0e8015f2aee7dab987a5f52af136597c159a", "purpose": "Architecture scanner discovers the three actual Gateway task-context/binding senders"},
+      {"sha": "dd0a9fa9033d73d17310bca2427333815c6c66fd", "purpose": "Retain transactional notification source capture and update native command-contract assertions"}
+    ]
+  },
+  "historicalChecks": {
+    "ee080": {"job": "2351d334-5df6-4113-81e2-4b7a54fbc1bb", "status": "FAILURE", "firstFailure": "Fresh command catalog before builds/tests/Mongo", "evidence": "context/CURRENT_TASK.md:1674 and1688"},
+    "ff5": {"job": "2045479b-8c65-451e-a149-5d6ac0a434d6", "status": "Actual admission recorded; exact final job result not reauthenticated in this audit", "evidence": "context/CURRENT_TASK.md:1676"},
+    "dd0": {"status": "Historical source qualification recorded", "counts": "503 (73+360+50+20), real Mongo, cleanup0", "evidence": "context/CURRENT_TASK.md:1662; original receipt destination artifacts/veyviz-readiness-963d39125/resume-20261103-090312/source-window5/window-close.current.json", "limit": "Tracked handoff original was inspected; exact provider/request/retained-original receipt for dd0 was not independently reauthenticated. No current or staging pass is claimed."}
+  },
+  "mechanicalMergeAssessment": {
+    "attempt": "Read-only git merge-tree --write-tree 872e2de0 ee080eed",
+    "result": "47 conflicts",
+    "mergeBase": "548bc7f802df0d7c4b849f2e9ae4a85376603ffc",
+    "receipt": "task-context-review-merge-tree.txt",
+    "safeMechanicalReconciliationDemonstrated": false,
+    "whyWholeFileRestoreIsUnsafe": [
+      "Current Ledger uses named workflow IDs, task-assignee choice/read paths, workflow-specific queues and policy lists absent from old files.",
+      "Current Guest contract supports nullable host, camera binding and owner-proven arrival follow-up absent from old versions.",
+      "Current scheduler retains due/acceptance/Visit continuation cursors and deadline fences; old domain/settings overwrite would remove them.",
+      "Current fact dispatcher authenticates projection ownership, registry identity, task transition identity and attendance/acceptance deadline evidence. Old direct incidentOpening fallback and old TYPES list would lose newer safeguards and deadline event support.",
+      "Current Alerts notification capture has newer linked/unlinked/replay/health handling. Historical dd0 correction must not replace that complete current method."
+    ]
+  },
+  "recommendedNextSourceTask": "Use dd0 as the preservation/reference tip. Starting from current combined source, reconcile only the bounded31-file existing delta and its exact original tests; retain all modern workflow/Guest/notification/dispatcher semantics. Review shared command registration and owner authentication end to end. Obtain relevant Cloud qualification and original staging product assertions before calling the source deployable or the feature accepted. Do not silently activate this incomplete feature in a Git handoff.",
+  "ownershipAndPreservation": "Root retains source/index/effects ownership. This worker wrote artifacts only. Root reports a verified Git bundle preserves all272 noncombined histories, including dd0/ee080; this worker did not reverify that bundle.",
+  "limits": "No feature implementation, branch/index mutation, application tests, builds, Cloud submissions, provider sends or staging effects. Git merge-tree only wrote Git tree/blob objects and its artifact receipt."
+}

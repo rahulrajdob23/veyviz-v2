@@ -1,0 +1,85 @@
+{
+  "kind": "native-web-role-handoff-v1",
+  "providerId": "5454d666-fa91-46f6-baa4-173bf52101b6",
+  "providerStatus": "SUCCESS",
+  "providerSha256": "52d885108fb2e79e57084d55a8e20b9b2caa4f386139618663b2b31fb2b63879",
+  "requestSha256": "b8a46f4b2757ce8eacbdde986f4b753e6176032bee269443e1649ab1fb58b707",
+  "requestGeneration": "1794080307349379",
+  "runtimeProofGeneration": "1794081076445079",
+  "helmRevision": 267,
+  "status": "deployed",
+  "webDigest": "sha256:19cad5bf62876438b59edc8221377f2a29118dc17c4881c391523498fa2829dc",
+  "backupProofJobEnabled": false,
+  "restartScope": [
+    "Deployment/web"
+  ],
+  "webManifestSlots": 1,
+  "helmDispatches": 1,
+  "controllerUidsBound": 36,
+  "fullRenderBound": true,
+  "protectedImagesAndHpaBound": true,
+  "chartSemanticContentPreserved": true,
+  "postproofAtUtc": "2026-11-07T19:51:07.221Z",
+  "providerRequests": 0,
+  "sendRequests": 0,
+  "productAcceptance": false,
+  "members": [
+    {
+      "name": "runtime-proof.json",
+      "generation": "1794081076445079",
+      "sha256": "a614b5eb0e7f6ab17e6318a71a8c012f32270c3a59516a87b95ba3cb170a520c",
+      "bytes": 3929,
+      "md5": "tsiWOor3gpqO8zpHCn3E/w=="
+    },
+    {
+      "name": "history.after.json",
+      "generation": "1794081076304660",
+      "sha256": "978f238e4566a45faec5b27350218c3c42dc605b69c2ab9eafc31c3eeac4e372",
+      "bytes": 1939,
+      "md5": "aRuiRzNbuoYBcdkitKZaGA=="
+    },
+    {
+      "name": "values.after.json",
+      "generation": "1794081076345420",
+      "sha256": "6b414217c0137e149d0e213aee0564795549b91416edb6094ef6f8e4da154fab",
+      "bytes": 55937,
+      "md5": "QImLDQ2WFpvNW1m1ckH/uw=="
+    },
+    {
+      "name": "manifest.after.yaml",
+      "generation": "1794081077475056",
+      "sha256": "ddf8b09b1dafd0346f3467fcef34f9f72104202acbc89a573b7d97e6670ff53a",
+      "bytes": 796544,
+      "md5": "qgy8jgCZ3l1NinzOPgiz5A=="
+    },
+    {
+      "name": "hooks.after.yaml",
+      "generation": "1794081075474768",
+      "sha256": "bbf173284d12463d64248852d2e663a637509c060e93a2127e69d988259fb423",
+      "bytes": 187930,
+      "md5": "3dq8n9CBC0GUCGX/YYiCTQ=="
+    },
+    {
+      "name": "metadata.after.json",
+      "generation": "1794081077049106",
+      "sha256": "bb11a24b9114bc0d7e1ad262500816b22c0a2e91a0187cedb85188becaced3cf",
+      "bytes": 318,
+      "md5": "U+uu7oF4VWJxNzXshkV1FA=="
+    },
+    {
+      "name": "runtime.after.private.json",
+      "generation": "1794081078353428",
+      "sha256": "d7b64757f1679eeacb3be84aa56a4b0aeeb6d56bf9607114256c9762162b0fc4",
+      "bytes": 2796390,
+      "md5": "rSsKUdOYOnwkfm2IhFsqow=="
+    },
+    {
+      "name": "stored-release.after.private.json",
+      "generation": "1794081078053513",
+      "sha256": "dd3493cf4a35dad35ba214ae564d5da99c744212d4eaf7f8ee6097dbfc900d37",
+      "bytes": 3497521,
+      "md5": "Qnpt8VTrfGeywRmGouGysQ=="
+    }
+  ],
+  "limitations": "Point-in-time runtime postproof only; UI role behavior and Ledger acceptance remain pending."
+}

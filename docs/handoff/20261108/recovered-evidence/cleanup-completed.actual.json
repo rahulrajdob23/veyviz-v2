@@ -1,0 +1,18 @@
+{
+  "completedAt": "2026-10-25T14:01:33.528400+00:00",
+  "humanDeletedPaths": [
+    "C:/Users/rahul/.codex/worktrees/alerts-workspace",
+    "E:/vw/v41-drawing-measurement-capabilities-gate-20260912",
+    "E:/vw/v41-drawing-release-20260912"
+  ],
+  "allAbsent": true,
+  "orphanRegistrationPruned": true,
+  "registeredWorktrees": "worktree E:/vw/veyviz-mobile-app-v2\nHEAD 208fc1018dcaa444c9589db98609ffd3663cb466\nbranch refs/heads/master\n\nworktree C:/Users/rahul/.codex/worktrees/mobile-final-apk/veyviz-mobile-app-v2\nHEAD 4881d69e8d0d34df572186e9a646686e38b43965\nbranch refs/heads/codex/mobile-final-apk-20261013\n\n",
+  "preservedEvidenceFiles": 6589,
+  "preservedEvidenceBytes": 1307309033,
+  "allPreservedFilesPresentWithExpectedSize": true,
+  "priorFullHashComparisons": 2,
+  "contextHashMatches": true,
+  "stagingChanges": 0,
+  "connectorTouched": false
+}

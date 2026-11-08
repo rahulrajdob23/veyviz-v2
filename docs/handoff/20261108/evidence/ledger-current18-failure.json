@@ -1,0 +1,35 @@
+{
+  "kind": "i5-current18-source-failure-receipt-v1",
+  "provider": "ed9abe48-87a4-4599-bf4c-689c02501916",
+  "source": "ca7ce12d38dca41ff0a47e85c14cfbd223d9a195",
+  "requestSha256": "d142aebebace1abed3be35d9db55932edecd54c01436a40b7ee37b7ca20e799d",
+  "providerLocalSha256": "e5e15707656886283d7a88aab822727d95bbe0d70d870957f31932925c24181e",
+  "stepsNormalizedSha256": "d720f63d98325a3bece839a7a7d88923b8aa55506c3ae945fb044014a03c81b1",
+  "firstFailure": "current bootstrap SDK git executable missing",
+  "originalCarrier": {
+    "caseCount": 18,
+    "passed": true,
+    "sha256": "fcc9ae73a46761caa32985498fabcb6ac4590ac8a4079f0f2ea67f253e0cd3f2"
+  },
+  "originalGuardsSha256": "e3ebbb016f9adffb9d42d044b5c08cba7338f3376ad3ac23507e0e89d5579392",
+  "raceJest": {
+    "passed": 4,
+    "failed": 0,
+    "pending": 0,
+    "todo": 0,
+    "sha256": "bc289b81304b3743805678379f967408abe4cefdc36ae59c2b3699e5d650f98b"
+  },
+  "currentSealed": {
+    "generation": "1794093593036586",
+    "sha256": "fb799b10a0b2522094c78d9f44333bb7b84727dc3630c3888fedb57b467da297",
+    "members": 5
+  },
+  "successorSealed": {
+    "generation": "1794093576938920",
+    "sha256": "27c613fe434a6bd1f8811925fc545f220dcbaa0be8582a06396333e70f997660",
+    "members": 3
+  },
+  "downstream": "current carrier/phase/proof gated and not run",
+  "cleanupAndRetention": 0,
+  "runtimeAcceptance": false
+}

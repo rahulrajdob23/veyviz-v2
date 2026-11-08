@@ -1,0 +1,1077 @@
+{
+  "atUtc": "2026-11-08T02:46:26.799729+00:00",
+  "branch": "codex/veyviz-handoff-20261108",
+  "codeAssembly": "872e2de0b053e670d6c778236f4512f6599dc984",
+  "importedFiles": 176,
+  "importedBytes": 7809126,
+  "packChecksumsVerified": 73,
+  "originalContinuationByteIdentical": true,
+  "roleBlobsMatchQualifiedInstalledSource": true,
+  "applicationDeltaFromLatestApp": [
+    "apps/web/components/iam/iam-page.spec.ts",
+    "apps/web/components/iam/iam-page.tsx",
+    "apps/web/i18n/messages/iam.ts"
+  ],
+  "knownCredentialAndPrivateKeyScanIssues": [],
+  "noApplicationTestsOrDeployment": true,
+  "sourceIntegrationGap": "Ledger task-context reference preserved; 47-conflict older branch not activated",
+  "originalWorkingIndexUntouched": true,
+  "imported": [
+    {
+      "path": "context/CONTINUE_HANDOFF_20261108.md",
+      "bytes": 20034,
+      "sha256": "285832024ecee61455f6f2106f879f7b9bef33dcb688e0945614848382bf00df",
+      "gitBlob": "8bfe8e27a41453d8716d93999383f5dcc8cd6b84"
+    },
+    {
+      "path": "context/CURRENT_TASK.md",
+      "bytes": 457230,
+      "sha256": "de27b70392b11fb8539c305630fd6f2657f26c770102660ef803d822118bb0b6",
+      "gitBlob": "70a16e7c755c3b245fc2b99a8cdb1d96233a109b"
+    },
+    {
+      "path": "context/DELIVERY_RCA_20261108.md",
+      "bytes": 45064,
+      "sha256": "9ff5f93ef5afe59fa01284229ab3d89aa3b20f03cf0feaaf05ed3be044e3018f",
+      "gitBlob": "0849969ffab4cecd4d09aad3396c010d308930d1"
+    },
+    {
+      "path": "context/TEAM_HANDOFF_20261108.md",
+      "bytes": 31844,
+      "sha256": "44bcade8c1af28b816f96fe0cb39afdadc518f4897e021ef44650f66bc166466",
+      "gitBlob": "f445c698c83d73b5fe8ca6a418e5ae55535749bf"
+    },
+    {
+      "path": "docs/handoff/20261108/PACK_STATUS.md",
+      "bytes": 41166,
+      "sha256": "609ab3a60aa67444e39f37e2b1f6dcd8f7edd056cce6bf97803b6a7c7e3e912e",
+      "gitBlob": "25b76119e32ffcc1bce7fa205d5e7a445c4eb9fb"
+    },
+    {
+      "path": "docs/handoff/20261108/README.md",
+      "bytes": 11197,
+      "sha256": "26ca0c3a6d59caf2bcf9ae1359185aebb2763c3ba8017816683e7337c0101158",
+      "gitBlob": "c10fbac56d50a0dadffa7b176a883a236fbe0781"
+    },
+    {
+      "path": "docs/handoff/20261108/ancestry.before.json",
+      "bytes": 59104,
+      "sha256": "bca1826a543540e2498b6952048d0f8869f6b64d6ead4f2d649a5812a956af66",
+      "gitBlob": "2c4b7a7e496efbf9ca39c0c9d229a6149a8e18ca"
+    },
+    {
+      "path": "docs/handoff/20261108/cloud-status.snapshot.json",
+      "bytes": 3259,
+      "sha256": "001886b808b0d9cd684848665decb18a5b4b5a6d3cc3deb067071ed95c752a70",
+      "gitBlob": "b16da87599311e49e201b40c0429fe5e9d869121"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence-index.json",
+      "bytes": 5254,
+      "sha256": "efc83d356338875d42a6218264c5d56e44ef8dc978fb48c05b7b074c2d27f4a6",
+      "gitBlob": "35ccfe4ebe1ce742a69e274c2df6f05f4e5ce08d"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/alerts-qualified-image.json",
+      "bytes": 1052,
+      "sha256": "155e0bbf6abb60e18ad4fd4021d2cd5d5802257c299c918c83163b491353e312",
+      "gitBlob": "d72e5c91104f1eee792a65ed4ecaa5da3d2bbca3"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/i1-foreign-denial.json",
+      "bytes": 2722,
+      "sha256": "e6d6d37666a8888dfa8b8a0ad457e8fe7c152ed4c1dd59c636caaa34ba5cbf33",
+      "gitBlob": "53b94c529f2b6ec93da7b0f97929c32bf7106391"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/i1-own-history.json",
+      "bytes": 2739,
+      "sha256": "89ff803f605697633a553178df617f4c7bec5581cf9343ce94aac06e4614cb0c",
+      "gitBlob": "36ac4cbae37825a20f0537b6d953f127d9fe86cf"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/ledger-current18-failure.json",
+      "bytes": 1405,
+      "sha256": "25776faa2414832f9af0f2b5dfde7d9440dccf26b717313ab5b0978f382092f1",
+      "gitBlob": "db3e3797266123ac531e74082b01c5a69a175f7e"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/ledger-prerequisite.json",
+      "bytes": 1302,
+      "sha256": "ac6985f8240ec22f8567fd8ac72cdba2935d573db45f58069c6bb0165f04dc76",
+      "gitBlob": "3b1a0d489063a23cdcd41f017ad0f7667e78f746"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/network-render-failure.json",
+      "bytes": 1450,
+      "sha256": "293e674bfdf98243a6eedaae83cb7dc3820aaf9273895e168b59f9bb0a8038be",
+      "gitBlob": "1b9879163d6e01d2d664ca46fb9c03a5bdcf3714"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/role-runtime-handoff.json",
+      "bytes": 3041,
+      "sha256": "d12ed31867360e1690c4d8bedeecf28923fcea8df48db7fc4313f52bae618afd",
+      "gitBlob": "ad08288bbf031ac9c60f5f09f8ff22e81f4e985c"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/role-runtime-smoke.actual.json",
+      "bytes": 1175,
+      "sha256": "0168176fd6977adc35e36a42fdf10fc11b451ae9ac71a9148c947088f0d0a450",
+      "gitBlob": "f3887a706edfa79736737f0a91f8d1a47e6b8dd9"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/role-runtime-smoke.verified.json",
+      "bytes": 1536,
+      "sha256": "797943df1fd0e224d652b0b8b862a399ff45a55c0c9e0820f4c6f78c81c3f89d",
+      "gitBlob": "abb24e402dc239f88eaf5ef04c8074685d496155"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/role-save-acceptance.actual.json",
+      "bytes": 4488,
+      "sha256": "14d7f6ba4623518fa2e73187701ae2ac3529283eeeee45a737f2017b32b36d97",
+      "gitBlob": "2bb70e429c8ea008d21626d74d1014ca441d0129"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/role-save-verified.png",
+      "bytes": 35834,
+      "sha256": "fbda3a2036967a77bfd22633e1f1db4ac6abac3c6a8c2e4069c377a45bed3548",
+      "gitBlob": "76c1f2e79d3ea3324066b5fba264c7e8f677e6c9"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/role-ui-joined.json",
+      "bytes": 1219,
+      "sha256": "755696737ce84f5c3591a9a4888c71631678ed3400f23e37f39d9f958cf335ce",
+      "gitBlob": "0ff23636d6c6d258d8dffb60b7c7c949abc466d0"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/u1-count-without-row.json",
+      "bytes": 811,
+      "sha256": "b99f787433c4bab3b447186e5e7369ab8bee803f0acc692171b5823203b3c2a3",
+      "gitBlob": "25d8c1b70f210723cb42734c3558e269ace30fa4"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/u5-stream-unavailable.json",
+      "bytes": 1637,
+      "sha256": "255f04e4a06c278bd772d88f9894cccec981e259f683051a1fa3197c2032af43",
+      "gitBlob": "5ec3bba9e2467f67d27caddb6cb2b738d22cc991"
+    },
+    {
+      "path": "docs/handoff/20261108/evidence/unknown-closed-source-assertion.json",
+      "bytes": 1009,
+      "sha256": "b6dcea931f02824d4be6ea292cebbcf7f23eb809a42b379b94afbb1d8976cf68",
+      "gitBlob": "5ede506761513b6b638b95c68964a576f4c861c3"
+    },
+    {
+      "path": "docs/handoff/20261108/git-worktrees.txt",
+      "bytes": 1017,
+      "sha256": "221908ada0a2d9e313e60441725ceba0f6dc6dd1ef3b08ae83ae29f209ff1f89",
+      "gitBlob": "418147ec3dad6ff22d364b31aa1942d9d2585c10"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/grant-review.md",
+      "bytes": 12983,
+      "sha256": "fc7e65cce0ba4bad51f27770e1eb7a9c04f2ff6d68e0cf53ebb87fe020bb43ad",
+      "gitBlob": "938ff345944944c63709f55b9556ae166ec71def"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/measurement-plan-control-v1.ts",
+      "bytes": 6104,
+      "sha256": "bc30ede291b3a1bd363d8b715ba5aa8f05dd365193cdb2e5e03f67018bffb134",
+      "gitBlob": "e8c1ad840cd603aea1fdd1f3ee8b94dae2ce2b02"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/libs/contracts/src/ai-measurement-work-v1.ts",
+      "bytes": 10218,
+      "sha256": "36845b8396a5908e4f21c9458e93f8321bc146a1577c36d341fa57e86130fe95",
+      "gitBlob": "aa0be722d0d2a9411c24672fbb2500a6e19202ec"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/libs/contracts/src/measurement-plan-control-v1.ts",
+      "bytes": 6784,
+      "sha256": "d4d16c91c46db9a6bb4f84baa1264353a8266124a92389b5b67a4fb72390d6da",
+      "gitBlob": "f7c44a7c48a842f742016ba5d2eef1a8e7f9ce21"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/libs/contracts/src/runtime-projection-intent-v1.ts",
+      "bytes": 2638,
+      "sha256": "0503a9743f076d67c4eeac3b0995d6f44b259f20d24f45355ed8bc5b4aeb84dc",
+      "gitBlob": "f1a1125dca1e45cc70e6d36f318bfdf19bacb6a8"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/alerts/src/domains/alerts/alerts.controller.ts",
+      "bytes": 11650,
+      "sha256": "e0db23f9e8de93357f3be99b17230da0d22ef1316c7cb6be5856c61be39b0a06",
+      "gitBlob": "f71552a96fc4dbd60009b5a85b9d347f2c27d0b6"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/alerts/src/domains/alerts/alerts.service.ts",
+      "bytes": 53500,
+      "sha256": "6613cb8ce5e5b7d033466ba523108a6697a79fe43b03ddbd9ca3eb4b3befd9d3",
+      "gitBlob": "462f78a9a0b46c389d36675c365c0ad5916074df"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/alerts/src/modules/alerts-core.module.ts",
+      "bytes": 17111,
+      "sha256": "d3fc6595514b9fd72f693bce3d7601466881137c1af561e8735b637f69f73893",
+      "gitBlob": "42b8f441e30386995fd24b13d3d75aacf11897ed"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/alerts/src/notification-decisions/alerts-measurement-projection.controller.ts",
+      "bytes": 2878,
+      "sha256": "1478d7e4d44352e6bed240a0f1525b18789bd46b9a5253b0c4764b8f0d90205d",
+      "gitBlob": "15b68183fd2abffaf3f46a683ccddc9102e61ac4"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/alerts/src/notification-decisions/alerts-work-current-projection.ts",
+      "bytes": 33897,
+      "sha256": "e233fe65a8c218a8db9fd9515e05dfc9bd5f955ecc1ac71446befd7ba0394c7c",
+      "gitBlob": "533adffead8f08572735a1f27d12d4d7b32aa01a"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "bytes": 21388,
+      "sha256": "b7d3f3fe4d7b98c361200a29f7e3f8c81a8c4810e20aff1532627c00c55d3905",
+      "gitBlob": "e25c53eafa817e8451355218da3ded86bea12bc8"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/analytics/src/models/measurement-v2.model.ts",
+      "bytes": 14707,
+      "sha256": "4cfd3ded73cf1d591f73eb6a12bb8a80d6d0bbefd9248f6a7f00904780a04005",
+      "gitBlob": "34b277595359219b2438f8a6c3928b7c998b6dea"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/analytics/src/services/measurement-v2.service.ts",
+      "bytes": 114346,
+      "sha256": "e4ab80ede59d22d4594513b2c21fd68635785844a02237a81f736a4665091438",
+      "gitBlob": "8030d9e96affdcf8ef6161abd154c7880463f85e"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/api-gateway/src/api/service-clients/service-clients.service.ts",
+      "bytes": 18270,
+      "sha256": "3422f652ad95a2ff6c7d6510b860bb9cb62fbd4af66f140c7e9704bc16d2ed7b",
+      "gitBlob": "59e8f770753758e03e7014cc2b0cf6d999dde8bc"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/api-gateway/src/dto/service-client.dto.ts",
+      "bytes": 9629,
+      "sha256": "3386efbdebe164d25a644062d5364ac18e432d99d57858f3a042a1fccdd55f22",
+      "gitBlob": "e5f601b2c8603ecadc41a104c08ed8136a9a45d5"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/device-identity/src/domain/ai-worker-authority.service.ts",
+      "bytes": 29638,
+      "sha256": "e3805413b5669a13bd7959d6f7c5114ed9a9363e5287b35777485027ade0f1ab",
+      "gitBlob": "9ca0955a16103014e420d73746cc382a51d9a2c3"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/device-identity/src/domain/device-identity-authority.service.ts",
+      "bytes": 44553,
+      "sha256": "a210040675ae4a0196141c262a21d4d9756171e3cf3b55715a61e7f4c17ea0c4",
+      "gitBlob": "eb3408dade3afa458e22e6b132b897d26f8c1641"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/device-identity/src/domain/measurement-work-writer.client.ts",
+      "bytes": 6048,
+      "sha256": "98be968bac8ecf8128d313ae7270c1f616a2d24c0efdeb3609d8b0c4cd20cae6",
+      "gitBlob": "288f99e776becf28f3d16980c377ea391e50223c"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+      "bytes": 10516,
+      "sha256": "41c46986d32a55c94b39c17ebdc89a4cfdd510936b03ddf733aa322e8bf34a8b",
+      "gitBlob": "581ff686ffc4999ba0ecdc4eee65c542c0f0caef"
+    },
+    {
+      "path": "docs/handoff/20261108/held-candidates/watchlist-purpose/source/services/device-identity/src/persistence/device-identity.store.ts",
+      "bytes": 80910,
+      "sha256": "fc80dec58f3e5fbf8b467ad64e474ab24186d0c4c9053fc439b0fd20c3d329cc",
+      "gitBlob": "67fe9d3fe877ca1ce1c70cfc96bbd707da60a2f0"
+    },
+    {
+      "path": "docs/handoff/20261108/held-source-inventory.json",
+      "bytes": 10911,
+      "sha256": "4e3a97987d939da03513e108b9f28163737796fae63bd2a3efdf2dc3330d1b36",
+      "gitBlob": "800b47a649581664c774d88518900a444ea3ba10"
+    },
+    {
+      "path": "docs/handoff/20261108/historical-bundle-heads.txt",
+      "bytes": 24777,
+      "sha256": "c40b675bda7a98797631ccf5fad80dff05d2766961c40e24084207c9c0a57cb5",
+      "gitBlob": "b3a8f424f544ee126a77a3ee52d29633bd5e5f40"
+    },
+    {
+      "path": "docs/handoff/20261108/historical-bundle.json",
+      "bytes": 566,
+      "sha256": "325905f44fa7fba6fa89209b76b8a504118bdfb3145e0632b0303bb17e55ddc2",
+      "gitBlob": "7f030f80888d72b32af66dc1a75d33b35a91124d"
+    },
+    {
+      "path": "docs/handoff/20261108/historical-evidence-archive-index.json",
+      "bytes": 536,
+      "sha256": "97b0bc0191dcd9b1eb70e2233955455a2135121936a1c3f5b8700e813b413591",
+      "gitBlob": "b51081be0154bfe05ac41c90e5bf100747325731"
+    },
+    {
+      "path": "docs/handoff/20261108/historical-source-secret-scan.json",
+      "bytes": 231,
+      "sha256": "cf01298c13a86924ea932a9e42cf18649e29d160605b22d5f8852f659210a241",
+      "gitBlob": "e88ec0c7b6db74fd8428f15ba60c945ff4a483f1"
+    },
+    {
+      "path": "docs/handoff/20261108/historical-source.bundle",
+      "bytes": 1220774,
+      "sha256": "f18cfd582aeb2bf32dfee299534eb3f2a9dc36a7b90885872fc04c487a1dc3c0",
+      "gitBlob": "f9566243aa2b2c1d68540780440a25e795c2103d"
+    },
+    {
+      "path": "docs/handoff/20261108/human-authority.json",
+      "bytes": 572,
+      "sha256": "ea073630d296545b7dac4ceb7738ac82b19cb9566087d9ee8ea10d65d16684af",
+      "gitBlob": "2366a43343a4458928b83734dadab5e5540fbdce"
+    },
+    {
+      "path": "docs/handoff/20261108/ledger.snapshot.json",
+      "bytes": 1140904,
+      "sha256": "abdbaa1007c44d32b7783accb32b29183842546d8c06125b35e6b3d522c9dc7d",
+      "gitBlob": "cfa72cd4e2471f086559184484ad8842ac638453"
+    },
+    {
+      "path": "docs/handoff/20261108/local-only-source-refs.json",
+      "bytes": 11569,
+      "sha256": "9f0fa56a505e165dcc85680bd9f9d4e4a017cbe472ea9b557cd13c76071d6299",
+      "gitBlob": "40bc39e7ed9344808bf9896200265bff667e8a8a"
+    },
+    {
+      "path": "docs/handoff/20261108/original-transfer-20261108.zip",
+      "bytes": 1756336,
+      "sha256": "bf339ae867d6c845e5d065086659745cb6bd74e1e493caafab12eada1b8ce8f5",
+      "gitBlob": "49023690b77f5c5339f232f111cf00058b42e3d2"
+    },
+    {
+      "path": "docs/handoff/20261108/pack-checksum-reconciliation.json",
+      "bytes": 2531,
+      "sha256": "930b6fb7f316e9c0c9b3d04867fa6dc19d35dd0a1cac75c542df4b738ac7d0b4",
+      "gitBlob": "cddc799c7115b73c322ecf27e48be8ca1a3b9084"
+    },
+    {
+      "path": "docs/handoff/20261108/packs.snapshot.json",
+      "bytes": 72221,
+      "sha256": "26a3f64f7a668e2656406bd3d5dad054370239f01e20584e6339d0ab318e1661",
+      "gitBlob": "aa0ef0e78237c0cab296ab301469f5e7618aaa51"
+    },
+    {
+      "path": "docs/handoff/20261108/rca-context-failure-excerpts.md",
+      "bytes": 435540,
+      "sha256": "38456fcc5bd32f2a505d12a757bc68e62222a9108b33e8a0be4f2c40e11c6671",
+      "gitBlob": "fafa64bbc67f430bd08ead9ec94d9c80351564b7"
+    },
+    {
+      "path": "docs/handoff/20261108/rca-recorded-failure-index.json",
+      "bytes": 149237,
+      "sha256": "86f3201b95092c5854e98d486642c6ccb33f2f5527b66b6ff60a982856f2f1b3",
+      "gitBlob": "b2bc2847f86861ccefe3f7ad798d9f1b9b2b1753"
+    },
+    {
+      "path": "docs/handoff/20261108/recovered-evidence/alerts-evidence-custody.summary.json",
+      "bytes": 425,
+      "sha256": "74c3a79307c24b21af9ca55116ac8872a31ada294d2810977dbd774062677134",
+      "gitBlob": "b572ebcf7880f3fc77fa8bd5901edaa370b2dea7"
+    },
+    {
+      "path": "docs/handoff/20261108/recovered-evidence/checks-retention.actual.json",
+      "bytes": 3866,
+      "sha256": "72c1bb26e4b5e770586c2c6da2e0193f030af0f24855fb9dcee44fcd2fb7e85b",
+      "gitBlob": "5e2f114dca6cd02e66422f4748b5add5898ddda8"
+    },
+    {
+      "path": "docs/handoff/20261108/recovered-evidence/cleanup-completed.actual.json",
+      "bytes": 884,
+      "sha256": "c142aca382ceae2c637208c21fc4103eae194614dad62007274b41ba149ded3e",
+      "gitBlob": "f2b6f45a7bf6afa8e39e1e1ded0290c8260ad5a4"
+    },
+    {
+      "path": "docs/handoff/20261108/recovered-evidence/coverage-and-limits.json",
+      "bytes": 2702,
+      "sha256": "fde6dd61184d4af685e44cd6a186303fc9bdd375f7c452f48f466e43300b3a7d",
+      "gitBlob": "1a7723149e069a6b998736d07f1425c9fea47dd4"
+    },
+    {
+      "path": "docs/handoff/20261108/remote-all-heads.before.json",
+      "bytes": 106316,
+      "sha256": "91dcfc000d3fc541845084d8274167dfba1030f74ebb79e6e092a4ba7706bf1f",
+      "gitBlob": "1a96e8e8b11e3051a69664d4a3be7026acd9b592"
+    },
+    {
+      "path": "docs/handoff/20261108/source-delta-review-astra.json",
+      "bytes": 23954,
+      "sha256": "199121d6fe3f05ef000bd0179fec0b2bfbe7b7af748620c0e4f0346c995762f7",
+      "gitBlob": "d95fc512cd7fa4af1cff46b788b9be5b2aa62c95"
+    },
+    {
+      "path": "docs/handoff/20261108/source-delta-review-dashboard.json",
+      "bytes": 16912,
+      "sha256": "3d090bbacfafbe5b90d9921deced8df0768f98267141ca0d28f212da14b213b0",
+      "gitBlob": "e131b9130954efa893ef21a9b2374ac274d16ca1"
+    },
+    {
+      "path": "docs/handoff/20261108/source-merge-whitespace-check.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "docs/handoff/20261108/task-context-review-merge-tree.txt",
+      "bytes": 23306,
+      "sha256": "6e40c12521ae415f7db19ff73969b8131a87eb805ea4c4a8bc47813208182dfb",
+      "gitBlob": "3b751c52eaf72b59cc8a0fcbbd178f12f213bdb4"
+    },
+    {
+      "path": "docs/handoff/20261108/task-context-review.json",
+      "bytes": 6233,
+      "sha256": "42e957034023eb1b1a559fe663b10e418e0fbfb061874c730bfe4f8cf354271e",
+      "gitBlob": "d52972ae409e6e799138cc98c526544ee9a14a9a"
+    },
+    {
+      "path": "docs/handoff/20261108/thread-audit-astra.json",
+      "bytes": 9423,
+      "sha256": "6e2d92c00d5939fa51ec6e17ed17f28146c024e3c089339e421e45db3366fa37",
+      "gitBlob": "523ee74926d74d95b6d4d4f7a5c850957ec59c5a"
+    },
+    {
+      "path": "docs/handoff/20261108/thread-audit-dashboard.json",
+      "bytes": 74056,
+      "sha256": "93f8452785a8ddbedda8492fcaaa68e6eb2b9437a1bf56f30e7f17704dac1554",
+      "gitBlob": "72cda53ea8e0100a2108705e04e05859d3b92924"
+    },
+    {
+      "path": "docs/handoff/20261108/untracked-files.json",
+      "bytes": 30675,
+      "sha256": "63701811df871fac746ea25c8cb251f29eed5e44c51d106e925e3a3cf4af5d6b",
+      "gitBlob": "83035a54cb056ae5e665d6017cb49d9adcde624b"
+    },
+    {
+      "path": "docs/handoff/20261108/working-delta-dispositions.json",
+      "bytes": 78490,
+      "sha256": "6f576d233a8fd1903c59b2e42e18403672f3b7aeed5c4dd466fec06f141d184b",
+      "gitBlob": "80d13ce34f07e296329d062b7f5e586cab732f1a"
+    },
+    {
+      "path": "docs/handoff/20261108/worktree-states.json",
+      "bytes": 6516,
+      "sha256": "7289e1136cf8b356a16c85ec95842771a6fce9bd1a19677e597dff5f0fd8dc44",
+      "gitBlob": "c3f25964b68b012318b9032358e3601a6990a406"
+    },
+    {
+      "path": "docs/veyviz-packs/BUNDLE-ID.txt",
+      "bytes": 412,
+      "sha256": "116235d204b884d62e6d7a1a6b68937e2029f6055888d488ce4ca90b6b4e8432",
+      "gitBlob": "5c53fd016f9ec994806bf12b1be3ba781ccd524f"
+    },
+    {
+      "path": "docs/veyviz-packs/README.md",
+      "bytes": 5506,
+      "sha256": "d93b26a48c5d9c58989c633e6f618e641b8e923b48c2938790b3604df4e30cc3",
+      "gitBlob": "e6a74d28e84bef316651fa42cb46173bf61249af"
+    },
+    {
+      "path": "docs/veyviz-packs/SHA256SUMS",
+      "bytes": 6290,
+      "sha256": "33a4c812a56b8706a7c28dab7e6ac6bd26707b74f76839d2a69e1c32b7736a29",
+      "gitBlob": "20e19e80739c712c75d743b6c9f08734757930ea"
+    },
+    {
+      "path": "docs/veyviz-packs/code/01-current-tenant.patch",
+      "bytes": 3851,
+      "sha256": "0f5744a4d444574c74b39af291bc3a5e96b593638e2558c29b749d2b4b7d3900",
+      "gitBlob": "8f29384bef16cfecc9b57d94b99fc4a0e5a887a9"
+    },
+    {
+      "path": "docs/veyviz-packs/code/02-latest-camera-receipt.patch",
+      "bytes": 4430,
+      "sha256": "fc3c41dc0e8d20a6eac0e46e084f74285738cf94728b4dcafc38b6ad9fc2b768",
+      "gitBlob": "0fbc552094830c66b0da6642ff4f337b1d06ced0"
+    },
+    {
+      "path": "docs/veyviz-packs/code/03-live-inventory-limit.patch",
+      "bytes": 3430,
+      "sha256": "bf4aed26df0ef822364f700ced0dbaa277eed3c45517eca1b597df55cb188a91",
+      "gitBlob": "bbd32b2db78f6dcd3ba488a74fe358c4f63edbf1"
+    },
+    {
+      "path": "docs/veyviz-packs/code/README.md",
+      "bytes": 3028,
+      "sha256": "cf2f5ec30f31510eda3bb65d73f2b052dea2796475ba23f1fc2bb1b99af046c2",
+      "gitBlob": "e2302d3b87c2b6baecb371425fbd0cc2c2207c8b"
+    },
+    {
+      "path": "docs/veyviz-packs/code/check_u1_handoff.py",
+      "bytes": 6193,
+      "sha256": "367fb7f0b71850fb8a3671a38f66855c58bcd798c3d0da85d9926107fd719307",
+      "gitBlob": "e2d8abc225a438bdfe60232bcb93d9d4cdedd041"
+    },
+    {
+      "path": "docs/veyviz-packs/code/data-kernels.md",
+      "bytes": 8125,
+      "sha256": "776fd5f0556c1de5b924252aedb6f2d020fa2e3de428bcafac663eba14c7925b",
+      "gitBlob": "1d77da73956780f1b8d9c85815f77a300e87c37c"
+    },
+    {
+      "path": "docs/veyviz-packs/controls/ACCEPTANCE.md",
+      "bytes": 15880,
+      "sha256": "abecbbb44ae52837b5181b50cb02d46c4b548e65b258d33f09ef056ffc0dd7ee",
+      "gitBlob": "c166362815a8dad9150d9d16bb00f3adcb8d19dc"
+    },
+    {
+      "path": "docs/veyviz-packs/controls/BREACH-OUTAGE.md",
+      "bytes": 4050,
+      "sha256": "47fccf3d7865974572929e4628b6397686aedf709f89c2479593ae622130b108",
+      "gitBlob": "c0a6315fd82ab4417f5126ebdb490663188be611"
+    },
+    {
+      "path": "docs/veyviz-packs/controls/BUNDLE-CHECKS.md",
+      "bytes": 1951,
+      "sha256": "a6f8fc4937c6f9cf3cd52ca75e04dd0433c17a6019a38f1b7295e0605fd73bb2",
+      "gitBlob": "bdd25646906b9340e9206f58b1c82302ce7db82d"
+    },
+    {
+      "path": "docs/veyviz-packs/controls/CROSSWALK.md",
+      "bytes": 5747,
+      "sha256": "f0e41d6bc7c97ad0465c13b17d2c6d610a205f1ecc305a3704914f63b080f58e",
+      "gitBlob": "20a27712ec1e296bc104503fdf83d12618714498"
+    },
+    {
+      "path": "docs/veyviz-packs/controls/RECOVERY-TOOLS.md",
+      "bytes": 5241,
+      "sha256": "f9a8d38c99122d7144363331256c3af6705035d43780227c300f24c685e52f42",
+      "gitBlob": "b2eab06d9e9a6e306f0dfc7c947b9244ef888375"
+    },
+    {
+      "path": "docs/veyviz-packs/controls/RUN.md",
+      "bytes": 11331,
+      "sha256": "fd738befa65b8f4baccc002b6dd6042f6b8ceae30ef607c435b4237a6300d320",
+      "gitBlob": "6a636f4282c4d0909571f9f254197ebb35666e41"
+    },
+    {
+      "path": "docs/veyviz-packs/controls/SCHEDULE.md",
+      "bytes": 5402,
+      "sha256": "55e7ecfc01e8134c48ae08feb81ab5110b237fe59be3ea5a0bdeb19bcd011d79",
+      "gitBlob": "f7e3050bd8d35989da60f610be3715382306d987"
+    },
+    {
+      "path": "docs/veyviz-packs/controls/TEST-SELECTORS.md",
+      "bytes": 6643,
+      "sha256": "a584aeeac1c55eaf6ce7c13635714fa96383b03b41c90b9dfb1ae12950dd43bd",
+      "gitBlob": "8655cd35ab92cd2b1bb37791f2b712cab77b9b5c"
+    },
+    {
+      "path": "docs/veyviz-packs/controls/manifest.json",
+      "bytes": 10861,
+      "sha256": "06f16e31fb44197c180de6827499567cd6174cc52e3f9c7028781cafd554e827",
+      "gitBlob": "2dcd2cc00b44ce71a57c89f29e20b6420a60eb56"
+    },
+    {
+      "path": "docs/veyviz-packs/controls/next_packs.py",
+      "bytes": 12647,
+      "sha256": "e0194e489f62430484eae3ac7abea818d544b66c155a817784fc5a20724634ae",
+      "gitBlob": "e1487d899c472e759c136b5110a02f9255a261a2"
+    },
+    {
+      "path": "docs/veyviz-packs/design/DATA.md",
+      "bytes": 9537,
+      "sha256": "97899df43bb9c56c5022e8cb4064c387e3f9e91ca0dc78adb363425bfc979f4b",
+      "gitBlob": "e937d81a50d33215f80739161df6bb0ab8af850d"
+    },
+    {
+      "path": "docs/veyviz-packs/design/PRODUCT.md",
+      "bytes": 6667,
+      "sha256": "3bdd620b4f5ce66e5372d1280f4223739ebaf1d001957ea53d6ec81d56451d19",
+      "gitBlob": "98c63ab4bf7381e8183811c43e97143cb11df84a"
+    },
+    {
+      "path": "docs/veyviz-packs/evidence/ledger.template.json",
+      "bytes": 156,
+      "sha256": "570eb8e056b27c4bf0acb691749369abe29e25cd096254078c3a59090814e479",
+      "gitBlob": "3b0b5a5fe4e8ecf92b2a0dcb88bb31db518c43da"
+    },
+    {
+      "path": "docs/veyviz-packs/evidence/receipt.template.json",
+      "bytes": 1490,
+      "sha256": "67a0b009856ed762a9b30f410bc334e96f40060802e510733c28de4f846789ef",
+      "gitBlob": "25072a31e82f3ea430ee1b28e2b3c8987b42a791"
+    },
+    {
+      "path": "docs/veyviz-packs/evidence/scenario-vectors.json",
+      "bytes": 6324,
+      "sha256": "92fae2b447376d11e274b4df1d8fd78e334a7a2fb9f2de9b11f6f20603fbcc8a",
+      "gitBlob": "59446f3b61e53d1e63226b2d21810721e01cfb1b"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/C0.md",
+      "bytes": 2055,
+      "sha256": "0f7c91a060da3374fb8124d2950230446d2ea1afd96b73a62c092c7040cbbe8a",
+      "gitBlob": "95fc47d9474cff290773972e0926fb53dc952b18"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/C1.md",
+      "bytes": 3798,
+      "sha256": "76afbf74369611774c0d246ac940ad2e9d7ff889f763c2fcbc89e114963a0e0a",
+      "gitBlob": "881526c94b2f187d7cce4f6b6f81a77bbdc57d11"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/D1.md",
+      "bytes": 5761,
+      "sha256": "d4ba71abb99ab6d0fe725148d20bf58b94875fa10dd302a0a7a2ba544bdef2ee",
+      "gitBlob": "f9dcdf345934c10474a477b44e39502c04326b28"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/D2.md",
+      "bytes": 7693,
+      "sha256": "676ec48a6c47e8fe8867f7a64c07babee299ff19a286692d37a9ff59b7e9e8c2",
+      "gitBlob": "75ee49be5dad1f684e7f9657de8e2bc776e72ecc"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/D3.md",
+      "bytes": 3855,
+      "sha256": "c1cd5593a7f7cefb71996bdf9ca4ddc3e4088819edc875439a8ee8f75547b166",
+      "gitBlob": "a1342fe1b18deec2fb9fdee3365716887f9964ff"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/D4.md",
+      "bytes": 7054,
+      "sha256": "b812707c1dcb53fd78cd72e83a2bcde86c4836e98655a5d2b99c494f48143123",
+      "gitBlob": "06ed8a9bb19f7b07435561b23c1655446cdb676c"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/D5.md",
+      "bytes": 5297,
+      "sha256": "0ba892ae3db78759c8bbc658fb1980e35c3897b7abf9c6a5add02606120beb56",
+      "gitBlob": "0c606c6c533340409c55807e6c96cb093f318fcd"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/E1.md",
+      "bytes": 2781,
+      "sha256": "89abe3685ec5f49eaa1b7e036a338436c6a48470cf1aa6534b494eae59f7df64",
+      "gitBlob": "c0ccf2b5bf6883de25b8a32176ece30b82340739"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/E2.md",
+      "bytes": 2593,
+      "sha256": "ef9423c271c2822f7b2fa3c68c9bdef280290614d5e0ae9822ba5d8343897ba5",
+      "gitBlob": "26842a0d05e5e6d61f52c8a2f36386a024f02ab3"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/E3.md",
+      "bytes": 4203,
+      "sha256": "80f41d3852184dc8293db46a4ebeb00437e6dfdb3408e1d110ac032b196a3ad2",
+      "gitBlob": "ffa60aa468f02f7ddc9fecb4bf643045c93fe25b"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/I1.md",
+      "bytes": 3757,
+      "sha256": "7dbe2a39ea4ac19f05747e1b482c1a547e31079895d45ec4676025b9513fa720",
+      "gitBlob": "1f08e89602e9f74ed7ef8ce8c26e82a39b11886d"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/I2.md",
+      "bytes": 4776,
+      "sha256": "70c0ba56303988c50da1837c462bb0a4886e73e2dfca77fb3df589c934feaa52",
+      "gitBlob": "909faae84234748b0d281c18f915ad98d7d49edb"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/I3.md",
+      "bytes": 7274,
+      "sha256": "234d96a33073380df5587ba78beeaba889a43cd0ad4f496df007e3942344ab52",
+      "gitBlob": "e9e4f1e1949566882f488a278f68a74ee5c470d4"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/I4.md",
+      "bytes": 5918,
+      "sha256": "c3438ffd5e5974ca400d9fb25c4344c77a2b724fcc86589a955a40d92f6eaf6d",
+      "gitBlob": "ce9c8a54f91d1a9d5a8b124ac84b3aa154ac468f"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/I5.md",
+      "bytes": 2836,
+      "sha256": "b75185804f4e7a292d269d5e09f47245f1123426971bac023c6717e5e8f77c96",
+      "gitBlob": "21f1426bacacd17a70b6823a1ded8a282607360c"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/J1.md",
+      "bytes": 3540,
+      "sha256": "e527d2876d8ab002a9c099a6ee4910de77640234756a4958b2e1fb70df735124",
+      "gitBlob": "74a4f78c06c9cd49272d02b83480b14841fd8bd7"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/J2.md",
+      "bytes": 4446,
+      "sha256": "13d96809237bfbc2eb8f283a3263f9f7480c86c3fbe49bbf9d9e5572665c3683",
+      "gitBlob": "3d09f93d2c93e093732f070bda2b3c73b99ad0c9"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/J3.md",
+      "bytes": 3437,
+      "sha256": "1fba58f0707551d512179cc2c85bcd64ec754e49cf2d3d436b9ba3fa3ef86e79",
+      "gitBlob": "8eae08225dba12b420f88d2ea574752fca4a277b"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/J4.md",
+      "bytes": 4859,
+      "sha256": "a556fd1599d723e3957e9074dbc7585dc8312474f99604c0df1048ef3deb81a9",
+      "gitBlob": "d3c90a3f6b8c28d2c96b136f26e58e0fbec93cf9"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/J5.md",
+      "bytes": 3488,
+      "sha256": "f1f383f1cef75739f6252edd4c8efcf7179e5725947f8b89c569f12e6c69cb78",
+      "gitBlob": "271a9eec064de0fb7068a7183d7ae9c10dbde0b0"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/K1.md",
+      "bytes": 2725,
+      "sha256": "5cf86d38b29e789b0eddbd61ad2a03ee9cadf9c54560b92065d2a584793505d7",
+      "gitBlob": "217c03a392a28ac2103c593da6bfcac8ec815aba"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/M1.md",
+      "bytes": 2801,
+      "sha256": "9abbcb3e2c994f6c979fc6421afeb11fc4508f7f3f6b26a3672e29c978defd67",
+      "gitBlob": "bceef4707ea8aa088bc16c33bd89d71999815698"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/U1.md",
+      "bytes": 6811,
+      "sha256": "7d9ff4a639792a9017f1307a0a9a9040595956547d29a39ce317f9b41b627282",
+      "gitBlob": "a45ef307420bc30bd43e891376a79c8ef76e8829"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/U2.md",
+      "bytes": 3580,
+      "sha256": "a8364c163370a39bee1d9aab05150f5594ea071de5567d3dbf0b7c1bf3de8691",
+      "gitBlob": "39935262b3b97f9a52784a07726b380e877c3e99"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/U3.md",
+      "bytes": 4345,
+      "sha256": "d9c976ebae7a3b6ab24525a98fec0397f2d853a0469e9d21e463a0a7c297631e",
+      "gitBlob": "154c284110ad723bf76dc9d8fd7f17a92edd8faf"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/U4.md",
+      "bytes": 7506,
+      "sha256": "5c2a0fec0d466e483e8f0cbbcaea455926c23370e8b4d88abb531e1493a5014e",
+      "gitBlob": "a60c6701e5562fda39d5aa80c7e3f1b5e4759afa"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/U5.md",
+      "bytes": 3517,
+      "sha256": "76b925efcfbbe7c8c615d7626c97ae63908e8eff3acf72692ea1a5717a2d88e8",
+      "gitBlob": "9c9bd7a16d7c5154c3d37d6d487435f60d2d0a9f"
+    },
+    {
+      "path": "docs/veyviz-packs/packs/Z1.md",
+      "bytes": 2635,
+      "sha256": "de03a97f3f7953e0635fcfaddead4249459b02798d6a7dc2f2b2af638ed44b7d",
+      "gitBlob": "4666074004d0bed958f033ce19bcd87339b74eef"
+    },
+    {
+      "path": "docs/veyviz-packs/profiles/README.md",
+      "bytes": 1304,
+      "sha256": "638cc17c318cdf05ea3fd15617361496f9f6617db9e894727466cf666f331a03",
+      "gitBlob": "8a5b59a5904130d34c643a1b39e05d200aacf471"
+    },
+    {
+      "path": "docs/veyviz-packs/profiles/veyviz_astra.toml",
+      "bytes": 433,
+      "sha256": "eef6eb77de7a4efd7e44c707ce9780efe5670f97c9a8a02c57984bb2a2306126",
+      "gitBlob": "e8ba7e84f8d14e9b483d4e22bb97da7d33fddfc9"
+    },
+    {
+      "path": "docs/veyviz-packs/profiles/veyviz_astra_low.toml",
+      "bytes": 295,
+      "sha256": "9f1e32982641091d795b47f3f2235ff39a60f0ebe6af1cfab878295dcae3bdc3",
+      "gitBlob": "fa2c00e9874f4e52c12d961c1bc3cc79105b012b"
+    },
+    {
+      "path": "docs/veyviz-packs/profiles/veyviz_luna.toml",
+      "bytes": 355,
+      "sha256": "21549d0fc12941cfe378db73885e85d09191a9f7d09bc92c9e7ef4e93d7ef506",
+      "gitBlob": "9d1f9501ce36856ed63775b215c45a1a31137a6b"
+    },
+    {
+      "path": "docs/veyviz-packs/profiles/veyviz_sol.toml",
+      "bytes": 453,
+      "sha256": "5bbd1123c4cc57e75cef143c43eaf4ec3ebaa1b730d6ff7f4e48f6b91baf22b6",
+      "gitBlob": "14568a2de58a5890e93e6146b93ae69d3babfa54"
+    },
+    {
+      "path": "docs/veyviz-packs/profiles/veyviz_terra.toml",
+      "bytes": 400,
+      "sha256": "c56b624946d65c55128d35f9e76886ae249c8872f6200dfdbf79d2e9b2da2be6",
+      "gitBlob": "7ba2605a2aa54f5acd0995a9a057d7c793b1d895"
+    },
+    {
+      "path": "docs/veyviz-packs/profiles/veyviz_terra_low.toml",
+      "bytes": 320,
+      "sha256": "e9cfc7e19796b819e32d3e5e3c3d218cb19c9674a5047cb5b65c24ddf337f8cf",
+      "gitBlob": "aed0d8817ea3d4346c83cb40486dd43e1a00e69d"
+    },
+    {
+      "path": "docs/veyviz-packs/prompts/ASTRA.txt",
+      "bytes": 805,
+      "sha256": "7220bfa46e396c345b6d391019e8e8ce5a1c0eb3eb5693db9bdffe694438ab80",
+      "gitBlob": "564db8ee4a7c44901d26adf3768a202ef14ed263"
+    },
+    {
+      "path": "docs/veyviz-packs/prompts/CONTINUE-NOW.txt",
+      "bytes": 3080,
+      "sha256": "31cda06733f03cec0747ffea508f21af01119a1def048d66eba6bfec0e3fb069",
+      "gitBlob": "c792459d7b0b7a06aadf78bf1b130f2bf06f9507"
+    },
+    {
+      "path": "docs/veyviz-packs/prompts/FINAL.txt",
+      "bytes": 2453,
+      "sha256": "0b0c7b6830164c81fbb702ae4d32771414b43e5fd0c98d5d99560a352dd911f0",
+      "gitBlob": "f1b732af9cb52a9c64771ee0ed832048334109ba"
+    },
+    {
+      "path": "docs/veyviz-packs/prompts/RECOVER-NOW.txt",
+      "bytes": 4225,
+      "sha256": "2e2f568311f8e51f09c2acf864968740c60c9538ca63d766f4d7fd3750208551",
+      "gitBlob": "319fba65756b4c38186a58874ba76fac292cdbbe"
+    },
+    {
+      "path": "docs/veyviz-packs/prompts/RESUME.txt",
+      "bytes": 3423,
+      "sha256": "7dbdd160fd2a745472b2dceda40a34fc74949ddb2f446b3e4a5b0bf3c62d5520",
+      "gitBlob": "bc27ec0a83745ac716cbca6efa8758127aacccf3"
+    },
+    {
+      "path": "docs/veyviz-packs/prompts/START.txt",
+      "bytes": 4453,
+      "sha256": "cea93a322b470cb2c410ec5ee3635356acb5112b0a3fa404f6cb5a7dab4a0f6a",
+      "gitBlob": "16a80fac00e4046bce4a5b7db76ba826435d20dc"
+    },
+    {
+      "path": "docs/veyviz-packs/prompts/STATUS.txt",
+      "bytes": 467,
+      "sha256": "8e1d757c9585bfd0193c7e74acd95e501528c814a9d29f1059a0827de350afa6",
+      "gitBlob": "069c6cf956ec83f35cf4379326ec764d7210dcce"
+    },
+    {
+      "path": "docs/veyviz-packs/prompts/STOP-PAID-RETRIES.txt",
+      "bytes": 1736,
+      "sha256": "50d472f09fa0db69ec2ff2d69e752fffbe3ec3bbf37cecc4db0743cb9021b3b3",
+      "gitBlob": "bc81ae41db4d4e917e0edbafd68c6bbb87e9f960"
+    },
+    {
+      "path": "docs/veyviz-packs/prompts/WORKER.txt",
+      "bytes": 2806,
+      "sha256": "220d73672793f331992ddeca6466ed326fa7fc60d71e8e3e695abd8e0e4ce3c8",
+      "gitBlob": "daf5774c78a8ad9f083e0615951dab5536a49d7b"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/README.md",
+      "bytes": 4594,
+      "sha256": "9bd94a0015d9a07b9b6ed6031fa27fccc0fa845d32f165533411427c67451539",
+      "gitBlob": "1f4f14293dee8862a0bc66f7302d7783edd95cd3"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/STOP-HANDOFF.actual.md",
+      "bytes": 3513,
+      "sha256": "07b4b1f97f95ca5c09dac10eea696acf39da8134c9fc4309c57b72525625519b",
+      "gitBlob": "12153f0a7c74fcfcfb27803851f6e550fdb81b48"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/additional-source-preservation.json",
+      "bytes": 1299,
+      "sha256": "747697128c1f19a3d5a8e8af2fec4afbf22fc41cebdb797b0e60cfcbd6df4c89",
+      "gitBlob": "6e04bbb6bc9678bf7e5281f5baec67f89d43c86d"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/artifact-disk-inventory.json",
+      "bytes": 10798,
+      "sha256": "e3d6c2aa4cdb99632a0fbf5c49b66004f45e5326d09e9b62bc388074a449a849",
+      "gitBlob": "d65ef02de85e2475f644b4a9943942c21278a134"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/authenticated-status.actual.json",
+      "bytes": 1447,
+      "sha256": "ce90851ad639ebcc5fbf20738162fc9b4b84c387ef43187045e092eb17997bb9",
+      "gitBlob": "032232f4e92e2d40575b979a04a65b54e75034ad"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/catalog-reconciliation.json",
+      "bytes": 1678,
+      "sha256": "c6b4184c17f645873889f64a1890e0c14e83f9b4549d62e5bebbdfdf262947ea",
+      "gitBlob": "497375b43022c3b3bf9e37844c251b74fb779fb8"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/checkpoints.json",
+      "bytes": 1070,
+      "sha256": "1c79ddda390f58b51d748006a8aca3bea9a49b4f9ec6e57614c85e71a0873e91",
+      "gitBlob": "3a29f73e987671f59d24336d0181048d765cc73d"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/cleanup-result.json",
+      "bytes": 3125,
+      "sha256": "954b3ed29ac82a8c94ec0acbb3551d0dbf4f366eaa3ccee89a5787cb4b7fe288",
+      "gitBlob": "d6075c56daffd491d6a1b8c5accd6df126c99211"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/coordinator-source-reconciliation.md",
+      "bytes": 3066,
+      "sha256": "8af7a6ac6a6503e718b5f79cbdbdd3d923832a5d581e09b80a5fb3006b5767c8",
+      "gitBlob": "9070df63242e2536baac1378d362783d4d9714e9"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/d1-combined-source-accounting.json",
+      "bytes": 31791,
+      "sha256": "8c3404d06fd7245018966e857f38d3d88b8c493b15bf90030240120ac0723425",
+      "gitBlob": "0b471098e78d5e4cedd5af79857e6cbbf3f1a457"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/d1-i5-owner-reconciliation.md",
+      "bytes": 8392,
+      "sha256": "0b09cf93518860592fdbbc370c7f17126dd64ac3edc71bf2db492edc51f7afc8",
+      "gitBlob": "b641e2cc0097714d5994923b84922af6659d8b71"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/d1-identity-tenancy-reconciliation.md",
+      "bytes": 4456,
+      "sha256": "63315f4394a54607bad0bd8dfb90f0f9b09b0a20269e6a217f9063713bb68080",
+      "gitBlob": "d79f125008a5a62cf6c110e17aa4551ff9332343"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/disk-inventory.before.json",
+      "bytes": 15516,
+      "sha256": "c701f007a00859ec90e68b088a905be9f08989e0479ba77a40ddc8e7f602ba2f",
+      "gitBlob": "8613a4d8f7a23a88e94c86e468e964bbdc8a9a4c"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/disposable-indexes.json",
+      "bytes": 15349,
+      "sha256": "f6abb63e707895df3d31f1a6f12f778e870d0cdcb0c20949c6f6a995707976c0",
+      "gitBlob": "9b1820a62080e15f8cf4287e4a2aedeb4b2a0e7e"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/full-I5-install-closure.authenticated.actual.json",
+      "bytes": 10072,
+      "sha256": "98729ade4fba125007a9bbea9f992a5f729aec6aed5caeb296ea1760e73afd16",
+      "gitBlob": "5286d5ef85bdeb20cb7094dde836f15656fbe657"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/i5-infrastructure-reconciliation.json",
+      "bytes": 1040,
+      "sha256": "101f1da13a5926d79fd97f21a012608914b0a0c8053d4b94973b55161fb8e4ff",
+      "gitBlob": "fc6301b552e073746ee4edc7a0f304372a65a8c4"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/ledger.snapshot.json",
+      "bytes": 233962,
+      "sha256": "9489fb13997f630225036774aa1a86201dc1814b05060d51d07e19347fcbee66",
+      "gitBlob": "a8054fc58e0309e6c5488b855191ce83a94b140d"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/owner-admission.safe.actual.json",
+      "bytes": 3506,
+      "sha256": "bf871dee7093bfc826583e326c27006642c61bb5399d48fe59920c2df10772be",
+      "gitBlob": "8911d1750660d0af50f8a6bba84a91e11479b97d"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/private-evidence-preservation.json",
+      "bytes": 342,
+      "sha256": "b1d146adbc691bdca5733156ec928577ee8c960180245ec920d9fbeb7fda7f21",
+      "gitBlob": "5082eecb0a7745c6eae174c674bdfc3bf395fe65"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/provider.latest.original.json",
+      "bytes": 462404,
+      "sha256": "3612f6967cf3335d0c32a638f794195cc52d02b8727d970d1b3462c2888b01ff",
+      "gitBlob": "cbab36543b07a0d7c9e1ad7b2a69b907356afd33"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/push-plan.json",
+      "bytes": 40644,
+      "sha256": "656cb551f5e340166b01f1b8c08fccd78e344459870e885af1814feebfba41ea",
+      "gitBlob": "be02ec61d04cf372560b2fadf4a8e0b04efbad40"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/remote-verification.json",
+      "bytes": 32551,
+      "sha256": "37a4545c1c45877957c423275d54c0be16b6ca2ce1b7f121482b6cb8e0738349",
+      "gitBlob": "1bd340564022cb178b7f269e66721fbab4720629"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/retained-objects.original.json",
+      "bytes": 41401,
+      "sha256": "e8de6959f94a3d8507a5e70c786d0a30d518afcb6c1ef646abbb05eb13e0938f",
+      "gitBlob": "ca7e2e8618599d5ecc31ba7d828f433f48146eba"
+    },
+    {
+      "path": "docs/veyviz-packs/reconciliation-20261103/worktrees.before.json",
+      "bytes": 22682,
+      "sha256": "a666e31ba4c25737cdb4c5dce882fa06290ce48919ffe8f4e82c85ad59790752",
+      "gitBlob": "a9fdaf7e072eb9a9459609fecf5f5e2866d5ad14"
+    },
+    {
+      "path": "docs/veyviz-packs/recovery/NEXT.md",
+      "bytes": 10416,
+      "sha256": "73af07487f6fcde1cbc1241f508507d26555c0db3c7d1b63ee84f94a4cb86461",
+      "gitBlob": "b3afdaf8b361829fb93603f18b1f714e8ccff0ed"
+    },
+    {
+      "path": "docs/veyviz-packs/recovery/PACK-RESUME.md",
+      "bytes": 6697,
+      "sha256": "12fe3daa7e692fc754d4f6f54a13e5bc5613cc3e98d850e99e5b664eb2f10267",
+      "gitBlob": "512708cf2d71b0a144935d112889a94a30a23e1c"
+    },
+    {
+      "path": "docs/veyviz-packs/recovery/PRE-SUBMIT.md",
+      "bytes": 5697,
+      "sha256": "1dc3001484502dbe5b39ce1bdfdd4e948d6aa622f1e8722e01131f90219fe554",
+      "gitBlob": "d5f6b5a3ae47f328315dc9ba3992e6ecc8882b0d"
+    },
+    {
+      "path": "docs/veyviz-packs/recovery/PREFLIGHT.md",
+      "bytes": 11195,
+      "sha256": "df5592e0b3ae0a1d2fd2201109a15ae9ee7a98abe61407d117acfb32ebe4e823",
+      "gitBlob": "78ba759be94810c9857a984f00f0ec789d9a2971"
+    },
+    {
+      "path": "docs/veyviz-packs/recovery/PRODUCT-DIAGNOSIS.md",
+      "bytes": 11385,
+      "sha256": "44972ed9d0b01fad074a4d3e24672e994cc02f2b00eaa04498760da5dfc17801",
+      "gitBlob": "a219c1a5c82225d80200645f4fa60c78cf04947f"
+    },
+    {
+      "path": "docs/veyviz-packs/recovery/RELEASE-SOURCE.md",
+      "bytes": 9271,
+      "sha256": "ca547e81f3b3c1a9502fcc5cd0de2312fc15ab2e38d492b7d1e7cac2a641bd2b",
+      "gitBlob": "1018111a86f7f6f9247f963369f917ae01128ea4"
+    },
+    {
+      "path": "docs/veyviz-staging-60min/CHECKS.md",
+      "bytes": 6326,
+      "sha256": "af24954d390471ee9c73df5081e7efe23bb5b0fa1afa27550c033513aa215cd0",
+      "gitBlob": "3382a08e7b563d46d4478ac67511ae78e0e15395"
+    },
+    {
+      "path": "docs/veyviz-staging-60min/START-HERE.txt",
+      "bytes": 4061,
+      "sha256": "30af9cdd751603ba1685841b049eb0b5969103a4827b7125643706f8a73f793a",
+      "gitBlob": "f4cedbc62f86c970117ed1ec999a1e148aa68a98"
+    },
+    {
+      "path": "docs/veyviz-staging-60min/ledger.patch",
+      "bytes": 14641,
+      "sha256": "c07eae874cce77b3ec945707c727aa420ad51b1a8cbc44256f4145bd5525e125",
+      "gitBlob": "93776c8fddf5d6354dbb33324ca7f6f06c7de827"
+    },
+    {
+      "path": "docs/veyviz-staging-60min/routing.patch",
+      "bytes": 24378,
+      "sha256": "5fcc3beaddec1e0067cca3bd4f4cda1fb4b4923ecc4eeb53a1aaad0502a2ca6c",
+      "gitBlob": "cc27ab4f8359ea2243d7af772db25badf3645971"
+    }
+  ]
+}

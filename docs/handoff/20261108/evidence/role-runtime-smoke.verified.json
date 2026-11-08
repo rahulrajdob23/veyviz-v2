@@ -1,0 +1,50 @@
+{
+  "providerId": "dd617bb6-73b6-4c91-857b-73468f3eae36",
+  "status": "SUCCESS",
+  "source": "80a7b403631afefc5228b44f7779788afbedea17",
+  "checks": [
+    {
+      "name": "gateway-health",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 122,
+      "url": "https://staging.veyviz.com/api/healthz",
+      "detail": "status=200, latencyMs=122"
+    },
+    {
+      "name": "gateway-deep-health",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 94,
+      "url": "https://staging.veyviz.com/api/healthz/deep",
+      "detail": "status=200, latencyMs=94"
+    },
+    {
+      "name": "login-page",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 79,
+      "url": "https://staging.veyviz.com/login",
+      "detail": "status=200, latencyMs=79"
+    },
+    {
+      "name": "bff-browser-block",
+      "ok": true,
+      "status": 403,
+      "latencyMs": 15,
+      "url": "https://staging.veyviz.com/api/cameras/registry",
+      "detail": "status=403, latencyMs=15"
+    },
+    {
+      "name": "query-token-rejection",
+      "ok": true,
+      "status": 400,
+      "latencyMs": 33,
+      "url": "https://staging.veyviz.com/web-api/alerts?access_token=blocked",
+      "detail": "status=400, latencyMs=33"
+    }
+  ],
+  "reportSha256": "0168176fd6977adc35e36a42fdf10fc11b451ae9ac71a9148c947088f0d0a450",
+  "focusedRoleUi": "role-save-acceptance.actual.json",
+  "broaderAuthEntryAndProtectedRouteScripts": "Not run in this lane; broader combined-version campaign remains open."
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\astra-runtime-owner-proof\\d261-producer-verified-receipt.json",
+    "copy": "evidence\\ledger-prerequisite.json",
+    "sha256": "ac6985f8240ec22f8567fd8ac72cdba2935d573db45f58069c6bb0165f04dc76",
+    "bytes": 1302
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\astra-runtime-owner-proof\\ed9-source-failure-receipt.json",
+    "copy": "evidence\\ledger-current18-failure.json",
+    "sha256": "25776faa2414832f9af0f2b5dfde7d9440dccf26b717313ab5b0978f382092f1",
+    "bytes": 1405
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\astra-runtime-owner-proof\\5454-web-runtime-handoff.json",
+    "copy": "evidence\\role-runtime-handoff.json",
+    "sha256": "d12ed31867360e1690c4d8bedeecf28923fcea8df48db7fc4313f52bae618afd",
+    "bytes": 3041
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\astra-runtime-owner-proof\\5454-role-save-ui-joined.json",
+    "copy": "evidence\\role-ui-joined.json",
+    "sha256": "755696737ce84f5c3591a9a4888c71631678ed3400f23e37f39d9f958cf335ce",
+    "bytes": 1219
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\alerts-projection-network\\integrated-8f929\\c054-authenticated-individual-results.json",
+    "copy": "evidence\\network-render-failure.json",
+    "sha256": "293e674bfdf98243a6eedaae83cb7dc3820aaf9273895e168b59f9bb0a8038be",
+    "bytes": 1450
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\native-unknown-closed-8f929\\2d888-authenticated-result.json",
+    "copy": "evidence\\unknown-closed-source-assertion.json",
+    "sha256": "b6dcea931f02824d4be6ea292cebbcf7f23eb809a42b379b94afbb1d8976cf68",
+    "bytes": 1009
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\alerts-service-receiver-78302\\742f-image-provenance-join.json",
+    "copy": "evidence\\alerts-qualified-image.json",
+    "sha256": "155e0bbf6abb60e18ad4fd4021d2cd5d5802257c299c918c83163b491353e312",
+    "bytes": 1052
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\root-i1-authorized-history-current.json",
+    "copy": "evidence\\i1-own-history.json",
+    "sha256": "89ff803f605697633a553178df617f4c7bec5581cf9343ce94aac06e4614cb0c",
+    "bytes": 2739
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\root-i1-cross-camera-denial-current.json",
+    "copy": "evidence\\i1-foreign-denial.json",
+    "sha256": "e6d6d37666a8888dfa8b8a0ad457e8fe7c152ed4c1dd59c636caaa34ba5cbf33",
+    "bytes": 2722
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\root-u5-staff-b-live-current.json",
+    "copy": "evidence\\u5-stream-unavailable.json",
+    "sha256": "255f04e4a06c278bd772d88f9894cccec981e259f683051a1fa3197c2032af43",
+    "bytes": 1637
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\root-u1-staff-b-camera-inventory-current.json",
+    "copy": "evidence\\u1-count-without-row.json",
+    "sha256": "b99f787433c4bab3b447186e5e7369ab8bee803f0acc692171b5823203b3c2a3",
+    "bytes": 811
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\iam-role-save-diagnosis-20261103\\installed264\\role-save-acceptance.actual.json",
+    "copy": "evidence\\role-save-acceptance.actual.json",
+    "sha256": "14d7f6ba4623518fa2e73187701ae2ac3529283eeeee45a737f2017b32b36d97",
+    "bytes": 4488
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\iam-role-save-diagnosis-20261103\\installed264\\role-save-verified.png",
+    "copy": "evidence\\role-save-verified.png",
+    "sha256": "fbda3a2036967a77bfd22633e1f1db4ac6abac3c6a8c2e4069c377a45bed3548",
+    "bytes": 35834
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\iam-role-save-diagnosis-20261103\\installed264\\runtime-smoke.verified.json",
+    "copy": "evidence\\role-runtime-smoke.verified.json",
+    "sha256": "797943df1fd0e224d652b0b8b862a399ff45a55c0c9e0820f4c6f78c81c3f89d",
+    "bytes": 1536
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\iam-role-save-diagnosis-20261103\\installed264\\actual.runtime.json",
+    "copy": "evidence\\role-runtime-smoke.actual.json",
+    "sha256": "0168176fd6977adc35e36a42fdf10fc11b451ae9ac71a9148c947088f0d0a450",
+    "bytes": 1175
+  }
+]

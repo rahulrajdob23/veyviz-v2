@@ -1,0 +1,9 @@
+{
+  "sourceChat": "01a19ffa-a87a-7321-b185-2d58b05e2616",
+  "humanTurn": "01a1b8e6-9d20-7573-9781-8e8ab44f4702",
+  "humanMessage": "01a1b8e6-a004-7f91-a6df-cc01cbb190c2",
+  "instruction": "Resume despite the 50% limit. Have Astra fix the Ledger Cloud tooling, finish qualification, deploy it and verify the admin and staff workflows. Keep the remaining packs moving. Report completed results.",
+  "verification": "Direct human message read via read_thread during this handoff; later than the 50% stop",
+  "usageObservedConsumedPercent": 51,
+  "handoffOnly": true
+}

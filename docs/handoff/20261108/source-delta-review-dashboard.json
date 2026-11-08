@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 1,
+  "auditDate": "2026-11-08",
+  "scope": "Remaining Alerts/Web nonreachable local deltas requested by root after Dashboard audit",
+  "input": "artifacts/git-reconciliation-20261108/working-deltas.reachability.json",
+  "comparisonCommit": "872e2de0b053e670d6c778236f4512f6599dc984",
+  "reviewedFileCount": 13,
+  "summary": "All 13 are historical superseded snapshots. Preserve exact original blob/commit references; no current source integration is justified by these deltas.",
+  "files": [
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/app/[locale]/alerts/page.tsx",
+      "type": "tracked",
+      "blob": "34a0c5d4d551e115c38fde391b4b51f7ce175169",
+      "combinedBlob": "2909e807a4176bf9659e0f66911125f3fc578308",
+      "bytes": 9837,
+      "originalMatchingCommits": [
+        "98a86495d857b1b943db6d7b227a95bc210a3af3"
+      ],
+      "currentCombinedBlob": "2909e807a4176bf9659e0f66911125f3fc578308",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Combined retains the same effective-access Alerts landing and policy camera page, and additionally resolves a linked alert against its explicit parent incident and authorized site. Local blob removes linked-parent matching and missing-link isolation.",
+      "combinedToLocalDiffSha256": "83b70a5e3d5001e490c5efa8a488257afae849dbf62e0b326ff7c8fc8e79a52c",
+      "linesRemovedFromCurrent": 14,
+      "linesAddedByLocal": 7,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/components/alerts/workspace/alerts-workspace.spec.tsx",
+      "type": "tracked",
+      "blob": "76671e106713e725aa2818a047f1d66e4e712216",
+      "combinedBlob": "95d23b72f2ffa3f855958a1ad9b2388dadbe372d",
+      "bytes": 31184,
+      "originalMatchingCommits": [
+        "a0ecb92070a9b74cba9896618b8a6398be3e2f84"
+      ],
+      "currentCombinedBlob": "95d23b72f2ffa3f855958a1ad9b2388dadbe372d",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Older fixture suite omits current server-summary/policy-panel, manual-report and linked-parent assertions and expects only alertId navigation. It adds no distinct product behavior.",
+      "combinedToLocalDiffSha256": "0a90a246e574a265fec6302a2cb754912a75bc4c8cbdefa798fccf52dc7881d2",
+      "linesRemovedFromCurrent": 40,
+      "linesAddedByLocal": 1,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/components/alerts/workspace/alerts-workspace.tsx",
+      "type": "tracked",
+      "blob": "9e40889cbb302bb0ddf1ad5f77055744deb3a1f8",
+      "combinedBlob": "c55cf5490b87a7f37f368894cede7c130fce322f",
+      "bytes": 66407,
+      "originalMatchingCommits": [
+        "a0ecb92070a9b74cba9896618b8a6398be3e2f84"
+      ],
+      "currentCombinedBlob": "c55cf5490b87a7f37f368894cede7c130fce322f",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Combined retains local response-policy entry and adds manual incident entry, staff task entry, separate policy response details, original severity and incidentId-bound evidence navigation. Local replacement deletes these current flows.",
+      "combinedToLocalDiffSha256": "366de7ee2bcb9ba282ea9ece2474998e995bc4eb69c78e23a3fd9dab16dd42ce",
+      "linesRemovedFromCurrent": 16,
+      "linesAddedByLocal": 7,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/lib/access-control.ts",
+      "type": "tracked",
+      "blob": "76ff3706c498abcafc51def7decd4ccfc34fe6d4",
+      "combinedBlob": "bdb2fd76134b7b3bbff34b019f4059f5caa9c43d",
+      "bytes": 13100,
+      "originalMatchingCommits": [
+        "98a86495d857b1b943db6d7b227a95bc210a3af3"
+      ],
+      "currentCombinedBlob": "bdb2fd76134b7b3bbff34b019f4059f5caa9c43d",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Only difference from combined is deletion of OPERATIONS_LEDGER_MENU_ACCESS for operations.ledger.read or operations.ledger_visits.read. Retain current menu entitlement definition.",
+      "combinedToLocalDiffSha256": "751eea6e790fa8e51e71eb92bf9eb655e14b295521b23abcc88187634083eadc",
+      "linesRemovedFromCurrent": 3,
+      "linesAddedByLocal": 0,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/components/alerts/response-policy/response-policy-camera-workspace.spec.tsx",
+      "type": "untracked",
+      "blob": "51928cbe2e47c985a16e83735c0d243450c5ee7f",
+      "combinedBlob": "88e164b82d25dccc6687eab4ca24f6a1e75db1b2",
+      "bytes": 5984,
+      "originalMatchingCommits": [
+        "06665d5794bd50d67b41cfbceeb0ed7c30b2895a"
+      ],
+      "currentCombinedBlob": "88e164b82d25dccc6687eab4ca24f6a1e75db1b2",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Older tests omit classified source creation, named-location/drawing context, current publication and scope-aware catalog cases matched by newer implementation.",
+      "combinedToLocalDiffSha256": "2bb813fd1a4fe37638597849a97d87a375f1aa92d391fda59e8c72bfb7767a5d",
+      "linesRemovedFromCurrent": 120,
+      "linesAddedByLocal": 7,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/components/alerts/response-policy/response-policy-camera-workspace.tsx",
+      "type": "untracked",
+      "blob": "c43a6392247a09d7cebbea02d8185f17b2e510e2",
+      "combinedBlob": "0e688a48adee331bc674b03bf9f48be3a548886b",
+      "bytes": 5401,
+      "originalMatchingCommits": [
+        "a0ecb92070a9b74cba9896618b8a6398be3e2f84"
+      ],
+      "currentCombinedBlob": "0e688a48adee331bc674b03bf9f48be3a548886b",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Local is the earlier rule-only camera catalog. Combined additionally validates predicate-specific bindings/current Drawing, tenant context, named locations, ledger sources, route references and classified draft creation. Local would remove those flows.",
+      "combinedToLocalDiffSha256": "73a0afc703d835fd4e604f3cc8855a7e644cf04f0e238312f53a6f18b06ffba7",
+      "linesRemovedFromCurrent": 75,
+      "linesAddedByLocal": 16,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/components/alerts/response-policy/response-policy-client.spec.ts",
+      "type": "untracked",
+      "blob": "d0c8fa129484bab72fddf301551a687147cfc3b0",
+      "combinedBlob": "e1ab60ecf954255f7477aeebbac2ba41b24229f2",
+      "bytes": 5143,
+      "originalMatchingCommits": [
+        "58a701494865adfad1c448620cccf56a0b0de3fd"
+      ],
+      "currentCombinedBlob": "e1ab60ecf954255f7477aeebbac2ba41b24229f2",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Older tests align with the runtime-disabled-only client and omit preview/current catalog behavior. Keep newer client fixtures.",
+      "combinedToLocalDiffSha256": "c963a40332b491ff390a8546ab18b51e0656e626aa755179bf79f74109763370",
+      "linesRemovedFromCurrent": 87,
+      "linesAddedByLocal": 3,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/components/alerts/response-policy/response-policy-client.ts",
+      "type": "untracked",
+      "blob": "7af5fea96f83dc26e60e66190a65b17a1d44fa24",
+      "combinedBlob": "fe252530c5b57ff414518e36503f813271ea43ec",
+      "bytes": 3912,
+      "originalMatchingCommits": [
+        "58a701494865adfad1c448620cccf56a0b0de3fd"
+      ],
+      "currentCombinedBlob": "fe252530c5b57ff414518e36503f813271ea43ec",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Local narrows every server response runtimeAvailable to literal false and lacks current catalog geometry fields, pagination and preview operations. Combined preserves existing endpoints and supports actual runtime availability.",
+      "combinedToLocalDiffSha256": "6032388a633d34479b418a93a27ec05ee83f7b920be76f8cdb55e6bc8526558f",
+      "linesRemovedFromCurrent": 36,
+      "linesAddedByLocal": 10,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/components/alerts/response-policy/response-policy-editor.spec.tsx",
+      "type": "untracked",
+      "blob": "687771791d77f71360aed6885065f924c8a36e25",
+      "combinedBlob": "54a91edab1d3db99f95491a26de60dec4c85b6b0",
+      "bytes": 6638,
+      "originalMatchingCommits": [
+        "e287439f67d35c0f6f4a1ceff47cf8734b01062d"
+      ],
+      "currentCombinedBlob": "54a91edab1d3db99f95491a26de60dec4c85b6b0",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Older tests cover the initial basic editor; current suite adds authoring/preview/publish, precise timing and owner-bound source/route validation cases.",
+      "combinedToLocalDiffSha256": "75ba4806b5db84d46efbb2675037c60c6b8bfbc7edcb105fbd60d60ed959996e",
+      "linesRemovedFromCurrent": 462,
+      "linesAddedByLocal": 1,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/components/alerts/response-policy/response-policy-editor.tsx",
+      "type": "untracked",
+      "blob": "f1656b41bba22077fce17a018e1757e1a27507c1",
+      "combinedBlob": "9232b88954607c8167f45e2485267a76da182435",
+      "bytes": 9425,
+      "originalMatchingCommits": [
+        "9552eeb78042dc0fc43a215c061ac88dd5ec12ad"
+      ],
+      "currentCombinedBlob": "9232b88954607c8167f45e2485267a76da182435",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Local is earlier basic numeric-ms editor. Combined adds precise seconds/minutes conversion, predicate/revision binding, named/external/ledger source authorization, route and notification owner choices, guarded edit/pending behavior, publish and previews. Local would remove current features and guards.",
+      "combinedToLocalDiffSha256": "0f58afbb6f6f076a98297432e4d8540e35cfba3c0cca160b0a65117eac1971b6",
+      "linesRemovedFromCurrent": 320,
+      "linesAddedByLocal": 32,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/components/alerts/response-policy/response-policy-workspace.spec.tsx",
+      "type": "untracked",
+      "blob": "4dfae41f887ffdec1e8aa3b9649392ff600b217e",
+      "combinedBlob": "a8081cc00929ef72580f7559a761fa214f818090",
+      "bytes": 13520,
+      "originalMatchingCommits": [
+        "a0ecb92070a9b74cba9896618b8a6398be3e2f84"
+      ],
+      "currentCombinedBlob": "a8081cc00929ef72580f7559a761fa214f818090",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Older suite omits first draft creation, hypothetical/current preview, publication/uncertain retry and reauthorization cases and uses the earlier millisecond input expectations.",
+      "combinedToLocalDiffSha256": "c9fb08f864a6e72a8c05819f6600f12d9f7eaf1c870105a4be6972e3c8f87914",
+      "linesRemovedFromCurrent": 467,
+      "linesAddedByLocal": 8,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+      "base": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+      "path": "apps/web/components/alerts/response-policy/response-policy-workspace.tsx",
+      "type": "untracked",
+      "blob": "b78b39766e60712f475f1441eaa2cf6bf825fcb0",
+      "combinedBlob": "03e1794ba139645e78491606bcc63d0231f0f25e",
+      "bytes": 9743,
+      "originalMatchingCommits": [
+        "a0ecb92070a9b74cba9896618b8a6398be3e2f84"
+      ],
+      "currentCombinedBlob": "03e1794ba139645e78491606bcc63d0231f0f25e",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Combined includes selected location/drawing, first-draft creation, publish/preview and uncertainty-preserving retries while keeping local draft save/read flow. Local would reset this to draft-only configuration and remove those flows.",
+      "combinedToLocalDiffSha256": "c88fdccd846e32f0b030fddf599c470db7e27078339816ba0fe5ae37e0e22af8",
+      "linesRemovedFromCurrent": 157,
+      "linesAddedByLocal": 27,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    },
+    {
+      "worktree": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2",
+      "base": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+      "path": "services/alerts/src/response-policy/response-policy.contract.ts",
+      "type": "tracked",
+      "blob": "67805747dc98987e09b5daa988b78321f8bf3f0c",
+      "combinedBlob": "a8f382ad357c72ccc9cf54db4e1b293758b2e934",
+      "bytes": 12081,
+      "originalMatchingCommits": [
+        "673488cef353b712fff143ddd437602987bea5ba"
+      ],
+      "currentCombinedBlob": "a8f382ad357c72ccc9cf54db4e1b293758b2e934",
+      "decision": "SUPERSEDED_PRESERVE_ORIGINAL_DO_NOT_APPLY",
+      "reason": "Exactly one line differs: local PredicateTransitionProof omits evidenceHash. Current response-policy-evaluator.ts:68 validates proof.evidenceHash as a 64-character hex hash, and predicate-transition-evaluator.spec.ts:16 supplies it. Retain current type to match existing evidence admission.",
+      "combinedToLocalDiffSha256": "8657974236dd6132e674956e8154ff66547c870e24f273b7778a7e1f8b171638",
+      "linesRemovedFromCurrent": 1,
+      "linesAddedByLocal": 1,
+      "comparisonBlobMatchesTarget": true,
+      "localBytesStillMatchRecordedBlob": true
+    }
+  ],
+  "evidenceAdmissionReferences": [
+    {
+      "commit": "872e2de0b053e670d6c778236f4512f6599dc984",
+      "path": "services/alerts/src/response-policy/response-policy-evaluator.ts",
+      "line": 68
+    },
+    {
+      "commit": "872e2de0b053e670d6c778236f4512f6599dc984",
+      "path": "services/alerts/src/response-policy/predicate-transition-evaluator.spec.ts",
+      "line": 16
+    },
+    {
+      "commit": "872e2de0b053e670d6c778236f4512f6599dc984",
+      "path": "services/alerts/src/response-policy/response-policy.contract.ts",
+      "line": 74
+    }
+  ],
+  "limits": [
+    "Read-only source, exact Git blob, unified diff and history inspection only. No source/index/branch edits, application tests, Cloud checks or runtime effects.",
+    "This disposition preserves later current code; it is not runtime acceptance of authoring, delivery or linked-evidence workflows.",
+    "find-object inspection bounded to six changes per blob/path; one exact matching original commit verified for every selected blob.",
+    "Source excerpts, credentials and private payloads are not copied into this report."
+  ]
+}

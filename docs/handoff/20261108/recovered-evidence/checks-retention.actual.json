@@ -1,0 +1,103 @@
+{
+  "build": "c915a130-ffe3-4d55-b142-9ec6665e3213",
+  "verifiedOriginals": [
+    {
+      "object": "consolidation-20261025/checks/c915a130-ffe3-4d55-b142-9ec6665e3213/reconciliation/migration.stderr.original.log",
+      "generation": "1792935866584499",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "object": "consolidation-20261025/checks/c915a130-ffe3-4d55-b142-9ec6665e3213/reconciliation/migration.stdout.original.log",
+      "generation": "1792935866408299",
+      "bytes": 4679,
+      "sha256": "b00810958ada22d2488a722176ca3487ec5605a919df7141e0e9915bf40d9990"
+    },
+    {
+      "object": "consolidation-20261025/checks/c915a130-ffe3-4d55-b142-9ec6665e3213/reconciliation/node.stderr.original.log",
+      "generation": "1792935866532102",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "object": "consolidation-20261025/checks/c915a130-ffe3-4d55-b142-9ec6665e3213/reconciliation/node.stdout.original.log",
+      "generation": "1792935866409155",
+      "bytes": 141,
+      "sha256": "d8fe985f0e61fcb3bd8978ff4c1d087a3d70a233a028742981d1b4610358907e"
+    },
+    {
+      "object": "consolidation-20261025/checks/c915a130-ffe3-4d55-b142-9ec6665e3213/reconciliation/python.stderr.original.log",
+      "generation": "1792935866618763",
+      "bytes": 278,
+      "sha256": "bc365dfa67e6395fc36169d0ff1479d5e42b3c7ae361c4e6cfd00d2e93365d56"
+    },
+    {
+      "object": "consolidation-20261025/checks/c915a130-ffe3-4d55-b142-9ec6665e3213/reconciliation/python.stdout.original.log",
+      "generation": "1792935866564442",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "object": "consolidation-20261025/checks/c915a130-ffe3-4d55-b142-9ec6665e3213/reconciliation/seed.stderr.original.log",
+      "generation": "1792935866618363",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "object": "consolidation-20261025/checks/c915a130-ffe3-4d55-b142-9ec6665e3213/reconciliation/seed.stdout.original.log",
+      "generation": "1792935866539577",
+      "bytes": 916,
+      "sha256": "a6330dcbed1eda7912cf16af4aa67ab51477a4a70e64b8cbddeb0378c99727a6"
+    },
+    {
+      "object": "consolidation-20261025/checks/c915a130-ffe3-4d55-b142-9ec6665e3213/reconciliation/source-binding.actual.json",
+      "generation": "1792935866436741",
+      "bytes": 1004,
+      "sha256": "823dd1350348ee2a7e3000be98d2ebd50e66466348fea233db3e1ef59edbc2c5"
+    },
+    {
+      "object": "consolidation-20261025/checks/c915a130-ffe3-4d55-b142-9ec6665e3213/reconciliation/summary.actual.json",
+      "generation": "1792935866624148",
+      "bytes": 766,
+      "sha256": "4477b215822bb59edbf6ee4be6b5084372bf303d58eb7a39c5ecb5426fabebb0"
+    }
+  ],
+  "summary": {
+    "runtimeEffects": 0,
+    "providerSends": 0,
+    "sourceRevision": "28ceed09fe6c194baddae737682442ae5cd5e881",
+    "pythonExitCode": 0,
+    "pythonTests": 178,
+    "pythonPassed": true,
+    "nodeExitCode": 0,
+    "nodeReceipt": {
+      "kind": "reports-image-update-finite-cloud-fixtures",
+      "complete": true,
+      "tests": 783,
+      "runtimeMutations": 0,
+      "providerRequests": 0,
+      "sendRequests": 0
+    },
+    "nodePassed": true,
+    "migrationExitCode": 0,
+    "migrationCounts": {
+      "tests": 22,
+      "pass": 22,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "migrationPassed": true,
+    "seedExitCode": 0,
+    "seedCounts": {
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "seedPassed": true
+  }
+}

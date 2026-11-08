@@ -1,0 +1,1535 @@
+{
+  "candidateRefs": [
+    {
+      "ref": "codex/d1-analytics-assigned-8a69424",
+      "head": "8a694249cf9217a10f80fd7a2abf376cebc8cb19",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+        "services/analytics/src/domains/analytics-core/analytics-measurement-rpc.spec.ts",
+        "services/analytics/src/measurement-stream/d1-transport.fixture.ts",
+        "services/analytics/src/measurement-stream/measurement-transport.ts",
+        "services/analytics/src/models/measurement-v2.model.ts",
+        "services/analytics/src/services/measurement-v2-native-d1.mongo.spec.ts",
+        "services/analytics/src/services/measurement-v2.service.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+          "sourceBlob": "b5417a31018a9f6a0ab819cb1c0604a634962f0c",
+          "appBlob": "5fb41014839b212b9441884f2dd803241d0db9ca"
+        },
+        {
+          "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+          "sourceBlob": "924e51d222aab2b281152d9f2e31c8f3625a38c8",
+          "appBlob": "6f7e95753d82a7c83548699d4b57adf9649817a3"
+        },
+        {
+          "path": "services/analytics/src/domains/analytics-core/analytics-measurement-rpc.spec.ts",
+          "sourceBlob": "1f94188af8534c747cf69439388a7e2775696d7a",
+          "appBlob": "00dde3e9e20803747ca7a334596c0b7ad70f92ea"
+        },
+        {
+          "path": "services/analytics/src/models/measurement-v2.model.ts",
+          "sourceBlob": "9c853ac6b0477a35a6d3329e1b3ecef75b7d5c05",
+          "appBlob": "b587255373feb1dfb3fc8eca367f3ad4f5075463"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-native-d1.mongo.spec.ts",
+          "sourceBlob": "a37b42777b662c7c8db0e20fa74b0ca1a7e419a5",
+          "appBlob": "cdb1b8d430d4e1168c496843b9019737071ab8e2"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2.service.ts",
+          "sourceBlob": "d344eeae6bca46478361e483cd50664bfb767f85",
+          "appBlob": "510d28f8d81dc41d6de9f06e9c742efaef7b8769"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-analytics-majority-ce08ea5",
+      "head": "ce08ea52667527b1988e3a5b0f78f4f563e6fd03",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+        "services/analytics/src/domains/analytics-core/analytics-measurement-rpc.spec.ts",
+        "services/analytics/src/measurement-stream/d1-transport.fixture.ts",
+        "services/analytics/src/measurement-stream/measurement-transport.ts",
+        "services/analytics/src/models/measurement-v2.model.ts",
+        "services/analytics/src/services/measurement-v2-native-d1.mongo.spec.ts",
+        "services/analytics/src/services/measurement-v2.service.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-analytics-native-78ffd56",
+      "head": "78ffd5666d5b84c1cbb175e5f3dfef01b09177fb",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+        "services/analytics/src/domains/analytics-core/analytics-measurement-rpc.spec.ts",
+        "services/analytics/src/measurement-stream/d1-transport.fixture.ts",
+        "services/analytics/src/measurement-stream/measurement-transport.ts",
+        "services/analytics/src/models/measurement-v2.model.ts",
+        "services/analytics/src/services/measurement-v2-native-d1.mongo.spec.ts",
+        "services/analytics/src/services/measurement-v2.service.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+          "sourceBlob": "e6e34bd6713d2a91128ba0ac092256597cb13c13",
+          "appBlob": "5fb41014839b212b9441884f2dd803241d0db9ca"
+        },
+        {
+          "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+          "sourceBlob": "b7e0cf707f3bdcdcc04135628b2f0b03b952f435",
+          "appBlob": "6f7e95753d82a7c83548699d4b57adf9649817a3"
+        },
+        {
+          "path": "services/analytics/src/domains/analytics-core/analytics-measurement-rpc.spec.ts",
+          "sourceBlob": "1f94188af8534c747cf69439388a7e2775696d7a",
+          "appBlob": "00dde3e9e20803747ca7a334596c0b7ad70f92ea"
+        },
+        {
+          "path": "services/analytics/src/models/measurement-v2.model.ts",
+          "sourceBlob": "9c853ac6b0477a35a6d3329e1b3ecef75b7d5c05",
+          "appBlob": "b587255373feb1dfb3fc8eca367f3ad4f5075463"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-native-d1.mongo.spec.ts",
+          "sourceBlob": "36c7f49424b2f36bd5d7ecf83e971fab9c969938",
+          "appBlob": "cdb1b8d430d4e1168c496843b9019737071ab8e2"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2.service.ts",
+          "sourceBlob": "02a58aceb3d879e8ae44e58aa87b4684728278c5",
+          "appBlob": "510d28f8d81dc41d6de9f06e9c742efaef7b8769"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-analytics-native399-catalogue",
+      "head": "35fc3f27b8a9b6d546118c3d83af630c82839271",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "libs/contracts/src/generated/internal-command-catalog.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-assigned-outcome-native399",
+      "head": "7747e3836cb48646db275ec67957e2b328cb397a",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "libs/contracts/src/index.ts",
+        "libs/contracts/src/measurement-assigned-outcome-v1.spec.ts",
+        "libs/contracts/src/measurement-assigned-outcome-v1.ts",
+        "libs/contracts/src/measurement-v2-commands.contract.test.mjs",
+        "libs/contracts/src/measurement-v2-commands.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-assigned-scope-native399",
+      "head": "dabbdf169bec1780bbb2d61f7a69c92ee68acf88",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "libs/contracts/src/measurement-assigned-outcome-v1.spec.ts",
+        "libs/contracts/src/measurement-assigned-outcome-v1.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-cloud-catalog-20261104",
+      "head": "082a54831c9030079d773ed861e94e5994e1019b",
+      "inMain": false,
+      "inApp": true,
+      "tipFiles": [
+        "libs/contracts/src/generated/internal-command-catalog.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-combined-owner-76c0f77",
+      "head": "76c0f7769cf85756fb9666ed86562cd5679396ec",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "libs/contracts/src/generated/internal-command-catalog.ts",
+        "libs/contracts/src/measurement-plan-control-v1.spec.ts",
+        "libs/contracts/src/measurement-plan-control-v1.ts",
+        "libs/contracts/src/tenancy-commands.ts",
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+        "services/analytics/src/domains/analytics-core/analytics-measurement-rpc.spec.ts",
+        "services/analytics/src/models/measurement-v2.model.ts",
+        "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+        "services/analytics/src/services/measurement-v2.service.ts",
+        "services/device-identity/src/auth/internal-auth.spec.ts",
+        "services/device-identity/src/auth/internal-auth.ts",
+        "services/device-identity/src/device-identity.module.ts",
+        "services/device-identity/src/domain/ai-worker.controller.ts",
+        "services/device-identity/src/domain/ai-worker.measurement-work.controller.spec.ts",
+        "services/device-identity/src/domain/measurement-plan-intent.client.spec.ts",
+        "services/device-identity/src/domain/measurement-plan-intent.client.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.measurement-work.spec.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.worker.spec.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+        "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.ts",
+        "services/tenancy/src/entitlements/measurement-ai-plan.rpc.spec.ts",
+        "services/tenancy/src/entitlements/measurement-ai-plan.rpc.ts",
+        "services/tenancy/src/entitlements/measurement-plan-control.port.spec.ts",
+        "services/tenancy/src/entitlements/measurement-plan-control.port.ts",
+        "services/tenancy/src/entitlements/measurement-plan-intent.mongo.spec.ts",
+        "services/tenancy/src/entitlements/measurement-plan-intent.service.spec.ts",
+        "services/tenancy/src/entitlements/measurement-plan-intent.service.ts",
+        "services/tenancy/src/models/tenant-operation.model.ts",
+        "services/tenancy/src/models/tenant.model.spec.ts",
+        "services/tenancy/src/models/tenant.model.ts",
+        "services/tenancy/src/tenancy-command.controller.spec.ts",
+        "services/tenancy/src/tenancy-command.controller.ts",
+        "services/tenancy/src/tenancy.module.ts",
+        "services/tenancy/src/tenancy.service.spec.ts",
+        "services/tenancy/src/tenancy.service.ts",
+        "services/tenancy/src/tenant-operation.engine.spec.ts",
+        "services/tenancy/src/tenant-operation.engine.ts",
+        "services/tenancy/src/tenant-scoped-command.controller.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "libs/contracts/src/generated/internal-command-catalog.ts",
+          "sourceBlob": "7c87a0004da6a67bd73334041f39c0391ef9fdd7",
+          "appBlob": "8f01ab2624f9d8002d63f1924c7c3083ea72c145"
+        },
+        {
+          "path": "libs/contracts/src/tenancy-commands.ts",
+          "sourceBlob": "5e356dfc6a42ea5a30bf01e713f8b164a59ed2a7",
+          "appBlob": "365d8583fad55d65978ccfeac9fb720d09a8308b"
+        },
+        {
+          "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+          "sourceBlob": "ab0b9eed583b185d26731624c8a82f3d19c0ba42",
+          "appBlob": "5fb41014839b212b9441884f2dd803241d0db9ca"
+        },
+        {
+          "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+          "sourceBlob": "3c259ad65c6461737c7e84898dabafd748db5604",
+          "appBlob": "6f7e95753d82a7c83548699d4b57adf9649817a3"
+        },
+        {
+          "path": "services/analytics/src/models/measurement-v2.model.ts",
+          "sourceBlob": "d5e816cdbdae2b5717a2987014071948fcfb6c75",
+          "appBlob": "b587255373feb1dfb3fc8eca367f3ad4f5075463"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2.service.ts",
+          "sourceBlob": "37e7863f9f2c4d02ffceec8d165801f381fbe0d5",
+          "appBlob": "510d28f8d81dc41d6de9f06e9c742efaef7b8769"
+        },
+        {
+          "path": "services/device-identity/src/domain/ai-worker.controller.ts",
+          "sourceBlob": "144fa11c56dcc075a45e3d3de0d7ee5c282dafb3",
+          "appBlob": "d22f062d02c83b6de31bbff863ab2f01d11ef47d"
+        },
+        {
+          "path": "services/device-identity/src/domain/ai-worker.measurement-work.controller.spec.ts",
+          "sourceBlob": "191a6a9db4b27b33ca07bb3ee95975aa261770da",
+          "appBlob": "89ce078b7920ed9c6256aaa406b387eae6b61027"
+        },
+        {
+          "path": "services/device-identity/src/domain/runtime-projection-outbox.measurement-work.spec.ts",
+          "sourceBlob": "20ce14cd38724fcbfd24577a0e0d1430d861dd72",
+          "appBlob": "ed01a8f7e1bd4cb5dfc7ca36d54fa1d2f4748430"
+        },
+        {
+          "path": "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+          "sourceBlob": "ff6c8b2e98a7434f679cb48a40879a56eb7356bb",
+          "appBlob": "873a4c37e0583ff57ca8e4f2724fbe9a7e19af5c"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+          "sourceBlob": "f4c23280ef9576284370bc2f74cc52dff5b03af8",
+          "appBlob": "589e7de620e74a9bc5d4586ab033b77060b1897c"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity.store.spec.ts",
+          "sourceBlob": "df00b1d868a6654aa1af03c322b8e6f5e33388e1",
+          "appBlob": "8c0ab6af6d31d64c42cc690e1483f7b8a0f47abe"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity.store.ts",
+          "sourceBlob": "b2f527cb806644573533f3c212be27a32a0b5ba2",
+          "appBlob": "005298e2a27e284cdbd0f30a5da09313631cb30b"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-ai-plan.rpc.ts",
+          "sourceBlob": "0eb2c10999ccd766894d2045c5935802cc77b1be",
+          "appBlob": "ff7a59ce989fa18366ecc8a93f891da86ad91eda"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-plan-control.port.spec.ts",
+          "sourceBlob": "4e45a6b86f748f30139d810a2e72beb6be366a1b",
+          "appBlob": "23be299322ae587c84cdc6f6df8421a94eeecc2c"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-plan-control.port.ts",
+          "sourceBlob": "7540eaeaeaf6c6372ec16b88131706d0429eaf91",
+          "appBlob": "a77a0b9c140b571f5097a2a4ab6d90da8738c527"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-plan-intent.mongo.spec.ts",
+          "sourceBlob": "47e3efd2342920b646aae399173e2990fcecc78a",
+          "appBlob": "088dd6ebad70acd9e894f00d6fd7dcd37f1ae115"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-plan-intent.service.spec.ts",
+          "sourceBlob": "cf108e04ec9a67ca1bf1c3fec31298bdd118ab66",
+          "appBlob": "ec1c9693b1b04fb94197039e12f36724d62e802e"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-plan-intent.service.ts",
+          "sourceBlob": "e6b635fb6f51bd1233d08d1aa50fabf022e8082a",
+          "appBlob": "0a170eeb16aa201b1c1fe4a8a0ddc7f2f7486174"
+        },
+        {
+          "path": "services/tenancy/src/models/tenant.model.spec.ts",
+          "sourceBlob": "4648d3388ed70c7050825e758c61013437525f3a",
+          "appBlob": "87edd1d906c8a94d9671ceaaa7a03a8e20277e5b"
+        },
+        {
+          "path": "services/tenancy/src/tenant-operation.engine.spec.ts",
+          "sourceBlob": "566eb902477117124cd442a831b185b17c8d0c76",
+          "appBlob": "214fb0551407d0a6f9bd1f2e2429dfaf8296d47a"
+        },
+        {
+          "path": "services/tenancy/src/tenant-scoped-command.controller.ts",
+          "sourceBlob": "704febbec8e4d5b9f0e9e05409fa7fc7030d3828",
+          "appBlob": "06a156477663c586443ba67a38ef90951282c48c"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-commercial-analytics-20261103",
+      "head": "e48e67c15a6d6ec4c4996bb1527582b579f5797d",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/analytics/src/models/measurement-v2.model.ts",
+        "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+        "services/analytics/src/services/measurement-v2.service.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/analytics/src/models/measurement-v2.model.ts",
+          "sourceBlob": "d5e816cdbdae2b5717a2987014071948fcfb6c75",
+          "appBlob": "b587255373feb1dfb3fc8eca367f3ad4f5075463"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+          "sourceBlob": "649f82e760697a8f3cde40d23d946469023dd91f",
+          "appBlob": "5568bc4b3c41c26974457a805e67a052c8b22702"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2.service.ts",
+          "sourceBlob": "617a59271ad290b189ec730ba1f384842b7b25c9",
+          "appBlob": "510d28f8d81dc41d6de9f06e9c742efaef7b8769"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-commercial-analytics-cas-20261103",
+      "head": "536ba5741cfbe83645ce08d0fe3c3ec5c4ad6ad4",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/analytics/src/models/measurement-v2.model.ts",
+        "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+        "services/analytics/src/services/measurement-v2.service.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/analytics/src/models/measurement-v2.model.ts",
+          "sourceBlob": "d5e816cdbdae2b5717a2987014071948fcfb6c75",
+          "appBlob": "b587255373feb1dfb3fc8eca367f3ad4f5075463"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+          "sourceBlob": "649f82e760697a8f3cde40d23d946469023dd91f",
+          "appBlob": "5568bc4b3c41c26974457a805e67a052c8b22702"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2.service.ts",
+          "sourceBlob": "617a59271ad290b189ec730ba1f384842b7b25c9",
+          "appBlob": "510d28f8d81dc41d6de9f06e9c742efaef7b8769"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-commercial-analytics-rpc-20261103",
+      "head": "e7f186f89e633b694a3d8c8e14b3670c569bf67d",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+        "services/analytics/src/domains/analytics-core/analytics-measurement-rpc.spec.ts",
+        "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+          "sourceBlob": "a3177b0854ae4716867ed001f8dd72a385f875da",
+          "appBlob": "5fb41014839b212b9441884f2dd803241d0db9ca"
+        },
+        {
+          "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+          "sourceBlob": "0d255ef8ce51b0accb210a04bf19c35c95a5a0d2",
+          "appBlob": "6f7e95753d82a7c83548699d4b57adf9649817a3"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+          "sourceBlob": "8f5c144a1eac2db207cdc0da1a4de2d4746ad549",
+          "appBlob": "5568bc4b3c41c26974457a805e67a052c8b22702"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-commercial-combined-fix-20261103",
+      "head": "edc3cfaaa9ec5acaba7651586c77c9c322da0faf",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+        "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+          "sourceBlob": "ab0b9eed583b185d26731624c8a82f3d19c0ba42",
+          "appBlob": "5fb41014839b212b9441884f2dd803241d0db9ca"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-commercial-consumer-20261103",
+      "head": "b7c1e49dd677724a3b79898cb021b1f227891f2b",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/device-identity/src/domain/runtime-projection-outbox.measurement-work.spec.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.worker.spec.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+        "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/device-identity/src/domain/runtime-projection-outbox.measurement-work.spec.ts",
+          "sourceBlob": "20ce14cd38724fcbfd24577a0e0d1430d861dd72",
+          "appBlob": "ed01a8f7e1bd4cb5dfc7ca36d54fa1d2f4748430"
+        },
+        {
+          "path": "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+          "sourceBlob": "ff6c8b2e98a7434f679cb48a40879a56eb7356bb",
+          "appBlob": "873a4c37e0583ff57ca8e4f2724fbe9a7e19af5c"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+          "sourceBlob": "5517a0c520df8ff16d3eea357e5eb3f6e8daa434",
+          "appBlob": "589e7de620e74a9bc5d4586ab033b77060b1897c"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity.store.spec.ts",
+          "sourceBlob": "df00b1d868a6654aa1af03c322b8e6f5e33388e1",
+          "appBlob": "8c0ab6af6d31d64c42cc690e1483f7b8a0f47abe"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity.store.ts",
+          "sourceBlob": "af02f294c513d143e151d91aa193c693edc5e6f2",
+          "appBlob": "005298e2a27e284cdbd0f30a5da09313631cb30b"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-commercial-maintenance-20261103",
+      "head": "40930d9b3961720fc20b27be1d1c297f7bfaf5ce",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+        "services/analytics/src/services/measurement-v2.service.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+          "sourceBlob": "3e79458eea0900e0e0a6ec9927bc2cf419414b2e",
+          "appBlob": "5568bc4b3c41c26974457a805e67a052c8b22702"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2.service.ts",
+          "sourceBlob": "37e7863f9f2c4d02ffceec8d165801f381fbe0d5",
+          "appBlob": "510d28f8d81dc41d6de9f06e9c742efaef7b8769"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-commercial-marker-20261103",
+      "head": "69960e443c1eb92d34f98a0f1af28e7222c6c26d",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+        "services/analytics/src/services/measurement-v2.service.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+          "sourceBlob": "c106c0f74dd579c8cfd2fa8a266e2d16f81711a4",
+          "appBlob": "5568bc4b3c41c26974457a805e67a052c8b22702"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2.service.ts",
+          "sourceBlob": "961499b5b4370197eca0f659cc4a026d56fc85f3",
+          "appBlob": "510d28f8d81dc41d6de9f06e9c742efaef7b8769"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-commercial-marker-r2-20261103",
+      "head": "863e1e648b8f54a68310fd1209530e1891f2a75f",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+        "services/analytics/src/services/measurement-v2.service.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-commercial-fence.mongo.spec.ts",
+          "sourceBlob": "d2f382dda0699dea85cce54c5a26e3113cd27444",
+          "appBlob": "5568bc4b3c41c26974457a805e67a052c8b22702"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2.service.ts",
+          "sourceBlob": "961499b5b4370197eca0f659cc4a026d56fc85f3",
+          "appBlob": "510d28f8d81dc41d6de9f06e9c742efaef7b8769"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-contracts-native399",
+      "head": "d6ed238321209f7ba75a526588b5323d80ad8793",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "libs/contracts/src/ai-measurement-work-v1.spec.ts",
+        "libs/contracts/src/ai-measurement-work-v1.ts",
+        "libs/contracts/src/billing-entitlements.ts",
+        "libs/contracts/src/index.ts",
+        "libs/contracts/src/measurement-ai-plan-v1.spec.ts",
+        "libs/contracts/src/measurement-ai-plan-v1.ts",
+        "libs/contracts/src/measurement-plan-control-v1.spec.ts",
+        "libs/contracts/src/measurement-plan-control-v1.ts",
+        "libs/contracts/src/measurement-transport-v1.ts",
+        "libs/contracts/src/measurement-v2-commands.contract.test.mjs",
+        "libs/contracts/src/measurement-v2-commands.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-control-owner-wire-bf5e07e671f8",
+      "head": "bf5e07e671f82da834c10b86ff59f0fcceb822b0",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "libs/contracts/src/measurement-plan-control-v1.spec.ts",
+        "libs/contracts/src/measurement-plan-control-v1.ts",
+        "services/device-identity/src/device-identity.module.ts",
+        "services/device-identity/src/domain/ai-worker.controller.ts",
+        "services/device-identity/src/domain/ai-worker.measurement-work.controller.spec.ts",
+        "services/device-identity/src/domain/measurement-plan-intent.client.spec.ts",
+        "services/device-identity/src/domain/measurement-plan-intent.client.ts",
+        "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "libs/contracts/src/measurement-plan-control-v1.spec.ts",
+          "sourceBlob": "1f8b0d2dc7a19673b1fa3684ae66473c7f7f5941",
+          "appBlob": "859ca43f8ecfba16a84a223efbe3bdea0feb0a40"
+        },
+        {
+          "path": "libs/contracts/src/measurement-plan-control-v1.ts",
+          "sourceBlob": "459a5b1e1fdfcdcb3fe531dbb3968d51c03de363",
+          "appBlob": "d966c894d9e5e6250258e5f11aea14d9b4265df4"
+        },
+        {
+          "path": "services/device-identity/src/domain/ai-worker.controller.ts",
+          "sourceBlob": "5fc38b0a0767b8adafdb508186e9a5d9c0e6ad35",
+          "appBlob": "d22f062d02c83b6de31bbff863ab2f01d11ef47d"
+        },
+        {
+          "path": "services/device-identity/src/domain/ai-worker.measurement-work.controller.spec.ts",
+          "sourceBlob": "23cf07c3b8931a51ae8a0d2ba5e6241f50d40340",
+          "appBlob": "89ce078b7920ed9c6256aaa406b387eae6b61027"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+          "sourceBlob": "5b2ce18ca93a19cea5d1feb32ed9137c595156de",
+          "appBlob": "589e7de620e74a9bc5d4586ab033b77060b1897c"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity.store.ts",
+          "sourceBlob": "375b7ca0d4660bf37e4babb6d0d49e71ebf54903",
+          "appBlob": "005298e2a27e284cdbd0f30a5da09313631cb30b"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-legacy-proof-native399",
+      "head": "e20aed5b28c3a6a50f82b3d4e792a93b506b380e",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "libs/contracts/src/ai-measurement-work-v1.spec.ts",
+        "libs/contracts/src/ai-measurement-work-v1.ts",
+        "libs/contracts/src/tenancy-commands.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-lifecycle-plan-bound-native399",
+      "head": "9388adb5e36379c180d4ceeb166630142bdec771",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "libs/contracts/src/measurement-work-lifecycle-v2.spec.ts",
+        "libs/contracts/src/measurement-work-lifecycle-v2.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-lifecycle-purge-native399",
+      "head": "f9bc923b691d560c588ac983fcf149f85df90364",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "libs/contracts/src/index.ts",
+        "libs/contracts/src/measurement-work-lifecycle-v2.spec.ts",
+        "libs/contracts/src/measurement-work-lifecycle-v2.ts",
+        "libs/contracts/src/tenancy-commands.ts",
+        "services/tenancy/src/tenant-purge.spec.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-ordered-owner-barrier-20261104",
+      "head": "f11b37996bad114684e574bcffe77244a4f20794",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "libs/contracts/src/runtime-projection-intent-v1.ts",
+        "services/device-identity/src/domain/ai-worker.controller.ts",
+        "services/device-identity/src/domain/ai-worker.measurement-work.controller.spec.ts",
+        "services/device-identity/src/domain/measurement-work-writer.client.spec.ts",
+        "services/device-identity/src/domain/measurement-work-writer.client.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.measurement-work.spec.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+        "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+        "services/device-identity/src/persistence/device-identity-measurement-work.pg.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+          "sourceBlob": "1498c96ffda2aabfb364be0f6ca5f6d177871b30",
+          "appBlob": "589e7de620e74a9bc5d4586ab033b77060b1897c"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity.store.spec.ts",
+          "sourceBlob": "286dd390e8543d8e442d556ff260535137fbb303",
+          "appBlob": "8c0ab6af6d31d64c42cc690e1483f7b8a0f47abe"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-ordered-owner-barrier-catalog-20261104",
+      "head": "1397184206c1028283d89428d30d4b2afb0c655d",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "libs/contracts/src/runtime-projection-intent-v1.ts",
+        "services/device-identity/src/domain/ai-worker.controller.ts",
+        "services/device-identity/src/domain/ai-worker.measurement-work.controller.spec.ts",
+        "services/device-identity/src/domain/measurement-work-writer.client.spec.ts",
+        "services/device-identity/src/domain/measurement-work-writer.client.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.measurement-work.spec.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+        "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+        "services/device-identity/src/persistence/device-identity-measurement-work.pg.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.ts",
+        "tools/contracts/internal-command-source-exemptions.json"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+          "sourceBlob": "1498c96ffda2aabfb364be0f6ca5f6d177871b30",
+          "appBlob": "589e7de620e74a9bc5d4586ab033b77060b1897c"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity.store.spec.ts",
+          "sourceBlob": "286dd390e8543d8e442d556ff260535137fbb303",
+          "appBlob": "8c0ab6af6d31d64c42cc690e1483f7b8a0f47abe"
+        },
+        {
+          "path": "tools/contracts/internal-command-source-exemptions.json",
+          "sourceBlob": "193527316eece0bd9dbfbe37bda0b2dbefe51154",
+          "appBlob": "2af6aeb3f1ff0ca2a066d5571c2c096fd074ba75"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-plan-brand-fixture-20261104",
+      "head": "84a936c3c1e8b6265b5d6c37a03fe4aac9274525",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-plan-decision-fixture-20261104",
+      "head": "018615b1a3b6886b0a9fa8aaa5ec82eb53a9aec4",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+          "sourceBlob": "c7de41bee30396c145fbe487ba9a7a4160d92ba7",
+          "appBlob": "589e7de620e74a9bc5d4586ab033b77060b1897c"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-pump-fixtures-4d329d2",
+      "head": "4d329d287e2b155bfc12f76a75d19df0fbc25df5",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/tenancy/src/models/tenant.model.spec.ts",
+        "services/tenancy/src/tenant-operation.engine.spec.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-runtime-authority-fixture-20261104",
+      "head": "64f91911a8ca94ff47df862fd3ff3a66f8bb8bce",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/device-identity/src/persistence/device-identity.store.spec.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/d1-tenancy-fixtures-c007c31",
+      "head": "c007c31df73ecfab4624342ddff89b087c9a293d",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/tenancy/src/entitlements/measurement-plan-control.port.spec.ts",
+        "services/tenancy/src/tenant-operation.engine.spec.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/tenancy/src/tenant-operation.engine.spec.ts",
+          "sourceBlob": "a676f5a69c0bc5cff73045b2e132eab65d957b7b",
+          "appBlob": "214fb0551407d0a6f9bd1f2e2429dfaf8296d47a"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-tenancy-owner-c2ace42",
+      "head": "c2ace42a95d9cf199362b520c09012951ea33776",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "libs/contracts/src/measurement-plan-control-v1.spec.ts",
+        "libs/contracts/src/measurement-plan-control-v1.ts",
+        "services/tenancy/src/entitlements/measurement-plan-intent.service.spec.ts",
+        "services/tenancy/src/entitlements/measurement-plan-intent.service.ts",
+        "services/tenancy/src/models/tenant-operation.model.ts",
+        "services/tenancy/src/models/tenant.model.spec.ts",
+        "services/tenancy/src/models/tenant.model.ts",
+        "services/tenancy/src/tenant-operation.engine.spec.ts",
+        "services/tenancy/src/tenant-operation.engine.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "libs/contracts/src/measurement-plan-control-v1.spec.ts",
+          "sourceBlob": "59d3845d0596ef09344ed82ee3c38e6cf23183e8",
+          "appBlob": "859ca43f8ecfba16a84a223efbe3bdea0feb0a40"
+        },
+        {
+          "path": "libs/contracts/src/measurement-plan-control-v1.ts",
+          "sourceBlob": "9acaf209bec43a86ea06732143f7d3beccb20439",
+          "appBlob": "d966c894d9e5e6250258e5f11aea14d9b4265df4"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-plan-intent.service.spec.ts",
+          "sourceBlob": "4e7529befa051ad05a4d927c8cce4ec33c4cb6e2",
+          "appBlob": "ec1c9693b1b04fb94197039e12f36724d62e802e"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-plan-intent.service.ts",
+          "sourceBlob": "08a57e01d137056208abd04cee7dbd1afe5b70bd",
+          "appBlob": "0a170eeb16aa201b1c1fe4a8a0ddc7f2f7486174"
+        },
+        {
+          "path": "services/tenancy/src/models/tenant-operation.model.ts",
+          "sourceBlob": "c6ac445ea7fa3b7cdf081149f1538a36456afbe4",
+          "appBlob": "6af6b9bc58b61e87e58d354008626d0437887d67"
+        },
+        {
+          "path": "services/tenancy/src/models/tenant.model.spec.ts",
+          "sourceBlob": "4648d3388ed70c7050825e758c61013437525f3a",
+          "appBlob": "87edd1d906c8a94d9671ceaaa7a03a8e20277e5b"
+        },
+        {
+          "path": "services/tenancy/src/models/tenant.model.ts",
+          "sourceBlob": "5d01cb4734532c7598ca139d2ce33744babe5a2a",
+          "appBlob": "31133d3aae43f2bdb5daaceeaa925ca63a22ee0a"
+        },
+        {
+          "path": "services/tenancy/src/tenant-operation.engine.spec.ts",
+          "sourceBlob": "16dfc1d1be66400ffb2f569a44038999cb9b13ae",
+          "appBlob": "214fb0551407d0a6f9bd1f2e2429dfaf8296d47a"
+        },
+        {
+          "path": "services/tenancy/src/tenant-operation.engine.ts",
+          "sourceBlob": "51efe83806048cf54f103d8b91efe97b89d7fddc",
+          "appBlob": "ffe6747bef7db075498e20ab384ffbc969b5cd7f"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-tenancy-tsfix-277d1bc",
+      "head": "277d1bc6ed4521e076bf6d834e3a2eebfb5251bf",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/tenancy/src/entitlements/measurement-plan-intent.service.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/tenancy/src/entitlements/measurement-plan-intent.service.ts",
+          "sourceBlob": "1c3798d94098b5a3f3b96f16b81e4eff6a7c9b72",
+          "appBlob": "0a170eeb16aa201b1c1fe4a8a0ddc7f2f7486174"
+        }
+      ]
+    },
+    {
+      "ref": "codex/d1-tenant-read-hold-native399",
+      "head": "3f04b9aad21dbc5ac3d5b9c70ef0f8ecec0acda2",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "libs/contracts/src/tenancy-commands.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/dashboard-final-release-20261030",
+      "head": "41f966575356086a3ccd21713fd6da5efae4c5a9",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "tools/deploy/mobile-csa-bridge-control.py",
+        "tools/deploy/mobile-csa-bridge-control.test.py",
+        "tools/deploy/reports-image-update.cjs",
+        "tools/deploy/reports-image-update.test.cjs"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/dashboard-progress-recovery-20261030",
+      "head": "807fec221e85cac04dbef38091a2f099ee411a8b",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "services/analytics/src/operator-facts/crossing-coverage.owner.spec.ts",
+        "services/analytics/src/operator-facts/crossing-coverage.owner.ts",
+        "services/analytics/src/operator-facts/crossing-progress.store.spec.ts",
+        "services/analytics/src/operator-facts/crossing-progress.store.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/dashboard-rca-repair-20261029",
+      "head": "915850d83d5336d22aa30b89071fa810c5799a14",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "apps/web/lib/report-model-assets.spec.ts",
+        "apps/web/lib/report-model-assets.ts",
+        "apps/web/workers/report-summary.worker.ts"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/dashboard-timeout-proposal-20261030",
+      "head": "b6d1de8411ddff4923bcbf3013289a4bfbbdeb40",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "tools/deploy/mobile-csa-bridge-control.py",
+        "tools/deploy/mobile-csa-bridge-control.test.py",
+        "tools/deploy/operator-label-image-update/prepare.py",
+        "tools/deploy/reports-image-update.cjs",
+        "tools/deploy/reports-image-update.test.cjs"
+      ],
+      "distinctTipBlobs": []
+    },
+    {
+      "ref": "codex/j1-dashboard-schematic-20261104",
+      "head": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "apps/web/components/dashboard/hub-dashboard-floor.spec.tsx",
+        "apps/web/components/dashboard/hub-dashboard.tsx"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "apps/web/components/dashboard/hub-dashboard-floor.spec.tsx",
+          "sourceBlob": "281992b06d24018f02d9f577e21253e116adc717",
+          "appBlob": "d008641385727202243918fcb042990ff56fbd14"
+        },
+        {
+          "path": "apps/web/components/dashboard/hub-dashboard.tsx",
+          "sourceBlob": "f018c807ea877256805d8a4739ae9be23c6c5845",
+          "appBlob": "bce53eca55f4e52f7869459cd37224c6d3a592ee"
+        }
+      ]
+    },
+    {
+      "ref": "codex/pack-d1-ai-plan-reader",
+      "head": "381f0c0d014f78b66fecfe92ea8687f5c6c3a2b3",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/tenancy/src/entitlements/measurement-ai-plan.service.spec.ts",
+        "services/tenancy/src/entitlements/measurement-ai-plan.service.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/tenancy/src/entitlements/measurement-ai-plan.service.spec.ts",
+          "sourceBlob": "fa617b6ff3e08cfb1a640079781301ad947d9909",
+          "appBlob": "bbc6832f27ac096528cb7771e9acb83310a10655"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-ai-plan.service.ts",
+          "sourceBlob": "df0f95c3fe43cd233de33bbb35102d0b7eb33e3c",
+          "appBlob": "def7d0e83e3198dcca1fa27618a3ef438384b87d"
+        }
+      ]
+    },
+    {
+      "ref": "codex/pack-d1-assignment-readiness",
+      "head": "e519a04fbe2ea09d7745da8e17102cddbec49288",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/analytics/src/services/measurement-v2-assignment.spec.ts",
+        "services/analytics/src/services/measurement-v2.service.ts",
+        "services/device-identity/src/domain/ai-worker-authority.service.spec.ts",
+        "services/device-identity/src/domain/ai-worker-authority.service.ts",
+        "services/device-identity/src/persistence/device-identity.store.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.ts",
+        "services/topology/src/models/camera-calibration-readiness.model.ts",
+        "services/topology/src/services/camera-calibration-readiness.service.spec.ts",
+        "services/topology/src/services/camera-calibration-readiness.service.ts",
+        "services/topology/src/services/derived-measurement-configuration.service.spec.ts",
+        "services/topology/src/services/derived-measurement-configuration.service.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/analytics/src/services/measurement-v2-assignment.spec.ts",
+          "sourceBlob": "881eea312280a94087869294a946dfab8f1cf917",
+          "appBlob": "4bfbea186790a51597a797412821668d960b0903"
+        },
+        {
+          "path": "services/analytics/src/services/measurement-v2.service.ts",
+          "sourceBlob": "44a5ac9f05c91c6b739d682525c0d590df411ade",
+          "appBlob": "510d28f8d81dc41d6de9f06e9c742efaef7b8769"
+        },
+        {
+          "path": "services/device-identity/src/domain/ai-worker-authority.service.spec.ts",
+          "sourceBlob": "df8383ae81c11f579b47902a89e01752ea4807d1",
+          "appBlob": "4606ff7ffd73da2722fd5e6dcfc150711b638c57"
+        },
+        {
+          "path": "services/device-identity/src/domain/ai-worker-authority.service.ts",
+          "sourceBlob": "8c2bddbbc9d278f63581db6ddff87359654bc05e",
+          "appBlob": "08c18fb48b7500ff66bb3531bdcc1533e050d689"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity.store.spec.ts",
+          "sourceBlob": "b7762974ea62047514ccf66c27369e4e750f24ba",
+          "appBlob": "8c0ab6af6d31d64c42cc690e1483f7b8a0f47abe"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity.store.ts",
+          "sourceBlob": "999a90f79870ac2175eb1c680781b90ef62d9230",
+          "appBlob": "005298e2a27e284cdbd0f30a5da09313631cb30b"
+        },
+        {
+          "path": "services/topology/src/models/camera-calibration-readiness.model.ts",
+          "sourceBlob": "17bcb6b9658561e9c085b52207139ab35fc16084",
+          "appBlob": "698792e07f698e9d173f422812f8b78e0c162db8"
+        },
+        {
+          "path": "services/topology/src/services/camera-calibration-readiness.service.spec.ts",
+          "sourceBlob": "e65429252aba8c5a1b0d7613739d2b6855132b61",
+          "appBlob": "ba47ba8c1704fd401c1ecf37c15fc262ebc9dd07"
+        },
+        {
+          "path": "services/topology/src/services/camera-calibration-readiness.service.ts",
+          "sourceBlob": "fb039a4a72f457fde57d6f8650b0c6d82c597899",
+          "appBlob": "110ee74604ed701d7db61126a4b986fd4dea6497"
+        },
+        {
+          "path": "services/topology/src/services/derived-measurement-configuration.service.spec.ts",
+          "sourceBlob": "2ca9ed88ce77fa49075d9210b78a60b7741eb9e0",
+          "appBlob": "692e51b1bc12a0b8e5d6b76177ac2d2a49c9519f"
+        },
+        {
+          "path": "services/topology/src/services/derived-measurement-configuration.service.ts",
+          "sourceBlob": "65dd230af5986e7d45067c4a3970102101cae447",
+          "appBlob": "47c56265132e8b515709ee6741a581a62a8295f6"
+        }
+      ]
+    },
+    {
+      "ref": "codex/pack-d1-plan-control",
+      "head": "0fb7882cbe5e5c3a562c5bbb77392d37d4dc49e2",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/device-identity/src/domain/runtime-projection-outbox.measurement-work.spec.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+        "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/device-identity/src/domain/runtime-projection-outbox.measurement-work.spec.ts",
+          "sourceBlob": "20ce14cd38724fcbfd24577a0e0d1430d861dd72",
+          "appBlob": "ed01a8f7e1bd4cb5dfc7ca36d54fa1d2f4748430"
+        },
+        {
+          "path": "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+          "sourceBlob": "ff6c8b2e98a7434f679cb48a40879a56eb7356bb",
+          "appBlob": "873a4c37e0583ff57ca8e4f2724fbe9a7e19af5c"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+          "sourceBlob": "5517a0c520df8ff16d3eea357e5eb3f6e8daa434",
+          "appBlob": "589e7de620e74a9bc5d4586ab033b77060b1897c"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity.store.spec.ts",
+          "sourceBlob": "df00b1d868a6654aa1af03c322b8e6f5e33388e1",
+          "appBlob": "8c0ab6af6d31d64c42cc690e1483f7b8a0f47abe"
+        },
+        {
+          "path": "services/device-identity/src/persistence/device-identity.store.ts",
+          "sourceBlob": "af02f294c513d143e151d91aa193c693edc5e6f2",
+          "appBlob": "005298e2a27e284cdbd0f30a5da09313631cb30b"
+        }
+      ]
+    },
+    {
+      "ref": "codex/pack-d1-plan-rpc",
+      "head": "c79d10a060db7319401129184b05e462a26d8c9f",
+      "inMain": false,
+      "inApp": false,
+      "tipFiles": [
+        "services/tenancy/src/entitlements/measurement-ai-plan.rpc.spec.ts",
+        "services/tenancy/src/entitlements/measurement-ai-plan.rpc.ts",
+        "services/tenancy/src/entitlements/measurement-ai-plan.service.spec.ts",
+        "services/tenancy/src/entitlements/measurement-ai-plan.service.ts"
+      ],
+      "distinctTipBlobs": [
+        {
+          "path": "services/tenancy/src/entitlements/measurement-ai-plan.rpc.spec.ts",
+          "sourceBlob": "82617794f343c5e25e942edcd8274d84e3e8ce69",
+          "appBlob": "7512222f7d0be154ec7434a755d2f8545e6e2ca7"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-ai-plan.rpc.ts",
+          "sourceBlob": "dd3e93f4229f4720e8d580bc3e7e78572e92ffc6",
+          "appBlob": "ff7a59ce989fa18366ecc8a93f891da86ad91eda"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-ai-plan.service.spec.ts",
+          "sourceBlob": "e599504ef6b41d93e774617b0341fea0d84bd460",
+          "appBlob": "bbc6832f27ac096528cb7771e9acb83310a10655"
+        },
+        {
+          "path": "services/tenancy/src/entitlements/measurement-ai-plan.service.ts",
+          "sourceBlob": "98e5532e8b0184e34c6a5d088281a3df329656c9",
+          "appBlob": "def7d0e83e3198dcca1fa27618a3ef438384b87d"
+        }
+      ]
+    },
+    {
+      "ref": "codex/veyviz-d1-native-unqualified-20261103",
+      "head": "ff0d4ec2877be4a14e657f00453ef4f6aaa482b3",
+      "inMain": true,
+      "inApp": true,
+      "tipFiles": [
+        "examples/measurement-work-client.mjs",
+        "examples/measurement-work-client.test.mjs",
+        "services/analytics/src/domains/analytics-core/analytics-core.controller.spec.ts",
+        "services/analytics/src/services/measurement-v2-native-d1.mongo.spec.ts",
+        "services/analytics/src/services/measurement-v2.service.ts",
+        "services/api-gateway/src/api-domain.module.ts",
+        "services/api-gateway/src/api/iam/iam.controller.spec.ts",
+        "services/api-gateway/src/api/iam/iam.controller.ts",
+        "services/api-gateway/src/api/iam/iam.service.spec.ts",
+        "services/api-gateway/src/api/iam/iam.service.ts",
+        "services/api-gateway/src/api/live/live.controller.spec.ts",
+        "services/api-gateway/src/api/live/live.controller.ts",
+        "services/api-gateway/src/api/live/live.service.spec.ts",
+        "services/api-gateway/src/api/live/live.service.ts",
+        "services/api-gateway/src/api/operations-ledger/operations-ledger.controller.ts",
+        "services/api-gateway/src/api/operations-ledger/operations-ledger.schemas.ts",
+        "services/api-gateway/src/api/operations-ledger/operations-ledger.service.spec.ts",
+        "services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts",
+        "services/api-gateway/src/api/operations-ledger/operations-ledger.workspace.controller.spec.ts",
+        "services/api-gateway/src/api/operations-ledger/operations-ledger.workspace.schemas.spec.ts",
+        "services/api-gateway/src/api/service-clients/service-clients.controller.ts",
+        "services/api-gateway/src/api/service-clients/service-clients.service.spec.ts",
+        "services/api-gateway/src/api/service-clients/service-clients.service.ts",
+        "services/api-gateway/src/api/topology/ai-rule-measurements.controller.spec.ts",
+        "services/api-gateway/src/api/topology/ai-rule-measurements.controller.ts",
+        "services/api-gateway/src/api/topology/ai-rule-measurements.service.spec.ts",
+        "services/api-gateway/src/api/topology/ai-rule-measurements.service.ts",
+        "services/api-gateway/src/api/topology/camera-calibration-readiness.controller.spec.ts",
+        "services/api-gateway/src/api/topology/camera-calibration-readiness.controller.ts",
+        "services/api-gateway/src/api/topology/camera-calibration-readiness.service.spec.ts",
+        "services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts",
+        "services/api-gateway/src/api/topology/measurement-work-gateway.client.spec.ts",
+        "services/api-gateway/src/api/topology/measurement-work-gateway.client.ts",
+        "services/api-gateway/src/common/measurement-work-header.spec.ts",
+        "services/api-gateway/src/common/measurement-work-header.ts",
+        "services/api-gateway/src/dto/service-client.dto.ts",
+        "services/device-identity/Dockerfile",
+        "services/device-identity/migrations/003_measurement_work_assignments.sql",
+        "services/device-identity/migrations/004_measurement_plan_control.sql",
+        "services/device-identity/src/auth/internal-auth.spec.ts",
+        "services/device-identity/src/auth/internal-auth.ts",
+        "services/device-identity/src/device-identity.module.ts",
+        "services/device-identity/src/domain/ai-worker-authority.service.spec.ts",
+        "services/device-identity/src/domain/ai-worker-authority.service.ts",
+        "services/device-identity/src/domain/ai-worker.controller.ts",
+        "services/device-identity/src/domain/ai-worker.measurement-work.controller.spec.ts",
+        "services/device-identity/src/domain/device-identity-authority.service.ts",
+        "services/device-identity/src/domain/device-identity-tenant-purge.service.spec.ts",
+        "services/device-identity/src/domain/device-identity-tenant-purge.service.ts",
+        "services/device-identity/src/domain/device-identity.controller.spec.ts",
+        "services/device-identity/src/domain/device-identity.controller.ts",
+        "services/device-identity/src/domain/forensics-assignment-validation.client.spec.ts",
+        "services/device-identity/src/domain/forensics-assignment-validation.client.ts",
+        "services/device-identity/src/domain/measurement-plan-intent.client.spec.ts",
+        "services/device-identity/src/domain/measurement-plan-intent.client.ts",
+        "services/device-identity/src/domain/measurement-work-claims.spec.ts",
+        "services/device-identity/src/domain/measurement-work-lifecycle-boundary.spec.ts",
+        "services/device-identity/src/domain/measurement-work-writer.client.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.measurement-work.spec.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.worker.spec.ts",
+        "services/device-identity/src/domain/runtime-projection-outbox.worker.ts",
+        "services/device-identity/src/domain/service-client-ai-assignment.spec.ts",
+        "services/device-identity/src/domain/service-client-ai-assignment.ts",
+        "services/device-identity/src/domain/service-client-lifecycle-owner.service.spec.ts",
+        "services/device-identity/src/domain/service-client-lifecycle-owner.service.ts",
+        "services/device-identity/src/domain/topology-identity-dependencies.client.spec.ts",
+        "services/device-identity/src/domain/topology-identity-dependencies.client.ts",
+        "services/device-identity/src/domain/topology-sync-binding.spec.ts",
+        "services/device-identity/src/domain/topology-sync-binding.ts",
+        "services/device-identity/src/migration/apply-device-identity-schema.ts",
+        "services/device-identity/src/migration/device-identity-schema.spec.ts",
+        "services/device-identity/src/migration/device-identity-schema.ts",
+        "services/device-identity/src/persistence/device-identity-measurement-plan-fence.pg.spec.ts",
+        "services/device-identity/src/persistence/device-identity-measurement-work.pg.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.spec.ts",
+        "services/device-identity/src/persistence/device-identity.store.ts",
+        "services/device-identity/src/persistence/integration-subscription.store.spec.ts",
+        "services/device-identity/src/persistence/integration-subscription.store.ts",
+        "services/device-identity/src/persistence/topology-transport.spec.ts",
+        "services/tenancy/Dockerfile",
+        "services/tenancy/src/entitlements/entitlement-resolution.spec.ts",
+        "services/tenancy/src/entitlements/measurement-ai-plan.rpc.spec.ts",
+        "services/tenancy/src/entitlements/measurement-ai-plan.rpc.ts",
+        "services/tenancy/src/entitlements/measurement-ai-plan.service.spec.ts",
+        "services/tenancy/src/entitlements/measurement-ai-plan.service.ts",
+        "services/tenancy/src/entitlements/measurement-plan-control.port.spec.ts",
+        "services/tenancy/src/entitlements/measurement-plan-control.port.ts",
+        "services/tenancy/src/entitlements/measurement-plan-intent.mongo.spec.ts",
+        "services/tenancy/src/entitlements/measurement-plan-intent.service.spec.ts",
+        "services/tenancy/src/entitlements/measurement-plan-intent.service.ts",
+        "services/tenancy/src/iam-identity-provisioner.spec.ts",
+        "services/tenancy/src/iam-identity-provisioner.ts",
+        "services/tenancy/src/models/tenant-operation.model.ts",
+        "services/tenancy/src/models/tenant.model.spec.ts",
+        "services/tenancy/src/models/tenant.model.ts",
+        "services/tenancy/src/tenancy-command.controller.spec.ts",
+        "services/tenancy/src/tenancy-command.controller.ts",
+        "services/tenancy/src/tenancy.module.ts",
+        "services/tenancy/src/tenancy.service.spec.ts",
+        "services/tenancy/src/tenancy.service.ts",
+        "services/tenancy/src/tenant-operation.engine.spec.ts",
+        "services/tenancy/src/tenant-operation.engine.ts",
+        "services/tenancy/src/tenant-purge.spec.ts",
+        "services/tenancy/src/tenant-scoped-command.controller.spec.ts",
+        "services/tenancy/src/tenant-scoped-command.controller.ts",
+        "services/topology/src/domains/topology/topology.service.spec.ts",
+        "services/topology/src/domains/topology/topology.service.ts",
+        "services/topology/src/models/camera-calibration-readiness.model.ts",
+        "services/topology/src/modules/shared-domain-imports.ts",
+        "services/topology/src/modules/site-operator-fact-configuration.module.ts",
+        "services/topology/src/services/camera-calibration-assignment-readiness.mongo.spec.ts",
+        "services/topology/src/services/camera-calibration-readiness.service.spec.ts",
+        "services/topology/src/services/camera-calibration-readiness.service.ts",
+        "services/topology/src/services/cameras.service.spec.ts",
+        "services/topology/src/services/cameras.service.ts",
+        "services/topology/src/services/derived-measurement-configuration.service.spec.ts",
+        "services/topology/src/services/derived-measurement-configuration.service.ts",
+        "services/topology/src/services/runtime-config-device-identity.source.ts",
+        "services/topology/src/services/site-operator-fact-configuration.service.spec.ts",
+        "services/topology/src/services/site-operator-fact-configuration.service.ts",
+        "services/topology/src/services/tenant-purge.service.spec.ts",
+        "services/topology/src/services/tenant-purge.service.ts",
+        "services/topology/src/services/topology-reference-validation.service.spec.ts",
+        "services/topology/src/services/topology-reference-validation.service.ts"
+      ],
+      "distinctTipBlobs": []
+    }
+  ],
+  "schemaVersion": 1,
+  "auditDate": "2026-11-08",
+  "repository": "E:\\vw\\veyviz-mobile-app-v2",
+  "threadId": "01a185fb-5f82-7602-8254-fca3be0af062",
+  "title": "Explain dashboard graph data setup",
+  "auditType": "Read-only source and historical handoff reconciliation; no application checks or runtime evidence refreshed",
+  "targets": {
+    "5224537": "5224537e62c9f3606601797bbcc3e19bc14f86bb",
+    "8f92922": "8f92922ef93d9e474ffc345e202fb7cd28fc342e",
+    "872e2de0": "872e2de0b053e670d6c778236f4512f6599dc984"
+  },
+  "sourceConsolidation": {
+    "pushedCommit": "963d39125aa84033b247e4365d53c5e5b38c3370",
+    "checkpoint": "d76e2e815057435fa62cef8c45788eca1c7932dc",
+    "dashboardMerge": "a70516f8c9575dbdc4e48acb775d6ea653ba50ab",
+    "analyticsHead": "d4453708dd9eac60724f739e3ce06522753f2219",
+    "controlsHead": "f1eff593aaffef1d5961ab8613e6897aa8d16b33",
+    "preservedPreviouslyDirtyFileCount": 42,
+    "pushThreadTurn": "01a196ed-4eae-7e31-af66-c1918b4ae2b7",
+    "pushMessageId": "01a196ed-5168-7a52-8004-48ee13c3a4c9",
+    "pushCommandItem": "exec-848a7fda-16e3-4315-8a84-7b16eb5299ed",
+    "pushVerificationItem": "exec-5d330c70-5ca8-4ed1-86ad-845686529541",
+    "remotePushObservation": "Historical thread reports push and verified 963d39125; no current remote query in this audit. Named branch has since advanced to 80fc34d2 locally; pin commit, not branch name.",
+    "consolidationRequestTurn": "01a19676-0e14-7b63-b711-c8dc03bc556b",
+    "consolidationRequestMessage": "01a19678-9d4c-7011-a46a-6d0d2e44618e",
+    "durableRecord": "docs/operations/thread-consolidation-20261101.md"
+  },
+  "ancestry": {
+    "5224537": {
+      "963d39125": true,
+      "d76e2e815": true,
+      "a70516f8c": true,
+      "d4453708d": true,
+      "f1eff593a": true
+    },
+    "8f92922": {
+      "963d39125": true,
+      "d76e2e815": true,
+      "a70516f8c": true,
+      "d4453708d": true,
+      "f1eff593a": true
+    },
+    "872e2de0": {
+      "963d39125": true,
+      "d76e2e815": true,
+      "a70516f8c": true,
+      "d4453708d": true,
+      "f1eff593a": true
+    }
+  },
+  "humanScope": [
+    {
+      "turn": "01a19676-0e14-7b63-b711-c8dc03bc556b",
+      "meaning": "Reconcile this chat and six linked chats; preserve already integrated work and remaining gaps. Source consolidation did not authorize new deployment or renew expired clocks."
+    },
+    {
+      "turn": "01a196ed-4eae-7e31-af66-c1918b4ae2b7",
+      "meaning": "Push consolidated branch; historical action completed at 963d39125."
+    },
+    {
+      "turn": "01a191b0-8854-78d2-8bf1-18e802f28ee2",
+      "meaning": "Historical four-hour, US$1.08 build cap; only Web and Analytics rollout plus existing demo publisher expiry renewal; no broad restarts/other Mongo edits/extensions. Preserve architecture, data ownership and design. Window expired."
+    },
+    {
+      "turn": "01a192e3-e119-7b63-9173-9175a24d7d82",
+      "meaning": "Camera-only binding approval arrived after expiry/hard stop; no binding saved. No authority to revive simulator or feed."
+    }
+  ],
+  "productDecisions": [
+    "Reuse existing Gated Community / Aluva / Floor Entrance; preserve genuine scoped publisher identity. Rameez dormant 60-sample seed is a distinct unfinished earlier request.",
+    "Topology owns configuration; Analytics owns validation/counting/history; Gateway authenticates/routes; Recordings owns media; Web presents. No cross-service DB reads.",
+    "Preserve original zero/timestamps/history and permission eviction. No invented density, occupancy or baseline; no summing overlapping areas.",
+    "Positive-to-zero hold and stop hooks were source-consolidated with newer authenticated HTTPS sync/intake, WAL, independent crossing/measurement ACK and replay guards; no old Redis substitute.",
+    "Expired publishers, camera grants, certificates and release operations remain expired; dormant operation helpers are historical artifacts, not authorized current execution."
+  ],
+  "remainingDashboard": [
+    "Cold requests hit five-second Gateway deadline; historical owner p95 4958.820ms/max 5906.956ms.",
+    "Sampling omitted first zero onset in both sampled 500-point responses by 380.452s.",
+    "Machine camera binding missing; unsaved proposal expired.",
+    "Original 50-publication ACK/query/save-screen timing, reliable first loads and 24-hour stability not qualified. Historical route cycles and stopped retention after retry do not close those variants."
+  ],
+  "d1Interpretation": {
+    "sourceIntegration": "Native D1 port ff0d4ec28 and assigned-outcome, lifecycle, plan-bound/native399 contracts are ancestors of both targets. Later cloud-catalog 082a548 is in app but not main522.",
+    "distinctBranches": "candidateRefs records every matching D1/Dashboard/J1 head, ancestry and exact differing tip blobs. Nonancestor/different blob is a preservation candidate, not proof that behavior is missing: native ports deliberately compose isolated owner changes onto a different lineage.",
+    "preserveRatherThanBulkMerge": "Retain original refs/blobs for commercial-chain, ordered barrier, plan-control/RPC/readiness/tenant owner capsules. Do not bulk merge capsules into current Analytics; current main already has reconciled native D1 integration 5a5e38e49.",
+    "acceptance": "D1 and J1 remain open under original packs and current full28 programme. This audit does not award takeover/readiness, entitlement withdrawal or runtime qualification."
+  },
+  "agentEvidence": {
+    "reconciliationTurn": "01a19676-0e14-7b63-b711-c8dc03bc556b",
+    "workers": [
+      {
+        "role": "acceptance_reconcile",
+        "thread": "01a19679-5489-74a3-bc0d-430f342b9699"
+      },
+      {
+        "role": "redesign_reconcile",
+        "thread": "01a19679-6fb6-7793-8924-ffe5cf44ba87"
+      },
+      {
+        "role": "analytics_merge",
+        "thread": "01a1967c-86b3-7b63-bea9-cc2da6c1d42c"
+      },
+      {
+        "role": "mock_merge",
+        "thread": "01a1967d-4a1a-7722-9656-51fbd9b91966"
+      },
+      {
+        "role": "controls_merge",
+        "thread": "01a1967d-cfa1-7602-a84c-4244a66a0ffa"
+      }
+    ],
+    "incorporated": "Parent turn shows all five completed before final merges; no outstanding assigned source claimed by that turn. Subsequent programme D1 capsules are separately listed, not assumed covered by 1 November consolidation."
+  },
+  "tools": {
+    "ponytail": "Installed and skill read; full mode",
+    "rtk": "Installed/callable; all shell invocations prefixed. Unsupported PowerShell cmdlet first attempted through proxy failed; used powershell/python thereafter.",
+    "headroom": "CLI installed; no automatic proxy evidenced; bounded/filtered original outputs used.",
+    "iHaveAdhd": "Named skill absent at configured 0.3.0 location; concise global guidance used.",
+    "archex": "MCP discovered, existing E checkout index.db present (537972736 bytes, modified 8 November). No source-location lookup needed; did not rebuild.",
+    "qmd": "Callable; indexed context collection last updated 4 October, stale. Bounded lexical query returned only old archive; current original documents read directly.",
+    "jev": "Named evaluate MCP discoverable; no consequential uncertain runtime judgment needed for Git identity/ancestry facts, no call made."
+  },
+  "limits": [
+    "Read latest 2 turns plus 6-turn and 5-turn bounded older pages; filtered user/final/command/agent items. Oldest inspected turn 01a18f9f-e26b-7f32-847a-b5bed0d70d35. Did not exhaust full historical thread. Existing tracked consolidation record used for older scope and merge decisions.",
+    "No application tests, builds, provider jobs, cloud API reads/effects, simulator launch, permission/data writes or Git mutations. Historical receipts and runtime claims not revalidated.",
+    "Candidate tip blob comparisons cover files changed by tip commit, not every divergent ancestor. Presence in history and current blob equality are separate. No blanket behavioral equivalence claim.",
+    "Original operator evidence absent at cited E paths is recorded as missing locally, not lost everywhere. Private payloads/credentials not copied."
+  ],
+  "handoffPaths": [
+    {
+      "path": "docs/operations/thread-consolidation-20261101.md",
+      "exists": true,
+      "tracked": true,
+      "ignored": false
+    },
+    {
+      "path": "docs/operations/authoritative-consolidation-20261025.md",
+      "exists": true,
+      "tracked": true,
+      "ignored": false
+    },
+    {
+      "path": "docs/operations/source-reconciliation-2026-10-17.md",
+      "exists": true,
+      "tracked": true,
+      "ignored": false
+    },
+    {
+      "path": "docs/operations/master-reconciliation-20261023.md",
+      "exists": true,
+      "tracked": true,
+      "ignored": false
+    },
+    {
+      "path": "docs/design/mobile-v2/watchlist-activity-brief-20261025.md",
+      "exists": true,
+      "tracked": true,
+      "ignored": false
+    },
+    {
+      "path": "docs/reports/report-plan-20261030.md",
+      "exists": true,
+      "tracked": true,
+      "ignored": false
+    },
+    {
+      "path": "docs/veyviz-packs/packs/D1.md",
+      "exists": true,
+      "tracked": true,
+      "ignored": false
+    },
+    {
+      "path": "docs/veyviz-packs/packs/J1.md",
+      "exists": true,
+      "tracked": true,
+      "ignored": false
+    },
+    {
+      "path": "artifacts/consolidation-20261101",
+      "exists": false,
+      "tracked": false,
+      "ignored": true
+    },
+    {
+      "path": "artifacts/consolidation-20261101/pre-integration.actual.json",
+      "exists": false,
+      "tracked": false,
+      "ignored": true
+    },
+    {
+      "path": "artifacts/gated-community-demo-20261029/dashboard-analytics-finish-20261031",
+      "exists": false,
+      "tracked": false,
+      "ignored": true
+    },
+    {
+      "path": "artifacts/gated-community-demo-20261029/dashboard-analytics-finish-20261031/release-selection.actual.json",
+      "exists": false,
+      "tracked": false,
+      "ignored": true
+    },
+    {
+      "path": "artifacts/gated-community-demo-20261029/dashboard-analytics-finish-20261031/budget.actual.json",
+      "exists": false,
+      "tracked": false,
+      "ignored": true
+    },
+    {
+      "path": "artifacts/report-webgpu-20261029/business-report-20261030/REVIEW.md",
+      "exists": false,
+      "tracked": false,
+      "ignored": true
+    }
+  ],
+  "selectedSourceBlobMatrix": [
+    {
+      "path": "tools/operations/Invoke-GatedCommunityDemo.ps1",
+      "blobs": {
+        "963d39125": "dcb305ebf554653f041e4ab3e183ad0fa6d9bb79",
+        "5224537": "dcb305ebf554653f041e4ab3e183ad0fa6d9bb79",
+        "8f92922": "dcb305ebf554653f041e4ab3e183ad0fa6d9bb79"
+      }
+    },
+    {
+      "path": "tools/operations/gated-community-demo/cloud-demo-source.cjs",
+      "blobs": {
+        "963d39125": "5525af45801c3affbd00972f0e009b156c47e86c",
+        "5224537": "5525af45801c3affbd00972f0e009b156c47e86c",
+        "8f92922": "5525af45801c3affbd00972f0e009b156c47e86c"
+      }
+    },
+    {
+      "path": "tools/operations/gated-community-demo/local-mock-publisher.cjs",
+      "blobs": {
+        "963d39125": "95ed4f99e85b0ea7183b2b5e407e682ff80b4c37",
+        "5224537": "95ed4f99e85b0ea7183b2b5e407e682ff80b4c37",
+        "8f92922": "95ed4f99e85b0ea7183b2b5e407e682ff80b4c37"
+      }
+    },
+    {
+      "path": "apps/web/lib/operator-reading-cache.ts",
+      "blobs": {
+        "963d39125": "676980ad388cad1ad6e74be3ae900696ff8513c2",
+        "5224537": "676980ad388cad1ad6e74be3ae900696ff8513c2",
+        "8f92922": "676980ad388cad1ad6e74be3ae900696ff8513c2"
+      }
+    },
+    {
+      "path": "apps/web/hooks/use-operator-facts.ts",
+      "blobs": {
+        "963d39125": "3d50e8746b4f7a5a3ca372b5bb47e158047de00b",
+        "5224537": "4ca24a931a63821f259336d2e8e123aea604f159",
+        "8f92922": "4ca24a931a63821f259336d2e8e123aea604f159"
+      }
+    },
+    {
+      "path": "services/analytics/src/operator-facts/crossing-progress.store.ts",
+      "blobs": {
+        "963d39125": "5a2ba3949d4f91b20ee21029bc1d26bd03b20df2",
+        "5224537": "5a2ba3949d4f91b20ee21029bc1d26bd03b20df2",
+        "8f92922": "5a2ba3949d4f91b20ee21029bc1d26bd03b20df2"
+      }
+    },
+    {
+      "path": "services/analytics/src/operator-facts/site-estimate-history-reader.ts",
+      "blobs": {
+        "963d39125": "030b01339db8a8cb3adb183116d61b6a79924bd3",
+        "5224537": "0a6d961fa4c14caa20716aad05fcbba6c515d4c5",
+        "8f92922": "0a6d961fa4c14caa20716aad05fcbba6c515d4c5"
+      }
+    },
+    {
+      "path": "tools/deploy/mobile-csa-bridge-control.py",
+      "blobs": {
+        "963d39125": "eed16dd7af7d76bf3a9159965e2d2046926496ab",
+        "5224537": "e03b25bffe32e3cb302228f340348ba21551bed4",
+        "8f92922": "da1ec74d2cfb23aecfcbcc1ecc74f73609f53de7"
+      }
+    },
+    {
+      "path": "tools/deploy/reports-image-update.cjs",
+      "blobs": {
+        "963d39125": "40a12403fea1db201307f759bf1fc73bc787482e",
+        "5224537": "40a12403fea1db201307f759bf1fc73bc787482e",
+        "8f92922": "57e6f7beb451b3e6ee743a882c51a1fa4cc74678"
+      }
+    },
+    {
+      "path": "docs/operations/thread-consolidation-20261101.md",
+      "blobs": {
+        "963d39125": "6c8a0679ac3732b0f9b991befaa3ca2dd3bd77c7",
+        "5224537": "6c8a0679ac3732b0f9b991befaa3ca2dd3bd77c7",
+        "8f92922": "6c8a0679ac3732b0f9b991befaa3ca2dd3bd77c7"
+      }
+    }
+  ]
+}

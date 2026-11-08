@@ -1,0 +1,32 @@
+[
+  {
+    "path": "E:\\vw\\veyviz-mobile-app-v2",
+    "head": "5224537e62c9f3606601797bbcc3e19bc14f86bb",
+    "status": "## codex/consolidated-stop-20261103...origin/codex/consolidated-stop-20261103\n M context/CURRENT_TASK.md\n M docs/veyviz-packs/BUNDLE-ID.txt\n M docs/veyviz-packs/SHA256SUMS\n M docs/veyviz-packs/controls/ACCEPTANCE.md\n M docs/veyviz-packs/controls/BUNDLE-CHECKS.md\n M docs/veyviz-packs/controls/RECOVERY-TOOLS.md\n M docs/veyviz-packs/controls/next_packs.py\n M docs/veyviz-packs/packs/C1.md\n M docs/veyviz-packs/packs/D4.md\n M docs/veyviz-packs/packs/E3.md\n M docs/veyviz-packs/packs/I2.md\n M docs/veyviz-packs/packs/I3.md\n M docs/veyviz-packs/packs/I4.md\n M docs/veyviz-packs/packs/I5.md\n M docs/veyviz-packs/packs/J4.md\n M docs/veyviz-packs/packs/U4.md\n M docs/veyviz-packs/prompts/RECOVER-NOW.txt\n M docs/veyviz-packs/recovery/NEXT.md\n?? context/CONTINUE_HANDOFF_20261108.md\n?? docs/veyviz-staging-60min/\n"
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2",
+    "head": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "status": "## codex/j3-guest-desk-web-20261104\n M apps/web/app/[locale]/operations-ledger/page.tsx\n M apps/web/components/alerts/response-policy/response-policy-editor.spec.tsx\n M apps/web/components/dashboard/hub-dashboard.spec.ts\n M apps/web/components/layout/sidebar.tsx\n M apps/web/lib/access-control.ts\n M apps/web/lib/menu-config.ts\n M services/api-gateway/src/api/operations-ledger/operations-ledger.controller.ts\n M services/api-gateway/src/api/operations-ledger/operations-ledger.service.spec.ts\n M services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts\n M services/operations-ledger/src/domain/operations-ledger-domain.service.ts\n M services/operations-ledger/src/models/operations-area-camera-mapping.model.ts\n M services/operations-ledger/src/models/operations-area.model.ts\n M services/operations-ledger/src/models/operations-ledger-event.model.ts\n M services/operations-ledger/src/models/operations-ledger-settings.model.ts\n M services/operations-ledger/src/operations-ledger-command.controller.ts\n M services/operations-ledger/src/operations-ledger.service.ts\n?? apps/web/components/operations-ledger/manual-guest-desk.spec.tsx\n?? apps/web/components/operations-ledger/manual-guest-desk.tsx\n?? apps/web/components/operations-ledger/operations-ledger-entry.spec.tsx\n?? apps/web/components/operations-ledger/operations-ledger-entry.tsx\n?? apps/web/lib/manual-guest.spec.ts\n?? apps/web/lib/manual-guest.ts\n?? libs/contracts/src/manual-guest-v1.ts\n?? services/api-gateway/src/api/operations-ledger/operations-ledger.controller.spec.ts\n?? services/operations-ledger/src/domain/operations-ledger-domain.mongo.spec.ts\n?? services/operations-ledger/src/services/\n"
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2",
+    "head": "ca7ce12d38dca41ff0a47e85c14cfbd223d9a195",
+    "status": "## HEAD (no branch)\n"
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2",
+    "head": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "status": "## codex/u4-response-policies-20261103...origin/codex/u4-response-policies-20261103\n M apps/web/app/[locale]/alerts/page.tsx\n M apps/web/components/alerts/incident-summary-details.spec.tsx\n M apps/web/components/alerts/incident-summary-details.tsx\n M apps/web/components/alerts/workspace/alerts-workspace.spec.tsx\n M apps/web/components/alerts/workspace/alerts-workspace.tsx\n M apps/web/components/drawing/DrawingRuleSetEditor.tsx\n M apps/web/lib/access-control.ts\n M apps/web/lib/menu-config.spec.ts\n?? apps/web/app/[locale]/alerts/response-policies/\n?? apps/web/components/alerts/alerts-landing.spec.tsx\n?? apps/web/components/alerts/alerts-landing.tsx\n?? apps/web/components/alerts/response-policy/\n?? apps/web/components/drawing/DrawingRuleSetEditor.taxonomy.spec.tsx\n"
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2",
+    "head": "4113683b82da24f5828018b480d6cf3e3421f1e1",
+    "status": "## HEAD (no branch)\n M tools/deploy/i5-original17/assemble-original17-ledger.py\n M tools/deploy/i5-original17/build-vertical-config.py\n M tools/deploy/i5-original17/carrier-execution-fixture.cjs\n M tools/deploy/i5-original17/current-capture-material.py\n M tools/deploy/i5-original17/qualification.py\n M tools/deploy/mobile-csa-bridge-control.py\n?? tools/deploy/i5-original17/current-capture-material.test.py\n?? tools/deploy/i5-original17/current-floor-drain.test.py\n?? tools/deploy/i5-original17/current-floor-source-fixture.cjs\n?? tools/deploy/i5-original17/current-source-capsule.cjs\n?? tools/deploy/i5-original17/current-source-capsule.test.cjs\n?? tools/deploy/i5-original17/prepare-current-cloud-inputs.cjs\n"
+  },
+  {
+    "path": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2",
+    "head": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "status": "## codex/staff-response-resume-20261106\n M apps/web/components/alerts/response-policy/response-policy-editor.spec.tsx\n M apps/web/components/alerts/response-policy/response-policy-editor.tsx\n M deploy/helm/veyviz-hub/templates/mongodb-index-migrations.yaml\n M libs/contracts/src/measurement-rule-actionable-pin-v1.ts\n M services/alerts/src/notification-decisions/configured-policy-progress.mongo.spec.ts\n M services/alerts/src/notification-decisions/visit-follow-up.native.cases.ts\n M services/alerts/src/response-policy/response-policy.contract.ts\n?? tools/deploy/central-connected-prepare.py\n?? tools/deploy/central-connected-profile.cjs\n?? tools/deploy/central-connected-qualification.sh\n?? tools/deploy/central-connected-release.sh\n?? tools/deploy/central-connected-runners.test.cjs\n?? tools/deploy/central-prerequisite-index.cjs\n?? tools/deploy/central-prerequisite-index.test.cjs\n?? tools/deploy/central-prerequisite-live-index.cjs\n?? tools/deploy/central-prerequisite-live-index.test.cjs\n?? tools/deploy/i5-original17/i5-active-observation.py\n?? tools/deploy/i5-original17/i5-active-observation.test.py\n?? tools/deploy/i5-original17/i5-successor-image-verifier.cjs\n?? tools/deploy/i5-original17/i5-successor-image-verifier.test.cjs\n?? tools/deploy/i5-original17/prepare-captured262-cloud-inputs.cjs\n?? tools/deploy/source-cutover-indexes.test.mjs\n"
+  }
+]

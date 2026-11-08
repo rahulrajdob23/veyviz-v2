@@ -1,0 +1,142 @@
+[
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\measurement-plan-control-v1.ts",
+    "copy": "held-candidates\\watchlist-purpose\\measurement-plan-control-v1.ts",
+    "bytes": 6104,
+    "sha256": "bc30ede291b3a1bd363d8b715ba5aa8f05dd365193cdb2e5e03f67018bffb134",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\device-identity\\src\\domain\\ai-worker-authority.service.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\device-identity\\src\\domain\\ai-worker-authority.service.ts",
+    "bytes": 29638,
+    "sha256": "e3805413b5669a13bd7959d6f7c5114ed9a9363e5287b35777485027ade0f1ab",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\device-identity\\src\\domain\\device-identity-authority.service.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\device-identity\\src\\domain\\device-identity-authority.service.ts",
+    "bytes": 44553,
+    "sha256": "a210040675ae4a0196141c262a21d4d9756171e3cf3b55715a61e7f4c17ea0c4",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\device-identity\\src\\domain\\measurement-work-writer.client.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\device-identity\\src\\domain\\measurement-work-writer.client.ts",
+    "bytes": 6048,
+    "sha256": "98be968bac8ecf8128d313ae7270c1f616a2d24c0efdeb3609d8b0c4cd20cae6",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\device-identity\\src\\domain\\runtime-projection-outbox.worker.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\device-identity\\src\\domain\\runtime-projection-outbox.worker.ts",
+    "bytes": 10516,
+    "sha256": "41c46986d32a55c94b39c17ebdc89a4cfdd510936b03ddf733aa322e8bf34a8b",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\device-identity\\src\\persistence\\device-identity.store.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\device-identity\\src\\persistence\\device-identity.store.ts",
+    "bytes": 80910,
+    "sha256": "fc80dec58f3e5fbf8b467ad64e474ab24186d0c4c9053fc439b0fd20c3d329cc",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\api-gateway\\src\\dto\\service-client.dto.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\api-gateway\\src\\dto\\service-client.dto.ts",
+    "bytes": 9629,
+    "sha256": "3386efbdebe164d25a644062d5364ac18e432d99d57858f3a042a1fccdd55f22",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\api-gateway\\src\\api\\service-clients\\service-clients.service.ts",
+    "bytes": 18270,
+    "sha256": "3422f652ad95a2ff6c7d6510b860bb9cb62fbd4af66f140c7e9704bc16d2ed7b",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\analytics\\src\\models\\measurement-v2.model.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\analytics\\src\\models\\measurement-v2.model.ts",
+    "bytes": 14707,
+    "sha256": "4cfd3ded73cf1d591f73eb6a12bb8a80d6d0bbefd9248f6a7f00904780a04005",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\analytics\\src\\services\\measurement-v2.service.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\analytics\\src\\services\\measurement-v2.service.ts",
+    "bytes": 114346,
+    "sha256": "e4ab80ede59d22d4594513b2c21fd68635785844a02237a81f736a4665091438",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\analytics\\src\\domains\\analytics-core\\analytics-core.controller.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\analytics\\src\\domains\\analytics-core\\analytics-core.controller.ts",
+    "bytes": 21388,
+    "sha256": "b7d3f3fe4d7b98c361200a29f7e3f8c81a8c4810e20aff1532627c00c55d3905",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\alerts\\src\\modules\\alerts-core.module.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\alerts\\src\\modules\\alerts-core.module.ts",
+    "bytes": 17111,
+    "sha256": "d3fc6595514b9fd72f693bce3d7601466881137c1af561e8735b637f69f73893",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\alerts\\src\\notification-decisions\\alerts-measurement-projection.controller.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\alerts\\src\\notification-decisions\\alerts-measurement-projection.controller.ts",
+    "bytes": 2878,
+    "sha256": "1478d7e4d44352e6bed240a0f1525b18789bd46b9a5253b0c4764b8f0d90205d",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\alerts\\src\\notification-decisions\\alerts-work-current-projection.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\alerts\\src\\notification-decisions\\alerts-work-current-projection.ts",
+    "bytes": 33897,
+    "sha256": "e233fe65a8c218a8db9fd9515e05dfc9bd5f955ecc1ac71446befd7ba0394c7c",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\alerts\\src\\domains\\alerts\\alerts.controller.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\alerts\\src\\domains\\alerts\\alerts.controller.ts",
+    "bytes": 11650,
+    "sha256": "e0db23f9e8de93357f3be99b17230da0d22ef1316c7cb6be5856c61be39b0a06",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\services\\alerts\\src\\domains\\alerts\\alerts.service.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\services\\alerts\\src\\domains\\alerts\\alerts.service.ts",
+    "bytes": 53500,
+    "sha256": "6613cb8ce5e5b7d033466ba523108a6697a79fe43b03ddbd9ca3eb4b3befd9d3",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\libs\\contracts\\src\\ai-measurement-work-v1.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\libs\\contracts\\src\\ai-measurement-work-v1.ts",
+    "bytes": 10218,
+    "sha256": "36845b8396a5908e4f21c9458e93f8321bc146a1577c36d341fa57e86130fe95",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\libs\\contracts\\src\\measurement-plan-control-v1.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\libs\\contracts\\src\\measurement-plan-control-v1.ts",
+    "bytes": 6784,
+    "sha256": "d4d16c91c46db9a6bb4f84baa1264353a8266124a92389b5b67a4fb72390d6da",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-draft\\source\\libs\\contracts\\src\\runtime-projection-intent-v1.ts",
+    "copy": "held-candidates\\watchlist-purpose\\source\\libs\\contracts\\src\\runtime-projection-intent-v1.ts",
+    "bytes": 2638,
+    "sha256": "0503a9743f076d67c4eeac3b0995d6f44b259f20d24f45355ed8bc5b4aeb84dc",
+    "status": "HELD_UNCOMPILED_UNQUALIFIED_NOT_ACTIVE_SOURCE"
+  },
+  {
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\health-fact-resume\\watchlist-purpose-grant-review.md",
+    "copy": "held-candidates\\watchlist-purpose\\grant-review.md",
+    "bytes": 12983,
+    "sha256": "fc7e65cce0ba4bad51f27770e1eb7a9c04f2ff6d68e0cf53ebb87fe020bb43ad",
+    "status": "REVIEW_ONLY_NOT_APPLIED"
+  }
+]

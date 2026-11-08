@@ -1,0 +1,43 @@
+{
+  "recordedAtUtc": "2026-11-07T21:57:44.014594+00:00",
+  "pack": "U5",
+  "actor": "analyst2@gmail.com",
+  "visibleActor": "Analyst Test B",
+  "tenant": "gated-community",
+  "cameraIdFromPriorUiSelection": "kgf-studio-cam-04",
+  "visibleCamera": "Gate Camera",
+  "site": "aluva-ekm",
+  "authorizedCameraInventory": "Only Gate Camera shown",
+  "sdOutcome": "Stream unavailable / Offline",
+  "hdOutcome": "Stream unavailable / Offline",
+  "modeRestored": "SD",
+  "playableFrameObtained": false,
+  "hardwareOrServiceCause": "UNESTABLISHED",
+  "wholePackAcceptance": "OPEN",
+  "result": "SCOPED_VIEW_WORKS_FIRST_FRAME_UNAVAILABLE",
+  "sessionRecovery": {
+    "unexpectedSignInRedirect": true,
+    "elapsedSecondsSincePriorDenialEvidenceAtCheck": 647,
+    "normalStoredCredentialReauthCount": 1,
+    "reauthSucceeded": true,
+    "cause": "UNESTABLISHED"
+  },
+  "taskOrPermissionChanges": 0,
+  "termsAcceptanceActions": 0,
+  "chromeProfilesChanged": false,
+  "imageDigests": {
+    "alerts": "sha256:84b12d019f4b42ff56a6e7e586fc3845a50d5a62e6d85d7ee5f4e68ee23de9d4",
+    "gateway": "sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a",
+    "web": "sha256:19cad5bf62876438b59edc8221377f2a29118dc17c4881c391523498fa2829dc"
+  },
+  "protectedImageReceipt": "astra-runtime-owner-proof/d261-producer-verified-receipt.json",
+  "evidence": [
+    "root-u5-staff-b-live-current.ax.txt",
+    "root-u5-staff-b-live-current.png"
+  ],
+  "limitations": [
+    "Uninstalled U5 improvements not tested",
+    "No physical camera or provider cause inferred",
+    "No load or scale acceptance"
+  ]
+}

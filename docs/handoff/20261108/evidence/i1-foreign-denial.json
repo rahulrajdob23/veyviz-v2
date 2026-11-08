@@ -1,0 +1,57 @@
+{
+  "recordedAtUtc": "2026-11-07T21:44:19.564136+00:00",
+  "pack": "I1",
+  "assertion": "Camera-limited staff B cannot open known camera A incident/alert through actual UI link",
+  "result": "PASS_SCOPED_UI_DENIAL",
+  "actor": "analyst2@gmail.com",
+  "visibleActor": "Analyst Test B",
+  "tenant": "gated-community",
+  "permittedCameraIdObservedInUiUrl": "kgf-studio-cam-04",
+  "permittedCameraLabel": "Gate Camera",
+  "targetCameraId": "kgf-studio-cam-05",
+  "targetIncidentId": "0cdad6e9-abf0-43c2-a8b4-f27a724e83d2",
+  "targetAlertId": "vt-b0c3d663c7294e1e93abe744d3b1e1ca",
+  "settledOutcome": "Linked alert is unavailable.",
+  "incidentInspector": "Select an incident to inspect its evidence",
+  "targetEvidenceVisible": false,
+  "targetDeliveryPanelVisible": false,
+  "httpStatusObserved": null,
+  "incidentOrTaskWrites": 0,
+  "permissionChanges": 0,
+  "chromeProfilesChanged": false,
+  "termsAcceptanceActions": 0,
+  "currentHelmRevisionObserved": null,
+  "lastVerifiedApplicationInstall": {
+    "revision": 267,
+    "webSource": "80a7b403631afefc5228b44f7779788afbedea17",
+    "webDigest": "sha256:19cad5bf62876438b59edc8221377f2a29118dc17c4881c391523498fa2829dc"
+  },
+  "inFlightOrPendingControlProvider": "d261e4dd-f07e-453a-9381-a0f502b58c90",
+  "remaining": [
+    "Other-tenant denial",
+    "Shared-rule clear leaves camera A open",
+    "Original unproved I1 variants"
+  ],
+  "wholePackAcceptance": "OPEN",
+  "evidence": [
+    "root-staff-b-scope-current.ax.txt",
+    "root-i1-cross-camera-denial-current.ax.txt",
+    "root-i1-cross-camera-denial-current.png"
+  ],
+  "acceptedProtectedImageBinding": {
+    "receipt": "astra-runtime-owner-proof/d261-producer-verified-receipt.json",
+    "receiptSha256": "ac6985f8240ec22f8567fd8ac72cdba2935d573db45f58069c6bb0165f04dc76",
+    "provider": "d261e4dd-f07e-453a-9381-a0f502b58c90",
+    "verifiedBindingSha256": "d51526dfb04cdb3666b16ab4b933490fa6571d753ae7abb788e3e37f165dc369",
+    "finalHelmRevision": 269,
+    "proofJobEnabled": false,
+    "webDigest": "sha256:19cad5bf62876438b59edc8221377f2a29118dc17c4881c391523498fa2829dc",
+    "interpretation": "Preserved application image provenance; not a new Web restart or an observed-at UI Helm revision",
+    "actualImageDigests": {
+      "alerts": "sha256:84b12d019f4b42ff56a6e7e586fc3845a50d5a62e6d85d7ee5f4e68ee23de9d4",
+      "gateway": "sha256:aa4d3ed8660026c619a5170ac6b51541b1fbbaa812e86d491e647c14bc76a31a",
+      "web": "sha256:19cad5bf62876438b59edc8221377f2a29118dc17c4881c391523498fa2829dc"
+    },
+    "backendSourceProvenance": "Digests authenticated from d261 final values; sourceRevision values fields are not independent build provenance"
+  }
+}

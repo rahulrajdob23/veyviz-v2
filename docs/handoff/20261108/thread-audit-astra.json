@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "auditedAt": "2026-11-08",
+  "thread": {
+    "id": "01a135f9-7b5e-7112-99ff-beba6389f179",
+    "title": "[Astra] Investigate stalled acceptance tasks",
+    "observedStatus": "notLoaded",
+    "latestTurn": "01a196c9-733c-7f50-a83b-0b6cc6067425",
+    "latestTurnStatus": "completed"
+  },
+  "repository": "E:/vw/veyviz-mobile-app-v2",
+  "conclusion": "No audited Astra source needs replay into either source candidate. The final Astra checkpoint and both original Alerts sources are ancestors of both candidates. Preserve historical custody references and recover missing ignored evidence separately; source ancestry does not establish current acceptance or current artifact custody.",
+  "candidates": {
+    "main": "5224537e62c9f3606601797bbcc3e19bc14f86bb",
+    "connectedReceiver": "8f92922ef93d9e474ffc345e202fb7cd28fc342e"
+  },
+  "sourceBranches": [
+    {
+      "name": "codex/alerts-whatsapp-v3-source-r2-20261025",
+      "sha": "573e227eca6aaf73f0d0ed90b731c391d0a52fec"
+    },
+    {
+      "name": "codex/alerts-workspace-20261025",
+      "sha": "c98496eda5c53f110808ea81886c4429ba0fb12a"
+    },
+    {
+      "name": "codex/reports-live-status-source-20261025",
+      "sha": "b402fd443391b8e82f1ad5c9d713eb70616b8d53"
+    }
+  ],
+  "consolidation": [
+    {
+      "sha": "61f2f1aab12947ec0a8b1a4b3468c80c73276146",
+      "parents": [
+        "7037286ce0d095bea4b8a4852c5c2331e00e49b7",
+        "573e227eca6aaf73f0d0ed90b731c391d0a52fec"
+      ],
+      "purpose": "Merge combined Alerts workspace and Hub fixes into master",
+      "ancestorOfBothCandidates": true
+    },
+    {
+      "sha": "28ceed09fe6c194baddae737682442ae5cd5e881",
+      "parents": [
+        "61f2f1aab12947ec0a8b1a4b3468c80c73276146",
+        "c98496eda5c53f110808ea81886c4429ba0fb12a"
+      ],
+      "purpose": "Retain complete original Alerts history",
+      "sameTreeAsFirstParent": true,
+      "ancestorOfBothCandidates": true
+    },
+    {
+      "sha": "208fc1018dcaa444c9589db98609ffd3663cb466",
+      "purpose": "Durable reconciliation and evidence-custody document",
+      "ancestorOfBothCandidates": true
+    },
+    {
+      "sha": "fdaacab2a0d9e3aa69448fddd495ec10d90ac4e6",
+      "purpose": "Final stale-checkout cleanup record",
+      "ancestorOfBothCandidates": true
+    }
+  ],
+  "earlierAuditedCheckpoints": [
+    "7a99de049272394925e351b8429e07772681801b",
+    "9da44085bd299de4a9aafbb8ae31a6d2d26dde20",
+    "d0bbd5e493e91c4f1889175da3962a90a8d659ca",
+    "d14f1dcf3a23c5ff06a28a25db5d2727e498c99c",
+    "7545b6cf7332eb5cf951e271128aa62bac225bd8",
+    "eb758f4cb56abc9b3d54881501e18c51ccc62adc",
+    "7037286ce0d095bea4b8a4852c5c2331e00e49b7"
+  ],
+  "earlierCheckpointAncestry": "Every listed checkpoint is ancestor of both candidates, verified by git merge-base --is-ancestor exit status.",
+  "retainedGuardrailAncestors": [
+    "f78a9b5ff3f033c4798398957313a2d393efaad8",
+    "dc5a3b7a5d038fe8e9ca3eb165c4979489ee5f2c",
+    "4881d69e8d0d34df572186e9a646686e38b43965"
+  ],
+  "blobEvidence": {
+    "scope": "Exact unchanged Git blobs at fdaacab2 and both candidates",
+    "docs/operations/authoritative-consolidation-20261025.md": "e00efb805d8e511bbfe31cb6bbac9d8d8f8984a0",
+    "docs/operations/notification-report-readability-20261025.md": "f2e149574b3fab3b76f255f6dfc2d71811b6bb8c",
+    "docs/operations/whatsapp-v3-sender-20261025.md": "85dcc418923ed2e2fcdfab7fda7a9065b7421a7b",
+    "docs/operations/rameez-dashboard-demo-seed.md": "9771dd214ff1437b2cac6a74a518ac4ce14956eb",
+    "docs/operations/mqtt-permission-safety-review-20261025.md": "90da1a05543407e9e8edad3d55e993085d2ff88f"
+  },
+  "selectedOriginalThreadEvidence": [
+    {
+      "turnId": "01a196c9-733c-7f50-a83b-0b6cc6067425",
+      "meaning": "Latest final identifies master and final pushed fdaacab2 checkpoint; explicitly says current remote not rechecked"
+    },
+    {
+      "turnId": "01a1735d-22e4-70b0-83c7-84a9cefdb1ec",
+      "meaning": "Human deletion of three named stale paths, actual cleanup commands and final fdaacab2 handoff"
+    },
+    {
+      "turnId": "01a1731c-2391-7322-864c-58e1a1dcf7dc",
+      "meaning": "Actual consolidation authorization and merge commands for 573e227e; conflict reconciliation and evidence copy"
+    },
+    {
+      "turnId": "01a17317-5a8f-78c0-b34c-5088e68820a3",
+      "meaning": "Original pre-consolidation branch separation and exact source SHA handoff"
+    },
+    {
+      "turnId": "01a172d2-5f56-76c2-a8b1-3137c19f9389",
+      "meaning": "WhatsApp v3 exact sender contract and static-button external blocker"
+    },
+    {
+      "turnId": "01a1709d-62ea-7b92-bad0-c17eb9764d5a",
+      "meaning": "Topology release and original live-upload timing variant explicitly still open"
+    },
+    {
+      "turnId": "01a16e82-710c-7f42-a79b-5ee5b3265f71",
+      "meaning": "Seven original Alerts design artifacts preserved at d14f1dcf; concepts unapproved"
+    },
+    {
+      "turnId": "01a16e29-7c07-7e01-a7ba-4446e7b4361e",
+      "meaning": "Reports-source repair checkpoint and source-read/partial-data distinction"
+    }
+  ],
+  "remainingWork": [
+    "Dynamic WhatsApp URL remained blocked by Meta edit restriction in original evidence. Static mapping must not be replaced based only on elapsed time or Git merge; current provider state was not queried.",
+    "Original disposable archive live-upload timing variant required two human confirmations and was not run; no new timer/reservation authorized by this audit.",
+    "Rameez seed utility was preserved dormant, not accepted as an active publisher.",
+    "Whole-family acceptance and untested original variants remain separate from source consolidation.",
+    "No active Astra turn observed. This is not a claim that every historical subagent or every other chat is inactive."
+  ],
+  "custodyGap": {
+    "observedAbsentInAuthoritativeFolder": [
+      "artifacts/consolidation-20261025",
+      "artifacts/alerts-workspace-20261025",
+      "artifacts/notification-report-readability-20261025"
+    ],
+    "historicalClaim": "Tracked consolidation document records 6589 ignored Alerts evidence files, 1307309033 bytes, and preserved dirty context. Original cloud receipt IDs/generation references remain in tracked documents.",
+    "recommendation": "Original folders remain absent, but archive metadata is recoverable at the recorded hash-addressed entries. Keep this archive; restore only specific originals if a future task needs them. No bulk restoration or deletion.",
+    "archiveRecovery": {
+      "archive": "E:/vw-reference-archive/20261103/reference-records-20261103.zip",
+      "index": "reference-paths.jsonl",
+      "indexReferences": {
+        "consolidation-20261025": 28,
+        "alerts-workspace-20261025": 8041,
+        "notification-report-readability-20261025": 2525
+      },
+      "custodyManifest": {
+        "entry": "objects/49db2f65b84cc59636bfda57f79b4e01134c70ab6c4a433c581069be61e7af6a",
+        "bytes": 1784497,
+        "hashVerified": true,
+        "fileCount": 6589,
+        "recordedBytes": 1307309033,
+        "recordedAllHashesMatch": true
+      },
+      "checksRetention": {
+        "entry": "objects/72c1bb26e4b5e770586c2c6da2e0193f030af0f24855fb9dcee44fcd2fb7e85b",
+        "bytes": 3866,
+        "hashVerified": true,
+        "build": "c915a130-ffe3-4d55-b142-9ec6665e3213",
+        "originalCount": 10
+      },
+      "cleanupReceipt": {
+        "entry": "objects/c142aca382ceae2c637208c21fc4103eae194614dad62007274b41ba149ded3e",
+        "bytes": 884,
+        "hashVerified": true,
+        "completedAt": "2026-10-25T14:01:33.528400+00:00"
+      },
+      "context": {
+        "entry": "objects/bb1ed20e357bcfb181cf65f18d2c0eaf435d3055c30197292784dcf1d4f05c8e",
+        "bytes": 249059,
+        "hashVerified": true
+      },
+      "manifestMembersWithHashAddressedZipEntriesAndMatchingSizes": 5243,
+      "manifestMembers": 6589,
+      "limit": "Only three custody/check/cleanup metadata objects and context hash were read. Private capture objects not extracted or inspected; all capture content hashes not reverified.",
+      "recoveredMetadata": "recovered-evidence/coverage-and-limits.json",
+      "remainingUniqueHashActions": {
+        "git": 43,
+        "container_duplicate": 10,
+        "container_contents_preserved": 1,
+        "unlocated": 1
+      }
+    }
+  },
+  "recommendation": "Reuse current candidate ancestry. Do not cherry-pick the old Alerts/Reports/consolidation branches or restore older complete files. Preserve the tracked handoff documents and their original incomplete-acceptance qualifications. Audit current integration deltas independently.",
+  "auditLimits": [
+    "Read-only Git ancestry, trees, selected source and tracked document blobs; no Git index/branch/runtime changes.",
+    "Bounded actual chat pages inspected through read_thread; original investigation history before October 24 was not replayed. A larger read exceeded the service limit; smaller pages succeeded.",
+    "No fetch, remote mutation, local application test, build, Cloud submission, provider send or staging request.",
+    "Existing Archex index present, last-write 2026-11-07T20:42:15Z; no rebuild. QMD bounded lexical search found no matching consolidation entry; original tracked documents were read directly."
+  ]
+}

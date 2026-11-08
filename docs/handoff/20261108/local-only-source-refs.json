@@ -1,0 +1,355 @@
+{
+  "missingRemoteHistory": [
+    {
+      "ref": "refs/heads/codex/analytics-immutable-fixture-20261106",
+      "local": "7c60de9809dd3c3671dca61f09edf0ffcb6ee71d",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/central-final-input-bindings-20261106",
+      "local": "eaa64d73af220aa2021787af87119fafc35c713e",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-alerts-cursor-reset-20261105",
+      "local": "7ffcc5f589a4bd1b4514edba1a81f48c623230ec",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-alerts-mongo-scope-20261105",
+      "local": "4c00d054cfe46ceff2b1a8871c3ecb4bb0d3130a",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-alerts-read-reconnect-20261105",
+      "local": "8ac1f0528e3a466a342d23709f28f4a89776426b",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-alerts-read-title-20261105",
+      "local": "fb2582a7a18f27796b4bc2ae221366b1eb4aa682",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-alerts-real-row-20261105",
+      "local": "6d089df0cdc8d958f765075f4675be2e1e36d735",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-alerts-response-panels-20261105",
+      "local": "921d59ae3acae27538af2f57f03e63011c341c63",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-alerts-response-publish-20261105",
+      "local": "3d2d1105b49a326e93824cb0d1333f294089d668",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-alerts-response-read-20261105",
+      "local": "0fd91e51a876b57741d47b30db8eabfed09edb36",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-alerts-task-label-20261105",
+      "local": "56ffdca2e2bdf05bf2cbc9a0ec975a234856ab38",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-alerts-task-status-20261105",
+      "local": "b06db2dc3351e4846f5e648e5675b92ddacaa37b",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-alerts-workflow-id-20261105",
+      "local": "d88a8937508b5b4df4a0ab2b0114c87492f26dc7",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-contract-seams-20261106",
+      "local": "1cceffed685d60a922a859b253896f7341a077af",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/connected-delivery-lane-b-ui-20261105",
+      "local": "89a836d707253e10836e1a15cabd204c739e4c7f",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-owner-audit-abe757f6cba1",
+      "local": "abe757f6cba199c5f32d7415cb55747218d2f748",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-policy-analytics-92bd6bc3bffb",
+      "local": "92bd6bc3bffbf4732060ab56d7995fc169d61d0f",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-policy-child-mongo-e41fc99f84ec",
+      "local": "e41fc99f84ec4fe17e83ae7c91cd11df6278b8ca",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-policy-child-review-45cb603a17ca",
+      "local": "45cb603a17cacc98e7b12d62607afe62aaa0b034",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-policy-child-review-71dd79c62ccb",
+      "local": "71dd79c62ccb206754ebcc6594d7525d455cb537",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-policy-recovery-review-3b0e495373a0",
+      "local": "3b0e495373a06e1d18cb083b9a95161c5b8e3fd6",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-policy-recovery-review-8a5df8f0830c",
+      "local": "8a5df8f0830c5938a273b25ddf32922603257093",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-policy-scanner-review-510c7ceda993",
+      "local": "510c7ceda9933b132a7e479e90ee5dcc33210975",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-policy-scanner-review-fd77be6f5a9d",
+      "local": "fd77be6f5a9dc89a4902e2b7c445e5d4ebcfb684",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-policy-source-c432a610aff3",
+      "local": "c432a610aff33bbea967517c86d69ffe52b908e9",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-reader-bridge-3ad13684f953",
+      "local": "3ad13684f9535554a28642c3172413052c33e7c1",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-reader-bridge-98d6bc0c3b9c",
+      "local": "98d6bc0c3b9ceea037061f1add3eb67278a48aaa",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-reader-contract-d548ce90e603",
+      "local": "d548ce90e603435eff65b3eccfa7fc79256b4474",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-release-mongo-16392e3fbf0c",
+      "local": "16392e3fbf0cbd77b90e55b6dfb7ae5a3d005754",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-runtime-mount-595417da113b",
+      "local": "595417da113ba3131b420e73f29c9fe66482bb04",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-runtime-mount-8add6e3ac501",
+      "local": "8add6e3ac50197b0e54860acc519b571e91152f9",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/count-scan-fixture-790346b6eee3",
+      "local": "790346b6eee3ec1d9fdde32f30e169cbb58d3dd4",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/d1-ordered-owner-barrier-20261104",
+      "local": "f11b37996bad114684e574bcffe77244a4f20794",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/d1-ordered-owner-barrier-catalog-20261104",
+      "local": "1397184206c1028283d89428d30d4b2afb0c655d",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/i3-configured-owner-ingress-20261104",
+      "local": "669e89dda38688eeff5f54c1a6f5b9f6a4065270",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/i3-policy-config-cohesive-20261103",
+      "local": "051f46ad9b4ca03feab857bf3728c726fbb40f07",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/i3-policy-config-cohesive-v2-20261103",
+      "local": "2af31a781651866583ea6359690d39a5cdfef124",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/i3-policy-config-cohesive-v3-20261103",
+      "local": "c83760dbedb9e242f31f11d8621e58080efbf896",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/i3-policy-owner-cohesive-20261103",
+      "local": "e0f85b2b50af2a5ebb0be0e07706c61ba82f7031",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/i4-named-location-editor-20261105",
+      "local": "71259547e081866c49960aab46331dd6ae8ec6cc",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/inventory-sd-truth",
+      "local": "279a5052db913fe3d08ba8a583c19edb014b9a33",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/inventory-sd-truth-fixture",
+      "local": "0c30d3dd485e99dd92385bacfbecac40197a4381",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/native-visit-independent-source",
+      "local": "de86ee9311cfaa62b9fea480de2d90b51e407255",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/native-visit-review",
+      "local": "756c54c7e77f10c4e75412a23e1cd1b846a9257c",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-coherent-review",
+      "local": "e6cc20310aee59b06645c48c416f62c396d1af75",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-count-dispositions-wip",
+      "local": "834c585e6022a6150266c3c9dd871a36b2d6ac8a",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-count-trigger-compose",
+      "local": "ffcc4e4fbd4b26a84411bc3ab4505d5e7bd69abc",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-count-trigger-fenced",
+      "local": "e06f580f267f766a2b32e49694441d26f9426aa4",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-count-trigger-held",
+      "local": "9ca34e5a1c621c54e0c5c9dc488a5518b4d283ed",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-count-trigger-review",
+      "local": "dd468ae215b1761c0f3789757d624f872dc58752",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-count-trigger-withdraw",
+      "local": "93d8387b4ab356d6279789df157ec3857b0fa20b",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-mount-fixture",
+      "local": "321f5d181c7a277052663211bd38695023ee766e",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-owner-proofblock",
+      "local": "3d4311d1a6a112d799ccdf19c27a69fc7674cce2",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-owner-replay",
+      "local": "d6e6f93e925714fb0376b030e49f16709127e0f1",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-owner-review-format",
+      "local": "900eb959379dff235c7f5af87fa7e28ee66d28c9",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-owner-review-next",
+      "local": "a827e4b5a22263eeaba1fdf526ec3b7825784ce2",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-owner-skew",
+      "local": "9c2ee52120cbb9985ea1d601b5d87398700a8701",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-proof-review-74e63f8d7c57",
+      "local": "74e63f8d7c57c5a39c72d01fb7e2a627578788b8",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-proof-types",
+      "local": "c73e4e1bde98327a693f3352a44a9a037aaef716",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-schema-discriminator",
+      "local": "c53e816c4e8e67447db9daa16786da343a06de52",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-source-owner-latest",
+      "local": "77a2e99d10d0c9316e2354b4e5ccae8654c618f5",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-transition-unmounted-01e54d473f07",
+      "local": "01e54d473f07f2d29e23f4a71eca6dd46196b38d",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/predicate-unknown-fixture",
+      "local": "3e31cae0519d57b5d780324b5ac8a4145b6f1eb1",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/staff-response-resume-20261106",
+      "local": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/u4-selector-purpose-20261103",
+      "local": "3152dcce87daa387af0b98b46401da8ba352cd4e",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/visit-native-adapter-final",
+      "local": "8c19e81984667ca49ffc1fb426121ceb84fcb6f4",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/visit-native-deliver",
+      "local": "0696fc56ff7eaa970fef56b4d4a26fc3620ead78",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/visit-native-deliver-replay",
+      "local": "ef9237168fb1dd8d8a2589472843957367da2321",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/visit-native-fixture-adapter",
+      "local": "817cbfeaa79067c8550c178b7d9da86bce303b21",
+      "remote": null
+    },
+    {
+      "ref": "refs/heads/codex/visit-native-mount-first",
+      "local": "094269ac015a86842f32658cb6c44defdab97e1d",
+      "remote": null
+    }
+  ],
+  "remoteHeadObjectsNotLocal": []
+}

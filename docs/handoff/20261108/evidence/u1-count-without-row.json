@@ -1,0 +1,21 @@
+{
+  "recordedAtUtc": "2026-11-07T21:59:52.229972+00:00",
+  "pack": "U1",
+  "actor": "analyst2@gmail.com",
+  "tenant": "gated-community",
+  "entry": "Site Topology -> Cameras",
+  "visibleCount": 1,
+  "visibleCameraRows": 0,
+  "cameraDetailAvailable": false,
+  "addCameraDisabled": true,
+  "result": "FAIL_SCOPED_CAMERA_ROW_MISSING",
+  "cause": "Not newly established; matches previously recorded missing-row symptom",
+  "wholePackAcceptance": "OPEN",
+  "taskOrPermissionChanges": 0,
+  "imageBindingReceipt": "astra-runtime-owner-proof/d261-producer-verified-receipt.json",
+  "webDigest": "sha256:19cad5bf62876438b59edc8221377f2a29118dc17c4881c391523498fa2829dc",
+  "evidence": [
+    "root-u1-staff-b-camera-inventory-current.ax.txt",
+    "root-u1-staff-b-camera-inventory-current.png"
+  ]
+}

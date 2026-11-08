@@ -1,0 +1,1177 @@
+[
+  {
+    "id": "C0",
+    "title": "Establish the starting line",
+    "depends_on": [],
+    "lease_classes": [
+      "integration"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "control",
+    "file": "packs/C0.md",
+    "recordedStatus": "CONTROL_PASS",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Fresh authenticated262 snapshot retained",
+    "testEvidence": "Fresh daa6 authenticated snapshot SUCCESS, revision 262, 32/32 ready; capture-time evidence only.",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "Snapshot proves current runtime identities/convergence, not feature acceptance.",
+    "remaining": "Fresh exact baseline required at release admission",
+    "nextAction": "Recheck after original I5 release",
+    "proofPaths": [
+      "baseline.json"
+    ],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "Original control gate retained; fresh authenticated complete revision262 read-only snapshot.",
+      "tested": "2e814cb1 SUCCESS; all capture/seal/typed validation/cleanup statuses0; eight native+protected twelve kinds retained. Six selected Deployments and seven owned Pods ready with exact imageID lineage.",
+      "installed": "Fresh revision262: Gatewayaa4d3ed, Webe9732d8, Ledger36c2abb. No new rollout.",
+      "actualUserFlow": "Snapshot proves current runtime identities/convergence, not feature acceptance.",
+      "remainingBlocker": "Fresh baseline must be rechecked at final admission; no future lease or feature award from capture."
+    }
+  },
+  {
+    "id": "C1",
+    "title": "Freeze shared contracts",
+    "depends_on": [
+      "C0"
+    ],
+    "lease_classes": [
+      "contracts",
+      "integration"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "contract",
+    "file": "packs/C1.md",
+    "recordedStatus": "CONTRACT_PASS",
+    "recordedOwner": "/root",
+    "activeWorkState": "PRODUCT_IMPLEMENTATION_AND_QUALIFICATION",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Additive contracts/catalog retained; image-input manifest corrected from actual Cloud derivation415",
+    "testEvidence": "Original CONTRACT_PASS retained; catalog19 + central71/18/68/901 PASS; Watchlist68PASS;665 optional existing-pin contract and dependent Analytics/client change require focused checks.",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No contract-only runtime acceptance",
+    "remaining": "Currentapp positives and newAlerts/Webimages, fullfreshcohort admission/index/IAM/recovery and ordinaryChrome journeys",
+    "nextAction": "Close currentCloudresults; finalcompatiblecohort assembly/rollout; verify actualadministrator/staff flow",
+    "proofPaths": [
+      "../../../docs/adr/ADR-010-execution-pack-contracts.md"
+    ],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "Original contract gate retained. fce coherent consumer candidate includes strict event_delay, named-location and scoped issued-route contracts, actual explicit public RPC senders and eight reasoned private owner read classifications.",
+      "tested": "Cloud1fa5ab70 on102d: deps/common/Gateway/Topology/lifecycle/DeviceIdentity/Web typecheck exit0; Alerts and Analytics exit1, cleanup0. Catalogd4e1274a on e042 metadata19/19,generator/checker/cleanup0. Neither covers newer452b. Actual previous248 catalog19/19/generator/checker passed; exact186d imported then. New native/private commands require actual Cloud generation/checker; UNRUN.",
+      "installed": "No currentcohortinstallation. Lastgenuine262 snapshot06:36UTCNov5, notfreshhealthclaim.",
+      "actualUserFlow": "No contract-only runtime acceptance",
+      "remainingBlocker": "Actual current catalog source classification and consuming component qualification; instruction/contract update does not establish feature acceptance."
+    }
+  },
+  {
+    "id": "I1",
+    "title": "Keep camera incidents separate",
+    "depends_on": [
+      "C1"
+    ],
+    "lease_classes": [
+      "analytics-write",
+      "analytics-model",
+      "alerts-core"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/I1.md",
+    "recordedStatus": "DEPLOYED_PARTIAL_STAFF_UI_CHECKED",
+    "recordedOwner": "/root",
+    "activeWorkState": "INSTALLED_PARTIAL_PRIVACY_PASS_CSR_SOURCE_INTEGRATED_UNRUN",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Installed partial history/privacy correction",
+    "testEvidence": "Retained308 Gateway focused tests and own-history/foreign404 evidence. Fresh actual262 StaffA authorized delivery-history UI PASS; scope/camera permissions unchanged.",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "Actual262 StaffA cam05 queue9→Audit→Open this alert→Linked Alert→Delivery No delivery records PASS. StaffB seven-day queue empty/Gate-only facet; foreigncam05 link unavailable with no details. UI scope only; earlier HTTP privacy proof remains separately retained. Shared-clear and wrong-tenant variants remain open.",
+    "remaining": "Sharedrule clearing/crosstenant originalvariants",
+    "nextAction": "Verify remaining original I1 cases against exact install",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "Installed bad629 history guard retained. f979 scoped public service-client CSR UI/BFF and same-Cloud-job private-key/runtime adapter integrated/PUSHED ab50/fce, new source UNRUN.",
+      "tested": "Installed bad629 308 focused Gateway PASS and release3/24/901 PASS; reciprocal actual staff own-history/foreign-camera concealment and image privacy retained. New CSR UI/Cloud custody/Core tests UNRUN.",
+      "installed": "262; Gateway aa4d3ed, source bad629; Web e973 and Ledger36c unchanged",
+      "actualUserFlow": "262: A own cam05 Delivery UI +NetworkGET200; B cam04 A incident maskedProblem404. After autonomouscredential sessionrecovery B own retainedcam04 incident returned valid data[], A same B incident maskedProblem404. Later direct API NetworkHTTP statuses not separatelycaptured; no data exposure. Reciprocal camera isolation proved. Current262 A ownincident protectedsnapshot HTTP200/displayed640x363; B identicalprotectedroute HTTP404/Alertnotfound/0images. No rawURL/media retained.",
+      "remainingBlocker": "Qualify/install CSR flow; actualadmin same-job public CSR/certificate exchange, scoped grant/rule preimages/notification suppression and30-minute protected sender test remain internal steps. Cross-tenant fixture not yet established; no user login/permission request needed."
+    }
+  },
+  {
+    "id": "U1",
+    "title": "Correct current notices and zero history",
+    "depends_on": [
+      "C1"
+    ],
+    "lease_classes": [
+      "analytics-read",
+      "relay"
+    ],
+    "lead_model": "gpt-6.1-terra",
+    "reasoning": "medium",
+    "gate": "feature",
+    "file": "packs/U1.md",
+    "recordedStatus": "DEPLOYED_PARTIAL_LIVE_CAPTURE_AND_RETENTION_CHECKS",
+    "recordedOwner": "/root/release_source_window3",
+    "activeWorkState": "QUALIFIED_FOUR_IMAGE_BUILD_COMPLETE_CLOSED_ROLLOUT_QUALIFICATION",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Currentview implementation retained",
+    "testEvidence": "Prior scopedprivacy/playback evidence retained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "Current262 scoped analyst sees Inventory count1 without row; registry/live200, site-list403. Existing uninstalled missing-parent row correction reused; focused scoped fixture4551 authored.",
+    "remaining": "Currentcohortinstall/originalvariants",
+    "nextAction": "Install qualified compatibleview then UI",
+    "proofPaths": [
+      "artifacts/pack-U1-admission/runtime7d6-results/installed-native-proof.actual.json",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/installed-243-pod-digests.actual.json",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/after-243-iab-mount-network.actual.json",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/after-243-ticket-permission-presence.actual.json",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/admin-signin-refused.actual.txt",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/input-window/stopped-source-home-new.actual.json",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/input-window/stopped-source-analytics-new.actual.json",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/input-window/stopped-source-operator-facts.actual.json",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/continuous-window/home-stream.actual.json",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/continuous-window/home-live-zero.actual.json",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/continuous-window/home-stopped-reload.actual.json",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/continuous-window/analytics-stopped-reload.actual.json",
+      "artifacts/veyviz-readiness-963d39125/u1-recovery-r3/continuous-window/temporary-binding.removed.actual.json"
+    ],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T08:09:03.587375+05:30",
+      "implemented": "246c5565/f1c62c4c; installed native84456b95. Query candidate a2708ebb and later native255-child candidate remain distinct",
+      "tested": "a85da608:4 suites79; later6d175 native-child83 reported. Query9e043f24 preserved equal rows/receipts; not p95. Earlier20 cycles/40 navigations retained",
+      "installed": "AN faf192 at258; later query candidate not admitted",
+      "actualUserFlow": "Current262 scoped analyst sees Inventory count1 without row; registry/live200, site-list403. Existing uninstalled missing-parent row correction reused; focused scoped fixture4551 authored.",
+      "remainingBlocker": "Qualify existing Inventory fallback and coherent current-read images, install and verify actual camera visibility/count transitions/timing."
+    }
+  },
+  {
+    "id": "U5",
+    "title": "Scale Live camera inventory and first-frame access",
+    "depends_on": [
+      "C1"
+    ],
+    "lease_classes": [
+      "signaling",
+      "gateway-live"
+    ],
+    "lead_model": "gpt-6.1-terra",
+    "reasoning": "medium",
+    "gate": "feature",
+    "file": "packs/U5.md",
+    "recordedStatus": "INSTALLED_PARTIAL_SOURCE_FIXES_CLOUD_CHECKED",
+    "recordedOwner": "/root/release_source_window3",
+    "activeWorkState": "QUALIFIED_FOUR_IMAGE_BUILD_COMPLETE_CLOSED_ROLLOUT_QUALIFICATION",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "AuthoritativeSD/version/unknown-health/currentview refinements coded",
+    "testEvidence": "NewGateway/Web/Topology/SignalingimagesallSLSA3; priorSD/HD/foreign403 partialretained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "Latest262Chrome staffA LiveFeed onlyFloorEntrance, Offline/Stream unavailable; physicalSD/HDplaybackunverified, causenotinferred.",
+    "remaining": "Healthycompatiblecohort andcurrentChromeplayback",
+    "nextAction": "Installqualifiedcohortthenactualscopedview",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "d242 coherent current-page/readiness/HD-cleanup/staff-entry source retained; exact four component images successfully built and registry-matched, not installed.",
+      "tested": "Cloud1fa5ab70 on102d: deps/common/Gateway/Topology/lifecycle/DeviceIdentity/Web typecheck exit0; Alerts and Analytics exit1, cleanup0. Catalogd4e1274a on e042 metadata19/19,generator/checker/cleanup0. Neither covers newer452b. Reuse83 247Jest+12TAP and894 wrapper2Bash/8negative proof; d2429Web+5Topology+fullWebtypecheck/cleanup PASS. All4 image providers SUCCESS and registry digests match at07:26:45. Chart2 failure causes separately evidenced; no aggregate/runtime pass inferred.",
+      "installed": "Current verified staging262; no new cohort installation.",
+      "actualUserFlow": "On last verified262 analyst1 played SD960x576 and HD2880x1632 with advancing time; own stream tokens200, other-camera tokens403. Both players closed. Current browser focus-emulation timeout prevents response-shape read; no current pagination assertion inferred. New actual Nov5 analyst1 login restored without human help; Liveinventory twice200 outer{data:array},1camera,nooutercursor; SD960x576ready4/unpaused; Alertsreturn0video. Not newcapacity acceptance.",
+      "remainingBlocker": "Central8-image/9-slot compatible cohort replaces old U5-only route. Old Signaling reuse invalid because shared Docker inputs changed. Full canonical profile, actual IAM/index prereq receipts, final images, fresh admission/tamper/recovery qualification remain. Historical83/d242 evidence preserved only matching inputs."
+    }
+  },
+  {
+    "id": "D3",
+    "title": "Make legacy footfall replay safe",
+    "depends_on": [
+      "C1"
+    ],
+    "lease_classes": [
+      "analytics-legacy",
+      "legacy-stream"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/D3.md",
+    "recordedStatus": "CLOUD_CHECKED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "DefaultOFF runtime implementation retained",
+    "testEvidence": "Source evidence only scope retained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No complete deployed two-replica/restart/partial-DB replay oracle",
+    "remaining": "Activation/restart/tworeplica/partialDB",
+    "nextAction": "Qualify actual enabled dependencies",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T12:46:11.845412+05:30",
+      "implemented": "820d8d80; native final727d0c2d",
+      "tested": "fd070d82 scoped Analytics proof. Native image3da6d72c SUCCESS, digest a28490f9…; old binding jobs0329d1f2/786f349a were queued at last retained report, not current passes",
+      "installed": "Candidate a284 image not admitted; current AN remainsfaf192",
+      "actualUserFlow": "No complete deployed two-replica/restart/partial-DB replay oracle",
+      "remainingBlocker": "Reconcile retained binding terminal receipts before reuse; rebind fresh current revision only when preparing a qualified operation. Default-OFF compatibility is not activation. Activation needs enforceable D1 mapping, fenced scope and exact cutover."
+    }
+  },
+  {
+    "id": "D1",
+    "title": "AI assignment, safe takeover and readiness",
+    "depends_on": [
+      "C1",
+      "I1"
+    ],
+    "lease_classes": [
+      "identity",
+      "topology-main",
+      "analytics-write",
+      "analytics-model"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/D1.md",
+    "recordedStatus": "SOURCE_RECONCILED_COMBINED_UNTESTED",
+    "recordedOwner": "/root",
+    "activeWorkState": "PUBLISHED_COHORT_AWAITING_CLOUD_QUALIFICATION",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "ExistingDeviceIdentitycode retained; currentcomponentimagebuilt",
+    "testEvidence": "Prior67incl2PG retained ownscope; currentDeviceimageaf6c/SLSA3",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "Acquire/config/machine ACK/first valid report/UI chain unproved.",
+    "remaining": "Currentaffectedinterfacesandinstalledbroker/assignmentproof",
+    "nextAction": "ReusematchingPGproof; installcompatibleimageandscopedflow",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "D873+ac8629 actual issued broker association, scoped route resolver, Analytics DI, dedicated tokens/network and two leastprivilege existing-secret reader grants integrated/PUSHED inab50/fce. No secret payload changed or permission applied.",
+      "tested": "Retain exact64f/60151 67/67 acrossseven suites includingBOTH real PostgreSQL regressions andcleanup0. Newly integrated issued-route/runtime/render/plan source UNRUN.",
+      "installed": "No D1 cohort installed; last staging261.",
+      "actualUserFlow": "Acquire/config/machine ACK/first valid report/UI chain unproved.",
+      "remainingBlocker": "Cloud generated catalog/build/focused Mongo/actor/render negatives and exact Terraform plan; then matching images/authorized narrow install and original broker-to-assignment-to-report current/revoked workflow."
+    }
+  },
+  {
+    "id": "I5",
+    "title": "Accountable operator actions and Ledger review",
+    "depends_on": [
+      "C1"
+    ],
+    "lease_classes": [
+      "ledger"
+    ],
+    "lead_model": "gpt-6.1-terra",
+    "reasoning": "medium",
+    "gate": "feature",
+    "file": "packs/I5.md",
+    "recordedStatus": "DEPLOYED_257_PARTIAL_NEW_FIX_CLOUD_CHECKED",
+    "recordedOwner": "/root/staff_response_resume",
+    "activeWorkState": "STAFF_CURRENT_POLICY_SOURCE_IMPLEMENTATION",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Distinct qualified Ledger images and strict producer controls retained. Scoped immutable retrieval reuse corrects demonstrated admission exhaustion; all validation/source/tenant/owner/recovery guards preserved.",
+    "testEvidence": "5397 source79 retained; actualf2 SUCCESS48/48, zero skips and cleanup0. Fresh f94 read-only normal preparation SUCCESS and Root authenticated14 originals/provider/generation/templates. These are not installed acceptance.",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No current Ledger operator create/review/decision workflow proved.",
+    "remaining": "Actual producer ON/OFF backup/restore/index/current18, original FLOOR/DRAIN/ACTIVE and operator journey still unperformed. fe0e refused before intent or POST after727.623s at third validation; cause established, no effect.",
+    "nextAction": "Sole release owner stages Root-reviewed f94 inner56b60, returns exactecd factory request; Root reviews final actual refs/providers/outer before one canonical Execute. Reservation10:18:12Z preserves8670s; no redundant preview or duplicate job.",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "bcdcdc45 strict metadata and ESM/closed fs-loader fixture corrections pushed; original17 carrier retained.",
+      "tested": "a46fe386/6daa actual: helper21PASS, adapter71/carrier8/audit14PASS, complete26211/11, structural62/controller5PASS. REAL Mongo ran:1PASS3FAIL from exact background:true metadata refusal; native auto aborted, later barriers timedout. Carrier9/10 then gated by Mongo; full18notreached. cleanup/privatecleanup0.",
+      "installed": "Last verified262 Ledger36c unchanged; FLOOR/DRAIN/ACTIVE not installed.",
+      "actualUserFlow": "No current Ledger operator create/review/decision workflow proved.",
+      "remainingBlocker": "Corrected fixture/source Cloud verification pending; authentic259 baseline provenance contains262 hooks while captured259 hooks differ. Do not splice/rewrite genuine records. Ledger original17 release remains separate."
+    }
+  },
+  {
+    "id": "E1",
+    "title": "Evidence jobs and DVR playback",
+    "depends_on": [
+      "C1"
+    ],
+    "lease_classes": [
+      "forensics",
+      "recordings",
+      "gateway-media"
+    ],
+    "lead_model": "gpt-6.1-terra",
+    "reasoning": "medium",
+    "gate": "feature",
+    "file": "packs/E1.md",
+    "recordedStatus": "CLOUD_CHECKED_INSTALLED_RECORDING_SUBFLOW_PROVED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Evidence/playback source retained",
+    "testEvidence": "Clip206/foreign404/fresh206 partial",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "A own existing16.466667s clip played/seek0; B same ordinary application link denied. Correct Forensics From/To carried from clip; no external provider submission Current262 recording control: verified analyst1 opens retained16.466667s clip1280x720 readyState4/Network206; verified analyst2 exact same plain protected proxy returns actualHTTP404 application/problem+json Recording not found, zero media and no redirect; analyst1 repeat fresh Network206 (no disk/service-worker cache), same clip readyState4. Closed player/restored tabs; both0videos. One-byte Range injection is unsupported and NOT claimed.",
+    "remaining": "Actualprovider/physicalcamera broadercases deferred",
+    "nextAction": "Preserve media path; installed smoke affectedconnections",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T00:49:15.82937+05:30",
+      "implemented": "5cf92855/b3b9820/0d57a18/1a4815b0/1a5eb82/5664c316",
+      "tested": "19fd4845 overallFAIL but112 Forensics source assertions;70dfa07f111/112 plus ef346d01 corrected one case with unchanged product bytes. Gateway2f3bec2712; contract1c4104657. Native candidate ccd3d153 digest581d7c7a…",
+      "installed": "Current FOR3e2eb3 and REC6db1db; new Forensics candidate581d is not admitted",
+      "actualUserFlow": "A own existing16.466667s clip played/seek0; B same ordinary application link denied. Correct Forensics From/To carried from clip; no external provider submission Current262 recording control: verified analyst1 opens retained16.466667s clip1280x720 readyState4/Network206; verified analyst2 exact same plain protected proxy returns actualHTTP404 application/problem+json Recording not found, zero media and no redirect; analyst1 repeat fresh Network206 (no disk/service-worker cache), same clip readyState4. Closed player/restored tabs; both0videos. One-byte Range injection is unsupported and NOT claimed.",
+      "remainingBlocker": "Actual accepted-provider→owner-restart exactly-one job, starvation/timeout sweep, expiry/revoke, direct protected media denial, approved DVR hardware/past-time seek/cancel/resource-release remain. Existing saved clip does not prove DVR or provider capability. C1-only lane can advance bounded existing-media assertions independently once Chrome lease is available."
+    }
+  },
+  {
+    "id": "E3",
+    "title": "Commissioning, capabilities, source health and lifecycle",
+    "depends_on": [
+      "D1"
+    ],
+    "lease_classes": [
+      "topology-main",
+      "platform",
+      "identity",
+      "commissioning"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/E3.md",
+    "recordedStatus": "PARTIAL_SOURCE_CHECKED",
+    "recordedOwner": "/root/health_fact_resume",
+    "activeWorkState": "PRODUCT_IMPLEMENTATION_AND_QUALIFICATION",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Current integrated input/evaluation/notification code plus session-bound predicate/health/Visit continuations, actual native-proof propagation and authenticated mixed-camera reconstruction; partial until positive workflow qualification",
+    "testEvidence": "d079 genuine native+health reminder oneMOCKprovider call PASS, currentdomainnegative/17historical retained; actualfield camera lifecycle stillunproved",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No complete onboard→capability/grant→applied receipt→first report→UI or archive/delete lifecycle",
+    "remaining": "Current native positive qualification, compatible Alerts image and actual installed source/IAM/index prerequisites remain open; Watchlist trusted timing adapter remains separately unfinished.",
+    "nextAction": "Health owner qualifies corrected real owner workflow; release owner assembles and installs the compatible cohort, then runs original scoped UI and provider oracles.",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "Existing grouped Watch/current LiveState cannot prove per-camera onset. Source trace complete; P2 implementing strict external journal/SOURCE negative adapter and selected fresh read-only readiness observation monitor.",
+      "tested": "Cloud1fa5ab70 on102d: deps/common/Gateway/Topology/lifecycle/DeviceIdentity/Web typecheck exit0; Alerts and Analytics exit1, cleanup0. Catalogd4e1274a on e042 metadata19/19,generator/checker/cleanup0. Neither covers newer452b. Saved-diagnostics Topology actual Mongo36 plus earlier160, Web native/saved3 retained",
+      "installed": "No currentcohortinstallation. Lastgenuine262 snapshot06:36UTCNov5, notfreshhealthclaim.",
+      "actualUserFlow": "No complete onboard→capability/grant→applied receipt→first report→UI or archive/delete lifecycle",
+      "remainingBlocker": "Complete authenticated tenant/registry/mapping/expected-continuous-publishing/maintenance revision, genuine kernel-bracketed fresh RPC, durable CAS per-camera lastgood/firstbad/confirmation/recovery/unknown journal; original recorder alternative requires independent registered-device evidence. No physical disconnection/recorder inference from stream loss."
+    }
+  },
+  {
+    "id": "D2",
+    "title": "One durable writer for Redis and HTTP",
+    "depends_on": [
+      "I1",
+      "D1"
+    ],
+    "lease_classes": [
+      "analytics-write",
+      "analytics-model",
+      "publisher",
+      "gateway-machine"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/D2.md",
+    "recordedStatus": "SOURCE_CLOUD_CHECKED_NOT_INSTALLED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Renderer/native control implementation retained",
+    "testEvidence": "Renderer11+semanticgates retained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No actual same-event single+batch+stream one-effect proof under outages/revocation",
+    "remaining": "Activation/crash/lostACK/fairness",
+    "nextAction": "Installcompatiblequalifiedcontrol; originalcampaign deferred",
+    "proofPaths": [
+      "worker artifacts/pack-D2; root ledger integration receipt pending"
+    ],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T12:46:11.845412+05:30",
+      "implemented": "Integrated d5df06b1; basea649 +4 reviewed overlays; generator86b6ddfd…",
+      "tested": "e1e1ac21 SUCCESS08:49:30:11 selected source cases,8 internal semantic combinations,10 gates/4 expected rejects. All7 recorded current source/bundle/lock SHA inputs still match final qualified record at10:15. Earlier309c valid in its original scope",
+      "installed": "Current AN/GW/DID; no new D2 writer/activation admission",
+      "actualUserFlow": "No actual same-event single+batch+stream one-effect proof under outages/revocation",
+      "remainingBlocker": "Reuse renderer/bundle proof; do not regenerate/requalify unchanged source. D1 enforceable grant and I1 prerequisites; qualify/install affected native adapters before transport crash/unknown-commit/ACK/trim/fairness oracle. Renderer success is not durable-writer acceptance."
+    }
+  },
+  {
+    "id": "D4",
+    "title": "Bounded per-rule work, current updates and fresh joins",
+    "depends_on": [
+      "D1",
+      "D2",
+      "I1",
+      "U1"
+    ],
+    "lease_classes": [
+      "analytics-write",
+      "analytics-model",
+      "analytics-outbox",
+      "relay"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/D4.md",
+    "recordedStatus": "CLOUD_CHECKED_PARTIAL_NOT_INSTALLED",
+    "recordedOwner": "/root/release_source_window3",
+    "activeWorkState": "ORIGINAL_600_CASE_CLOUD_RUNNING_ONCE",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Controlled2camera admission, pertenantcontinuity andcanonical5stagecode integrated",
+    "testEvidence": "f5dc authority18+Mongo4+materializer9+compat1 allpass/cleanup0; broad20x600 deferred",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No installed live issuer/coverage/current-binding source-to-current capacity proof",
+    "remaining": "ActualinstalledC/Sreadbacks, currentreleasecontrols, sourcecutover/admit/replay/revoke/finalize",
+    "nextAction": "Qualifycohortandcurrenttoolseams; installedscopedownerproof",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "Local immutable six-path9a9c native publisher/capture/complete-history temporal adapter and7 coupled cases, UNRUN/unpublished; original guards preserved. Root fe94 SOURCE/outbox corrections PUSHED, UNRUN. Targeted timer negative679d frozen separately.",
+      "tested": "e9 response-policy14/14 PASS retained; timer91942/48 PASS, six setup/negative failures identified. No new temporal Cloud result. Actual83f5/061 Analytics26/29PASS,3fail: expectedimmutable WorkFence includes genuine usageFence14→16; default5s schedule timeout; subsequent600caseconnectionbuffering timeout. Root requested boundedAstra alternative preserving original600 and300/180oracles. Exact790/c1b actualSUCCESS: original foreigntenant/source denial649ms and schedule-successor1191ms underunchanged5000ms, settled727.209ms; all7innerstatuses0/cleanup0.25explicitexclusions; original600 capacitycase NOTexecuted/qualified. Original600-only onceprovider68066f13 admitted; result pending. No unchangedtwo-case or300 rerun. Original600-only68066f13 terminalFAIL: Mongo buffering10000ms at1057:15, notJest300s timeout; cleanup0; broadercapacity DEFERRED.",
+      "installed": "No D4 image/cohort admitted; ANfaf192 inherited261",
+      "actualUserFlow": "No installed live issuer/coverage/current-binding source-to-current capacity proof",
+      "remainingBlocker": "Genuine immutable closed-cut transport/Analytics pin verification, real location owner, configured runtime composition and complete six operator flows remain. No silence-clock or fake active-head substitute."
+    }
+  },
+  {
+    "id": "I2",
+    "title": "Custom taxonomy and legacy alert meaning",
+    "depends_on": [
+      "I1",
+      "C1"
+    ],
+    "lease_classes": [
+      "alerts-core",
+      "analytics-read",
+      "analytics-legacy",
+      "taxonomy"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/I2.md",
+    "recordedStatus": "CLOUD_CHECKED_PARTIAL_NOT_INSTALLED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Current integrated input/evaluation/notification code plus session-bound predicate/health/Visit continuations, actual native-proof propagation and authenticated mixed-camera reconstruction; partial until positive workflow qualification; authenticated SOURCE-origin staff anchor and all-contributor first-begin guards integrated 425/6a9, unqualified.",
+    "testEvidence": "36f3 SUCCESS: genuine two-source fresh/staleA/staleB selected cases. f78 SUCCESS: reopen-before-begin, direct-owner withdrawal and consent revocation. Each1/78 plus77 intentionally unselected; all setup, numeric gates, seal/retention and cleanup0. Full Native78 NOT passed. Alerts build/Mongo17+dispatcher3 retained; image321d digest/provenance bound. Isolated Watchlist component evidence:50d69 and fd4Alerts81 passed despite overall failed jobs; receipt5 remains compile-unqualified.",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No complete installed custom-label→six-readings→one incident/queue breach→other-camera-none flow",
+    "remaining": "Central cohort uninstalled, ordinary configured journey and original remaining variants open. Watchlist per-policy mapping/meaningful verified timing are internal unfinished work; capabilityfalse. Live IAM revocation not proved by fixture permission stubs.",
+    "nextAction": "Release owner completes actual I5 prerequisite/phases then compatible central10-image cohort; A owns f755 five receipt cases; B original IAM-camera negative fixture and genuine missing live assertion. Root actual admin/staff UI after install.",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T12:46:11.845412+05:30",
+      "implemented": "I2b6 snapshot/cursor source plus exact isolated catalog-field rename in ccd379977; all seven I2 source pins preserved",
+      "tested": "08cbe22f SUCCESS on ccd/e49: Analytics65/2suites, Alertsunit37/1, selected rich-owner realMongo1/1;5other ownercases intentionally excluded. All8statuses0; cleanupDB/containerempty",
+      "installed": "No new I2 image/cohort admitted; inherited owners at260",
+      "actualUserFlow": "No complete installed custom-label→six-readings→one incident/queue breach→other-camera-none flow",
+      "remainingBlocker": "Source assertion CLOUD_CHECKED only. Preserve snapshot identity/tamper/cursor/lostACK evidence. Qualify matching native image/cohort/API boundaries and remaining taxonomy/in-use type variants before feature installation/acceptance."
+    }
+  },
+  {
+    "id": "U2",
+    "title": "Share only authorized WebSocket reads",
+    "depends_on": [
+      "U1"
+    ],
+    "lease_classes": [
+      "gateway-ws"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/U2.md",
+    "recordedStatus": "CLOUD_CHECKED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Bounded inflight owner-read sharing, per-socket authorization/revocation andcurrent-first subscription implementation retained",
+    "testEvidence": "Prior scoped source evidence retained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No installed20equivalent vs2differently scoped readers/revoke-in-flight proof",
+    "remaining": "Currentcohortinstall/originalvariants",
+    "nextAction": "Reuse matching scope-sharing source evidence, then verify installed equivalent groups, revocation and slowhistory behavior",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T12:46:11.845412+05:30",
+      "implemented": "Integration5f1a9f3c6, source preparation",
+      "tested": "Exact4 Gateway suites108 and native4 retained",
+      "installed": "Current GW d257/b76e; no U2-specific cohort admission",
+      "actualUserFlow": "No deployed20-equivalent-reader vs differently scoped readers / revoke-in-flight proof",
+      "remainingBlocker": "Port/qualify compatible native Gateway after U1 committed path; prove forbidden owner reads/deliveries0, auth epoch recheck, reconnect/cursor and bounded sharing. Serialize any later Gateway release with Root."
+    }
+  },
+  {
+    "id": "U3",
+    "title": "Current-first web Home and Analytics",
+    "depends_on": [
+      "U1",
+      "U2"
+    ],
+    "lease_classes": [
+      "web-home",
+      "web-analytics"
+    ],
+    "lead_model": "gpt-6.1-terra",
+    "reasoning": "medium",
+    "gate": "feature",
+    "file": "packs/U3.md",
+    "recordedStatus": "CLOUD_CHECKED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Independent section commits and scoped stale-response/unknown/zero UI improvements retained",
+    "testEvidence": "Prior privacy source evidence retained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "Installed Home/Analytics role/site/tenant switches, delayedhistory/current-first paint remain unproved",
+    "remaining": "Currentcohortinstall/originalvariants",
+    "nextAction": "Verify actualcurrent-first Home/Analytics and scoped delayedresponses aftercohort installation",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T12:46:11.845412+05:30",
+      "implemented": "Integrationd04f4777a, source preparation",
+      "tested": "843e7c68:8 suites78; cf2e2605 changed2 suites6 +10-file lint/Web build; six unchanged suites reused",
+      "installed": "Existing WEB7c7 +AN; no U3-specific release admission",
+      "actualUserFlow": "Related installed zero/stale/history observations valid, but do not establish all U3 role/current-first/timing variants",
+      "remainingBlocker": "U1/U2 matching deployed contracts first; then eligible roles, independent history failure, observed-to-visible and cold first usable current view against original timing fixture."
+    }
+  },
+  {
+    "id": "I3",
+    "title": "Persistent alerts and floor-level corroboration",
+    "depends_on": [
+      "I1",
+      "I2",
+      "D4"
+    ],
+    "lease_classes": [
+      "alerts-core",
+      "alerts-policy"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/I3.md",
+    "recordedStatus": "PARTIAL_SOURCE_CHECKED",
+    "recordedOwner": "/root/health_fact_resume",
+    "activeWorkState": "PRODUCT_IMPLEMENTATION_AND_QUALIFICATION",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Current integrated input/evaluation/notification code plus session-bound predicate/health/Visit continuations, actual native-proof propagation and authenticated mixed-camera reconstruction; partial until positive workflow qualification; authenticated SOURCE-origin staff anchor and all-contributor first-begin guards integrated 425/6a9, unqualified.",
+    "testEvidence": "36f3 SUCCESS: genuine two-source fresh/staleA/staleB selected cases. f78 SUCCESS: reopen-before-begin, direct-owner withdrawal and consent revocation. Each1/78 plus77 intentionally unselected; all setup, numeric gates, seal/retention and cleanup0. Full Native78 NOT passed. Alerts build/Mongo17+dispatcher3 retained; image321d digest/provenance bound. Isolated Watchlist component evidence:50d69 and fd4Alerts81 passed despite overall failed jobs; receipt5 remains compile-unqualified.",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No actual six-flow configured-policy/runtime producer completion acceptance.",
+    "remaining": "Central cohort uninstalled, ordinary configured journey and original remaining variants open. Watchlist per-policy mapping/meaningful verified timing are internal unfinished work; capabilityfalse. Live IAM revocation not proved by fixture permission stubs.",
+    "nextAction": "Release owner completes actual I5 prerequisite/phases then compatible central10-image cohort; A owns f755 five receipt cases; B original IAM-camera negative fixture and genuine missing live assertion. Root actual admin/staff UI after install.",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "452b integrates committed-result transaction projection, original-evidence-safe readable formatter, authorized effective-priority list/detail/filter/facet/cursor, durable scoped WS refresh, policy naming/units/preview, explicit notification metadata/current type defaults and source approvals. Genuine health transport/journal authored but unmounted; actual runtime qualification gate remains OFF.",
+      "tested": "Cloud1fa5ab70 on102d: deps/common/Gateway/Topology/lifecycle/DeviceIdentity/Web typecheck exit0; Alerts and Analytics exit1, cleanup0. Catalogd4e1274a on e042 metadata19/19,generator/checker/cleanup0. Neither covers newer452b. Prior scoped Cloud proofs retained. CORE5b/9658 TIMEOUT at3600s, inner build/test outcome unproven and cleanup NOT_EXECUTED. New fce cohort catalog/compile/focused checks UNRUN; Git diff check only. Actual original D4 two-case c1b PASS belongs exact790 only.",
+      "installed": "No currentcohortinstallation. Lastgenuine262 snapshot06:36UTCNov5, notfreshhealthclaim.",
+      "actualUserFlow": "No actual six-flow configured-policy/runtime producer completion acceptance.",
+      "remainingBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+    }
+  },
+  {
+    "id": "I4",
+    "title": "One authorized notification for each requested occurrence",
+    "depends_on": [
+      "I3",
+      "I2"
+    ],
+    "lease_classes": [
+      "alerts-core",
+      "alerts-delivery",
+      "mobile-server"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/I4.md",
+    "recordedStatus": "PARTIAL_IMPLEMENTATION",
+    "recordedOwner": "/root",
+    "activeWorkState": "PRODUCT_IMPLEMENTATION_AND_QUALIFICATION",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Current integrated input/evaluation/notification code plus session-bound predicate/health/Visit continuations, actual native-proof propagation and authenticated mixed-camera reconstruction; partial until positive workflow qualification; authenticated SOURCE-origin staff anchor and all-contributor first-begin guards integrated 425/6a9, unqualified.",
+    "testEvidence": "36f3 SUCCESS: genuine two-source fresh/staleA/staleB selected cases. f78 SUCCESS: reopen-before-begin, direct-owner withdrawal and consent revocation. Each1/78 plus77 intentionally unselected; all setup, numeric gates, seal/retention and cleanup0. Full Native78 NOT passed. Alerts build/Mongo17+dispatcher3 retained; image321d digest/provenance bound. Isolated Watchlist component evidence:50d69 and fd4Alerts81 passed despite overall failed jobs; receipt5 remains compile-unqualified.",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No new approved-channel acceptance or original occurrence campaign.",
+    "remaining": "Central cohort uninstalled, ordinary configured journey and original remaining variants open. Watchlist per-policy mapping/meaningful verified timing are internal unfinished work; capabilityfalse. Live IAM revocation not proved by fixture permission stubs.",
+    "nextAction": "Release owner completes actual I5 prerequisite/phases then compatible central10-image cohort; A owns f755 five receipt cases; B original IAM-camera negative fixture and genuine missing live assertion. Root actual admin/staff UI after install.",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "452b integrates committed-result transaction projection, original-evidence-safe readable formatter, authorized effective-priority list/detail/filter/facet/cursor, durable scoped WS refresh, policy naming/units/preview, explicit notification metadata/current type defaults and source approvals. Genuine health transport/journal authored but unmounted; actual runtime qualification gate remains OFF.",
+      "tested": "Cloud1fa5ab70 on102d: deps/common/Gateway/Topology/lifecycle/DeviceIdentity/Web typecheck exit0; Alerts and Analytics exit1, cleanup0. Catalogd4e1274a on e042 metadata19/19,generator/checker/cleanup0. Neither covers newer452b. Prior scoped Cloud proofs retained. CORE5b/9658 TIMEOUT at3600s, inner build/test outcome unproven and cleanup NOT_EXECUTED. New fce cohort catalog/compile/focused checks UNRUN; Git diff check only. Actual original D4 two-case c1b PASS belongs exact790 only.",
+      "installed": "No currentcohortinstallation. Lastgenuine262 snapshot06:36UTCNov5, notfreshhealthclaim.",
+      "actualUserFlow": "No new approved-channel acceptance or original occurrence campaign.",
+      "remainingBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+    }
+  },
+  {
+    "id": "U4",
+    "title": "Configure response and show exact trigger",
+    "depends_on": [
+      "I3",
+      "I4",
+      "D1",
+      "I2"
+    ],
+    "lease_classes": [
+      "web-drawing",
+      "web-settings",
+      "web-alerts"
+    ],
+    "lead_model": "gpt-6.1-terra",
+    "reasoning": "medium",
+    "gate": "feature",
+    "file": "packs/U4.md",
+    "recordedStatus": "INSTALLED_HISTORY_SLICE_USER_VERIFIED_POLICY_UI_SOURCE_PENDING",
+    "recordedOwner": "/root/staff_response_resume",
+    "activeWorkState": "PRODUCT_IMPLEMENTATION_AND_QUALIFICATION",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "3955 authoritative pair/readable names; saved workflow read independent first10 directory; exactunchangedlegacy draft preservation only; strictpublication/currentpolicy/scope/stalereply checks. Preview scope error caught andfixed inRootreview.",
+    "testEvidence": "432408SUCCESS:Gatewaybuild4PASS/Webtypecheck41PASS/zero pending/cleanup0. MatchingWeb/GatewayimagesSUCCESS/SLSA3;UNINSTALLED.",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No complete six configurable-rule flows",
+    "remaining": "10image/11slot/13index/2machinegrants/5networkprofile andI5compatiblefloor pending; sixadminflowsuninstalled. NewAnalyticsimagequalifiedreplacesincompatibleoldstrictschema.",
+    "nextAction": "Root/releasescompatiblecohortafterqualification/prereqs; Bordinaryadminsave/reopen/publish/staffsmoke.",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "452b integrates committed-result transaction projection, original-evidence-safe readable formatter, authorized effective-priority list/detail/filter/facet/cursor, durable scoped WS refresh, policy naming/units/preview, explicit notification metadata/current type defaults and source approvals. Genuine health transport/journal authored but unmounted; actual runtime qualification gate remains OFF.",
+      "tested": "Cloud1fa5ab70 on102d: deps/common/Gateway/Topology/lifecycle/DeviceIdentity/Web typecheck exit0; Alerts and Analytics exit1, cleanup0. Catalogd4e1274a on e042 metadata19/19,generator/checker/cleanup0. Neither covers newer452b. Prior scoped Cloud proofs retained. CORE5b/9658 TIMEOUT at3600s, inner build/test outcome unproven and cleanup NOT_EXECUTED. New fce cohort catalog/compile/focused checks UNRUN; Git diff check only. Actual original D4 two-case c1b PASS belongs exact790 only.",
+      "installed": "No currentcohortinstallation. Lastgenuine262 snapshot06:36UTCNov5, notfreshhealthclaim.",
+      "actualUserFlow": "No complete six configurable-rule flows",
+      "remainingBlocker": "Fix actual Alerts TS errors; qualify current cohort; finish authentic health enrollment/SOURCE mapping, runtime activation contract, response-resolution occasions and eligible staff follow-up authoring. Complete release profile including IAM/index/config/provider bindings and images. No ordinary UI smoke on this candidate."
+    }
+  },
+  {
+    "id": "D5",
+    "title": "Retention, deletion and analytical-store decision",
+    "depends_on": [
+      "D2",
+      "U1"
+    ],
+    "lease_classes": [
+      "analytics-model",
+      "data-retention"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/D5.md",
+    "recordedStatus": "PARTIAL_SOURCE_CHECKED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Retention/purge closure models retained with exact corrected purge fixtures",
+    "testEvidence": "81b actual Ledger36/36 PASS including original purges; prior workspace24/24 retained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No actual retention/deletion workflow; read-only source preview only",
+    "remaining": "Current qualified compatible installation and applicable purge user checks",
+    "nextAction": "Preserve model/index compatibility; install qualified cohort",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T12:46:11.845412+05:30",
+      "implemented": "0ef9a112fba0bb2df96e537218babc7f0d18f476; partial HELD regression + catalog compile fix Source51fae17 publishes private calibration-frame tenant-purge collection/count/owner-contract alignment, exact tenant isolation and failure refusal. Topology owner must deploy before new Tenancy contract; source-only, no actual purge.",
+      "tested": "a016 SUCCESS5suites46/46 +scanner10/10;0pending/skip;cleanup0 Frame-purge request3ac3b9b49f32ce50eb2209f43ae4008c89cf30b901cb7242bdc6c5cd536a8860 is peer-static-reviewed; four Jest suites plus Node contract and real Mongo byte deletion case remain UNRUN.",
+      "installed": "No D5 image installed",
+      "actualUserFlow": "No actual retention/deletion workflow; read-only source preview only",
+      "remainingBlocker": "Release owner integrates/qualifies exact image and deployed preview; approved terms and genuine owner-release contract still block deletion."
+    }
+  },
+  {
+    "id": "E2",
+    "title": "Bounded report generation and frozen facts",
+    "depends_on": [
+      "I2"
+    ],
+    "lease_classes": [
+      "reports"
+    ],
+    "lead_model": "gpt-6.1-terra",
+    "reasoning": "medium",
+    "gate": "feature",
+    "file": "packs/E2.md",
+    "recordedStatus": "SOURCE_CHECKED_RUNTIME_HELD",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "PDF/report source retained",
+    "testEvidence": "Originalsource131 retained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "Earlier ordinary-PDF/diagnostic observations do not prove current same-data assisted/fallback pair",
+    "remaining": "InstalledordinaryPDFflow",
+    "nextAction": "Qualifycohort and test actualPDF",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T12:46:11.845412+05:30",
+      "implemented": "Integration984b22870; source-only changed Reports cohort",
+      "tested": "131 changed-file checks plus earlier unchanged domain/Mongo proof retained",
+      "installed": "Existing RPT85413ede, including printer; new E2 cohort not admitted",
+      "actualUserFlow": "Earlier ordinary-PDF/diagnostic observations do not prove current same-data assisted/fallback pair",
+      "remainingBlocker": "I2 prerequisite and qualified Reports deployment; freeze allowed facts/watermark, change upstream during generation, prove snapshot/preview/PDF/fallback consistency, real download and negative scopes/day boundaries."
+    }
+  },
+  {
+    "id": "J1",
+    "title": "Source-bound floor model and live twin",
+    "depends_on": [
+      "D1",
+      "U5",
+      "U3",
+      "E3"
+    ],
+    "lease_classes": [
+      "topology-main",
+      "web-drawing",
+      "web-home",
+      "web-live"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/J1.md",
+    "recordedStatus": "CODED_SOURCE_UNRUN",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_COHORT_AND_MEASURED_FIELD_PROOF_OPEN",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Calibration source retained",
+    "testEvidence": "Historicalsource evidence retained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No measuredfloorplan/anchoracceptance",
+    "remaining": "Measured-plan/calibration original evidence open: no approved surveyed plan, >=3 nondegenerate independent control points and independent tolerance linked in retained ledger. Tenant/provider availability unverified; doc sample not qualifying.",
+    "nextAction": "Keep fieldprerequisite distinct fromcode",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T08:09:03.587375+05:30",
+      "implemented": "Published explicit site-owned floor identity904, Dashboardd6, exact calibration history and private frame purge in e758.",
+      "tested": "New J1 source fixtures and affected Cloud plans prepared, UNRUN. Last installed262 staff browser found Dashboard denied and Inventory count1/no row with camera/live200 and sites403; no J1 feature pass.",
+      "installed": "261 existingownerimages; candidateuninstalled",
+      "actualUserFlow": "No measuredfloorplan/anchoracceptance",
+      "remainingBlocker": "Cloud qualification plus private floor asset/transform integration and measured-plan field acceptance remain; no physical floor accuracy proof."
+    }
+  },
+  {
+    "id": "J2",
+    "title": "Scoped photo search, selected tracking and supporting checks",
+    "depends_on": [
+      "J1",
+      "I3",
+      "E1"
+    ],
+    "lease_classes": [
+      "forensics",
+      "watchlist",
+      "topology-main",
+      "web-live"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/J2.md",
+    "recordedStatus": "CODED_SOURCE_UI_CHECKS_FAILED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Forensics implementation retained",
+    "testEvidence": "12/12+typecheck retained against own source",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No new staging photo/tracking/provider result",
+    "remaining": "Install/providerUI",
+    "nextAction": "Integrate compatiblecohort and ordinaryForensics",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T08:09:03.587375+05:30",
+      "implemented": "Original pointer case preserved; keyboard discriminator1fb and bounded Cloud-only trace9258 pushed",
+      "tested": "Exact e62/f02fba91 full Web typecheck PASS; original10+keyboard+diagnostic=12/12 PASS,0skip, all cleanup/retention gates0. No unchanged rerun.",
+      "installed": "261; new cohort uninstalled",
+      "actualUserFlow": "No new staging photo/tracking/provider result",
+      "remainingBlocker": "Source browser fixtures are not staging/provider Forensics acceptance; complete installed actual job/tracking/privacy workflow."
+    }
+  },
+  {
+    "id": "J3",
+    "title": "Guest, vehicle and contractor visits",
+    "depends_on": [
+      "J1",
+      "I5",
+      "E3"
+    ],
+    "lease_classes": [
+      "ledger",
+      "lpr",
+      "web-journeys"
+    ],
+    "lead_model": "gpt-6.1-terra",
+    "reasoning": "medium",
+    "gate": "feature",
+    "file": "packs/J3.md",
+    "recordedStatus": "PARTIAL_SOURCE_CHECKED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Current integrated input/evaluation/notification code plus session-bound predicate/health/Visit continuations, actual native-proof propagation and authenticated mixed-camera reconstruction; partial until positive workflow qualification",
+    "testEvidence": "Historical original66:51PASS15FAIL; corrected781 timer enrollment and session each1PASS/65unselected; abort/Ledger/resolution eachFAIL. Watchlist owner02967/67+build/typecheck PASS. These are partial qualification; current receiver and future production corrections require checks.",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No complete actual Guest lifecycle",
+    "remaining": "WholeNative66; originalI5 runtime-phase qualification/rollout; actual SOURCE/index/IAM/recovery/cohort admission. Watchlist ownerlocal code integrated but transport/Alerts adapter still unfinished and no verified camera clock evidence.",
+    "nextAction": "Health owner qualifies corrected real owner workflow; release owner assembles and installs the compatible cohort, then runs original scoped UI and provider oracles.",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T20:50:01.686887+05:30",
+      "implemented": "Combined f4/379 Guest owner/Gateway native-source integration published; additive visits indexes and full original actor/lifecycle acceptance remain.",
+      "tested": "9727 SUCCESS394 plus7 original Alerts exclusions; Ledger46/Gateway330/Workspace4/Guest3/scanner9/Alerts2; cleanup0 New f4/379 combined source has not run focused Cloud checks; generated catalog/chart parity required.",
+      "installed": "No Guest cohort installed",
+      "actualUserFlow": "No complete actual Guest lifecycle",
+      "remainingBlocker": "Safe add-only visit-index admission, native integration and all host/vehicle/contractor/retention variants remain."
+    }
+  },
+  {
+    "id": "J4",
+    "title": "Configurable live operations and response workspace",
+    "depends_on": [
+      "I3",
+      "I4",
+      "I5",
+      "U4",
+      "E3"
+    ],
+    "lease_classes": [
+      "web-live",
+      "web-alerts"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/J4.md",
+    "recordedStatus": "READY",
+    "recordedOwner": "/root/staff_response_resume",
+    "activeWorkState": "STAFF_CURRENT_POLICY_SOURCE_IMPLEMENTATION",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Linked task labels, null-due CAS and staff transitions retained; original installed staff journey remains open.; authenticated SOURCE-origin staff anchor and all-contributor first-begin guards integrated 425/6a9, unqualified.",
+    "testEvidence": "36f3 SUCCESS: genuine two-source fresh/staleA/staleB selected cases. f78 SUCCESS: reopen-before-begin, direct-owner withdrawal and consent revocation. Each1/78 plus77 intentionally unselected; all setup, numeric gates, seal/retention and cleanup0. Full Native78 NOT passed. Alerts build/Mongo17+dispatcher3 retained; image321d digest/provenance bound. Isolated Watchlist component evidence:50d69 and fd4Alerts81 passed despite overall failed jobs; receipt5 remains compile-unqualified.",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No full two-configuration common-workspace/manual-fallback acceptance.",
+    "remaining": "Central cohort uninstalled, ordinary configured journey and original remaining variants open. Watchlist per-policy mapping/meaningful verified timing are internal unfinished work; capabilityfalse. Live IAM revocation not proved by fixture permission stubs.",
+    "nextAction": "Release owner completes actual I5 prerequisite/phases then compatible central10-image cohort; A owns f755 five receipt cases; B original IAM-camera negative fixture and genuine missing live assertion. Root actual admin/staff UI after install.",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-05T13:08:11.973268+05:30",
+      "implemented": "d242 coherent current-page/readiness/HD-cleanup/staff-entry source retained; exact four component images successfully built and registry-matched, not installed.",
+      "tested": "Cloud1fa5ab70 on102d: deps/common/Gateway/Topology/lifecycle/DeviceIdentity/Web typecheck exit0; Alerts and Analytics exit1, cleanup0. Catalogd4e1274a on e042 metadata19/19,generator/checker/cleanup0. Neither covers newer452b. Reuse83 247Jest+12TAP and894 wrapper2Bash/8negative proof; d2429Web+5Topology+fullWebtypecheck/cleanup PASS. All4 image providers SUCCESS and registry digests match at07:26:45. Chart2 failure causes separately evidenced; no aggregate/runtime pass inferred.",
+      "installed": "Current verified staging262; no new cohort installation.",
+      "actualUserFlow": "No full two-configuration common-workspace/manual-fallback acceptance.",
+      "remainingBlocker": "Central8-image/9-slot compatible cohort replaces old U5-only route. Old Signaling reuse invalid because shared Docker inputs changed. Full canonical profile, actual IAM/index prereq receipts, final images, fresh admission/tamper/recovery qualification remain. Historical83/d242 evidence preserved only matching inputs."
+    }
+  },
+  {
+    "id": "J5",
+    "title": "Business analysis and spatial forecast",
+    "depends_on": [
+      "J1",
+      "E2",
+      "D5",
+      "U3"
+    ],
+    "lease_classes": [
+      "reports",
+      "analytics-read",
+      "web-analytics"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "feature",
+    "file": "packs/J5.md",
+    "recordedStatus": "PARTIAL_SOURCE_CHECKED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Savedreports implementation retained",
+    "testEvidence": "Original37/37 source retained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No actual deployed report download/frozen history proof",
+    "remaining": "Install/savereopen/downloadUI",
+    "nextAction": "Qualify compatiblecohort thenordinaryreportworkflow",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T12:46:11.845412+05:30",
+      "implemented": "14e45c958cb19e1749b6c36ca465b066c70b09f4 frozen-report fixture",
+      "tested": "c17d SUCCESS37/37,1suite,0pending; frozen history/upstream mutation/rendered gaps assertion ran",
+      "installed": "No new Reports image installed",
+      "actualUserFlow": "No actual deployed report download/frozen history proof",
+      "remainingBlocker": "Integrate and qualify exact image then real scoped saved report/download; forecast and retention variants remain."
+    }
+  },
+  {
+    "id": "K1",
+    "title": "Qualify capacity, noisy tenants and recovery",
+    "depends_on": [
+      "D2",
+      "D3",
+      "D4",
+      "D5",
+      "I3",
+      "I4",
+      "U2",
+      "U3",
+      "U5",
+      "E2"
+    ],
+    "lease_classes": [
+      "scale-stage"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "qualification",
+    "file": "packs/K1.md",
+    "recordedStatus": "PARTIAL_SOURCE_CHECKED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Loadharness retained",
+    "testEvidence": "7contractcases retained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No capacity/noisy-tenant/recovery proof",
+    "remaining": "Broaderload/recovery deferred",
+    "nextAction": "Run after requiredinstalledindividualclosures",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T12:46:11.845412+05:30",
+      "implemented": "35baf2722f3eba6b998e700ca618c78d3f6ff403",
+      "tested": "bb1 SUCCESS4 restricted-read contracts+3 auth harness tests; no load",
+      "installed": "No admission",
+      "actualUserFlow": "No capacity/noisy-tenant/recovery proof",
+      "remainingBlocker": "Qualified source harness only; approved workload/resource envelope, forbidden fixture existence, actual RPO/RTO tests remain."
+    }
+  },
+  {
+    "id": "M1",
+    "title": "Native delivery and authorized handset verification",
+    "depends_on": [
+      "U2",
+      "U3",
+      "U4",
+      "U5",
+      "I4",
+      "E1",
+      "E3"
+    ],
+    "lease_classes": [
+      "native",
+      "mobile-server",
+      "stage-phone"
+    ],
+    "lead_model": "gpt-6.1-terra",
+    "reasoning": "medium",
+    "gate": "feature",
+    "file": "packs/M1.md",
+    "recordedStatus": "PARTIAL_SOURCE_CHECKED",
+    "recordedOwner": "/root",
+    "activeWorkState": "QUEUED_RETAINED_EVIDENCE_NOT_RUNNING",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Mobile implementation retained",
+    "testEvidence": "Renderer91/contract22/typecheck retained",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "No handset arrival/tap/private media proof",
+    "remaining": "Handset campaigns open/deferred. Actual installed ADB inventory found zero connected/authorized devices; an authorized test handset must be connected. Do not infer hardware absence.",
+    "nextAction": "Run handset campaign with actualdevice",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T12:46:11.845412+05:30",
+      "implemented": "24a72b202ade8882559a93a05687665307086415 controlled bootstrap/isolation",
+      "tested": "dc043 SUCCESS91/91 render tests across5suites +22 contracts +typecheck,0pending",
+      "installed": "No current native artifact installed",
+      "actualUserFlow": "No handset arrival/tap/private media proof",
+      "remainingBlocker": "ADB is installed and returned0 attached devices. A connected authorized Android handset is required to inspect actual installed package/version and run original arrival/tap/private-evidence workflows. No device app launch, reset or installation occurred. Native/deployed dependency qualification also remains."
+    }
+  },
+  {
+    "id": "Z1",
+    "title": "One full-product qualification on frozen deployment",
+    "depends_on": [
+      "M1",
+      "J1",
+      "J2",
+      "J3",
+      "J4",
+      "J5",
+      "K1"
+    ],
+    "lease_classes": [
+      "integration",
+      "release-stage"
+    ],
+    "lead_model": "gpt-6.1-sol",
+    "reasoning": "high",
+    "gate": "final",
+    "file": "packs/Z1.md",
+    "recordedStatus": "READY",
+    "recordedOwner": "/root",
+    "activeWorkState": "AFTER_REQUIRED_INSTALLATIONS_AND_FULL_INDIVIDUAL_ACCEPTANCE",
+    "positionTimestamp": "2026-11-07T15:26:25.615396+05:30",
+    "implemented": "Integratedcampaign requirement preserved",
+    "testEvidence": "NOT_RUN; neverPASS",
+    "installed": {
+      "revision": 262,
+      "latestSnapshotProvider": "f94b2529-e361-4d2a-b346-2162f608f754",
+      "readyDeployments": "32/32 at capture only",
+      "newCandidateInstalled": false
+    },
+    "actualUserFlow": "None",
+    "remaining": "Requiredindividualinstalledclosures; broadercampaign deferred",
+    "nextAction": "Run final integratedcampaign afterrequiredfeaturesinstalled",
+    "proofPaths": [],
+    "checkpointPosition": {
+      "atUtc": "2026-11-04T12:46:11.845412+05:30",
+      "implemented": "Unstarted",
+      "tested": "None; individual source/build proofs remain scoped",
+      "installed": "No final frozen composition",
+      "actualUserFlow": "None",
+      "remainingBlocker": "M1 and all required delivered features first. Freeze source/digests/config/scopes/schema/hardware, run one actual integrated flow list, preserve PASS/FAIL/UNTESTED and rerun only affected failures. Do not substitute this inventory or a reduced demo for acceptance."
+    }
+  }
+]

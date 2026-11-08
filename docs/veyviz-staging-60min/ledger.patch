@@ -1,0 +1,190 @@
+diff --git a/services/operations-ledger/src/alerts-triage-purge.integration.spec.ts b/services/operations-ledger/src/alerts-triage-purge.integration.spec.ts
+index ebbc65e..2c4ee6d 100644
+--- a/services/operations-ledger/src/alerts-triage-purge.integration.spec.ts
++++ b/services/operations-ledger/src/alerts-triage-purge.integration.spec.ts
+@@ -1,8 +1,14 @@
+ import { randomUUID } from 'node:crypto';
++import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { of } from 'rxjs';
+ import { createConnection, type Connection, type Model } from 'mongoose';
+ import { ALERT_TRIAGE_EVENT, type AlertTriageEvent } from '@veyviz/contracts';
+ import { AlertsTriageProjectionService } from './alerts-triage-projection.service';
+ import { OperationsLedgerService } from './operations-ledger.service';
++import { LedgerFactDispatcher } from './services/ledger-fact-dispatcher';
++import { OperationsLedgerOutboxEventEntity, OperationsLedgerOutboxEventSchema } from './models/operations-ledger-outbox-event.model';
+ import { OperationsLedgerTenantPurgeService } from './domain/tenant-purge.service';
+ import { OperationsAlertTriageTransitionEntity, OperationsAlertTriageTransitionSchema } from './models/operations-alert-triage-transition.model';
+ import { OperationsAlertTriageTenantFenceEntity, OperationsAlertTriageTenantFenceSchema } from './models/operations-alert-triage-tenant-fence.model';
+@@ -19,7 +25,7 @@ const ownedDatabase = /^veyviz_alerts_workspace_ledger_[a-f0-9]{32}$/;
+ const collections = [
+   'operations_alert_triage_tenant_fences', 'operations_alert_triage_transitions', 'alerts_workflow_outbox',
+   'operations_ledger_events', 'operations_rules', 'operations_contexts',
+-  'operations_evidence_health_snapshots', 'operations_reports',
++  'operations_evidence_health_snapshots', 'operations_reports', 'operations_ledger_outbox_events',
+ ] as const;
+ 
+ function latch() {
+@@ -41,6 +47,8 @@ type Hold = {
+   let projection: AlertsTriageProjectionService;
+   let purge: OperationsLedgerTenantPurgeService;
+   let outbox: AlertsOutboxStore;
++  let ledgerOutbox: Model<OperationsLedgerOutboxEventEntity>;
++  let tokenDirectory: string;
+   let hold: Hold | undefined;
+   let createdFenceIndex: string, repeatedFenceIndex: string;
+   let nativeFenceIndexes: unknown[], replayedFenceIndexes: unknown[];
+@@ -65,6 +73,10 @@ type Hold = {
+     if (!ownedDatabase.test(databaseName)) throw new Error('Refusing non-fixture Ledger database');
+     delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+     process.env.INTERNAL_SERVICE_TOKEN = 'fixture-token';
++    tokenDirectory = mkdtempSync(join(tmpdir(), 'veyviz-ledger-fact-'));
++    const tokenPath = join(tokenDirectory, 'token');
++    writeFileSync(tokenPath, 'fixture-token');
++    process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE = tokenPath;
+     connection = await createConnection(uri!, { dbName: databaseName, autoIndex: false, autoCreate: false }).asPromise();
+     const fenceCollection = collections[0];
+     expect(await connection.db!.listCollections({ name: fenceCollection }, { nameOnly: true }).toArray()).toEqual([]);
+@@ -98,7 +110,8 @@ type Hold = {
+     const evidenceHealth = connection.model(OperationsEvidenceHealthSnapshotEntity.name, OperationsEvidenceHealthSnapshotSchema);
+     const reports = connection.model(OperationsReportEntity.name, OperationsReportSchema);
+     const workflow = connection.model(ALERTS_OUTBOX_MODEL, AlertsWorkflowOutboxSchema);
+-    for (const model of [fences, transitions, ledgerEvents, rules, contexts, evidenceHealth, reports, workflow] as Model<any>[]) {
++    ledgerOutbox = connection.model(OperationsLedgerOutboxEventEntity.name, OperationsLedgerOutboxEventSchema);
++    for (const model of [fences, transitions, ledgerEvents, rules, contexts, evidenceHealth, reports, workflow, ledgerOutbox] as Model<any>[]) {
+       if (!(collections as readonly string[]).includes(model.collection.name)) throw new Error('Unowned fixture collection');
+       if (model !== fences) await model.createCollection();
+       await model.createIndexes();
+@@ -108,6 +121,33 @@ type Hold = {
+     outbox = new AlertsOutboxStore(workflow);
+   }, 60000);
+ 
++  it('dispatches repeated rows for one opening and refuses a later conflicting identity', async () => {
++    const tenantId = `fact-${randomUUID()}`;
++    const opening = { ruleId: 'rule-a', episodeId: 'episode-a', registryId: 'camera-a', openingAlertId: 'alert-a', sourceEventId: 'source-a' };
++    for (const version of [1, 2, 3]) await project({ ...event(tenantId, version), opening });
++
++    const factType = 'operations.ledger.task.transition.v1';
++    const enqueue = (id: string) => ledgerOutbox.create({ id, tenantId, eventId: id, eventType: factType,
++      sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey: id, status: 'pending',
++      availableAt: new Date(0), envelope: { tenantId, eventId: id, eventType: factType, cameraId: 'camera-a',
++        sourceEventIds: ['source-a'], actorId: 'operator-a', taskVersion: 2, action: 'resolve', occurredAt: 1000 } });
++    const send = jest.fn((_pattern: unknown, request: any) => of({ accepted: true, tenantId, factId: request.body.factId,
++      incidentId: 'incident-a', revision: 1 }));
++    const dispatcher = new LedgerFactDispatcher(ledgerOutbox, transitions) as any;
++    dispatcher.client = { send };
++    const first = await enqueue('fact-first');
++    expect(await dispatcher.dispatchOne()).toBe(true);
++    expect(send).toHaveBeenCalledTimes(1);
++    expect((await ledgerOutbox.findById(first._id).lean())?.status).toBe('processed');
++
++    await project({ ...event(tenantId), incidentId: 'incident-b', transitionId: 'conflict',
++      opening: { ...opening, episodeId: 'episode-b' } });
++    const second = await enqueue('fact-conflict');
++    expect(await dispatcher.dispatchOne()).toBe(false);
++    expect(send).toHaveBeenCalledTimes(1);
++    expect((await ledgerOutbox.findById(second._id).lean())?.status).toBe('pending');
++  }, 60000);
++
+   it('creates an absent fence collection with the exact native _id migration and replays it unchanged', () => {
+     expect(createdFenceIndex).toBe('_id_');
+     expect(repeatedFenceIndex).toBe('_id_');
+@@ -126,7 +166,9 @@ type Hold = {
+         expect(await connection.db.listCollections({}, { nameOnly: true }).toArray()).toEqual([]);
+       }
+     } finally {
+-      await connection?.close(); process.env = { ...saved };
++      await connection?.close();
++      if (tokenDirectory) rmSync(tokenDirectory, { recursive: true, force: true });
++      process.env = { ...saved };
+     }
+   }, 60000);
+ 
+diff --git a/services/operations-ledger/src/services/ledger-fact-dispatcher.spec.ts b/services/operations-ledger/src/services/ledger-fact-dispatcher.spec.ts
+index cd5fb60..8dc307d 100644
+--- a/services/operations-ledger/src/services/ledger-fact-dispatcher.spec.ts
++++ b/services/operations-ledger/src/services/ledger-fact-dispatcher.spec.ts
+@@ -11,8 +11,12 @@ function fixture(candidates: any[], current: any = candidates[0]) {
+   const row = { _id: 'row', tenantId: 'tenant-a', eventId: 'event-a', eventType: 'operations.ledger.task.transition.v1', idempotencyKey: 'fact-a',
+     envelope: { tenantId: 'tenant-a', eventId: 'event-a', eventType: 'operations.ledger.task.transition.v1', cameraId: 'camera-a', sourceEventIds: ['source-a'], actorId: 'human-a', taskVersion: 2, action: 'resolve', occurredAt: 10, evidenceRefs: {} } };
+   const outbox = { findOneAndUpdate: jest.fn(() => ({ lean() { return this; }, exec: async () => row })), updateOne: jest.fn(async () => ({ modifiedCount: 1 })) };
+-  const projections = { find: jest.fn(() => ({ limit() { return this; }, maxTimeMS() { return this; }, lean() { return this; }, exec: async () => candidates })),
+-    findOne: jest.fn(() => ({ maxTimeMS() { return this; }, lean() { return this; }, exec: async () => current })) };
++  const projections = { findOne: jest.fn((filter: any) => ({ maxTimeMS() { return this; }, lean() { return this; }, exec: async () => {
++    if (filter._id) return current;
++    if (filter.$or) return candidates.find(item => item.incidentId !== candidates[0].incidentId ||
++      ['ruleId', 'episodeId', 'registryId', 'openingAlertId', 'sourceEventId'].some(field => item.event.opening[field] !== candidates[0].event.opening[field])) ?? null;
++    return candidates[0] ?? null;
++  } })) };
+   const send = jest.fn(() => of({ accepted: true, tenantId: 'tenant-a', factId: 'fact-a', incidentId: 'incident-a', revision: 1 }));
+   const service = new LedgerFactDispatcher(outbox as never, projections as never) as any;
+   service.client = { send };
+@@ -45,10 +49,29 @@ describe('Ledger fact projection lookup', () => {
+   });
+   it('uses tenant, camera and exact source as a candidate and requires an owner receipt', async () => {
+     const f = fixture([candidate]); expect(await f.service.dispatchOne(f.now)).toBe(true);
+-    expect(f.projections.find).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', cameraId: 'camera-a', 'event.opening.sourceEventId': { $in: ['source-a'] } }));
++    expect(f.projections.findOne).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', cameraId: 'camera-a', 'event.opening.sourceEventId': { $in: ['source-a'] } }));
+     expect(f.send).toHaveBeenCalledWith({ cmd: 'alerts.ledger.fact.accept.v1' }, expect.objectContaining({ tenantId: 'tenant-a', body: expect.objectContaining({ incidentId: 'incident-a', opening }) }));
+   });
+-  it.each([[[], undefined], [[candidate, candidate], candidate], [[candidate], null]])('leaves missing, ambiguous or changed projections pending', async (rows, current) => {
++  it('publishes once for multiple transitions with the same canonical opening', async () => {
++    const f = fixture([candidate, { ...candidate, _id: 'projection-2', payloadDigest: 'digest-2' }]);
++    expect(await f.service.dispatchOne(f.now)).toBe(true);
++    expect(f.projections.findOne).toHaveBeenCalledWith(expect.objectContaining({
++      tenantId: 'tenant-a', cameraId: 'camera-a', 'event.opening.sourceEventId': { $in: ['source-a'] },
++      $or: [
++        { incidentId: { $ne: 'incident-a' } }, { 'event.opening.ruleId': { $ne: 'rule-a' } },
++        { 'event.opening.episodeId': { $ne: 'episode-a' } }, { 'event.opening.registryId': { $ne: 'camera-a' } },
++        { 'event.opening.openingAlertId': { $ne: 'alert-a' } }, { 'event.opening.sourceEventId': { $ne: 'source-a' } },
++      ],
++    }));
++    expect(f.send).toHaveBeenCalledTimes(1);
++    expect(f.outbox.updateOne).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ $set: expect.objectContaining({ status: 'processed' }) }));
++  });
++  it.each([
++    [[], undefined],
++    [[candidate, { ...candidate, incidentId: 'incident-b' }], candidate],
++    [[candidate, candidate, candidate, { ...candidate, event: { opening: { ...opening, episodeId: 'episode-b' } } }], candidate],
++    [[candidate], null],
++  ])('leaves missing, ambiguous or changed projections pending', async (rows, current) => {
+     const f = fixture(rows as any[], current); expect(await f.service.dispatchOne(f.now)).toBe(false);
+     expect(f.send).not.toHaveBeenCalled();
+     expect(f.outbox.updateOne).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ $set: expect.objectContaining({ status: 'pending' }) }));
+diff --git a/services/operations-ledger/src/services/ledger-fact-dispatcher.ts b/services/operations-ledger/src/services/ledger-fact-dispatcher.ts
+index 530143f..c1dfd50 100644
+--- a/services/operations-ledger/src/services/ledger-fact-dispatcher.ts
++++ b/services/operations-ledger/src/services/ledger-fact-dispatcher.ts
+@@ -44,18 +44,26 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
+       const sourceIds = Array.isArray(envelope.sourceEventIds) ? envelope.sourceEventIds : [];
+       if (!sourceIds.length || sourceIds.length > 100 || sourceIds.some((id: unknown) => typeof id !== 'string' || !id || id.length > 200) || !envelope.cameraId || !envelope.actorId) throw new Error('ledger_fact_link_unavailable');
+       const match = { tenantId: row.tenantId, cameraId: envelope.cameraId, 'event.opening.sourceEventId': { $in: sourceIds } };
+-      const candidates = await this.projections.find(match).limit(2).maxTimeMS(5000).lean().exec();
+-      if (candidates.length !== 1) throw new Error('ledger_fact_link_unavailable');
+-      const selected: any = candidates[0];
++      const selected: any = await this.projections.findOne(match).maxTimeMS(5000).lean().exec();
++      const opening = selected?.event?.opening;
++      const openingFields = ['ruleId', 'episodeId', 'registryId', 'openingAlertId', 'sourceEventId'];
++      if (!selected || typeof selected.incidentId !== 'string' || !selected.incidentId ||
++          openingFields.some(field => typeof opening?.[field] !== 'string' || !opening[field]))
++        throw new Error('ledger_fact_link_unavailable');
++      const conflict = await this.projections.findOne({ ...match, $or: [
++        { incidentId: { $ne: selected.incidentId } },
++        ...openingFields.map(field => ({ [`event.opening.${field}`]: { $ne: opening[field] } })),
++      ] }).maxTimeMS(5000).lean().exec();
++      if (conflict) throw new Error('ledger_fact_link_unavailable');
+       const current = await this.projections.findOne({ _id: selected._id, tenantId: row.tenantId, cameraId: envelope.cameraId,
+         payloadDigest: selected.payloadDigest, 'event.opening.sourceEventId': { $in: sourceIds } }).maxTimeMS(5000).lean().exec();
+       if (!current) throw new Error('ledger_fact_link_unavailable');
+-      const opening = (current.event as any).opening;
++      const currentOpening = (current.event as any).opening;
+       const tokenFile = process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE?.trim();
+       const internalToken = tokenFile ? readFileSync(tokenFile, 'utf8').trim() : '';
+       if (!internalToken) throw new Error('ledger_fact_token_unavailable');
+       const body = { tenantId: row.tenantId, factId: row.idempotencyKey, incidentId: current.incidentId,
+-        cameraId: envelope.cameraId, opening, eventId: row.eventId, eventType: row.eventType,
++        cameraId: envelope.cameraId, opening: currentOpening, eventId: row.eventId, eventType: row.eventType,
+         sourceEventIds: sourceIds, taskVersion: envelope.taskVersion, actorId: envelope.actorId, occurredAt: new Date(envelope.occurredAt).getTime(),
+         action: row.eventType === 'operations.ledger.action.overdue.v1' ? 'overdue' : envelope.action,
+         evidenceRefs: envelope.evidenceRefs ?? {} };

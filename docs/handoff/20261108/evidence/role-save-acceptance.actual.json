@@ -1,0 +1,165 @@
+{
+  "observedAtUtc": "2026-11-07T20:01:06.715Z",
+  "target": "veyviz-staging",
+  "tenant": "gated-community",
+  "actor": "Existing authorized Gated Community administrator",
+  "deploymentBuild": "5454d666-fa91-46f6-baa4-173bf52101b6",
+  "source": "80a7b403631afefc5228b44f7779788afbedea17",
+  "imageDigest": "sha256:19cad5bf62876438b59edc8221377f2a29118dc17c4881c391523498fa2829dc",
+  "invalidNames": {
+    "cases": [
+      {
+        "case": "empty",
+        "draftRetained": true,
+        "guidanceVisible": true,
+        "ariaInvalid": "false"
+      },
+      {
+        "case": "ab",
+        "draftRetained": true,
+        "guidanceVisible": true,
+        "ariaInvalid": "true"
+      },
+      {
+        "case": "65 characters",
+        "draftRetained": true,
+        "guidanceVisible": true,
+        "ariaInvalid": "true"
+      },
+      {
+        "case": "Camera",
+        "draftRetained": true,
+        "guidanceVisible": true,
+        "ariaInvalid": "true"
+      },
+      {
+        "case": "qa role",
+        "draftRetained": true,
+        "guidanceVisible": true,
+        "ariaInvalid": "true"
+      },
+      {
+        "case": "1camera",
+        "draftRetained": true,
+        "guidanceVisible": true,
+        "ariaInvalid": "true"
+      },
+      {
+        "case": "qa/role",
+        "draftRetained": true,
+        "guidanceVisible": true,
+        "ariaInvalid": "true"
+      }
+    ],
+    "roleWriteRequests": 0
+  },
+  "role": {
+    "id": "b67c5984-2952-424c-9707-f9d1ea099d9d",
+    "name": "qa.role-save-20261108-01a19880.verified",
+    "description": "Verified role create, edit and reopen on staging. Unassigned QA role; camera.streams.read only.",
+    "permissionIds": [
+      "camera.streams.read"
+    ],
+    "noUsersAssignedObserved": true
+  },
+  "networkWrites": [
+    {
+      "id": "44960.1263",
+      "method": "POST",
+      "path": "/web-api/iam/roles",
+      "body": {
+        "name": "qa.role-save-20261108-01a19880",
+        "description": "Unassigned QA role for role-save verification; no user or device binding.",
+        "permissionIds": [
+          "camera.streams.read"
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "id": "44960.1299",
+      "method": "POST",
+      "path": "/web-api/iam/roles",
+      "body": {
+        "id": "b67c5984-2952-424c-9707-f9d1ea099d9d",
+        "name": "qa.role-save-20261108-01a19880.verified",
+        "description": "Verified role create, edit and reopen on staging. Unassigned QA role; camera.streams.read only.",
+        "permissionIds": [
+          "camera.streams.read"
+        ],
+        "status": "active"
+      }
+    }
+  ],
+  "networkResponses": [
+    {
+      "id": "44960.1263",
+      "path": "/web-api/iam/roles",
+      "status": 201
+    },
+    {
+      "id": "44960.1266",
+      "path": "/web-api/iam/roles",
+      "status": 200
+    },
+    {
+      "id": "44960.1276",
+      "path": "/web-api/iam/roles",
+      "status": 200
+    },
+    {
+      "id": "44960.1285",
+      "path": "/web-api/iam/roles",
+      "status": 200
+    },
+    {
+      "id": "44960.1293",
+      "path": "/web-api/iam/roles",
+      "status": 200
+    },
+    {
+      "id": "44960.1299",
+      "path": "/web-api/iam/roles",
+      "status": 201
+    },
+    {
+      "id": "44960.1302",
+      "path": "/web-api/iam/roles",
+      "status": 200
+    },
+    {
+      "id": "44960.1312",
+      "path": "/web-api/iam/roles",
+      "status": 200
+    },
+    {
+      "id": "44960.1320",
+      "path": "/web-api/iam/roles",
+      "status": 200
+    },
+    {
+      "id": "44960.1328",
+      "path": "/web-api/iam/roles",
+      "status": 200
+    },
+    {
+      "id": "44960.1336",
+      "path": "/web-api/iam/roles",
+      "status": 200
+    }
+  ],
+  "bindingWriteRequests": 0,
+  "refreshedAndReopened": true,
+  "serverGetPersistedSameRole": true,
+  "focusedRoleSaveWorkflow": "PASS",
+  "ledgerAdminStaffWorkflow": "NOT_YET_VERIFIED",
+  "screenshot": "role-save-verified.png",
+  "testRolePreservedUnassigned": true,
+  "helmRevision": 267,
+  "restartedDeployments": [
+    "web"
+  ],
+  "runtimeProof": "artifacts\\veyviz-readiness-963d39125\\resume-20261103-090312\\resume-20261106-0015\\astra-runtime-owner-proof\\5454-web-runtime-handoff.json",
+  "runtimeProofSha256": "d12ed31867360e1690c4d8bedeecf28923fcea8df48db7fc4313f52bae618afd",
+  "postdeployHttpProof": "runtime-smoke.verified.json"
+}

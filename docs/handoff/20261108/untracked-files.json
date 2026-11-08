@@ -1,0 +1,542 @@
+[
+  {
+    "worktreeIndex": 0,
+    "baseCommit": "5224537e62c9f3606601797bbcc3e19bc14f86bb",
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\context\\CONTINUE_HANDOFF_20261108.md",
+    "relativePath": "context/CONTINUE_HANDOFF_20261108.md",
+    "bytes": 20034,
+    "copied": true,
+    "copy": "untracked-source\\worktree-00\\context\\CONTINUE_HANDOFF_20261108.md",
+    "sha256": "285832024ecee61455f6f2106f879f7b9bef33dcb688e0945614848382bf00df"
+  },
+  {
+    "worktreeIndex": 0,
+    "baseCommit": "5224537e62c9f3606601797bbcc3e19bc14f86bb",
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+    "relativePath": "context/DELIVERY_RCA_20261108.md",
+    "bytes": 41790,
+    "copied": true,
+    "copy": "untracked-source\\worktree-00\\context\\DELIVERY_RCA_20261108.md",
+    "sha256": "29ce3651ed4ab5ee10db83afbfe7e23f480197c416e6505682a8bd9a358d2c9e"
+  },
+  {
+    "worktreeIndex": 0,
+    "baseCommit": "5224537e62c9f3606601797bbcc3e19bc14f86bb",
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\context\\TEAM_HANDOFF_20261108.md",
+    "relativePath": "context/TEAM_HANDOFF_20261108.md",
+    "bytes": 30768,
+    "copied": true,
+    "copy": "untracked-source\\worktree-00\\context\\TEAM_HANDOFF_20261108.md",
+    "sha256": "016c9ffd3e32652378c06742ea44249bac6124fd794a44c3f67d1fe6899efe30"
+  },
+  {
+    "worktreeIndex": 0,
+    "baseCommit": "5224537e62c9f3606601797bbcc3e19bc14f86bb",
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\docs\\veyviz-staging-60min\\CHECKS.md",
+    "relativePath": "docs/veyviz-staging-60min/CHECKS.md",
+    "bytes": 6326,
+    "copied": true,
+    "copy": "untracked-source\\worktree-00\\docs\\veyviz-staging-60min\\CHECKS.md",
+    "sha256": "af24954d390471ee9c73df5081e7efe23bb5b0fa1afa27550c033513aa215cd0"
+  },
+  {
+    "worktreeIndex": 0,
+    "baseCommit": "5224537e62c9f3606601797bbcc3e19bc14f86bb",
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\docs\\veyviz-staging-60min\\START-HERE.txt",
+    "relativePath": "docs/veyviz-staging-60min/START-HERE.txt",
+    "bytes": 4061,
+    "copied": true,
+    "copy": "untracked-source\\worktree-00\\docs\\veyviz-staging-60min\\START-HERE.txt",
+    "sha256": "30af9cdd751603ba1685841b049eb0b5969103a4827b7125643706f8a73f793a"
+  },
+  {
+    "worktreeIndex": 0,
+    "baseCommit": "5224537e62c9f3606601797bbcc3e19bc14f86bb",
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\docs\\veyviz-staging-60min\\ledger.patch",
+    "relativePath": "docs/veyviz-staging-60min/ledger.patch",
+    "bytes": 14641,
+    "copied": true,
+    "copy": "untracked-source\\worktree-00\\docs\\veyviz-staging-60min\\ledger.patch",
+    "sha256": "c07eae874cce77b3ec945707c727aa420ad51b1a8cbc44256f4145bd5525e125"
+  },
+  {
+    "worktreeIndex": 0,
+    "baseCommit": "5224537e62c9f3606601797bbcc3e19bc14f86bb",
+    "source": "E:\\vw\\veyviz-mobile-app-v2\\docs\\veyviz-staging-60min\\routing.patch",
+    "relativePath": "docs/veyviz-staging-60min/routing.patch",
+    "bytes": 24378,
+    "copied": true,
+    "copy": "untracked-source\\worktree-00\\docs\\veyviz-staging-60min\\routing.patch",
+    "sha256": "5fcc3beaddec1e0067cca3bd4f4cda1fb4b4923ecc4eeb53a1aaad0502a2ca6c"
+  },
+  {
+    "worktreeIndex": 1,
+    "baseCommit": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2\\apps\\web\\components\\operations-ledger\\manual-guest-desk.spec.tsx",
+    "relativePath": "apps/web/components/operations-ledger/manual-guest-desk.spec.tsx",
+    "bytes": 10601,
+    "copied": true,
+    "copy": "untracked-source\\worktree-01\\apps\\web\\components\\operations-ledger\\manual-guest-desk.spec.tsx",
+    "sha256": "c330f59d154255677429b08b7655465f80905654383075d39068ff634384726f"
+  },
+  {
+    "worktreeIndex": 1,
+    "baseCommit": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2\\apps\\web\\components\\operations-ledger\\manual-guest-desk.tsx",
+    "relativePath": "apps/web/components/operations-ledger/manual-guest-desk.tsx",
+    "bytes": 11179,
+    "copied": true,
+    "copy": "untracked-source\\worktree-01\\apps\\web\\components\\operations-ledger\\manual-guest-desk.tsx",
+    "sha256": "9e6c1e136cb0ba6a533c38d5e5d98e85c6cc94ff67c53dcb6815f704fdf99d81"
+  },
+  {
+    "worktreeIndex": 1,
+    "baseCommit": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2\\apps\\web\\components\\operations-ledger\\operations-ledger-entry.spec.tsx",
+    "relativePath": "apps/web/components/operations-ledger/operations-ledger-entry.spec.tsx",
+    "bytes": 2033,
+    "copied": true,
+    "copy": "untracked-source\\worktree-01\\apps\\web\\components\\operations-ledger\\operations-ledger-entry.spec.tsx",
+    "sha256": "49246151979894184f3c2fa075eac9b22b970cd5c332e467912b3e537cbd1b87"
+  },
+  {
+    "worktreeIndex": 1,
+    "baseCommit": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2\\apps\\web\\components\\operations-ledger\\operations-ledger-entry.tsx",
+    "relativePath": "apps/web/components/operations-ledger/operations-ledger-entry.tsx",
+    "bytes": 1125,
+    "copied": true,
+    "copy": "untracked-source\\worktree-01\\apps\\web\\components\\operations-ledger\\operations-ledger-entry.tsx",
+    "sha256": "f226a9c8bfeef1452650d49cbeb2647879dce860cd99ef85ff4e0a9613c044a5"
+  },
+  {
+    "worktreeIndex": 1,
+    "baseCommit": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2\\apps\\web\\lib\\manual-guest.spec.ts",
+    "relativePath": "apps/web/lib/manual-guest.spec.ts",
+    "bytes": 2876,
+    "copied": true,
+    "copy": "untracked-source\\worktree-01\\apps\\web\\lib\\manual-guest.spec.ts",
+    "sha256": "36bf02649386145c1d6be90b9eee7c7b27823b49c30e3956b050cd628c9658f0"
+  },
+  {
+    "worktreeIndex": 1,
+    "baseCommit": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2\\apps\\web\\lib\\manual-guest.ts",
+    "relativePath": "apps/web/lib/manual-guest.ts",
+    "bytes": 2868,
+    "copied": true,
+    "copy": "untracked-source\\worktree-01\\apps\\web\\lib\\manual-guest.ts",
+    "sha256": "3bf52d46124fc05add1d1eec23cfb46831d48261dbce655ca10cf8726d511eb9"
+  },
+  {
+    "worktreeIndex": 1,
+    "baseCommit": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2\\libs\\contracts\\src\\manual-guest-v1.ts",
+    "relativePath": "libs/contracts/src/manual-guest-v1.ts",
+    "bytes": 2962,
+    "copied": true,
+    "copy": "untracked-source\\worktree-01\\libs\\contracts\\src\\manual-guest-v1.ts",
+    "sha256": "3e2d79bf43077e63171140c7ae6ea98e0a915e45fce711feb7b622b1ca34a0ab"
+  },
+  {
+    "worktreeIndex": 1,
+    "baseCommit": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2\\services\\api-gateway\\src\\api\\operations-ledger\\operations-ledger.controller.spec.ts",
+    "relativePath": "services/api-gateway/src/api/operations-ledger/operations-ledger.controller.spec.ts",
+    "bytes": 3189,
+    "copied": true,
+    "copy": "untracked-source\\worktree-01\\services\\api-gateway\\src\\api\\operations-ledger\\operations-ledger.controller.spec.ts",
+    "sha256": "f449ce6c63b04a402d37a0d5494c23dd3609b4f310043662fd822a9be2f964b9"
+  },
+  {
+    "worktreeIndex": 1,
+    "baseCommit": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2\\services\\operations-ledger\\src\\domain\\operations-ledger-domain.mongo.spec.ts",
+    "relativePath": "services/operations-ledger/src/domain/operations-ledger-domain.mongo.spec.ts",
+    "bytes": 24352,
+    "copied": true,
+    "copy": "untracked-source\\worktree-01\\services\\operations-ledger\\src\\domain\\operations-ledger-domain.mongo.spec.ts",
+    "sha256": "bcc8aa4248ecec4bd2dca0ef88ef4c62f0504d498bc325fd98ca4c08a39eb4b2"
+  },
+  {
+    "worktreeIndex": 1,
+    "baseCommit": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2\\services\\operations-ledger\\src\\services\\ledger-fact-dispatcher.spec.ts",
+    "relativePath": "services/operations-ledger/src/services/ledger-fact-dispatcher.spec.ts",
+    "bytes": 9347,
+    "copied": true,
+    "copy": "untracked-source\\worktree-01\\services\\operations-ledger\\src\\services\\ledger-fact-dispatcher.spec.ts",
+    "sha256": "4295623bee9c797cdab2611bf372da36cb572732895ba24ff9d093fe219a529a"
+  },
+  {
+    "worktreeIndex": 1,
+    "baseCommit": "682c15f99a05658dc3732c25bd5084ddbbb9fdfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\release-u1-controls\\veyviz-mobile-app-v2\\services\\operations-ledger\\src\\services\\ledger-fact-dispatcher.ts",
+    "relativePath": "services/operations-ledger/src/services/ledger-fact-dispatcher.ts",
+    "bytes": 9224,
+    "copied": true,
+    "copy": "untracked-source\\worktree-01\\services\\operations-ledger\\src\\services\\ledger-fact-dispatcher.ts",
+    "sha256": "9cb00e87101eb23cdb5bf6dcaa26f693e2444023f3d7fec3da9cc4d1885818bb"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\app\\[locale]\\alerts\\response-policies\\page.tsx",
+    "relativePath": "apps/web/app/[locale]/alerts/response-policies/page.tsx",
+    "bytes": 330,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\app\\[locale]\\alerts\\response-policies\\page.tsx",
+    "sha256": "8daa1b49b7cf64ab8b012bda08d160ac0e95f0939f3eee20c28b582a8d0aab6c"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\alerts-landing.spec.tsx",
+    "relativePath": "apps/web/components/alerts/alerts-landing.spec.tsx",
+    "bytes": 2072,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\alerts-landing.spec.tsx",
+    "sha256": "d9009467a7a53b4867fc2032269436ef530323c1378793ca42b358f60a9b308a"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\alerts-landing.tsx",
+    "relativePath": "apps/web/components/alerts/alerts-landing.tsx",
+    "bytes": 485,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\alerts-landing.tsx",
+    "sha256": "9562655a95f70d6bf3c678972a48e34179e3285697c61522e7b4a12af8bcd9fc"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\response-policy\\response-policy-camera-boundary.spec.tsx",
+    "relativePath": "apps/web/components/alerts/response-policy/response-policy-camera-boundary.spec.tsx",
+    "bytes": 8995,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\response-policy\\response-policy-camera-boundary.spec.tsx",
+    "sha256": "37f8ab169999bd7bfb8bbf27e99c991e6692222dff86a3db7f34474629e4f8ee"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\response-policy\\response-policy-camera-page.spec.tsx",
+    "relativePath": "apps/web/components/alerts/response-policy/response-policy-camera-page.spec.tsx",
+    "bytes": 7346,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\response-policy\\response-policy-camera-page.spec.tsx",
+    "sha256": "92c6e8df0f8f98d39606c2ab68370e497425f3595556bab073f074f48f5ddef3"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\response-policy\\response-policy-camera-page.tsx",
+    "relativePath": "apps/web/components/alerts/response-policy/response-policy-camera-page.tsx",
+    "bytes": 6188,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\response-policy\\response-policy-camera-page.tsx",
+    "sha256": "613d0aaacf79d9a87b92c90b7bf31de13e915e8abe14433f487eae3aad6d7d6b"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\response-policy\\response-policy-camera-workspace.spec.tsx",
+    "relativePath": "apps/web/components/alerts/response-policy/response-policy-camera-workspace.spec.tsx",
+    "bytes": 5984,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\response-policy\\response-policy-camera-workspace.spec.tsx",
+    "sha256": "5893c9dbb2c1890cfb9d986231b9644f32904df9d52186f068026da91d571c37"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\response-policy\\response-policy-camera-workspace.tsx",
+    "relativePath": "apps/web/components/alerts/response-policy/response-policy-camera-workspace.tsx",
+    "bytes": 5401,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\response-policy\\response-policy-camera-workspace.tsx",
+    "sha256": "cebb9637b26ac58e604316690081a744c1dbd727011a2808c92d5f42bdd5dc6f"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\response-policy\\response-policy-client.spec.ts",
+    "relativePath": "apps/web/components/alerts/response-policy/response-policy-client.spec.ts",
+    "bytes": 5143,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\response-policy\\response-policy-client.spec.ts",
+    "sha256": "8abb9fe28695733ab26245e5930c43d72e338c382d5518fd6b10b538fa399bc5"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\response-policy\\response-policy-client.ts",
+    "relativePath": "apps/web/components/alerts/response-policy/response-policy-client.ts",
+    "bytes": 3912,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\response-policy\\response-policy-client.ts",
+    "sha256": "a5f95813ecaa635f6eec659d6b7b0ee48bd686125ca4f0c055f6c2ee97914d3e"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\response-policy\\response-policy-editor.spec.tsx",
+    "relativePath": "apps/web/components/alerts/response-policy/response-policy-editor.spec.tsx",
+    "bytes": 6638,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\response-policy\\response-policy-editor.spec.tsx",
+    "sha256": "0d82a98ff821c68ea92d4ae7a237843249f646a700b75e9681f80cd212997f59"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\response-policy\\response-policy-editor.tsx",
+    "relativePath": "apps/web/components/alerts/response-policy/response-policy-editor.tsx",
+    "bytes": 9425,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\response-policy\\response-policy-editor.tsx",
+    "sha256": "8f2befb3f22681106ce1e3f7927b5f6a3993179cf2153cb85596a2444a330750"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\response-policy\\response-policy-workspace.spec.tsx",
+    "relativePath": "apps/web/components/alerts/response-policy/response-policy-workspace.spec.tsx",
+    "bytes": 13520,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\response-policy\\response-policy-workspace.spec.tsx",
+    "sha256": "118a013af1eb8567e18c2f37b2eb06aab70f4cc92cc67a00a8c30240c72e3a08"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\alerts\\response-policy\\response-policy-workspace.tsx",
+    "relativePath": "apps/web/components/alerts/response-policy/response-policy-workspace.tsx",
+    "bytes": 9743,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\alerts\\response-policy\\response-policy-workspace.tsx",
+    "sha256": "920f7f76c52e34a3744fa7aedf464598323a0552fe83d6a3a8030941a0e30b49"
+  },
+  {
+    "worktreeIndex": 3,
+    "baseCommit": "77cd053732c80fde11b31bef930dff5b0a1b5cfa",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\apps\\web\\components\\drawing\\DrawingRuleSetEditor.taxonomy.spec.tsx",
+    "relativePath": "apps/web/components/drawing/DrawingRuleSetEditor.taxonomy.spec.tsx",
+    "bytes": 3378,
+    "copied": true,
+    "copy": "untracked-source\\worktree-03\\apps\\web\\components\\drawing\\DrawingRuleSetEditor.taxonomy.spec.tsx",
+    "sha256": "55046220430d2bd8bf3414beffb4d65997cc9a68599fee588bd11c002da8e027"
+  },
+  {
+    "worktreeIndex": 4,
+    "baseCommit": "4113683b82da24f5828018b480d6cf3e3421f1e1",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\tools\\deploy\\i5-original17\\current-capture-material.test.py",
+    "relativePath": "tools/deploy/i5-original17/current-capture-material.test.py",
+    "bytes": 6273,
+    "copied": true,
+    "copy": "untracked-source\\worktree-04\\tools\\deploy\\i5-original17\\current-capture-material.test.py",
+    "sha256": "18552ba977835f5cbaf5593e7014ab7de01127666a3e7989421bb6d19c1bf6a7"
+  },
+  {
+    "worktreeIndex": 4,
+    "baseCommit": "4113683b82da24f5828018b480d6cf3e3421f1e1",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\tools\\deploy\\i5-original17\\current-floor-drain.test.py",
+    "relativePath": "tools/deploy/i5-original17/current-floor-drain.test.py",
+    "bytes": 14355,
+    "copied": true,
+    "copy": "untracked-source\\worktree-04\\tools\\deploy\\i5-original17\\current-floor-drain.test.py",
+    "sha256": "6d4b928f61eb8f959c993a14f833ae2f0745364c314561de59a8c0aea9006bfd"
+  },
+  {
+    "worktreeIndex": 4,
+    "baseCommit": "4113683b82da24f5828018b480d6cf3e3421f1e1",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\tools\\deploy\\i5-original17\\current-floor-source-fixture.cjs",
+    "relativePath": "tools/deploy/i5-original17/current-floor-source-fixture.cjs",
+    "bytes": 7353,
+    "copied": true,
+    "copy": "untracked-source\\worktree-04\\tools\\deploy\\i5-original17\\current-floor-source-fixture.cjs",
+    "sha256": "92b65c66ba6b6ebcb9cae1154149ff8e6d776003dff6590566e6ff710199e583"
+  },
+  {
+    "worktreeIndex": 4,
+    "baseCommit": "4113683b82da24f5828018b480d6cf3e3421f1e1",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\tools\\deploy\\i5-original17\\current-source-capsule.cjs",
+    "relativePath": "tools/deploy/i5-original17/current-source-capsule.cjs",
+    "bytes": 3055,
+    "copied": true,
+    "copy": "untracked-source\\worktree-04\\tools\\deploy\\i5-original17\\current-source-capsule.cjs",
+    "sha256": "ad35038074fcc1f571c7b6ade8e55b02863a23ddb3317c58077efa3765430d05"
+  },
+  {
+    "worktreeIndex": 4,
+    "baseCommit": "4113683b82da24f5828018b480d6cf3e3421f1e1",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\tools\\deploy\\i5-original17\\current-source-capsule.test.cjs",
+    "relativePath": "tools/deploy/i5-original17/current-source-capsule.test.cjs",
+    "bytes": 2796,
+    "copied": true,
+    "copy": "untracked-source\\worktree-04\\tools\\deploy\\i5-original17\\current-source-capsule.test.cjs",
+    "sha256": "55508eddc026d83553f44739a313f3d4dc62b1b02bcd6f61f73d3d9ac5a747df"
+  },
+  {
+    "worktreeIndex": 4,
+    "baseCommit": "4113683b82da24f5828018b480d6cf3e3421f1e1",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\tools\\deploy\\i5-original17\\prepare-current-cloud-inputs.cjs",
+    "relativePath": "tools/deploy/i5-original17/prepare-current-cloud-inputs.cjs",
+    "bytes": 9738,
+    "copied": true,
+    "copy": "untracked-source\\worktree-04\\tools\\deploy\\i5-original17\\prepare-current-cloud-inputs.cjs",
+    "sha256": "c9bcc85456b5458d45c90d827b63a248943d93335ee090290e90a8796f394dd7"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\central-connected-prepare.py",
+    "relativePath": "tools/deploy/central-connected-prepare.py",
+    "bytes": 5154,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\central-connected-prepare.py",
+    "sha256": "a608e814c0411a6d541b717ad38727f040055522a6ac34e1b4d9905e02c8234b"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\central-connected-profile.cjs",
+    "relativePath": "tools/deploy/central-connected-profile.cjs",
+    "bytes": 28657,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\central-connected-profile.cjs",
+    "sha256": "0a6674dcefad188a44239f0c0496697def11e0f32667fc627a10f75e0087c55b"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\central-connected-qualification.sh",
+    "relativePath": "tools/deploy/central-connected-qualification.sh",
+    "bytes": 7347,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\central-connected-qualification.sh",
+    "sha256": "db41648d540ea79b986b7ced03faa9a7aa6e2af2a3a8111ecde1ba285269b84e"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\central-connected-release.sh",
+    "relativePath": "tools/deploy/central-connected-release.sh",
+    "bytes": 1488,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\central-connected-release.sh",
+    "sha256": "ae66a984f37cb81202b20b41421623dfae97b668101c0648702efa3137931016"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\central-connected-runners.test.cjs",
+    "relativePath": "tools/deploy/central-connected-runners.test.cjs",
+    "bytes": 1674,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\central-connected-runners.test.cjs",
+    "sha256": "f29122849ef972c263b439b4f53c4b251a5880a9dca38114e404fe9959ef6e23"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\central-prerequisite-index.cjs",
+    "relativePath": "tools/deploy/central-prerequisite-index.cjs",
+    "bytes": 10962,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\central-prerequisite-index.cjs",
+    "sha256": "0c83262a2ce6db194a41aa9cbdf45fcfee4d8c4973e8ef072a17f1f7811b5f48"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\central-prerequisite-index.test.cjs",
+    "relativePath": "tools/deploy/central-prerequisite-index.test.cjs",
+    "bytes": 8819,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\central-prerequisite-index.test.cjs",
+    "sha256": "48186cbdfda2582ff9c22cf7c324fbd0dc39927cec02aba16ac0b0be443ac38d"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\central-prerequisite-live-index.cjs",
+    "relativePath": "tools/deploy/central-prerequisite-live-index.cjs",
+    "bytes": 6942,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\central-prerequisite-live-index.cjs",
+    "sha256": "69b34bf3a4ed184a0ffd94220b16c928dc09f3f79a646922258e6d12680ccbf3"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\central-prerequisite-live-index.test.cjs",
+    "relativePath": "tools/deploy/central-prerequisite-live-index.test.cjs",
+    "bytes": 1512,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\central-prerequisite-live-index.test.cjs",
+    "sha256": "36d0850ebfbc9fd2cd902d629a509154bcc3e00bfd5d96e0421f6cec8592f2eb"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\i5-original17\\i5-active-observation.py",
+    "relativePath": "tools/deploy/i5-original17/i5-active-observation.py",
+    "bytes": 8959,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\i5-original17\\i5-active-observation.py",
+    "sha256": "45b6805d5812c22e7d4c78c10d01157da7f64d9ae5b34be28a054b1182671945"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\i5-original17\\i5-active-observation.test.py",
+    "relativePath": "tools/deploy/i5-original17/i5-active-observation.test.py",
+    "bytes": 9921,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\i5-original17\\i5-active-observation.test.py",
+    "sha256": "c99234a6c2dca711b5b9f824532dbd64ad5be475bbc76bbdc75c9bef1efdb9ab"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\i5-original17\\i5-successor-image-verifier.cjs",
+    "relativePath": "tools/deploy/i5-original17/i5-successor-image-verifier.cjs",
+    "bytes": 7397,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\i5-original17\\i5-successor-image-verifier.cjs",
+    "sha256": "5244ee90fce4273c8b0c5ab0d39920dad60f69b8a81d399a40307a47e63bf357"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\i5-original17\\i5-successor-image-verifier.test.cjs",
+    "relativePath": "tools/deploy/i5-original17/i5-successor-image-verifier.test.cjs",
+    "bytes": 4054,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\i5-original17\\i5-successor-image-verifier.test.cjs",
+    "sha256": "8880e395eca96de47e1a5cf27429978a0a794d315dfc26bd11f58e0f1243d06e"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\i5-original17\\prepare-captured262-cloud-inputs.cjs",
+    "relativePath": "tools/deploy/i5-original17/prepare-captured262-cloud-inputs.cjs",
+    "bytes": 6459,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\i5-original17\\prepare-captured262-cloud-inputs.cjs",
+    "sha256": "01a067cf4705616b78511a78ed591d335855dbf300ac334b47c22681b442372f"
+  },
+  {
+    "worktreeIndex": 5,
+    "baseCommit": "209f9e7be410422c4793fcc4dd007b4efcbe9b30",
+    "source": "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\tools\\deploy\\source-cutover-indexes.test.mjs",
+    "relativePath": "tools/deploy/source-cutover-indexes.test.mjs",
+    "bytes": 3076,
+    "copied": true,
+    "copy": "untracked-source\\worktree-05\\tools\\deploy\\source-cutover-indexes.test.mjs",
+    "sha256": "fe7be35137a4f7574185c885f3b275672c8c9854574dad46f69e35cd371a3b00"
+  }
+]
