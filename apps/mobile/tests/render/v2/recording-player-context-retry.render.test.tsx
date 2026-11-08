@@ -304,7 +304,10 @@ test('navigation blur releases its reader and returns to a still without restart
 test('backgrounding releases playback and returning active requires another Play press', async () => {
   mockStartPlayback.mockImplementation(ready);
   let changeState: (state: 'active' | 'background') => void = () => undefined;
-  const subscription = jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => { changeState = listener; return { remove: jest.fn() }; });
+  const originalAddEventListener = AppState.addEventListener;
+  const removals: jest.Mock[] = [];
+  // The RN preset already mocks this method; mockRestore would erase that existing implementation.
+  AppState.addEventListener = jest.fn((_event, listener) => { changeState = listener; const remove = jest.fn(); removals.push(remove); return { remove }; });
   try {
     const view = render(node(jest.fn().mockResolvedValue(detail())));
     fireEvent.press(await view.findByText('Play recording')); await view.findByTestId('recording-test-surface');
@@ -312,7 +315,10 @@ test('backgrounding releases playback and returning active requires another Play
     act(() => changeState('active'));
     expect(view.queryByTestId('recording-test-surface')).toBeNull(); expect(mockStartPlayback).toHaveBeenCalledTimes(1);
     expect(mockClear).toHaveBeenCalled();
-  } finally { subscription.mockRestore(); }
+    view.unmount();
+    expect(removals.length).toBeGreaterThan(0);
+    removals.forEach(remove => expect(remove).toHaveBeenCalledTimes(1));
+  } finally { AppState.addEventListener = originalAddEventListener; }
 });
 
 test('a late detail from a previous tenant/session cannot label the same recording in the current session', async () => {
