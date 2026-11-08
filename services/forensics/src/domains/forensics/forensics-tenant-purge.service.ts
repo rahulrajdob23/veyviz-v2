@@ -149,6 +149,14 @@ export class ForensicsTenantPurgeService {
         assertForensicsPurgeCoverage(final);
         if (final.tasks.some(task => taskGrants(task).some(grant => !forensicsGrantDisposed(grant)))) throw new PurgeHeld('forensics_purge_media_pending');
         await this.authorize(tenant, purgeId);
+        const journal = final.tasks.flatMap(task => taskGrants(task).map(grant => ({ searchId: task.search_id, taskId: task.task_id, grant })));
+        if (journal.length) {
+          const tenantHash = await lockAiInboxTenant(client, tenant);
+          const retained = await client.query(`UPDATE forensics_ai_tenant_fences
+            SET native_disposition_journal=native_disposition_journal || jsonb_build_object($2::text,$3::jsonb)
+            WHERE tenant_hash=$1`, [tenantHash, purgeId, JSON.stringify(journal)]);
+          if (retained.rowCount !== 1) throw new PurgeHeld('forensics_purge_native_journal_unavailable');
+        }
         const notices = await client.query('DELETE FROM forensics_ai_notices WHERE tenant_id = $1', [tenant]);
         const jobs = await client.query('DELETE FROM forensics_ai_jobs WHERE tenant_id = $1', [tenant]);
         const configurations = await client.query('DELETE FROM forensics_ai_execution_configurations WHERE tenant_id = $1', [tenant]);

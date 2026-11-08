@@ -4,6 +4,7 @@ import { ForensicsDbService } from '../persistence/forensics-db.service';
 import { FORENSICS_DB_MIGRATIONS } from '../persistence/forensics-migrations';
 import { openForensicsCloudFixture } from '../persistence/forensics-test-fixture';
 import { ForensicsStore } from './forensics.store';
+import { aiInboxHash } from './ai-inbox.store';
 import { initializeEvidenceNativeUpload, issueEvidenceNativeUpload, beginEvidenceNativeCompletion, settleEvidenceNativeCompletion } from './forensics-evidence-upload';
 import { ForensicsTenantPurgeService } from '../domains/forensics/forensics-tenant-purge.service';
 import type { ForensicsSearchRecord } from './forensics.types';
@@ -60,8 +61,13 @@ describe('Forensics native upload durable PostgreSQL boundaries', () => {
   it('reserves completion once and persists terminal facts without approving evidence', async () => {
     const s = await seed('complete'), attempt = randomUUID();
     await update(s, g => { initializeEvidenceNativeUpload(g, attempt); issueEvidenceNativeUpload(g, attempt, session(g)); });
-    const operation = randomUUID(); await update(s, g => { beginEvidenceNativeCompletion(g, operation); });
-    await expect(update(s, g => { beginEvidenceNativeCompletion(g, randomUUID()); })).rejects.toThrow();
+    const claims = await Promise.allSettled([update(s, g => { beginEvidenceNativeCompletion(g, randomUUID()); }),
+      update(s, g => { beginEvidenceNativeCompletion(g, randomUUID()); })]);
+    expect(claims.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    const operation = (await store.getSearch(s.tenantId, s.id))!.tasks[0].evidenceUploads![0].nativeInit!.operationId!;
+    await expect(update(s, g => { settleEvidenceNativeCompletion(g, operation, receipt(g)); throw new Error('receipt commit refused'); }))
+      .rejects.toThrow('receipt commit refused');
+    expect((await store.getSearch(s.tenantId, s.id))!.tasks[0].evidenceUploads![0].nativeCompletion).toBeUndefined();
     await update(s, g => { settleEvidenceNativeCompletion(g, operation, receipt(g)); });
     const grant = (await store.getSearch(s.tenantId, s.id))!.tasks[0].evidenceUploads![0];
     expect(grant.nativeInit?.state).toBe('completed'); expect(grant.nativeCompletion?.version).toBe('123456'); expect(grant.completedAt).toBeUndefined();
@@ -92,5 +98,13 @@ describe('Forensics native upload durable PostgreSQL boundaries', () => {
     const result = await new ForensicsTenantPurgeService(db, dependencies as never).purgeTenant(s.tenantId, 'purge-removed');
     expect(result.ok).toBe(true); expect(await store.getSearch(s.tenantId, s.id)).toBeNull(); expect(await store.getSearch(other.tenantId, other.id)).not.toBeNull();
     expect(dependencies.send.mock.calls.filter(call => call[0] === 'tenancy.tenant.purge_authorize_owner')).toHaveLength(2);
+    const tenantHash = aiInboxHash(s.tenantId);
+    const retained = await db.query<{ native_disposition_journal: Record<string, Array<{ grant: ForensicsEvidenceUploadGrant }>> }>(
+      'SELECT native_disposition_journal FROM forensics_ai_tenant_fences WHERE tenant_hash=$1', [tenantHash]);
+    const snapshot = retained.rows[0].native_disposition_journal['purge-removed'][0].grant;
+    expect(snapshot.nativeDisposition).toMatchObject({ state: 'removed', version: '123456' });
+    expect(snapshot.nativeCompletion).toMatchObject({ nativeWriteSettled: true, version: '123456' });
+    expect(snapshot.objectKey).toBe(s.grant.objectKey);
+    expect(snapshot.completedAt).toBeUndefined();
   });
 });

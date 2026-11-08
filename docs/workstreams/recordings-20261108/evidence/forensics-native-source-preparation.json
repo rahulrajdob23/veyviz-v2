@@ -1,0 +1,26 @@
+{
+  "kind": "offline-helm-source-preparation",
+  "at": "2026-11-08T18:37:24.733681+00:00",
+  "target": "veyviz-staging",
+  "profiles": [
+    {
+      "profile": "default",
+      "renderSha256": "77f3e58f77fecd1ed111badcef1276827044a6a73a923419bac59c3c27c334f1",
+      "documents": 325,
+      "facadeNativeDisposalAndTenancyConfig": true,
+      "narrowIngressPresent": true,
+      "thumbnailAdmissionAndWorkerDisabled": true
+    },
+    {
+      "profile": "cost-cell",
+      "renderSha256": "e75ac5a8e0c2b1fca9e33b8bf5e30cc32faa33464f89a2ff6d7c22dd8f9bd346",
+      "documents": 329,
+      "facadeNativeDisposalAndTenancyConfig": true,
+      "narrowIngressPresent": true,
+      "thumbnailAdmissionAndWorkerDisabled": true
+    }
+  ],
+  "applicationChecks": "NOT_RUN",
+  "deployed": "NOT_DEPLOYED",
+  "rawRendersPrivate": true
+}
