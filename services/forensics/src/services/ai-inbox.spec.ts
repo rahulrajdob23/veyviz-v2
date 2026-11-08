@@ -1,7 +1,7 @@
-import { createRequire } from 'node:module';
+import { randomBytes } from 'node:crypto';
+import { Pool } from 'pg';
+import { openForensicsCloudFixture } from '../persistence/forensics-test-fixture';
 /* eslint-disable @typescript-eslint/no-explicit-any -- Test doubles deliberately accept malformed persisted and transport payloads. */
-import { mkdtempSync } from 'node:fs';
-import { join } from 'node:path';
 import { ForensicsDbService } from '../persistence/forensics-db.service';
 import { FORENSICS_DB_MIGRATIONS } from '../persistence/forensics-migrations';
 import { ForensicsTenantPurgeService } from '../domains/forensics/forensics-tenant-purge.service';
@@ -9,13 +9,12 @@ import { AiInboxStore } from './ai-inbox.store';
 import { AiInboxService } from './ai-inbox.service';
 import { AiInboxAuthority, AiInboxGrant, AiInboxRequest } from './ai-inbox.types';
 
-// Explicit external fixture: actual PostgreSQL WASM SQL and persisted storage, one backend.
-// Native pg-pool multi-connection contention and installed broker/identity proof remain separate gates.
-const fixture = process.env.V41_PGLITE_MODULE;
-const loadFixture = createRequire(__filename);
-const pgDescribe = fixture ? describe : describe.skip;
-pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
-  let db: any;
+// Hard-required real PostgreSQL: the same marked, build-owned Cloud fixture as native upload tests.
+// No optional WASM fixture or skipped branch may count as source qualification.
+describe('AI inbox with isolated Cloud PostgreSQL transactions', () => {
+  const schema = `e1_inbox_${randomBytes(12).toString('hex')}`;
+  let admin: Pool | undefined, pool: Pool | undefined, createdSchema = false;
+  let db: ForensicsDbService;
   let store: AiInboxStore;
   let service: AiInboxService;
   let now: Date;
@@ -80,14 +79,13 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
     const { leaseUntil: _leaseUntil, ...value } = job.lease;
     return value;
   };
-  const adapter = (engine: any) =>
-    ({
-      query: (sql: string, params?: unknown[]) => engine.query(sql, params),
-      transaction: (fn: (client: any) => unknown) =>
-        engine.transaction((tx: any) =>
-          fn({ query: (sql: string, params?: unknown[]) => tx.query(sql, params) }),
-        ),
-    }) as unknown as ForensicsDbService;
+  const owner = (connection: Pool) => {
+    const value = new ForensicsDbService();
+    (value as unknown as { pool: Pool }).pool = connection;
+    return value;
+  };
+  const fixturePool = () => new Pool({ connectionString: process.env.FORENSICS_TEST_POSTGRES_URL,
+    max: 4, options: `-c search_path=${schema}` });
   const makeService = () =>
     new AiInboxService(
       store,
@@ -97,16 +95,21 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
       () => now,
     );
   beforeAll(async () => {
-    const { PGlite } = loadFixture(fixture!);
-    db = new PGlite();
+    admin = await openForensicsCloudFixture();
+    await admin.query(`CREATE SCHEMA "${schema}"`); createdSchema = true;
+    pool = fixturePool(); db = owner(pool);
     for (const migration of FORENSICS_DB_MIGRATIONS)
-      for (const sql of migration.statements) await db.exec(sql);
-  }, 30000);
+      for (const sql of migration.statements) await db.query(sql);
+  }, 60000);
   afterAll(async () => {
-    await db?.close();
+    try { await pool?.end(); }
+    finally {
+      try { if (createdSchema) await admin!.query(`DROP SCHEMA "${schema}" CASCADE`); }
+      finally { await admin?.end(); }
+    }
   });
   beforeEach(async () => {
-    await db.exec('TRUNCATE forensics_ai_jobs,forensics_ai_notices,forensics_ai_tenant_fences');
+    await db.query('TRUNCATE forensics_ai_jobs,forensics_ai_notices,forensics_ai_tenant_fences');
     now = new Date('2026-09-11T08:00:10Z');
     grant = {
       association: {
@@ -131,7 +134,7 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
       applyResult: jest.fn(async () => undefined),
     };
     publisher = { publish: jest.fn(async () => undefined) };
-    store = new AiInboxStore(adapter(db));
+    store = new AiInboxStore(db);
     service = makeService();
   });
 
@@ -148,15 +151,15 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
   });
 
   it('MQ-04 rolls back job when its durable notice write fails', async () => {
-    await db.exec(
+    await db.query(
       "ALTER TABLE forensics_ai_notices ADD CONSTRAINT v41_inbox_fail CHECK (notice_id='never')",
     );
     try {
       await expect(service.submit(request())).rejects.toThrow();
     } finally {
-      await db.exec('ALTER TABLE forensics_ai_notices DROP CONSTRAINT v41_inbox_fail');
+      await db.query('ALTER TABLE forensics_ai_notices DROP CONSTRAINT v41_inbox_fail');
     }
-    expect((await db.query('SELECT count(*) FROM forensics_ai_jobs')).rows[0].count).toBe(0);
+    expect((await db.query('SELECT count(*)::int AS count FROM forensics_ai_jobs')).rows[0].count).toBe(0);
   });
 
   it('MQ-05 retries same committed notice after lost broker acknowledgement', async () => {
@@ -166,7 +169,7 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
     now = new Date(now.getTime() + 1001);
     expect(await service.publishNotices()).toEqual({ published: 1, failed: 0 });
     expect(publisher.publish.mock.calls[0][1]).toEqual(publisher.publish.mock.calls[1][1]);
-    expect((await db.query('SELECT count(*) FROM forensics_ai_jobs')).rows[0].count).toBe(1);
+    expect((await db.query('SELECT count(*)::int AS count FROM forensics_ai_jobs')).rows[0].count).toBe(1);
   });
 
   it('MQ-05 recovers abandoned publication lease without losing notice identity', async () => {
@@ -182,8 +185,8 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
     await service.submit(request('1'));
     await service.submit(request('2'));
     await service.submit(request('3'));
-    expect((await db.query('SELECT count(*) FROM forensics_ai_jobs')).rows[0].count).toBe(3);
-    expect((await db.query('SELECT count(*) FROM forensics_ai_notices')).rows[0].count).toBe(1);
+    expect((await db.query('SELECT count(*)::int AS count FROM forensics_ai_jobs')).rows[0].count).toBe(3);
+    expect((await db.query('SELECT count(*)::int AS count FROM forensics_ai_notices')).rows[0].count).toBe(1);
     expect(await service.submit(request('1'))).toEqual({
       jobId: 'v41_inbox_job_1',
       duplicate: true,
@@ -193,7 +196,7 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
     );
   });
 
-  it('MQ-07 admits bounded competing callers without duplicate jobs on serialized engine', async () => {
+  it('MQ-07 admits bounded competing callers without duplicate jobs across actual PostgreSQL connections', async () => {
     await service.submit(request('1'));
     await service.submit(request('2'));
     const second = makeService();
@@ -203,7 +206,7 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
     ]);
     expect(responses.flatMap((r) => r.jobs).length).toBe(1);
     expect(
-      (await db.query("SELECT count(*) FROM forensics_ai_jobs WHERE status='leased'")).rows[0]
+      (await db.query("SELECT count(*)::int AS count FROM forensics_ai_jobs WHERE status='leased'")).rows[0]
         .count,
     ).toBe(1);
   });
@@ -255,7 +258,7 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
       service.result(identity, job.jobId, { ...output, facts: [{ value: 'changed' }] }),
     ).rejects.toThrow(/conflict/);
     expect(
-      (await db.query('SELECT count(*) FROM forensics_ai_jobs WHERE result_id IS NOT NULL')).rows[0]
+      (await db.query('SELECT count(*)::int AS count FROM forensics_ai_jobs WHERE result_id IS NOT NULL')).rows[0]
         .count,
     ).toBe(1);
   });
@@ -370,7 +373,7 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
     ).toBe('rejected');
     expect((await service.claim(identity, claim)).jobs).toHaveLength(1);
     expect(
-      (await db.query("SELECT count(*) FROM forensics_ai_jobs WHERE status='completed'")).rows[0]
+      (await db.query("SELECT count(*)::int AS count FROM forensics_ai_jobs WHERE status='completed'")).rows[0]
         .count,
     ).toBe(0);
   });
@@ -395,7 +398,7 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
       binding: { ...request('other').binding, tenantId: 'v41_inbox_other' },
     };
     await store.enqueue(other, now, 60000);
-    const purge = new ForensicsTenantPurgeService(adapter(db), { send: jest.fn(async () => ({ allowed: true, authorizedUntil: Date.now() + 20000 })) } as never);
+    const purge = new ForensicsTenantPurgeService(db, { send: jest.fn(async () => ({ allowed: true, authorizedUntil: Date.now() + 20000 })) } as never);
     const result = await purge.purgeTenant(identity.tenantId, 'purge-inbox');
     expect(result).toMatchObject({
       ok: true,
@@ -414,25 +417,18 @@ pgDescribe('AI inbox with isolated PostgreSQL engine (single backend)', () => {
     ).toMatch(/^[a-f0-9]{64}$/);
   });
 
-  it('committed job and notice survive disk-backed PostgreSQL engine close/reopen', async () => {
-    const root = process.env.V41_INBOX_EVIDENCE_DIR;
-    if (!root) throw new Error('V41_INBOX_EVIDENCE_DIR required for durable restart test');
-    const path = mkdtempSync(join(root, 'v41_inbox_pg_'));
-    const { PGlite } = loadFixture(fixture!);
-    let disk = new PGlite(path);
-    for (const sql of FORENSICS_DB_MIGRATIONS.find(
-      (m) => m.id === '20260911_forensics_ai_inbox_v1',
-    )!.statements)
-      await disk.exec(sql);
-    await new AiInboxStore(adapter(disk)).enqueue(request(), now, 60000);
-    await disk.close();
-    disk = new PGlite(path);
+  it('committed job and notice survive actual PostgreSQL client pool close/reopen', async () => {
+    let writer: Pool | undefined = fixturePool(), reopened: Pool | undefined;
     try {
-      const reopened = new AiInboxStore(adapter(disk));
-      expect((await reopened.claim(grant, claim, now, 30000))[0].jobId).toBe('v41_inbox_job_1');
-      expect((await disk.query('SELECT count(*) FROM forensics_ai_notices')).rows[0].count).toBe(1);
+      await new AiInboxStore(owner(writer)).enqueue(request(), now, 60000);
+      await writer.end(); writer = undefined;
+      reopened = fixturePool();
+      const recovered = new AiInboxStore(owner(reopened));
+      expect((await recovered.claim(grant, claim, now, 30000))[0].jobId).toBe('v41_inbox_job_1');
+      expect((await reopened.query('SELECT count(*)::int AS count FROM forensics_ai_notices')).rows[0].count).toBe(1);
     } finally {
-      await disk.close();
+      try { await writer?.end(); }
+      finally { await reopened?.end(); }
     }
   }, 30000);
 });

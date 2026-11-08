@@ -559,7 +559,7 @@ export class ForensicsDomainService {
 
   async getSearch(
     payload: SearchLookupMessage,
-  ): Promise<{ data: ForensicsPublicProjection | null; media?: {tenantId: string; bucket: string; objectKey: string} }> {
+  ): Promise<{ data: ForensicsPublicProjection | null; media?: Awaited<ReturnType<ForensicsOwnerFacade['readEvidence']>> }> {
     const claims = await requireInternalServiceJwt(payload, {
       expectedPurpose: 'forensics.searches.get',
     });
