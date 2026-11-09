@@ -398,7 +398,8 @@ test('derived input paths never force first-party builds; unknown Dockerfile sti
     );
     assert(df.startsWith('FROM ' + base + '\n'));
     assert(!/^(USER|CMD|ENTRYPOINT|WORKDIR|COPY|ADD)\s/m.test(df));
-    assert(df.includes('apk add --upgrade --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0'));
+    assert(df.includes('apk add --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0'));
+    assert(!df.includes('apk add --upgrade'));
     assert(!df.includes('apk upgrade --no-cache libcrypto3='));
     assert(df.includes('cmp /tmp/packages.before /tmp/packages.after'));
     assert(df.includes('sha256sum -c /tmp/binaries.before'));
