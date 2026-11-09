@@ -188,7 +188,7 @@ describe('generic Initial effects through real owners',()=>{
         if(cmd==='cameras.list')return from(sitesOwner.assertActiveCamera(body.query.cameraRef,body.tenantId).then(camera=>({data:[camera]})));
         throw new Error('fixture_unknown_topology_command');},close:()=>undefined});
       const recipientAuthority=new NotificationRecipientAuthority(routing);Reflect.set(recipientAuthority,'client',{send:()=>of({data:[registryId]}),close:()=>undefined});
-      const jobs=alerts.model(DeliveryJobEntity.name),delivery=new DeliveryOutboxService(jobs as never,alerts.model(DeliveryAttemptEntity.name) as never);
+      const jobs=alerts.model<DeliveryJobEntity>(DeliveryJobEntity.name),delivery=new DeliveryOutboxService(jobs as never,alerts.model(DeliveryAttemptEntity.name) as never);
       Reflect.set(delivery,'requestDrain',()=>undefined);
       const smtpConfig:Record<string,string>={ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture-user',SMTP_FROM:'fixture@example.invalid'};
       const renderer=new NotificationService({get:(key:string)=>smtpConfig[key]} as never,delivery,routing),operations=new PreparedPolicyOperation(alerts),types=new PolicyNotificationTypes(alerts,topologyScope);
