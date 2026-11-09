@@ -125,11 +125,7 @@ mobileApi:
   recordingExportEnabled: true
   lnprEnabled: true
   pushEnabled: false
-  # Do not activate delivery or mount a key until an operator provisions the
-  # corresponding Secret Manager version and provider canary evidence.
   pushProviderMode: no-send
-  # Durable Alerts/Reports facts are projected into the in-app inbox. Push
-  # provider delivery remains independently disabled in no-send mode.
   alertFactConsumerEnabled: true
   pushKeySecretEnabled: false
   pushRegistrationMigrationEnabled: false
@@ -1017,12 +1013,6 @@ runtimePlaceholders:
   integration-dispatcher-webhook-egress-cidrs: ''
   live-video-redis-ip: TERRAFORM_OUTPUT_REQUIRED
 tenantCatalog:
-  additionalMenuConfigs:
-    gated-community:
-      topLevel:
-        forensics: true
-      forensicsFeatures:
-        search: true
   tenants:
     - realm: kgf-studio
       displayName: Full Screen Cinemas
@@ -1127,6 +1117,12 @@ tenantCatalog:
         siteTopology: true
         iam: true
         settings: true
+  additionalMenuConfigs:
+    gated-community:
+      topLevel:
+        forensics: true
+      forensicsFeatures:
+        search: true
 
 operationsLedgerAuthorityMigration:
   # Completed and digest-verified in production on 2026-07-10.
@@ -1290,13 +1286,13 @@ iamService:
 
 redisPublisherLifecycleService:
   enabled: true
-  alertMappingAuthorization:
-    origin: https://staging.veyviz.com
-    edgeIpv4: 8.233.188.49
   migration:
     enabled: false
     sourceDatabase: veyviz_staging_topology
     nonce: ''
+  alertMappingAuthorization:
+    origin: https://staging.veyviz.com
+    edgeIpv4: 8.233.188.49
 
 workloadIdentity:
   deriveGoogleServiceAccounts:
@@ -1354,7 +1350,6 @@ forensicsIntegration:
   callbackClientIdsByTenantJson: '{"gated-community":"n100-local-ai-gated-community"}'
   evidencePolicyBindingsJson: '{"gated-community":{"bucket":"veyviz-staging-forensics","policyId":"standard-30d","retentionDays":30,"bindingRef":"user-approved-forensics-upload-20261015"}}'
 
-# Existing Gateway public signer; SPKI SHA-256 ff9eedfdca7c442c4cf6f34622b8298ec4af2d9755770cf0c42ac46e368bd77d.
 streamTicket:
   publicKeyPem: |
     -----BEGIN PUBLIC KEY-----
