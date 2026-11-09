@@ -209,8 +209,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   afterAll(async()=>{if(priorToken===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=priorToken;
     if(priorFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=priorFile;
     if(connection){
-      if(connection.name!==dbName||!/^i4_configured_route_[a-f0-9]{32}$/.test(dbName))throw new Error('fixture_cleanup_scope');
       try{
+        if(connection.name!==dbName||!/^i4_configured_route_[a-f0-9]{32}$/.test(dbName))throw new Error('fixture_cleanup_scope');
         // Date.now is restored before teardown; Mongoose's heartbeat-based readyState can be stale.
         // Verify and use the same native client against the strictly owned database.
         const db=connection.getClient().db(dbName);
