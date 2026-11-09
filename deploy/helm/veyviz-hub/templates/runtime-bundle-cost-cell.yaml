@@ -951,6 +951,7 @@ metadata:
 ---
 apiVersion: v1
 data:
+  ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}
   AI_SERVICE_DEPLOYMENT_MODE: {{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}
   ALERT_TYPES_BROWSER_ROUTE_PREFIXES: /api/alert-types
   ALERTS_BROWSER_ROUTE_PREFIXES: /api/alerts,/api/alert-types
@@ -7843,6 +7844,7 @@ spec:
 {{- if include "veyviz-hub.i5Admission" . }}
         checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
 {{- end }}
+        checksum.veyviz.com/provider-storage: {{ toJson (.Values.alertsStorageBindings | default list) | sha256sum | quote }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
 {{- if .Values.dashboardRuntime }}
         checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "api-gateway-alerts") }}'

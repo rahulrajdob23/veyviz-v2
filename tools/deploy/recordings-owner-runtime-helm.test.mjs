@@ -43,6 +43,18 @@ for (const profile of ['default', 'cost-cell']) {
     assert.deepEqual(JSON.parse(alertProviderConfig.ALERTS_STORAGE_BINDINGS_JSON), []);
     for (const key of ['ALERT_MEDIA_UPLOAD_BINDING_ID', 'ALERT_MEDIA_UPLOAD_BINDING_REVISION']) assert.equal(alertProviderConfig[key], '');
     for (const owner of ['recordings-service', 'alerts-service', 'api-gateway-core']) assert.ok(named('Deployment', owner).spec.template.metadata.annotations['checksum.veyviz.com/provider-storage']);
+    // Alerts private media is routed to this distinct Deployment/ConfigMap,
+    // not api-gateway-core. Its alerts bundle constructs the real StorageService.
+    const alertsGateway = named('ConfigMap', 'api-gateway-alerts-config').data;
+    assert.equal(alertsGateway.API_GATEWAY_ROUTE_GROUPS, 'alerts');
+    assert.deepEqual(JSON.parse(alertsGateway.ALERTS_STORAGE_BINDINGS_JSON), []);
+    for (const key of ['RECORDINGS_STORAGE_BINDINGS_JSON', 'FORENSICS_STORAGE_BINDINGS_JSON',
+      'RECORDING_MEDIA_UPLOAD_BINDING_ID', 'RECORDING_MEDIA_UPLOAD_BINDING_REVISION',
+      'ALERT_MEDIA_UPLOAD_BINDING_ID', 'ALERT_MEDIA_UPLOAD_BINDING_REVISION']) assert.equal(alertsGateway[key], undefined);
+    const alertsGatewayDeployment = named('Deployment', 'api-gateway-alerts');
+    assert.deepEqual(alertsGatewayDeployment.spec.template.spec.containers[0].envFrom,
+      [{ configMapRef: { name: 'api-gateway-alerts-config' } }]);
+    assert.ok(alertsGatewayDeployment.spec.template.metadata.annotations['checksum.veyviz.com/provider-storage']);
 
     assert.equal(config.INTERNAL_SERVICE_CA_CERT_FILE, '/run/internal-http-pki/internal-http-ca.crt');
     const deployment = named('Deployment', 'recordings-service');
@@ -102,6 +114,11 @@ for (const profile of ['default', 'cost-cell']) {
       assert.equal(matches.length, 1); return matches[0].data;
     };
     const recording = data('recordings-service-config'), alerts = data('alerts-service-config'), core = data('api-gateway-core-config');
+    const alertsGateway = data('api-gateway-alerts-config');
+    assert.deepEqual(JSON.parse(alertsGateway.ALERTS_STORAGE_BINDINGS_JSON), expected.alerts);
+    for (const key of ['RECORDINGS_STORAGE_BINDINGS_JSON', 'FORENSICS_STORAGE_BINDINGS_JSON',
+      'RECORDING_MEDIA_UPLOAD_BINDING_ID', 'RECORDING_MEDIA_UPLOAD_BINDING_REVISION',
+      'ALERT_MEDIA_UPLOAD_BINDING_ID', 'ALERT_MEDIA_UPLOAD_BINDING_REVISION']) assert.equal(alertsGateway[key], undefined);
     for (const [name, consumer] of [['recordings', recording], ['alerts', alerts]]) {
       assert.deepEqual(JSON.parse(consumer[name.toUpperCase() + '_STORAGE_BINDINGS_JSON']), expected[name]);
       assert.equal(consumer.FORENSICS_STORAGE_BINDINGS_JSON, undefined);
