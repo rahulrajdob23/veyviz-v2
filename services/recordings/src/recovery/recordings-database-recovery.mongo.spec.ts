@@ -1,6 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { appendFileSync, readFileSync, lstatSync, realpathSync, writeFileSync } from 'node:fs';
-import { createConnection, type Connection } from 'mongoose';
+import { createConnection, type Connection, type Model } from 'mongoose';
 import { RecordingUploadRequestSchema } from '@veyviz/contracts/dist/recording-upload-grant';
 import { RecordingUploadGrantEntity, RecordingUploadGrantSchema } from '../uploads/recording-upload-grant.model';
 import { RecordingUploadGrantService } from '../uploads/recording-upload-grant.service';
@@ -49,13 +49,13 @@ describe(`Recordings full database process recovery: ${phase}`, () => {
   afterAll(async () => { delete process.env.RECORDING_THUMBNAIL_WORKER_ENABLED; jest.restoreAllMocks(); await db?.close(); });
 
   async function owners(tenant: string) {
-    const grants = db.models[RecordingUploadGrantEntity.name] ?? db.model(RecordingUploadGrantEntity.name, RecordingUploadGrantSchema);
-    const recordings = db.models[RecordingEntity.name] ?? db.model(RecordingEntity.name, RecordingSchema);
-    const intents = db.models[RecordingDeletionIntentEntity.name] ?? db.model(RecordingDeletionIntentEntity.name, RecordingDeletionIntentSchema);
-    const policies = db.models[RecordingRetentionPolicyEntity.name] ?? db.model(RecordingRetentionPolicyEntity.name, RecordingRetentionPolicySchema);
-    const barriers = db.models[RecordingSiteWriteBarrierEntity.name] ?? db.model(RecordingSiteWriteBarrierEntity.name, RecordingSiteWriteBarrierSchema);
-    const exports = db.models[RecordingExportJobEntity.name] ?? db.model(RecordingExportJobEntity.name, RecordingExportJobSchema);
-    const thumbnails = db.models[RecordingThumbnailJobEntity.name] ?? db.model(RecordingThumbnailJobEntity.name, RecordingThumbnailJobSchema);
+    const grants: Model<RecordingUploadGrantEntity> = db.models[RecordingUploadGrantEntity.name] ?? db.model<RecordingUploadGrantEntity>(RecordingUploadGrantEntity.name, RecordingUploadGrantSchema);
+    const recordings: Model<RecordingEntity> = db.models[RecordingEntity.name] ?? db.model<RecordingEntity>(RecordingEntity.name, RecordingSchema);
+    const intents: Model<RecordingDeletionIntentEntity> = db.models[RecordingDeletionIntentEntity.name] ?? db.model<RecordingDeletionIntentEntity>(RecordingDeletionIntentEntity.name, RecordingDeletionIntentSchema);
+    const policies: Model<RecordingRetentionPolicyEntity> = db.models[RecordingRetentionPolicyEntity.name] ?? db.model<RecordingRetentionPolicyEntity>(RecordingRetentionPolicyEntity.name, RecordingRetentionPolicySchema);
+    const barriers: Model<RecordingSiteWriteBarrierEntity> = db.models[RecordingSiteWriteBarrierEntity.name] ?? db.model<RecordingSiteWriteBarrierEntity>(RecordingSiteWriteBarrierEntity.name, RecordingSiteWriteBarrierSchema);
+    const exports: Model<RecordingExportJobEntity> = db.models[RecordingExportJobEntity.name] ?? db.model<RecordingExportJobEntity>(RecordingExportJobEntity.name, RecordingExportJobSchema);
+    const thumbnails: Model<RecordingThumbnailJobEntity> = db.models[RecordingThumbnailJobEntity.name] ?? db.model<RecordingThumbnailJobEntity>(RecordingThumbnailJobEntity.name, RecordingThumbnailJobSchema);
     await Promise.all([grants, recordings, intents, policies, barriers, exports, thumbnails].map(model => model.init()));
     const writes = new RecordingSiteWriteBarrierService(barriers, authority as never);
     jest.spyOn(globalThis, 'fetch').mockImplementation(async () => { record(tenant, 'unexpected-put'); throw new Error('All real network access is disabled in this proof'); });
