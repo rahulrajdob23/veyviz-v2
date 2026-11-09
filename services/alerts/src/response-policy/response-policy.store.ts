@@ -15,7 +15,7 @@ export const ResponsePolicyRecordSchema = new Schema<RecordRow>({
   tenantId: { type: String, required: true }, policyId: { type: String, required: true },
   kind: { type: String, required: true }, key: { type: String, required: true },
   data: { type: Schema.Types.Mixed, required: true }, fence: Number,
-}, { collection: RESPONSE_POLICY_COLLECTION, versionKey: false });
+}, { collection: RESPONSE_POLICY_COLLECTION, versionKey: false, minimize: false });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, key: 1 }, { unique: true, name: 'response_policy_record_identity' });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.status': 1, 'data.dueAt': 1, key: 1 }, { name: 'response_policy_due' });
 ResponsePolicyRecordSchema.index({ 'data.dueAt': 1, _id: 1 }, { name: 'response_policy_count_pending_due_v1',

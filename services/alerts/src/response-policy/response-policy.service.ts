@@ -108,6 +108,7 @@ export class ResponsePolicyService {
       const result=evaluateResponsePolicy(policy,state,Math.max(now,this.clock()),cut.context);
       if(result.state.version!==state.version+1||result.state.timerGeneration!==state.timerGeneration+1||!validateV2CaseProgress(result.state)||!v2ProgressMatchesPolicy(policy,result.state,cut))throw new Error('response_policy_v2_evidence_unavailable');
       if(result.decisions.length&&(!this.captureV2||!this.projectV2))throw new Error('response_policy_v2_execution_unavailable');
+      const expectedAfter=structuredClone(result.state);
       const appended:ActionableFact[]=[];
       for(const decision of result.decisions){
         const stage=policy.stages.find(value=>value.id===decision.stageId),stageState=result.state.stages[decision.stageId];
@@ -122,8 +123,9 @@ export class ResponsePolicyService {
       await tx.append('trace',`${caseId}:${result.state.version}`,{schemaVersion:'responsePolicyV2',at:now,reasons:result.reasons});await tx.put('case',caseId,result.state);
       if(event&&receiptKey)await tx.append('v2.event-receipt',receiptKey,{caseId,revision:state.revision,...event,beforeVersion:state.version,resultVersion:result.state.version});
       if(appended.length){for(const fact of appended)await this.captureV2!(tx,policy,state,result.state,fact,cut,operation);await this.projectV2!(tx,policy,state,result.state,appended,cut);}
-      if(!await current())throw new Error('response_policy_v2_authority_changed');
-      return {status:'applied' as const,caseId,version:result.state.version};
+      const afterCut=await owner.currentAfterTransitionInSession(tx,capability,request,expectedAfter);
+      if(!afterCut||cutHash(afterCut)!==cutHash(cut))throw new Error('response_policy_v2_authority_changed');
+      return {status:'applied' as const,caseId,version:expectedAfter.version};
   }
 
   async savePolicy(raw: unknown, expectedRevision: number, actorRef: string, commandId: string) {

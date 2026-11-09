@@ -1,7 +1,7 @@
 import type {Connection} from 'mongoose';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import {ResponsePolicyV2EvidenceOwner,type ResponsePolicyV2EvidenceRequest,type ResponsePolicyV2EvidenceCut} from './response-policy-v2-evidence.owner';
-import {locationKey,policyHash,type PolicyTransaction} from './response-policy.contract';
+import {locationKey,policyHash,type CaseState,type PolicyTransaction} from './response-policy.contract';
 import {policy as legacy} from './response-policy.test-fixtures';
 
 function fixture(){
@@ -9,7 +9,10 @@ function fixture(){
   const policy:ResponsePolicyV2={...base,schemaVersion:'responsePolicyV2',clear:'manual',
     selectors:[{id:'custom',kind:'alert_type',sourceId:'custom-alpha',sourceRevision:'a'.repeat(64),domainClass:'operational',registryIds:['camera-a']}],
     stages:[{id:'stage',severity:'medium',requires:[],condition:{kind:'expression',version:2,root:{kind:'occurrence',selectorId:'custom'}},routeRefs:[]}]};
-  const request:ResponsePolicyV2EvidenceRequest={policy,caseId:'case',caseVersion:1,caseHash:policyHash('case'),operation:'event',eventRef:'event'};
+  const before:CaseState={id:'case',tenantId:policy.tenantId,policyId:policy.policyId,revision:policy.revision,locationKey:locationKey(policy.location),
+    openedAt:100,updatedAt:100,status:'active',version:1,facts:[],stages:{},registryIds:['camera-a'],acknowledged:false,timerGeneration:3};
+  const after:CaseState={...structuredClone(before),version:2,timerGeneration:4,updatedAt:200};
+  const request:ResponsePolicyV2EvidenceRequest={policy,caseId:'case',caseVersion:before.version,caseHash:policyHash(before),operation:'event',eventRef:'event'};
   const payloadHash=policyHash('event');let now=1000;
   const cut:ResponsePolicyV2EvidenceCut={context:{tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,
     policyHash:policyHash(policy),locationHash:locationKey(policy.location),sourceRevisions:{custom:'a'.repeat(64)},
@@ -18,11 +21,12 @@ function fixture(){
     completeness:[],orderProofs:[],retainedFactHashes:new Set([payloadHash])},
     facts:[{factId:'event',payloadHash,incidentId:'incident',registryId:'camera-a'}],validUntil:2000};
   const client={},inTransaction=jest.fn(()=>true),session={client,inTransaction};
-  const tx={session} as unknown as PolicyTransaction;
+  const rows=new Map<string,unknown>([['case:case',before],['head:head',{revision:policy.revision,publishedRevision:policy.revision,enabled:true}],['revision:'+policy.revision,policy]]);
+  const tx={session,get:async(kind:string,key:string)=>structuredClone(rows.get(`${kind}:${key}`)??null)} as unknown as PolicyTransaction;
   const connection={getClient:()=>client} as unknown as Connection;
-  const read=jest.fn(async()=>({...structuredClone(cut),context:{...structuredClone(cut.context),retainedFactHashes:new Set(cut.context.retainedFactHashes)}}));
+  const read=jest.fn(async(_tx:PolicyTransaction,_request:ResponsePolicyV2EvidenceRequest):Promise<ResponsePolicyV2EvidenceCut|null>=>({...structuredClone(cut),context:{...structuredClone(cut.context),retainedFactHashes:new Set(cut.context.retainedFactHashes)}}));
   const owner=new ResponsePolicyV2EvidenceOwner(connection,read,()=>now);
-  return {owner,tx,session,request,cut,read,expire:()=>{now=2000;}};
+  return {owner,tx,session,request,cut,read,rows,before,after,expire:()=>{now=2000;}};
 }
 describe('V2 transaction-bound owner evidence',()=>{
   it('issues only from an active same-owner transaction and rejects fabricated capabilities',async()=>{
@@ -51,6 +55,41 @@ describe('V2 transaction-bound owner evidence',()=>{
     f.cut.facts[0].incidentId='changed';expect(await f.owner.currentInSession(f.tx,cap,f.request)).toBeNull();
     f.expire();expect(f.owner.inspect(cap)).toBeNull();expect(await f.owner.currentInSession(f.tx,cap,f.request)).toBeNull();
     expect(await f.owner.prepareInSession(f.tx,f.request)).toBeNull();
+  });
+  it('revalidates only the exact persisted next case against the original transaction and cut',async()=>{
+    const f=fixture(),cap=(await f.owner.prepareInSession(f.tx,f.request))!;f.rows.set('case:case',structuredClone(f.after));
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).not.toBeNull();
+    expect(f.read).toHaveBeenLastCalledWith(f.tx,{...f.request,caseVersion:2,caseHash:policyHash(f.after)});
+    expect(await f.owner.currentAfterTransitionInSession({...f.tx},cap,f.request,f.after)).toBeNull();
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,{...f.request,caseVersion:2},f.after)).toBeNull();
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,{...f.after,id:'foreign'})).toBeNull();
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,{...f.after,version:3})).toBeNull();
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,{...f.after,timerGeneration:9})).toBeNull();
+    f.rows.set('case:case',{...f.after,acknowledged:true});expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
+  });
+  it('does not let the reader mutate the after-request used for validation',async()=>{
+    const f=fixture(),cap=(await f.owner.prepareInSession(f.tx,f.request))!;f.rows.set('case:case',structuredClone(f.after));
+    f.read.mockImplementationOnce(async(_tx,request)=>{request.caseVersion=999;request.policy.tenantId='foreign';const cut=structuredClone(f.cut);cut.context.retainedFactHashes=new Set(f.cut.context.retainedFactHashes);return cut;});
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).not.toBeNull();
+    expect(f.request.caseVersion).toBe(1);expect(f.request.policy.tenantId).toBe(f.before.tenantId);
+  });
+  it('rejects changed policy authority, changed evidence and expiry after the transition',async()=>{
+    const f=fixture(),cap=(await f.owner.prepareInSession(f.tx,f.request))!;f.rows.set('case:case',structuredClone(f.after));
+    f.rows.set('head:head',{revision:1,publishedRevision:1,enabled:false});expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
+    f.rows.set('head:head',{revision:1,publishedRevision:1,enabled:true,withdrawnThroughRevision:1});expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
+    f.rows.set('head:head',{revision:1,publishedRevision:1,enabled:true});f.read.mockResolvedValueOnce(null);
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
+    f.rows.set('revision:1',{...f.request.policy,name:'changed'});
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
+    f.rows.set('revision:1',f.request.policy);f.cut.facts[0].incidentId='other';expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
+    f.expire();expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
+  });
+  it('uses the original timer request while checking the exact next timer generation',async()=>{
+    const f=fixture(),{eventRef:unused,...base}=f.request;void unused;
+    const timer={...base,operation:'timer' as const,timerGeneration:f.before.timerGeneration,dueAt:1000};
+    const cap=(await f.owner.prepareInSession(f.tx,timer))!;f.rows.set('case:case',structuredClone(f.after));
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,timer,f.after)).not.toBeNull();
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,{...timer,timerGeneration:4},f.after)).toBeNull();
   });
   it('includes retained evidence membership in the immutable cut digest',async()=>{
     const f=fixture(),cap=(await f.owner.prepareInSession(f.tx,f.request))!;

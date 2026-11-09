@@ -1,7 +1,7 @@
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import {ResponsePolicyService} from './response-policy.service';
 import {ResponsePolicyV2EvidenceOwner,type ResponsePolicyV2EvidenceCut} from './response-policy-v2-evidence.owner';
-import {type CaseState,locationKey,policyHash} from './response-policy.contract';
+import {type ActionableFact,type CaseState,type PolicyTransaction,locationKey,policyHash} from './response-policy.contract';
 import {policy as legacy} from './response-policy.test-fixtures';
 import {validateV2CaseProgress} from './response-policy.store';
 
@@ -80,6 +80,26 @@ describe('V2 case transaction seam (model doubles; no real owner or Mongo proof)
     cut={...cut,context:{...cut.context,completeness:[{selectorId:'b',sourceId:'custom-b',registryId:'camera-a',scopeHash:locationKey(p.location),sourceContract:'contract',sourceRevision:'a'.repeat(64),epoch:'e',checkpointId:'checkpoint',proofRef:'proof',gapFree:true,clockErrorMs:0,lower:t,upper:t+2000,lowerInclusive:true,upperInclusive:true,watermark:t+2000}]}};
     const before=db.read('case','case-a');await expect(subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'timer',expectedCaseVersion:1,timerGeneration:1,dueAt:t+3000})).rejects.toThrow('response_policy_v2_authority_changed');
     expect(db.read('case','case-a')).toEqual(before);expect(capture).toHaveBeenCalledTimes(1);
+  });
+  it('rolls back the case, timer receipt and actionable when a callback changes the persisted after-state',async()=>{
+    const p=selected(),db=createStore(p);let cut=cutFor(p);
+    const capture=jest.fn(async(tx:PolicyTransaction,_policy:unknown,_before:CaseState,after:CaseState,_fact:ActionableFact)=>{await tx.put('case',after.id,{...after,acknowledged:true});});
+    const project=jest.fn(async(tx:PolicyTransaction)=>{await tx.put('result-fixture','case-a',{created:true});});
+    const subject=service(db.store,ownerFor(()=>cut),capture,project);
+    await subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0});const priorReceipt=db.read('v2.event-receipt',policyHash(['a1']));clock=t+3000;
+    cut={...cut,context:{...cut.context,completeness:[{selectorId:'b',sourceId:'custom-b',registryId:'camera-a',scopeHash:locationKey(p.location),sourceContract:'contract',sourceRevision:'a'.repeat(64),epoch:'e',checkpointId:'checkpoint',proofRef:'proof',gapFree:true,clockErrorMs:0,lower:t,upper:t+2000,lowerInclusive:true,upperInclusive:true,watermark:t+2000}]}};
+    const before=db.read('case','case-a');await expect(subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'timer',expectedCaseVersion:1,timerGeneration:1,dueAt:t+3000})).rejects.toThrow('response_policy_v2_authority_changed');
+    expect(db.read('case','case-a')).toEqual(before);expect(db.read('trace','case-a:2')).toBeUndefined();
+    const fact=capture.mock.calls[0][4];expect(db.read('actionable',fact.id)).toBeUndefined();
+    expect(db.read('result-fixture','case-a')).toBeUndefined();expect(db.read('v2.event-receipt',policyHash(['a1']))).toEqual(priorReceipt);
+  });
+  it('rolls back callback effects when current source or camera authority becomes unavailable',async()=>{
+    const p=selected(),db=createStore(p);let cut:ResponsePolicyV2EvidenceCut|null=cutFor(p);
+    const capture=jest.fn(async()=>{cut=null;}),subject=service(db.store,ownerFor(()=>cut),capture,jest.fn(async()=>undefined));
+    await subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0});clock=t+3000;
+    cut={...cutFor(p),context:{...cutFor(p).context,completeness:[{selectorId:'b',sourceId:'custom-b',registryId:'camera-a',scopeHash:locationKey(p.location),sourceContract:'contract',sourceRevision:'a'.repeat(64),epoch:'e',checkpointId:'checkpoint',proofRef:'proof',gapFree:true,clockErrorMs:0,lower:t,upper:t+2000,lowerInclusive:true,upperInclusive:true,watermark:t+2000}]}};
+    const before=db.read('case','case-a');await expect(subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'timer',expectedCaseVersion:1,timerGeneration:1,dueAt:t+3000})).rejects.toThrow('response_policy_v2_authority_changed');
+    expect(db.read('case','case-a')).toEqual(before);expect(db.read('trace','case-a:2')).toBeUndefined();
   });
   it('keeps an existing case pinned to its old published revision after a later head',async()=>{
     const p=selected(),db=createStore(p),owner=ownerFor(()=>cutFor(p));db.write('head','head',{revision:2,publishedRevision:2,enabled:true});

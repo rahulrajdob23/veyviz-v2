@@ -86,6 +86,15 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     expect(index?.key).toEqual({kind:1,'data.status':1,'data.nextAttemptAt':1,_id:1});
     expect(index?.partialFilterExpression).toEqual({kind:'i3.v2-source-pending','data.status':'pending'});
   });
+  it('preserves empty receipt evidence on create and update without reinterpreting historical pruned rows',async()=>{
+    const body={eventId:'verify',evidenceRefs:{}},bodyHash=policyHash(body),scope={tenantId,policyId:'receipt-fixture',kind:'receipt',key:'new'};
+    await records().create({...scope,data:{body,bodyHash}});
+    const created=await records().findOne(scope).lean().exec();expect(created?.data).toEqual({body,bodyHash});
+    await records().updateOne(scope,{$set:{data:{body:{...body,eventId:'updated'},bodyHash:policyHash({...body,eventId:'updated'})}}});
+    const updated=await records().findOne(scope).lean().exec();expect(updated?.data).toEqual({body:{eventId:'updated',evidenceRefs:{}},bodyHash:policyHash({...body,eventId:'updated'})});
+    const historic={...scope,key:'historic'};await records().collection.insertOne({...historic,data:{body:{eventId:'verify'},bodyHash}});
+    const retained=await records().findOne(historic).lean().exec();expect(policyHash(retained?.data?.body)).not.toBe(retained?.data?.bodyHash);
+  });
   it('keeps a retained verify fact while blocked camera scope prevents a closure',async()=>{
     // Seeded retained fact exercises the actual Mongo camera fence, not a live Ledger RPC.
     const opening={sourceKind:'generic_alert',incidentId:'incident',siteId:'site',registryId:cameraId,openingAlertId:'event',sourceEventId:'event',sourceActionableId:'source',
