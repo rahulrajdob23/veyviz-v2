@@ -1,0 +1,142 @@
+{
+  "kind": "recordings-source-and-recovery-failed-aggregate",
+  "buildId": "b27ace37-e74a-4e54-b9a9-eda1843294e2",
+  "providerStatus": "FAILURE",
+  "sourceRevision": "e28d987c2f9898a3144faa37fdb6d696a9f4c1b6",
+  "sourceTree": "d865a233f6d10005a51cbc6a531a31552ecde299",
+  "requestSha256": "309475e11267f275c1a75b4e2f30b8873897b7d17243493026c9335ede1d6220",
+  "allElevenCompiles": "PASS",
+  "mainSelectedFiles": 160,
+  "mainGroups": [
+    {
+      "group": "recordings",
+      "files": 38,
+      "passed": 479,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "gateway",
+      "files": 29,
+      "passed": 692,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "iam",
+      "files": 3,
+      "passed": 122,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "alerts",
+      "files": 17,
+      "passed": 228,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "group": "forensics",
+      "files": 13,
+      "passed": 106,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "web",
+      "files": 19,
+      "passed": 223,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-experience",
+      "files": 1,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-render",
+      "files": 3,
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "contracts-tap",
+      "files": 5,
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "tools-tap",
+      "files": 7,
+      "passed": 77,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-tap",
+      "files": 7,
+      "passed": 102,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "signaling-tap",
+      "files": 6,
+      "passed": 79,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "tenancy-tap",
+      "files": 5,
+      "passed": 173,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "recordings-mongo",
+      "files": 7,
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "passed": 2392,
+    "failed": 1,
+    "skipped": 0
+  },
+  "failure": {
+    "file": "services/alerts/src/notification-decisions/configured-provider-execution.mongo.spec.ts",
+    "case": "malformed configured payload with invalid payloadHash",
+    "observed": "Jest5000ms timeout; total recorded duration5811ms",
+    "classification": "fixture timing boundary under investigation; not proof of product defect or of harmless latency"
+  },
+  "recovery": {
+    "status": "NOT_RUN",
+    "executedCases": 0,
+    "requiredCases": 8,
+    "cause": "Root incorrectly required global check=0, so unrelated Alerts timeout blocked independently eligible database proof",
+    "resourceCreation": "No recovery container/volume was started; start statuses125 and exact-volume capture returned absent",
+    "cleanup": "Expected nonexistent resource cleanup returned1 and privatecleanup held1; not a successful cleanup award"
+  },
+  "custody": {
+    "authenticatedOriginals": 123,
+    "generationPinnedDownloads": 73,
+    "sealedGeneration": "1794193481229226",
+    "sealedSha256": "de1d4db5075e8d16e8753b06710c21625d41470a642642a8f190de9f8f9faa27",
+    "allInventoryHashesVerified": true,
+    "preRetention": 0,
+    "finalProviderRetention": "SUCCESS",
+    "privateCleanup": 1
+  },
+  "correctivePlan": "Astra bounded review: exact source/build/compiler/owner prerequisites for independent recovery while finalALLgatesstay; verifyNOTCREATEDcleanup truthfully; common15srealMongo allowance with sharedqueued/malformed phase diagnostics, no product deadline change or furtherbudgetgrowth",
+  "archiveAcceptance": "IN_PROGRESS",
+  "sharedStagingPhoneProviderNVR": "NOT_RUN"
+}
