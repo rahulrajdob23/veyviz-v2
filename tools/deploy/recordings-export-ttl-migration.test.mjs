@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import crypto from 'node:crypto';
 import test from 'node:test';
 import yaml from 'js-yaml';
@@ -11,13 +13,36 @@ const chart='deploy/helm/veyviz-hub',key='recordingsExportTtlMigration';
 const image='asia-south1-docker.pkg.dev/veyviz-staging/veyviz/recordings-service@sha256:'+'a'.repeat(64);
 const buildId='11111111-1111-4111-8111-111111111111';
 const enabled=['--set',`${key}.enabled=true`,'--set-string',`${key}.image=${image}`,'--set-string',`${key}.buildId=${buildId}`];
-const run=(profile,extra=[])=>spawnSync('helm',['template','ttl-check',chart,'--namespace','veyviz-staging','-f',`${chart}/values.yaml`,'-f',`${chart}/veyviz-staging-premium-shared-cost.yaml`,'--set',`runtimeBundle.profile=${profile}`,...extra],{encoding:'utf8',maxBuffer:16*1024*1024});
+const run=(profile,extra=[],chartPath=chart)=>spawnSync('helm',['template','ttl-check',chartPath,'--namespace','veyviz-staging','-f',`${chart}/values.yaml`,'-f',`${chart}/veyviz-staging-premium-shared-cost.yaml`,'--set',`runtimeBundle.profile=${profile}`,...extra],{encoding:'utf8',maxBuffer:16*1024*1024});
 const documents=result=>{assert.equal(result.status,0,result.stderr);return yaml.loadAll(result.stdout).filter(Boolean);};
 const isMigration=row=>row.metadata.name.startsWith('recordings-export-ttl-migration');
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 
-for (const profile of ['default','cost-cell']) test(`TTL migration is opt-in and leaves other ${profile} resources unchanged`,()=>{
-  const before=documents(run(profile)),after=documents(run(profile,enabled));
+function withDeterministicChart(check){
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'veyviz-ttl-parity-'));
+  const originalPath=path.join(chart,'templates/internal-http-pki.yaml'),original=fs.readFileSync(originalPath);
+  try{
+    const fixtureChart=path.join(directory,'chart');fs.cpSync(chart,fixtureChart,{recursive:true});
+    const pkiPath=path.join(fixtureChart,'templates/internal-http-pki.yaml');
+    let fixture=original.toString('utf8');
+    // Reuse the qualified source-diff fixture; this does not qualify TLS identity.
+    for(const [expression,deterministic] of [
+      ['genCA (printf "%s-internal-http-ca" .Release.Name) $days','(dict "Cert" "SOURCE-DIFF-CA-CERT" "Key" "SOURCE-DIFF-CA-KEY")'],
+      ['genSignedCert $service nil $dns $days $ca','(dict "Cert" "SOURCE-DIFF-SERVICE-CERT" "Key" "SOURCE-DIFF-SERVICE-KEY")'],
+    ]){
+      assert.equal(fixture.split(expression).length-1,1);
+      fixture=fixture.replace(expression,deterministic);assert(!fixture.includes(expression));
+    }
+    fs.writeFileSync(pkiPath,fixture);
+    return check(fixtureChart);
+  }finally{
+    fs.rmSync(directory,{recursive:true,force:true});
+    assert.deepEqual(fs.readFileSync(originalPath),original,'published PKI template stays unchanged');
+  }
+}
+
+for (const profile of ['default','cost-cell']) test(`TTL migration is opt-in and leaves other ${profile} resources unchanged`,()=>withDeterministicChart(fixtureChart=>{
+  const before=documents(run(profile,[],fixtureChart)),after=documents(run(profile,enabled,fixtureChart));
   assert.equal(before.filter(isMigration).length,0);
   assert.deepEqual(after.filter(row=>!isMigration(row)),before);
   const rows=after.filter(isMigration);assert.equal(rows.length,4);
@@ -51,7 +76,7 @@ for (const profile of ['default','cost-cell']) test(`TTL migration is opt-in and
     const bytes=fs.readFileSync(`${chart}/files/recordings/${asset}`);assert.equal(cm.data[asset==='run-export-ttl.mjs'?'run.mjs':asset],bytes.toString());
     assert.equal(job.spec.template.metadata.annotations[`checksum.veyviz.com/${name}`],sha(bytes));
   }
-});
+}));
 
 test('migration rejects malformed controls, foreign images and missing owner dependencies',()=>{
   for(const extra of [
