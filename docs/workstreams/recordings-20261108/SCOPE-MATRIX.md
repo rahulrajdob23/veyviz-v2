@@ -1,5 +1,7 @@
 # Complete Recordings R3 source and evidence matrix
 
+Current qualification update: main source D81 has 2,393 passing assertions and eleven passing compiles; controlled DB recovery a226/b5d4 has eight actual passes and verified custody/cleanup. See [exact receipt](evidence/b5d4-qualified-controlled-database-recovery.json). Earlier checkpoint counts below retain their original scope. No row is promoted to deployed/actual UX/phone/real-provider acceptance by these results. Connector/NVR rows are PAUSED BY USER; all other remaining deployment/runtime rows stay active and OPEN.
+
 Updated after authenticated bccf9903 SUCCESS on `ba38bfd937421ce23bb97e2db1fc570c281c5975` (9 November 2026), following the full R3 plan and original TSX under `inputs/`. Source handoff is QUALIFIED; older failures/passes remain bound to their actual inputs. Source qualification, installation and user-flow acceptance remain distinct.
 
 The isolated branch and original engineering/release authority are preserved. User decisions override attached execution guidance: private HTTP for cloud recordings; no old three-worker cap; no further coordinating-chat contact; REC-31 retired; no required AI overlay. No row below is an acceptance pass merely because its implementation or test source exists.

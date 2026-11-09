@@ -1,0 +1,75 @@
+{
+  "kind": "recordings-recovery-only-failed-aggregate",
+  "buildId": "ccf3ef06-89a0-46a9-8c36-e55c0609fca2",
+  "providerStatus": "FAILURE",
+  "requestSha256": "a2d0f724a36e4418c530ef48d433a3aa57a9cde08053798174617e6f8f2a728e",
+  "sourceRevision": "d164ae375f1a632f1e06b17cfa8d469c9cc2db91",
+  "sourceTree": "e04a652e98c830e7293e1f74fdf61b3c43e1c939",
+  "scope": "synthetic retained-volume database-process recovery only; instrumented provider stubs",
+  "prerequisites": "All eight actual source/install/library/owner compiler statuses passed",
+  "actualCases": [
+    {
+      "owner": "mongo",
+      "phase": "prepare",
+      "passed": 2,
+      "skipped": 0
+    },
+    {
+      "owner": "mongo",
+      "phase": "verify-graceful",
+      "passed": 1,
+      "skipped": 0
+    },
+    {
+      "owner": "postgres",
+      "phase": "prepare",
+      "passed": 2,
+      "skipped": 0
+    },
+    {
+      "owner": "postgres",
+      "phase": "verify-graceful",
+      "passed": 1,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "passed": 6,
+    "failedAssertions": 0,
+    "skipped": 0,
+    "notRunRequired": 2
+  },
+  "firstFailure": {
+    "boundary": "Mongo detached probe parsed before transaction readiness",
+    "underlyingException": "SyntaxError: await only allowed within async functions and module top levels; --eval try body was not explicitly async",
+    "observedExit": "1; retained controller status69",
+    "effect": "Mongo uncommitted transaction and SIGKILL not performed; two combined crash assertions NOT_RUN",
+    "correction": "bc4cfbc08 wraps complete existing JS in explicit async IIFE; exact shell-expanded JS grammar and Bash grammar passed; actual Cloud execution still required"
+  },
+  "secondaryControllerFailures": [],
+  "custody": {
+    "authenticatedOriginals": 81,
+    "generationPinnedPublicDownloads": 39,
+    "expectedPublicDownloads": 39,
+    "missingOutput": null,
+    "inventoryHashesVerified": true,
+    "sealedSha256": "f7064920fcca57c28c68f8c01110c6214ef46c384ad8c54782af12bfa755f0f2",
+    "plaintextSha256": "706ecdca3f0c2cc4663bb64e869d64134dbb17c597e65cd68ba5744a597da73a",
+    "preRetention": 0,
+    "finalProviderRetention": "SUCCESS",
+    "mongoPhysicalCleanup": 0,
+    "postgresPhysicalCleanup": 0,
+    "privateCleanup": 0
+  },
+  "astraPlan": "One distinguishing narrow request on captured deterministic syntax correction. Preserve all transaction/currentOp/SIGKILL/rollback/eight assertion and custody gates. No timeout change or speculative fix.",
+  "sourceEvidence": "D81 main2393/11compiles passed separately; application/dependency/main-test files remain unchanged",
+  "archiveAcceptance": "IN_PROGRESS",
+  "sharedStagingPhoneProviderNVR": "NOT_RUN",
+  "verifiedControllerCorrections": [
+    "Postgres successful crash was independently recreated with required identity/rollback checks",
+    "Owned capture passed for both engines",
+    "Both physical cleanups and private cleanup passed after sealing/verified retention"
+  ],
+  "sharedStagingPhoneProvider": "NOT_RUN",
+  "connectorNvr": "PAUSED_BY_USER; excluded from active work, not accepted"
+}

@@ -1,0 +1,150 @@
+{
+  "kind": "recordings-source-and-recovery-failed-aggregate",
+  "mainSelectedFiles": 160,
+  "buildId": "823a4146-4248-48cc-8ae4-da6b61562391",
+  "providerStatus": "FAILURE",
+  "sourceRevision": "d81b389c5e68eb1fa695978169ccacad0c36d82e",
+  "sourceTree": "234d5879f54c2e04bc0a1103ff3d0442a3f9cae6",
+  "requestSha256": "dd6548ec1a5a62717616c3b03273a5c89e8e8b2f13f193b5f667c2e9bc81134d",
+  "allElevenCompiles": "PASS",
+  "mainGroups": [
+    {
+      "group": "recordings",
+      "files": 38,
+      "passed": 479,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "gateway",
+      "files": 29,
+      "passed": 692,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "iam",
+      "files": 3,
+      "passed": 122,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "alerts",
+      "files": 17,
+      "passed": 229,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "forensics",
+      "files": 13,
+      "passed": 106,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "web",
+      "files": 19,
+      "passed": 223,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-experience",
+      "files": 1,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-render",
+      "files": 3,
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "contracts-tap",
+      "files": 5,
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "tools-tap",
+      "files": 7,
+      "passed": 77,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-tap",
+      "files": 7,
+      "passed": 102,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "signaling-tap",
+      "files": 6,
+      "passed": 79,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "tenancy-tap",
+      "files": 5,
+      "passed": 173,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "recordings-mongo",
+      "files": 7,
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "passed": 2393,
+    "failed": 0,
+    "skipped": 0
+  },
+  "sourceSubset": "PASS; exact unchanged source only; aggregate remains FAILURE",
+  "recovery": {
+    "status": "FAILED_COMPILATION_BEFORE_MONGO_ASSERTIONS",
+    "executedCases": 2,
+    "passedCases": 2,
+    "requiredCases": 8,
+    "postgresPrepare": "2 passed; zero skips",
+    "mongoPrepare": "0 assertions executed; ts-jest rejected cached Mongoose model inference with TS2339/TS2345",
+    "firstBoundary": "Mongo test-suite compilation, before replacement scenario or DB restart",
+    "diagnosticCodes": [
+      "TS2339",
+      "TS2345"
+    ],
+    "gracefulAndCrash": "NOT_RUN; dependent prepare gate did not pass",
+    "resources": "Both labelled DB/retained-volume starts passed; neither restart/crash performed",
+    "capture": "Postgres capture lacks crash evidence because crash was not executed"
+  },
+  "custody": {
+    "authenticatedOriginals": 142,
+    "generationPinnedDownloads": 75,
+    "sealedGeneration": "1794197799495410",
+    "sealedSha256": "ffeb40fff6e29fc485750fde6e526e255abf0350b5738fe539f309aa3d2cb6ba",
+    "plaintextSha256": "3bacd4b291080840f07af27a4b86fed1b787294e828d6d9319059f24bc68bfd0",
+    "allInventoryHashesVerified": true,
+    "preRetention": 0,
+    "finalProviderRetention": "SUCCESS",
+    "privateCleanup": 0,
+    "physicalRecoveryCleanup": {
+      "mongo": 0,
+      "postgres": 0
+    }
+  },
+  "correctivePlan": "Corepack bootstrap correction worked. Fix test model typing at cached-model declarations; preserve fixture replacement scenario correction. Astra selects one separate fixed recovery-only request with actual owner compilers and all eight assertions/custody. Reuse identical D81 main application/dependency/main-test source evidence; Docker packaging remains separately unqualified.",
+  "archiveAcceptance": "IN_PROGRESS",
+  "sharedStagingPhoneProviderNVR": "NOT_RUN"
+}

@@ -1,5 +1,21 @@
 # Current expanded Recordings R3 handoff
 
+## Current non-connector receiving handoff
+
+Current continuation (9 November): source D81 passed eleven compiles and 2,393 selected assertions, zero failures/skips. Controlled recovery source a226 passed all eight actual Mongo/Postgres prepare, normal-restart and forced-crash/rollback assertions in Cloud Build b5d4d7a5; root authenticated95 originals/39 exact-generation downloads, with both physical and private cleanup passing. The fixed nine-path identity join preserves application/dependency/main-test inputs; Docker packaging still needs actual image qualification. The receiving composition, staging deployment, real new-UI/backend journeys, phone and real cloud-provider proof remain OPEN. Connector/NVR work is PAUSED BY USER, not completed. Whole archive remains IN_PROGRESS. See [exact scoped qualification receipt](evidence/b5d4-qualified-controlled-database-recovery.json) and [remaining qualification plan](RUNTIME_QUALIFICATION_PLAN.md).
+
+Application source: `d81b389c5e68eb1fa695978169ccacad0c36d82e`, tree `234d5879f54c2e04bc0a1103ff3d0442a3f9cae6`; explicit main-source subsets passed in authenticated67ae/823a, whose whole aggregates remain FAILED. Controlled recovery source: `a22604bac53e5cde8f899926e0605e87b1be2e8a`, tree `e1abba353e3a9f952745925eb4697105b22d04b0`; request `edd65d3dae93a3124262ee3a7f2feb8936f49893559da640693022cb297f6f36`, build `b5d4d7a5-a430-45de-b0c3-af9a1997936d` SUCCESS. These scoped proofs are joined through the exact nine-path comparison in the receipt; no broader result is inferred.
+
+Gateway/Alerts image packaging includes the already-declared data-authority workspace. The canonical input/global-lock build-set rule remains binding; actual image building, signing, migration, accepted merged-source qualification, waited canonical staging rollout and actual UI/backend/phone/provider proof remain necessary. No staging image or service was restarted by this handoff. No rollback or redeploy has been executed here; the receiving owner retains its captured Helm272 baseline until its fresh readback and canonical operation.
+
+The current private receiving proposal preserves35 main-only paths and the owner's response. The receiving checkout/index and separate generic backend work remain untouched. Both authorized one-time chat updates were sent; further coordination uses the existing local `OWNER_RESPONSE.md` packet file. Source qualification does not transfer integration/release/browser/phone/provider authority.
+
+The active next outcome is the deployed non-connector Recordings journey: genuine sign-in, browse/filters, private HTTP playback/range/seek/gaps/continuation, actual export/download, explicitly permitted deletion and denied actor/camera cases, then the matching phone and real cloud-storage cases. Follow [runtime plan](RUNTIME_QUALIFICATION_PLAN.md) and the current programme feature/final ordering. Do not use mock-session browser tests, source tests, synthetic providers or controlled DB recovery as installed user-flow evidence.
+
+Prior failed attempts are preserved, including f4e5's limited36 public-status proofs and missing private originals. The passing successor does not repair or relabel that historical custody gap. Connector/NVR changes and hardware proof remain paused until the user explicitly resumes them; whole-archive acceptance remains OPEN.
+
+## Earlier expanded source checkpoints (historical)
+
 **SOURCE HANDOFF QUALIFIED — bccf9903 SUCCESS on ba38bfd9; whole-archive/E1 and runtime acceptance IN_PROGRESS.** Earlier failures and scoped passes are retained against their actual source. The historical first-increment suffix below remains byte-identical. No full archive, E1, staging or device acceptance is claimed.
 
 The complete archive/original TSX are preserved under `inputs/`. Work remains in the isolated `codex/recordings-ui-storage-playback-20261108` branch. Original engineering ZIP work, ledger, release ownership and device authority are unchanged. The user authorized multiple parallel source lanes, chose private HTTP cloud playback, and prohibited further coordinating-chat interruption. This handoff creates no messaging or release dependency on that chat.
@@ -63,6 +79,7 @@ These are source-verified instructions for the preserved release owner after a p
 Connector branch `codex/recordings-historical-playback-20261108` is already pushed source-only: [exact af667aef commit](https://github.com/accumenbridge/connector_linux_bundle/commit/af667aef76f58f6f657b7a8625421aaa167cc194). The original dirty connector checkout remains untouched. Both original ZIPs/current hashes are preserved per [archive custody](evidence/original-archives-preserved.json). No PR, other-chat message, release workflow, provider/device activation or unattended install is part of this delivery. The original engineering ledger and sole release/device ownership remain unchanged.
 
 ---
+
 
 ## Historical first-increment receipt (preserved)
 

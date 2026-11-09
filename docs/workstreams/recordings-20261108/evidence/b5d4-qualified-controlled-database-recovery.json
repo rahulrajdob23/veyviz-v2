@@ -1,0 +1,123 @@
+{
+  "kind": "recordings-controlled-database-recovery-qualified",
+  "buildId": "b5d4d7a5-a430-45de-b0c3-af9a1997936d",
+  "providerStatus": "SUCCESS",
+  "requestSha256": "edd65d3dae93a3124262ee3a7f2feb8936f49893559da640693022cb297f6f36",
+  "sourceRevision": "a22604bac53e5cde8f899926e0605e87b1be2e8a",
+  "sourceTree": "e1abba353e3a9f952745925eb4697105b22d04b0",
+  "scope": "Synthetic isolated retained-volume database-process recovery with instrumented provider stubs; no installed staging/browser/device/provider acceptance",
+  "cases": [
+    {
+      "owner": "mongo",
+      "phase": "prepare",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "owner": "mongo",
+      "phase": "verify-graceful",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "owner": "mongo",
+      "phase": "verify-crash",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "owner": "postgres",
+      "phase": "prepare",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "owner": "postgres",
+      "phase": "verify-graceful",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "owner": "postgres",
+      "phase": "verify-crash",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0
+  },
+  "engines": {
+    "mongo": {
+      "normalRestartSameContainerNewEngine": true,
+      "forcedCrashRecreatedContainerNewEngine": true,
+      "sameRetainedVolume": true,
+      "committedStateAndUncommittedRollback": "PASS in actual owner assertion",
+      "physicalCleanup": "PASS"
+    },
+    "postgres": {
+      "normalRestartSameContainerNewEngine": true,
+      "forcedCrashRecreatedContainerNewEngine": true,
+      "sameRetainedVolume": true,
+      "committedStateAndUncommittedRollback": "PASS in actual owner assertion",
+      "physicalCleanup": "PASS"
+    }
+  },
+  "mongoExactSessionOpenTransactionObserved": true,
+  "custody": {
+    "authenticatedOriginals": 95,
+    "exactGenerationPublicDownloads": 39,
+    "retainedStatuses": 36,
+    "allRequiredStatuses": 37,
+    "providerFinalRequireSuccess": "PASS",
+    "allInventoryHashesVerified": true,
+    "sealedSha256": "ede04575670395e5ed2ce9aef48ae2746966b34674658e8bbcb7e0348f23e2d5",
+    "plaintextSha256": "ed796b311f5aaa42e5276ce70c8592fde4fa7f85438d5ec3b6b47029ae75cb3e",
+    "privateCleanup": 0,
+    "bothPhysicalCleanup": 0
+  },
+  "mainSourceEvidence": {
+    "sourceRevision": "d81b389c5e68eb1fa695978169ccacad0c36d82e",
+    "compiles": 11,
+    "passed": 2393,
+    "failed": 0,
+    "skipped": 0,
+    "selectedFiles": 160,
+    "groups": 14,
+    "authenticatedBuilds": [
+      "67ae17a4-71fc-40d7-997e-a94b3d93df48",
+      "823a4146-4248-48cc-8ae4-da6b61562391"
+    ],
+    "wholeAggregatesRemain": "FAILURE; only explicit main-source subset reused"
+  },
+  "fixedScopeIdentityJoin": {
+    "status": "PASS",
+    "exactChangedPaths": [
+      "docs/workstreams/recordings-20261108/RUNTIME_QUALIFICATION_PLAN.md",
+      "docs/workstreams/recordings-20261108/STATUS.md",
+      "docs/workstreams/recordings-20261108/evidence/67ae-authenticated-source-recovery-failure.json",
+      "services/alerts/Dockerfile",
+      "services/api-gateway/Dockerfile",
+      "services/recordings/src/recovery/recordings-database-recovery.mongo.spec.ts",
+      "tools/deploy/image-input-manifest.json",
+      "tools/quality/recordings-recovery-mongo.sh",
+      "tools/quality/recordings-recovery-postgres.sh"
+    ],
+    "applicationDependencyAndMainTestInputs": "BYTE_IDENTICAL",
+    "recoveryFixtureAndControllerDelta": "Covered by current eight-case recovery request",
+    "dockerPackagingDelta": "Requires actual image qualification; excluded from source-only reuse"
+  },
+  "receivingCompositionAndImages": "NOT_QUALIFIED",
+  "sharedStagingUiBackendPhoneRealProvider": "NOT_RUN",
+  "connectorNvr": "PAUSED_BY_USER",
+  "archiveAcceptance": "IN_PROGRESS",
+  "next": "Receiving owner refreshes accepted composition, qualifies integrated source/images, canonical staging deployment and actual non-connector UI/backend/phone/provider flows"
+}
