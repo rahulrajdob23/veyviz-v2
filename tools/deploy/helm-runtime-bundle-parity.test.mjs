@@ -114,7 +114,7 @@ test('owner config insertion anchors data without matching metadata', () => {
   assert.ok(generated.includes('    operator.example/keep: preserved\n'));
   assert.equal(generated.split('  OPERATIONS_MANUAL_VISITS_ENABLED:').length, 2);
   assert.deepEqual(source, original);
-  assert.throws(() => renderBundle([{ ...source, data: {} }]), /operations-ledger-config owner binding missing or duplicate/);
+  assert.throws(() => renderBundle([{ ...source, metadata: { ...source.metadata, name: 'signaling-config' }, data: {} }]), /signaling-config owner binding missing or duplicate/);
 });
 
 test('Recordings generator preserves all reviewed owner bindings in both maintained profiles', () => {
