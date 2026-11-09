@@ -208,7 +208,17 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   afterEach(()=>{operations?.onModuleDestroy();prepared?.onModuleDestroy();iam?.onModuleDestroy();wall.mockRestore();});
   afterAll(async()=>{if(priorToken===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=priorToken;
     if(priorFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=priorFile;
-    if(connection){try{if(connection.name!==dbName||!/^i4_configured_route_[a-f0-9]{32}$/.test(dbName))throw new Error('fixture_cleanup_scope');await connection.dropDatabase();}finally{await connection.close();}}});
+    if(connection){
+      if(connection.name!==dbName||!/^i4_configured_route_[a-f0-9]{32}$/.test(dbName))throw new Error('fixture_cleanup_scope');
+      try{
+        // Date.now is restored before teardown; Mongoose's heartbeat-based readyState can be stale.
+        // Verify and use the same native client against the strictly owned database.
+        const db=connection.getClient().db(dbName);
+        expect(db.databaseName).toBe(dbName);
+        expect((await db.command({ping:1})).ok).toBe(1);
+        expect(await db.dropDatabase()).toBe(true);
+      }finally{await connection.close();}
+    }});
   function service(policyId='east-policy'){const progress=new ConfiguredPolicyProgress(connection),base=fixture().authority,selectedIdentity={...identity,policyId},
     testAuthority={...base,verifyMilestone:async(input:ReturnType<typeof milestone>,selected:ReturnType<typeof policy>)=>
       openPolicyFacts(clockProof,input,selected,open,ruleEpisodeHash(open),incidentId,'high',1)};
