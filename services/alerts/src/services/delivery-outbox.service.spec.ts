@@ -114,7 +114,7 @@ describe('DeliveryOutboxService durable worker', () => {
     const session = { withTransaction: jest.fn(async (work: () => Promise<void>) => work()), endSession: jest.fn(async () => undefined) };
     jobModel.db.startSession.mockResolvedValue(session);
     const first = claimedJob({ status: 'sent', tenantId: 'tenant-a' }), second = claimedJob({ status: 'sent', tenantId: 'tenant-b', _id: 'job-2' });
-    const q1 = { ...execResult([first]), session: jest.fn() }, q2 = { ...execResult([second]), session: jest.fn() };
+    const q1 = execResult([first]), q2 = execResult([second]);
     jobModel.find.mockReturnValueOnce(q1).mockReturnValueOnce(q2);
     jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(first)).mockReturnValueOnce(execResult(second));
     await service.recordMetaProviderCallbacks(['wamid-1', 'wamid-2'].map(providerMessageId => ({ providerMessageId, recipientId: '919876543210', state: 'delivered' as const, occurredAt: new Date() })));
@@ -131,7 +131,7 @@ describe('DeliveryOutboxService durable worker', () => {
     const session = { withTransaction: jest.fn(async (work: () => Promise<void>) => work()), endSession: jest.fn(async () => undefined) };
     jobModel.db.startSession.mockResolvedValue(session);
     const first = claimedJob({ status: 'sent' }), second = claimedJob({ status: kind === 'not-ready' ? 'queued' : 'sent' });
-    const q1 = { ...execResult([first]), session: jest.fn() }, q2 = { ...execResult(kind === 'missing' ? [] : kind === 'ambiguous' ? [second, second] : [second]), session: jest.fn() };
+    const q1 = execResult([first]), q2 = execResult(kind === 'missing' ? [] : kind === 'ambiguous' ? [second, second] : [second]);
     jobModel.find.mockReturnValueOnce(q1).mockReturnValueOnce(q2);
     jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(first));
     await expect(service.recordMetaProviderCallbacks(['wamid-1', 'wamid-2'].map(providerMessageId => ({ providerMessageId, recipientId: '919876543210', state: 'delivered' as const, occurredAt: new Date() })))).rejects.toThrow(kind === 'not-ready' ? 'acceptance is not ready' : 'association is not ready');
@@ -658,11 +658,9 @@ describe('DeliveryOutboxService durable worker', () => {
       .mockReturnValueOnce(execResult(null))
       .mockReturnValueOnce(execResult(job))
       .mockReturnValueOnce(execResult(null));
-    attemptModel.updateOne.mockReturnValueOnce({
-      exec: jest.fn(async () => {
-        throw new Error('database unavailable after provider acceptance');
-      }),
-    });
+    const failedUpdate=execResult({matchedCount:1,modifiedCount:1});
+    failedUpdate.exec.mockRejectedValueOnce(new Error('database unavailable after provider acceptance'));
+    attemptModel.updateOne.mockReturnValueOnce(failedUpdate);
     const loggerError = jest
       .spyOn(
         (service as unknown as { logger: { error: (message: string) => void } })
@@ -981,7 +979,7 @@ describe('DeliveryOutboxService durable worker', () => {
   it('propagates multi-source storage errors without returning an empty success', async () => {
     const { jobModel, service } = createHarness();
     const failure = new Error('owner read unavailable');
-    jobModel.find.mockReturnValueOnce({ exec: jest.fn().mockRejectedValue(failure) });
+    const failedFind=execResult<ModelRecord[]>([]);failedFind.exec.mockRejectedValueOnce(failure);jobModel.find.mockReturnValueOnce(failedFind);
     await expect(service.listForTenant({ tenantId: 'tenant-a', sourceDomain: 'alerts', sourceIds: ['event-1'] }))
       .rejects.toBe(failure);
   });
