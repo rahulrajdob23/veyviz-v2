@@ -79,6 +79,16 @@ run_container() {
     --mount "type=volume,src=$volume,dst=/data/db" --tmpfs /data/configdb:rw,nosuid,size=32m --ulimit nofile=64000:64000 --memory=1200m --memory-swap=1200m --cpus=1 \
     "$image" mongod --bind_ip_all --replSet recordings_recovery_rs --wiredTigerCacheSizeGB 0.25 --oplogSize 32 --setParameter transactionLifetimeLimitSeconds=600
 }
+# A stopped engine cannot answer SQL/hello; only an authenticated completed crash admits stopped cleanup.
+stopped_crash_guard() {
+  local id admission crash_status
+  container_guard
+  crash_status="$(read_status "$kind-crash")" || return 65
+  [[ "$crash_status" == 0 && -f "$private/$kind-crash.admission" && ! -L "$private/$kind-crash.admission" ]] || return 65
+  id="$(timeout 10s docker inspect --format '{{.Id}}' "$fixture")" || return 65
+  admission="$(cat "$private/$kind-crash.admission")" || return 65
+  [[ "$admission" == "$id|"*"|$expected" && "$(timeout 10s docker inspect --format '{{.State.Running}}|{{.State.ExitCode}}|{{.State.OOMKilled}}' "$fixture")" == 'false|137|false' ]] || return 65
+}
 if [[ "$mode" == start ]]; then
   [[ -z "$(timeout 10s docker ps -aq --filter "name=^/$fixture$")" ]]
   if timeout 10s docker volume inspect "$volume" >/dev/null 2>&1; then exit 67; fi
@@ -134,10 +144,42 @@ if [[ "$mode" == crash ]]; then
   new_output "$kind-crash.admission"
   id="$(timeout 10s docker inspect --format '{{.Id}}' "$fixture")"; printf '%s\n' "$id|$(identity)|$expected" > "$private/$kind-crash.admission"
   # Hold a genuine successful transactional update open inside the DB container.
-  timeout 10s docker exec -d "$fixture" mongosh --quiet --host 127.0.0.1 --eval "const s=db.getMongo().startSession();const d=db.getSiblingDB('$database');const prepared=await d.recovery_control.findOne({_id:'proof-crash'});if(!prepared||prepared.preparedBuildId!=='$BUILD_ID')quit(49);await s.startTransaction();const sd=s.getDatabase('$database');if((await sd.recording_upload_grants.updateOne({tenantId:'recovery-crash',id:prepared.uploadGrantId},{\$set:{status:'consumed','object.objectKey':'uncommitted'}})).modifiedCount!==1)quit(50);await sd.recovery_control.updateOne({_id:'transaction'},{\$set:{value:'uncommitted'}});require('fs').writeFileSync('/data/db/.recordings-recovery-session.json',EJSON.stringify(s.getSessionId()));require('fs').writeFileSync('/data/db/.recordings-recovery-transaction-ready','$expected');await sleep(600000);await s.commitTransaction();"
+  # The fixed files stay on the already-owned data volume, then join the existing private crash log.
+  timeout 10s docker exec -d "$fixture" sh -c '
+    set +e
+    log=/data/db/.recordings-recovery-transaction-probe.log
+    result=/data/db/.recordings-recovery-transaction-probe.exit
+    for path in "$log" "$result" /data/db/.recordings-recovery-transaction-ready /data/db/.recordings-recovery-session.json; do
+      if [ -e "$path" ] || [ -L "$path" ]; then exit 66; fi
+    done
+    (set -C; : > "$log") || exit 66
+    mongosh --quiet --host 127.0.0.1 --eval "$1" >> "$log" 2>&1
+    rc=$?
+    (set -C; printf "%s" "$rc" > "$result") || exit 66
+    exit "$rc"
+  ' sh "let phase='startup';try{print('PROBE_PHASE:'+phase);const s=db.getMongo().startSession();const d=db.getSiblingDB('$database');const prepared=await d.recovery_control.findOne({_id:'proof-crash'});if(!prepared||prepared.preparedBuildId!=='$BUILD_ID')quit(49);phase='prepared-proof-read';print('PROBE_PHASE:'+phase);await s.startTransaction();phase='transaction-started';print('PROBE_PHASE:'+phase);const sd=s.getDatabase('$database');if((await sd.recording_upload_grants.updateOne({tenantId:'recovery-crash',id:prepared.uploadGrantId},{\$set:{status:'consumed','object.objectKey':'uncommitted'}})).modifiedCount!==1)quit(50);phase='owner-row-updated';print('PROBE_PHASE:'+phase);await sd.recovery_control.updateOne({_id:'transaction'},{\$set:{value:'uncommitted'}});phase='sentinel-updated';print('PROBE_PHASE:'+phase);require('fs').writeFileSync('/data/db/.recordings-recovery-session.json',EJSON.stringify(s.getSessionId()));require('fs').writeFileSync('/data/db/.recordings-recovery-transaction-ready','$expected');phase='ready-marker-written';print('PROBE_PHASE:'+phase);await sleep(600000);await s.commitTransaction();}catch(error){console.error('PROBE_FAILED_AFTER:'+phase);console.error(error&&error.stack?error.stack:String(error));quit(51);}"
+  probe_diagnostics() {
+    timeout 5s docker exec "$fixture" sh -ceu '
+      log=/data/db/.recordings-recovery-transaction-probe.log
+      test -f "$log" && test ! -L "$log"
+      printf "DETACHED_PROBE_OUTPUT_BEGIN\n"
+      head -c 65536 "$log"
+      printf "\nDETACHED_PROBE_OUTPUT_END\n"
+    '
+  }
   ready_tx=0
-  for _ in $(seq 1 30); do if [[ "$(timeout 5s docker exec "$fixture" sh -c 'cat /data/db/.recordings-recovery-transaction-ready' 2>/dev/null)" == "$expected" ]]; then ready_tx=1; break; fi; sleep 1; done
-  [[ "$ready_tx" == 1 ]]
+  for _ in $(seq 1 30); do
+    if [[ "$(timeout 5s docker exec "$fixture" sh -c 'test ! -L /data/db/.recordings-recovery-transaction-ready && cat /data/db/.recordings-recovery-transaction-ready' 2>/dev/null)" == "$expected" ]]; then ready_tx=1; break; fi
+    child_exit="$(timeout 5s docker exec "$fixture" sh -c 'test -f /data/db/.recordings-recovery-transaction-probe.exit && test ! -L /data/db/.recordings-recovery-transaction-probe.exit && cat /data/db/.recordings-recovery-transaction-probe.exit' 2>/dev/null)" || child_exit=''
+    if [[ "$child_exit" =~ ^(0|[1-9][0-9]{0,2})$ && "$child_exit" -le 255 ]]; then
+      probe_diagnostics
+      printf 'DETACHED_PROBE_EXIT_BEFORE_READY:%s\n' "$child_exit"
+      exit 69
+    fi
+    sleep 1
+  done
+  probe_diagnostics
+  [[ "$ready_tx" == 1 ]] || { printf 'DETACHED_PROBE_READY_TIMEOUT\n'; exit 69; }
   container_guard; marker_guard
   new_output "$kind-crash-transaction.json"
   mongo "const target=EJSON.parse(require('fs').readFileSync('/data/db/.recordings-recovery-session.json','utf8'));const active=db.adminCommand({currentOp:1,\$all:true,idleSessions:true}).inprog.some(x=>x.transaction&&x.lsid&&EJSON.stringify(x.lsid.id)===EJSON.stringify(target.id));if(!active)quit(48);print(JSON.stringify({uncommittedOwnerTransactionObserved:true}));" > "$private/$kind-crash-transaction.json"
@@ -160,22 +202,40 @@ if [[ "$mode" == recreate ]]; then
   exit 0
 fi
 if [[ "$mode" == capture ]]; then
-  marker_guard; identity
   new_output "$kind-recovered-container.log"
   timeout 20s docker logs --timestamps "$fixture" > "$private/$kind-recovered-container.log" 2>&1
-  grep -Eiq 'unclean shutdown|Recovering log|recovery.*(complete|finish)' "$private/$kind-recovered-container.log"
   new_output "$kind-container.json"
   timeout 10s docker inspect "$fixture" > "$private/$kind-container.json"
   new_output "$kind-volume.json"
   timeout 10s docker volume inspect "$volume" > "$private/$kind-volume.json"
+  running="$(timeout 10s docker inspect --format '{{.State.Running}}' "$fixture")"
+  if [[ "$running" == false ]]; then
+    stopped_crash_guard
+    printf 'CAPTURE_OWNED_STOPPED_CRASH: recovery and rollback remain unproved until recreation and verification.\n'
+    exit 0
+  fi
+  [[ "$running" == true ]]; marker_guard; identity
+  recreate_status="$(read_status "$kind-recreate")" || exit 65
+  if [[ "$recreate_status" == 0 ]]; then
+    grep -Eiq 'unclean shutdown|Recovering log|recovery.*(complete|finish)' "$private/$kind-recovered-container.log"
+  else
+    printf 'CAPTURE_OWNED_NOT_RECREATED: recreation status remains %s; no crash-recovery claim.\n' "$recreate_status"
+  fi
   exit 0
 fi
 # Destruction is eligible only after the root has sealed and generation-verified retained originals.
 retention_guard || exit 65
-marker_guard; container_guard; timeout 45s docker stop --time 30 "$fixture"; container_guard; timeout 20s docker rm "$fixture"
+container_guard
+running="$(timeout 10s docker inspect --format '{{.State.Running}}' "$fixture")"
+if [[ "$running" == false ]]; then
+  stopped_crash_guard
+else
+  [[ "$running" == true ]]; marker_guard
+  container_guard; timeout 45s docker stop --time 30 "$fixture"
+fi
+container_guard; timeout 20s docker rm "$fixture"
 volume_guard; timeout 20s docker volume rm "$volume"
-[[ -z "$(timeout 10s docker ps -aq --filter "name=^/$fixture$")" ]]
-if timeout 10s docker volume inspect "$volume" >/dev/null 2>&1; then exit 47; fi
+expected_resources_absent || exit 47
 
 [[ ! -e "$public/$kind-cleanup.json" && ! -L "$public/$kind-cleanup.json" ]]
 (set -o noclobber; printf '{"buildId":"%s","kind":"%s","containerRemoved":true,"volumeRemoved":true}\n' "$BUILD_ID" "$kind" > "$public/$kind-cleanup.json")
