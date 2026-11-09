@@ -1927,8 +1927,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'staff-follow-up-attempt'})).toBe(0);
       }
       let firstAssignment:Awaited<ReturnType<OperationsLedgerDomainService['assignStaffTask']>>|undefined,assignmentCalls=0;
+      const firstDispatchCalls:Array<{command:string;outcome:string}>=[];
       Reflect.set(Reflect.get(staff,'dispatcher'),'send',async(_owner:unknown,_command:unknown,tenant:string,body:any)=>{
-        assignmentCalls++;const result=await domain.assignStaffTask(tenant,body);if(firstAssignment)expect(result).toEqual(firstAssignment);else firstAssignment=structuredClone(result);return result;});
+        assignmentCalls++;const entry={command:_command==='operations.ledger.staff-task.assignment.read.v1'?'assignment_read':_command==='operations.ledger.staff-task.assign.v2'?'assign_v2':'other',outcome:'pending'};firstDispatchCalls.push(entry);
+        try{const result=await domain.assignStaffTask(tenant,body);if(firstAssignment)expect(result).toEqual(firstAssignment);else firstAssignment=structuredClone(result);entry.outcome='returned';return result;}
+        catch(error){entry.outcome=error instanceof Error&&error.name==='ZodError'?'zod_error':'other_error';throw error;}});
+      const firstDispatchDiagnostic=(result:{claimedCount:number;publishedCount:number;failedCount:number})=>console.error('NATIVE_STAFF_FIRST_DIAGNOSTIC',JSON.stringify({claimedCount:result.claimedCount,publishedCount:result.publishedCount,failedCount:result.failedCount,assignmentCalls,calls:firstDispatchCalls}));
       if(twoSources){
         const stateBefore=await state(),incidentA=stateBefore.facts.find(f=>f.kind==='rule'&&f.registryId===registryId)?.incidentId,incidentB=stateBefore.facts.find(f=>f.kind==='rule'&&f.registryId==='resource-b')?.incidentId;
         if(!incidentA||!incidentB)throw new Error('fixture_staff_incident_missing');
@@ -1952,13 +1956,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
           if(id===firstIncident&&preReceipt&&tx.session){const inside=await snapshot(tx.session),a=inside.views.find(row=>row.key===keys[0]),b=inside.views.find(row=>row.key===keys[1]);
             firstActuallyWritten=!!a?.data?.view?.task&&!b?.data?.view?.task&&inside.receipt===preReceipt.receipt+1&&inside.history.length===preReceipt.history.length+1&&inside.generation===preReceipt.generation+1&&inside.notices.length===preReceipt.notices.length+1;}
         });
-        try{const failed=await staff.dispatchDue();expect(failed).toMatchObject({publishedCount:0,failedCount:1});}finally{changeSpy.mockRestore();fenceSpy.mockRestore();}
+        try{const failed=await staff.dispatchDue();firstDispatchDiagnostic(failed);expect(failed).toMatchObject({publishedCount:0,failedCount:1});}finally{changeSpy.mockRestore();fenceSpy.mockRestore();}
         expect(faultApplied).toBe(true);expect(firstActuallyWritten).toBe(true);if(!preReceipt)throw new Error('fixture_receipt_snapshot_missing');
         expect(preReceipt.receipt).toBe(0);expect(preReceipt.views).toHaveLength(2);expect(preReceipt.views.every(row=>!row.data.view.task)).toBe(true);
         expect(await snapshot()).toEqual(preReceipt);expect(await audits.countDocuments({tenantId,entityId:'staff-ledger-event',action:'task.assign'})).toBe(1);
         const retry=await staffRows.findOne({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id}).lean().exec();
         if(!retry?.nextAttemptAt)throw new Error('fixture_staff_retry_missing');expect((await staff.dispatchDue(retry.nextAttemptAt)).publishedCount).toBe(1);
-      }else expect((await staff.dispatchDue()).publishedCount).toBe(1);
+      }else {const first=await staff.dispatchDue();firstDispatchDiagnostic(first);expect(first.publishedCount).toBe(1);}
       expect((await staff.dispatchDue()).publishedCount).toBe(0);if(twoSources)expect(assignmentCalls).toBe(2);expect(await staffRows.countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id})).toBe(1);
       const assigned=await rows().findOne({tenantId,policyId:selected.policyId,kind:'staff-follow-up-receipt',key:stage.id}).lean().exec();
       if(!assigned)throw new Error('fixture_staff_assignment_receipt_missing');expect(assigned.data).toMatchObject({eventId:'staff-ledger-event',state:'assigned'});expect(assigned.data).toEqual(firstAssignment);
