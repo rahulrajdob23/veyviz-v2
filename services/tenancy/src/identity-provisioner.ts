@@ -163,6 +163,8 @@ export type InvitationState = {
 };
 
 export interface TenancyIdentityProvisioner {
+  /** Fresh bound IAM permission; no session/JWT permission cache may authorize physical purge. */
+  resolvePurgeOperatorPermission?(operatorRealm: string, principalId: string): Promise<boolean>;
   /**
    * `smtpConfigured` is IAM's answer to "could this realm mail anything at all" and is reported
    * only by `ensure-realm` (`keycloak-provisioner.service.ts`: false is the strong statement —

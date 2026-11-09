@@ -1,0 +1,69 @@
+{
+  "kind": "recordings-recovery-only-failed-aggregate",
+  "buildId": "672545c9-4822-46e0-9f8e-3acafacfb99a",
+  "providerStatus": "FAILURE",
+  "requestSha256": "02837096ad38da6f6cb2a2a397f10184a75834833bb136a88c661bc6f32bd6b2",
+  "sourceRevision": "1366d6481d2f33bee49858c4a057a93cf4c0bf27",
+  "sourceTree": "b93e82b5ec702f2877f3d98725c703ca4c2af79d",
+  "scope": "synthetic retained-volume database-process recovery only; instrumented provider stubs",
+  "prerequisites": "All eight actual source/install/library/owner compiler statuses passed",
+  "actualCases": [
+    {
+      "owner": "mongo",
+      "phase": "prepare",
+      "passed": 2,
+      "skipped": 0
+    },
+    {
+      "owner": "mongo",
+      "phase": "verify-graceful",
+      "passed": 1,
+      "skipped": 0
+    },
+    {
+      "owner": "postgres",
+      "phase": "prepare",
+      "passed": 2,
+      "skipped": 0
+    },
+    {
+      "owner": "postgres",
+      "phase": "verify-graceful",
+      "passed": 1,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "passed": 6,
+    "failedAssertions": 0,
+    "skipped": 0,
+    "notRunRequired": 2
+  },
+  "firstFailure": {
+    "boundary": "Mongo detached uncommitted transaction probe did not create ready marker",
+    "underlyingException": "UNKNOWN; detached stdout/stderr was not retained",
+    "effect": "Mongo SIGKILL never executed; crash rollback assertion not run"
+  },
+  "secondaryControllerFailures": [
+    "PG actual SIGKILL passed, but coupled both-owner crash prerequisite blocked PG recreation",
+    "PG SQL-based capture and cleanup failed on stopped fixture; private cleanup held"
+  ],
+  "custody": {
+    "authenticatedOriginals": 75,
+    "generationPinnedPublicDownloads": 38,
+    "expectedPublicDownloads": 39,
+    "missingOutput": "recordings-recovery-postgres-cleanup.json",
+    "inventoryHashesVerified": true,
+    "sealedSha256": "4af80bd001865aafc7b9b84e6edfcca150418c1cd26fe465f4f18fd7561ceb68",
+    "plaintextSha256": "ad718f8422263eb37deedf056db1f4a25f911796eba779b89295db5a3c51e07f",
+    "preRetention": 0,
+    "finalProviderRetention": "SUCCESS",
+    "mongoPhysicalCleanup": 0,
+    "postgresPhysicalCleanup": 1,
+    "privateCleanup": 1
+  },
+  "astraPlan": "Make detached probe stdout/stderr/exit/last phase observable before next distinguishing attempt; preserve real open-transaction proof. Recreate each owner only from own successful crash/admission identity; keep both owners/all eight final assertions mandatory. Capture stopped/never-crashed diagnostics before checking successful-recovery assertions. After sealed/generation-verified retention, clean exact-owned stopped PG using labels/image/mount plus read-only volume marker, no live SQL requirement; ambiguous ownership blocks.",
+  "sourceEvidence": "D81 main2393/11compiles passed separately; application/dependency/main-test files remain unchanged",
+  "archiveAcceptance": "IN_PROGRESS",
+  "sharedStagingPhoneProviderNVR": "NOT_RUN"
+}

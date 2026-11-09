@@ -36,67 +36,85 @@ export class MobileRecordingExportProxyService {
     response: Response;
     headOnly: boolean;
   }) {
-    setPrivateHeaders(input.response);
-    const user = requireMobileUser(input.tenantId, input.user);
-    const principalIds = unique(
-      user.principalIds?.length ? user.principalIds : [user.sub],
-    );
-    const allowedCameraIds = unique(
-      await this.permissionsResolver.resolveAllowedCameraIds(
-        input.tenantId,
-        user.principalType ?? 'user',
-        principalIds,
-        'recording.signed_urls.export',
-        input.request.ip ?? input.request.socket?.remoteAddress,
-        requestId(input.request),
-      ),
-    );
-    if (
-      allowedCameraIds.length === 0 ||
-      allowedCameraIds.length > 256 ||
-      allowedCameraIds.some((value) => value.length > 256)
-    ) {
-      throw new NotFoundException(NOT_FOUND_MESSAGE);
-    }
-
-    const range = singleRangeHeader(input.request);
-    const upstream = await openOwnerStream({
-      tenantId: input.tenantId,
-      principalId: user.sub,
-      allowedCameraIds,
-      jobId: input.jobId,
-      range,
-      headOnly: input.headOnly,
-    });
-    const statusCode = normalizeOwnerStatus(upstream.statusCode);
-    input.response.status(statusCode);
-    for (const name of FORWARDED_HEADERS) {
-      const value = upstream.headers[name];
-      if (typeof value === 'string') input.response.setHeader(name, value);
-    }
-    input.response.setHeader(
-      'Content-Disposition',
-      `attachment; filename="recording-export-${safeFilename(input.jobId)}.mp4"`,
-    );
-
-    if (input.headOnly || statusCode >= 400) {
-      upstream.destroy();
-      input.response.end();
-      return;
-    }
-
-    const close = () => upstream.destroy();
-    input.request.once('aborted', close);
-    input.response.once('close', close);
+    const abort = new AbortController();
+    const close = () => abort.abort();
+    input.request.once('aborted', close); input.response.once('close', close);
+    if (input.request.aborted || input.response.destroyed) close();
     try {
-      await pipeline(upstream, input.response);
-    } catch {
-      upstream.destroy();
-      if (!input.response.destroyed) input.response.destroy();
-    } finally {
-      input.request.off('aborted', close);
-      input.response.off('close', close);
-    }
+      if (abort.signal.aborted) return;
+      setPrivateHeaders(input.response);
+      const user = requireMobileUser(input.tenantId, input.user);
+      const principalIds = unique(
+        user.principalIds?.length ? user.principalIds : [user.sub],
+      );
+      const allowedCameraIds = unique(
+        await this.permissionsResolver.resolveAllowedCameraIds(
+          input.tenantId,
+          user.principalType ?? 'user',
+          principalIds,
+          'recording.signed_urls.export',
+          input.request.ip ?? input.request.socket?.remoteAddress,
+          requestId(input.request),
+        ),
+      );
+      if (
+        allowedCameraIds.length === 0 ||
+        allowedCameraIds.length > 256 ||
+        allowedCameraIds.some((value) => value.length > 256)
+      ) {
+        throw new NotFoundException(NOT_FOUND_MESSAGE);
+      }
+
+      const range = singleRangeHeader(input.request);
+      const upstream = await openOwnerStream({
+        tenantId: input.tenantId,
+        principalId: user.sub,
+        allowedCameraIds,
+        jobId: input.jobId,
+        range,
+        headOnly: input.headOnly,
+        signal: abort.signal,
+      });
+      if (abort.signal.aborted || input.response.destroyed) { upstream.destroy(); return; }
+      const statusCode = normalizeOwnerStatus(upstream.statusCode);
+      input.response.status(statusCode);
+      if (statusCode >= 400) {
+        if (statusCode === 416) {
+          const raw = upstream.headers['content-range'];
+          const match = typeof raw === 'string' ? /^bytes \*\/(\d+)$/.exec(raw) : undefined;
+          if (match && Number.isSafeInteger(Number(match[1]))) {
+            input.response.setHeader('Content-Range', raw!);
+            input.response.setHeader('Accept-Ranges', 'bytes');
+          } else input.response.status(503);
+        }
+        upstream.destroy();
+        input.response.setHeader('Content-Length', '0');
+        input.response.end();
+        return;
+      }
+      for (const name of FORWARDED_HEADERS) {
+        const value = upstream.headers[name];
+        if (typeof value === 'string') input.response.setHeader(name, value);
+      }
+      input.response.setHeader(
+        'Content-Disposition',
+        `attachment; filename="recording-export-${safeFilename(input.jobId)}.mp4"`,
+      );
+
+      if (input.headOnly) {
+        upstream.destroy();
+        input.response.end();
+        return;
+      }
+
+      try {
+        await pipeline(upstream, input.response, { signal: abort.signal });
+      } catch {
+        upstream.destroy();
+        if (!input.response.destroyed) input.response.destroy();
+      }
+    } catch (error) { if (!abort.signal.aborted) throw error; }
+    finally { input.request.off('aborted', close); input.response.off('close', close); }
   }
 }
 
@@ -104,15 +122,19 @@ function openOwnerStream(input: {
   tenantId: string;
   principalId: string;
   allowedCameraIds: string[];
-  jobId: string;
+  jobId?: string;
+  recordingId?: string;
+  cameraId?: string;
   range?: string;
   headOnly: boolean;
+  signal?: AbortSignal;
 }) {
   const tls = recordingsTlsEnabled();
   const host = readHost();
   const port = readPort();
   const requester = tls ? httpsRequest : httpRequest;
   const tlsOptions = tls ? ownerTlsOptions(host) : undefined;
+  if (input.signal?.aborted) return Promise.reject(Object.assign(new Error('Media request aborted'), { name: 'AbortError' }));
   return new Promise<import('node:http').IncomingMessage>((resolve, reject) => {
     const upstreamRequest = requester(
       {
@@ -121,17 +143,27 @@ function openOwnerStream(input: {
         hostname: host,
         port,
         method: input.headOnly ? 'HEAD' : 'GET',
-        path: `/internal/mobile/v1/recording-exports/${encodeURIComponent(input.jobId)}/content`,
+        path: input.recordingId ? `/internal/recordings/${encodeURIComponent(input.recordingId)}/content` : `/internal/mobile/v1/recording-exports/${encodeURIComponent(input.jobId!)}/content`,
         headers: {
           'x-internal-token': readInternalToken(),
           'x-veyviz-tenant-id': input.tenantId,
           'x-veyviz-principal-id': input.principalId,
           'x-veyviz-allowed-camera-ids': JSON.stringify(input.allowedCameraIds),
+          ...(input.cameraId ? { 'x-veyviz-camera-id': input.cameraId } : {}),
           ...(input.range ? { range: input.range } : {}),
         },
         timeout: readTimeoutMs(),
+        ...(input.signal ? { signal: input.signal } : {}),
       },
-      resolve,
+      upstream => {
+        const abort = () => upstream.destroy();
+        const cleanup = () => input.signal?.removeEventListener('abort', abort);
+        upstream.on('error', cleanup); // Consume errors even before the HTTP caller attaches its pipeline.
+        upstream.once('close', cleanup);
+        input.signal?.addEventListener('abort', abort, { once: true });
+        if (input.signal?.aborted) { upstream.destroy(); reject(Object.assign(new Error('Media request aborted'), { name: 'AbortError' })); return; }
+        resolve(upstream);
+      },
     );
     upstreamRequest.once('timeout', () => {
       upstreamRequest.destroy(new Error('recordings owner timeout'));
@@ -251,4 +283,8 @@ function requestId(request: Request) {
 function safeFilename(value: string) {
   const safe = value.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80);
   return safe || 'export';
+}
+
+export function openRecordingOwnerMediaStream(input: { tenantId: string; recordingId: string; cameraId: string; range?: string; signal?: AbortSignal; headOnly?: boolean }) {
+  return openOwnerStream({ ...input, principalId: 'gateway-recording-reader', allowedCameraIds: [input.cameraId], headOnly: input.headOnly ?? false });
 }

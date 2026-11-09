@@ -10,15 +10,17 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY patches ./patches
 COPY services/alerts/package.json services/alerts/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
+COPY libs/data-authority/package.json libs/data-authority/package.json
 COPY libs/shared/package.json libs/shared/package.json
 COPY tsconfig.base.json ./tsconfig.base.json
 ARG PNPM_INSTALL_OPTIONS=--no-frozen-lockfile
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-  pnpm install ${PNPM_INSTALL_OPTIONS} --filter @veyviz/contracts... --filter @veyviz/shared... --filter @veyviz/alerts...
+  pnpm install ${PNPM_INSTALL_OPTIONS} --filter @veyviz/contracts... --filter @veyviz/data-authority... --filter @veyviz/shared... --filter @veyviz/alerts...
 COPY libs/contracts ./libs/contracts
+COPY libs/data-authority ./libs/data-authority
 COPY libs/shared ./libs/shared
 COPY services/alerts ./services/alerts
-RUN pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/alerts build
+RUN pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/data-authority build && pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/alerts build
 RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
   pnpm --filter @veyviz/alerts deploy --prod --no-optional /out \
   && sh /prune-node-runtime.sh /out

@@ -54,6 +54,26 @@ export class ForensicsDomainController {
     return this.forensicsService.evidenceUpload(payload, 'complete');
   }
 
+  @MessagePattern({ cmd: 'forensics.evidence-upload.initialize' })
+  initializeEvidenceNative(@Payload() payload: Parameters<ForensicsDomainService['evidenceUpload']>[0]) {
+    return this.forensicsService.evidenceUpload(payload, 'initialize');
+  }
+
+  @MessagePattern({ cmd: 'forensics.evidence-upload.issued' })
+  issueEvidenceNative(@Payload() payload: Parameters<ForensicsDomainService['evidenceUpload']>[0]) {
+    return this.forensicsService.evidenceUpload(payload, 'issued');
+  }
+
+  @MessagePattern({ cmd: 'forensics.evidence-upload.begin-complete' })
+  beginEvidenceNativeCompletion(@Payload() payload: Parameters<ForensicsDomainService['evidenceUpload']>[0]) {
+    return this.forensicsService.evidenceUpload(payload, 'begin-complete');
+  }
+
+  @MessagePattern({ cmd: 'forensics.evidence-upload.settle' })
+  settleEvidenceNative(@Payload() payload: Parameters<ForensicsDomainService['evidenceUpload']>[0]) {
+    return this.forensicsService.evidenceUpload(payload, 'settle');
+  }
+
   @MessagePattern({ cmd: 'forensics.tenant.purge' })
   purgeTenant(
     @Payload() payload: Parameters<ForensicsDomainService['purgeTenant']>[0],

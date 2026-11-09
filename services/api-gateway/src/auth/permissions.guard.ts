@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
 import { PERMISSIONS_KEY } from './permissions.decorator';
 import type { RequestUser } from './types';
 import {
@@ -70,15 +71,18 @@ export class PermissionsGuard implements CanActivate {
     // bootstrap allowance out on legitimate proxy-form traffic.
     const path = readRequestPath(req) ?? '';
     const requestAudit = getRequestAuditMetadata(req);
+    // A status/rename update can reactivate an existing role without sending permissionIds.
+    const currentGrantRequired = required.some(isExplicitOnlyPermission) || required.includes('iam.roles.write') || required.includes('iam.bindings.grant');
     const userAgent = requestAudit.userAgent;
     const auditSourceIp = permissionContext?.sourceIp ?? requestAudit.sourceIp;
-    const cacheIdentity = this.authorizationCacheIdentity(
+    let cacheIdentity = this.authorizationCacheIdentity(
       req.user,
       requestAudit.method,
       path,
     );
+    if (currentGrantRequired && cacheIdentity) cacheIdentity = { ...cacheIdentity, operation: 'mutation' };
 
-    if (isAdmin && this.allowAdminPermissionBypass()) {
+    if (isAdmin && !currentGrantRequired && this.allowAdminPermissionBypass()) {
       void this.resolver.recordPolicyDecision({
         tenantId,
         actorId: req.user.sub,
@@ -99,7 +103,7 @@ export class PermissionsGuard implements CanActivate {
       return true;
     }
 
-    const tokenPermissions = req.user.permissions ?? [];
+    const tokenPermissions = currentGrantRequired ? [] : (req.user.permissions ?? []).filter(permission => !isExplicitOnlyPermission(permission));
     const principalIds = new Set(
       [req.user.sub, ...(req.user.principalIds ?? [])]
         .map((item) => item?.trim())
@@ -173,6 +177,7 @@ export class PermissionsGuard implements CanActivate {
     }
     const allowedByIamBootstrap =
       isAdmin &&
+      !currentGrantRequired &&
       this.allowAdminIamBootstrap() &&
       this.isIamRoute(path) &&
       required.every((permission) => permission.startsWith('iam.')) &&
@@ -303,7 +308,8 @@ export class PermissionsGuard implements CanActivate {
   }
 
   private isScopeAwareRoute(path: string, method?: string): boolean {
-    const normalizedMethod = (method ?? 'GET').toUpperCase();
+    const requestedMethod = (method ?? 'GET').toUpperCase();
+    const normalizedMethod = requestedMethod === 'HEAD' ? 'GET' : requestedMethod;
     if (this.isOpaqueOwnerCheckedRoute(path, normalizedMethod)) return true;
     const isMobileOwnerRoute =
       path.startsWith('/api/mobile/v1/') &&
@@ -335,6 +341,8 @@ export class PermissionsGuard implements CanActivate {
         /^\/api\/alerts\/[^/]+\/deliveries$/.test(path) ||
         /^\/api\/media\/alerts\/[^/]+\/(?:preview|download|clip)$/.test(path) ||
         /^\/api\/media\/recordings\/[^/]+\/(?:clip|thumbnail)$/.test(path) ||
+        path === '/api/recording-catalog' ||
+        path.startsWith('/api/recording-catalog/') ||
         path === '/api/recordings' ||
         path.startsWith('/api/recordings/') ||
         path === '/api/forensics/searches' ||
@@ -614,10 +622,14 @@ export class PermissionsGuard implements CanActivate {
     if (this.responsePolicyRoutePermission(normalized, verb)) return true;
     if (verb === 'POST') return (
       /^\/api\/forensics\/searches\/[^/]+\/(?:cancel|retry)$/.test(normalized) ||
-      /^\/api\/reports\/[^/]+\/artifact\/refresh$/.test(normalized)
+      /^\/api\/reports\/[^/]+\/artifact\/refresh$/.test(normalized) ||
+      /^\/api\/recordings\/[^/]+\/exports$/.test(normalized) ||
+      /^\/api\/recordings\/historical\/(?:capability|sessions|control)$/.test(normalized)
     );
+    if (verb === 'PUT' && /^\/api\/recordings\/cameras\/[^/]+\/retention$/.test(normalized)) return true;
     if (verb === 'DELETE') return /^\/api\/recordings\/[^/]+$/.test(normalized);
-    return verb === 'GET' && (
+    return (verb === 'GET' || verb === 'HEAD') && (
+      /^\/api\/recordings\/exports\/[^/]+(?:\/content)?$/.test(normalized) ||
       /^\/api\/media\/lpr\/visits\/[^/]+\/snapshot$/.test(normalized) ||
       normalized === '/api/reports/history' ||
       /^\/api\/reports\/[^/]+\/artifact$/.test(normalized)

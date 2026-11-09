@@ -147,6 +147,19 @@ export class TenantOperationEntity {
   @Prop({ required: true })
   actorId!: string;
 
+  /** Server-recorded confirmation, bound to the operator approval that opened a physical purge. */
+  @Prop()
+  purgeApprovalRealm?: string;
+
+  @Prop()
+  purgeApprovalPermission?: string;
+
+  @Prop()
+  purgeApprovalPrincipalType?: string;
+
+  @Prop()
+  purgeConfirmedSlugHash?: string;
+
   /** Immutable issued commercial intents; current authority remains on the tenant aggregate. */
   @Prop({ type: [Object], default: undefined })
   measurementPlanIntents?: unknown[];

@@ -19,7 +19,22 @@ describe('HubDashboardExperience', () => {
     expect(source.match(/<SiteScopedLink\b/g)).toHaveLength(5);
     expect(source).toContain('inventoryHref={inventoryHref}');
     expect(source).toContain('href={liveHref}');
-    expect(source.match(/registerZoneHref=\{registerZoneHref\}/g)).toHaveLength(3);
+    for (const [component, count] of [
+      ['UnassignedCameraSection', 1], ['CameraInventoryList', 2], ['ZoneTabs', 1], ['FloorMap', 1],
+    ] as const) {
+      const callers = [...source.matchAll(new RegExp(`<${component}\\b[\\s\\S]*?/>`, 'g'))];
+      expect(callers).toHaveLength(count);
+      for (const [caller] of callers) expect(caller).toContain('registerZoneHref={registerZoneHref}');
+    }
+    const unassigned = source.slice(source.indexOf('<UnassignedCameraSection'), source.indexOf('/>', source.indexOf('<UnassignedCameraSection')));
+    expect(unassigned).toContain('siteId={operatorFactsSiteId}');
+    const unassignedList = source.slice(source.indexOf('export function UnassignedCameraSection'), source.indexOf('export function buildFloors'));
+    expect(unassignedList).toContain('canManageInventory={false}');
+    const floorDetails = source.slice(source.indexOf('{selectedFloor && ('), source.indexOf('</main>'));
+    for (const component of ['CameraInventoryList', 'ZoneTabs', 'FloorMap']) {
+      const caller = floorDetails.match(new RegExp(`<${component}\\b[\\s\\S]*?/>`));
+      expect(caller?.[0]).toContain('canManageInventory={canManageInventory}');
+    }
     expect(source).not.toContain('href="/live"');
     expect(source).not.toContain('href="/inventory"');
     expect(source).not.toContain('href={REGISTER_ZONE_URL}');
@@ -234,13 +249,15 @@ describe('HubDashboardExperience', () => {
     expect(handler).not.toContain('/reports/recipients');
   });
 
-  it('keeps the original occupancy and floor layout with site-scoped verified estimate history', () => {
+  it('uses current owner facts independently while retaining site-scoped estimate history', () => {
     expect(source).toContain('current={mallEstimate}');
     expect(source).toContain("'site-estimate-history'");
     expect(source).toContain('siteEstimateHistory?.current');
-    expect(source).toContain("estimateStream.status === 'live'");
-    expect(source).toContain('!estimateStream.estimateExpired');
-    expect(source).not.toContain('useOperatorFacts(');
+    expect(source).toContain('useOperatorFacts(');
+    expect(source).toContain("'analytics.global_kpis.read'");
+    expect(source).toContain('selectCurrentSiteEstimate({');
+    expect(source).toContain('const mallEstimate = currentEstimate?.value ?? null');
+    expect(source).toContain('observedAt={currentEstimate?.observedAt ?? null}');
     expect(source).toContain('<FloorCarousel');
     expect(source).toContain('<FloorMap');
     expect(source).toContain('<SideAlertsPanel');

@@ -752,6 +752,8 @@ const OPTIONAL_FIELDS = [
   'cleanInstall',
   'enableReportsPrivateMediaSigning',
   'enableForensicsMachineInbox',
+  'forensicsPrivateMediaUploadTenants',
+  'measurementV2',
   'whatsappProvider',
   'attachImage',
   'enableSecretManagerRotation',
@@ -903,6 +905,29 @@ export function normalizeEnvironmentInput(input) {
       throw new Error(`${key} must be a boolean`);
     }
   }
+  const requireTenants = (name, tenants) => {
+    if (
+      !Array.isArray(tenants) ||
+      tenants.some((tenant) => typeof tenant !== 'string' || !/^[a-z0-9][a-z0-9-]{0,179}$/u.test(tenant)) ||
+      new Set(tenants).size !== tenants.length
+    ) throw new Error(`${name} must contain unique canonical tenant IDs`);
+  };
+  if (Object.hasOwn(input, 'forensicsPrivateMediaUploadTenants'))
+    requireTenants('forensicsPrivateMediaUploadTenants', input.forensicsPrivateMediaUploadTenants);
+  if (Object.hasOwn(input, 'measurementV2')) {
+    const measurement = input.measurementV2;
+    if (
+      !measurement || typeof measurement !== 'object' || Array.isArray(measurement) ||
+      Object.keys(measurement).sort().join(',') !== 'ingestEnabled,ruleEngineMode,tenantAllowlist' ||
+      typeof measurement.ingestEnabled !== 'boolean' ||
+      !['off', 'shadow', 'active'].includes(measurement.ruleEngineMode)
+    ) throw new Error('measurementV2 requires ingestEnabled, ruleEngineMode and tenantAllowlist');
+    requireTenants('measurementV2.tenantAllowlist', measurement.tenantAllowlist);
+    if (measurement.ingestEnabled
+      ? measurement.ruleEngineMode === 'off' || measurement.tenantAllowlist.length === 0
+      : measurement.ruleEngineMode !== 'off' || measurement.tenantAllowlist.length !== 0)
+      throw new Error('measurementV2 enable, mode and tenant allowlist disagree');
+  }
   if (input.attachImage != null && typeof input.attachImage !== 'boolean') {
     throw new Error('attachImage must be a boolean');
   }
@@ -973,6 +998,12 @@ export function normalizeEnvironmentInput(input) {
     cleanInstall: input.cleanInstall ?? false,
     enableReportsPrivateMediaSigning: input.enableReportsPrivateMediaSigning ?? false,
     enableForensicsMachineInbox: input.enableForensicsMachineInbox ?? false,
+    forensicsPrivateMediaUploadTenants: input.forensicsPrivateMediaUploadTenants ?? [],
+    measurementV2: input.measurementV2 == null ? null : {
+      ingestEnabled: input.measurementV2.ingestEnabled,
+      ruleEngineMode: input.measurementV2.ruleEngineMode,
+      tenantAllowlist: input.measurementV2.tenantAllowlist,
+    },
     whatsappProvider: input.whatsappProvider ?? null,
     attachImage: input.attachImage ?? null,
     enableSecretManagerRotation: input.enableSecretManagerRotation ?? null,
@@ -1076,7 +1107,37 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     [BASE.region, config.region],
   ];
 
-  const tfvars = substitute(JSON.parse(baseTfvarsText), replacements);
+  let tfvars = substitute(JSON.parse(baseTfvarsText), replacements);
+  if (config.forensicsPrivateMediaUploadTenants.length) {
+    const bucket = `${config.project}-forensics`;
+    const roles = {
+      'roles/storage.objectCreator': ['api-gateway-core'],
+      'roles/storage.objectViewer': ['api-gateway-core'],
+      'roles/storage.legacyBucketReader': ['api-gateway-core'],
+    };
+    if (Object.hasOwn(tfvars.bucket_iam_bindings, bucket) &&
+      JSON.stringify(tfvars.bucket_iam_bindings[bucket]) !== JSON.stringify(roles))
+      throw new Error('Forensics upload bucket has unexpected owner authority');
+    tfvars.bucket_iam_bindings = { [bucket]: roles, ...tfvars.bucket_iam_bindings };
+    // Preserve the existing upload policy: tenant prefixes expire after thirty days.
+    const rules = config.forensicsPrivateMediaUploadTenants.map((tenant) => ({
+      prefix: `tenants/${tenant}/forensics/uploads/`, days: 30,
+    }));
+    const existing = tfvars.bucket_object_expiration_rules ?? {};
+    if (Object.hasOwn(existing, bucket) && JSON.stringify(existing[bucket]) !== JSON.stringify(rules))
+      throw new Error('Forensics upload bucket has unexpected expiration rules');
+    const expiration = { ...existing, [bucket]: rules };
+    if (Object.hasOwn(tfvars, 'bucket_object_expiration_rules')) {
+      tfvars.bucket_object_expiration_rules = expiration;
+    } else {
+      if (!Object.hasOwn(tfvars, 'external_bucket_iam_bindings'))
+        throw new Error('Forensics upload requires the native bucket configuration');
+      tfvars = Object.fromEntries(Object.entries(tfvars).flatMap(([key, value]) => [
+        [key, value],
+        ...(key === 'external_bucket_iam_bindings' ? [['bucket_object_expiration_rules', expiration]] : []),
+      ]));
+    }
+  }
   // Explicit native-owner opt-ins preserve the inherited profile when omitted.
   if (config.enableReportsPrivateMediaSigning) {
     const accounts = tfvars.workload_private_media_signing_service_accounts;
@@ -1316,6 +1377,15 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
         '  enabled: true',
       ].join('\n'),
       'cleanInstall.enabled',
+    );
+  }
+  if (config.measurementV2) {
+    const anchor = config.cleanInstall ? 'cleanInstall:' : 'terraform:';
+    helm = replaceLines(
+      helm,
+      new RegExp(`^${anchor}$`, 'gmu'),
+      yaml.dump({ measurementV2: config.measurementV2 }, { lineWidth: -1 }) + '\n' + anchor,
+      'measurementV2',
     );
   }
   // Not nodeZones: a pool tainted against the critical workloads (the spot surge

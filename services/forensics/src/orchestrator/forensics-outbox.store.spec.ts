@@ -9,7 +9,7 @@ describe('ForensicsDispatchOutboxStore', () => {
     const previous = { ...search, id: 'search-1', tasks: [{ ...search.tasks[0], status: 'error', internalStatus: 'failed' }] };
     const query = jest.fn(async (sql: string) => ({ rows: sql.includes('SELECT 1 FROM forensics_dispatch_attempts') ? [] : [{ tenant_id: 'tenant-demo' }], rowCount: 1 }));
     const client = { query };
-    const owner = { withTransaction: jest.fn(async run => run(client)), getSearchForUpdateTx: jest.fn(async () => previous),
+    const owner = { assertTenantWritableTx: jest.fn(async () => undefined), withTransaction: jest.fn(async run => run(client)), getSearchForUpdateTx: jest.fn(async () => previous),
       findRetrySearchTx: jest.fn(async () => null as unknown), hasUncertainProcessorDispatch: jest.fn(async () => false), saveSearchTx: jest.fn(async () => undefined),
       insertAuditEntryTx: jest.fn(async () => undefined), getSearch: jest.fn(async () => search) };
     const outbox = new ForensicsDispatchOutboxStore({} as never, owner as never);
@@ -26,7 +26,7 @@ describe('ForensicsDispatchOutboxStore', () => {
   it('blocks manual retry while a processor outcome is uncertain', async () => {
     const previous = { tasks: [{ personId: 'person-1', status: 'error', internalStatus: 'cancelled' }] };
     const client = { query: jest.fn(async () => ({ rows: [{ uncertain: 1 }] })) };
-    const owner = { withTransaction: jest.fn(async run => run(client)), getSearchForUpdateTx: jest.fn(async () => previous),
+    const owner = { assertTenantWritableTx: jest.fn(async () => undefined), withTransaction: jest.fn(async run => run(client)), getSearchForUpdateTx: jest.fn(async () => previous),
       findRetrySearchTx: jest.fn(async () => null), hasUncertainProcessorDispatch: jest.fn(async () => true), saveSearchTx: jest.fn() };
     const outbox = new ForensicsDispatchOutboxStore({} as never, owner as never);
     const request = buildDispatchRecord().request;
@@ -44,7 +44,7 @@ describe('ForensicsDispatchOutboxStore', () => {
       createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', source: request.source,
       people: [request.person], tasks: [{ taskId: 'new-task', personId: 'person-1', personName: 'Person One', status: 'queued', submittedAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }], results: [], errors: [] };
     const client = { query: jest.fn(async (_sql: string) => ({ rows: [{ tenant_id: 'tenant-demo' }], rowCount: 1 })) };
-    const owner = { withTransaction: jest.fn(async run => run(client)), saveSearchTx: jest.fn(async () => undefined),
+    const owner = { assertTenantWritableTx: jest.fn(async () => undefined), withTransaction: jest.fn(async run => run(client)), saveSearchTx: jest.fn(async () => undefined),
       insertAuditEntryTx: jest.fn(async () => undefined), getSearch: jest.fn(async () => search) };
     const outbox = new ForensicsDispatchOutboxStore({} as never, owner as never);
     await outbox.persistSearchAndDispatches(search as never, [{ ...request, searchId: 'new-search', taskId: 'new-task' }]);
@@ -79,7 +79,7 @@ describe('ForensicsDispatchOutboxStore', () => {
     const record = buildDispatchRecord();
     const client = { query: jest.fn(async () => ({ rows: [buildDispatchRow('accepted')] })) };
     const search = { id: record.searchId, tenantId: record.tenantId };
-    const owner = { withTransaction: jest.fn(async run => run(client)), getSearchForUpdateTx: jest.fn(async () => search),
+    const owner = { assertTenantWritableTx: jest.fn(async () => undefined), withTransaction: jest.fn(async run => run(client)), getSearchForUpdateTx: jest.fn(async () => search),
       saveSearchTx: jest.fn(async () => undefined) };
     const outbox = new ForensicsDispatchOutboxStore({} as never, owner as never);
     await outbox.markAccepted(record, 'job-1', current => ({ ...current, status: 'running' }));

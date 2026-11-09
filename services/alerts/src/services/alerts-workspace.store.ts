@@ -9,8 +9,9 @@ import { ALERTS_OUTBOX_MODEL, AlertsWorkflowOutboxEntity } from '../workflow/ale
 
 const TRIAGE_FIELDS = ['triageStatus', 'triageVersion', 'triageUpdatedAt', 'triageUpdatedBy', 'lastTriageTransitionId'];
 
-export function assertWorkspaceActive(fence: { purgedAt?: Date } | null | undefined) {
+export function assertWorkspaceActive(fence: { purgedAt?: Date; purgeStartedAt?: Date } | null | undefined, options?: { allowQuiescing?: boolean }) {
   if (fence?.purgedAt) throw new GoneException({ code: 'ALERTS_WORKSPACE_PURGED', message: 'Alerts workspace has been purged' });
+  if (fence?.purgeStartedAt && !options?.allowQuiescing) throw new GoneException({ code: 'ALERTS_WORKSPACE_PURGING', message: 'Alerts workspace is quiescing for purge' });
 }
 
 @Injectable()
@@ -34,7 +35,7 @@ export class AlertsWorkspaceStore {
     return row?.generation ?? 0;
   }
 
-  async transaction<T>(tenantId: string, operation: (session: ClientSession) => Promise<T>, purge = false): Promise<T> {
+  async transaction<T>(tenantId: string, operation: (session: ClientSession) => Promise<T>, purge = false, purgePhase?: 'begin-purge' | 'drain'): Promise<T> {
     const connection = this.generations.db;
     if (!connection || [this.incidents, this.receipts, this.preferences, this.preferenceReceipts, this.outbox].some(model => model.db !== connection)) {
       throw new ServiceUnavailableException('Alerts workspace requires one transactional owner connection');
@@ -49,12 +50,16 @@ export class AlertsWorkspaceStore {
         // All mutations, including receipt replays, contend on this retained row before touching account/incident state.
         const fence = await this.generations.findOneAndUpdate({ tenantId }, [{ $set: {
           tenantId: { $literal: tenantId },
-          generation: purge ? { $add: [{ $ifNull: ['$generation', 0] }, 1] } : { $ifNull: ['$generation', 0] },
+          generation: purge ? { $add: [{ $ifNull: ['$generation', 0] }, 1] } : purgePhase === 'begin-purge'
+            ? { $cond: [{ $ne: [{ $ifNull: ['$purgeStartedAt', null] }, null] }, { $ifNull: ['$generation', 0] }, { $add: [{ $ifNull: ['$generation', 0] }, 1] }] }
+            : { $ifNull: ['$generation', 0] },
           concurrencyVersion: { $add: [{ $ifNull: ['$concurrencyVersion', 0] }, 1] },
           ...(purge ? { purgedAt: { $ifNull: ['$purgedAt', new Date()] } } : {}),
+          ...(purge || purgePhase === 'begin-purge' ? { purgeStartedAt: { $ifNull: ['$purgeStartedAt', new Date()] } } : {}),
         } }], { upsert: true, new: true, session, setDefaultsOnInsert: false, maxTimeMS: 10000 }).lean().exec();
         if (!fence) throw new ServiceUnavailableException('Alerts workspace fence was not allocated');
-        if (!purge) assertWorkspaceActive(fence);
+        if (!purge) assertWorkspaceActive(fence, { allowQuiescing: purgePhase !== undefined });
+        if (purgePhase === 'drain' && !fence.purgeStartedAt) throw new ServiceUnavailableException('Alerts purge quiesce fence required');
         phase = 'operation';
         const result = await operation(session);
         phase = 'commit';
@@ -93,6 +98,20 @@ export class AlertsWorkspaceStore {
       if (waitAfterAbort) await new Promise<void>(resolve => setTimeout(resolve, 25 * 2 ** attempt));
     }
     throw new ServiceUnavailableException('Alerts workspace transaction did not complete');
+  }
+
+  /** Commit the existing owner fence before waiting for admitted work or deleting bytes. */
+  async beginPurge(tenantId: string) {
+    const existing = await this.generations.findOne({ tenantId }).readConcern('majority').lean().exec();
+    // Final workspace cleanup may precede a failed outer metadata owner. Resume that
+    // authorized purge without admitting any new application or recovery mutation.
+    if (existing?.purgedAt) return { alreadyPurged: true };
+    await this.transaction(tenantId, async () => undefined, false, 'begin-purge');
+    return { alreadyPurged: false };
+  }
+
+  assertPurgeDrained(tenantId: string, check: (session: ClientSession) => Promise<void>) {
+    return this.transaction(tenantId, check, false, 'drain');
   }
 
   async purgeTenant(tenantId: string, beforePurge?: (session: ClientSession) => Promise<void>) {

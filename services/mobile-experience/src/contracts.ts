@@ -1,3 +1,4 @@
+import { RecordingExportSelectedIntervalSchema } from '@veyviz/contracts/dist/recording-export-interval';
 import { RpcException } from '@nestjs/microservices';
 import {
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS,
@@ -120,6 +121,7 @@ export const mobileRecordingExportRequestSchema = z
   .object({
     ...requestBaseShape,
     recordingId: boundedString,
+    selectedInterval: RecordingExportSelectedIntervalSchema.optional(),
     idempotencyKey: z.string().trim().min(8).max(128),
   })
   .strict();

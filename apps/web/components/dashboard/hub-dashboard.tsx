@@ -100,6 +100,8 @@ import {
 } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
+import { useOperatorFacts } from '@/hooks/use-operator-facts';
+import { selectCurrentSiteEstimate, useCurrentEstimateRevalidation } from '@/components/dashboard/current-estimate';
 import { operatorReadingPolicy } from '@/lib/operator-reading-cache';
 import type { MallEstimateHistoryPoint } from '@/components/dashboard/hub-dashboard-charts';
 import {
@@ -511,7 +513,7 @@ function CameraStatusCard({
   );
 }
 
-function MallOccupancyCard({
+export function MallOccupancyCard({
   current,
   history,
   reconnecting,
@@ -1333,7 +1335,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   const locale = useLocale();
   const t = useTranslations('dashboard');
   const isRtl = isRtlLocale(locale);
-  const { access } = useEffectiveAccess();
+  const { access, loading: accessLoading } = useEffectiveAccess();
   const { data: session } = useSession();
   const workspaceName = resolveAuthenticatedDashboardWorkspaceTitle(access?.tenant, session?.tenant);
   const canManageInventory = hasAccess(access, INVENTORY_NAV_ACCESS);
@@ -1433,6 +1435,27 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       ? estimateStream.data?.siteEstimateHistory
       : undefined;
 
+  const canReadCurrentEstimate = !accessLoading && hasAccess(access, { any: ['analytics.global_kpis.read'] });
+  const { facts: currentFacts, loading: currentFactsLoading, error: currentFactsError,
+    refetch: refetchCurrentFacts, authenticatedScope, invalidateRetained } = useOperatorFacts(
+    canReadCurrentEstimate ? operatorFactsSiteId : null, operatorReadingPolicy(access), access?.tenant?.realm,
+  );
+  const authorityKey = JSON.stringify([authenticatedScope, operatorFactsSiteId, access?.tenant?.realm, operatorReadingPolicy(access)]);
+  const { verified: currentAuthorityVerified, refresh: refreshCurrentEstimate } = useCurrentEstimateRevalidation({
+    enabled: canReadCurrentEstimate, siteId: operatorFactsSiteId, authorityKey,
+    history: estimateStream, refetch: refetchCurrentFacts, invalidateRetained,
+  });
+  const [estimateClock, setEstimateClock] = useState(Date.now);
+  useEffect(() => {
+    const now = Date.now();
+    setEstimateClock(now);
+    const expiries = (currentFacts?.boundaries ?? []).map(({ mallOccupancyEstimate }) =>
+      Date.parse(mallOccupancyEstimate.observedAt ?? '') + 5 * 60 * 1000,
+    ).filter((expiry) => Number.isFinite(expiry) && expiry > now && expiry <= now + 5 * 60 * 1000);
+    const timers = expiries.map((expiry) => setTimeout(() => setEstimateClock(Date.now()), expiry - now + 1));
+    return () => timers.forEach(clearTimeout);
+  }, [currentFacts]);
+
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
   const [floorDetailsOpen, setFloorDetailsOpen] = useState(true);
@@ -1462,6 +1485,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       Promise.resolve(refetchAlertStats()),
       Promise.resolve(refetchIncidentStats()),
       Promise.resolve(refetchAttentionIncidentStats()),
+      Promise.resolve(refreshCurrentEstimate()),
     ]).finally(() => {
       setRefreshingDashboard(false);
     });
@@ -1471,6 +1495,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     refetchAlertStats,
     refetchIncidentStats,
     refetchAttentionIncidentStats,
+    refreshCurrentEstimate,
     refetchAlerts,
     refetchInventory,
     refreshingDashboard,
@@ -1480,14 +1505,16 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   // page reload, so a transient blip cost the operator the rest of their shift. A denial is the
   // one failure that will not heal on its own, so that alone stops the poll.
   useEffect(() => {
-    if (isForbiddenErrorMessage(alertStatsError)) {
-      return;
-    }
     const refetchIfVisible = () => {
       if (document.visibilityState === 'visible') {
-        refetchAlertStats();
-        refetchIncidentStats();
-        refetchAttentionIncidentStats();
+        if (!isForbiddenErrorMessage(alertStatsError)) {
+          refetchAlertStats();
+          refetchIncidentStats();
+          refetchAttentionIncidentStats();
+        }
+        // Current-only readers cannot subscribe to the history stream.
+        if (canReadCurrentEstimate && (!canReadSiteEstimateHistory || estimateStream.status !== 'live' || !currentAuthorityVerified))
+          void refreshCurrentEstimate();
       }
     };
     const timer = window.setInterval(() => {
@@ -1496,7 +1523,8 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     return () => {
       window.clearInterval(timer);
     };
-  }, [alertStatsError, refetchAlertStats, refetchIncidentStats, refetchAttentionIncidentStats]);
+  }, [alertStatsError, refetchAlertStats, refetchIncidentStats, refetchAttentionIncidentStats,
+    canReadCurrentEstimate, canReadSiteEstimateHistory, estimateStream.status, currentAuthorityVerified, refreshCurrentEstimate]);
 
   const siteOptions = useMemo(() => {
     const map = new Map<string, SiteOption>();
@@ -1661,13 +1689,11 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   }, [floors, selectedFloor, selectedFloorId, activeZoneId]);
 
   const mallEstimateFact = siteEstimateHistory?.current ?? null;
-  const mallEstimate =
-    estimateStream.status === 'live' &&
-    !estimateStream.estimateExpired &&
-    mallEstimateFact?.quality.state === 'good' &&
-    mallEstimateFact?.status === 'available'
-      ? mallEstimateFact.value
-      : null;
+  const currentEstimate = selectCurrentSiteEstimate({
+    facts: currentFacts, siteId: operatorFactsSiteId, tenantId: access?.tenant?.realm,
+    authenticatedScope, permitted: canReadCurrentEstimate && currentAuthorityVerified, loading: currentFactsLoading, error: currentFactsError, now: Math.max(estimateClock, Date.now()),
+  });
+  const mallEstimate = currentEstimate?.value ?? null;
   const registeredSiteCapacity = filteredAgents.length > 0 &&
     filteredAgents.every((agent) => typeof agent.capacity === 'number' && Number.isFinite(agent.capacity))
       ? filteredAgents.reduce((total, agent) => total + agent.capacity!, 0) : null;
@@ -1919,14 +1945,14 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
             <div className="flex h-full w-full min-w-0 flex-col gap-4">
               <MallOccupancyCard
                 current={mallEstimate}
-                observedAt={mallEstimateFact?.observedAt ?? null}
+                observedAt={currentEstimate?.observedAt ?? null}
                 lastReading={mallEstimateFact?.value !== null && mallEstimateFact?.value !== undefined && mallEstimateFact.observedAt
                   ? { value: mallEstimateFact.value, observedAt: mallEstimateFact.observedAt } : null}
                 history={siteEstimateHistory?.points ?? []}
                 reconnecting={estimateStream.status === 'reconnecting'}
                 incomplete={siteEstimateHistory?.truncated ?? false}
                 siteSelectionRequired={siteSelectionRequired}
-                loading={!estimateStream.data && (estimateStream.status === 'connecting' || estimateStream.status === 'syncing')}
+                loading={currentFactsLoading || (!estimateStream.data && (estimateStream.status === 'connecting' || estimateStream.status === 'syncing'))}
               />
             </div>
             <div className="flex flex-col gap-4">

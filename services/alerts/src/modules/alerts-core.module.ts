@@ -1,3 +1,6 @@
+import { AlertMediaUploadGrantService } from '../uploads/alert-media-upload-grant.service';
+import { AlertsRecordingCatalogController } from '../domains/recording-catalog/recording-catalog.controller';
+import { AlertsRecordingCatalogService } from '../domains/recording-catalog/recording-catalog.service';
 import {AlertsMeasurementProjectionController} from '../notification-decisions/alerts-measurement-projection.controller';
 import {GenericCameraAuthorityController} from '../response-policy/generic-camera-authority.controller';
 import {GenericCameraScopeProjection} from '../response-policy/response-policy-v2-generic-camera-authority';
@@ -85,6 +88,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     GenericLedgerOpeningController,
     GenericLedgerFactController,
     GenericCameraAuthorityController,
+    AlertsRecordingCatalogController,
     AlertsMeasurementProjectionController,
     CountReaderReleaseController,
     SourceCutoverReleaseController,
@@ -110,6 +114,8 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
       useFactory:(connection:Connection,workspace:AlertsWorkspaceStore,runtime:NotificationRuntime,camera:GenericCameraScopeProjection,media:AlertsMediaOwnerService)=>
         new ResponsePolicyV2GenericLedgerOpening(connection,workspace,runtime.healthSourceOwner(),camera,media)},
     {provide:GenericCameraScopeProjection,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new GenericCameraScopeProjection(connection)},
+    AlertMediaUploadGrantService,
+    AlertsRecordingCatalogService,
     {provide:ConfiguredCountReaderReleaseAuthority,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new ConfiguredCountReaderReleaseAuthority(connection)},
     {provide:D4_COUNT_READER_OWNER,inject:[getConnectionToken(),ConfiguredCountReaderReleaseAuthority],useFactory:(connection:Connection,authority:ConfiguredCountReaderReleaseAuthority)=>new CountReaderCompatibilityOwner(connection,authority)},
     {provide:'D4_COUNT_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.D4_COUNT_PATH_QUALIFIED??'false')},

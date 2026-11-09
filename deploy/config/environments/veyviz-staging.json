@@ -94,5 +94,11 @@
   "attachImage": true,
   "enableSecretManagerRotation": true,
   "enableReportsPrivateMediaSigning": true,
-  "enableForensicsMachineInbox": true
+  "enableForensicsMachineInbox": true,
+  "forensicsPrivateMediaUploadTenants": ["gated-community"],
+  "measurementV2": {
+    "ingestEnabled": true,
+    "ruleEngineMode": "active",
+    "tenantAllowlist": ["gated-community"]
+  }
 }

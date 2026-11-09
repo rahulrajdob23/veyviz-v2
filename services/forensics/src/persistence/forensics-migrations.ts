@@ -385,6 +385,15 @@ FORENSICS_DB_MIGRATIONS.push({
   ],
 });
 
+// Retained private recovery facts share the existing permanent tenant purge fence.
+// This journal deliberately survives search/task cascades and contains no upload bearer URI.
+FORENSICS_DB_MIGRATIONS.push({
+  id: '20261109_forensics_native_disposition_journal_v1',
+  statements: [
+    `ALTER TABLE forensics_ai_tenant_fences ADD COLUMN IF NOT EXISTS native_disposition_journal JSONB NOT NULL DEFAULT '{}'::jsonb`,
+  ],
+});
+
 export const FORENSICS_MIGRATIONS = FORENSICS_DB_MIGRATIONS.map((migration) => ({
   id: migration.id,
   name: migration.id,

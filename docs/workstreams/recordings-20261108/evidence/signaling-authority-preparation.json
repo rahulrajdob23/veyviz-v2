@@ -1,0 +1,23 @@
+{
+  "scope": "offline Helm preparation; no application checks or runtime effects",
+  "profiles": [
+    {
+      "profile": "default",
+      "sha256": "0be01b3b37a04de125616c0e86f4dc4221806a6dab0f59782aca818f13f2e114",
+      "bytes": 949456,
+      "canonicalHttpsAuthority": true,
+      "sameSignerIssuer": true,
+      "caOnlyMount": true,
+      "existingTurnSecretFile": true
+    },
+    {
+      "profile": "cost-cell",
+      "sha256": "48deda52cfd999d6d40e83be23152a025a793a7cafea0777be25677fae1143c2",
+      "bytes": 961736,
+      "canonicalHttpsAuthority": true,
+      "sameSignerIssuer": true,
+      "caOnlyMount": true,
+      "existingTurnSecretFile": true
+    }
+  ]
+}

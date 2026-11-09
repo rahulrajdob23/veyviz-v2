@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import http from 'node:http';
 import https from 'node:https';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, devices } from '@playwright/test';
 
 import { bootstrapCookies, ensureLegalAccepted } from './product-visual-live-proof.mjs';
+import { STAGING_INGEST_BASE, stagingIngestBase, canonicalCameraFromTopology, prepareNativeMedia, putNativeMedia } from '../external-service/native-media-upload.mjs';
 
-const DEFAULT_BASE_URL = 'https://hub.veyviz.com';
-const DEFAULT_INGEST_BASE_URL = 'https://hubingest.veyviz.com/ingest-api';
+const DEFAULT_BASE_URL = 'https://staging.veyviz.com';
+const DEFAULT_INGEST_BASE_URL = STAGING_INGEST_BASE;
 const DEFAULT_OUTPUT_ROOT = 'artifacts/live-war-room';
 const ONE_PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
@@ -38,18 +38,6 @@ function splitList(value) {
     .filter(Boolean);
 }
 
-function uniqueList(values) {
-  return Array.from(new Set(values.map((entry) => String(entry ?? '').trim()).filter(Boolean)));
-}
-
-function deriveCameraScopeIds({ cameraId, floorId, registryCameraId }) {
-  const cameraIds = [cameraId, registryCameraId];
-  if (cameraId && floorId && !cameraId.startsWith(`${floorId}-`)) {
-    cameraIds.push(`${floorId}-${cameraId}`);
-  }
-  return uniqueList(cameraIds);
-}
-
 function normalizeTenant(entry, index) {
   const tenantId = String(entry.tenantId ?? '').trim();
   const username = String(entry.username ?? env(entry.usernameEnv ?? '') ?? '').trim();
@@ -58,10 +46,10 @@ function normalizeTenant(entry, index) {
   const keyFile = String(entry.keyFile ?? env(entry.keyFileEnv ?? '') ?? '').trim();
   const caFile = String(entry.caFile ?? env(entry.caFileEnv ?? '') ?? '').trim();
   const serverCaFile = String(entry.serverCaFile ?? env(entry.serverCaFileEnv ?? '') ?? '').trim();
-  const cameraId = String(entry.cameraId ?? '').trim();
+  const cameraId = String(entry.registryCameraId ?? entry.canonicalCameraId ?? entry.cameraId ?? '').trim();
   const floorId = String(entry.floorId ?? entry.agentId ?? '').trim();
   const registryCameraId = String(entry.registryCameraId ?? entry.canonicalCameraId ?? '').trim();
-  const cameraScopeIds = deriveCameraScopeIds({ cameraId, floorId, registryCameraId });
+  const cameraScopeIds = [cameraId];
   const zoneId = String(entry.zoneId ?? '').trim();
   const alertEmailRecipients = splitList(
     entry.alertEmailRecipients ?? env(entry.alertEmailRecipientsEnv ?? ''),
@@ -163,14 +151,16 @@ export function buildProviderLiveCanaryPlan({
     throw new Error('at least one tenant is required');
   }
   const normalizedTenants = tenants.map(normalizeTenant);
+  const web = new URL(baseURL);
+  if (web.origin !== 'https://staging.veyviz.com' || !['', '/'].includes(web.pathname) || web.search || web.hash || web.username || web.password) throw new Error('Only the approved staging web target is allowed');
   const normalizedRunId = runId.replace(/[^a-zA-Z0-9]+/g, '_').toLowerCase();
   const canaryType = `provider_canary_${normalizedRunId.slice(-32)}`.slice(0, 64);
   const plan = {
     suite: 'vendor-provider-live-canary',
     runId,
     canaryType,
-    baseURL: String(baseURL).replace(/\/$/, ''),
-    ingestBaseURL: String(ingestBaseURL).replace(/\/$/, ''),
+    baseURL: web.origin,
+    ingestBaseURL: stagingIngestBase(ingestBaseURL),
     outputDir,
     tenants: normalizedTenants.map(publicTenant),
   };
@@ -232,6 +222,12 @@ export function extractAlertMediaUploadData(json) {
   return json?.data ?? json;
 }
 
+export function resolveProviderCanaryCamera(tenant, snapshot) {
+  const camera = canonicalCameraFromTopology(snapshot, tenant.cameraId);
+  return { ...tenant, cameraId: camera.id, registryCameraId: camera.id, cameraScopeIds: [camera.id], siteId: camera.siteId,
+    agentId: camera.agentId, floorId: camera.agentId, zoneId: camera.zoneId, cameraName: camera.name ?? camera.id };
+}
+
 async function requestWithContext(context, baseURL, path, options = {}) {
   const response = await context.request.fetch(new URL(path, baseURL).toString(), {
     method: options.method ?? 'GET',
@@ -259,13 +255,15 @@ async function requestWithContext(context, baseURL, path, options = {}) {
 function requestRaw(url, options = {}) {
   return new Promise((resolve, reject) => {
     const parsed = new URL(url);
-    const transport = parsed.protocol === 'http:' ? http : https;
+    if (parsed.origin !== 'https://ingest-staging.veyviz.com' || !parsed.pathname.startsWith('/ingest-api/api/') || parsed.username || parsed.password || parsed.hash) {
+      reject(new Error('Only the approved staging machine API target is allowed')); return;
+    }
     const body = options.body
       ? Buffer.isBuffer(options.body)
         ? options.body
         : Buffer.from(String(options.body))
       : undefined;
-    const request = transport.request(
+    const request = https.request(
       parsed,
       {
         method: options.method ?? 'GET',
@@ -390,7 +388,7 @@ async function ensureCanaryAlertType(context, plan, tenant) {
     enabled: true,
     scope: {
       cameraIds: tenant.cameraScopeIds,
-      agentIds: [tenant.floorId],
+      agentIds: [tenant.agentId],
       floorIds: [tenant.floorId],
       zoneIds: [tenant.zoneId],
     },
@@ -418,6 +416,7 @@ async function ensureCanaryAlertType(context, plan, tenant) {
 }
 
 async function uploadAlertSnapshot(plan, tenant, alertId) {
+  const facts = prepareNativeMedia(ONE_PIXEL_PNG, 'image/png');
   const upload = await requestRaw(`${plan.ingestBaseURL}/api/media/alerts/upload-url`, {
     method: 'POST',
     certFile: tenant.certFile,
@@ -429,31 +428,24 @@ async function uploadAlertSnapshot(plan, tenant, alertId) {
     },
     body: JSON.stringify({
       alertId,
+      camera: { id: tenant.cameraId },
       kind: 'snapshot',
       contentType: 'image/png',
       fileName: 'provider-canary.png',
       ttlSeconds: 300,
+      sizeBytes: facts.sizeBytes,
+      md5Base64: facts.md5Base64,
     }),
   });
   const uploadData = extractAlertMediaUploadData(upload.json);
   if (upload.status < 200 || upload.status >= 300 || !uploadData?.uploadUrl) {
     return { uploadUrlStatus: upload.status, uploadStatus: 0, media: null };
   }
-  const put = await requestRaw(uploadData.uploadUrl, {
-    method: 'PUT',
-    headers: {
-      'content-type': 'image/png',
-    },
-    body: ONE_PIXEL_PNG,
-  });
+  const put = await putNativeMedia(uploadData, facts, { mediaKind: 'alert' });
   return {
     uploadUrlStatus: upload.status,
     uploadStatus: put.status,
-    media: {
-      bucket: uploadData.bucket,
-      objectKey: uploadData.objectKey,
-      sizeBytes: ONE_PIXEL_PNG.length,
-    },
+    media: put.media,
   };
 }
 
@@ -514,7 +506,11 @@ function okStatus(status) {
   return status >= 200 && status < 300;
 }
 
-async function runTenant(browser, plan, tenant) {
+async function runTenant(browser, plan, configuredTenant) {
+  const topology = await requestRaw(`${plan.ingestBaseURL}/api/topology/snapshot`, { certFile: configuredTenant.certFile,
+    keyFile: configuredTenant.keyFile, serverCaFile: configuredTenant.serverCaFile, headers: { accept: 'application/json' } });
+  if (!okStatus(topology.status)) throw new Error(`Authoritative canary topology failed HTTP ${topology.status}`);
+  const tenant = resolveProviderCanaryCamera(configuredTenant, topology.json);
   const context = await browser.newContext({
     ...devices['Desktop Chrome'],
     baseURL: plan.baseURL,

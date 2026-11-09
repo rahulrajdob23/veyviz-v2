@@ -127,6 +127,13 @@ describe('PermissionsGuard', () => {
     ['POST', '/api/forensics/searches/search-a/cancel', 'forensics.searches.execute'],
     ['POST', '/api/forensics/searches/search-a/retry', 'forensics.searches.execute'],
     ['DELETE', '/api/recordings/recording-a', 'recording.files.delete'],
+    ['POST', '/api/recordings/recording-a/exports', 'recording.signed_urls.export'],
+    ['GET', '/api/recordings/exports/job-a', 'recording.signed_urls.export'],
+    ['HEAD', '/api/recordings/exports/job-a/content', 'recording.signed_urls.export'],
+    ['POST', '/api/recordings/historical/capability', 'recording.files.read'],
+    ['POST', '/api/recordings/historical/sessions', 'recording.files.read'],
+    ['POST', '/api/recordings/historical/control', 'recording.files.read'],
+    ['PUT', '/api/recordings/cameras/camera-a/retention', 'recording.retention.configure'],
     ['GET', '/api/media/lpr/visits/visit-a/snapshot', 'analytics.lnpr.read'],
     ['GET', '/api/reports/history', 'report.summary.read'],
     ['GET', '/api/reports/report-a/artifact', 'report.summary.read'],
@@ -1111,6 +1118,8 @@ describe('PermissionsGuard', () => {
 
   it.each([
     ['GET', '/api/media/recordings/recording-a/clip', true],
+    ['HEAD', '/api/media/recordings/recording-a/clip', true],
+    ['HEAD', '/api/media/recordings/recording-a/thumbnail', true],
     ['GET', '/api/media/recordings/recording-a/thumbnail', true],
     ['GET', '/api/media/recordings/recording-a/clip/extra', false],
     ['GET', '/api/media/recordings/recording-a/metadata', false],

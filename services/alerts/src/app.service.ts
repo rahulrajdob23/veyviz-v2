@@ -64,6 +64,8 @@ import type {
 } from '@veyviz/shared';
 import { NotificationService } from './notification.service';
 import { StorageService } from './services/storage.service';
+import { AlertMediaUploadGrantService, type AlertUploadPointer, type VerifiedAlertUpload } from './uploads/alert-media-upload-grant.service';
+import { isDeepStrictEqual } from 'node:util';
 import {
   AlertTypesService,
   AlertTypeContext,
@@ -135,9 +137,11 @@ type AlertCreateInput = {
   snapshotUrl?: string;
   snapshotBucket?: string;
   snapshotObjectKey?: string;
+  snapshotUpload?: AlertUploadPointer;
   alertRecordingUrl?: string;
   alertRecordingBucket?: string;
   alertRecordingObjectKey?: string;
+  alertRecordingUpload?: AlertUploadPointer;
   watchlistPersonId?: string;
 };
 
@@ -145,13 +149,22 @@ type AlertListMedia = Pick<
   AlertEntity,
   | 'id'
   | 'tenantId'
+  | 'cameraId'
   | 'payload'
   | 'snapshotUrl'
   | 'snapshotBucket'
   | 'snapshotObjectKey'
+  | 'snapshotStoredObject'
+  | 'snapshotUploadGrantId'
+  | 'snapshotContentType'
+  | 'snapshotSizeBytes'
   | 'alertRecordingUrl'
   | 'alertRecordingBucket'
   | 'alertRecordingObjectKey'
+  | 'alertRecordingStoredObject'
+  | 'alertRecordingUploadGrantId'
+  | 'alertRecordingContentType'
+  | 'alertRecordingSizeBytes'
 > & { _id?: Types.ObjectId };
 
 type TrustedRuleEpisode = {
@@ -623,6 +636,7 @@ export class AppService {
       completeLegacyAdmission(tenantId:string,eventId:string):Promise<unknown>;
     },
     @Optional() private readonly manualWorkspace?: AlertsWorkspaceStore,
+    @Optional() private readonly mediaUploads?: AlertMediaUploadGrantService,
   ) {
     this.topologyClient = createInternalTcpClient({
       hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
@@ -1186,6 +1200,7 @@ export class AppService {
   ) {
     if (healthAdmission && !this.notificationSourceCapture)
       throw new ServiceUnavailableException('health_source_capture_required');
+    if (source === 'external' && !dto.snapshotUpload) throw new BadRequestException('external alert media requires an owner upload reference');
     if (canonical) {
       this.requireRuleEpisodePersistence();
       const committed = await this.alertModel
@@ -1551,6 +1566,17 @@ export class AppService {
       type: normalizedType,
       payload,
     });
+    const verifiedMedia: Partial<Record<'snapshot' | 'alertRecording', VerifiedAlertUpload>> = {};
+    for (const kind of ['snapshot', 'alertRecording'] as const) {
+      const pointer = kind === 'snapshot' ? dto.snapshotUpload : dto.alertRecordingUpload;
+      if (!pointer) continue;
+      if (!this.mediaUploads || !dto.id) throw new ServiceUnavailableException('alert media owner upload verification unavailable');
+      verifiedMedia[kind] = await this.mediaUploads.verify(tenantId, dto.id, resolvedCameraId, normalizedSiteId ?? context.siteId, kind, pointer,
+        [dto.ts, normalizedType, normalizedFloorId ?? context.floorId, normalizedZoneId ?? context.zoneId]);
+    }
+    const mediaSites = [...new Set(Object.values(verifiedMedia).map(upload => upload.grant.siteId))];
+    if (mediaSites.length > 1) throw new ConflictException('alert media site changed during admission');
+    const mediaSiteId = mediaSites[0] ?? normalizedSiteId ?? context.siteId;
     let existing = (await this.alertModel
       .findOne({ tenantId, dedupeKey })
       .lean()
@@ -1572,8 +1598,9 @@ export class AppService {
         dto,
         tenantId,
         resolvedCameraId,
-        normalizedSiteId ?? context.siteId,
+        mediaSiteId,
         normalizedType,
+        verifiedMedia,
       );
       const existingId = existing.id ?? existing._id?.toString?.();
       // The row is already stored, but nothing here proves anyone was ever told
@@ -1638,7 +1665,7 @@ export class AppService {
       ...context,
       cameraId: resolvedCameraId,
       agentId: normalizedAgentId ?? context.agentId,
-      siteId: normalizedSiteId ?? context.siteId,
+      siteId: mediaSiteId,
       zoneId: normalizedZoneId ?? context.zoneId,
       floorId: normalizedFloorId ?? context.floorId,
       cameraName,
@@ -1652,21 +1679,29 @@ export class AppService {
       category,
       payload,
       alertTags,
-      snapshotUrl: dto.snapshotUrl ?? payload.snapshotUrl,
-      snapshotBucket: dto.snapshotBucket ?? payload.snapshotBucket,
-      snapshotObjectKey: dto.snapshotObjectKey ?? payload.snapshotObjectKey,
+      snapshotUrl: verifiedMedia.snapshot ? undefined : dto.snapshotUrl ?? payload.snapshotUrl,
+      snapshotBucket: verifiedMedia.snapshot ? verifiedMedia.snapshot.reference.bucketName : dto.snapshotBucket ?? payload.snapshotBucket,
+      snapshotObjectKey: verifiedMedia.snapshot ? verifiedMedia.snapshot.reference.objectKey : dto.snapshotObjectKey ?? payload.snapshotObjectKey,
+      snapshotStoredObject: verifiedMedia.snapshot?.reference,
+      snapshotUploadGrantId: verifiedMedia.snapshot?.grant.id,
+      snapshotContentType: verifiedMedia.snapshot?.contentType,
+      snapshotSizeBytes: verifiedMedia.snapshot?.sizeBytes,
       watchlistPersonId,
-      alertRecordingUrl: dto.alertRecordingUrl ?? payload.alertRecordingUrl,
+      alertRecordingUrl: verifiedMedia.alertRecording ? undefined : dto.alertRecordingUrl ?? payload.alertRecordingUrl,
       alertRecordingBucket:
-        dto.alertRecordingBucket ??
+        verifiedMedia.alertRecording ? verifiedMedia.alertRecording.reference.bucketName : dto.alertRecordingBucket ??
         (payload as Record<string, unknown> | undefined)?.[
           'alertRecordingBucket'
         ],
       alertRecordingObjectKey:
-        dto.alertRecordingObjectKey ??
+        verifiedMedia.alertRecording ? verifiedMedia.alertRecording.reference.objectKey : dto.alertRecordingObjectKey ??
         (payload as Record<string, unknown> | undefined)?.[
           'alertRecordingObjectKey'
         ],
+      alertRecordingStoredObject: verifiedMedia.alertRecording?.reference,
+      alertRecordingUploadGrantId: verifiedMedia.alertRecording?.grant.id,
+      alertRecordingContentType: verifiedMedia.alertRecording?.contentType,
+      alertRecordingSizeBytes: verifiedMedia.alertRecording?.sizeBytes,
       notifications,
       ruleEpisodeOperation: canonical?.operation,
       ruleEpisodePayloadHash: canonical?.payloadHash,
@@ -1690,6 +1725,10 @@ export class AppService {
     let sourceResult:{status:'captured';trigger:unknown}|{status:'legacy';admissionEventId?:string}|{status:'held';reason:string}|undefined;
     const persistAlertFacts = () =>
       this.withMongoTransaction(async (session) => {
+        for (const uploaded of Object.values(verifiedMedia)) {
+          if (!session || !this.mediaUploads) throw new ServiceUnavailableException('alert media owner transaction required');
+          await this.mediaUploads.consume(uploaded, session);
+        }
         if (healthAdmission) {
           if (!session) throw new ServiceUnavailableException('health_source_transaction_required');
           await healthAdmission(session);
@@ -1776,8 +1815,9 @@ export class AppService {
             dto,
             tenantId,
             resolvedCameraId,
-            normalizedSiteId ?? context.siteId,
+            mediaSiteId,
             normalizedType,
+            verifiedMedia,
           );
           const duplicateId =
             duplicate.id ?? duplicate._id?.toString?.() ?? alertId;
@@ -1971,7 +2011,7 @@ export class AppService {
       },
     );
     const snapshotUrl =
-      signedSnapshotUrl || (payload.snapshotUrl as string | undefined);
+      alert.snapshotStoredObject ? undefined : signedSnapshotUrl || (payload.snapshotUrl as string | undefined);
     const locale =
       typeof payload.locale === 'string' ? payload.locale : undefined;
     const preferredLanguage =
@@ -3231,7 +3271,7 @@ export class AppService {
           alert.watchlistPersonId ??
           (alert.payload as Record<string, unknown> | undefined)
             ?.watchlistPersonId,
-        payload: alert.payload ?? {},
+        payload: this.sanitizeRealtimeMediaPayload(toPlainPayload(alert.payload), alert.id ?? alert._id?.toString?.() ?? ''),
       })),
     );
 
@@ -4077,6 +4117,13 @@ export class AppService {
     }
     const alert = await this.findAlert(id, normalizedTenantId);
     this.ensureCameraAllowed(alert.cameraId, allowedCameraIds);
+    const persisted = this.persistedAlertMedia(alert, kind);
+    if (persisted) return {
+      id: alert.id ?? alert._id?.toString?.() ?? id, tenantId: normalizedTenantId, cameraId: alert.cameraId,
+      storedObject: persisted.reference, contentType: persisted.contentType, sizeBytes: persisted.sizeBytes,
+      ...(persisted.reference.bucketName ? { bucket: persisted.reference.bucketName } : {}), objectKey: persisted.reference.objectKey,
+      fileName: this.fileNameFromObjectKey(persisted.reference.objectKey, kind === 'snapshot' ? `${id}-snapshot.jpg` : `${id}-alert-recording.mp4`),
+    };
     const payloadObj = alert.payload as Record<string, unknown> | undefined;
     const media =
       kind === 'alertRecording'
@@ -5001,6 +5048,10 @@ export class AppService {
     }
     delete sanitized.signedUrl;
     delete sanitized.signedReadUrl;
+    for (const kind of ['snapshot', 'alertRecording']) {
+      for (const suffix of ['StoredObject', 'UploadGrantId', 'Bucket', 'ObjectKey', 'ContentType', 'SizeBytes']) delete sanitized[kind + suffix];
+    }
+    for (const key of ['storedObject', 'nativeSession', 'nativeReceipt', 'nativeAbort', 'uploadGrantId', 'uploadUrl', 'sourceUrl']) delete sanitized[key];
     return sanitized;
   }
 
@@ -5021,6 +5072,7 @@ export class AppService {
     }
     const payloadObj = alert.payload as Record<string, unknown> | undefined;
     try {
+      if (this.persistedAlertMedia(alert, kind)) return this.alertMediaPath(alertId, kind === 'snapshot' ? 'preview' : 'clip');
       const media =
         kind === 'alertRecording'
           ? this.resolveAlertRecordingObject(alert, payloadObj)
@@ -5273,6 +5325,22 @@ export class AppService {
     }
   }
 
+  private persistedAlertMedia(alert: AlertListMedia, kind: 'snapshot' | 'alertRecording') {
+    const reference = kind === 'snapshot' ? alert.snapshotStoredObject : alert.alertRecordingStoredObject;
+    if (!reference) return undefined;
+    const contentType = kind === 'snapshot' ? alert.snapshotContentType : alert.alertRecordingContentType;
+    const sizeBytes = kind === 'snapshot' ? alert.snapshotSizeBytes : alert.alertRecordingSizeBytes;
+    if (!['gcs', 's3'].includes(reference.provider ?? '')) throw new ServiceUnavailableException('alert media provider is unsupported');
+    if (reference.owner !== 'alerts' || reference.tenantId !== alert.tenantId || reference.cameraId !== alert.cameraId ||
+        typeof reference.version !== 'string' || !reference.version || typeof reference.objectKey !== 'string' || !reference.objectKey.startsWith(`tenants/${alert.tenantId}/alerts/${alert.id}/`) ||
+        Boolean(reference.bindingId) !== Boolean(reference.bindingRevision) || !reference.bindingId && !reference.bucketName ||
+        reference.provider === 's3' && !reference.bindingId ||
+        !Number.isSafeInteger(sizeBytes) || Number(sizeBytes) <= 0 || Number(sizeBytes) > 536870912 ||
+        (kind === 'snapshot' ? !['image/jpeg', 'image/png', 'image/webp'].includes(contentType ?? '') : contentType !== 'video/mp4'))
+      throw new NotFoundException('alert media owner binding unavailable');
+    return { reference, contentType: contentType!, sizeBytes: sizeBytes! };
+  }
+
   private resolveAlertSnapshotObject(
     alert: AlertListMedia,
     payloadObj?: Record<string, unknown>,
@@ -5343,7 +5411,44 @@ export class AppService {
     cameraId: string,
     siteId: string | undefined,
     type: string,
+    verified: Partial<Record<'snapshot' | 'alertRecording', VerifiedAlertUpload>> = {},
   ) {
+    if (Object.keys(verified).length) {
+      return this.withMongoTransaction(async session => {
+        if (!session || !this.mediaUploads) throw new ServiceUnavailableException('alert media owner transaction required');
+        const current = await this.alertModel.findOne({ _id: existing._id, tenantId, id: existing.id }).session(session).lean().exec();
+        if (!current || dto.id !== current.id || current.cameraId !== cameraId || current.siteId !== siteId || current.ts !== dto.ts || current.type !== type)
+          throw new ConflictException('late alert media does not match the retained capture');
+        const payload = toPlainPayload(current.payload), set: Record<string, unknown> = {}, unset: Record<string, number> = {};
+        for (const kind of ['snapshot', 'alertRecording'] as const) {
+          const upload = verified[kind];
+          if (!upload) continue;
+          const stored = kind === 'snapshot' ? current.snapshotStoredObject : current.alertRecordingStoredObject;
+          const grantId = kind === 'snapshot' ? current.snapshotUploadGrantId : current.alertRecordingUploadGrantId;
+          const row = current as unknown as Record<string, unknown>;
+          if (stored && (!isDeepStrictEqual(stored, upload.reference) || grantId !== upload.grant.id)) throw new ConflictException('retained alert media is immutable');
+          if (!stored && [kind + 'Bucket', kind + 'ObjectKey', kind + 'Url'].some(field => row[field] || payload[field]) &&
+              ((row[kind + 'Bucket'] ?? payload[kind + 'Bucket']) !== upload.reference.bucketName || (row[kind + 'ObjectKey'] ?? payload[kind + 'ObjectKey']) !== upload.reference.objectKey))
+            throw new ConflictException('retained alert media is immutable');
+          await this.mediaUploads.consume(upload, session);
+          set[kind + 'StoredObject'] = upload.reference;
+          set[kind + 'UploadGrantId'] = upload.grant.id;
+          set[kind + 'ContentType'] = upload.contentType;
+          set[kind + 'SizeBytes'] = upload.sizeBytes;
+          set[kind + 'ObjectKey'] = upload.reference.objectKey;
+          if (upload.reference.bucketName) set[kind + 'Bucket'] = upload.reference.bucketName;
+          else unset[kind + 'Bucket'] = 1;
+          unset[kind + 'Url'] = 1;
+          for (const suffix of ['Url', 'Bucket', 'ObjectKey']) unset['payload.' + kind + suffix] = 1;
+        }
+        const saved = await this.alertModel.updateOne({ _id: current._id, tenantId, id: current.id, cameraId, siteId: siteId ?? null, ts: dto.ts, type },
+          { $set: set, $unset: unset }, { session }).exec();
+        if (saved.matchedCount !== 1) throw new ConflictException('retained alert media changed');
+        const winner = await this.alertModel.findOne({ _id: current._id, tenantId }).session(session).lean().exec();
+        if (!winner) throw new ConflictException('retained alert media changed');
+        return winner;
+      });
+    }
     // Only missing top-level references are filled; persisted episode facts stay immutable.
     const retained = existing as unknown as Record<string, unknown>;
     const payload = toPlainPayload(existing.payload);
@@ -5442,6 +5547,8 @@ export class AppService {
   }
 
   private async resolveSnapshotUrl(alert: AlertEntity) {
+    // Provider-backed media is read through the protected Gateway; never fabricate a legacy public URL.
+    if (alert.snapshotStoredObject) return undefined;
     const payloadObj = alert.payload as Record<string, unknown> | undefined;
     const payloadUrl =
       (payloadObj?.snapshotUrl as string | undefined) ?? undefined;
@@ -5503,6 +5610,7 @@ export class AppService {
   }
 
   private async resolveAlertRecordingUrl(alert: AlertEntity) {
+    if (alert.alertRecordingStoredObject) return undefined;
     const payloadObj = alert.payload as Record<string, unknown> | undefined;
     const payloadUrl = payloadObj?.alertRecordingUrl as string | undefined;
     const parsed = parseGcsUrl(alert.alertRecordingUrl ?? payloadUrl);

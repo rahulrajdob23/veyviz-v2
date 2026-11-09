@@ -2,6 +2,7 @@ import { BadRequestException, Get, Post } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { MetadataScanner, Reflector } from '@nestjs/core';
 import { flattenCanonicalPermissionCatalog } from '@veyviz/shared/dist/domain/permission-catalog';
+import { isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
 import { createHmac } from 'node:crypto';
 import { rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -64,7 +65,7 @@ function converged(resources: Array<[string, Outcome]>, extra: Record<string, un
  */
 function harness(
   options: {
-    storedRole?: { id: string; name: string; description?: string; permissionIds: string[] };
+    storedRole?: { id: string; name: string; description?: string; permissionIds: string[]; explicitPermissionIds?: string[] };
     smtpConfigured?: boolean;
     invitationStatus?: ReturnType<typeof jest.fn>;
   } = {},
@@ -282,12 +283,13 @@ describe('operator realm bootstrap', () => {
         'platform.tenants.verify',
         'platform.tenants.view',
       ];
-      expect(iam.ensurePermissionCatalogEntries).toHaveBeenCalledWith(OPERATOR_REALM, desired);
+      expect(iam.ensurePermissionCatalogEntries).toHaveBeenCalledWith(OPERATOR_REALM, [...desired, 'platform.tenants.purge'].sort());
       expect(iam.upsertRole).toHaveBeenCalledWith(
         expect.objectContaining({ id: OPERATOR_ADMIN_ROLE_ID, permissionIds: desired }),
         OPERATOR_REALM,
         ACTOR,
         OPERATOR_ADMIN_ROLE_ID,
+        { defaultGrant: true },
       );
       // Named individually rather than by count: a future edit that swapped one key for another
       // would keep the length and change the grant.
@@ -359,7 +361,7 @@ describe('operator realm bootstrap', () => {
           id: OPERATOR_ADMIN_ROLE_ID,
           name: OPERATOR_ADMIN_ROLE_ID,
           description:
-            'Platform operator: every permission the gateway enforces on /api/platform routes',
+            'Platform operator: default platform permissions; purge requires an explicit grant',
           // Deliberately in a DIFFERENT order from `OPERATOR_PERMISSION_IDS`: `ensureOperatorRole`
           // compares sorted sets, so a stored role that agrees on contents and disagrees on order
           // must read as `unchanged`. Spelled as literals rather than spread from the constant, for
@@ -397,7 +399,7 @@ describe('operator realm bootstrap', () => {
       const result = await run(service);
 
       expect(result.success).toBe(true);
-      expect(iam.ensurePermissionCatalogEntries).not.toHaveBeenCalled();
+      expect(iam.ensurePermissionCatalogEntries).toHaveBeenCalledWith(OPERATOR_REALM, [...OPERATOR_PERMISSION_IDS, 'platform.tenants.purge'].sort());
       expect(iam.upsertRole).not.toHaveBeenCalled();
       expect(invitations.invite).not.toHaveBeenCalled();
     });
@@ -420,7 +422,7 @@ describe('operator realm bootstrap', () => {
           id: OPERATOR_ADMIN_ROLE_ID,
           name: OPERATOR_ADMIN_ROLE_ID,
           description:
-            'Platform operator: every permission the gateway enforces on /api/platform routes',
+            'Platform operator: default platform permissions; purge requires an explicit grant',
           // Somebody added a key by hand. A converge that called this `unchanged` would leave it.
           permissionIds: [...OPERATOR_PERMISSION_IDS, 'platform.break_glass.execute'],
         },
@@ -432,6 +434,39 @@ describe('operator realm bootstrap', () => {
         ]),
       });
       expect(iam.upsertRole).toHaveBeenCalledTimes(1);
+    });
+
+    it('preserves a deliberate canonical purge grant while repairing the default role', async () => {
+      const { service, iam } = harness({ storedRole: {
+        id: OPERATOR_ADMIN_ROLE_ID, name: OPERATOR_ADMIN_ROLE_ID,
+        permissionIds: [...OPERATOR_PERMISSION_IDS.slice(1), 'platform.tenants.purge'],
+        explicitPermissionIds: ['platform.tenants.purge'],
+      } });
+      await run(service);
+      expect(iam.upsertRole).toHaveBeenCalledWith(
+        expect.objectContaining({ permissionIds: [...OPERATOR_PERMISSION_IDS, 'platform.tenants.purge'].sort() }),
+        OPERATOR_REALM, ACTOR, OPERATOR_ADMIN_ROLE_ID, { defaultGrant: true },
+      );
+    });
+
+    it('removes an accidental purge membership rather than upgrading it into a deliberate grant', async () => {
+      const { service, iam } = harness({ storedRole: {
+        id: OPERATOR_ADMIN_ROLE_ID, name: OPERATOR_ADMIN_ROLE_ID,
+        permissionIds: [...OPERATOR_PERMISSION_IDS, 'platform.tenants.purge'],
+      } });
+      await run(service);
+      expect(iam.upsertRole.mock.calls[0][0]).toMatchObject({ permissionIds: [...OPERATOR_PERMISSION_IDS].sort() });
+    });
+
+    it('does not regrant a revoked purge action during a later bootstrap', async () => {
+      const { service, iam } = harness({ storedRole: {
+        id: OPERATOR_ADMIN_ROLE_ID, name: OPERATOR_ADMIN_ROLE_ID,
+        description: 'Platform operator: default platform permissions; purge requires an explicit grant',
+        permissionIds: [...OPERATOR_PERMISSION_IDS], explicitPermissionIds: [],
+      } });
+      await run(service);
+      expect(iam.upsertRole).not.toHaveBeenCalled();
+      expect(iam.ensurePermissionCatalogEntries).toHaveBeenCalledWith(OPERATOR_REALM, [...OPERATOR_PERMISSION_IDS, 'platform.tenants.purge'].sort());
     });
 
     /**
@@ -470,7 +505,7 @@ describe('operator realm bootstrap', () => {
           id: OPERATOR_ADMIN_ROLE_ID,
           name: OPERATOR_ADMIN_ROLE_ID,
           description:
-            'Platform operator: every permission the gateway enforces on /api/platform routes',
+            'Platform operator: default platform permissions; purge requires an explicit grant',
           permissionIds: [
             'platform.tenants.approve',
             'platform.tenants.create',
@@ -488,7 +523,7 @@ describe('operator realm bootstrap', () => {
         expect.objectContaining({
           id: OPERATOR_ADMIN_ROLE_ID,
           description:
-            'Platform operator: every permission the gateway enforces on /api/platform routes',
+            'Platform operator: default platform permissions; purge requires an explicit grant',
           permissionIds: [
             'platform.entitlements.manage',
             'platform.operations.retry',
@@ -505,6 +540,7 @@ describe('operator realm bootstrap', () => {
         OPERATOR_REALM,
         ACTOR,
         OPERATOR_ADMIN_ROLE_ID,
+        { defaultGrant: true },
       );
     });
 
@@ -1155,7 +1191,7 @@ describe('the operator grant is derived from the gateway, not copied from it', (
     expect(enforced.length).toBeGreaterThan(0);
   });
 
-  it('grants every key those routes enforce, and grants no other', () => {
+  it('defaults every non-explicit key those routes enforce, and no other', () => {
     // Set equality, not containment, and deliberately so. Containment in one direction alone lets
     // an under-grant through (the operator gets a 403 on a button the console shows him); in the
     // other it lets an over-grant through (a key nobody authorised this account for). Both are
@@ -1167,7 +1203,8 @@ describe('the operator grant is derived from the gateway, not copied from it', (
         ),
       ),
     );
-    expect([...OPERATOR_PERMISSION_IDS].sort()).toEqual([...enforced].sort());
+    expect([...OPERATOR_PERMISSION_IDS].sort()).toEqual([...enforced].filter(permission => !isExplicitOnlyPermission(permission)).sort());
+    expect(OPERATOR_PERMISSION_IDS).not.toContain('platform.tenants.purge');
   });
 
   it('grants nothing that is not a real key in the canonical permission catalogue', () => {

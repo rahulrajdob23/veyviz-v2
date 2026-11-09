@@ -32,8 +32,8 @@ const ADMIN_PERMISSIONS = [
   'alerts.response_policies.read',
   'alerts.stats.read',
   'alerts.types.configure',
-  'recording.files.delete',
   'recording.files.read',
+  'recording.retention.configure',
   'recording.signed_urls.export',
 ].sort();
 const VIEWER_PERMISSIONS = ['alerts.alerts.read', 'alerts.response_policies.read', 'alerts.stats.read', 'recording.files.read'];
@@ -401,6 +401,7 @@ function store() {
     roleIds: () => [...roles.values()].map((role) => role.id).sort(),
     revisionFor: (roleId: string) => roles.get(`${REALM}|${roleId}`)?.entitlementRevision,
     catalogKeys: () => [...permissionCatalog].sort(),
+    seedLegacyPermission: (roleId: string, permissionId: string) => rolePermissions.add(`${REALM}|${roleId}|${permissionId}`),
     permissionsFor: (roleId: string) =>
       [...rolePermissions]
         .map((entry) => entry.split('|'))
@@ -443,7 +444,7 @@ describe('iam.tenant.bootstrap-roles', () => {
   });
 
   it('creates the two tenant roles on a first run and reports them as created', async () => {
-    const { service, permissionsFor, roleIds } = harness();
+    const { service, permissionsFor, roleIds, catalogKeys } = harness();
 
     const result = await service.bootstrapRoles(request);
 
@@ -458,6 +459,8 @@ describe('iam.tenant.bootstrap-roles', () => {
     expect(roleIds()).toEqual([TENANT_BOOTSTRAP_ROLE_IDS.admin, TENANT_BOOTSTRAP_ROLE_IDS.viewer]);
     expect(permissionsFor(TENANT_BOOTSTRAP_ROLE_IDS.admin)).toEqual(ADMIN_PERMISSIONS);
     expect(permissionsFor(TENANT_BOOTSTRAP_ROLE_IDS.viewer)).toEqual(VIEWER_PERMISSIONS);
+    expect(catalogKeys()).toContain('recording.files.delete');
+    expect(permissionsFor(TENANT_BOOTSTRAP_ROLE_IDS.admin)).not.toContain('recording.files.delete');
   });
 
   it('converges the old stamped Viewer at the same revision and preserves custom roles', async () => {
@@ -501,6 +504,16 @@ describe('iam.tenant.bootstrap-roles', () => {
       [],
     );
     expect(permissionsFor(TENANT_BOOTSTRAP_ROLE_IDS.admin)).toEqual(ADMIN_PERMISSIONS);
+  });
+
+  it('removes an old managed automatic deletion grant but retains its assignable catalog entry', async () => {
+    const { service, seedLegacyPermission, permissionsFor, catalogKeys } = harness();
+    await service.bootstrapRoles(request);
+    seedLegacyPermission(TENANT_BOOTSTRAP_ROLE_IDS.admin, 'recording.files.delete');
+    const result = await service.bootstrapRoles(request);
+    expect(result.results).toContainEqual({ resource: `role:${TENANT_BOOTSTRAP_ROLE_IDS.admin}`, outcome: 'converged' });
+    expect(permissionsFor(TENANT_BOOTSTRAP_ROLE_IDS.admin)).not.toContain('recording.files.delete');
+    expect(catalogKeys()).toContain('recording.files.delete');
   });
 
   /**
@@ -565,7 +578,7 @@ describe('iam.tenant.bootstrap-roles', () => {
     await service.bootstrapRoles(request);
     expect(revisionFor(TENANT_BOOTSTRAP_ROLE_IDS.admin)).toBe(REVISION);
 
-    const customised = ['alerts.alerts.read', 'recording.files.read'];
+    const customised = ['alerts.alerts.read', 'recording.files.read', 'recording.files.delete'];
     await iam.upsertRole(
       {
         id: TENANT_BOOTSTRAP_ROLE_IDS.admin,
@@ -1239,6 +1252,24 @@ export function namesNoUserOrPassword(source: string): boolean {
 }
 
 describe('the derivation from the entitlement snapshot', () => {
+  it('keeps explicit-only deletion assignable without granting it through defaults or repair', () => {
+    expect(CAPABILITY_PACK_CATALOG.find(entry => entry.id === 'recordings')?.permissions).toContain('recording.files.delete');
+    for (const role of deriveRoleSpecs(['recordings'])) expect(role.permissionIds).not.toContain('recording.files.delete');
+    const withoutSensitive = CAPABILITY_PACK_CATALOG.map(entry => ({ ...entry, permissions: entry.permissions.filter(permission => permission !== 'recording.files.delete') }));
+    expect(capabilityGrantFingerprint(withoutSensitive)).toBe(capabilityGrantFingerprint());
+  });
+
+  it('changes the repair fingerprint from the prior implicit-delete default policy', () => {
+    const prior = CAPABILITY_PACK_CATALOG.filter(entry => entry.authSurface === 'human' || entry.authSurface === 'human-and-machine').map(entry => {
+      const permissions = [...entry.permissions].sort();
+      const management = new Set(['iam.permissions.read', 'iam.roles.read', 'iam.bindings.read', 'iam.revocations.read', 'iam.audit.read', 'legal.acceptances.read']);
+      return `${entry.id}=${permissions.join(',')};viewer=${permissions.filter(permission => (permission.split('.')[2] === 'read' && !management.has(permission)) || (entry.id === 'live-video' && permission === 'ws.tickets.execute')).join(',')}`;
+    }).sort().join('|');
+    let oldHash = 0x811c9dc5;
+    for (const character of prior) oldHash = Math.imul(oldHash ^ character.charCodeAt(0), 0x01000193) >>> 0;
+    expect(capabilityGrantFingerprint()).not.toBe(oldHash.toString(16).padStart(8, '0'));
+  });
+
   it('changes the repair fingerprint from the old admin-pool-only contract', () => {
     const oldMaterial = CAPABILITY_PACK_CATALOG.filter((entry) => entry.authSurface !== 'machine')
       .map((entry) => `${entry.id}=${[...entry.permissions].sort().join(',')}`).sort().join('|');
@@ -1433,7 +1464,8 @@ describe('the derivation from the entitlement snapshot', () => {
     'iam.roles.delete',
     'iam.roles.write',
     'legal.acceptances.read',
-    'recording.files.delete',
+    // Retention configuration is a default management action; physical deletion remains explicit-only.
+    'recording.retention.configure',
     'topology.agents.delete',
     'topology.agents.write',
     // DEVICE ENROLMENT IS NOT HERE, and its absence is the assertion rather than an omission.

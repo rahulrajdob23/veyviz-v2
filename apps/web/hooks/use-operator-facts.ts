@@ -25,26 +25,29 @@ export function useOperatorFacts(siteId: string | null, accessPolicy: string | n
   const [facts, setFacts] = useState<OperatorSiteFacts | null>(retained);
   const [loading, setLoading] = useState(Boolean(siteId));
   const [error, setError] = useState<string | null>(null);
-  const requestRef = useRef<{ selection: string; controller: AbortController | null; pending: boolean; denied: boolean; promise: Promise<void> | null }>({
+  const requestRef = useRef<{ selection: string; controller: AbortController | null; pending: boolean; denied: boolean; promise: Promise<boolean> | null }>({
     selection, controller: null, pending: false, denied: false, promise: null,
   });
+  const invalidateRetained = useCallback(() => removeOperatorSnapshot(cacheKey), [cacheKey]);
 
   const refetch = useCallback(async () => {
     const isCurrent = () => scopeRef.current === selection && operatorReadingEpoch() === cacheEpoch;
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
     if (requestRef.current.selection !== selection) {
       requestRef.current.controller?.abort();
       requestRef.current = { selection, controller: null, pending: false, denied: false, promise: null };
     }
     const request = requestRef.current;
-    if (request.denied) return;
+    if (request.denied) return false;
     if (request.promise) { request.pending = true; return request.promise; }
     if (!siteId || !scope || accessPolicy === null) {
-      setFacts(null); setLoading(false); return;
+      setFacts(null); setLoading(false); return false;
     }
     request.promise = (async () => {
+      let succeeded = false;
       do {
         request.pending = false;
+        succeeded = false;
         const controller = new AbortController(); request.controller = controller;
         const sameReadingScope = factsScopeRef.current === selection;
         setFacts((current) => sameReadingScope && current?.siteId === siteId ? current : retained);
@@ -54,7 +57,7 @@ export function useOperatorFacts(siteId: string | null, accessPolicy: string | n
           const response = await authenticatedFetch(scope, operatorFactsRequestPath(siteId), {
             cache: 'no-store', signal: controller.signal,
           });
-          if (controller.signal.aborted || !isCurrent()) return;
+          if (controller.signal.aborted || !isCurrent()) return false;
           if (!response.ok) {
             if (response.status === 401) void performLogout({ preserveTaxonomyDraft: true });
             if (response.status >= 400 && response.status < 500) {
@@ -67,17 +70,18 @@ export function useOperatorFacts(siteId: string | null, accessPolicy: string | n
           }
           const nextFacts = parseOperatorSiteFacts(await response.json());
           if (nextFacts.siteId !== siteId || (expectedTenantId && nextFacts.tenantId !== expectedTenantId)) throw new OperatorFactsResponseError();
-          if (controller.signal.aborted || !isCurrent()) return;
+          if (controller.signal.aborted || !isCurrent()) return false;
           factsScopeRef.current = selection;
           writeOperatorSnapshot(scope, accessPolicy, cacheKey, nextFacts, cacheEpoch);
-          setFacts(nextFacts); setError(null);
+          setFacts(nextFacts); setError(null); succeeded = true;
         } catch (caught) {
-          if (controller.signal.aborted || !isCurrent()) return;
+          if (controller.signal.aborted || !isCurrent()) return false;
           setError(caught instanceof OperatorFactsResponseError ? caught.message : 'Verified people counts are unavailable right now.');
         } finally {
           if (!controller.signal.aborted && isCurrent()) setLoading(false);
         }
       } while (request.pending && isCurrent());
+      return succeeded && isCurrent();
     })().finally(() => { request.promise = null; });
     return request.promise;
   }, [scope, siteId, accessPolicy, selection, expectedTenantId]);
@@ -90,6 +94,7 @@ export function useOperatorFacts(siteId: string | null, accessPolicy: string | n
 
   return {
     authenticatedScope: scope,
+    invalidateRetained,
     facts: scope && factsScopeRef.current === selection && facts?.siteId === siteId ? facts : null,
     loading,
     error,

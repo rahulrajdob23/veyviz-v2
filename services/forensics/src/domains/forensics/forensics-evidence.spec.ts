@@ -1,7 +1,19 @@
 import { GoneException, NotFoundException } from '@nestjs/common';
 import { deriveForensicsRecordingUrl, protectForensicsEvidence, readForensicsEvidence } from './forensics-evidence';
+import type { ForensicsEvidenceUploadGrant } from '@veyviz/contracts';
 
 describe('Forensics authenticated evidence projection', () => {
+  it('resolves a private provider locator only through its completed tenant-scoped owner grant', () => {
+    const objectKey = 'tenants/tenant-a/forensics/uploads/search/task/result/frame.jpg';
+    const locator = `veyviz-evidence://object/aws/${objectKey}`;
+    const storedObject = { provider: 's3' as const, bindingId: 'aws', bindingRevision: 'r1', tenantId: 'tenant-a', cameraId: 'cam-a', owner: 'forensics' as const, objectKey, version: 'version-a' };
+    const grant = { tenantId: 'tenant-a', locator, objectKey, completedAt: 1000, storedObject, request: { contentType: 'image/jpeg', byteLength: 42 } } as ForensicsEvidenceUploadGrant;
+    expect(readForensicsEvidence({ frameUrl: locator }, ['frameUrl'], 'tenant-a', [grant])).toMatchObject({ storedObject, contentType: 'image/jpeg', sizeBytes: 42 });
+    for (const grants of [[], [{ ...grant, completedAt: undefined }], [{ ...grant, tenantId: 'tenant-b' }]]) expect(() => readForensicsEvidence({ frameUrl: locator }, ['frameUrl'], 'tenant-a', grants)).toThrow(GoneException);
+    const publicValue = protectForensicsEvidence({ frameUrl: locator }, 'search');
+    expect(JSON.stringify(publicValue)).toContain('/web-api/media/forensics/search/evidence');
+    expect(JSON.stringify(publicValue)).not.toContain('veyviz-evidence:');
+  });
   const originalUrl = 'https://storage.googleapis.com/private-evidence/tenants/tenant-a/original.mp4?Signature=secret';
   const owner = { tenantId: 'tenant-a', source: { type: 'recording' as const, recordingId: 'recording-a', url: originalUrl,
     recordingInterval: { from: '2026-10-02T00:00:00.000Z', to: '2026-10-02T00:00:16.470Z', basis: 'recordings_owner' as const } } };

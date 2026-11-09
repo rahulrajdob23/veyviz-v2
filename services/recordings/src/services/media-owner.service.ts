@@ -5,7 +5,9 @@ import {
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type { MediaUploadDecision, RecordingMediaUploadRequest } from '@veyviz/contracts';
+import type { RecordingMediaUploadRequest } from '@veyviz/contracts';
+import { RecordingUploadRequestSchema, RecordingIngestUploadMediaSchema } from '@veyviz/contracts/dist/recording-upload-grant';
+import type { ClientSession } from 'mongoose';
 import type { RecordingIngestInput } from '../dto/media.dto';
 import { StorageService } from './storage.service';
 import type { ClientProxy } from '@nestjs/microservices';
@@ -15,18 +17,21 @@ import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { resolveRecordingWriteCamera } from './recording-write-scope';
 import { RecordingSiteWriteBarrierService } from './recording-site-write-barrier.service';
+import { RecordingUploadGrantService, type VerifiedRecordingUpload } from '../uploads/recording-upload-grant.service';
 
 @Injectable()
 export class RecordingsMediaOwnerService {
-  constructor(private readonly storage: StorageService, @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
-    @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService) {
+  constructor(_storage: StorageService, @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
+    @Optional() _siteWrites?: RecordingSiteWriteBarrierService,
+    @Optional() private readonly uploadGrants?: RecordingUploadGrantService) {
     this.topologyClient = topologyClient ?? createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service' });
   }
   private readonly topologyClient: Pick<ClientProxy, 'send'>;
 
   assertIngestAllowed(dto: RecordingIngestInput) {
-    this.assertBucketsAllowed([dto.media?.bucket], 'recording media');
+    const parsed = RecordingIngestUploadMediaSchema.safeParse(dto.media);
+    if (!parsed.success) throw new BadRequestException('Recording media requires an owner upload grant or its exact legacy GCS tuple');
   }
 
   assertReadAllowed(bucket: string) {
@@ -36,59 +41,37 @@ export class RecordingsMediaOwnerService {
   async createUploadUrl(
     dto: RecordingMediaUploadRequest,
     tenantId: string,
-  ): Promise<
-    MediaUploadDecision & {
-      recordingMedia: { bucket: string; objectKey: string };
-    }
-  > {
-    const bucket = this.requireBucket();
-    this.assertBucketsAllowed([bucket], 'recording media');
+  ) {
+    const parsed = RecordingUploadRequestSchema.safeParse(dto);
+    if (!parsed.success) throw new BadRequestException('Recording upload request is invalid');
+    const request = parsed.data;
     const normalizedTenantId = this.requireSegment(tenantId, 'tenant');
-    const recordingId = this.requireSegment(dto.recordingId, 'recordingId');
-    const cameraRef = this.resolveCameraId(dto);
+    this.requireSegment(request.recordingId, 'recordingId');
+    const cameraRef = this.resolveCameraId(request);
     if (!cameraRef) throw new BadRequestException('registered camera resourceId is required');
     const internalToken = resolveSecretEnvValue({ fileKeys: ['INTERNAL_SERVICE_TOKEN_FILE'], valueKeys: ['INTERNAL_SERVICE_TOKEN'],
       readFile: (path) => readFileSync(path, 'utf8') });
     if (!internalToken) throw new ServiceUnavailableException('recording topology owner authority is unavailable');
     const { cameraId, siteId } = await resolveRecordingWriteCamera(normalizedTenantId, cameraRef, undefined, (cmd, body) => firstValueFrom(
       this.topologyClient.send({ cmd }, { ...body, internalToken }).pipe(timeout(2_000), defaultIfEmpty(undefined))));
-    const safeStem = this.safeFileStem(dto.fileName);
-    const fileName = `${safeStem ?? 'clip'}.mp4`;
-    const objectKey = [
-      'tenants',
-      normalizedTenantId,
-      'recordings',
-      ...(cameraId ? [cameraId] : []),
-      recordingId,
-      fileName,
-    ].join('/');
-    const ttlSeconds = this.resolveUploadTtl(dto.ttlSeconds);
-    if (!this.siteWrites) throw new ServiceUnavailableException('Recording site write authority is unavailable');
-    const expiresAt = Date.now() + ttlSeconds * 1000;
-    // Reserve durably before signing: even a failed signer can leave an outstanding capability.
-    await this.siteWrites.reserveUpload(normalizedTenantId, siteId, expiresAt);
-    const signed = await this.storage.createSignedUploadUrl(bucket, objectKey, {
-      contentType: dto.contentType,
-      expiresAt,
-    });
-    return {
-      bucket,
-      objectKey,
-      uploadUrl: signed.url,
-      method: 'PUT',
-      expiresAt: signed.exp,
-      expiresInSeconds: ttlSeconds,
-      headers: { 'Content-Type': dto.contentType },
-      recordingMedia: { bucket, objectKey },
-    };
+    if (!this.uploadGrants) throw new ServiceUnavailableException('Recording upload owner is unavailable');
+    return this.uploadGrants.issue(normalizedTenantId, cameraId, siteId, { ...request, ttlSeconds: this.resolveUploadTtl(request.ttlSeconds) });
   }
 
-  private requireBucket() {
-    const bucket = process.env.GCS_RECORDINGS_BUCKET?.trim();
-    if (!bucket) {
-      throw new ServiceUnavailableException('recording media upload bucket is not configured');
-    }
-    return bucket;
+  async verifyIngest(dto: RecordingIngestInput, tenantId: string) {
+    this.assertIngestAllowed(dto);
+    if (!this.uploadGrants) throw new ServiceUnavailableException('Recording upload owner is unavailable');
+    const internalToken = resolveSecretEnvValue({ fileKeys: ['INTERNAL_SERVICE_TOKEN_FILE'], valueKeys: ['INTERNAL_SERVICE_TOKEN'], readFile: path => readFileSync(path, 'utf8') });
+    if (!internalToken) throw new ServiceUnavailableException('Recording topology authority is unavailable');
+    const scope = await resolveRecordingWriteCamera(tenantId, dto.camera.id, dto.site?.id, (cmd, body) => firstValueFrom(
+      this.topologyClient.send({ cmd }, { ...body, internalToken }).pipe(timeout(2_000), defaultIfEmpty(undefined))));
+    if (scope.cameraId !== dto.camera.id || scope.siteId !== dto.site?.id) throw new BadRequestException('Recording canonical scope changed');
+    return this.uploadGrants.verify(tenantId, dto);
+  }
+
+  consumeUpload(upload: VerifiedRecordingUpload, session: ClientSession) {
+    if (!this.uploadGrants) throw new ServiceUnavailableException('Recording upload owner is unavailable');
+    return this.uploadGrants.consume(upload, session);
   }
 
   private assertBucketsAllowed(buckets: Array<string | undefined>, label: string, read = false) {
@@ -145,15 +128,4 @@ export class RecordingsMediaOwnerService {
     return trimmed;
   }
 
-  private safeFileStem(fileName?: string) {
-    const lastSegment = fileName
-      ?.trim()
-      .split(/[/\\]+/)
-      .filter(Boolean)
-      .pop();
-    if (!lastSegment) return undefined;
-    const stem = lastSegment.replace(/\.[^.]+$/, '');
-    const safe = stem.replace(/[^A-Za-z0-9_.-]+/g, '-').replace(/^-+|-+$/g, '');
-    return safe.slice(0, 80) || undefined;
-  }
 }

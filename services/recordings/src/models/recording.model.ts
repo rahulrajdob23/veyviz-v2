@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
+import type { StoredRecordingObject } from '../storage/object-storage';
 
 @Schema({ collection: 'recordings', versionKey: false })
 export class RecordingEntity {
@@ -53,6 +54,21 @@ export class RecordingEntity {
 
   @Prop()
   storageBucket?: string;
+
+  @Prop({ enum: ['gcs', 's3', 'b2', 'nas', 'ssd'] }) storageProvider?: 'gcs' | 's3' | 'b2' | 'nas' | 'ssd';
+  @Prop() storageBindingId?: string;
+  @Prop() storageBindingRevision?: string;
+  @Prop() storageObjectVersion?: string;
+  @Prop() thumbnailObjectVersion?: string;
+  @Prop({ type: Object }) thumbnailReference?: StoredRecordingObject;
+  @Prop() thumbnailJobId?: string;
+  @Prop({ enum: ['not_started', 'active', 'settled'] }) thumbnailWriteFence?: 'not_started' | 'active' | 'settled';
+  @Prop() retentionPolicyRevision?: number;
+  @Prop() retentionBoundAt?: Date;
+  @Prop({ index: true }) retainUntil?: Date;
+  @Prop({ default: false }) retentionHold?: boolean;
+  @Prop() thumbnailRetentionHold?: boolean;
+  @Prop() cleanupOperationId?: string;
 
   @Prop()
   publicUrl?: string;

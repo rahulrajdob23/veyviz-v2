@@ -77,7 +77,7 @@ describe('OidcGuard', () => {
     return tenantState;
   }
 
-  async function createGuard() {
+  async function createGuard(certificateStatus?: { assertServiceClientCertificateActive: jest.Mock }) {
     process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
     await stubCatalogRealms();
     const { OidcGuard } = await import('./oidc.guard');
@@ -94,7 +94,7 @@ describe('OidcGuard', () => {
         protectedHeaderAlg: 'RS256',
       }),
     };
-    return new OidcGuard(revocations, audit, verifier);
+    return new OidcGuard(revocations, audit, verifier, certificateStatus as never);
   }
 
   async function createGuardWithVerifierMock(
@@ -931,7 +931,8 @@ describe('OidcGuard', () => {
   it('accepts service-client ingest requests when mTLS identity headers are present', async () => {
     process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
-    const guard = await createGuard();
+    const certificateStatus = { assertServiceClientCertificateActive: jest.fn().mockResolvedValue(['alerts.ingest.write']) };
+    const guard = await createGuard(certificateStatus);
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/media/alerts',
@@ -950,6 +951,7 @@ describe('OidcGuard', () => {
       guard.canActivate(createContext(request) as never),
     ).resolves.toBe(true);
 
+    expect(certificateStatus.assertServiceClientCertificateActive).toHaveBeenCalledWith('tenant-a', 'ai-service', 'aabbcc', true);
     expect(request.user).toMatchObject({
       sub: 'ai-service',
       principalType: 'client',
@@ -961,7 +963,8 @@ describe('OidcGuard', () => {
   it('accepts service-client alert media upload-url requests when mTLS identity headers are present', async () => {
     process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
-    const guard = await createGuard();
+    const certificateStatus = { assertServiceClientCertificateActive: jest.fn().mockResolvedValue(['alerts.ingest.write']) };
+    const guard = await createGuard(certificateStatus);
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/media/alerts/upload-url',
@@ -980,6 +983,7 @@ describe('OidcGuard', () => {
       guard.canActivate(createContext(request) as never),
     ).resolves.toBe(true);
 
+    expect(certificateStatus.assertServiceClientCertificateActive).toHaveBeenCalledWith('tenant-a', 'ai-service', 'aabbcc', true);
     expect(request.user).toMatchObject({
       sub: 'ai-service',
       principalType: 'client',
@@ -1307,6 +1311,34 @@ describe('OidcGuard', () => {
       'tenant-a', 'ai-worker', 'aabbcc', false);
   });
 
+  it.each(['/api/media/alerts', '/api/media/alerts/upload-url', '/api/media/recordings', '/api/media/recordings/upload-url']
+    .flatMap(path => ['active', 'revoked', 'unavailable'].map(state => [path, state])))('requires fresh certificate authority for media capture %s: %s', async (path, state) => {
+    process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
+    process.env.INGEST_API_BASE = 'https://ingest-staging.veyviz.com/ingest-api';
+    process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
+    await stubCatalogRealms();
+    const { OidcGuard } = await import('./oidc.guard');
+    const certificateStatus = { assertServiceClientCertificateActive: jest.fn() };
+    if (state === 'revoked') certificateStatus.assertServiceClientCertificateActive.mockRejectedValue(new Error('revoked'));
+    else certificateStatus.assertServiceClientCertificateActive.mockResolvedValue(['recordings.ingest.write']);
+    const guard = new OidcGuard({ isRevoked: jest.fn() } as never, { recordAuditEvent: jest.fn() } as never,
+      { verifyAssertion: jest.fn() } as never, (state === 'unavailable' ? undefined : certificateStatus) as never);
+    const request: Record<string, any> = { method: 'POST', url: path, headers: {
+      host: 'ingest-staging.veyviz.com', 'x-veyviz-ingest-edge-proof': 'edge-proof-test',
+      'x-client-cert-verified': 'SUCCESS', 'x-client-cert-fingerprint': 'AA:BB:CC',
+      'x-client-cert-tenant': 'tenant-a', 'x-client-cert-subject': 'CN=ai-worker,O=Veyviz',
+    } };
+    if (state === 'active') {
+      await expect(guard.canActivate(createContext(request) as never)).resolves.toBe(true);
+      expect(request.user).toMatchObject({ sub: 'ai-worker', tenantId: 'tenant-a', principalType: 'client', authnMethod: 'service-client-mtls' });
+    } else {
+      await expect(guard.canActivate(createContext(request) as never)).rejects.toBeDefined();
+      expect(request.user).toBeUndefined();
+    }
+    if (state === 'unavailable') expect(certificateStatus.assertServiceClientCertificateActive).not.toHaveBeenCalled();
+    else expect(certificateStatus.assertServiceClientCertificateActive).toHaveBeenCalledWith('tenant-a', 'ai-worker', 'aabbcc', true);
+  });
+
   it('accepts AI synchronization reports through the trusted service-client mTLS ingress', async () => {
     process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
     process.env.INGEST_API_BASE =
@@ -1475,6 +1507,14 @@ describe('OidcGuard', () => {
     ).rejects.toMatchObject({ name: 'UnauthorizedException' });
     expect(verifier.verifyAssertion).not.toHaveBeenCalled();
   });
+  it('bypasses only the exact POST evidence disposal bridge, whose handler retains internal-token and fresh purge authorization', async () => {
+    const guard = await createGuard();
+    const url = '/api/internal/forensics/evidence-disposal';
+    await expect(guard.canActivate(createContext({ method: 'POST', url, headers: {} }) as never)).resolves.toBe(true);
+    for (const request of [{ method: 'GET', url }, { method: 'HEAD', url }, { method: 'DELETE', url }, { method: 'POST', url: url + '/extra' }])
+      await expect(guard.canActivate(createContext({ ...request, headers: {} }) as never)).rejects.toMatchObject({ name: 'UnauthorizedException' });
+  });
+
   it('bypasses only the exact POST generation authority path, whose handler retains internal-token authorization', async () => {
     const guard = await createGuard();
     const url='/api/internal/reports/generation-authority';

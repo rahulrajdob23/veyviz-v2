@@ -41,6 +41,7 @@ export class RecordingExportsDomainService {
       tenantId: this.requireTenant(payload),
       principalId: payload.principalId,
       recordingId: payload.recordingId,
+      selectedInterval: payload.selectedInterval,
       idempotencyKey: payload.idempotencyKey,
       allowedCameraIds: this.cameraScope(payload.allowedCameraIds),
     });
@@ -87,7 +88,10 @@ export class RecordingExportsDomainService {
       jobId: payload.jobId,
       claimToken: payload.claimToken,
       sizeBytes: payload.sizeBytes,
+      nativeWriteState: payload.nativeWriteState,
       checksumSha256: payload.checksumSha256,
+      actualFrameBounds: payload.actualFrameBounds,
+      durationMs: payload.durationMs,
     });
   }
 
@@ -109,6 +113,7 @@ export class RecordingExportsDomainService {
       jobId: payload.jobId,
       claimToken: payload.claimToken,
       retryable: payload.retryable,
+      nativeWriteState: payload.nativeWriteState,
       code: payload.code,
       message: payload.message,
     });

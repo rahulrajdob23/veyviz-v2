@@ -821,14 +821,11 @@ describe('what an operator is told when the control plane refuses', () => {
     );
     // Each key resolves to a distinct sentence except where two actions genuinely share a permission.
     expect(LIFECYCLE_ACTION_PERMISSIONS.suspend).toBe(LIFECYCLE_ACTION_PERMISSIONS.reactivate);
-    // FIVE, not four: `approve` joined this dialog with `platform.tenants.approve`, which nothing
-    // else uses. Suspend and reactivate are still the only pair that shares one.
-    // STILL FIVE WITH SEVEN ACTIONS. `purge` shares `platform.tenants.delete` — the contract's own
-    // decision, because a seventh key would need a catalogue entry, an IAM entry and a grant before
-    // anyone could purge the customers already waiting. Two pairs now share a key: suspend/reactivate
-    // because they are inverses, and delete/purge because the second-person rule is what separates
-    // them, not a permission.
-    expect(new Set(Object.values(LIFECYCLE_ACTION_PERMISSIONS)).size).toBe(5);
+    // Purge requires its own explicit grant. Suspend/reactivate remain the only pair
+    // sharing a permission; second-person approval is an additional purge requirement.
+    expect(LIFECYCLE_ACTION_PERMISSIONS.purge).toBe('platform.tenants.purge');
+    expect(LIFECYCLE_ACTION_PERMISSIONS.purge).not.toBe(LIFECYCLE_ACTION_PERMISSIONS.delete);
+    expect(new Set(Object.values(LIFECYCLE_ACTION_PERMISSIONS)).size).toBe(6);
   });
 
   it('demands the same permission keys the gateway’s own decorators do', () => {

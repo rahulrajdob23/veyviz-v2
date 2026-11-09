@@ -28,6 +28,7 @@ export class AlertTriageGenerationEntity {
   @Prop({ required: true, default: 0 }) generation!: number;
   @Prop({ required: true, default: 0 }) concurrencyVersion!: number;
   @Prop() i4EverAdmitted?: boolean;
+  @Prop() purgeStartedAt?: Date;
   @Prop() purgedAt?: Date;
 }
 

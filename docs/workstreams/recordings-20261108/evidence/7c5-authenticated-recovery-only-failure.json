@@ -1,0 +1,36 @@
+{
+  "kind": "recordings-recovery-only-failed-aggregate",
+  "buildId": "7c5c0bc3-84ec-4e1f-a00b-4bd6c01fafa6",
+  "providerStatus": "FAILURE",
+  "requestSha256": "13dcb46decaadb15a205ca5e67bd4a09cbc1a8462bc72fc0396c606cc6e66a74",
+  "sourceRevision": "1366d6481d2f33bee49858c4a057a93cf4c0bf27",
+  "sourceTree": "b93e82b5ec702f2877f3d98725c703ca4c2af79d",
+  "scope": "two-suite database-process recovery only; main campaign not executed",
+  "firstFailure": {
+    "status": "rpc-build=2",
+    "error": "TS2307 @veyviz/contracts missing in internal-rpc workspace; its node_modules was not installed",
+    "classification": "Request selected Recordings/Forensics dependency closures but retained an internal-rpc compiler without selecting that workspace",
+    "correction": "Add explicit --filter @veyviz/internal-rpc... to same frozen-lock ignore-scripts install; verify each built workspace install closure; no product dependency changes"
+  },
+  "recovery": {
+    "status": "NOT_RUN",
+    "executedCases": 0,
+    "requiredCases": 8,
+    "databaseStarts": "NOT_RUN; prerequisites failed",
+    "gracefulAndCrash": "NOT_RUN"
+  },
+  "custody": {
+    "authenticatedOriginals": 32,
+    "generationPinnedPublicDownloads": 39,
+    "inventoryHashesVerified": true,
+    "sealedSha256": "81a6179d0196552ef7e8057ed683c41ce7f43ff80380b130990ba887b6965189",
+    "plaintextSha256": "667f26ca0487f1765b01033674ca061d722d5440ef7077fd38ccc768746ab6ca",
+    "preRetention": 0,
+    "finalProviderRetention": "SUCCESS",
+    "privateCleanup": 0,
+    "physicalCleanup": "Verified NOT_CREATED no-op; no database resources created"
+  },
+  "sourceEvidence": "D81 main2393/11compiles passed separately in authenticated 67ae and 823a; those aggregates remain FAILURE",
+  "archiveAcceptance": "IN_PROGRESS",
+  "sharedStagingPhoneProviderNVR": "NOT_RUN"
+}

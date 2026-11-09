@@ -98,6 +98,7 @@ const PLATFORM_TENANT_SUSPEND_PERMISSION = 'platform.tenants.suspend';
  */
 const PLATFORM_OPERATION_RETRY_PERMISSION = 'platform.operations.retry';
 const PLATFORM_TENANT_DELETE_PERMISSION = 'platform.tenants.delete';
+const PLATFORM_TENANT_PURGE_PERMISSION = 'platform.tenants.purge';
 
 /**
  * The third recovery key, and the only one of the three that DECIDES something about a customer.
@@ -554,7 +555,7 @@ export class PlatformTenantsService implements OnModuleDestroy {
       idempotencyKey: input.idempotencyKey,
       operatorAssertion: await this.mintOperatorAssertion(
         'tenancy.tenant.purge',
-        PLATFORM_TENANT_DELETE_PERMISSION,
+        PLATFORM_TENANT_PURGE_PERMISSION,
         id,
         operator,
       ),

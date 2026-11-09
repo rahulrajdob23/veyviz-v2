@@ -1,0 +1,180 @@
+{
+  "kind": "READ_ONLY_UX_NATIVE_RUNTIME_PREPARATION",
+  "preparedAtUtc": "2026-11-09T02:03:20.745265+00:00",
+  "effectsExecuted": false,
+  "sourceQualification": {
+    "buildId": "bccf9903-3f19-4c38-9b70-9c8f995d59e5",
+    "providerStatus": "SUCCESS",
+    "sourceRevision": "ba38bfd937421ce23bb97e2db1fc570c281c5975",
+    "sourceTree": "ae8f61142adf02b9c3fe9c40103cdeaabb4d5d10",
+    "selectedFiles": 160,
+    "allElevenCompilationChecks": "PASS",
+    "totals": {
+      "passed": 2382,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0
+    },
+    "sourceHandoff": "QUALIFIED on ba38bfd9; later documentation commits do not become a new qualification identity",
+    "deployedFeatureAcceptance": "NOT_RUN",
+    "fullArchiveAcceptance": "IN_PROGRESS; scoped staging/browser/phone/provider/NVR and release-owner integration proof remains"
+  },
+  "qualifiedReceipt": "docs/workstreams/recordings-20261108/evidence/bccf-qualified-source-pass.json",
+  "qualifiedReceiptSha256": "894d0a267bc11f9be0793c09b4c184472db869420413cd11cf32797b1bd3210c",
+  "operationalLedger": "E:/vw/veyviz-mobile-app-v2/artifacts/veyviz-readiness-963d39125/ledger.json",
+  "operationalLedgerReadSha256": "4a313551f88d8389ac97714ab2533b84284ca0be288910a8c454bcb7cc74db83",
+  "mainSource": "607ffc61144c8e6b79283ec796573848182bbf50",
+  "installedHome": {
+    "revision": 272,
+    "receipt": "handoff-r3-20261108/correction/home-install-qualification/fixture-ef1508a/6917-home-runtime-result.json",
+    "leaseState": "TERMINAL_SUCCESS_INSTALLED_272_UI_NOT_RUN",
+    "newEffectsAllowedByThatOldOperation": false
+  },
+  "backendCandidate": {
+    "revision": "2f9d3286baa0c9a028974fdeea2f6818a3c8096a",
+    "tree": "e17f323ba26a524c197ca552208a343f65ddb6a5",
+    "compiled": false,
+    "qualified": false,
+    "integratedMain": false,
+    "installed": false
+  },
+  "browserRecordedObservation": {
+    "atUtc": "2026-11-08T22:17:54.359469+00:00",
+    "browser": "Chrome4",
+    "tabId": "329144126",
+    "state": "Actual staging Keycloak sign-in remains; empty password; existing user login handoff pending",
+    "actorVerified": false
+  },
+  "phoneRecordedBaseline": {
+    "model": "SM_E225F",
+    "android": "13",
+    "package": "ai.veyviz.mobile.v1",
+    "deviceIdentitySha256": "882f92bb6a1d59de3c5bfaad2b8809e8dcef08729ac78f80abe4fc0cd91ddbef",
+    "versionCode": 31,
+    "sourceRevision": "7577eaada9b55f432e1fbe2114b4e67029611d03",
+    "baselineReceipt": "artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\correction\\m1-baseline-handset-20261108-result.json",
+    "state": "SIGN_IN_REQUIRED_WITH_PREEXISTING_PASSWORD_ERROR",
+    "canonicalActorScopeVerified": false
+  },
+  "existingOtherOwnerPhoneOperation": {
+    "operationId": "m1-phone-31-to32-20261109T015722Z",
+    "owner": "/root",
+    "state": "REVIEWED_ADMITTED_NOT_INVOKED",
+    "issuedAt": "2026-11-09T01:57:22.607321+00:00",
+    "startNotAfter": "2026-11-09T02:07:22.607321+00:00",
+    "recoveryDecisionNotAfter": "2026-11-09T02:27:22.607321+00:00",
+    "completeNotAfter": "2026-11-09T03:27:22.607321+00:00",
+    "candidateBuild": "2eded279-1f3f-466b-b6af-3505f774a225",
+    "candidateSource": "607ffc61144c8e6b79283ec796573848182bbf50",
+    "candidateSha256": "40e552829f34f44de4556707c36571e4688255344956c0a7d09ae048274692de",
+    "expectedVersionCode": 32,
+    "recoveryBuild": "5ffdc21b-b4a1-46a8-844e-5c098188fc92",
+    "recoveryVersionCode": 33,
+    "recoverySha256": "85f7ab3a9609c4b956eab091cec405eb5e75dede522249f9565da0fd6876346d",
+    "signerSha256": "7e137dec183946c830aaafe8f214a24cf58dd861ff9d8e025c0ad6cfb45a1000",
+    "artifactReadbacksVerified": true,
+    "uninstallAuthorized": false,
+    "clearDataAuthorized": false,
+    "downgradeAuthorized": false
+  },
+  "terminalNativeArtifacts": [
+    {
+      "receipt": "E:/vw/veyviz-mobile-app-v2/artifacts/veyviz-readiness-963d39125/handoff-r3-20261108/correction/m1-recovery-00aedd-preparation/2eded-candidate-build-result.json",
+      "receiptSha256": "bc0530b1fb75a1296e0bf70e2664a2b4051dd33f9112891036b6e61fa62af3c3",
+      "buildId": "2eded279-1f3f-466b-b6af-3505f774a225",
+      "status": "SUCCESS",
+      "sourceRevision": "607ffc61144c8e6b79283ec796573848182bbf50",
+      "artifactGenerationReadbackAndHashesVerified": true,
+      "installed": false,
+      "nativeDeviceProof": false,
+      "artifacts": [
+        {
+          "name": "Veyviz-Mobile-operator-label-v32.apk",
+          "generation": "1794186694486813",
+          "sha256": "40e552829f34f44de4556707c36571e4688255344956c0a7d09ae048274692de",
+          "bytes": 111473856
+        },
+        {
+          "name": "Veyviz-Mobile-operator-label-v32.aab",
+          "generation": "1794186693451888",
+          "sha256": "9fba2d974c09f6dfa2b3868c4fafbf8548c754ff69964204c97e5806f2e6d749",
+          "bytes": 57295922
+        }
+      ],
+      "sourceBindingSignerAbiAndProtectionVerified": true
+    },
+    {
+      "receipt": "E:/vw/veyviz-mobile-app-v2/artifacts/veyviz-readiness-963d39125/handoff-r3-20261108/correction/m1-recovery-00aedd-preparation/5ffdc-recovery-build-result.json",
+      "receiptSha256": "2ca99ed31e2db3f2e96dfa7c8f32ce1c900263816a9c2e09c159d0c550dc359e",
+      "buildId": "5ffdc21b-b4a1-46a8-844e-5c098188fc92",
+      "status": "SUCCESS",
+      "sourceRevision": "00aedd475061d1746a2c7e47d51470ba5d5a2c38",
+      "artifactGenerationReadbackAndHashesVerified": true,
+      "installed": false,
+      "nativeDeviceProof": false,
+      "artifacts": [
+        {
+          "name": "Veyviz-Mobile-operator-label-v33.apk",
+          "generation": "1794188788746016",
+          "sha256": "85f7ab3a9609c4b956eab091cec405eb5e75dede522249f9565da0fd6876346d",
+          "bytes": 111473460
+        },
+        {
+          "name": "Veyviz-Mobile-operator-label-v33.aab",
+          "generation": "1794188787298116",
+          "sha256": "9da5567e0ca68f2c110e1243091c0670f785a54c1d8b7392c0801f70b7711c3a",
+          "bytes": 57295434
+        }
+      ],
+      "sourceBindingSignerAbiAndProtectionVerified": true
+    }
+  ],
+  "credentialPresenceInThisWorkerProcess": {
+    "E2E_ADMIN_USERNAME": false,
+    "E2E_ADMIN_PASSWORD": false,
+    "E2E_VIEWER_USERNAME": false,
+    "E2E_VIEWER_PASSWORD": false,
+    "E2E_USER_EMAIL": false,
+    "E2E_USER_PASSWORD": false,
+    "E2E_ADMIN_EMAIL": false
+  },
+  "nativeConsumedSourceComparison": [
+    {
+      "path": "apps/mobile/src/redesign-v2/more/RecordingPlayerScreen.tsx",
+      "main607Sha256": "14a692a679ad9145cf7b5366a87a645239c09b21de6da605cb4e70f3c2bed669",
+      "recordingsBa38Sha256": "b72b3260734a71d30ed9b00f59c7e8a1eb16ea10bb2198c3113990bd1f27a79b",
+      "identical": false
+    },
+    {
+      "path": "apps/mobile/src/redesign-v2/more/HistoricalRecordingPlayer.tsx",
+      "main607Sha256": null,
+      "recordingsBa38Sha256": "b9facb374d5ef6c77c939faf3dad5d782da66768a22300b0203c89ded005f985",
+      "identical": false
+    },
+    {
+      "path": "apps/mobile/src/services/mobileHistoricalRecordingRuntime.ts",
+      "main607Sha256": null,
+      "recordingsBa38Sha256": "80ee6e011625f5dd82f84e953346d252736894d8adb37bb5c477d3e7a865c87b",
+      "identical": false
+    },
+    {
+      "path": "apps/mobile/src/services/veyvizPorts.ts",
+      "main607Sha256": "ef1d508cf2db071ba672d38b21d8c2edcf5c5f1ad0546b65cf2bdc8fcd7818d0",
+      "recordingsBa38Sha256": "f1ab58283e76a8061590ff2cb2df54f8b5cf14c203e545fac014db9ecef37c97",
+      "identical": false
+    },
+    {
+      "path": "apps/mobile/src/services/mobileApiClient.ts",
+      "main607Sha256": "9154e7bdba322d66cf34192403d693c543f7761b7724f9739a88f60171c30547",
+      "recordingsBa38Sha256": "c1aa160b408b63daa53dbf10fb07f9fc536c63ffc0b5a6d982e65d451f7c3717",
+      "identical": false
+    },
+    {
+      "path": "apps/mobile/src/redesign-v2/state/accessResolution.ts",
+      "main607Sha256": "74f58f53a608a2fbbdd952f45a996a257a58a3e25c477cc698f4e3377cbf7ff0",
+      "recordingsBa38Sha256": "c49bff302aaf0ee9e4fad497e87680caeb66abe01dd3a5ae5b244f680a5cb507",
+      "identical": false
+    }
+  ]
+}

@@ -22,7 +22,7 @@ export const GenericStaffSourceDisplaySchema=z.object({typeKey:ref,typeLabel:z.s
   occurredAtMs:time,receivedAtMs:time,timeAssurance:z.enum(['unverified','bounded']),
 }).strict();
 const snapshotObjectKey=z.string().min(1).max(240).refine(value=>value===value.trim()&&
-  !/[\\%?#:\u0000-\u001f\u007f]/u.test(value)&&value.split('/').every(part=>part&&part!=='.'&&part!=='..'));
+  !/[\\%?#\u0000-\u001f\u007f]/u.test(value)&&value.split('/').every(part=>part&&part!=='.'&&part!=='..'));
 // A retained owner reference does not attest that the underlying bytes are currently readable.
 export const GenericStaffSourceEvidenceSchema=z.discriminatedUnion('available',[
   z.object({available:z.literal(false),reason:z.literal('source_media_unavailable')}).strict(),

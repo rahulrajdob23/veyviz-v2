@@ -17,6 +17,7 @@ import {
   isViewerCapabilityPermission,
 } from '@veyviz/shared/dist/domain/capability-pack-catalog';
 import { IamService } from './iam.service';
+import { explicitPermissionId, isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
 import type {
   KeycloakConvergeOutcome,
   KeycloakConvergeResult,
@@ -243,10 +244,12 @@ export class TenantRoleBootstrapService {
     }
 
     const specs = deriveRoleSpecs(snapshot.capabilities);
+    const catalogPermissionIds = [...new Set(snapshot.capabilities.flatMap((capability) => {
+      const entry = CAPABILITY_PACK_CATALOG_BY_ID[capability];
+      return entry && isHumanCapabilityPack(entry) ? entry.permissions : [];
+    }))].sort();
 
-    // Existing state for BOTH roles in one read, so "unchanged" means what it says: zero writes
-    // issued. Reporting `converged` for a run that wrote nothing would make every re-run look like
-    // a repair, and hide a real one.
+    // Role no-ops issue no role writes; assignable catalog rows converge independently below.
     const existing = new Map(
       (await this.iam.listRoles(realm)).data.map((role) => [role.id, role] as const),
     );
@@ -255,21 +258,22 @@ export class TenantRoleBootstrapService {
     for (const spec of specs) {
       const resource = `role:${spec.id}`;
       const outcome = plannedOutcome(existing.get(spec.id), spec, entitlementRevision);
-      // Both are "write nothing", and they are kept in one branch for exactly that reason. They
+      // Both leave the role untouched, and they are kept in one branch for exactly that reason. They
       // differ only in what the report says, which is the whole value of `foreign`: an operator
       // reading a repair result can tell a tenant that MATCHES the derivation from one this
       // machinery refused to touch.
-      if (outcome === 'unchanged' || outcome === 'foreign') {
-        results.push({ resource, outcome });
-        continue;
-      }
       try {
         // Catalog rows first: `upsertRole` refuses a permission id with no catalog entry, and the
         // canonical keys these packs name are not seeded in a fresh cell. The reserved-key guard
         // runs INSIDE that call, before any row is written, for the reason
         // `seedBuiltInRoles` states: the thing that runs for every tenant must not be the thing
         // that hands out a platform.* key.
-        await this.iam.ensurePermissionCatalogEntries(realm, spec.permissionIds);
+        // Assignable catalog rows are independent of default grants, including on a no-op role repair.
+        await this.iam.ensurePermissionCatalogEntries(realm, catalogPermissionIds);
+        if (outcome === 'unchanged' || outcome === 'foreign') {
+          results.push({ resource, outcome });
+          continue;
+        }
         await this.iam.upsertRole(
           {
             id: spec.id,
@@ -289,7 +293,7 @@ export class TenantRoleBootstrapService {
           // An OPTION rather than a field on the role body, and structurally so: the body above is
           // the same parameter `iam.roles.upsert` fills from a request payload, so a fence read
           // from there is a fence any internal caller can set.
-          { entitlementRevision },
+          { entitlementRevision, defaultGrant: true },
         );
         results.push({ resource, outcome });
       } catch (error) {
@@ -490,6 +494,7 @@ export function deriveRoleSpecs(capabilities: readonly string[]): RoleSpec[] {
     if (!entry) throw new BadRequestException(TENANT_ROLE_BOOTSTRAP_REASONS.capabilityUnknown);
     if (!isHumanCapabilityPack(entry)) continue;
     for (const permission of entry.permissions) {
+      if (isExplicitOnlyPermission(permission)) continue;
       pool.add(permission);
       if (isViewerCapabilityPermission(permission, entry.id)) viewerPool.add(permission);
     }
@@ -543,6 +548,7 @@ function plannedOutcome(
         name?: string;
         description?: string;
         permissionIds?: string[];
+        explicitPermissionIds?: string[];
         entitlementRevision?: number;
       }
     | undefined,
@@ -581,11 +587,13 @@ function plannedOutcome(
   // rows intact — including the unstamped 171-key `prod.admin` measured on `kgf-studio`.
   if (existing.entitlementRevision === undefined) return 'foreign';
   const current = [...new Set(existing.permissionIds ?? [])].sort();
+  const explicit = (existing.explicitPermissionIds ?? []).filter(permission => explicitPermissionId(permission) === permission && current.includes(permission));
+  const expected = [...new Set([...spec.permissionIds, ...explicit])].sort();
   const same =
     existing.entitlementRevision === entitlementRevision &&
     existing.name === spec.name &&
     (existing.description ?? '') === spec.description &&
-    current.length === spec.permissionIds.length &&
-    current.every((permissionId, index) => permissionId === spec.permissionIds[index]);
+    current.length === expected.length &&
+    current.every((permissionId, index) => permissionId === expected[index]);
   return same ? 'unchanged' : 'converged';
 }

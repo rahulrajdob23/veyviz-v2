@@ -5,7 +5,7 @@ import type { RecordingSegment } from '@veyviz/shared';
 import { Camera, Film, LayoutGrid, Rows3, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { recordingThumbnailUrl } from '@/lib/media-proxy-url';
+import { catalogMedia, type CatalogSegment } from './catalog';
 
 export type RecordingBrowserCamera = {
   id: string;
@@ -43,19 +43,19 @@ const COPY = {
   },
 };
 
-function Thumbnail({ recordingId, unavailable }: { recordingId: string; unavailable: string }) {
+function Thumbnail({ recordingId, url, unavailable }: { recordingId: string; url: string | null; unavailable: string }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [recordingId]);
   return (
     <div className="bg-muted relative flex aspect-video items-center justify-center overflow-hidden">
-      {failed ? (
+      {failed || !url ? (
         <span className="text-muted-foreground flex flex-col items-center gap-2 p-4 text-center text-xs">
           <Film aria-hidden="true" className="h-6 w-6" />{unavailable}
         </span>
       ) : (
         // The thumbnail endpoint serves existing stills only; selection does not open media.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={recordingThumbnailUrl(recordingId)} alt="" loading="lazy"
+        <img src={url} alt="" loading="lazy"
           className="h-full w-full object-cover" onError={() => setFailed(true)} />
       )}
     </div>
@@ -87,10 +87,11 @@ export function RecordingBrowser({ cameras, segments, onSelect, locale }: Record
   }), [locale]);
 
   const renderCard = (segment: RecordingSegment) => {
+    const catalog = (segment as CatalogSegment).catalog;
     const camera = cameraById.get(segment.cameraId)!;
     const start = new Date(segment.start).getTime();
     const end = new Date(segment.end).getTime();
-    const validRange = Number.isFinite(start) && Number.isFinite(end) && end >= start;
+    const validRange = (!catalog || catalog.capture !== null) && Number.isFinite(start) && Number.isFinite(end) && end >= start;
     const seconds = validRange ? Math.floor((end - start) / 1000) : 0;
     const duration = validRange ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : copy.duration;
     const title = segment.label?.trim() || copy.recording;
@@ -98,7 +99,7 @@ export function RecordingBrowser({ cameras, segments, onSelect, locale }: Record
       <button key={segment.id} type="button" onClick={() => onSelect(segment)}
         aria-label={`${copy.select}: ${camera.name} · ${title}`}
         className="border-border bg-card hover:border-primary/60 focus-visible:ring-ring group min-w-0 overflow-hidden rounded-xl border text-start shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2">
-        <Thumbnail recordingId={segment.id} unavailable={copy.thumbnail} />
+        <Thumbnail recordingId={segment.id} url={catalogMedia(segment).thumbnail} unavailable={copy.thumbnail} />
         <div className="space-y-2 p-3">
           <div className="flex items-start justify-between gap-2">
             <h3 className="text-foreground group-hover:text-primary break-words text-sm font-semibold">{title}</h3>
@@ -106,24 +107,26 @@ export function RecordingBrowser({ cameras, segments, onSelect, locale }: Record
           </div>
           {layout === 'grid' && <p className="text-foreground truncate text-xs font-medium">{camera.name}</p>}
           <p className="text-muted-foreground text-xs">
-            {Number.isFinite(start) ? <time dateTime={segment.start}>{dateFormat.format(start)}</time> : copy.time}
+            {validRange ? <time dateTime={segment.start}>{dateFormat.format(start)}</time> : copy.time}
             {' — '}
-            {Number.isFinite(end) ? <time dateTime={segment.end}>{dateFormat.format(end)}</time> : copy.time}
+            {validRange ? <time dateTime={segment.end}>{dateFormat.format(end)}</time> : copy.time}
           </p>
           <p className="text-muted-foreground text-xs">{[camera.siteName, camera.floorName, camera.zoneName].filter(Boolean).join(' · ')}</p>
-          <span className="border-border text-muted-foreground inline-flex rounded border px-1.5 py-0.5 text-[11px]">{copy.kind}</span>
+          <span className="border-border text-muted-foreground inline-flex rounded border px-1.5 py-0.5 text-[11px]">{catalog?.kind === 'event_clip' ? (locale.startsWith('ar') ? 'مقطع حدث' : 'Event clip') : copy.kind}</span>
+          {catalog ? <p className="text-muted-foreground text-xs">{catalog.availability === 'unavailable' ? (locale.startsWith('ar') ? 'الوسائط غير متاحة' : 'Media unavailable') : (locale.startsWith('ar') ? 'توفر الملف غير متحقق' : 'File availability unverified')}</p> : null}
+          {catalog?.occurrence ? <p className="text-muted-foreground text-xs">{locale.startsWith('ar') ? 'وقت الحدث' : 'Event time'}: <time dateTime={new Date(catalog.occurrence.occurredAt).toISOString()}>{dateFormat.format(catalog.occurrence.occurredAt)}</time></p> : null}
         </div>
       </button>
     );
   };
 
   return (
-    <div className="space-y-5 p-4 sm:p-6" dir={locale.startsWith('ar') ? 'rtl' : 'ltr'}>
+    <div className="space-y-5 p-4 sm:p-6 [&_button]:min-h-11" dir={locale.startsWith('ar') ? 'rtl' : 'ltr'}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-sm">
-          <Search aria-hidden="true" className="text-muted-foreground pointer-events-none absolute start-3 top-3 h-4 w-4" />
+          <Search aria-hidden="true" className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2" />
           <Input type="search" aria-label={copy.search} placeholder={copy.search} value={search}
-            onChange={event => setSearch(event.target.value)} className="ps-9" />
+            onChange={event => setSearch(event.target.value)} className="min-h-11 ps-9" />
         </div>
         <div role="group" aria-label={copy.layout} className="border-border flex shrink-0 self-start rounded-lg border p-1">
           <Button type="button" size="sm" variant={layout === 'grouped' ? 'secondary' : 'ghost'}

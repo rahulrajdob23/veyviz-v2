@@ -13,8 +13,29 @@ import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { sanitizeObjectKey } from '../utils/storage';
 import type { ForensicsEvidenceUploadGrant, ForensicsEvidenceObjectMetadata } from '@veyviz/contracts';
+import { StoredObjectClient, mergeStorageBindingConfiguration } from '@veyviz/data-authority/dist/storage/stored-object-client';
+import { S3RecordingObjectStorage } from '@veyviz/data-authority/dist/storage/s3-object-storage';
+import type { StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
+import { RecordingStorageError, type NativeUploadSession, type NativeUploadCompletion } from '@veyviz/data-authority/dist/storage/object-storage';
+import { assertNativeUploadSession, nativeUploadDeadline, withinNativeUploadDeadline } from '@veyviz/data-authority/dist/storage/native-upload-session';
 
 type UploadResult = { url: string; key: string };
+export class ForensicsNativeUploadVerificationError extends Error {
+  readonly code = 'FORENSICS_NATIVE_MEDIA_UNAPPROVED';
+  readonly nativeCompletion!: NativeUploadCompletion;
+  constructor(completion: NativeUploadCompletion) {
+    super('Forensics evidence verification failed');
+    this.name = 'ForensicsNativeUploadVerificationError';
+    Object.defineProperty(this, 'nativeCompletion', { value: completion, enumerable: false });
+  }
+}
+function matchesEvidenceType(sample: Buffer, contentType: string) {
+  const header = sample.toString('hex');
+  return contentType === 'image/jpeg' ? header.startsWith('ffd8ff') :
+    contentType === 'image/png' ? header.startsWith('89504e470d0a1a0a') :
+    contentType === 'image/webp' ? sample.toString('ascii', 0, 4) === 'RIFF' && sample.toString('ascii', 8, 12) === 'WEBP' :
+    contentType === 'video/mp4' && sample.toString('ascii', 4, 8) === 'ftyp';
+}
 export class MediaRangeNotSatisfiableException extends HttpException {
   readonly contentRange?: string;
 
@@ -46,6 +67,20 @@ export class StorageService {
   private readonly publicBaseUrl?: string;
   private readonly publicRead: boolean;
   private readonly defaultSignedTtlSeconds: number;
+  private readonly objects = new StoredObjectClient(() => this.storage, mergeStorageBindingConfiguration(process.env.RECORDINGS_STORAGE_BINDINGS_JSON, process.env.ALERTS_STORAGE_BINDINGS_JSON, process.env.FORENSICS_STORAGE_BINDINGS_JSON), false);
+
+  onModuleDestroy() { this.objects.close(); }
+
+  async openStoredObjectRead(reference: StoredRecordingObject, options: { expectedContentType?: string; expectedSizeBytes?: number; rangeHeader?: string; signal?: AbortSignal }): Promise<StorageReadStreamResult> {
+    try { return await this.objects.openRead(reference, options); }
+    catch (error) {
+      if ((error as { statusCode?: number })?.statusCode === 416) {
+        const size = Number((error as { contentRange?: string }).contentRange?.split('/')[1]);
+        throw new MediaRangeNotSatisfiableException(size);
+      }
+      throw error;
+    }
+  }
 
   constructor() {
     const configuredProjectId = process.env.GCS_PROJECT_ID;
@@ -205,9 +240,11 @@ export class StorageService {
           : Number.NaN;
     const totalSize = Number.isSafeInteger(size) && size >= 0 ? size : undefined;
     const range = this.parseRangeHeader(options.rangeHeader, totalSize);
+    const generation = metadata.generation === undefined ? undefined : String(metadata.generation);
+    const pinnedFile = generation ? this.storage.bucket(bucketName).file(cleanedKey, { generation }) : file;
     const stream = range
-      ? file.createReadStream({ start: range.start, end: range.end })
-      : file.createReadStream();
+      ? pinnedFile.createReadStream({ start: range.start, end: range.end })
+      : pinnedFile.createReadStream();
     const contentLength = range ? range.end - range.start + 1 : totalSize;
     const headers: Record<string, string> = {
       'accept-ranges': 'bytes',
@@ -230,8 +267,17 @@ export class StorageService {
   }
 
   async createForensicsEvidenceUploadUrl(grant: ForensicsEvidenceUploadGrant) {
-    if (!this.storage) throw new ServiceUnavailableException('Storage not configured');
     if (grant.expiresAt <= Date.now()) throw new ConflictException('Forensics upload grant expired');
+    if (grant.storedObject) {
+      const { adapter, object } = this.forensicsStoredObject(grant);
+      if (adapter instanceof S3RecordingObjectStorage) {
+        await adapter.assertEvidenceRetention(object, grant.retentionDays, grant.tenantId);
+        const signed = await adapter.signedCreateOnlyUpload(object, { contentType: grant.request.contentType, byteLength: grant.request.byteLength, md5Base64: grant.request.md5, expiresAt: grant.expiresAt });
+        return { uploadUrl: signed.url, method: signed.method, headers: signed.headers, expiresAt: grant.expiresAt };
+      }
+      if (grant.storedObject.provider !== 'gcs' || object.bucketName !== grant.bucket) throw new ServiceUnavailableException('Forensics provider direct upload unsupported');
+    }
+    if (!this.storage) throw new ServiceUnavailableException('Storage not configured');
     await this.assertForensicsEvidenceRetention(grant);
     const headers = { 'Content-Type': grant.request.contentType, 'Content-MD5': grant.request.md5,
       'Content-Length': String(grant.request.byteLength), 'x-goog-if-generation-match': '0' };
@@ -243,7 +289,154 @@ export class StorageService {
     return { uploadUrl: url, method: 'PUT' as const, headers, expiresAt: grant.expiresAt };
   }
 
+  private forensicsNativeObject(grant: ForensicsEvidenceUploadGrant, reference: StoredRecordingObject, bindingHash: string) {
+    if (reference.owner !== 'forensics' || reference.tenantId !== grant.tenantId || reference.cameraId !== grant.cameraId || !reference.cameraId || reference.objectKey !== grant.objectKey ||
+        !grant.objectKey.startsWith(`tenants/${grant.tenantId}/forensics/uploads/${grant.request.searchId}/${grant.request.taskId}/${grant.request.resultId}/`) || !/^sha256:[a-f0-9]{64}$/.test(bindingHash) || grant.nativeInit?.bindingHash !== bindingHash) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    if (grant.storedObject) {
+      const keys = ['provider', 'bindingId', 'bindingRevision', 'tenantId', 'cameraId', 'objectKey', 'owner'] as const;
+      if (keys.some(key => grant.storedObject![key] !== reference[key]) || grant.storedObject.version && grant.storedObject.version !== reference.version) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    } else if ((reference.provider ?? 'gcs') !== 'gcs' || reference.bindingId || reference.bindingRevision || reference.bucketName !== grant.bucket) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    const resolved = this.objects.resolve(reference);
+    if (resolved.object.bucketName !== grant.bucket) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    return resolved;
+  }
+
+  private forensicsNativeInput(grant: ForensicsEvidenceUploadGrant, bindingHash: string, signal?: AbortSignal) {
+    return { expectedContentType: grant.request.contentType, expectedSizeBytes: grant.request.byteLength, md5Base64: grant.request.md5, expiresAt: grant.expiresAt, bindingHash, signal };
+  }
+
+  private async forensicsNativePolicy(grant: ForensicsEvidenceUploadGrant, reference: StoredRecordingObject, bindingHash: string, signal: AbortSignal) {
+    const { adapter, object } = this.forensicsNativeObject(grant, reference, bindingHash);
+    await withinNativeUploadDeadline(signal, async () => {
+      if (adapter instanceof S3RecordingObjectStorage) await adapter.assertEvidenceRetention(object, grant.retentionDays, grant.tenantId);
+      else if ((reference.provider ?? 'gcs') === 'gcs') await this.assertForensicsEvidenceRetention(grant);
+      else throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    });
+    return { adapter, object };
+  }
+
+  async createForensicsNativeUploadSession(grant: ForensicsEvidenceUploadGrant, reference: StoredRecordingObject, bindingHash: string) {
+    if (grant.nativeInit?.state !== 'reserved') throw new RecordingStorageError('STORAGE_NATIVE_UPLOAD_PENDING');
+    const signal = nativeUploadDeadline(this.forensicsNativeInput(grant, bindingHash));
+    const { adapter, object } = await this.forensicsNativePolicy(grant, reference, bindingHash, signal);
+    if (!adapter.createNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    return adapter.createNativeUploadSession(object, this.forensicsNativeInput(grant, bindingHash, signal));
+  }
+
+  private async verifyForensicsNativeCompletion(grant: ForensicsEvidenceUploadGrant, reference: StoredRecordingObject, bindingHash: string, completion: NativeUploadCompletion, signal: AbortSignal) {
+    try {
+      const { adapter, object } = await this.forensicsNativePolicy(grant, reference, bindingHash, signal);
+      if (adapter instanceof S3RecordingObjectStorage) await withinNativeUploadDeadline(signal, () => adapter.inspectNativeEvidenceRetention({ ...object, version: completion.version }, grant.retentionDays, completion.timeCreated, signal));
+      const opened = await withinNativeUploadDeadline(signal, () => this.objects.openRead({ ...reference, version: completion.version }, { expectedContentType: completion.contentType, expectedSizeBytes: completion.sizeBytes, rangeHeader: `bytes=0-${Math.min(15, completion.sizeBytes - 1)}`, signal }));
+      const chunks: Buffer[] = []; let bytes = 0;
+      try {
+        await withinNativeUploadDeadline(signal, async () => {
+          for await (const chunk of opened.stream) { bytes += chunk.length; if (bytes > 16) throw new Error('sample limit'); chunks.push(Buffer.from(chunk)); }
+        });
+      } finally { opened.stream.destroy(); }
+      if (!matchesEvidenceType(Buffer.concat(chunks), completion.contentType)) throw new Error('format mismatch');
+      return completion;
+    } catch { throw new ForensicsNativeUploadVerificationError(completion); }
+  }
+
+  async completeForensicsNativeUploadSession(grant: ForensicsEvidenceUploadGrant, reference: StoredRecordingObject, session: NativeUploadSession, bindingHash: string) {
+    if (grant.nativeInit?.state !== 'completing') throw new RecordingStorageError('STORAGE_NATIVE_UPLOAD_PENDING');
+    const { adapter, object } = this.forensicsNativeObject(grant, reference, bindingHash);
+    if (!adapter.completeNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    const signal = nativeUploadDeadline(this.forensicsNativeInput(grant, bindingHash));
+    const completion = await adapter.completeNativeUploadSession(object, session, this.forensicsNativeInput(grant, bindingHash, signal));
+    return this.verifyForensicsNativeCompletion(grant, reference, bindingHash, completion, signal);
+  }
+
+  async reconcileForensicsNativeUploadSession(grant: ForensicsEvidenceUploadGrant, reference: StoredRecordingObject, session: NativeUploadSession, bindingHash: string) {
+    const { adapter, object } = this.forensicsNativeObject(grant, reference, bindingHash);
+    if (!adapter.reconcileNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    const signal = nativeUploadDeadline(this.forensicsNativeInput(grant, bindingHash));
+    const completion = await adapter.reconcileNativeUploadSession(object, session, this.forensicsNativeInput(grant, bindingHash, signal));
+    return this.verifyForensicsNativeCompletion(grant, reference, bindingHash, completion, signal);
+  }
+
+  async abortForensicsNativeUploadSession(grant: ForensicsEvidenceUploadGrant, reference: StoredRecordingObject, session: NativeUploadSession, bindingHash: string) {
+    if (grant.nativeInit?.state !== 'aborting') throw new RecordingStorageError('STORAGE_NATIVE_UPLOAD_PENDING');
+    const { adapter, object } = this.forensicsNativeObject(grant, reference, bindingHash);
+    if (!adapter.abortNativeUploadSession) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    // Cleanup receives exact native facts even if retention/format approval failed.
+    // This method never approves callback display and never equates abort with absence.
+    return adapter.abortNativeUploadSession(object, session, this.forensicsNativeInput(grant, bindingHash));
+  }
+
+  async removeForensicsEvidence(grant: ForensicsEvidenceUploadGrant, reference: StoredRecordingObject, authorizeBeforeDelete?: () => Promise<void>): Promise<'removed' | 'missing'> {
+    const receipt = grant.nativeCompletion, session = grant.nativeSession, bindingHash = grant.nativeInit?.bindingHash;
+    const aborted = grant.nativeAbort;
+    if (!receipt && session && bindingHash && !reference.version && grant.nativeInit?.state === 'aborted' && aborted?.nativeWriteSettled === true && aborted.outcome === 'aborted' && aborted.protocol === 's3-multipart-single-v1' && aborted.bindingHash === bindingHash && aborted.sessionHash === session.sessionHash) {
+      const { adapter, object } = this.forensicsNativeObject(grant, reference, bindingHash);
+      if (reference.provider !== 's3') throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+      assertNativeUploadSession('s3', object, session, this.forensicsNativeInput(grant, bindingHash));
+      try { await adapter.metadata(object); }
+      catch (error) { if ((error as { code?: string })?.code === 'STORAGE_OBJECT_MISSING') return 'missing'; throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE'); }
+      throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
+    }
+    if (!receipt || !session || !bindingHash || receipt.nativeWriteSettled !== true || !reference.version || receipt.version !== reference.version || receipt.bindingHash !== bindingHash || receipt.sessionHash !== session.sessionHash || receipt.protocol !== session.protocol ||
+        receipt.sizeBytes !== grant.request.byteLength || receipt.contentType !== grant.request.contentType || receipt.md5Base64 !== grant.request.md5) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    const { adapter, object } = this.forensicsNativeObject(grant, reference, bindingHash);
+    const provider = reference.provider ?? 'gcs';
+    if (provider !== 'gcs' && provider !== 's3') throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    assertNativeUploadSession(provider, object, session, this.forensicsNativeInput(grant, bindingHash));
+    if (!adapter.capabilities.manualDelete || !adapter.retention) throw new RecordingStorageError('STORAGE_CAPABILITY_UNSUPPORTED');
+    const currentObject = { ...object }; delete currentObject.version;
+    // A historical version's absence says nothing about a replacement at this key.
+    // Never delete that replacement or acknowledge terminal cleanup while it exists.
+    const assertCurrentHead = async (allowOwnedVersion: boolean) => {
+      let metadata;
+      try { metadata = await adapter.metadata(currentObject); }
+      catch (error) {
+        if ((error as { code?: string })?.code === 'STORAGE_OBJECT_MISSING') return;
+        throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
+      }
+      if (allowOwnedVersion && metadata.version === reference.version && metadata.sizeBytes === receipt.sizeBytes && metadata.contentType === receipt.contentType) return;
+      throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
+    };
+    try {
+      try {
+        const metadata = await adapter.metadata(object);
+        if (metadata.version !== reference.version || metadata.sizeBytes !== receipt.sizeBytes || metadata.contentType !== receipt.contentType) throw new RecordingStorageError('STORAGE_OBJECT_CHANGED');
+      } catch (error) {
+        if ((error as { code?: string })?.code === 'STORAGE_OBJECT_MISSING') { await assertCurrentHead(false); return 'missing'; }
+        throw error;
+      }
+      await assertCurrentHead(true);
+      const retention = await adapter.retention(object);
+      if (retention.state === 'held') throw new RecordingStorageError('STORAGE_OBJECT_HELD');
+      if (retention.state !== 'clear') throw new RecordingStorageError('STORAGE_RETENTION_UNKNOWN');
+      // Read-only provider checks can outlive the caller's lifecycle proof.
+      // Refresh that owner authorization at the irreversible native boundary.
+      await authorizeBeforeDelete?.();
+      await adapter.delete(object, reference.version);
+      try { await adapter.metadata(object); }
+      catch (error) {
+        if ((error as { code?: string })?.code === 'STORAGE_OBJECT_MISSING') { await assertCurrentHead(false); return 'removed'; }
+        throw error;
+      }
+      throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE');
+    } catch (error) { if (error instanceof RecordingStorageError) throw error; throw new RecordingStorageError('STORAGE_SOURCE_UNAVAILABLE'); }
+  }
+
   async inspectForensicsEvidenceObject(grant: ForensicsEvidenceUploadGrant): Promise<ForensicsEvidenceObjectMetadata> {
+    if (grant.storedObject) {
+      const { adapter, object } = this.forensicsStoredObject(grant);
+      if (adapter instanceof S3RecordingObjectStorage) {
+        await adapter.assertEvidenceRetention(object, grant.retentionDays, grant.tenantId);
+        const metadata = await adapter.inspectEvidence(object);
+        if (Date.parse(metadata.retainUntil) < Date.parse(metadata.timeCreated) + grant.retentionDays * 86400000 || metadata.byteLength !== grant.request.byteLength || metadata.md5 !== grant.request.md5 || metadata.contentType !== grant.request.contentType) throw new ConflictException('Forensics evidence object does not match its retention-bound reservation');
+        const stream = await adapter.read({ ...object, version: metadata.objectVersion }, { start: 0, end: Math.min(15, metadata.byteLength - 1), sizeBytes: metadata.byteLength, version: metadata.objectVersion });
+        const chunks: Buffer[] = []; let bytes = 0;
+        try { for await (const chunk of stream) { bytes += chunk.length; if (bytes > 16) throw new Error('sample exceeded bound'); chunks.push(Buffer.from(chunk)); } } finally { stream.destroy(); }
+        if (!matchesEvidenceType(Buffer.concat(chunks), metadata.contentType)) throw new ConflictException('Forensics evidence bytes do not match declared content type');
+        const { retainUntil: _retainUntil, ...verified } = metadata;
+        return verified;
+      }
+      if (grant.storedObject.provider !== 'gcs' || object.bucketName !== grant.bucket) throw new ServiceUnavailableException('Forensics provider verification unsupported');
+    }
     if (!this.storage) throw new ServiceUnavailableException('Storage not configured');
     await this.assertForensicsEvidenceRetention(grant);
     let metadata;
@@ -259,7 +452,7 @@ export class StorageService {
       throw new ConflictException('Forensics evidence object metadata is incomplete');
     let sample: Buffer;
     try {
-      [sample] = await this.storage.bucket(grant.bucket).file(grant.objectKey).download({ start: 0, end: 15, validation: false });
+      [sample] = await this.storage.bucket(grant.bucket).file(grant.objectKey, { generation: String(metadata.generation) }).download({ start: 0, end: 15, validation: false });
     } catch { throw new ServiceUnavailableException('Forensics evidence format verification unavailable'); }
     const header = sample.toString('hex');
     const validType = metadata.contentType === 'image/jpeg' ? header.startsWith('ffd8ff') :
@@ -286,6 +479,14 @@ export class StorageService {
     const minimum = Number(metadata.retentionPolicy?.retentionPeriod ?? 0);
     if (!enforced || minimum > grant.retentionDays * 86400)
       throw new ServiceUnavailableException('Forensics evidence bucket does not enforce the bound tenant retention policy');
+  }
+
+  private forensicsStoredObject(grant: ForensicsEvidenceUploadGrant) {
+    const reference = grant.storedObject;
+    if (!reference || reference.owner !== 'forensics' || reference.tenantId !== grant.tenantId || reference.objectKey !== grant.objectKey || !reference.objectKey.startsWith(`tenants/${grant.tenantId}/forensics/uploads/${grant.request.searchId}/${grant.request.taskId}/${grant.request.resultId}/`)) throw new ConflictException('Forensics storage binding invalid');
+    const resolved = this.objects.resolve(reference);
+    if ((reference.provider === 'gcs' || reference.provider === 's3' || reference.provider === 'b2') && resolved.object.bucketName !== grant.bucket) throw new ConflictException('Forensics bucket policy binding changed');
+    return resolved;
   }
 
   private inferExt(contentType: string) {

@@ -1,3 +1,5 @@
+import { RecordingThumbnailService } from '../thumbnails/recording-thumbnail.service';
+import type { StoredRecordingObject } from '../storage/object-storage';
 import {
   BadRequestException,
   ConflictException,
@@ -23,7 +25,11 @@ import { normalizeId, normalizeString } from '../utils/normalize';
 import { parseGcsUrl, sanitizeObjectKey } from '../utils/storage';
 import { RecordingsMediaOwnerService } from './media-owner.service';
 import { RecordingSiteWriteBarrierService } from './recording-site-write-barrier.service';
+import { RecordingCleanupService } from '../retention/recording-cleanup.service';
+import { RecordingRetentionPolicyService } from '../retention/recording-retention-policy.service';
+import type { RecordingManualActionActor } from '../retention/recording-cleanup-authorizer.service';
 import { recordingsReportSummarySchema, type ReportOwnerScope } from '@veyviz/contracts';
+import { RecordingIngestUploadMediaSchema } from '@veyviz/contracts/dist/recording-upload-grant';
 
 type ScopedRecordingListQuery = RecordingListQuery & {
   cameraIds?: string[];
@@ -58,6 +64,9 @@ export class RecordingsService {
     private readonly storage: StorageService,
     private readonly mediaOwner?: RecordingsMediaOwnerService,
     @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService,
+    @Optional() private readonly cleanup?: RecordingCleanupService,
+    @Optional() private readonly retentionPolicies?: RecordingRetentionPolicyService,
+    @Optional() private readonly thumbnails?: RecordingThumbnailService,
   ) {}
 
   async summarizeReportScope(scope: ReportOwnerScope, cameraKeys: string[], canonicalByKey: Record<string, string>,
@@ -151,34 +160,28 @@ export class RecordingsService {
     const siteId = normalizeId(dto.site?.id);
     if (!siteId) throw new BadRequestException('Canonical recording site.id is required');
     if (!this.siteWrites) throw new ServiceUnavailableException('Recording site write authority is unavailable');
-    if (dto.time?.start === undefined || dto.time?.end === undefined) {
-      throw new BadRequestException('recording time start/end are required');
+    if (!Number.isSafeInteger(dto.time?.start) || !Number.isSafeInteger(dto.time?.end) || dto.time.start < 0 || dto.time.end <= dto.time.start) {
+      throw new BadRequestException('recording UTC interval is invalid');
     }
-    if (!dto.media?.bucket || !dto.media?.objectKey) {
-      throw new BadRequestException('media.bucket and media.objectKey are required');
+    const media = RecordingIngestUploadMediaSchema.parse(dto.media);
+    if (media.bucket !== undefined && media.objectKey !== undefined) {
+      const legacyKey = this.requireTenantScopedObjectKey(normalizedTenantId, media.bucket,
+        sanitizeObjectKey(media.bucket, media.objectKey) ?? media.objectKey, 'recording media');
+      this.resolvePublicUrl(normalizedTenantId, media.bucket, legacyKey, media.publicUrl);
     }
-
-    const objectKey =
-      sanitizeObjectKey(dto.media.bucket, dto.media.objectKey) ?? dto.media.objectKey;
-    const tenantScopedObjectKey = this.requireTenantScopedObjectKey(
-      normalizedTenantId,
-      dto.media.bucket,
-      objectKey,
-      'recording media',
-    );
-    const publicUrl = this.resolvePublicUrl(
-      normalizedTenantId,
-      dto.media.bucket,
-      tenantScopedObjectKey,
-      dto.media.publicUrl,
-    );
-
-    const doc = await this.siteWrites.withActiveWrite(normalizedTenantId, siteId, (session) => this.recordingModel
+    const upload = await this.mediaOwner.verifyIngest({ ...dto, recordingId, camera: { ...dto.camera, id: cameraId }, site: { ...dto.site, id: siteId },
+      floor: { ...dto.floor, id: floorId }, zone: { ...dto.zone, id: zoneId } }, normalizedTenantId);
+    const reference = upload.reference;
+    const tenantScopedObjectKey = this.requireTenantScopedObjectKey(normalizedTenantId, reference.bucketName, reference.objectKey, 'recording media');
+    const doc = await this.siteWrites.withActiveWrite(normalizedTenantId, siteId, async (session) => {
+      const retentionBinding = await this.retentionPolicies?.bindNewCapture(normalizedTenantId, cameraId, dto.time.start, dto.time.end) ?? {};
+      await this.mediaOwner!.consumeUpload(upload, session);
+      const admitted = await this.recordingModel
       .findOneAndUpdate(
-        { id: recordingId, tenantId: normalizedTenantId, identityVersion: 1, cameraId, siteId },
+        { id: recordingId, tenantId: normalizedTenantId, identityVersion: 1, cameraId, siteId,
+          vaultKey: tenantScopedObjectKey, storageObjectVersion: reference.version, cleanupOperationId: { $exists: false } },
         {
-          $setOnInsert: { identityVersion: 1 },
-          $set: {
+          $setOnInsert: { identityVersion: 1, ...retentionBinding,
             tenantId: normalizedTenantId,
             id: recordingId,
             cameraId,
@@ -192,10 +195,13 @@ export class RecordingsService {
             tStart: dto.time.start,
             tEnd: dto.time.end,
             vaultKey: tenantScopedObjectKey,
-            storageBucket: dto.media.bucket,
-            publicUrl,
-            durationSeconds: dto.media.durationSeconds,
-            sizeBytes: dto.media.sizeBytes,
+            storageBucket: reference.bucketName,
+            storageProvider: reference.provider ?? 'gcs',
+            storageBindingId: reference.bindingId,
+            storageBindingRevision: reference.bindingRevision,
+            storageObjectVersion: reference.version,
+            durationSeconds: media.durationSeconds,
+            sizeBytes: upload.sizeBytes,
             meta: dto.metadata,
           },
         },
@@ -208,7 +214,10 @@ export class RecordingsService {
           throw new ConflictException('recording identity is already bound to another scope or an unverified historical recording');
         }
         throw error;
-      }));
+      });
+      if (admitted) await this.thumbnails?.admit(admitted, session);
+      return admitted;
+    });
 
     return { id: doc?.id ?? recordingId };
   }
@@ -222,7 +231,7 @@ export class RecordingsService {
   }
 
   async list(query: ScopedRecordingListQuery, tenantId?: string, correlationId?: string) {
-    const { page, limit, camera, cameraId, cameraResourceId, siteId, from, to, order } = query;
+    const { page, limit, camera, cameraId, cameraResourceId, siteId, floorId, zoneId, from, to, order } = query;
     const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
 
     const targetCamera = normalizeId(cameraResourceId ?? cameraId ?? camera);
@@ -230,6 +239,8 @@ export class RecordingsService {
 
     const normalizedSiteId = normalizeId(siteId);
     if (normalizedSiteId) filter.siteId = normalizedSiteId;
+    if (floorId !== undefined) filter.floorId = normalizeId(floorId);
+    if (zoneId !== undefined) filter.zoneId = normalizeId(zoneId);
 
     if (Array.isArray(query.cameraIds)) {
       const normalizedCameraIds = query.cameraIds
@@ -240,6 +251,7 @@ export class RecordingsService {
       filter.cameraId = targetCamera;
     }
 
+    // Browse includes touching endpoints; report coverage retains its separate half-open interval.
     if (from !== undefined) filter.tEnd = { $gte: from };
     if (to !== undefined) filter.tStart = { $lte: to };
 
@@ -247,9 +259,9 @@ export class RecordingsService {
     try {
       pageResult = await paginate<RecordingEntity>(this.recordingModel, {
         page,
-        limit,
+        limit: Math.min(limit ?? 50, 100),
         filter,
-        sort: { tStart: order === 'startedAt_asc' ? 1 : -1 },
+        sort: { tStart: order === 'startedAt_asc' ? 1 : -1, id: 1, _id: 1 },
       });
     } catch (error) {
       this.logger.error(
@@ -280,7 +292,7 @@ export class RecordingsService {
 
     return {
       data,
-      meta: pageResult.meta,
+      meta: { ...pageResult.meta, hasNextPage: pageResult.meta.hasNext },
     };
   }
 
@@ -290,7 +302,7 @@ export class RecordingsService {
       tenantId,
       allowedCameraIds,
     );
-    const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
+    const bucket = record.storageBucket ?? parseGcsUrl(record.vaultKey)?.bucket ?? undefined;
     const objectKey =
       bucket && record.vaultKey
         ? await this.resolveTenantScopedStorageObjectKey(
@@ -353,7 +365,36 @@ export class RecordingsService {
       tenantId,
       allowedCameraIds,
     );
-    const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
+    if (record.storageBindingId || record.storageProvider || record.storageObjectVersion) {
+      const bound = Boolean(record.storageBindingId);
+      const legacyGcs = !bound && (!record.storageProvider || record.storageProvider === 'gcs');
+      const parsed = legacyGcs ? parseGcsUrl(record.vaultKey) : null;
+      const bucketName = legacyGcs ? record.storageBucket ?? parsed?.bucket : undefined;
+      const objectKey = parsed?.key ?? record.vaultKey;
+      if (!objectKey || !record.cameraId || (!legacyGcs && (!record.storageBindingId || !record.storageBindingRevision || !record.storageObjectVersion)) ||
+        (legacyGcs && (!bucketName || (parsed && record.storageBucket && parsed.bucket !== record.storageBucket))) ||
+        !(legacyGcs ? this.isTenantScopedObjectKey(normalizedTenantId, objectKey) : objectKey.startsWith(`tenants/${normalizedTenantId}/recordings/${record.cameraId}/`))) {
+        throw new NotFoundException('Recording source binding unavailable');
+      }
+      if (legacyGcs) {
+        if (!this.mediaOwner) throw new ServiceUnavailableException('Recording media policy unavailable');
+        this.mediaOwner.assertReadAllowed(bucketName!);
+      }
+      const storedObject: StoredRecordingObject = {
+        provider: record.storageProvider ?? 'gcs', owner: 'recordings', bindingId: record.storageBindingId, bindingRevision: record.storageBindingRevision,
+        tenantId: normalizedTenantId, cameraId: record.cameraId, objectKey, version: record.storageObjectVersion,
+        ...(bucketName ? { bucketName } : {}),
+      };
+      if (!this.storage.storedObjectCapabilities(storedObject).read) throw new ServiceUnavailableException('Recording source unavailable');
+      const canonicalId = record.id ?? (record._id ? record._id.toString() : id);
+      return { id: canonicalId, tenantId: normalizedTenantId, cameraId: record.cameraId,
+        bucket: bucketName, objectKey, storedObject, ownerStream: true,
+        contentType: 'video/mp4', fileName: this.fileNameFromObjectKey(objectKey, `${canonicalId}.mp4`),
+        captureFrom: record.tStart, captureTo: record.tEnd,
+        ...(includeAvailability ? { availability: await this.storage.inspectStoredObjectAvailability(storedObject) } : {}),
+      };
+    }
+    const bucket = record.storageBucket ?? parseGcsUrl(record.vaultKey)?.bucket ?? undefined;
     if (!bucket) {
       throw new BadRequestException(`Recording ${record.id ?? id} does not have a storage bucket`);
     }
@@ -389,8 +430,18 @@ export class RecordingsService {
       objectKey,
       contentType: 'video/mp4',
       fileName: this.fileNameFromObjectKey(objectKey, `${canonicalId}.mp4`),
+      captureFrom: record.tStart, captureTo: record.tEnd,
       ...(includeAvailability ? { availability } : {}),
     };
+  }
+
+  async openOwnedMedia(id: string, tenantId: string, allowedCameraIds: string[], rangeHeader?: string, signal?: AbortSignal) {
+    const metadata = await this.getMediaMetadata(id, tenantId, allowedCameraIds);
+    if (!('storedObject' in metadata) || !metadata.storedObject) throw new NotFoundException('Owner source unavailable');
+    const actual = await this.storage.readStoredObjectMetadata(metadata.storedObject);
+    return this.storage.openStoredObjectRead(metadata.storedObject, {
+      expectedContentType: 'video/mp4', expectedSizeBytes: actual.sizeBytes, rangeHeader, signal,
+    });
   }
 
   async getThumbnailMetadata(id: string, tenantId?: string, allowedCameraIds?: string[]) {
@@ -399,7 +450,25 @@ export class RecordingsService {
       tenantId,
       allowedCameraIds,
     );
-    const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
+    if (record.thumbnailReference) {
+      const reference = record.thumbnailReference;
+      if (!reference.version || reference.tenantId !== normalizedTenantId || reference.cameraId !== record.cameraId ||
+        (reference.owner ?? 'recordings') !== 'recordings' || !this.isTenantScopedObjectKey(normalizedTenantId, reference.objectKey)) throw new NotFoundException('Recording thumbnail unavailable');
+      const metadata = await this.storage.readStoredObjectMetadata(reference);
+      if (!metadata.immutableVersion || metadata.version !== reference.version || metadata.contentType !== 'image/jpeg' || metadata.sizeBytes <= 0 || metadata.sizeBytes > 512 * 1024) throw new NotFoundException('Recording thumbnail unavailable');
+      return { id: record.id ?? id, tenantId: normalizedTenantId, cameraId: record.cameraId, bucket: reference.bucketName,
+        objectKey: reference.objectKey, storedObject: reference, sizeBytes: metadata.sizeBytes, contentType: 'image/jpeg', fileName: 'thumbnail.jpg' };
+    }
+    if (record.storageBindingId || (record.storageProvider && record.storageProvider !== 'gcs')) {
+      if (!record.thumbnailBucket || !record.thumbnailKey || !this.isTenantScopedObjectKey(normalizedTenantId, record.thumbnailKey)) {
+        throw new NotFoundException('Recording thumbnail unavailable');
+      }
+      if (!this.mediaOwner) throw new ServiceUnavailableException('Recording media policy unavailable');
+      this.mediaOwner.assertReadAllowed(record.thumbnailBucket);
+      if (!(await this.storage.hasObject(record.thumbnailBucket, record.thumbnailKey))) throw new NotFoundException('Recording thumbnail unavailable');
+      return this.buildThumbnailMetadata(record.id ?? id, normalizedTenantId, record.cameraId, record.thumbnailBucket, record.thumbnailKey, record.thumbnailObjectVersion);
+    }
+    const bucket = record.storageBucket ?? parseGcsUrl(record.vaultKey)?.bucket ?? undefined;
     if (!bucket) {
       throw new BadRequestException(`Recording ${record.id ?? id} does not have a storage bucket`);
     }
@@ -436,6 +505,7 @@ export class RecordingsService {
         record.cameraId,
         storedThumbnailBucket,
         storedThumbnailKey,
+        record.thumbnailObjectVersion,
       );
     }
 
@@ -470,120 +540,41 @@ export class RecordingsService {
     return this.toListItem(record);
   }
 
-  async delete(id: string, tenantId?: string, allowedCameraIds?: string[]) {
-    const { normalizedTenantId, record } = await this.loadScopedRecording(
-      id,
-      tenantId,
-      allowedCameraIds,
-    );
-    const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
-    const objectKey =
-      bucket && record.vaultKey
-        ? await this.resolveTenantScopedStorageObjectKey(
-            normalizedTenantId,
-            bucket,
-            record.vaultKey,
-            'recording media',
-          )
-        : undefined;
-    if (bucket && objectKey && this.storage.isEnabled()) {
-      try {
-        await this.storage.deleteObject(bucket, objectKey);
-      } catch (error) {
-        this.logger.warn(
-          `Failed to delete recording media ${objectKey}: ${(error as Error).message}`,
-        );
-      }
-    }
-
-    const filter: FilterQuery<RecordingEntity> = record.id
-      ? { tenantId: normalizedTenantId, id: record.id }
-      : { tenantId: normalizedTenantId, _id: record._id };
-    await this.recordingModel.deleteOne(filter);
-    return { deleted: true };
-  }
-
-  // `recordings.tenant.purge`. THE FILTER IS THE ONE INVARIANT: every query below is scoped to
-  // { tenantId: normalizedTenantId }, and widening it past that deletes another tenant's
-  // recordings. Idempotent by construction — a re-drive finds zero rows and reports zero.
-  //
-  // PAGED, BECAUSE THE CALLER'S BUDGET IS 30 SECONDS AND THIS OWNER'S WORK IS NOT BOUNDED BY A
-  // deleteMany. `TENANCY_PURGE_RPC_TIMEOUT_MS` defaults to 30 s on the premise, stated in the
-  // driver's own comment, that a purge is "a bounded set of deleteMany calls, not a scan". That is
-  // true of eleven owners and false of this one: every recording row points at a GCS object, and an
-  // object delete is a network round trip. The previous shape scanned every row, deleted every
-  // object one at a time, and only THEN issued the deleteMany — so a tenant with a few thousand
-  // recordings timed out having deleted nothing, and each of the eight attempts repeated the whole
-  // scan from the start. The work never fit, so the customer's deletion could never complete.
-  //
-  // The three changes that make it fit are all about RECORDED PROGRESS rather than raw speed:
-  // objects go out in bounded-concurrency batches; each page's ROWS are deleted immediately after
-  // its objects, so an attempt that runs out of time still shrinks the remaining set; and the next
-  // page is simply the next `find`, because the rows behind it are already gone — no cursor to
-  // carry across attempts. A run that hits the soft deadline reports `complete: false`, which the
-  // domain handler turns into a retryable refusal: an honest "more to do", never an `ok` over rows
-  // that are still there.
-  async purgeTenant(tenantId: string): Promise<{ deleted: number; complete: boolean }> {
-    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings purge');
-    // Comfortably inside the 30 s the driver allows, leaving room for the page in flight when the
-    // deadline passes plus the reply itself. Deliberately not an env var: a value an operator can
-    // raise past the caller's timeout converts an honest incomplete into a transport `unreachable`,
-    // which is the failure taxonomy this whole lane exists to keep straight.
-    const deadline = Date.now() + RECORDINGS_PURGE_SOFT_DEADLINE_MS;
-    let deleted = 0;
-
-    for (;;) {
-      const rows = (await this.recordingModel
-        .find({ tenantId: normalizedTenantId }, { storageBucket: 1, vaultKey: 1 })
-        .limit(RECORDINGS_PURGE_PAGE_SIZE)
-        .lean()
-        .exec()) as Array<{ _id?: unknown; storageBucket?: string; vaultKey?: string }>;
-      if (rows.length === 0) return { deleted, complete: true };
-
-      for (let start = 0; start < rows.length; start += RECORDINGS_PURGE_OBJECT_CONCURRENCY) {
-        await Promise.all(
-          rows
-            .slice(start, start + RECORDINGS_PURGE_OBJECT_CONCURRENCY)
-            .map((row) => this.deletePurgedRecordingMedia(normalizedTenantId, row)),
-        );
-      }
-
-      // Scoped to the tenant AND to this page's ids. The tenant term alone would be correct and is
-      // kept anyway: it is the invariant, and an `_id` list can only ever narrow it.
-      const result = await this.recordingModel
-        .deleteMany({ tenantId: normalizedTenantId, _id: { $in: rows.map((row) => row._id) } })
-        .exec();
-      deleted += result?.deletedCount ?? 0;
-
-      if (rows.length < RECORDINGS_PURGE_PAGE_SIZE) return { deleted, complete: true };
-      if (Date.now() >= deadline) return { deleted, complete: false };
-    }
-  }
-
-  // Best effort, and deliberately so: a bucket outage must not keep a row un-purgeable forever. The
-  // row is the tenant-facing truth; a stray object is logged residue. The tenant-scope re-assertion
-  // is NOT best effort — a key outside `tenant/<id>/` throws here and the object is left alone
-  // rather than deleted on a purge for a different tenant.
-  private async deletePurgedRecordingMedia(
-    tenantId: string,
-    row: { storageBucket?: string; vaultKey?: string },
-  ): Promise<void> {
-    const bucket = row.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
-    if (!bucket || !row.vaultKey || !this.storage.isEnabled()) return;
+  async delete(id: string, tenantId?: string, allowedCameraIds?: string[], actor?: RecordingManualActionActor) {
+    if (!this.cleanup) throw new ServiceUnavailableException('Recording cleanup authority is unavailable');
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
     try {
-      const objectKey = await this.resolveTenantScopedStorageObjectKey(
-        tenantId,
-        bucket,
-        row.vaultKey,
-        'recording media',
-      );
-      await this.storage.deleteObject(bucket, objectKey);
+      const { record } = await this.loadScopedRecording(id, normalizedTenantId, allowedCameraIds);
+      return this.cleanup.remove(record, { mode: 'manual', actor });
     } catch (error) {
-      this.logger.warn(
-        `recordings purge: failed to delete media for tenant ${tenantId}: ${
-          (error as Error).message
-        }`,
-      );
+      if (!(error instanceof NotFoundException)) throw error;
+      const receipt = await this.cleanup.completedManual(normalizedTenantId, id, allowedCameraIds, actor);
+      if (receipt) return receipt;
+      throw error;
+    }
+  }
+
+  async purgeTenant(tenantId: string, purgeId?: string, budgetMs = RECORDINGS_PURGE_SOFT_DEADLINE_MS): Promise<{ deleted: number; complete: boolean; deletedIntents?: number; deletedPolicies?: number }> {
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings purge');
+    if (!this.cleanup) throw new ServiceUnavailableException('Recording cleanup authority is unavailable');
+    const deadline = Date.now() + Math.max(0, Math.min(budgetMs, RECORDINGS_PURGE_SOFT_DEADLINE_MS));
+    let deleted = 0;
+    for (;;) {
+      if (Date.now() >= deadline) return { deleted, complete: false };
+      const rows = await this.recordingModel.find({ tenantId: normalizedTenantId }).limit(RECORDINGS_PURGE_PAGE_SIZE).lean().exec();
+      if (!rows.length) {
+        const auxiliary = await this.cleanup.finishTenantPurge(normalizedTenantId, purgeId, deadline);
+        return { deleted, ...auxiliary };
+      }
+      let incomplete = false;
+      for (let start = 0; start < rows.length; start += RECORDINGS_PURGE_OBJECT_CONCURRENCY) {
+        const receipts = await Promise.all(rows.slice(start, start + RECORDINGS_PURGE_OBJECT_CONCURRENCY)
+          .map(row => this.cleanup!.remove(row, { mode: 'tenant_purge', purgeId, deadline })));
+        deleted += receipts.filter(receipt => receipt.deleted).length;
+        incomplete ||= receipts.some(receipt => !receipt.deleted);
+        if (Date.now() >= deadline) return { deleted, complete: false };
+      }
+      if (incomplete) return { deleted, complete: false };
     }
   }
 
@@ -671,19 +662,24 @@ export class RecordingsService {
     );
   }
 
-  private buildThumbnailMetadata(
+  private async buildThumbnailMetadata(
     id: string,
     tenantId: string,
     cameraId: string | undefined,
     bucket: string,
     objectKey: string,
+    version?: string,
   ) {
+    const storedObject: StoredRecordingObject | undefined = version && cameraId
+      ? { provider: 'gcs', owner: 'recordings', tenantId, cameraId, bucketName: bucket, objectKey, version } : undefined;
+    const metadata = storedObject ? await this.storage.readStoredObjectMetadata(storedObject) : undefined;
     return {
       id,
       tenantId,
       cameraId,
       bucket,
       objectKey,
+      ...(storedObject ? { storedObject, sizeBytes: metadata!.sizeBytes } : {}),
       contentType: 'image/jpeg',
       fileName: this.fileNameFromObjectKey(objectKey, `${id}-thumbnail.jpg`),
     };

@@ -1,3 +1,4 @@
+import { lockAiInboxTenant } from './ai-inbox.store';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -125,6 +126,7 @@ export type ForensicsAuditEventInput = {
 };
 
 export type UpdateSearchOptions = {
+  evidenceWrite?: boolean;
   callbackEvent?: ForensicsCallbackEvent;
   auditEvent?: ForensicsAuditEventInput;
   auditEvents?: ForensicsAuditEventInput[];
@@ -138,6 +140,7 @@ export class ForensicsStore {
   async saveSearch(record: ForensicsSearchRecord): Promise<ForensicsSearchRecord> {
     const validated = reconcileSearchRecord(record);
     await this.withTransaction(async (client) => {
+      await this.assertTenantWritableTx(client, validated.tenantId);
       await this.saveSearchTx(client, validated);
     });
     return (await this.getSearch(validated.tenantId, validated.id)) ?? validated;
@@ -248,6 +251,7 @@ export class ForensicsStore {
     options?: UpdateSearchOptions,
   ): Promise<ForensicsSearchRecord | null> {
     return this.withTransaction(async (client) => {
+      if (options?.evidenceWrite) await this.assertTenantWritableTx(client, tenantId);
       const current = await this.getSearchForUpdateTx(client, tenantId, id);
       if (!current) {
         return null;
@@ -727,6 +731,12 @@ export class ForensicsStore {
         ),
       })),
     }) as ForensicsSearchRecord;
+  }
+
+  async assertTenantWritableTx(client: PoolClient, tenantId: string) {
+    const tenantHash = await lockAiInboxTenant(client, tenantId);
+    const fence = await client.query('SELECT 1 FROM forensics_ai_tenant_fences WHERE tenant_hash=$1', [tenantHash]);
+    if (fence.rows.length) throw new ConflictException('Forensics tenant is quiesced for purge');
   }
 
   async getSearchForUpdateTx(

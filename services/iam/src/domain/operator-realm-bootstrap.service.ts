@@ -9,6 +9,7 @@ import {
   type KeycloakResourceResult,
 } from './keycloak-provisioner.service';
 import { TENANT_BOOTSTRAP_ROLE_IDS } from './tenant-role-bootstrap.service';
+import { explicitPermissionId, isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
 import {
   INVITATION_REASONS,
   TenantInvitationService,
@@ -325,6 +326,7 @@ function verifyBootstrapAuthorization(
  * and "decides what this customer is sold" are different powers, and the catalogue already draws
  * that line by declaring `entitlements: ['manage']` as its own resource.
  */
+// Default grants only; explicit-only actions remain separately assignable in the catalog.
 export const OPERATOR_PERMISSION_IDS = [
   'platform.entitlements.manage',
   'platform.operations.retry',
@@ -366,7 +368,7 @@ const OPERATOR_REALM_DISPLAY_NAME = 'Veyviz Platform Operators';
  * defined cannot go stale when the grant changes.
  */
 const OPERATOR_ADMIN_ROLE_DESCRIPTION =
-  'Platform operator: every permission the gateway enforces on /api/platform routes';
+  'Platform operator: default platform permissions; purge requires an explicit grant';
 
 /** Operator-safe reason codes. Closed vocabulary, no payload, no secret, no address. */
 export const OPERATOR_REALM_BOOTSTRAP_REASONS = {
@@ -595,7 +597,7 @@ export class OperatorRealmBootstrapService {
    * a count — this line used to say "the three permission keys" and was still saying it after the
    * suspension lane made it four.
    *
-   * `unchanged` means zero writes issued, decided by comparing the STORED role to the desired one
+   * `unchanged` means zero role writes issued; assignable catalog rows converge independently.
    * before touching anything — the same shape `TenantRoleBootstrapService.plannedOutcome` uses and
    * for the same reason: reporting `converged` for a run that wrote nothing makes every re-run look
    * like a repair and hides a real one.
@@ -617,10 +619,13 @@ export class OperatorRealmBootstrapService {
     realm: string,
     actorId: string,
   ): Promise<KeycloakConvergeOutcome> {
-    const desired = [...OPERATOR_PERMISSION_IDS].sort();
     const existing = (await this.iam.listRoles(realm)).data.find(
       (role) => role.id === OPERATOR_ADMIN_ROLE_ID,
     );
+    const explicit = (existing?.explicitPermissionIds ?? []).filter(permission => explicitPermissionId(permission) === permission && existing?.permissionIds.includes(permission));
+    const desired = [...new Set([...OPERATOR_PERMISSION_IDS.filter((permission) => !isExplicitOnlyPermission(permission)), ...explicit])].sort();
+    // Catalog presence allows deliberate assignment; it never contributes a default grant.
+    await this.iam.ensurePermissionCatalogEntries(realm, [...new Set([...OPERATOR_PERMISSION_IDS, 'platform.tenants.purge', ...explicit])].sort());
     const current = [...new Set(existing?.permissionIds ?? [])].sort();
     const same =
       Boolean(existing) &&
@@ -634,7 +639,6 @@ export class OperatorRealmBootstrapService {
     // a permission id with no catalog entry, and a fresh cell has none. Both calls run the
     // reserved-key guard against `realm`, which is `PLATFORM_OPERATOR_REALM` by construction — the
     // only tenant `platform.*` may be granted to.
-    await this.iam.ensurePermissionCatalogEntries(realm, desired);
     await this.iam.upsertRole(
       {
         id: OPERATOR_ADMIN_ROLE_ID,
@@ -645,6 +649,7 @@ export class OperatorRealmBootstrapService {
       realm,
       actorId,
       OPERATOR_ADMIN_ROLE_ID,
+      { defaultGrant: true },
     );
     return existing ? 'converged' : 'created';
   }

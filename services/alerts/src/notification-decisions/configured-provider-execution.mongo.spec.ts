@@ -1,6 +1,7 @@
 // Cloud-only fixture: actual AppService SOURCE and policy/timer owners; configured
 // Analytics receipt and clock/work authority remain synthetic fixture inputs.
 import {createHash,randomUUID} from 'node:crypto';
+import {performance} from 'node:perf_hooks';
 import {ruleActionableOperationHash,ruleActionablePinHash,RULE_ACTIONABLE_PIN_COMMANDS} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {createConnection,type ClientSession,type Connection} from 'mongoose';
 import {AlertTriageGenerationEntity,AlertTriageGenerationSchema,AlertTriageReceiptEntity,AlertTriageReceiptSchema} from '../models/alert-triage.model';
@@ -67,6 +68,9 @@ const canonical=(value:unknown):string=>Array.isArray(value)?`[${value.map(canon
   `{${Object.keys(value).sort().map(key=>`${JSON.stringify(key)}:${canonical((value as Record<string,unknown>)[key])}`).join(',')}}`:JSON.stringify(value)??'null';
 const digest=(value:unknown)=>createHash('sha256').update(canonical(value)).digest('hex');
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
+// Real Mongo cases include several durable owner transactions; fixture budget only.
+// Keep the admission watchdog at 5s and the separate stress cases at 30s.
+const MONGO_INTEGRATION_CASE_MS=15000;
 (uri?describe:describe.skip)('I3 actual AppService SOURCE and reminder capture â€” synthetic configured authority',()=>{
   const dbName=`i4_provider_execution_${randomUUID().replaceAll('-','')}`,tenantId='tenant',registryId='camera-a';
   const open=RuleEpisodeOpenSchema.parse({tenantId,registryId,ruleId:'crowd-rule',episodeId:'episode',cameraId:'display-camera-a',siteId:'site',
@@ -255,8 +259,18 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   async function authorizeRoute(overrides:Partial<PolicyNotificationRoute>={}){
     return routes.save({tenantId,internalToken:'fixture-token',actorId:'fixture-admin',actorType:'user',permissionId:'alerts.response_policies.configure',allowedCameraIds:[registryId]},route(overrides),0);
   }
-  async function queued(){await evaluate();await authorizeRoute();expect((await notifications.resolve(trigger())).status).toBe('resolved');await notifications.dispatch(trigger());
-    const job=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findOne({tenantId}).lean().exec();expect(job?.status).toBe('queued');return job!;}
+  async function queued(){
+    const trace=phaseTrace('queued');let phase='evaluate';
+    try{
+      trace(phase);await evaluate();trace(phase,true);
+      phase='authorize';trace(phase);await authorizeRoute();trace(phase,true);
+      phase='resolve';trace(phase);expect((await notifications.resolve(trigger())).status).toBe('resolved');trace(phase,true);
+      phase='dispatch';trace(phase);await notifications.dispatch(trigger());trace(phase,true);
+      phase='queued job assertion';trace(phase);
+      const job=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findOne({tenantId}).lean().exec();expect(job?.status).toBe('queued');
+      trace(phase,true);return job!;
+    }catch(error){trace(phase,false,true);throw error;}
+  }
   function provider(send=jest.fn(async()=>({providerMessageId:'synthetic-provider-message'})),supportsProviderIdempotency=false){
     const execution=new ConfiguredProviderExecution(connection,current,routes,routing,operations);
     nativeOutbox.registerI4ProviderExecutionOwner(execution);nativeOutbox.registerI4AttemptGuard(job=>execution.assess(job));
@@ -268,6 +282,51 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   function workspace(){return new AlertsWorkspaceStore(connection.model(AlertTriageGenerationEntity.name) as never,connection.model(AlertIncidentEntity.name) as never,
     connection.model(AlertTriageReceiptEntity.name) as never,connection.model(AlertPreferenceEntity.name) as never,connection.model(AlertPreferenceReceiptEntity.name) as never,
     connection.model(ALERTS_OUTBOX_MODEL) as never);}
+  function phaseTrace(scenario:string){
+    const started=performance.now();let lastCompleted='fixture setup';
+    return (phase:string,complete=false,failed=false)=>{
+      if(complete)lastCompleted=phase;
+      console.log('fixture_provider_phase',JSON.stringify({scenario,phase,lastCompleted,complete,failed,elapsedMs:Math.round(performance.now()-started)}));
+    };
+  }
+  async function adapterAdmission(admitted:Promise<void>,worker:Promise<unknown>){
+    const started=performance.now();let watchdog:ReturnType<typeof setTimeout>|undefined;
+    try{
+      await Promise.race([admitted,worker.then(()=>{throw new Error('fixture_worker_completed_before_adapter_admission');}),
+        new Promise<never>((_resolve,reject)=>{watchdog=setTimeout(()=>reject(new Error(`fixture_adapter_admission_timeout elapsedMs=${Math.round(performance.now()-started)}`)),5000);})]);
+    }finally{if(watchdog!==undefined)clearTimeout(watchdog);}
+  }
+  it('reports early worker completion instead of waiting forever for adapter admission',async()=>{
+    await expect(adapterAdmission(new Promise<void>(()=>undefined),Promise.resolve({processed:0}))).rejects.toThrow('fixture_worker_completed_before_adapter_admission');
+  });
+  it('preserves an early worker rejection instead of masking it as an admission timeout',async()=>{
+    const failure=new Error('fixture_controlled_worker_rejection');
+    await expect(adapterAdmission(new Promise<void>(()=>undefined),Promise.reject(failure))).rejects.toBe(failure);
+  });
+  it('quiesces new work while an already admitted provider request can settle and release before byte deletion',async()=>{
+    const trace=phaseTrace('quiesce');trace('queue preparation');await queued();trace('queue preparation',true);let entered!:()=>void,finish!:()=>void;
+    const invoked=new Promise<void>(resolve=>{entered=resolve;}),returned=new Promise<void>(resolve=>{finish=resolve;});
+    const {send}=provider(jest.fn(async()=>{entered();await returned;return {providerMessageId:'synthetic-quiesced-return'};}));
+    const running=nativeOutbox.processDueJobs(new Date());
+    let failed=false;
+    try{
+      trace('worker admission');await adapterAdmission(invoked,running);trace('worker admission',true);
+      trace('quiesce and blocked drain');
+      await workspace().beginPurge(tenantId);
+      await expect(workspace().assertPurgeDrained(tenantId,session=>operations.requireDrained(session,tenantId))).rejects.toThrow('drain_required');
+      await expect(transaction(session=>touchActiveAlertsTenant(connection,session,tenantId))).rejects.toThrow('quiescing');
+      trace('quiesce and blocked drain',true);
+    }catch(error){failed=true;throw error;}
+    finally{
+      finish();trace('worker settlement');
+      try{await running;trace('worker settlement',true);}catch(error){trace('worker rejected');if(!failed)throw error;}
+    }
+    expect(send).toHaveBeenCalledTimes(1);
+    expect((await physicalRows())[0].data).toMatchObject({state:'committed',releasePending:false,status:'complete',providerExecution:{phase:'returned',outcome:'accepted'}});
+    trace('final purge drain');await workspace().assertPurgeDrained(tenantId,session=>operations.requireDrained(session,tenantId));
+    await workspace().purgeTenant(tenantId,session=>operations.requireDrained(session,tenantId));
+    trace('final purge drain',true);
+  },MONGO_INTEGRATION_CASE_MS);
   it('uses fresh current evidence and one actual guarded adapter request, then commits the authentic physical terminal',async()=>{
     const job=await queued(),spy=jest.spyOn(prepared,'prepareTimerEvidence'),revalidated=jest.spyOn(operations,'revalidateExistingPin'),{send}=provider();spy.mockClear();
     await nativeOutbox.processDueJobs(new Date());
@@ -280,7 +339,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(JSON.stringify(physical)).not.toMatch(/qa-only@example|fixture@example|https?:|snapshotUrl/);
     await nativeOutbox.processDueJobs(new Date(Date.now()+3600000));expect(send).toHaveBeenCalledTimes(1);
     await transaction(session=>operations.requireDrained(session,tenantId));spy.mockRestore();
-  });
+  },MONGO_INTEGRATION_CASE_MS);
   it.each(['unknown','different_pin'] as const)('holds before provider begin when retained-pin verification is %s',async fault=>{
     const job=await queued(),{send}=provider(),client=Reflect.get(operations,'client'),original=Reflect.get(client,'send'),descriptor=Object.getOwnPropertyDescriptor(client,'send');let acquires=0;
     Reflect.set(client,'send',(pattern:{cmd:string},payload:unknown)=>{
@@ -295,15 +354,19 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(acquires).toBe(2);expect(send).not.toHaveBeenCalled();
     expect(await connection.model(DeliveryAttemptEntity.name).countDocuments({tenantId,deliveryJobId:String(job._id)})).toBe(0);
     const after=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findById(job._id).lean().exec();expect(Reflect.get(after??{},'i4Execution')).toBeUndefined();
-  });
+  },MONGO_INTEGRATION_CASE_MS);
   it.each([null, [], {policyExecutionVersion:1,recipientKey:'recipient',occurrenceId:'occurrence',payloadHash:'invalid'}])('holds a malformed configured payload without a physical request: %j',async malformed=>{
-    const job=await queued();
-    expect(job.payload?.notificationDecision).toMatchObject({policyExecutionVersion:1,payloadHash:expect.stringMatching(/^[a-f0-9]{64}$/)});
-    const {send}=provider();
-    await connection.model(DeliveryJobEntity.name).updateOne({_id:job._id},{$set:{'payload.notificationDecision':malformed}});
-    await nativeOutbox.processDueJobs(new Date());
-    expect(send).not.toHaveBeenCalled();expect(await physicalRows()).toHaveLength(0);
-  });
+    const shape=malformed===null?'null':Array.isArray(malformed)?'array':'object',trace=phaseTrace(`malformed_${shape}`);let phase='queue preparation';
+    try{
+      trace(phase);const job=await queued();
+      expect(job.payload?.notificationDecision).toMatchObject({policyExecutionVersion:1,payloadHash:expect.stringMatching(/^[a-f0-9]{64}$/)});trace(phase,true);
+      const {send}=provider();phase='payload corruption';trace(phase);
+      await connection.model(DeliveryJobEntity.name).updateOne({_id:job._id},{$set:{'payload.notificationDecision':malformed}});trace(phase,true);
+      phase='worker return';trace(phase);await nativeOutbox.processDueJobs(new Date());trace(phase,true);
+      phase='no request or physical operation';trace(phase);
+      expect(send).not.toHaveBeenCalled();expect(await physicalRows()).toHaveLength(0);trace(phase,true);
+    }catch(error){trace(phase,false,true);throw error;}
+  },MONGO_INTEGRATION_CASE_MS);
   it('gives the genuine parent-attributed reminder its own fresh physical lease and exactly one further provider request',async()=>{
     const firstJob=await queued();let count=0;const {send}=provider(jest.fn(async()=>({providerMessageId:`synthetic-causal-message-${++count}`}))),now=new Date();
     await nativeOutbox.processDueJobs(now);expect(send).toHaveBeenCalledTimes(1);
@@ -326,17 +389,21 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(send).toHaveBeenCalledTimes(2);const physical=await physicalRows();expect(physical).toHaveLength(2);
     expect(new Set(physical.map(row=>row.data.providerExecution.binding.occurrenceId)).size).toBe(2);
     expect(new Set(physical.map(row=>row.data.operation.sourceCausalActionId))).toEqual(new Set([identity.causalActionId,transitionId]));
-  });
-  it.each(['consent','iam','quiet_hours','withdrawal'] as const)('holds a real queued job after current %s revocation, without an attempt/request',async gate=>{
-    await queued();
+  },30000); // Two real guarded dispatches plus timer capture; matches adjacent Mongo stress-case budget.
+  for(const gate of ['consent','iam','quiet_hours','withdrawal'] as const){
+  it(`holds a real queued job after current ${gate} revocation, without an attempt/request`,async()=>{
+    const trace=gate==='quiet_hours'?phaseTrace('quiet_hours'):(_phase:string,_complete=false)=>undefined;
+    trace('queue preparation');await queued();trace('queue preparation',true);trace('current revocation');
     if(gate==='consent')await rows().updateOne({tenantId,kind:'i4.policy-route'},{$set:{'data.consent':'opted_out'},$inc:{'data.revision':1}});
     if(gate==='iam')allowed=[];
     if(gate==='quiet_hours')await rows().updateOne({tenantId,kind:'i4.policy-route'},{$set:{'data.quietHours.blocked':Array.from({length:7},(_,day)=>({day,startMinute:0,endMinute:1440}))}});
     if(gate==='withdrawal')await rows().updateOne({tenantId,policyId:'east-policy',kind:'head'},{$set:{'data.enabled':false,'data.withdrawnThroughRevision':1}});
-    const {send}=provider();await nativeOutbox.processDueJobs(new Date());expect(send).not.toHaveBeenCalled();
+    trace('current revocation',true);const {send}=provider();trace('revoked worker return');await nativeOutbox.processDueJobs(new Date());trace('revoked worker return',true);expect(send).not.toHaveBeenCalled();
     expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);
     expect(await rows().countDocuments({tenantId,kind:'i4.actionable-operation','data.providerExecution.phase':'executing'})).toBe(0);
-  });
+    trace('no attempt or provider execution',true);
+  },MONGO_INTEGRATION_CASE_MS);
+  }
   it('repeats the route fence after native acquisition, rolling authorization back on a pre-provider consent change',async()=>{
     await queued();const {send}=provider(),original=Reflect.get(current,'withProviderCurrent');
     Reflect.set(current,'withProviderCurrent',async(token:object,operation:unknown,work:()=>Promise<unknown>)=>Reflect.apply(original,current,[token,operation,async()=>{
@@ -345,17 +412,18 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     try{await nativeOutbox.processDueJobs(new Date());}finally{Reflect.set(current,'withProviderCurrent',original);}
     expect(send).not.toHaveBeenCalled();expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);
     expect((await physicalRows())[0].data).toMatchObject({state:'aborted',releasePending:false});
-  });
+  },MONGO_INTEGRATION_CASE_MS);
   it('consumes the private permit at the adapter boundary and renews an expired pre-call proof before a later request',async()=>{
-    await queued();const {send}=provider(),attempts=connection.model(DeliveryAttemptEntity.name),create=attempts.create.bind(attempts);
+    const trace=phaseTrace('expired_pre_call_permit');trace('queue preparation');await queued();trace('queue preparation',true);const {send}=provider(),attempts=connection.model(DeliveryAttemptEntity.name),create=attempts.create.bind(attempts);
     const spy=jest.spyOn(attempts,'create').mockImplementationOnce((async(...args:unknown[])=>{
       const value=await Reflect.apply(create,attempts,args);wall.mockReturnValue(T0+8000);return value;
     }) as never),now=new Date();
-    try{await nativeOutbox.processDueJobs(now);}finally{spy.mockRestore();}
+    trace('first permit attempt');try{await nativeOutbox.processDueJobs(now);trace('first permit attempt',true);}finally{spy.mockRestore();}
     expect(send).not.toHaveBeenCalled();expect((await physicalRows())[0].data.providerExecution.outcome).toBe('not_invoked');
-    await nativeOutbox.processDueJobs(new Date(now.getTime()+3600000));expect(send).toHaveBeenCalledTimes(1);
+    trace('second permit attempt');await nativeOutbox.processDueJobs(new Date(now.getTime()+3600000));trace('second permit attempt',true);expect(send).toHaveBeenCalledTimes(1);
     expect(await physicalRows()).toHaveLength(2);
-  });
+    trace('one request across two physical leases',true);
+  },MONGO_INTEGRATION_CASE_MS);
   it('retains one private logical lease and one provider request across an actual Mongo authorization write conflict',async()=>{
     await queued();const {execution,send}=provider(),holder=await connection.startSession(),generations=connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
     const originalUpdate=generations.findOneAndUpdate.bind(generations),originalLease=Reflect.get(current,'withProviderCurrent');let conflict=false,checks=0,phase='outside';
@@ -400,8 +468,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   it('never expiry-aborts a live execution; cold owner and ordinary stale recovery cannot resend or purge it',async()=>{
     const job=await queued();let entered!:()=>void,leave!:()=>void;const started=new Promise<void>(resolve=>{entered=resolve;}),gate=new Promise<void>(resolve=>{leave=resolve;});
     const {execution,send}=provider(jest.fn(async()=>{entered();await gate;return {providerMessageId:'synthetic-one-request'};}));
-    const running=nativeOutbox.processDueJobs(new Date());await started;
+    const running=nativeOutbox.processDueJobs(new Date());let failed=false;
     try{
+      await adapterAdmission(started,running);
       wall.mockReturnValue(T0+120000);
       const physical=(await physicalRows())[0],operation=physical.data.operation;
       const currentJob=await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findById(job._id).lean().exec(),again=jest.fn(async()=>undefined);
@@ -417,7 +486,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
       try{await other.processDueJobs(new Date());}finally{other.onModuleDestroy();}
       expect(send).toHaveBeenCalledTimes(1);expect((await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findById(job._id).lean().exec())?.status).toBe('sending');
       expect((await operations.status(operation)).data?.status).toBe('open');expect(await execution.recover(operation)).toBe(false);
-    }finally{leave();await running;}
+    }catch(error){failed=true;throw error;}
+    finally{leave();try{await running;}catch(error){if(!failed)throw error;}}
     expect(send).toHaveBeenCalledTimes(1);expect((await physicalRows())[0].data.state).toBe('committed');
   },30000);
   it('uses a new private current proof and operation for a known-rejected retry, preserving one request per claim',async()=>{
@@ -430,7 +500,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(new Set(physical.map(row=>row.data.providerExecution.binding.claimToken)).size).toBe(2);
     expect(physical.map(row=>row.data.providerExecution.binding.attemptNumber).sort()).toEqual([1,2]);
     expect(await execution.recoverPage()).toBe(false);spy.mockRestore();
-  });
+  },MONGO_INTEGRATION_CASE_MS);
   it('retains actual indeterminate acceptance as reconciliation, blocks repeat request/drain, and never infers no effect from expiry',async()=>{
     const job=await queued(),{send}=provider(jest.fn(async()=>{throw new DeliveryProviderError('synthetic lost acceptance',{retryable:true,acceptanceIndeterminate:true});}),true);
     await nativeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
@@ -447,7 +517,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await connection.model(DeliveryJobEntity.name).deleteOne({_id:job._id});await connection.model(DeliveryAttemptEntity.name).deleteMany({deliveryJobId:String(job._id)});
     expect(await cold.recover(physical.data.operation)).toBe(false);expect(send).toHaveBeenCalledTimes(1);
     await expect(transaction(session=>operations.requireDrained(session,tenantId))).rejects.toThrow('drain');
-  });
+  },MONGO_INTEGRATION_CASE_MS);
   it('recovers a crash after genuine owner acceptance persistence without invoking the provider again',async()=>{
     await queued();const {execution,send}=provider(),finish=Reflect.get(execution,'finish');
     Reflect.set(execution,'finish',async()=>{throw new Error('synthetic crash before lease terminal');});
@@ -455,7 +525,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(send).toHaveBeenCalledTimes(1);const physical=(await physicalRows())[0];expect(physical.data.state).toBe('open');
     const cold=new ConfiguredProviderExecution(connection,current,routes,routing,operations);expect(await cold.recover(physical.data.operation)).toBe(true);
     expect((await operations.status(physical.data.operation)).data?.status).toBe('committed');expect(send).toHaveBeenCalledTimes(1);expect(finish).toBeDefined();
-  });
+  },MONGO_INTEGRATION_CASE_MS);
   it('drains a completed local generic terminal but refuses a conflicting or indeterminate one',async()=>{
     // Seeded owner records exercise the drain guard only; this does not claim provider delivery.
     const binding={tenantId,jobId:'fixture-job',claimToken:'fixture-claim'},base={version:2,kind:'generic_provider',tenantId,operationId:'generic-provider:fixture',cutHash:'a'.repeat(64),registryIds:['camera']};
@@ -468,11 +538,11 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await expect(transaction(session=>operations.requireDrained(session,tenantId))).rejects.toThrow('drain');
     await rows().updateOne({_id:row._id},{$set:{'data.localTerminal.inputHash':operation.inputHash,'data.providerExecution.outcome':'indeterminate'}});
     await expect(transaction(session=>operations.requireDrained(session,tenantId))).rejects.toThrow('drain');
-  });
+  },MONGO_INTEGRATION_CASE_MS);
   it('holds a corrupt marker without making it automatically claimable or purgeable',async()=>{
     const job=await queued(),{send}=provider();await connection.model(DeliveryJobEntity.name).updateOne({_id:job._id},{$set:{i4Execution:{version:1,state:'corrupt',operationId:'foreign',inputHash:'a'.repeat(64),claimToken:'foreign'}}});
     await nativeOutbox.processDueJobs(new Date());expect(send).not.toHaveBeenCalled();expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);
     expect(await connection.model<DeliveryJobEntity>(DeliveryJobEntity.name).findById(job._id).lean().exec()).toMatchObject({status:'queued',attemptCount:0});
     await expect(transaction(session=>operations.requireDrained(session,tenantId))).rejects.toThrow('drain');
-  });
+  },MONGO_INTEGRATION_CASE_MS);
 });

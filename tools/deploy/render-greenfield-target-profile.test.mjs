@@ -652,6 +652,65 @@ test('the committed veyviz-staging profile is in sync with its input', async () 
   assert.deepEqual(result.problems, []);
 });
 
+test('declared private upload and measurement scope preserve only the reviewed staging fields', async () => {
+  const baseline = await renderEnvironmentProfile(environmentInput);
+  const rendered = await renderEnvironmentProfile({
+    ...environmentInput,
+    cleanInstall: true,
+    forensicsPrivateMediaUploadTenants: ['gated-community'],
+    measurementV2: {
+      ingestEnabled: true, ruleEngineMode: 'active', tenantAllowlist: ['gated-community'],
+    },
+  });
+  const inherited = await renderEnvironmentProfile({ ...environmentInput, cleanInstall: true });
+  const tfvars = JSON.parse(inherited.files[inherited.config.outputs.tfvars]);
+  const helm = yaml.load(inherited.files[inherited.config.outputs.helm]);
+  const bucket = `${rendered.config.project}-forensics`;
+  tfvars.bucket_iam_bindings[bucket] = {
+    'roles/storage.objectCreator': ['api-gateway-core'],
+    'roles/storage.objectViewer': ['api-gateway-core'],
+    'roles/storage.legacyBucketReader': ['api-gateway-core'],
+  };
+  tfvars.bucket_object_expiration_rules = {
+    [bucket]: [{ prefix: 'tenants/gated-community/forensics/uploads/', days: 30 }],
+  };
+  helm.measurementV2 = {
+    ingestEnabled: true, ruleEngineMode: 'active', tenantAllowlist: ['gated-community'],
+  };
+  assert.deepEqual(JSON.parse(rendered.files[rendered.config.outputs.tfvars]), tfvars);
+  assert.deepEqual(yaml.load(rendered.files[rendered.config.outputs.helm]), helm);
+  assert.equal(rendered.files[rendered.config.outputs.backend], inherited.files[inherited.config.outputs.backend]);
+  assert.deepEqual((await renderEnvironmentProfile({
+    ...environmentInput, forensicsPrivateMediaUploadTenants: [],
+  })).files, baseline.files);
+  const withoutCleanInstall = await renderEnvironmentProfile({
+    ...environmentInput,
+    measurementV2: { ingestEnabled: false, ruleEngineMode: 'off', tenantAllowlist: [] },
+  });
+  assert.deepEqual(yaml.load(withoutCleanInstall.files[withoutCleanInstall.config.outputs.helm]).measurementV2,
+    { ingestEnabled: false, ruleEngineMode: 'off', tenantAllowlist: [] });
+});
+
+test('profile tenant scopes and measurement activation reject malformed or widened declarations', () => {
+  for (const field of ['forensicsPrivateMediaUploadTenants', 'measurementV2']) {
+    for (const tenants of [null, 'gated-community', ['../other'], ['a', 'a'], [1], ['tenant/other'], ['Upper']]) {
+      const value = field === 'measurementV2'
+        ? { ingestEnabled: true, ruleEngineMode: 'active', tenantAllowlist: tenants } : tenants;
+      assert.throws(() => normalizeEnvironmentInput({ ...environmentInput, [field]: value }));
+    }
+  }
+  for (const measurementV2 of [
+    null, [], {},
+    { ingestEnabled: 'true', ruleEngineMode: 'active', tenantAllowlist: ['a'] },
+    { ingestEnabled: true, ruleEngineMode: 'unknown', tenantAllowlist: ['a'] },
+    { ingestEnabled: true, ruleEngineMode: 'off', tenantAllowlist: ['a'] },
+    { ingestEnabled: true, ruleEngineMode: 'active', tenantAllowlist: [] },
+    { ingestEnabled: false, ruleEngineMode: 'active', tenantAllowlist: ['a'] },
+    { ingestEnabled: false, ruleEngineMode: 'off', tenantAllowlist: ['a'] },
+    { ingestEnabled: true, ruleEngineMode: 'active', tenantAllowlist: ['a'], arbitrary: true },
+  ]) assert.throws(() => normalizeEnvironmentInput({ ...environmentInput, measurementV2 }));
+});
+
 test('native owner opt-ins are strict booleans and false preserves inherited output', async () => {
   const baseline = await renderEnvironmentProfile(environmentInput);
   const disabled = await renderEnvironmentProfile({

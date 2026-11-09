@@ -59,6 +59,9 @@ import {
   ViewerSecurityEventScheduler,
 } from './viewer-security-event-stream.js';
 import { RedisViewerSessionStore } from './viewer-session-store.js';
+import { createHistoricalTransportRouter, HistoricalTransportAuthority, HistoricalTransportBridge } from './historical-transport.js';
+import { HistoricalMqttTransport } from './historical-transport-mqtt.js';
+import { historicalIceServers } from './historical-transport-ice.js';
 
 const readSecretText = (filePath: string) => readFileSync(filePath, 'utf8');
 const port = Number(process.env.SIGNALING_PORT || 5000);
@@ -2036,6 +2039,15 @@ const mqttOpts: IClientOptions = {
 };
 
 const mq = mqtt.connect(MQTT_URL, mqttOpts);
+const historicalTransport = new HistoricalMqttTransport(() => mq);
+app.use('/signaling/historical', createHistoricalTransportRouter(new HistoricalTransportBridge({
+  verifyBearer: verifySignalingBearerJwt,
+  authority: new HistoricalTransportAuthority(),
+  dispatch: (operation, request, signal) => historicalTransport.dispatch(operation, request, signal),
+  ice: request => historicalIceServers(request, {
+    stuns: parseCsv(process.env.ICE_STUNS), turns: parseCsv(process.env.ICE_TURNS), turnSecret: TURN_STATIC_AUTH_SECRET,
+  }),
+})));
 
 const liveControlStore = new RedisLiveControlStore(() => requireRedis('live-control'));
 const aiSessionOwner = new AiSessionOwner(() => requireRedis('ai-session-authority'));
@@ -2257,6 +2269,7 @@ mq.on('connect', () => {
 });
 
 mq.on('message', (topic: string, payload: Buffer, _packet: Packet) => {
+  if (historicalTransport.onAnswer(topic, payload)) return;
   if (topic === OFFER_RESULT_TOPIC) {
     try {
       const result = JSON.parse(payload.toString('utf8')) as {
@@ -2265,6 +2278,7 @@ mq.on('message', (topic: string, payload: Buffer, _packet: Packet) => {
         sessionId?: string;
         sdp?: string;
       };
+      if (Object.prototype.hasOwnProperty.call(result, 'commandId') && Object.prototype.hasOwnProperty.call(result, 'binding')) return;
       const cameraId = typeof result.cameraId === 'string' ? result.cameraId.trim() : '';
       const sessionId = typeof result.sessionId === 'string' ? result.sessionId.trim() : '';
       const sdp = typeof result.sdp === 'string' ? result.sdp : '';
@@ -2302,6 +2316,7 @@ mq.on('message', (topic: string, payload: Buffer, _packet: Packet) => {
 
   try {
     const json = JSON.parse(payload.toString('utf8')) as SignalPayload;
+    if (Object.prototype.hasOwnProperty.call(json, 'commandId') && Object.prototype.hasOwnProperty.call(json, 'binding')) return;
     const cameraId = typeof json.cameraId === 'string' ? json.cameraId : undefined;
     const sessionId = typeof json.sessionId === 'string' ? json.sessionId : undefined;
     if (!cameraId || !sessionId) return;
@@ -2538,6 +2553,7 @@ let signalingShutdownStarted = false;
 async function shutdownSignalingRuntime(signal: 'SIGINT' | 'SIGTERM') {
   if (signalingShutdownStarted) return;
   signalingShutdownStarted = true;
+  historicalTransport.close();
   stopCameraAnswerSubscription?.();
   viewerSecurityScheduler.stop();
   viewerReaderScheduler.stop();

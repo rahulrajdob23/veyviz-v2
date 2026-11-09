@@ -1,6 +1,6 @@
-import { ForbiddenException, HttpException, Injectable, OnModuleDestroy } from '@nestjs/common';
+import { ForbiddenException, HttpException, Injectable, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 import Redis from 'ioredis';
 import { existsSync, readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -9,6 +9,8 @@ import {
   AiRequestAssignmentResolveSchema,
   AiSourceRequestAuthorizeSchema,
   AiWorkerResolveRequestSchema,
+  ForensicsNativeDisposeRequestSchema,
+  ForensicsNativeDisposeResponseSchema,
 } from '@veyviz/contracts';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { verifyForensicsDependencyJwt } from './dependency-auth';
@@ -29,7 +31,15 @@ const ALLOWED_COMMANDS = new Set([
   'device_identity.ai-request.authorize',
   'device_identity.ai-notice.authorize',
   'mqtt.ai-notices.publish',
+  'forensics.evidence.native-dispose',
+  'tenancy.tenant.purge_authorize_owner',
 ]);
+
+const PurgeProofRequestSchema = z.object({
+  tenantId: z.literal('platform'), targetTenantId: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
+  purgeId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/), owner: z.literal('forensics'),
+}).strict();
+const PurgeProofSchema = z.object({ allowed: z.boolean(), authorizedUntil: z.number().int().optional() }).strict();
 
 type DependencyRequest = {
   tenantId?: string;
@@ -73,6 +83,7 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
     defaultPort: 7012,
   });
   private redis?: Redis;
+  private tenancy?: ClientProxy;
 
   async onModuleDestroy() {
     await Promise.all([
@@ -82,6 +93,7 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
       this.recordings.close(),
       this.policyAudit.close(),
       this.deviceIdentity.close(),
+      this.tenancy?.close(),
       this.redis?.quit() ?? Promise.resolve(),
     ]);
   }
@@ -99,6 +111,49 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
     });
 
     const payload = request.payload && typeof request.payload === 'object' ? request.payload : {};
+    if (command === 'forensics.evidence.native-dispose' || command === 'tenancy.tenant.purge_authorize_owner') {
+      try {
+        if (command === 'tenancy.tenant.purge_authorize_owner') {
+          const bound = PurgeProofRequestSchema.parse(payload);
+          if (tenantId !== 'platform') throw new ForbiddenException('purge authority tenant mismatch');
+          return await this.purgeProof(bound.targetTenantId, bound.purgeId);
+        }
+        const bound = ForensicsNativeDisposeRequestSchema.parse(payload);
+        if (bound.tenantId !== tenantId) throw new ForbiddenException('disposal authority tenant mismatch');
+        const base = process.env.FORENSICS_DISPOSAL_GATEWAY_BASE?.trim().replace(/\/$/, '');
+        if (base !== 'http://api-gateway-core:3001') throw new ServiceUnavailableException('disposal target unavailable');
+        const token = readPlatformToken();
+        const proof = await this.purgeProof(tenantId, bound.purgeId);
+        if (!proof.allowed) throw new ForbiddenException('purge authority denied');
+        // The Gateway authenticates the core token and independently rereads current owner authority.
+        const response = await fetch(`${base}/api/internal/forensics/evidence-disposal`, {
+          method: 'POST', headers: { 'content-type': 'application/json', 'x-internal-token': token },
+          body: JSON.stringify(bound), redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(12_000),
+        });
+        if (!response.ok) {
+          await response.body?.cancel();
+          throw new HttpException('disposal refused', [400, 403, 409].includes(response.status) ? response.status : 503);
+        }
+        const reader = response.body?.getReader();
+        if (!reader) throw new Error('missing disposal receipt');
+        const chunks: Uint8Array[] = []; let bytes = 0;
+        try {
+          for (;;) {
+            const next = await reader.read();
+            if (next.done) break;
+            bytes += next.value.byteLength;
+            if (bytes > 32_768) { await reader.cancel(); throw new Error('disposal receipt limit'); }
+            chunks.push(next.value);
+          }
+        } finally { reader.releaseLock(); }
+        const result = ForensicsNativeDisposeResponseSchema.safeParse(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        if (!result.success) throw new Error('invalid disposal receipt');
+        return result.data;
+      } catch (error) {
+        const status = error instanceof ZodError ? 400 : error instanceof HttpException ? error.getStatus() : 503;
+        throw new RpcException({ statusCode: [400, 403, 409].includes(status) ? status : 503, message: 'Forensics disposal unavailable or held' });
+      }
+    }
     if (command === 'forensics.realtime.publish') {
       return this.publishRealtime(tenantId, payload);
     }
@@ -179,6 +234,20 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
           .pipe(timeout(5000)),
       );
     }
+  }
+
+  private async purgeProof(targetTenantId: string, purgeId: string) {
+    if (!process.env.TENANCY_SERVICE_HOST?.trim() || !process.env.TENANCY_SERVICE_PORT?.trim()) throw new ServiceUnavailableException('purge authority unavailable');
+    this.tenancy ??= createInternalTcpClient({ hostEnvKeys: ['TENANCY_SERVICE_HOST'], portEnvKeys: ['TENANCY_SERVICE_PORT'] });
+    const parsed = PurgeProofSchema.safeParse(await firstValueFrom(this.tenancy.send({ cmd: 'tenancy.tenant.purge_authorize_owner' }, {
+      tenantId: 'platform', targetTenantId, purgeId, owner: 'forensics', internalToken: readPlatformToken(),
+    }).pipe(timeout(2000))));
+    if (!parsed.success) throw new ServiceUnavailableException('purge authority invalid');
+    const proof = parsed.data;
+    if (proof.allowed && (!Number.isSafeInteger(proof.authorizedUntil) || proof.authorizedUntil! <= Date.now() || proof.authorizedUntil! > Date.now() + 30_000)) {
+      throw new ForbiddenException('purge authority expired');
+    }
+    return proof;
   }
 
   private async publishRealtime(tenantId: string, payload: Record<string, unknown>) {

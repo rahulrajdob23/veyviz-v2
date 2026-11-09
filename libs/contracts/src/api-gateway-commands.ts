@@ -1,7 +1,12 @@
+import { RecordingExportSelectedIntervalSchema, RecordingExportFrameBoundsSchema } from './recording-export-interval';
+import { HistoricalSessionInternalSchemas } from './recording-historical-session';
+import { RecordingRetentionCommandSchemas } from './recording-retention';
+import { RECORDING_CATALOG_COMMANDS, CatalogRequestSchema, CatalogEventsRequestSchema, CatalogWindowEventsRequestSchema, CatalogReadRequestSchema, CatalogCoverageRequestSchema, CatalogSourceRequestSchema, CatalogAlertReadRequestSchema, CatalogAlertEventsRequestSchema } from './recording-catalog';
 import { AlertIngestCameraPreflightRequestSchema, AlertIngestRequestSchema } from './alert-ingest-camera-admission-v1';
 import { reportGenerationScopeSchema, reportGenerationQuerySchema } from './report-generation-scope';
 import {IncidentTaskContextOwnerBodySchema,ResolveLedgerOpeningBodySchema} from './incident-task-context-v1';
 import { z } from 'zod';
+import { RecordingManualActorSchema } from './recording-deletion';
 import { ManualIncidentCommandSchema } from './manual-incident-v1';
 import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from './manual-guest-v1';
 import { RECORDING_SITE_ARCHIVE_COMMAND, RecordingsSiteArchiveRequestSchema } from './recording-site-archive';
@@ -479,21 +484,28 @@ const recordingsListSchema = internalRpcEnvelopeSchema.extend({
       page: z.number().int().min(1).max(10_000),
       limit: z.number().int().min(1).max(100),
       siteId: nonEmptyStringSchema.optional(),
+      floorId: nonEmptyStringSchema.optional(),
+      zoneId: nonEmptyStringSchema.optional(),
       cameraResourceId: nonEmptyStringSchema.optional(),
       camera: nonEmptyStringSchema.optional(),
       cameraId: nonEmptyStringSchema.optional(),
       cameraIds: z.array(nonEmptyStringSchema).max(2_000).optional(),
-      from: z.number().int().nonnegative().optional(),
-      to: z.number().int().nonnegative().optional(),
+      from: z.number().int().nonnegative().max(8_640_000_000_000_000).optional(),
+      to: z.number().int().nonnegative().max(8_640_000_000_000_000).optional(),
       order: z.enum(['startedAt_desc', 'startedAt_asc']).default('startedAt_desc'),
     })
-    .strict(),
+    .strict()
+    .refine(query => query.from === undefined || query.to === undefined || query.from <= query.to, {
+      message: '`from` must be less than or equal to `to`', path: ['from'],
+    }),
 });
 
 const recordingsRecordSchema = scopedEnvelopeSchema.extend({
   id: nonEmptyStringSchema,
   ttl: z.number().int().positive().optional(),
 });
+
+const recordingsDeleteSchema = recordingsRecordSchema.extend({ actor: RecordingManualActorSchema });
 
 const liveCamerasSchema = internalRpcEnvelopeSchema
   .extend({
@@ -560,6 +572,7 @@ const recordingExportPrincipalSchema = scopedEnvelopeSchema.extend({
 const recordingExportRequestSchema = recordingExportPrincipalSchema.extend({
   recordingId: z.string().trim().min(1).max(512),
   idempotencyKey: z.string().trim().min(1).max(512),
+  selectedInterval: RecordingExportSelectedIntervalSchema.optional(),
 });
 
 const recordingExportReadSchema = recordingExportPrincipalSchema.extend({
@@ -925,6 +938,26 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
 export type CriticalApiGatewayCommandName = (typeof CRITICAL_API_GATEWAY_COMMANDS)[number];
 
 const payloadSchemas = {
+  ...HistoricalSessionInternalSchemas,
+  ...RecordingRetentionCommandSchemas,
+  [RECORDING_CATALOG_COMMANDS.list]: CatalogRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.events]: CatalogEventsRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.windowEvents]: CatalogWindowEventsRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.read]: CatalogReadRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.coverage]: CatalogCoverageRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.alertClips]: CatalogSourceRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.alertRead]: CatalogAlertReadRequestSchema,
+  [RECORDING_CATALOG_COMMANDS.alertEvents]: CatalogAlertEventsRequestSchema,
+  ['tenancy.tenant.recording_write_authorize']: z.object({
+    tenantId: z.literal('platform'), targetTenantId: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
+    internalToken: z.string().min(1).max(8192),
+  }).strict(),
+  ['tenancy.tenant.purge_authorize_owner']: z.object({
+    tenantId: z.literal('platform'), targetTenantId: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
+    purgeId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/), owner: z.enum(['recordings', 'alerts', 'forensics']),
+    internalToken: z.string().min(1).max(8192),
+  }).strict(),
+
   [ALERTS_OBJECT_INTERNAL_COMMANDS.metaWebhookVerify]: metaWebhookVerifySchema,
   [ALERTS_OBJECT_INTERNAL_COMMANDS.metaWebhookIngest]: metaWebhookIngestSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.analytics.operatorFactsCurrent]: scopedEnvelopeSchema.extend({
@@ -1056,7 +1089,7 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.list]: recordingsListSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.signedUrl]: recordingsRecordSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.get]: recordingsRecordSchema,
-  [API_GATEWAY_INTERNAL_COMMANDS.recordings.delete]: recordingsRecordSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.recordings.delete]: recordingsDeleteSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.ingest]: mediaIngestSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.mediaMetadata]: mediaMetadataSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.recordings.thumbnailMetadata]: mediaMetadataSchema,
@@ -1068,7 +1101,10 @@ const payloadSchemas = {
   [RECORDING_EXPORT_INTERNAL_COMMANDS.claim]: recordingExportWorkerSchema,
   [RECORDING_EXPORT_INTERNAL_COMMANDS.renew]: recordingExportWorkerJobSchema,
   [RECORDING_EXPORT_INTERNAL_COMMANDS.complete]: recordingExportWorkerJobSchema.extend({
+    nativeWriteState: z.enum(['not_started', 'confirmed', 'unknown']).optional(),
     sizeBytes: z.number().int().positive(),
+    actualFrameBounds: RecordingExportFrameBoundsSchema.optional(),
+    durationMs: z.number().positive().max(900_100).optional(),
     checksumSha256: z
       .string()
       .trim()
@@ -1076,6 +1112,7 @@ const payloadSchemas = {
       .optional(),
   }),
   [RECORDING_EXPORT_INTERNAL_COMMANDS.fail]: recordingExportWorkerJobSchema.extend({
+    nativeWriteState: z.enum(['not_started', 'confirmed', 'unknown']).optional(),
     retryable: z.boolean(),
     code: z.string().trim().min(1).max(200).optional(),
     message: z.string().trim().min(1).max(1000).optional(),
@@ -1100,6 +1137,7 @@ const payloadSchemas = {
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingDetail]: mobileExperienceObjectSchema,
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRequest]: mobileExperienceBaseSchema.extend({
     recordingId: nonEmptyStringSchema,
+    selectedInterval: RecordingExportSelectedIntervalSchema.optional(),
     idempotencyKey: z.string().trim().min(8).max(512),
   }),
   [MOBILE_EXPERIENCE_INTERNAL_COMMANDS.recordingExportRead]: mobileExperienceObjectSchema,

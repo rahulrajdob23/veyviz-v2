@@ -33,6 +33,7 @@ import {
 import { DeliveryOutboxService } from './services/delivery-outbox.service';
 import type { AlertDeliveryProviderAdapter } from './models/delivery-provider';
 import { NotificationRoutingService } from './services/notification-routing.service';
+import { AlertMediaUploadGrantService } from './uploads/alert-media-upload-grant.service';
 import {policyNotificationText} from './notification-decisions/policy-notification-renderer';
 import {
   createNotificationDeliveryFailureMetric,
@@ -57,6 +58,7 @@ type MetaWhatsappPayload = {
   siteName: string;
   timestamp: string;
   snapshotUrl?: string;
+  ownerMedia?: NotificationMediaIdentity;
   presentation?: DeliveryPresentation;
 };
 
@@ -126,6 +128,8 @@ type EmailConfig = {
 
 type AlertViewModel = ReturnType<NotificationService['createAlertViewModel']>;
 type TenantScopedAlertEvent = AlertEvent & { tenantId?: string };
+type NotificationMediaIdentity = { version: 1; tenantId: string; alertId: string; cameraId: string };
+type OwnerEmailPayload = DeliveryMessagePayload & { ownerMedia?: NotificationMediaIdentity };
 
 @Injectable()
 export class NotificationService {
@@ -146,6 +150,8 @@ export class NotificationService {
     private readonly deliveryOutbox?: DeliveryOutboxService,
     @Optional()
     private readonly notificationRouting?: NotificationRoutingService,
+    @Optional()
+    private readonly mediaUploads?: AlertMediaUploadGrantService,
   ) {
     this.snapshotAllowedHosts = new Set(
       (this.config.get<string>('ALERT_SNAPSHOT_ALLOWED_HOSTS') ?? '')
@@ -428,7 +434,7 @@ export class NotificationService {
     if(!this.mailer||!parsed.success||isTestReplay(parsed.data)||!this.looksLikeEmail(to))throw new DeliveryProviderError('Notification source view unavailable',{retryable:false});
     const view=this.createAlertViewModel(parsed.data,locale);
     return {from:this.emailConfig.from,to,subject:view.subject,text:this.buildEmailText(view,false),
-      html:this.buildEmailHtml(view,false),presentation:this.deliveryPresentation(view)};
+      html:this.buildEmailHtml(view,false),presentation:this.deliveryPresentation(view),ownerMedia:this.notificationMediaIdentity(raw)};
   }
 
   /** Twilio's existing text format carries the exact reference and link; other templates need a verified reference slot. */
@@ -707,6 +713,7 @@ export class NotificationService {
               text,
               html,
               presentation: this.deliveryPresentation(recipientView),
+              ownerMedia: this.notificationMediaIdentity(alert),
               attachments: attachment
                 ? [
                     {
@@ -936,16 +943,16 @@ export class NotificationService {
             },
           );
         }
-        if (!payload.snapshotUrl || !this.looksLikeUrl(payload.snapshotUrl)) {
+        if (!payload.ownerMedia && (!payload.snapshotUrl || !this.looksLikeUrl(payload.snapshotUrl))) {
           throw new DeliveryProviderError(
             'Meta WhatsApp delivery requires the alert snapshot image',
             { retryable: false },
           );
         }
-        const snapshot = await this.fetchSnapshotAttachment(
-          payload.snapshotUrl,
-          { jpegOnly: true, maxBytes: 5 * 1024 * 1024, rejectRedirects: true },
-        );
+        let snapshot = payload.ownerMedia
+          ? await this.readOwnedNotificationMedia(payload.ownerMedia, 'snapshot', 5 * 1024 * 1024, true)
+          : null;
+        if (snapshot === null && payload.snapshotUrl && this.looksLikeUrl(payload.snapshotUrl)) snapshot = await this.fetchSnapshotAttachment(payload.snapshotUrl, { jpegOnly: true, maxBytes: 5 * 1024 * 1024, rejectRedirects: true });
         if (
           !snapshot ||
           snapshot.contentType.split(';', 1)[0]?.trim().toLowerCase() !==
@@ -1164,6 +1171,7 @@ export class NotificationService {
       siteName: presentation.siteName,
       timestamp: view.formattedTs,
       snapshotUrl: view.snapshotUrl,
+      ownerMedia: this.notificationMediaIdentity(alert),
       presentation,
     };
   }
@@ -1274,7 +1282,7 @@ export class NotificationService {
       channel: 'email',
       provider: 'smtp',
       send: async (payload) => {
-        const message = payload as DeliveryMessagePayload;
+        const message = payload as OwnerEmailPayload;
         const to = message.to?.trim();
         if (!to) {
           throw new DeliveryProviderError('Email recipient missing', {
@@ -1287,6 +1295,23 @@ export class NotificationService {
           });
         }
         let result;
+        const owned: Array<{ filename: string; content: Buffer; contentType: string }> = [];
+        if (message.ownerMedia) {
+          const budget = Number.isSafeInteger(this.snapshotFetchMaxBytes) ? Math.min(this.snapshotFetchMaxBytes, 25 * 1024 * 1024) : 2 * 1024 * 1024;
+          for (const kind of ['snapshot', 'alertRecording'] as const) {
+            const remaining = budget - owned.reduce((total, attachment) => total + attachment.content.length, 0);
+            if (remaining <= 0) break;
+            const attachment = await this.readOwnedNotificationMedia(message.ownerMedia, kind, remaining);
+            if (attachment) owned.push(attachment);
+            else if (attachment === null && kind === 'snapshot') {
+              for (const legacy of message.attachments ?? []) {
+                if (!legacy.contentBase64 || legacy.contentBase64.length > Math.ceil(remaining / 3) * 4) continue;
+                const content = Buffer.from(legacy.contentBase64, 'base64');
+                if (content.length && content.length <= budget - owned.reduce((total, item) => total + item.content.length, 0)) owned.push({ filename: legacy.filename, content, contentType: legacy.contentType ?? 'application/octet-stream' });
+              }
+            }
+          }
+        }
         try {
           result = await this.mailer.sendMail({
           from: message.from ?? this.emailConfig.from,
@@ -1294,7 +1319,7 @@ export class NotificationService {
           subject: message.subject,
           text: message.text,
           html: message.html,
-          attachments: message.attachments?.map((attachment) => ({
+          attachments: message.ownerMedia ? owned : message.attachments?.map((attachment) => ({
             filename: attachment.filename,
             content: attachment.contentBase64
               ? Buffer.from(attachment.contentBase64, 'base64')
@@ -1324,6 +1349,21 @@ export class NotificationService {
     if (!result || typeof result !== 'object') return undefined;
     const value = (result as { messageId?: unknown }).messageId;
     return typeof value === 'string' ? value : undefined;
+  }
+
+  private notificationMediaIdentity(raw: unknown): NotificationMediaIdentity | undefined {
+    if (!this.mediaUploads || !raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+    const alert = raw as Record<string, unknown>;
+    if (![alert.tenantId, alert.id, alert.deviceId].every(value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value === value.trim())) return undefined;
+    return { version: 1, tenantId: alert.tenantId as string, alertId: alert.id as string, cameraId: alert.deviceId as string };
+  }
+
+  private async readOwnedNotificationMedia(identity: NotificationMediaIdentity, kind: 'snapshot' | 'alertRecording', maxBytes: number, jpegOnly = false) {
+    if (!this.mediaUploads || !identity || identity.version !== 1 || Object.keys(identity).some(key => !['version', 'tenantId', 'alertId', 'cameraId'].includes(key)) ||
+        ![identity.tenantId, identity.alertId, identity.cameraId].every(value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value === value.trim()))
+      throw new DeliveryProviderError('Private alert media identity unavailable', { retryable: false });
+    try { return await this.mediaUploads.readNotificationMedia({ ...identity, kind, maxBytes: Math.min(maxBytes, 25 * 1024 * 1024), jpegOnly }); }
+    catch { throw new DeliveryProviderError('Private alert media unavailable', { retryable: true }); }
   }
 
   private isProductionRuntime() {

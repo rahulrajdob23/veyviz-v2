@@ -10,6 +10,10 @@ export class IamRolePermissionEntity {
 
   @Prop({ required: true, index: true })
   permissionId!: string;
+
+  /** Set only by an authorized role write, never by a default/bootstrap grant. */
+  @Prop({ default: false })
+  explicitGrant?: boolean;
 }
 
 

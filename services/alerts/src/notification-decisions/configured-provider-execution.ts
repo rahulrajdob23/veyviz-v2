@@ -67,9 +67,9 @@ export class ConfiguredProviderExecution{
     }
   }
   private claimKey(job:Job){return ruleEpisodeHash([job.tenantId,String(job._id),job.claimToken]);}
-  private async transaction<T>(tenantId:string,work:(session:ClientSession)=>Promise<T>){
+  private async transaction<T>(tenantId:string,work:(session:ClientSession)=>Promise<T>,recovery=false){
     const session=await this.connection.startSession();try{const result=await session.withTransaction(async()=>{
-      await touchActiveAlertsTenant(this.connection,session,tenantId);return {value:await work(session),active:session.inTransaction()};
+      await touchActiveAlertsTenant(this.connection,session,tenantId,{allowQuiescing:recovery});return {value:await work(session),active:session.inTransaction()};
     },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});if(!result?.active)throw unavailable();return result.value;}finally{await session.endSession();}
   }
   private async previous(job:any,session?:ClientSession){
@@ -204,13 +204,13 @@ export class ConfiguredProviderExecution{
       await this.rows.updateOne({...scope,'data.state':'open'},{$set:{'data.state':'committed','data.status':'pending','data.terminal':terminal,'data.releasePending':true,
         'data.providerExecution.phase':'returned','data.providerExecution.outcome':outcome,'data.providerExecution.reason':outcome==='indeterminate'?'i4_provider_effect_unconfirmed':'i4_provider_owner_outcome_retained','data.nextAttemptAt':Date.now()+30000}},{session}).exec();
       return true;
-    });
+    },true);
   }
   private async parkUnknown(operation:Operation){
     await this.transaction(operation.tenantId,async session=>{
       await this.rows.updateOne({...this.scope(operation),'data.state':'committed','data.releasePending':false,'data.providerExecution.outcome':'indeterminate'},
         {$set:{'data.status':'reconciliation','data.nextAttemptAt':Date.now()+30000,'data.providerExecution.reason':'i4_provider_effect_unconfirmed'}},{session}).exec();
-    });
+    },true);
   }
   private async reconcileReturned(operation:Operation){
     return this.transaction(operation.tenantId,async session=>{
@@ -228,7 +228,7 @@ export class ConfiguredProviderExecution{
       await this.rows.updateOne(scope,{$set:{'data.status':'complete','data.providerExecution.outcome':'accepted','data.providerExecution.reason':'i4_provider_authenticated_outcome_retained',
         'data.providerExecution.reconciliationHash':ruleEpisodeHash([job.providerRequestKey,job.providerCallbackState,job.providerCallbackAt,job.providerCallbackKeyId])},$unset:{'data.nextAttemptAt':1}},{session}).exec();
       return true;
-    });
+    },true);
   }
   private async genericClaim(raw:Job,session?:ClientSession){
     const q=this.jobs.findOne({_id:String(raw._id),tenantId:raw.tenantId,status:'sending',claimToken:raw.claimToken});

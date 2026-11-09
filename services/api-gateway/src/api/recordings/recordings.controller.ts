@@ -1,4 +1,6 @@
 import {
+  Body,
+  Put,
   Controller,
   Delete,
   Get,
@@ -26,6 +28,7 @@ import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import type { Request } from 'express';
 import type { RequestUser } from '../../auth/types';
+import { RecordingRetentionConfigureInputSchema } from '@veyviz/contracts';
 
 @ApiTags('recordings')
 @Controller('api/recordings')
@@ -73,11 +76,26 @@ export class RecordingsController {
     });
   }
 
+  @Put('cameras/:id/retention')
+  @Roles('admin')
+  @RequirePermission('recording.retention.configure')
+  @ApiOperation({ summary: 'Configure future-capture retention without changing existing footage' })
+  configureRetention(
+    @Param(new ZodValidationPipe(RecordingSignedUrlParamsSchema)) params: RecordingSignedUrlParams,
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(RecordingRetentionConfigureInputSchema)) input: unknown,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    return this.recordingsService.configureRetention(params.id, input, tenantId, req.user,
+      req.ip ?? req.socket?.remoteAddress,
+      typeof req.headers['idempotency-key'] === 'string' ? req.headers['idempotency-key'] : undefined);
+  }
+
   @Delete(':id')
   @Roles('admin')
   @RequirePermission('recording.files.delete')
   @ApiOperation({
-    summary: 'Delete a recording (metadata and backing object if configured)',
+    summary: 'Delete an authorized recording after confirmed physical disposition',
   })
   @ApiParam({
     name: 'id',
@@ -95,6 +113,7 @@ export class RecordingsController {
       tenantId,
       req.user,
       sourceIp,
+      typeof req.headers['idempotency-key'] === 'string' ? req.headers['idempotency-key'] : undefined,
     );
   }
 

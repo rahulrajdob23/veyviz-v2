@@ -4,6 +4,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 import { redactAuditContext } from '../common/audit-redaction';
 import { requireOwnerInternalToken } from '../common/owner-internal-token';
+import { isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
 import {
   AuthorizationSnapshotCache,
   AuthorizationSnapshotRejectedError,
@@ -473,7 +474,8 @@ export class PermissionsResolverService {
     scopes: string[],
     identity?: AuthorizationCacheIdentity,
   ): AuthorizationSnapshotBinding {
-    const cacheableRead = identity?.operation === 'read';
+    const cacheableRead = identity?.operation === 'read' && !scopes.some(scope =>
+      scope.startsWith('permission:') && isExplicitOnlyPermission(scope.slice('permission:'.length)));
     return {
       command,
       tenantId,
@@ -540,11 +542,11 @@ export class PermissionsResolverService {
         iamAuthorizationCacheHitTotal.inc({ command });
         this.recordAuthorizationOutcome(
           command,
-          fresh.permissions,
+          fresh.permissions.filter(permission => !isExplicitOnlyPermission(permission)),
           'cache_hit',
           startedAt,
         );
-        return fresh.permissions;
+        return fresh.permissions.filter(permission => !isExplicitOnlyPermission(permission));
       }
       if (fresh.status === 'reject') {
         iamAuthorizationCacheRejectTotal.inc({
@@ -562,11 +564,11 @@ export class PermissionsResolverService {
           iamAuthorizationCacheStaleTotal.inc({ command });
           this.recordAuthorizationOutcome(
             command,
-            stale.permissions,
+            stale.permissions.filter(permission => !isExplicitOnlyPermission(permission)),
             'cache_stale',
             startedAt,
           );
-          return stale.permissions;
+          return stale.permissions.filter(permission => !isExplicitOnlyPermission(permission));
         }
       }
       const error = new IamPermissionsUnavailableError('circuit_open', command);
@@ -605,7 +607,9 @@ export class PermissionsResolverService {
           list.length ? 'allow' : 'deny',
           startedAt,
         );
-        return list;
+        // A general read snapshot may contain old sensitive grants. Its normal read permissions
+        // remain cacheable; explicit actions are usable only through an uncached current owner call.
+        return cacheEligible ? list.filter(permission => !isExplicitOnlyPermission(permission)) : list;
       } catch (error) {
         if (error instanceof AuthorizationSnapshotRejectedError) {
           // A rejected owner snapshot invalidates any older entry for the
@@ -643,11 +647,11 @@ export class PermissionsResolverService {
         iamAuthorizationCacheStaleTotal.inc({ command });
         this.recordAuthorizationOutcome(
           command,
-          stale.permissions,
+          stale.permissions.filter(permission => !isExplicitOnlyPermission(permission)),
           'cache_stale',
           startedAt,
         );
-        return stale.permissions;
+        return stale.permissions.filter(permission => !isExplicitOnlyPermission(permission));
       }
     }
     const unavailable =

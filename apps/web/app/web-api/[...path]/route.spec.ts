@@ -105,6 +105,26 @@ describe('web-api catch-all routing', () => {
     expect(await response.text()).toBe('core-ok');
   });
 
+  it.each([
+    ['recording-catalog'],
+    ['recording-catalog', 'coverage'],
+    ['recording-catalog', 'alerts', 'event-1'],
+    ['recording-catalog', 'recordings', 'recording-1', 'events'],
+  ].map(path => [path]))('routes catalog metadata path %j to the authenticated core owner facade', async (path: string[]) => {
+    const fetchMock = jest.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    global.fetch = fetchMock;
+    const response = await GET(
+      new NextRequest(`https://hub.localtest.me/web-api/${path.join('/')}?from=0&to=42`),
+      { params: Promise.resolve({ path }) },
+    );
+    const [url, options] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe(`https://core-gateway.example/api/${path.join('/')}?from=0&to=42`);
+    expect((options.headers as Headers).get('authorization')).toBe('Bearer access-token');
+    expect(options).toMatchObject({ method: 'GET', cache: 'no-store', redirect: 'manual' });
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('routes site people-count setup reads and saves to the topology service', async () => {
     const fetchMock = jest
       .fn()

@@ -1,0 +1,14 @@
+{
+  "buildId": "2e56c871-1829-44b7-85e0-016df4eb3cf5",
+  "requestSha256": "7981d01703f4e1a086e7501cb7c502d82e7a8383b5d2aaedaf46dd953d40916c",
+  "sourceRevision": "321315ae37cafc351a3fbb2e78488cdbb5ecdec1",
+  "status": "SUCCESS",
+  "scope": "Cloud-only dependency lock preparation; no application qualification",
+  "recoveredLockSha256": "d28e990d91b4ea6dd8aa55e40a20ab81f83772fcdce39e65ff481663b3273a1c",
+  "recoveredLockBytes": 918116,
+  "sealedOriginalsAuthenticated": 10,
+  "generationPinnedPublicObjects": 11,
+  "allDownloadedStatusesZero": true,
+  "finalProviderRequireSuccess": "SUCCESS",
+  "runtimeEffects": false
+}

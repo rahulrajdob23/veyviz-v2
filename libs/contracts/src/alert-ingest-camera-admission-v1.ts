@@ -13,12 +13,14 @@ const RequiredReferenceSchema = z.object({
 });
 
 const MediaObjectSchema = z.object({
-  bucket: z.string().min(1),
-  objectKey: z.string().min(1),
+  uploadGrantId: z.string().uuid().optional(),
+  bucket: z.string().min(1).optional(),
+  objectKey: z.string().min(1).optional(),
   publicUrl: z.string().url().optional(),
   sizeBytes: z.number().int().nonnegative().optional(),
   durationSeconds: z.number().nonnegative().optional(),
-});
+}).strict().refine(value => Boolean(value.bucket) === Boolean(value.objectKey), 'bucket and objectKey must be paired')
+  .refine(value => Boolean(value.uploadGrantId) || Boolean(value.bucket && value.objectKey), 'an owner upload grant or legacy owner tuple is required');
 
 const ExternalAlertIdSchema = z
   .string()
