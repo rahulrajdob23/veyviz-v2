@@ -83,7 +83,7 @@ test('Measurement V2 scoped current render changes only the two owner maps and c
 test('full generator requires I5 markers while partial fixtures may omit them', () => {
   assert.doesNotThrow(() => renderBundle([]));
   assert.throws(() => renderBundle([], { strictI5: true }), /I5 Alerts TLS source inventory changed/);
-  const ledger = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'operations-ledger-config' }, data: {} };
+  const ledger = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'operations-ledger-config' }, data: { EXISTING: 'kept' } };
   assert.throws(() => renderBundle([ledger], { strictI5: true }), /I5 ConfigMap\/operations-ledger-config marker missing or ambiguous/);
 });
 
@@ -103,6 +103,18 @@ test('I5 Alerts TLS inventory rejects balanced receiver changes and duplicate bi
     sources.map(source => source.replace('ConfigMap/device-identity-config/', 'ConfigMap/unexpected-service-config/')),
     sources.map(source => source.replace('/ALERTS_SERVICE_TLS_ENABLED', '/UNRELATED_TLS_ENABLED')),
   ]) assert.throws(() => assertI5AlertsTlsSources(changed), /I5 Alerts TLS source inventory changed/);
+});
+
+test('owner config insertion anchors data without matching metadata', () => {
+  const source = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'operations-ledger-config', annotations: { 'operator.example/keep': 'preserved' } }, data: { EXISTING: 'kept' } };
+  const original = structuredClone(source);
+  const generated = renderBundle([source]);
+  assert.equal(generated.split('\ndata:\n').length, 2);
+  assert.ok(generated.includes('  EXISTING: kept\n'));
+  assert.ok(generated.includes('    operator.example/keep: preserved\n'));
+  assert.equal(generated.split('  OPERATIONS_MANUAL_VISITS_ENABLED:').length, 2);
+  assert.deepEqual(source, original);
+  assert.throws(() => renderBundle([{ ...source, data: {} }]), /operations-ledger-config owner binding missing or duplicate/);
 });
 
 test('Recordings generator preserves all reviewed owner bindings in both maintained profiles', () => {

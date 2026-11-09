@@ -2229,7 +2229,7 @@ function materializeOwnerTransportBindings(dumped, document, profile) {
       "operations-ledger-config": "  OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED: {{ index $visitGates \"operations-visit-follow-up-qualified\" | default \"false\" | quote }}\n  OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED: {{ index $visitGates \"operations-visit-camera-binding-qualified\" | default \"false\" | quote }}\n  OPERATIONS_VISIT_POLICY_LINK_QUALIFIED: {{ index $visitGates \"operations-visit-policy-link-qualified\" | default \"false\" | quote }}\n  OPERATIONS_MANUAL_VISITS_ENABLED: {{ index $visitGates \"operations-manual-visits-enabled\" | default \"false\" | quote }}\n",
       "signaling-config": "  API_GATEWAY_BASE: {{ printf \"https://%s\" (include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"hub-domain-overlay\")) | quote }}\n  RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default \"veyviz-hub\" | quote }}\n  NODE_EXTRA_CA_CERTS: /run/gateway-authority-ca/node-extra-ca-bundle.crt\n",
     };
-    if (ownerConfigPrefixes[name]) once('data:\n', 'data:\n' + ownerConfigPrefixes[name]);
+    if (ownerConfigPrefixes[name]) once('\ndata:\n', '\ndata:\n' + ownerConfigPrefixes[name]);
     if (name === 'recordings-service-config') {
       once('  CONFIG_PROFILE: recordings', [
         '  RECORDING_MEDIA_UPLOAD_BINDING_ID: {{ .Values.recordingMediaUploadBinding.id | default "" | quote }}',
