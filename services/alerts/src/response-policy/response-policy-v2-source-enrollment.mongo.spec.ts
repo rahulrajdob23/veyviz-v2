@@ -51,7 +51,11 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
 (uri?describe:describe.skip)('V2 enrollment from committed SOURCE — real Alerts owners',()=>{
   let connection:Connection,owner:MongoNotificationSourceOwner,subject:ResponsePolicyV2SourceEnrollment,decisions:NotificationDecisionsService;
   let pendingKey='',callbackFailure=false,callbackObservations=0;
+  let previousInternalToken:string|undefined,previousInternalTokenFile:string|undefined;
   const tenantId='tenant',cameraId='camera-a',incidentId='incident',eventId='event',base=Date.now()-5000;
+  const fixtureIamClient=()=>({send:jest.fn((pattern:{cmd:string},input:{tenantId:string;internalToken:string;body:unknown})=>{
+    expect(pattern).toEqual({cmd:'iam.allowed_cameras.resolve'});expect(input).toEqual({tenantId,internalToken:'fixture-internal-token',
+      body:{principalType:'user',principalIds:['principal'],permissionId:'alerts.alerts.read'}});return of({data:[cameraId]});}),close:()=>undefined});
   const records=()=>connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL),alerts=()=>connection.model(AlertEntity.name);
   const transact=async<T>(work:(session:ClientSession)=>Promise<T>)=>{const session=await connection.startSession();try{
     const value=await session.withTransaction(async()=>({result:await work(session)}),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
@@ -76,7 +80,11 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
       if(callbackFailure)throw new Error('fixture rollback after enrollment');
     });subject=new ResponsePolicyV2SourceEnrollment(connection,owner);
   },60000);
-  beforeEach(async()=>{pendingKey='';callbackFailure=false;callbackObservations=0;for(const model of Object.values(connection.models))await model.deleteMany({});});
+  beforeEach(async()=>{previousInternalToken=process.env.INTERNAL_SERVICE_TOKEN;previousInternalTokenFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN='fixture-internal-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    pendingKey='';callbackFailure=false;callbackObservations=0;for(const model of Object.values(connection.models))await model.deleteMany({});});
+  afterEach(()=>{if(previousInternalToken===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=previousInternalToken;
+    if(previousInternalTokenFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=previousInternalTokenFile;});
   afterAll(async()=>{try{if(connection){if(connection.name!==dbName||!/^veyviz_v2_enrollment_[a-f0-9]{32}$/.test(dbName))throw new Error('fixture cleanup refused');
     const allowed=new Set(Object.values(connection.models).map(model=>model.collection.name));
     const actual=await connection.db!.listCollections({},{nameOnly:true}).toArray();if(actual.some(row=>!allowed.has(row.name)))throw new Error('foreign fixture collection');
@@ -132,7 +140,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     const policy={...legacy,schemaVersion:'responsePolicyV2',location:{kind:'camera',id:cameraId,siteId:'site',revision:`camera-scope:${ruleEpisodeHash({tenantId,registryId:cameraId,...canonicalScope})}`},selectors:selections.map((s,i)=>({id:i?'b':'a',kind:'alert_type',sourceId:i?secondKey:firstKey,
       sourceRevision:s!.revision,domainClass:'operational',registryIds:[cameraId]})),stages:[{id:'medium',severity:'medium',requires:[],routeRefs:[],condition:{kind:'expression',version:2,root:{kind:'all',timing:{kind:'unrestricted'},children:[{kind:'occurrence',selectorId:'a'},{kind:'occurrence',selectorId:'b'}]}}}],clear:'manual'};
     await records().create([{tenantId,policyId:policy.policyId,kind:'head',key:'head',data:{revision:1,publishedRevision:1,enabled:true}},{tenantId,policyId:policy.policyId,kind:'revision',key:'1',data:policy}]);
-    const runtimeIam=new NotificationRecipientAuthority(routing);Reflect.set(runtimeIam,'client',{send:()=>of({data:[cameraId]}),close:()=>undefined});
+    const runtimeIam=new NotificationRecipientAuthority(routing);Reflect.set(runtimeIam,'client',fixtureIamClient());
     const runtimeJobs=connection.model(DeliveryJobEntity.name),runtimeAttempts=connection.model(DeliveryAttemptEntity.name),runtimeOutbox=new DeliveryOutboxService(runtimeJobs as never,runtimeAttempts as never);
     const runtimeRenderer=Object.assign(Object.create(NotificationService.prototype),{mailer:{},emailConfig:{from:'fixture@example.invalid'},waConfig:{enabled:false}}) as NotificationService;
     const offOutbox=new DeliveryOutboxService(runtimeJobs as never,runtimeAttempts as never),offRuntime=new NotificationRuntime(connection,routing,runtimeIam,offOutbox,runtimeRenderer,runtimeJobs);
@@ -230,7 +238,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
       async(session,tenant,pid,id)=>!!await policyStore.inSession(tenant,pid,session,tx=>evaluator.currentActionableInSession(tx,tenant,pid,id)),
       async(session,tenant,pid,caseId,id,hash)=>policyStore.inSession(tenant,pid,session,tx=>evaluator.currentGenericEventInSession(tx,tenant,pid,caseId,id,hash)));
     expect(await restartedCut.current(unrelated.trigger,cRefs,Date.now())).not.toBeNull();
-    const cIam=new NotificationRecipientAuthority(routing);Reflect.set(cIam,'client',{send:()=>of({data:[cameraId]}),close:()=>undefined});
+    const cIam=new NotificationRecipientAuthority(routing);Reflect.set(cIam,'client',fixtureIamClient());
     const cRoutes=new PolicyNotificationRoutes(connection,routing,cIam,liveOwner,new RuntimeSourceRecipients(routing,cIam,liveOwner));
     const cRecipients=await cRoutes.resolve(cCut!,Date.now());expect(cRecipients.recipients).toHaveLength(1);
     expect(cRecipients.recipients[0].eligibleReasonIds.every(id=>unrelated.facts.some(fact=>fact.id===id))).toBe(true);
@@ -271,7 +279,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     for(const [trigger,refs] of deliveries){const closed=await cut.current(trigger,refs,Date.now());expect(closed).not.toBeNull();if(trigger.causalActionId===last.trigger.causalActionId)lastCut=closed;}
     if(!lastCut)throw new Error('fixture cut unavailable');
     if(inspectOwnerSeal)await assertOwnerSeal(lastCut);
-    const iam=new NotificationRecipientAuthority(routing);Reflect.set(iam,'client',{send:()=>of({data:[cameraId]}),close:()=>undefined});
+    const iam=new NotificationRecipientAuthority(routing);Reflect.set(iam,'client',fixtureIamClient());
     const sourceRecipients=new RuntimeSourceRecipients(routing,iam,liveOwner),routes=new PolicyNotificationRoutes(connection,routing,iam,liveOwner,sourceRecipients);
     if(delayedC){
       const afterRestart=new MongoSourceOnlyCut(connection,new MongoNotificationDecisionStore(connection),liveOwner,

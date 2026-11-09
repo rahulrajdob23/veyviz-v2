@@ -283,6 +283,8 @@ describe('generic Initial effects through real owners',()=>{
           }catch{console.error('C1_OWNER_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
         return result;
       });
+      const runtimeOutcomes:Array<{status:string;reason:string}>=[];
+      const safeDiagnostic=(value:unknown)=>typeof value==='string'&&/^(?:notification_[a-z_]+|resolved|held|queued|sending|submitted|delivered|read|retrying|test_only|failed|unknown|suppressed|pending|complete|accepted|returned|executing)$/.test(value)?value:'other';
       for(const [index,type] of ['custom-a','custom-b'].entries()){
         const id=`fixture-event-${index}`;
         const grant=await mediaUploads.issue(tenantId,{alertId:id,kind:'snapshot',camera:{id:registryId},contentType:'image/jpeg'});
@@ -297,7 +299,8 @@ describe('generic Initial effects through real owners',()=>{
         if(!row?.data?.fact?.id)throw new Error('fixture_committed_source_unavailable');const eventsBefore=observedEvents.length;
         await source.recoverPending(tenantId,ruleEpisodeHash([row.data.fact.id,configured.policyId]));
         expect(observedEvents.length).toBe(eventsBefore+1);expect(observedEvents.at(-1)).toBe(true);
-        await runtime.process({version:1,tenantId,causalActionId,kind:'source_event',triggerEventId:eventId,registryIds:[registryId]});
+        const runtimeResult=await runtime.process({version:1,tenantId,causalActionId,kind:'source_event',triggerEventId:eventId,registryIds:[registryId]});
+        runtimeOutcomes.push({status:safeDiagnostic(Reflect.get(runtimeResult,'status')),reason:safeDiagnostic(Reflect.get(runtimeResult,'reason'))});
         if(index===0){await staff.dispatchDue();await delivery.processDueJobs(new Date());expect(send).not.toHaveBeenCalled();
           expect(await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'})).toBe(0);}
       }
@@ -310,7 +313,8 @@ describe('generic Initial effects through real owners',()=>{
       const spy=jest.spyOn(attempts,'create').mockImplementationOnce((async(...args:unknown[])=>{
         const result=await Reflect.apply(originalCreate,attempts,args);entered();await resume;return result;
       }) as never);
-      const delivering=delivery.processDueJobs(new Date());
+      let deliveryProcessed:number|undefined;
+      const delivering=delivery.processDueJobs(new Date()).then(result=>{deliveryProcessed=result.processed;return result;});
       let pauseTimer:ReturnType<typeof setTimeout>|undefined;
       try{
         await Promise.race([paused,new Promise<never>((_,reject)=>{pauseTimer=setTimeout(()=>reject(new Error('fixture_attempt_not_reached')),20000);})]);
@@ -318,6 +322,16 @@ describe('generic Initial effects through real owners',()=>{
           await expect(session.withTransaction(()=>projection.blockInSession(session,nextBlock))).rejects.toThrow('generic_camera_scope_unavailable');
         }finally{await session.endSession();}
         expect(send).not.toHaveBeenCalled();
+      }catch(error){if(error instanceof Error&&error.message==='fixture_attempt_not_reached'){try{
+        const jobRows=await jobs.find({tenantId}).select({status:1,i4Execution:1}).limit(21).lean().exec();
+        const attemptRows=await attempts.find({tenantId}).select({status:1}).limit(21).lean().exec();
+        const decisionRows=await records.find({tenantId,kind:{$in:['i4.intent','i4.decision']}}).select({kind:1,data:1}).limit(21).lean().exec();
+        const taskCount=await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'});
+        console.error('GENERIC_ATTEMPT_DIAGNOSTIC',JSON.stringify({runtimeOutcomes,deliveryProcessed:deliveryProcessed??null,taskPresent:taskCount>0,
+          jobs:jobRows.map(row=>({status:safeDiagnostic(row.status),execution:safeDiagnostic(Reflect.get(row.i4Execution??{},'state'))})),
+          attempts:attemptRows.map(row=>safeDiagnostic(row.status)),decisions:decisionRows.map(row=>({kind:row.kind==='i4.intent'?'intent':'decision',
+            status:safeDiagnostic(Reflect.get(row.data??{},'status')),reason:safeDiagnostic(Reflect.get(row.data??{},'reason'))})),overflow:jobRows.length>20||attemptRows.length>20||decisionRows.length>20}));
+      }catch{console.error('GENERIC_ATTEMPT_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}throw error;
       }finally{if(pauseTimer)clearTimeout(pauseTimer);release();spy.mockRestore();await delivering;}
       expect(send).toHaveBeenCalledTimes(1);
       expect(await jobs.findOne({tenantId,'payload.notificationDecision.policyExecutionVersion':2}).lean().exec()).toMatchObject({i4Execution:{state:'returned',outcome:'accepted'}});
