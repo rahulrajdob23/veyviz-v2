@@ -56,6 +56,8 @@ import {AlertsOutboxStore} from '../workflow/alerts-outbox.store';
 import {ResponsePolicyStaffOutboxDispatcher} from './response-policy-staff-outbox-dispatcher';
 import {AppService} from '../app.service';
 import {AlertsMediaOwnerService} from '../services/media-owner.service';
+import {AlertMediaUploadGrantService} from '../uploads/alert-media-upload-grant.service';
+import {AlertMediaUploadGrantEntity,AlertMediaUploadGrantSchema} from '../uploads/alert-media-upload-grant.model';
 import {AlertTypesService} from '../services/alert-types.service';
 import {ResponsePolicySourceOwner} from './response-policy-source.owner';
 import {MongoResponsePolicyCatalog,MongoResponsePolicyStore} from './response-policy.store';
@@ -99,7 +101,8 @@ describe('generic Initial effects through real owners',()=>{
       [AlertsIncidentJournalCursorEntity.name,AlertsIncidentJournalCursorSchema],[AlertTriageReceiptEntity.name,AlertTriageReceiptSchema],
       [AlertPreferenceEntity.name,AlertPreferenceSchema],[AlertPreferenceReceiptEntity.name,AlertPreferenceReceiptSchema],
       [DeliveryJobEntity.name,DeliveryJobSchema],[DeliveryAttemptEntity.name,DeliveryAttemptSchema],[CameraEntity.name,CameraSchema],
-      [AgentEntity.name,AgentSchema],[ZoneEntity.name,ZoneSchema],[ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema]] as const)
+      [AgentEntity.name,AgentSchema],[ZoneEntity.name,ZoneSchema],[ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema],
+      [AlertMediaUploadGrantEntity.name,AlertMediaUploadGrantSchema]] as const)
       await alerts.model(name,schema as never).init();
     for(const [name,schema] of [[GenericCameraScopeTenantGuardEntity.name,GenericCameraScopeTenantGuardSchema],[GenericCameraScopeHeadEntity.name,GenericCameraScopeHeadSchema],
       [GenericCameraScopeCommandEntity.name,GenericCameraScopeCommandSchema],[TopologyCamera.name,TopologyCameraSchema],[SiteEntity.name,SiteSchema],
@@ -173,13 +176,18 @@ describe('generic Initial effects through real owners',()=>{
       const workspace=new AlertsWorkspaceStore(alerts.model(AlertTriageGenerationEntity.name) as never,alerts.model(AlertIncidentEntity.name) as never,alerts.model(AlertTriageReceiptEntity.name) as never,
         alerts.model(AlertPreferenceEntity.name) as never,alerts.model(AlertPreferenceReceiptEntity.name) as never,alerts.model(ALERTS_OUTBOX_MODEL) as never);
       const journal=new AlertsIncidentJournalService(alerts.model(AlertsIncidentJournalEntity.name) as never,alerts.model(AlertsIncidentJournalCursorEntity.name) as never);
-      const mediaOwner=new AlertsMediaOwnerService({} as never);
+      // Controlled object-storage boundary; reservation, verification and consume remain the real Alerts owner.
+      const objectStorage={resolveUploadObjectReference:jest.fn(input=>({...input,owner:'alerts',bucketName:'fixture-alerts-bucket'})),
+        createLegacyStoredObjectUpload:jest.fn(async(_reference,input)=>({url:'https://fixture.invalid/upload',method:'PUT',headers:{},exp:input.expiresAt})),
+        inspectStoredObjectUpload:jest.fn(async()=>({version:'fixture-generation',sizeBytes:3,md5Base64:'kAFQmDzST7DWlj99KOF/cg==',contentType:'image/jpeg',timeCreated:new Date().toISOString()}))};
+      const mediaUploads=new AlertMediaUploadGrantService(alerts.model(AlertMediaUploadGrantEntity.name),alerts.model(AlertEntity.name),objectStorage as never,workspace);
+      const mediaOwner=new AlertsMediaOwnerService(mediaUploads);
       const openingOwner=new ResponsePolicyV2GenericLedgerOpening(alerts,workspace,runtime.healthSourceOwner()!,projection,mediaOwner),factOwner=new ResponsePolicyGenericLedgerFactOwner(alerts,workspace,journal,openingOwner),closureOwner=new ResponsePolicyGenericTaskClosureOwner(alerts);
       const admission=new ResponsePolicyRuntimeAdmission(alerts,true,sourceOwner,true,undefined,undefined,()=>false,()=>undefined,()=>runtime.v2GenericPointCapability(),()=>runtime.v2GenericInitialEffectsCapability());
       const alertsOutbox=new AlertsOutboxStore(alerts.model(ALERTS_OUTBOX_MODEL) as never),alertTypes=new AlertTypesService(alerts.model(AlertTypeEntity.name) as never);
       const app=new AppService(alerts.model(AlertEntity.name) as never,alerts.model(CameraEntity.name) as never,alerts.model(ZoneEntity.name) as never,alerts.model(AgentEntity.name) as never,
         alertTypes,{isEnabled:()=>false} as never,renderer,{} as never,alertsOutbox,alerts.model(AlertIncidentEntity.name) as never,journal,undefined,
-        alerts.model(AlertTriageGenerationEntity.name) as never,runtime,workspace);
+        alerts.model(AlertTriageGenerationEntity.name) as never,runtime,workspace,mediaUploads);
       const staff=new ResponsePolicyStaffOutboxDispatcher(alertsOutbox,app,alerts,admission,runtime,openingOwner,closureOwner);
       const unsupported=new Proxy({},{get(){throw new Error('fixture_unused_ledger_model');}}) as never;
       const ledgerDomain=new OperationsLedgerDomainService(ledger.model(OperationsLedgerSettingsEntity.name) as never,unsupported,unsupported,
@@ -192,11 +200,13 @@ describe('generic Initial effects through real owners',()=>{
       const ledgerService=new OperationsLedgerService(ledgerDomain),ledgerController=new OperationsLedgerCommandController(ledgerService,undefined as never);
       const factAuthority=new AlertsLedgerFactsService(app,journal,workspace),openingController=new GenericLedgerOpeningController(openingOwner,factAuthority),factController=new GenericLedgerFactController(factOwner,factAuthority);
       const factDispatcher=new LedgerFactDispatcher(ledger.model(OperationsLedgerOutboxEventEntity.name) as never,ledger.model(OperationsAlertTriageTransitionEntity.name) as never);
-      closeOwners=async()=>{await factDispatcher.onModuleDestroy();staff.onModuleDestroy();runtime.onModuleDestroy();delivery.onModuleDestroy();recipientAuthority.onModuleDestroy();
+      closeOwners=async()=>{await factDispatcher.onModuleDestroy();mediaUploads.onModuleDestroy();staff.onModuleDestroy();runtime.onModuleDestroy();delivery.onModuleDestroy();recipientAuthority.onModuleDestroy();
         const appClient=Reflect.get(app,'topologyClient');if(appClient&&typeof appClient.close==='function')await appClient.close();alertsController.onModuleDestroy();remote.onModuleDestroy();await sitesOwner.onModuleDestroy();};
       mockPrivateBridge=async(command,raw)=>{
         const payload=raw as {tenantId:string;body?:any;query?:any;internalToken?:string};
         if(command==='cameras.list')return {data:[await sitesOwner.assertActiveCamera(payload.query?.cameraRef,payload.tenantId)]};
+        if(command==='sites.list')return {data:await sites.find({tenantId}).lean().exec()};
+        if(command==='tenancy.tenant.recording_write_authorize')return {allowed:true,state:'ACTIVE',authorizedUntil:Date.now()+15000};
         if(command===GENERIC_CAMERA_AUTHORITY_COMMANDS.enroll)return topologyController.enroll(raw);
         if(command===GENERIC_CAMERA_AUTHORITY_COMMANDS.read)return topologyController.read(raw);
         if(command==='alerts.ledger.generic-task.opening.resolve.v1')return openingController.resolve(raw);
@@ -232,14 +242,17 @@ describe('generic Initial effects through real owners',()=>{
       await expect(policyOwner.save({tenantId,internalToken:'fixture-internal-token',actorId:'operator',actorType:'user',permissionId:'alerts.response_policies.configure',allowedCameraIds:[registryId],
         policy:configured,expectedRevision:0,commandId:'policy-save'})).resolves.toMatchObject({data:{revision:1}});
       expect(await alerts.model(RESPONSE_POLICY_MODEL).findOne({tenantId,kind:'i3.generic-camera-scope','data.registryId':registryId}).lean().exec()).toMatchObject({data:{state:'confirmed',enabled:true}});
-      factDispatcher.onModuleInit();const captured:Array<{id:string;input:{id:string;cameraId:string;siteId:string;agentId:string;ts:number;type:string;snapshotBucket:string;snapshotObjectKey:string;payload:Record<string,unknown>}}>=[];
+      factDispatcher.onModuleInit();const captured:Array<{id:string;objectKey:string;input:{id:string;cameraId:string;siteId:string;agentId:string;ts:number;type:string;snapshotUpload:{uploadGrantId:string};payload:Record<string,unknown>}}>=[];
       const source=Reflect.get(runtime,'v2Source'),records=alerts.model(RESPONSE_POLICY_MODEL);
       for(const [index,type] of ['custom-a','custom-b'].entries()){
         const id=`fixture-event-${index}`;
-        const input={id,cameraId:registryId,siteId,agentId,ts:Date.now(),type,snapshotBucket:'fixture-alerts-bucket',snapshotObjectKey:`tenants/${tenantId}/alerts/${id}/snapshot.jpg`,payload:{}};
+        const grant=await mediaUploads.issue(tenantId,{alertId:id,kind:'snapshot',camera:{id:registryId},contentType:'image/jpeg'});
+        if(!grant.objectKey)throw new Error('fixture_upload_owner_reference_unavailable');
+        const input={id,cameraId:registryId,siteId,agentId,ts:Date.now(),type,snapshotUpload:{uploadGrantId:grant.uploadGrantId},payload:{}};
         const cameraAdmission=await app.preflightAlertIngestCamera(tenantId,input,ruleEpisodeHash(input));
         await app.create(input,tenantId,undefined,'external',undefined,{...cameraAdmission,principalType:'client',principalId:'mock-service-client'});
-        captured.push({id:input.id,input});
+        expect(await alerts.model(AlertMediaUploadGrantEntity.name).findOne({tenantId,id:grant.uploadGrantId}).lean().exec()).toMatchObject({status:'consumed',alertId:id,cameraId:registryId});
+        captured.push({id:input.id,input,objectKey:grant.objectKey});
         const eventId=input.id;
         const causalActionId=sourceCausalActionId(tenantId,registryId,eventId),row=await records.findOne({tenantId,kind:SOURCE_FACT_KIND,'data.fact.causalActionId':causalActionId,'data.fact.edge':'exact_type'}).lean().exec();
         if(!row?.data?.fact?.id)throw new Error('fixture_committed_source_unavailable');await source.recoverPending(tenantId,ruleEpisodeHash([row.data.fact.id,configured.policyId]));
@@ -282,7 +295,7 @@ describe('generic Initial effects through real owners',()=>{
       expect(await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'})).toBe(1);
       const evidence=task.evidenceRefs?.snapshotObjectId;
       if(typeof evidence!=='string'||!evidence)throw new Error('fixture_committed_generic_evidence_unavailable');
-      expect(evidence).toBe(`tenants/${tenantId}/alerts/${task.genericSource.openingAlertId}/snapshot.jpg`);
+      expect(evidence).toBe(captured.find(item=>item.id===task.genericSource.openingAlertId)?.objectKey);
       for(const action of ['accept','attend','resolve','verify'] as const){
         const result=await ledgerDomain.taskAction({tenantId,eventId:task.id,commandId:`fixture-${action}`,expectedVersion:task.version,action,
           actorId:action==='verify'?'verifier':'staff',actorRole:'supervisor',allowedCameraIds:[registryId],...(['resolve','verify'].includes(action)?{evidenceRefs:{snapshotObjectId:evidence}}:{})});
