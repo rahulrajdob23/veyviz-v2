@@ -90,7 +90,7 @@ test('full generator requires I5 markers while partial fixtures may omit them', 
 test('I5 Alerts TLS inventory rejects balanced receiver changes and duplicate bindings', () => {
   const sources = [
     ...['alerts-service', 'analytics-service', 'api-gateway-alerts', 'api-gateway-core',
-      'device-identity', 'mobile-experience-service', 'operations-ledger', 'reports-service',
+      'device-identity', 'mobile-experience-service', 'operations-ledger', 'recordings-service', 'reports-service',
       'topology-service', 'watchlist-service'].map(name => `ConfigMap/${name}-config/ALERTS_SERVICE_TLS_ENABLED`),
     'Deployment/topology-service/checksum.veyviz.com/alerts-service-tls-enabled',
     'Deployment/watchlist-service/checksum.veyviz.com/watchlist-alerts-transport',
@@ -100,9 +100,84 @@ test('I5 Alerts TLS inventory rejects balanced receiver changes and duplicate bi
     sources.slice(1),
     [...sources, sources[0]],
     [sources[1], ...sources.slice(1)],
-    sources.map(source => source.replace('ConfigMap/device-identity-config/', 'ConfigMap/recordings-service-config/')),
+    sources.map(source => source.replace('ConfigMap/device-identity-config/', 'ConfigMap/unexpected-service-config/')),
     sources.map(source => source.replace('/ALERTS_SERVICE_TLS_ENABLED', '/UNRELATED_TLS_ENABLED')),
   ]) assert.throws(() => assertI5AlertsTlsSources(changed), /I5 Alerts TLS source inventory changed/);
+});
+
+test('Recordings generator preserves all reviewed owner bindings in both maintained profiles', () => {
+  const source = yaml.load(fs.readFileSync('deploy/k8s/base/recordings/recordings-service/configmap.yaml', 'utf8'));
+  const original = structuredClone(source);
+  const generated = renderBundle([source]);
+  for (const file of ['runtime-bundle.yaml', 'runtime-bundle-cost-cell.yaml']) {
+    const maintained = fs.readFileSync('deploy/helm/veyviz-hub/templates/' + file, 'utf8')
+      .split('---\n').find(document => /^kind: ConfigMap$/m.test(document) && /^  name: recordings-service-config$/m.test(document));
+    const bindings = maintained.split('\n').filter(line => {
+      const key = line.match(/^  ([A-Z][A-Z0-9_]*):/)?.[1];
+      return key && !Object.hasOwn(source.data, key);
+    });
+    assert.equal(bindings.length, 22, file + ': complete reviewed native binding inventory');
+    for (const binding of bindings) assert.equal(generated.split(binding + '\n').length, 2, file + ': ' + binding);
+  }
+  assert.deepEqual(source, original, 'rendering must not mutate source ConfigMaps');
+  delete source.data.INTERNAL_SERVICE_CERT_DIR;
+  assert.throws(() => renderBundle([source]), /recordings-service-config owner binding missing or duplicate/);
+});
+
+test('current canonical profiles retain reviewed owner gates credentials and rollout controls', () => {
+  const contracts = {
+    'ConfigMap/alerts-service-config': ['ALERTS_STORAGE_BINDINGS_JSON', 'ALERT_MEDIA_UPLOAD_BINDING_ID', 'ALERT_MEDIA_UPLOAD_BINDING_REVISION', 'TENANCY_SERVICE_HOST', 'TENANCY_SERVICE_PORT', 'TENANCY_SERVICE_TLS_ENABLED', 'TOPOLOGY_SERVICE_TLS_ENABLED', 'I4_SOURCE_CUTOVER_PERMIT', 'D4_COUNT_READER_COHORT', 'D4_COUNT_READER_PERMIT', 'D4_COUNT_READER_CAPABILITY_SCOPE', 'I3_VISIT_PATH_QUALIFIED', 'I4_CONFIGURED_PATH_QUALIFIED', 'I3_HEALTH_PATH_QUALIFIED', 'I3_LEDGER_PATH_QUALIFIED', 'D4_COUNT_PATH_QUALIFIED', 'I3_PREDICATE_PATH_QUALIFIED', 'RESPONSE_POLICY_STAFF_DISPATCH_ENABLED'],
+    'ConfigMap/analytics-service-config': ['I3_HEALTH_PATH_QUALIFIED', 'REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST', 'REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT'],
+    'ConfigMap/api-gateway-alerts-config': ['ALERTS_STORAGE_BINDINGS_JSON'],
+    'ConfigMap/api-gateway-core-config': ['RECORDINGS_STORAGE_BINDINGS_JSON', 'ALERTS_STORAGE_BINDINGS_JSON', 'FORENSICS_STORAGE_BINDINGS_JSON', 'RTSP_PUBLISH_JWT_ISSUER'],
+    'ConfigMap/operations-ledger-config': ['OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED', 'OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED', 'OPERATIONS_VISIT_POLICY_LINK_QUALIFIED', 'OPERATIONS_MANUAL_VISITS_ENABLED'],
+    'ConfigMap/signaling-config': ['API_GATEWAY_BASE', 'RTSP_PUBLISH_JWT_ISSUER', 'NODE_EXTRA_CA_CERTS'],
+    'Deployment/alerts-service': ['provider-storage', 'connected-release', 'd4-reader-continuity'],
+    'Deployment/analytics-service': ['connected-health'],
+    'Deployment/api-gateway-alerts': ['provider-storage'],
+    'Deployment/api-gateway-core': ['stream-ticket-issuer', 'provider-storage'],
+    'Deployment/operations-ledger-service': ['visit-policy-gates'],
+    'Deployment/recordings-service': ['recording-actions', 'provider-storage'],
+    'Deployment/signaling': ['historical-authority'],
+    'Deployment/tenancy-service': ['operator-realm'],
+  };
+  function resource(text, identity) {
+    const [kind, name] = identity.split('/');
+    const matches = text.split('---\n').filter(document => new RegExp(`^kind: ${kind}$`, 'm').test(document) && new RegExp(`^  name: ${name}$`, 'm').test(document));
+    assert.equal(matches.length, 1, identity);
+    return matches[0];
+  }
+  for (const [profile, source, file] of [
+    ['default', 'deploy/k8s/overlays/env/prod', 'runtime-bundle.yaml'],
+    ['cost-cell', 'deploy/k8s/overlays/env/cost-cell', 'runtime-bundle-cost-cell.yaml'],
+  ]) {
+    const canonical = spawnSync('kubectl', ['kustomize', source], { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 });
+    assert.equal(canonical.status, 0, canonical.stderr);
+    const generated = renderBundle(filterRuntimeDocuments(yaml.loadAll(canonical.stdout).filter(Boolean)), { profile, strictI5: true });
+    const maintained = fs.readFileSync('deploy/helm/veyviz-hub/templates/' + file, 'utf8');
+    for (const [identity, keys] of Object.entries(contracts)) {
+      const expected = resource(maintained, identity), actual = resource(generated, identity);
+      for (const key of keys) {
+        const prefix = identity.startsWith('ConfigMap/') ? `  ${key}:` : `        checksum.veyviz.com/${key}:`;
+        const lines = expected.split('\n').filter(line => line.startsWith(prefix));
+        assert.equal(lines.length, 1, profile + ': reviewed ' + identity + '/' + key);
+        assert.equal(actual.split(lines[0] + '\n').length, 2, profile + ': retained ' + identity + '/' + key);
+      }
+    }
+    for (const [identity, markers] of [
+      ['Deployment/recordings-service', ['IAM_INTERNAL_SERVICE_TOKEN_FILE', 'ALERTS_INTERNAL_SERVICE_TOKEN_FILE', 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE', 'RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM']],
+      ['Deployment/analytics-service', ['REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN_FILE']],
+      ['Deployment/tenancy-service', ['PLATFORM_OPERATOR_REALM']],
+      ['SecretProviderClass/recordings-service-secret-manager-placeholder', ['IAM_INTERNAL_SERVICE_TOKEN', 'ALERTS_INTERNAL_SERVICE_TOKEN', 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN']],
+      ['SecretProviderClass/analytics-service-secret-manager-placeholder', ['REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN']],
+    ]) {
+      const actual = resource(generated, identity);
+      for (const marker of markers) assert.ok(actual.includes(marker), profile + ': ' + identity + '/' + marker);
+    }
+    const signaling = resource(generated, 'Deployment/signaling');
+    assert.ok(signaling.includes('mountPath: /run/gateway-authority-ca'));
+    assert.ok(signaling.includes("secretName: '{{ .Values.internalHttpPki.secretName }}'"));
+  }
 });
 
 test('Measurement V2 generator and both maintained profile preambles stay byte equal', () => {
@@ -661,13 +736,14 @@ test('runtime feature conditions cover exact config, tenancy and network-policy 
     metadata: { name: 'tenancy-service' },
     spec: {
       template: {
-        metadata: {},
+        metadata: { annotations: { 'checksum.veyviz.com/runtime-placeholders': '{{ toJson .Values.runtimePlaceholders | sha256sum }}' } },
         spec: {
           containers: [
             {
               name: 'service',
               image: 'example@sha256:fixture',
               env: [
+                { name: 'TENANCY_MONGO_URI_FILE', value: '/run/secrets/veyviz/MONGO_URI' },
                 {
                   name: 'MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED',
                   value: '<mobile-native-credential-login-enabled>',

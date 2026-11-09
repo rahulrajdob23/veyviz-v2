@@ -2098,6 +2098,8 @@ function preserveReviewedKeycloakRuntime(dumped, document) {
   return dumped;
 }
 
+const CONNECTED_RELEASE_HELM_PREAMBLE = "{{- range $name := list \"i3-visit-path-qualified\" \"operations-visit-follow-up-qualified\" \"operations-visit-camera-binding-qualified\" \"operations-visit-policy-link-qualified\" \"i4-configured-path-qualified\" \"i3-health-path-qualified\" \"i3-ledger-path-qualified\" \"d4-count-path-qualified\" \"i3-predicate-path-qualified\" \"response-policy-staff-dispatch-enabled\" \"operations-manual-visits-enabled\" \"i4-source-cutover-permit\" \"d4-reader-capability-scope\" -}}\n{{- if hasKey ($.Values.runtimePlaceholders | default dict) $name -}}{{ fail \"connectedRelease fields must not be supplied through runtimePlaceholders\" }}{{- end -}}\n{{- end -}}\n{{- $visitGates := .Values.connectedRelease | default dict -}}\n{{- if and (hasKey .Values \"connectedRelease\") (not (kindIs \"map\" .Values.connectedRelease)) -}}{{ fail \"connectedRelease must be a map\" }}{{- end -}}\n{{- range $key, $value := $visitGates -}}{{- if or (not (has $key (list \"i3-visit-path-qualified\" \"operations-visit-follow-up-qualified\" \"operations-visit-camera-binding-qualified\" \"operations-visit-policy-link-qualified\" \"i4-configured-path-qualified\" \"i3-health-path-qualified\" \"i3-ledger-path-qualified\" \"d4-count-path-qualified\" \"i3-predicate-path-qualified\" \"response-policy-staff-dispatch-enabled\" \"operations-manual-visits-enabled\" \"i4-source-cutover-permit\"))) (not (kindIs \"string\" $value)) -}}{{ fail \"connectedRelease accepts only reviewed string fields\" }}{{- end -}}{{- end -}}\n{{- range $name := list \"i3-visit-path-qualified\" \"operations-visit-follow-up-qualified\" \"operations-visit-camera-binding-qualified\" \"operations-visit-policy-link-qualified\" \"i4-configured-path-qualified\" \"i3-health-path-qualified\" \"i3-ledger-path-qualified\" \"d4-count-path-qualified\" \"i3-predicate-path-qualified\" \"response-policy-staff-dispatch-enabled\" \"operations-manual-visits-enabled\" -}}\n{{- if hasKey $visitGates $name -}}{{- if not (has (index $visitGates $name) (list \"false\" \"true\")) -}}{{ fail \"Visit qualification gates must be true/false strings\" }}{{- end -}}{{- end -}}\n{{- end -}}\n{{- $d4Reader := .Values.d4ReaderRelease | default dict -}}\n{{- if and (hasKey .Values \"d4ReaderRelease\") (not (kindIs \"map\" .Values.d4ReaderRelease)) -}}{{ fail \"d4ReaderRelease must be a map\" }}{{- end -}}\n{{- range $key, $value := $d4Reader -}}{{- if or (not (has $key (list \"cohort\" \"permit\"))) (not (kindIs \"string\" $value)) -}}{{ fail \"d4ReaderRelease accepts only cohort and permit JSON strings\" }}{{- end -}}{{- end -}}\n{{- $d4Cohort := index $d4Reader \"cohort\" | default \"\" -}}{{- $d4Permit := index $d4Reader \"permit\" | default \"\" -}}\n{{- if ne (eq $d4Cohort \"\") (eq $d4Permit \"\") -}}{{ fail \"d4ReaderRelease requires both cohort and permit\" }}{{- end -}}";
+
 const MEASUREMENT_V2_HELM_PREAMBLE =
   "{{- $measurementV2 := .Values.measurementV2 | default dict -}}\n{{- $measurementV2Enabled := $measurementV2.ingestEnabled | default false -}}\n{{- $measurementV2CountOnly := $measurementV2.countOnlyEnabled | default false -}}\n{{- $measurementV2Redis := $measurementV2.redisIngestEnabled | default false -}}\n{{- $measurementV2Start := $measurementV2.redisStartId | default \"\" -}}\n{{- $measurementV2SourceStart := $measurementV2.redisSourceStartId | default \"\" -}}\n{{- range $gate := list $measurementV2CountOnly $measurementV2Redis -}}{{- if not (kindIs \"bool\" $gate) -}}{{ fail \"D2 measurement gates must be boolean\" }}{{- end -}}{{- end -}}\n{{- range $cursor := list $measurementV2Start $measurementV2SourceStart -}}\n{{- if ne $cursor \"\" -}}\n{{- if or (not (kindIs \"string\" $cursor)) (not (regexMatch \"^(0|[1-9][0-9]{0,19})-(0|[1-9][0-9]{0,19})$\" $cursor)) -}}{{ fail \"D2 cutovers must be canonical unsigned stream IDs\" }}{{- end -}}\n{{- range $part := splitList \"-\" $cursor -}}{{- if and (eq (len $part) 20) (gt $part \"18446744073709551615\") -}}{{ fail \"D2 cutover exceeds unsigned 64-bit range\" }}{{- end -}}{{- end -}}\n{{- end -}}{{- end -}}\n{{- if and $measurementV2Redis (or (eq $measurementV2Start \"\") (eq $measurementV2SourceStart \"\")) -}}{{ fail \"D2 Redis activation requires both explicit numeric cutovers\" }}{{- end -}}\n{{- if and (not $measurementV2Enabled) (or $measurementV2CountOnly $measurementV2Redis) -}}{{ fail \"D2 gates require measurement ingest admission\" }}{{- end -}}\n{{- $measurementV2Mode := $measurementV2.ruleEngineMode | default \"off\" -}}\n{{- $measurementV2Tenants := $measurementV2.tenantAllowlist | default list -}}\n{{- if not (kindIs \"bool\" $measurementV2Enabled) -}}{{ fail \"measurementV2.ingestEnabled must be boolean\" }}{{- end -}}\n{{- if not (has $measurementV2Mode (list \"off\" \"shadow\" \"active\")) -}}{{ fail \"measurementV2.ruleEngineMode must be off, shadow or active\" }}{{- end -}}\n{{- if not (kindIs \"slice\" $measurementV2Tenants) -}}{{ fail \"measurementV2.tenantAllowlist must be a list\" }}{{- end -}}\n{{- range $tenant := $measurementV2Tenants -}}{{- if or (not (kindIs \"string\" $tenant)) (not (regexMatch \"^[a-z0-9][a-z0-9-]{0,179}$\" $tenant)) -}}{{ fail \"measurementV2 tenant IDs must be canonical realm IDs\" }}{{- end -}}{{- end -}}\n{{- if ne (len $measurementV2Tenants) (len (uniq $measurementV2Tenants)) -}}{{ fail \"measurementV2 tenant IDs must be unique\" }}{{- end -}}\n{{- if and $measurementV2Enabled (or (and (eq $measurementV2Mode \"off\") (not $measurementV2CountOnly)) (eq (len $measurementV2Tenants) 0)) -}}{{ fail \"Enabled measurementV2 needs a mode and explicit tenant allowlist\" }}{{- end -}}\n{{- if and (not $measurementV2Enabled) (or (ne $measurementV2Mode \"off\") (ne (len $measurementV2Tenants) 0)) -}}{{ fail \"Disabled measurementV2 must retain off mode and empty tenant allowlist\" }}{{- end }}";
 const envEnabled =
@@ -2219,6 +2221,43 @@ function materializeOwnerTransportBindings(dumped, document, profile) {
     dumped = dumped.replace(marker, replacement);
   };
   if (document.kind === 'ConfigMap') {
+    const ownerConfigPrefixes = {
+      "alerts-service-config": "  ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}\n  ALERT_MEDIA_UPLOAD_BINDING_ID: {{ .Values.alertMediaUploadBinding.id | default \"\" | quote }}\n  ALERT_MEDIA_UPLOAD_BINDING_REVISION: {{ .Values.alertMediaUploadBinding.revision | default \"\" | quote }}\n  TENANCY_SERVICE_HOST: tenancy-service\n  TENANCY_SERVICE_PORT: '7015'\n  TENANCY_SERVICE_TLS_ENABLED: 'true'\n  TOPOLOGY_SERVICE_TLS_ENABLED: {{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"topology-service-tls-enabled\") | quote }}\n{{- if hasKey $visitGates \"i4-source-cutover-permit\" }}\n  I4_SOURCE_CUTOVER_PERMIT: {{ index $visitGates \"i4-source-cutover-permit\" | quote }}\n{{- end }}\n{{- if ne $d4Cohort \"\" }}\n  D4_COUNT_READER_COHORT: {{ $d4Cohort | quote }}\n  D4_COUNT_READER_PERMIT: {{ $d4Permit | quote }}\n{{- end }}\n{{- if hasKey $visitGates \"d4-reader-capability-scope\" }}\n  D4_COUNT_READER_CAPABILITY_SCOPE: {{ index $visitGates \"d4-reader-capability-scope\" | quote }}\n{{- end }}\n  I3_VISIT_PATH_QUALIFIED: {{ index $visitGates \"i3-visit-path-qualified\" | default \"false\" | quote }}\n  I4_CONFIGURED_PATH_QUALIFIED: {{ index $visitGates \"i4-configured-path-qualified\" | default \"false\" | quote }}\n  I3_HEALTH_PATH_QUALIFIED: {{ index $visitGates \"i3-health-path-qualified\" | default \"false\" | quote }}\n  I3_LEDGER_PATH_QUALIFIED: {{ index $visitGates \"i3-ledger-path-qualified\" | default \"false\" | quote }}\n  D4_COUNT_PATH_QUALIFIED: {{ index $visitGates \"d4-count-path-qualified\" | default \"false\" | quote }}\n  I3_PREDICATE_PATH_QUALIFIED: {{ index $visitGates \"i3-predicate-path-qualified\" | default \"false\" | quote }}\n  RESPONSE_POLICY_STAFF_DISPATCH_ENABLED: {{ index $visitGates \"response-policy-staff-dispatch-enabled\" | default \"false\" | quote }}\n",
+      "analytics-service-config": "  I3_HEALTH_PATH_QUALIFIED: {{ index $visitGates \"i3-health-path-qualified\" | default \"false\" | quote }}\n  REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST: redis-publisher-lifecycle-service\n  REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT: '7013'\n",
+      "api-gateway-alerts-config": "  ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}\n",
+      "api-gateway-core-config": "  RECORDINGS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.recordingsStorageBindings | default list) | quote }}\n  ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}\n  FORENSICS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.forensicsStorageBindings | default list) | quote }}\n  RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default \"veyviz-hub\" | quote }}\n",
+      "operations-ledger-config": "  OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED: {{ index $visitGates \"operations-visit-follow-up-qualified\" | default \"false\" | quote }}\n  OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED: {{ index $visitGates \"operations-visit-camera-binding-qualified\" | default \"false\" | quote }}\n  OPERATIONS_VISIT_POLICY_LINK_QUALIFIED: {{ index $visitGates \"operations-visit-policy-link-qualified\" | default \"false\" | quote }}\n  OPERATIONS_MANUAL_VISITS_ENABLED: {{ index $visitGates \"operations-manual-visits-enabled\" | default \"false\" | quote }}\n",
+      "signaling-config": "  API_GATEWAY_BASE: {{ printf \"https://%s\" (include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"hub-domain-overlay\")) | quote }}\n  RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default \"veyviz-hub\" | quote }}\n  NODE_EXTRA_CA_CERTS: /run/gateway-authority-ca/node-extra-ca-bundle.crt\n",
+    };
+    if (ownerConfigPrefixes[name]) once('data:\n', 'data:\n' + ownerConfigPrefixes[name]);
+    if (name === 'recordings-service-config') {
+      once('  CONFIG_PROFILE: recordings', [
+        '  RECORDING_MEDIA_UPLOAD_BINDING_ID: {{ .Values.recordingMediaUploadBinding.id | default "" | quote }}',
+        '  RECORDING_MEDIA_UPLOAD_BINDING_REVISION: {{ .Values.recordingMediaUploadBinding.revision | default "" | quote }}',
+        '  CONFIG_PROFILE: recordings',
+        '  ALERTS_SERVICE_HOST: alerts-service',
+        "  ALERTS_SERVICE_PORT: '7001'",
+        '  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") | quote }}',
+        '  DEVICE_IDENTITY_SERVICE_HOST: device-identity-service',
+        "  DEVICE_IDENTITY_SERVICE_PORT: '7012'",
+        "  DEVICE_IDENTITY_SERVICE_TLS_ENABLED: 'true'",
+        '  IAM_SERVICE_HOST: iam-service',
+        "  IAM_SERVICE_PORT: '7013'",
+        "  IAM_SERVICE_TLS_ENABLED: 'true'",
+        '  TENANCY_SERVICE_HOST: tenancy-service',
+        "  TENANCY_SERVICE_PORT: '7015'",
+        '  TENANCY_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "internal-service-tls-enabled") | quote }}',
+        '  TOPOLOGY_SERVICE_HOST: topology-service',
+        "  TOPOLOGY_SERVICE_PORT: '7001'",
+        '  TOPOLOGY_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-service-tls-enabled") | quote }}',
+        '  RECORDINGS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.recordingsStorageBindings | default list) | quote }}',
+        "  RECORDING_THUMBNAIL_WORKER_ENABLED: 'false'",
+        '  RECORDING_RETENTION_WORKER_ENABLED: {{ ternary "true" "false" (.Values.recordingRetentionWorkerEnabled | default false) | quote }}',
+        '  RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default "veyviz-hub" | quote }}',
+      ].join('\n'));
+      once('  INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki',
+        '  INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt\n  INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki');
+    }
     if (['api-gateway-core-config', 'forensics-service-config'].includes(name) && Object.hasOwn(document.data ?? {}, 'AI_SERVICE_DEPLOYMENT_MODE')) {
       once('  AI_SERVICE_DEPLOYMENT_MODE: <ai-service-deployment-mode>',
         '  AI_SERVICE_DEPLOYMENT_MODE: {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}"cloud"{{ else }}{{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}{{ end }}');
@@ -2244,7 +2283,39 @@ function materializeOwnerTransportBindings(dumped, document, profile) {
         '  TOPOLOGY_SYNC_MQTT_ENABLED: {{ if (.Values.topologySyncMqttEnabled | default false) }}"true"{{ else }}{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-mqtt-enabled") | quote }}{{ end }}');
     }
   }
+  if (document.kind === 'SecretProviderClass') {
+    if (name === "recordings-service-secret-manager-placeholder")
+      once("        path: \"MONGO_URI\"", "        path: \"MONGO_URI\"\n      - resourceName: \"projects/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"project-id\") }}/secrets/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"secret-prefix\") }}-iam-internal-service-token/versions/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"version\") }}\"\n        path: \"IAM_INTERNAL_SERVICE_TOKEN\"\n      - resourceName: \"projects/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"project-id\") }}/secrets/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"secret-prefix\") }}-api-internal-service-token/versions/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"version\") }}\"\n        path: \"ALERTS_INTERNAL_SERVICE_TOKEN\"\n      - resourceName: \"projects/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"project-id\") }}/secrets/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"secret-prefix\") }}-device-identity-internal-service-token/versions/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"version\") }}\"\n        path: \"DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN\"");
+    if (name === "analytics-service-secret-manager-placeholder")
+      once("        path: \"INTERNAL_SERVICE_TOKEN\"", "        path: \"INTERNAL_SERVICE_TOKEN\"\n      - resourceName: \"projects/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"project-id\") }}/secrets/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"secret-prefix\") }}-redis-publisher-lifecycle-internal-service-token/versions/{{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"version\") }}\"\n        path: \"REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN\"");
+  }
   if (document.kind === 'Deployment') {
+    const ownerChecksums = {
+      "alerts-service": "        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.alertsStorageBindings | default list) .Values.alertMediaUploadBinding) | sha256sum | quote }}\n        checksum.veyviz.com/connected-release: '{{ toJson (list (index $visitGates \"i3-visit-path-qualified\" | default \"false\") (index $visitGates \"i4-configured-path-qualified\" | default \"false\") (index $visitGates \"i3-health-path-qualified\" | default \"false\") (index $visitGates \"i3-ledger-path-qualified\" | default \"false\") (index $visitGates \"d4-count-path-qualified\" | default \"false\") (index $visitGates \"i3-predicate-path-qualified\" | default \"false\") (index $visitGates \"response-policy-staff-dispatch-enabled\" | default \"false\") (index $visitGates \"i4-source-cutover-permit\" | default \"\") (index $visitGates \"d4-reader-capability-scope\" | default \"\")) | sha256sum }}'\n        checksum.veyviz.com/d4-reader-continuity: '{{ toJson (list $d4Cohort $d4Permit) | sha256sum }}'",
+      "analytics-service": "        checksum.veyviz.com/connected-health: '{{ toJson (list (index $visitGates \"i3-health-path-qualified\" | default \"false\")) | sha256sum }}'",
+      "api-gateway-alerts": "        checksum.veyviz.com/provider-storage: {{ toJson (.Values.alertsStorageBindings | default list) | sha256sum | quote }}",
+      "api-gateway-core": "        checksum.veyviz.com/stream-ticket-issuer: {{ .Values.streamTicket.issuer | default \"veyviz-hub\" | sha256sum | quote }}\n        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.recordingsStorageBindings | default list) (.Values.alertsStorageBindings | default list) (.Values.forensicsStorageBindings | default list)) | sha256sum | quote }}",
+      "operations-ledger-service": "        checksum.veyviz.com/visit-policy-gates: '{{ printf \"%s|%s|%s|%s\" (index $visitGates \"operations-visit-follow-up-qualified\" | default \"false\") (index $visitGates \"operations-visit-camera-binding-qualified\" | default \"false\") (index $visitGates \"operations-visit-policy-link-qualified\" | default \"false\") (index $visitGates \"operations-manual-visits-enabled\" | default \"false\") | sha256sum }}'",
+      "recordings-service": "        checksum.veyviz.com/recording-actions: {{ printf \"%s\\n%s\\n%s\\n%v\\n\" (.Values.streamTicket.issuer | default \"veyviz-hub\") (.Values.streamTicket.publicKeyPem | default \"\") (toJson (.Values.recordingsStorageBindings | default list)) (.Values.recordingRetentionWorkerEnabled | default false) | sha256sum | quote }}\n        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.recordingsStorageBindings | default list) .Values.recordingMediaUploadBinding) | sha256sum | quote }}",
+      "signaling": "        checksum.veyviz.com/historical-authority: {{ printf \"%s\\n%s\\n\" (.Values.streamTicket.issuer | default \"veyviz-hub\") (include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"hub-domain-overlay\")) | sha256sum | quote }}",
+      "tenancy-service": "        checksum.veyviz.com/operator-realm: {{ .Values.platformOperator.realm | default \"\" | sha256sum | quote }}",
+    };
+    if (ownerChecksums[name]) {
+      const markers = [...dumped.matchAll(/^        checksum\.veyviz\.com\/runtime-placeholders:.*$/gm)];
+      if (markers.length !== 1) throw new Error(name + ' owner runtime checksum missing or duplicate');
+      once(markers[0][0], ownerChecksums[name] + '\n' + markers[0][0]);
+    }
+    if (name === 'recordings-service') {
+      once("            - name: INTERNAL_SERVICE_TOKEN_FILE\n              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN", "            - name: INTERNAL_SERVICE_TOKEN_FILE\n              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN\n            - name: IAM_INTERNAL_SERVICE_TOKEN_FILE\n              value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN\n            - name: ALERTS_INTERNAL_SERVICE_TOKEN_FILE\n              value: /run/secrets/veyviz/ALERTS_INTERNAL_SERVICE_TOKEN\n            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE\n              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN\n            - name: RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM\n              valueFrom:\n                configMapKeyRef:\n                  key: publicKeyPem\n                  name: stream-ticket-verification\n                  optional: true");
+    }
+    if (name === 'analytics-service')
+      once("            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE", "            - name: REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN_FILE\n              value: /run/secrets/veyviz/REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN\n            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE");
+    if (name === 'tenancy-service')
+      once("            - name: TENANCY_MONGO_URI_FILE", "            - name: PLATFORM_OPERATOR_REALM\n              valueFrom:\n                configMapKeyRef:\n                  key: realm\n                  name: platform-operator-realm\n                  optional: true\n            - name: TENANCY_MONGO_URI_FILE");
+    if (name === 'signaling') {
+      once("          volumeMounts:", "          volumeMounts:\n            - mountPath: /run/gateway-authority-ca\n              name: gateway-authority-ca\n              readOnly: true");
+      once("      volumes:", "      volumes:\n        - name: gateway-authority-ca\n          secret:\n            secretName: '{{ .Values.internalHttpPki.secretName }}'\n            items:\n              - key: node-extra-ca-bundle.crt\n                path: node-extra-ca-bundle.crt");
+    }
     const configMarker = new RegExp('^        checksum\\.veyviz\\.com/configmap-' +
       (name === 'operations-ledger-service' ? 'operations-ledger' : name) + '-config:.*$', 'm');
     const afterConfig = text => {
@@ -2330,7 +2401,7 @@ export function assertI5AlertsTlsSources(sources) {
     ...[
       'alerts-service-config', 'analytics-service-config', 'api-gateway-alerts-config',
       'api-gateway-core-config', 'device-identity-config', 'mobile-experience-service-config',
-      'operations-ledger-config', 'reports-service-config', 'topology-service-config',
+      'operations-ledger-config', 'recordings-service-config', 'reports-service-config', 'topology-service-config',
       'watchlist-service-config',
     ].map(name => `ConfigMap/${name}/ALERTS_SERVICE_TLS_ENABLED`),
     'Deployment/topology-service/checksum.veyviz.com/alerts-service-tls-enabled',
@@ -2443,6 +2514,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
     ...(profile === 'cost-cell'
       ? ['{{- $reviewedKC := .Values.reviewedKeycloakRuntime | default dict }}']
       : []),
+    CONNECTED_RELEASE_HELM_PREAMBLE,
     MEASUREMENT_V2_HELM_PREAMBLE,
     ...(profile === 'cost-cell' ? [MOBILE_PUSH_KEY_HELM_PREAMBLE] : []),
     '# Generated by tools/deploy/render-helm-runtime-bundle.mjs.',
