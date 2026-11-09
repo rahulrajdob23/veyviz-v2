@@ -100,5 +100,220 @@
     "ingestEnabled": true,
     "ruleEngineMode": "active",
     "tenantAllowlist": ["gated-community"]
+  },
+  "secretAccessBindings": {
+    "ledger-alerts-fact-token": [
+      "operations-ledger-service",
+      "alerts-service"
+    ],
+    "ledger-iam-task-role-reader-token": [
+      "operations-ledger-service",
+      "iam-service"
+    ],
+    "alerts-mongo-uri": [
+      "alerts-service",
+      "mongodb",
+      "mobile-experience-service"
+    ],
+    "device-identity-internal-service-token": [
+      "device-identity-service",
+      "redis-publisher-lifecycle-service",
+      "analytics-service",
+      "alerts-service",
+      "api-gateway-alerts",
+      "api-gateway-core",
+      "topology-service",
+      "watchlist-service",
+      "forensics-dependency-facade",
+      "integration-dispatcher",
+      "secret-materializer-integrations",
+      "recordings-service"
+    ],
+    "iam-internal-service-token": [
+      "iam-service",
+      "forensics-dependency-facade",
+      "api-gateway-alerts",
+      "api-gateway-core",
+      "device-identity-service",
+      "tenancy-service",
+      "topology-service",
+      "recordings-service"
+    ],
+    "mobile-push-token-encryption-key": [
+      "mobile-experience-service"
+    ],
+    "mobile-push-trial-policy": [
+      "mobile-experience-service"
+    ],
+    "live-video-device-ca-cert": [
+      "live-transcoder",
+      "mediamtx",
+      "mqtt-bridge",
+      "signaling",
+      "turn",
+      "vernemq",
+      "topology-service",
+      "device-identity-service",
+      "web",
+      "cloud-processor"
+    ],
+    "live-video-internal-service-token": [
+      "api-gateway-core",
+      "live-transcoder",
+      "mediamtx",
+      "mqtt-bridge",
+      "runtime-config-controller",
+      "signaling",
+      "turn",
+      "vernemq",
+      "secret-materializer-live-video",
+      "cloud-processor"
+    ],
+    "live-video-mqtt-client-cert": [
+      "live-transcoder",
+      "mediamtx",
+      "mqtt-bridge",
+      "signaling",
+      "turn",
+      "vernemq",
+      "cloud-processor"
+    ],
+    "live-video-mqtt-client-key": [
+      "live-transcoder",
+      "mediamtx",
+      "mqtt-bridge",
+      "signaling",
+      "turn",
+      "vernemq",
+      "cloud-processor"
+    ],
+    "live-video-mqtt-password": [
+      "live-transcoder",
+      "mediamtx",
+      "mqtt-bridge",
+      "signaling",
+      "turn",
+      "vernemq",
+      "secret-materializer-live-video",
+      "cloud-processor"
+    ],
+    "redis-publisher-lifecycle-internal-service-token": [
+      "redis-publisher-lifecycle-service",
+      "analytics-service",
+      "api-gateway-core",
+      "redis-publisher-bridge"
+    ]
+  },
+  "additionalSecretNames": [
+    {
+      "suffix": "ledger-alerts-fact-token",
+      "before": "alerts-aisensy-api-campaign-key"
+    },
+    {
+      "suffix": "ledger-iam-task-role-reader-token",
+      "before": "alerts-aisensy-api-campaign-key"
+    },
+    {
+      "suffix": "mobile-push-token-encryption-key",
+      "before": "mobile-notification-subscriber-token"
+    },
+    {
+      "suffix": "mobile-push-trial-policy",
+      "before": "mobile-notification-subscriber-token"
+    }
+  ],
+  "runtimeBindings": {
+    "cloudProcessor": {
+      "enabled": true,
+      "readTicketEgressCidr": "8.233.188.49/32"
+    },
+    "mobileApi": {
+      "allowedTenants": [
+        "sparemate",
+        "kgf-studio",
+        "pukalakkatt-builders",
+        "bhive-workspace",
+        "gated-community"
+      ],
+      "nativeCredentialLoginAllowedTenants": [
+        "kgf-studio",
+        "pukalakkatt-builders",
+        "sparemate",
+        "gated-community"
+      ]
+    },
+    "tenantCatalog": {
+      "additionalMenuConfigs": {
+        "gated-community": {
+          "topLevel": {
+            "forensics": true
+          },
+          "forensicsFeatures": {
+            "search": true
+          }
+        }
+      }
+    },
+    "redisPublisherLifecycleService": {
+      "alertMappingAuthorization": {
+        "origin": "https://staging.veyviz.com",
+        "edgeIpv4": "8.233.188.49"
+      }
+    },
+    "workloadIdentity": {
+      "deriveGoogleServiceAccounts": [
+        "cloud-processor",
+        "alerts-service",
+        "analytics-service",
+        "api-gateway-alerts",
+        "api-gateway-core",
+        "device-identity-service",
+        "device-identity-migration",
+        "forensics-dependency-facade",
+        "forensics-service",
+        "integration-dispatcher",
+        "iam-service",
+        "iam-migration",
+        "keycloak",
+        "keycloak-bootstrap-sparemate",
+        "lpr-service",
+        "legal-service",
+        "policy-audit-service",
+        "live-transcoder",
+        "mediamtx",
+        "mobile-experience-service",
+        "mqtt-bridge",
+        "mongodb",
+        "operations-ledger-service",
+        "operations-ledger-migration",
+        "recordings-service",
+        "reports-service",
+        "redis-core",
+        "redis-publisher-bridge",
+        "redis-publisher-gateway",
+        "redis-publisher-lifecycle-service",
+        "redis-publisher-lifecycle-migration",
+        "runtime-config-controller",
+        "signaling",
+        "tenancy-service",
+        "topology-service",
+        "turn",
+        "vernemq",
+        "watchlist-service",
+        "web"
+      ]
+    },
+    "mongodbIndexMigrations": {
+      "policyLocationIndexes": true,
+      "policyCoverageIndexes": true,
+      "sourceCutoverIndexes": true
+    },
+    "forensicsIntegration": {
+      "callbackClientIdsByTenantJson": "{\"gated-community\":\"n100-local-ai-gated-community\"}",
+      "evidencePolicyBindingsJson": "{\"gated-community\":{\"bucket\":\"veyviz-staging-forensics\",\"policyId\":\"standard-30d\",\"retentionDays\":30,\"bindingRef\":\"user-approved-forensics-upload-20261015\"}}"
+    },
+    "streamTicket": {
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtfW2a+23WtZ7+zWdUOMc\nBF9w90bNSal2ektjzsKpbQvPkkHX1zC88bTt/1LEh0/mjklnHm9ML8AI0rDz/yHG\nM+etMIm0e1EAT9soR58SGWH5Ny7XtO3MysJVGRbF+IGKukxPjBY/Fq10ekqqgc0a\nGujE2rZpl7RVjxyFf/fKacnvU5Bnrehh3n7/KD6XN/J/rRvfEydJltqF/a2lsMSq\nNle/mdykQ81uNleFWbXZ5GWKcG5jReioBlr1YWGEZULU1DsDKKaaFmaO61aF6beU\nCx+KpjtBGkR+6iETuaNCblmhlNTJ7ajCs+3JogxNy+u3KRRMLEqx2tkFFBzyai2E\n4wIDAQAB\n-----END PUBLIC KEY-----\n"
+    }
   }
 }

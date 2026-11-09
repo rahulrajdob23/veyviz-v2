@@ -23,7 +23,8 @@
  *     one the new-GCP-account runbook drives.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey } from 'node:crypto';
+import { isIP } from 'node:net';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -754,6 +755,9 @@ const OPTIONAL_FIELDS = [
   'enableForensicsMachineInbox',
   'forensicsPrivateMediaUploadTenants',
   'measurementV2',
+  'secretAccessBindings',
+  'additionalSecretNames',
+  'runtimeBindings',
   'whatsappProvider',
   'attachImage',
   'enableSecretManagerRotation',
@@ -806,6 +810,62 @@ const SURGE_POOL_TAINT = {
   key: 'veyviz.com/rollout-surge',
   value: 'true',
 };
+
+const PROFILE_SECRET_SUFFIXES = new Set([
+  'alerts-mongo-uri', 'device-identity-internal-service-token', 'iam-internal-service-token',
+  'ledger-alerts-fact-token', 'ledger-iam-task-role-reader-token',
+  'live-video-device-ca-cert', 'live-video-internal-service-token',
+  'live-video-mqtt-client-cert', 'live-video-mqtt-client-key', 'live-video-mqtt-password',
+  'mobile-push-token-encryption-key', 'mobile-push-trial-policy',
+  'redis-publisher-lifecycle-internal-service-token',
+]);
+const PROFILE_SECRET_ANCHORS = {
+  'ledger-alerts-fact-token': 'alerts-aisensy-api-campaign-key',
+  'ledger-iam-task-role-reader-token': 'alerts-aisensy-api-campaign-key',
+  'mobile-push-token-encryption-key': 'mobile-notification-subscriber-token',
+  'mobile-push-trial-policy': 'mobile-notification-subscriber-token',
+};
+
+function validateProfileShape(value, schema, name) {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error(`${name} must be an object`);
+  for (const [key, entry] of Object.entries(value)) {
+    if (!Object.hasOwn(schema, key)) throw new Error(`${name}.${key} is unsupported`);
+    if (typeof schema[key] === 'function') {
+      if (!schema[key](entry)) throw new Error(`${name}.${key} is invalid`);
+    } else validateProfileShape(entry, schema[key], `${name}.${key}`);
+  }
+}
+
+function updateRuntimeProfileSection(source, name, bindings) {
+  const lines = source.split('\n');
+  const starts = lines.flatMap((line, index) => line.startsWith(`${name}:`) ? [index] : []);
+  if (starts.length > 1) throw new Error(`runtimeBindings.${name} has multiple source sections`);
+  let current = {}, block;
+  if (starts.length) {
+    const start = starts[0];
+    if (lines[start] !== `${name}:`) throw new Error(`runtimeBindings.${name} requires a native object section`);
+    let end = start + 1;
+    while (end < lines.length && (lines[end] === '' || /^[ \t]/u.test(lines[end]))) end++;
+    while (lines[end - 1] === '') end--;
+    block = lines.slice(start, end).join('\n');
+    current = yaml.load(block)[name];
+  }
+  const merge = (target, patch) => {
+    if (!target || typeof target !== 'object' || Array.isArray(target))
+      throw new Error(`runtimeBindings.${name} cannot replace a native scalar`);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value && typeof value === 'object' && !Array.isArray(value))
+        target[key] = merge(Object.hasOwn(target, key) ? target[key] : {}, value);
+      else target[key] = value;
+    }
+    return target;
+  };
+  const rendered = yaml.dump({ [name]: merge(current, bindings) }, { lineWidth: -1, noRefs: true }).trimEnd();
+  if (!block) return source.trimEnd() + '\n\n' + rendered + '\n';
+  const escaped = block.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  return replaceLines(source, new RegExp(`^${escaped}$`, 'gmu'), rendered, `runtimeBindings.${name}`);
+}
 
 export function normalizeEnvironmentInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -912,6 +972,12 @@ export function normalizeEnvironmentInput(input) {
       new Set(tenants).size !== tenants.length
     ) throw new Error(`${name} must contain unique canonical tenant IDs`);
   };
+  const requireReaders = (name, readers) => {
+    if (!Array.isArray(readers) || readers.length === 0 ||
+      readers.some((reader) => typeof reader !== 'string' || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u.test(reader)) ||
+      new Set(readers).size !== readers.length)
+      throw new Error(`${name} must contain unique canonical workload reader names`);
+  };
   if (Object.hasOwn(input, 'forensicsPrivateMediaUploadTenants'))
     requireTenants('forensicsPrivateMediaUploadTenants', input.forensicsPrivateMediaUploadTenants);
   if (Object.hasOwn(input, 'measurementV2')) {
@@ -927,6 +993,82 @@ export function normalizeEnvironmentInput(input) {
       ? measurement.ruleEngineMode === 'off' || measurement.tenantAllowlist.length === 0
       : measurement.ruleEngineMode !== 'off' || measurement.tenantAllowlist.length !== 0)
       throw new Error('measurementV2 enable, mode and tenant allowlist disagree');
+  }
+  if (Object.hasOwn(input, 'secretAccessBindings')) {
+    if (!input.secretAccessBindings || typeof input.secretAccessBindings !== 'object' || Array.isArray(input.secretAccessBindings))
+      throw new Error('secretAccessBindings must be an object');
+    for (const [suffix, readers] of Object.entries(input.secretAccessBindings)) {
+      if (!PROFILE_SECRET_SUFFIXES.has(suffix)) throw new Error(`secretAccessBindings.${suffix} is unsupported`);
+      requireReaders(`secretAccessBindings.${suffix}`, readers);
+    }
+  }
+  if (Object.hasOwn(input, 'additionalSecretNames')) {
+    if (!Array.isArray(input.additionalSecretNames)) throw new Error('additionalSecretNames must be an array');
+    const names = new Set();
+    for (const entry of input.additionalSecretNames) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
+        Object.keys(entry).sort().join(',') !== 'before,suffix' ||
+        !Object.hasOwn(PROFILE_SECRET_ANCHORS, entry.suffix) ||
+        entry.before !== PROFILE_SECRET_ANCHORS[entry.suffix] || names.has(entry.suffix))
+        throw new Error('additionalSecretNames requires unique supported suffixes and native insertion anchors');
+      names.add(entry.suffix);
+    }
+  }
+  if (Object.hasOwn(input, 'runtimeBindings')) {
+    const boolean = (value) => typeof value === 'boolean';
+    const tenants = (value) => { requireTenants('runtimeBindings tenant list', value); return true; };
+    const readers = (value) => { requireReaders('runtimeBindings workload list', value); return true; };
+    const scopedJson = (value, schema) => {
+      if (typeof value !== 'string') return false;
+      let entries;
+      try { entries = JSON.parse(value); } catch { return false; }
+      if (!entries || typeof entries !== 'object' || Array.isArray(entries)) return false;
+      requireTenants('runtimeBindings JSON tenants', Object.keys(entries));
+      for (const entry of Object.values(entries)) {
+        if (typeof schema === 'function') { if (!schema(entry)) return false; }
+        else {
+          validateProfileShape(entry, schema, 'runtimeBindings tenant policy');
+          if (Object.keys(entry).sort().join(',') !== Object.keys(schema).sort().join(',')) return false;
+        }
+      }
+      return true;
+    };
+    const identifier = (value) => typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{0,179}$/u.test(value);
+    const publicKey = (value) => {
+      if (typeof value !== 'string' || !/^-----BEGIN PUBLIC KEY-----\n[\s\S]+\n-----END PUBLIC KEY-----\n?$/u.test(value)) return false;
+      try {
+        const key = createPublicKey(value);
+        return key.asymmetricKeyType === 'rsa' && key.asymmetricKeyDetails.modulusLength >= 2048;
+      } catch { return false; }
+    };
+    validateProfileShape(input.runtimeBindings, {
+      cloudProcessor: {
+        enabled: boolean,
+        readTicketEgressCidr: (value) => typeof value === 'string' && value.endsWith('/32') && isIP(value.slice(0, -3)) === 4,
+      },
+      forensicsIntegration: {
+        callbackClientIdsByTenantJson: (value) => scopedJson(value, identifier),
+        evidencePolicyBindingsJson: (value) => scopedJson(value, {
+          bucket: (value) => value === `${input.gcpProjectId}-forensics`, policyId: identifier,
+          retentionDays: (value) => Number.isSafeInteger(value) && value > 0, bindingRef: identifier,
+        }),
+      },
+      mongodbIndexMigrations: { policyLocationIndexes: boolean, policyCoverageIndexes: boolean, sourceCutoverIndexes: boolean },
+      redisPublisherLifecycleService: { alertMappingAuthorization: {
+        origin: (value) => value === `https://${input.hubDomain}`, edgeIpv4: (value) => typeof value === 'string' && isIP(value) === 4,
+      } },
+      streamTicket: { publicKeyPem: publicKey },
+      tenantCatalog: { additionalMenuConfigs: (value) => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+        requireTenants('runtimeBindings menu tenants', Object.keys(value));
+        for (const menu of Object.values(value)) validateProfileShape(menu, {
+          topLevel: { forensics: boolean }, forensicsFeatures: { search: boolean },
+        }, 'runtimeBindings tenant menu');
+        return true;
+      } },
+      mobileApi: { allowedTenants: tenants, nativeCredentialLoginAllowedTenants: tenants },
+      workloadIdentity: { deriveGoogleServiceAccounts: readers },
+    }, 'runtimeBindings');
   }
   if (input.attachImage != null && typeof input.attachImage !== 'boolean') {
     throw new Error('attachImage must be a boolean');
@@ -1004,6 +1146,9 @@ export function normalizeEnvironmentInput(input) {
       ruleEngineMode: input.measurementV2.ruleEngineMode,
       tenantAllowlist: input.measurementV2.tenantAllowlist,
     },
+    secretAccessBindings: input.secretAccessBindings ?? {},
+    additionalSecretNames: input.additionalSecretNames ?? [],
+    runtimeBindings: input.runtimeBindings ?? {},
     whatsappProvider: input.whatsappProvider ?? null,
     attachImage: input.attachImage ?? null,
     enableSecretManagerRotation: input.enableSecretManagerRotation ?? null,
@@ -1179,6 +1324,35 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
       );
     }
   }
+
+  for (const { suffix, before } of config.additionalSecretNames) {
+    const name = `${config.secretPrefix}-${suffix}`;
+    const anchor = `${config.secretPrefix}-${before}`;
+    const index = tfvars.secret_names.indexOf(anchor);
+    if (index < 0 || !Object.hasOwn(config.secretAccessBindings, suffix))
+      throw new Error(`additionalSecretNames.${suffix} requires its native anchor and reader declaration`);
+    if (!tfvars.secret_names.includes(name)) tfvars.secret_names.splice(index, 0, name);
+  }
+  const nativeReaders = new Set(tfvars.workload_service_accounts);
+  for (const [suffix, readers] of Object.entries(config.secretAccessBindings)) {
+    const name = `${config.secretPrefix}-${suffix}`;
+    if (!tfvars.secret_names.includes(name) || readers.some((reader) => !nativeReaders.has(reader)))
+      throw new Error(`secretAccessBindings.${suffix} requires native secret and workload identities`);
+    if (Object.hasOwn(tfvars.secret_access_bindings, name)) {
+      tfvars.secret_access_bindings[name] = [...readers];
+    } else {
+      const declaration = config.additionalSecretNames.find((entry) => entry.suffix === suffix);
+      if (!declaration) throw new Error(`secretAccessBindings.${suffix} has no native insertion anchor`);
+      const anchorSuffix = suffix.startsWith('ledger-') ? 'alerts-internal-service-token' : declaration.before;
+      const anchor = `${config.secretPrefix}-${anchorSuffix}`;
+      if (!Object.hasOwn(tfvars.secret_access_bindings, anchor)) throw new Error(`secretAccessBindings.${suffix} anchor is absent`);
+      tfvars.secret_access_bindings = Object.fromEntries(Object.entries(tfvars.secret_access_bindings).flatMap(([key, value]) => [
+        ...(key === anchor ? [[name, [...readers]]] : []), [key, value],
+      ]));
+    }
+  }
+  if (config.runtimeBindings.workloadIdentity?.deriveGoogleServiceAccounts?.some((reader) => !nativeReaders.has(reader)))
+    throw new Error('runtimeBindings.workloadIdentity requires native workload identities');
 
   // Shape switches, applied to the inherited production pools before anything is
   // derived from them. A zonal cluster cannot host a pool pinned to another zone,
@@ -1700,6 +1874,8 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
       'native Forensics machine inbox',
     );
   }
+  for (const [name, bindings] of Object.entries(config.runtimeBindings))
+    helm = updateRuntimeProfileSection(helm, name, bindings);
   if (!helm.endsWith('\n')) helm += '\n';
   yaml.load(helm); // parse proof: never write a file Helm cannot read
 
