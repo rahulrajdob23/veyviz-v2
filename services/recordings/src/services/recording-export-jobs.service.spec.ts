@@ -116,6 +116,10 @@ describe('RecordingExportJobsService', () => {
       findOneAndUpdate,
     };
   };
+  const expectNoQueryEffects = ({ model, storage }: ReturnType<typeof makeService>) => {
+    for (const write of [model.create, model.updateOne, model.updateMany, model.findOneAndUpdate, model.deleteOne]) expect(write).not.toHaveBeenCalled();
+    for (const provider of Object.values(storage)) expect(provider).not.toHaveBeenCalled();
+  };
 
   it('hides legacy exports without downloading or returning their idempotent identity', async () => {
     const { service, storage, model, findOneExec } = makeService();
@@ -407,8 +411,17 @@ describe('RecordingExportJobsService', () => {
     ).rejects.toEqual(new NotFoundException('recording export job not found'));
   });
 
-  it('expires a due download through the existing cleanup authority before denying it', async () => {
-    const { service, storage, findOneExec, findOneAndUpdate } = makeService();
+  it.each(['not_started', 'confirmed', 'unknown'] as const)('projects expiry without mutating the job or provider for native writer state %s', async nativeWriteState => {
+    const f = makeService(), due = baseJob({ status: 'completed', nativeWriteState, expiresAt: new Date(now.getTime() - 1),
+      output: { bucket: 'approved-recordings', objectKey: 'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4', contentType: 'video/mp4', sizeBytes: 1234, createdAt: now } });
+    const before = structuredClone(due); f.findOneExec.mockResolvedValue(due);
+    const result = await f.service.read({ tenantId: 'tenant-a', principalId: 'principal-1', jobId: 'job-1', allowedCameraIds: ['cam-1'] }, now);
+    expect(result.status).toBe('expired'); expect(result).not.toHaveProperty('output');
+    expect(due).toEqual(before); expect(f.findOneExec).toHaveBeenCalledTimes(1); expectNoQueryEffects(f);
+  });
+
+  it.each([['current camera', ['cam-1']], ['revoked camera', ['cam-2']]] as const)('denies a due download for %s without cleanup or any provider access', async (_case, allowedCameraIds) => {
+    const f = makeService(), { service, storage, findOneExec } = f;
     const due = baseJob({
       status: 'completed',
       expiresAt: new Date(now.getTime() - 1),
@@ -421,7 +434,6 @@ describe('RecordingExportJobsService', () => {
       },
     });
     findOneExec.mockResolvedValue(due);
-    findOneAndUpdate.mockResolvedValue(baseJob({ status: 'expired' }));
 
     await expect(
       service.openDownload(
@@ -429,13 +441,13 @@ describe('RecordingExportJobsService', () => {
           tenantId: 'tenant-a',
           principalId: 'principal-1',
           jobId: 'job-1',
-          allowedCameraIds: ['cam-1'],
+          allowedCameraIds: [...allowedCameraIds],
         },
         now,
       ),
     ).rejects.toEqual(new NotFoundException('recording export job not found'));
-    expect(storage.deleteStoredObject).toHaveBeenCalledWith(expect.objectContaining({ bucketName: 'approved-recordings', objectKey: 'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4', version: '12345' }));
     expect(storage.openPrivateObjectRead).not.toHaveBeenCalled();
+    expectNoQueryEffects(f);
   });
 
   it('atomically claims only queued settled work with a hashed lease token', async () => {
@@ -720,6 +732,22 @@ describe('RecordingExportJobsService', () => {
         },
       }),
     );
+  });
+
+  it('lets the existing worker claim path discover and dispose expired output without a principal query', async () => {
+    const { service, storage, model, findExec, findOneExec, findOneAndUpdate } = makeService();
+    const due = baseJob({ status: 'completed', nativeWriteState: 'confirmed', expiresAt: new Date(now.getTime() - 1),
+      output: { bucket: 'approved-recordings', objectKey: 'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4', contentType: 'video/mp4', sizeBytes: 1234, createdAt: now } });
+    findOneExec.mockResolvedValue({ tenantId: 'tenant-a' }); findExec.mockResolvedValue([due]);
+    findOneAndUpdate.mockImplementation(async (_filter, update) => update.$set?.status === 'expired' ? { ...due, status: 'expired', expiredAt: now } : null);
+    const tenantId = await service.nextWorkerTenant(now);
+    expect(tenantId).toBe('tenant-a');
+    expect(model.findOne.mock.calls[0][0].$or[0].$and).toEqual(expect.arrayContaining([{ expiresAt: { $lte: now } }, { status: { $ne: 'expired' } }]));
+    await expect(service.claim({ tenantId: tenantId!, workerId: 'expiry-worker' }, now)).resolves.toEqual({ job: null });
+    expect(storage.deleteStoredObject).toHaveBeenCalledWith(expect.objectContaining({ version: '12345', bucketName: 'approved-recordings', objectKey: due.outputObjectKey }));
+    expect(findOneAndUpdate.mock.calls[0][1].$push.auditTrail).toEqual(expect.objectContaining({ event: 'expired', actorType: 'worker' }));
+    expect(findOneAndUpdate.mock.calls[1][0]).toEqual(expect.objectContaining({ status: 'queued', expiresAt: { $gt: now } }));
+    expect(model.deleteOne).not.toHaveBeenCalled();
   });
 
   it('sanitizes audit text without retaining signed query parameters or credentials', () => {

@@ -223,13 +223,11 @@ export class RecordingExportJobsService {
     const jobId = this.requireBoundValue(input.jobId, 'jobId', 128);
     const principalBindingHash = this.hashBinding('principal', tenantId, principalId);
     const filter = { tenantId, id: jobId, principalBindingHash };
-    let job = await this.findOne(filter);
+    const job = await this.findOne(filter);
     if (!job) throw new NotFoundException('recording export job not found');
     this.ensureCameraAllowed(job.cameraId, input.allowedCameraIds);
 
-    if (job.status !== 'expired' && job.expiresAt.getTime() <= now.getTime()) {
-      job = (await this.expireRecord(job, now)) ?? (await this.findOne(filter)) ?? job;
-    }
+    // Reads project expiry; the existing owner worker commands dispose output.
     return this.toPrincipalView(job, now);
   }
 
@@ -246,15 +244,10 @@ export class RecordingExportJobsService {
 
     const principalBindingHash = this.hashBinding('principal', tenantId, principalId);
     const job = await this.findOne({ tenantId, id: jobId, principalBindingHash });
-    if (!job) throw notFound();
-    if (job.expiresAt.getTime() <= now.getTime()) {
-      await this.expireRecord(job, now);
-      throw notFound();
-    }
+    if (!job || !allowedCameraIds.has(job.cameraId) || job.expiresAt.getTime() <= now.getTime()) throw notFound();
     if (
       job.status !== 'completed' ||
       Boolean(job.purgeId || job.outputCleanup) ||
-      !allowedCameraIds.has(job.cameraId) ||
       !job.output ||
       !this.isApprovedOutput(job, job.output) ||
       job.output.contentType !== OUTPUT_CONTENT_TYPE ||

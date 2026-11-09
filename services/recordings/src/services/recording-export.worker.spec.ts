@@ -105,6 +105,18 @@ describe('RecordingExportWorker', () => {
     expect(jobs.claim).not.toHaveBeenCalled();
   });
 
+  it('schedules an expiry-only owner pass even when no fresh export is claimable', async () => {
+    const { worker, jobs, storage } = makeWorker();
+    jobs.nextWorkerTenant.mockResolvedValueOnce('tenant-a').mockResolvedValue(undefined as never);
+    jobs.claim.mockResolvedValue({ job: null } as never);
+    worker.onModuleInit();
+    try { await waitFor(() => jobs.claim.mock.calls.length === 1); }
+    finally { await worker.onModuleDestroy(); }
+    expect(jobs.claim).toHaveBeenCalledWith({ tenantId: 'tenant-a', workerId: 'worker-test' });
+    expect(storage.copyPrivateObject).not.toHaveBeenCalled();
+    expect(jobs.complete).not.toHaveBeenCalled(); expect(jobs.fail).not.toHaveBeenCalled();
+  });
+
   it('holds an ambiguous native copy failure without retry even under the active lease', async () => {
     const { worker, jobs, storage } = makeWorker();
     storage.copyPrivateObject.mockRejectedValue(
