@@ -24,7 +24,14 @@ if [[ "$mode" != cleanup ]]; then
   (set -o noclobber; : > "$private/$kind-$mode.log")
   exec >> "$private/$kind-$mode.log" 2>&1
 fi
-trap 'rc=$?; set +e; status "$rc"; status_rc=$?; if [[ "$status_rc" != 0 ]]; then printf "STATUS_WRITE_REFUSED\n" >&2; exit "$status_rc"; fi; exit "$rc"' EXIT
+observer_scratch_owned=0
+cleanup_observer_scratch() {
+  if [[ "$observer_scratch_owned" == 1 && ( -e "$observer_scratch" || -L "$observer_scratch" ) ]]; then
+    [[ -f "$observer_scratch" && ! -L "$observer_scratch" ]] || return 65
+    rm -- "$observer_scratch" || return 65
+  fi
+}
+trap 'rc=$?; set +e; cleanup_observer_scratch; cleanup_rc=$?; if [[ "$cleanup_rc" != 0 ]]; then rc="$cleanup_rc"; fi; status "$rc"; status_rc=$?; if [[ "$status_rc" != 0 ]]; then printf "STATUS_WRITE_REFUSED\n" >&2; exit "$status_rc"; fi; exit "$rc"' EXIT
 trap 'exit 124' TERM
 trap 'exit 130' INT
 read_status() {
@@ -182,7 +189,31 @@ if [[ "$mode" == crash ]]; then
   [[ "$ready_tx" == 1 ]] || { printf 'DETACHED_PROBE_READY_TIMEOUT\n'; exit 69; }
   container_guard; marker_guard
   new_output "$kind-crash-transaction.json"
-  mongo "const target=EJSON.parse(require('fs').readFileSync('/data/db/.recordings-recovery-session.json','utf8'));const active=db.adminCommand({currentOp:1,\$all:true,idleSessions:true}).inprog.some(x=>x.transaction&&x.lsid&&EJSON.stringify(x.lsid.id)===EJSON.stringify(target.id));if(!active)quit(48);print(JSON.stringify({uncommittedOwnerTransactionObserved:true}));" > "$private/$kind-crash-transaction.json"
+  # Keep a valid fail-closed receipt even if mongosh cannot parse, times out, or exits early.
+  (set -o noclobber; printf '%s\n' '{"observer":"admin.$currentOp","idleSessions":true,"exactSessionCount":0,"uncommittedOwnerTransactionObserved":false,"reasonCode":"NOT_PROVEN"}' > "$private/$kind-crash-transaction.json")
+  observer_success='{"observer":"admin.$currentOp","idleSessions":true,"exactSessionCount":1,"uncommittedOwnerTransactionObserved":true,"reasonCode":"EXACT_TRANSACTION"}'
+  observer_error='{"observer":"admin.$currentOp","idleSessions":true,"exactSessionCount":0,"uncommittedOwnerTransactionObserved":false,"reasonCode":"OBSERVER_ERROR"}'
+  observer_rc=0
+  if observer_output="$(mongo "(async()=>{let receipt={observer:'admin.\$currentOp',idleSessions:true,exactSessionCount:0,uncommittedOwnerTransactionObserved:false,reasonCode:'OBSERVER_ERROR'};let result=47;try{const target=EJSON.parse(require('fs').readFileSync('/data/db/.recordings-recovery-session.json','utf8'));if(!target||!target.id)throw new Error('INVALID_SESSION_ID');const rows=await db.getSiblingDB('admin').aggregate([{\$currentOp:{allUsers:true,idleConnections:true,idleSessions:true}},{\$match:{'lsid.id':target.id}},{\$project:{_id:0,'lsid.id':1,'transaction.parameters.autocommit':1}},{\$limit:2}],{maxTimeMS:5000}).toArray();const observed=rows.length===1&&rows[0].lsid&&EJSON.stringify(rows[0].lsid.id)===EJSON.stringify(target.id)&&rows[0].transaction&&rows[0].transaction.parameters&&rows[0].transaction.parameters.autocommit===false;receipt={observer:'admin.\$currentOp',idleSessions:true,exactSessionCount:rows.length,uncommittedOwnerTransactionObserved:!!observed,reasonCode:observed?'EXACT_TRANSACTION':'NO_EXACT_TRANSACTION'};result=observed?0:48;}catch(error){}print(JSON.stringify(receipt));if(result!==0)quit(result);})()" 2>/dev/null | head -c 4097)"; then :; else observer_rc=$?; fi
+  printf 'TRANSACTION_OBSERVER_EXIT:%s; OUTPUT_BYTES:%s\n' "$observer_rc" "${#observer_output}"
+  # Only fixed producer receipts enter the private log; never arbitrary operation/command/error text.
+  observer_known=0
+  if [[ "$observer_output" == "$observer_success" || "$observer_output" == "$observer_error" ]]; then observer_known=1; fi
+  for count in 0 1 2; do
+    observer_failure='{"observer":"admin.$currentOp","idleSessions":true,"exactSessionCount":'"$count"',"uncommittedOwnerTransactionObserved":false,"reasonCode":"NO_EXACT_TRANSACTION"}'
+    if [[ "$observer_output" == "$observer_failure" ]]; then observer_known=1; fi
+  done
+  if [[ "$observer_known" == 1 ]]; then printf '%s\n' "$observer_output"; else printf 'TRANSACTION_OBSERVER_OUTPUT_REJECTED\n'; fi
+  [[ "$observer_rc" == 0 ]] || exit "$observer_rc"
+  [[ "$observer_output" == "$observer_success" ]] || exit 48
+  # One approved raw scratch permits atomic receipt replacement; an abrupt loss leaves it in custody.
+  observer_scratch="$private/recordings-recovery-mongo-crash-transaction-staging.txt"
+  [[ ! -e "$observer_scratch" && ! -L "$observer_scratch" ]] || exit 66
+  (set -o noclobber; printf '%s\n' "$observer_success" > "$observer_scratch")
+  observer_scratch_owned=1
+  [[ -f "$private/$kind-crash-transaction.json" && ! -L "$private/$kind-crash-transaction.json" ]] || exit 65
+  mv -f -- "$observer_scratch" "$private/$kind-crash-transaction.json"
+  observer_scratch_owned=0
   timeout 10s docker kill --signal KILL "$fixture"
   [[ "$(timeout 10s docker inspect --format '{{.State.ExitCode}}|{{.State.OOMKilled}}' "$fixture")" == '137|false' ]]
   exit 0
