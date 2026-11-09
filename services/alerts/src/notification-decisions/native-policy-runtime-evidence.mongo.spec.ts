@@ -1,4 +1,3 @@
-import {RuleMilestoneV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {firstScheduleEnd} from '../../../analytics/src/services/measurement-v2-episode';
 import {ResponsePolicyResultV1Schema} from '@veyviz/contracts/dist/response-policy-result-v1';
 import {registerVisitNativeCases} from './visit-follow-up.native.cases';
