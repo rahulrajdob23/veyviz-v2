@@ -42,12 +42,14 @@ describe('topology tenant calibration-frame purge with real Mongo', () => {
     if (!owned.test(databaseName) || connection.db?.databaseName !== databaseName) throw new Error('Fixture database ownership mismatch');
     const agents=connection.model(AgentEntity.name,AgentSchema), cameras=connection.model(CameraEntity.name,CameraSchema), sites=connection.model(SiteEntity.name,SiteSchema);
     const siteFacts=connection.model(SiteOperatorFactConfigurationEntity.name,SiteOperatorFactConfigurationSchema), zones=connection.model(ZoneEntity.name,ZoneSchema);
-    const calibrations=connection.model(CameraCalibrationEntity.name,CameraCalibrationSchema), frames=connection.model(CameraCalibrationFrameEntity.name,CameraCalibrationFrameSchema);
+    const calibrations=connection.model(CameraCalibrationEntity.name,CameraCalibrationSchema), frames=connection.model<CameraCalibrationFrameEntity>(CameraCalibrationFrameEntity.name,CameraCalibrationFrameSchema);
     const criteria=connection.model(AiRuleCriteriaEntity.name,AiRuleCriteriaSchema), reports=connection.model(AiSyncReportEntity.name,AiSyncReportSchema);
     const events=connection.model(TopologySyncEventEntity.name,TopologySyncEventSchema), counters=connection.model(SyncCounterEntity.name,SyncCounterSchema);
     const geometries=connection.model(DrawingGeometryRevisionEntity.name,DrawingGeometryRevisionSchema), bindings=connection.model(MeasurementBindingRevisionEntity.name,MeasurementBindingRevisionSchema);
     const rules=connection.model(DrawingRuleRevisionEntity.name,DrawingRuleRevisionSchema), outbox=connection.model(MeasurementConfigProjectionOutboxEntity.name,MeasurementConfigProjectionOutboxSchema);
-    const fences=connection.model(TaxonomyFenceEntity.name,TaxonomyFenceSchema), readiness=connection.model(CameraCalibrationAssignmentReadinessEntity.name,CameraCalibrationAssignmentReadinessSchema);
+    const fences=connection.model(TaxonomyFenceEntity.name,TaxonomyFenceSchema);
+    connection.model(CameraCalibrationAssignmentReadinessEntity.name,CameraCalibrationAssignmentReadinessSchema);
+    const readiness=connection.model<CameraCalibrationAssignmentReadinessEntity>(CameraCalibrationAssignmentReadinessEntity.name);
     const heads=connection.model(SupervisionConfigurationHead.name,SupervisionConfigurationHeadSchema), revisions=connection.model(SupervisionConfigurationRevision.name,SupervisionConfigurationRevisionSchema);
     const policyLocationHeads=connection.model(POLICY_LOCATION_HEAD,PolicyLocationHeadSchema),policyLocationRevisions=connection.model(POLICY_LOCATION_REVISION,PolicyLocationRevisionSchema);
     const scopeGuards=connection.model(GenericCameraScopeTenantGuardEntity.name,GenericCameraScopeTenantGuardSchema),scopeHeads=connection.model(GenericCameraScopeHeadEntity.name,GenericCameraScopeHeadSchema),scopeCommands=connection.model(GenericCameraScopeCommandEntity.name,GenericCameraScopeCommandSchema);
@@ -62,7 +64,7 @@ describe('topology tenant calibration-frame purge with real Mongo', () => {
   beforeEach(()=>{delegate.purgeTenant.mockClear();alertsAuthority.purgeState.mockReset().mockImplementation(async (tenantId:string)=>({version:1,tenantId,generation:1,purgedAt:1234}));});
   it('requires the Alerts tombstone, fences the local guard and removes only owned scope records on replay',async()=>{
     const tenantId='tenant-purge-scope-a',other='tenant-purge-scope-b';
-    const guards=connection.model(GenericCameraScopeTenantGuardEntity.name),heads=connection.model(GenericCameraScopeHeadEntity.name),commands=connection.model(GenericCameraScopeCommandEntity.name),counters=connection.model(SyncCounterEntity.name);
+    const guards=connection.model<GenericCameraScopeTenantGuardEntity>(GenericCameraScopeTenantGuardEntity.name),heads=connection.model(GenericCameraScopeHeadEntity.name),commands=connection.model(GenericCameraScopeCommandEntity.name),counters=connection.model(SyncCounterEntity.name);
     for(const tenant of [tenantId,other]){
       await guards.create({tenantId:tenant,version:1,activeCommandId:'pending-command'});
       await heads.create({tenantId:tenant,registryId:'camera-a',generation:1});
@@ -124,7 +126,7 @@ describe('topology tenant calibration-frame purge with real Mongo', () => {
     } finally { await connection.close(); }
   });
   it('purges only one tenant’s persisted private frame bytes and is idempotent', async () => {
-    const frames=connection.model(CameraCalibrationFrameEntity.name), now=new Date();
+    const frames=connection.model<CameraCalibrationFrameEntity>(CameraCalibrationFrameEntity.name), now=new Date();
     const make=(tenantId: string) => { const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8ioAAAAASUVORK5CYII=', 'base64'); return { frameId:'frame-a',tenantId,siteId:'site-a',agentId:'agent-a',cameraId:'camera-a',registryId:'registry-a',
       streamVariant:'sd',width:1,height:1,rotationDegrees:0,mirrored:false,capturedAt:now,frameHash:`sha256:${createHash('sha256').update(bytes).digest('hex')}`,
       mimeType:'image/png',sizeBytes:bytes.length,imageBase64:bytes.toString('base64'),createdAt:now,source:'hub-ui',status:'active' }; };

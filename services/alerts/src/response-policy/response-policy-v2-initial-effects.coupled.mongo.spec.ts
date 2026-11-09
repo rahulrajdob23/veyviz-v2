@@ -174,7 +174,7 @@ describe('generic Initial effects through real owners',()=>{
         const drain={version:1,tenantId,prepareId:'prepare',writerGeneration:7,throughJournalRevision:0,quiescedAt:Date.now()-1000};
         await alerts.model(RESPONSE_POLICY_MODEL).create([{tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_CONTROL_KIND,key:'head',data:{version:2,writerGeneration:7,
           throughJournalRevision:0,prepareId:'prepare',drainReceiptHash:ruleEpisodeHash(drain),status:'active'}},
-          {tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.cutover-drain',key:'prepare',data:drain}],{session});
+          {tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.cutover-drain',key:'prepare',data:drain}],{session,ordered:true});
       },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});}finally{await session.endSession();}
       await alerts.model(RESPONSE_POLICY_MODEL).collection.createIndex(I4_PENDING_INDEX_KEYS,{name:I4_PENDING_INDEX,partialFilterExpression:I4_PENDING_INDEX_PARTIAL});
       const topologyScope=new ResponsePolicyTopologyScope();
