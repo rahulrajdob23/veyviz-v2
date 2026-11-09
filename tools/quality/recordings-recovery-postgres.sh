@@ -25,6 +25,34 @@ fi
 trap 'rc=$?; set +e; status "$rc"; status_rc=$?; if [[ "$status_rc" != 0 ]]; then printf "STATUS_WRITE_REFUSED\n" >&2; exit "$status_rc"; fi; exit "$rc"' EXIT
 trap 'exit 124' TERM
 trap 'exit 130' INT
+read_status() {
+  local value
+  [[ -f "$public/$1.status" && ! -L "$public/$1.status" ]] || return 65
+  value="$(cat "$public/$1.status")" || return 65
+  [[ "$value" =~ ^(0|[1-9][0-9]{0,2})$ && "$value" -le 255 ]] || return 65
+  printf '%s' "$value"
+}
+retention_guard() {
+  local sealed retained
+  sealed="$(read_status private-seal)" || return 65
+  retained="$(read_status pre-retention)" || return 65
+  [[ "$sealed" == 0 && "$retained" == 0 ]] || return 65
+}
+# Absence is proven by successful bounded inventories, never by an inspect error.
+# Return 1 means some expected resource exists; return 68 means inventory is ambiguous.
+expected_resources_absent() {
+  local containers volumes name
+  if containers="$(timeout 10s docker ps -a --format '{{.Names}}')"; then :; else return 68; fi
+  if volumes="$(timeout 10s docker volume ls --format '{{.Name}}')"; then :; else return 68; fi
+  [[ "${#containers}" -le 1048576 && "${#volumes}" -le 1048576 ]] || return 68
+  while IFS= read -r name; do
+    if [[ "$name" == "$fixture" || "$name" == "$probe" ]]; then return 1; fi
+  done <<< "$containers"
+  while IFS= read -r name; do
+    if [[ "$name" == "$volume" ]]; then return 1; fi
+  done <<< "$volumes"
+  return 0
+}
 volume_guard() {
   [[ "$(timeout 10s docker volume inspect --format '{{ index .Labels "veyviz.fixture.build" }}|{{ index .Labels "veyviz.fixture.kind" }}' "$volume")" == "$BUILD_ID|$kind" ]]
   [[ -z "$(timeout 10s docker ps -aq --filter "name=^/$probe$")" ]]
@@ -67,6 +95,26 @@ if [[ "$mode" == start ]]; then
   for _ in $(seq 1 45); do if psql 'SELECT 1'; then break; fi; sleep 1; done
   psql "CREATE TABLE public.veyviz_recovery_fixture(build_id text PRIMARY KEY,kind text NOT NULL,volume_name text NOT NULL,sentinel text NOT NULL);INSERT INTO public.veyviz_recovery_fixture VALUES ('$BUILD_ID','$kind','$volume','committed-$BUILD_ID');CREATE TABLE public.recordings_recovery_transaction(id text PRIMARY KEY,value text NOT NULL);INSERT INTO public.recordings_recovery_transaction VALUES ('transaction','committed');"
   ready; exit 0
+fi
+# A failed/unstarted start is not proof of absence. Do not mutate partial or foreign resources.
+if [[ "$mode" == capture || "$mode" == cleanup ]]; then
+  start_status="$(read_status "$kind-start")" || exit 65
+  if [[ "$start_status" != 0 ]]; then
+    if [[ "$mode" == cleanup ]]; then retention_guard || exit 65; fi
+    if expected_resources_absent; then
+      if [[ "$mode" == capture ]]; then
+        printf 'RECOVERY_NOT_CREATED: successful Docker inventories prove exact expected container, probe and volume absent; start status remains %s.\n' "$start_status"
+      else
+        [[ ! -e "$public/$kind-cleanup.json" && ! -L "$public/$kind-cleanup.json" ]] || exit 66
+        (set -o noclobber; printf '{"buildId":"%s","kind":"%s","outcome":"NOT_CREATED","verifiedAbsent":true,"noop":true,"containerRemoved":false,"volumeRemoved":false,"probeAbsent":true}\n' "$BUILD_ID" "$kind" > "$public/$kind-cleanup.json")
+      fi
+      exit 0
+    else
+      absent_rc=$?
+      if [[ "$absent_rc" != 1 ]]; then exit "$absent_rc"; fi
+      # An existing expected resource still requires the original exact ownership guards.
+    fi
+  fi
 fi
 container_guard
 if [[ "$mode" == graceful ]]; then
@@ -122,7 +170,7 @@ if [[ "$mode" == capture ]]; then
   new_output "$kind-volume.json"
   timeout 10s docker volume inspect "$volume" > "$private/$kind-volume.json"; exit 0
 fi
-[[ "$(cat "$public/private-seal.status")" == 0 && "$(cat "$public/pre-retention.status")" == 0 ]]
+retention_guard || exit 65
 marker_guard; container_guard; timeout 45s docker stop --time 30 "$fixture"; container_guard; timeout 20s docker rm "$fixture"
 volume_guard; timeout 20s docker volume rm "$volume"
 [[ -z "$(timeout 10s docker ps -aq --filter "name=^/$fixture$")" ]]
