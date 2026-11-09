@@ -1,4 +1,16 @@
-## CURRENT REVISION-3 CHECKPOINT — 9 November 2026, 11:17 UTC
+## CURRENT REVISION-3 CHECKPOINT — 9 November 2026, 12:56 UTC
+
+Existing programme, original clock, full 28-pack scope and Root sole release authority continue. Active lanes: Root, Backend, Recordings. The additional RCA research lane is complete/idle. All 26 product/final pack awards remain open; historical control milestones are unchanged.
+
+Receiving source `28503f1c23e44278da6a2df7815a0b50cf70d82e` adds the missing default-OFF Recordings export-TTL migration caller and five focused tests. Only grammar/source preparation passed; Cloud/runtime qualification and actual index inspection remain required before the new export worker starts. First-party candidate source `905e8a640...` remains frozen: all 27 images built successfully in `2bb18668`; their current native provenance/Registry join passed. Web `fcf48` and manifest/19-case Helm `c602` passes remain scoped evidence. Signing, exact migration/infrastructure requirements, installation and actual Web/native/provider flow proof remain open. Support build `38d13900` failed its non-TLS package invariant; narrowed source repair `d03cbdadf` is in source-check job `61a0a4c3`, with the two-image successor held for that result. No unchanged first-party rebuild.
+
+Generic owner remains `/root/backend_owner` through the complete configured event-to-decision/task/notification/readback outcome. Source `c7ef17c49294e1e675eba959c6e59a062f570dc0` adds fixture-only diagnostics after the failed `e6dfb839` Mongo run: 160 assertions passed, nine failed and 96 native cases skipped. The skipped suite lacked `ANALYTICS_V2_MONGO_URI`; its discovered count was 96 rather than the expected 88. Nine whole passing suites/155 cases retain their unchanged-input scope; the failed aggregate remains failed. Focused whole coupled/enrollment diagnostic `e33d9bca` targets 14 cases. Separate native `2b843add` targets the unchanged whole 96-case file with both database bindings, exact owned-database cleanup and zero-skips gate. Current authority failures are not bypassed.
+
+Mock bootstrap-response correction `a39946c2f` passed Cloud `ec0d939b`: five synthetic certificate/transport/custody cases, zero skips. This does not establish live mTLS, actual AI, committed task/provider results or installed readback. Native candidate34 `1057a366` and functional recovery35 `165886e9` were submitted once with separate source generations; no handset action occurred. Last phone observation remains device unavailable. Reports retains bounded actual generation/save/reopen/two identical PDF downloads; remaining variants remain open.
+
+The existing operational ledger and roster were updated with the adopted atomic writer. The serialized request guard was actually invoked before both new Mongo POSTs. See the same [canonical RCA](DELIVERY_RCA_20261108.md) and [coverage/control limits](rca/20261109/README.md). New source/build activity is not pack acceptance. The older checkpoints below are retained history.
+
+## Earlier checkpoint — 9 November 2026, 11:17 UTC
 
 Same programme and sole release owner; full 28-pack scope and original clock remain unchanged. The original RCA has now been extended in place: [canonical RCA](DELIVERY_RCA_20261108.md), [coverage and controller controls](rca/20261109/README.md). Its original 56-finding body is byte-identical; the appendices preserve 70 Recordings episodes and disposition 36 source versions/453 selected records with explicit limits. Raw excerpts and copied originals remain outside Git.
 
