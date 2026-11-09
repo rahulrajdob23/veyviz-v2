@@ -2,6 +2,8 @@ let mockPrivateBridge:(command:string,body:unknown)=>Promise<unknown>=async()=>{
 jest.mock('../common/internal-tcp-client',()=>({createInternalTcpClient:()=>({send:({cmd}:{cmd:string},body:unknown)=>jest.requireActual('rxjs').from(mockPrivateBridge(cmd,body)),close:()=>undefined})}));
 jest.mock('../../../operations-ledger/src/common/internal-tcp-client',()=>({createInternalTcpClient:()=>({send:({cmd}:{cmd:string},body:unknown)=>jest.requireActual('rxjs').from(mockPrivateBridge(cmd,body)),close:()=>undefined})}));
 import {randomUUID} from 'node:crypto';
+import {eligibleReasons,type ClosedOccurrence,type NotificationDecision} from '../notification-decisions/notification-decisions.contract';
+import type {RuntimeConfiguredOutbox} from '../notification-decisions/notification-configured-outbox';
 import {isDeepStrictEqual} from 'node:util';
 import {policyHash,type PolicyTransaction,type CaseState} from './response-policy.contract';
 import type {ResponsePolicyV2EvidenceRequest} from './response-policy-v2-evidence.owner';
@@ -283,6 +285,13 @@ describe('generic Initial effects through real owners',()=>{
           }catch{console.error('C1_OWNER_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
         return result;
       });
+      const prepareBranches:Array<{source:number;actionable:number;branch:string}>=[];
+      const actualDelivery=Reflect.get(Reflect.get(runtime,'decisions'),'delivery'),originalPrepare=Reflect.get(actualDelivery,'prepareIntent');
+      if(typeof originalPrepare==='function')Reflect.set(actualDelivery,'prepareIntent',async(request:Parameters<RuntimeConfiguredOutbox['prepareIntent']>[0])=>{
+        const selected=eligibleReasons(request.cut,request.decision.recipient,Date.now()),entry={source:selected.filter(reason=>'sourceActionable' in reason).length,
+          actionable:selected.filter(reason=>'actionable' in reason).length,branch:'threw'};prepareBranches.push(entry);
+        const value=await Reflect.apply(originalPrepare,actualDelivery,[request]);const prepared=Reflect.get(actualDelivery,'configured')?.get(value);
+        entry.branch=prepared?(prepared.source?'source':prepared.input?'policy':'unknown'):'base';return value;});
       const runtimeOutcomes:Array<{status:string;reason:string}>=[];
       const safeDiagnostic=(value:unknown)=>typeof value==='string'&&/^(?:notification_[a-z_]+|resolved|held|queued|sending|submitted|delivered|read|retrying|test_only|failed|unknown|suppressed|pending|complete|accepted|returned|executing)$/.test(value)?value:'other';
       for(const [index,type] of ['custom-a','custom-b'].entries()){
@@ -334,7 +343,17 @@ describe('generic Initial effects through real owners',()=>{
       }catch{console.error('GENERIC_ATTEMPT_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}throw error;
       }finally{if(pauseTimer)clearTimeout(pauseTimer);release();spy.mockRestore();await delivering;}
       expect(send).toHaveBeenCalledTimes(1);
-      expect(await jobs.findOne({tenantId,'payload.notificationDecision.policyExecutionVersion':2}).lean().exec()).toMatchObject({i4Execution:{state:'returned',outcome:'accepted'}});
+      const selectedPolicyJob=await jobs.findOne({tenantId,'payload.notificationDecision.policyExecutionVersion':2}).lean().exec();
+      if(!selectedPolicyJob){try{const jobRows=await jobs.find({tenantId}).limit(21).lean().exec(),attemptRows=await attempts.find({tenantId}).limit(21).lean().exec();
+        const linked=await Promise.all(jobRows.map(async job=>{const decision=await records.findOne({tenantId,kind:'i4.decision','data.key':job.sourceId}).lean().exec();
+          const data=decision?.data as NotificationDecision|undefined;const intent=data?await records.findOne({tenantId,kind:'i4.intent','data.trigger.causalActionId':{$exists:true},'data.decisionKeys':data.key}).lean().exec():null;
+          const cut=intent?.data?.cut as ClosedOccurrence|undefined,selected=cut&&data?eligibleReasons(cut,data.recipient,Date.now()):[];
+          return {decisionFound:!!data,attemptLinked:attemptRows.some(attempt=>attempt.deliveryJobId===String(job._id)),
+            marker:Reflect.get(Reflect.get(job.payload??{},'notificationDecision')??{},'policyExecutionVersion')===2?'v2':'other',
+            source:selected.filter(reason=>'sourceActionable' in reason).length,actionable:selected.filter(reason=>'actionable' in reason).length};}));
+        console.error('GENERIC_SEND_LINK_DIAGNOSTIC',JSON.stringify({runtimeOutcomes,prepareBranches,linked,overflow:jobRows.length>20||attemptRows.length>20}));
+      }catch{console.error('GENERIC_SEND_LINK_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
+      expect(selectedPolicyJob).toMatchObject({i4Execution:{state:'returned',outcome:'accepted'}});
       expect(await attempts.countDocuments({tenantId,provider:'smtp'})).toBe(1);
       let task:any;
       for(let attempt=0;attempt<50;attempt++){
