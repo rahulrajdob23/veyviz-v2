@@ -232,7 +232,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     expect(recipientCut.recipients[0].eligibleReasonIds).not.toContain((actionRow.data as {id:string}).id);
     const decisionStore=new MongoNotificationDecisionStore(connection),sourceAuthority=new NotificationActionableAuthority(evaluator,cut,cut,liveOwner);
     const current=new ConfiguredCurrentAuthority({} as never,{} as never,sourceAuthority,async()=>null,undefined,decisionStore,(trigger,refs)=>cut.hasGenericOrigin(trigger,refs));
-    const jobs=connection.model(DeliveryJobEntity.name),attempts=connection.model(DeliveryAttemptEntity.name),outbox=new DeliveryOutboxService(jobs as never,attempts as never);
+    const jobs=connection.model<DeliveryJobEntity>(DeliveryJobEntity.name),attempts=connection.model(DeliveryAttemptEntity.name),outbox=new DeliveryOutboxService(jobs as never,attempts as never);
     const renderer=Object.assign(Object.create(NotificationService.prototype),{mailer:{},emailConfig:{from:'fixture@example.invalid'},waConfig:{enabled:false}}) as NotificationService;
     const delivery=new RuntimeConfiguredOutbox(jobs,outbox,routing,liveOwner,renderer,current,routes);
     const execution=new NotificationDecisionsService(decisionStore,current,routes,delivery,{resolve:async()=>{throw new Error('native_cut_must_not_run');}});

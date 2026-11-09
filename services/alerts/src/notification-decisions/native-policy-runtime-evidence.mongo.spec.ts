@@ -1,3 +1,4 @@
+import {RuleMilestoneV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {firstScheduleEnd} from '../../../analytics/src/services/measurement-v2-episode';
 import {ResponsePolicyResultV1Schema} from '@veyviz/contracts/dist/response-policy-result-v1';
 import {registerVisitNativeCases} from './visit-follow-up.native.cases';
@@ -529,7 +530,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     }
     if((scenario==='predicate'||scenario==='predicate_unknown')){await native.freshBinding('crowd',20,0);await native.freshBinding('queue',1020,6);}
     else await native.fresh(20,12,visitNativeRegistry);opening=await native.opening(undefined,visitNativeRegistry);
-    const openingAuthorities=[...new Set(opening.milestone.checkpoint.sources.map(source=>source.workAuthorityEventId))];
+    const openingAuthorities=[...new Set(RuleMilestoneV1Schema.parse(opening.milestone).checkpoint.sources.map(source=>source.workAuthorityEventId))];
     if(openingAuthorities.length!==1||!openingAuthorities[0])throw new Error('fixture_opening_work_authority_missing');
     const configScope=policyCatalogFenceScope(tenantId),grant={version:2,authorityEventId:openingAuthorities[0],expectedGeneration:0,fence:native.fences.get(visitNativeRegistry)!,
       commercialAuthority:{version:1,planGeneration:1,authorityEventId:'fixture-commercial',payloadHash:'c'.repeat(64)}};
