@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import test from 'node:test';
 import yaml from 'js-yaml';
-import { filterRuntimeDocuments, renderBundle, materializeMeasurementV2Runtime } from './render-helm-runtime-bundle.mjs';
+import { assertI5AlertsTlsSources, filterRuntimeDocuments, renderBundle, materializeMeasurementV2Runtime } from './render-helm-runtime-bundle.mjs';
 import { createHash } from 'node:crypto';
 
 test('Measurement V2 scoped current render changes only the two owner maps and checksums without Git', () => {
@@ -82,9 +82,27 @@ test('Measurement V2 scoped current render changes only the two owner maps and c
 
 test('full generator requires I5 markers while partial fixtures may omit them', () => {
   assert.doesNotThrow(() => renderBundle([]));
-  assert.throws(() => renderBundle([], { strictI5: true }), /I5 Alerts TLS source count changed/);
+  assert.throws(() => renderBundle([], { strictI5: true }), /I5 Alerts TLS source inventory changed/);
   const ledger = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'operations-ledger-config' }, data: {} };
   assert.throws(() => renderBundle([ledger], { strictI5: true }), /I5 ConfigMap\/operations-ledger-config marker missing or ambiguous/);
+});
+
+test('I5 Alerts TLS inventory rejects balanced receiver changes and duplicate bindings', () => {
+  const sources = [
+    ...['alerts-service', 'analytics-service', 'api-gateway-alerts', 'api-gateway-core',
+      'device-identity', 'mobile-experience-service', 'operations-ledger', 'reports-service',
+      'topology-service', 'watchlist-service'].map(name => `ConfigMap/${name}-config/ALERTS_SERVICE_TLS_ENABLED`),
+    'Deployment/topology-service/checksum.veyviz.com/alerts-service-tls-enabled',
+    'Deployment/watchlist-service/checksum.veyviz.com/watchlist-alerts-transport',
+  ];
+  assert.doesNotThrow(() => assertI5AlertsTlsSources(sources.toReversed()));
+  for (const changed of [
+    sources.slice(1),
+    [...sources, sources[0]],
+    [sources[1], ...sources.slice(1)],
+    sources.map(source => source.replace('ConfigMap/device-identity-config/', 'ConfigMap/recordings-service-config/')),
+    sources.map(source => source.replace('/ALERTS_SERVICE_TLS_ENABLED', '/UNRELATED_TLS_ENABLED')),
+  ]) assert.throws(() => assertI5AlertsTlsSources(changed), /I5 Alerts TLS source inventory changed/);
 });
 
 test('Measurement V2 generator and both maintained profile preambles stay byte equal', () => {

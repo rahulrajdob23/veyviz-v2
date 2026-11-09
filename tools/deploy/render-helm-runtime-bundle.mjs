@@ -2325,7 +2325,26 @@ function materializeI5Runtime(dumped, document) {
 }
 
 
+export function assertI5AlertsTlsSources(sources) {
+  const expected = [
+    ...[
+      'alerts-service-config', 'analytics-service-config', 'api-gateway-alerts-config',
+      'api-gateway-core-config', 'device-identity-config', 'mobile-experience-service-config',
+      'operations-ledger-config', 'reports-service-config', 'topology-service-config',
+      'watchlist-service-config',
+    ].map(name => `ConfigMap/${name}/ALERTS_SERVICE_TLS_ENABLED`),
+    'Deployment/topology-service/checksum.veyviz.com/alerts-service-tls-enabled',
+    'Deployment/watchlist-service/checksum.veyviz.com/watchlist-alerts-transport',
+  ].sort();
+  const actual = [...sources].sort();
+  // Names prevent a missing receiver being hidden by a duplicate elsewhere.
+  if (JSON.stringify(actual) !== JSON.stringify(expected))
+    throw new Error(`I5 Alerts TLS source inventory changed: expected ${JSON.stringify(expected)}, actual ${JSON.stringify(actual)}`);
+}
+
 export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default', strictI5 = false } = {}) {
+  const alertsTlsSource = 'include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled")';
+  const alertsTlsSources = [];
   const body = documents
     .map((document) => {
       let renderedDocument = document;
@@ -2401,6 +2420,12 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
       }
       dumped = materializeOwnerTransportBindings(dumped, document, profile);
       if (strictI5) dumped = materializeI5Runtime(dumped, document);
+      if (strictI5) {
+        for (const line of materializeRuntimePlaceholders(dumped).split('\n')) {
+          for (let index = 0; index < line.split(alertsTlsSource).length - 1; index++)
+            alertsTlsSources.push(`${document.kind}/${document.metadata.name}/${line.trim().split(':')[0]}`);
+        }
+      }
       const condition = helmConditionForRuntimeDocument(document);
       if (!condition) {
         return dumped;
@@ -2409,9 +2434,8 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
     })
     .join('---\n');
 
-  const alertsTlsSource = 'include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled")';
   const materialized = materializeRuntimePlaceholders(body);
-  if (strictI5 && materialized.split(alertsTlsSource).length !== 12) throw new Error('I5 Alerts TLS source count changed');
+  if (strictI5) assertI5AlertsTlsSources(alertsTlsSources);
   const i5Materialized = materialized.replaceAll(alertsTlsSource, 'include "veyviz-hub.i5EffectiveAlertsTls" .');
   return [
     runtimeBundleGate(profile),
